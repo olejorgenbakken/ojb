@@ -1,0 +1,188 @@
+import Foundation
+
+/// A list as the database describes it: which columns, in which order, and what
+/// kind of value each holds. `src/data/index.ts` answers the same questions for
+/// the web, and both are tested against `examples.json`.
+public struct RecordList: Decodable, Sendable {
+  public let title: String
+  public let shape: RecordShape
+  public let columns: [RecordColumn]
+  public let rows: [Record]
+  public let totals: RecordTotals?
+  public let notes: [String]
+  public let choice: RecordChoice?
+}
+
+public struct RecordTotals: Decodable, Sendable {
+  let columns: [RecordColumn]
+  /// One row, with a sum in each column.
+  let rows: [Record]
+
+  /// The name of each sum and what it is.
+  public var sums: [(label: String, text: String)] {
+    columns.map { ($0.label, rows.first?.text($0) ?? "") }
+  }
+}
+
+/// What the reader can choose between, and what is chosen.
+public struct RecordChoice: Decodable, Sendable {
+  public struct Option: Decodable, Hashable, Sendable {
+    public let value: String
+    public let label: String
+  }
+
+  public let label: String
+  public let value: String
+  public let options: [Option]
+}
+
+public struct RecordColumn: Decodable, Hashable, Identifiable, Sendable {
+  public let name: String
+  public let label: String
+  public let kind: RecordKind
+
+  public var id: String { name }
+}
+
+public struct Record: Decodable, Identifiable, Sendable {
+  enum Value: Decodable, Equatable, Sendable {
+    case missing
+    case text(String)
+    case number(Decimal)
+
+    init(from decoder: any Decoder) throws {
+      let container = try decoder.singleValueContainer()
+      if container.decodeNil() {
+        self = .missing
+      } else if let number = try? container.decode(Decimal.self) {
+        self = .number(number)
+      } else {
+        self = .text(try container.decode(String.self))
+      }
+    }
+  }
+
+  private let values: [String: Value]
+
+  public init(from decoder: any Decoder) throws {
+    values = try decoder.singleValueContainer().decode([String: Value].self)
+    guard case .number = values["position"] else {
+      throw DecodingError.valueNotFound(
+        Int.self, .init(codingPath: decoder.codingPath, debugDescription: "position"))
+    }
+  }
+
+  init(values: [String: Value]) {
+    self.values = values
+  }
+
+  public var position: Int {
+    guard case .number(let position) = values["position"] else { return 0 }
+    return NSDecimalNumber(decimal: position).intValue
+  }
+
+  public var id: Int { position }
+
+  /// Nothing when the value is missing.
+  public func text(_ column: RecordColumn) -> String? {
+    format(value(column), column.kind)
+  }
+
+  public func matches(_ search: String, in columns: [RecordColumn]) -> Bool {
+    let wanted = fold(search.trimmingCharacters(in: .whitespacesAndNewlines))
+    return wanted.isEmpty
+      || columns.contains { text($0).map { fold($0).contains(wanted) } ?? false }
+  }
+
+  fileprivate func value(_ column: RecordColumn) -> Value {
+    values[column.name] ?? .missing
+  }
+}
+
+func format(_ value: Record.Value, _ kind: RecordKind) -> String? {
+  switch (value, kind) {
+  case (.missing, _):
+    nil
+  case (.text(let text), .date):
+    (try? Date(text, strategy: .iso8601.year().month().day())).map {
+      $0.formatted(
+        Date.FormatStyle(locale: Locale(identifier: "en_GB"), timeZone: .gmt)
+          .day().month(.wide).year())
+    } ?? text
+  case (.text(let text), _):
+    text
+  case (.number(let number), .text), (.number(let number), .date):
+    number.formatted(.number.grouping(.never))
+  case (.number(let number), .number):
+    number.formatted(
+      .number.precision(.fractionLength(0...kind.decimals))
+        .rounded(rule: .toNearestOrAwayFromZero).locale(norwegian))
+  case (.number(let number), .percent):
+    (number / 100).formatted(
+      .percent.precision(.fractionLength(0...kind.decimals))
+        .rounded(rule: .toNearestOrAwayFromZero).locale(norwegian))
+  case (.number(let number), .money):
+    number.formatted(
+      .currency(code: "NOK").precision(.fractionLength(0...kind.decimals))
+        .rounded(rule: .toNearestOrAwayFromZero).locale(norwegian))
+  }
+}
+
+private let norwegian = Locale(identifier: "nb_NO")
+
+/// Without case and accents, and with every space the same.
+private func fold(_ text: String) -> String {
+  text.decomposedStringWithCompatibilityMapping
+    .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+}
+
+/// A row where there is no room for columns.
+public struct PlacedRecord: Equatable, Sendable {
+  public let name: String
+  public let details: String?
+  public let amount: String?
+
+  public init(_ record: Record, in columns: [RecordColumn], shape: RecordShape) {
+    let last = columns.count > 1 ? columns.last : nil
+    let amount = last.flatMap { $0.kind.hasUnit || shape.isRanked ? $0 : nil }
+    let details = columns.dropFirst().filter { $0 != amount }.compactMap { column in
+      record.text(column).map {
+        column.kind.needsLabel ? "\(column.label.lowercased()) \($0)" : $0
+      }
+    }
+    self.name = columns.first.flatMap(record.text) ?? "Unknown"
+    self.details = details.isEmpty ? nil : details.joined(separator: ", ")
+    self.amount = amount.flatMap(record.text)
+  }
+}
+
+/// Orders rows by one column. Missing values are last in both directions.
+public struct RecordOrder: SortComparator, Sendable {
+  public let column: RecordColumn
+  public var order: SortOrder
+
+  public init(column: RecordColumn, order: SortOrder = .forward) {
+    (self.column, self.order) = (column, order)
+  }
+
+  public func compare(_ first: Record, _ second: Record) -> ComparisonResult {
+    let result: ComparisonResult
+    switch (first.value(column), second.value(column)) {
+    case (.missing, .missing): return .orderedSame
+    case (.missing, _): return .orderedDescending
+    case (_, .missing): return .orderedAscending
+    case (.number(let first), .number(let second)):
+      result = ComparableComparator<Decimal>().compare(first, second)
+    case (.text(let first), .text(let second)):
+      result = first.compare(
+        second, options: [.numeric, .caseInsensitive], locale: norwegian)
+    case (.number, .text): result = .orderedAscending
+    case (.text, .number): result = .orderedDescending
+    }
+    return switch (order, result) {
+    case (.reverse, .orderedAscending): .orderedDescending
+    case (.reverse, .orderedDescending): .orderedAscending
+    default: result
+    }
+  }
+}

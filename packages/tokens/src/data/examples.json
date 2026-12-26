@@ -1,0 +1,93 @@
+{
+  "format": [
+    { "kind": "text", "value": "Fibre 500", "text": "Fibre 500" },
+    { "kind": "text", "value": 2026, "text": "2026" },
+    { "kind": "text", "value": null, "text": "" },
+    { "kind": "date", "value": "2027-01-04", "text": "4 January 2027" },
+    { "kind": "number", "value": 12345, "text": "12 345" },
+    { "kind": "number", "value": 1234, "text": "1 234" },
+    { "kind": "number", "value": 8.25, "text": "8,3" },
+    { "kind": "number", "value": 0, "text": "0" },
+    { "kind": "percent", "value": 42.5, "text": "43 %" },
+    { "kind": "money", "value": 14808.5, "text": "14 809 kr" },
+    { "kind": "money", "value": -50, "text": "−50 kr" },
+    { "kind": "money", "value": null, "text": "" }
+  ],
+  "place": [
+    {
+      "shape": "list",
+      "columns": [
+        { "name": "service", "label": "Service", "kind": "text" },
+        { "name": "plan", "label": "Plan", "kind": "text" },
+        { "name": "renews_on", "label": "Renews", "kind": "date" },
+        { "name": "price_nok", "label": "Price", "kind": "money" }
+      ],
+      "row": {
+        "position": 1,
+        "service": "Internet",
+        "plan": "Fibre 500",
+        "renews_on": "2027-01-14",
+        "price_nok": 999
+      },
+      "name": "Internet",
+      "details": "Fibre 500, renews 14 January 2027",
+      "amount": "999 kr"
+    },
+    {
+      "shape": "list",
+      "columns": [
+        { "name": "game", "label": "Game", "kind": "text" },
+        { "name": "genre", "label": "Genre", "kind": "text" },
+        { "name": "rating", "label": "Rating", "kind": "number" }
+      ],
+      "row": { "position": 1, "game": "Chess", "genre": null, "rating": 9 },
+      "name": "Chess",
+      "details": "rating 9",
+      "amount": ""
+    },
+    {
+      "shape": "ranking",
+      "columns": [
+        { "name": "track", "label": "Track", "kind": "text" },
+        { "name": "artist", "label": "Artist", "kind": "text" },
+        { "name": "plays", "label": "Plays", "kind": "number" }
+      ],
+      "row": { "position": 1, "track": null, "artist": "Second", "plays": 5 },
+      "name": "Unknown",
+      "details": "Second",
+      "amount": "5"
+    }
+  ],
+  "sort": [
+    {
+      "kind": "text",
+      "values": ["Ål", null, "track 10", "Zoo", "Track 2"],
+      "ascending": ["Track 2", "track 10", "Zoo", "Ål", null],
+      "descending": ["Ål", "Zoo", "track 10", "Track 2", null]
+    },
+    {
+      "kind": "money",
+      "values": [100, null, 9.5, 20],
+      "ascending": [9.5, 20, 100, null],
+      "descending": [100, 20, 9.5, null]
+    },
+    {
+      "kind": "date",
+      "values": ["2027-01-14", "2026-12-31"],
+      "ascending": ["2026-12-31", "2027-01-14"],
+      "descending": ["2027-01-14", "2026-12-31"]
+    }
+  ],
+  "search": [
+    {
+      "kind": "text",
+      "value": "Pokémon Blue",
+      "text": "pokemon",
+      "found": true
+    },
+    { "kind": "money", "value": 1234, "text": "1 234", "found": true },
+    { "kind": "text", "value": "Chess", "text": "go", "found": false },
+    { "kind": "text", "value": null, "text": "a", "found": false },
+    { "kind": "text", "value": null, "text": " ", "found": true }
+  ]
+}

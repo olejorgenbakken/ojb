@@ -13,13 +13,20 @@
 import { emitAndroid } from "./android.ts";
 import { emitApple } from "./apple.ts";
 import { emitCss } from "./css.ts";
+import { emitData } from "./data.ts";
 import { emitVoices } from "./voice.ts";
 
 export type { GeneratedFile } from "./file.ts";
 // Exported for the tests, which assert on an emitter's output rather than on a
 // file written to disk: an emitter is a pure function, so that is the cheaper
 // and more precise assertion.
-export { emitAndroid, emitApple, emitCss, emitVoices };
+export { emitAndroid, emitApple, emitCss, emitData, emitVoices };
 
 /** Every emitter. Adding a platform means adding one entry. */
-export const EMITTERS = [emitCss, emitVoices, emitApple, emitAndroid] as const;
+export const EMITTERS = [
+  emitCss,
+  emitVoices,
+  emitApple,
+  emitAndroid,
+  emitData,
+] as const;
