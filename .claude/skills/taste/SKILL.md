@@ -106,7 +106,7 @@ unavoidable, is in `references/global-first.md`.
 | Radius          | The voice decides. `0` in `quiet`                                  |
 | Shadows         | None                                                               |
 | Surfaces        | Flat. No gradient, no blur                                         |
-| Borders         | Floating layers, form fields, table rows — nowhere else            |
+| Borders         | Floating layers, form fields, tables — nowhere else                |
 | Spacing         | `em`, `ch`, `lh` — never px                                        |
 | Density         | Airy, everywhere                                                   |
 | Animation       | The voice decides. None in `quiet`; reduced motion always wins     |

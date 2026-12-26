@@ -65,6 +65,9 @@
     font-size: var(--text-base);
     font-weight: var(--weight-normal);
     line-height: var(--leading-body);
+    /* A word wider than the screen breaks instead of making the page scroll
+       sideways, which happens at 200% text size. WCAG 1.4.4 */
+    overflow-wrap: break-word;
   }
 
   /* ------------------------------------------------------------ text flow */
@@ -197,6 +200,20 @@
     accent-color: currentColor;
   }
 
+  /* ------------------------------------------------------------- buttons
+
+     The browser's dark button is 5.32:1, under the 7:1 stated for text, and it
+     is set in the system font. The border list is closed and a button is not on
+     it, so the fill is what marks the control. Provisional: colour.md. */
+
+  button {
+    border: 0;
+    padding: var(--space-xs) var(--space-sm);
+    background: var(--surface-2);
+    color: var(--fg);
+    font: inherit;
+  }
+
   /* ------------------------------------------- border exception 1 of 3:
      floating layers. A hairline, and no shadow — the only place in the system
      where layering is marked at all. ::backdrop is left alone on purpose: the
@@ -240,19 +257,32 @@
   }
 
   /* ------------------------------------------- border exception 3 of 3:
-     table rows. A hairline rule between rows AND faint zebra striping — both,
-     not one or the other, stated explicitly as both. Width, padding and
+     tables. A faint line around the whole table and between rows, AND faint
+     zebra striping — all stated explicitly. Width, padding and
      alignment are the browser's. */
 
   table {
-    border-collapse: collapse;
+    border: var(--hairline) solid var(--line);
+    /* Not collapsed: WebKit paints a translucent collapsed line more than once,
+       so the lines between rows came out stronger than the outline. */
+    border-spacing: 0;
   }
 
-  tbody tr {
-    border-block-end: var(--hairline) solid var(--line);
+  /* The column headers and the total are the only emphasis in a table. A row
+     header at the same weight hides them. */
+  tfoot {
+    font-weight: var(--weight-emphasis);
+  }
 
-    &:nth-child(even) {
-      background: var(--surface);
-    }
+  tbody th {
+    font-weight: var(--weight-normal);
+  }
+
+  :is(thead, tbody) :is(th, td) {
+    border-block-end: var(--hairline) solid var(--line);
+  }
+
+  tbody tr:nth-child(even) {
+    background: var(--surface);
   }
 }

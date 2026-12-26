@@ -18,7 +18,7 @@
     /* Gaps between stacked prose blocks follow the line box, not the em. */
     --space-stack: 1lh;
 
-    /* The only border width. Floating layers, form fields, table rows. */
+    /* The only border width. Floating layers, form fields, tables. */
     --hairline: 1px;
   }
 }

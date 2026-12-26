@@ -28,8 +28,10 @@ Borders are forbidden except in exactly these places. This list is closed.
    fails to say "modal" and a tint is a shadow by another name.
 2. **Form fields.** They get a border even though nothing else does.
    Usability wins over the rule here, explicitly.
-3. **Table rows.** A 1px rule between rows _and_ faint zebra striping — both,
-   not one or the other.
+3. **Tables.** A line around the whole table, so its limits are clear, and
+   one between rows, _and_ faint zebra striping. Every line is the faint
+   `--line`: a strong outline was tried and rejected. The column headers stand
+   out by weight, and a total goes in a `tfoot`, not in text above.
 
 Anything else asking for a border is asking for more space instead. That
 includes the coloured stripe along one edge of a card or an alert: the taste
@@ -81,8 +83,20 @@ select {
   field-sizing: content;
 }
 
-/* 3 — table rows: rule AND zebra */
-tbody tr {
+/* 3 — tables: outline, row rule AND zebra */
+table {
+  border: var(--hairline) solid var(--line);
+  /* Not collapsed: WebKit paints a translucent collapsed line twice. */
+  border-spacing: 0;
+}
+/* The column headers and the total are the only emphasis in the table. */
+tfoot {
+  font-weight: var(--weight-emphasis);
+}
+tbody th {
+  font-weight: var(--weight-normal);
+}
+:is(thead, tbody) :is(th, td) {
   border-block-end: var(--hairline) solid var(--line);
 }
 tbody tr:nth-child(even) {
