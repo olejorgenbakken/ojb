@@ -4,6 +4,10 @@ import SwiftUI
 
 @main
 struct SubscriptionsApp: App {
+  init() {
+    Cache.keepPictures()
+  }
+
   var body: some Scene {
     WindowGroup {
       Home().tasteRoot()
@@ -75,6 +79,7 @@ struct Home: View {
     .task {
       for await change in supabase.auth.events() {
         status = change.status
+        if case .signedOut = status { Cache.clear() }
       }
     }
   }

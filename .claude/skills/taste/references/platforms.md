@@ -42,22 +42,43 @@ taste applying only to web, TUI and CLI, and then it would not be one taste.
 Stated. **Each platform navigates the way it is good at**, and the app is called
 Personal everywhere. No tab bar.
 
-| Where               | How                                                                     |
-| ------------------- | ----------------------------------------------------------------------- |
-| iPhone              | Opens on an overview: shelves to swipe, tap in and go back              |
-| Mac                 | A sidebar with the overview first, sortable tables, ⌘F, ⌘1 to ⌘9        |
-| Web, 60em and wider | The links in a sidebar beside the page                                  |
-| Web, narrower       | An overview like the iPhone's, with one link back to it from every page |
+| Where               | How                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------- |
+| iPhone              | Opens on an overview: shelves to swipe, tap in and go back                         |
+| Mac                 | A sidebar with the overview first, sortable tables, an inspector, ⌘F, ⌘R, ⌘1 to ⌘9 |
+| Web, 60em and wider | The links in a sidebar beside the page                                             |
+| Web, narrower       | An overview like the iPhone's, with one link back to it from every page            |
 
 **The overview shows the first pictures of every list**, as shelves on a phone and
 a grid that follows the width on a Mac and a wide web page. A list without
-pictures shows its sums. A list itself is rows with a small picture, not a grid.
+pictures shows its sums. A list itself is rows with a small picture. The reader can
+choose pictures instead, and the choice is remembered for each list.
 
 **A table on the web fills the width of the page.**
 
 The web uses the browser's own elements and no component package: links that
 sort, `<select>`, `<input type="search">`. What is searched, sorted and chosen is
 in the address, so back, reload and bookmarks work.
+
+## Where actions go
+
+Stated: the newest conventions of each platform, and each action where that
+platform keeps it.
+
+| Action                        | iPhone                    | Mac                              | Web                 |
+| ----------------------------- | ------------------------- | -------------------------------- | ------------------- |
+| Search                        | Bottom bar, by the thumb  | End of the toolbar, ⌘F           | Row under the title |
+| Choose what the list is about | Bottom bar, beside search | Toolbar                          | Row under the title |
+| List or pictures, sorting     | View options at the top   | Toolbar, and the headings        | Row under the title |
+| More about one row            | Tap it                    | Inspector, double-click for more | Follow it           |
+| Open the site, share          | Top of the page           | Toolbar                          | On the page         |
+| Sign out                      | Account, on the overview  | Application menu                 | Under the links     |
+
+**A page about one thing on a Mac is made of Mac parts.** Stated: it must not look
+like a web page. The facts are a grouped `Form`, as in System Settings and Get
+Info, and the lists are the same `Table` as on their own page, with selection,
+sorting, a context menu and double-click. The page scrolls, not the table. A link
+is a row with an arrow, not underlined text.
 
 ## The same data looks the same way for a reason
 
@@ -142,6 +163,9 @@ why a seed change needs `pnpm generate:tokens` in the same commit.
 Material ripple, a `<dialog>` opening — those are how the platform behaves, not
 styles anyone chose, and Law 3 says leave them. Do not disable them, and do not
 add to them.
+
+A page that grows out of the picture that was tapped is the iPhone's own push, so it
+is used there.
 
 _Derived from Law 3's test rather than stated. Flagged as such._
 

@@ -2,18 +2,73 @@ import OJBTokens
 import Supabase
 import SwiftUI
 
+/// One question to the database.
+struct Query {
+  /// What it is called in an error.
+  let name: String
+  /// The same question has the same key.
+  let key: String
+  let fetch: () async throws -> Data
+
+  init(_ name: String, function: String, _ parameters: some Encodable & Sendable) {
+    self.name = name
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = .sortedKeys
+    let written = (try? encoder.encode(parameters)).map { String(decoding: $0, as: UTF8.self) }
+    key = "\(function) \(written ?? "")"
+    fetch = { try await supabase.rpc(function, params: parameters).execute().body }
+  }
+
+  init(view: String, columns: String, order: String) {
+    name = view
+    key = "\(view) \(columns)"
+    fetch = {
+      try await supabase.from(view).select(columns).order(order).execute().body
+    }
+  }
+}
+
 /// Data on screen, read again whenever one of the tables behind it changes.
 @Observable
-final class Live<Value> {
+final class Live<Value: Sendable> {
   /// Stays when a later read fails.
   private(set) var value: Value?
+  /// When `value` came from the database.
+  private(set) var date: Date?
   private(set) var error: String?
   private(set) var liveError: String?
 
+  @ObservationIgnored private var keys: [String] = []
+  @ObservationIgnored private var update: (() async -> Void)?
+
+  func refresh() async {
+    await update?()
+  }
+
   /// Runs until the calling task is cancelled. A view cannot be watched, so
   /// `tables` are the ones behind the views that are read.
-  func follow(_ tables: [String], read: () async throws -> Value) async {
+  func follow(
+    _ tables: [String], _ queries: [Query],
+    decode: @escaping @Sendable ([Data]) throws -> Value
+  ) async {
     error = nil
+    if keys != queries.map(\.key) {
+      keys = queries.map(\.key)
+      // An answer in an older form cannot be read, and is then not used.
+      if let kept = try? await kept(keys, decode), !Task.isCancelled {
+        (value, date) = kept
+      }
+    }
+    let update = {
+      do {
+        let next = try await self.read(queries, decode)
+        if !Task.isCancelled { (self.value, self.date, self.error) = (next, .now, nil) }
+      } catch {
+        if !Task.isCancelled { self.error = String(describing: error) }
+      }
+    }
+    self.update = update
+
     // Holds one waiting read at most, so a burst of changes is one read.
     let (stale, continuation) = AsyncStream.makeStream(
       of: Void.self, bufferingPolicy: .bufferingNewest(1))
@@ -41,18 +96,60 @@ final class Live<Value> {
         // A failure also arrives as a status, which is where it is shown.
         try? await channel.subscribe()
       }
-      for await _ in stale {
-        do {
-          let next = try await read()
-          if !Task.isCancelled { (value, error) = (next, nil) }
-        } catch {
-          if !Task.isCancelled { self.error = String(describing: error) }
-        }
-      }
+      for await _ in stale { await update() }
     }
     await supabase.removeChannel(channel)
   }
 
+  private func read(
+    _ queries: [Query], _ decode: @escaping @Sendable ([Data]) throws -> Value
+  ) async throws -> Value {
+    var bodies: [Data] = []
+    for query in queries {
+      do {
+        bodies.append(try await query.fetch())
+      } catch {
+        // Names what was read, which the error itself does not.
+        throw ReadFailure(description: describe("Read \(query.name)", error))
+      }
+    }
+    do {
+      let next = try await decoded(bodies, decode)
+      // Nothing is kept for someone who has signed out in the meantime.
+      if !Task.isCancelled { await keep(bodies, for: queries.map(\.key)) }
+      return next
+    } catch {
+      throw ReadFailure(description: describe("Read \(queries[0].name)", error))
+    }
+  }
+}
+
+extension Live where Value: Decodable {
+  func follow(_ tables: [String], _ query: Query) async {
+    await follow(tables, [query]) { try JSONDecoder().decode(Value.self, from: $0[0]) }
+  }
+}
+
+// Away from the main thread, because a list can be thousands of rows.
+@concurrent nonisolated private func decoded<Value: Sendable>(
+  _ bodies: [Data], _ decode: @Sendable ([Data]) throws -> Value
+) async throws -> Value {
+  try decode(bodies)
+}
+
+@concurrent nonisolated private func kept<Value: Sendable>(
+  _ keys: [String], _ decode: @Sendable ([Data]) throws -> Value
+) async throws -> (Value, Date)? {
+  let answers = keys.compactMap(Cache.answer)
+  guard answers.count == keys.count, let oldest = answers.map(\.date).min() else { return nil }
+  return (try decode(answers.map(\.body)), oldest)
+}
+
+@concurrent nonisolated private func keep(_ bodies: [Data], for keys: [String]) async {
+  for (body, key) in zip(bodies, keys) { Cache.keep(body, for: key) }
+}
+
+extension Live {
   private func report(
     _ statuses: AsyncStream<RealtimeChannelStatus>, to stale: AsyncStream<Void>.Continuation
   ) async {
@@ -68,29 +165,27 @@ final class Live<Value> {
   }
 }
 
-struct ReadFailure: Error, CustomStringConvertible {
+nonisolated struct ReadFailure: Error, CustomStringConvertible {
   let description: String
 }
 
-/// Names the view in the error, which the error itself does not.
-func read<Rows>(_ view: String, _ request: () async throws -> Rows) async throws -> Rows {
-  do {
-    return try await request()
-  } catch {
-    throw ReadFailure(description: describe("Read \(view)", error))
-  }
-}
-
-struct Fetched<Value, Content: View>: View {
+/// What has been read, or its shape until then.
+struct Fetched<Value: Sendable, Content: View, Placeholder: View>: View {
   let live: Live<Value>
   let noun: String
   let content: (Value) -> Content
+  let placeholder: Placeholder
 
   /// - Parameter noun: What is being fetched, in the plural.
-  init(_ live: Live<Value>, _ noun: String, @ViewBuilder content: @escaping (Value) -> Content) {
+  init(
+    _ live: Live<Value>, _ noun: String,
+    @ViewBuilder content: @escaping (Value) -> Content,
+    @ViewBuilder placeholder: () -> Placeholder
+  ) {
     self.live = live
     self.noun = noun
     self.content = content
+    self.placeholder = placeholder()
   }
 
   var body: some View {
@@ -99,11 +194,19 @@ struct Fetched<Value, Content: View>: View {
     }
     if let error = live.error {
       Text(error)
+      if let date = live.date {
+        // What is on screen may be old, so it says how old.
+        Text("Fetched \(date.formatted(date: .abbreviated, time: .shortened))")
+          .foregroundStyle(Color("fg-muted", bundle: .tokens))
+      }
     }
     if let value = live.value {
       content(value)
     } else if live.error == nil {
-      Text("Fetched 0 \(noun)")
+      placeholder
+        .redacted(reason: .placeholder)
+        .accessibilityElement()
+        .accessibilityLabel("Fetched 0 \(noun)")
     }
   }
 }

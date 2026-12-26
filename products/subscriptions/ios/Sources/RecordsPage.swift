@@ -19,12 +19,28 @@ nonisolated private struct ListRequest: Encodable {
 struct RecordsPage: View {
   let section: ListSection
   let title: String
+  /// What to watch to know that a page has changed.
+  let tables: (RecordPage) -> [String]
 
   @State private var live = Live<RecordList?>()
   /// Nothing until the reader chooses, and the database then answers with its own.
   @State private var chosen: String?
   @State private var search = ""
+  @State private var order: [RecordOrder] = []
+  @State private var selection: Set<Record.ID> = []
+  /// Remembered for each list.
+  @AppStorage private var layout: Layout
+  @AppStorage("inspector") private var isInspecting = false
   @FocusState private var isSearching: Bool
+
+  enum Layout: String {
+    case rows, pictures
+  }
+
+  init(section: ListSection, title: String, tables: @escaping (RecordPage) -> [String]) {
+    (self.section, self.title, self.tables) = (section, title, tables)
+    _layout = AppStorage(wrappedValue: .rows, "layout.\(section.slug)/\(title)")
+  }
 
   private struct Source: Hashable {
     let section: ListSection
@@ -36,30 +52,39 @@ struct RecordsPage: View {
     let list = (live.value ?? nil).flatMap {
       chosen == nil || chosen == $0.choice?.value ? $0 : nil
     }
-    let rows = list?.rows.filter { $0.matches(search, in: list?.columns ?? []) } ?? []
+    let found = list?.rows.filter { $0.matches(search, in: list?.columns ?? []) } ?? []
+    let rows = order.isEmpty ? found : found.sorted(using: order)
 
     content(list, rows)
       .navigationTitle(title)
       .navigationSubtitle(count(rows, of: list))
       .searchable(text: $search)
       .searchFocused($isSearching)
+      .refreshable { await live.refresh() }
       .focusedSceneValue(\.find) { isSearching = true }
+      .focusedSceneValue(\.refresh, live.refresh)
       .task(id: Source(section: section, chosen: chosen)) {
-        await live.follow(section.tables) { [chosen] in
-          try await read(title) {
-            try await supabase.rpc(
-              "read_list",
-              params: ListRequest(section: section.slug, list: title, chosen: chosen)
-            )
-            .execute().value
-          }
-        }
+        await live.follow(
+          section.tables,
+          Query(
+            title, function: "read_list",
+            ListRequest(section: section.slug, list: title, chosen: chosen)))
       }
   }
 
   private func count(_ rows: [Record], of list: RecordList?) -> String {
     guard let list else { return "" }
-    return search.isEmpty ? "\(rows.count) rows" : "\(rows.count) of \(list.rows.count) rows"
+    let count =
+      search.isEmpty ? "\(rows.count) rows" : "\(rows.count) of \(list.rows.count) rows"
+    #if os(macOS)
+      return count
+    #else
+      // On a phone the choice is behind a button, so what is chosen is said here.
+      let current = list.choice.flatMap { choice in
+        choice.options.first { $0.value == choice.value }?.label
+      }
+      return [current, count].compactMap(\.self).joined(separator: ", ")
+    #endif
   }
 
   /// Stays while the list it chooses is being read.
@@ -74,13 +99,51 @@ struct RecordsPage: View {
     }
   }
 
+  private var layoutPicker: some View {
+    Picker("View", selection: $layout) {
+      Label("List", systemImage: "list.bullet").tag(Layout.rows)
+      Label("Pictures", systemImage: "square.grid.2x2").tag(Layout.pictures)
+    }
+  }
+
+  /// For where there are no headings to sort by.
+  @ViewBuilder private func sorting(_ list: RecordList) -> some View {
+    Picker(
+      "Sort by",
+      selection: Binding(
+        get: { order.first?.column },
+        set: { order = $0.map { [RecordOrder(column: $0)] } ?? [] })
+    ) {
+      Text("Default").tag(RecordColumn?.none)
+      ForEach(list.columns) { Text($0.label).tag(Optional($0)) }
+    }
+    if let current = order.first {
+      Picker(
+        "Direction",
+        selection: Binding(
+          get: { current.order },
+          set: { order = [RecordOrder(column: current.column, order: $0)] })
+      ) {
+        Text("Ascending").tag(SortOrder.forward)
+        Text("Descending").tag(SortOrder.reverse)
+      }
+    }
+  }
+
   @ViewBuilder private func status(_ list: RecordList?, _ rows: [Record]) -> some View {
     Fetched(live, "rows") { _ in
       if list == nil, live.value ?? nil != nil {
-        if live.error == nil { Text("Fetched 0 rows") }
+        if live.error == nil {
+          RowPlaceholders()
+            .redacted(reason: .placeholder)
+            .accessibilityElement()
+            .accessibilityLabel("Fetched 0 rows")
+        }
       } else if rows.isEmpty {
         Text("No rows")
       }
+    } placeholder: {
+      RowPlaceholders()
     }
   }
 
@@ -91,7 +154,13 @@ struct RecordsPage: View {
           VStack(alignment: .leading) { status(list, rows) }.scenePadding()
         }
         if let list {
-          RecordTable(list: list, rows: rows)
+          if layout == .pictures, let picture = list.picture {
+            ScrollView {
+              PictureGrid(records: rows, list: list, picture: picture).scenePadding()
+            }
+          } else {
+            RecordTable(list: list, rows: rows, order: $order, selection: $selection)
+          }
           if search.isEmpty, list.totals != nil || !list.notes.isEmpty {
             RecordSummary(list: list).scenePadding()
           }
@@ -99,56 +168,204 @@ struct RecordsPage: View {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       .background(Color("bg", bundle: .tokens))
-      .toolbar { ToolbarItem { choice } }
+      .toolbar { toolbar(list) }
+      .inspector(isPresented: $isInspecting) {
+        inspector(list).inspectorColumnWidth(min: 240, ideal: 300, max: 420)
+      }
+    }
+
+    @ToolbarContentBuilder private func toolbar(_ list: RecordList?) -> some ToolbarContent {
+      if list?.choice != nil || chosen != nil {
+        ToolbarItem { choice }
+        ToolbarSpacer(.fixed)
+      }
+      if let list, list.picture != nil {
+        if layout == .pictures, !list.shape.isRanked {
+          ToolbarItem {
+            Menu("Sort", systemImage: "arrow.up.arrow.down") {
+              sorting(list).pickerStyle(.inline)
+            }
+            .help("Sort")
+          }
+        }
+        ToolbarItem { layoutPicker.pickerStyle(.segmented) }
+        ToolbarSpacer(.fixed)
+      }
+      ToolbarItem {
+        Button("Inspector", systemImage: "sidebar.trailing") { isInspecting.toggle() }
+          .help(isInspecting ? "Hide inspector" : "Show inspector")
+      }
+      .visibilityPriority(.high)
+    }
+
+    /// What is known about the selected row, without leaving the table.
+    @ViewBuilder private func inspector(_ list: RecordList?) -> some View {
+      let selected = list?.rows.filter { selection.contains($0.id) } ?? []
+      if let list, selected.count == 1, let record = selected.first {
+        if case .page(let page) = list.columns.first.flatMap(record.link) {
+          DetailPage(page: page, tables: tables(page), isNarrow: true).id(page)
+        } else {
+          Form {
+            ForEach(list.columns) { column in
+              if let text = record.text(column) {
+                LabeledContent(column.label, value: text)
+              }
+            }
+          }
+          .formStyle(.grouped)
+          .textSelection(.enabled)
+        }
+      } else {
+        Text(selected.isEmpty ? "No row selected" : "\(selected.count) rows selected")
+          .foregroundStyle(Color("fg-muted", bundle: .tokens))
+          .frame(maxWidth: .infinity, maxHeight: .infinity)
+      }
     }
   #else
     private func content(_ list: RecordList?, _ rows: [Record]) -> some View {
-      Page(title) {
-        choice
-        status(list, rows)
-        if let list, !rows.isEmpty {
-          Section {
-            ForEach(rows) { record in
-              let placed = PlacedRecord(record, in: list.columns, shape: list.shape)
-              Row(
-                position: list.shape.isRanked ? record.position : nil,
-                title: placed.name, details: placed.details, amount: placed.amount)
-            }
-          }
-          // The sums are for the whole list, not for what a search finds.
-          if search.isEmpty {
-            Section {
-              ForEach(list.totals?.sums ?? [], id: \.label) {
-                LabeledContent($0.label, value: $0.text)
+      Group {
+        if layout == .pictures, let list, let picture = list.picture {
+          pictures(list, rows, picture)
+        } else {
+          Page(title) {
+            status(list, rows)
+            if let list, !rows.isEmpty {
+              Section { RecordRows(list: list, rows: rows) }
+              // The sums are for the whole list, not for what a search finds.
+              if search.isEmpty {
+                Section {
+                  sums(list)
+                } footer: {
+                  notes(list)
+                }
               }
-            } footer: {
-              VStack(alignment: .leading) {
-                ForEach(list.notes, id: \.self) { Text($0) }
-              }
-              .step(.sm)
             }
           }
         }
       }
+      .toolbar { toolbar(list) }
+    }
+
+    /// Not in a `List`, where the whole grid would be one row.
+    private func pictures(_ list: RecordList, _ rows: [Record], _ picture: RecordPicture)
+      -> some View
+    {
+      ScrollView {
+        VStack(alignment: .leading) {
+          status(list, rows)
+          PictureGrid(records: rows, list: list, picture: picture)
+          if search.isEmpty {
+            sums(list)
+            notes(list)
+          }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .scenePadding()
+      }
+      .background(Color("bg", bundle: .tokens))
+    }
+
+    private func sums(_ list: RecordList) -> some View {
+      ForEach(list.totals?.sums ?? [], id: \.label) {
+        LabeledContent($0.label, value: $0.text)
+      }
+    }
+
+    private func notes(_ list: RecordList) -> some View {
+      VStack(alignment: .leading) {
+        ForEach(list.notes, id: \.self) { Text($0) }
+      }
+      .step(.sm)
+    }
+
+    /// What changes the list is in the corner, and what finds something in it is
+    /// at the bottom, where the thumb is.
+    @ToolbarContentBuilder private func toolbar(_ list: RecordList?) -> some ToolbarContent {
+      if let list, list.picture != nil || !list.shape.isRanked {
+        ToolbarItem(placement: .topBarTrailing) {
+          Menu("View options", systemImage: "ellipsis") {
+            if list.picture != nil {
+              layoutPicker.pickerStyle(.inline).labelsHidden()
+            }
+            if !list.shape.isRanked {
+              sorting(list).pickerStyle(.menu)
+            }
+          }
+        }
+      }
+      if let choice = (live.value ?? nil)?.choice {
+        ToolbarItem(placement: .bottomBar) {
+          Menu(choice.label, systemImage: "line.3.horizontal.decrease") {
+            self.choice.pickerStyle(.inline)
+          }
+        }
+        ToolbarSpacer(.fixed, placement: .bottomBar)
+      }
+      DefaultToolbarItem(kind: .search, placement: .bottomBar)
     }
   #endif
 }
 
-#if os(macOS)
-  private struct RecordTable: View {
+/// Rows before they have arrived.
+private struct RowPlaceholders: View {
+  @Space(.md) private var gap
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: gap) {
+      ForEach(0..<12, id: \.self) { _ in
+        Row(title: "The name of a row", details: "What is known about it", amount: "Amount")
+      }
+    }
+    .listRowSeparator(.hidden)
+  }
+}
+
+#if !os(macOS)
+  /// The rows of a list, each leading to its page.
+  struct RecordRows: View {
     let list: RecordList
     let rows: [Record]
 
-    @State private var order: [RecordOrder] = []
-    @State private var selection: Set<Record.ID> = []
+    var body: some View {
+      ForEach(rows) { record in
+        let placed = PlacedRecord(record, in: list.columns, shape: list.shape)
+        Linked(link: list.columns.first.flatMap(record.link)) {
+          Row(
+            position: list.shape.isRanked ? record.position : nil,
+            picture: list.picture.map { Picture(record: record, picture: $0) },
+            title: placed.name, details: placed.details, amount: placed.amount)
+        }
+        .contextMenu { RecordActions(record: record, list: list) }
+      }
+    }
+  }
+#endif
+
+#if os(macOS)
+  struct RecordTable: View {
+    let list: RecordList
+    let rows: [Record]
+
+    @Binding var order: [RecordOrder]
+    @Binding var selection: Set<Record.ID>
+
+    @Environment(\.openPage) private var openPage
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
-      let sorted = order.isEmpty ? rows : rows.sorted(using: order)
-      table(sorted)
+      table
         .monospacedDigit()
         .scrollContentBackground(.hidden)
+        .alternatingRowBackgrounds(.disabled)
+        .contextMenu(forSelectionType: Record.ID.self) { selected in
+          ForEach(links(selected), id: \.link) { item in
+            Button("Open \(item.text)") { open(item.link) }
+          }
+        } primaryAction: { selected in
+          if let first = links(selected).first { open(first.link) }
+        }
         .copyable(
-          sorted.filter { selection.contains($0.id) }
+          rows.filter { selection.contains($0.id) }
             // Columns land in cells when pasted into a spreadsheet.
             .map { record in
               list.columns.map { record.text($0) ?? "" }.joined(separator: "\t")
@@ -156,10 +373,26 @@ struct RecordsPage: View {
         )
     }
 
-    @ViewBuilder private func table(_ sorted: [Record]) -> some View {
+    /// Where one selected row leads.
+    private func links(_ selected: Set<Record.ID>) -> [(text: String, link: RecordLink)] {
+      guard selected.count == 1, let record = rows.first(where: { selected.contains($0.id) })
+      else { return [] }
+      return list.columns.compactMap { column in
+        record.link(column).map { (record.text(column) ?? column.label, $0) }
+      }
+    }
+
+    private func open(_ link: RecordLink) {
+      switch link {
+      case .page(let page): openPage(page)
+      case .site(let address): openURL(address)
+      }
+    }
+
+    @ViewBuilder private var table: some View {
       if list.shape.isRanked {
         // The order is the answer, so the headings do not change it.
-        Table(sorted, selection: $selection) {
+        Table(rows, selection: $selection) {
           TableColumn("Position") { Text($0.position.formatted()) }
             .width(60)
             .alignment(.trailing)
@@ -170,7 +403,7 @@ struct RecordsPage: View {
           }
         }
       } else {
-        Table(sorted, selection: $selection, sortOrder: $order) {
+        Table(rows, selection: $selection, sortOrder: $order) {
           TableColumnForEach(list.columns) { column in
             TableColumn(column.label, sortUsing: RecordOrder(column: column)) {
               cell($0, column)
@@ -184,7 +417,24 @@ struct RecordsPage: View {
 
     private func cell(_ record: Record, _ column: RecordColumn) -> some View {
       let text = record.text(column) ?? ""
-      return Text(text).help(text)
+      return HStack {
+        if column == list.columns.first, let picture = list.picture {
+          Picture(record: record, picture: picture).frame(height: 36)
+        }
+        Text(text)
+      }
+      .frame(height: Self.rowHeight(of: list))
+      .help(text)
+    }
+
+    private static func rowHeight(of list: RecordList) -> CGFloat {
+      list.picture == nil ? 20 : 36
+    }
+
+    /// With the headings and all the rows. A table does not say how tall it is, so
+    /// the rows have a height that is known.
+    static func height(of list: RecordList) -> CGFloat {
+      38 + CGFloat(list.rows.count) * (rowHeight(of: list) + 8)
     }
 
     private func width(of column: RecordColumn) -> CGFloat {
@@ -192,7 +442,7 @@ struct RecordsPage: View {
     }
   }
 
-  private struct RecordSummary: View {
+  struct RecordSummary: View {
     let list: RecordList
 
     var body: some View {

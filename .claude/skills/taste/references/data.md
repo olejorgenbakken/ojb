@@ -248,9 +248,12 @@ row level security` belong in one statement block, because the gap between them
 `form-space-motion.md` already forbids a spinner and asks for progress in
 numbers. For a list that has not arrived:
 
-- **Nothing moves, so there is no skeleton animation.** In the `quiet` voice a
-  skeleton would be a still grey box, which says less than one sentence does.
-- **Say what is happening, in one line**, in the place the content will appear.
+- **Show what was there last time, at once**, and fetch the new answer behind it.
+  See "Kept on the device" below.
+- **The first time, show still shapes** the size and place of what will arrive,
+  in `--surface`. Nothing moves. Stated, and it replaces an earlier ban.
+- **What is happening is still said in one line**, `Fetched 0 rows`, for a reader
+  who cannot see the shapes.
 - **An error states the cause**, as `cli.md` requires: the status and the
   operation, not "something went wrong".
 
@@ -271,6 +274,19 @@ exists to hold.
   refetch.
 - **A failed read keeps what is on screen** and states the error above it.
 - **A lost connection is stated as an error**, because the numbers may be old.
+
+## Kept on the device
+
+Stated. **The last answer to every question is kept where it was read**, so an app
+opens on what it showed last and works without a network.
+
+- **It is deleted at sign-out**, on every platform. It is personal data.
+- **An old answer says how old it is** once fetching a new one has failed. While
+  the new one is on its way nothing is said.
+- **The answer is kept as it arrived**, not as a model, so there is no second
+  format to migrate. One that can no longer be read is thrown away.
+- On Apple platforms it is a protected file in the caches folder. In a browser it
+  is the Cache API.
 
 ## Open points
 

@@ -153,9 +153,13 @@ the screen.
 Nothing animates, so there is no spinner. Both states below were answered
 directly and are closed.
 
-**Loading is progress in numbers** — `42/128`, or a percentage. Not the word
-`Loading`, not a skeleton, not a bar. This follows the technical voice in
-`language.md`: a count is information, a spinner is reassurance.
+**A page that has not arrived is still shapes** in `--surface`, the size and place
+of what will come, so nothing jumps when it does. They do not pulse or shimmer.
+`data.md` says when they are seen, which is only the first time.
+
+**Work that is counted is progress in numbers** — `42/128`, or a percentage. Not
+the word `Loading`, not a bar. This follows the technical voice in `language.md`:
+a count is information, a spinner is reassurance.
 
 ```tsx
 <p>
