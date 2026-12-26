@@ -5,11 +5,18 @@
  * `examples.json` is run against both, so they cannot drift apart.
  */
 
-import { KINDS, PICTURES, SHAPES } from "./source.ts";
-import type { Kind, Picture, Shape } from "./source.ts";
+import {
+  COLUMN_MARKS,
+  KINDS,
+  PICTURES,
+  SECTION_ICONS,
+  SHAPES,
+  VALUE_MARKS,
+} from "./source.ts";
+import type { Icon, Kind, Picture, Shape } from "./source.ts";
 
 export { KINDS, PICTURES, SHAPES };
-export type { Kind, Picture, Shape };
+export type { Icon, Kind, Picture, Shape };
 
 export type Value = string | number | null;
 export type Row = Readonly<Record<string, Value>>;
@@ -93,12 +100,38 @@ export function pictureOf(
     : undefined;
 }
 
-/** The value, with its label in front when it says too little alone. */
-function detail(row: Row, { name, label, kind }: Column): string {
+/** What a section is known by, beside its name or instead of it. */
+export function sectionIcon(slug: string): Icon {
+  return SECTION_ICONS[slug] ?? "list";
+}
+
+/**
+ * One thing said about a row. The label is what its icon stands for, and the
+ * text is empty when the icon says it all.
+ */
+export interface Detail {
+  readonly text: string;
+  readonly mark?: { readonly icon: Icon; readonly label: string };
+}
+
+/** The value, with an icon or its label in front when it says too little alone. */
+function detail(row: Row, { name, label, kind }: Column): Detail | undefined {
   const text = format(row[name], kind);
-  return text && KINDS[kind].needsLabel
-    ? `${label.toLowerCase()} ${text}`
-    : text;
+  const icon = VALUE_MARKS[name]?.[text];
+  if (icon) {
+    return { text: "", mark: { icon, label: text } };
+  }
+  if (!text || !KINDS[kind].needsLabel) {
+    return text ? { text } : undefined;
+  }
+  const word = label.toLowerCase();
+  const mark = COLUMN_MARKS[name];
+  return mark
+    ? {
+        text: mark.unit === undefined ? text : `${text}\u00A0${mark.unit}`,
+        mark: { icon: mark.icon, label: word },
+      }
+    : { text: `${word} ${text}` };
 }
 
 /**
@@ -110,11 +143,16 @@ export function place(list: Columns, row: Row) {
   const [name, ...rest] = list.columns;
   const details = (columns: ReadonlyArray<Column>) =>
     columns.flatMap((column) => detail(row, column) || []);
+  const said = details(rest.filter((column) => column !== amount));
   return {
     name: (name && format(row[name.name], name.kind)) || "Unknown",
-    details: details(rest.filter((column) => column !== amount)).join(", "),
+    // An icon in the middle would break up the sentence.
+    details: [
+      ...said.filter(({ mark }) => !mark),
+      ...said.filter(({ mark }) => mark),
+    ],
     amount: amount ? format(row[amount.name], amount.kind) : "",
-    caption: details(rest)[0] ?? "",
+    caption: details(rest)[0],
   };
 }
 

@@ -48,6 +48,54 @@
       "caption": "rating 9"
     },
     {
+      "shape": "list",
+      "columns": [
+        { "name": "video", "label": "Video", "kind": "text" },
+        { "name": "minutes", "label": "Minutes", "kind": "number" },
+        { "name": "views", "label": "Views", "kind": "number" }
+      ],
+      "row": {
+        "position": 1,
+        "video": "A video",
+        "minutes": 17,
+        "views": 3400
+      },
+      "name": "A video",
+      "details": "[clock] 17 min, [eye] 3 400",
+      "amount": "",
+      "caption": "[clock] 17 min"
+    },
+    {
+      "shape": "list",
+      "columns": [
+        { "name": "film", "label": "Film", "kind": "text" },
+        { "name": "status", "label": "Status", "kind": "text" },
+        { "name": "genre", "label": "Genre", "kind": "text" }
+      ],
+      "row": {
+        "position": 1,
+        "film": "A film",
+        "status": "Watched",
+        "genre": "Drama"
+      },
+      "name": "A film",
+      "details": "Drama, [circle-check]",
+      "amount": "",
+      "caption": "[circle-check]"
+    },
+    {
+      "shape": "list",
+      "columns": [
+        { "name": "series", "label": "Series", "kind": "text" },
+        { "name": "status", "label": "Status", "kind": "text" }
+      ],
+      "row": { "position": 1, "series": "A series", "status": "Running" },
+      "name": "A series",
+      "details": "Running",
+      "amount": "",
+      "caption": "Running"
+    },
+    {
       "shape": "ranking",
       "columns": [
         { "name": "track", "label": "Track", "kind": "text" },

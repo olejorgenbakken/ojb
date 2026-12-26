@@ -5,7 +5,15 @@
  * fails the build wherever a `switch` has not answered for it.
  */
 
-import { KINDS, PICTURES, SHAPES } from "../data/source.ts";
+import {
+  COLUMN_MARKS,
+  ICONS,
+  KINDS,
+  PICTURES,
+  SECTION_ICONS,
+  SHAPES,
+  VALUE_MARKS,
+} from "../data/source.ts";
 import type { GeneratedFile } from "./file.ts";
 
 const PATH = "packages/tokens/apple/Sources/OJBTokens/DataRules.swift";
@@ -24,6 +32,7 @@ export function emitData(): ReadonlyArray<GeneratedFile> {
           swiftEnum("RecordKind", KINDS),
           swiftEnum("RecordShape", SHAPES),
           swiftEnum("RecordPicture", PICTURES),
+          swiftIcons(),
         ].join("\n\n") + "\n",
     },
   ];
@@ -43,4 +52,69 @@ ${cases.map(([key, values]) => `    case .${key}: ${String(values[property])}`).
   return `public enum ${name}: String, Decodable, Sendable {
   case ${cases.map(([key]) => key).join(", ")}
 ${properties.join("")}}`;
+}
+
+/** `credit-card` is not a name in Swift, `creditCard` is. */
+function caseName(icon: string): string {
+  return icon.replaceAll(/-(.)/gu, (_, next: string) => next.toUpperCase());
+}
+
+function swiftIcons(): string {
+  const icons = Object.entries(ICONS);
+  const sections = Object.entries(SECTION_ICONS);
+  const marks = Object.entries(COLUMN_MARKS);
+  const values = Object.entries(VALUE_MARKS).flatMap(([column, byValue]) =>
+    Object.entries(byValue).map(
+      ([value, icon]) =>
+        `      case ("${column}", "${value}"): .${caseName(icon)}`,
+    ),
+  );
+  return `public enum RecordIcon: String, Sendable {
+${icons.map(([icon]) => `  case ${caseName(icon)}${caseName(icon) === icon ? "" : ` = "${icon}"`}`).join("\n")}
+
+  /// The name of the SF Symbol.
+  public var symbol: String {
+    switch self {
+${icons.map(([icon, symbol]) => `    case .${caseName(icon)}: "${symbol}"`).join("\n")}
+    }
+  }
+
+  /// What a section is known by, beside its name or instead of it.
+  public init(section slug: String) {
+    self =
+      switch slug {
+${sections.map(([slug, icon]) => `      case "${slug}": .${caseName(icon)}`).join("\n")}
+      default: .list
+      }
+  }
+
+  /// A word from a fixed set, which an icon can say on a row without columns.
+  init?(column name: String, value: String) {
+    let icon: RecordIcon? =
+      switch (name, value) {
+${values.join("\n")}
+      default: nil
+      }
+    guard let icon else { return nil }
+    self = icon
+  }
+}
+
+/// An icon instead of a label, and a unit where the icon leaves it open.
+struct ColumnMark {
+  let icon: RecordIcon
+  var unit: String?
+
+  init?(column name: String) {
+    switch name {
+${marks
+  .map(
+    ([name, { icon, unit }]) =>
+      `    case "${name}": (icon, unit) = (.${caseName(icon)}, ${unit === undefined ? "nil" : `"${unit}"`})`,
+  )
+  .join("\n")}
+    default: return nil
+    }
+  }
+}`;
 }

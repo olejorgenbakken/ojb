@@ -11,7 +11,7 @@ import {
   search,
   sort,
 } from "./index.ts";
-import type { Columns, Kind, Picture, Row, Value } from "./index.ts";
+import type { Columns, Detail, Kind, Picture, Row, Value } from "./index.ts";
 
 interface Examples {
   format: Array<{ kind: Kind; value: Value; text: string }>;
@@ -49,6 +49,11 @@ function plain(text: string) {
   return text.replaceAll(/\s/gu, " ");
 }
 
+/** An icon is written as `[eye] 12`. */
+function written({ text, mark }: Detail) {
+  return plain(mark ? `[${mark.icon}] ${text}`.trim() : text);
+}
+
 test("a value becomes the same text on every platform", () => {
   for (const { kind, value, text } of examples.format) {
     assert.equal(plain(format(value, kind)), text);
@@ -66,9 +71,9 @@ test("a row is placed the same way on every platform", () => {
   } of examples.place) {
     const placed = place(list, row);
     assert.equal(placed.name, name);
-    assert.equal(plain(placed.details), details);
+    assert.equal(placed.details.map(written).join(", "), details);
     assert.equal(plain(placed.amount), amount);
-    assert.equal(plain(placed.caption), caption);
+    assert.equal(placed.caption ? written(placed.caption) : "", caption);
   }
 });
 

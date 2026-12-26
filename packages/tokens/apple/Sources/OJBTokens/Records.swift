@@ -192,27 +192,56 @@ private func fold(_ text: String) -> String {
     .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
 }
 
+/// One thing said about a row.
+public struct PlacedDetail: Equatable, Sendable {
+  /// Empty when the icon says it all.
+  public let text: String
+  /// Instead of the label.
+  public let icon: RecordIcon?
+  /// With the label, for when the icon is not seen.
+  public let spoken: String
+
+  public init(_ text: String) {
+    (self.text, icon, spoken) = (text, nil, text)
+  }
+
+  /// An icon or the label is in front of a value that says too little alone.
+  init?(_ record: Record, _ column: RecordColumn) {
+    guard let value = record.text(column) else { return nil }
+    if let mark = RecordIcon(column: column.name, value: value) {
+      (text, icon, spoken) = ("", mark, value)
+      return
+    }
+    guard column.kind.needsLabel else {
+      (text, icon, spoken) = (value, nil, value)
+      return
+    }
+    let mark = ColumnMark(column: column.name)
+    let measured = mark?.unit.map { "\(value)\u{A0}\($0)" } ?? value
+    spoken = "\(column.label.lowercased()) \(measured)"
+    icon = mark?.icon
+    text = mark == nil ? spoken : measured
+  }
+}
+
 /// A row where there is no room for columns.
 public struct PlacedRecord: Equatable, Sendable {
   public let name: String
-  public let details: String?
+  public let details: [PlacedDetail]
   public let amount: String?
   /// The one thing said under a picture.
-  public let caption: String?
+  public let caption: PlacedDetail?
 
   public init(_ record: Record, in columns: [RecordColumn], shape: RecordShape) {
     let last = columns.count > 1 ? columns.last : nil
     let amount = last.flatMap { $0.kind.hasUnit || shape.isRanked ? $0 : nil }
-    func detail(_ column: RecordColumn) -> String? {
-      record.text(column).map {
-        column.kind.needsLabel ? "\(column.label.lowercased()) \($0)" : $0
-      }
-    }
-    let details = columns.dropFirst().filter { $0 != amount }.compactMap(detail)
     self.name = columns.first.flatMap(record.text) ?? "Unknown"
-    self.details = details.isEmpty ? nil : details.joined(separator: ", ")
+    let details = columns.dropFirst().filter { $0 != amount }
+      .compactMap { PlacedDetail(record, $0) }
+    // An icon in the middle would break up the sentence.
+    self.details = details.filter { $0.icon == nil } + details.filter { $0.icon != nil }
     self.amount = amount.flatMap(record.text)
-    self.caption = columns.dropFirst().lazy.compactMap(detail).first
+    self.caption = columns.dropFirst().lazy.compactMap { PlacedDetail(record, $0) }.first
   }
 }
 

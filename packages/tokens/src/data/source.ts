@@ -49,6 +49,74 @@ export const PICTURES = {
   wide: { width: 16, height: 9 },
 } as const satisfies Record<string, PictureRules>;
 
+/** Lucide's name on the web, and the SF Symbol that means the same on Apple's. */
+export const ICONS = {
+  ban: "nosign",
+  book: "book.closed",
+  bookmark: "bookmark",
+  "circle-check": "checkmark.circle",
+  clapperboard: "film",
+  clock: "clock",
+  "credit-card": "creditcard",
+  eye: "eye",
+  "gamepad-2": "gamecontroller",
+  heart: "heart",
+  house: "house",
+  list: "list.bullet",
+  "list-music": "music.note.list",
+  mic: "mic",
+  play: "play",
+  "rotate-ccw-clock": "clock.arrow.circlepath",
+  "square-play": "play.rectangle",
+  star: "star",
+  "thumbs-down": "hand.thumbsdown",
+  trophy: "trophy",
+  users: "person.2",
+} as const satisfies Record<string, string>;
+
+export type Icon = keyof typeof ICONS;
+
+/** Instead of the label, and a unit where the icon leaves it open. */
+interface Mark {
+  readonly icon: Icon;
+  readonly unit?: string;
+}
+
+/**
+ * The columns an icon says as clearly as the word does, by their name in the
+ * database. A column that is not here keeps its label.
+ */
+export const COLUMN_MARKS: Readonly<Record<string, Mark>> = {
+  achievements_pct: { icon: "trophy" },
+  hours_played: { icon: "clock", unit: "h" },
+  minutes: { icon: "clock", unit: "min" },
+  plays: { icon: "play" },
+  rating_of_five: { icon: "star" },
+  subscribers: { icon: "users" },
+  views: { icon: "eye" },
+};
+
+/** Words from a fixed set, which an icon can say on a row without columns. */
+export const VALUE_MARKS: Readonly<
+  Record<string, Readonly<Record<string, Icon>>>
+> = {
+  ownership: { Owned: "circle-check" },
+  status: { "On watchlist": "bookmark", Watched: "circle-check" },
+  verdict: { Disliked: "thumbs-down", Favourite: "heart", "Not again": "ban" },
+};
+
+/** By the section's slug in the database. A new one is a list until it is here. */
+export const SECTION_ICONS: Readonly<Record<string, Icon>> = {
+  books: "book",
+  "film-and-tv": "clapperboard",
+  games: "gamepad-2",
+  music: "list-music",
+  podcasts: "mic",
+  subscriptions: "credit-card",
+  updates: "rotate-ccw-clock",
+  youtube: "square-play",
+};
+
 export type Kind = keyof typeof KINDS;
 export type Shape = keyof typeof SHAPES;
 export type Picture = keyof typeof PICTURES;

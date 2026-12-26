@@ -66,6 +66,13 @@ private func plain(_ text: String?) -> String {
   (text ?? "").replacing(/\s/, with: " ")
 }
 
+/// An icon is written as `[eye] 12`.
+private func written(_ detail: PlacedDetail) -> String {
+  plain(
+    detail.icon.map { detail.text.isEmpty ? "[\($0.rawValue)]" : "[\($0.rawValue)] \(detail.text)" }
+      ?? detail.text)
+}
+
 private func record(_ value: Record.Value?, at position: Int = 1) -> Record {
   Record(values: ["position": .number(Decimal(position)), "it": value ?? .missing])
 }
@@ -80,9 +87,9 @@ private func record(_ value: Record.Value?, at position: Int = 1) -> Record {
   for example in Examples.all.place {
     let placed = PlacedRecord(example.row, in: example.columns, shape: example.shape)
     #expect(placed.name == example.name)
-    #expect(plain(placed.details) == example.details)
+    #expect(placed.details.map(written).joined(separator: ", ") == example.details)
     #expect(plain(placed.amount) == example.amount)
-    #expect(plain(placed.caption) == example.caption)
+    #expect(placed.caption.map(written) ?? "" == example.caption)
   }
 }
 

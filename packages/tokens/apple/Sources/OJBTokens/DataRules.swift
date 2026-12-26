@@ -74,3 +74,105 @@ public enum RecordPicture: String, Decodable, Sendable {
     }
   }
 }
+
+public enum RecordIcon: String, Sendable {
+  case ban
+  case book
+  case bookmark
+  case circleCheck = "circle-check"
+  case clapperboard
+  case clock
+  case creditCard = "credit-card"
+  case eye
+  case gamepad2 = "gamepad-2"
+  case heart
+  case house
+  case list
+  case listMusic = "list-music"
+  case mic
+  case play
+  case rotateCcwClock = "rotate-ccw-clock"
+  case squarePlay = "square-play"
+  case star
+  case thumbsDown = "thumbs-down"
+  case trophy
+  case users
+
+  /// The name of the SF Symbol.
+  public var symbol: String {
+    switch self {
+    case .ban: "nosign"
+    case .book: "book.closed"
+    case .bookmark: "bookmark"
+    case .circleCheck: "checkmark.circle"
+    case .clapperboard: "film"
+    case .clock: "clock"
+    case .creditCard: "creditcard"
+    case .eye: "eye"
+    case .gamepad2: "gamecontroller"
+    case .heart: "heart"
+    case .house: "house"
+    case .list: "list.bullet"
+    case .listMusic: "music.note.list"
+    case .mic: "mic"
+    case .play: "play"
+    case .rotateCcwClock: "clock.arrow.circlepath"
+    case .squarePlay: "play.rectangle"
+    case .star: "star"
+    case .thumbsDown: "hand.thumbsdown"
+    case .trophy: "trophy"
+    case .users: "person.2"
+    }
+  }
+
+  /// What a section is known by, beside its name or instead of it.
+  public init(section slug: String) {
+    self =
+      switch slug {
+      case "books": .book
+      case "film-and-tv": .clapperboard
+      case "games": .gamepad2
+      case "music": .listMusic
+      case "podcasts": .mic
+      case "subscriptions": .creditCard
+      case "updates": .rotateCcwClock
+      case "youtube": .squarePlay
+      default: .list
+      }
+  }
+
+  /// A word from a fixed set, which an icon can say on a row without columns.
+  init?(column name: String, value: String) {
+    let icon: RecordIcon? =
+      switch (name, value) {
+      case ("ownership", "Owned"): .circleCheck
+      case ("status", "On watchlist"): .bookmark
+      case ("status", "Watched"): .circleCheck
+      case ("verdict", "Disliked"): .thumbsDown
+      case ("verdict", "Favourite"): .heart
+      case ("verdict", "Not again"): .ban
+      default: nil
+      }
+    guard let icon else { return nil }
+    self = icon
+  }
+}
+
+/// An icon instead of a label, and a unit where the icon leaves it open.
+struct ColumnMark {
+  let icon: RecordIcon
+  var unit: String?
+
+  init?(column name: String) {
+    switch name {
+    case "achievements_pct": (icon, unit) = (.trophy, nil)
+    case "hours_played": (icon, unit) = (.clock, "h")
+    case "minutes": (icon, unit) = (.clock, "min")
+    case "plays": (icon, unit) = (.play, nil)
+    case "rating_of_five": (icon, unit) = (.star, nil)
+    case "subscribers": (icon, unit) = (.users, nil)
+    case "views": (icon, unit) = (.eye, nil)
+    default: return nil
+    }
+  }
+}
