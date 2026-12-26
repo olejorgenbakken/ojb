@@ -105,6 +105,7 @@ unavoidable, is in `references/global-first.md`.
 | Focus           | `currentColor` outline with offset                                 |
 | Radius          | The voice decides. `0` in `quiet`                                  |
 | Shadows         | None                                                               |
+| Surfaces        | Flat. No gradient, no blur                                         |
 | Borders         | Floating layers, form fields, table rows — nowhere else            |
 | Spacing         | `em`, `ch`, `lh` — never px                                        |
 | Density         | Airy, everywhere                                                   |
@@ -117,6 +118,7 @@ unavoidable, is in `references/global-first.md`.
 | Empty           | One sentence, one action                                           |
 | Language        | English, in everything written                                     |
 | Voice           | Impersonal, technical, no pronouns                                 |
+| UI punctuation  | No middle dot between facts, no em dash                            |
 | Browser support | Bleeding edge, no fallbacks                                        |
 | Defaults        | The platform's own are the root; override a stated difference only |
 | Amount of code  | The least that delivers the capability; three questions first      |

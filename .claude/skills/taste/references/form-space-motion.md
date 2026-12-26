@@ -9,6 +9,8 @@ spacing is wrong, and there is nothing else to blame.
 - **Spacing is relative to text** — `em`, `ch` and `lh`, never px. Air tracks
   font size automatically.
 - **No borders and no shadows by default.** Air alone separates content.
+- **No gradients and no blur.** A surface is one flat colour from the token
+  set, floating layers included.
 - **Density is airy**, in apps as well as on websites.
 - **`prefers-reduced-motion`** disables all non-essential motion, in every voice.
 - **Radius and motion are the voice's**, not this file's — see `voices.md`. They
@@ -29,7 +31,9 @@ Borders are forbidden except in exactly these places. This list is closed.
 3. **Table rows.** A 1px rule between rows _and_ faint zebra striping — both,
    not one or the other.
 
-Anything else asking for a border is asking for more space instead.
+Anything else asking for a border is asking for more space instead. That
+includes the coloured stripe along one edge of a card or an alert: the taste
+check rejects any border on a single inline side.
 
 ## How to implement
 

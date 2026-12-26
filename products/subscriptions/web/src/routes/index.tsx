@@ -75,13 +75,11 @@ function Subscriptions() {
       <Show when={result()?.totals}>
         {(totals) => (
           <>
-            <p>
-              {kroner.format(totals().monthly_price_nok ?? 0)} per month ·{" "}
-              {kroner.format(totals().yearly_price_nok ?? 0)} per year
-              <Show when={totals().rate_quoted_on}>
-                {(date) => <> · rate {formatDay(date())}</>}
-              </Show>
-            </p>
+            <p>{kroner.format(totals().monthly_price_nok ?? 0)} per month</p>
+            <p>{kroner.format(totals().yearly_price_nok ?? 0)} per year</p>
+            <Show when={totals().rate_quoted_on}>
+              {(date) => <p>Exchange rate from {formatDay(date())}</p>}
+            </Show>
             <Show when={totals().incomplete_count}>
               {(count) => (
                 <p>

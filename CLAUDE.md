@@ -23,7 +23,7 @@ the taste skill says nothing that contradicts it.
 
 ## Skills copied from other repos
 
-Nine skills sit next to `taste` in `.claude/skills/`, copied at a fixed commit
+Ten skills sit next to `taste` in `.claude/skills/`, copied at a fixed commit
 and chosen by the owner. Do not edit or reformat them. To update one, read the
 new version first, replace the directory and change the commit here.
 
@@ -35,6 +35,7 @@ new version first, replace the directory and change the commit here.
 | `codebase-design`                              | `mattpocock/skills`                | `688f28b` |
 | `accessibility-engineering`                    | `addyosmani/agent-skills`          | `702dac3` |
 | `modern-web-guidance`                          | `GoogleChrome/modern-web-guidance` | `f86bda7` |
+| `unslop-ui`                                    | `felipebasurto/unslop-ui`          | `073666a` |
 
 `taste` and this file win over all of them. Where they are known to disagree:
 
@@ -48,6 +49,10 @@ new version first, replace the directory and change the commit here.
 - **`fix-layout-shift`** installs `playwright-core` in the project and suggests
   skeletons. A new dependency is asked about first, and loading is progress in
   numbers.
+- **`unslop-ui`** allows things this repo has settled: a hairline around cards
+  (U24), skeletons (U34), px spacing (U18), fixed weights and durations (U19,
+  U20), plain words for technical errors (U26) and a next step in every error or
+  empty state (U4). Use it to find what to remove; `taste` says what replaces it.
 
 ## Answer the three questions before writing a new file
 

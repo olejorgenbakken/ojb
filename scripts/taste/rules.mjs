@@ -13,6 +13,9 @@
  * @property {string} reason     What the rule is, and where it is written down.
  */
 
+/** A line that is only a comment: prose about the code, not text in the UI. */
+const COMMENT = /^\s*(?:\/\/|\/?\*|\{\/\*)/u;
+
 /** @type {readonly Rule[]} */
 export const RULES = [
   {
@@ -32,6 +35,57 @@ export const RULES = [
     files: /\.(css|tsx?)$/u,
     pattern: /box-shadow:(?!\s*none\b)/gu,
     reason: "shadows do not exist; floating layers use a hairline border",
+  },
+  {
+    id: "no-text-shadow",
+    files: /\.(css|tsx?)$/u,
+    pattern: /text-shadow:(?!\s*none\b)|\bdrop-shadow\(/gu,
+    reason: "shadows do not exist, on text or shapes — form-space-motion.md",
+  },
+  {
+    id: "no-edge-stripe",
+    files: /\.(css|tsx?)$/u,
+    // `border-left-width` and the like are caught too: the closed list has no
+    // border that sits on one side of the inline axis.
+    pattern:
+      /border-(?:inline-start|inline-end|left|right)(?:-(?:width|style|color))?:(?!\s*(?:0|none)\s*(?:;|\}|$))/gmu,
+    reason: "no edge stripe; the border list is closed — form-space-motion.md",
+  },
+  {
+    id: "no-gradient",
+    files: /\.(css|tsx?)$/u,
+    pattern: /\b(?:linear|radial|conic)-gradient\(|(?<![\w.-])blur\(/gu,
+    reason: "surfaces are flat: no gradient, no blur — form-space-motion.md",
+  },
+  {
+    id: "no-caps",
+    files: /\.(css|tsx?)$/u,
+    pattern:
+      /text-transform:\s*(?:uppercase|capitalize)\b|font-variant(?:-caps)?:[^;}]*\b(?:small|petite|unicase|titling)|letter-spacing:(?!\s*(?:0|normal)\s*(?:;|\}|$))/gmu,
+    reason: "no capitals, small caps or tracking — typography.md",
+  },
+  {
+    id: "no-emoji",
+    files: /\.(css|tsx?)$/u,
+    // Extended_Pictographic alone also holds ©, ™ and ↗, which are text until a
+    // variation selector says otherwise.
+    pattern: /\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F/gu,
+    reason: "no emoji — language.md",
+  },
+  {
+    id: "no-middle-dot",
+    files: /\.tsx$/u,
+    pattern: /[·•]|&(?:middot|bull);/gu,
+    allowLine: COMMENT,
+    reason: "each fact is its own element, not joined by dots — language.md",
+  },
+  {
+    id: "no-em-dash-in-ui",
+    files: /\.tsx$/u,
+    pattern: /—|&mdash;/gu,
+    allowLine: COMMENT,
+    reason:
+      "UI text takes a full stop or a comma, not an em dash — language.md",
   },
   {
     id: "no-hex-colour",

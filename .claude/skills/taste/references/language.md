@@ -13,6 +13,11 @@ removed — the same subtraction that governs the visual system.
 - **Error messages are technically precise.** Exact cause, error code, stack
   trace where useful. Failures are not translated into plain language.
 - **Impersonal.** No pronouns at all.
+- **No middle dot between facts, and no em dash in UI text.** Each fact is its
+  own element: `kr 1 200 per month` and `kr 14 400 per year` are two lines, not
+  one line joined by `·`. A clause that wants an em dash is a new sentence. Both
+  are the fastest tells of generated text. Comments and documentation are not
+  affected.
 
 ### Follows directly from the above
 
