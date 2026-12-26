@@ -10,6 +10,10 @@ why each is tightly fenced.
   status indicators, direction, close. **Never decoration beside a label.**
   A button reading `Save` does not get a disk icon.
 - **Library: Lucide.** Consistent 2px stroke, neutral, broad coverage.
+- **SF Symbols for actions on iPhone and Mac.** Stated. The system draws them to
+  match its own buttons, and people know them. Lucide stays on the web and in the
+  app icon. A symbol in a toolbar always has a label, which is its name to
+  VoiceOver and its help text on a Mac.
 - **A picture of a thing is in full colour**, on every platform. It is there so
   the thing is recognised, and a cover without its colours is a worse cover.
 - **Greyscale at rest and colour on hover is for editorial pages only**, where a
@@ -73,8 +77,7 @@ the frame it gets.
 ## Brand
 
 There is no logo, no wordmark file, no brand colour, and no illustration
-system. The favicon is one Lucide glyph. For subscriptions it is `receipt`.
-Stated.
+system. The favicon and the app icon are one Lucide glyph, `library`. Stated.
 
 ```html
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -83,6 +86,14 @@ Stated.
 Use an SVG favicon with `currentColor` and a `prefers-color-scheme` rule inside
 it, so the tab icon follows the OS mode like everything else. Pick a glyph that
 reads at 16px — Lucide icons with interior detail do not.
+
+**All icons come from one drawing**, `icon.svg` in the product's folder.
+`pnpm generate:icons` makes the favicon, the home screen icons and the layered
+icon for iPhone and Mac from it, and `pnpm generate:check` fails when they differ.
+
+It can be edited in Figma: open the file, change it, choose Outline stroke, and
+export it as a 24 by 24 SVG over the old one. It must be filled shapes, because
+Apple's icon format does not draw strokes.
 
 ## Judgement calls this leaves open
 

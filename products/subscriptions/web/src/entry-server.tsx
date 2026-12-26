@@ -12,6 +12,8 @@ export default createHandler(() => (
           />
           <title>Personal</title>
           <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+          <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+          <link rel="manifest" href="/manifest.webmanifest" />
           {assets}
         </head>
         <body>
