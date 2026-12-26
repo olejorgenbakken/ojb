@@ -6,6 +6,7 @@ import { createMemo, For, Show } from "solid-js";
 import { Cell, Table } from "../../../list";
 import type { List } from "../../../list";
 import { createLive, failed, Fetched } from "../../../live";
+import { Pending } from "../../../pending";
 import { NotFound } from "../../../not-found";
 import { Linked, Picture } from "../../../picture";
 import { useSections } from "../../../sections";
@@ -67,18 +68,22 @@ function Facts(props: { detail: Detail }) {
 function DetailPage(props: { type: RecordType; id: string }) {
   // Read once: another thing is a new component.
   const { type, id } = props;
-  const live = createLive(type.tables, async () => {
-    const { data, error } = await supabase.rpc("read_record", {
-      type_name: type.name,
-      id,
-    });
-    return error
-      ? failed(`Read ${type.name}`, error)
-      : { detail: isDetail(data) ? data : null };
-  });
+  const live = createLive(
+    `record/${type.name}/${id}`,
+    type.tables,
+    async () => {
+      const { data, error } = await supabase.rpc("read_record", {
+        type_name: type.name,
+        id,
+      });
+      return error
+        ? failed(`Read ${type.name}`, error)
+        : { detail: isDetail(data) ? data : null };
+    },
+  );
 
   return (
-    <Fetched live={live} noun="facts">
+    <Fetched live={live} pending={<Pending noun="facts" shape="facts" />}>
       {(value) => (
         <Show when={value().detail} fallback={<NotFound />}>
           {(detail) => (
@@ -106,9 +111,7 @@ export default function Page() {
   const live = useSections();
   const wanted = createMemo(
     () => {
-      const type = live.result.latest?.value?.types.find(
-        ({ name }) => name === params.type,
-      );
+      const type = live.value()?.types.find(({ name }) => name === params.type);
       return type && { type, id: params.id };
     },
     undefined,
@@ -121,7 +124,14 @@ export default function Page() {
       keyed
       when={wanted()}
       fallback={
-        <Show when={live.result.latest?.value}>
+        <Show
+          when={live.value()}
+          fallback={
+            <Show when={!live.error()}>
+              <Pending noun="facts" shape="facts" />
+            </Show>
+          }
+        >
           <NotFound />
         </Show>
       }

@@ -12,7 +12,9 @@ import {
   Switch,
 } from "solid-js";
 
+import { forget } from "./kept";
 import { SectionLinks, SectionsProvider, useSections } from "./sections";
+import { SignOut } from "./sign-out";
 import { describe, supabase } from "./supabase";
 import { Title } from "./title";
 
@@ -28,6 +30,7 @@ function Sidebar() {
         Overview
       </A>
       <SectionLinks live={live} />
+      <SignOut />
     </nav>
   );
 }
@@ -38,6 +41,9 @@ function Root(props: RouteSectionProps) {
   const [authError, setAuthError] = createSignal<string>();
 
   const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    if (!next) {
+      void forget();
+    }
     setSession(next);
   });
   onCleanup(() => {

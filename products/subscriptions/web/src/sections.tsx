@@ -4,6 +4,7 @@ import type { ParentProps } from "solid-js";
 
 import { createLive, failed, Fetched } from "./live";
 import type { Table } from "./live";
+import { Pending } from "./pending";
 import { supabase } from "./supabase";
 
 /** A section of the site, as the database describes it. */
@@ -45,7 +46,7 @@ type Live = ReturnType<
 const Context = createContext<Live>();
 
 export function SectionsProvider(props: ParentProps) {
-  const live = createLive(["section_lists"], fetchSections);
+  const live = createLive("sections", ["section_lists"], fetchSections);
   return <Context.Provider value={live}>{props.children}</Context.Provider>;
 }
 
@@ -69,7 +70,10 @@ export function pathTo({ slug: section, lists }: Section, list: string) {
 /** Every section and its lists. */
 export function SectionLinks(props: { live: Live }) {
   return (
-    <Fetched live={props.live} noun="sections">
+    <Fetched
+      live={props.live}
+      pending={<Pending noun="sections" shape="links" />}
+    >
       {(value) => (
         <ul>
           <For each={value().sections}>

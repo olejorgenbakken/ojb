@@ -45,7 +45,7 @@ body:has([data-start-dev-toolbar]) {
   }
 
   @media (width < 60em) {
-    nav > ul,
+    nav > :is(ul, [data-pending], [data-account]),
     /* The front page leads to every list, and needs no way back to itself. */
     nav:has(> [aria-current="page"]) {
       display: none;
@@ -66,12 +66,52 @@ body:has([data-start-dev-toolbar]) {
       overflow-y: auto;
       padding-block-end: var(--space-lg);
     }
+
+    /* It is under the links instead. */
+    main > [data-account] {
+      display: none;
+    }
+
+    nav > [data-account] {
+      margin-block-start: var(--space-lg);
+    }
   }
 
   @media (width < 20em) {
     nav {
       padding: var(--space-xs) var(--space-xs) 0;
     }
+  }
+}
+
+/* Still, and the size of what will take their place. */
+[data-pending]:not([data-shelf]) {
+  display: grid;
+  gap: var(--space-sm);
+  padding: 0;
+  list-style: none;
+
+  span {
+    display: block;
+    block-size: 1lh;
+    background: var(--surface);
+  }
+}
+
+[data-pending="rows"] span {
+  block-size: 3rem;
+}
+
+[data-pending="links"] span {
+  inline-size: 10ch;
+}
+
+[data-pending="facts"] {
+  max-inline-size: 40ch;
+
+  li:first-child span {
+    inline-size: 12rem;
+    block-size: 12rem;
   }
 }
 
@@ -216,6 +256,38 @@ body:has([data-start-dev-toolbar]) {
     }
   }
 
+  /* The whole list, so there is nothing to swipe to. */
+  @container (width < 40em) {
+    [data-shelf][data-whole] {
+      --item: 7rem;
+
+      grid-auto-flow: row;
+      grid-template-columns: repeat(auto-fill, minmax(var(--item), 1fr));
+      margin-inline: 0;
+      padding: 0;
+      overflow-x: visible;
+    }
+  }
+
+  /* One row of controls, and more only where they do not fit. */
+  search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-md);
+    align-items: baseline;
+    margin-block: var(--space-sm);
+  }
+
+  [data-views] {
+    display: flex;
+    gap: var(--space-sm);
+
+    [aria-current] {
+      font-weight: var(--weight-emphasis);
+      text-decoration: none;
+    }
+  }
+
   dl {
     display: grid;
     gap: var(--space-xs) var(--space-md);
@@ -315,6 +387,10 @@ body:has([data-start-dev-toolbar]) {
       border: 0;
       padding-block: 0;
       text-align: start;
+    }
+
+    thead > tr > [data-amount]:first-child {
+      inline-size: auto;
     }
 
     tr {

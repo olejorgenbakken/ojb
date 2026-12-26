@@ -19,7 +19,10 @@ import type {
 import { useLocation, useSearchParams } from "@solidjs/router";
 import { createMemo, For, Show } from "solid-js";
 
+import { Pending } from "./pending";
 import { Linked, Picture } from "./picture";
+import { Shelf } from "./shelf";
+import { Sums } from "./sums";
 
 /** A list as the database describes it. */
 export type List = Columns & {
@@ -43,7 +46,12 @@ export function isList(value: unknown): value is List {
 }
 
 /** What the reader has asked for. In the address, so it can be bookmarked. */
-export type Wanted = { q?: string; sort?: string; choice?: string };
+export type Wanted = {
+  q?: string;
+  sort?: string;
+  choice?: string;
+  view?: string;
+};
 
 const DIRECTIONS = ["ascending", "descending"] as const;
 
@@ -68,15 +76,23 @@ function Direction(props: { isDescending: boolean }) {
   );
 }
 
-function Heading(props: { column: Column; order: Order | undefined }) {
+/** This page with one thing changed. */
+function useAddress() {
   const location = useLocation();
+  return (name: keyof Wanted, value: string) => {
+    const query = new URLSearchParams(location.search);
+    query.set(name, value);
+    return `${location.pathname}?${query.toString()}`;
+  };
+}
+
+function Heading(props: { column: Column; order: Order | undefined }) {
+  const address = useAddress();
   const order = () =>
     props.order?.column === props.column ? props.order : undefined;
   const href = () => {
-    const query = new URLSearchParams(location.search);
     const isAscending = order()?.isDescending === false;
-    query.set("sort", `${isAscending ? "-" : ""}${props.column.name}`);
-    return `${location.pathname}?${query.toString()}`;
+    return address("sort", `${isAscending ? "-" : ""}${props.column.name}`);
   };
 
   return (
@@ -222,8 +238,105 @@ export function Table(props: {
   );
 }
 
-export function ListView(props: { list: List }) {
+/** What changes the list, in one row under its title. */
+function Controls(props: { list: List; isPictures: boolean }) {
   const [wanted, setWanted] = useSearchParams<Wanted>();
+  const address = useAddress();
+  const views = () => [
+    { name: "list", label: "List", isShown: !props.isPictures },
+    { name: "pictures", label: "Pictures", isShown: props.isPictures },
+  ];
+
+  return (
+    <search>
+      <Show when={props.list.choice}>
+        {(choice) => (
+          <label>
+            {choice().label}{" "}
+            <select
+              onChange={(event) => {
+                setWanted({ choice: event.currentTarget.value });
+              }}
+            >
+              <For each={choice().options}>
+                {(option) => (
+                  <option
+                    value={option.value}
+                    selected={
+                      option.value === (wanted.choice ?? choice().value)
+                    }
+                  >
+                    {option.label}
+                  </option>
+                )}
+              </For>
+            </select>
+          </label>
+        )}
+      </Show>
+      <label>
+        Search{" "}
+        <input
+          type="search"
+          value={wanted.q ?? ""}
+          onInput={(event) => {
+            setWanted({ q: event.currentTarget.value }, { replace: true });
+          }}
+        />
+      </label>
+      {/* Pictures have no headings to sort by. */}
+      <Show when={props.isPictures && !SHAPES[props.list.shape].isRanked}>
+        <label>
+          Sort by{" "}
+          <select
+            onChange={(event) => {
+              setWanted({ sort: event.currentTarget.value });
+            }}
+          >
+            <option value="">Default</option>
+            <For each={props.list.columns}>
+              {(column) => (
+                <For each={["", "-"]}>
+                  {(sign) => (
+                    <option
+                      value={sign + column.name}
+                      selected={wanted.sort === sign + column.name}
+                    >
+                      {column.label}, {DIRECTIONS[Number(sign === "-")]}
+                    </option>
+                  )}
+                </For>
+              )}
+            </For>
+          </select>
+        </label>
+      </Show>
+      <Show when={props.list.picture}>
+        <span data-views>
+          <For each={views()}>
+            {(view) => (
+              <a
+                href={address("view", view.name)}
+                aria-current={view.isShown ? "true" : undefined}
+                noScroll
+              >
+                {view.label}
+              </a>
+            )}
+          </For>
+        </span>
+      </Show>
+    </search>
+  );
+}
+
+export function ListView(props: {
+  list: List;
+  /** False for the answer to an earlier choice. Its rows are not shown. */
+  isCurrent: boolean;
+  isPending: boolean;
+}) {
+  const [wanted] = useSearchParams<Wanted>();
   const text = () => wanted.q ?? "";
   const order = createMemo((): Order | undefined => {
     const isDescending = wanted.sort?.startsWith("-") ?? false;
@@ -239,38 +352,53 @@ export function ListView(props: { list: List }) {
     return current ? sort(found, current) : found;
   });
   const isWhole = () => !text().trim();
+  const pictures = () =>
+    wanted.view === "pictures" ? props.list.picture : null;
 
   return (
     <>
-      <p>
-        <label>
-          Search{" "}
-          <input
-            type="search"
-            value={text()}
-            onInput={(event) => {
-              setWanted({ q: event.currentTarget.value }, { replace: true });
-            }}
-          />
-        </label>
-      </p>
-      <p>
-        <output>
-          {isWhole()
-            ? `${String(rows().length)} rows`
-            : `${String(rows().length)} of ${String(props.list.rows.length)} rows`}
-        </output>
-      </p>
-      <Show when={rows().length}>
-        <Table
-          list={props.list}
-          rows={rows()}
-          order={order()}
-          hasTotals={isWhole()}
-        />
+      <Controls list={props.list} isPictures={pictures() !== null} />
+      <Show when={props.isPending}>
+        <Pending noun="rows" shape={pictures() ?? "rows"} />
       </Show>
-      <Show when={isWhole()}>
-        <For each={props.list.notes}>{(note) => <p>{note}</p>}</For>
+      <Show when={props.isCurrent}>
+        <p>
+          <output>
+            {isWhole()
+              ? `${String(rows().length)} rows`
+              : `${String(rows().length)} of ${String(props.list.rows.length)} rows`}
+          </output>
+        </p>
+        <Show when={rows().length}>
+          <Show
+            when={pictures()}
+            fallback={
+              <Table
+                list={props.list}
+                rows={rows()}
+                order={order()}
+                hasTotals={isWhole()}
+              />
+            }
+          >
+            {(shape) => (
+              <>
+                <Shelf
+                  list={props.list}
+                  rows={rows()}
+                  shape={shape()}
+                  isWhole
+                />
+                <Show when={isWhole()}>
+                  <Sums list={props.list} />
+                </Show>
+              </>
+            )}
+          </Show>
+        </Show>
+        <Show when={isWhole()}>
+          <For each={props.list.notes}>{(note) => <p>{note}</p>}</For>
+        </Show>
       </Show>
     </>
   );

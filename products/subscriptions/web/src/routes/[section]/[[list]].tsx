@@ -4,22 +4,35 @@ import {
   useParams,
   useSearchParams,
 } from "@solidjs/router";
-import { createMemo, For, Match, Show, Switch } from "solid-js";
+import { createMemo, Show } from "solid-js";
 
 import { isList, ListView } from "../../list";
 import type { List, Wanted } from "../../list";
 import { createLive, failed, Fetched } from "../../live";
+import { Pending } from "../../pending";
 import { NotFound } from "../../not-found";
 import { pathTo, useSections } from "../../sections";
 import type { Section } from "../../sections";
 import { supabase } from "../../supabase";
 import { Title } from "../../title";
 
+/** The shape is not known yet, only whether pictures were asked for. */
+function PendingList() {
+  const [wanted] = useSearchParams<Wanted>();
+  return (
+    <Pending
+      noun="rows"
+      shape={wanted.view === "pictures" ? "square" : "rows"}
+    />
+  );
+}
+
 function ListPage(props: { section: Section; title: string }) {
-  const [wanted, setWanted] = useSearchParams<Wanted>();
+  const [wanted] = useSearchParams<Wanted>();
   // Read once: a section that changes is a new component.
   const { section, title } = props;
   const live = createLive(
+    `list/${section.slug}/${title}`,
     section.tables,
     async () => {
       const { data, error } = await supabase.rpc("read_list", {
@@ -41,48 +54,15 @@ function ListPage(props: { section: Section; title: string }) {
   return (
     <>
       <Title>{title}</Title>
-      <Fetched live={live} noun="rows">
+      <Fetched live={live} pending={<PendingList />}>
         {(value) => (
           <Show when={value().list} fallback={<p>No rows</p>}>
             {(list) => (
-              <>
-                <Show when={list().choice}>
-                  {(choice) => (
-                    <p>
-                      <label>
-                        {choice().label}{" "}
-                        <select
-                          onChange={(event) => {
-                            setWanted({ choice: event.currentTarget.value });
-                          }}
-                        >
-                          <For each={choice().options}>
-                            {(option) => (
-                              <option
-                                value={option.value}
-                                selected={
-                                  option.value ===
-                                  (wanted.choice ?? choice().value)
-                                }
-                              >
-                                {option.label}
-                              </option>
-                            )}
-                          </For>
-                        </select>
-                      </label>
-                    </p>
-                  )}
-                </Show>
-                <Switch>
-                  <Match when={isCurrent(list())}>
-                    <ListView list={list()} />
-                  </Match>
-                  <Match when={live.result.loading}>
-                    <p>Fetched 0 rows</p>
-                  </Match>
-                </Switch>
-              </>
+              <ListView
+                list={list()}
+                isPending={!isCurrent(list()) && live.isLoading()}
+                isCurrent={isCurrent(list())}
+              />
             )}
           </Show>
         )}
@@ -97,10 +77,7 @@ export default function Page() {
   const location = useLocation();
   const live = useSections();
   const section = createMemo(
-    () =>
-      live.result.latest?.value?.sections.find(
-        ({ slug }) => slug === params.section,
-      ),
+    () => live.value()?.sections.find(({ slug }) => slug === params.section),
     undefined,
     // A read that brings the same answer must not start the page over.
     { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
@@ -111,7 +88,14 @@ export default function Page() {
       keyed
       when={section()}
       fallback={
-        <Show when={live.result.latest?.value}>
+        <Show
+          when={live.value()}
+          fallback={
+            <Show when={!live.error()}>
+              <PendingList />
+            </Show>
+          }
+        >
           <NotFound />
         </Show>
       }

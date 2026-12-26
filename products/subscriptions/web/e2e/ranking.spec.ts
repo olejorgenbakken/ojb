@@ -39,10 +39,28 @@ test("hides the old ranking until the chosen period arrives", async ({
     list_title: "Artists",
     chosen: "2026",
   });
-  await expect(page.getByText("Fetched 0 rows")).toBeVisible();
+  await expect(page.getByLabel("Fetched 0 rows")).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
 
   answer.resolve();
   await expect(page.getByText("Artist of the year")).toBeVisible();
   await expect(page.getByLabel("Period")).toHaveValue("2026");
+});
+
+testScreens("pictures", async (page) => {
+  await openSignedIn(page, "/music/artists?view=pictures", {
+    sections,
+    read_list: ranking,
+  });
+  await expect(page.getByLabel("Search")).toBeVisible();
+});
+
+test("the choice of pictures is in the address", async ({ page }) => {
+  await open(page);
+  await page.getByRole("link", { name: "Pictures", exact: true }).click();
+  await expect(page).toHaveURL("/music/artists?view=pictures");
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await expect(
+    page.getByRole("link", { name: "Pictures", exact: true }),
+  ).toHaveAttribute("aria-current", "true");
 });

@@ -1,62 +1,127 @@
 import { REALTIME_SUBSCRIBE_STATES } from "@supabase/supabase-js";
 import {
   createEffect,
-  createResource,
+  createMemo,
   createSignal,
   createUniqueId,
+  on,
   onCleanup,
   Show,
-  Suspense,
 } from "solid-js";
 import type { Accessor, JSX } from "solid-js";
 
 import type { Database } from "./database.types";
+import { keep, recall } from "./kept";
 import { describe, supabase } from "./supabase";
 
 export type Table = keyof Database["public"]["Tables"];
 type Failure = { error: string };
+
+const MOMENT = new Intl.DateTimeFormat("en-GB", {
+  dateStyle: "long",
+  timeStyle: "short",
+});
 
 /** What `read` returns instead of a value. */
 export function failed(...cause: Parameters<typeof describe>): Failure {
   return { error: describe(...cause) };
 }
 
+type State<Value> = {
+  value?: Value | undefined;
+  /** When `value` was fetched. */
+  date?: string | undefined;
+  error?: string | undefined;
+  isLoading: boolean;
+};
+
+const isSame = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
 /**
- * Reads again whenever one of the tables changes, or the key does. A view
- * cannot be watched, so `tables` are the ones behind the views that are read.
+ * Shows what was kept from last time, reads, and reads again whenever one of the
+ * tables changes or the key does. A view cannot be watched, so `tables` are the
+ * ones behind the views that are read. `question` names the answer when kept.
  */
 export function createLive<Value extends object>(
+  question: string,
   tables: Array<Table>,
   read: (key: string) => Promise<Value | Failure>,
   key: Accessor<string> = () => "all",
 ) {
-  const [result, { refetch }] = createResource<
-    { value?: Value | undefined; error?: string },
-    string
-  >(key, async (current, { value: previous }) => {
-    const next = await read(current);
-    // What was on screen stays there when a later read fails.
-    return "error" in next
-      ? { value: previous?.value, error: next.error }
-      : { value: next };
-  });
+  const [state, setState] = createSignal<State<Value>>({ isLoading: true });
   const [liveError, setLiveError] = createSignal<string>();
 
-  // A burst of changes is one read after the one that is running.
-  let stale = false;
-  const update = () => {
-    if (result.loading) {
-      stale = true;
+  // Only the last read counts. The key it was for may have changed since.
+  let latest = 0;
+  let isStale = false;
+  let shown: string | undefined;
+
+  async function load(current: string) {
+    latest += 1;
+    const mine = latest;
+    isStale = false;
+    setState((previous) => ({ ...previous, isLoading: true }));
+
+    const name = `${question}/${current}`;
+    const reading = read(current);
+    if (shown !== current) {
+      const kept = await recall<Value>(name).catch(() => undefined);
+      if (mine !== latest) {
+        return;
+      }
+      if (kept) {
+        shown = current;
+        setState({ ...kept, isLoading: true });
+      }
+    }
+
+    const next = await reading;
+    if (mine !== latest) {
+      return;
+    }
+    if ("error" in next) {
+      // What was on screen stays there when a later read fails.
+      setState(({ value, date }) => ({
+        value,
+        date,
+        error: next.error,
+        isLoading: false,
+      }));
     } else {
-      void refetch();
+      const date = new Date().toISOString();
+      shown = current;
+      setState(({ value }) => ({
+        // The same answer is not drawn again.
+        value: isSame(value, next) ? value : next,
+        date,
+        isLoading: false,
+      }));
+      // A full disk only means that the next visit starts empty.
+      void keep(name, { value: next, date }).catch(() => undefined);
+    }
+    if (isStale) {
+      void load(current);
+    }
+  }
+
+  createEffect(
+    on(key, (current) => {
+      void load(current);
+    }),
+  );
+  onCleanup(() => {
+    latest += 1;
+  });
+
+  // A burst of changes is one read after the one that is running.
+  const update = () => {
+    if (state().isLoading) {
+      isStale = true;
+    } else {
+      void load(key());
     }
   };
-  createEffect(() => {
-    if (!result.loading && stale) {
-      stale = false;
-      void refetch();
-    }
-  });
 
   const channel = supabase
     // A name of its own, because removing the last one takes a round trip.
@@ -84,27 +149,49 @@ export function createLive<Value extends object>(
   });
   onCleanup(() => void supabase.removeChannel(channel));
 
-  return { result, liveError };
+  return {
+    value: createMemo(() => state().value),
+    date: () => state().date,
+    error: () => state().error,
+    isLoading: () => state().isLoading,
+    liveError,
+  };
 }
 
 export function Fetched<Value extends object>(props: {
   live: ReturnType<typeof createLive<Value>>;
-  /** What is being fetched, in the plural. */
-  noun: string;
+  /** What is shown until there is an answer. */
+  pending: JSX.Element;
   children: (value: Accessor<Value>) => JSX.Element;
 }) {
-  // `latest`, because a read of `result()` shows the fallback on every refetch.
   return (
-    <Suspense fallback={<p>Fetched 0 {props.noun}</p>}>
+    <>
       <Show when={props.live.liveError()}>
         {(error) => <p role="alert">{error()}</p>}
       </Show>
-      <Show when={props.live.result.latest?.error}>
-        {(error) => <p role="alert">{error()}</p>}
+      <Show when={props.live.error()}>
+        {(error) => (
+          <>
+            <p role="alert">{error()}</p>
+            <Show when={props.live.date()}>
+              {(date) => (
+                <p>
+                  Fetched{" "}
+                  <time datetime={date()}>
+                    {MOMENT.format(new Date(date()))}
+                  </time>
+                </p>
+              )}
+            </Show>
+          </>
+        )}
       </Show>
-      <Show when={props.live.result.latest?.value}>
+      <Show
+        when={props.live.value()}
+        fallback={<Show when={!props.live.error()}>{props.pending}</Show>}
+      >
         {(value) => props.children(value)}
       </Show>
-    </Suspense>
+    </>
   );
 }

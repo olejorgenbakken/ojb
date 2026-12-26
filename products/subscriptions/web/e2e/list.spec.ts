@@ -97,6 +97,43 @@ test("keeps the list when a later read fails", async ({ page }) => {
   await expect(page.getByRole("table")).toBeVisible();
 });
 
+test("opens on what it showed last, and says when that was", async ({
+  page,
+}) => {
+  await open(page);
+  await page.waitForLoadState("networkidle");
+  await page.route("**/rest/v1/rpc/read_list", (route) =>
+    route.fulfill({
+      status: 400,
+      headers: { "access-control-allow-origin": "*" },
+      json: { code: "57014", message: "canceling statement" },
+    }),
+  );
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("Read Subscriptions");
+  await expect(page.getByText(/^Fetched \d/u)).toBeVisible();
+  await expect(page.getByRole("table")).toBeVisible();
+});
+
+test("deletes what was kept at sign-out", async ({ page }) => {
+  const kept = () => page.evaluate(() => caches.keys());
+  await open(page);
+  await expect.poll(kept).toEqual(["answers"]);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(
+    page.getByRole("button", { name: "Sign in with GitHub" }),
+  ).toBeVisible();
+  await expect.poll(kept).toEqual([]);
+});
+
+testScreens("pending", async (page) => {
+  await openSignedIn(page, "/", { sections });
+  await page.route("**/rest/v1/rpc/read_list", () => undefined);
+  await page.goto("/subscriptions");
+  await expect(page.getByLabel("Fetched 0 rows")).toBeVisible();
+});
+
 test("sorts by a column, with what is missing last", async ({ page }) => {
   await open(page);
   const names = page.getByRole("rowheader");

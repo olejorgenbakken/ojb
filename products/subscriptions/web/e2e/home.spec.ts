@@ -36,7 +36,7 @@ test("every control is reached and used from the keyboard", async ({
 test("signs out from the keyboard", async ({ page }) => {
   await openSignedIn(page, "/", home);
   await page.waitForLoadState("networkidle");
-  await page.getByRole("main").getByRole("link").last().focus();
+  await page.getByRole("navigation").getByRole("link").last().focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Sign out" })).toBeFocused();
   await page.keyboard.press("Space");
