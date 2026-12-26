@@ -74,7 +74,7 @@ export const VOICES = [
       easing: "cubic-bezier(0.34, 1.56, 0.64, 1)",
     },
   },
-] as const satisfies readonly Voice[];
+] as const satisfies ReadonlyArray<Voice>;
 
 /** A voice's name, as written in its import path. */
 export type VoiceName = (typeof VOICES)[number]["name"];

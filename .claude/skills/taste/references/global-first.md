@@ -42,16 +42,16 @@ A token has no behaviour; a hook does. `--line-field` went up on first use. A
 
 Going up means a specific file, not a vague direction.
 
-| Kind                             | Where it goes                        | Mechanism that makes it stick                                    |
-| -------------------------------- | ------------------------------------ | ---------------------------------------------------------------- |
-| Colour, space, type              | `@ojb/tokens`                        | `no-raw-*` in the taste check; `generate:check` for the source   |
-| A CSS rule that holds everywhere | the `base` layer                     | `@layer` order fixed once in `shared.css`                        |
-| A shared type or error union     | the owning package's `index.ts`      | Exhaustive `switch` + `assertNever` breaks consumers (`code.md`) |
-| A TypeScript flag                | `tsconfig.base.json`                 | Every package extends it                                         |
-| A lint or format rule            | `.oxlintrc.json`, `.prettierrc.json` | Pre-commit hook, CI                                              |
-| A taste rule machines can check  | `scripts/taste/rules.mjs`            | `check-taste`, plus the Claude Code hook                         |
-| A dependency version             | `pnpm-workspace.yaml` catalog        | `catalog:` in every `package.json`                               |
-| A decision about how we work     | this skill                           | Four enforcement layers                                          |
+| Kind                             | Where it goes                          | Mechanism that makes it stick                                    |
+| -------------------------------- | -------------------------------------- | ---------------------------------------------------------------- |
+| Colour, space, type              | `@ojb/tokens`                          | `no-raw-*` in the taste check; `generate:check` for the source   |
+| A CSS rule that holds everywhere | the `base` layer                       | `@layer` order fixed once in `shared.css`                        |
+| A shared type or error union     | the owning package's `index.ts`        | Exhaustive `switch` + `assertNever` breaks consumers (`code.md`) |
+| A TypeScript flag                | `tsconfig.base.json`                   | Every package extends it                                         |
+| A lint or format rule            | `oxlint.config.ts`, `.prettierrc.json` | Pre-commit hook, CI                                              |
+| A taste rule machines can check  | `scripts/taste/rules.mjs`              | `check-taste`, plus the Claude Code hook                         |
+| A dependency version             | `pnpm-workspace.yaml` catalog          | `catalog:` in every `package.json`                               |
+| A decision about how we work     | this skill                             | Four enforcement layers                                          |
 
 **One version of each dependency, repo-wide.** Two versions of the same library
 is a defect, not an accident: it doubles the bundle, splits the type graph, and

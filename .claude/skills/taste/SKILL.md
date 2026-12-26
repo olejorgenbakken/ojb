@@ -131,7 +131,7 @@ unavoidable, is in `references/global-first.md`.
 | TypeScript      | Strictest available flags                                          |
 | Errors in code  | Typed unions, exhaustive match                                     |
 | Testing         | Pyramid                                                            |
-| Lint            | oxlint with Prettier                                               |
+| Lint            | oxlint with the Cloudflare preset, and Prettier                    |
 | Commits         | Conventional, plus Changesets                                      |
 | Exports         | Named only, subpath per feature                                    |
 | Versioning      | Strict semver                                                      |

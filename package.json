@@ -22,12 +22,14 @@
   },
   "devDependencies": {
     "@changesets/cli": "catalog:",
+    "@cloudflare/oxlint-config": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "@types/node": "catalog:",
     "modern-web-guidance": "catalog:",
     "oxlint": "catalog:",
     "prettier": "catalog:",
+    "tsrs": "catalog:",
     "typedoc": "catalog:",
     "typescript": "catalog:"
   }

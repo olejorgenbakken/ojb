@@ -21,10 +21,10 @@ const RESOURCES = "packages/tokens/generated/android";
 const SHEETS = [
   { mode: "light", directory: "values" },
   { mode: "dark", directory: "values-night" },
-] as const satisfies readonly { mode: Mode; directory: string }[];
+] as const satisfies ReadonlyArray<{ mode: Mode; directory: string }>;
 
 /** `values/colors.xml` and `values-night/colors.xml`. */
-export function emitAndroid(): readonly GeneratedFile[] {
+export function emitAndroid(): ReadonlyArray<GeneratedFile> {
   return SHEETS.map(({ mode, directory }) => ({
     path: `${RESOURCES}/${directory}/colors.xml`,
     text: resources(mode),

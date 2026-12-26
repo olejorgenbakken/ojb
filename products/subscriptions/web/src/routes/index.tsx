@@ -1,9 +1,8 @@
 import {
   createClient,
   isAuthImplicitGrantRedirectError,
-  type Provider,
-  type Session,
 } from "@supabase/supabase-js";
+import type { Provider, Session } from "@supabase/supabase-js";
 import {
   createResource,
   createSignal,
@@ -17,9 +16,16 @@ import {
 
 import type { Database } from "../database.types";
 
+declare global {
+  interface ImportMetaEnv {
+    readonly VITE_SUPABASE_URL: string;
+    readonly VITE_SUPABASE_ANON_KEY: string;
+  }
+}
+
 const supabase = createClient<Database>(
-  import.meta.env["VITE_SUPABASE_URL"],
-  import.meta.env["VITE_SUPABASE_ANON_KEY"],
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_ANON_KEY,
   { auth: { flowType: "pkce" } },
 );
 
@@ -139,32 +145,42 @@ export default function Home() {
   const [session, setSession] = createSignal<Session | null>();
   const [authError, setAuthError] = createSignal<string>();
 
-  const { data } = supabase.auth.onAuthStateChange((_event, next) =>
-    setSession(next),
-  );
-  onCleanup(() => data.subscription.unsubscribe());
+  const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    setSession(next);
+  });
+  onCleanup(() => {
+    data.subscription.unsubscribe();
+  });
 
   // Resolves once the redirect back from a provider has been handled, and is
   // the only place a refused sign-in is reported.
-  void supabase.auth.initialize().then(({ error }) => {
-    if (!error) return;
+  async function reportRedirectError() {
+    const { error } = await supabase.auth.initialize();
+    if (!error) {
+      return;
+    }
     const code = isAuthImplicitGrantRedirectError(error)
       ? error.details?.code
       : error.code;
     setAuthError(describe("Sign-in", { code, message: error.message }));
-  });
+  }
+  void reportRedirectError();
 
   async function signIn(provider: Provider) {
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: location.origin },
     });
-    if (error) setAuthError(describe("Sign-in", error));
+    if (error) {
+      setAuthError(describe("Sign-in", error));
+    }
   }
 
   async function signOut() {
     const { error } = await supabase.auth.signOut({ scope: "local" });
-    if (error) setAuthError(describe("Sign-out", error));
+    if (error) {
+      setAuthError(describe("Sign-out", error));
+    }
   }
 
   return (
@@ -174,10 +190,10 @@ export default function Home() {
       <Switch>
         <Match when={session() === null}>
           <p>
-            <button type="button" onClick={() => signIn("github")}>
+            <button type="button" onClick={() => void signIn("github")}>
               Sign in with GitHub
             </button>{" "}
-            <button type="button" onClick={() => signIn("google")}>
+            <button type="button" onClick={() => void signIn("google")}>
               Sign in with Google
             </button>
           </p>
@@ -185,7 +201,7 @@ export default function Home() {
         <Match when={session()?.user.id}>
           <Subscriptions />
           <p>
-            <button type="button" onClick={signOut}>
+            <button type="button" onClick={() => void signOut()}>
               Sign out
             </button>
           </p>

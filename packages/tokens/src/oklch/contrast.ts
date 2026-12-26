@@ -29,23 +29,25 @@ export const NON_TEXT = 3;
  * slightly different number from every tool that reports a ratio.
  */
 export function relativeLuminance(colour: Rgb8): number {
-  const [r, g, b] = [colour.r, colour.g, colour.b].map((component) => {
-    const channel = component / 255;
-    return channel <= 0.04045
-      ? channel / 12.92
-      : ((channel + 0.055) / 1.055) ** 2.4;
-  }) as [number, number, number];
+  return (
+    0.2126 * linearLight(colour.r) +
+    0.7152 * linearLight(colour.g) +
+    0.0722 * linearLight(colour.b)
+  );
+}
 
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+function linearLight(component: number): number {
+  const channel = component / 255;
+  return channel <= 0.04045
+    ? channel / 12.92
+    : ((channel + 0.055) / 1.055) ** 2.4;
 }
 
 /** The ratio between two colours, from 1 (identical) to 21 (black on white). */
 export function contrastRatio(a: Rgb8, b: Rgb8): number {
-  const [lighter, darker] = [
-    relativeLuminance(a),
-    relativeLuminance(b),
-  ].toSorted((x, y) => y - x) as [number, number];
-  return (lighter + 0.05) / (darker + 0.05);
+  const first = relativeLuminance(a);
+  const second = relativeLuminance(b);
+  return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
 }
 
 /**

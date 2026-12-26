@@ -20,16 +20,21 @@ catalog:
   vite: ^8.4.6
 
   "@changesets/cli": ^2.27.0
+  "@cloudflare/oxlint-config": ^0.4.0
   "@commitlint/cli": ^19.0.0
   "@commitlint/config-conventional": ^19.0.0
   "@types/node": ^24.0.0
   # Exact, because its skill in .claude/skills is copied from the same release.
   modern-web-guidance: 1.0.5
-  oxlint: ^1.0.0
+  oxlint: ^1.97.0
   prettier: ^3.0.0
+  # The type-aware half of oxlint.
+  tsrs: ^7.1.0
   typedoc: ^0.28.0
   typescript: ^5.8.0
 
 permissions:
+  "@cloudflare/oxlint-config":
+    skills: false
   modern-web-guidance:
     skills: false

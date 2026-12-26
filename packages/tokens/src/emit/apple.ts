@@ -23,7 +23,7 @@ const CATALOG = "packages/tokens/generated/apple/Colours.xcassets";
 const INFO = { author: "xcode", version: 1 } as const;
 
 /** The catalog, as one file per token plus the catalog's own marker. */
-export function emitApple(): readonly GeneratedFile[] {
+export function emitApple(): ReadonlyArray<GeneratedFile> {
   return [
     { path: `${CATALOG}/Contents.json`, text: json({ info: INFO }) },
     ...COLOUR_TOKENS.map((token) => ({
@@ -56,7 +56,7 @@ function colourset(light: ResolvedColour, dark: ResolvedColour): string {
  * `srgb` rather than `display-p3`: every token is a grey or a red inside sRGB,
  * and declaring a wider space would claim a precision the source does not have.
  */
-function component({ rgb, alpha }: ResolvedColour): unknown {
+function component({ rgb, alpha }: ResolvedColour) {
   return {
     "color-space": "srgb",
     components: {

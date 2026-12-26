@@ -35,6 +35,6 @@ export function resolveColour(token: ColourToken, mode: Mode): ResolvedColour {
 }
 
 /** Every token, resolved for one mode, in declaration order. */
-export function resolveAll(mode: Mode): readonly ResolvedColour[] {
+export function resolveAll(mode: Mode): ReadonlyArray<ResolvedColour> {
   return COLOUR_TOKENS.map((token) => resolveColour(token, mode));
 }

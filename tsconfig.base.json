@@ -8,6 +8,8 @@
     // Imports carry explicit .ts extensions; TS rewrites them on emit.
     "allowImportingTsExtensions": true,
     "rewriteRelativeImportExtensions": true,
+    // TypeScript 7, which oxlint checks types with, loads no @types by itself.
+    "types": ["node"],
     "jsx": "preserve",
     "jsxImportSource": "solid-js",
 

@@ -1,8 +1,7 @@
 // The engine: turn paths into violations. Knows nothing about how it was
 // invoked, so the CLI and the Claude Code hook share it rather than drifting.
 
-import { readFile, stat } from "node:fs/promises";
-import { glob } from "node:fs/promises";
+import { glob, readFile, stat } from "node:fs/promises";
 
 import { CHECKABLE, ESCAPE_HATCH, RULES } from "./rules.mjs";
 
@@ -30,7 +29,9 @@ export async function collect(paths) {
 
   for (const path of paths) {
     if (CHECKABLE.test(path)) {
-      if (await exists(path)) found.add(path);
+      if (await exists(path)) {
+        found.add(path);
+      }
       continue;
     }
     for await (const entry of glob(`${path}/**/*.{css,ts,tsx}`, {
@@ -63,12 +64,20 @@ export function inspect(file, source) {
   const violations = [];
 
   for (const rule of RULES) {
-    if (!rule.files.test(file)) continue;
+    if (!rule.files.test(file)) {
+      continue;
+    }
 
     lines.forEach((text, index) => {
-      if (rule.allowLine?.test(text)) return;
-      if (text.includes(ESCAPE_HATCH)) return;
-      if (text.match(rule.pattern) === null) return;
+      if (rule.allowLine?.test(text) === true) {
+        return;
+      }
+      if (text.includes(ESCAPE_HATCH)) {
+        return;
+      }
+      if (text.match(rule.pattern) === null) {
+        return;
+      }
 
       violations.push({
         file,

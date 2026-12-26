@@ -23,7 +23,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 
 const files = EMITTERS.flatMap((emit) => emit());
 const isCheck = argv.includes("--check");
-const stale: string[] = [];
+const stale: Array<string> = [];
 
 for (const file of files) {
   const absolute = `${root}${file.path}`;

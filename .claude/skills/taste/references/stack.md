@@ -18,7 +18,8 @@ modern stack available.
   performance-critical pieces; Go for servers and single-binary CLIs; Python for
   scripts, data work and anything adjacent to ML. The repo is genuinely
   polyglot — that is why Moon rather than Nx.
-- **Lint: oxlint with Prettier.**
+- **Lint: oxlint with Prettier.** The whole `@cloudflare/oxlint-config` preset is
+  on, type-aware through `tsrs`; `oxlint.config.ts` holds the exceptions and why.
 
 ## The rule that outlives the list
 

@@ -150,12 +150,8 @@ decision it enforces.
 A line containing `taste-allow` is exempt. It needs a reason on the line, and
 the owner's agreement — it is not a way past a failing check.
 
-`.oxlintrc.json` turns off two rules under `scripts/**`, and JSON has nowhere to
-say why: `no-console` because `cli.md` makes stdout and stderr the interface of
-a CLI, so the rule contradicts a stated decision there; `no-await-in-loop`
-because the checker reads files one at a time on purpose — `Promise.all` over a
-whole repo would hold every file in memory at once. Neither exemption extends
-past `scripts/`.
+`oxlint.config.ts` extends the whole Cloudflare preset. Every rule it turns off
+has its reason beside it. A new exception needs one too.
 
 ## Setup, once per clone
 

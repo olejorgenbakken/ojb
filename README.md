@@ -42,15 +42,15 @@ or through `/hooks`.
 
 ## Commands
 
-| Command            | Does                                      |
-| ------------------ | ----------------------------------------- |
-| `pnpm check`       | Everything Moon knows how to check        |
-| `pnpm lint`        | oxlint, including JSX accessibility rules |
-| `pnpm check:taste` | CSS and conventions no linter can see     |
-| `pnpm typecheck`   | `tsc --build` across the workspace        |
-| `pnpm format`      | Prettier, write                           |
-| `pnpm test`        | Tests, via Moon                           |
-| `pnpm release`     | Publish what Changesets says to publish   |
+| Command            | Does                                     |
+| ------------------ | ---------------------------------------- |
+| `pnpm check`       | Everything Moon knows how to check       |
+| `pnpm lint`        | oxlint, with types and JSX accessibility |
+| `pnpm check:taste` | CSS and conventions no linter can see    |
+| `pnpm typecheck`   | `tsc --build` across the workspace       |
+| `pnpm format`      | Prettier, write                          |
+| `pnpm test`        | Tests, via Moon                          |
+| `pnpm release`     | Publish what Changesets says to publish  |
 
 `check:taste` takes paths, so it works on one file as well as the whole repo:
 

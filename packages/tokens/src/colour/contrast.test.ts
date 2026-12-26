@@ -28,7 +28,7 @@ import {
 import type { Mode } from "./index.ts";
 import { COLOUR_TOKENS, alphaOf, resolve } from "./index.ts";
 
-const MODES: readonly Mode[] = ["light", "dark"];
+const MODES: ReadonlyArray<Mode> = ["light", "dark"];
 
 /** Every background a foreground token can be painted on. */
 const SURFACES = ["bg", "surface", "surface-2"] as const;

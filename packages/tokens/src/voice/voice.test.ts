@@ -16,9 +16,9 @@ import { emitVoices } from "../emit/index.ts";
 import { VOICES } from "./index.ts";
 
 /** Every `--property:` a stylesheet declares, as a sorted list. */
-function declaredProperties(css: string): string[] {
-  return [...css.matchAll(/^\s*(--[\w-]+):/gmu)]
-    .map((match) => match[1] as string)
+function declaredProperties(css: string): Array<string> {
+  return [...css.matchAll(/(?<=^\s*)--[\w-]+(?=:)/gmu)]
+    .map(([name]) => name)
     .toSorted();
 }
 

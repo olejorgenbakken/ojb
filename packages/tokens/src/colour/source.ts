@@ -184,7 +184,7 @@ chroma sRGB still holds there. The dark value gives up chroma (0.17 -> 0.128)
 to do it: a duller red is the price of the contrast floor, and the gamut offers
 nothing else at that lightness.`,
   },
-] as const satisfies readonly ColourToken[];
+] as const satisfies ReadonlyArray<ColourToken>;
 
 /**
  * Resolve a token to an absolute colour in one mode.
@@ -219,20 +219,20 @@ export function alphaOf(token: ColourToken): number {
 }
 
 function findToken(name: string, requestedBy: string): ColourToken {
-  const index = COLOUR_TOKENS.findIndex((token) => token.name === name);
+  const found = COLOUR_TOKENS.find((token) => token.name === name);
   const requesterIndex = COLOUR_TOKENS.findIndex(
     (token) => token.name === requestedBy,
   );
 
-  if (index === -1) {
+  if (found === undefined) {
     throw new Error(
       `--${requestedBy} derives from --${name}, which is not a token`,
     );
   }
-  if (index > requesterIndex) {
+  if (COLOUR_TOKENS.indexOf(found) > requesterIndex) {
     throw new Error(
       `--${requestedBy} derives from --${name}, which is declared after it; the generated CSS would reference an undefined custom property`,
     );
   }
-  return COLOUR_TOKENS[index] as ColourToken;
+  return found;
 }

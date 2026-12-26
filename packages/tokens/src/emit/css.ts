@@ -30,7 +30,7 @@ directions are stated per mode rather than derived, because "the opposite of
 the other" is an invariant the type system does not carry.`;
 
 /** `colour/colour.css`, before Prettier formats it. */
-export function emitCss(): readonly GeneratedFile[] {
+export function emitCss(): ReadonlyArray<GeneratedFile> {
   return [
     { path: "packages/tokens/src/colour/colour.css", text: stylesheet() },
   ];
@@ -64,9 +64,14 @@ function stylesheet(): string {
 
 function seedBlock(mode: "light" | "dark"): string {
   const seeds = SEEDS[mode];
-  return (Object.keys(SEED_PROPERTIES) as (keyof Seeds)[])
+  return Object.keys(SEED_PROPERTIES)
+    .filter((key) => isSeed(key))
     .map((key) => `${SEED_PROPERTIES[key]}: ${String(seeds[key])};`)
     .join("\n");
+}
+
+function isSeed(key: string): key is keyof Seeds {
+  return key in SEED_PROPERTIES;
 }
 
 function declaration(token: ColourToken): string {

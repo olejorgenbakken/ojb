@@ -16,7 +16,9 @@ import { check, format } from "../taste/check.mjs";
 /** @returns {Promise<unknown>} */
 async function readPayload() {
   const chunks = [];
-  for await (const chunk of stdin) chunks.push(chunk);
+  for await (const chunk of stdin) {
+    chunks.push(chunk);
+  }
   const raw = Buffer.concat(chunks).toString("utf8").trim();
   return raw === "" ? {} : JSON.parse(raw);
 }
@@ -42,10 +44,14 @@ try {
 }
 
 const file = editedFile(payload);
-if (file === undefined) exit(0);
+if (file === undefined) {
+  exit(0);
+}
 
 const { violations } = await check([file]);
-if (violations.length === 0) exit(0);
+if (violations.length === 0) {
+  exit(0);
+}
 
 console.error(
   `Taste violations in ${file}. These are rules the owner stated; fix the\n` +

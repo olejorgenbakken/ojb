@@ -1,6 +1,15 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "extends": "./tsconfig.base.json",
-  "files": [],
+  "compilerOptions": {
+    // These run directly under Node or oxlint, so nothing is emitted.
+    "allowJs": true,
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "noEmit": true,
+    "rewriteRelativeImportExtensions": false
+  },
+  "include": ["scripts/**/*", "oxlint.config.ts"],
   "references": [{ "path": "./packages/tokens" }]
 }
