@@ -155,6 +155,8 @@ export function createLive<Value extends object>(
     error: () => state().error,
     isLoading: () => state().isLoading,
     liveError,
+    /** Reads again now. */
+    refresh: update,
   };
 }
 

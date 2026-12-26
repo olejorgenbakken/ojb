@@ -13,6 +13,7 @@ import {
 } from "solid-js";
 
 import { forget } from "./kept";
+import { forgetTold, Notifier } from "./notify";
 import { SectionLinks, SectionsProvider, useSections } from "./sections";
 import { SignOut } from "./sign-out";
 import { describe, supabase } from "./supabase";
@@ -43,6 +44,7 @@ function Root(props: RouteSectionProps) {
   const { data } = supabase.auth.onAuthStateChange((_event, next) => {
     if (!next) {
       void forget();
+      forgetTold();
     }
     setSession(next);
   });
@@ -95,6 +97,7 @@ function Root(props: RouteSectionProps) {
       <Match when={session()?.user.id}>
         <SectionsProvider>
           <Sidebar />
+          <Notifier />
           <main>
             <Suspense>{props.children}</Suspense>
           </main>

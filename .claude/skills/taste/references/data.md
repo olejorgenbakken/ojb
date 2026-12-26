@@ -288,6 +288,23 @@ opens on what it showed last and works without a network.
 - On Apple platforms it is a protected file in the caches folder. In a browser it
   is the Cache API.
 
+**The session is in the keychain**, except in a development build on a Mac. That
+one has no certificate, so the keychain asks for the password after every build.
+It keeps the session in a file in its own container that only the user can read.
+
+## What is new
+
+Stated. **Everything new goes in one log**, the view `updates`, on every platform.
+The database decides what is in it and what is urgent.
+
+- **Something urgent is said at once**, while it is less than a day old. The rest
+  is one summary a day, at 18:00.
+- **Notifications are off until they are turned on**, on the Mac and on the web.
+  What is there at that moment is old news.
+- **A notification leads to what it is about**, and a summary to the log.
+- They need the app to be running, or the page to be open. There is no server
+  that sends them.
+
 ## Open points
 
 - **Where the environment lives is decided**: `.env.local`, git-ignored, with a

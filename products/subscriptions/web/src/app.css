@@ -77,6 +77,12 @@ body:has([data-start-dev-toolbar]) {
     }
   }
 
+  [data-account] {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-sm);
+  }
+
   @media (width < 20em) {
     nav {
       padding: var(--space-xs) var(--space-xs) 0;

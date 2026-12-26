@@ -4,16 +4,35 @@ import SwiftUI
 
 @main
 struct SubscriptionsApp: App {
+  #if os(macOS)
+    @Environment(\.openWindow) private var openWindow
+  #endif
+
   init() {
     Cache.keepPictures()
+    #if os(macOS)
+      Notifier.shared.start()
+    #endif
   }
 
   var body: some Scene {
-    WindowGroup {
+    WindowGroup(id: "main") {
       Home().tasteRoot()
     }
     .defaultSize(width: 1100, height: 700)
     .commands { MenuBar() }
+    #if os(macOS)
+      .onChange(of: Notifier.shared.opened) { _, opened in
+        // The app also runs, and tells what is new, with every window closed.
+        if opened != nil, !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) {
+          openWindow(id: "main")
+        }
+      }
+    #endif
+
+    #if os(macOS)
+      Settings { NotificationSettings().tasteRoot() }
+    #endif
   }
 }
 
@@ -37,7 +56,12 @@ let supabase: SupabaseClient = {
     guard let url = URL(string: connection.url) else {
       throw URLError(.badURL)
     }
-    return try SupabaseClient(supabaseURL: url, supabaseKey: connection.anonKey)
+    var configuration = SupabaseClient.Configuration()
+    #if DEBUG && os(macOS)
+      configuration.auth.storage = SessionFile()
+    #endif
+    return try SupabaseClient(
+      supabaseURL: url, supabaseKey: connection.anonKey, configuration: configuration)
   } catch {
     preconditionFailure("Supabase.plist cannot be used: \(error)")
   }

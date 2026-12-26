@@ -38,6 +38,10 @@ test("signs out from the keyboard", async ({ page }) => {
   await page.waitForLoadState("networkidle");
   await page.getByRole("navigation").getByRole("link").last().focus();
   await page.keyboard.press("Tab");
+  await expect(
+    page.getByRole("button", { name: "Turn on notifications" }),
+  ).toBeFocused();
+  await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Sign out" })).toBeFocused();
   await page.keyboard.press("Space");
   await expect(

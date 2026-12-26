@@ -94,7 +94,7 @@ struct Sidebar: View {
         .navigationTitle("Personal")
       } detail: {
         // A place in the sidebar starts a trail of its own.
-        Trail {
+        Trail(isLog: log != nil && destination == log) {
           screen(destination ?? .overview)
         } page: {
           page($0)
@@ -104,12 +104,27 @@ struct Sidebar: View {
       .focusedSceneValue(\.shortcuts, shortcuts)
       .focusedSceneValue(\.destination, $destination)
       .focusedSceneValue(\.signOut, signOut)
+      .onChange(of: Notifier.shared.opened) { showOpened() }
       .onChange(of: live.value, initial: true) {
+        showOpened()
         // A window is never empty, also when the list it remembers is gone.
         if destination == nil || (live.value != nil && !exists(destination)) {
           destination = .overview
         }
       }
+    }
+
+    private var log: Destination? {
+      live.value?.sections.first { $0.slug == "updates" }.flatMap { section in
+        section.lists.first.map { .list(section: section.slug, title: $0) }
+      }
+    }
+
+    /// A notification leads to the log, and from there to its page.
+    private func showOpened() {
+      guard let opened = Notifier.shared.opened, let log else { return }
+      destination = log
+      if opened == .log { Notifier.shared.opened = nil }
     }
 
     private func exists(_ destination: Destination?) -> Bool {
@@ -200,6 +215,8 @@ extension EnvironmentValues {
 #if os(macOS)
   /// A screen and the pages opened from it, with a way back.
   private struct Trail<Root: View, Next: View>: View {
+    /// The log is where a notification opens its page from.
+    let isLog: Bool
     @ViewBuilder let root: Root
     @ViewBuilder let page: (RecordPage) -> Next
     @State private var path: [Visit] = []
@@ -209,6 +226,11 @@ extension EnvironmentValues {
         root.navigationDestination(for: Visit.self) { page($0.page) }
       }
       .environment(\.openPage) { path.append(Visit(page: $0)) }
+      .onChange(of: Notifier.shared.opened, initial: true) { _, opened in
+        guard isLog, case .page(let page) = opened else { return }
+        path = [Visit(page: page)]
+        Notifier.shared.opened = nil
+      }
     }
   }
 
