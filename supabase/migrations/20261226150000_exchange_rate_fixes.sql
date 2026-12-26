@@ -1,5 +1,5 @@
--- Corrections to the four migrations before this one, which had already been run
--- when these were found. Safe to run more than once.
+-- Corrections to the four migrations before this one. Safe to run more than
+-- once.
 --
 -- 1. collect_exchange_rates() raised "operator does not exist: jsonb ->> bigint"
 --    on every call, so no rate was ever stored.

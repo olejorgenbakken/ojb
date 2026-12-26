@@ -192,11 +192,12 @@ null for a NOK row, and for a total that needed no conversion.
 row level security` belong in one statement block, because the gap between them
   is the whole vulnerability.
 - **A table reached through PostgREST without RLS is a public table.** The anon
-  key sits in the browser, so "nobody knows the URL" is not a control. Whether
-  the existing 78 tables have RLS enabled **cannot be read from a schema dump
-  and has not been verified** — it is the first thing to check before any client
-  gets a key, and 63 of those tables have no user column to write a policy
-  against.
+  key sits in the browser, so "nobody knows the URL" is not a control. Checked
+  against the live database on 2026-12-26: all 78 tables have RLS enabled, and
+  the anon key can read none of them.
+- **A policy without a grant gives nothing.** Every table gets the read policy,
+  but a signed-in client also needs `grant select`, given per table when an app
+  needs it. `subscriptions` is the first.
 - **Sign-up is closed.** "Signed in means you see everything" includes anyone who
   can make an account, so new sign-ups and anonymous sign-ins must be off in the
   dashboard. No migration can set or check that.
@@ -234,7 +235,6 @@ numbers. For a list that has not arrived:
   dashboard, which also means every migration is read before it runs. The CLI is
   available too: behind a proxy that inspects TLS it fails with "Transport
   error" until `NODE_EXTRA_CA_CERTS` points at that proxy's CA bundle.
-  Whether the editor stays the method is a decision, not a default. It does not
-  record what ran, so before a first `db push` each applied version needs
-  `supabase migration repair --status applied`, and the original
-  78 tables need a baseline migration from `supabase db dump`.
+  Whether the editor stays the method is a decision, not a default. The database
+  already has a migration history of 54 entries from outside this repo, so
+  `supabase db push` from here needs that history reconciled first.

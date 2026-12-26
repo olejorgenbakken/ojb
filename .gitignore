@@ -14,6 +14,9 @@ __pycache__/
 .DS_Store
 *.log
 
+# Written by the Supabase CLI; names the project, which the repo must not.
+supabase/.temp/
+
 # Written by the local toolchain proxy, not by anything in this repo.
 .cplt-maven/
 .env
