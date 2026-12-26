@@ -2,113 +2,35 @@ import OJBTokens
 @_spi(Experimental) import Supabase
 import SwiftUI
 
-/// The subscriptions of the signed-in user, fetched again when the database changes.
-@Observable
-final class LiveSubscriptions {
-  enum Result {
-    case fetching
-    case failed(String)
-    case fetched(SubscriptionTotalsNok, [SubscriptionsNok])
-  }
-
-  private(set) var result = Result.fetching
-  private(set) var liveError: String?
-
-  /// Runs until the calling task is cancelled.
-  func follow() async {
-    // Holds one waiting fetch at most, so a burst of changes is one fetch.
-    let (stale, continuation) = AsyncStream.makeStream(
-      of: Void.self, bufferingPolicy: .bufferingNewest(1))
-    continuation.yield()
-
-    let channel = await supabase.channel("subscriptions") {
-      // Without it the channel counts as subscribed before changes are delivered.
-      $0.postgresChanges.waitsForSubscription = true
-    }
-    // The views cannot be watched, so these are the tables behind them.
-    let changes = [
-      await channel.postgresChanges(table: "subscriptions"),
-      await channel.postgresChanges(table: "exchange_rates"),
-    ]
-    let statuses = await channel.statusChanges()
-
-    await withTaskGroup { group in
-      for changes in changes {
-        group.addTask {
-          for await _ in changes { continuation.yield() }
-        }
-      }
-      group.addTask { await self.report(statuses, to: continuation) }
-      group.addTask {
-        // A failure also arrives as a status, which is where it is shown.
-        try? await channel.subscribe()
-      }
-      for await _ in stale {
-        let fetched = await fetch()
-        if !Task.isCancelled { result = fetched }
-      }
-    }
-    result = .fetching
-    liveError = nil
-    await supabase.removeChannel(channel)
-  }
-
-  private func report(
-    _ statuses: AsyncStream<RealtimeChannelStatus>, to stale: AsyncStream<Void>.Continuation
-  ) async {
-    for await status in statuses {
-      if status.isSubscribed {
-        liveError = nil
-        // Changes made while disconnected are never sent.
-        stale.yield()
-      } else if let error = status.error {
-        liveError = describe("Live updates", error)
-      }
-    }
-  }
-
-  private func fetch() async -> Result {
-    async let totals = supabase.from(SubscriptionTotalsNok.self).select().execute().value
-    async let list = supabase.from(SubscriptionsNok.self).select()
-      // The same rows the totals view counts.
-      .where { $0.status.in(["active", "trial"]) }
-      .order { $0.service.asc() }
-      .execute().value
-
-    do {
-      guard let totals = try await totals.first else {
-        return .failed("Read subscription_totals_nok failed: 0 rows (no code)")
-      }
-      do {
-        return .fetched(totals, try await list)
-      } catch {
-        return .failed(describe("Read subscriptions_nok", error))
-      }
-    } catch {
-      return .failed(describe("Read subscription_totals_nok", error))
-    }
-  }
-}
-
-struct FetchedSubscriptions: View {
-  let subscriptions: LiveSubscriptions
+struct SubscriptionsPage: View {
+  @State private var live = Live<(totals: SubscriptionTotalsNok, list: [SubscriptionsNok])>()
 
   var body: some View {
-    if let error = subscriptions.liveError {
-      Text(error)
+    Page("Subscriptions") {
+      Fetched(live, "subscriptions") { SubscriptionList(totals: $0.totals, list: $0.list) }
     }
-    switch subscriptions.result {
-    case .fetching:
-      Text("Fetched 0 subscriptions")
-    case .failed(let error):
-      Text(error)
-    case .fetched(let totals, let list):
-      SubscriptionList(totals: totals, list: list)
+    .task {
+      await live.follow(["subscriptions", "exchange_rates"]) {
+        async let totals = read("subscription_totals_nok") {
+          try await supabase.from(SubscriptionTotalsNok.self).select().execute().value
+        }
+        async let list = read("subscriptions_nok") {
+          try await supabase.from(SubscriptionsNok.self).select()
+            // The same rows the totals view counts.
+            .where { $0.status.in(["active", "trial"]) }
+            .order { $0.service.asc() }
+            .execute().value
+        }
+        guard let first = try await totals.first else {
+          throw ReadFailure(description: "Read subscription_totals_nok failed: 0 rows (no code)")
+        }
+        return (first, try await list)
+      }
     }
   }
 }
 
-struct SubscriptionList: View {
+private struct SubscriptionList: View {
   let totals: SubscriptionTotalsNok
   let list: [SubscriptionsNok]
 
@@ -117,8 +39,10 @@ struct SubscriptionList: View {
       Text("No subscriptions")
     } else {
       Section {
-        ForEach(list, id: \.id) { subscription in
-          SubscriptionRow(subscription: subscription)
+        ForEach(list, id: \.id) {
+          Row(
+            title: $0.service, details: $0.details,
+            amount: $0.priceNok.map(kroner) ?? "Unknown")
         }
       }
       Section {
@@ -141,40 +65,19 @@ struct SubscriptionList: View {
   }
 }
 
-private struct SubscriptionRow: View {
-  let subscription: SubscriptionsNok
-
-  @Environment(\.dynamicTypeSize) private var size
-
-  var body: some View {
-    // Not `LabeledContent`: it moves the price below a label that wraps, and the
-    // prices then no longer line up.
-    let layout =
-      size.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
-    layout {
-      VStack(alignment: .leading) {
-        Text(subscription.service).step(.base, emphasis: true)
-        Text(details).step(.sm)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      Text(subscription.priceNok.map(kroner) ?? "Unknown")
-    }
-    .accessibilityElement(children: .combine)
-  }
-
-  private var details: String {
+extension SubscriptionsNok {
+  fileprivate var details: String {
     [
-      subscription.plan,
+      plan,
       "billed \(billed)",
-      subscription.renewalDate?.date().map { "renews \(dayAndMonth($0))" },
+      renewalDate?.date().map { day in "renews \(dayAndMonth(day))" },
     ]
     .compactMap(\.self)
     .joined(separator: ", ")
   }
 
   private var billed: String {
-    switch subscription.billingPeriod {
+    switch billingPeriod {
     case "one_time": "once"
     case let period: period ?? "unknown"
     }
@@ -187,6 +90,6 @@ private func kroner(_ amount: Decimal) -> String {
   )
 }
 
-private func dayAndMonth(_ day: Date) -> String {
+nonisolated private func dayAndMonth(_ day: Date) -> String {
   day.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "en_GB")))
 }

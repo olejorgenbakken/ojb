@@ -9,7 +9,8 @@
   "scripts": {
     "check": "moon run :check",
     "check:taste": "node scripts/check-taste.mjs",
-    "dev:ios": "node scripts/watch-ios.mjs products/subscriptions/ios",
+    "dev:ios": "node scripts/watch-apple.mjs products/subscriptions/ios",
+    "dev:mac": "node scripts/watch-apple.mjs products/subscriptions/ios --mac",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "generate:check": "node scripts/generate-tokens.ts --check",

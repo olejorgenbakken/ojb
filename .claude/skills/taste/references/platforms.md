@@ -37,6 +37,12 @@ corners on Android and contradict what he said about designing with the
 platform; and the platform winning outright on native, which would leave the
 taste applying only to web, TUI and CLI, and then it would not be one taste.
 
+## Navigation
+
+Stated. **The app is called Personal and opens on an overview**: a list of
+sections, tap in and go back, the same on iPhone, Mac and web. No tab bar. On the
+web the sections are plain links at the top of every page.
+
 ## Per platform
 
 **Web.** The stated rules stand in full, including `--radius: 0`. This is not

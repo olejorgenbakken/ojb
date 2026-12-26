@@ -1,0 +1,160 @@
+import { AxeBuilder } from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+import type { Page, WebSocketRoute } from "@playwright/test";
+
+import type { Json } from "../src/database.types";
+
+const session = {
+  access_token: "test",
+  refresh_token: "test",
+  token_type: "bearer",
+  expires_in: 3600,
+  expires_at: 4_102_444_800,
+  user: { id: "00000000-0000-0000-0000-000000000000", aud: "authenticated" },
+};
+
+type Join = { config: { postgres_changes: Array<object> } };
+type Frame = [
+  joinRef: string,
+  ref: string,
+  topic: string,
+  event: string,
+  payload: Join,
+];
+type OnJoin = (socket: WebSocketRoute, topic: string) => void;
+
+export async function openSignedOut(page: Page) {
+  await page.route("http://localhost:54321/**", (route) => route.abort());
+  await page.goto("/");
+  await expect(
+    page.getByRole("button", { name: "Sign in with GitHub" }),
+  ).toBeVisible();
+}
+
+function isFrame(value: unknown): value is Frame {
+  return Array.isArray(value) && value.length === 5;
+}
+
+// Joins every channel, and hands over each socket the page opens.
+async function serveRealtime(page: Page, onJoin?: OnJoin) {
+  await page.routeWebSocket(/\/realtime\/v1\/websocket/u, (socket) => {
+    socket.onMessage((message) => {
+      const frame: unknown = JSON.parse(String(message));
+      if (!isFrame(frame)) {
+        throw new Error(`Unknown realtime message: ${String(message)}`);
+      }
+      const [joinRef, ref, topic, event, payload] = frame;
+      // The client only accepts the tables it asked for, in the same order.
+      const response =
+        event === "phx_join"
+          ? {
+              postgres_changes: payload.config.postgres_changes.map(
+                (change, index) => Object.assign(change, { id: index + 1 }),
+              ),
+            }
+          : {};
+      socket.send(
+        JSON.stringify([
+          joinRef,
+          ref,
+          topic,
+          "phx_reply",
+          { status: "ok", response },
+        ]),
+      );
+      if (event === "phx_join") {
+        onJoin?.(socket, topic);
+      }
+    });
+  });
+}
+
+/** The rows of each view. One that is missing is empty. */
+type Views = Record<string, Json>;
+
+export async function openSignedIn(
+  page: Page,
+  path: string,
+  views: Views,
+  onJoin?: OnJoin,
+) {
+  await page.addInitScript((value) => {
+    localStorage.setItem("sb-localhost-auth-token", value);
+  }, JSON.stringify(session));
+  await serveRealtime(page, onJoin);
+  await page.route("http://localhost:54321/**", (route) => {
+    const view = new URL(route.request().url()).pathname.split("/").at(-1);
+    return route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: views[view ?? ""] ?? [],
+    });
+  });
+  await page.goto(path);
+  await expect(page.getByRole("navigation")).toBeVisible();
+}
+
+/** Tells the page that a row in the first table it watches was deleted. */
+export function sendChange(
+  socket: WebSocketRoute,
+  topic: string,
+  table: string,
+) {
+  const data = {
+    type: "DELETE",
+    schema: "public",
+    table,
+    commit_timestamp: "2026-12-26T12:00:00Z",
+    columns: [],
+    old_record: { id: 1 },
+    errors: null,
+  };
+  socket.send(
+    JSON.stringify([null, null, topic, "postgres_changes", { ids: [1], data }]),
+  );
+}
+
+const widths = [375, 1440];
+const modes = ["light", "dark"] as const;
+// The browser's own text size setting. WCAG 1.4.4 asks for twice the default.
+const textSizes = [16, 32];
+
+/** One picture and one accessibility check per width, mode and text size. */
+export function testScreens(view: string, open: (page: Page) => Promise<void>) {
+  for (const width of widths) {
+    for (const colorScheme of modes) {
+      for (const textSize of textSizes) {
+        const name = `${view}-${String(width)}-${colorScheme}-${String(textSize)}`;
+
+        test(name, async ({ page }) => {
+          await page.setViewportSize({ width, height: 900 });
+          await page.emulateMedia({ colorScheme });
+          const devtools = await page.context().newCDPSession(page);
+          await devtools.send("Page.enable");
+          await devtools.send("Page.setFontSizes", {
+            fontSizes: { standard: textSize },
+          });
+          await open(page);
+
+          const overflow = await page.evaluate(
+            () =>
+              document.documentElement.scrollWidth -
+              document.documentElement.clientWidth,
+          );
+          expect(overflow, "content wider than the screen").toBe(0);
+
+          const { violations } = await new AxeBuilder({ page })
+            .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+            .options({
+              rules: { "color-contrast-enhanced": { enabled: true } },
+            })
+            .analyze();
+          expect(violations).toEqual([]);
+
+          await expect(page).toHaveScreenshot(`${name}.png`, {
+            fullPage: true,
+          });
+        });
+      }
+    }
+  }
+}

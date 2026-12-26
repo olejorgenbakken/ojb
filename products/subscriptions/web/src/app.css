@@ -14,6 +14,25 @@ body:has([data-start-dev-toolbar]) {
   padding-block-end: calc(5rem + env(safe-area-inset-bottom));
 }
 
+@scope (nav) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs) var(--space-md);
+    padding: var(--space-lg) var(--space-lg) 0;
+  }
+
+  [aria-current="page"] {
+    font-weight: var(--weight-emphasis);
+  }
+
+  @media (width < 20em) {
+    :scope {
+      padding: var(--space-xs) var(--space-xs) 0;
+    }
+  }
+}
+
 @scope (main) {
   :scope {
     padding: var(--space-lg);
@@ -30,15 +49,15 @@ body:has([data-start-dev-toolbar]) {
     text-align: start;
   }
 
-  /* The price: digits line up only from the end. */
+  /* A price or a count: digits line up only from the end. */
   th:last-child,
   td:last-child {
     text-align: end;
   }
 
-  /* The plan and the billing period give way, so the price stays on screen. */
+  /* Columns marked `data-wide` give way, so the last one stays on screen. */
   @media (width < 40em) {
-    :is(th, td):is(:nth-child(2), :nth-child(4)):not(:last-child) {
+    [data-wide] {
       display: none;
     }
 
@@ -58,8 +77,8 @@ body:has([data-start-dev-toolbar]) {
       hyphens: auto;
     }
 
-    /* Three columns do not fit, so each cell gets its own line. */
-    :is(th, td):is(:nth-child(odd), :last-child) {
+    /* The columns do not fit, so each cell gets its own line. */
+    :is(th, td):not([data-wide]) {
       display: block;
       border: 0;
       padding-block: 0;

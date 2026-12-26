@@ -22,6 +22,18 @@ Where data lives, who owns the logic, and what reaches a client.
   GitHub and Google come first; the other three follow.
 - **The subscriptions list shows what is being paid for**: active and trial, the
   rows the total counts. Not expired or cancelled ones.
+- **Every table with content is shown in the apps, read only.** An empty table is
+  hidden until it has rows, and a lookup table is shown only through the rows
+  that use it.
+- **The database describes the screens.** A section is a view with the columns
+  worth seeing, in reading order. Each app has one general screen that draws
+  whatever the view holds, so a new section is a migration and no app code.
+  Subscriptions and Music stay written by hand until that screen can do sums and
+  periods.
+- **Contacts, accounts and health are locked to his own user**, not to anyone
+  who is signed in.
+- **Music counts plays, not hours**: the ten most played artists and tracks, for
+  the last 30 days, all time and each year, opening on the last 30 days.
 - **RLS is on for every table, with one policy: signed in means you see
   everything.** True while there is one user; the day there is a second, the fix
   is a user column, not a wider policy.
@@ -239,6 +251,7 @@ exists to hold.
   disconnected are never sent.
 - **What is on screen stays until the new answer arrives.** No fallback on a
   refetch.
+- **A failed read keeps what is on screen** and states the error above it.
 - **A lost connection is stated as an error**, because the numbers may be old.
 
 ## Open points

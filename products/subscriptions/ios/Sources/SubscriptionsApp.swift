@@ -50,46 +50,45 @@ func describe(_ operation: String, _ error: any Error) -> String {
 struct Home: View {
   @State private var status = AuthStatus.loading
   @State private var authError: String?
-  @State private var subscriptions = LiveSubscriptions()
-
-  private var userID: UUID? {
-    guard case .signedIn(let session) = status else { return nil }
-    return session.user.id
-  }
 
   var body: some View {
-    NavigationStack {
-      List {
-        if let authError {
-          Text(authError)
-        }
-        switch status {
-        case .loading:
-          EmptyView()
-        case .signedOut:
-          Section {
+    Group {
+      switch status {
+      case .loading:
+        Color("bg", bundle: .tokens).ignoresSafeArea()
+      case .signedOut:
+        NavigationStack {
+          Page("Personal") {
+            failure
             Button("Sign in with GitHub") { signIn(.github) }
             Button("Sign in with Google") { signIn(.google) }
           }
-        case .signedIn:
-          FetchedSubscriptions(subscriptions: subscriptions)
-          Section {
-            Button("Sign out", action: signOut)
+        }
+      case .signedIn:
+        NavigationStack {
+          Page("Personal") {
+            failure
+            Section {
+              NavigationLink("Subscriptions") { SubscriptionsPage() }
+              NavigationLink("Music") { MusicPage() }
+            }
+            Section {
+              Button("Sign out", action: signOut)
+            }
           }
         }
       }
-      .scrollContentBackground(.hidden)
-      .background(Color("bg", bundle: .tokens))
-      .navigationTitle("Subscriptions")
     }
     .task {
       for await change in supabase.auth.events() {
         status = change.status
       }
     }
-    // The user and not the session, which is replaced on every token refresh.
-    .task(id: userID) {
-      if userID != nil { await subscriptions.follow() }
+  }
+
+  @ViewBuilder private var failure: some View {
+    if let authError {
+      Text(authError)
     }
   }
 

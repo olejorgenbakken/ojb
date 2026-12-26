@@ -1,12 +1,95 @@
-import { Router } from "@solidjs/router";
+import { A, Router } from "@solidjs/router";
+import type { RouteSectionProps } from "@solidjs/router";
 import { FileRoutes } from "@solidjs/start/router";
-import { Suspense } from "solid-js";
+import { isAuthImplicitGrantRedirectError } from "@supabase/supabase-js";
+import type { Provider, Session } from "@supabase/supabase-js";
+import {
+  createSignal,
+  Match,
+  onCleanup,
+  Show,
+  Suspense,
+  Switch,
+} from "solid-js";
+
+import { describe, supabase } from "./supabase";
+import { Title } from "./title";
 
 import "./app.css";
 
+/** Every page, or the sign-in in its place. */
+function Root(props: RouteSectionProps) {
+  const [session, setSession] = createSignal<Session | null>();
+  const [authError, setAuthError] = createSignal<string>();
+
+  const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    setSession(next);
+  });
+  onCleanup(() => {
+    data.subscription.unsubscribe();
+  });
+
+  // Resolves once the redirect back from a provider has been handled, and is
+  // the only place a refused sign-in is reported.
+  async function reportRedirectError() {
+    const { error } = await supabase.auth.initialize();
+    if (!error) {
+      return;
+    }
+    const code = isAuthImplicitGrantRedirectError(error)
+      ? error.details?.code
+      : error.code;
+    setAuthError(describe("Sign-in", { code, message: error.message }));
+  }
+  void reportRedirectError();
+
+  async function signIn(provider: Provider) {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: location.origin },
+    });
+    if (error) {
+      setAuthError(describe("Sign-in", error));
+    }
+  }
+
+  return (
+    <Switch>
+      <Match when={session() === null}>
+        <main>
+          <Title>Personal</Title>
+          <Show when={authError()}>
+            {(error) => <p role="alert">{error()}</p>}
+          </Show>
+          <p>
+            <button type="button" onClick={() => void signIn("github")}>
+              Sign in with GitHub
+            </button>{" "}
+            <button type="button" onClick={() => void signIn("google")}>
+              Sign in with Google
+            </button>
+          </p>
+        </main>
+      </Match>
+      <Match when={session()?.user.id}>
+        <nav>
+          <A href="/" end>
+            Personal
+          </A>
+          <A href="/subscriptions">Subscriptions</A>
+          <A href="/music">Music</A>
+        </nav>
+        <main>
+          <Suspense>{props.children}</Suspense>
+        </main>
+      </Match>
+    </Switch>
+  );
+}
+
 export default function App() {
   return (
-    <Router root={(props) => <Suspense>{props.children}</Suspense>}>
+    <Router root={Root}>
       <FileRoutes />
     </Router>
   );
