@@ -110,7 +110,11 @@ export type Database = {
           created_at: string;
           description: string | null;
           game_title_id: string;
+          hidden: boolean | null;
+          icon_gray_url: string | null;
+          icon_url: string | null;
           id: string;
+          metadata: NonNullable<Json>;
           name: string;
           platform: string | null;
           points: number | null;
@@ -124,7 +128,11 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           game_title_id: string;
+          hidden?: boolean | null;
+          icon_gray_url?: string | null;
+          icon_url?: string | null;
           id?: string;
+          metadata?: NonNullable<Json>;
           name: string;
           platform?: string | null;
           points?: number | null;
@@ -137,7 +145,11 @@ export type Database = {
           created_at?: string;
           description?: string | null;
           game_title_id?: string;
+          hidden?: boolean | null;
+          icon_gray_url?: string | null;
+          icon_url?: string | null;
           id?: string;
+          metadata?: NonNullable<Json>;
           name?: string;
           platform?: string | null;
           points?: number | null;
@@ -737,15 +749,20 @@ export type Database = {
         Row: {
           account_id: string | null;
           author: string | null;
+          average_rating: number | null;
           category_id: string | null;
           cover_url: string | null;
           created_at: string;
           currency: string;
+          description: string | null;
           edition_confidence: string | null;
           edition_count: number | null;
           first_publish_year: number | null;
           format: string | null;
           genre: string | null;
+          google_books_info_url: string | null;
+          google_books_preview_url: string | null;
+          google_books_volume_id: string | null;
           id: string;
           image_url: string | null;
           isbn: string | null;
@@ -754,6 +771,7 @@ export type Database = {
           language: string | null;
           local_source_name: string | null;
           location_id: string | null;
+          metadata: NonNullable<Json>;
           notes: string | null;
           openlibrary_edition_key: string | null;
           openlibrary_work_key: string | null;
@@ -770,6 +788,7 @@ export type Database = {
           purchase_price: number | null;
           purchase_retailer: string | null;
           rating: number | null;
+          ratings_count: number | null;
           retailer: string | null;
           retailer_id: string | null;
           source: string | null;
@@ -784,15 +803,20 @@ export type Database = {
         Insert: {
           account_id?: string | null;
           author?: string | null;
+          average_rating?: number | null;
           category_id?: string | null;
           cover_url?: string | null;
           created_at?: string;
           currency?: string;
+          description?: string | null;
           edition_confidence?: string | null;
           edition_count?: number | null;
           first_publish_year?: number | null;
           format?: string | null;
           genre?: string | null;
+          google_books_info_url?: string | null;
+          google_books_preview_url?: string | null;
+          google_books_volume_id?: string | null;
           id?: string;
           image_url?: string | null;
           isbn?: string | null;
@@ -801,6 +825,7 @@ export type Database = {
           language?: string | null;
           local_source_name?: string | null;
           location_id?: string | null;
+          metadata?: NonNullable<Json>;
           notes?: string | null;
           openlibrary_edition_key?: string | null;
           openlibrary_work_key?: string | null;
@@ -817,6 +842,7 @@ export type Database = {
           purchase_price?: number | null;
           purchase_retailer?: string | null;
           rating?: number | null;
+          ratings_count?: number | null;
           retailer?: string | null;
           retailer_id?: string | null;
           source?: string | null;
@@ -830,15 +856,20 @@ export type Database = {
         Update: {
           account_id?: string | null;
           author?: string | null;
+          average_rating?: number | null;
           category_id?: string | null;
           cover_url?: string | null;
           created_at?: string;
           currency?: string;
+          description?: string | null;
           edition_confidence?: string | null;
           edition_count?: number | null;
           first_publish_year?: number | null;
           format?: string | null;
           genre?: string | null;
+          google_books_info_url?: string | null;
+          google_books_preview_url?: string | null;
+          google_books_volume_id?: string | null;
           id?: string;
           image_url?: string | null;
           isbn?: string | null;
@@ -847,6 +878,7 @@ export type Database = {
           language?: string | null;
           local_source_name?: string | null;
           location_id?: string | null;
+          metadata?: NonNullable<Json>;
           notes?: string | null;
           openlibrary_edition_key?: string | null;
           openlibrary_work_key?: string | null;
@@ -863,6 +895,7 @@ export type Database = {
           purchase_price?: number | null;
           purchase_retailer?: string | null;
           rating?: number | null;
+          ratings_count?: number | null;
           retailer?: string | null;
           retailer_id?: string | null;
           source?: string | null;
@@ -2756,6 +2789,8 @@ export type Database = {
       };
       game_titles: {
         Row: {
+          app_store_id: number | null;
+          app_store_last_updated_at: string | null;
           developer: string | null;
           developer_id: string | null;
           developers: string | null;
@@ -2767,20 +2802,29 @@ export type Database = {
           genre: string | null;
           header_image: string | null;
           id: string;
+          igdb_aggregated_rating: number | null;
+          igdb_id: number | null;
+          igdb_last_updated_at: string | null;
+          igdb_rating: number | null;
+          igdb_rating_count: number | null;
           image_url: string | null;
           metacritic_score: string | null;
           metacritic_url: string | null;
+          metadata: NonNullable<Json>;
           normalized_title: string;
           notes: string | null;
           owned_platforms: string | null;
           publisher: string | null;
           publisher_id: string | null;
           publishers: string | null;
+          ra_game_id: number | null;
+          ra_last_updated_at: string | null;
           release_date: string | null;
           release_year: number | null;
           short_description: string | null;
           source_urls: string | null;
           steam_appid: string | null;
+          steam_last_updated_at: string | null;
           steam_match_method: string | null;
           steam_name: string | null;
           steam_name_exact: string | null;
@@ -2792,6 +2836,8 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          app_store_id?: number | null;
+          app_store_last_updated_at?: string | null;
           developer?: string | null;
           developer_id?: string | null;
           developers?: string | null;
@@ -2803,20 +2849,29 @@ export type Database = {
           genre?: string | null;
           header_image?: string | null;
           id?: string;
+          igdb_aggregated_rating?: number | null;
+          igdb_id?: number | null;
+          igdb_last_updated_at?: string | null;
+          igdb_rating?: number | null;
+          igdb_rating_count?: number | null;
           image_url?: string | null;
           metacritic_score?: string | null;
           metacritic_url?: string | null;
+          metadata?: NonNullable<Json>;
           normalized_title: string;
           notes?: string | null;
           owned_platforms?: string | null;
           publisher?: string | null;
           publisher_id?: string | null;
           publishers?: string | null;
+          ra_game_id?: number | null;
+          ra_last_updated_at?: string | null;
           release_date?: string | null;
           release_year?: number | null;
           short_description?: string | null;
           source_urls?: string | null;
           steam_appid?: string | null;
+          steam_last_updated_at?: string | null;
           steam_match_method?: string | null;
           steam_name?: string | null;
           steam_name_exact?: string | null;
@@ -2827,6 +2882,8 @@ export type Database = {
           wikidata_qid?: string | null;
         };
         Update: {
+          app_store_id?: number | null;
+          app_store_last_updated_at?: string | null;
           developer?: string | null;
           developer_id?: string | null;
           developers?: string | null;
@@ -2838,20 +2895,29 @@ export type Database = {
           genre?: string | null;
           header_image?: string | null;
           id?: string;
+          igdb_aggregated_rating?: number | null;
+          igdb_id?: number | null;
+          igdb_last_updated_at?: string | null;
+          igdb_rating?: number | null;
+          igdb_rating_count?: number | null;
           image_url?: string | null;
           metacritic_score?: string | null;
           metacritic_url?: string | null;
+          metadata?: NonNullable<Json>;
           normalized_title?: string;
           notes?: string | null;
           owned_platforms?: string | null;
           publisher?: string | null;
           publisher_id?: string | null;
           publishers?: string | null;
+          ra_game_id?: number | null;
+          ra_last_updated_at?: string | null;
           release_date?: string | null;
           release_year?: number | null;
           short_description?: string | null;
           source_urls?: string | null;
           steam_appid?: string | null;
+          steam_last_updated_at?: string | null;
           steam_match_method?: string | null;
           steam_name?: string | null;
           steam_name_exact?: string | null;
@@ -7599,6 +7665,31 @@ export type Database = {
           },
         ];
       };
+      updates: {
+        Row: {
+          happened_at: string | null;
+          id: string | null;
+          is_urgent: boolean | null;
+          square_image: string | null;
+          title: string | null;
+          title_link: string | null;
+          what: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      updates_list: {
+        Row: {
+          noticed_on: string | null;
+          position: number | null;
+          square_image: string | null;
+          title: string | null;
+          title_link: string | null;
+          what: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       wardrobe: {
         Row: {
           brand: string | null;
@@ -7817,6 +7908,17 @@ export type Database = {
       };
     };
     Functions: {
+      apply_metadata_ingest_record: {
+        Args: {
+          p_entity_id: string;
+          p_entity_type: string;
+          p_patch: Json;
+          p_raw_payload: Json;
+          p_source: string;
+          p_source_url?: string;
+        };
+        Returns: boolean;
+      };
       claim_sync_jobs: {
         Args: { p_lease_seconds?: number; p_limit?: number };
         Returns: Json;
@@ -7865,6 +7967,14 @@ export type Database = {
           subject: string;
         }[];
       };
+      enqueue_metadata_ingest_job: {
+        Args: {
+          p_idempotency_key?: string;
+          p_payload?: Json;
+          p_source: string;
+        };
+        Returns: string;
+      };
       enqueue_sync_job: {
         Args: {
           p_entity_type: string;
@@ -7887,6 +7997,14 @@ export type Database = {
         };
         Returns: string;
       };
+      failing_imports: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          failed_since: string;
+          name: string;
+          source_key: string;
+        }[];
+      };
       finish_sync_job: {
         Args: { p_job_id: string; p_lease_token: string; p_result?: Json };
         Returns: boolean;
@@ -7894,6 +8012,10 @@ export type Database = {
       get_gmail_refresh_token: {
         Args: Record<PropertyKey, never>;
         Returns: string;
+      };
+      get_metadata_ingest_secrets: {
+        Args: Record<PropertyKey, never>;
+        Returns: Json;
       };
       gmail_sync_context: { Args: Record<PropertyKey, never>; Returns: Json };
       gmail_sync_set_state: {
@@ -7941,6 +8063,21 @@ export type Database = {
           p_source_updated_at: string;
         };
         Returns: Json;
+      };
+      record_metadata_observations: {
+        Args: {
+          p_confidence?: number;
+          p_entity_id: string;
+          p_entity_type: string;
+          p_external_id?: string;
+          p_external_id_type?: string;
+          p_fields: Json;
+          p_raw_payload?: Json;
+          p_source: string;
+          p_source_record_id: string;
+          p_source_url: string;
+        };
+        Returns: number;
       };
       request_exchange_rates: {
         Args: Record<PropertyKey, never>;
@@ -8007,6 +8144,15 @@ export type Database = {
           p_tmdb_id?: number;
         };
         Returns: undefined;
+      };
+      upsert_metadata_achievement_definitions: {
+        Args: {
+          p_achievements: Json;
+          p_game_title_id: string;
+          p_platform: string;
+          p_source: string;
+        };
+        Returns: number;
       };
       watched_tables: { Args: { view_names: string[] }; Returns: string[] };
     };
