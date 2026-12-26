@@ -16,6 +16,8 @@ Where data lives, who owns the logic, and what reaches a client.
 - **Norges Bank** is that API — `data.norges-bank.no`, no key and no account.
 - **The rate refresh runs in Postgres**, on `pg_cron` with `pg_net`.
 - **A total always carries the date of the rate it used.**
+- **An app shows the database as it is now.** A change appears without a reload
+  or a restart, on every platform.
 - **Sign-in is Apple, Google, GitHub, passkey and magic link**, for one user.
   GitHub and Google come first; the other three follow.
 - **The subscriptions list shows what is being paid for**: active and trial, the
@@ -222,6 +224,23 @@ numbers. For a list that has not arrived:
 - **An error states the cause**, as `cli.md` requires: the status and the
   operation, not "something went wrong".
 
+## Live data
+
+A change is a signal to fetch, not data to merge. The client watches the tables
+behind a view and reads the view again, so the total is still worked out in one
+place. Merging the changed row on the client would need the arithmetic the view
+exists to hold.
+
+- **A view cannot be watched.** Watch every table it reads, exchange rates
+  included, or the total goes stale while the list does not.
+- **A table is watched only once a migration adds it to `supabase_realtime`.**
+  The read policy and the grant still decide who receives anything.
+- **Fetch again on every subscribe, not only the first.** Changes made while
+  disconnected are never sent.
+- **What is on screen stays until the new answer arrives.** No fallback on a
+  refetch.
+- **A lost connection is stated as an error**, because the numbers may be old.
+
 ## Open points
 
 - **Where the environment lives is decided**: `.env.local`, git-ignored, with a
@@ -229,8 +248,6 @@ numbers. For a list that has not arrived:
   still open is where the values come from for a _deployed_ build.
 - **Migrations in CI.** There is no CI. When there is, whether migrations run
   from it or by hand is a decision, not a default.
-- **Realtime.** Supabase offers subscriptions over websockets; whether a view
-  that changes once a day wants one is not obvious, and nothing has been asked.
 - **How migrations are applied.** So far by hand, in the SQL editor in the
   dashboard, which also means every migration is read before it runs. The CLI is
   available too: behind a proxy that inspects TLS it fails with "Transport

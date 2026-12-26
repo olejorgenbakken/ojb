@@ -214,7 +214,7 @@ Known open points, each flagged in the reference that raises it:
 - **Where the environment lives** — a Supabase URL and anon key per
   environment, with nothing decided about how a build receives them
   (`data.md`)
-- **Migrations and realtime** — two data decisions nobody has been asked about
+- **How migrations are applied** — a data decision nobody has been asked about
   (`data.md`)
 
 Four additions have been made beyond his words and are marked as such where
