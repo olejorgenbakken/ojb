@@ -48,9 +48,17 @@ struct DetailPage: View {
     } else {
       content
         .navigationTitle(detail?.name ?? "")
+        #if os(macOS)
+          // The name is on the page, right under where the title would be.
+          .toolbar(removing: .title)
+        #endif
         .refreshable { await live.refresh() }
         .focusedSceneValue(\.refresh, live.refresh)
         .toolbar {
+          #if os(macOS)
+            // Without a title, nothing else keeps the actions at the end.
+            ToolbarSpacer(.flexible)
+          #endif
           if let site {
             ToolbarItemGroup(placement: .primaryAction) {
               Button("Open \(site.name)", systemImage: "safari") { openURL(site.address) }
@@ -113,21 +121,11 @@ struct DetailPage: View {
         Text(detail.name).step(isNarrow ? .lg : .xl, emphasis: true).accessibilityAddTraits(
           .isHeader)
         if !detail.facts.isEmpty {
-          Form {
-            ForEach(detail.facts, id: \.column) { fact in
-              LabeledContent(fact.column.label) { FactValue(text: fact.text, link: fact.link) }
-            }
-          }
-          .formStyle(.grouped)
-          .scrollContentBackground(.hidden)
-          .scrollDisabled(true)
-          .fixedSize(horizontal: false, vertical: true)
-          // The form has its own margin, and the page has one already.
-          .padding(isNarrow ? -10 : -20)
+          Facts(facts: detail.facts.map { ($0.column.label, $0.text, $0.link) })
         }
         if let description = detail.description {
           // The width of a column that is easy to read.
-          Text(description).frame(maxWidth: 640, alignment: .leading)
+          Text(description).step(.base).frame(maxWidth: 640, alignment: .leading)
         }
       }
     }
@@ -225,6 +223,27 @@ struct DetailPage: View {
         )
         .scrollDisabled(true)
         .frame(height: RecordTable.height(of: list))
+        // The text in the first column lines up with the heading.
+        .padding(.horizontal, -RecordTable.inset)
+      }
+    }
+  }
+
+  /// What is known, with each value next to its label.
+  struct Facts: View {
+    let facts: [(label: String, text: String, link: RecordLink?)]
+    @Space(.sm) private var gap
+    @Space(.xs) private var rowGap
+
+    var body: some View {
+      Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: gap, verticalSpacing: rowGap) {
+        ForEach(facts, id: \.label) { fact in
+          GridRow {
+            Text(fact.label).foregroundStyle(Color("fg-muted", bundle: .tokens))
+            FactValue(text: fact.text, link: fact.link)
+          }
+          .accessibilityElement(children: .combine)
+        }
       }
     }
   }

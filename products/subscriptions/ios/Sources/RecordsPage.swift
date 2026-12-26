@@ -205,15 +205,16 @@ struct RecordsPage: View {
         if case .page(let page) = list.columns.first.flatMap(record.link) {
           DetailPage(page: page, tables: tables(page), isNarrow: true).id(page)
         } else {
-          Form {
-            ForEach(list.columns) { column in
-              if let text = record.text(column) {
-                LabeledContent(column.label, value: text)
+          ScrollView {
+            Facts(
+              facts: list.columns.compactMap { column in
+                record.text(column).map { (column.label, $0, record.link(column)) }
               }
-            }
+            )
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .scenePadding()
           }
-          .formStyle(.grouped)
-          .textSelection(.enabled)
         }
       } else {
         Text(selected.isEmpty ? "No row selected" : "\(selected.count) rows selected")
@@ -426,6 +427,9 @@ private struct RowPlaceholders: View {
       .frame(height: Self.rowHeight(of: list))
       .help(text)
     }
+
+    /// From the edge of the table to the text in the first column.
+    static var inset: CGFloat { 16 }
 
     private static func rowHeight(of list: RecordList) -> CGFloat {
       list.picture == nil ? 20 : 36
