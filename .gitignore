@@ -8,6 +8,10 @@ coverage/
 .moon/docker/
 
 target/
+.build/
+.gradle/
+test-results/
+playwright-report/
 __pycache__/
 .venv/
 
@@ -22,3 +26,6 @@ supabase/.temp/
 .env
 .env.*
 !.env.example
+
+# Xcode writes these per person.
+xcuserdata/

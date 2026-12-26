@@ -17,7 +17,7 @@ import type { GeneratedFile } from "./file.ts";
 import type { ResolvedColour } from "./resolved.ts";
 import { resolveColour } from "./resolved.ts";
 
-const CATALOG = "packages/tokens/generated/apple/Colours.xcassets";
+const CATALOG = "packages/tokens/apple/Sources/OJBTokens/Colours.xcassets";
 
 /** Xcode writes this into every catalog and every folder inside one. */
 const INFO = { author: "xcode", version: 1 } as const;

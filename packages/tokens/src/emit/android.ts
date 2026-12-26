@@ -15,7 +15,7 @@ import type { GeneratedFile } from "./file.ts";
 import type { ResolvedColour } from "./resolved.ts";
 import { resolveAll } from "./resolved.ts";
 
-const RESOURCES = "packages/tokens/generated/android";
+const RESOURCES = "packages/tokens/android/src/main/res";
 
 /** The mode each resource directory serves. The qualifier is Android's own. */
 const SHEETS = [
