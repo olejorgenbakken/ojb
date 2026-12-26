@@ -4379,6 +4379,13 @@ export type Database = {
             foreignKeyName: "podcast_episodes_podcast_id_fkey";
             columns: ["podcast_id"];
             isOneToOne: false;
+            referencedRelation: "podcast_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "podcast_episodes_podcast_id_fkey";
+            columns: ["podcast_id"];
+            isOneToOne: false;
             referencedRelation: "podcasts";
             referencedColumns: ["id"];
           },
@@ -4442,6 +4449,13 @@ export type Database = {
             columns: ["podcast_id"];
             isOneToOne: false;
             referencedRelation: "podcast_library";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "podcast_listening_podcast_id_fkey";
+            columns: ["podcast_id"];
+            isOneToOne: false;
+            referencedRelation: "podcast_pages";
             referencedColumns: ["id"];
           },
           {
@@ -5882,6 +5896,13 @@ export type Database = {
             foreignKeyName: "youtube_videos_channel_id_fkey";
             columns: ["channel_id"];
             isOneToOne: false;
+            referencedRelation: "channel_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "youtube_videos_channel_id_fkey";
+            columns: ["channel_id"];
+            isOneToOne: false;
             referencedRelation: "youtube_channels";
             referencedColumns: ["id"];
           },
@@ -6471,6 +6492,81 @@ export type Database = {
           price_nok: number | null;
           publisher: string | null;
           release_year: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      channel_pages: {
+        Row: {
+          category: string | null;
+          channel: string | null;
+          country: string | null;
+          description: string | null;
+          id: string | null;
+          square_image: string | null;
+          started_on: string | null;
+          status: string | null;
+          subscribers: number | null;
+          videos: number | null;
+          website: string | null;
+          website_link: string | null;
+          why: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      channel_videos: {
+        Row: {
+          minutes: number | null;
+          position: number | null;
+          published_on: string | null;
+          record_id: string | null;
+          video: string | null;
+          video_link: string | null;
+          views: number | null;
+          wide_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "youtube_videos_channel_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "channel_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "youtube_videos_channel_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "youtube_channels";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "youtube_videos_channel_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "youtube_channels_overview";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "youtube_videos_channel_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "youtube_recent_uploads";
+            referencedColumns: ["channel_uuid"];
+          },
+        ];
+      };
+      channels_list: {
+        Row: {
+          category: string | null;
+          channel: string | null;
+          channel_link: string | null;
+          latest_video_on: string | null;
+          position: number | null;
+          square_image: string | null;
+          subscribers: number | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -7267,6 +7363,58 @@ export type Database = {
           },
         ];
       };
+      podcast_pages: {
+        Row: {
+          apple_podcasts: string | null;
+          apple_podcasts_link: string | null;
+          description: string | null;
+          genre: string | null;
+          id: string | null;
+          podcast: string | null;
+          publisher: string | null;
+          spotify: string | null;
+          spotify_link: string | null;
+          square_image: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          apple_podcasts?: never;
+          apple_podcasts_link?: never;
+          description?: string | null;
+          genre?: string | null;
+          id?: string | null;
+          podcast?: string | null;
+          publisher?: string | null;
+          spotify?: never;
+          spotify_link?: never;
+          square_image?: string | null;
+        };
+        Update: {
+          apple_podcasts?: never;
+          apple_podcasts_link?: never;
+          description?: string | null;
+          genre?: string | null;
+          id?: string | null;
+          podcast?: string | null;
+          publisher?: string | null;
+          spotify?: never;
+          spotify_link?: never;
+          square_image?: string | null;
+        };
+        Relationships: [];
+      };
+      podcasts_list: {
+        Row: {
+          genre: string | null;
+          podcast: string | null;
+          podcast_link: string | null;
+          position: number | null;
+          publisher: string | null;
+          square_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       profile_games: {
         Row: {
           complete_pct: number | null;
@@ -7580,6 +7728,19 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      suggested_channels_list: {
+        Row: {
+          category: string | null;
+          channel: string | null;
+          channel_link: string | null;
+          position: number | null;
+          square_image: string | null;
+          subscribers: number | null;
+          why: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
       };
       top_artists: {
         Row: {
@@ -7904,6 +8065,29 @@ export type Database = {
           title: string | null;
           title_link: string | null;
           what: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      videos_list: {
+        Row: {
+          channel: string | null;
+          channel_link: string | null;
+          minutes: number | null;
+          position: number | null;
+          published_on: string | null;
+          video: string | null;
+          video_link: string | null;
+          views: number | null;
+          wide_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      videos_notes: {
+        Row: {
+          note: string | null;
+          position: number | null;
         };
         ComputedFields: never;
         Relationships: [];
