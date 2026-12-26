@@ -1,0 +1,88 @@
+import { A } from "@solidjs/router";
+import { createContext, For, Show, useContext } from "solid-js";
+import type { ParentProps } from "solid-js";
+
+import { createLive, failed, Fetched } from "./live";
+import type { Table } from "./live";
+import { supabase } from "./supabase";
+
+/** A section of the site, as the database describes it. */
+export type Section = {
+  slug: string;
+  title: string;
+  lists: Array<string>;
+  /** What to watch to know that a list has changed. */
+  tables: Array<Table>;
+};
+
+async function fetchSections() {
+  const { data, error } = await supabase
+    .from("sections")
+    .select("slug, title, lists, tables")
+    .order("position")
+    .overrideTypes<Array<Section>, { merge: false }>();
+  return error ? failed("Read sections", error) : { sections: data };
+}
+
+type Live = ReturnType<
+  typeof createLive<{
+    sections: Array<Section>;
+  }>
+>;
+
+const Context = createContext<Live>();
+
+export function SectionsProvider(props: ParentProps) {
+  const live = createLive(["section_lists"], fetchSections);
+  return <Context.Provider value={live}>{props.children}</Context.Provider>;
+}
+
+export function useSections() {
+  const live = useContext(Context);
+  if (!live) {
+    throw new Error("useSections is called outside SectionsProvider");
+  }
+  return live;
+}
+
+function slug(title: string) {
+  return title.toLowerCase().replaceAll(" ", "-");
+}
+
+/** A section with one list is that list. */
+export function pathTo({ slug: section, lists }: Section, list: string) {
+  return lists.length === 1 ? `/${section}` : `/${section}/${slug(list)}`;
+}
+
+/** Every section and its lists. */
+export function SectionLinks(props: { live: Live }) {
+  return (
+    <Fetched live={props.live} noun="sections">
+      {(value) => (
+        <ul>
+          <For each={value().sections}>
+            {(section) => (
+              <li>
+                <Show
+                  when={section.lists.length > 1}
+                  fallback={<A href={`/${section.slug}`}>{section.title}</A>}
+                >
+                  {section.title}
+                  <ul>
+                    <For each={section.lists}>
+                      {(list) => (
+                        <li>
+                          <A href={pathTo(section, list)}>{list}</A>
+                        </li>
+                      )}
+                    </For>
+                  </ul>
+                </Show>
+              </li>
+            )}
+          </For>
+        </ul>
+      )}
+    </Fetched>
+  );
+}

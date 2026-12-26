@@ -13,15 +13,15 @@ const session = {
   user: { id: "00000000-0000-0000-0000-000000000000", aud: "authenticated" },
 };
 
-type Join = { config: { postgres_changes: Array<object> } };
+type Join = { config: { postgres_changes: Array<{ table: string }> } };
 type Frame = [
   joinRef: string,
   ref: string,
   topic: string,
   event: string,
-  payload: Join,
+  payload: Partial<Join>,
 ];
-type OnJoin = (socket: WebSocketRoute, topic: string) => void;
+type OnJoin = (socket: WebSocketRoute, topic: string, table: string) => void;
 
 export async function openSignedOut(page: Page) {
   await page.route("http://localhost:54321/**", (route) => route.abort());
@@ -35,7 +35,7 @@ function isFrame(value: unknown): value is Frame {
   return Array.isArray(value) && value.length === 5;
 }
 
-// Joins every channel, and hands over each socket the page opens.
+// Joins every channel, and hands each one over with the first table it watches.
 async function serveRealtime(page: Page, onJoin?: OnJoin) {
   await page.routeWebSocket(/\/realtime\/v1\/websocket/u, (socket) => {
     socket.onMessage((message) => {
@@ -48,7 +48,7 @@ async function serveRealtime(page: Page, onJoin?: OnJoin) {
       const response =
         event === "phx_join"
           ? {
-              postgres_changes: payload.config.postgres_changes.map(
+              postgres_changes: payload.config?.postgres_changes.map(
                 (change, index) => Object.assign(change, { id: index + 1 }),
               ),
             }
@@ -62,8 +62,9 @@ async function serveRealtime(page: Page, onJoin?: OnJoin) {
           { status: "ok", response },
         ]),
       );
-      if (event === "phx_join") {
-        onJoin?.(socket, topic);
+      const table = payload.config?.postgres_changes[0]?.table;
+      if (event === "phx_join" && table !== undefined) {
+        onJoin?.(socket, topic, table);
       }
     });
   });

@@ -1,0 +1,162 @@
+import { expect, test } from "@playwright/test";
+import type { Page, WebSocketRoute } from "@playwright/test";
+
+import { openSignedIn, sendChange, testScreens } from "./harness";
+import { list, rows, sections } from "./lists";
+
+async function open(
+  page: Page,
+  onJoin?: (socket: WebSocketRoute, topic: string) => void,
+) {
+  await openSignedIn(
+    page,
+    "/subscriptions",
+    { sections, read_list: list },
+    (socket, topic, table) => {
+      if (table === "subscriptions") {
+        onJoin?.(socket, topic);
+      }
+    },
+  );
+  await expect(page.getByRole("table")).toBeVisible();
+}
+
+testScreens("list", (page) => open(page));
+
+test("shows a change in the database without a reload", async ({ page }) => {
+  const joined = Promise.withResolvers<[WebSocketRoute, string]>();
+  await open(page, (...join) => {
+    joined.resolve(join);
+  });
+  const [socket, topic] = await joined.promise;
+  await page.waitForLoadState("networkidle");
+
+  const answer = Promise.withResolvers<void>();
+  await page.route("**/rest/v1/rpc/read_list", async (route) => {
+    await answer.promise;
+    await route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: { ...list, rows: [{ ...rows[0], service: "Changed elsewhere" }] },
+    });
+  });
+  const refetch = page.waitForRequest("**/rest/v1/rpc/read_list");
+  sendChange(socket, topic, "subscriptions");
+  await refetch;
+  await expect(page.getByRole("table"), "hidden while fetching").toBeVisible();
+
+  answer.resolve();
+  await expect(page.getByText("Changed elsewhere")).toBeVisible();
+});
+
+test("fetches again after the connection was lost", async ({ page }) => {
+  const joined = Promise.withResolvers<WebSocketRoute>();
+  let joins = 0;
+  await open(page, (socket) => {
+    joins += 1;
+    joined.resolve(socket);
+  });
+  const socket = await joined.promise;
+  await page.waitForLoadState("networkidle");
+
+  await page.route("**/rest/v1/rpc/read_list", (route) =>
+    route.fulfill({
+      headers: { "access-control-allow-origin": "*" },
+      json: {
+        ...list,
+        rows: [{ ...rows[0], service: "Changed while offline" }],
+      },
+    }),
+  );
+  await socket.close({ code: 1011 });
+  await expect(page.getByRole("alert")).toContainText("Live updates failed");
+
+  await expect(page.getByText("Changed while offline")).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
+  expect(joins).toBe(2);
+});
+
+test("keeps the list when a later read fails", async ({ page }) => {
+  const joined = Promise.withResolvers<[WebSocketRoute, string]>();
+  await open(page, (...join) => {
+    joined.resolve(join);
+  });
+  const [socket, topic] = await joined.promise;
+  await page.waitForLoadState("networkidle");
+
+  await page.route("**/rest/v1/rpc/read_list", (route) =>
+    route.fulfill({
+      status: 400,
+      headers: { "access-control-allow-origin": "*" },
+      json: { code: "57014", message: "canceling statement" },
+    }),
+  );
+  sendChange(socket, topic, "subscriptions");
+  await expect(page.getByRole("alert")).toHaveText(
+    "Read Subscriptions failed: canceling statement (57014)",
+  );
+  await expect(page.getByRole("table")).toBeVisible();
+});
+
+test("sorts by a column, with what is missing last", async ({ page }) => {
+  await open(page);
+  const names = page.getByRole("rowheader");
+  await page.getByRole("link", { name: "Price" }).click();
+  await expect(page).toHaveURL("/subscriptions?sort=price_nok");
+  await expect(
+    page.getByRole("columnheader", { name: "Price" }),
+  ).toHaveAttribute("aria-sort", "ascending");
+  await expect(names).toContainText(["Internet", "Music", "Storage"]);
+
+  await page.getByRole("link", { name: "Price" }).click();
+  await expect(page).toHaveURL("/subscriptions?sort=-price_nok");
+  await expect(names).toContainText(["Music", "Internet", "Storage"]);
+});
+
+test("a search leaves out the sums, which are for every row", async ({
+  page,
+}) => {
+  await open(page);
+  await expect(page.getByRole("row", { name: "Total per year" })).toContainText(
+    "14 808 kr",
+  );
+  await page.getByLabel("Search").pressSequentially("family");
+  await expect(page.getByLabel("Search")).toBeFocused();
+  await expect(page.getByRole("status")).toHaveText("1 of 3 rows");
+  await expect(page.getByRole("rowheader")).toHaveCount(1);
+  await expect(page).toHaveURL("/subscriptions?q=family");
+});
+
+const names = ["Game", "Platform", "Genre", "Ownership", "Last played"];
+const wideList = {
+  ...list,
+  columns: [
+    ...names.map((label) => ({ name: label, label, kind: "text" })),
+    { name: "achievements", label: "Achievements", kind: "percent" },
+    { name: "hours", label: "Hours played", kind: "number" },
+  ],
+  rows: [
+    {
+      position: 1,
+      ...Object.fromEntries(names.map((name) => [name, "Two longish words"])),
+      achievements: 42,
+      hours: 1234,
+    },
+  ],
+  totals: null,
+};
+
+// Each side of where the sidebar appears, and of where the columns fit.
+for (const width of [700, 959, 960, 1250, 1440]) {
+  test(`seven columns fit at ${String(width)}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openSignedIn(page, "/subscriptions", {
+      sections,
+      read_list: wideList,
+    });
+    await expect(page.getByRole("table")).toBeVisible();
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
+}

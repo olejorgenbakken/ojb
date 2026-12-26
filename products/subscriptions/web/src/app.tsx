@@ -12,10 +12,23 @@ import {
   Switch,
 } from "solid-js";
 
+import { SectionLinks, SectionsProvider, useSections } from "./sections";
 import { describe, supabase } from "./supabase";
 import { Title } from "./title";
 
 import "./app.css";
+
+/** Beside the page where there is room, and only the way back where there is not. */
+function Sidebar() {
+  // There is one connection, and the page beside reports when it is lost.
+  const live = { ...useSections(), liveError: () => undefined };
+  return (
+    <nav>
+      <A href="/">Personal</A>
+      <SectionLinks live={live} />
+    </nav>
+  );
+}
 
 /** Every page, or the sign-in in its place. */
 function Root(props: RouteSectionProps) {
@@ -72,16 +85,15 @@ function Root(props: RouteSectionProps) {
         </main>
       </Match>
       <Match when={session()?.user.id}>
-        <nav>
-          <A href="/" end>
-            Personal
-          </A>
-          <A href="/subscriptions">Subscriptions</A>
-          <A href="/music">Music</A>
-        </nav>
-        <main>
-          <Suspense>{props.children}</Suspense>
-        </main>
+        <SectionsProvider>
+          {/* The front page is the same links, so it does without. */}
+          <Show when={props.location.pathname !== "/"}>
+            <Sidebar />
+          </Show>
+          <main>
+            <Suspense>{props.children}</Suspense>
+          </main>
+        </SectionsProvider>
       </Match>
     </Switch>
   );

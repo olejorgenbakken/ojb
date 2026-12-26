@@ -13,7 +13,7 @@ import type { Accessor, JSX } from "solid-js";
 import type { Database } from "./database.types";
 import { describe, supabase } from "./supabase";
 
-type Table = keyof Database["public"]["Tables"];
+export type Table = keyof Database["public"]["Tables"];
 type Failure = { error: string };
 
 /** What `read` returns instead of a value. */

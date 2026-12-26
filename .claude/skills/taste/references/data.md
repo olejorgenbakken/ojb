@@ -6,8 +6,9 @@ Where data lives, who owns the logic, and what reaches a client.
 
 - **The logic lives in Postgres.** Views, row-level security and RPC. A total is
   a view, not a sum computed in two languages.
-- **There is no hand-written translation layer.** Types are generated per
-  platform from the schema the database publishes about itself.
+- **There is no hand-written translation layer.** The web's types are generated
+  from the schema. Swift needs none, because it reads every list through
+  `read_list`, which describes its own columns.
 - **The schema is the vocabulary.** Columns are named the way the code should
   read, so nothing is named twice and there is nothing to map.
 - **Supabase** is the host. Postgres, PostgREST and RLS are the platform.
@@ -25,11 +26,12 @@ Where data lives, who owns the logic, and what reaches a client.
 - **Every table with content is shown in the apps, read only.** An empty table is
   hidden until it has rows, and a lookup table is shown only through the rows
   that use it.
-- **The database describes the screens.** A section is a view with the columns
-  worth seeing, in reading order. Each app has one general screen that draws
-  whatever the view holds, so a new section is a migration and no app code.
-  Subscriptions and Music stay written by hand until that screen can do sums and
-  periods.
+- **The database describes the screens.** A list is a view with the columns
+  worth seeing, in reading order, and a row in `section_lists`, which can also
+  name views for its sums, notes and choices. Each app has one general screen
+  that draws whatever `read_list` answers, so a new list is a migration and no
+  app code. No list is written by hand. How a value is drawn is in
+  `platforms.md`.
 - **Contacts, accounts and health are locked to his own user**, not to anyone
   who is signed in.
 - **Music counts plays, not hours**: the ten most played artists and tracks, for
@@ -93,11 +95,10 @@ fourth language runtime out of the repo (`least-code.md`).
 The layer only exists if a column and a field have different names. They do not:
 the schema is written in the vocabulary the code wants to read.
 
-One command generates all of them, verified against the installed CLI (3.8.0):
+One command generates them, verified against the installed CLI (3.8.0):
 
 ```sh
 supabase gen types --remote="<db-url>" --lang typescript
-supabase gen types --remote="<db-url>" --lang swift
 ```
 
 `--lang` accepts `typescript`, `go`, `python`, `swift`, `dart`, `csharp` and
@@ -108,13 +109,19 @@ type generation needs neither `supabase login` nor the management API.
 Generated types are committed (stated). `pnpm generate:types` rewrites them, and
 the git diff is the drift. It needs a Supabase login, so it is not in the hook.
 
-_An earlier version of this file said iOS would need Apple's
-`swift-openapi-generator`, and flagged a conversion step as unverified. There
-is a first-party Swift target, so the question does not arise._
+The Swift types were generated too, until the app stopped naming tables. Only the
+project reference works as `--remote` on the work network: it re-signs direct
+Postgres connections with a certificate that must not be trusted.
 
 **The cost, stated:** the schema is a public API across three clients, so
 renaming a column is a breaking change in all of them at once. `api.md`'s semver
 rules apply to the database, not only to packages.
+
+### Naming rules for columns in a list
+
+The name also says what the value is, so `read_list` can give it a kind: `_nok`
+is money, `_pct` is a percentage, `_on` is a date and `_year` is text. The first
+column names the row, and the last is its amount.
 
 ### Naming rules for columns
 

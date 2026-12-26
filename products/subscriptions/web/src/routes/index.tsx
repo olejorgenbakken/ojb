@@ -1,5 +1,6 @@
 import { createSignal, Show } from "solid-js";
 
+import { SectionLinks, useSections } from "../sections";
 import { describe, supabase } from "../supabase";
 import { Title } from "../title";
 
@@ -16,6 +17,9 @@ export default function Home() {
   return (
     <>
       <Title>Personal</Title>
+      <nav>
+        <SectionLinks live={useSections()} />
+      </nav>
       <Show when={error()}>{(message) => <p role="alert">{message()}</p>}</Show>
       <p>
         <button type="button" onClick={() => void signOut()}>

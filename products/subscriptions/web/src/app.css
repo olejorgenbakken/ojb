@@ -15,19 +15,59 @@ body:has([data-start-dev-toolbar]) {
 }
 
 @scope (nav) {
-  :scope {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-md);
-    padding: var(--space-lg) var(--space-lg) 0;
+  a + ul {
+    margin-block-start: var(--space-xs);
+  }
+
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+
+  ul ul {
+    margin-block-start: var(--space-xs);
+    padding-inline-start: var(--space-md);
+  }
+
+  li + li {
+    margin-block-start: var(--space-xs);
   }
 
   [aria-current="page"] {
     font-weight: var(--weight-emphasis);
   }
+}
+
+/* A page with the links beside it. The front page has them inside `main`. */
+@scope (:has(> nav + main)) {
+  nav {
+    padding: var(--space-lg) var(--space-lg) 0;
+  }
+
+  @media (width < 60em) {
+    nav > ul {
+      display: none;
+    }
+  }
+
+  @media (width >= 60em) {
+    :scope {
+      display: grid;
+      grid-template-columns: max-content minmax(0, 1fr);
+      align-items: start;
+    }
+
+    nav {
+      position: sticky;
+      inset-block-start: 0;
+      max-block-size: 100dvb;
+      overflow-y: auto;
+      padding-block-end: var(--space-lg);
+    }
+  }
 
   @media (width < 20em) {
-    :scope {
+    nav {
       padding: var(--space-xs) var(--space-xs) 0;
     }
   }
@@ -35,6 +75,7 @@ body:has([data-start-dev-toolbar]) {
 
 @scope (main) {
   :scope {
+    container-type: inline-size;
     padding: var(--space-lg);
   }
 
@@ -50,15 +91,51 @@ body:has([data-start-dev-toolbar]) {
   }
 
   /* A price or a count: digits line up only from the end. */
-  th:last-child,
-  td:last-child {
+  [data-amount] {
     text-align: end;
   }
 
-  /* Columns marked `data-wide` give way, so the last one stays on screen. */
-  @media (width < 40em) {
+  :is(td[data-amount], time) {
+    white-space: nowrap;
+  }
+
+  /* The values of the `data-wide` columns, as a line under the name. It takes
+     over where the columns do not fit, so the amount stays on screen. */
+  [data-narrow] {
+    display: none;
+    font-size: var(--text-sm);
+  }
+
+  th svg {
+    inline-size: 1em;
+    block-size: 1em;
+    vertical-align: -0.125em;
+  }
+
+  /* Six columns or more need more room than five. */
+  @container (width < 60em) {
+    table:has(th:nth-child(6)) {
+      [data-wide] {
+        display: none;
+      }
+
+      [data-narrow] {
+        display: block;
+      }
+    }
+  }
+
+  @container (width < 40em) {
+    table {
+      inline-size: 100%;
+    }
+
     [data-wide] {
       display: none;
+    }
+
+    [data-narrow] {
+      display: block;
     }
 
     th,
@@ -74,6 +151,7 @@ body:has([data-start-dev-toolbar]) {
     }
 
     h1 {
+      font-size: var(--text-lg);
       hyphens: auto;
     }
 
@@ -95,11 +173,27 @@ body:has([data-start-dev-toolbar]) {
     }
   }
 
-  /* Wrapped buttons keep the distance they have side by side. */
-  p:has(> button) {
+  /* Wrapped controls keep the distance they have side by side. */
+  p:has(> :is(button, label)) {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-xs);
+  }
+
+  label {
+    min-inline-size: 0;
+  }
+
+  nav {
+    margin-block-end: var(--space-md);
+  }
+
+  p:has(> :is(label, output)) {
+    margin-block-end: var(--space-sm);
+  }
+
+  :is(input, select) {
+    max-inline-size: 100%;
   }
 
   [role="alert"] {

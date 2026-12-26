@@ -8,6 +8,8 @@ struct SubscriptionsApp: App {
     WindowGroup {
       Home().tasteRoot()
     }
+    .defaultSize(width: 1100, height: 700)
+    .commands { MenuBar() }
   }
 }
 
@@ -59,36 +61,21 @@ struct Home: View {
       case .signedOut:
         NavigationStack {
           Page("Personal") {
-            failure
+            if let authError {
+              Text(authError)
+            }
             Button("Sign in with GitHub") { signIn(.github) }
             Button("Sign in with Google") { signIn(.google) }
           }
         }
       case .signedIn:
-        NavigationStack {
-          Page("Personal") {
-            failure
-            Section {
-              NavigationLink("Subscriptions") { SubscriptionsPage() }
-              NavigationLink("Music") { MusicPage() }
-            }
-            Section {
-              Button("Sign out", action: signOut)
-            }
-          }
-        }
+        Sidebar(authError: authError, signOut: signOut)
       }
     }
     .task {
       for await change in supabase.auth.events() {
         status = change.status
       }
-    }
-  }
-
-  @ViewBuilder private var failure: some View {
-    if let authError {
-      Text(authError)
     }
   }
 

@@ -21,11 +21,14 @@ struct Page<Content: View>: View {
 
 /// A name with what is known about it, and an amount at the end.
 struct Row: View {
+  var position: Int?
   let title: String
   var details: String?
-  let amount: String
+  var amount: String?
 
   @Environment(\.dynamicTypeSize) private var size
+  /// Room for two digits, so the names line up.
+  @ScaledMetric private var positionWidth = 24
 
   var body: some View {
     // Not `LabeledContent`: it moves the amount below a label that wraps, and
@@ -34,6 +37,11 @@ struct Row: View {
       size.isAccessibilitySize
       ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
     layout {
+      if let position {
+        Text(position.formatted())
+          .monospacedDigit()
+          .frame(minWidth: positionWidth, alignment: .leading)
+      }
       VStack(alignment: .leading) {
         Text(title).step(.base, emphasis: true)
         if let details {
@@ -41,7 +49,9 @@ struct Row: View {
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
-      Text(amount)
+      if let amount {
+        Text(amount)
+      }
     }
     .accessibilityElement(children: .combine)
   }

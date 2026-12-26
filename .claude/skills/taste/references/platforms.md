@@ -39,9 +39,36 @@ taste applying only to web, TUI and CLI, and then it would not be one taste.
 
 ## Navigation
 
-Stated. **The app is called Personal and opens on an overview**: a list of
-sections, tap in and go back, the same on iPhone, Mac and web. No tab bar. On the
-web the sections are plain links at the top of every page.
+Stated. **Each platform navigates the way it is good at**, and the app is called
+Personal everywhere. No tab bar.
+
+| Where               | How                                                                     |
+| ------------------- | ----------------------------------------------------------------------- |
+| iPhone              | Opens on an overview: tap in and go back                                |
+| Mac                 | A sidebar, sortable tables, ⌘F, commands in the menu bar, ⌘1 to ⌘9      |
+| Web, 60em and wider | The links in a sidebar beside the page                                  |
+| Web, narrower       | An overview like the iPhone's, with one link back to it from every page |
+
+The web uses the browser's own elements and no component package: links that
+sort, `<select>`, `<input type="search">`. What is searched, sorted and chosen is
+in the address, so back, reload and bookmarks work.
+
+## The same data looks the same way for a reason
+
+Stated. **What a value is decides how it is drawn, on every platform.** The
+database gives each column a kind and each list a shape. `@ojb/tokens/data` says
+what a kind and a shape mean, once, and the Swift rules are generated from it.
+Each platform then draws that with its own controls.
+
+| Decided once                                       | Decided by the platform             |
+| -------------------------------------------------- | ----------------------------------- |
+| How a number, date, percent or price is written    | Table, list row or stacked cells    |
+| Which column is the name, and which is the amount  | Where search and sorting are placed |
+| What sorting and searching find, and in what order | What a choice looks like            |
+
+A kind the rules do not know fails the build. `examples.json` holds the expected
+answers, and both the TypeScript and the Swift tests run against it. A missing
+value is blank, never a word.
 
 ## Per platform
 

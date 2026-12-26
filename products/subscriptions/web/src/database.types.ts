@@ -4425,6 +4425,49 @@ export type Database = {
         };
         Relationships: [];
       };
+      section_lists: {
+        Row: {
+          choices_label: string | null;
+          choices_view: string | null;
+          notes_view: string | null;
+          position: number;
+          rows_in: string | null;
+          section: string;
+          shape: string;
+          slug: string;
+          title: string;
+          totals_view: string | null;
+          view_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          choices_label?: string | null;
+          choices_view?: string | null;
+          notes_view?: string | null;
+          position: number;
+          rows_in?: string | null;
+          section: string;
+          shape?: string;
+          slug?: never;
+          title: string;
+          totals_view?: string | null;
+          view_name: string;
+        };
+        Update: {
+          choices_label?: string | null;
+          choices_view?: string | null;
+          notes_view?: string | null;
+          position?: number;
+          rows_in?: string | null;
+          section?: string;
+          shape?: string;
+          slug?: never;
+          title?: string;
+          totals_view?: string | null;
+          view_name?: string;
+        };
+        Relationships: [];
+      };
       subscriptions: {
         Row: {
           account: string | null;
@@ -5323,6 +5366,30 @@ export type Database = {
       };
     };
     Views: {
+      achievement_profiles_list: {
+        Row: {
+          complete_pct: number | null;
+          games_completed: number | null;
+          games_played: number | null;
+          position: number | null;
+          profile: string | null;
+          service: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      achievement_unlocks_list: {
+        Row: {
+          achievement: string | null;
+          game: string | null;
+          platform: string | null;
+          points: number | null;
+          position: number | null;
+          unlocked_on: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       achievements_by_game: {
         Row: {
           achievements_total: number | null;
@@ -5703,6 +5770,28 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      game_achievements_list: {
+        Row: {
+          complete_pct: number | null;
+          game: string | null;
+          platform: string | null;
+          position: number | null;
+          total: number | null;
+          unlocked: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      game_opinions_list: {
+        Row: {
+          game: string | null;
+          position: number | null;
+          reason: string | null;
+          verdict: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       game_wishlist_full: {
         Row: {
           added_at: string | null;
@@ -5747,6 +5836,18 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      game_wishlist_list: {
+        Row: {
+          discount_pct: number | null;
+          game: string | null;
+          position: number | null;
+          price_checked_on: string | null;
+          price_nok: number | null;
+          store: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
       };
       games_full: {
         Row: {
@@ -5898,6 +5999,20 @@ export type Database = {
           },
         ];
       };
+      games_list: {
+        Row: {
+          achievements_pct: number | null;
+          game: string | null;
+          genre: string | null;
+          hours_played: number | null;
+          last_played_on: string | null;
+          ownership: string | null;
+          platform: string | null;
+          position: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       inventory_summary: {
         Row: {
           category: string | null;
@@ -5916,6 +6031,15 @@ export type Database = {
           media_count: number | null;
           tickets_events_count: number | null;
           travel_bookings_count: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      listening_choices: {
+        Row: {
+          label: string | null;
+          position: number | null;
+          value: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -6056,6 +6180,34 @@ export type Database = {
           },
         ];
       };
+      sections: {
+        Row: {
+          lists: string[] | null;
+          position: number | null;
+          slug: string | null;
+          tables: string[] | null;
+          title: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      subscription_notes: {
+        Row: {
+          note: string | null;
+          position: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      subscription_totals_list: {
+        Row: {
+          position: number | null;
+          total_per_month_nok: number | null;
+          total_per_year_nok: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       subscription_totals_nok: {
         Row: {
           incomplete_count: number | null;
@@ -6105,6 +6257,18 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      subscriptions_list: {
+        Row: {
+          billed: string | null;
+          plan: string | null;
+          position: number | null;
+          price_nok: number | null;
+          renews_on: string | null;
+          service: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
       };
       subscriptions_nok: {
         Row: {
@@ -6162,6 +6326,16 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      top_artists_list: {
+        Row: {
+          artist: string | null;
+          choice: string | null;
+          plays: number | null;
+          position: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       top_tracks: {
         Row: {
           album_id: string | null;
@@ -6207,6 +6381,17 @@ export type Database = {
           play_count: number | null;
           position: number | null;
           title: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      top_tracks_list: {
+        Row: {
+          artist: string | null;
+          choice: string | null;
+          plays: number | null;
+          position: number | null;
+          track: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -6583,6 +6768,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      has_rows: { Args: { view_name: string }; Returns: boolean };
       inventory_tables: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -6590,6 +6776,11 @@ export type Database = {
           row_count: number;
           table_name: string;
         }[];
+      };
+      list_columns: { Args: { view_name: string }; Returns: Json };
+      read_list: {
+        Args: { chosen?: string; list_title: string; section_slug: string };
+        Returns: Json;
       };
       record_external_event: {
         Args: {
