@@ -178,6 +178,14 @@ Displayed in **NOK everywhere**, line items included, converted in a view
 against the rate table. The billing currency stays in the database because it is
 the truth of what is charged; it does not reach the screen.
 
+- **An answer that is slow to work out is stored.** A read that goes through a
+  large table gets a table with the answer, filled by a job as often as its
+  source changes. The music rankings are counted four times a day, because the
+  plays arrive once a day. The job writes only the rows that changed, so an app
+  that watches the table does not read the same answer again.
+- **A job runs as often as there is work for it**, not every minute by default.
+  All jobs and all screens share one small database.
+
 Formatting is `Intl.NumberFormat` on the client — not a column, not a view, and
 not a dependency. A formatted string in a row is presentation in the data layer,
 which `code-structure` forbids for exactly the reason this repo will hit: three

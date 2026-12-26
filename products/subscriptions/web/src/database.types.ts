@@ -640,6 +640,50 @@ export type Database = {
           },
         ];
       };
+      artist_rankings: {
+        Row: {
+          artist_id: string;
+          period: string;
+          play_count: number;
+          position: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          artist_id: string;
+          period: string;
+          play_count: number;
+          position: number;
+        };
+        Update: {
+          artist_id?: string;
+          period?: string;
+          play_count?: number;
+          position?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "artist_rankings_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artist_rankings_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artist_rankings_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "top_artists";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       artists: {
         Row: {
           apple_artist_id: number | null;
@@ -4950,6 +4994,84 @@ export type Database = {
           },
         ];
       };
+      track_rankings: {
+        Row: {
+          artist_id: string;
+          period: string;
+          play_count: number;
+          position: number;
+          title: string;
+          track_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          artist_id: string;
+          period: string;
+          play_count: number;
+          position: number;
+          title: string;
+          track_id: string;
+        };
+        Update: {
+          artist_id?: string;
+          period?: string;
+          play_count?: number;
+          position?: number;
+          title?: string;
+          track_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "track_rankings_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "track_rankings_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "track_rankings_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "top_artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "track_rankings_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "top_tracks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "track_rankings_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "track_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "track_rankings_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "track_years";
+            referencedColumns: ["record_id"];
+          },
+          {
+            foreignKeyName: "track_rankings_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "tracks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       tracks: {
         Row: {
           album_id: string | null;
@@ -7051,15 +7173,6 @@ export type Database = {
           },
         ];
       };
-      listening_plays_by_period: {
-        Row: {
-          artist_id: string | null;
-          period: string | null;
-          track_id: string | null;
-        };
-        ComputedFields: never;
-        Relationships: [];
-      };
       podcast_library: {
         Row: {
           account_id: string | null;
@@ -7434,7 +7547,29 @@ export type Database = {
           position: number | null;
         };
         ComputedFields: never;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "artist_rankings_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artist_rankings_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "artist_rankings_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "top_artists";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       top_artists_list: {
         Row: {
@@ -7513,24 +7648,52 @@ export type Database = {
         ComputedFields: never;
         Relationships: [
           {
-            foreignKeyName: "tracks_artist_id_fkey";
+            foreignKeyName: "track_rankings_artist_id_fkey";
             columns: ["artist_id"];
             isOneToOne: false;
             referencedRelation: "artist_pages";
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "tracks_artist_id_fkey";
+            foreignKeyName: "track_rankings_artist_id_fkey";
             columns: ["artist_id"];
             isOneToOne: false;
             referencedRelation: "artists";
             referencedColumns: ["id"];
           },
           {
-            foreignKeyName: "tracks_artist_id_fkey";
+            foreignKeyName: "track_rankings_artist_id_fkey";
             columns: ["artist_id"];
             isOneToOne: false;
             referencedRelation: "top_artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "track_rankings_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "top_tracks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "track_rankings_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "track_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "track_rankings_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "track_years";
+            referencedColumns: ["record_id"];
+          },
+          {
+            foreignKeyName: "track_rankings_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "tracks";
             referencedColumns: ["id"];
           },
         ];
@@ -7936,6 +8099,12 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      consume_spotify_oauth_state: {
+        Args: { p_state: string };
+        Returns: {
+          code_verifier: string;
+        }[];
+      };
       dashboard_overview: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -8016,6 +8185,14 @@ export type Database = {
       get_metadata_ingest_secrets: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
+      };
+      get_spotify_oauth_client_id: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
+      };
+      get_spotify_refresh_token: {
+        Args: Record<PropertyKey, never>;
+        Returns: string;
       };
       gmail_sync_context: { Args: Record<PropertyKey, never>; Returns: Json };
       gmail_sync_set_state: {
@@ -8108,7 +8285,15 @@ export type Database = {
         Args: { p_token: string };
         Returns: undefined;
       };
+      set_spotify_credential_ready: {
+        Args: Record<PropertyKey, never>;
+        Returns: undefined;
+      };
       small_image: { Args: { address: string }; Returns: string };
+      store_spotify_refresh_token: {
+        Args: { p_refresh_token: string };
+        Returns: undefined;
+      };
       sync_letterboxd_watchlist: {
         Args: { p_account_id: string; p_expected_total: number; p_items: Json };
         Returns: Json;
