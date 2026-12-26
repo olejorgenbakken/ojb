@@ -1,2 +1,29 @@
 @import "@ojb/tokens/quiet.css";
 @import "@ojb/tokens/base.css";
+
+@scope (main) {
+  :scope {
+    padding: var(--space-lg);
+  }
+
+  table {
+    margin-block-end: var(--space-lg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: var(--space-sm) var(--space-md);
+    text-align: start;
+  }
+
+  /* The price: digits line up only from the end. */
+  th:last-child,
+  td:last-child {
+    text-align: end;
+  }
+
+  [role="alert"] {
+    color: var(--danger);
+  }
+}

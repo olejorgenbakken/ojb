@@ -8,5 +8,11 @@ import { defineConfig } from "vite";
  * form; the type definitions carry the migration note.
  */
 export default defineConfig({
-  plugins: [solidStart()],
+  // One .env.local serves the whole repo, and it sits at the root.
+  envDir: "../../..",
+  // Sign-in returns to this address, and Supabase accepts no other local one.
+  server: { port: 5173, strictPort: true },
+  // The session lives in the browser, so a server render could only ever show
+  // the signed-out page.
+  plugins: [solidStart({ ssr: false })],
 });

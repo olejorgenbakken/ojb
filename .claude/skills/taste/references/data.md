@@ -17,6 +17,9 @@ Where data lives, who owns the logic, and what reaches a client.
 - **The rate refresh runs in Postgres**, on `pg_cron` with `pg_net`.
 - **A total always carries the date of the rate it used.**
 - **Sign-in is Apple, Google, GitHub, passkey and magic link**, for one user.
+  GitHub and Google come first; the other three follow.
+- **The subscriptions list shows what is being paid for**: active and trial, the
+  rows the total counts. Not expired or cancelled ones.
 - **RLS is on for every table, with one policy: signed in means you see
   everything.** True while there is one user; the day there is a second, the fix
   is a user column, not a wider policy.
@@ -88,8 +91,8 @@ supabase gen types --remote="<db-url>" --lang swift
 the same schema. `--remote=<url>` takes a full Postgres connection string, so
 type generation needs neither `supabase login` nor the management API.
 
-The generated types are committed and checked for drift in the same run as the
-generated tokens.
+Generated types are committed (stated). `pnpm generate:types` rewrites them, and
+the git diff is the drift. It needs a Supabase login, so it is not in the hook.
 
 _An earlier version of this file said iOS would need Apple's
 `swift-openapi-generator`, and flagged a conversion step as unverified. There
@@ -226,9 +229,6 @@ numbers. For a list that has not arrived:
   still open is where the values come from for a _deployed_ build.
 - **Migrations in CI.** There is no CI. When there is, whether migrations run
   from it or by hand is a decision, not a default.
-- **Generated types in the repo or in the build.** Committed and drift-checked is
-  what the tokens package does, and consistency argues for it, but nobody has
-  said so.
 - **Realtime.** Supabase offers subscriptions over websockets; whether a view
   that changes once a day wants one is not obvious, and nothing has been asked.
 - **How migrations are applied.** So far by hand, in the SQL editor in the

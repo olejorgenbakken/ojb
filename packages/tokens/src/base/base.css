@@ -139,7 +139,8 @@
 
   /* Already bold by default, but at 700. The scale has two weights. */
   strong,
-  b {
+  b,
+  th {
     font-weight: var(--weight-emphasis);
   }
 
