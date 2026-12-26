@@ -20,6 +20,7 @@
 
 /* Each file declares `@layer tokens` internally, so no layer() here — adding
    one would nest them as tokens.tokens. */
+@import "@fontsource-variable/instrument-sans";
 @import "./colour/colour.css";
 @import "./typography/typography.css";
 @import "./space/space.css";

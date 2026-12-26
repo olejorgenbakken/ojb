@@ -30,7 +30,7 @@ hierarchy the weights cannot support.
 
 ```css
 :root {
-  --font-sans: "Instrument Sans", sans-serif;
+  --font-sans: "Instrument Sans Variable", sans-serif;
   --font-serif: "Instrument Serif", serif;
   --font-mono: "Commit Mono", monospace;
 
@@ -137,7 +137,9 @@ category, and `button.md` does not exist yet.
 
 Load Instrument Sans as a **variable font** so `--weight-emphasis` can sit
 between the named weights — two weights is a rule about how many you _use_, not
-about which files you ship.
+about which files you ship. It comes from the npm package
+`@fontsource-variable/instrument-sans`, imported by `@ojb/tokens`, whose family
+name ends in "Variable". Stated.
 
 ## Judgement calls this leaves open
 

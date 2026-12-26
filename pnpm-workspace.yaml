@@ -12,6 +12,7 @@ catalog:
   # SolidStart 2 pins what it runs on: it peer-depends on solid-js ^1.9.15 and
   # @solidjs/router <2.0.0, so the published "latest" of both (2.x) is wrong
   # here. "Newest available" means newest that works — see stack.md.
+  "@fontsource-variable/instrument-sans": ^5.3.1
   "@solidjs/router": ^1.0.2
   "@solidjs/start": ^2.2.5
   "@supabase/supabase-js": ^2.121.0

@@ -192,6 +192,9 @@ catalogs:
     '@commitlint/config-conventional':
       specifier: ^19.0.0
       version: 19.8.1
+    '@fontsource-variable/instrument-sans':
+      specifier: ^5.3.1
+      version: 5.3.1
     '@solidjs/router':
       specifier: ^1.0.2
       version: 1.0.3
@@ -252,7 +255,11 @@ importers:
         specifier: 'catalog:'
         version: 5.9.3
 
-  packages/tokens: {}
+  packages/tokens:
+    dependencies:
+      '@fontsource-variable/instrument-sans':
+        specifier: 'catalog:'
+        version: 5.3.1
 
   products/subscriptions/web:
     dependencies:
@@ -498,6 +505,9 @@ packages:
 
   '@emnapi/wasi-threads@1.2.2':
     resolution: {integrity: sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA==}
+
+  '@fontsource-variable/instrument-sans@5.3.1':
+    resolution: {integrity: sha512-wzGCv+XcXpLmEGHols6perKNHgP9yzf4Qvrr2Q7z10wb2SxAHmYJDsVzXSGhBrabKMalfFHBC0zOIL6MiGkK9A==}
 
   '@gerrit0/mini-shiki@3.23.0':
     resolution: {integrity: sha512-bEMORlG0cqdjVyCEuU0cDQbORWX+kYCeo0kV1lbxF5bt4r7SID2l9bqsxJEM0zndaxpOUT7riCyIVEuqq/Ynxg==}
@@ -2549,6 +2559,8 @@ snapshots:
     dependencies:
       tslib: 2.9.1
     optional: true
+
+  '@fontsource-variable/instrument-sans@5.3.1': {}
 
   '@gerrit0/mini-shiki@3.23.0':
     dependencies:

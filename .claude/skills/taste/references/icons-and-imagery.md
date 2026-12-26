@@ -77,7 +77,8 @@ always what is stored. Never ship a pre-desaturated file.
 ## Brand
 
 There is no logo, no wordmark file, no brand colour, and no illustration
-system. The favicon is one Lucide glyph.
+system. The favicon is one Lucide glyph. For subscriptions it is `receipt`.
+Stated.
 
 ```html
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

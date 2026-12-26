@@ -23,6 +23,9 @@
   "scripts": {
     "typecheck": "tsc --build"
   },
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "catalog:"
+  },
   "publishConfig": {
     "access": "public"
   }
