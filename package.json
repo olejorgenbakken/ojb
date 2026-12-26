@@ -9,15 +9,17 @@
   "scripts": {
     "check": "moon run :check",
     "check:taste": "node scripts/check-taste.mjs",
+    "dev:ios": "node scripts/watch-ios.mjs products/subscriptions/ios",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "generate:check": "node scripts/generate-tokens.ts --check",
     "generate:tokens": "node scripts/generate-tokens.ts && prettier --write packages/tokens/src/colour/colour.css",
-    "generate:types": ". ./.env.local && supabase gen types --remote=$SUPABASE_PROJECT_REF --lang typescript > products/subscriptions/web/src/database.types.ts && prettier --write products/subscriptions/web/src/database.types.ts",
+    "generate:types": ". ./.env.local && supabase gen types --remote=$SUPABASE_PROJECT_REF --lang typescript > products/subscriptions/web/src/database.types.ts && prettier --write products/subscriptions/web/src/database.types.ts && supabase gen types --remote=$SUPABASE_PROJECT_REF --lang swift > products/subscriptions/ios/Sources/Database.swift",
     "hooks:install": "git config core.hooksPath .githooks",
     "lint": "oxlint",
     "release": "changeset publish",
-    "test": "node --test \"packages/*/src/**/*.test.ts\"",
+    "test": "node --test \"packages/*/src/**/*.test.ts\" \"scripts/**/*.test.mjs\"",
+    "test:e2e": "pnpm --filter \"./products/**\" test:e2e",
     "typecheck": "tsc --build && pnpm --filter \"./products/**\" typecheck"
   },
   "devDependencies": {
