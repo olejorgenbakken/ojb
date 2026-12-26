@@ -17,6 +17,9 @@ import { describe, supabase } from "./supabase";
 export type Table = keyof Database["public"]["Tables"];
 type Failure = { error: string };
 
+/** At least this long between two reads because of changes. */
+const PAUSE = 10_000;
+
 const MOMENT = new Intl.DateTimeFormat("en-GB", {
   dateStyle: "long",
   timeStyle: "short",
@@ -37,6 +40,33 @@ type State<Value> = {
 
 const isSame = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * An import changes one row at a time. The first change is read at once, and
+ * those that follow are read together.
+ */
+function createPaused(read: () => void) {
+  let pause: number | undefined;
+  let hasChanged = false;
+  const change = () => {
+    if (pause !== undefined) {
+      hasChanged = true;
+      return;
+    }
+    read();
+    pause = window.setTimeout(() => {
+      pause = undefined;
+      if (hasChanged) {
+        hasChanged = false;
+        change();
+      }
+    }, PAUSE);
+  };
+  onCleanup(() => {
+    window.clearTimeout(pause);
+  });
+  return change;
+}
 
 /**
  * Shows what was kept from last time, reads, and reads again whenever one of the
@@ -123,6 +153,7 @@ export function createLive<Value extends object>(
     }
   };
 
+  const change = createPaused(update);
   const channel = supabase
     // A name of its own, because removing the last one takes a round trip.
     .channel(createUniqueId(), {
@@ -133,7 +164,7 @@ export function createLive<Value extends object>(
     channel.on(
       "postgres_changes",
       { event: "*", schema: "public", table },
-      update,
+      change,
     );
   }
   channel.subscribe((status, error) => {

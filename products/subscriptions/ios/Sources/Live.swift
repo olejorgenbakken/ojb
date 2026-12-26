@@ -74,6 +74,9 @@ final class Live<Value: Sendable> {
       of: Void.self, bufferingPolicy: .bufferingNewest(1))
     continuation.yield()
 
+    let (changed, change) = AsyncStream.makeStream(
+      of: Void.self, bufferingPolicy: .bufferingNewest(1))
+
     // A name of its own, because removing the last one takes a round trip.
     let channel = await supabase.channel(UUID().uuidString) {
       // Without it the channel counts as subscribed before changes are delivered.
@@ -88,7 +91,15 @@ final class Live<Value: Sendable> {
     await withTaskGroup { group in
       for changes in changes {
         group.addTask {
-          for await _ in changes { continuation.yield() }
+          for await _ in changes { change.yield() }
+        }
+      }
+      group.addTask {
+        // An import changes one row at a time. The first change is read at once,
+        // and those that follow are read together.
+        for await _ in changed {
+          continuation.yield()
+          try? await Task.sleep(for: .seconds(10))
         }
       }
       group.addTask { await self.report(statuses, to: continuation) }

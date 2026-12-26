@@ -285,6 +285,9 @@ exists to hold.
   The read policy and the grant still decide who receives anything.
 - **Fetch again on every subscribe, not only the first.** Changes made while
   disconnected are never sent.
+- **The first change is read at once, and those that follow at most every ten
+  seconds.** An import changes one row at a time, and each used to be a read of
+  the whole section.
 - **What is on screen stays until the new answer arrives.** No fallback on a
   refetch.
 - **A failed read keeps what is on screen** and states the error above it.

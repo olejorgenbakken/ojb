@@ -48,6 +48,38 @@ test("shows a change in the database without a reload", async ({ page }) => {
   await expect(page.getByText("Changed elsewhere")).toBeVisible();
 });
 
+test("reads twice, not once per row, when many rows change", async ({
+  page,
+}) => {
+  await page.clock.install();
+  const joined = Promise.withResolvers<[WebSocketRoute, string]>();
+  await open(page, (...join) => {
+    joined.resolve(join);
+  });
+  const [socket, topic] = await joined.promise;
+  await page.waitForLoadState("networkidle");
+
+  let reads = 0;
+  page.on("request", (request) => {
+    if (
+      request.method() === "POST" &&
+      request.url().endsWith("/rest/v1/rpc/read_list")
+    ) {
+      reads += 1;
+    }
+  });
+  for (let row = 0; row < 20; row += 1) {
+    sendChange(socket, topic, "subscriptions");
+  }
+  await page.waitForTimeout(500);
+  expect(reads, "during the import").toBe(1);
+
+  await page.clock.runFor("00:10");
+  await expect.poll(() => reads, "after the pause").toBe(2);
+  await page.clock.runFor("00:30");
+  expect(reads, "with nothing new").toBe(2);
+});
+
 test("fetches again after the connection was lost", async ({ page }) => {
   const joined = Promise.withResolvers<WebSocketRoute>();
   let joins = 0;
