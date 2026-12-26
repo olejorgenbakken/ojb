@@ -73,12 +73,19 @@ platform keeps it.
 | More about one row            | Tap it                    | Inspector, double-click for more | Follow it           |
 | Open the site, share          | Top of the page           | Toolbar                          | On the page         |
 | Sign out                      | Account, on the overview  | Application menu                 | Under the links     |
+| Turn on notifications         | None for now              | Settings window, ⌘,              | Under the links     |
 
 **A page about one thing on a Mac is made of Mac parts.** Stated: it must not look
-like a web page. The facts are a grouped `Form`, as in System Settings and Get
-Info, and the lists are the same `Table` as on their own page, with selection,
+like a web page. Each fact is a muted label with its value right beside it, as in
+Get Info, never at the far end of a wide row. The name is on the page and not in
+the title bar as well. The lists are the same `Table` as on their own page, with selection,
 sorting, a context menu and double-click. The page scrolls, not the table. A link
-is a row with an arrow, not underlined text.
+is a value with an arrow, not underlined text.
+
+**On a Mac, a line that stands alone has the typeface's own height.** The leading
+of running text puts its air under the line, so rows, menus and buttons look
+too high. `tasteRoot()` sets only the typeface there, and running text asks for
+`step(.base)`.
 
 ## The same data looks the same way for a reason
 

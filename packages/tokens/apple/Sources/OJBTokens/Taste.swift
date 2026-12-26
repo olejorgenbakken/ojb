@@ -68,11 +68,22 @@ extension View {
   /// Goes on the root view of every window. The taste check requires it.
   public func tasteRoot() -> some View {
     registerInstrumentSans
-    return step(.base)
+    return
+      root
       .foregroundStyle(Color("fg", bundle: .tokens))
       .tint(Color("fg", bundle: .tokens))
       .background(Color("bg", bundle: .tokens))
   }
+}
+
+extension View {
+  #if os(macOS)
+    /// Rows, menus and buttons on a Mac are one line, and centre it by the
+    /// typeface's own height. Running text asks for `step(.base)`.
+    fileprivate var root: some View { font(TextStep.base.font) }
+  #else
+    fileprivate var root: some View { step(.base) }
+  #endif
 }
 
 let instrumentSans = "Instrument Sans"

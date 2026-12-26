@@ -39,7 +39,7 @@ public enum RecordLink: Hashable, Sendable {
   case site(URL)
 
   /// Nothing for an address that is neither, so no other becomes a link.
-  init?(_ text: String) {
+  public init?(_ text: String) {
     if text.hasPrefix("https://"), let url = URL(string: text) {
       self = .site(url)
     } else if let page = text.wholeMatch(of: /([a-z_]+)\/([0-9a-f-]+)/) {
