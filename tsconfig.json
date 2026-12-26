@@ -10,6 +10,8 @@
     "noEmit": true,
     "rewriteRelativeImportExtensions": false
   },
-  "include": ["scripts/**/*", "oxlint.config.ts"],
+  "include": ["scripts/**/*", "supabase/**/*", "oxlint.config.ts"],
+  // Runs under Deno, whose globals and imports tsc does not know.
+  "exclude": ["supabase/functions/*/index.ts"],
   "references": [{ "path": "./packages/tokens" }]
 }

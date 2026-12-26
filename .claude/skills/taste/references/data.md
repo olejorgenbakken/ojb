@@ -49,7 +49,14 @@ Where data lives, who owns the logic, and what reaches a client.
   `.env.example` committed as the documentation.
 - **The migrations live in `supabase/` at the repo root**, not under a product:
   one database serves every product, so Law 4 puts it at the highest level that
-  can hold it.
+  can hold it. An Edge Function changed from here lives in
+  `supabase/functions/`, with what can be tested in a file without Deno in it.
+- **The prices of the wishlist are read twice a day**, from Steam and the App
+  Store, in Postgres like the rates. A snapshot is written only when a price has
+  changed. The App Store does not say what a game costs otherwise, so its full
+  price is the highest one kept, until the price is back.
+- **An import saves how far it came, also when it fails.** One that only counts
+  when it is finished falls behind for good once there is too much for one run.
 
 ## The database that already exists
 

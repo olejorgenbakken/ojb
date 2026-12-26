@@ -21,7 +21,7 @@
     "hooks:install": "git config core.hooksPath .githooks",
     "lint": "oxlint",
     "release": "changeset publish",
-    "test": "node --test \"packages/*/src/**/*.test.ts\" \"scripts/**/*.test.mjs\"",
+    "test": "node --test \"packages/*/src/**/*.test.ts\" \"scripts/**/*.test.mjs\" \"supabase/**/*.test.ts\"",
     "test:e2e": "pnpm --filter \"./products/**\" test:e2e",
     "typecheck": "tsc --build && pnpm --filter \"./products/**\" typecheck"
   },

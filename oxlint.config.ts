@@ -12,6 +12,8 @@ export default defineConfig({
     ".moon/cache",
     // Written by `pnpm generate:types`.
     "**/database.types.ts",
+    // Runs under Deno, whose globals and imports the type rules cannot see.
+    "supabase/functions/*/index.ts",
   ],
   categories: {
     correctness: "error",
@@ -71,6 +73,13 @@ export default defineConfig({
         // stdout and stderr are the interface of a CLI (cli.md).
         "no-console": "off",
         // One file at a time keeps the whole repo out of memory.
+        "no-await-in-loop": "off",
+      },
+    },
+    {
+      files: ["supabase/functions/**"],
+      rules: {
+        // In order, so that what is saved is everything up to one point.
         "no-await-in-loop": "off",
       },
     },
