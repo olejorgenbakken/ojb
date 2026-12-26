@@ -1,11 +1,13 @@
 import {
   createClient,
   isAuthImplicitGrantRedirectError,
+  REALTIME_SUBSCRIBE_STATES,
 } from "@supabase/supabase-js";
 import type { Provider, Session } from "@supabase/supabase-js";
 import {
   createResource,
   createSignal,
+  createUniqueId,
   For,
   Match,
   onCleanup,
@@ -70,34 +72,55 @@ async function fetchSubscriptions() {
   return { totals: totals.data, list: list.data };
 }
 
-function Subscriptions() {
-  const [result] = createResource(fetchSubscriptions);
+function formatPeriod(period: string | null) {
+  return period === "one_time" ? "once" : (period ?? "Unknown");
+}
 
+function Total(props: { label: string; nok: number | null }) {
+  return (
+    <tr>
+      <th scope="row">{props.label}</th>
+      <td colspan="4">{kroner.format(props.nok ?? 0)}</td>
+    </tr>
+  );
+}
+
+function Subscriptions() {
+  const [result, { refetch }] = createResource(fetchSubscriptions);
+  const [liveError, setLiveError] = createSignal<string>();
+
+  const table = { event: "*", schema: "public" } as const;
+  const update = () => void refetch();
+  const channel = supabase
+    // A name of its own, because removing the last one takes a round trip.
+    .channel(createUniqueId(), {
+      // Without `wait` it reports subscribed before changes are delivered.
+      config: { postgres_changes_options: { wait: true } },
+    })
+    // The views cannot be watched, so these are the tables behind them.
+    .on("postgres_changes", { ...table, table: "subscriptions" }, update)
+    .on("postgres_changes", { ...table, table: "exchange_rates" }, update)
+    .subscribe((status, error) => {
+      if (status === REALTIME_SUBSCRIBE_STATES.SUBSCRIBED) {
+        setLiveError();
+        // Changes made while disconnected are never sent.
+        update();
+      } else if (status !== REALTIME_SUBSCRIBE_STATES.CLOSED) {
+        setLiveError(
+          describe("Live updates", { message: error?.message ?? status }),
+        );
+      }
+    });
+  onCleanup(() => void supabase.removeChannel(channel));
+
+  // `latest`, because a read of `result()` shows the fallback on every refetch.
   return (
     <Suspense fallback={<p>Fetched 0 subscriptions</p>}>
-      <Show when={result()?.error}>
+      <Show when={liveError()}>{(error) => <p role="alert">{error()}</p>}</Show>
+      <Show when={result.latest?.error}>
         {(error) => <p role="alert">{error()}</p>}
       </Show>
-      <Show when={result()?.totals}>
-        {(totals) => (
-          <>
-            <p>{kroner.format(totals().monthly_price_nok ?? 0)} per month</p>
-            <p>{kroner.format(totals().yearly_price_nok ?? 0)} per year</p>
-            <Show when={totals().rate_quoted_on}>
-              {(date) => <p>Exchange rate from {formatDay(date())}</p>}
-            </Show>
-            <Show when={totals().incomplete_count}>
-              {(count) => (
-                <p>
-                  {count()} of {totals().subscription_count} not in the total:
-                  price, currency, rate or billing period missing
-                </p>
-              )}
-            </Show>
-          </>
-        )}
-      </Show>
-      <Show when={result()?.list}>
+      <Show when={result.latest?.list}>
         {(list) => (
           <Show when={list().length} fallback={<p>No subscriptions</p>}>
             <table>
@@ -123,7 +146,7 @@ function Subscriptions() {
                           )}
                         </Show>
                       </td>
-                      <td>{subscription.billing_period ?? "Unknown"}</td>
+                      <td>{formatPeriod(subscription.billing_period)}</td>
                       <td>
                         {subscription.price_nok === null
                           ? "Unknown"
@@ -133,7 +156,32 @@ function Subscriptions() {
                   )}
                 </For>
               </tbody>
+              <Show when={result.latest?.totals}>
+                {(totals) => (
+                  <tfoot>
+                    <Total
+                      label="Total per month"
+                      nok={totals().monthly_price_nok}
+                    />
+                    <Total
+                      label="Total per year"
+                      nok={totals().yearly_price_nok}
+                    />
+                  </tfoot>
+                )}
+              </Show>
             </table>
+            <Show when={result.latest?.totals?.incomplete_count}>
+              {(count) => (
+                <p>
+                  {count()} of {result.latest?.totals?.subscription_count} not
+                  in the total: price, currency, rate or billing period missing
+                </p>
+              )}
+            </Show>
+            <Show when={result.latest?.totals?.rate_quoted_on}>
+              {(date) => <p>Exchange rate from {formatDay(date())}</p>}
+            </Show>
           </Show>
         )}
       </Show>

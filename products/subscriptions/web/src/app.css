@@ -1,6 +1,19 @@
 @import "@ojb/tokens/quiet.css";
 @import "@ojb/tokens/base.css";
 
+/* On the body, so `main` keeps its own padding. A toolbar or home indicator
+   that covers the page reports its size here, and it is 0 everywhere else. */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* SolidStart's own toolbar reports no inset, and it covers the last button on
+   the page. It exists only under `vite dev`. */
+body:has([data-start-dev-toolbar]) {
+  padding-block-end: calc(5rem + env(safe-area-inset-bottom));
+}
+
 @scope (main) {
   :scope {
     padding: var(--space-lg);
@@ -21,6 +34,53 @@
   th:last-child,
   td:last-child {
     text-align: end;
+  }
+
+  /* The plan and the billing period give way, so the price stays on screen. */
+  @media (width < 40em) {
+    :is(th, td):is(:nth-child(2), :nth-child(4)):not(:last-child) {
+      display: none;
+    }
+
+    th,
+    td {
+      padding-inline: var(--space-xs);
+    }
+  }
+
+  /* A phone at 200% text size. */
+  @media (width < 20em) {
+    :scope {
+      padding: var(--space-xs);
+    }
+
+    h1 {
+      hyphens: auto;
+    }
+
+    /* Three columns do not fit, so each cell gets its own line. */
+    :is(th, td):is(:nth-child(odd), :last-child) {
+      display: block;
+      border: 0;
+      padding-block: 0;
+      text-align: start;
+    }
+
+    tr {
+      display: block;
+      padding-block: var(--space-xs);
+    }
+
+    :is(thead, tbody) tr {
+      border-block-end: var(--hairline) solid var(--line);
+    }
+  }
+
+  /* Wrapped buttons keep the distance they have side by side. */
+  p:has(> button) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
   }
 
   [role="alert"] {
