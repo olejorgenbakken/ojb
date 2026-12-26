@@ -1,5 +1,6 @@
 import { createSignal, Show } from "solid-js";
 
+import { IconButton } from "./icon";
 import { NotificationChoice } from "./notify";
 import { describe, supabase } from "./supabase";
 
@@ -18,9 +19,11 @@ export function SignOut() {
     <div data-account>
       <NotificationChoice />
       <Show when={error()}>{(message) => <p role="alert">{message()}</p>}</Show>
-      <button type="button" onClick={() => void signOut()}>
-        Sign out
-      </button>
+      <IconButton
+        name="log-out"
+        label="Sign out"
+        onClick={() => void signOut()}
+      />
     </div>
   );
 }

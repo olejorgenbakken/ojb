@@ -1,7 +1,9 @@
-import { A } from "@solidjs/router";
+import { sectionIcon } from "@ojb/tokens/data";
+import { A, useLocation } from "@solidjs/router";
 import { createContext, For, Show, useContext } from "solid-js";
 import type { ParentProps } from "solid-js";
 
+import { Icon } from "./icon";
 import { createLive, failed, Fetched } from "./live";
 import type { Table } from "./live";
 import { Pending } from "./pending";
@@ -67,8 +69,11 @@ export function pathTo({ slug: section, lists }: Section, list: string) {
   return lists.length === 1 ? `/${section}` : `/${section}/${slug(list)}`;
 }
 
-/** Every section and its lists. */
+/** Every section, and the lists in the one that is open. */
 export function SectionLinks(props: { live: Live }) {
+  const location = useLocation();
+  const isOpen = ({ slug: section, lists }: Section) =>
+    lists.length > 1 && location.pathname.startsWith(`/${section}/`);
   return (
     <Fetched
       live={props.live}
@@ -79,11 +84,11 @@ export function SectionLinks(props: { live: Live }) {
           <For each={value().sections}>
             {(section) => (
               <li>
-                <Show
-                  when={section.lists.length > 1}
-                  fallback={<A href={`/${section.slug}`}>{section.title}</A>}
-                >
+                <A href={`/${section.slug}`} end>
+                  <Icon name={sectionIcon(section.slug)} />
                   {section.title}
+                </A>
+                <Show when={isOpen(section)}>
                   <ul>
                     <For each={section.lists}>
                       {(list) => (

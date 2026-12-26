@@ -124,8 +124,8 @@ struct RecordsPage: View {
           get: { current.order },
           set: { order = [RecordOrder(column: current.column, order: $0)] })
       ) {
-        Text("Ascending").tag(SortOrder.forward)
-        Text("Descending").tag(SortOrder.reverse)
+        Label("Ascending", systemImage: "arrow.up").tag(SortOrder.forward)
+        Label("Descending", systemImage: "arrow.down").tag(SortOrder.reverse)
       }
     }
   }
@@ -314,7 +314,9 @@ private struct RowPlaceholders: View {
   var body: some View {
     VStack(alignment: .leading, spacing: gap) {
       ForEach(0..<12, id: \.self) { _ in
-        Row(title: "The name of a row", details: "What is known about it", amount: "Amount")
+        Row(
+          title: "The name of a row", details: [PlacedDetail("What is known about it")],
+          amount: "Amount")
       }
     }
     .listRowSeparator(.hidden)
@@ -337,6 +339,10 @@ private struct RowPlaceholders: View {
             title: placed.name, details: placed.details, amount: placed.amount)
         }
         .contextMenu { RecordActions(record: record, list: list) }
+        .swipeActions {
+          // The system draws the symbol in white.
+          SiteActions(record: record, list: list, isBrief: true).tint(.gray)
+        }
       }
     }
   }
@@ -360,7 +366,13 @@ private struct RowPlaceholders: View {
         .alternatingRowBackgrounds(.disabled)
         .contextMenu(forSelectionType: Record.ID.self) { selected in
           ForEach(links(selected), id: \.link) { item in
-            Button("Open \(item.text)") { open(item.link) }
+            switch item.link {
+            case .page:
+              Button("Open \(item.text)", systemImage: "arrow.forward") { open(item.link) }
+            case .site(let address):
+              Button("Open \(item.text)", systemImage: "safari") { open(item.link) }
+              ShareLink(item: address)
+            }
           }
         } primaryAction: { selected in
           if let first = links(selected).first { open(first.link) }

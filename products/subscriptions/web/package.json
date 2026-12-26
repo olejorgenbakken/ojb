@@ -14,6 +14,7 @@
     "@solidjs/router": "catalog:",
     "@solidjs/start": "catalog:",
     "@supabase/supabase-js": "catalog:",
+    "lucide-solid": "catalog:",
     "solid-js": "catalog:"
   },
   "devDependencies": {

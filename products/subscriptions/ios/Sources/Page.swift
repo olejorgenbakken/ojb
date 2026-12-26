@@ -25,7 +25,7 @@ struct Row: View {
   var position: Int?
   var picture: Picture?
   let title: String
-  var details: String?
+  var details: [PlacedDetail] = []
   var amount: String?
 
   @Environment(\.dynamicTypeSize) private var size
@@ -48,8 +48,8 @@ struct Row: View {
       picture?.frame(height: pictureHeight)
       VStack(alignment: .leading) {
         Text(title).step(.base, emphasis: true)
-        if let details {
-          Text(details).step(.sm)
+        if !details.isEmpty {
+          Details(of: details).step(.sm)
             .foregroundStyle(Color("fg-muted", bundle: .tokens))
         }
       }
@@ -59,5 +59,35 @@ struct Row: View {
       }
     }
     .accessibilityElement(children: .combine)
+  }
+}
+
+/// What is known about a row, in one line.
+struct Details: View {
+  let details: [PlacedDetail]
+
+  init(of details: [PlacedDetail]) { self.details = details }
+
+  var body: some View {
+    text.imageScale(.small).accessibilityLabel(details.map(\.spoken).joined(separator: ", "))
+  }
+
+  private var text: Text {
+    var line = Text(verbatim: "")
+    var previous: PlacedDetail?
+    for detail in details {
+      // An icon is separator enough.
+      let separator =
+        previous.map { $0.icon == nil && detail.icon == nil ? ", " : "  " } ?? ""
+      line = Text("\(line)\(separator)\(piece(detail))")
+      previous = detail
+    }
+    return line
+  }
+
+  private func piece(_ detail: PlacedDetail) -> Text {
+    guard let icon = detail.icon else { return Text(verbatim: detail.text) }
+    let image = Text(Image(systemName: icon.symbol))
+    return detail.text.isEmpty ? image : Text("\(image)\u{A0}\(detail.text)")
   }
 }

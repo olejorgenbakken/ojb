@@ -12,6 +12,7 @@ import {
   Switch,
 } from "solid-js";
 
+import { Icon } from "./icon";
 import { forget } from "./kept";
 import { forgetTold, Notifier } from "./notify";
 import { SectionLinks, SectionsProvider, useSections } from "./sections";
@@ -28,6 +29,7 @@ function Sidebar() {
   return (
     <nav>
       <A href="/" end>
+        <Icon name="house" />
         Overview
       </A>
       <SectionLinks live={live} />

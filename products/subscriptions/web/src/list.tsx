@@ -19,6 +19,8 @@ import type {
 import { useLocation, useSearchParams } from "@solidjs/router";
 import { createMemo, For, Show } from "solid-js";
 
+import { Details } from "./details";
+import { Icon } from "./icon";
 import { Pending } from "./pending";
 import { Linked, Picture } from "./picture";
 import { Shelf } from "./shelf";
@@ -55,27 +57,6 @@ export type Wanted = {
 
 const DIRECTIONS = ["ascending", "descending"] as const;
 
-/** Lucide's arrow-up and arrow-down. */
-function Direction(props: { isDescending: boolean }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    >
-      <path
-        d={
-          props.isDescending ? "M12 5v14m7-7-7 7-7-7" : "m5 12 7-7 7 7M12 19V5"
-        }
-      />
-    </svg>
-  );
-}
-
 /** This page with one thing changed. */
 function useAddress() {
   const location = useLocation();
@@ -104,7 +85,7 @@ function Heading(props: { column: Column; order: Order | undefined }) {
         {(current) => (
           <>
             {" "}
-            <Direction isDescending={current().isDescending} />
+            <Icon name={current().isDescending ? "arrow-down" : "arrow-up"} />
           </>
         )}
       </Show>
@@ -137,8 +118,10 @@ function Name(props: { list: List; row: Row }) {
             </Linked>
           )}
         </Show>
-        <Show when={placed().details}>
-          {(details) => <div data-narrow>{details()}</div>}
+        <Show when={placed().details.length}>
+          <div data-narrow>
+            <Details of={placed().details} />
+          </div>
         </Show>
       </div>
     </div>
@@ -242,18 +225,25 @@ export function Table(props: {
 function Controls(props: { list: List; isPictures: boolean }) {
   const [wanted, setWanted] = useSearchParams<Wanted>();
   const address = useAddress();
-  const views = () => [
-    { name: "list", label: "List", isShown: !props.isPictures },
-    { name: "pictures", label: "Pictures", isShown: props.isPictures },
-  ];
+  const views = () =>
+    [
+      { name: "list", icon: "list", label: "List", isShown: !props.isPictures },
+      {
+        name: "pictures",
+        icon: "layout-grid",
+        label: "Pictures",
+        isShown: props.isPictures,
+      },
+    ] as const;
 
   return (
     <search>
       <Show when={props.list.choice}>
         {(choice) => (
-          <label>
-            {choice().label}{" "}
+          <label title={choice().label}>
+            <Icon name="list-filter" />{" "}
             <select
+              aria-label={choice().label}
               onChange={(event) => {
                 setWanted({ choice: event.currentTarget.value });
               }}
@@ -274,9 +264,10 @@ function Controls(props: { list: List; isPictures: boolean }) {
           </label>
         )}
       </Show>
-      <label>
-        Search{" "}
+      <label title="Search">
+        <Icon name="search" />{" "}
         <input
+          aria-label="Search"
           type="search"
           value={wanted.q ?? ""}
           onInput={(event) => {
@@ -286,9 +277,10 @@ function Controls(props: { list: List; isPictures: boolean }) {
       </label>
       {/* Pictures have no headings to sort by. */}
       <Show when={props.isPictures && !SHAPES[props.list.shape].isRanked}>
-        <label>
-          Sort by{" "}
+        <label title="Sort by">
+          <Icon name="arrow-up-down" />{" "}
           <select
+            aria-label="Sort by"
             onChange={(event) => {
               setWanted({ sort: event.currentTarget.value });
             }}
@@ -318,9 +310,11 @@ function Controls(props: { list: List; isPictures: boolean }) {
               <a
                 href={address("view", view.name)}
                 aria-current={view.isShown ? "true" : undefined}
+                aria-label={view.label}
+                title={view.label}
                 noScroll
               >
-                {view.label}
+                <Icon name={view.icon} />
               </a>
             )}
           </For>

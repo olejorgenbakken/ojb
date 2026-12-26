@@ -2,6 +2,7 @@ import { place } from "@ojb/tokens/data";
 import type { Picture as Shape, Row } from "@ojb/tokens/data";
 import { For, Show } from "solid-js";
 
+import { Details } from "./details";
 import type { List } from "./list";
 import { Linked, Picture } from "./picture";
 
@@ -31,7 +32,11 @@ export function Shelf(props: {
                 )}
               </Show>
               <Show when={caption}>
-                <small>{caption}</small>
+                {(detail) => (
+                  <small>
+                    <Details of={[detail()]} />
+                  </small>
+                )}
               </Show>
             </li>
           );

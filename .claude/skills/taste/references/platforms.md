@@ -42,12 +42,12 @@ taste applying only to web, TUI and CLI, and then it would not be one taste.
 Stated. **Each platform navigates the way it is good at**, and the app is called
 Personal everywhere. No tab bar.
 
-| Where               | How                                                                                |
-| ------------------- | ---------------------------------------------------------------------------------- |
-| iPhone              | Opens on an overview: shelves to swipe, tap in and go back                         |
-| Mac                 | A sidebar with the overview first, sortable tables, an inspector, ⌘F, ⌘R, ⌘1 to ⌘9 |
-| Web, 60em and wider | The links in a sidebar beside the page                                             |
-| Web, narrower       | An overview like the iPhone's, with one link back to it from every page            |
+| Where               | How                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| iPhone              | Opens on an overview: shelves to swipe, tap in and go back                                                        |
+| Mac                 | A sidebar with the overview first and one section open at a time, sortable tables, an inspector, ⌘F, ⌘R, ⌘1 to ⌘9 |
+| Web, 60em and wider | The links in a sidebar beside the page. Only the open section shows its lists                                     |
+| Web, narrower       | An overview like the iPhone's, with one link back to it from every page                                           |
 
 **The overview shows the first pictures of every list**, as shelves on a phone and
 a grid that follows the width on a Mac and a wide web page. A list without

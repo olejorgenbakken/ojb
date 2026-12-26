@@ -1,6 +1,8 @@
+import { sectionIcon } from "@ojb/tokens/data";
 import { A } from "@solidjs/router";
 import { For, Show } from "solid-js";
 
+import { Icon } from "../icon";
 import { isList } from "../list";
 import { createLive, failed, Fetched } from "../live";
 import { Pending } from "../pending";
@@ -32,31 +34,38 @@ function Shelves(props: { section: Section }) {
     },
   );
 
+  const icon = sectionIcon(section.slug);
+  const isAlone = section.lists.length === 1;
+
   return (
     <section>
-      <Show
-        when={section.lists.length > 1}
-        fallback={
-          <h2>
-            <A href={`/${section.slug}`}>{section.title}</A>
-          </h2>
-        }
-      >
-        <h2>{section.title}</h2>
-      </Show>
       <Fetched
         live={live}
-        pending={<Pending noun={section.title.toLowerCase()} shape="square" />}
+        pending={
+          <>
+            <h2>
+              <Icon name={icon} /> {section.title}
+            </h2>
+            <Pending noun={section.title.toLowerCase()} shape="square" />
+          </>
+        }
       >
         {(value) => (
           <For each={value().lists}>
             {(list) => (
               <>
-                <Show when={section.lists.length > 1}>
-                  <h3>
-                    <A href={pathTo(section, list.title)}>{list.title}</A>
-                  </h3>
-                </Show>
+                {/* One list says the same as its section. */}
+                <h2>
+                  <Show
+                    when={isAlone}
+                    fallback={<Icon name={icon} label={section.title} />}
+                  >
+                    <Icon name={icon} />
+                  </Show>{" "}
+                  <A href={pathTo(section, list.title)}>
+                    {isAlone ? section.title : list.title}
+                  </A>
+                </h2>
                 <Show when={list.picture} fallback={<Sums list={list} />}>
                   {(shape) => (
                     <Shelf list={list} rows={list.rows} shape={shape()} />

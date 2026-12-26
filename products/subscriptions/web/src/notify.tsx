@@ -7,6 +7,7 @@ import {
   Show,
 } from "solid-js";
 
+import { IconButton } from "./icon";
 import { createLive, failed } from "./live";
 import type { Table } from "./live";
 import { useSections } from "./sections";
@@ -210,8 +211,9 @@ export function NotificationChoice() {
   return (
     <Show when={isAvailable}>
       <Show when={error()}>{(message) => <p role="alert">{message()}</p>}</Show>
-      <button
-        type="button"
+      <IconButton
+        name={isOn() ? "bell-off" : "bell"}
+        label={isOn() ? "Turn off notifications" : "Turn on notifications"}
         onClick={() => {
           if (isOn()) {
             turnOff();
@@ -219,9 +221,7 @@ export function NotificationChoice() {
             void turnOn();
           }
         }}
-      >
-        {isOn() ? "Turn off notifications" : "Turn on notifications"}
-      </button>
+      />
     </Show>
   );
 }

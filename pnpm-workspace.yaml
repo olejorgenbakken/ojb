@@ -16,6 +16,7 @@ catalog:
   "@solidjs/router": ^1.0.2
   "@solidjs/start": ^2.2.5
   "@supabase/supabase-js": ^2.121.0
+  lucide-solid: ^1.0.0
   solid-js: ^1.9.21
   vite: ^8.4.6
 

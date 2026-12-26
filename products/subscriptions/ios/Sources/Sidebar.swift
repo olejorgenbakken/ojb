@@ -53,7 +53,10 @@ struct Sidebar: View {
 
   @State private var live = Live<Contents>()
   @SceneStorage("destination") private var destination: Destination?
-  #if !os(macOS)
+  #if os(macOS)
+    /// The section whose lists are shown.
+    @State private var open: String?
+  #else
     @Namespace private var pictures
   #endif
 
@@ -82,16 +85,24 @@ struct Sidebar: View {
           if let authError {
             Text(authError)
           }
-          NavigationLink("Overview", value: Destination.overview)
+          NavigationLink(value: Destination.overview) { SidebarLabel("Overview", symbol: "house") }
           Fetched(live, "sections") { contents in
-            ForEach(contents.sections, id: \.slug) { SidebarSection(section: $0) }
+            ForEach(contents.sections, id: \.slug) {
+              SidebarSection(section: $0, open: $open, destination: $destination)
+            }
           } placeholder: {
             VStack(alignment: .leading) {
               ForEach(0..<8, id: \.self) { _ in Text("A section") }
             }
           }
         }
+        .listItemTint(.monochrome)
+        // Room for the longest name.
+        .navigationSplitViewColumnWidth(min: 180, ideal: 210)
         .navigationTitle("Personal")
+        .onChange(of: destination, initial: true) {
+          if case .list(let section, _) = destination { open = section }
+        }
       } detail: {
         // A place in the sidebar starts a trail of its own.
         Trail(isLog: log != nil && destination == log) {
@@ -137,7 +148,8 @@ struct Sidebar: View {
       (live.value?.sections ?? []).compactMap { section in
         section.lists.first.map {
           Shortcut(
-            title: section.title, destination: .list(section: section.slug, title: $0))
+            title: section.title, icon: RecordIcon(section: section.slug),
+            destination: .list(section: section.slug, title: $0))
         }
       }
     }
@@ -234,25 +246,57 @@ extension EnvironmentValues {
     }
   }
 
-  private struct SidebarSection: View {
-    let section: ListSection
-    @AppStorage private var isExpanded: Bool
+  /// The sidebar would draw the icon a good deal larger than the text.
+  private struct SidebarLabel: View {
+    let title: String
+    let symbol: String
 
-    init(section: ListSection) {
-      self.section = section
-      _isExpanded = AppStorage(wrappedValue: true, "expanded.\(section.slug)")
-    }
+    init(_ title: String, symbol: String) { (self.title, self.symbol) = (title, symbol) }
 
     var body: some View {
+      Label {
+        Text(title)
+      } icon: {
+        Image(systemName: symbol).font(.body).imageScale(.small)
+      }
+    }
+  }
+
+  private struct SidebarSection: View {
+    let section: ListSection
+    @Binding var open: String?
+    @Binding var destination: Destination?
+
+    var body: some View {
+      let icon = RecordIcon(section: section.slug).symbol
       if section.lists.count == 1, let list = section.lists.first {
         // A heading over one list would say the same thing twice.
-        NavigationLink(section.title, value: Destination.list(section: section.slug, title: list))
+        NavigationLink(value: Destination.list(section: section.slug, title: list)) {
+          SidebarLabel(section.title, symbol: icon)
+        }
       } else {
-        Section(section.title, isExpanded: $isExpanded) {
+        DisclosureGroup(isExpanded: isOpen) {
           ForEach(section.lists, id: \.self) {
             NavigationLink($0, value: Destination.list(section: section.slug, title: $0))
           }
+        } label: {
+          Button {
+            destination = section.lists.first.map { .list(section: section.slug, title: $0) }
+          } label: {
+            SidebarLabel(section.title, symbol: icon)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
         }
+      }
+    }
+
+    private var isOpen: Binding<Bool> {
+      Binding {
+        open == section.slug
+      } set: {
+        open = $0 ? section.slug : nil
       }
     }
   }
@@ -260,6 +304,7 @@ extension EnvironmentValues {
 
 struct Shortcut: Hashable {
   let title: String
+  let icon: RecordIcon
   let destination: Destination
 }
 
@@ -283,20 +328,24 @@ struct MenuBar: Commands {
     SidebarCommands()
     InspectorCommands()
     CommandGroup(before: .toolbar) {
-      Button("Refresh") { Task { await refresh?() } }
+      Button("Refresh", systemImage: "arrow.clockwise") { Task { await refresh?() } }
         .keyboardShortcut("r").disabled(refresh == nil)
     }
     CommandGroup(after: .appSettings) {
-      Button("Sign out") { signOut?() }.disabled(signOut == nil)
+      Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right") { signOut?() }
+        .disabled(signOut == nil)
     }
     CommandGroup(after: .textEditing) {
-      Button("Find") { find?() }.keyboardShortcut("f").disabled(find == nil)
+      Button("Find", systemImage: "magnifyingglass") { find?() }.keyboardShortcut("f").disabled(
+        find == nil)
     }
     CommandMenu("Go") {
-      Button("Overview") { destination?.wrappedValue = .overview }
+      Button("Overview", systemImage: "house") { destination?.wrappedValue = .overview }
         .keyboardShortcut("0").disabled(destination == nil)
       ForEach(Array((shortcuts ?? []).enumerated()), id: \.element) { index, shortcut in
-        let button = Button(shortcut.title) { destination?.wrappedValue = shortcut.destination }
+        let button = Button(shortcut.title, systemImage: shortcut.icon.symbol) {
+          destination?.wrappedValue = shortcut.destination
+        }
         if index < 9 {
           button.keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
         } else {

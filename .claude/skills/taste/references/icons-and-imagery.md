@@ -6,14 +6,28 @@ why each is tightly fenced.
 
 ## Stated
 
-- **Icons only where text cannot carry the information compactly enough** —
-  status indicators, direction, close. **Never decoration beside a label.**
-  A button reading `Save` does not get a disk icon.
-- **Library: Lucide.** Consistent 2px stroke, neutral, broad coverage.
-- **SF Symbols for actions on iPhone and Mac.** Stated. The system draws them to
+- **An icon replaces a word where it says the same with less.** Search, filter,
+  sort, view, notifications and sign-out are icons, and so are a duration, a
+  number of views and "Watched" on a row. A word whose icon would have to be
+  explained stays a word. **Never decoration beside a label.** A button reading
+  `Save` does not get a disk icon.
+- **A section has one icon**, beside its name in the menu and instead of it over
+  its lists on the overview. The lists under it have none.
+- **Which icon a section, a column or a value has is in
+  `packages/tokens/src/data/source.ts`**, as a Lucide name and the SF Symbol that
+  means the same. A platform never chooses its own.
+- **A table keeps its words**, in headings and cells. It has room for them, and
+  they are what the reader sorts by. The icons are for rows and captions without
+  columns.
+- **Library: Lucide.** Consistent stroke, neutral, broad coverage.
+- **SF Symbols on iPhone and Mac.** Stated. The system draws them to
   match its own buttons, and people know them. Lucide stays on the web and in the
   app icon. A symbol in a toolbar always has a label, which is its name to
   VoiceOver and its help text on a Mac.
+- **Each platform puts icons where its own apps do.** On Apple's, menus have a
+  symbol beside every action, in the menu bar too, and that is the one exception
+  to never beside a label. An iPhone row is swiped for its actions. On the web an
+  icon button has a `title`, because nothing else explains it to a pointer.
 - **A picture of a thing is in full colour**, on every platform. It is there so
   the thing is recognised, and a cover without its colours is a worse cover.
 - **Greyscale at rest and colour on hover is for editorial pages only**, where a
@@ -36,26 +50,31 @@ why each is tightly fenced.
 <Save aria-hidden /> Save
 ```
 
-Stroke width must match the weight of the text beside it. Lucide's 2px default
-reads heavy next to `--weight-normal` body copy at small sizes — set
-`stroke-width: 1.5` for inline icons and keep 2px only at `--text-lg` and above.
-
-Size icons in `em` so they track the type (`form-space-motion.md`), never in px:
+**An icon beside text is as high as its capital letters.** Stated. At `1em` it is
+taller than the text and takes over. A Lucide glyph fills 20 of the 24 units it is
+drawn in, so the box is a little larger than the letters, never in px:
 
 ```css
-.icon {
-  inline-size: 1em;
-  block-size: 1em;
-  stroke-width: 1.5;
+svg {
+  inline-size: 1.2cap;
+  block-size: 1.2cap;
+  vertical-align: -0.1cap;
 }
 ```
+
+An icon alone in a button is `1em`, because there is no text to match. At these
+sizes Lucide's own stroke of 2 is as heavy as the text. On iPhone and Mac an icon
+beside text has `imageScale(.small)`, set on the image itself in a sidebar or a
+list, which otherwise decide the size. The menu bar and toolbars are the system's.
+
+In a line of details the words come first and the icons after them.
 
 Icons inherit `currentColor` always. An icon never carries `--danger` on its
 own — it carries it because the text it sits with does.
 
-**Accessibility:** an information-bearing icon needs `aria-label`; a decorative
-one would need `aria-hidden`, but decorative icons do not exist here, so
-encountering `aria-hidden` on an icon is a sign the rule has been broken.
+**Accessibility:** an icon instead of a word needs `aria-label`, with that word.
+`aria-hidden` is only for an icon whose name is already said beside it: a
+section in the menu, or a button that has the label itself.
 
 ## Imagery
 
@@ -97,12 +116,10 @@ Apple's icon format does not draw strokes.
 
 ## Judgement calls this leaves open
 
-- **"Where text cannot carry it compactly enough" is a judgement, and the bias
-  is toward text.** If you are unsure whether an icon is information-bearing,
-  it is not. Remove it.
+- **Whether an icon is understood without its word is a judgement.** If you are
+  unsure, it is not. Keep the word.
 - **Empty states get no artwork** (`form-space-motion.md`): a sentence and one
   action. The absence of illustration is not a gap to fill.
-- **Icon-only buttons** still need an accessible name, and they fail the
-  "compactly enough" test in most layouts that are already airy. Prefer the
-  word; reserve icon-only for genuinely universal glyphs — close, back,
-  external link.
+- **Icon-only buttons** need an accessible name, and are for actions with a glyph
+  people know from other apps. The one action a page is about, such as signing
+  in, is a word.

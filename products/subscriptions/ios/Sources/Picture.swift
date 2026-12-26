@@ -74,7 +74,7 @@ struct PictureCard: View {
         frame
         VStack(alignment: .leading, spacing: 0) {
           Text(placed.name).step(.sm, emphasis: true)
-          Text(placed.caption ?? "").step(.xs)
+          Details(of: placed.caption.map { [$0] } ?? []).step(.xs)
             .foregroundStyle(Color("fg-muted", bundle: .tokens))
         }
         .lineLimit(1)
@@ -97,24 +97,36 @@ struct PictureCard: View {
   }
 }
 
+/// What can be done with a thing that has a page on another site.
+struct SiteActions: View {
+  let record: Record
+  let list: RecordList
+  /// Where the row itself says what is opened.
+  var isBrief = false
+
+  @Environment(\.openURL) private var openURL
+
+  var body: some View {
+    ForEach(list.columns) { column in
+      if case .site(let address) = record.link(column) {
+        let title = "Open \(record.text(column) ?? column.label)"
+        Button(isBrief ? "Open" : title, systemImage: "safari") { openURL(address) }
+          .accessibilityLabel(title)
+        ShareLink(item: address)
+      }
+    }
+  }
+}
+
 /// What can be done with one thing without opening it.
 struct RecordActions: View {
   let record: Record
   let list: RecordList
 
-  @Environment(\.openURL) private var openURL
-
   var body: some View {
     let name = list.columns.first.flatMap(record.text) ?? ""
     Button("Copy name", systemImage: "document.on.document") { copy(name) }
-    ForEach(list.columns) { column in
-      if case .site(let address) = record.link(column) {
-        Button("Open \(record.text(column) ?? column.label)", systemImage: "safari") {
-          openURL(address)
-        }
-        ShareLink(item: address)
-      }
-    }
+    SiteActions(record: record, list: list)
   }
 
   private func copy(_ text: String) {

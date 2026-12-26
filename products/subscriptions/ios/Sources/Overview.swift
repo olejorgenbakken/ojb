@@ -61,19 +61,22 @@ struct Overview<Top: View>: View {
 
   /// One list says the same as its section, so only the section's title is used.
   private func heading(_ list: RecordList, in section: ListSection) -> some View {
-    VStack(alignment: .leading, spacing: 0) {
-      if section.lists.count > 1 {
-        Text(section.title).step(.sm).foregroundStyle(Color("fg-muted", bundle: .tokens))
-      }
-      Text(section.lists.count == 1 ? section.title : list.title).step(.lg, emphasis: true)
+    let isAlone = section.lists.count == 1
+    // A label in a list decides the size of its icon itself.
+    return HStack(alignment: .firstTextBaseline) {
+      Image(systemName: RecordIcon(section: section.slug).symbol).imageScale(.small)
+      Text(isAlone ? section.title : list.title)
     }
-    .accessibilityElement(children: .combine)
+    .step(.lg, emphasis: true)
+    .accessibilityElement()
+    .accessibilityLabel(isAlone ? section.title : "\(section.title), \(list.title)")
     .accessibilityAddTraits(.isHeader)
   }
 
   #if os(macOS)
     @Space(.lg) private var gap
     @Space(.md) private var gridGap
+    @Space(.sm) private var headingGap
 
     private var content: some View {
       ScrollView {
@@ -99,13 +102,20 @@ struct Overview<Top: View>: View {
     }
 
     private func grid(_ list: RecordList, in section: ListSection) -> some View {
-      VStack(alignment: .leading) {
-        HStack(alignment: .firstTextBaseline) {
-          heading(list, in: section)
-          Spacer()
-          Button("Show all") { open(.list(section: section.slug, title: list.title)) }
-            .accessibilityLabel("Show all, \(section.title), \(list.title)")
+      VStack(alignment: .leading, spacing: headingGap) {
+        Button {
+          open(.list(section: section.slug, title: list.title))
+        } label: {
+          HStack(alignment: .firstTextBaseline) {
+            heading(list, in: section)
+            Image(systemName: "chevron.forward")
+              .foregroundStyle(Color("fg-muted", bundle: .tokens))
+              .accessibilityHidden(true)
+          }
+          .contentShape(.rect)
         }
+        .buttonStyle(.plain)
+        .help("Show all")
         if let picture = list.picture {
           PictureGrid(
             records: list.rows, list: list, picture: picture, place: section.slug)

@@ -3,6 +3,7 @@ import type { Column, Picture as Shape, Row } from "@ojb/tokens/data";
 import { useParams } from "@solidjs/router";
 import { createMemo, For, Show } from "solid-js";
 
+import { Icon } from "../../../icon";
 import { Cell, Table } from "../../../list";
 import type { List } from "../../../list";
 import { createLive, failed, Fetched } from "../../../live";
@@ -43,7 +44,7 @@ function Facts(props: { detail: Detail }) {
         <Show when={known().length}>
           <dl>
             <For each={known()}>
-              {({ column }) => (
+              {({ column, link }) => (
                 <div>
                   <dt>{column.label}</dt>
                   <dd>
@@ -52,6 +53,10 @@ function Facts(props: { detail: Detail }) {
                         value={props.detail.row[column.name]}
                         kind={column.kind}
                       />
+                      <Show when={link && "address" in link}>
+                        {" "}
+                        <Icon name="arrow-up-right" label="on another site" />
+                      </Show>
                     </Linked>
                   </dd>
                 </div>
