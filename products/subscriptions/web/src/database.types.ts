@@ -151,6 +151,13 @@ export type Database = {
             foreignKeyName: "achievement_definitions_game_title_id_fkey";
             columns: ["game_title_id"];
             isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "achievement_definitions_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
             referencedRelation: "game_titles";
             referencedColumns: ["id"];
           },
@@ -290,10 +297,24 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "achievement_unlocks_achievement_profile_id_fkey";
+            columns: ["achievement_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profile_pages";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "achievement_unlocks_definition_id_fkey";
             columns: ["achievement_definition_id"];
             isOneToOne: false;
             referencedRelation: "achievement_definitions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "achievement_unlocks_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
             referencedColumns: ["id"];
           },
           {
@@ -419,6 +440,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "albums_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "albums_artist_id_fkey";
             columns: ["artist_id"];
@@ -1506,6 +1534,20 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "contact_employments_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "company_games";
+            referencedColumns: ["record_id"];
+          },
+          {
+            foreignKeyName: "contact_employments_company_id_fkey";
+            columns: ["company_id"];
+            isOneToOne: false;
+            referencedRelation: "company_pages";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "contact_employments_contact_owner_fkey";
             columns: ["contact_id", "user_id"];
             isOneToOne: false;
@@ -2418,6 +2460,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "game_achievements_achievement_profile_id_fkey";
+            columns: ["achievement_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "profile_pages";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "game_achievements_game_id_fkey";
             columns: ["inventory_item_id"];
             isOneToOne: false;
@@ -2436,6 +2485,13 @@ export type Database = {
             columns: ["inventory_item_id"];
             isOneToOne: false;
             referencedRelation: "games_library";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "game_achievements_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
             referencedColumns: ["id"];
           },
           {
@@ -2462,6 +2518,13 @@ export type Database = {
           genre?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "game_genres_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "game_genres_game_title_id_fkey";
             columns: ["game_title_id"];
@@ -2507,6 +2570,13 @@ export type Database = {
           verdict?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "game_preferences_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "game_preferences_game_title_id_fkey";
             columns: ["game_title_id"];
@@ -2641,6 +2711,13 @@ export type Database = {
             foreignKeyName: "game_store_listings_game_title_id_fkey";
             columns: ["game_title_id"];
             isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "game_store_listings_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
             referencedRelation: "game_titles";
             referencedColumns: ["id"];
           },
@@ -2661,6 +2738,13 @@ export type Database = {
           tag?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "game_tags_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "game_tags_game_title_id_fkey";
             columns: ["game_title_id"];
@@ -2786,10 +2870,38 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "game_titles_developer_id_fkey";
+            columns: ["developer_id"];
+            isOneToOne: false;
+            referencedRelation: "company_games";
+            referencedColumns: ["record_id"];
+          },
+          {
+            foreignKeyName: "game_titles_developer_id_fkey";
+            columns: ["developer_id"];
+            isOneToOne: false;
+            referencedRelation: "company_pages";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "game_titles_publisher_id_fkey";
             columns: ["publisher_id"];
             isOneToOne: false;
             referencedRelation: "companies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "game_titles_publisher_id_fkey";
+            columns: ["publisher_id"];
+            isOneToOne: false;
+            referencedRelation: "company_games";
+            referencedColumns: ["record_id"];
+          },
+          {
+            foreignKeyName: "game_titles_publisher_id_fkey";
+            columns: ["publisher_id"];
+            isOneToOne: false;
+            referencedRelation: "company_pages";
             referencedColumns: ["id"];
           },
         ];
@@ -2839,6 +2951,13 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "game_wishlist_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "game_wishlist_game_title_id_fkey";
             columns: ["game_title_id"];
@@ -2973,6 +3092,13 @@ export type Database = {
             columns: ["account_id"];
             isOneToOne: false;
             referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "games_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
             referencedColumns: ["id"];
           },
           {
@@ -3302,7 +3428,21 @@ export type Database = {
             foreignKeyName: "listening_history_album_id_fkey";
             columns: ["album_id"];
             isOneToOne: false;
+            referencedRelation: "album_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_album_id_fkey";
+            columns: ["album_id"];
+            isOneToOne: false;
             referencedRelation: "albums";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
             referencedColumns: ["id"];
           },
           {
@@ -3325,6 +3465,20 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "top_tracks";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "track_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "track_years";
+            referencedColumns: ["record_id"];
           },
           {
             foreignKeyName: "listening_history_track_id_fkey";
@@ -3930,6 +4084,20 @@ export type Database = {
             foreignKeyName: "playlist_tracks_track_id_fkey";
             columns: ["track_id"];
             isOneToOne: false;
+            referencedRelation: "track_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "playlist_tracks_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "track_years";
+            referencedColumns: ["record_id"];
+          },
+          {
+            foreignKeyName: "playlist_tracks_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
             referencedRelation: "tracks";
             referencedColumns: ["id"];
           },
@@ -4373,6 +4541,62 @@ export type Database = {
           },
         ];
       };
+      record_lists: {
+        Row: {
+          position: number;
+          record_type: string;
+          shape: string;
+          title: string;
+          view_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          position: number;
+          record_type: string;
+          shape?: string;
+          title: string;
+          view_name: string;
+        };
+        Update: {
+          position?: number;
+          record_type?: string;
+          shape?: string;
+          title?: string;
+          view_name?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "record_lists_record_type_fkey";
+            columns: ["record_type"];
+            isOneToOne: false;
+            referencedRelation: "record_pages";
+            referencedColumns: ["name"];
+          },
+          {
+            foreignKeyName: "record_lists_record_type_fkey";
+            columns: ["record_type"];
+            isOneToOne: false;
+            referencedRelation: "record_types";
+            referencedColumns: ["name"];
+          },
+        ];
+      };
+      record_types: {
+        Row: {
+          name: string;
+          view_name: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          name: string;
+          view_name: string;
+        };
+        Update: {
+          name?: string;
+          view_name?: string;
+        };
+        Relationships: [];
+      };
       relationship_types: {
         Row: {
           category: string;
@@ -4772,7 +4996,21 @@ export type Database = {
             foreignKeyName: "tracks_album_id_fkey";
             columns: ["album_id"];
             isOneToOne: false;
+            referencedRelation: "album_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tracks_album_id_fkey";
+            columns: ["album_id"];
+            isOneToOne: false;
             referencedRelation: "albums";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tracks_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
             referencedColumns: ["id"];
           },
           {
@@ -4996,7 +5234,35 @@ export type Database = {
             foreignKeyName: "watch_history_movie_id_fkey";
             columns: ["movie_id"];
             isOneToOne: false;
+            referencedRelation: "film_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "watch_history_movie_id_fkey";
+            columns: ["movie_id"];
+            isOneToOne: false;
+            referencedRelation: "films_by_same_director";
+            referencedColumns: ["record_id"];
+          },
+          {
+            foreignKeyName: "watch_history_movie_id_fkey";
+            columns: ["movie_id"];
+            isOneToOne: false;
+            referencedRelation: "films_described";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "watch_history_movie_id_fkey";
+            columns: ["movie_id"];
+            isOneToOne: false;
             referencedRelation: "movies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "watch_history_tv_show_id_fkey";
+            columns: ["tv_show_id"];
+            isOneToOne: false;
+            referencedRelation: "series_pages";
             referencedColumns: ["id"];
           },
           {
@@ -5070,7 +5336,35 @@ export type Database = {
             foreignKeyName: "watchlist_movie_id_fkey";
             columns: ["movie_id"];
             isOneToOne: false;
+            referencedRelation: "film_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "watchlist_movie_id_fkey";
+            columns: ["movie_id"];
+            isOneToOne: false;
+            referencedRelation: "films_by_same_director";
+            referencedColumns: ["record_id"];
+          },
+          {
+            foreignKeyName: "watchlist_movie_id_fkey";
+            columns: ["movie_id"];
+            isOneToOne: false;
+            referencedRelation: "films_described";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "watchlist_movie_id_fkey";
+            columns: ["movie_id"];
+            isOneToOne: false;
             referencedRelation: "movies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "watchlist_tv_show_id_fkey";
+            columns: ["tv_show_id"];
+            isOneToOne: false;
+            referencedRelation: "series_pages";
             referencedColumns: ["id"];
           },
           {
@@ -5366,6 +5660,24 @@ export type Database = {
       };
     };
     Views: {
+      achievement_pages: {
+        Row: {
+          achievement: string | null;
+          description: string | null;
+          game: string | null;
+          game_link: string | null;
+          id: string | null;
+          platform: string | null;
+          points: number | null;
+          profile: string | null;
+          profile_link: string | null;
+          rarity_pct: number | null;
+          unlocked_on: string | null;
+          wide_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       achievement_profiles_list: {
         Row: {
           complete_pct: number | null;
@@ -5373,6 +5685,7 @@ export type Database = {
           games_played: number | null;
           position: number | null;
           profile: string | null;
+          profile_link: string | null;
           service: string | null;
         };
         ComputedFields: never;
@@ -5381,11 +5694,14 @@ export type Database = {
       achievement_unlocks_list: {
         Row: {
           achievement: string | null;
+          achievement_link: string | null;
           game: string | null;
+          game_link: string | null;
           platform: string | null;
           points: number | null;
           position: number | null;
           unlocked_on: string | null;
+          wide_image: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -5485,6 +5801,13 @@ export type Database = {
             columns: ["inventory_item_id"];
             isOneToOne: false;
             referencedRelation: "games_library";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "game_achievements_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
             referencedColumns: ["id"];
           },
           {
@@ -5693,6 +6016,222 @@ export type Database = {
           },
         ];
       };
+      album_pages: {
+        Row: {
+          album: string | null;
+          artist: string | null;
+          artist_link: string | null;
+          id: string | null;
+          label: string | null;
+          plays: number | null;
+          release_year: string | null;
+          square_image: string | null;
+          tracks: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      album_tracks: {
+        Row: {
+          plays: number | null;
+          position: number | null;
+          record_id: string | null;
+          track: string | null;
+          track_link: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "listening_history_album_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "album_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_album_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "albums";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      artist_albums: {
+        Row: {
+          album: string | null;
+          album_link: string | null;
+          plays: number | null;
+          position: number | null;
+          record_id: string | null;
+          release_year: string | null;
+          square_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "top_artists";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      artist_pages: {
+        Row: {
+          artist: string | null;
+          first_played_on: string | null;
+          genre: string | null;
+          id: string | null;
+          last_played_on: string | null;
+          plays: number | null;
+          square_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      artist_tracks: {
+        Row: {
+          plays: number | null;
+          position: number | null;
+          record_id: string | null;
+          square_image: string | null;
+          track: string | null;
+          track_link: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "top_artists";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      artist_years: {
+        Row: {
+          played_year: string | null;
+          plays: number | null;
+          position: number | null;
+          record_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "top_artists";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      book_pages: {
+        Row: {
+          author: string | null;
+          book: string | null;
+          bought_from: string | null;
+          bought_on: string | null;
+          description: string | null;
+          id: string | null;
+          pages: number | null;
+          poster_image: string | null;
+          price_nok: number | null;
+          publisher: string | null;
+          release_year: string | null;
+          subtitle: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          author?: string | null;
+          book?: string | null;
+          bought_from?: never;
+          bought_on?: string | null;
+          description?: string | null;
+          id?: string | null;
+          pages?: number | null;
+          poster_image?: never;
+          price_nok?: never;
+          publisher?: string | null;
+          release_year?: never;
+          subtitle?: string | null;
+        };
+        Update: {
+          author?: string | null;
+          book?: string | null;
+          bought_from?: never;
+          bought_on?: string | null;
+          description?: string | null;
+          id?: string | null;
+          pages?: number | null;
+          poster_image?: never;
+          price_nok?: never;
+          publisher?: string | null;
+          release_year?: never;
+          subtitle?: string | null;
+        };
+        Relationships: [];
+      };
+      books_list: {
+        Row: {
+          author: string | null;
+          book: string | null;
+          book_link: string | null;
+          bought_on: string | null;
+          position: number | null;
+          poster_image: string | null;
+          price_nok: number | null;
+          publisher: string | null;
+          release_year: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       clothing_full: {
         Row: {
           brand: string | null;
@@ -5758,6 +6297,38 @@ export type Database = {
           },
         ];
       };
+      company_games: {
+        Row: {
+          game: string | null;
+          game_link: string | null;
+          part: string | null;
+          position: number | null;
+          record_id: string | null;
+          release_year: string | null;
+          wide_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      company_pages: {
+        Row: {
+          company: string | null;
+          games: number | null;
+          id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          company?: string | null;
+          games?: never;
+          id?: string | null;
+        };
+        Update: {
+          company?: string | null;
+          games?: never;
+          id?: string | null;
+        };
+        Relationships: [];
+      };
       contact_relationships_expanded: {
         Row: {
           contact_id: string | null;
@@ -5770,27 +6341,278 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
-      game_achievements_list: {
+      film_pages: {
         Row: {
-          complete_pct: number | null;
-          game: string | null;
-          platform: string | null;
-          position: number | null;
-          total: number | null;
-          unlocked: number | null;
+          country: string | null;
+          description: string | null;
+          director: string | null;
+          film: string | null;
+          genres: string | null;
+          id: string | null;
+          imdb: string | null;
+          imdb_link: string | null;
+          language: string | null;
+          letterboxd: string | null;
+          letterboxd_link: string | null;
+          minutes: number | null;
+          original_title: string | null;
+          poster_image: string | null;
+          release_year: string | null;
+          status: string | null;
+          wikipedia: string | null;
+          wikipedia_link: string | null;
         };
         ComputedFields: never;
         Relationships: [];
       };
-      game_opinions_list: {
+      film_watches: {
         Row: {
-          game: string | null;
           position: number | null;
-          reason: string | null;
-          verdict: string | null;
+          rating_of_five: number | null;
+          record_id: string | null;
+          review: string | null;
+          watched_on: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "watch_history_movie_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "film_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "watch_history_movie_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "films_by_same_director";
+            referencedColumns: ["record_id"];
+          },
+          {
+            foreignKeyName: "watch_history_movie_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "films_described";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "watch_history_movie_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "movies";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      films_by_same_director: {
+        Row: {
+          film: string | null;
+          film_link: string | null;
+          position: number | null;
+          poster_image: string | null;
+          record_id: string | null;
+          release_year: string | null;
+          status: string | null;
         };
         ComputedFields: never;
         Relationships: [];
+      };
+      films_described: {
+        Row: {
+          director: string | null;
+          genres: string | null;
+          id: string | null;
+          status: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          director?: never;
+          genres?: never;
+          id?: string | null;
+          status?: never;
+        };
+        Update: {
+          director?: never;
+          genres?: never;
+          id?: string | null;
+          status?: never;
+        };
+        Relationships: [];
+      };
+      films_list: {
+        Row: {
+          director: string | null;
+          film: string | null;
+          film_link: string | null;
+          genres: string | null;
+          minutes: number | null;
+          position: number | null;
+          poster_image: string | null;
+          release_year: string | null;
+          status: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      game_achievements_list: {
+        Row: {
+          complete_pct: number | null;
+          game: string | null;
+          game_link: string | null;
+          platform: string | null;
+          position: number | null;
+          total: number | null;
+          unlocked: number | null;
+          wide_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      game_copies: {
+        Row: {
+          bought_from: string | null;
+          bought_on: string | null;
+          hours_played: number | null;
+          last_played_on: string | null;
+          ownership: string | null;
+          platform: string | null;
+          position: number | null;
+          record_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "games_game_title_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "games_game_title_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "game_titles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      game_opinions_list: {
+        Row: {
+          game: string | null;
+          game_link: string | null;
+          position: number | null;
+          reason: string | null;
+          verdict: string | null;
+          wide_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      game_pages: {
+        Row: {
+          description: string | null;
+          developer: string | null;
+          developer_link: string | null;
+          game: string | null;
+          genre: string | null;
+          id: string | null;
+          metacritic: string | null;
+          metacritic_link: string | null;
+          publisher: string | null;
+          publisher_link: string | null;
+          reason: string | null;
+          release_year: string | null;
+          verdict: string | null;
+          wide_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      game_prices: {
+        Row: {
+          discount_pct: number | null;
+          full_price_nok: number | null;
+          position: number | null;
+          price_nok: number | null;
+          record_id: string | null;
+          store: string | null;
+          store_link: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "game_wishlist_game_title_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "game_wishlist_game_title_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "game_titles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      game_progress: {
+        Row: {
+          complete_pct: number | null;
+          platform: string | null;
+          position: number | null;
+          profile: string | null;
+          profile_link: string | null;
+          record_id: string | null;
+          total: number | null;
+          unlocked: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "game_achievements_game_title_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "game_achievements_game_title_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "game_titles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      game_unlocks: {
+        Row: {
+          achievement: string | null;
+          achievement_link: string | null;
+          points: number | null;
+          position: number | null;
+          record_id: string | null;
+          unlocked_on: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "achievement_unlocks_game_title_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "achievement_unlocks_game_title_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "game_titles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       game_wishlist_full: {
         Row: {
@@ -5832,6 +6654,13 @@ export type Database = {
             foreignKeyName: "game_wishlist_game_title_id_fkey";
             columns: ["game_title_id"];
             isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "game_wishlist_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
             referencedRelation: "game_titles";
             referencedColumns: ["id"];
           },
@@ -5841,10 +6670,13 @@ export type Database = {
         Row: {
           discount_pct: number | null;
           game: string | null;
+          game_link: string | null;
           position: number | null;
           price_checked_on: string | null;
           price_nok: number | null;
           store: string | null;
+          store_link: string | null;
+          wide_image: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -5905,6 +6737,13 @@ export type Database = {
             columns: ["account_id"];
             isOneToOne: false;
             referencedRelation: "accounts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "games_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
             referencedColumns: ["id"];
           },
           {
@@ -5987,6 +6826,13 @@ export type Database = {
             foreignKeyName: "games_game_title_id_fkey";
             columns: ["game_title_id"];
             isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "games_game_title_id_fkey";
+            columns: ["game_title_id"];
+            isOneToOne: false;
             referencedRelation: "game_titles";
             referencedColumns: ["id"];
           },
@@ -6003,12 +6849,14 @@ export type Database = {
         Row: {
           achievements_pct: number | null;
           game: string | null;
+          game_link: string | null;
           genre: string | null;
           hours_played: number | null;
           last_played_on: string | null;
           ownership: string | null;
           platform: string | null;
           position: number | null;
+          wide_image: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -6053,22 +6901,46 @@ export type Database = {
       };
       listening_plays: {
         Row: {
+          album_id: string | null;
           artist_id: string | null;
           played_at: string | null;
           track_id: string | null;
         };
         ComputedFields: never;
         Insert: {
+          album_id?: string | null;
           artist_id?: string | null;
           played_at?: string | null;
           track_id?: string | null;
         };
         Update: {
+          album_id?: string | null;
           artist_id?: string | null;
           played_at?: string | null;
           track_id?: string | null;
         };
         Relationships: [
+          {
+            foreignKeyName: "listening_history_album_id_fkey";
+            columns: ["album_id"];
+            isOneToOne: false;
+            referencedRelation: "album_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_album_id_fkey";
+            columns: ["album_id"];
+            isOneToOne: false;
+            referencedRelation: "albums";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "listening_history_artist_id_fkey";
             columns: ["artist_id"];
@@ -6089,6 +6961,20 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "top_tracks";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "track_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "track_years";
+            referencedColumns: ["record_id"];
           },
           {
             foreignKeyName: "listening_history_track_id_fkey";
@@ -6147,6 +7033,48 @@ export type Database = {
           },
         ];
       };
+      profile_games: {
+        Row: {
+          complete_pct: number | null;
+          game: string | null;
+          game_link: string | null;
+          platform: string | null;
+          position: number | null;
+          record_id: string | null;
+          total: number | null;
+          unlocked: number | null;
+          wide_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "game_achievements_achievement_profile_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "achievement_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "game_achievements_achievement_profile_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "profile_pages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      profile_pages: {
+        Row: {
+          complete_pct: number | null;
+          games_completed: number | null;
+          games_played: number | null;
+          id: string | null;
+          profile: string | null;
+          service: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       recently_watched: {
         Row: {
           episode: number | null;
@@ -6168,7 +7096,35 @@ export type Database = {
             foreignKeyName: "watch_history_movie_id_fkey";
             columns: ["movie_id"];
             isOneToOne: false;
+            referencedRelation: "film_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "watch_history_movie_id_fkey";
+            columns: ["movie_id"];
+            isOneToOne: false;
+            referencedRelation: "films_by_same_director";
+            referencedColumns: ["record_id"];
+          },
+          {
+            foreignKeyName: "watch_history_movie_id_fkey";
+            columns: ["movie_id"];
+            isOneToOne: false;
+            referencedRelation: "films_described";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "watch_history_movie_id_fkey";
+            columns: ["movie_id"];
+            isOneToOne: false;
             referencedRelation: "movies";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "watch_history_tv_show_id_fkey";
+            columns: ["tv_show_id"];
+            isOneToOne: false;
+            referencedRelation: "series_pages";
             referencedColumns: ["id"];
           },
           {
@@ -6179,6 +7135,22 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      record_pages: {
+        Row: {
+          name: string | null;
+          tables: string[] | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          name?: string | null;
+          tables?: never;
+        };
+        Update: {
+          name?: string | null;
+          tables?: never;
+        };
+        Relationships: [];
       };
       sections: {
         Row: {
@@ -6191,10 +7163,80 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      series_list: {
+        Row: {
+          genres: string | null;
+          made_by: string | null;
+          position: number | null;
+          poster_image: string | null;
+          release_year: string | null;
+          seasons: number | null;
+          series: string | null;
+          series_link: string | null;
+          status: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      series_pages: {
+        Row: {
+          description: string | null;
+          genres: string | null;
+          id: string | null;
+          made_by: string | null;
+          poster_image: string | null;
+          release_year: string | null;
+          seasons: number | null;
+          series: string | null;
+          status: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          description?: string | null;
+          genres?: never;
+          id?: string | null;
+          made_by?: never;
+          poster_image?: string | null;
+          release_year?: never;
+          seasons?: number | null;
+          series?: string | null;
+          status?: string | null;
+        };
+        Update: {
+          description?: string | null;
+          genres?: never;
+          id?: string | null;
+          made_by?: never;
+          poster_image?: string | null;
+          release_year?: never;
+          seasons?: number | null;
+          series?: string | null;
+          status?: string | null;
+        };
+        Relationships: [];
+      };
       subscription_notes: {
         Row: {
           note: string | null;
           position: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      subscription_pages: {
+        Row: {
+          billed: string | null;
+          category: string | null;
+          description: string | null;
+          ends_on: string | null;
+          id: string | null;
+          paid_through: string | null;
+          plan: string | null;
+          price_nok: number | null;
+          renews_on: string | null;
+          service: string | null;
+          started_on: string | null;
+          status: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -6266,6 +7308,7 @@ export type Database = {
           price_nok: number | null;
           renews_on: string | null;
           service: string | null;
+          service_link: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -6319,6 +7362,7 @@ export type Database = {
       top_artists_by_period: {
         Row: {
           artist: string | null;
+          artist_id: string | null;
           period: string | null;
           play_count: number | null;
           position: number | null;
@@ -6329,9 +7373,11 @@ export type Database = {
       top_artists_list: {
         Row: {
           artist: string | null;
+          artist_link: string | null;
           choice: string | null;
           plays: number | null;
           position: number | null;
+          square_image: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -6355,7 +7401,21 @@ export type Database = {
             foreignKeyName: "tracks_album_id_fkey";
             columns: ["album_id"];
             isOneToOne: false;
+            referencedRelation: "album_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tracks_album_id_fkey";
+            columns: ["album_id"];
+            isOneToOne: false;
             referencedRelation: "albums";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tracks_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
             referencedColumns: ["id"];
           },
           {
@@ -6377,21 +7437,75 @@ export type Database = {
       top_tracks_by_period: {
         Row: {
           artist: string | null;
+          artist_id: string | null;
           period: string | null;
           play_count: number | null;
           position: number | null;
           title: string | null;
+          track_id: string | null;
         };
         ComputedFields: never;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "tracks_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tracks_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "tracks_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "top_artists";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       top_tracks_list: {
         Row: {
           artist: string | null;
+          artist_link: string | null;
           choice: string | null;
           plays: number | null;
           position: number | null;
+          square_image: string | null;
           track: string | null;
+          track_link: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      track_pages: {
+        Row: {
+          album: string | null;
+          album_link: string | null;
+          artist: string | null;
+          artist_link: string | null;
+          first_played_on: string | null;
+          id: string | null;
+          last_played_on: string | null;
+          length: string | null;
+          plays: number | null;
+          square_image: string | null;
+          track: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      track_years: {
+        Row: {
+          played_year: string | null;
+          plays: number | null;
+          position: number | null;
+          record_id: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -6628,6 +7742,33 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      watched_list: {
+        Row: {
+          position: number | null;
+          poster_image: string | null;
+          rating_of_five: number | null;
+          release_year: string | null;
+          review: string | null;
+          title: string | null;
+          title_link: string | null;
+          watched_on: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      watchlist_list: {
+        Row: {
+          made_by: string | null;
+          minutes: number | null;
+          position: number | null;
+          poster_image: string | null;
+          release_year: string | null;
+          title: string | null;
+          title_link: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       youtube_channels_overview: {
         Row: {
           category: string | null;
@@ -6778,10 +7919,18 @@ export type Database = {
         }[];
       };
       list_columns: { Args: { view_name: string }; Returns: Json };
+      list_picture: { Args: { view_name: string }; Returns: string };
       read_list: {
-        Args: { chosen?: string; list_title: string; section_slug: string };
+        Args: {
+          at_most?: number;
+          chosen?: string;
+          list_title: string;
+          section_slug: string;
+        };
         Returns: Json;
       };
+      read_record: { Args: { id: string; type_name: string }; Returns: Json };
+      read_shelves: { Args: { section_slug: string }; Returns: Json };
       record_external_event: {
         Args: {
           p_event_type: string;
@@ -6822,6 +7971,7 @@ export type Database = {
         Args: { p_token: string };
         Returns: undefined;
       };
+      small_image: { Args: { address: string }; Returns: string };
       sync_letterboxd_watchlist: {
         Args: { p_account_id: string; p_expected_total: number; p_items: Json };
         Returns: Json;
@@ -6858,6 +8008,7 @@ export type Database = {
         };
         Returns: undefined;
       };
+      watched_tables: { Args: { view_names: string[] }; Returns: string[] };
     };
     Enums: {
       [_ in never]: never;

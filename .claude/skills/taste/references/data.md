@@ -32,6 +32,12 @@ Where data lives, who owns the logic, and what reaches a client.
   that draws whatever `read_list` answers, so a new list is a migration and no
   app code. No list is written by hand. How a value is drawn is in
   `platforms.md`.
+- **Everything has a page, and names lead to it.** A row in `record_types` gives
+  a kind of thing its view, and `record_lists` the lists that belong to it.
+  `read_record` answers with all of it, so the page is general too.
+- **Every picture a table has is shown.** `read_shelves` answers with the first
+  rows of each list in a section, for the overview. How a picture is drawn is in
+  `icons-and-imagery.md`.
 - **Contacts, accounts and health are locked to his own user**, not to anyone
   who is signed in.
 - **Music counts plays, not hours**: the ten most played artists and tracks, for
@@ -122,6 +128,11 @@ rules apply to the database, not only to packages.
 The name also says what the value is, so `read_list` can give it a kind: `_nok`
 is money, `_pct` is a percentage, `_on` is a date and `_year` is text. The first
 column names the row, and the last is its amount.
+
+Some columns are not shown as values. `<column>_link` is where the value in
+`<column>` leads: `film/<id>` for a page, or an `https://` address for another
+site. `poster_image`, `square_image` and `wide_image` are the address of a
+picture and say its proportions. `description` is the text on a page.
 
 ### Naming rules for columns
 

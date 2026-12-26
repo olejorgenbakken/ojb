@@ -44,10 +44,16 @@ Personal everywhere. No tab bar.
 
 | Where               | How                                                                     |
 | ------------------- | ----------------------------------------------------------------------- |
-| iPhone              | Opens on an overview: tap in and go back                                |
-| Mac                 | A sidebar, sortable tables, ⌘F, commands in the menu bar, ⌘1 to ⌘9      |
+| iPhone              | Opens on an overview: shelves to swipe, tap in and go back              |
+| Mac                 | A sidebar with the overview first, sortable tables, ⌘F, ⌘1 to ⌘9        |
 | Web, 60em and wider | The links in a sidebar beside the page                                  |
 | Web, narrower       | An overview like the iPhone's, with one link back to it from every page |
+
+**The overview shows the first pictures of every list**, as shelves on a phone and
+a grid that follows the width on a Mac and a wide web page. A list without
+pictures shows its sums. A list itself is rows with a small picture, not a grid.
+
+**A table on the web fills the width of the page.**
 
 The web uses the browser's own elements and no component package: links that
 sort, `<select>`, `<input type="search">`. What is searched, sorted and chosen is
@@ -64,6 +70,7 @@ Each platform then draws that with its own controls.
 | -------------------------------------------------- | ----------------------------------- |
 | How a number, date, percent or price is written    | Table, list row or stacked cells    |
 | Which column is the name, and which is the amount  | Where search and sorting are placed |
+| Where a value leads, and which picture a row has   | How a page is opened and left       |
 | What sorting and searching find, and in what order | What a choice looks like            |
 
 A kind the rules do not know fails the build. `examples.json` holds the expected
