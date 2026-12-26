@@ -5,11 +5,11 @@
  * `examples.json` is run against both, so they cannot drift apart.
  */
 
-import { KINDS, SHAPES } from "./source.ts";
-import type { Kind, Shape } from "./source.ts";
+import { KINDS, PICTURES, SHAPES } from "./source.ts";
+import type { Kind, Picture, Shape } from "./source.ts";
 
-export { KINDS, SHAPES };
-export type { Kind, Shape };
+export { KINDS, PICTURES, SHAPES };
+export type { Kind, Picture, Shape };
 
 export type Value = string | number | null;
 export type Row = Readonly<Record<string, Value>>;
@@ -68,26 +68,62 @@ export function amountColumn({ shape, columns }: Columns): Column | undefined {
     : undefined;
 }
 
-/** A row where there is no room for columns: a name, details and an amount. */
+/** Where the value in a column leads: a page about it, or another site. */
+export type Link =
+  { readonly type: string; readonly id: string } | { readonly address: string };
+
+/** Nothing for a value that is neither, so no other address becomes a link. */
+export function linkOf(row: Row, { name }: Column): Link | undefined {
+  const value = String(row[`${name}_link`] ?? "");
+  if (value.startsWith("https://")) {
+    return { address: value };
+  }
+  const [, type, id] = /^([a-z_]+)\/([0-9a-f-]+)$/u.exec(value) ?? [];
+  return type && id ? { type, id } : undefined;
+}
+
+/** The address of the picture of a row. */
+export function pictureOf(
+  row: Row,
+  picture: Picture | null,
+): string | undefined {
+  const value = picture && row[`${picture}_image`];
+  return typeof value === "string" && value.startsWith("https://")
+    ? value
+    : undefined;
+}
+
+/** The value, with its label in front when it says too little alone. */
+function detail(row: Row, { name, label, kind }: Column): string {
+  const text = format(row[name], kind);
+  return text && KINDS[kind].needsLabel
+    ? `${label.toLowerCase()} ${text}`
+    : text;
+}
+
+/**
+ * A row where there is no room for columns: a name, details and an amount. The
+ * caption is the one thing said under a picture.
+ */
 export function place(list: Columns, row: Row) {
   const amount = amountColumn(list);
   const [name, ...rest] = list.columns;
+  const details = (columns: ReadonlyArray<Column>) =>
+    columns.flatMap((column) => detail(row, column) || []);
   return {
     name: (name && format(row[name.name], name.kind)) || "Unknown",
-    details: rest
-      .filter((column) => column !== amount)
-      .flatMap((column) => {
-        const text = format(row[column.name], column.kind);
-        if (!text) {
-          return [];
-        }
-        return KINDS[column.kind].needsLabel
-          ? `${column.label.toLowerCase()} ${text}`
-          : text;
-      })
-      .join(", "),
+    details: details(rest.filter((column) => column !== amount)).join(", "),
     amount: amount ? format(row[amount.name], amount.kind) : "",
+    caption: details(rest)[0] ?? "",
   };
+}
+
+/** What is known about one thing, after its name. Missing values are left out. */
+export function facts(columns: ReadonlyArray<Column>, row: Row) {
+  return columns.slice(1).flatMap((column) => {
+    const text = format(row[column.name], column.kind);
+    return text ? { column, text, link: linkOf(row, column) } : [];
+  });
 }
 
 /** The rows with the text in any of their columns. */

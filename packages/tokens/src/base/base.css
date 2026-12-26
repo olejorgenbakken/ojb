@@ -172,21 +172,6 @@
     outline-offset: var(--hairline);
   }
 
-  /* ------------------------------------------------------------- imagery */
-
-  /* Greyscale, colour on hover. :focus-visible is an addition beyond his
-     words — hover alone is unreachable from a keyboard.
-     icons-and-imagery.md */
-  img,
-  video {
-    filter: grayscale(1);
-
-    &:hover,
-    &:focus-visible {
-      filter: grayscale(0);
-    }
-  }
-
   /* --------------------------------------------------- accent removal
 
      Controls the browser paints in its own blue. Not a styling choice: the

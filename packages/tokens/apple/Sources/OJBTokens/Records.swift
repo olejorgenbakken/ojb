@@ -6,11 +6,53 @@ import Foundation
 public struct RecordList: Decodable, Sendable {
   public let title: String
   public let shape: RecordShape
+  /// The proportions of the pictures, or nothing when the list has none.
+  public let picture: RecordPicture?
   public let columns: [RecordColumn]
   public let rows: [Record]
   public let totals: RecordTotals?
   public let notes: [String]
   public let choice: RecordChoice?
+}
+
+/// One thing with a page of its own, and the lists that belong to it.
+public struct RecordDetail: Decodable, Sendable {
+  public let picture: RecordPicture?
+  let columns: [RecordColumn]
+  public let row: Record
+  public let lists: [RecordList]
+
+  public var name: String { columns.first.flatMap(row.text) ?? "Unknown" }
+  public var description: String? { row.plain("description") }
+
+  /// What is known, after the name. Missing values are left out.
+  public var facts: [(column: RecordColumn, text: String, link: RecordLink?)] {
+    columns.dropFirst().compactMap { column in
+      row.text(column).map { (column, $0, row.link(column)) }
+    }
+  }
+}
+
+/// Where a value leads: a page about it, or another site.
+public enum RecordLink: Hashable, Sendable {
+  case page(RecordPage)
+  case site(URL)
+
+  /// Nothing for an address that is neither, so no other becomes a link.
+  init?(_ text: String) {
+    if text.hasPrefix("https://"), let url = URL(string: text) {
+      self = .site(url)
+    } else if let page = text.wholeMatch(of: /([a-z_]+)\/([0-9a-f-]+)/) {
+      self = .page(RecordPage(type: String(page.1), id: String(page.2)))
+    } else {
+      return nil
+    }
+  }
+}
+
+public struct RecordPage: Hashable, Sendable {
+  public let type: String
+  public let id: String
 }
 
 public struct RecordTotals: Decodable, Sendable {
@@ -88,6 +130,20 @@ public struct Record: Decodable, Identifiable, Sendable {
     format(value(column), column.kind)
   }
 
+  public func link(_ column: RecordColumn) -> RecordLink? {
+    plain("\(column.name)_link").flatMap(RecordLink.init)
+  }
+
+  public func image(_ picture: RecordPicture?) -> URL? {
+    picture.flatMap { plain("\($0.rawValue)_image") }
+      .flatMap { $0.hasPrefix("https://") ? URL(string: $0) : nil }
+  }
+
+  fileprivate func plain(_ name: String) -> String? {
+    guard case .text(let text) = values[name] else { return nil }
+    return text
+  }
+
   public func matches(_ search: String, in columns: [RecordColumn]) -> Bool {
     let wanted = fold(search.trimmingCharacters(in: .whitespacesAndNewlines))
     return wanted.isEmpty
@@ -141,18 +197,22 @@ public struct PlacedRecord: Equatable, Sendable {
   public let name: String
   public let details: String?
   public let amount: String?
+  /// The one thing said under a picture.
+  public let caption: String?
 
   public init(_ record: Record, in columns: [RecordColumn], shape: RecordShape) {
     let last = columns.count > 1 ? columns.last : nil
     let amount = last.flatMap { $0.kind.hasUnit || shape.isRanked ? $0 : nil }
-    let details = columns.dropFirst().filter { $0 != amount }.compactMap { column in
+    func detail(_ column: RecordColumn) -> String? {
       record.text(column).map {
         column.kind.needsLabel ? "\(column.label.lowercased()) \($0)" : $0
       }
     }
+    let details = columns.dropFirst().filter { $0 != amount }.compactMap(detail)
     self.name = columns.first.flatMap(record.text) ?? "Unknown"
     self.details = details.isEmpty ? nil : details.joined(separator: ", ")
     self.amount = amount.flatMap(record.text)
+    self.caption = columns.dropFirst().lazy.compactMap(detail).first
   }
 }
 

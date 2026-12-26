@@ -112,7 +112,7 @@ unavoidable, is in `references/global-first.md`.
 | Animation       | The voice decides. None in `quiet`; reduced motion always wins     |
 | Charts          | Pattern and shape, not colour                                      |
 | Icons           | Lucide, only where text cannot carry it                            |
-| Imagery         | Greyscale, colour on hover. Never illustrations                    |
+| Imagery         | Full colour, so things are recognised. Never illustrations         |
 | Brand           | No logo. One Lucide glyph as favicon                               |
 | Loading         | Progress in numbers. No spinner                                    |
 | Empty           | One sentence, one action                                           |
@@ -166,7 +166,7 @@ reasoning.
 - `references/stack.md` — modernity policy, Solid, Moon, pnpm, the native-API list
 - `references/code.md` — feature folders, TypeScript flags, typed errors, testing
 - `references/accessibility.md` — AA floor, AAA text contrast, the four verification gates
-- `references/icons-and-imagery.md` — Lucide, greyscale-to-colour images, no logo
+- `references/icons-and-imagery.md` — Lucide, pictures in colour, no logo
 - `references/cli.md` — text-by-default output, dense help, semantic colour, exit codes
 - `references/api.md` — named subpath exports, strict semver, TSDoc and TypeDoc
 - `references/docs-site.md` — one site, `@since` and stability tags, typechecked examples, the theme
@@ -217,12 +217,11 @@ Known open points, each flagged in the reference that raises it:
 - **How migrations are applied** — a data decision nobody has been asked about
   (`data.md`)
 
-Four additions have been made beyond his words and are marked as such where
-they appear: `:focus-visible` alongside the hover colour on images
-(`icons-and-imagery.md`); the tsconfig flags past the four he named
+Three additions have been made beyond his words and are marked as such where
+they appear: the tsconfig flags past the four he named
 (`code.md`); platform-provided motion counting as platform behaviour rather
 than authored animation (`platforms.md`); `--radius: 0` surviving on the web
-despite "form follows the platform" (`platforms.md`). All four are removable on
+despite "form follows the platform" (`platforms.md`). All three are removable on
 his say-so.
 
 A fifth was made and then withdrawn: `data.md` said money is stored as integer

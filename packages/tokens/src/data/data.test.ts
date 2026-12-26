@@ -2,14 +2,30 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { format, place, search, sort } from "./index.ts";
-import type { Columns, Kind, Row, Value } from "./index.ts";
+import {
+  facts,
+  format,
+  linkOf,
+  pictureOf,
+  place,
+  search,
+  sort,
+} from "./index.ts";
+import type { Columns, Kind, Picture, Row, Value } from "./index.ts";
 
 interface Examples {
   format: Array<{ kind: Kind; value: Value; text: string }>;
   place: Array<
-    Columns & { row: Row; name: string; details: string; amount: string }
+    Columns & {
+      row: Row;
+      name: string;
+      details: string;
+      amount: string;
+      caption: string;
+    }
   >;
+  link: Array<{ value: Value; type?: string; id?: string; address?: string }>;
+  picture: Array<{ picture: Picture; value: Value; address?: string }>;
   sort: Array<{
     kind: Kind;
     values: Array<Value>;
@@ -40,12 +56,46 @@ test("a value becomes the same text on every platform", () => {
 });
 
 test("a row is placed the same way on every platform", () => {
-  for (const { row, name, details, amount, ...list } of examples.place) {
+  for (const {
+    row,
+    name,
+    details,
+    amount,
+    caption,
+    ...list
+  } of examples.place) {
     const placed = place(list, row);
     assert.equal(placed.name, name);
     assert.equal(plain(placed.details), details);
     assert.equal(plain(placed.amount), amount);
+    assert.equal(plain(placed.caption), caption);
   }
+});
+
+test("a value leads to the same place on every platform", () => {
+  const column = { name: "it", label: "It", kind: "text" } as const;
+  for (const { value, ...link } of examples.link) {
+    assert.deepEqual(linkOf({ it_link: value }, column) ?? {}, link);
+  }
+});
+
+test("a row has the same picture on every platform", () => {
+  for (const { picture, value, address } of examples.picture) {
+    assert.equal(pictureOf({ [`${picture}_image`]: value }, picture), address);
+  }
+});
+
+test("facts leave out the name and what is missing", () => {
+  const columns = [
+    { name: "film", label: "Film", kind: "text" },
+    { name: "director", label: "Director", kind: "text" },
+    { name: "minutes", label: "Minutes", kind: "number" },
+  ] as const;
+  const found = facts(columns, { film: "A", director: null, minutes: 90 });
+  assert.deepEqual(
+    found.map(({ text }) => text),
+    ["90"],
+  );
 });
 
 test("rows are sorted the same way on every platform", () => {

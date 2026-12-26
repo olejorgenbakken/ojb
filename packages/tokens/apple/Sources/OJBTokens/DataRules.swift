@@ -54,3 +54,23 @@ public enum RecordShape: String, Decodable, Sendable {
     }
   }
 }
+
+public enum RecordPicture: String, Decodable, Sendable {
+  case poster, square, wide
+
+  public var width: Int {
+    switch self {
+    case .poster: 2
+    case .square: 1
+    case .wide: 16
+    }
+  }
+
+  public var height: Int {
+    switch self {
+    case .poster: 3
+    case .square: 1
+    case .wide: 9
+    }
+  }
+}

@@ -10,9 +10,13 @@ why each is tightly fenced.
   status indicators, direction, close. **Never decoration beside a label.**
   A button reading `Save` does not get a disk icon.
 - **Library: Lucide.** Consistent 2px stroke, neutral, broad coverage.
-- **Imagery is greyscale at rest and full colour on hover.** An instant switch,
-  since nothing animates. Colour becomes something the user reaches for rather
-  than something the page asserts.
+- **A picture of a thing is in full colour**, on every platform. It is there so
+  the thing is recognised, and a cover without its colours is a worse cover.
+- **Greyscale at rest and colour on hover is for editorial pages only**, where a
+  picture sets a mood. No product here has one yet, so it is not in `base.css`.
+- **Lists are rows with a small picture. The overview is made of pictures**:
+  shelves to swipe on a phone, a grid that follows the window where there is
+  room.
 - **Never illustrations.** No mascots, no spot illustrations, no decorative
   graphics, no empty-state artwork.
 - **Never a logo.** A simple favicon taken from Lucide, and nothing else. The
@@ -51,28 +55,20 @@ encountering `aria-hidden` on an icon is a sign the rule has been broken.
 
 ## Imagery
 
-```css
-img {
-  filter: grayscale(1);
-  transition-duration: 0s; /* instant, per the motion rule */
-}
+The database names the picture of a row after its proportions, `poster_image`,
+`square_image` or `wide_image`, and `PICTURES` in `packages/tokens/src/data` is
+the frame it gets.
 
-/* Colour on hover — and on focus, so the effect exists without a mouse */
-img:hover,
-a:hover img,
-a:focus-visible img {
-  filter: grayscale(0);
-}
-```
-
-`:focus-visible` is included deliberately. He chose hover and did not ask for
-focus; the colour shift carries no information, so hover-only does not breach
-WCAG 1.4.1 — but a keyboard user reaching an image link and seeing nothing
-change is a worse experience for no gain. **Flag this as an addition** rather
-than assuming it; it is the one place here that goes beyond what he said.
-
-Greyscale is applied in CSS, not baked into the asset, so the colour version is
-always what is stored. Never ship a pre-desaturated file.
+- **Fitted, never cropped.** Sources mix covers, icons and wide art, and a crop
+  removes what makes a cover recognisable. What is left of the frame is
+  `--surface`. _Mine, not stated._
+- **A missing picture is an empty frame**, so names stay in line. No drawn
+  placeholder: that would be an illustration.
+- **The name beside a picture is its text**, so its `alt` is empty. An `alt`
+  would say the name twice.
+- **A list gets the small version**, about 300 pixels, from `small_image` in the
+  database. A page about one thing gets the original.
+- The palette stays neutral around pictures. They are the only colour.
 
 ## Brand
 

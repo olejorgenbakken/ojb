@@ -21,6 +21,12 @@ interface ShapeRules {
   readonly isRanked: boolean;
 }
 
+/** The proportions of a frame. A picture is fitted inside it, never cropped. */
+interface PictureRules {
+  readonly width: number;
+  readonly height: number;
+}
+
 const word = { isAmount: false, hasUnit: false, decimals: 0 } as const;
 const amount = { isAmount: true, needsLabel: true } as const;
 
@@ -37,5 +43,12 @@ export const SHAPES = {
   ranking: { isRanked: true },
 } as const satisfies Record<string, ShapeRules>;
 
+export const PICTURES = {
+  poster: { width: 2, height: 3 },
+  square: { width: 1, height: 1 },
+  wide: { width: 16, height: 9 },
+} as const satisfies Record<string, PictureRules>;
+
 export type Kind = keyof typeof KINDS;
 export type Shape = keyof typeof SHAPES;
+export type Picture = keyof typeof PICTURES;

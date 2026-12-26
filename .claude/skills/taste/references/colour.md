@@ -13,9 +13,8 @@ no accent, success, warning or info token ever exists.
 ## Stated
 
 - **No accent colour at all.** Black, white and grey only. Colour reaches the
-  screen through content and syntax highlighting — never through the UI. Imagery
-  is greyscale too, releasing its colour only on hover; see
-  `icons-and-imagery.md`.
+  screen through content and syntax highlighting — never through the UI. Pictures
+  are content and keep their colours; see `icons-and-imagery.md`.
 - **Pure greys, zero saturation.** Neither warm nor cool. Chroma is `0`, not
   "nearly 0".
 - **Light and dark are equals** and follow the OS. Both are designed from the

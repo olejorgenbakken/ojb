@@ -31,7 +31,8 @@
       },
       "name": "Internet",
       "details": "Fibre 500, renews 14 January 2027",
-      "amount": "999 kr"
+      "amount": "999 kr",
+      "caption": "Fibre 500"
     },
     {
       "shape": "list",
@@ -43,7 +44,8 @@
       "row": { "position": 1, "game": "Chess", "genre": null, "rating": 9 },
       "name": "Chess",
       "details": "rating 9",
-      "amount": ""
+      "amount": "",
+      "caption": "rating 9"
     },
     {
       "shape": "ranking",
@@ -55,8 +57,29 @@
       "row": { "position": 1, "track": null, "artist": "Second", "plays": 5 },
       "name": "Unknown",
       "details": "Second",
-      "amount": "5"
+      "amount": "5",
+      "caption": "Second"
     }
+  ],
+  "link": [
+    {
+      "value": "artist/0a1b2c3d-0000-4000-8000-000000000000",
+      "type": "artist",
+      "id": "0a1b2c3d-0000-4000-8000-000000000000"
+    },
+    { "value": "https://example.com/a", "address": "https://example.com/a" },
+    { "value": "javascript:alert(1)" },
+    { "value": "artist/../film" },
+    { "value": null }
+  ],
+  "picture": [
+    {
+      "picture": "poster",
+      "value": "https://example.com/a.jpg",
+      "address": "https://example.com/a.jpg"
+    },
+    { "picture": "wide", "value": null },
+    { "picture": "square", "value": "http://example.com/a.jpg" }
   ],
   "sort": [
     {

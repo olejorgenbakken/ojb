@@ -17,6 +17,18 @@ private struct Examples: Decodable {
     let name: String
     let details: String
     let amount: String
+    let caption: String
+  }
+  struct Link: Decodable {
+    let value: String?
+    let type: String?
+    let id: String?
+    let address: URL?
+  }
+  struct Picture: Decodable {
+    let picture: RecordPicture
+    let value: String?
+    let address: URL?
   }
   struct Sort: Decodable {
     let kind: RecordKind
@@ -33,6 +45,8 @@ private struct Examples: Decodable {
 
   let format: [Format]
   let place: [Place]
+  let link: [Link]
+  let picture: [Picture]
   let sort: [Sort]
   let search: [Search]
 
@@ -68,6 +82,29 @@ private func record(_ value: Record.Value?, at position: Int = 1) -> Record {
     #expect(placed.name == example.name)
     #expect(plain(placed.details) == example.details)
     #expect(plain(placed.amount) == example.amount)
+    #expect(plain(placed.caption) == example.caption)
+  }
+}
+
+@Test func aValueLeadsToTheSamePlaceOnEveryPlatform() {
+  let column = RecordColumn(name: "it", label: "It", kind: .text)
+  for example in Examples.all.link {
+    let link = Record(values: ["it_link": example.value.map { .text($0) } ?? .missing]).link(column)
+    let expected: RecordLink? =
+      if let type = example.type, let id = example.id {
+        .page(RecordPage(type: type, id: id))
+      } else {
+        example.address.map(RecordLink.site)
+      }
+    #expect(link == expected)
+  }
+}
+
+@Test func aRowHasTheSamePictureOnEveryPlatform() {
+  for example in Examples.all.picture {
+    let name = "\(example.picture.rawValue)_image"
+    let record = Record(values: [name: example.value.map { .text($0) } ?? .missing])
+    #expect(record.image(example.picture) == example.address)
   }
 }
 
