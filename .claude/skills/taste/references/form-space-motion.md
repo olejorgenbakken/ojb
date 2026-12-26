@@ -1,0 +1,171 @@
+# Form, space and motion
+
+Whitespace is the only separator. Removing borders and shadows means spacing
+stops being adjustment and becomes structure — if a layout is unclear, the
+spacing is wrong, and there is nothing else to blame.
+
+## Stated
+
+- **Spacing is relative to text** — `em`, `ch` and `lh`, never px. Air tracks
+  font size automatically.
+- **No borders and no shadows by default.** Air alone separates content.
+- **Density is airy**, in apps as well as on websites.
+- **`prefers-reduced-motion`** disables all non-essential motion, in every voice.
+- **Radius and motion are the voice's**, not this file's — see `voices.md`. They
+  are `0` and "nothing moves" in `quiet`, which is the stated taste and the
+  default reading of every rule below. A product that has picked `playful` gets
+  rounder corners and may move; it still gets everything else on this page.
+
+### The three border exceptions
+
+Borders are forbidden except in exactly these places. This list is closed.
+
+1. **Floating layers** — modal, menu, popover. A hairline border, and _no_
+   shadow. This is the only place layering is marked. `::backdrop` is left to
+   the browser (stated): its own dimming stands, because a transparent backdrop
+   fails to say "modal" and a tint is a shadow by another name.
+2. **Form fields.** They get a border even though nothing else does.
+   Usability wins over the rule here, explicitly.
+3. **Table rows.** A 1px rule between rows _and_ faint zebra striping — both,
+   not one or the other.
+
+Anything else asking for a border is asking for more space instead.
+
+## How to implement
+
+```css
+:root {
+  /* Text-relative spacing. The numbers are ratios to the current font size,
+     so a component in smaller type gets proportionally tighter air for free. */
+  --space-2xs: 0.25em;
+  --space-xs: 0.5em;
+  --space-sm: 0.75em;
+  --space-md: 1.25em;
+  --space-lg: 2em;
+  --space-xl: 3.25em;
+
+  /* Vertical rhythm between blocks of prose follows the line box, not the em. */
+  --space-stack: 1lh;
+
+  --hairline: 1px;
+}
+
+/* --radius and --radius-control are declared by the voice, not here. One
+   blanket selector replaces every corner the browser rounds; a control may be
+   rounder than the surface under it. Both are 0 in the quiet voice. */
+* {
+  border-radius: var(--radius);
+}
+:where(button, input, select, textarea, [role="button"]) {
+  border-radius: var(--radius-control);
+}
+
+/* 1 — floating layers: border, never shadow */
+dialog,
+[popover] {
+  border: var(--hairline) solid var(--line);
+  box-shadow: none;
+  padding: var(--space-lg);
+}
+
+/* 2 — form fields */
+input,
+textarea,
+select {
+  border: var(--hairline) solid var(--line);
+  padding: var(--space-xs) var(--space-sm);
+  field-sizing: content;
+}
+
+/* 3 — table rows: rule AND zebra */
+tbody tr {
+  border-block-end: var(--hairline) solid var(--line);
+}
+tbody tr:nth-child(even) {
+  background: var(--surface);
+}
+td,
+th {
+  padding: var(--space-sm) var(--space-md);
+}
+```
+
+**Spacing in `ch` for horizontal measures** that relate to text length, `em` for
+padding that should scale with the component's own type, and `lh` for the gaps
+between stacked prose blocks. Reaching for px means the value does not belong to
+the text — which usually means it belongs to a border width, and there are only
+three of those.
+
+## Motion
+
+A duration is never written into a component. It comes from the voice, which is
+what makes "nothing moves" enforceable rather than merely stated: in `quiet`
+both tokens resolve to `0s linear`, so the same component is still in one product
+and animated in another without a line of difference.
+
+```css
+/* A state change. Instant in quiet, 150ms in playful. */
+summary {
+  transition: color var(--motion);
+}
+
+/* A moment worth marking. Nothing at all in quiet, and the one place a voice is
+   allowed to overshoot. */
+@keyframes correct {
+  from {
+    scale: 0.96;
+  }
+}
+[data-answer="correct"] {
+  animation: correct var(--motion-celebration);
+}
+```
+
+The generated voice stylesheet sets both tokens to `0s linear` under
+`prefers-reduced-motion`, so a component never asks and never forgets.
+
+`@starting-style`, the native popover API and CSS anchor positioning are wanted
+for their **functionality** — native behaviour, top-layer management,
+positioning without a library — not for animating anything in. Use
+`@starting-style` to define a correct initial state, not to fade something onto
+the screen.
+
+## States
+
+Nothing animates, so there is no spinner. Both states below were answered
+directly and are closed.
+
+**Loading is progress in numbers** — `42/128`, or a percentage. Not the word
+`Loading`, not a skeleton, not a bar. This follows the technical voice in
+`language.md`: a count is information, a spinner is reassurance.
+
+```tsx
+<p>
+  {loaded}/{total}
+</p>
+```
+
+When a total is genuinely unknowable, report what is known — `Fetched 42` — and
+do not invent an indeterminate indicator to fill the gap.
+
+**Empty is one plain sentence plus the single relevant action.**
+
+```tsx
+<p>No invoices</p>
+<button command="show-modal" commandfor="create-invoice">Create</button>
+```
+
+One action, not several. No illustration — see `icons-and-imagery.md`. No
+explanatory paragraph about what invoices are. If there is no relevant action,
+the sentence stands alone.
+
+## Judgement calls this leaves open
+
+- **Grouping without borders** is done with `--space-lg` between groups and
+  `--space-sm` within them. The ratio between those two numbers _is_ the
+  grouping; keep it at least 2:1 or the groups stop reading as groups.
+- **Airy plus dense data** is a real tension in dashboards. Resolve it by
+  showing fewer columns, not by tightening padding below `--space-sm`.
+- **A card is just padded whitespace.** There is no card border, card shadow or
+  card background unless it is a floating layer. If a card needs an edge to be
+  comprehensible, it should be a section with a heading.

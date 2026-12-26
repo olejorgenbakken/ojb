@@ -1,0 +1,75 @@
+/**
+ * The invariants that make a voice safe to swap.
+ *
+ * A component is written once and has to work in every voice. That only holds
+ * if every voice declares the same property names — a voice that omitted
+ * `--motion-celebration` would not fail to build, it would silently drop the
+ * animation in one product. The first test is the one that matters.
+ *
+ * Run with `node --test`.
+ */
+
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { emitVoices } from "../emit/index.ts";
+import { VOICES } from "./index.ts";
+
+/** Every `--property:` a stylesheet declares, as a sorted list. */
+function declaredProperties(css: string): string[] {
+  return [...css.matchAll(/^\s*(--[\w-]+):/gmu)]
+    .map((match) => match[1] as string)
+    .toSorted();
+}
+
+const sheets = emitVoices();
+
+describe("every voice declares the same properties", () => {
+  const [first, ...rest] = sheets;
+  assert.ok(first, "there is at least one voice");
+  const expected = [...new Set(declaredProperties(first.text))];
+
+  for (const sheet of rest) {
+    it(`${sheet.path} matches ${first.path}`, () => {
+      assert.deepEqual(
+        [...new Set(declaredProperties(sheet.text))],
+        expected,
+        "a component written for one voice would lose a value in another",
+      );
+    });
+  }
+});
+
+describe("a voice never introduces a raw value", () => {
+  for (const voice of VOICES) {
+    it(`${voice.name} radius is 0 or a token`, () => {
+      for (const radius of Object.values(voice.radius)) {
+        assert.match(
+          radius,
+          /^(?:0|var\(--[\w-]+\))$/u,
+          "radius has to be zero or reference a token, never a bare length",
+        );
+      }
+    });
+  }
+});
+
+describe("motion", () => {
+  it("quiet does not move", () => {
+    const quiet = VOICES.find((voice) => voice.name === "quiet");
+    assert.ok(quiet, "the quiet voice exists");
+    assert.equal(quiet.motion.duration, "0s");
+    assert.equal(quiet.celebration.duration, "0s");
+  });
+
+  for (const sheet of sheets) {
+    it(`${sheet.path} is still under reduced motion`, () => {
+      const reduced = sheet.text.slice(
+        sheet.text.indexOf("prefers-reduced-motion"),
+      );
+      assert.notEqual(reduced, "", "the media query is present");
+      assert.match(reduced, /--motion:\s*0s/u);
+      assert.match(reduced, /--motion-celebration:\s*0s/u);
+    });
+  }
+});

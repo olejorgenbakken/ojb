@@ -1,0 +1,124 @@
+# Voices — what a product owns
+
+A quiz should not look like a dashboard. That is his words, and it is the one
+place where "the taste is the same everywhere" was wrong: a product does own part
+of the decision.
+
+A **voice** is that part, and only that part. Everything else in the skill is
+universal and no product may touch it.
+
+## The rule
+
+**A product picks a voice. A product does not pick values.**
+
+The set of voices is closed and lives here. A product writes one import and
+nothing else:
+
+```css
+@import "@ojb/tokens/playful.css"; /* the voice: every token, this one's values */
+@import "@ojb/tokens/base.css"; /* optional, and restyles the document */
+```
+
+There is no runtime switch and no `data-` attribute. The voice is settled at
+build time, so there is nothing to get wrong later and nothing to ship twice.
+
+## What a voice owns
+
+Four axes, and he named all four:
+
+| Axis    | What varies                                                   |
+| ------- | ------------------------------------------------------------- |
+| Colour  | How saturated the palette is, and which hue it turns toward   |
+| Corners | `--radius` for surfaces, `--radius-control` for controls      |
+| Motion  | `--motion` for state changes, `--motion-celebration` for wins |
+| Type    | One display font, or an extra weight                          |
+
+**Colour and type carry no values yet**, and that is deliberate rather than
+unfinished — see the open points. Corners and motion do, which is enough to
+prove the mechanism is a real parameter rather than an assumption baked into the
+maths.
+
+## What a voice never owns
+
+Everything that a voice changing would make the skill meaningless, or make a
+product worse for someone:
+
+- **The contrast floors.** AAA for text, 3:1 for non-text, measured in tests
+  against every surface, in both modes. `accessibility.md`.
+- **The type scale and the measure.** Five steps, 68ch. A voice may add a display
+  font; it may not restate the scale.
+- **The space ratios.** Text-relative, and the 2:1 grouping ratio.
+- **Reduced motion.** A voice says how it moves when movement is welcome. A
+  stated preference outranks it, and the generated stylesheet enforces that in
+  one media query so no component has to remember.
+- **Language, prose, error messages, CLI and API surface.** None of that is a
+  matter of how colourful a product is.
+
+## The voices
+
+**`quiet`** — the stated taste, unchanged. Radius 0, nothing moves. A dashboard,
+a tool, anything whose job is to be read rather than enjoyed. This voice invents
+nothing: it is the values that were already there, given a name.
+
+The subscriptions app uses it, by his choice.
+
+**`playful`** — a quiz, a game, anything that should feel pleased to see you.
+Rounder, and allowed to move. Corners are one and two steps of the space scale
+(`--space-2xs`, `--space-xs`) rather than two new numbers, because a radius that
+tracks the type size is the same commitment the space scale already makes, and a
+control set in small type is then not over-rounded. Motion is 150ms on state
+changes, and a 420ms overshoot for a correct answer.
+
+_The radius-from-space-scale reading and the two durations are derived from his
+answers rather than stated as numbers: he chose "one step", "two steps", "short
+and functional" and "celebration with overshoot". Flagged as such. Any of the
+four is one sentence to change._
+
+## Why a closed set, and not a range
+
+The rejected alternative was per-axis ranges — chroma 0–0.12, radius 0–16px —
+with the checker enforcing the bounds and each product choosing inside them. Two
+reasons it lost:
+
+1. **A closed set can be tested exhaustively.** Every voice, against every
+   contrast target, in both modes. A range cannot: there is no finite list of
+   values to check, so the contrast guarantee weakens to a hope.
+2. **A range means nobody ever agreed to the look a product lands on.** Twelve
+   products choosing twelve legal numbers is twelve unreviewed decisions. A voice
+   is one decision, written here, readable in full.
+
+The cost is real and worth naming: a product that needs something no voice
+offers has to add a voice rather than tweak a value. That is the intended
+friction — adding a voice is a decision, and it comes here to be made.
+
+## Enforcement
+
+Three rules in `scripts/taste/rules.mjs`, all three negatively tested:
+
+| Rule                         | Catches                                             |
+| ---------------------------- | --------------------------------------------------- |
+| `raw-radius`                 | A radius that is not `0` or a `--radius*` token     |
+| `raw-duration`               | A duration written into a transition or animation   |
+| `voice-values-are-generated` | Anyone outside `@ojb/tokens` declaring these values |
+
+`raw-duration` replaced `no-animation` and `no-transition-duration`, which said
+"nothing animates" outright. `@keyframes` is no longer flagged, and it does not
+need to be: **a quiet product cannot move whatever its CSS says, because its
+`--motion` resolves to `0s`.** That is a stronger guarantee than the old rule
+ever gave, and it is the reason motion is a token rather than a prohibition.
+
+## Open points
+
+- **The playful voice's hue** is not decided. The question was asked wrongly the
+  first time — as though each app picked a colour — and the answer was that a
+  voice carries the colour language and an app does not choose. So the hue is one
+  decision belonging here, and it has not been made. Until it is, both voices
+  share one palette.
+- **The display font** for the playful voice, likewise. The axis is decided; no
+  font has been named, and this skill does not name fonts he has not chosen.
+- **Whether a third voice is needed** — the two that exist bracket the question
+  he actually asked. A third is a decision, not a gap.
+- **The native targets emit `quiet` colour only.** Radius and motion belong to
+  the platform on iOS and Android (`platforms.md`), and the two voices currently
+  share a palette, so a per-voice asset catalog would be a byte-identical copy.
+  It stops being a copy the day the hue is decided.

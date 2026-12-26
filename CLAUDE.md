@@ -1,0 +1,142 @@
+# Working in this monorepo
+
+## Load the `taste` skill before the first judgement call
+
+`.claude/skills/taste/` holds every aesthetic and technical decision the owner
+has stated: type, colour, space, motion, prose, stack, code layout, icons,
+accessibility, CLI and API surface. Load it before — not after — doing any of
+these:
+
+- writing or styling any UI
+- choosing a dependency, a framework, or a platform API
+- writing user-facing text, error messages, help output or docs
+- naming an export or designing a package's public surface
+- deciding how a file or feature is organised
+
+It overrides the general skills it overlaps with (`visual-design`,
+`accessibility`, `typescript-craft`, `frontend-architecture`, `ux-patterns`,
+`project-tooling`, `technical-writing`). Where they disagree, this repo's skill
+wins; the general skill is only consulted for what the taste does not cover.
+
+Read `CLAUDE.md` in `~/git` too: `code-structure` still applies in full, because
+the taste skill says nothing that contradicts it.
+
+## Answer the three questions before writing a new file
+
+`references/least-code.md`. The goal is the least code that delivers the
+capability. Before creating a file, module, exported name, generator or script,
+answer these **in the conversation, out loud** — a silent answer is
+indistinguishable from no answer:
+
+1. What breaks if this is not built, and who notices? A consumer that does not
+   exist yet is a forecast, not a breakage.
+2. What already does this — the platform, a dependency already here, a tool
+   already in the pipeline?
+3. What is the smallest thing that stops the breakage?
+
+This is the only rule in the skill with no automated layer behind it, by
+choice: both mechanical options only fire after the code exists.
+
+## Never infer the taste — ask
+
+This is the governing rule of the repo, and the one failure that cannot be
+undone quietly.
+
+Every rule in the skill traces to an answer the owner gave. None of it was
+derived from reading code, from other repos, or from what is conventional.
+So when a decision is not written down:
+
+1. Do not pick a plausible default.
+2. Do not copy what nearby code does — nearby code is not evidence.
+3. Ask, with concrete options, and write the answer into the right reference
+   file in the same change.
+
+`SKILL.md` ends with a list headed **Not yet decided — ask, do not choose**.
+Anything on it is an open question, not a gap to fill in. Additions made beyond
+the owner's own words are flagged as such wherever they appear; treat those as
+provisional and raise them rather than building on them.
+
+## Language
+
+English in everything written — code, identifiers, UI text, comments, docs,
+commit messages, skill files. Conversation with the owner is in Norwegian.
+
+## Layout
+
+```
+products/    one directory per product, one subdirectory per platform
+packages/    shared libraries, published under @ojb
+.claude/     the taste skill, and the hook that enforces it
+.githooks/   tracked git hooks (see setup)
+scripts/     repo tooling; scripts/taste/ is the checker's engine
+```
+
+This repo is polyglot and multi-platform: web, iOS, macOS, Android, TUI and
+CLI. A product groups its platforms, so everything belonging to one thing lives
+together:
+
+```
+products/notes/web/      SolidStart
+products/notes/ios/      Xcode project, shared with macOS
+products/notes/android/  Gradle project
+products/notes/tui/      Rust
+products/notes/cli/      Rust or Go
+```
+
+That is "group by feature, not by technical kind" applied one level up — the
+rejected alternative, `ios/` and `android/` as top-level directories, splits one
+product across five places. `products/*/*` is the workspace glob for both pnpm
+and Moon; a directory without a `package.json` is simply ignored by pnpm, which
+is how the Swift, Kotlin and Rust targets sit there harmlessly.
+
+Within a package, group by feature, not by technical kind, and let `index.ts`
+be the only legal import path into it. `code.md` has the layout.
+
+**The taste is not uniform across platforms.** On form — corners, shadows, the
+look of a control — the platform's own convention wins, so an iOS app has iOS
+corners. On everything else — type, colour, language, density, motion — the
+taste wins everywhere. `references/platforms.md` has the split, and it is the
+one place where an absolute in the table is scoped rather than universal.
+
+## Enforcement, and what each layer can see
+
+Four layers, because no one of them covers the rules:
+
+| Layer       | Command                               | Catches                                                    |
+| ----------- | ------------------------------------- | ---------------------------------------------------------- |
+| Tokens      | `@ojb/tokens`                         | Wrong values — there is no token for a radius or an accent |
+| Lint        | `pnpm lint`                           | TypeScript and JSX, including a11y rules                   |
+| Taste check | `pnpm check:taste`                    | CSS and conventions no linter has a rule for               |
+| Hooks       | `.githooks/`, `.claude/settings.json` | The above, before a commit and after an edit               |
+
+The taste check is the one that exists only because the others cannot see
+these rules. Its rule table is `scripts/taste/rules.mjs`, and every rule cites
+the reference file it enforces. A rule is added there in the same change as the
+decision it enforces.
+
+A line containing `taste-allow` is exempt. It needs a reason on the line, and
+the owner's agreement — it is not a way past a failing check.
+
+`.oxlintrc.json` turns off two rules under `scripts/**`, and JSON has nowhere to
+say why: `no-console` because `cli.md` makes stdout and stderr the interface of
+a CLI, so the rule contradicts a stated decision there; `no-await-in-loop`
+because the checker reads files one at a time on purpose — `Promise.all` over a
+whole repo would hold every file in memory at once. Neither exemption extends
+past `scripts/`.
+
+## Setup, once per clone
+
+```sh
+pnpm install
+pnpm hooks:install   # points core.hooksPath at .githooks/
+```
+
+Claude Code's own hook needs `.claude/settings.json`; see `README.md` for the
+contents. Both of these touch files Claude cannot write, so they are run by
+hand.
+
+## Commits
+
+Conventional commits, lower-case subject, imperative mood, scoped to the
+package: `fix(tokens): derive surface lightness from seed`. Changesets for
+anything published. `.commitlintrc.json` enforces the shape, not the content.

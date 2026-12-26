@@ -1,0 +1,240 @@
+# Data
+
+Where data lives, who owns the logic, and what reaches a client.
+
+## Stated
+
+- **The logic lives in Postgres.** Views, row-level security and RPC. A total is
+  a view, not a sum computed in two languages.
+- **There is no hand-written translation layer.** Types are generated per
+  platform from the schema the database publishes about itself.
+- **The schema is the vocabulary.** Columns are named the way the code should
+  read, so nothing is named twice and there is nothing to map.
+- **Supabase** is the host. Postgres, PostgREST and RLS are the platform.
+- **Money is stored in the currency it is billed in, and shown in NOK**, at the
+  current rate from a public API.
+- **Norges Bank** is that API — `data.norges-bank.no`, no key and no account.
+- **The rate refresh runs in Postgres**, on `pg_cron` with `pg_net`.
+- **A total always carries the date of the rate it used.**
+- **Sign-in is Apple, Google, GitHub, passkey and magic link**, for one user.
+- **RLS is on for every table, with one policy: signed in means you see
+  everything.** True while there is one user; the day there is a second, the fix
+  is a user column, not a wider policy.
+- **Secrets live in `.env.local`**, git-ignored, with a valueless
+  `.env.example` committed as the documentation.
+- **The migrations live in `supabase/` at the repo root**, not under a product:
+  one database serves every product, so Law 4 puts it at the highest level that
+  can hold it.
+
+## The database that already exists
+
+This is not a greenfield schema. A hosted Supabase project already holds **78
+tables** covering subscriptions, accounts, games, media, contacts, orders,
+clothing, health and more. Anything written here describes how to work _with_
+it, and the schema outranks this file on its own vocabulary: where the two
+disagree, the schema is right and this file is out of date.
+
+What the schema already establishes, read from it rather than chosen:
+
+- **Table names are plural** — `subscriptions`, `accounts`, `categories`.
+- **Money is `numeric` with a `text` currency code beside it**, both usually
+  nullable, because the data was gathered rather than entered.
+- **A closed set is a `text` column with a `check`**, not a Postgres enum —
+  `billing_period`, `status`, `category`.
+- **Shared vocabularies are tables with an `_id` foreign key**: `categories`,
+  `companies`, `brands`, `retailers`, `platforms`.
+- **Every table carries `created_at`, most carry `updated_at`**, and many carry
+  `notes`, `source`, `first_seen` and `last_seen` — a record of where a row came
+  from, which is what a gathered dataset needs and an entered one does not.
+- **The original schema has no views.** The first two, `subscriptions_nok` and
+  `subscription_totals_nok`, arrive with the migrations in `supabase/`.
+- **Only 15 of the 78 tables have a `user_id`** — the contact and profile
+  tables. `subscriptions` does not.
+
+_Whether each of these is a decision or an accident has not been asked. They are
+recorded as facts about the schema, not promoted to rules._
+
+## The database is the application
+
+A client renders. It does not decide. The test: if a number shown on screen
+required arithmetic, that arithmetic belongs in a view — otherwise web, iOS and
+macOS each implement it, and the day they disagree is the day you find out they
+were ever different.
+
+This is the same shape as `@ojb/tokens`: one source, one generator per platform,
+a `--check` that fails when an output has drifted. It is Law 4 applied to data
+instead of to values.
+
+**Vendor exposure, named rather than hidden.** Postgres, PostgREST and RLS are
+standards that outlive Supabase; its SDKs and its Edge Functions are not. The
+more that sits in the database, the less the host matters — which is why
+`pg_cron` beat an Edge Function for the rate job, and why that choice also kept a
+fourth language runtime out of the repo (`least-code.md`).
+
+## No translation layer, because nothing is named twice
+
+The layer only exists if a column and a field have different names. They do not:
+the schema is written in the vocabulary the code wants to read.
+
+One command generates all of them, verified against the installed CLI (3.8.0):
+
+```sh
+supabase gen types --remote="<db-url>" --lang typescript
+supabase gen types --remote="<db-url>" --lang swift
+```
+
+`--lang` accepts `typescript`, `go`, `python`, `swift`, `dart`, `csharp` and
+`json`, so every platform this repo targets is covered by the same tool reading
+the same schema. `--remote=<url>` takes a full Postgres connection string, so
+type generation needs neither `supabase login` nor the management API.
+
+The generated types are committed and checked for drift in the same run as the
+generated tokens.
+
+_An earlier version of this file said iOS would need Apple's
+`swift-openapi-generator`, and flagged a conversion step as unverified. There
+is a first-party Swift target, so the question does not arise._
+
+**The cost, stated:** the schema is a public API across three clients, so
+renaming a column is a breaking change in all of them at once. `api.md`'s semver
+rules apply to the database, not only to packages.
+
+### Naming rules for columns
+
+The same rules `code-structure` states for identifiers, because these names
+_are_ the identifiers:
+
+- **The unit is in the name.** `price_nok`, not `price`, when the number has
+  already been converted. `rate_nok`, not `rate`. The bug this prevents — a
+  figure read in the wrong currency — is silent and expensive.
+- **`snake_case`**, because that is what Postgres does without quoting. The
+  generators carry it through unchanged; a camelCase alias would be a second
+  spelling, which is the layer this whole section exists to avoid.
+- **Timestamps say their frame:** `_at` is `timestamptz`, `_on` is a `date`.
+- **No abbreviations, and no `data`, `info`, `value` or `meta`.**
+
+## Money
+
+Stored as **`numeric` in major units, plus a `text` ISO 4217 code** — never a
+float, and never a formatted string. This is what the existing database already
+does, in more than twenty tables: `price numeric` beside
+`currency text check (currency ~ '^[A-Z]{3}$')`.
+
+`numeric` is exact, so there is no rounding argument against it; the one thing
+it permits that integer minor units would not is a fractional øre, which a
+`check` can forbid where it matters.
+
+**An amount already converted to NOK is suffixed `_nok`** — `price_nok`, the
+name the schema uses in `game_price_snapshots` and `finn_watchlist_matches`. A
+bare `price` is in whatever `currency` says beside it.
+
+_An earlier version of this file said integer minor units. That was written
+before the schema was known, and it was wrong: the database is the authority on
+its own vocabulary._
+
+Displayed in **NOK everywhere**, line items included, converted in a view
+against the rate table. The billing currency stays in the database because it is
+the truth of what is charged; it does not reach the screen.
+
+Formatting is `Intl.NumberFormat` on the client — not a column, not a view, and
+not a dependency. A formatted string in a row is presentation in the data layer,
+which `code-structure` forbids for exactly the reason this repo will hit: three
+front ends.
+
+### The rate, and its age
+
+`pg_cron` calls Norges Bank with `pg_net` and writes a row per currency per
+quoted date. Nothing is overwritten, so a total can always be recomputed as it
+was.
+
+**Every total shows the date of the rate behind it** — `12 480 kr · rate 24
+December`. Not a tooltip, not only when stale: always. The reason is the one
+`cli.md` already gives for error text — state the exact thing rather than smooth
+it over — and the alternative required inventing a threshold for "too old",
+which is a decision nobody had made.
+
+Norges Bank publishes once per business day, so "always correct" has a precise
+meaning: the latest published rate. It cannot be fresher than its source, and the
+date on screen says so honestly.
+
+**The response shape, verified against a real call** on 2026-12-26 for
+`B.USD.NOK.SP`. SDMX-JSON stores almost nothing where it is used:
+
+| What         | Where                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------- |
+| The rate     | `data.dataSets[0].series["0:0:0:0"].observations["0"][0]`, a **string**                     |
+| The date     | `data.structure.dimensions.observation[0].values[n].id`                                     |
+| The currency | `data.structure.dimensions.series[1].values[n].id`, looked up by position in the series key |
+
+The series key `"0:0:0:0"` is four dimension _indices_ — `FREQ`, `BASE_CUR`,
+`QUOTE_CUR`, `TENOR` — so nothing in a row says which currency it is. One call
+can therefore fetch every currency at once (`B.USD+EUR+SEK.NOK.SP`), and the
+ingestion must resolve each key through `structure` or it will write one
+currency's rate under another's name.
+
+**`UNIT_MULT` is a power of ten to divide by**, verified against live data on
+2026-12-26: JPY and SEK carry 2, so they are quoted per 100 units; USD and EUR carry
+zero. Reading it wrong makes a JPY price wrong by a factor of 100 while looking
+entirely plausible. The ingestion divides, so `rate_nok` is always per one unit.
+
+**NOK has no rate date.** Its rate of 1 is a definition, so `rate_quoted_on` is
+null for a NOK row, and for a total that needed no conversion.
+
+## What may reach a browser
+
+- **The anon key may.** It is designed to be published, and it is useless on its
+  own: **RLS is the security boundary, not the key.** A table without RLS enabled
+  is a public table, whatever the client code does.
+- **The service-role key may not**, ever — not in a client, not in the repo, not
+  in a build log. It bypasses RLS entirely.
+- **Every table has RLS enabled in the same migration that creates it.** Not a
+  later migration, and not a checklist item: the `create table` and the `enable
+row level security` belong in one statement block, because the gap between them
+  is the whole vulnerability.
+- **A table reached through PostgREST without RLS is a public table.** The anon
+  key sits in the browser, so "nobody knows the URL" is not a control. Whether
+  the existing 78 tables have RLS enabled **cannot be read from a schema dump
+  and has not been verified** — it is the first thing to check before any client
+  gets a key, and 63 of those tables have no user column to write a policy
+  against.
+- **Sign-up is closed.** "Signed in means you see everything" includes anyone who
+  can make an account, so new sign-ups and anonymous sign-ins must be off in the
+  dashboard. No migration can set or check that.
+- **Grants are written out.** Supabase no longer exposes new tables to the API by
+  default, so a migration that creates a table or view also grants `select` to
+  `authenticated`, and a function no client calls has `execute` revoked.
+- **No personal data in the repo.** No email address, no user id, no project
+  reference. Those are environment, and the environment is not version
+  controlled.
+
+## Loading, and data that has not arrived
+
+`form-space-motion.md` already forbids a spinner and asks for progress in
+numbers. For a list that has not arrived:
+
+- **Nothing moves, so there is no skeleton animation.** In the `quiet` voice a
+  skeleton would be a still grey box, which says less than one sentence does.
+- **Say what is happening, in one line**, in the place the content will appear.
+- **An error states the cause**, as `cli.md` requires: the status and the
+  operation, not "something went wrong".
+
+## Open points
+
+- **Where the environment lives is decided**: `.env.local`, git-ignored, with a
+  valueless `.env.example` committed beside it as the documentation. What is
+  still open is where the values come from for a _deployed_ build.
+- **Migrations in CI.** There is no CI. When there is, whether migrations run
+  from it or by hand is a decision, not a default.
+- **Generated types in the repo or in the build.** Committed and drift-checked is
+  what the tokens package does, and consistency argues for it, but nobody has
+  said so.
+- **Realtime.** Supabase offers subscriptions over websockets; whether a view
+  that changes once a day wants one is not obvious, and nothing has been asked.
+- **How migrations are applied.** So far by hand, in the SQL editor in the
+  dashboard, which also means every migration is read before it runs. The CLI is
+  available too: behind a proxy that inspects TLS it fails with "Transport
+  error" until `NODE_EXTRA_CA_CERTS` points at that proxy's CA bundle.
+  Whether the editor stays the method is a decision, not a default. It does not
+  record what ran, so before a first `db push` each applied version needs
+  `supabase migration repair --status applied`, and the original
+  78 tables need a baseline migration from `supabase db dump`.

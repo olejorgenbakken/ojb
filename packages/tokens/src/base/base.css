@@ -1,0 +1,257 @@
+/**
+ * The base layer: only where the taste differs from the browser.
+ *
+ *   @import "@ojb/tokens/quiet.css";   a voice: every value, nothing styled
+ *   @import "@ojb/tokens/base.css";    this file, and it restyles the document
+ *
+ * Deliberately NOT imported by a voice. Importing a value should never
+ * restyle a document, so applying the rules is a second, explicit decision.
+ *
+ * The browser's own stylesheet is the root of everything here. The platform is
+ * designed WITH, not around: no reset, no normalise, no undoing of defaults
+ * that nobody objected to. The test every declaration below had to pass:
+ *
+ *   Does this change how something LOOKS, because a stated rule differs from
+ *   the default? Keep it.
+ *   Does it merely compensate for how the platform behaves? Leave it out.
+ *
+ * So there is no box-sizing reset, no margin reset beyond what the stated
+ * 1lh stack rule needs, no ::selection colour, no ::backdrop, no disabled
+ * styling and no `img { max-inline-size: 100% }`. Each of those was written
+ * first and then removed: the browser already had an answer, and nothing in
+ * the skill disagreed with it.
+ *
+ * Every selector is an element, a pseudo-class or an attribute — no classes,
+ * per css-authoring.md. Nesting is state and variants only.
+ *
+ * Split this file when it gains a second reason to change; the likely seam is
+ * the three border exceptions, which track form-space-motion.md while the rest
+ * tracks typography.md.
+ */
+
+@layer base {
+  /* ----------------------------------------------- platform capabilities */
+
+  :root {
+    /* Not a style: it switches on a platform ability the browser ships with
+       off. Lets height move to and from keywords without a measured pixel
+       value from JS. stack.md */
+    interpolate-size: allow-keywords;
+  }
+
+  /* --------------------------------------------------------------- shape */
+
+  /* The browser rounds buttons, inputs, selects and dialogs, each by its own
+     amount. One blanket selector replaces all of them with the voice's value:
+     the exceptions are what would need listing, and there is one. */
+  * {
+    border-radius: var(--radius);
+  }
+
+  /* A control is grabbed, so it is allowed to be rounder than the surface it
+     sits on. In the quiet voice both are 0 and this rule does nothing. */
+  :where(button, input, select, textarea, [role="button"]) {
+    border-radius: var(--radius-control);
+  }
+
+  /* ----------------------------------------------------------- the canvas */
+
+  /* The default is Times, at the browser's own size and 1.2 leading. All four
+     differ. */
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    font-weight: var(--weight-normal);
+    line-height: var(--leading-body);
+  }
+
+  /* ------------------------------------------------------------ text flow */
+
+  /* Three sizes and no more: h1 and h2 take a step each, h3 and below are base
+     size and are told apart by weight alone. All six are listed because the
+     default scales all six, and five of those sizes were not chosen. */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-size: var(--text-base);
+    font-weight: var(--weight-emphasis);
+    /* 1.6 at display size reads as a mistake; the stated 1.6 governs body
+       copy. typography.md */
+    line-height: var(--leading-tight);
+    /* Headings are short: balance the ragged edge across every line. */
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: var(--text-xl);
+  }
+
+  h2 {
+    font-size: var(--text-lg);
+  }
+
+  /* pretty, not balance: balance gives up after a few lines and is wrong for
+     body copy. This only prevents orphans. */
+  p,
+  li,
+  dd {
+    text-wrap: pretty;
+  }
+
+  /* The measure is a property of the text element, not of the page — stated,
+     over a container or an opt-in attribute. */
+  p,
+  li,
+  dd,
+  blockquote {
+    max-inline-size: var(--measure);
+  }
+
+  /* The default margins are in em. The stated unit is the line box, so the
+     margin is reset here only to be restated below in 1lh.
+     form-space-motion.md */
+  :where(p, h1, h2, h3, h4, h5, h6, blockquote, figure, ul, ol, dl) {
+    margin-block: 0;
+
+    & + * {
+      margin-block-start: var(--space-stack);
+    }
+  }
+
+  /* Quotes and accents only — never UI, and never to fix a layout problem.
+     typography.md */
+  blockquote {
+    font-family: var(--font-serif);
+  }
+
+  /* The browser already picks a monospace here; it is the wrong monospace. */
+  code,
+  pre,
+  kbd,
+  samp {
+    font-family: var(--font-mono);
+  }
+
+  /* Already bold by default, but at 700. The scale has two weights. */
+  strong,
+  b {
+    font-weight: var(--weight-emphasis);
+  }
+
+  /* The palette is greyscale, so colour cannot identify a link (WCAG 1.4.1) and
+     the underline is the whole signal. Underlined by default, so a context
+     nobody thought about gets the accessible answer. */
+  a {
+    color: currentColor;
+    text-decoration-thickness: from-font;
+    text-underline-offset: 0.15em;
+  }
+
+  /* The one named exception: in navigation, position is the signal and a row of
+     underlines is noise. Named, not a soft guideline. */
+  :where(nav, [role="navigation"]) a {
+    text-decoration: none;
+  }
+
+  /* --------------------------------------------------------------- focus */
+
+  /* The browser does draw a focus ring, and draws it well — but in its own
+     accent colour, which the greyscale palette does not have. currentColor is
+     correct in every context without a per-context value. */
+  :focus-visible {
+    outline: var(--hairline) solid currentColor;
+    outline-offset: var(--hairline);
+  }
+
+  /* ------------------------------------------------------------- imagery */
+
+  /* Greyscale, colour on hover. :focus-visible is an addition beyond his
+     words — hover alone is unreachable from a keyboard.
+     icons-and-imagery.md */
+  img,
+  video {
+    filter: grayscale(1);
+
+    &:hover,
+    &:focus-visible {
+      filter: grayscale(0);
+    }
+  }
+
+  /* --------------------------------------------------- accent removal
+
+     Controls the browser paints in its own blue. Not a styling choice: the
+     palette is greyscale, so leaving the default is what would breach it.
+     colour.md */
+
+  progress,
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="range"] {
+    accent-color: currentColor;
+  }
+
+  /* ------------------------------------------- border exception 1 of 3:
+     floating layers. A hairline, and no shadow — the only place in the system
+     where layering is marked at all. ::backdrop is left alone on purpose: the
+     browser's own dimming is the answer, a transparent backdrop fails to say
+     "modal", and a tint is a shadow by another name. */
+
+  dialog,
+  [popover] {
+    border: var(--hairline) solid var(--line);
+    padding: var(--space-lg);
+    background: var(--bg);
+    color: var(--fg);
+  }
+
+  /* ------------------------------------------- border exception 2 of 3:
+     form fields. They get a border though nothing else does — usability wins
+     over the rule here, explicitly. --line-field, not --line, because the
+     border is the only thing identifying the field (WCAG 1.4.11).
+
+     Padding and the disabled state are left to the browser: no stated rule
+     covers either, and the default disabled grey is the platform's answer to a
+     question colour.md still has open. */
+
+  input,
+  select,
+  textarea {
+    border: var(--hairline) solid var(--line-field);
+    /* Controls default to the system UI font; the stated font is the same one
+       the page uses. */
+    font: inherit;
+
+    &[aria-invalid="true"] {
+      color: var(--danger);
+    }
+  }
+
+  textarea {
+    /* Grows with its content natively, instead of a height set from JS.
+       stack.md */
+    field-sizing: content;
+  }
+
+  /* ------------------------------------------- border exception 3 of 3:
+     table rows. A hairline rule between rows AND faint zebra striping — both,
+     not one or the other, stated explicitly as both. Width, padding and
+     alignment are the browser's. */
+
+  table {
+    border-collapse: collapse;
+  }
+
+  tbody tr {
+    border-block-end: var(--hairline) solid var(--line);
+
+    &:nth-child(even) {
+      background: var(--surface);
+    }
+  }
+}

@@ -1,0 +1,96 @@
+# Accessibility
+
+## Stated
+
+- **WCAG 2.2 AA is the floor in every project**, including private ones.
+- **AAA contrast on text**, because the greyscale palette makes AAA cheap to
+  reach — so there is no excuse not to.
+- **Four verification gates, all of them:**
+  1. **axe in CI** on every commit
+  2. **Keyboard walkthrough** — no flow counts as done until it completes
+     without a mouse
+  3. **Screen reader** — real VoiceOver testing on the primary flows
+  4. **Lint rules**, so failures surface while typing rather than in CI
+
+He was offered a pragmatic option and a semantics-only option, and chose the
+formal level with every verification method. This is the strictest answer
+available, and it is not negotiable against delivery speed.
+
+## What the rest of the taste already buys
+
+The visual system was not designed for accessibility, but it lands there anyway,
+and the overlap is worth knowing so it is not accidentally undone:
+
+| Taste rule                               | Accessibility consequence                                         |
+| ---------------------------------------- | ----------------------------------------------------------------- |
+| Greyscale only                           | Contrast is a single lightness subtraction — trivially verifiable |
+| Pattern and shape in charts              | Satisfies 1.4.1 Use of Colour outright                            |
+| Red on text and icons only               | Colour is never the sole carrier of meaning                       |
+| `currentColor` focus outline             | 2.4.7 and 2.4.11 satisfied in both modes by construction          |
+| No animation                             | 2.3.3 and 2.2.2 satisfied; nothing to pause or disable            |
+| Native popover, dialog, invoker commands | Focus trapping and `Esc` handled by the platform, correctly       |
+| Airy density, 65–70ch measure            | 1.4.12 text spacing passes without adjustment                     |
+
+The inverse is also true: **breaking a taste rule usually breaks an
+accessibility rule too.** A red button fill reintroduces a colour-only signal; a
+removed focus outline fails 2.4.7; an animation reintroduces 2.3.3.
+
+## Contrast targets
+
+AAA means **7:1 for body text** and 4.5:1 for large text (≥24px, or ≥18.66px
+bold). With chroma at 0, contrast is a function of lightness alone — compute it
+from the OKLCH seeds rather than eyeballing hex pairs.
+
+Every text token must be checked against the surface it actually sits on, in
+**both modes** — `--bg`, `--surface` and `--surface-2` are three different
+backgrounds, and the worst case is always `--surface-2`. Both `--fg` and
+`--fg-muted` clear 7:1 everywhere; the worst case in the system is 7.24.
+
+That is a result, not an accident. The tokens were first chosen by eye and three
+of them missed the targets their own comments claimed. **Compute, do not
+eyeball** — and when a token changes, recompute the whole table rather than the
+one pair that changed.
+
+Borders have a separate target: WCAG **1.4.11** asks 3:1 of any boundary that is
+the only thing identifying a control. `--line` is 1.20:1 in light mode and is
+decoration only; `--line-field` exists to satisfy 1.4.11 on form fields.
+
+`--danger` is text and icons, so it is held to the same 7:1 as any other text,
+not to 4.5:1. Since red may never be a fill, only the text contrast needs
+checking — one of the places the colour rule simplifies the work. Meeting 7:1 in
+dark mode costs chroma (0.17 → 0.128): sRGB has nothing more saturated at that
+lightness, and the contrast floor outranks the saturation.
+
+## Semantics before ARIA
+
+Native elements first, always — this is also Law 3 from `SKILL.md`, so the two
+reinforce each other. `<button>`, `<dialog>`, `<details>`, `popover`,
+`command`/`commandfor`. ARIA only where the platform genuinely has no element,
+and then with a note explaining which element was missing.
+
+A `<div>` with a click handler is a defect. So is `role="button"` on anything
+that could have been a `<button>`.
+
+## The gates, operationally
+
+- **axe in CI** — `@axe-core/playwright` in the e2e suite, failing the build on
+  any violation. Not a report; a gate.
+- **Keyboard walkthrough** — part of the e2e suite, driven by `Tab`, `Enter`,
+  `Space` and `Esc` only. A flow that cannot be scripted without a mouse is the
+  finding.
+- **Screen reader** — manual, VoiceOver, on primary flows. Cannot be automated;
+  must be scheduled and recorded rather than assumed.
+- **Lint rules** — see the open risk in `stack.md`. oxlint's a11y coverage may
+  not be sufficient; the stated accessibility requirement outranks the linter
+  preference, so if a choice is forced, keep the rules and change the linter.
+
+## Judgement calls this leaves open
+
+- **Zebra striping** on tables must still clear contrast for text sitting on the
+  striped row — check `--fg` against `--surface`, not only against `--bg`.
+- **Borderless form groups** rely on proximity, which screen readers do not
+  perceive. Use `<fieldset>` and `<legend>`, even when the visual grouping is
+  pure whitespace — otherwise the relationship exists for sighted users only.
+- **Airy layouts increase scroll distance**, which costs screen-reader and
+  switch users more than it costs mouse users. Landmarks and skip links are
+  therefore mandatory, not optional polish.

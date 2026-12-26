@@ -1,0 +1,26 @@
+# yaml-language-server: $schema=https://moonrepo.dev/schemas/project.json
+$schema: "https://moonrepo.dev/schemas/project.json"
+
+type: "library"
+language: "typescript"
+
+project:
+  name: "tokens"
+  description: "Design tokens — the single technical source for stated values"
+
+tasks:
+  typecheck:
+    command: "tsc --build"
+    inputs:
+      - "src/**/*"
+      - "tsconfig.json"
+    outputs:
+      - "dist"
+
+  check:
+    command: "node ../../scripts/check-taste.mjs packages/tokens"
+    options:
+      runFromWorkspaceRoot: true
+    inputs:
+      - "src/**/*"
+      - "/scripts/check-taste.mjs"

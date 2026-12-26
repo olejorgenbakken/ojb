@@ -1,0 +1,25 @@
+/**
+ * Every token no voice owns.
+ *
+ * Not an entry point: a product imports a voice, and the voice imports this. It
+ * is incomplete on its own — `--radius` and `--motion` live in the voice files,
+ * so a document importing only this would leave `base.css` referring to custom
+ * properties nobody declared. See ./voice/source.ts.
+ *
+ * base.css is deliberately not imported here. Importing a value should never
+ * restyle a page as a side effect, so applying the stated rules is a second,
+ * explicit decision. It must come after the voice: it reads these tokens, and
+ * the layer order below is what puts it in the right place.
+ *
+ * The @layer declaration fixes the cascade order up front, so a later import
+ * cannot reorder it. Application styles live outside these layers and therefore
+ * always win over tokens without needing specificity.
+ */
+
+@layer tokens, base, components, utilities;
+
+/* Each file declares `@layer tokens` internally, so no layer() here — adding
+   one would nest them as tokens.tokens. */
+@import "./colour/colour.css";
+@import "./typography/typography.css";
+@import "./space/space.css";

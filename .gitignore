@@ -1,0 +1,21 @@
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+.moon/cache/
+.moon/docker/
+
+target/
+__pycache__/
+.venv/
+
+.DS_Store
+*.log
+
+# Written by the local toolchain proxy, not by anything in this repo.
+.cplt-maven/
+.env
+.env.*
+!.env.example

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Conventional commits, enforced at the only moment the message still exists in
+# an editable form. Rules live in .commitlintrc.json; the subject is lower-case
+# to match the prose rules in .claude/skills/taste/references/language.md.
+
+set -eu
+
+pnpm exec commitlint --edit "$1"

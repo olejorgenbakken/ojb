@@ -1,0 +1,32 @@
+{
+  "name": "@ojb/monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "check": "moon run :check",
+    "check:taste": "node scripts/check-taste.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "generate:check": "node scripts/generate-tokens.ts --check",
+    "generate:tokens": "node scripts/generate-tokens.ts && prettier --write packages/tokens/src/colour/colour.css",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "lint": "oxlint",
+    "release": "changeset publish",
+    "test": "node --test \"packages/*/src/**/*.test.ts\"",
+    "typecheck": "tsc --build && pnpm --filter \"./products/**\" typecheck"
+  },
+  "devDependencies": {
+    "@changesets/cli": "catalog:",
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
+    "@types/node": "catalog:",
+    "oxlint": "catalog:",
+    "prettier": "catalog:",
+    "typedoc": "catalog:",
+    "typescript": "catalog:"
+  }
+}

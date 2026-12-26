@@ -1,0 +1,24 @@
+/**
+ * Space. Text-relative units, and the one border width.
+ * See .claude/skills/taste/references/form-space-motion.md
+ *
+ * The numbers are ratios to the current font size, so a component set in
+ * smaller type gets proportionally tighter air without a second scale.
+ */
+
+@layer tokens {
+  :root {
+    --space-2xs: 0.25em;
+    --space-xs: 0.5em;
+    --space-sm: 0.75em;
+    --space-md: 1.25em;
+    --space-lg: 2em;
+    --space-xl: 3.25em;
+
+    /* Gaps between stacked prose blocks follow the line box, not the em. */
+    --space-stack: 1lh;
+
+    /* The only border width. Floating layers, form fields, table rows. */
+    --hairline: 1px;
+  }
+}

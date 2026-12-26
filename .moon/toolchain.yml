@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=https://moonrepo.dev/schemas/toolchain.json
+$schema: "https://moonrepo.dev/schemas/toolchain.json"
+
+# Pinned so every machine and CI runner resolves the same toolchain.
+node:
+  version: "24.24.0"
+  packageManager: "pnpm"
+  pnpm:
+    version: "12.30.1"
+
+typescript:
+  rootConfigFileName: "tsconfig.json"
+  projectConfigFileName: "tsconfig.json"
+  syncProjectReferences: true
+
+# Polyglot: Rust for CLI tools and WASM, Python for scripts and data work.
+# Go is driven by plain Moon tasks rather than a toolchain block.
+rust:
+  version: "stable"
+
+python:
+  version: "3.13"

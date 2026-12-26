@@ -1,0 +1,28 @@
+/**
+ * Typography. One grotesque, two weights, a fluid scale.
+ * See .claude/skills/taste/references/typography.md
+ */
+
+@layer tokens {
+  :root {
+    --font-sans: "Instrument Sans", sans-serif;
+    --font-serif: "Instrument Serif", serif;
+    --font-mono: "Commit Mono", monospace;
+
+    /* Fluid steps. vi respects writing mode; prefer it to vw. */
+    --text-xs: clamp(0.8rem, 0.78rem + 0.1vi, 0.875rem);
+    --text-sm: clamp(0.9rem, 0.87rem + 0.15vi, 1rem);
+    --text-base: clamp(1rem, 0.96rem + 0.2vi, 1.125rem);
+    --text-lg: clamp(1.35rem, 1.2rem + 0.75vi, 1.75rem);
+    --text-xl: clamp(1.9rem, 1.55rem + 1.75vi, 2.75rem);
+
+    /* Two weights. A third is not available — do not design for one. */
+    --weight-normal: 400;
+    --weight-emphasis: 540;
+
+    --leading-body: 1.6;
+    --leading-tight: 1.15; /* --text-lg and above only */
+
+    --measure: 68ch;
+  }
+}

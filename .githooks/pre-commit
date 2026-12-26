@@ -1,0 +1,49 @@
+#!/bin/sh
+# Tracked git hook. Activated once per clone with `pnpm hooks:install`, which
+# sets core.hooksPath to this directory — .git/hooks is untracked, so a hook
+# written there would protect one machine and no one else.
+#
+# Only staged files are checked, and only the fast gates. Typecheck and tests
+# are too slow to sit between a thought and a commit; they belong in CI.
+
+set -eu
+
+failed=""
+
+# Staged, still-present files matching a pattern, NUL-safe for paths with
+# spaces. --diff-filter=ACMR drops deletions, which have nothing to check.
+staged_matching() {
+  git diff --cached --name-only --diff-filter=ACMR -z \
+    | tr '\0' '\n' \
+    | grep -E "$1" \
+    || true
+}
+
+# run <label> <pattern> <command...>
+run() {
+  label="$1"
+  pattern="$2"
+  shift 2
+
+  files="$(staged_matching "$pattern")"
+  [ -n "$files" ] || return 0
+
+  printf '%s… ' "$label"
+  if printf '%s\n' "$files" | tr '\n' '\0' | xargs -0 "$@"; then
+    printf 'ok\n'
+  else
+    printf 'FAILED\n'
+    failed="$failed $label"
+  fi
+}
+
+run format '\.(ts|tsx|css|json|md|ya?ml|mjs)$' pnpm exec prettier --check --
+run lint '\.(ts|tsx|mjs)$' pnpm exec oxlint --
+run taste '\.(ts|tsx|css)$' node scripts/check-taste.mjs
+
+if [ -n "$failed" ]; then
+  printf '\npre-commit failed:%s\n' "$failed" >&2
+  printf 'Fix the files, stage them, and commit again.\n' >&2
+  printf 'To bypass deliberately: git commit --no-verify\n' >&2
+  exit 1
+fi
