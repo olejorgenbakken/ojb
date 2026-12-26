@@ -1,2 +1,6 @@
 pnpm-lock.yaml
 .changeset/*.md
+
+# Copied from other repos and kept as published, so an update is a clean diff.
+.claude/skills/*
+!.claude/skills/taste

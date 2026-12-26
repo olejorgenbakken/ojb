@@ -21,6 +21,34 @@ wins; the general skill is only consulted for what the taste does not cover.
 Read `CLAUDE.md` in `~/git` too: `code-structure` still applies in full, because
 the taste skill says nothing that contradicts it.
 
+## Skills copied from other repos
+
+Nine skills sit next to `taste` in `.claude/skills/`, copied at a fixed commit
+and chosen by the owner. Do not edit or reformat them. To update one, read the
+new version first, replace the directory and change the commit here.
+
+| Skill                                          | Source                             | Commit    |
+| ---------------------------------------------- | ---------------------------------- | --------- |
+| `supabase`, `supabase-postgres-best-practices` | `supabase/agent-skills`            | `c9be0e9` |
+| `break-ui`, `fix-layout-shift`, `write-swift`  | `emilkowalski/skills`              | `82d613b` |
+| `antfu-simplify`                               | `antfu/skills`                     | `33347c7` |
+| `codebase-design`                              | `mattpocock/skills`                | `688f28b` |
+| `accessibility-engineering`                    | `addyosmani/agent-skills`          | `702dac3` |
+| `modern-web-guidance`                          | `GoogleChrome/modern-web-guidance` | `f86bda7` |
+
+`taste` and this file win over all of them. Where they are known to disagree:
+
+- **`modern-web-guidance`** asks for fallbacks. The browser support policy here
+  is bleeding edge: no fallbacks, no polyfills. Its commands are changed to use
+  the pinned dev dependency, and `.mwgrc` turns its telemetry off.
+- **`supabase`** tries out schema changes directly on the database. The one here
+  is hosted and holds real data, so a change is a migration that is read before
+  it runs (`references/data.md`).
+- **`accessibility-engineering`** accepts AA contrast. Text here needs AAA.
+- **`fix-layout-shift`** installs `playwright-core` in the project and suggests
+  skeletons. A new dependency is asked about first, and loading is progress in
+  numbers.
+
 ## Answer the three questions before writing a new file
 
 `references/least-code.md`. The goal is the least code that delivers the

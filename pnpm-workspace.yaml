@@ -23,7 +23,13 @@ catalog:
   "@commitlint/cli": ^19.0.0
   "@commitlint/config-conventional": ^19.0.0
   "@types/node": ^24.0.0
+  # Exact, because its skill in .claude/skills is copied from the same release.
+  modern-web-guidance: 1.0.5
   oxlint: ^1.0.0
   prettier: ^3.0.0
   typedoc: ^0.28.0
   typescript: ^5.8.0
+
+permissions:
+  modern-web-guidance:
+    skills: false

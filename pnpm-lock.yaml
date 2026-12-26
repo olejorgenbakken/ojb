@@ -207,6 +207,9 @@ catalogs:
     '@types/node':
       specifier: ^24.0.0
       version: 24.19.5
+    modern-web-guidance:
+      specifier: 1.0.5
+      version: 1.0.5
     oxlint:
       specifier: ^1.0.0
       version: 1.99.0
@@ -242,6 +245,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 24.19.5
+      modern-web-guidance:
+        specifier: 'catalog:'
+        version: 1.0.5
       oxlint:
         specifier: 'catalog:'
         version: 1.99.0
@@ -1674,6 +1680,11 @@ packages:
 
   minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
+
+  modern-web-guidance@1.0.5:
+    resolution: {integrity: sha512-/v3qjzCq5qJJT2WfILhMpBGwmkcYTYPW7RiXvdasHzjaAOZyhzdy7aVUb3/PxL43AcT8VJEIDnG1WE6YSyxqfQ==}
+    engines: {node: '>=22.0.0', vscode: ^1.90.0}
+    hasBin: true
 
   mri@1.2.0:
     resolution: {integrity: sha512-tzzskb3bG8LvYGFF/mDTpq3jpI6Q9wc3LEmBaghu+DdCssd1FakN7Bc0hVNmEyGq1bq3RgfkCb3cmQLpNPOroA==}
@@ -3524,6 +3535,8 @@ snapshots:
       brace-expansion: 5.1.6
 
   minimist@1.2.8: {}
+
+  modern-web-guidance@1.0.5: {}
 
   mri@1.2.0: {}
 
