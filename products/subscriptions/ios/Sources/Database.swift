@@ -1233,6 +1233,25 @@ struct ListeningHistory: Hashable {
   @Default var updatedAt: Date
 }
 
+@Table("listening_periods", readOnly: true)
+struct ListeningPeriods: Hashable {
+  var period: String?
+}
+
+@Table("listening_plays")
+struct ListeningPlays: Hashable {
+  var artistID: UUID?
+  var trackID: UUID?
+  var playedAt: Date
+}
+
+@Table("listening_plays_by_period", readOnly: true)
+struct ListeningPlaysByPeriod: Hashable {
+  var period: String?
+  var artistID: UUID?
+  var trackID: UUID?
+}
+
 @Table("locations")
 struct Locations: Hashable {
   @PrimaryKey @Default var id: UUID
@@ -1681,6 +1700,14 @@ struct TopArtists: Hashable {
   var lastPlayedAt: Date?
 }
 
+@Table("top_artists_by_period", readOnly: true)
+struct TopArtistsByPeriod: Hashable {
+  var period: String?
+  var position: Int?
+  var artist: String
+  var playCount: Int
+}
+
 @Table("top_tracks", readOnly: true)
 struct TopTracks: Hashable {
   var id: UUID
@@ -1693,6 +1720,15 @@ struct TopTracks: Hashable {
   var playCount: Int
   var totalMsPlayed: Int
   var lastPlayedAt: Date?
+}
+
+@Table("top_tracks_by_period", readOnly: true)
+struct TopTracksByPeriod: Hashable {
+  var period: String?
+  var position: Int?
+  var title: String?
+  var artist: String
+  var playCount: Int
 }
 
 @Table("tracks")

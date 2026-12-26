@@ -5920,6 +5920,70 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      listening_periods: {
+        Row: {
+          period: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
+      listening_plays: {
+        Row: {
+          artist_id: string | null;
+          played_at: string | null;
+          track_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          artist_id?: string | null;
+          played_at?: string | null;
+          track_id?: string | null;
+        };
+        Update: {
+          artist_id?: string | null;
+          played_at?: string | null;
+          track_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "top_artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "top_tracks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "tracks";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      listening_plays_by_period: {
+        Row: {
+          artist_id: string | null;
+          period: string | null;
+          track_id: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       podcast_library: {
         Row: {
           account_id: string | null;
@@ -6088,6 +6152,16 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      top_artists_by_period: {
+        Row: {
+          artist: string | null;
+          period: string | null;
+          play_count: number | null;
+          position: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       top_tracks: {
         Row: {
           album_id: string | null;
@@ -6125,6 +6199,17 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      top_tracks_by_period: {
+        Row: {
+          artist: string | null;
+          period: string | null;
+          play_count: number | null;
+          position: number | null;
+          title: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
       };
       upcoming_events: {
         Row: {
