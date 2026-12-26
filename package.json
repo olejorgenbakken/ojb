@@ -11,6 +11,7 @@
     "check:taste": "node scripts/check-taste.mjs",
     "dev:ios": "node scripts/watch-apple.mjs products/subscriptions/ios",
     "dev:mac": "node scripts/watch-apple.mjs products/subscriptions/ios --mac",
+    "dev:phone": "node scripts/watch-apple.mjs products/subscriptions/ios --phone",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "generate:check": "node scripts/generate-tokens.ts --check",
