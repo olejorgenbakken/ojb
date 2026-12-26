@@ -24,7 +24,9 @@ function Sidebar() {
   const live = { ...useSections(), liveError: () => undefined };
   return (
     <nav>
-      <A href="/">Personal</A>
+      <A href="/" end>
+        Overview
+      </A>
       <SectionLinks live={live} />
     </nav>
   );
@@ -86,10 +88,7 @@ function Root(props: RouteSectionProps) {
       </Match>
       <Match when={session()?.user.id}>
         <SectionsProvider>
-          {/* The front page is the same links, so it does without. */}
-          <Show when={props.location.pathname !== "/"}>
-            <Sidebar />
-          </Show>
+          <Sidebar />
           <main>
             <Suspense>{props.children}</Suspense>
           </main>

@@ -1,12 +1,16 @@
 import { expect, test } from "@playwright/test";
 
 import { openSignedIn, openSignedOut, testScreens } from "./harness";
-import { ranking, sections } from "./lists";
+import { ranking, recordTypes, sections, shelves } from "./lists";
+
+const home = { sections, record_pages: recordTypes, read_shelves: shelves };
 
 testScreens("signed-out", openSignedOut);
 testScreens("home", async (page) => {
-  await openSignedIn(page, "/", { sections });
-  await expect(page.getByRole("link", { name: "Artists" })).toBeVisible();
+  await openSignedIn(page, "/", home);
+  await expect(
+    page.getByRole("heading", { name: "Artists" }).first(),
+  ).toBeVisible();
 });
 
 test("every control is reached and used from the keyboard", async ({
@@ -30,8 +34,9 @@ test("every control is reached and used from the keyboard", async ({
 });
 
 test("signs out from the keyboard", async ({ page }) => {
-  await openSignedIn(page, "/", { sections, read_list: ranking });
-  await page.getByRole("link", { name: "Tracks" }).focus();
+  await openSignedIn(page, "/", home);
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("main").getByRole("link").last().focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Sign out" })).toBeFocused();
   await page.keyboard.press("Space");
@@ -41,8 +46,12 @@ test("signs out from the keyboard", async ({ page }) => {
 });
 
 test("a link opens its list and names the page", async ({ page }) => {
-  await openSignedIn(page, "/", { sections, read_list: ranking });
-  await page.getByRole("link", { name: "Artists" }).click();
+  await openSignedIn(page, "/", { ...home, read_list: ranking });
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Artists", exact: true })
+    .last()
+    .click();
   await expect(page.getByRole("heading", { name: "Artists" })).toBeVisible();
   await expect(page).toHaveTitle("Artists");
   await expect(page).toHaveURL("/music/artists");

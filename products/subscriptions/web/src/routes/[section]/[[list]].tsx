@@ -9,6 +9,7 @@ import { createMemo, For, Match, Show, Switch } from "solid-js";
 import { isList, ListView } from "../../list";
 import type { List, Wanted } from "../../list";
 import { createLive, failed, Fetched } from "../../live";
+import { NotFound } from "../../not-found";
 import { pathTo, useSections } from "../../sections";
 import type { Section } from "../../sections";
 import { supabase } from "../../supabase";
@@ -111,7 +112,7 @@ export default function Page() {
       when={section()}
       fallback={
         <Show when={live.result.latest?.value}>
-          <NotFound path={location.pathname} />
+          <NotFound />
         </Show>
       }
     >
@@ -125,7 +126,7 @@ export default function Page() {
             when={title()}
             fallback={
               params.list !== undefined || first === undefined ? (
-                <NotFound path={location.pathname} />
+                <NotFound />
               ) : (
                 <Navigate href={pathTo(found, first)} />
               )
@@ -136,14 +137,5 @@ export default function Page() {
         );
       }}
     </Show>
-  );
-}
-
-function NotFound(props: { path: string }) {
-  return (
-    <>
-      <Title>Not found</Title>
-      <p>Nothing is at {props.path}</p>
-    </>
   );
 }

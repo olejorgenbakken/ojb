@@ -40,6 +40,7 @@ export const rows = [
 /** An answer from `read_list` with a column of most kinds, sums and a note. */
 export const list = {
   title: "Subscriptions",
+  picture: null,
   shape: "list",
   columns: [
     { name: "service", label: "Service", kind: "text" },
@@ -62,13 +63,20 @@ export const list = {
 /** An answer from `read_list` with a choice. */
 export const ranking = {
   title: "Artists",
+  picture: "square",
   shape: "ranking",
   columns: [
     { name: "artist", label: "Artist", kind: "text" },
     { name: "plays", label: "Plays", kind: "number" },
   ],
   rows: [
-    { position: 1, artist: "An artist with quite a long name", plays: 12_345 },
+    {
+      position: 1,
+      artist: "An artist with quite a long name",
+      plays: 12_345,
+      artist_link: "artist/00000000-0000-0000-0000-000000000001",
+      square_image: "https://images.test/square.svg",
+    },
     { position: 2, artist: "Second", plays: 67 },
   ],
   totals: null,
@@ -82,4 +90,53 @@ export const ranking = {
       { value: "2026", label: "2026" },
     ],
   },
+};
+
+/** What `read_shelves` answers for both sections. */
+export const shelves = [ranking, list];
+
+export const recordTypes = [{ name: "artist", tables: ["artists"] }];
+
+/** An answer from `read_record`, with every part a page can have. */
+export const record = {
+  picture: "square",
+  columns: [
+    { name: "name", label: "Artist", kind: "text" },
+    { name: "country", label: "Country", kind: "text" },
+    { name: "company", label: "Company", kind: "text" },
+    { name: "site", label: "Site", kind: "text" },
+    { name: "plays", label: "Plays", kind: "number" },
+  ],
+  row: {
+    position: 1,
+    name: "An artist with quite a long name",
+    country: null,
+    company: "A company",
+    company_link: "company/00000000-0000-0000-0000-000000000002",
+    site: "example.com",
+    site_link: "https://example.com",
+    plays: 12_345,
+    description: "What there is to say about the artist, in a few sentences.",
+    square_image: "https://images.test/square.svg",
+  },
+  lists: [
+    {
+      ...ranking,
+      title: "Albums",
+      picture: "square",
+      choice: null,
+      columns: [
+        { name: "album", label: "Album", kind: "text" },
+        { name: "plays", label: "Plays", kind: "number" },
+      ],
+      rows: [
+        {
+          position: 1,
+          album: "First album",
+          album_link: "album/00000000-0000-0000-0000-000000000003",
+          plays: 12,
+        },
+      ],
+    },
+  ],
 };

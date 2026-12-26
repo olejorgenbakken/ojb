@@ -15,19 +15,31 @@ export type Section = {
   tables: Array<Table>;
 };
 
+/** A kind of thing with a page, and what to watch while one is open. */
+export type RecordType = { name: string; tables: Array<Table> };
+
 async function fetchSections() {
-  const { data, error } = await supabase
-    .from("sections")
-    .select("slug, title, lists, tables")
-    .order("position")
-    .overrideTypes<Array<Section>, { merge: false }>();
-  return error ? failed("Read sections", error) : { sections: data };
+  const [sections, types] = await Promise.all([
+    supabase
+      .from("sections")
+      .select("slug, title, lists, tables")
+      .order("position")
+      .overrideTypes<Array<Section>, { merge: false }>(),
+    supabase
+      .from("record_pages")
+      .select("name, tables")
+      .overrideTypes<Array<RecordType>, { merge: false }>(),
+  ]);
+  if (sections.error) {
+    return failed("Read sections", sections.error);
+  }
+  return types.error
+    ? failed("Read record_pages", types.error)
+    : { sections: sections.data, types: types.data };
 }
 
 type Live = ReturnType<
-  typeof createLive<{
-    sections: Array<Section>;
-  }>
+  typeof createLive<{ sections: Array<Section>; types: Array<RecordType> }>
 >;
 
 const Context = createContext<Live>();

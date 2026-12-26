@@ -12,15 +12,20 @@ import type {
   Columns,
   Kind,
   Order,
+  Picture as PictureShape,
   Row,
   Value,
 } from "@ojb/tokens/data";
 import { useLocation, useSearchParams } from "@solidjs/router";
 import { createMemo, For, Show } from "solid-js";
 
+import { Linked, Picture } from "./picture";
+
 /** A list as the database describes it. */
 export type List = Columns & {
   title: string;
+  /** The proportions of the pictures. Missing when the list has none. */
+  picture: PictureShape | null;
   rows: Array<Row>;
   /** One row, with a sum in each column. */
   totals: { columns: Array<Column>; rows: Array<Row> } | null;
@@ -91,7 +96,7 @@ function Heading(props: { column: Column; order: Order | undefined }) {
   );
 }
 
-function Cell(props: { value: Value | undefined; kind: Kind }) {
+export function Cell(props: { value: Value | undefined; kind: Kind }) {
   const text = () => format(props.value, props.kind);
   return (
     <Show when={props.kind === "date" && props.value} fallback={text()}>
@@ -100,11 +105,37 @@ function Cell(props: { value: Value | undefined; kind: Kind }) {
   );
 }
 
-function Table(props: {
+/** What the row is, with the columns there is no room for on a phone. */
+function Name(props: { list: List; row: Row }) {
+  const placed = () => place(props.list, props.row);
+  return (
+    <div data-name>
+      <Show when={props.list.picture}>
+        {(shape) => <Picture row={props.row} shape={shape()} />}
+      </Show>
+      <div>
+        <Show when={props.list.columns[0]} fallback={placed().name}>
+          {(column) => (
+            <Linked row={props.row} column={column()}>
+              {placed().name}
+            </Linked>
+          )}
+        </Show>
+        <Show when={placed().details}>
+          {(details) => <div data-narrow>{details()}</div>}
+        </Show>
+      </div>
+    </div>
+  );
+}
+
+export function Table(props: {
   list: List;
   rows: ReadonlyArray<Row>;
-  order: Order | undefined;
-  hasTotals: boolean;
+  order?: Order | undefined;
+  hasTotals?: boolean;
+  /** A table among others has headings that do not sort. */
+  isFixed?: boolean;
 }) {
   const isRanked = () => SHAPES[props.list.shape].isRanked;
   const amount = () => amountColumn(props.list);
@@ -135,7 +166,10 @@ function Table(props: {
                 }
                 {...marks(column)}
               >
-                <Show when={!isRanked()} fallback={column.label}>
+                <Show
+                  when={!isRanked() && props.isFixed !== true}
+                  fallback={column.label}
+                >
                   <Heading column={column} order={props.order} />
                 </Show>
               </th>
@@ -146,22 +180,20 @@ function Table(props: {
       <tbody>
         <For each={props.rows}>
           {(row) => {
-            const { name, details } = place(props.list, row);
             return (
               <tr>
                 <Show when={isRanked()}>
                   <td data-amount>{row["position"]}</td>
                 </Show>
                 <th scope="row">
-                  {name}
-                  <Show when={details}>
-                    <div data-narrow>{details}</div>
-                  </Show>
+                  <Name list={props.list} row={row} />
                 </th>
                 <For each={rest()}>
                   {(column) => (
                     <td {...marks(column)}>
-                      <Cell value={row[column.name]} kind={column.kind} />
+                      <Linked row={row} column={column}>
+                        <Cell value={row[column.name]} kind={column.kind} />
+                      </Linked>
                     </td>
                   )}
                 </For>
@@ -170,7 +202,7 @@ function Table(props: {
           }}
         </For>
       </tbody>
-      <Show when={props.hasTotals && props.list.totals}>
+      <Show when={props.hasTotals === true && props.list.totals}>
         {(totals) => (
           <tfoot>
             <For each={totals().columns}>

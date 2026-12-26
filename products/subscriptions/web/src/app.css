@@ -38,14 +38,16 @@ body:has([data-start-dev-toolbar]) {
   }
 }
 
-/* A page with the links beside it. The front page has them inside `main`. */
+/* The links are beside the page. */
 @scope (:has(> nav + main)) {
   nav {
     padding: var(--space-lg) var(--space-lg) 0;
   }
 
   @media (width < 60em) {
-    nav > ul {
+    nav > ul,
+    /* The front page leads to every list, and needs no way back to itself. */
+    nav:has(> [aria-current="page"]) {
       display: none;
     }
   }
@@ -80,6 +82,7 @@ body:has([data-start-dev-toolbar]) {
   }
 
   table {
+    inline-size: 100%;
     margin-block-end: var(--space-lg);
     font-variant-numeric: tabular-nums;
   }
@@ -106,6 +109,144 @@ body:has([data-start-dev-toolbar]) {
     font-size: var(--text-sm);
   }
 
+  /* The position says little, so the full width goes to the other columns. */
+  thead > tr > [data-amount]:first-child {
+    inline-size: 1%;
+  }
+
+  [data-name] {
+    display: flex;
+    gap: var(--space-sm);
+    align-items: center;
+  }
+
+  /* A frame in the proportions of the source. What is inside is fitted, because
+     a crop removes what makes a cover recognisable. */
+  [data-picture] {
+    display: block;
+    flex: none;
+    overflow: hidden;
+    background: var(--surface);
+
+    img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+    }
+  }
+
+  /* An empty frame still shows on the shaded rows. */
+  tr:nth-child(even) [data-picture] {
+    background: var(--bg);
+  }
+
+  [data-picture="poster"] {
+    aspect-ratio: 2 / 3;
+  }
+
+  [data-picture="square"] {
+    aspect-ratio: 1;
+  }
+
+  [data-picture="wide"] {
+    aspect-ratio: 16 / 9;
+  }
+
+  [data-name] [data-picture] {
+    block-size: 3rem;
+  }
+
+  [data-name] [data-picture="wide"] {
+    block-size: 2rem;
+  }
+
+  section {
+    margin-block-start: var(--space-xl);
+  }
+
+  /* Pictures to swipe through on a phone, and a grid where there is room. */
+  [data-shelf] {
+    --item: 9rem;
+
+    display: grid;
+    grid-auto-columns: var(--item);
+    grid-auto-flow: column;
+    gap: var(--space-md);
+    margin-block-end: var(--space-lg);
+    margin-inline: calc(-1 * var(--space-lg));
+    padding: 0 var(--space-lg);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--space-lg);
+    scroll-snap-type: x proximity;
+    list-style: none;
+
+    li {
+      scroll-snap-align: start;
+    }
+
+    :is(a, small) {
+      display: block;
+      overflow-wrap: anywhere;
+    }
+
+    [data-picture] {
+      margin-block-end: var(--space-xs);
+    }
+  }
+
+  [data-shelf="wide"] {
+    --item: 14rem;
+  }
+
+  @container (width >= 40em) {
+    [data-shelf] {
+      --item: 7rem;
+
+      grid-auto-flow: row;
+      grid-template-columns: repeat(auto-fill, minmax(var(--item), 1fr));
+      margin-inline: 0;
+      padding: 0;
+      overflow-x: visible;
+    }
+
+    [data-shelf="wide"] {
+      --item: 11rem;
+    }
+  }
+
+  dl {
+    display: grid;
+    gap: var(--space-xs) var(--space-md);
+    margin-block-end: var(--space-lg);
+  }
+
+  dl > div {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: var(--space-md);
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  article > [data-picture] {
+    max-inline-size: 20rem;
+    margin-block-end: var(--space-md);
+  }
+
+  @container (width >= 40em) {
+    article:has(> [data-picture]) {
+      display: grid;
+      grid-template-columns: minmax(12rem, 20rem) minmax(0, 1fr);
+      gap: var(--space-lg);
+      align-items: start;
+    }
+  }
+
   th svg {
     inline-size: 1em;
     block-size: 1em;
@@ -113,6 +254,13 @@ body:has([data-start-dev-toolbar]) {
   }
 
   /* Six columns or more need more room than five. */
+  /* The name is what the row is found by, so long notes do not squeeze it. */
+  @container (width >= 40em) {
+    tbody > tr > th {
+      inline-size: 30%;
+    }
+  }
+
   @container (width < 60em) {
     table:has(th:nth-child(6)) {
       [data-wide] {
@@ -126,10 +274,6 @@ body:has([data-start-dev-toolbar]) {
   }
 
   @container (width < 40em) {
-    table {
-      inline-size: 100%;
-    }
-
     [data-wide] {
       display: none;
     }
@@ -148,6 +292,16 @@ body:has([data-start-dev-toolbar]) {
   @media (width < 20em) {
     :scope {
       padding: var(--space-xs);
+    }
+
+    [data-shelf] {
+      margin-inline: calc(-1 * var(--space-xs));
+      padding-inline: var(--space-xs);
+      scroll-padding-inline: var(--space-xs);
+    }
+
+    dl > div {
+      display: block;
     }
 
     h1 {
@@ -182,10 +336,6 @@ body:has([data-start-dev-toolbar]) {
 
   label {
     min-inline-size: 0;
-  }
-
-  nav {
-    margin-block-end: var(--space-md);
   }
 
   p:has(> :is(label, output)) {

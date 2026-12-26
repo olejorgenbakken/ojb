@@ -70,6 +70,9 @@ async function serveRealtime(page: Page, onJoin?: OnJoin) {
   });
 }
 
+const PICTURE =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2"><path fill="tomato" d="M0 0h2v2H0z"/><path fill="navy" d="M0 0h1v1H0zM1 1h1v1H1z"/></svg>';
+
 /** The rows of each view. One that is missing is empty. */
 type Views = Record<string, Json>;
 
@@ -87,11 +90,14 @@ export async function openSignedIn(
     const view = new URL(route.request().url()).pathname.split("/").at(-1);
     return route.fulfill({
       headers: { "access-control-allow-origin": "*" },
-      json: views[view ?? ""] ?? [],
+      json: view !== undefined && view in views ? views[view] : [],
     });
   });
+  await page.route("https://images.test/**", (route) =>
+    route.fulfill({ contentType: "image/svg+xml", body: PICTURE }),
+  );
   await page.goto(path);
-  await expect(page.getByRole("navigation")).toBeVisible();
+  await expect(page.getByRole("main")).toBeVisible();
 }
 
 /** Tells the page that a row in the first table it watches was deleted. */
