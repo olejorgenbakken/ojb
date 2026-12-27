@@ -8,11 +8,11 @@ import simd
 @main struct Fit {
   /// How deep a point may be. Flesh and pads give way, a cable and a bar do not.
   static func limit(_ key: String, _ move: Move) -> Float {
-    let soft = move.parts.indices.contains {
-      move.parts[$0].look == .pad && key.hasPrefix("part \($0) ")
+    let soft = move.pieces.indices.contains {
+      move.pieces[$0].look == .pad && key.hasPrefix("part \($0) ")
     }
     return key.hasPrefix("rope")
-      ? 0.05 : soft || key.hasPrefix("gear Box") ? 0.16 : move.carries ? 0.12 : 0.06
+      ? 0.05 : soft ? 0.16 : move.carries ? 0.08 : 0.06
   }
   static let selfLimit: Float = 0.05, touch: Float = 0.16, slip: Float = 0.06, miss: Float = 0.05
   static let roll: Float = 0.2
@@ -143,6 +143,188 @@ import simd
     }
   }
 
+  /// Points all over a piece, close enough together that nothing thin gets between them.
+  static func skin(_ node: SCNNode) -> [V3] {
+    var all: [V3] = []
+    node.enumerateHierarchy { piece, _ in
+      guard let shape = piece.geometry else { return }
+      var points: [V3] = []
+      let (low, high) = (V3(shape.boundingBox.min), V3(shape.boundingBox.max))
+      let long = (high.y - low.y) * simd_length(piece.simdWorldTransform.columns.1)
+      let rows = max(6, Int(long / 0.12))
+      for row in 0...rows {
+        let y = low.y + (high.y - low.y) * Float(row) / Float(rows)
+        if shape is SCNBox {
+          let (across, deep) = (max(2, Int(high.x / 0.12)), max(2, Int(high.z / 0.12)))
+          for i in 0...across {
+            for j in 0...deep
+            where [0, rows].contains(row) || [0, across].contains(i) || [0, deep].contains(j) {
+              let (u, v) = (Float(i) / Float(across), Float(j) / Float(deep))
+              points.append(V3(low.x + (high.x - low.x) * u, y, low.z + (high.z - low.z) * v))
+            }
+          }
+        } else {
+          for i in 0..<12 {
+            let angle = Float(i) * .pi / 6
+            let ends = [0, rows].contains(row)
+            for r in ends ? [0, 0.5, 1] : [Float(1)] {
+              points.append(V3(cos(angle) * high.x * r, y, sin(angle) * high.z * r))
+            }
+          }
+        }
+      }
+      all += points.map { piece.simdConvertPosition($0, to: nil) }
+    }
+    return all
+  }
+  /// The least distance from these points to a piece.
+  static func gap(_ points: [V3], _ node: SCNNode) -> Float {
+    var least = Float.infinity
+    node.enumerateHierarchy { piece, _ in
+      guard let shape = piece.geometry else { return }
+      var turn = piece.simdWorldTransform
+      let scale = V3(
+        simd_length(turn.columns.0), simd_length(turn.columns.1), simd_length(turn.columns.2))
+      for i in 0..<3 { turn[i] /= scale[i] }
+      let back = turn.inverse
+      for point in points {
+        let p = back * SIMD4(point, 1)
+        least = min(least, distance(V3(p.x, p.y, p.z), shape, scale))
+      }
+    }
+    return least
+  }
+
+  /// Equipment has to hold together: every piece reaches the floor through others it touches, no
+  /// cable ends in the air, no bar grows, and what moves never goes through what stands still.
+  static func build(_ move: Move, _ body: Body) -> [String] {
+    let gear = Gear(move, kg: move.kg)
+    let floor: Float = -8.2
+    let joint: Float = 0.05
+    var wrong: [String: Float] = [:]
+    var lengths: [Int: (Float, Float)] = [:]
+    var cable: [Float] = []
+    var weights: [Float] = []
+    func fault(_ text: String, _ size: Float) { wrong[text] = max(wrong[text] ?? 0, size) }
+    for step in 0...8 {
+      let set = body.stand(move, at: Float(step) / 8, gear: gear)
+      let all = gear.machine.all
+      let sled = move.kit == .sled ? gear.nodes : []
+      let nodes = all.map(\.node) + sled
+      let points = nodes.map(skin)
+      let name = { (i: Int) in i < all.count ? nodes[i].name! : "the sled" }
+      var touches = nodes.map { _ in [Int]() }
+      for i in nodes.indices {
+        for j in nodes.indices where i < j {
+          guard min(gap(points[i], nodes[j]), gap(points[j], nodes[i])) < joint else { continue }
+          touches[i].append(j)
+          touches[j].append(i)
+        }
+      }
+      let lowest = points.map { $0.map(\.y).min()! }
+      for i in nodes.indices where lowest[i] < floor - 0.06 {
+        fault("\(name(i)) goes through the floor", floor - lowest[i])
+      }
+      var found = Swift.Set(nodes.indices.filter { lowest[$0] < floor + joint })
+      // What only one foot of the frame carries falls over.
+      var left = found
+      while let first = left.first {
+        var group = Swift.Set([first])
+        var next = [first]
+        while let i = next.popLast() {
+          for j in touches[i] where group.insert(j).inserted { next.append(j) }
+        }
+        let feet = group.flatMap { points[$0] }.filter { $0.y < floor + joint }
+        let wide = feet.map(\.x).max()! - feet.map(\.x).min()!
+        let deep = feet.map(\.z).max()! - feet.map(\.z).min()!
+        if wide < 2 || deep < 2 {
+          fault("what stands on \(name(first)) has a foot of only \(wide) by \(deep)", 0)
+        }
+        left.subtract(group)
+        found.formUnion(group)
+      }
+      for i in nodes.indices where !found.contains(i) {
+        let near = nodes.indices.filter(found.contains).map {
+          min(gap(points[i], nodes[$0]), gap(points[$0], nodes[i]))
+        }.min()
+        fault("\(name(i)) is not joined to anything that stands", near ?? 9)
+      }
+      var pulled: Float = 0
+      for (i, (part, node)) in all.enumerated() {
+        guard case .stick(let radius, let spot, _) = part.form else { continue }
+        let ends = [Float(-0.5), 0.5].map { node.simdConvertPosition(V3(0, $0, 0), to: nil) }
+        let long = simd_length(ends[0] - ends[1])
+        let old = lengths[i] ?? (long, long)
+        lengths[i] = (min(old.0, long), max(old.1, long))
+        if radius < 0.1 {
+          for end in ends {
+            let near = nodes.indices.filter { $0 != i }.map { gap([end], nodes[$0]) }.min() ?? 9
+            if near > joint { fault("\(name(i)) is a cable that ends in the air", near) }
+          }
+          if case .room = spot {
+            switch part.on {
+            case .room, .weight: break
+            default: pulled = long
+            }
+          }
+        }
+        // It turns about its end, so only the rest of it has to keep clear.
+        if case .room = spot { if case .room = part.on { continue } }
+      }
+      cable.append(pulled)
+      weights.append(gear.machine.risen)
+      for (i, (part, node)) in all.enumerated() {
+        if case .room = part.on { continue }
+        if case .weight = part.on { continue }
+        var mine = points[i]
+        if case .stick(_, .room, _) = part.form {
+          let end = node.simdConvertPosition(V3(0, 0.5, 0), to: nil)
+          mine = mine.filter { simd_length($0 - end) > 0.8 }
+        }
+        for (j, (other, fixed)) in all.enumerated() {
+          guard case .room = other.on, !other.axle, !mine.isEmpty else { continue }
+          let depth = -gap(mine, fixed)
+          if depth > 0.06 { fault("\(name(i)) goes through \(name(j))", depth) }
+        }
+      }
+    }
+    for (i, long) in lengths where long.1 - long.0 > 0.08 {
+      guard case .stick(let radius, _, _) = gear.machine.all[i].part.form, radius >= 0.1 else {
+        continue
+      }
+      fault("\(gear.machine.all[i].node.name!) is a bar that grows", long.1 - long.0)
+    }
+    if move.pieces.contains(where: { if case .stack = $0.form { true } else { false } }),
+      cable.contains(where: { $0 > 0 })
+    {
+      if weights.map(abs).min()! > 0.15 {
+        fault("the weights never come down, the cable is \(cable.min()!) at its shortest", 0)
+      }
+      let (drawn, lifted) = (cable.last! - cable[0], weights.last! - weights[0])
+      if [1, 0.5].allSatisfy({ abs(drawn * $0 - lifted) > 0.15 }) {
+        fault("the cable moves \(drawn) and the weights \(lifted)", abs(drawn - lifted))
+      }
+    }
+    return wrong.map { "\($0.key): \(String(format: "%.2f", $0.value))" }
+  }
+
+  /// Lengths between the joints as parts of the height: de Leva 1996, men, doi
+  /// 10.1016/0021-9290(95)00178-6. Everyone differs a little, so 4 percent is allowed.
+  static func proportions(_ body: Body, _ scene: SCNNode) -> [String] {
+    body.stand(.standing, at: 0)
+    let skin = body.outline(in: scene, every: 1)
+    let height = skin.map(\.y).max()! - skin.map(\.y).min()!
+    let bones: [(String, String, Float)] = [
+      ("arm", "fore", 0.1618), ("fore", "hand", 0.1545), ("thigh", "shin", 0.2425),
+      ("shin", "foot", 0.2493),
+    ]
+    return bones.compactMap { from, to, share in
+      let long = simd_length(body.rest[from + "L"]! - body.rest[to + "L"]!) / height
+      print(String(format: "     %@ %.4f of the height, people %.4f", from, long, share))
+      return abs(long / share - 1) > 0.04 ? "\(from) is \(long) of the height, not \(share)" : nil
+    }
+  }
+
   static func main() {
     let arguments = CommandLine.arguments.dropFirst()
     let tells = arguments.contains("-all")
@@ -155,10 +337,12 @@ import simd
     }
     let scene = SCNNode()
     scene.addChildNode(body.root)
-    var faults = 0
+    let shape = proportions(body, scene)
+    shape.forEach { print("FAIL \($0)") }
+    var faults = shape.count
     func say(_ number: Float) -> String { String(format: "%.2f", number) }
     for move in Move.all where names.isEmpty || names.contains(move.name) {
-      var wrong: [String] = []
+      var wrong = build(move, body)
       let loads: [Double] =
         switch move.kit {
         case .none: [move.kg]
@@ -175,7 +359,7 @@ import simd
         var miss: Float = 0
         var wide: (Float, Float) = (.infinity, 0)
         var bar: [Float] = []
-        var crease: [Float] = []  // from the hip joint to the bar it carries
+        var crease: [Float] = []  // how far the bar is off the middle of the fold at the hip
         var feet: Float = 0
         var own: (Float, String, Float) = (0, "", 0)
         for step in 0...24 {
@@ -185,7 +369,11 @@ import simd
           wide = (min(wide.0, set.grips[0].x), max(wide.1, set.grips[0].x))
           let skin = body.outline(in: scene, every: 1)
           let hip = set.grips[0] - set.place["thighL"]!
-          crease.append(simd_length(V3(0, hip.y, hip.z)))
+          let front = set.world["chest"]!.act(V3(0, 0, 1))
+          let thigh = set.place["shinL"]! - set.place["thighL"]!
+          let over = unit(simd_cross(V3(0, thigh.y, thigh.z), V3(1, 0, 0)))
+          let middle = unit(V3(0, front.y, front.z) + over)
+          crease.append(hip.z * middle.y - hip.y * middle.z)
           bar.append(
             skin.indices.filter { !flesh.isArm[$0] && abs(skin[$0].x) < 2 }.map {
               simd_length(SIMD2(skin[$0].y, skin[$0].z) - SIMD2(set.grips[0].y, set.grips[0].z))
@@ -279,19 +467,19 @@ import simd
         if miss > Self.miss { wrong.append("a limb is \(say(miss)) short") }
         let holdsBar =
           [.barbell, .curved].contains(move.kit)
-          || move.parts.contains { part in
+          || move.pieces.contains { part in
             if case .hands = part.on, case .roll = part.form { true } else { false }
           }
         if holdsBar, wide.1 - wide.0 > slip {
           wrong.append("the hands slide \(say(wide.1 - wide.0)) along the bar")
         }
-        for (i, part) in move.parts.enumerated() where part.look == .pad {
+        for (i, part) in move.pieces.enumerated() where part.look == .pad {
           guard let (_, most) = near.first(where: { $0.key.hasPrefix("part \(i) ") })?.value
           else { continue }
           if case .stack = part.form { continue }
           if most > touch { wrong.append("part \(i) is \(say(most)) away from the body") }
         }
-        let hangs = move.parts.contains { part in
+        let hangs = move.pieces.contains { part in
           if case .limb("shin") = part.on { true } else { false }
         }
         if !hangs, feet > touch { wrong.append("a foot is \(say(feet)) above what it stands on") }

@@ -38,9 +38,9 @@ import SceneKit
     let groups: [(String, [String], V3, Float, Float)] = [
       ("Chest", ["chest"], V3(0, 5, 0), 2.9, 0.25),
       ("Shoulders", ["deltoids"], V3(0.3, 5.6, 0), 3.2, 0.5),
-      ("Biceps", ["biceps"], V3(2.6, 4.7, 0), 2.1, 0.5),
-      ("Triceps", ["triceps"], V3(2.6, 4.7, 0), 2.2, 2.5),
-      ("Forearms", ["forearm"], V3(3.4, 2.4, 0), 2.2, 0.5),
+      ("Biceps", ["biceps"], V3(2.2, 4.6, 0), 2.1, 0.5),
+      ("Triceps", ["triceps"], V3(2.3, 4.7, 0), 2.2, 2.5),
+      ("Forearms", ["forearm"], V3(2.75, 2.3, 0), 2.2, 0.5),
       ("Back", ["upper-back"], V3(0, 4.1, 0), 3.4, 2.8),
       ("Traps", ["trapezius"], V3(0, 5.4, 0), 2.9, 2.8),
       ("Lower back", ["lower-back"], V3(0, 2.0, 0), 2.3, 2.8),

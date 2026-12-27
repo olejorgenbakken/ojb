@@ -34,16 +34,29 @@ final class Theatre {
     key.intensity = 950
     key.castsShadow = true
     key.shadowMapSize = CGSize(width: 2048, height: 2048)
-    key.shadowRadius = 28
+    key.shadowRadius = 14
     key.shadowSampleCount = 32
     key.shadowColor = Ink(white: 0, alpha: 0.55)
-    key.shadowBias = 4
+    key.shadowBias = 0.6
+    key.automaticallyAdjustsShadowProjection = false
+    key.orthographicScale = 14
+    key.zNear = 1
+    key.zFar = 60
     lamp(key, from: V3(-6, 19, 9))
     rim.type = .directional
     rim.intensity = 450
+    rim.categoryBitMask = 1
     lamp(rim, from: V3(10, 7, -13))
+    // The back is shown as often as the front, so it has a low, wide light of its own.
+    let back = SCNLight()
+    back.type = .directional
+    back.intensity = 330
+    back.categoryBitMask = 1
+    lamp(back, from: V3(-7, 1, -13))
 
-    pool.lightingModel = .constant
+    // Lit mostly by the lamp, so the shadow falls on the light as well as on the floor around it.
+    pool.lightingModel = .lambert
+    pool.shaderModifiers = [.surface: "_surface.ambientOcclusion = 0.5;"]
     pool.writesToDepthBuffer = false
     pool.diffuse.contents = Self.light
     glow = floor(pool, 0)
@@ -67,6 +80,7 @@ final class Theatre {
     node.simdPosition.y = Self.ground + lift
     node.renderingOrder = lift > 0 ? -1 : -2
     node.castsShadow = false
+    node.categoryBitMask = 2
     scene.rootNode.addChildNode(node)
     return node
   }
