@@ -64,7 +64,9 @@
 		0C0000000000000000000009 /* shared in Food */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Health.swift,
 				Icons.swift,
+				Kitchen.swift,
 				Look.swift,
 				Shown.swift,
 				PrivacyInfo.xcprivacy,
@@ -99,41 +101,11 @@
 			);
 			target = 0C000000000000000000000A /* Food */;
 		};
-		0C0000000000000000000010 /* stills in Food */ = {
+		0C0000000000000000000010 /* library in Food */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				"muscle-Abs-go.png",
-				"muscle-Abs-near.png",
-				"muscle-Back-go.png",
-				"muscle-Back-near.png",
-				"muscle-Biceps-go.png",
-				"muscle-Biceps-near.png",
-				"muscle-Calves-go.png",
-				"muscle-Calves-near.png",
-				"muscle-Chest-go.png",
-				"muscle-Chest-near.png",
-				"muscle-Forearms-go.png",
-				"muscle-Forearms-near.png",
-				"muscle-Glutes-go.png",
-				"muscle-Glutes-near.png",
-				"muscle-Hamstrings-go.png",
-				"muscle-Hamstrings-near.png",
-				"muscle-Inner thighs-go.png",
-				"muscle-Inner thighs-near.png",
-				"muscle-Knees-go.png",
-				"muscle-Knees-near.png",
-				"muscle-Lower back-go.png",
-				"muscle-Lower back-near.png",
-				"muscle-Obliques-go.png",
-				"muscle-Obliques-near.png",
-				"muscle-Quads-go.png",
-				"muscle-Quads-near.png",
-				"muscle-Shoulders-go.png",
-				"muscle-Shoulders-near.png",
-				"muscle-Traps-go.png",
-				"muscle-Traps-near.png",
-				"muscle-Triceps-go.png",
-				"muscle-Triceps-near.png",
+				foods.json,
+				kinds.json,
 			);
 			target = 0C000000000000000000000A /* Food */;
 		};
@@ -163,6 +135,8 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				exercises.json,
+				foods.json,
+				kinds.json,
 			);
 			target = 0C000000000000000000000D /* Progress */;
 		};
@@ -245,9 +219,6 @@
 		};
 		0C000000000000000000001D /* stills */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				0C0000000000000000000010 /* stills in Food */,
-			);
 			path = stills;
 			sourceTree = "<group>";
 		};
@@ -268,6 +239,7 @@
 		0C000000000000000000001F /* library */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
+				0C0000000000000000000010 /* library in Food */,
 				0C0000000000000000000013 /* library in Progress */,
 				0C0000000000000000000014 /* library in Training */,
 			);
@@ -432,6 +404,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				0C0000000000000000000017 /* core */,
 				0C000000000000000000001B /* watch/food */,
 			);
 			name = Food;

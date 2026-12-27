@@ -1,0 +1,392 @@
+import SwiftUI
+
+/// What has been eaten and weighed, kept in a file on the device, and the foods there are.
+@Observable final class Kitchen {
+  static let shared = Kitchen()
+  private(set) var diary = Diary()
+  /// Why something was not read or saved, for the page to say.
+  var problem: String?
+  private(set) var table: [Edible] = []
+  /// The year of the food table, as its licence wants it said.
+  private(set) var year = 2026
+  /// Read from Health each time, and never kept.
+  private(set) var body = Health.Body()
+  /// What goes together with strength, learned again after each session.
+  private(set) var patterns = Patterns()
+  /// What each food is, for its icon and for the search.
+  private(set) var kinds = FoodKinds()
+  /// What was kept has been read, so a plan that is missing is missing.
+  private(set) var isOpen = false
+  private var starters: [Edible] = []
+  private var known: [String: Edible] = [:]
+  private let file = URL.applicationSupportDirectory.appending(path: "food.json")
+
+  init() {
+    guard FileManager.default.fileExists(atPath: file.path) else { return }
+    do {
+      diary = try JSONDecoder().decode(Diary.self, from: Data(contentsOf: file))
+    } catch {
+      // It is kept beside the new one, so nothing that was eaten is written over.
+      let kept = file.deletingLastPathComponent().appending(
+        path: "food-unread-\(Int(Date.now.timeIntervalSince1970)).json")
+      try? FileManager.default.moveItem(at: file, to: kept)
+      problem = "Your food could not be read. The file is kept. \(error.localizedDescription)"
+    }
+  }
+  private func save() {
+    #if DEBUG
+      if isPretending { return }
+    #endif
+    do {
+      try FileManager.default.createDirectory(
+        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try JSONEncoder().encode(diary).write(to: file, options: .atomic)
+    } catch {
+      problem = "The last change was not saved. \(error.localizedDescription)"
+    }
+  }
+
+  // MARK: Eating
+
+  /// The foods that give much protein, for one who has not eaten any here yet.
+  var protein: [Bite] { diary.protein(from: starters, at: .now) }
+  /// Single foods that are likely now, for the watch.
+  func likely(_ count: Int) -> [Edible] {
+    var seen: Set<String> = []
+    let mine = diary.usual(at: .now, 6).flatMap(\.bites).map(\.food)
+    let old = diary.bites.reversed().filter { !$0.isGone }.map(\.food)
+    return Array((mine + old + starters).filter { seen.insert($0.id).inserted }.prefix(count))
+  }
+  func find(_ text: String) -> [Edible] {
+    let mine = Set(diary.bites.map(\.food.id))
+    let kept = Set(diary.foods.map(\.id))
+    return (diary.foods + table.filter { !kept.contains($0.id) }).search(
+      text, before: mine, kinds)
+  }
+  /// The icon for what it is, or else what stands for food.
+  func mark(_ food: Edible) -> Mark {
+    kinds.kind(of: food).map { .food($0.icon) } ?? .topic(.food)
+  }
+  /// A meal is shown as what there is most of in it.
+  func mark(_ plate: Serving) -> Mark {
+    plate.bites.sorted { $0.nutrients.kcal > $1.nutrients.kcal }.lazy
+      .compactMap { self.kinds.kind(of: $0.food) }.first.map { .food($0.icon) }
+      ?? .meal(Meals(at: plate.at))
+  }
+  /// What a meal is called: what it was saved as, or else what is in it.
+  func name(_ plate: Serving) -> String { diary.dish(plate)?.name ?? plate.name }
+  @discardableResult func log(_ food: Edible, _ grams: Double, at date: Date = .now) -> Bite {
+    let bite = Bite(food, grams, at: date)
+    put([bite])
+    return bite
+  }
+  func log(_ plate: Serving, at date: Date = .now) {
+    put(plate.bites.map { Bite($0.food, $0.grams, at: date) })
+  }
+  /// Changes what was logged, or takes it away or back.
+  func put(_ bites: [Bite]) {
+    for var bite in bites {
+      bite.changed = .now
+      diary.log(bite)
+    }
+    save()
+    Task { await share(asks: true) }
+  }
+  /// Takes it away on both devices. It is kept as gone, so it can come back.
+  func remove(_ bites: [Bite]) {
+    put(
+      bites.map {
+        var bite = $0
+        bite.isGone = true
+        return bite
+      })
+  }
+  func restore(_ bites: [Bite]) {
+    put(
+      bites.map {
+        var bite = $0
+        bite.isGone = false
+        return bite
+      })
+  }
+  /// The foods with most of a nutrient, for one page.
+  func rich(in nutrient: Nutrient) -> [Edible] {
+    (diary.foods + table).rich(in: nutrient, before: Set(diary.bites.map(\.food.id)))
+  }
+  /// Keeps a product that was scanned or a food that was typed in.
+  func keep(_ food: Edible) {
+    var food = food
+    food.kind = kinds.kind(of: food)?.id
+    diary.foods.removeAll { $0.id == food.id }
+    diary.foods.append(food)
+    save()
+  }
+  /// Puts new figures in the place of a food's old ones, and in earlier meals when that is wanted.
+  func correct(_ old: Edible, _ new: Edible, earlier: Bool) {
+    var new = new
+    new.kind = kinds.kind(of: new)?.id
+    let bites = diary.correct(old.id, new)
+    if earlier { put(bites) } else { save() }
+  }
+  /// Takes a food out of the search. What was eaten of it stays.
+  func forget(_ food: Edible) {
+    diary.foods.removeAll { $0.id == food.id }
+    diary.servings[food.id] = nil
+    save()
+  }
+  func set(_ portions: [Edible.Portion], for food: Edible) {
+    diary.set(portions, for: food)
+    save()
+  }
+  func save(_ dish: Dish) {
+    diary.save(dish)
+    save()
+  }
+  func remove(_ dish: Dish) {
+    diary.dishes.removeAll { $0.id == dish.id }
+    save()
+  }
+
+  // MARK: The plan
+
+  func activity(_ log: Log, for diary: Diary? = nil) -> Person.Activity {
+    let diary = diary ?? self.diary
+    let from = Date.now - 28 * Diary.day
+    let done = log.workouts.filter { $0.began > from }
+    let weeks = done.first.map { max(1, $0.began.distance(to: .now) / Diary.day / 7) } ?? 1
+    return diary.activity(
+      steps: body.steps.average(28, at: .now),
+      sessions: Int((Double(done.count) / weeks).rounded()))
+  }
+  func follow(_ plan: FoodPlan, _ person: Person, kg: Double?) {
+    diary.person = person
+    if let kg { diary.weigh(weighing(kg)) }
+    diary.chosen = plan
+    tellWatch()
+  }
+  /// Goes back to how it was before a plan was chosen.
+  func restore(_ old: Diary) {
+    (diary.person, diary.chosen) = (old.person, old.chosen)
+    diary.weighings = old.weighings
+    tellWatch()
+  }
+  func set(_ shift: Shift, isOff: Bool) {
+    diary.set(shift, isOff: isOff, at: .now)
+    tellWatch()
+  }
+  /// Lets the plan follow what has happened. The app does it itself, says it and can undo it.
+  func review(_ log: Log) {
+    let before = diary.shifts.count
+    if Shown.food.isOn { diary.decide(activity(log), isWeaker: log.isEasy(at: .now), at: .now) }
+    if diary.shifts.count != before { tellWatch() }
+    patterns = Patterns(log, diary, sleep: body.sleep, at: .now)
+  }
+  /// The targets travel with the food, so the last food is sent again when they change.
+  private func tellWatch() {
+    if let last = diary.bites.last(where: { !$0.isGone && $0.at > .now - 7 * Diary.day }) {
+      var bite = last
+      bite.changed = .now
+      diary.log(bite)
+    }
+    save()
+    Task { await share(asks: false) }
+  }
+
+  // MARK: Weight
+
+  /// One a day is enough, so a second one today corrects the first.
+  private func weighing(_ kg: Double) -> Weighing {
+    let old = diary.weighings.last {
+      !$0.isFromHealth && Calendar.current.isDateInToday($0.at)
+    }
+    return Weighing(id: old?.id ?? UUID(), at: .now, kg: kg)
+  }
+  func weigh(_ kg: Double) {
+    let new = weighing(kg)
+    diary.weigh(new)
+    save()
+    Task {
+      await health("Your weight was not saved in Apple Health.") {
+        guard Shown.weight.isOn, try await Health.mayWrite(.weight, asks: true) else { return }
+        try await Health.write(new)
+      }
+    }
+  }
+
+  // MARK: Apple Health
+
+  /// Reads what has been allowed. It never asks.
+  func refresh() async {
+    guard isReal else { return }
+    await health("Apple Health could not be read.") {
+      if Shown.weight.isOn, try await Health.isAsked(.facts) {
+        let (weighings, from) = try await Health.weighings()
+        diary.read(weighings, from: from)
+        save()
+      }
+      body = try await Health.body()
+    }
+    await share(asks: false)
+  }
+  /// Asks for one part of Health and reads it.
+  func connect(_ part: Health.Part) async {
+    guard isReal else { return }
+    await health("Apple Health could not be opened.") { try await Health.ask(part) }
+    await refresh()
+  }
+  /// Fills in what Health knows and leaves the rest.
+  func facts(filling person: Person) async -> Person {
+    guard isReal else { return person }
+    var new = person
+    await health("Apple Health could not be read.") {
+      let found = try await Health.person()
+      new.sex = found.sex ?? person.sex
+      new.birth = found.birth ?? person.birth
+      new.height = found.height ?? person.height
+    }
+    return new
+  }
+  /// Sends what was eaten here to the other device through Health, and takes what it has.
+  private func share(asks: Bool) async {
+    guard isReal, Shown.food.isOn else { return }
+    await health("What you ate was not saved in Apple Health.") {
+      guard try await Health.mayWrite(.food, asks: asks) else { return }
+      let (bites, targets) = try await Health.trade(
+        diary.bites.filter { $0.at > .now - 30 * Diary.day }, targets: diary.plan?.targets)
+      diary.merge(bites)
+      diary.fill(from: known)
+      if let targets { diary.sent = targets }
+      save()
+    }
+  }
+  private func health(_ failed: String, _ work: () async throws -> Void) async {
+    do {
+      try await work()
+    } catch is CancellationError {
+    } catch {
+      problem = "\(failed) \(error.localizedDescription)"
+    }
+  }
+  private var isReal: Bool {
+    #if DEBUG
+      if isPretending { return false }
+    #endif
+    return Health.isThere
+  }
+
+  // MARK: The food table
+
+  nonisolated private static let copy = URL.cachesDirectory.appending(path: "foods.json")
+  func open() async {
+    #if DEBUG
+      if UserDefaults.standard.bool(forKey: "example") { pretend() }
+    #endif
+    if let list = Bundle.main.url(forResource: "kinds", withExtension: "json"),
+      let all = try? FoodKinds(from: list)
+    {
+      kinds = all
+    }
+    await load(Self.copy)
+    if table.isEmpty, let bundled = Bundle.main.url(forResource: "foods", withExtension: "json") {
+      await load(bundled)
+    }
+    isOpen = true
+    await refresh()
+    #if os(iOS)
+      await update()
+    #endif
+  }
+  private func load(_ url: URL) async {
+    guard let foods = await Self.read(url), !foods.isEmpty else { return }
+    table = foods
+    let byID = Dictionary(foods.map { ($0.id, $0) }) { first, _ in first }
+    known = byID
+    diary.fill(from: byID)
+    // Cottage cheese, chicken, salmon, egg, tuna, quark, yoghurt, tofu, lentils.
+    starters = [
+      "01.028", "03.481", "04.342", "02.026", "04.108", "01.036", "01.334", "06.704", "06.105",
+    ].compactMap { byID[$0] }
+  }
+  @concurrent private static func read(_ url: URL) async -> [Edible]? {
+    try? JSONDecoder().decode([Edible].self, from: Data(contentsOf: url))
+  }
+  /// The table is made anew about once a year. Once a month the app asks whether it has changed,
+  /// and only then is it fetched. When that fails, the one it has is used and it asks next time.
+  private func update() async {
+    let kept = UserDefaults.standard
+    let hasCopy = FileManager.default.fileExists(atPath: Self.copy.path)
+    if hasCopy { year = max(year, kept.integer(forKey: "tableYear")) }
+    let asked = Date(timeIntervalSince1970: kept.double(forKey: "tableAsked"))
+    guard !hasCopy || asked < .now - 30 * Diary.day else { return }
+    guard let new = try? await Self.fetch(hasCopy ? kept.string(forKey: "tableTag") : nil, kinds)
+    else {
+      return
+    }
+    kept.set(Date.now.timeIntervalSince1970, forKey: "tableAsked")
+    guard new.isNew else { return }
+    kept.set(new.tag, forKey: "tableTag")
+    kept.set(new.year, forKey: "tableYear")
+    year = max(year, new.year)
+    await load(Self.copy)
+  }
+  @concurrent private static func fetch(_ tag: String?, _ kinds: FoodKinds) async throws -> (
+    isNew: Bool, tag: String?, year: Int
+  ) {
+    var request = URLRequest(url: FoodTable.url, cachePolicy: .reloadIgnoringLocalCacheData)
+    // Only over Wi-Fi, and not in Low Data Mode.
+    request.allowsExpensiveNetworkAccess = false
+    request.allowsConstrainedNetworkAccess = false
+    if let tag { request.setValue(tag, forHTTPHeaderField: "If-None-Match") }
+    let (data, answer) = try await URLSession.shared.data(for: request)
+    guard let answer = answer as? HTTPURLResponse else { throw URLError(.badServerResponse) }
+    if answer.statusCode == 304 { return (false, tag, 0) }
+    guard answer.statusCode == 200 else { throw URLError(.badServerResponse) }
+    request.url = FoodTable.norwegian
+    request.setValue(nil, forHTTPHeaderField: "If-None-Match")
+    let (norwegian, _) = try await URLSession.shared.data(for: request)
+    let foods = try FoodTable.read(data, norwegian: norwegian, kinds)
+    // Half the table is more likely a mistake there than a new table.
+    guard foods.count >= 1000 else { throw URLError(.cannotParseResponse) }
+    try JSONEncoder().encode(foods).write(to: copy, options: .atomic)
+    let year = answer.value(forHTTPHeaderField: "Last-Modified")?.split(separator: " ")
+      .compactMap { Int($0) }.first { $0 > 2000 }
+    return (true, answer.value(forHTTPHeaderField: "ETag"), year ?? 0)
+  }
+
+  #if DEBUG
+    private var isPretending = false
+    /// Shows food that was never eaten. It is never saved.
+    private func pretend() {
+      isPretending = true
+      diary = .example(until: .now)
+      body = .example
+    }
+  #endif
+}
+
+extension Edible {
+  /// The food without how it was made.
+  var short: String { String(name.prefix { $0 != "," }) }
+}
+extension Serving {
+  var name: String {
+    bites.enumerated().map { at, bite in
+      let name = bite.food.short
+      // "BBQ sauce" keeps its capitals.
+      guard at > 0, name.dropFirst().first?.isUppercase == false else { return name }
+      return name.prefix(1).lowercased() + name.dropFirst()
+    }.formatted(.list(type: .and))
+  }
+}
+extension Meals {
+  init(at date: Date) {
+    self =
+      switch Calendar.current.component(.hour, from: date) {
+      case 4..<10: .breakfast
+      case 10..<14: .lunch
+      case 14..<17: .snack
+      case 17..<20: .dinner
+      default: .evening
+      }
+  }
+}

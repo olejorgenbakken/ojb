@@ -70,6 +70,34 @@ check when it is fine and an exclamation mark when it is near the limit.
 15 and green 10 kg. They are things and not states, so red there does not mean pain.
 Offered and not chosen: grey plates.
 
+## Food
+
+- **Food follows the newest research**, as training does.
+- **The food library updates itself from an open source.** Matvaretabellen, with Open Food
+  Facts for barcodes, which he said yes to.
+- **A food change does not ask first.** The app makes it, says so, and it can be undone.
+- **Training and food are one plan**, for how to live and not only how to train.
+- **A food has an icon and not a picture.** Pictures were tried and looked bad. Foods know their
+  other names, and names lead to the right icon.
+- **Patterns between training and food are learned** by the app, to guide him.
+- **Servings can be edited, foods can be changed after they are logged, and meals can be saved.**
+- **A food shows everything known about it**, not only the macros.
+
+Provisional, chosen while he was away and not confirmed by him:
+
+- The food plan is set up the first time it is wanted, never on top of the app at launch.
+- A day counts as whole with two meals and half of what is burned. The plan changes at most
+  every fourteen days, by at most 250 kcal.
+- Training weights never change because of heart rate variability or pulse.
+- Three pages: Today, Plan and Progress. Training and Food open from them.
+- The icons are Apple's food emoji, in full colour on a neutral disc. Only a scanned product
+  shows its pack, when its label is checked.
+- The names of foods are in English. A search in Norwegian finds them too.
+- A pattern is only told when it is 99 % sure, and it never changes the plan by itself.
+- Correcting a food changes earlier meals too, unless he turns that off.
+- What is lowest in a week is named from four whole days. Foods to eat more of are never raw meat
+  or fish, and never liver.
+
 ## The body
 
 - **It is 3D and shows how an exercise is done**, during the workout as well.

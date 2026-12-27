@@ -62,6 +62,10 @@ enum Mark {
   case muscle(String)
   case meal(Meals)
   case symbol(String, Color)
+  /// One food, as in library/kinds.json.
+  case food(String)
+  /// A picture of a pack, with what it is until the picture is there.
+  case pack(URL)
 }
 
 /// The one way an icon is drawn in content: a disc. Tinted is planned, solid is done.
@@ -92,6 +96,17 @@ struct Icon: View {
             .resizable().scaledToFit().clipShape(.circle)
         } else {
           Text(name.prefix(2)).font(.system(size: side * 0.4, weight: .semibold, design: .rounded))
+        }
+      case .food(let icon):
+        Circle().fill(.primary.opacity(0.1))
+        Text(icon).font(.system(size: side * 0.55))
+      case .pack(let url):
+        AsyncImage(url: url) { image in
+          // The whole pack, as the name on it is what is recognised.
+          image.resizable().scaledToFit().padding(side * 0.1)
+            .frame(width: side, height: side).background(.white, in: .circle)
+        } placeholder: {
+          glyph(Topic.food.symbol, .orange, on: .orange, side)
         }
       }
     }
