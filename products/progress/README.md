@@ -289,7 +289,7 @@ Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no
 source names a muscle is left out.
 
-`library/moves.mjs` ties an exercise to its movement, 1,359 of 1,850. Rules read the name and
+`library/moves.mjs` ties an exercise to its movement, 1,390 of 1,850. Rules read the name and
 the equipment, `EXACT` and `SHOWS` name the ones the rules cannot. Exercises that are done the
 same way share one. A movement that `body/fit.sh` stops is not used, and `library/checked.json`
 has the result. An exercise without a movement shows its muscles, never one that is nearly right.
