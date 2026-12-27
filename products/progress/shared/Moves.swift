@@ -413,6 +413,9 @@ final class Gear {
   /// Where the plates begin, and what the bar weighs by itself.
   private let collar: Float, own: Double
   private var plates: [Plate] = [], rings: [[SCNNode]] = [], heads: [SCNNode] = []
+  /// What is outside the hands on each side of a bar.
+  private var ends: [[SCNNode]] = [[], []]
+  private var opened: [SCNNode: Float] = [:]
 
   static func shape(_ g: SCNGeometry, _ ink: Ink, metal: Bool = false) -> SCNNode {
     let m = SCNMaterial()
@@ -457,18 +460,23 @@ final class Gear {
           bar.addChildNode(rod)
         }
         let sleeve = SCNCylinder(radius: 0.25, height: 1.8)
-        bar.addChildNode(
-          Self.lying(Self.shape(sleeve, Self.steel, metal: true), side * (collar + 0.9)))
+        ends[side > 0 ? 1 : 0].append(
+          Self.lying(
+            Self.opens(Self.shape(sleeve, Self.steel, metal: true), 0), side * (collar + 0.9)))
         let stop = SCNCylinder(radius: 0.4, height: 0.2)
-        bar.addChildNode(Self.lying(Self.shape(stop, Self.steel, metal: true), side * collar))
+        ends[side > 0 ? 1 : 0].append(
+          Self.lying(Self.opens(Self.shape(stop, Self.steel, metal: true), 0.4), side * collar))
+        ends[side > 0 ? 1 : 0].forEach(bar.addChildNode)
       }
       nodes = [bar]
     case .sled:
       let sled = SCNNode()
       for side in [Float(-1), 1] {
         let peg = SCNCylinder(radius: 0.22, height: 2.6)
-        sled.addChildNode(
-          Self.lying(Self.shape(peg, Self.steel, metal: true), side * (collar + 1.2)))
+        ends[side > 0 ? 1 : 0] = [
+          Self.lying(Self.opens(Self.shape(peg, Self.steel, metal: true), 0), side * (collar + 1.2))
+        ]
+        ends[side > 0 ? 1 : 0].forEach(sled.addChildNode)
       }
       nodes = [sled]
     case .barbell:
@@ -479,10 +487,12 @@ final class Gear {
             SCNCylinder(radius: CGFloat(Grip.radius), height: 13), Self.steel, metal: true), 0))
       for side in [Float(-1), 1] {
         let sleeve = SCNCylinder(radius: 0.25, height: 4)
-        bar.addChildNode(
-          Self.lying(Self.shape(sleeve, Self.steel, metal: true), side * 8.5))
+        ends[side > 0 ? 1 : 0].append(
+          Self.lying(Self.opens(Self.shape(sleeve, Self.steel, metal: true), 0), side * 8.5))
         let stop = SCNCylinder(radius: 0.4, height: 0.2)
-        bar.addChildNode(Self.lying(Self.shape(stop, Self.steel, metal: true), side * 6.5))
+        ends[side > 0 ? 1 : 0].append(
+          Self.lying(Self.opens(Self.shape(stop, Self.steel, metal: true), 0.4), side * 6.5))
+        ends[side > 0 ? 1 : 0].forEach(bar.addChildNode)
       }
       nodes = [bar]
     case .dumbbells:
@@ -495,10 +505,10 @@ final class Gear {
           let head = SCNNode()
           let block = SCNCylinder(radius: 1, height: 1)
           block.radialSegmentCount = 48
-          let end = Self.shape(block, Self.rubber)
+          let end = Self.opens(Self.shape(block, Self.rubber), 1)
           end.simdPosition.y = side * 0.5
-          let cap = Self.shape(
-            SCNCylinder(radius: 0.62, height: 0.04), Self.steel, metal: true)
+          let cap = Self.opens(
+            Self.shape(SCNCylinder(radius: 0.62, height: 0.04), Self.steel, metal: true), 1)
           cap.simdPosition.y = side * 1.0
           head.addChildNode(end)
           head.addChildNode(cap)
@@ -568,9 +578,9 @@ final class Gear {
           innerRadius: plate.radius * 0.82, outerRadius: plate.radius, height: plate.thick)
         rim.radialSegmentCount = 72
         let hub = SCNTube(innerRadius: 0.26, outerRadius: 0.5, height: plate.thick * 1.02)
-        ring.addChildNode(Self.shape(disc, plate.ink))
-        ring.addChildNode(Self.shape(rim, plate.ink))
-        ring.addChildNode(Self.shape(hub, Self.steel, metal: true))
+        ring.addChildNode(Self.opens(Self.shape(disc, plate.ink), plate.radius))
+        ring.addChildNode(Self.opens(Self.shape(rim, plate.ink), plate.radius))
+        ring.addChildNode(Self.opens(Self.shape(hub, Self.steel, metal: true), plate.radius))
         bar.addChildNode(Self.lying(ring, side * (seconds > 0 ? place + 3 : place)))
         if seconds > 0 { ring.opacity = 0 }
         return ring
@@ -597,6 +607,80 @@ final class Gear {
     if let then { SCNTransaction.completionBlock = { Task { @MainActor in then() } } }
     change()
     SCNTransaction.commit()
+  }
+
+  /// Seen along the bar, the weights hide the exercise. They open from the middle like a shutter
+  /// until only the edge is left. Nothing lies over the muscles, so their colour stays clean.
+  /// Seconds is how long it is since the last time, and nil goes straight there. True while it moves.
+  @discardableResult func clear(from camera: V3, after seconds: Float? = nil) -> Bool {
+    let share = seconds.map { 1 - exp(-5 * $0) } ?? 1
+    var moves = false
+    let open = { (node: SCNNode, axis: V3) -> Float in
+      let along = simd_dot(
+        unit(node.simdConvertVector(axis, to: nil)), unit(camera - node.simdWorldPosition))
+      let t = max(0, min(1, (abs(along) - 0.82) / 0.14))
+      let left = t * t * (3 - 2 * t) - (self.opened[node] ?? 0)
+      let step = abs(left) < 0.004 ? left : left * share
+      moves = moves || step != left
+      self.opened[node, default: 0] += step
+      return (along < 0 ? -1 : 1) * self.opened[node]!
+    }
+    if takesPlates, let bar = nodes.first {
+      let seen = open(bar, V3(1, 0, 0))
+      for (side, end) in zip([Float(-1), 1], ends) {
+        // The end of the bar lies over the nearest weights, and the stop lies under them.
+        for (i, part) in end.enumerated() {
+          Self.open(part, abs(seen), order: seen * side > 0 && i == 0 ? 150 : 1)
+        }
+      }
+      for (i, pair) in rings.enumerated() {
+        for (side, ring) in zip([Float(-1), 1], pair) {
+          // The nearest is drawn first, so its edge is never crossed by the ones behind it.
+          ring.childNodes.forEach {
+            Self.open($0, abs(seen), order: seen * side > 0 ? 100 - i : 200 + i)
+          }
+        }
+      }
+    }
+    for i in stride(from: 0, to: heads.count - 1, by: 2) {
+      let seen = open(heads[i].parent!, V3(0, 1, 0))
+      for (side, head) in zip([Float(-1), 1], heads[i...]) {
+        head.childNodes.forEach { Self.open($0, abs(seen), order: seen * side > 0 ? 100 : 200) }
+      }
+    }
+    return moves
+  }
+  private static func open(_ node: SCNNode, _ amount: Float, order: Int) {
+    node.geometry!.firstMaterial!.setValue(amount, forKey: "open")
+    node.renderingOrder = amount > 0 ? order : 0
+  }
+  /// Lets a round part open. Reach is where its edge is, and zero makes all of it go away.
+  private static func opens(_ node: SCNNode, _ reach: CGFloat) -> SCNNode {
+    let material = node.geometry!.firstMaterial!
+    material.shaderModifiers = [
+      .geometry: """
+      #pragma varyings
+      float3 local;
+      #pragma body
+      out.local = _geometry.position.xyz;
+      """,
+      .fragment: """
+      #pragma arguments
+      float open;
+      float reach;
+      #pragma transparent
+      #pragma body
+      float from = reach > 0 ? length(in.local.xz) / reach : 0;
+      float soft = 0.12 + 0.1 * open;
+      float left = smoothstep(open - soft, open, from);
+      left = open > 0 ? mix(left, left * left, open) : 1;
+      if (left < 0.004) discard_fragment();
+      _output.color *= left;
+      """,
+    ]
+    material.setValue(Float(0), forKey: "open")
+    material.setValue(Float(reach), forKey: "reach")
+    return node
   }
 
   /// How much room it takes. The rope goes up out of the picture and does not count.
@@ -794,7 +878,7 @@ extension Move {
     low.bend = -6
     low.head = -22
     let arm = Arm(
-      hand: V3(3, 6.49, -0.65), onChest: true, elbow: V3(0.35, -1, -0.5), grip: V3(0, 1, -0.2),
+      hand: V3(3, 6.49, -0.67), onChest: true, elbow: V3(0.35, -1, -0.5), grip: V3(0, 1, -0.2),
       palm: V3(0, 0.1, 1), along: Arm.across)
     top.arm = arm
     low.arm = arm
@@ -841,10 +925,10 @@ extension Move {
       if p == 0 { low = q } else { top = q }
     }
     low.arm = Arm(
-      hand: V3(2.6, -3.05, 1.55), elbow: V3(0.4, 0.1, -1), grip: V3(0, -1, 0),
+      hand: V3(2.75, -3.0, 1.5), elbow: V3(0.4, 0.1, -1), grip: V3(0, -1, 0),
       palm: V3(0, 0, -1), along: Arm.across)
     top.arm = Arm(
-      hand: V3(2.6, -0.55, -0.3), elbow: V3(0.4, 0.4, -1), grip: V3(0, -1, 0),
+      hand: V3(2.75, -0.5, -0.12), elbow: V3(0.4, 0.4, -1), grip: V3(0, -1, 0),
       palm: V3(0, 0, -1), along: Arm.across)
     return Move(
       name: "Barbell row", from: low, to: top, kit: .barbell, main: ["upper-back"],

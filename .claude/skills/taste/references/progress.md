@@ -62,8 +62,10 @@ Offered and not chosen: grey plates.
 - **It is never cut by the frame it is in.** It stands in a room with one large lamp,
   which is derived.
 - **The weight on the bar is the weight that is chosen.**
-- **It never goes through the equipment, and it holds and rests on it exactly.** Every
-  movement is measured, and the build stops when one is wrong, which is derived.
+- **Weights let the exercise be seen when they are in front of it**, and they do it
+  gently. They open from the middle and keep their edge and colour, which is derived.
+- **It never goes through the equipment or itself, and it holds and rests on it
+  exactly.** This is measured, and the build stops when a movement is wrong.
 - **More exercises get a movement after the workout itself is finished.**
 
 ## Text

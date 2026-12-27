@@ -93,9 +93,16 @@ the body rests between two repetitions.
 `bash body/fit.sh` measures every point of the skin against every piece of equipment, all
 the way through each movement. It fails when something goes through the body, when a hand
 misses or slides along what it holds, or when a pad, a foot or a carried bar does not
-touch. `run.sh` and `bake.sh` stop when it fails. It does not measure one piece of
-equipment against another. Fingers close around `Grip.radius`, so everything held has that
+touch. It also fails when a hand or a forearm goes into the trunk, a leg or the other
+arm, when one leg goes into the other, when what is held meets the machine, and when a
+carried bar rolls along the body. `run.sh` and `bake.sh` stop when it fails. Skin may
+give way by a few millimetres, and by more under a pad or a heavy bar; the limits are at
+the top of `body/fit.swift`. It does not measure an upper arm against the trunk, or
+parts that fold against each other, such as a thigh and the belly. Fingers close around `Grip.radius`, so everything held has that
 thickness.
+
+Plates and dumbbell heads that are in the way of the camera open from the middle until
+only the edge is left, on both sides, and close again when the camera moves on.
 
 The movements have not been checked
 by anyone who teaches lifting, so do not learn technique from them yet.

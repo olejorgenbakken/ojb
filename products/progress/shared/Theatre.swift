@@ -124,7 +124,7 @@ final class Theatre {
     }
     around = Self.eye(0, Side.tilt, middle, away)
   }
-  private func look() {
+  @discardableResult private func look(after seconds: Float? = nil) -> Bool {
     holder.simdEulerAngles.y = -eye[0]
     camera.simdEulerAngles.x = -eye[1]
     camera.simdPosition =
@@ -134,6 +134,7 @@ final class Theatre {
     let half = Float((glow.geometry as! SCNPlane).width) / 2
     let size = min(1, up * width / height * eye[5] * 0.95 / half)
     glow.simdScale = V3(size, size, 1)
+    return gear?.clear(from: camera.simdPosition, after: seconds) ?? false
   }
   private var goal: Eye? {
     guard !places.isEmpty else { return nil }
@@ -202,8 +203,8 @@ final class Theatre {
     let left = goal - eye
     let rests = (left * left).sum() < 1e-6 && (speed * speed).sum() < 1e-6
     if rests { (eye, lead, speed) = (goal, goal, .zero) }
-    look()
-    return plays || !rests || (hand?.spin ?? 0) != 0
+    let opens = look(after: dt)
+    return plays || opens || !rests || (hand?.spin ?? 0) != 0
   }
 
   // MARK: What is shown
@@ -219,7 +220,10 @@ final class Theatre {
     defer { load = kg }
     let key = "\(move?.name ?? "") \(still ?? -1)"
     guard key != shown else {
-      if kg != load { gear?.load(kg, over: 0.45) }
+      if kg != load {
+        gear?.load(kg, over: 0.45)
+        gear?.clear(from: camera.simdPosition)
+      }
       return
     }
     let first = shown == nil

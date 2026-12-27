@@ -107,7 +107,7 @@ extension Move {
     low.lean = 6
     top.lean = 6
     low.arm = Arm(
-      upper: V3(0.12, 1, 0.28), fore: V3(-0.3, -0.62, -0.8), elbow: V3(0.2, 1, 0.5),
+      upper: V3(0.18, 1, 0.28), fore: V3(-0.25, -0.62, -0.8), elbow: V3(0.2, 1, 0.5),
       grip: V3(-0.1, -0.3, -0.95), palm: V3(-1, 0, 0.1))
     top.arm = Arm(
       upper: V3(0.12, 1, 0.24), fore: V3(-0.1, 1, 0.2), elbow: V3(0.2, 0.3, 1),
@@ -199,7 +199,7 @@ extension Move {
       Room.chair(back: -6, rise: 0.13) + Room.gantry(-1, post: -2.6) + [
         Room.handles,
         Part(
-          form: .stick(0.16, to: .room, V3(1.7, 5.6, -1)), on: .hand, at: V3(0, 0.6, 0),
+          form: .stick(0.16, to: .room, V3(1.7, 5.6, -1)), on: .hand, at: V3(0, 0.63, 0),
           look: .frame, pair: true),
         Part(form: .stack(2), at: V3(0, Room.floor, -4)),
       ]
@@ -315,7 +315,7 @@ extension Move {
     far.arm = .at(
       V3(0.6, 0.6, 5.3), elbow: V3(0.5, -1, 0), grip: V3(0, -0.1, 1), palm: V3(-1, 0, 0))
     near.arm = .at(
-      V3(0.75, -0.85, 1.9), elbow: V3(0.35, -0.4, -1), grip: V3(0, 0, 1), palm: V3(-1, 0, 0))
+      V3(0.75, -0.55, 2.0), elbow: V3(0.35, -0.4, -1), grip: V3(0, 0, 1), palm: V3(-1, 0, 0))
     var m = Move(
       name: "Seated cable row", from: far, to: near, main: ["upper-back"], helps: ["biceps"],
       turn: 2.2, lower: 1.4, lift: 2.2)
@@ -367,13 +367,13 @@ extension Move {
   // MARK: Legs
 
   private static let holds = Part(
-    form: .stick(Grip.radius, to: .room, V3(2.9, -2.7, 1.6)), at: V3(2.9, -2.7, 0),
+    form: .stick(Grip.radius, to: .room, V3(3.05, -2.7, 1.6)), at: V3(3.05, -2.7, 0),
     look: .frame, pair: true)
   private static func seatedLeg(_ from: V3, _ to: V3) -> (Pose, Pose) {
     var a = Room.sitting(-14)
     a.head = 8
     a.arm = .at(
-      V3(2.9, -2.7, 0.8), elbow: V3(0.5, 0, -1), grip: V3(0, -0.8, 0.6), palm: V3(-1, 0, 0),
+      V3(3.05, -2.7, 0.8), elbow: V3(0.5, 0, -1), grip: V3(0, -0.8, 0.6), palm: V3(-1, 0, 0),
       along: V3(0, 0, 1))
     a.knee = V3(0.1, 1, 0.25)
     var b = a
@@ -582,12 +582,13 @@ extension Move {
       return p
     }
     var m = Move(
-      name: "Hip thrust", from: pose(-46, 20, V3(3, 1.05, 1.99)),
-      to: pose(-90, 42, V3(3, 0.8, 1.49)), kit: .barbell,
+      name: "Hip thrust", from: pose(-46, 20, V3(3.7, 1.11, 1.44)),
+      to: pose(-90, 42, V3(3.7, 1.27, 1.31)), kit: .barbell,
       main: ["gluteal"], helps: ["hamstring", "abs"], turn: 0.9, lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 1.5), Side(turn: 2.4)]
     m.leans = edge
     m.carries = true
+    m.round = V3(3.7, 1.04, 0.84)
     m.parts = [
       Part(form: .box(V3(8, 0.7, 2.6)), at: V3(0, -4.65, -5.2)),
       Part(form: .box(V3(0.6, 3.3, 0.6)), at: V3(3, -6.6, -5.2), look: .frame, pair: true),
