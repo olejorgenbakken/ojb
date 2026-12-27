@@ -2,11 +2,16 @@ import simd
 
 extension Arm {
   /// The hand around something at this point, where the arm has to find its own way there.
-  static func at(_ bar: V3, elbow: V3, grip: V3, palm: V3, onChest: Bool = false) -> Arm {
-    Arm(
-      hand: bar - unit(grip) * 0.72 - unit(palm) * 0.34, onChest: onChest, elbow: elbow,
-      grip: grip, palm: palm)
+  static func at(_ bar: V3, elbow: V3, grip: V3, palm: V3, onChest: Bool = false, along: V3? = nil)
+    -> Arm
+  {
+    Arm(hand: bar, onChest: onChest, elbow: elbow, grip: grip, palm: palm, along: along)
   }
+}
+
+extension Arm {
+  /// Holds the slanted part of a curved bar.
+  mutating func onCurved() { (wide, slope) = (1.35, 0.296) }
 }
 
 /// The places most machines share.
@@ -24,7 +29,8 @@ private enum Room {
     return p
   }
   /// A seat on a post, with a back rest when there is something to lean on.
-  static func chair(back lean: Float? = nil, long: Float = 3.4) -> [Part] {
+  static func chair(back lean: Float? = nil, long: Float = 3.4, rise: Float = 0) -> [Part] {
+    let seat = seat + rise
     var parts = [
       Part(form: .box(V3(3, 0.6, long)), at: V3(0, seat - 0.3, long / 2 - 1)),
       Part(
@@ -32,7 +38,7 @@ private enum Room {
         look: .frame),
     ]
     if let lean {
-      let root = V3(0, seat + 1.21, 0.07)
+      let root = V3(0, Self.seat + 1.21, 0.07)
       let turn = about(V3(1, 0, 0), lean)
       parts.append(
         Part(form: .box(V3(2.6, 6, 0.6)), at: root + turn.act(V3(0, 2.6, -1.25)), tilt: lean))
@@ -57,17 +63,18 @@ private enum Room {
       form: .stick(0.05, to: .room, end), on: pair ? .hand : .hands, at: offset, look: .steel,
       pair: pair)
   }
-  static let handles = Part(form: .roll(0.17, 1.5), on: .hand, at: .zero, look: .frame, pair: true)
+  static let handles = Part(
+    form: .roll(Grip.radius, 1.5), on: .hand, at: .zero, look: .frame, pair: true)
   /// From each hand to one point between them.
-  static func joined(_ knot: V3, _ thick: Float = 0.12) -> Part {
+  static func joined(_ knot: V3, _ thick: Float = 0.12, end: Float) -> Part {
     Part(
-      form: .stick(thick, to: .hands, knot), on: .hand, at: .zero, look: .steel, pair: true)
+      form: .stick(thick, to: .hands, knot), on: .fist, at: V3(end, 0, 0), look: .steel, pair: true)
   }
   /// Two ends of a rope that meet in a knot, and the cable from there.
-  static func rope(knot: V3, to end: V3) -> [Part] {
+  static func rope(knot: V3, to end: V3, out: Float = -0.8) -> [Part] {
     [
-      cable(to: end, from: knot), joined(knot, 0.14),
-      Part(form: .roll(0.2, 1.1), on: .hand, at: .zero, look: .frame, pair: true),
+      cable(to: end, from: knot), joined(knot, 0.14, end: out),
+      Part(form: .roll(Grip.radius, 1.6), on: .hand, at: .zero, look: .frame, pair: true),
     ]
   }
 }
@@ -124,6 +131,8 @@ extension Move {
     m.to.arm = Arm(
       upper: V3(-0.22, 1, -0.3), fore: V3(-0.05, -0.45, -1), elbow: V3(0.2, 1, 0.5),
       grip: V3(0, -0.3, -1), palm: V3(-0.3, 1, -0.3))
+    m.from.arm.onCurved()
+    m.to.arm.onCurved()
     m.turn = 1.2
     m.more = [Side(turn: 1.55, close: Side.arms), Side(turn: .pi, tilt: 0.7, close: Side.arms)]
     return m
@@ -137,15 +146,17 @@ extension Move {
       upper: V3(-0.12, -0.74, 0.67), fore: V3(-0.06, -0.66, 0.75), elbow: V3(0, -1, -0.6),
       grip: V3(0, -0.6, 0.8), palm: V3(-0.3, 0.8, 0.6))
     top.arm = Arm(
-      upper: V3(-0.12, -0.74, 0.67), fore: V3(-0.1, 1, -0.02), elbow: V3(0, -1, -0.6),
+      upper: V3(-0.12, -0.74, 0.67), fore: V3(-0.08, 1, 0.34), elbow: V3(0, -1, -0.6),
       grip: V3(0, 1, -0.05), palm: V3(-0.3, -0.05, -1))
+    low.arm.onCurved()
+    top.arm.onCurved()
     var m = Move(
       name: "Preacher curl", from: low, to: top, kit: .curved, main: ["biceps"], helps: [],
       turn: 0.9, lower: 1.3, lift: 2.2)
     m.more = [Side(turn: 1.5, close: Side.arms)]
     m.parts =
-      Room.chair() + [
-        Part(form: .box(V3(5, 3.2, 0.6)), at: V3(0, 0.05, 2.35), tilt: -42),
+      Room.chair(rise: 0.2) + [
+        Part(form: .box(V3(5, 2.6, 0.5)), at: V3(0, -1.0, 2.83), tilt: -42),
         Part(
           form: .stick(0.22, to: .room, V3(0, Room.floor, 3)), at: V3(0, -0.4, 2.3), look: .frame),
       ]
@@ -185,7 +196,7 @@ extension Move {
       lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 0, tilt: 0.8, close: Side.arms), Side(turn: 1.4)]
     m.parts =
-      Room.chair(back: -6) + Room.gantry(-1, post: -2.6) + [
+      Room.chair(back: -6, rise: 0.13) + Room.gantry(-1, post: -2.6) + [
         Room.handles,
         Part(
           form: .stick(0.16, to: .room, V3(1.7, 5.6, -1)), on: .hand, at: V3(0, 0.6, 0),
@@ -209,7 +220,7 @@ extension Move {
       helps: ["triceps", "deltoids"], turn: 0.8)
     m.more = [Side(turn: 0, tilt: 0.5, close: Side.arms), Side(turn: 1.5)]
     m.parts =
-      Room.chair(back: -28) + [
+      Room.chair(back: -28, rise: 0.09) + [
         Room.handles,
         Part(
           form: .stick(0.18, to: .room, V3(4.2, -4.6, -3.2)), on: .hand, at: V3(0.7, 0, 0),
@@ -232,8 +243,8 @@ extension Move {
       lower: 1.4, lift: 2.2)
     m.more = [Side(turn: .pi, tilt: 0.7, close: Side.arms), Side(turn: 1.6)]
     m.parts =
-      Room.chair() + Room.gantry(0.9, post: 2.6) + [
-        Part(form: .box(V3(2, 4.6, 0.6)), at: V3(0, 0.2, 2.05)),
+      Room.chair(rise: 0.16) + Room.gantry(0.9, post: 2.6) + [
+        Part(form: .box(V3(2, 4.6, 0.6)), at: V3(0, 0.2, 2.17)),
         Room.handles,
         Part(
           form: .stick(0.16, to: .room, V3(1.7, 5.6, 0.9)), on: .hand, at: V3(0, 0.6, 0),
@@ -250,14 +261,14 @@ extension Move {
     var low = Room.sitting(-16)
     top.head = -8
     low.head = -4
-    top.arm = .at(V3(x, 7.6, 0.7), elbow: elbow, grip: V3(0, 1, 0.05), palm: palm)
+    top.arm = .at(V3(x, 7.9, 0.7), elbow: elbow, grip: V3(0, 1, 0.05), palm: palm)
     low.arm = .at(bottom, elbow: elbow, grip: V3(0, 1, -0.05), palm: palm)
     var m = Move(
       name: name, from: top, to: low, main: ["upper-back"],
       helps: ["biceps", "trapezius", "deltoids"], turn: 2.5, lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 1.45), Side(turn: .pi, tilt: 0.05, close: Side.arms)]
     m.parts =
-      Room.chair() + [
+      Room.chair(rise: 0.12) + [
         Room.cable(to: V3(0, 20, 0.9), from: V3(0, 0.7, 0)),
         Part(form: .roll(0.45, 4.6), at: V3(0, -1.55, 2.9)),
         Part(
@@ -271,12 +282,12 @@ extension Move {
       "Lat pulldown", x: 3.9, bottom: V3(3.9, 2.9, 1.5), palm: V3(0, 0, 1),
       elbow: V3(0.5, -1, -0.15))
     m.parts += [
-      Part(form: .roll(0.17, 8.8), on: .hands, at: .zero, look: .steel),
+      Part(form: .roll(Grip.radius, 8.8), on: .hands, at: .zero, look: .steel),
       Part(
-        form: .stick(0.17, to: .hands, V3(5.3, -0.7, 0)), on: .hands, at: V3(4.3, 0, 0),
+        form: .stick(Grip.radius, to: .hands, V3(5.3, -0.7, 0)), on: .hands, at: V3(4.3, 0, 0),
         look: .steel),
       Part(
-        form: .stick(0.17, to: .hands, V3(-5.3, -0.7, 0)), on: .hands, at: V3(-4.3, 0, 0),
+        form: .stick(Grip.radius, to: .hands, V3(-5.3, -0.7, 0)), on: .hands, at: V3(-4.3, 0, 0),
         look: .steel),
       Part(form: .stick(0.1, to: .hands, V3(0, 0.7, 0)), on: .hands, at: .zero, look: .steel),
     ]
@@ -304,18 +315,16 @@ extension Move {
     far.arm = .at(
       V3(0.6, 0.6, 5.3), elbow: V3(0.5, -1, 0), grip: V3(0, -0.1, 1), palm: V3(-1, 0, 0))
     near.arm = .at(
-      V3(0.75, -1.0, 1.9), elbow: V3(0.35, -0.4, -1), grip: V3(0, 0, 1), palm: V3(-1, 0, 0))
+      V3(0.75, -0.85, 1.9), elbow: V3(0.35, -0.4, -1), grip: V3(0, 0, 1), palm: V3(-1, 0, 0))
     var m = Move(
       name: "Seated cable row", from: far, to: near, main: ["upper-back"], helps: ["biceps"],
       turn: 2.2, lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 1.5), Side(turn: 2.8, close: Side.arms)]
     m.parts =
-      Room.chair(long: 5) + [
+      Room.chair(long: 5, rise: 0.33) + [
         Room.handles,
-        Room.cable(to: V3(0, -1.2, 22), from: V3(0, 0, 1)),
-        Part(
-          form: .stick(0.12, to: .hands, V3(0, 0, 1)), on: .hand, at: .zero, look: .steel,
-          pair: true),
+        Room.cable(to: V3(0, -1.2, 22), from: V3(0, 0, 1.1)),
+        Room.joined(V3(0, 0, 1.1), end: 0.7), Room.joined(V3(0, 0, 1.1), end: -0.7),
         Part(form: .box(V3(5, 2.6, 0.3)), at: V3(0, -3.85, 8.4), tilt: 20, look: .frame),
         Part(
           form: .stick(0.25, to: .room, V3(0, Room.floor, 8.8)), at: V3(0, -5, 8.5), look: .frame),
@@ -336,9 +345,9 @@ extension Move {
     up.head = 8
     down.lean = 26
     down.bend = 72
-    down.head = 24
+    down.head = 10
     let arm = Arm.at(
-      V3(0.95, 7.9, 1.75), elbow: V3(0.5, -1, 0.7), grip: V3(-0.1, 1, 0.1), palm: V3(-1, 0, 0),
+      V3(1.12, 7.9, 1.75), elbow: V3(0.5, -1, 0.7), grip: V3(-0.1, 1, 0.1), palm: V3(-1, 0, 0),
       onChest: true)
     up.arm = arm
     down.arm = arm
@@ -348,7 +357,7 @@ extension Move {
       lower: 1.6, lift: 2.2)
     m.more = [Side(turn: 1.5)]
     m.parts =
-      Room.rope(knot: V3(0, 1.6, 0.5), to: V3(0, 20, 4.6)) + [
+      Room.rope(knot: V3(0, 1.3, 2.3), to: V3(0, 20, 4.6), out: 0.8) + [
         Part(form: .box(V3(5, 0.25, 6.4)), at: V3(0, -8.1, -2)),
         Part(form: .stack(2.4), at: V3(0, Room.floor, 8)),
       ]
@@ -358,12 +367,14 @@ extension Move {
   // MARK: Legs
 
   private static let holds = Part(
-    form: .box(V3(0.34, 0.34, 1.5)), at: V3(2.45, -2.7, 0.8), look: .frame, pair: true)
+    form: .stick(Grip.radius, to: .room, V3(2.9, -2.7, 1.6)), at: V3(2.9, -2.7, 0),
+    look: .frame, pair: true)
   private static func seatedLeg(_ from: V3, _ to: V3) -> (Pose, Pose) {
     var a = Room.sitting(-14)
     a.head = 8
     a.arm = .at(
-      V3(2.45, -2.7, 0.8), elbow: V3(0.5, 0, -1), grip: V3(0, -0.8, 0.6), palm: V3(-1, 0, 0))
+      V3(2.9, -2.7, 0.8), elbow: V3(0.5, 0, -1), grip: V3(0, -0.8, 0.6), palm: V3(-1, 0, 0),
+      along: V3(0, 0, 1))
     a.knee = V3(0.1, 1, 0.25)
     var b = a
     // The foot keeps its angle to the leg.
@@ -385,16 +396,18 @@ extension Move {
     m.parts =
       Room.chair(back: -14, long: 4.2) + [
         holds,
-        Part(form: .roll(0.48, 5), on: .limb("shin"), at: V3(0, -3.6, 0.95)),
+        Part(form: .roll(0.48, 5), on: .limb("shin"), at: V3(0, -3.6, 0.6)),
         Part(
-          form: .stick(0.16, to: .room, Room.knee + V3(1.3, 0, 0)), on: .limb("shin"),
-          at: V3(1.05, -3.6, 0.95), look: .frame, pair: true),
+          form: .stick(0.16, to: .room, Room.knee + V3(1.6, 0, 0)), on: .limb("shin"),
+          at: V3(1.35, -3.6, 0.6), look: .frame, pair: true),
         Part(form: .stack(2), at: V3(0, Room.floor, -4.2)),
       ]
     return m
   }()
   private static let seatedCurl: Move = {
-    let (top, low) = seatedLeg(V3(0.15, -0.5, 4.4), V3(0.15, -4.1, -1.7))
+    var (top, low) = seatedLeg(V3(0.15, -0.5, 4.4), V3(0.15, -3.55, -2.6))
+    top.toe -= 12
+    low.toe -= 12
     var m = Move(
       name: "Seated leg curl", from: top, to: low, main: ["hamstring"], helps: ["calves"],
       turn: 1.1, lower: 1.4, lift: 2.4)
@@ -406,11 +419,11 @@ extension Move {
     m.parts =
       Room.chair(back: -14, long: 4) + [
         holds,
-        Part(form: .roll(0.48, 5), on: .limb("shin"), at: V3(0, -3.7, -0.85)),
-        Part(form: .roll(0.45, 4.6), at: V3(0, -1.7, 3)),
+        Part(form: .roll(0.48, 5), on: .limb("shin"), at: V3(0, -3.7, -1.0)),
+        Part(form: .roll(0.45, 4.6), at: V3(0, -1.31, 3)),
         Part(
-          form: .stick(0.16, to: .room, Room.knee + V3(1.3, 0, 0)), on: .limb("shin"),
-          at: V3(1.05, -3.7, -0.85), look: .frame, pair: true),
+          form: .stick(0.16, to: .room, Room.knee + V3(1.8, 0, 0)), on: .limb("shin"),
+          at: V3(1.68, -3.7, -1.0), look: .frame, pair: true),
         Part(form: .stack(2), at: V3(0, Room.floor, -4.2)),
       ]
     return m
@@ -423,7 +436,8 @@ extension Move {
     flat.head = -14
     flat.knee = V3(0.05, -1, -0.5)
     flat.arm = .at(
-      V3(1.9, -5.2, 5.2), elbow: V3(1, 0.1, -0.2), grip: V3(-0.1, -0.7, 0.7), palm: V3(-1, 0, 0))
+      V3(1.7, -5.3, 5.5), elbow: V3(1, 0.1, -0.2), grip: V3(0, -0.7, 0.7), palm: V3(0, -0.7, -0.7),
+      along: Arm.across)
     var bent = flat
     let (from, to) = (V3(0.1, 0.1, -4.4), V3(0.1, 4.15, 1.2))
     flat.foot = knee + from
@@ -436,17 +450,18 @@ extension Move {
     m.more = [Side(turn: 1.55), Side(turn: 2.7, tilt: 0.45)]
     m.round = knee
     m.parts = [
-      Part(form: .box(V3(3, 0.6, 9.4)), at: V3(0, -4.25, 0.5)),
+      Part(form: .box(V3(3, 0.6, 9.4)), at: V3(0, -4.37, 0.5)),
       Part(form: .box(V3(0.6, 3.6, 0.6)), at: V3(0, -6.35, 3.4), look: .frame),
       Part(form: .box(V3(0.6, 3.6, 0.6)), at: V3(0, -6.35, -3), look: .frame),
       Part(
-        form: .stick(0.17, to: .room, V3(2.2, -5.3, 5.4)), at: V3(0, -4.7, 4.6), look: .frame,
-        pair: true),
-      Part(form: .roll(0.48, 5), on: .limb("shin"), at: V3(0, -3.7, -0.85)),
+        form: .stick(Grip.radius, to: .room, V3(2.5, -5.3, 5.5)), at: V3(0, -5.3, 5.5),
+        look: .frame, pair: true),
+      Part(form: .roll(0.48, 5), on: .limb("shin"), at: V3(0, -3.7, -1.0)),
+      Part(form: .stick(0.17, to: .room, V3(0, -5.3, 5.5)), at: V3(0, -4.8, 4.4), look: .frame),
       Part(form: .stack(2), at: V3(0, Room.floor, 7.8)),
       Part(
-        form: .stick(0.16, to: .room, knee + V3(1.35, 0, 0)), on: .limb("shin"),
-        at: V3(1.05, -3.7, -0.85), look: .frame, pair: true),
+        form: .stick(0.16, to: .room, knee + V3(1.6, 0, 0)), on: .limb("shin"),
+        at: V3(1.35, -3.7, -1.0), look: .frame, pair: true),
     ]
     return m
   }()
@@ -460,12 +475,14 @@ extension Move {
     low.foot = ankle(ball: ball, toe: -16)
     (low.toe, low.ball) = (-16, 16)
     low.arm = .at(
-      V3(1.6, -1.35, 3.4), elbow: V3(1, -0.4, -0.4), grip: V3(-0.1, -0.3, 1), palm: V3(0, -1, -0.2))
+      V3(1.6, -0.4, 3.5), elbow: V3(1, -0.4, -0.4), grip: V3(-0.1, -0.3, 1), palm: V3(0, -1, -0.2),
+      along: Arm.across)
     var top = low
     top.foot = ankle(ball: ball, toe: 34)
     (top.toe, top.ball) = (34, -34)
     top.arm = .at(
-      V3(1.6, -0.2, 3.3), elbow: V3(1, -0.4, -0.4), grip: V3(-0.1, -0.3, 1), palm: V3(0, -1, -0.2))
+      V3(1.6, 0.75, 3.4), elbow: V3(1, -0.4, -0.4), grip: V3(-0.1, -0.3, 1), palm: V3(0, -1, -0.2),
+      along: Arm.across)
     var m = Move(
       name: "Seated calf raise", from: low, to: top, main: ["calves"], helps: [], turn: 1.0,
       lower: 1.5, lift: 2.2)
@@ -474,8 +491,12 @@ extension Move {
       Side(turn: 2.6, close: ["shinL", "shinR", "footL", "footR"]),
     ]
     m.parts =
-      Room.chair() + [
-        Part(form: .roll(0.5, 5), on: .joint("shin"), at: V3(0, 1.0, -0.7)),
+      Room.chair(rise: 0.24) + [
+        Part(form: .roll(0.5, 5), on: .joint("shin"), at: V3(0, 1.07, -0.7)),
+        Part(form: .roll(Grip.radius, 5), on: .hands, at: .zero, look: .frame),
+        Part(
+          form: .stick(0.14, to: .joint("shin"), V3(0.9, 1.08, -0.7)), on: .hands,
+          at: V3(2.4, 0, 0), look: .frame, pair: true),
         Part(
           form: .stick(0.18, to: .room, V3(2.9, -6.2, 8)), on: .joint("shin"),
           at: V3(1.2, 1.0, -0.7), look: .frame, pair: true),
@@ -495,21 +516,24 @@ extension Move {
     p.toe = -135
     p.foot = V3(1.9, -5.4, -1.8) + slope * far + V3(0, 0.3, -0.3)
     p.arm = .at(
-      V3(2.6, -5.1, -1.5), elbow: V3(0.6, 0, -1), grip: V3(0, -0.8, 0.6), palm: V3(-1, 0, 0))
+      V3(2.6, -5.1, -1.5), elbow: V3(0.6, 0, -1), grip: V3(0, -0.8, 0.6), palm: V3(-1, 0, 0),
+      along: V3(0, 0.5, 0.866))
     return p
   }
   private static let sled: [Part] = [
     Part(
-      form: .box(V3(5, 0.35, 4.4)), on: .joint("toe"), at: slope * 0.55 + V3(0, -0.5, 0.5),
+      form: .box(V3(5.5, 0.35, 4.4)), on: .joint("toe"), at: slope * 0.55 + V3(0, -0.5, 0.5),
       tilt: 45, look: .frame),
-    Part(form: .box(V3(2.8, 6.4, 0.6)), at: V3(0, -3.9, -5.1), tilt: -52),
-    Part(form: .box(V3(3, 0.6, 2.6)), at: V3(0, -6.35, -1.4), tilt: -14),
+    Part(form: .box(V3(2.8, 6.4, 0.6)), at: V3(0, -4.01, -5.19), tilt: -52),
+    Part(form: .box(V3(3, 0.6, 2.6)), at: V3(0, -6.07, -1.4), tilt: -14),
     Part(
-      form: .stick(0.18, to: .room, V3(2.3, 3.9, 8)), at: V3(2.3, -7.9, -3.8), look: .frame,
+      form: .stick(0.18, to: .room, V3(2.75, 3.0, 8)), at: V3(2.75, -8, -3), look: .frame,
       pair: true),
     Part(
       form: .stick(0.22, to: .room, V3(0, Room.floor, -5.6)), at: V3(0, -3.6, -5.6), look: .frame),
-    Part(form: .box(V3(0.34, 0.34, 1.4)), at: V3(2.6, -5.1, -1.5), look: .frame, pair: true),
+    Part(
+      form: .stick(Grip.radius, to: .room, V3(2.6, -4.7, -0.81)), at: V3(2.6, -5.5, -2.19),
+      look: .frame, pair: true),
   ]
   private static let legPress: Move = {
     var m = Move(
@@ -537,12 +561,12 @@ extension Move {
     m.more = [Side(turn: 1.5, close: ["shinL", "footL", "toeL"])]
     m.pegs = V3(0, 3.4, 0)
     m.parts = sled
-    m.parts[0].at += V3(0, 1.4, -1.4)
+    m.parts[0].at += V3(0, 1.4, -1.4) + slope * 0.08
     return m
   }()
   private static let thrust: Move = {
     let edge = V3(0, -4.3, -4.2)
-    let pose = { (lean: Float, head: Float) -> Pose in
+    let pose = { (lean: Float, head: Float, bar: V3) -> Pose in
       let turn = about(V3(1, 0, 0), lean)
       var p = Pose()
       p.lean = lean
@@ -551,17 +575,19 @@ extension Move {
       p.foot = V3(2, -7.46, 3.2)
       p.knee = V3(0.3, 1, 0.5)
       p.arm = .at(
-        V3(3.0, 0.75, 1.65), elbow: V3(1, -0.2, -0.6), grip: V3(0, -1, 0), palm: V3(0, 0, -1),
-        onChest: true)
+        bar, elbow: V3(1, -0.2, -0.6), grip: V3(0, -1, 0), palm: V3(0, 0, -1),
+        onChest: true, along: Arm.across)
       p.arm.grip = turn.act(V3(0, -1, 0.1))
       p.arm.palm = turn.act(V3(0, -0.1, -1))
       return p
     }
     var m = Move(
-      name: "Hip thrust", from: pose(-46, 20), to: pose(-90, 42), kit: .barbell,
+      name: "Hip thrust", from: pose(-46, 20, V3(3, 1.05, 1.99)),
+      to: pose(-90, 42, V3(3, 0.8, 1.49)), kit: .barbell,
       main: ["gluteal"], helps: ["hamstring", "abs"], turn: 0.9, lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 1.5), Side(turn: 2.4)]
     m.leans = edge
+    m.carries = true
     m.parts = [
       Part(form: .box(V3(8, 0.7, 2.6)), at: V3(0, -4.65, -5.2)),
       Part(form: .box(V3(0.6, 3.3, 0.6)), at: V3(3, -6.6, -5.2), look: .frame, pair: true),

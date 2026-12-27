@@ -88,5 +88,14 @@ loaded with the plates the chosen weight needs, and a machine lifts that much of
 stack. Free weights are in `shared/Moves.swift`, machines and cables in
 `shared/MachineMoves.swift`, built from the parts in `shared/Machine.swift`. Each movement
 names the sides that show good technique, and the camera moves to the next one while
-the body rests between two repetitions. The movements have not been checked
+the body rests between two repetitions.
+
+`bash body/fit.sh` measures every point of the skin against every piece of equipment, all
+the way through each movement. It fails when something goes through the body, when a hand
+misses or slides along what it holds, or when a pad, a foot or a carried bar does not
+touch. `run.sh` and `bake.sh` stop when it fails. It does not measure one piece of
+equipment against another. Fingers close around `Grip.radius`, so everything held has that
+thickness.
+
+The movements have not been checked
 by anyone who teaches lifting, so do not learn technique from them yet.

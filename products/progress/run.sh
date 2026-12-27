@@ -29,6 +29,11 @@ training | food)
   exit 1
   ;;
 esac
+# Nothing is built with a body that goes through its equipment. Only checked again after a change.
+if [ "$kind" != food ] && [ -n "$(find shared/{Body,Machine,MachineMoves,Moves}.swift body/{fit.swift,body.bin} -newer build/fits 2>/dev/null || echo new)" ]; then
+  bash body/fit.sh
+  mkdir -p build && touch build/fits
+fi
 id=party.lmfaole.progress.sketch.$kind
 app=build/$kind/$name.app
 rm -rf "$app"

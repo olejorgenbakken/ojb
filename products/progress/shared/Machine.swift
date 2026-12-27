@@ -18,6 +18,8 @@ struct Part {
     case room
     /// Between the hands, or in each of them.
     case hands, hand
+    /// Out of the end of each fist: x is how far, and with a minus on the side of the thumb.
+    case fist
     /// Turns with the bone.
     case limb(String)
     /// Goes where the bone begins, but keeps its own angle.
@@ -38,9 +40,10 @@ final class Machine {
   private static let each = 5.0, tall: Float = 0.24, count = 20
 
   init(_ parts: [Part]) {
-    for part in parts {
+    for (i, part) in parts.enumerated() {
       for side in part.pair ? [Float(1), -1] : [1] {
         let node = SCNNode()
+        node.name = "part \(i)"
         switch part.form {
         case .box(let size):
           let least = CGFloat(size.min())
@@ -114,6 +117,9 @@ final class Machine {
     case .hand:
       let i = side > 0 ? 0 : 1
       return (set.grips[i] + at, set.bars[i] * about(V3(0, 0, 1), 90))
+    case .fist:
+      let i = side > 0 ? 0 : 1
+      return (set.grips[i] + set.ends[i] * at.x * side, still)
     case .limb(let name):
       let turn =
         set.world[name]

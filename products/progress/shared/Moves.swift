@@ -3,11 +3,56 @@ import simd
 
 /// Where one arm is: on its way to a point, or along two directions.
 struct Arm {
-  var hand: V3?  // the wrist, in the room
+  var hand: V3?  // the middle of what it holds, in the room
   var onChest = false  // the point follows the chest instead
   var upper = V3(0.2, -1, 0), fore = V3(0.1, -1, 0.15)
   var elbow = V3(0, 0, -1)  // the way the elbow points
+  /// The hand turns about what it holds so the wrist is straight. These say which way round.
   var grip = V3(0, -1, 0), palm = V3(-1, 0, 0)
+  /// What it holds lies this way, when that is given.
+  var along: V3?
+  static let across = V3(1, 0, 0)
+  /// How far from the middle of a bar it holds, so the hand never slides along it.
+  var wide: Float?
+  /// How much the bar rises there, towards the palm.
+  var slope: Float = 0
+}
+/// How a hand closes around something round, solved against the skin so the palm, the fingers and
+/// the thumb all touch and nothing goes through. Everything that is held has this thickness.
+enum Grip {
+  static let radius: Float = 0.15
+  /// From the wrist to the middle of what is held, along the hand and out of the palm.
+  static let out: Float = 0.82, down: Float = 0.408
+  /// The knuckles sit nearer the thumb than the wrist does.
+  static let aside: Float = 0.194
+  /// Each joint from the thumb to the little finger, in the hand's own directions: along the
+  /// hand, out of the palm, and towards the little finger. A joint turns with the one before it.
+  static let fingers: [[Turn]] = [
+    [
+      Turn(ix: 0.067, iy: -0.0193, iz: 0.0392, r: 0.9968),
+      Turn(ix: 0.0299, iy: 0, iz: 0.0224, r: 0.9993),
+      Turn(ix: 0.0072, iy: 0, iz: 0.0054, r: 1),
+    ],
+    [
+      Turn(ix: 0.0878, iy: -0.1188, iz: 0.5878, r: 0.7954),
+      Turn(ix: 0, iy: 0, iz: 0.8134, r: 0.5817),
+      Turn(ix: 0, iy: 0, iz: 0.3393, r: 0.9407),
+    ],
+    [
+      Turn(ix: 0.031, iy: -0.0406, iz: 0.6056, r: 0.7942),
+      Turn(ix: 0, iy: 0, iz: 0.8134, r: 0.5817),
+      Turn(ix: 0, iy: 0, iz: 0.3329, r: 0.943),
+    ],
+    [
+      Turn(ix: -0.0107, iy: 0.0138, iz: 0.6128, r: 0.79), Turn(ix: 0, iy: 0, iz: 0.7509, r: 0.6604),
+      Turn(ix: 0, iy: 0, iz: 0.3303, r: 0.9439),
+    ],
+    [
+      Turn(ix: -0.0424, iy: 0.0582, iz: 0.5878, r: 0.8058),
+      Turn(ix: 0, iy: 0, iz: 0.7319, r: 0.6814),
+      Turn(ix: 0, iy: 0, iz: 0.3394, r: 0.9406),
+    ],
+  ]
 }
 /// One end of a movement. Lengths are decimetres, angles degrees, left side; the right is mirrored.
 struct Pose {
@@ -24,7 +69,7 @@ struct Side {
   var close: [String] = [], air: Float = 1.7
   static let arms = ["armL", "armR", "foreL", "foreR", "handL", "handR"]
 }
-enum Kit { case none, barbell, curved, sled, dumbbells, cable }
+enum Kit { case none, barbell, curved, sled, dumbbells }
 struct Move {
   var name: String, from: Pose, to: Pose, kit: Kit = .none
   var bench: Float?  // the slope of the back rest
@@ -40,6 +85,7 @@ struct Move {
   /// A hand or foot on a lever goes in an arc about this point.
   var round: V3?
   /// The point the back turns about when it leans on something.
+  var carries = false  // the bar rests on the body all the way
   var leans: V3?
   var sides: [Side] { [Side(turn: turn)] + more }
   /// The camera moves while the body rests between two repetitions.
@@ -83,7 +129,11 @@ private func turn(_ a: V3, _ side: V3, to b: V3, _ other: V3) -> Turn {
 extension Body {
   struct Set {
     var hips: V3, turns: [String: Turn], grips: [V3], bars: [Turn]
+    /// Out of each fist, on the side of the little finger.
+    var ends: [V3]
     var place: [String: V3], world: [String: Turn]
+    /// How far a hand or foot is from where it should be.
+    var miss: Float
   }
 
   /// Works out every joint for one pose.
@@ -108,6 +158,8 @@ extension Body {
     let chest = world["chest"]!
     var grips: [V3] = []
     var bars: [Turn] = []
+    var ends: [V3] = []
+    var miss: Float = 0
     for (s, k) in [("L", Float(1)), ("R", Float(-1))] {
       func flip(_ v: V3) -> V3 { V3(v.x * k, v.y, v.z) }
       let arm = pose.arm
@@ -120,10 +172,51 @@ extension Body {
       let short = simd_length(w - e)
       var up = unit(flip(arm.upper))
       var fore = unit(flip(arm.fore))
+      var grip = unit(flip(arm.grip))
+      var palm = unit(flip(arm.palm))
+      var curl = unit(simd_cross(grip, palm))
+      if let along = arm.along {
+        let way = unit(flip(along))
+        curl = simd_dot(way, curl) < 0 ? -way : way
+      }
+      func straighten() {
+        guard pose.fist > 0.5 else { return }
+        if arm.slope != 0 {
+          let way = unit(V3(k, 0, 0) + unit(V3(0, palm.y, palm.z)) * arm.slope)
+          curl = simd_dot(way, curl) < 0 ? -way : way
+        }
+        grip = unit(fore - curl * simd_dot(fore, curl))
+        palm = simd_cross(curl, grip)
+      }
       func reach() {
-        guard let hand = arm.hand else { return }
-        let goal =
+        guard let hand = arm.hand else {
+          straighten()
+          guard let wide = arm.wide else { return }
+          let elbow = place["arm" + s]! + up * long
+          for _ in 0..<12 {
+            let x =
+              (elbow + fore * short + grip * Grip.out + palm * Grip.down - curl * k * Grip.aside).x
+            let side = max(-0.9, min(0.9, fore.x + (wide * k - x) / (short + Grip.out)))
+            let rest = unit(V3(0, fore.y, fore.z)) * (1 - side * side).squareRoot()
+            fore = V3(side, rest.y, rest.z)
+            straighten()
+          }
+          return
+        }
+        let held =
           arm.onChest ? place["chest"]! + chest.act(flip(hand) - rest["chest"]!) : flip(hand)
+        // The hand turns with the forearm, and the forearm goes where the hand is.
+        for _ in 0..<8 {
+          let wrist =
+            held
+            - (pose.fist > 0.5
+              ? grip * Grip.out + palm * Grip.down - curl * k * Grip.aside
+              : .zero)
+          bend(to: wrist)
+          straighten()
+        }
+      }
+      func bend(to goal: V3) {
         let from = place["arm" + s]!
         let line = goal - from
         let d = min(simd_length(line), (long + short) * 0.998)
@@ -154,12 +247,11 @@ extension Body {
       let restHinge = simd_cross(restUp, restFore)
       let turnFore = turn(restFore, restHinge, to: fore, hinge)
       put("fore" + s, turnFore)
-      // In rest the fingers follow the forearm and the palm faces down and in.
-      let restGrip = unit(rest["f1" + s]! - w)
-      let across = rest["thumb" + s]! - rest["f1" + s]!
-      let restPalm = unit(simd_cross(restGrip, across)) * k
-      let grip = unit(flip(arm.grip))
-      let palm = unit(flip(arm.palm))
+      // What is held lies along the knuckles, so all the fingers close around it alike.
+      let knuckles = unit(rest["finger51" + s]! - rest["finger21" + s]!)
+      let reach = rest["finger31" + s]! - w
+      let restGrip = unit(reach - knuckles * simd_dot(reach, knuckles))
+      let restPalm = simd_cross(knuckles, restGrip) * k
       let turnHand = turn(restGrip, restPalm, to: grip, palm)
       let twist = simd_slerp(
         turnFore,
@@ -172,11 +264,23 @@ extension Body {
       let roll = 2 * atan2(part, rel.real)
       put("twist" + s, Turn(angle: wrap(roll) * 0.5, axis: fore) * twist)
       put("hand" + s, turnHand)
-      let curl = unit(simd_cross(grip, palm))
-      put("f1" + s, Turn(angle: 1.25 * pose.fist, axis: curl) * turnHand)
-      put("f2" + s, Turn(angle: 2.75 * pose.fist, axis: curl) * turnHand)
-      put("thumb" + s, Turn(angle: 0.7 * pose.fist, axis: curl) * turnHand)
-      grips.append(place["hand" + s]! + grip * 0.72 + palm * 0.34)
+      let frame = Turn(simd_float3x3(grip, palm, curl))
+      for (finger, joints) in Grip.fingers.enumerated() {
+        var bent = Turn(ix: 0, iy: 0, iz: 0, r: 1)
+        for (joint, own) in joints.enumerated() {
+          let mirrored = Turn(ix: own.imag.x * k, iy: own.imag.y * k, iz: own.imag.z, r: own.real)
+          bent *= simd_slerp(Turn(ix: 0, iy: 0, iz: 0, r: 1), mirrored, pose.fist)
+          put("finger\(finger + 1)\(joint + 1)" + s, frame * bent * frame.inverse * turnHand)
+        }
+      }
+      grips.append(
+        place["hand" + s]! + grip * Grip.out + palm * Grip.down - curl * k * Grip.aside)
+      ends.append(curl * k)
+      if let hand = arm.hand, pose.fist > 0.5 {
+        let held =
+          arm.onChest ? place["chest"]! + chest.act(flip(hand) - rest["chest"]!) : flip(hand)
+        miss = max(miss, simd_length(grips.last! - held))
+      }
       bars.append(Turn(from: V3(0, 1, 0), to: curl * (curl.x + curl.z < 0 ? -1 : 1)))
 
       put("thigh" + s, hips)
@@ -197,6 +301,7 @@ extension Body {
       put("thigh" + s, turn(kr - hr, z, to: knee - h, out))
       put("shin" + s, turn(fr - kr, z, to: h + way * d - knee, out))
       put("foot" + s, about(x, pose.toe))
+      miss = max(miss, simd_length(place["foot" + s]! - flip(pose.foot)))
       put("toe" + s, about(x, pose.toe + pose.ball))
     }
     var turns: [String: Turn] = [:]
@@ -204,7 +309,9 @@ extension Body {
       turns[name] = parent[name].map { world[$0]!.inverse * world[name]! } ?? world[name]!
     }
     return Set(
-      hips: place["hips"]!, turns: turns, grips: grips, bars: bars, place: place, world: world)
+      hips: place["hips"]!, turns: turns, grips: grips, bars: bars, ends: ends, place: place,
+      world: world,
+      miss: miss)
   }
   private func wrap(_ a: Float) -> Float { a > .pi ? a - 2 * .pi : a < -.pi ? a + 2 * .pi : a }
 
@@ -237,6 +344,7 @@ extension Body {
     p.arm.elbow = m(a.arm.elbow, b.arm.elbow)
     p.arm.grip = arc(a.arm.grip, b.arm.grip)
     p.arm.palm = arc(a.arm.palm, b.arm.palm)
+    p.arm.along = a.arm.along.map { arc($0, b.arm.along ?? $0) }
     return p
   }
 
@@ -337,11 +445,12 @@ final class Gear {
     case .none: break
     case .curved:
       let bar = SCNNode()
-      let bends = [V3(0, 0, 0), V3(0.5, 0, 0), V3(0.75, -0.2, 0), V3(1.9, 0.2, 0), V3(2.4, 0, 0)]
+      let bends = [V3(0, 0, 0), V3(0.5, 0, 0), V3(0.75, -0.17, 0), V3(1.9, 0.17, 0), V3(2.4, 0, 0)]
       for side in [Float(-1), 1] {
         let points = (bends + [V3(collar, 0, 0)]).map { V3($0.x * side, $0.y, 0) }
         for (a, b) in zip(points, points.dropFirst()) {
-          let rod = Self.shape(SCNCapsule(capRadius: 0.14, height: 1), Self.steel, metal: true)
+          let rod = Self.shape(
+            SCNCapsule(capRadius: CGFloat(Grip.radius), height: 1), Self.steel, metal: true)
           (rod.geometry as! SCNCapsule).height = CGFloat(simd_length(b - a)) + 0.24
           rod.simdPosition = (a + b) / 2
           rod.simdOrientation = Turn(from: V3(0, 1, 0), to: unit(b - a))
@@ -365,7 +474,9 @@ final class Gear {
     case .barbell:
       let bar = SCNNode()
       bar.addChildNode(
-        Self.lying(Self.shape(SCNCylinder(radius: 0.14, height: 13), Self.steel, metal: true), 0))
+        Self.lying(
+          Self.shape(
+            SCNCylinder(radius: CGFloat(Grip.radius), height: 13), Self.steel, metal: true), 0))
       for side in [Float(-1), 1] {
         let sleeve = SCNCylinder(radius: 0.25, height: 4)
         bar.addChildNode(
@@ -378,7 +489,8 @@ final class Gear {
       nodes = [0, 1].map { _ in
         let dumbbell = SCNNode()
         dumbbell.addChildNode(
-          Self.shape(SCNCylinder(radius: 0.16, height: 1.5), Self.steel, metal: true))
+          Self.shape(
+            SCNCylinder(radius: CGFloat(Grip.radius), height: 1.8), Self.steel, metal: true))
         for side in [Float(-1), 1] {
           let head = SCNNode()
           let block = SCNCylinder(radius: 1, height: 1)
@@ -390,21 +502,12 @@ final class Gear {
           cap.simdPosition.y = side * 1.0
           head.addChildNode(end)
           head.addChildNode(cap)
-          head.simdPosition.y = side * 0.68
+          head.simdPosition.y = side * 0.8
           heads.append(head)
           dumbbell.addChildNode(head)
         }
         return dumbbell
       }
-    case .cable:
-      let bar = SCNNode()
-      bar.addChildNode(
-        Self.lying(Self.shape(SCNCapsule(capRadius: 0.17, height: 5), Self.steel, metal: true), 0))
-      let rope = Self.shape(SCNCylinder(radius: 0.06, height: 16), Ink(white: 0.6, alpha: 1))
-      rope.simdPosition = V3(0, 8, 0)
-      rope.name = "rope"
-      bar.addChildNode(rope)
-      nodes = [bar]
     }
     load(kg)
     nodes.forEach(root.addChildNode)
@@ -539,7 +642,10 @@ final class Gear {
       // The bends of the bar lie in the hands.
       if kit == .curved {
         let along = set.bars[0].act(V3(0, 1, 0))
-        nodes[0].simdOrientation = about(V3(1, 0, 0), atan2(along.z, along.y) * 180 / .pi)
+        let turn = about(V3(1, 0, 0), atan2(along.z, along.y) * 180 / .pi)
+        let out = abs(set.grips[0].x - set.grips[1].x) / 2
+        nodes[0].simdOrientation = turn
+        nodes[0].simdPosition -= turn.act(V3(0, (out - 0.75) / 1.15 * 0.34 - 0.17, 0))
       }
       return
     }
@@ -570,8 +676,10 @@ extension Move {
     var m = bench
     m.name = "Dumbbell bench press"
     m.kit = .dumbbells
-    m.from.arm.hand = V3(2.1, 2.9, -4.4)
-    m.to.arm.hand = V3(3.9, -1.5, -3.4)
+    m.from.arm.hand = V3(2.1, 3.35, -4.15)
+    m.from.arm.along = nil
+    m.to.arm.hand = V3(3.9, -0.74, -3.15)
+    m.to.arm.along = nil
     return m
   }()
   static let hammer: Move = {
@@ -599,11 +707,11 @@ extension Move {
     var top = lying(0)
     var low = lying(0)
     top.arm = Arm(
-      hand: V3(3.1, 2.75, -4.55), elbow: V3(1, -0.5, 0.45), grip: V3(0, 1, -0.12),
-      palm: V3(0, 0.12, 1))
+      hand: V3(3.1, 3.25, -4.3), elbow: V3(1, -0.5, 0.45), grip: V3(0, 1, -0.12),
+      palm: V3(0, 0.12, 1), along: Arm.across)
     low.arm = Arm(
-      hand: V3(3.3, -1.8, -3.25), elbow: V3(0.9, -1, 0.55), grip: V3(0, 1, -0.12),
-      palm: V3(0, 0.12, 1))
+      hand: V3(3.1, -1.04, -3), elbow: V3(0.9, -1, 0.55), grip: V3(0, 1, -0.12),
+      palm: V3(0, 0.12, 1), along: Arm.across)
     return Move(
       name: "Bench press", from: top, to: low, kit: .barbell, bench: 0, main: ["chest"],
       helps: ["triceps", "deltoids"], turn: 0.75,
@@ -613,9 +721,9 @@ extension Move {
     var top = lying(32)
     var low = lying(32)
     top.arm = Arm(
-      hand: V3(1.9, 5.1, -3.6), elbow: V3(1, -0.4, 0.4), grip: V3(0, 1, 0), palm: V3(0, 0, 1))
+      hand: V3(1.9, 5.82, -3.26), elbow: V3(1, -0.4, 0.4), grip: V3(0, 1, 0), palm: V3(0, 0, 1))
     low.arm = Arm(
-      hand: V3(3.7, 0.95, -2.4), elbow: V3(1, -1, 0.3), grip: V3(0, 1, 0), palm: V3(0, 0, 1))
+      hand: V3(3.7, 1.67, -2.06), elbow: V3(1, -1, 0.3), grip: V3(0, 1, 0), palm: V3(0, 0, 1))
     return Move(
       name: "Incline press", from: top, to: low, kit: .dumbbells, bench: 32, main: ["chest"],
       helps: ["triceps", "deltoids"], turn: 0.75,
@@ -625,10 +733,10 @@ extension Move {
     var low = Pose()
     var top = Pose()
     low.arm = Arm(
-      upper: V3(0.16, -1, 0.02), fore: V3(0.12, -1, 0.22), elbow: V3(0, 0, -1),
+      upper: V3(0.4, -1, 0.02), fore: V3(0.26, -1, 0.22), elbow: V3(0, 0, -1),
       grip: V3(0.1, -1, 0.2), palm: V3(0, 0.2, 1))
     top.arm = Arm(
-      upper: V3(0.16, -1, 0.14), fore: V3(0.1, 0.86, 0.5), elbow: V3(0, 0, -1),
+      upper: V3(0.26, -1, 0.14), fore: V3(0.1, 0.86, 0.5), elbow: V3(0, 0, -1),
       grip: V3(0.05, 0.8, 0.45), palm: V3(0, 0.45, -0.8))
     return Move(
       name: "Curl", from: low, to: top, kit: .dumbbells, main: ["biceps"], helps: ["forearm"],
@@ -642,20 +750,27 @@ extension Move {
     low.lean = 8
     top.arm = Arm(
       upper: V3(0.05, -1, 0.16), fore: V3(-0.42, 0.35, 0.9), elbow: V3(0, 0, -1),
-      grip: V3(-0.2, 0.25, 0.95), palm: V3(0, -1, 0.2))
+      grip: V3(-0.2, 0.25, 0.95), palm: V3(0, -1, 0.2), along: Arm.across)
     low.arm = Arm(
       upper: V3(0.05, -1, 0.1), fore: V3(-0.3, -1, 0.3), elbow: V3(0, 0, -1),
-      grip: V3(-0.1, -0.85, 0.6), palm: V3(0, -0.6, -0.85))
-    return Move(
-      name: "Triceps pushdown", from: top, to: low, kit: .cable, main: ["triceps"], helps: [],
+      grip: V3(-0.1, -0.85, 0.6), palm: V3(0, -0.6, -0.85), along: Arm.across)
+    top.arm.wide = 1.3
+    low.arm.wide = 1.3
+    var m = Move(
+      name: "Triceps pushdown", from: top, to: low, main: ["triceps"], helps: [],
       turn: 2.3, lower: 1.2, lift: 2.2,
       more: [Side(turn: 1.5, close: ["armL", "foreL", "handL"])])
+    m.parts = [
+      Part(form: .roll(Grip.radius, 5), on: .hands, at: .zero, look: .steel),
+      Part(form: .stick(0.05, to: .room, V3(0, 18, 5)), on: .hands, at: .zero, look: .steel),
+    ]
+    return m
   }()
   static let raise: Move = {
     var low = Pose()
     var top = Pose()
     low.arm = Arm(
-      upper: V3(0.2, -1, 0.05), fore: V3(0.12, -1, 0.25), elbow: V3(0.2, 0, -1),
+      upper: V3(0.36, -1, 0.05), fore: V3(0.3, -1, 0.25), elbow: V3(0.2, 0, -1),
       grip: V3(0.1, -1, 0.15), palm: V3(-1, -0.1, 0))
     top.arm = Arm(
       upper: V3(1, -0.04, 0.2), fore: V3(1, -0.08, 0.42), elbow: V3(0, 0.3, -1),
@@ -679,8 +794,8 @@ extension Move {
     low.bend = -6
     low.head = -22
     let arm = Arm(
-      hand: V3(3.0, 5.75, -0.75), onChest: true, elbow: V3(0.35, -1, -0.5), grip: V3(0, 1, -0.2),
-      palm: V3(0, 0.1, 1))
+      hand: V3(3, 6.49, -0.65), onChest: true, elbow: V3(0.35, -1, -0.5), grip: V3(0, 1, -0.2),
+      palm: V3(0, 0.1, 1), along: Arm.across)
     top.arm = arm
     low.arm = arm
     low.arm.grip = V3(0, 0.85, 0.5)
@@ -702,11 +817,13 @@ extension Move {
     top.foot = V3(1.5, -7.46, 0)
     low.foot = top.foot
     top.arm = Arm(
-      upper: V3(0.1, -1, 0.1), fore: V3(0.05, -1, 0.16), elbow: V3(0.3, 0, -1), grip: V3(0, -1, 0),
-      palm: V3(0, 0, -1))
+      upper: V3(0.1, -1, 0.1), fore: V3(0.05, -1, 0.39), elbow: V3(0.3, 0, -1), grip: V3(0, -1, 0),
+      palm: V3(0, 0, -1), along: Arm.across)
     low.arm = top.arm
-    low.arm.upper = V3(0.1, -1, -0.12)
-    low.arm.fore = V3(0.05, -1, -0.08)
+    low.arm.upper = V3(0.1, -1, -0.26)
+    low.arm.fore = V3(0.05, -1, -0.22)
+    top.arm.wide = 2.75
+    low.arm.wide = 2.75
     return Move(
       name: "Romanian deadlift", from: top, to: low, kit: .barbell, main: ["hamstring", "gluteal"],
       helps: ["lower-back", "trapezius", "forearm"], turn: 1.0,
@@ -724,11 +841,11 @@ extension Move {
       if p == 0 { low = q } else { top = q }
     }
     low.arm = Arm(
-      upper: V3(0.12, -1, 0.0), fore: V3(0.08, -1, 0.06), elbow: V3(0.4, 0, -1), grip: V3(0, -1, 0),
-      palm: V3(0, 0, -1))
+      hand: V3(2.6, -3.05, 1.55), elbow: V3(0.4, 0.1, -1), grip: V3(0, -1, 0),
+      palm: V3(0, 0, -1), along: Arm.across)
     top.arm = Arm(
-      upper: V3(0.42, -0.1, -1), fore: V3(0.0, -1, 0.12), elbow: V3(0.4, 0.4, -1),
-      grip: V3(0, -1, 0), palm: V3(0, 0, -1))
+      hand: V3(2.6, -0.55, -0.3), elbow: V3(0.4, 0.4, -1), grip: V3(0, -1, 0),
+      palm: V3(0, 0, -1), along: Arm.across)
     return Move(
       name: "Barbell row", from: low, to: top, kit: .barbell, main: ["upper-back"],
       helps: ["biceps", "trapezius", "lower-back"], turn: 2.2,

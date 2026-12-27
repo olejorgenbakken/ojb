@@ -29,7 +29,8 @@ final class Body {
   private(set) var order: [String] = []
   private let material = SCNMaterial()
   private var points: [V3] = [], places: [SIMD2<Float>] = [], pulls: [SIMD4<Float>] = [],
-    pullers: [SIMD4<UInt8>] = [], faces: [UInt32] = []
+    pullers: [SIMD4<UInt8>] = []
+  private(set) var faces: [UInt32] = []
 
   static func data(_ name: String) -> Data {
     try! Data(contentsOf: Bundle.main.url(forResource: name, withExtension: "bin")!)
@@ -206,9 +207,15 @@ final class Body {
     }
   }
   /// A thin spread of the skin, enough to know how much room the body takes.
-  func outline(in node: SCNNode) -> [V3] {
-    skinned(stride(from: 0, to: points.count, by: 9)) {
+  func outline(in node: SCNNode, every step: Int = 9) -> [V3] {
+    skinned(stride(from: 0, to: points.count, by: step)) {
       node.simdConvertTransform($0.simdWorldTransform, from: nil)
+    }
+  }
+  /// The bone that moves each point the most.
+  var owners: [String] {
+    points.indices.map { i in
+      order[Int(pullers[i][(0..<4).max { pulls[i][$0] < pulls[i][$1] }!])]
     }
   }
 

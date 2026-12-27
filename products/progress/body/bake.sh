@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 node bake.mjs
+bash fit.sh
 app=build/Viewer.app/Contents
 mkdir -p "$app/MacOS" "$app/Resources" ../stills
 cp body.bin bones.txt muscles.bin muscles.txt swell.bin "$app/Resources/"

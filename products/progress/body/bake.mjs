@@ -26,9 +26,14 @@ for (const s of ["L", "R"]) {
     ["fore" + s, "arm" + s, "lowerarm01." + s],
     ["twist" + s, "fore" + s, "lowerarm02." + s],
     ["hand" + s, "twist" + s, "wrist." + s],
-    ["f1" + s, "hand" + s, "finger3-1." + s],
-    ["f2" + s, "f1" + s, "finger3-2." + s],
-    ["thumb" + s, "hand" + s, "finger1-2." + s],
+    // Fingers from the thumb, which is 1, each with three joints, so a hand can close around a bar.
+    ...[1, 2, 3, 4, 5].flatMap((finger) =>
+      [1, 2, 3].map((joint) => [
+        `finger${finger}${joint}${s}`,
+        joint === 1 ? "hand" + s : `finger${finger}${joint - 1}${s}`,
+        `finger${finger}-${joint}.${s}`,
+      ]),
+    ),
     ["thigh" + s, "hips", "upperleg01." + s],
     ["shin" + s, "thigh" + s, "lowerleg01." + s],
     ["foot" + s, "shin" + s, "foot." + s],
@@ -63,17 +68,11 @@ const map = (b) => {
   if (n === "lowerarm02") {
     return "twist" + s;
   }
-  if (/^(wrist|metacarpal|finger1-1)/.test(n)) {
+  if (/^(wrist|metacarpal)/.test(n)) {
     return "hand" + s;
   }
-  if (n.startsWith("finger1-")) {
-    return "thumb" + s;
-  }
-  if (/^finger[2-5]-1/.test(n)) {
-    return "f1" + s;
-  }
   if (n.startsWith("finger")) {
-    return "f2" + s;
+    return n.replace("-", "") + s;
   }
   if (n.startsWith("upperleg")) {
     return "thigh" + s;
@@ -340,7 +339,7 @@ function muscle(p, n, b) {
     q = [x, y, z],
     nz = n[2];
   const bone = S[b][0].replace(/[LR]$/, "");
-  if (/^(head|hand|f1|f2|thumb|foot|toe)$/.test(bone)) {
+  if (/^(head|hand|finger\d\d|foot|toe)$/.test(bone)) {
     return 0;
   }
   if (/fore|twist/.test(bone)) {
