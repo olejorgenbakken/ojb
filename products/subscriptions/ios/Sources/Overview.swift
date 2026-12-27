@@ -10,29 +10,40 @@ nonisolated private struct ShelvesRequest: Encodable {
   }
 }
 
-/// The first things in every list. An iPhone gets shelves to swipe, and a Mac a
-/// grid that follows the window.
-struct Overview<Top: View>: View {
+enum Extent {
+  /// The first list in each section, which stands for all of it.
+  case first
+  /// Every list.
+  case all
+}
+
+/// The start of several lists, each leading to the rest of it.
+struct Overview<Top: View, Bottom: View>: View {
   /// A section, and what is read for it.
   private struct Shelf {
     let section: ListSection
     let live = Live<[RecordList]>()
   }
 
+  let title: String
+  let extent: Extent
   let open: (Destination) -> Void
   let refresh: () async -> Void
   let top: Top
+  let bottom: Bottom
   @State private var shelves: [Shelf]
+  @Environment(\.listsInBar) private var listsInBar
 
   init(
-    sections: [ListSection]?, open: @escaping (Destination) -> Void = { _ in },
-    refresh: @escaping () async -> Void = {},
-    @ViewBuilder top: () -> Top = { EmptyView() }
+    _ title: String, _ extent: Extent, of sections: [ListSection],
+    open: @escaping (Destination) -> Void, refresh: @escaping () async -> Void,
+    @ViewBuilder top: () -> Top, @ViewBuilder bottom: () -> Bottom
   ) {
-    self.open = open
-    self.refresh = refresh
+    (self.title, self.extent) = (title, extent)
+    (self.open, self.refresh) = (open, refresh)
     self.top = top()
-    _shelves = State(initialValue: (sections ?? []).map { Shelf(section: $0) })
+    self.bottom = bottom()
+    _shelves = State(initialValue: sections.map { Shelf(section: $0) })
   }
 
   var body: some View {
@@ -54,60 +65,51 @@ struct Overview<Top: View>: View {
 
   private func follow(_ shelf: Shelf) async {
     let section = shelf.section
-    await shelf.live.follow(
-      section.tables,
-      Query(section.title, function: "read_shelves", ShelvesRequest(section: section.slug)))
+    switch extent {
+    case .all:
+      await shelf.live.follow(
+        section.tables,
+        Query(section.title, function: "read_shelves", ShelvesRequest(section: section.slug)))
+    case .first:
+      guard let list = section.lists.first else { return }
+      let request = ListRequest(section: section.slug, list: list, atMost: 12)
+      await shelf.live.follow(
+        section.tables, [Query(section.title, function: "read_list", request)]
+      ) {
+        try JSONDecoder().decode(RecordList?.self, from: $0[0]).map { [$0] } ?? []
+      }
+    }
   }
 
-  /// One list says the same as its section, so only the section's title is used.
-  private func heading(_ list: RecordList, in section: ListSection) -> some View {
-    let isAlone = section.lists.count == 1
+  /// Where a heading leads. What is newest is not a list of its own.
+  private func destination(_ list: RecordList, in section: ListSection) -> Destination? {
+    switch extent {
+    case .all: .list(section: section.slug, title: list.title)
+    case .first: section.slug == Place.home.rawValue ? nil : .section(section.slug)
+    }
+  }
+
+  @ViewBuilder private func heading(_ list: RecordList, in section: ListSection) -> some View {
+    let destination = destination(list, in: section)
+    let isSection = extent == .first && destination != nil
     // A label in a list decides the size of its icon itself.
-    return HStack(alignment: .firstTextBaseline) {
-      Image(systemName: RecordIcon(section: section.slug).symbol).imageScale(.small)
-      Text(isAlone ? section.title : list.title)
+    let name = HStack(alignment: .firstTextBaseline) {
+      let icon = isSection ? RecordIcon(section: section.slug) : RecordIcon(list: list.title)
+      Image(systemName: icon.symbol).imageScale(.small)
+      Text(isSection ? section.title : list.title)
     }
     .step(.lg, emphasis: true)
     .accessibilityElement()
-    .accessibilityLabel(isAlone ? section.title : "\(section.title), \(list.title)")
+    .accessibilityLabel(isSection ? section.title : list.title)
     .accessibilityAddTraits(.isHeader)
-  }
 
-  #if os(macOS)
-    @Space(.lg) private var gap
-    @Space(.md) private var gridGap
-    @Space(.sm) private var headingGap
-
-    private var content: some View {
-      ScrollView {
-        VStack(alignment: .leading, spacing: gap) {
-          ForEach(shelves, id: \.section.slug) { shelf in
-            Fetched(shelf.live, shelf.section.title.lowercased()) { lists in
-              ForEach(lists, id: \.title) { grid($0, in: shelf.section) }
-            } placeholder: {
-              VStack(alignment: .leading) {
-                Text(shelf.section.title).step(.lg, emphasis: true)
-                LazyVGrid(columns: PictureGrid.columns(.square, gridGap), spacing: gridGap) {
-                  PicturePlaceholders(count: 12)
-                }
-              }
-            }
-          }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .scenePadding()
-      }
-      .background(Color("bg", bundle: .tokens))
-      .navigationTitle("Overview")
-    }
-
-    private func grid(_ list: RecordList, in section: ListSection) -> some View {
-      VStack(alignment: .leading, spacing: headingGap) {
+    if let destination {
+      #if os(macOS)
         Button {
-          open(.list(section: section.slug, title: list.title))
+          open(destination)
         } label: {
           HStack(alignment: .firstTextBaseline) {
-            heading(list, in: section)
+            name
             Image(systemName: "chevron.forward")
               .foregroundStyle(Color("fg-muted", bundle: .tokens))
               .accessibilityHidden(true)
@@ -116,62 +118,140 @@ struct Overview<Top: View>: View {
         }
         .buttonStyle(.plain)
         .help("Show all")
-        if let picture = list.picture {
-          PictureGrid(
-            records: list.rows, list: list, picture: picture, place: section.slug)
+      #else
+        if listsInBar.contains(destination) {
+          Button {
+            open(destination)
+          } label: {
+            HStack {
+              name
+              Spacer()
+              // As the list draws it beside a link.
+              Image(systemName: "chevron.forward")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+            }
+            .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
         } else {
-          RecordSummary(list: list)
+          NavigationLink(value: Step.screen(destination)) { name }
         }
+      #endif
+    } else {
+      name
+    }
+  }
+
+  /// Different on the front page and on the section's own, because both are on
+  /// screen while one opens over the other.
+  private func place(_ section: ListSection) -> String {
+    extent == .first ? "first/\(section.slug)" : section.slug
+  }
+
+  /// Every shelf is as high, whatever its pictures are.
+  @ScaledMetric private var height = 150
+  @Space(.sm) private var gap
+
+  /// One row to scroll sideways, from edge to edge.
+  private func row(
+    _ list: RecordList, _ picture: RecordPicture, in section: ListSection, margin: CGFloat
+  ) -> some View {
+    ScrollView(.horizontal) {
+      LazyHStack(alignment: .top, spacing: gap) {
+        ForEach(list.rows) {
+          PictureCard(record: $0, list: list, picture: picture, in: place(section))
+            .frame(width: height * CGFloat(picture.width) / CGFloat(picture.height))
+        }
+      }
+      .scrollTargetLayout()
+    }
+    .scrollIndicators(.hidden)
+    .scrollTargetBehavior(.viewAligned)
+    .contentMargins(.horizontal, margin, for: .scrollContent)
+  }
+
+  #if os(macOS)
+    @Space(.lg) private var sectionGap
+    @Space(.md) private var gridGap
+    /// What `scenePadding` is on a Mac.
+    private let margin: CGFloat = 20
+
+    private var content: some View {
+      ScrollView {
+        VStack(alignment: .leading, spacing: sectionGap) {
+          top
+          ForEach(shelves, id: \.section.slug) { shelf in
+            Fetched(shelf.live, shelf.section.title.lowercased()) { lists in
+              ForEach(lists, id: \.title) { list in
+                VStack(alignment: .leading, spacing: gap) {
+                  heading(list, in: shelf.section)
+                  start(of: list, in: shelf.section)
+                }
+              }
+            } placeholder: {
+              VStack(alignment: .leading, spacing: gap) {
+                Text(shelf.section.title).step(.lg, emphasis: true)
+                LazyVGrid(columns: PictureGrid.columns(.square, gridGap), spacing: gridGap) {
+                  PicturePlaceholders(count: 6)
+                }
+              }
+            }
+          }
+          bottom
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(margin)
+      }
+      .background(Color("bg", bundle: .tokens))
+      .navigationTitle(title)
+    }
+
+    @ViewBuilder private func start(of list: RecordList, in section: ListSection) -> some View {
+      if let picture = list.picture {
+        if extent == .first {
+          row(list, picture, in: section, margin: margin).padding(.horizontal, -margin)
+        } else {
+          PictureGrid(records: list.rows, list: list, picture: picture, place: place(section))
+        }
+      } else if list.totals != nil {
+        RecordSummary(list: list)
+      } else {
+        WholeTable(list: list)
       }
     }
   #else
-    /// Every shelf is as high, whatever its pictures are.
-    @ScaledMetric private var height = 150
-    @Space(.sm) private var gap
-
     private var content: some View {
-      Page("Personal") {
+      Page(title) {
         top
         ForEach(shelves, id: \.section.slug) { shelf in
           Fetched(shelf.live, shelf.section.title.lowercased()) { lists in
             ForEach(lists, id: \.title) { list in
-              NavigationLink(
-                value: Destination.list(section: shelf.section.slug, title: list.title)
-              ) {
-                heading(list, in: shelf.section)
-              }
-              if let picture = list.picture {
-                row(list, picture, in: shelf.section)
-              } else {
-                ForEach(list.totals?.sums ?? [], id: \.label) {
-                  LabeledContent($0.label, value: $0.text)
-                }
-              }
+              heading(list, in: shelf.section).listRowSeparator(.hidden)
+              start(of: list, in: shelf.section)
             }
           } placeholder: {
             ShelfPlaceholders(title: shelf.section.title)
           }
         }
-        .listRowSeparator(.hidden)
+        bottom
       }
     }
 
-    private func row(_ list: RecordList, _ picture: RecordPicture, in section: ListSection)
-      -> some View
-    {
-      ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: gap) {
-          ForEach(list.rows) {
-            PictureCard(record: $0, list: list, picture: picture, in: section.slug)
-              .frame(width: height * CGFloat(picture.width) / CGFloat(picture.height))
-          }
+    @ViewBuilder private func start(of list: RecordList, in section: ListSection) -> some View {
+      if let picture = list.picture {
+        row(list, picture, in: section, margin: 16)
+          .listRowInsets(EdgeInsets())
+          .listRowSeparator(.hidden)
+      } else if let totals = list.totals {
+        ForEach(totals.sums, id: \.label) {
+          LabeledContent($0.label, value: $0.text)
         }
-        .scrollTargetLayout()
+        .listRowSeparator(.hidden)
+      } else {
+        RecordRows(list: list, rows: list.rows)
       }
-      .scrollIndicators(.hidden)
-      .scrollTargetBehavior(.viewAligned)
-      .contentMargins(.horizontal, 16, for: .scrollContent)
-      .listRowInsets(EdgeInsets())
     }
   #endif
 }

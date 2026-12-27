@@ -1,8 +1,10 @@
 import { facts, place } from "@ojb/tokens/data";
 import type { Column, Picture as Shape, Row } from "@ojb/tokens/data";
 import { useParams } from "@solidjs/router";
-import { createMemo, For, Show } from "solid-js";
+import { createMemo, For, onMount, Show } from "solid-js";
 
+import { Details } from "../../../details";
+import { arrive, arriving } from "../../../glide";
 import { Icon } from "../../../icon";
 import { Cell, Table } from "../../../list";
 import type { List } from "../../../list";
@@ -28,10 +30,13 @@ function isDetail(value: unknown): value is Detail {
 }
 
 function Facts(props: { detail: Detail }) {
+  onMount(arrive);
   const name = () =>
     place({ shape: "list", columns: props.detail.columns }, props.detail.row)
       .name;
-  const known = () => facts(props.detail.columns, props.detail.row);
+  const all = () => facts(props.detail.columns, props.detail.row);
+  const known = () => all().filter(({ said }) => !said);
+  const said = () => all().flatMap((fact) => fact.said ?? []);
   const description = () => props.detail.row["description"];
 
   return (
@@ -41,6 +46,12 @@ function Facts(props: { detail: Detail }) {
       </Show>
       <div>
         <Title>{name()}</Title>
+        <Show when={said().length}>
+          <p data-said>
+            <Details of={said()} />
+          </p>
+        </Show>
+        <Show when={description()}>{(text) => <p>{text()}</p>}</Show>
         <Show when={known().length}>
           <dl>
             <For each={known()}>
@@ -64,9 +75,32 @@ function Facts(props: { detail: Detail }) {
             </For>
           </dl>
         </Show>
-        <Show when={description()}>{(text) => <p>{text()}</p>}</Show>
       </div>
     </article>
+  );
+}
+
+/** What the list already knew, in its place until the rest is here. */
+function PendingFacts() {
+  const params = useParams<{ type: string; id: string }>();
+  onMount(arrive);
+  return (
+    <Show
+      when={arriving(`/record/${params.type}/${params.id}`)}
+      fallback={<Pending noun="facts" shape="facts" />}
+    >
+      {(thing) => (
+        <article>
+          <span data-picture={thing().shape}>
+            <img src={thing().address} alt="" />
+          </span>
+          <div>
+            <Title>{thing().name}</Title>
+            <Pending noun="facts" shape="lines" />
+          </div>
+        </article>
+      )}
+    </Show>
   );
 }
 
@@ -88,7 +122,7 @@ function DetailPage(props: { type: RecordType; id: string }) {
   );
 
   return (
-    <Fetched live={live} pending={<Pending noun="facts" shape="facts" />}>
+    <Fetched live={live} pending={<PendingFacts />}>
       {(value) => (
         <Show when={value().detail} fallback={<NotFound />}>
           {(detail) => (
@@ -133,7 +167,7 @@ export default function Page() {
           when={live.value()}
           fallback={
             <Show when={!live.error()}>
-              <Pending noun="facts" shape="facts" />
+              <PendingFacts />
             </Show>
           }
         >

@@ -1,16 +1,25 @@
 import { expect, test } from "@playwright/test";
 
 import { openSignedIn, openSignedOut, testScreens } from "./harness";
-import { ranking, recordTypes, sections, shelves } from "./lists";
+import { profiles, ranking, recordTypes, sections, shelves } from "./lists";
 
-const home = { sections, record_pages: recordTypes, read_shelves: shelves };
+const home = { sections, record_pages: recordTypes, read_list: ranking };
+const music = { ...home, read_shelves: shelves };
 
 testScreens("signed-out", openSignedOut);
 testScreens("home", async (page) => {
   await openSignedIn(page, "/", home);
   await expect(
-    page.getByRole("heading", { name: "Artists" }).first(),
+    page.getByRole("heading", { name: "Music", exact: true }),
   ).toBeVisible();
+});
+testScreens("section", async (page) => {
+  await openSignedIn(page, "/music", music);
+  await expect(page.getByRole("heading", { name: "Artists" })).toBeVisible();
+});
+testScreens("profiles", async (page) => {
+  await openSignedIn(page, "/profiles", { ...home, read_shelves: profiles });
+  await expect(page.getByRole("heading", { name: "Sources" })).toBeVisible();
 });
 
 test("every control is reached and used from the keyboard", async ({
@@ -34,9 +43,8 @@ test("every control is reached and used from the keyboard", async ({
 });
 
 test("signs out from the keyboard", async ({ page }) => {
-  await openSignedIn(page, "/", home);
-  await page.waitForLoadState("networkidle");
-  await page.getByRole("navigation").getByRole("link").last().focus();
+  await openSignedIn(page, "/profiles", { ...home, read_shelves: profiles });
+  await page.getByRole("link", { name: "An artist with" }).focus();
   await page.keyboard.press("Tab");
   await expect(
     page.getByRole("button", { name: "Turn on notifications" }),
@@ -49,26 +57,54 @@ test("signs out from the keyboard", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("a link opens its list and names the page", async ({ page }) => {
-  await openSignedIn(page, "/", { ...home, read_list: ranking });
-  await page
-    .getByRole("main")
-    .getByRole("link", { name: "Artists", exact: true })
-    .last()
-    .click();
-  await expect(page.getByRole("heading", { name: "Artists" })).toBeVisible();
-  await expect(page).toHaveTitle("Artists");
+test("a shelf leads to its kind of media, and from there to a list", async ({
+  page,
+}) => {
+  await openSignedIn(page, "/", music);
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "Music", exact: true }).click();
+  await expect(page).toHaveURL("/music");
+  await expect(page).toHaveTitle("Music");
+  await main.getByRole("link", { name: "Artists", exact: true }).click();
   await expect(page).toHaveURL("/music/artists");
+  await expect(page).toHaveTitle("Artists");
   await expect(page.getByRole("link", { name: "Artists" })).toHaveAttribute(
     "aria-current",
     "page",
   );
 });
 
-test("a section with several lists opens the first", async ({ page }) => {
-  await openSignedIn(page, "/music", { sections, read_list: ranking });
-  await expect(page).toHaveURL("/music/artists");
+test("the three places are at the bottom of a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await openSignedIn(page, "/", music);
+  const links = page.getByRole("navigation").getByRole("link");
+  await expect(links).toHaveText(["Home", "Updates", "Profiles"]);
+  await expect(links.first()).toBeInViewport();
+  await links.last().click();
+  await expect(page).toHaveURL("/profiles");
 });
+
+for (const width of [375, 1440]) {
+  test(`the lists in an open section are in reach at ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openSignedIn(page, "/music/artists", music);
+    const lists = page.getByRole("list", { name: "Music" });
+    await expect(lists.getByRole("link")).toHaveText([
+      "Music",
+      "Artists",
+      "Tracks",
+    ]);
+    const tracks = lists.getByRole("link", { name: "Tracks" });
+    await expect(tracks).toBeInViewport();
+    await tracks.click();
+    await expect(page).toHaveURL("/music/tracks");
+    await expect(tracks).toHaveAttribute("aria-current", "page");
+    await page.getByRole("link", { name: "Home" }).click();
+    await expect(lists).toHaveCount(0);
+  });
+}
 
 test("says so when nothing is at the address", async ({ page }) => {
   await openSignedIn(page, "/music/albums", { sections });

@@ -60,7 +60,13 @@ product worse for someone:
 a tool, anything whose job is to be read rather than enjoyed. This voice invents
 nothing: it is the values that were already there, given a name.
 
-The subscriptions app uses it, by his choice.
+**`soft`** — an app that is opened every day and is mostly pictures and lists.
+Stated: the web should look as modern as the apps on the other platforms. As grey
+as `quiet`, with the corners one and two steps of the space scale (`--space-xs`,
+`--space-sm`), and 150ms on state changes. It has no celebration. What a page is
+made of in this voice is in `platforms.md`.
+
+The media app uses it on the web, by his choice.
 
 **`playful`** — a quiz, a game, anything that should feel pleased to see you.
 Rounder, and allowed to move. Corners are one and two steps of the space scale
@@ -111,14 +117,12 @@ ever gave, and it is the reason motion is a token rather than a prohibition.
 
 - **The playful voice's hue** is not decided. The question was asked wrongly the
   first time — as though each app picked a colour — and the answer was that a
-  voice carries the colour language and an app does not choose. So the hue is one
-  decision belonging here, and it has not been made. Until it is, both voices
+  voice carries the colour language and an app does not choose. So the hue is one decision belonging here, and it has not been made. Until it is, the voices
   share one palette.
 - **The display font** for the playful voice, likewise. The axis is decided; no
   font has been named, and this skill does not name fonts he has not chosen.
-- **Whether a third voice is needed** — the two that exist bracket the question
-  he actually asked. A third is a decision, not a gap.
+
 - **The native targets emit `quiet` colour only.** Radius and motion belong to
-  the platform on iOS and Android (`platforms.md`), and the two voices currently
+  the platform on iOS and Android (`platforms.md`), and the voices currently
   share a palette, so a per-voice asset catalog would be a byte-identical copy.
   It stops being a copy the day the hue is decided.

@@ -8,9 +8,10 @@ import {
   onCleanup,
   Show,
 } from "solid-js";
-import type { Accessor, JSX } from "solid-js";
+import type { Accessor, JSX, ParentProps } from "solid-js";
 
 import type { Database } from "./database.types";
+import { Icon } from "./icon";
 import { keep, recall } from "./kept";
 import { describe, supabase } from "./supabase";
 
@@ -191,6 +192,15 @@ export function createLive<Value extends object>(
   };
 }
 
+/** Red is not the only thing that says it. */
+export function Alert(props: ParentProps) {
+  return (
+    <p role="alert">
+      <Icon name="triangle-alert" /> {props.children}
+    </p>
+  );
+}
+
 export function Fetched<Value extends object>(props: {
   live: ReturnType<typeof createLive<Value>>;
   /** What is shown until there is an answer. */
@@ -200,12 +210,12 @@ export function Fetched<Value extends object>(props: {
   return (
     <>
       <Show when={props.live.liveError()}>
-        {(error) => <p role="alert">{error()}</p>}
+        {(error) => <Alert>{error()}</Alert>}
       </Show>
       <Show when={props.live.error()}>
         {(error) => (
           <>
-            <p role="alert">{error()}</p>
+            <Alert>{error()}</Alert>
             <Show when={props.live.date()}>
               {(date) => (
                 <p>

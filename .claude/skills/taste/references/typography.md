@@ -114,6 +114,12 @@ the accessible answer. **Navigation is the one named exception**: inside `nav`
 or `[role="navigation"]`, position is the signal and a row of underlines is
 noise.
 
+**In `soft`, a heading, a name under a picture and a table are bare as well.** Each
+is on a line of its own, never in running text, so position is the signal there
+too. A heading that leads somewhere has a chevron, a link out of the site has an
+arrow, and a name in a table is underlined when it is pointed at. A heading over a
+part of a page is `1.25rem` there: the pictures under it carry the page.
+
 ```css
 a {
   color: currentColor;

@@ -4,15 +4,17 @@ import {
   useParams,
   useSearchParams,
 } from "@solidjs/router";
-import { createMemo, Show } from "solid-js";
+import { createMemo, Match, Show, Switch } from "solid-js";
 
 import { isList, ListView } from "../../list";
 import type { List, Wanted } from "../../list";
 import { createLive, failed, Fetched } from "../../live";
 import { Pending } from "../../pending";
 import { NotFound } from "../../not-found";
-import { pathTo, useSections } from "../../sections";
+import { HOME, pathTo, PROFILES, useSections } from "../../sections";
 import type { Section } from "../../sections";
+import { SectionShelves } from "../../shelves";
+import { Account } from "../../sign-out";
 import { supabase } from "../../supabase";
 import { Title } from "../../title";
 
@@ -71,7 +73,7 @@ function ListPage(props: { section: Section; title: string }) {
   );
 }
 
-/** Any list the database describes. */
+/** Any section or list the database describes. */
 export default function Page() {
   const params = useParams<{ section: string; list?: string }>();
   const location = useLocation();
@@ -103,21 +105,22 @@ export default function Page() {
       {(found) => {
         const title = () =>
           found.lists.find((list) => pathTo(found, list) === location.pathname);
-        const first = found.lists[0];
         return (
-          <Show
-            keyed
-            when={title()}
-            fallback={
-              params.list !== undefined || first === undefined ? (
-                <NotFound />
-              ) : (
-                <Navigate href={pathTo(found, first)} />
-              )
-            }
-          >
-            {(list) => <ListPage section={found} title={list} />}
-          </Show>
+          <Switch fallback={<NotFound />}>
+            <Match when={found.slug === HOME}>
+              <Navigate href="/" />
+            </Match>
+            <Match keyed when={title()}>
+              {(list) => <ListPage section={found} title={list} />}
+            </Match>
+            <Match when={params.list === undefined}>
+              <Title>{found.title}</Title>
+              <SectionShelves section={found} />
+              <Show when={found.slug === PROFILES}>
+                <Account />
+              </Show>
+            </Match>
+          </Switch>
         );
       }}
     </Show>

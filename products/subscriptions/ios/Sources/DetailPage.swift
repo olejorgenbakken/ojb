@@ -85,7 +85,7 @@ struct DetailPage: View {
                 : AnyLayout(HStackLayout(alignment: .top, spacing: gap))
               layout {
                 if let picture = detail.picture {
-                  Picture(record: detail.row, picture: picture)
+                  Picture(record: detail.row, picture: picture, isWhole: true)
                     .frame(maxWidth: picture == .wide ? 400 : 240)
                 }
                 facts(detail)
@@ -187,10 +187,10 @@ struct DetailPage: View {
       VStack(spacing: gap) {
         if let picture = detail.picture {
           if picture == .wide {
-            Picture(record: detail.row, picture: picture, isFullWidth: true)
+            Picture(record: detail.row, picture: picture, isFullWidth: true, isWhole: true)
               .backgroundExtensionEffect()
           } else {
-            Picture(record: detail.row, picture: picture).frame(maxHeight: height)
+            Picture(record: detail.row, picture: picture, isWhole: true).frame(maxHeight: height)
           }
         }
         Text(detail.name).step(.xl, emphasis: true)
@@ -206,26 +206,35 @@ struct DetailPage: View {
 }
 
 #if os(macOS)
+  /// A heading and every row under it.
+  private struct RelatedTable: View {
+    let list: RecordList
+
+    var body: some View {
+      VStack(alignment: .leading) {
+        Text(list.title).step(.lg, emphasis: true).accessibilityAddTraits(.isHeader)
+        WholeTable(list: list)
+      }
+    }
+  }
+
   /// The same table as on a list's own page, but as tall as its rows, so the page
   /// is what scrolls.
-  private struct RelatedTable: View {
+  struct WholeTable: View {
     let list: RecordList
 
     @State private var order: [RecordOrder] = []
     @State private var selection: Set<Record.ID> = []
 
     var body: some View {
-      VStack(alignment: .leading) {
-        Text(list.title).step(.lg, emphasis: true).accessibilityAddTraits(.isHeader)
-        RecordTable(
-          list: list, rows: order.isEmpty ? list.rows : list.rows.sorted(using: order),
-          order: $order, selection: $selection
-        )
-        .scrollDisabled(true)
-        .frame(height: RecordTable.height(of: list))
-        // The text in the first column lines up with the heading.
-        .padding(.horizontal, -RecordTable.inset)
-      }
+      RecordTable(
+        list: list, rows: order.isEmpty ? list.rows : list.rows.sorted(using: order),
+        order: $order, selection: $selection
+      )
+      .scrollDisabled(true)
+      .frame(height: RecordTable.height(of: list))
+      // The text in the first column lines up with the heading.
+      .padding(.horizontal, -RecordTable.inset)
     }
   }
 

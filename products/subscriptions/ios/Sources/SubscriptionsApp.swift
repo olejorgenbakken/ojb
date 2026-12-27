@@ -88,7 +88,7 @@ struct Home: View {
         Color("bg", bundle: .tokens).ignoresSafeArea()
       case .signedOut:
         NavigationStack {
-          Page("Personal") {
+          Page("Media") {
             if let authError {
               Text(authError)
             }
@@ -97,7 +97,7 @@ struct Home: View {
           }
         }
       case .signedIn:
-        Sidebar(authError: authError, signOut: signOut)
+        Navigation(authError: authError, signOut: signOut)
       }
     }
     .task {

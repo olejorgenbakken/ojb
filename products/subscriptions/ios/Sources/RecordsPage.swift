@@ -2,15 +2,18 @@ import OJBTokens
 import Supabase
 import SwiftUI
 
-nonisolated private struct ListRequest: Encodable {
+nonisolated struct ListRequest: Encodable {
   let section: String
   let list: String
-  let chosen: String?
+  var chosen: String?
+  /// Every row when it is left out.
+  var atMost: Int?
 
   enum CodingKeys: String, CodingKey {
     case section = "section_slug"
     case list = "list_title"
     case chosen
+    case atMost = "at_most"
   }
 }
 
@@ -58,7 +61,12 @@ struct RecordsPage: View {
     content(list, rows)
       .navigationTitle(title)
       .navigationSubtitle(count(rows, of: list))
-      .searchable(text: $search)
+      #if os(macOS)
+        .searchable(text: $search)
+      #else
+        // The places are at the bottom, so what finds something in a list is here.
+        .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
+      #endif
       .searchFocused($isSearching)
       .refreshable { await live.refresh() }
       .focusedSceneValue(\.find) { isSearching = true }
@@ -279,9 +287,15 @@ struct RecordsPage: View {
       .step(.sm)
     }
 
-    /// What changes the list is in the corner, and what finds something in it is
-    /// at the bottom, where the thumb is.
+    /// What changes the list is in the corner.
     @ToolbarContentBuilder private func toolbar(_ list: RecordList?) -> some ToolbarContent {
+      if let choice = (live.value ?? nil)?.choice {
+        ToolbarItem(placement: .topBarTrailing) {
+          Menu(choice.label, systemImage: "line.3.horizontal.decrease") {
+            self.choice.pickerStyle(.inline)
+          }
+        }
+      }
       if let list, list.picture != nil || !list.shape.isRanked {
         ToolbarItem(placement: .topBarTrailing) {
           Menu("View options", systemImage: "ellipsis") {
@@ -294,15 +308,6 @@ struct RecordsPage: View {
           }
         }
       }
-      if let choice = (live.value ?? nil)?.choice {
-        ToolbarItem(placement: .bottomBar) {
-          Menu(choice.label, systemImage: "line.3.horizontal.decrease") {
-            self.choice.pickerStyle(.inline)
-          }
-        }
-        ToolbarSpacer(.fixed, placement: .bottomBar)
-      }
-      DefaultToolbarItem(kind: .search, placement: .bottomBar)
     }
   #endif
 }

@@ -54,7 +54,7 @@ async function open(
     }
     Object.assign(globalThis, { Notification: Said });
   });
-  await openSignedIn(page, "/", {
+  await openSignedIn(page, "/profiles", {
     sections: [log, ...sections],
     record_pages: recordTypes,
     read_shelves: [ranking],
@@ -67,7 +67,7 @@ async function open(
   );
   const read = page.waitForResponse("**/rest/v1/updates*");
   await page
-    .getByRole("navigation")
+    .getByRole("main")
     .getByRole("button", { name: "Turn on notifications" })
     .click();
   await read;
@@ -116,12 +116,13 @@ test("says why when notifications are not allowed", async ({ page }) => {
       },
     });
   });
-  await openSignedIn(page, "/", { sections, record_pages: recordTypes });
-  const navigation = page.getByRole("navigation");
-  await navigation
-    .getByRole("button", { name: "Turn on notifications" })
-    .click();
-  await expect(navigation.getByRole("alert")).toHaveText(
+  await openSignedIn(page, "/profiles", {
+    sections,
+    record_pages: recordTypes,
+  });
+  const main = page.getByRole("main");
+  await main.getByRole("button", { name: "Turn on notifications" }).click();
+  await expect(main.getByRole("alert")).toHaveText(
     "Notifications failed: not allowed in the browser's settings for this site (denied)",
   );
 });

@@ -1,9 +1,10 @@
-@import "@ojb/tokens/quiet.css";
+@import "@ojb/tokens/soft.css";
 @import "@ojb/tokens/base.css";
 
 /* On the body, so `main` keeps its own padding. A toolbar or home indicator
    that covers the page reports its size here, and it is 0 everywhere else. */
 body {
+  margin: 0;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
     env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
@@ -29,94 +30,210 @@ svg {
   vertical-align: -0.125em;
 }
 
+/* The menu and the space around the page are one surface, and the page lies on
+   it. */
+body:has(> nav) {
+  background: var(--surface);
+}
+
 @scope (nav) {
-  /* The names line up, and so do the lists under them. */
-  svg {
-    margin-inline-end: var(--space-sm);
-  }
-
-  button svg {
-    margin-inline-end: 0;
-  }
-
-  a + ul {
-    margin-block-start: var(--space-xs);
+  :scope {
+    font-size: var(--text-sm);
+    line-height: var(--leading-tight);
   }
 
   ul {
+    margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  ul ul {
-    margin-block-start: var(--space-xs);
-    padding-inline-start: calc(1.2cap + var(--space-sm));
-  }
+  a {
+    display: flex;
+    gap: var(--space-sm);
+    align-items: center;
+    padding: var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-control);
+    transition: background-color var(--motion);
 
-  li + li {
-    margin-block-start: var(--space-xs);
-  }
-
-  [aria-current="page"] {
-    font-weight: var(--weight-emphasis);
-  }
-}
-
-/* The links are beside the page. */
-@scope (:has(> nav + main)) {
-  nav {
-    padding: var(--space-lg) var(--space-lg) 0;
-  }
-
-  @media (width < 60em) {
-    nav > :is(ul, [data-pending], [data-account]),
-    /* The front page leads to every list, and needs no way back to itself. */
-    nav:has(> [aria-current="page"]) {
-      display: none;
+    &:hover {
+      background: var(--surface-2);
     }
   }
 
+  svg {
+    flex: none;
+    inline-size: 1.125em;
+    block-size: 1.125em;
+    color: var(--fg-muted);
+  }
+
+  [aria-current="page"],
+  [data-open] > a {
+    background: var(--surface-2);
+    font-weight: var(--weight-emphasis);
+
+    svg {
+      color: var(--fg);
+    }
+  }
+
+  #media {
+    margin-block: var(--space-lg) var(--space-xs);
+    /* The space beside a link, whose text is larger. */
+    padding-inline: calc(0.75 * var(--text-sm));
+    color: var(--fg-muted);
+    font-size: var(--text-xs);
+  }
+}
+
+@scope (:has(> nav + main)) {
+  /* Under the page, and always in reach. The bar is the places of the app, or
+     the kind of media that is open by itself and its lists beside it. */
+  @media (width < 60em) {
+    :scope {
+      display: grid;
+      grid-template-rows: 1fr auto;
+      grid-template-columns: minmax(0, 1fr);
+      min-block-size: 100dvb;
+      /* The bar reaches the end of the screen itself. */
+      padding-block-end: 0;
+    }
+
+    main {
+      background: var(--bg);
+      border-radius: 0;
+    }
+
+    nav {
+      position: sticky;
+      inset-block-end: 0;
+      z-index: 1;
+      grid-row: 2;
+      padding: var(--space-xs) var(--space-sm)
+        calc(var(--space-xs) + env(safe-area-inset-bottom));
+      background: var(--surface);
+      border-radius: 0;
+    }
+
+    [data-media],
+    [data-lists="place"],
+    nav:has([data-lists="media"]) [data-places] ul {
+      display: none;
+    }
+
+    [data-places] > p {
+      margin: var(--space-sm);
+    }
+
+    /* As wide as its links, and in the middle. */
+    nav ul {
+      display: flex;
+      overflow-x: auto;
+      inline-size: fit-content;
+      max-inline-size: 100%;
+      margin-inline: auto;
+    }
+
+    nav li {
+      flex: none;
+      padding: var(--space-2xs);
+      background: var(--bg);
+      white-space: nowrap;
+
+      &:first-child {
+        border-start-start-radius: var(--radius);
+        border-end-start-radius: var(--radius);
+      }
+
+      &:last-child {
+        border-start-end-radius: var(--radius);
+        border-end-end-radius: var(--radius);
+      }
+    }
+
+    [data-lists] li:first-child {
+      margin-inline-end: var(--space-xs);
+      border-radius: var(--radius);
+    }
+
+    [data-lists] li:nth-child(2) {
+      border-start-start-radius: var(--radius);
+      border-end-start-radius: var(--radius);
+    }
+
+    nav a {
+      flex-direction: column;
+      gap: var(--space-2xs);
+      min-inline-size: 2.75rem;
+      padding: var(--space-xs) var(--space-sm);
+      font-size: var(--text-xs);
+    }
+
+    nav svg {
+      inline-size: 1.375rem;
+      block-size: 1.375rem;
+    }
+  }
+
+  /* The links are beside the page. */
   @media (width >= 60em) {
     :scope {
       display: grid;
-      /* Fixed, so the page stays where it is when a section opens. */
-      grid-template-columns: 15rem minmax(0, 1fr);
+      grid-template-columns: auto minmax(0, 1fr);
       align-items: start;
+    }
+
+    main {
+      min-block-size: calc(100dvb - 2 * var(--space-sm));
+      margin: var(--space-sm) var(--space-sm) var(--space-sm) 0;
+      box-sizing: border-box;
+      background: var(--bg);
     }
 
     nav {
       position: sticky;
       inset-block-start: 0;
-      max-block-size: 100dvb;
-      overflow-y: auto;
-      padding-block-end: var(--space-lg);
+      display: grid;
+      grid-auto-flow: column;
+      block-size: 100dvb;
     }
 
-    /* It is under the links instead. */
-    main > [data-account] {
+    /* Home is in the links beside the page. */
+    [data-home] {
       display: none;
     }
 
-    nav > [data-account] {
-      margin-block-start: var(--space-lg);
+    nav li + li {
+      margin-block-start: var(--space-2xs);
+    }
+
+    [data-places],
+    [data-lists] {
+      overflow-y: auto;
+      padding: var(--space-lg) var(--space-sm);
+    }
+
+    [data-places] {
+      inline-size: 12rem;
+    }
+
+    [data-lists] {
+      inline-size: 12rem;
+      padding-inline-start: 0;
     }
   }
+}
 
-  [data-account] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-sm);
+[data-account] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-block-start: var(--space-xl);
 
-    > [role="alert"] {
-      flex-basis: 100%;
-      margin: 0;
-    }
-  }
-
-  @media (width < 20em) {
-    nav {
-      padding: var(--space-xs) var(--space-xs) 0;
-    }
+  > [role="alert"] {
+    flex-basis: 100%;
+    margin: 0;
   }
 }
 
@@ -134,6 +251,10 @@ svg {
   }
 }
 
+nav [data-pending] span {
+  background: var(--surface-2);
+}
+
 [data-pending="rows"] span {
   block-size: 3rem;
 }
@@ -142,9 +263,12 @@ svg {
   inline-size: 10ch;
 }
 
-[data-pending="facts"] {
+[data-pending="facts"],
+[data-pending="lines"] {
   max-inline-size: 40ch;
+}
 
+[data-pending="facts"] {
   li:first-child span {
     inline-size: 12rem;
     block-size: 12rem;
@@ -157,16 +281,95 @@ svg {
     padding: var(--space-lg);
   }
 
+  h1 {
+    margin-block-end: var(--space-md);
+  }
+
+  h2 {
+    font-size: 1.25rem;
+  }
+
+  h2 svg {
+    margin-inline-end: var(--space-2xs);
+    color: var(--fg-muted);
+  }
+
+  /* It is on its own line, or in a table, and that is what says it leads
+     somewhere. Only a link in running text needs the line. */
+  :is(h2, table, dd, [data-shelf]) a {
+    text-decoration: none;
+  }
+
+  :is(tbody, dd) a:hover {
+    text-decoration: underline;
+  }
+
+  h2 a > svg:last-child {
+    margin: 0;
+    transition: translate var(--motion);
+  }
+
+  h2 a:hover > svg:last-child {
+    translate: 0.2em;
+  }
+
+  :is(button, select, input) {
+    min-block-size: 2.25rem;
+    box-sizing: border-box;
+    border: 0;
+    padding: var(--space-xs) var(--space-sm);
+    background: var(--surface-2);
+    font-size: var(--text-sm);
+    line-height: var(--leading-tight);
+  }
+
+  button svg {
+    display: block;
+  }
+
+  button:not(:disabled):hover {
+    background: var(--line);
+    transition: background-color var(--motion);
+  }
+
   table {
-    inline-size: 100%;
+    /* What is said in a row starts under the title, and its surface outside. */
+    --cell: calc(0.75 * var(--text-sm));
+
+    inline-size: calc(100% + 2 * var(--cell));
+    margin-inline: calc(-1 * var(--cell));
     margin-block-end: var(--space-lg);
+    border: 0;
+    font-size: var(--text-sm);
     font-variant-numeric: tabular-nums;
   }
 
   th,
   td {
-    padding: var(--space-sm) var(--space-md);
+    padding: var(--space-sm) var(--cell);
     text-align: start;
+  }
+
+  thead th {
+    color: var(--fg-muted);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-normal);
+  }
+
+  [aria-sort] {
+    color: var(--fg);
+  }
+
+  tbody tr {
+    transition: background-color var(--motion);
+  }
+
+  tbody tr:nth-child(even) {
+    background: none;
+  }
+
+  tbody tr:hover {
+    background: var(--surface);
   }
 
   /* A price or a count: digits line up only from the end. */
@@ -182,7 +385,8 @@ svg {
      over where the columns do not fit, so the amount stays on screen. */
   [data-narrow] {
     display: none;
-    font-size: var(--text-sm);
+    color: var(--fg-muted);
+    font-size: var(--text-xs);
   }
 
   [data-mark] {
@@ -205,25 +409,34 @@ svg {
     align-items: center;
   }
 
-  /* A frame in the proportions of the source. What is inside is fitted, because
-     a crop removes what makes a cover recognisable. */
+  /* Every picture fills the frame its list has, so a row is even. The line finds
+     its edge when it has the colour of the page. */
   [data-picture] {
     display: block;
     flex: none;
-    overflow: hidden;
-    background: var(--surface);
 
     img {
       display: block;
       inline-size: 100%;
       block-size: 100%;
-      object-fit: contain;
+      object-fit: cover;
+      outline: var(--hairline) solid var(--line);
+      outline-offset: calc(-1 * var(--hairline));
     }
   }
 
-  /* An empty frame still shows on the shaded rows. */
-  tr:nth-child(even) [data-picture] {
-    background: var(--bg);
+  [data-picture]:not(:has(img)) {
+    background: var(--surface-2);
+  }
+
+  /* It moves from the list to the page about it. */
+  [data-moving],
+  article > [data-picture] img {
+    view-transition-name: picture;
+  }
+
+  :scope:has([data-moving]) article > [data-picture] img {
+    view-transition-name: none;
   }
 
   [data-picture="poster"] {
@@ -239,7 +452,11 @@ svg {
   }
 
   [data-name] [data-picture] {
-    block-size: 3rem;
+    block-size: 2.75rem;
+  }
+
+  [data-name] :is([data-picture], img) {
+    border-radius: var(--radius-control);
   }
 
   [data-name] [data-picture="wide"] {
@@ -250,7 +467,48 @@ svg {
     margin-block-start: var(--space-xl);
   }
 
-  /* Pictures to swipe through on a phone, and a grid where there is room. */
+  /* The buttons that turn the shelf are at the end of its heading. */
+  section:has(> [data-pages]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+
+    > * {
+      grid-column: 1 / -1;
+    }
+
+    > h2 {
+      grid-column: 1;
+    }
+
+    > [data-pages] {
+      grid-row: 1;
+      grid-column: 2;
+    }
+  }
+
+  [data-pages] {
+    display: flex;
+    gap: var(--space-2xs);
+    margin: 0;
+
+    button {
+      background: none;
+    }
+
+    button:not(:disabled):hover {
+      background: var(--surface-2);
+    }
+  }
+
+  /* A finger does this without buttons. */
+  @media (hover: none) {
+    [data-pages] {
+      display: none;
+    }
+  }
+
+  /* Pictures in one row to go through sideways, out to both edges. */
   [data-shelf] {
     --item: 9rem;
 
@@ -258,13 +516,16 @@ svg {
     grid-auto-columns: var(--item);
     grid-auto-flow: column;
     gap: var(--space-md);
-    margin-block-end: var(--space-lg);
+    /* The buttons over it have space of their own. */
+    margin-block-start: var(--space-xs);
     margin-inline: calc(-1 * var(--space-lg));
-    padding: 0 var(--space-lg);
+    /* Room for the focus ring, which the scrolling would cut off. */
+    padding: var(--space-2xs) var(--space-lg);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-padding-inline: var(--space-lg);
     scroll-snap-type: x proximity;
+    scrollbar-width: none;
     list-style: none;
 
     li {
@@ -276,41 +537,70 @@ svg {
       overflow-wrap: anywhere;
     }
 
+    a {
+      font-size: var(--text-sm);
+      font-weight: var(--weight-emphasis);
+      line-height: 1.35;
+    }
+
+    small {
+      color: var(--fg-muted);
+      font-size: var(--text-xs);
+    }
+
     [data-picture] {
-      margin-block-end: var(--space-xs);
+      margin-block-end: var(--space-sm);
+    }
+
+    img {
+      transition: filter var(--motion);
+    }
+
+    a:hover img {
+      filter: brightness(1.12);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-shelf] {
+      scroll-behavior: smooth;
     }
   }
 
   [data-shelf="wide"] {
-    --item: 14rem;
+    --item: 15rem;
   }
 
   @container (width >= 40em) {
     [data-shelf] {
-      --item: 7rem;
-
-      grid-auto-flow: row;
-      grid-template-columns: repeat(auto-fill, minmax(var(--item), 1fr));
-      margin-inline: 0;
-      padding: 0;
-      overflow-x: visible;
+      --item: 11rem;
     }
 
     [data-shelf="wide"] {
-      --item: 11rem;
+      --item: 18rem;
     }
   }
 
-  /* The whole list, so there is nothing to swipe to. */
-  @container (width < 40em) {
-    [data-shelf][data-whole] {
-      --item: 7rem;
+  /* The whole list, so there is nothing to go through sideways. */
+  [data-shelf][data-whole] {
+    --item: 7rem;
 
-      grid-auto-flow: row;
-      grid-template-columns: repeat(auto-fill, minmax(var(--item), 1fr));
-      margin-inline: 0;
-      padding: 0;
-      overflow-x: visible;
+    grid-auto-flow: row;
+    margin-block-start: var(--space-lg);
+    grid-template-columns: repeat(auto-fill, minmax(var(--item), 1fr));
+    gap: var(--space-lg) var(--space-md);
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow-x: visible;
+  }
+
+  @container (width >= 40em) {
+    [data-shelf][data-whole] {
+      --item: 9rem;
+    }
+
+    [data-shelf="wide"][data-whole] {
+      --item: 14rem;
     }
   }
 
@@ -318,21 +608,91 @@ svg {
   search {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-xs) var(--space-md);
+    gap: var(--space-xs);
     align-items: center;
-    margin-block: var(--space-sm);
+    margin-block: var(--space-md);
+
+    output {
+      padding-inline: var(--space-xs);
+      color: var(--fg-muted);
+      font-size: var(--text-sm);
+    }
+  }
+
+  /* The icon is inside the field, and a press on it reaches the field. */
+  search label {
+    display: grid;
+    align-items: center;
+
+    > * {
+      grid-area: 1 / 1;
+    }
+
+    > svg {
+      z-index: 1;
+      inline-size: 1em;
+      block-size: 1em;
+      margin-inline-start: var(--space-sm);
+      color: var(--fg-muted);
+      pointer-events: none;
+    }
+
+    > :is(input, select) {
+      padding-inline-start: calc(1em + 2 * var(--space-sm));
+    }
+
+    > input {
+      inline-size: 16rem;
+
+      &::placeholder {
+        color: var(--fg-muted);
+        opacity: 1;
+      }
+    }
+  }
+
+  /* The field has a row of its own where there is no room for more. */
+  @container (width < 40em) {
+    search label:first-child {
+      flex-basis: 100%;
+
+      > input {
+        inline-size: 100%;
+      }
+    }
+
+    search > output {
+      padding: 0;
+    }
   }
 
   [data-views] {
     display: flex;
+    gap: var(--space-2xs);
+    margin-inline-start: auto;
 
     a {
-      padding: var(--space-xs) var(--space-sm);
+      display: grid;
+      place-content: center;
+      min-inline-size: 2.25rem;
+      min-block-size: 2.25rem;
+      border-radius: var(--radius-control);
+      color: var(--fg-muted);
+      transition: background-color var(--motion);
     }
 
-    [aria-current] {
+    a:is(:hover, [aria-current]) {
       background: var(--surface-2);
+      color: var(--fg);
     }
+  }
+
+  [data-views] svg {
+    display: block;
+  }
+
+  dt {
+    color: var(--fg-muted);
   }
 
   dl {
@@ -352,17 +712,48 @@ svg {
     overflow-wrap: anywhere;
   }
 
+  /* By itself there is nothing to be even with, so nothing is cut off. */
   article > [data-picture] {
-    max-inline-size: 20rem;
-    margin-block-end: var(--space-md);
+    aspect-ratio: auto;
+    max-inline-size: 22rem;
+    margin-block-end: var(--space-lg);
+
+    img {
+      block-size: auto;
+    }
   }
 
-  @container (width >= 40em) {
+  article > [data-picture="wide"] {
+    max-inline-size: 36rem;
+  }
+
+  article h1 {
+    margin-block-end: var(--space-sm);
+  }
+
+  [data-said] {
+    color: var(--fg-muted);
+
+    [data-mark] {
+      margin-inline-end: var(--space-md);
+    }
+  }
+
+  article dl {
+    margin-block-start: var(--space-lg);
+  }
+
+  @container (width >= 45em) {
     article:has(> [data-picture]) {
       display: grid;
-      grid-template-columns: minmax(12rem, 20rem) minmax(0, 1fr);
-      gap: var(--space-lg);
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: var(--space-xl);
       align-items: start;
+      margin-block-end: var(--space-xl);
+    }
+
+    article > [data-picture] {
+      margin: 0;
     }
   }
 
@@ -395,9 +786,8 @@ svg {
       display: block;
     }
 
-    th,
-    td {
-      padding-inline: var(--space-xs);
+    table {
+      --cell: calc(0.5 * var(--text-sm));
     }
   }
 
@@ -411,6 +801,10 @@ svg {
       margin-inline: calc(-1 * var(--space-xs));
       padding-inline: var(--space-xs);
       scroll-padding-inline: var(--space-xs);
+    }
+
+    table {
+      --cell: 0em;
     }
 
     dl > div {
@@ -465,5 +859,20 @@ svg {
 
   [role="alert"] {
     color: var(--danger);
+  }
+}
+
+/* Nothing to choose from yet, so the one choice is in the middle. */
+@scope (body:not(:has(nav)) > main) {
+  :scope {
+    display: grid;
+    place-content: center;
+    min-block-size: 100dvb;
+    box-sizing: border-box;
+    text-align: center;
+  }
+
+  p {
+    justify-content: center;
   }
 }

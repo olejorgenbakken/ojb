@@ -1,12 +1,14 @@
 import OJBTokens
 import SwiftUI
 
-/// A picture in the frame its list has. An empty frame when there is none, so
-/// names stay in line. The name is always beside it, so it has no text.
+/// A picture that fills the frame its list has, so a row is even. An empty frame
+/// when there is none. The name is always beside it, so it has no text.
 struct Picture: View {
   let record: Record
   let picture: RecordPicture
   var isFullWidth = false
+  /// By itself there is nothing to be even with, so nothing is cut off.
+  var isWhole = false
 
   var body: some View {
     Color("surface", bundle: .tokens)
@@ -15,7 +17,7 @@ struct Picture: View {
       )
       .overlay {
         AsyncImage(url: record.image(picture)) {
-          $0.resizable().scaledToFit()
+          $0.resizable().aspectRatio(contentMode: isWhole ? .fit : .fill)
         } placeholder: {
           Color.clear
         }
@@ -39,7 +41,8 @@ struct Linked<Label: View>: View {
 
   var body: some View {
     switch link {
-    case .page(let page): NavigationLink(value: Visit(page: page, source: source)) { label }
+    case .page(let page):
+      NavigationLink(value: Step.page(Visit(page: page, source: source))) { label }
     case .site(let address): Link(destination: address) { label }
     case nil: label
     }

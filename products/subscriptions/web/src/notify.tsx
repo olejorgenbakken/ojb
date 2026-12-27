@@ -8,7 +8,7 @@ import {
 } from "solid-js";
 
 import { IconButton } from "./icon";
-import { createLive, failed } from "./live";
+import { Alert, createLive, failed } from "./live";
 import type { Table } from "./live";
 import { useSections } from "./sections";
 import { describe, supabase } from "./supabase";
@@ -210,7 +210,7 @@ export function Notifier() {
 export function NotificationChoice() {
   return (
     <Show when={isAvailable}>
-      <Show when={error()}>{(message) => <p role="alert">{message()}</p>}</Show>
+      <Show when={error()}>{(message) => <Alert>{message()}</Alert>}</Show>
       <IconButton
         name={isOn() ? "bell-off" : "bell"}
         label={isOn() ? "Turn off notifications" : "Turn on notifications"}

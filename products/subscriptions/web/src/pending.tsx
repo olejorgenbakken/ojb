@@ -1,9 +1,9 @@
 import type { Picture } from "@ojb/tokens/data";
 import { For } from "solid-js";
 
-type Shape = "rows" | "facts" | "links" | Picture;
+type Shape = "rows" | "facts" | "lines" | "links" | Picture;
 
-const COUNTS = { rows: 12, facts: 5, links: 8 };
+const COUNTS = { rows: 12, facts: 5, lines: 4, links: 8 };
 
 function isPicture(shape: Shape): shape is Picture {
   return !(shape in COUNTS);

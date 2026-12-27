@@ -39,20 +39,35 @@ taste applying only to web, TUI and CLI, and then it would not be one taste.
 
 ## Navigation
 
-Stated. **Each platform navigates the way it is good at**, and the app is called
-Personal everywhere. No tab bar.
+Stated. **Each platform navigates the way it is good at.** The app is called Media.
+It has three places, the same on every platform:
+
+| Place    | What is there                                                                           |
+| -------- | --------------------------------------------------------------------------------------- |
+| Home     | The latest, and then one shelf for each kind of media                                   |
+| Updates  | What has changed, and what needs a decision                                             |
+| Profiles | Where things are fetched from, the profiles they are fetched for, and the app's account |
 
 | Where               | How                                                                                                               |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| iPhone              | Opens on an overview: shelves to swipe, tap in and go back                                                        |
-| Mac                 | A sidebar with the overview first and one section open at a time, sortable tables, an inspector, ⌘F, ⌘R, ⌘1 to ⌘9 |
-| Web, 60em and wider | The links in a sidebar beside the page. Only the open section shows its lists                                     |
-| Web, narrower       | An overview like the iPhone's, with one link back to it from every page                                           |
+| iPhone              | A tab bar with the three places. In a kind of media it splits: the kind stands alone and its lists come beside it |
+| iPad                | The system's tabs at the top, and the lists of a kind in a bar at the bottom                                      |
+| Mac                 | A sidebar with the places and every kind of media, which open to show their lists. ⌘1 to ⌘3 for the places        |
+| Web, 60em and wider | The same sidebar, and the lists of the kind that is open in a second column beside it                             |
+| Web, narrower       | As on an iPhone. The way back to Home is at the top of the page                                                   |
 
-**The overview shows the first pictures of every list**, as shelves on a phone and
-a grid that follows the width on a Mac and a wide web page. A list without
-pictures shows its sums. A list itself is rows with a small picture. The reader can
-choose pictures instead, and the choice is remembered for each list.
+**The bar on an iPhone stands still while the pages slide**, and changes when the
+reader has arrived. It is as wide as what is in it, and nothing ends up behind it at
+the end of a page. The system's own bar cannot split, so it is drawn with the
+system's glass. A name has 12 points of air on each side.
+
+**A kind of media has at most three lists**, each with a name of one short word where
+that is possible. More than that is a choice inside a list.
+
+**Home has one shelf for each kind of media, and the page of a kind has one for each
+of its lists.** A list without pictures shows its sums. A list itself is rows with a
+small picture. The reader can choose pictures instead, and the choice is remembered
+for each list.
 
 **A table on the web fills the width of the page.**
 
@@ -65,15 +80,15 @@ in the address, so back, reload and bookmarks work.
 Stated: the newest conventions of each platform, and each action where that
 platform keeps it.
 
-| Action                        | iPhone                    | Mac                              | Web                 |
-| ----------------------------- | ------------------------- | -------------------------------- | ------------------- |
-| Search                        | Bottom bar, by the thumb  | End of the toolbar, ⌘F           | Row under the title |
-| Choose what the list is about | Bottom bar, beside search | Toolbar                          | Row under the title |
-| List or pictures, sorting     | View options at the top   | Toolbar, and the headings        | Row under the title |
-| More about one row            | Tap it                    | Inspector, double-click for more | Follow it           |
-| Open the site, share          | Top of the page           | Toolbar                          | On the page         |
-| Sign out                      | Account, on the overview  | Application menu                 | Under the links     |
-| Turn on notifications         | None for now              | Settings window, ⌘,              | Under the links     |
+| Action                        | iPhone                  | Mac                              | Web                 |
+| ----------------------------- | ----------------------- | -------------------------------- | ------------------- |
+| Search                        | At the top              | End of the toolbar, ⌘F           | Row under the title |
+| Choose what the list is about | At the top              | Toolbar                          | Row under the title |
+| List or pictures, sorting     | View options at the top | Toolbar, and the headings        | Row under the title |
+| More about one row            | Tap it                  | Inspector, double-click for more | Follow it           |
+| Open the site, share          | Top of the page         | Toolbar                          | On the page         |
+| Sign out                      | End of Profiles         | Application menu                 | End of Profiles     |
+| Turn on notifications         | None for now            | Settings window, ⌘,              | End of Profiles     |
 
 **A page about one thing on a Mac is made of Mac parts.** Stated: it must not look
 like a web page. Each fact is a muted label with its value right beside it, as in
@@ -107,7 +122,20 @@ value is blank, never a word.
 
 ## Per platform
 
-**Web.** The stated rules stand in full, including `--radius: 0`. This is not
+**Web, in the `soft` voice.** Stated: it must look as modern as the apps.
+
+- The menu and the space around the page are `--surface`. The page lies on it as one
+  panel in `--bg` with round corners. On a phone the page fills the screen.
+- A shelf is one row on every width, out to the edge of the panel. With a pointer it
+  has buttons that turn it, at the end of the heading.
+- Search, choices, sorting, the number of rows and the view are in one row under
+  the title.
+- A page about one thing has a large picture beside its name and facts.
+- **A picture moves from the list to the page about it**, with the browser's own view
+  transition and its own timing. The picture and the name are there at once, and the
+  rest follows. Not with reduced motion.
+
+**Web, in the `quiet` voice.** The stated rules stand in full, including `--radius: 0`. This is not
 an exception to the split: Law 3's test asks whether a stated rule _differs_
 from the default, and radius 0 is exactly such a rule, named in the absolutes
 table and enforced by `no-radius`. `base.css` therefore overrides the browser's

@@ -1,4 +1,4 @@
-import { sectionIcon } from "@ojb/tokens/data";
+import { listIcon, sectionIcon } from "@ojb/tokens/data";
 import { A, useLocation } from "@solidjs/router";
 import { createContext, For, Show, useContext } from "solid-js";
 import type { ParentProps } from "solid-js";
@@ -17,6 +17,19 @@ export type Section = {
   /** What to watch to know that a list has changed. */
   tables: Array<Table>;
 };
+
+/** Where the app can be. Every other section is a kind of media. */
+export const HOME = "home";
+export const PROFILES = "profiles";
+const PLACES = [
+  { slug: HOME, title: "Home", path: "/" },
+  { slug: "updates", title: "Updates", path: "/updates" },
+  { slug: PROFILES, title: "Profiles", path: `/${PROFILES}` },
+];
+
+export function isMedia(section: Section) {
+  return PLACES.every((place) => place.slug !== section.slug);
+}
 
 /** A kind of thing with a page, and what to watch while one is open. */
 export type RecordType = { name: string; tables: Array<Table> };
@@ -69,41 +82,131 @@ export function pathTo({ slug: section, lists }: Section, list: string) {
   return lists.length === 1 ? `/${section}` : `/${section}/${slug(list)}`;
 }
 
-/** Every section, and the lists in the one that is open. */
-export function SectionLinks(props: { live: Live }) {
-  const location = useLocation();
-  const isOpen = ({ slug: section, lists }: Section) =>
-    lists.length > 1 && location.pathname.startsWith(`/${section}/`);
+/** Known without asking the database, so there is always a way around. */
+export function PlaceLinks() {
   return (
-    <Fetched
-      live={props.live}
-      pending={<Pending noun="sections" shape="links" />}
-    >
-      {(value) => (
-        <ul>
-          <For each={value().sections}>
-            {(section) => (
+    <ul>
+      <For each={PLACES}>
+        {(place) => (
+          <li>
+            <A href={place.path} end>
+              <Icon name={sectionIcon(place.slug)} />
+              {place.title}
+            </A>
+          </li>
+        )}
+      </For>
+    </ul>
+  );
+}
+
+/** Says when the sections could not be read. The links are left out on a phone,
+    and the pages have nothing to say about it. */
+export function SectionsError(props: { live: Live }) {
+  return (
+    <Fetched live={props.live} pending={undefined}>
+      {() => undefined}
+    </Fetched>
+  );
+}
+
+function isIn({ slug: section }: Section, pathname: string) {
+  return `${pathname}/`.startsWith(`/${section}/`);
+}
+
+/** Every kind of media, with the one that is open marked. */
+export function MediaLinks(props: { live: Live }) {
+  const location = useLocation();
+  return (
+    <div data-media>
+      <p id="media">Media</p>
+      <Show
+        when={props.live.value()}
+        fallback={
+          <Show when={!props.live.error()}>
+            <Pending noun="sections" shape="links" />
+          </Show>
+        }
+      >
+        {(value) => (
+          <ul aria-labelledby="media">
+            <For each={value().sections.filter((section) => isMedia(section))}>
+              {(section) => (
+                <li
+                  data-open={isIn(section, location.pathname) ? "" : undefined}
+                >
+                  <A href={`/${section.slug}`} end>
+                    <Icon name={sectionIcon(section.slug)} />
+                    {section.title}
+                  </A>
+                </li>
+              )}
+            </For>
+          </ul>
+        )}
+      </Show>
+    </div>
+  );
+}
+
+/** The section that is open, when it has lists to choose between. */
+function useOpen(live: Live) {
+  const location = useLocation();
+  return () =>
+    live
+      .value()
+      ?.sections.find(
+        (section) =>
+          section.lists.length > 1 && isIn(section, location.pathname),
+      );
+}
+
+/** The way out of a kind of media on a phone, where its lists have the bar. */
+export function HomeLink() {
+  const open = useOpen(useSections());
+  const isKind = () => {
+    const section = open();
+    return section !== undefined && isMedia(section);
+  };
+  return (
+    <Show when={isKind()}>
+      <p data-home>
+        <A href="/">
+          <Icon name="chevron-left" /> Home
+        </A>
+      </p>
+    </Show>
+  );
+}
+
+/** The lists in the section that is open. One list is the section itself. */
+export function ListLinks(props: { live: Live }) {
+  const open = useOpen(props.live);
+  return (
+    <Show when={open()}>
+      {(section) => (
+        <ul
+          data-lists={isMedia(section()) ? "media" : "place"}
+          aria-label={section().title}
+        >
+          <li>
+            <A href={`/${section().slug}`} end>
+              <Icon name={sectionIcon(section().slug)} />
+              {section().title}
+            </A>
+          </li>
+          <For each={section().lists}>
+            {(list) => (
               <li>
-                <A href={`/${section.slug}`} end>
-                  <Icon name={sectionIcon(section.slug)} />
-                  {section.title}
+                <A href={pathTo(section(), list)}>
+                  <Icon name={listIcon(list)} />
+                  {list}
                 </A>
-                <Show when={isOpen(section)}>
-                  <ul>
-                    <For each={section.lists}>
-                      {(list) => (
-                        <li>
-                          <A href={pathTo(section, list)}>{list}</A>
-                        </li>
-                      )}
-                    </For>
-                  </ul>
-                </Show>
               </li>
             )}
           </For>
         </ul>
       )}
-    </Fetched>
+    </Show>
   );
 }

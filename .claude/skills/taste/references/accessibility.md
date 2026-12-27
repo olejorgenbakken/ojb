@@ -86,8 +86,8 @@ that could have been a `<button>`.
 
 ## Judgement calls this leaves open
 
-- **Zebra striping** on tables must still clear contrast for text sitting on the
-  striped row — check `--fg` against `--surface`, not only against `--bg`.
+- **Zebra striping**, and the row that is pointed at, must still clear contrast for
+  the text on them — check `--fg` against `--surface`, not only against `--bg`.
 - **Borderless form groups** rely on proximity, which screen readers do not
   perceive. Use `<fieldset>` and `<legend>`, even when the visual grouping is
   pure whitespace — otherwise the relationship exists for sighted users only.

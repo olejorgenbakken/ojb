@@ -97,7 +97,7 @@ unavoidable, is in `references/global-first.md`.
 | Weights         | Two: regular, and medium or semibold                               |
 | Type scale      | Fluid, `clamp()`                                                   |
 | Measure         | 65–70 characters, line-height ~1.6                                 |
-| Colour          | Greyscale, zero saturation — the `quiet` voice. No accent, ever    |
+| Colour          | Greyscale, zero saturation, in every voice so far. No accent, ever |
 | Colour format   | OKLCH with relative colour syntax                                  |
 | Modes           | Light and dark, equal, OS-driven                                   |
 | Pure values     | White yes, pure black never                                        |

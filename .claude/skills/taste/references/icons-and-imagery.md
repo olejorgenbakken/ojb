@@ -11,9 +11,12 @@ why each is tightly fenced.
   number of views and "Watched" on a row. A word whose icon would have to be
   explained stays a word. **Never decoration beside a label.** A button reading
   `Save` does not get a disk icon.
-- **A section has one icon**, beside its name in the menu and instead of it over
-  its lists on the overview. The lists under it have none.
-- **Which icon a section, a column or a value has is in
+- **A section and a list have one icon each**, beside the name in the menu and in
+  the heading over it. It is found again faster than the name is read. It is the
+  same icon everywhere, and the one exception on the web to never beside a label.
+- **A field to search, choose or sort with has its icon inside it.** An error has
+  one before its text, so the colour is not alone in saying it.
+- **Which icon a section, a list, a column or a value has is in
   `packages/tokens/src/data/source.ts`**, as a Lucide name and the SF Symbol that
   means the same. A platform never chooses its own.
 - **A table keeps its words**, in headings and cells. It has room for them, and
@@ -25,16 +28,15 @@ why each is tightly fenced.
   app icon. A symbol in a toolbar always has a label, which is its name to
   VoiceOver and its help text on a Mac.
 - **Each platform puts icons where its own apps do.** On Apple's, menus have a
-  symbol beside every action, in the menu bar too, and that is the one exception
+  symbol beside every action, in the menu bar too, and that is an exception
   to never beside a label. An iPhone row is swiped for its actions. On the web an
   icon button has a `title`, because nothing else explains it to a pointer.
 - **A picture of a thing is in full colour**, on every platform. It is there so
   the thing is recognised, and a cover without its colours is a worse cover.
 - **Greyscale at rest and colour on hover is for editorial pages only**, where a
   picture sets a mood. No product here has one yet, so it is not in `base.css`.
-- **Lists are rows with a small picture. The overview is made of pictures**:
-  shelves to swipe on a phone, a grid that follows the window where there is
-  room.
+- **Lists are rows with a small picture. Home and the page of a section are made
+  of pictures**, in shelves to go through sideways.
 - **Never illustrations.** No mascots, no spot illustrations, no decorative
   graphics, no empty-state artwork.
 - **Never a logo.** A simple favicon taken from Lucide, and nothing else. The
@@ -67,14 +69,16 @@ sizes Lucide's own stroke of 2 is as heavy as the text. On iPhone and Mac an ico
 beside text has `imageScale(.small)`, set on the image itself in a sidebar or a
 list, which otherwise decide the size. The menu bar and toolbars are the system's.
 
-In a line of details the words come first and the icons after them.
+In a line of details the words come first and the icons after them. On the page
+about one thing, what has an icon is said in one line under the name, and the rest
+is said with a label each.
 
 Icons inherit `currentColor` always. An icon never carries `--danger` on its
 own — it carries it because the text it sits with does.
 
 **Accessibility:** an icon instead of a word needs `aria-label`, with that word.
 `aria-hidden` is only for an icon whose name is already said beside it: a
-section in the menu, or a button that has the label itself.
+section or a list in the menu, or a button that has the label itself.
 
 ## Imagery
 
@@ -82,9 +86,14 @@ The database names the picture of a row after its proportions, `poster_image`,
 `square_image` or `wide_image`, and `PICTURES` in `packages/tokens/src/data` is
 the frame it gets.
 
-- **Fitted, never cropped.** Sources mix covers, icons and wide art, and a crop
-  removes what makes a cover recognisable. What is left of the frame is
-  `--surface`. _Mine, not stated._
+- **One format in a row.** Tall for films, series, books, games and a mix of
+  things, square for music, podcasts and channels, wide for videos. Every
+  picture fills its frame, so a shelf and a list are even. Stated.
+- **Find the right format before cropping.** A game has a tall `cover_url`
+  beside the art from the store. What only exists in another shape is cropped
+  from the middle.
+- **A page about one thing shows the whole picture.** There is nothing beside it
+  to be even with.
 - **A missing picture is an empty frame**, so names stay in line. No drawn
   placeholder: that would be an illustration.
 - **The name beside a picture is its text**, so its `alt` is empty. An `alt`

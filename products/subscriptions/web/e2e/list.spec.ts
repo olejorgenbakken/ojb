@@ -151,6 +151,7 @@ test("deletes what was kept at sign-out", async ({ page }) => {
   const kept = () => page.evaluate(() => caches.keys());
   await open(page);
   await expect.poll(kept).toEqual(["answers"]);
+  await page.getByRole("link", { name: "Profiles" }).click();
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(

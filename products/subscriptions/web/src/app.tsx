@@ -1,4 +1,4 @@
-import { A, Router } from "@solidjs/router";
+import { Router } from "@solidjs/router";
 import type { RouteSectionProps } from "@solidjs/router";
 import { FileRoutes } from "@solidjs/start/router";
 import { isAuthImplicitGrantRedirectError } from "@supabase/supabase-js";
@@ -12,34 +12,44 @@ import {
   Switch,
 } from "solid-js";
 
-import { Icon } from "./icon";
 import { forget } from "./kept";
+import { Alert } from "./live";
 import { forgetTold, Notifier } from "./notify";
-import { SectionLinks, SectionsProvider, useSections } from "./sections";
-import { SignOut } from "./sign-out";
+import {
+  HomeLink,
+  ListLinks,
+  MediaLinks,
+  PlaceLinks,
+  SectionsError,
+  SectionsProvider,
+  useSections,
+} from "./sections";
 import { describe, supabase } from "./supabase";
 import { Title } from "./title";
+import { useGlide } from "./glide";
 
 import "./app.css";
 
-/** Beside the page where there is room, and only the way back where there is not. */
+/** Beside the page where there is room, and under it where not: first where the
+    app can be, then what is in the section that is open. */
 function Sidebar() {
   // There is one connection, and the page beside reports when it is lost.
   const live = { ...useSections(), liveError: () => undefined };
   return (
     <nav>
-      <A href="/" end>
-        <Icon name="house" />
-        Overview
-      </A>
-      <SectionLinks live={live} />
-      <SignOut />
+      <div data-places>
+        <SectionsError live={live} />
+        <PlaceLinks />
+        <MediaLinks live={live} />
+      </div>
+      <ListLinks live={live} />
     </nav>
   );
 }
 
 /** Every page, or the sign-in in its place. */
 function Root(props: RouteSectionProps) {
+  useGlide();
   const [session, setSession] = createSignal<Session | null>();
   const [authError, setAuthError] = createSignal<string>();
 
@@ -82,10 +92,8 @@ function Root(props: RouteSectionProps) {
     <Switch>
       <Match when={session() === null}>
         <main>
-          <Title>Personal</Title>
-          <Show when={authError()}>
-            {(error) => <p role="alert">{error()}</p>}
-          </Show>
+          <Title>Media</Title>
+          <Show when={authError()}>{(error) => <Alert>{error()}</Alert>}</Show>
           <p>
             <button type="button" onClick={() => void signIn("github")}>
               Sign in with GitHub
@@ -101,6 +109,7 @@ function Root(props: RouteSectionProps) {
           <Sidebar />
           <Notifier />
           <main>
+            <HomeLink />
             <Suspense>{props.children}</Suspense>
           </main>
         </SectionsProvider>

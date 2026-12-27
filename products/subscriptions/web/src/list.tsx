@@ -18,6 +18,7 @@ import type {
 } from "@ojb/tokens/data";
 import { useLocation, useSearchParams } from "@solidjs/router";
 import { createMemo, For, Show } from "solid-js";
+import type { ParentProps } from "solid-js";
 
 import { Details } from "./details";
 import { Icon } from "./icon";
@@ -222,7 +223,7 @@ export function Table(props: {
 }
 
 /** What changes the list, in one row under its title. */
-function Controls(props: { list: List; isPictures: boolean }) {
+function Controls(props: ParentProps<{ list: List; isPictures: boolean }>) {
   const [wanted, setWanted] = useSearchParams<Wanted>();
   const address = useAddress();
   const views = () =>
@@ -238,6 +239,18 @@ function Controls(props: { list: List; isPictures: boolean }) {
 
   return (
     <search>
+      <label title="Search">
+        <Icon name="search" />{" "}
+        <input
+          aria-label="Search"
+          type="search"
+          placeholder="Search"
+          value={wanted.q ?? ""}
+          onInput={(event) => {
+            setWanted({ q: event.currentTarget.value }, { replace: true });
+          }}
+        />
+      </label>
       <Show when={props.list.choice}>
         {(choice) => (
           <label title={choice().label}>
@@ -264,17 +277,6 @@ function Controls(props: { list: List; isPictures: boolean }) {
           </label>
         )}
       </Show>
-      <label title="Search">
-        <Icon name="search" />{" "}
-        <input
-          aria-label="Search"
-          type="search"
-          value={wanted.q ?? ""}
-          onInput={(event) => {
-            setWanted({ q: event.currentTarget.value }, { replace: true });
-          }}
-        />
-      </label>
       {/* Pictures have no headings to sort by. */}
       <Show when={props.isPictures && !SHAPES[props.list.shape].isRanked}>
         <label title="Sort by">
@@ -303,6 +305,7 @@ function Controls(props: { list: List; isPictures: boolean }) {
           </select>
         </label>
       </Show>
+      {props.children}
       <Show when={props.list.picture}>
         <span data-views>
           <For each={views()}>
@@ -351,18 +354,19 @@ export function ListView(props: {
 
   return (
     <>
-      <Controls list={props.list} isPictures={pictures() !== null} />
-      <Show when={props.isPending}>
-        <Pending noun="rows" shape={pictures() ?? "rows"} />
-      </Show>
-      <Show when={props.isCurrent}>
-        <p>
+      <Controls list={props.list} isPictures={pictures() !== null}>
+        <Show when={props.isCurrent}>
           <output>
             {isWhole()
               ? `${String(rows().length)} rows`
               : `${String(rows().length)} of ${String(props.list.rows.length)} rows`}
           </output>
-        </p>
+        </Show>
+      </Controls>
+      <Show when={props.isPending}>
+        <Pending noun="rows" shape={pictures() ?? "rows"} />
+      </Show>
+      <Show when={props.isCurrent}>
         <Show when={rows().length}>
           <Show
             when={pictures()}

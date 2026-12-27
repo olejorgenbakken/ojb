@@ -15,8 +15,9 @@ spacing is wrong, and there is nothing else to blame.
 - **`prefers-reduced-motion`** disables all non-essential motion, in every voice.
 - **Radius and motion are the voice's**, not this file's — see `voices.md`. They
   are `0` and "nothing moves" in `quiet`, which is the stated taste and the
-  default reading of every rule below. A product that has picked `playful` gets
-  rounder corners and may move; it still gets everything else on this page.
+  default reading of every rule below. A product that has picked `soft` or
+  `playful` gets rounder corners and may move. What `soft` does differently on
+  this page is said where it applies.
 
 ### The three border exceptions
 
@@ -27,11 +28,16 @@ Borders are forbidden except in exactly these places. This list is closed.
    the browser (stated): its own dimming stands, because a transparent backdrop
    fails to say "modal" and a tint is a shadow by another name.
 2. **Form fields.** They get a border even though nothing else does.
-   Usability wins over the rule here, explicitly.
+   Usability wins over the rule here, explicitly. In `soft` a field is a
+   filled `--surface-2` instead, with an icon and a word in it, so it is known
+   without its edge.
 3. **Tables.** A line around the whole table, so its limits are clear, and
    one between rows, _and_ faint zebra striping. Every line is the faint
    `--line`: a strong outline was tried and rejected. The column headers stand
    out by weight, and a total goes in a `tfoot`, not in text above.
+   In `soft` only the lines between rows are left, and a row gets `--surface`
+   when it is pointed at. The headers are small and muted. The text in a table
+   starts where the heading over it does.
 
 Anything else asking for a border is asking for more space instead. That
 includes the coloured stripe along one edge of a card or an alert: the taste
@@ -122,12 +128,12 @@ both tokens resolve to `0s linear`, so the same component is still in one produc
 and animated in another without a line of difference.
 
 ```css
-/* A state change. Instant in quiet, 150ms in playful. */
+/* A state change. Instant in quiet, 150ms in soft and playful. */
 summary {
   transition: color var(--motion);
 }
 
-/* A moment worth marking. Nothing at all in quiet, and the one place a voice is
+/* A moment worth marking. Nothing at all in quiet and soft, and the one place a voice is
    allowed to overshoot. */
 @keyframes correct {
   from {
@@ -150,7 +156,7 @@ the screen.
 
 ## States
 
-Nothing animates, so there is no spinner. Both states below were answered
+There is no spinner, in any voice. Both states below were answered
 directly and are closed.
 
 **A page that has not arrived is still shapes** in `--surface`, the size and place

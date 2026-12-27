@@ -1,4 +1,11 @@
 export const sections = [
+  { slug: "home", title: "Home", lists: ["Latest"], tables: ["books"] },
+  {
+    slug: "profiles",
+    title: "Profiles",
+    lists: ["Sources", "Game profiles"],
+    tables: ["books"],
+  },
   {
     slug: "subscriptions",
     title: "Subscriptions",
@@ -91,6 +98,32 @@ export const ranking = {
     ],
   },
 };
+
+/** What `read_shelves` answers for the profiles. */
+export const profiles = [
+  {
+    ...list,
+    title: "Sources",
+    columns: [
+      { name: "source", label: "Source", kind: "text" },
+      { name: "status", label: "Status", kind: "text" },
+      { name: "last_fetched_on", label: "Last fetched", kind: "date" },
+    ],
+    rows: [
+      {
+        position: 1,
+        source: "A source with a long name",
+        status: "Failing",
+        last_fetched_on: "2026-12-20",
+        source_link: "source/00000000-0000-0000-0000-000000000004",
+      },
+      { position: 2, source: "Another", status: "Working" },
+    ],
+    totals: null,
+    notes: [],
+  },
+  { ...ranking, title: "Game profiles", choice: null },
+];
 
 /** What `read_shelves` answers for both sections. */
 export const shelves = [ranking, list];

@@ -3,8 +3,7 @@
 There is no palette. There is a lightness axis, and one named exception.
 
 **Saturation is the voice's**, not this file's — `voices.md`. Everything below
-describes the `quiet` voice, which is the stated taste and currently the only
-voice carrying a colour. How saturated a playful product may be, and toward
+describes `quiet` and `soft`, which are both grey. No voice carries a colour yet. How saturated a playful product may be, and toward
 which hue, is an open question and deliberately unanswered: a voice carries the
 colour language, and an app does not choose a colour. Two things on this page
 are **not** a voice's to change at all: the contrast floors, and the rule that
@@ -92,7 +91,7 @@ seems necessary, the answer is a smaller size or more space.
 `--line` is decoration — table rules, which also carry zebra, and the edge of a
 floating layer. At 1.20:1 in light mode it is below WCAG 1.4.11 and must never
 be the only thing identifying a control. `--line-field` exists for the form
-field, whose border is its only affordance, and 0.8 is where light mode crosses
+field, where the border is its only affordance, and 0.8 is where light mode crosses
 3:1.
 
 **Every number above is measured, not picked.** Changing any of them means

@@ -8,27 +8,40 @@ import Bell from "lucide-solid/icons/bell";
 import BellOff from "lucide-solid/icons/bell-off";
 import Book from "lucide-solid/icons/book";
 import Bookmark from "lucide-solid/icons/bookmark";
+import ChevronLeft from "lucide-solid/icons/chevron-left";
+import ChevronRight from "lucide-solid/icons/chevron-right";
 import CircleCheck from "lucide-solid/icons/circle-check";
+import CircleUser from "lucide-solid/icons/circle-user";
 import Clapperboard from "lucide-solid/icons/clapperboard";
 import Clock from "lucide-solid/icons/clock";
 import CreditCard from "lucide-solid/icons/credit-card";
+import Database from "lucide-solid/icons/database";
 import Eye from "lucide-solid/icons/eye";
+import Film from "lucide-solid/icons/film";
 import Gamepad2 from "lucide-solid/icons/gamepad-2";
+import Gift from "lucide-solid/icons/gift";
 import Heart from "lucide-solid/icons/heart";
 import House from "lucide-solid/icons/house";
 import LayoutGrid from "lucide-solid/icons/layout-grid";
+import Library from "lucide-solid/icons/library";
 import List from "lucide-solid/icons/list";
 import ListFilter from "lucide-solid/icons/list-filter";
 import ListMusic from "lucide-solid/icons/list-music";
+import LockOpen from "lucide-solid/icons/lock-open";
 import LogOut from "lucide-solid/icons/log-out";
 import Mic from "lucide-solid/icons/mic";
+import MicVocal from "lucide-solid/icons/mic-vocal";
+import EighthNotes from "lucide-solid/icons/eighth-notes";
 import Play from "lucide-solid/icons/play";
 import RotateCcwClock from "lucide-solid/icons/rotate-ccw-clock";
 import Search from "lucide-solid/icons/search";
 import SquarePlay from "lucide-solid/icons/square-play";
 import Star from "lucide-solid/icons/star";
 import ThumbsDown from "lucide-solid/icons/thumbs-down";
+import TriangleAlert from "lucide-solid/icons/triangle-exclamation-point";
 import Trophy from "lucide-solid/icons/trophy";
+import Tv from "lucide-solid/icons/tv";
+import UserPlus from "lucide-solid/icons/user-plus";
 import Users from "lucide-solid/icons/users";
 import { Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
@@ -39,22 +52,32 @@ const MEANINGS = {
   book: Book,
   bookmark: Bookmark,
   "circle-check": CircleCheck,
+  "circle-user": CircleUser,
   clapperboard: Clapperboard,
   clock: Clock,
   "credit-card": CreditCard,
+  database: Database,
   eye: Eye,
+  film: Film,
   "gamepad-2": Gamepad2,
+  gift: Gift,
   heart: Heart,
   house: House,
+  library: Library,
   list: List,
   "list-music": ListMusic,
+  "lock-open": LockOpen,
   mic: Mic,
+  "mic-vocal": MicVocal,
+  "eighth-notes": EighthNotes,
   play: Play,
   "rotate-ccw-clock": RotateCcwClock,
   "square-play": SquarePlay,
   star: Star,
   "thumbs-down": ThumbsDown,
   trophy: Trophy,
+  tv: Tv,
+  "user-plus": UserPlus,
   users: Users,
 } satisfies Record<Meaning, typeof Book>;
 
@@ -66,10 +89,13 @@ const ACTIONS = {
   "arrow-up-right": ArrowUpRight,
   bell: Bell,
   "bell-off": BellOff,
+  "chevron-left": ChevronLeft,
+  "chevron-right": ChevronRight,
   "layout-grid": LayoutGrid,
   "list-filter": ListFilter,
   "log-out": LogOut,
   search: Search,
+  "triangle-alert": TriangleAlert,
 };
 
 const GLYPHS = { ...MEANINGS, ...ACTIONS };
@@ -99,6 +125,7 @@ export function Icon(props: { name: Name; label?: string }) {
 export function IconButton(props: {
   name: Name;
   label: string;
+  isDisabled?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -106,6 +133,7 @@ export function IconButton(props: {
       type="button"
       aria-label={props.label}
       title={props.label}
+      disabled={props.isDisabled === true}
       onClick={() => {
         props.onClick();
       }}
