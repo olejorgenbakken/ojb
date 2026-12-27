@@ -75,7 +75,7 @@ enum Patterns {
   static let all: [String: Make] = upper.merging(lower) { a, _ in a }
     .merging(core) { a, _ in a }.merging(cardio) { a, _ in a }.merging(jumps) { a, _ in a }.merging(
       power
-    ) { a, _ in a }
+    ) { a, _ in a }.merging(stretches) { a, _ in a }
 
   /// The words of a name, used up one by one.
   struct Words {

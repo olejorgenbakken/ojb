@@ -432,6 +432,7 @@ import simd
         var worst: [String: (Float, Float)] = [:]
         var near: [String: (Float, Float)] = [:]
         var floor: Float = 0
+        var deepest = ""
         var hold: [Float] = [0, 0]
         var crossed: [String: (Float, Float)] = [:]
         var miss: Float = 0
@@ -466,7 +467,11 @@ import simd
               simd_length(SIMD2(skin[$0].y, skin[$0].z) - SIMD2(set.grips[0].y, set.grips[0].z))
                 - Grip.radius
             }.min()!)
-          floor = min(floor, skin.map(\.y).min()! + 8.2)
+          let lowest = skin.min { $0.y < $1.y }!
+          if lowest.y + 8.2 < floor {
+            floor = lowest.y + 8.2
+            deepest = "\(say(t)) by (\(say(lowest.x)), \(say(lowest.z)))"
+          }
           // A thin bar can pass between two points of the skin, but not past the middle of a face.
           let middles = faces.map { (skin[$0.0] + skin[$0.1] + skin[$0.2]) / 3 }
           if step % 3 == 0, kg == loads[0] {
@@ -570,7 +575,7 @@ import simd
         if move.carries, crease.max()! - crease.min()! > roll {
           wrong.append("the bar rolls \(say(crease.max()! - crease.min()!)) along the body")
         }
-        if floor < -0.05 - ease { wrong.append("the floor is \(say(-floor)) deep") }
+        if floor < -0.05 - ease { wrong.append("the floor is \(say(-floor)) deep at \(deepest)") }
         let both =
           own.1.range(of: "^(hand|finger).* × (hand|finger)", options: .regularExpression) != nil
         if own.0 > selfLimit + (both ? ease * 2 : ease) {

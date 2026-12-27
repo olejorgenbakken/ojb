@@ -226,7 +226,7 @@
    "bench"
   ],
   "joints": "isolation",
-  "movement": "trunk-extension",
+  "movement": "side-bend",
   "bends": [
    "back"
   ],
@@ -254,6 +254,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch hamstring",
   "how": [
    "Lie on your back with one leg straight and the other hip and knee bent to 90 degrees",
    "Extend the bent leg straight into the air and pause briefly",
@@ -474,6 +475,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "stretch cobra",
   "how": [
    "Lie face down with your hands under your shoulders",
    "Press into the floor and lift your chest with your elbows slightly bent",
@@ -670,6 +672,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "intermediate",
+  "move": "stretch wide",
   "how": [
    "Lie on your back, legs raised and spread wide, while a partner holds your feet or ankles",
    "Squeeze your legs together for 10 or more seconds while your partner resists",
@@ -1492,6 +1495,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch figure",
   "how": [
    "Lie with your knees bent and place one ankle on the opposite knee",
    "Grasp the thigh or knee of the bottom leg and pull both legs to your chest",
@@ -1854,6 +1858,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch armcircle",
   "how": [
    "Stand with your arms straight out to the sides, parallel to the floor",
    "Slowly make circles about 1 foot wide for about ten seconds",
@@ -4971,7 +4976,7 @@
    "bench"
   ],
   "joints": "compound",
-  "movement": "overhead-press",
+  "movement": "press",
   "bends": [
    "shoulder",
    "elbow",
@@ -5964,6 +5969,7 @@
   "load": "barbell",
   "needs": [],
   "level": "intermediate",
+  "move": "stretch toes rolled barbell",
   "sources": [
    "movekit/barbell-spinal-jefferson-curl"
   ]
@@ -6735,6 +6741,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "advanced",
+  "move": "stretch chest",
   "how": [
    "Sit with hands behind your head and elbows back while a partner holds your elbows",
    "Gently pull your elbows forward for 10 or more seconds as your partner resists",
@@ -7002,7 +7009,7 @@
   "needs": [
    "bench"
   ],
-  "movement": "overhead-press",
+  "movement": "press",
   "bends": [
    "shoulder",
    "elbow",
@@ -7011,7 +7018,7 @@
   "support": "supported",
   "back": 0,
   "isHeld": true,
-  "move": "press flat barbell hold",
+  "move": "press flat barbell",
   "how": [
    "Hold a barbell or dumbbells at your chest, mid-press or at lockout",
    "Keep the weight still for a set time"
@@ -8757,6 +8764,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "stretch toes rolled",
   "sources": [
    "movekit/bodyweight-spinal-jefferson-curl"
   ]
@@ -8829,6 +8837,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "stretch squatstand",
   "sources": [
    "movekit/bodyweight-squat-to-stand"
   ]
@@ -9540,6 +9549,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "stretch across",
   "how": [
    "Lie on your back and cross your right leg over, foot outside your left knee",
    "Stretch your left arm out to the side at shoulder height",
@@ -9865,6 +9875,7 @@
   "needs": [
    "bench"
   ],
+  "move": "stretch prayer",
   "how": [
    "Kneel with your hands together and your elbows on a bench in front of you",
    "Lower your chest down",
@@ -10444,14 +10455,13 @@
    "bench"
   ],
   "joints": "isolation",
-  "movement": "elbow-extension",
+  "movement": "hip-extension",
   "bends": [
-   "elbow"
+   "hip"
   ],
   "support": "supported",
   "back": 0,
   "level": "beginner",
-  "length": "short",
   "oneSided": true,
   "sources": [
    "movekit/cable-bench-straight-leg-kickback"
@@ -11223,16 +11233,14 @@
   "load": "cable",
   "needs": [],
   "joints": "isolation",
-  "movement": "elbow-extension",
+  "movement": "hip-extension",
   "bends": [
-   "elbow"
+   "hip"
   ],
   "support": "free",
   "back": 0,
   "level": "beginner",
-  "length": "short",
   "oneSided": true,
-  "move": "kickback cable one",
   "sources": [
    "movekit/cable-kickback"
   ]
@@ -13150,6 +13158,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch calfwall elbows",
   "how": [
    "Stand facing a wall from a couple of feet away",
    "Lean in and rest your weight on your forearms",
@@ -13178,6 +13187,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch calfwall",
   "how": [
    "Stand several feet from a wall with one foot forward",
    "Lean forward and rest your hands on the wall",
@@ -13204,6 +13214,7 @@
   "helps": [],
   "load": "foam-roller",
   "needs": [],
+  "move": "stretch roll calves",
   "how": [
    "Move your calves slowly over the foam roller"
   ],
@@ -13231,6 +13242,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "intermediate",
+  "move": "stretch roll calves",
   "how": [
    "Sit on the floor with a foam roller under one lower leg, hands beside or behind you",
    "Press down to lift your hips and put your weight on your calf",
@@ -13499,6 +13511,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "catcow cat",
   "how": [
    "Get on your hands and knees",
    "Pull your belly in, round your whole spine and let your head drop",
@@ -13533,6 +13546,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "catcow",
   "how": [
    "Get on all fours",
    "Arch your spine up",
@@ -13716,6 +13730,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch legout",
   "how": [
    "Sit upright in a chair and grip the sides of the seat",
    "Raise one leg with your knee straight and your ankle flexed",
@@ -13746,6 +13761,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch side chair",
   "how": [
    "Sit upright on a chair and hold it with one hand if you like",
    "Bend to one side with your other arm over your head",
@@ -14220,6 +14236,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch child",
   "how": [
    "Get on your hands and knees and walk your hands forward",
    "Sit back onto your heels, letting your arms drag along the floor",
@@ -14251,6 +14268,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch neck down",
   "how": [
    "Sit on the floor with your fingers interlocked behind your head, elbows forward",
    "Slowly pull your head down to your chest",
@@ -15521,6 +15539,7 @@
   "joints": "compound",
   "level": "intermediate",
   "oneSided": true,
+  "move": "sidelunge",
   "sources": [
    "movekit/cossack-squat",
    "wger/1407"
@@ -15799,6 +15818,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch cross",
   "how": [
    "Extend your right arm straight across your chest to the left",
    "Hook your left arm around your right elbow and pull it a little closer",
@@ -15856,13 +15876,13 @@
   "helps": [],
   "load": "body",
   "needs": [],
-  "movement": "hinge",
+  "movement": "hip-flexion",
   "bends": [
    "hip",
    "back"
   ],
   "support": "free",
-  "back": 1,
+  "back": 0,
   "how": [
    "Hold onto a wall or something near you for support",
    "Swing one leg across the front of your body, then back and out to the side",
@@ -16437,6 +16457,7 @@
   ],
   "joints": "isolation",
   "level": "beginner",
+  "move": "pullup hang",
   "sources": [
    "movekit/dead-hang"
   ]
@@ -17166,6 +17187,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch cross",
   "sources": [
    "wger/1536"
   ]
@@ -17321,16 +17343,15 @@
    "dip-bars"
   ],
   "joints": "isolation",
-  "movement": "press",
+  "movement": "hip-flexion",
   "bends": [
-   "shoulder",
-   "elbow",
-   "wrist"
+   "hip",
+   "back"
   ],
   "support": "free",
   "back": 0,
   "level": "beginner",
-  "move": "hangraise knees bars",
+  "move": "legraise",
   "sources": [
    "movekit/dip-bar-knee-raise"
   ]
@@ -17501,6 +17522,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch wallchest bent",
   "how": [
    "Place your forearm vertically on a door frame at head height",
    "Step forward past your arm to stretch your chest",
@@ -17581,7 +17603,7 @@
   "load": "kettlebell",
   "needs": [],
   "joints": "compound",
-  "movement": "overhead-press",
+  "movement": "press",
   "bends": [
    "shoulder",
    "elbow",
@@ -18697,6 +18719,7 @@
   "joints": "compound",
   "level": "intermediate",
   "oneSided": true,
+  "move": "sidelunge goblet",
   "sources": [
    "movekit/dumbbell-cossack-squat"
   ]
@@ -22017,6 +22040,7 @@
   "load": "dumbbell",
   "needs": [],
   "level": "intermediate",
+  "move": "stretch toes rolled dumbbells",
   "sources": [
    "movekit/dumbbell-spinal-jefferson-curl"
   ]
@@ -23034,6 +23058,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch armswing",
   "how": [
    "Stand with your feet shoulder width apart",
    "Swing your straight arms up in front of you",
@@ -23063,6 +23088,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch armswing open",
   "how": [
    "Stand with your hands together and your arms straight in front of you",
    "Quickly move your straight arms back as far as possible",
@@ -23299,6 +23325,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch elbowcircle",
   "how": [
    "Sit or stand with your feet slightly apart",
    "Place your hands on your shoulders, elbows at shoulder level and pointing out",
@@ -23443,6 +23470,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch elbowsback",
   "how": [
    "Stand up straight with both hands on your lower back, fingers down and elbows out",
    "Gently pull your elbows back as if to touch them together"
@@ -23625,6 +23653,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch hamstand",
   "how": [
    "Place one heel on a support at about hip height, with toes up and both legs straight",
    "Hinge forward at the hips until you feel a stretch in the back of the raised thigh",
@@ -23654,6 +23683,7 @@
   "needs": [
    "bench"
   ],
+  "move": "stretch prayer",
   "how": [
    "Kneel in front of a bench, elbows on it, palms together and hands pointing up",
    "Stretch your chest toward the floor and bring your hands toward your shoulders",
@@ -24846,6 +24876,7 @@
   "helps": [],
   "load": "foam-roller",
   "needs": [],
+  "move": "stretch roll glutes",
   "how": [
    "Sit on the foam roller",
    "Slowly roll back and forth over your glutes with moderate pressure"
@@ -24898,6 +24929,7 @@
   "helps": [],
   "load": "foam-roller",
   "needs": [],
+  "move": "stretch roll quads",
   "how": [
    "Lie face down with the foam roller under your thighs",
    "Slowly roll back and forth over the front of your thighs with moderate pressure"
@@ -25257,6 +25289,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "stretch child wide",
   "how": [
    "Get on your hands and knees, widen your knees and drop to your elbows",
    "Rock forward and backward, bringing your bum closer to your feet",
@@ -25474,6 +25507,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch legswing",
   "how": [
    "Stand next to a chair or other support and hold it with one hand",
    "Swing one leg forward, keeping it straight",
@@ -26352,14 +26386,14 @@
   "load": "body",
   "needs": [],
   "joints": "compound",
-  "movement": "elbow-extension",
+  "movement": "hip-extension",
   "bends": [
-   "elbow"
+   "hip"
   ],
   "support": "free",
   "back": 0,
   "level": "beginner",
-  "length": "short",
+  "move": "bridge",
   "how": [
    "Kneel with your hands on the floor at shoulder width and look forward",
    "Lift one leg with the knee bent until your thigh is in line with your back",
@@ -26395,14 +26429,13 @@
   "load": "machine",
   "needs": [],
   "joints": "isolation",
-  "movement": "elbow-extension",
+  "movement": "hip-extension",
   "bends": [
-   "elbow"
+   "hip"
   ],
   "support": "guided",
   "back": 0,
   "level": "beginner",
-  "length": "short",
   "oneSided": true,
   "how": [
    "Drive through your heel, not your toes",
@@ -26441,6 +26474,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "squat goblet deep hold",
   "sources": [
    "movekit/goblet-squat-prying-hold"
   ]
@@ -26626,6 +26660,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "stretch butterfly",
   "how": [
    "Sit with your knees bent, feet together and fingers behind your head",
    "Curl down, bringing your elbows inside your thighs",
@@ -26688,6 +26723,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "stretch flexor",
   "sources": [
    "movekit/half-kneeling-hip-flexor-rock"
   ]
@@ -27001,6 +27037,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch hamstring",
   "how": [
    "Lie on your back with one leg up and the other flat on the floor",
    "Loop a belt, band or rope over the ball of the raised foot",
@@ -27029,6 +27066,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch roll hamstrings",
   "how": [
    "Sit with the back of your thighs on a foam roll, hands supporting you",
    "Lift your hips and shift your weight to one leg",
@@ -28480,6 +28518,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch hipcircle",
   "how": [
    "Get on your hands and knees",
    "Raise one bent knee off the ground",
@@ -28860,6 +28899,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "stretch wallchest",
   "how": [
    "Place your hand on a wall or doorway beside you at shoulder height",
    "Turn your body away from your arm to stretch your chest",
@@ -28998,6 +29038,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch knee both",
   "how": [
    "Lie on your back and pull both knees up to your chest",
    "Hold your arms under your knees, not over them",
@@ -30297,6 +30338,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "intermediate",
+  "move": "stretch aside",
   "how": [
    "Lie on your back with your legs extended and a belt around one foot",
    "Swing that leg as far to the side as you can",
@@ -30325,6 +30367,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "stretch quad lift",
   "how": [
    "Lie face down with a belt around one foot",
    "Pull the belt with both hands to bend your knee and extend your hip",
@@ -30814,6 +30857,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "intermediate",
+  "move": "stretch across straight",
   "how": [
    "Lie on the ground with a belt looped around one foot",
    "Swing that leg across your body, keeping it extended",
@@ -32654,6 +32698,7 @@
   "load": "kettlebell",
   "needs": [],
   "level": "intermediate",
+  "move": "stretch toes rolled bell",
   "sources": [
    "movekit/kettlebell-spinal-jefferson-curl"
   ]
@@ -33270,6 +33315,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch across",
   "how": [
    "Lie on the floor with your right leg straight and your left leg bent",
    "Lower your left knee across your body and hold it with your right hand",
@@ -33301,6 +33347,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch kneeround",
   "how": [
    "Stand with your legs together and your hands by your waist",
    "Move your knees in a circle"
@@ -33332,6 +33379,7 @@
   ],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch heelslide",
   "sources": [
    "movekit/knee-flexion-extension-range-of-motion"
   ]
@@ -33378,6 +33426,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "stretch knee",
   "how": [
    "Lie on your back with your legs extended",
    "Hold one shin or the back of that thigh and gently pull the knee closer",
@@ -33415,6 +33464,7 @@
   ],
   "level": "beginner",
   "oneSided": true,
+  "move": "stretch kneewall",
   "sources": [
    "movekit/knee-to-wall-ankle-dorsiflexion-test"
   ]
@@ -33622,6 +33672,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch forearm",
   "how": [
    "Kneel with your palms flat and fingers pointing back to your knees",
    "Lean back slowly until you feel a stretch in your wrists and forearms",
@@ -33685,6 +33736,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch flexor",
   "how": [
    "Kneel with your right foot flat in front and your left leg behind you",
    "Rest the top of your left foot on the floor",
@@ -33753,13 +33805,13 @@
   ],
   "load": "body",
   "needs": [],
-  "movement": "elbow-extension",
+  "movement": "hip-extension",
   "bends": [
-   "elbow"
+   "hip"
   ],
   "support": "free",
   "back": 0,
-  "length": "short",
+  "move": "bridge",
   "how": [
    "Get down on all fours",
    "Push one foot back until the leg is fully extended",
@@ -35387,14 +35439,14 @@
   "needs": [
    "pull-up-bar"
   ],
-  "movement": "pulldown",
+  "movement": "hip-flexion",
   "bends": [
-   "shoulder",
-   "elbow"
+   "hip",
+   "back"
   ],
   "support": "free",
   "back": 0,
-  "move": "hangraise straight",
+  "move": "legraise",
   "how": [
    "Hold the bar with a firm grip in both hands",
    "Raise your outstretched legs to a 90° angle with your torso"
@@ -35502,6 +35554,7 @@
    "wall"
   ],
   "level": "beginner",
+  "move": "stretch legswing",
   "sources": [
    "movekit/leg-swings"
   ]
@@ -35529,6 +35582,7 @@
    "wall"
   ],
   "level": "beginner",
+  "move": "stretch legswing",
   "how": [
    "Stand tall next to a wall or stable support",
    "Swing one leg forward and backward with control, then switch legs",
@@ -35634,6 +35688,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch hamstring",
   "how": [
    "Lie on your back with one knee bent and that foot flat on the floor",
    "Extend the other leg in the air with the sole facing the ceiling",
@@ -36356,6 +36411,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch camel",
   "how": [
    "Kneel on the floor and hold your heels with both hands",
    "Lift your buttocks up and forward",
@@ -36596,6 +36652,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "superman",
   "how": [
    "Lie on your stomach with your arms out to your sides",
    "Lift your chest off the ground using your lower back muscles",
@@ -36623,6 +36680,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch roll lower",
   "how": [
    "Sit with a foam roll under your lower back, arms crossed and shoulders forward",
    "Raise your hips and lean back with your weight on your lower back",
@@ -36808,6 +36866,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "advanced",
+  "move": "stretch open",
   "how": [
    "Lie on your back, knees bent and soles together, while a partner holds your knees",
    "Try to squeeze your knees together against your partner for 10 to 20 seconds",
@@ -37021,6 +37080,7 @@
   "needs": [],
   "joints": "compound",
   "level": "advanced",
+  "move": "stretch across",
   "how": [
    "Lie on your back and cross one bent knee over your body toward the ground",
    "Have a partner hold your shoulder down and control the crossed leg",
@@ -37178,6 +37238,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch figure",
   "how": [
    "Lie on your back with knees bent and cross one ankle over the opposite knee",
    "Hold the thigh or shin of the lower leg and gently pull it towards your chest",
@@ -37208,6 +37269,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "advanced",
+  "move": "stretch figure",
   "how": [
    "Lie on your back and raise one leg, turning the foot over the opposite hip",
    "Push your leg towards your partner, who holds it still, for 10 to 20 seconds",
@@ -37238,6 +37300,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "advanced",
+  "move": "stretch hamstring",
   "how": [
    "Lie on your back and raise one leg while a partner holds the ankle",
    "Try to bend the knee against your partner for 10 to 20 seconds",
@@ -37419,6 +37482,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "advanced",
+  "move": "stretch quad",
   "how": [
    "Lie face down and bend one knee, bringing the foot toward your glutes",
    "Have a partner hold the knee and ankle with the leg off the ground",
@@ -38984,7 +39048,6 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
-  "move": "toss scoop",
   "sources": [
    "movekit/medicine-ball-throw"
   ]
@@ -39330,6 +39393,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch turn",
   "how": [
    "Stand with your feet shoulder width apart and your hands on your hips",
    "Twist at your waist until you feel a stretch",
@@ -40405,6 +40469,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch sidequad",
   "how": [
    "Lie on your right side with your right knee bent 90 degrees in front of you",
    "Bend your left knee behind you and hold the foot with your left hand",
@@ -40465,6 +40530,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch quad lift",
   "how": [
    "Lie face down with your left hand under your left hipbone",
    "Bend your right knee and hold the foot with your right hand",
@@ -40525,6 +40591,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch knee",
   "how": [
    "Lie on the floor with one leg straight and pull the other knee to your chest",
    "Gently tug the knee toward your nose, then switch sides",
@@ -40627,6 +40694,7 @@
    "towel"
   ],
   "level": "beginner",
+  "move": "stretch book",
   "sources": [
    "movekit/open-book-rotation",
    "movekit/open-book-rotations"
@@ -41021,6 +41089,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch overhead",
   "how": [
    "Stand straight, lace your fingers and turn your palms to the ceiling",
    "Extend your arms up while keeping your shoulders down",
@@ -41611,6 +41680,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "bridge",
   "how": [
    "Lie with your feet on the floor, heels directly under your knees",
    "Lift only your tailbone to the ceiling and pull in your stomach",
@@ -43511,13 +43581,13 @@
   ],
   "load": "body",
   "needs": [],
-  "movement": "elbow-extension",
+  "movement": "hip-extension",
   "bends": [
-   "elbow"
+   "hip"
   ],
   "support": "supported",
   "back": 0,
-  "length": "short",
+  "move": "bridge",
   "how": [
    "Lie face down with your legs straight",
    "Kick both legs back slowly and squeeze your glutes",
@@ -43686,6 +43756,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "squat goblet deep hold",
   "sources": [
    "movekit/prying-goblet-squat"
   ]
@@ -44579,6 +44650,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "intermediate",
+  "move": "stretch sidequad",
   "how": [
    "Lie on your side with a belt, rope or band around your top foot",
    "Bend the knee and extend your hip, bringing your foot towards your glutes",
@@ -44606,6 +44678,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch side plain",
   "how": [
    "Stand and bend slowly to one side until you feel a gentle stretch along your waist",
    "Hold for thirty seconds, then switch sides",
@@ -44635,6 +44708,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "intermediate",
+  "move": "stretch roll quads",
   "how": [
    "Lie face down on your hands or forearms with a foam roller under the front of one thigh",
    "Keep that foot off the floor and relax the leg",
@@ -44740,6 +44814,7 @@
   "load": "body",
   "needs": [],
   "level": "intermediate",
+  "move": "stretch rotate",
   "sources": [
    "movekit/quadruped-thoracic-rotation"
   ]
@@ -45780,6 +45855,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "stretch lungeturn",
   "how": [
    "Stand with your feet shoulder width apart",
    "Step back with one foot and bend your hips and front knee",
@@ -46279,6 +46355,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "intermediate",
+  "move": "stretch roll upper",
   "how": [
    "Lie with a foam roller under your upper back and your arms crossed in front of you",
    "Lift your hips so your weight rests on the roller",
@@ -46711,6 +46788,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch sweep",
   "sources": [
    "movekit/romanian-deadlift-hamstring-sweeps"
   ]
@@ -47219,13 +47297,13 @@
   "helps": [],
   "load": "band",
   "needs": [],
-  "movement": "elbow-extension",
+  "movement": "hip-extension",
   "bends": [
-   "elbow"
+   "hip"
   ],
   "support": "free",
   "back": 0,
-  "length": "short",
+  "move": "bridge band",
   "how": [
    "Get on your hands and knees with a resistance band anchored to your foot",
    "Kick your heel back and up and squeeze your glute at the top",
@@ -47289,6 +47367,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch lunge hips",
   "how": [
    "From standing, put one leg behind you and slowly lower your torso to the floor",
    "Place your hands on either side of your front leg",
@@ -47601,6 +47680,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "flutter",
   "how": [
    "Lie on your back with your arms out to the sides, palms down",
    "Lift your heels about 6 inches off the ground with knees slightly bent",
@@ -47734,6 +47814,7 @@
   ],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch ankle",
   "how": [
    "Hold on to something sturdy, like a squat rack",
    "Lift your right leg about 2 inches off the floor",
@@ -48066,6 +48147,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "advanced",
+  "move": "stretch behind",
   "how": [
    "Sit with knees bent and arms straight behind you while your partner holds your wrists",
    "Try to bend your elbows for 10 to 20 seconds while your partner stops the movement",
@@ -48249,6 +48331,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch calfpull",
   "how": [
    "Sit up straight on a mat with one knee bent and that foot on the floor",
    "Straighten your other leg and flex your ankle",
@@ -48681,6 +48764,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch fold one",
   "how": [
    "Sit with your right leg extended and your left foot against your right inner thigh",
    "Lean forward from your hips and reach for your ankle until you feel a stretch",
@@ -48710,6 +48794,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "advanced",
+  "move": "stretch behind",
   "how": [
    "Sit with legs bent and arms out, palms down, while your partner holds your wrists back",
    "Try to bring your straight arms forward for 10 to 20 seconds against your partner",
@@ -48740,6 +48825,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "advanced",
+  "move": "stretch glute",
   "how": [
    "Sit with your knees bent and cross one ankle over the opposite knee",
    "Lean forward while your partner braces your shoulders from behind",
@@ -48806,6 +48892,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "advanced",
+  "move": "stretch fold",
   "how": [
    "Sit with your legs extended and your partner standing behind you",
    "Lean forward while your partner braces your shoulders",
@@ -48836,6 +48923,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "intermediate",
+  "move": "stretch calfpull",
   "how": [
    "Loop a belt, rope or band around one foot and sit with both legs extended",
    "Lean forward slightly and pull the belt to draw your toes back",
@@ -48970,6 +49058,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "stretch hiprotation",
   "sources": [
    "movekit/seated-hip-rotation-range-test"
   ]
@@ -49070,6 +49159,7 @@
    "bench"
   ],
   "level": "beginner",
+  "move": "stretch neck",
   "sources": [
    "movekit/seated-lateral-neck-flexion-hold"
   ]
@@ -49231,6 +49321,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch butterfly side",
   "how": [
    "Sit up straight with the soles of your feet together",
    "Place one hand on the floor beside you and the other behind your head",
@@ -49371,6 +49462,7 @@
    "bench"
   ],
   "level": "beginner",
+  "move": "stretch pelvis",
   "sources": [
    "movekit/seated-pelvic-tilt-anterior-posterior"
   ]
@@ -49466,6 +49558,7 @@
    "bench"
   ],
   "level": "beginner",
+  "move": "stretch blades",
   "sources": [
    "movekit/seated-shoulder-rolls-scapular-retraction"
   ]
@@ -49483,6 +49576,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch behind",
   "how": [
    "Sit with your hands behind you, shoulder width apart, and lock your elbows",
    "Scoot your feet and hips forward so your shoulders lower towards the ground",
@@ -49665,6 +49759,7 @@
    "bench"
   ],
   "level": "beginner",
+  "move": "stretch chest",
   "sources": [
    "movekit/seated-thoracic-extension-chest-opener"
   ]
@@ -49833,6 +49928,7 @@
    "bench"
   ],
   "level": "beginner",
+  "move": "stretch wrist down",
   "sources": [
    "movekit/seated-wrist-extensor-stretch"
   ]
@@ -49856,6 +49952,7 @@
    "bench"
   ],
   "level": "beginner",
+  "move": "stretch wrist up",
   "sources": [
    "movekit/seated-wrist-flexor-stretch"
   ]
@@ -50084,6 +50181,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch shoulders round",
   "how": [
    "Relax your shoulders and let your arms rest at your sides or in your lap",
    "Gently roll your shoulders forward, up, back and down",
@@ -50218,6 +50316,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "stretch wallflex",
   "how": [
    "Place both hands on a wall above shoulder height and step back",
    "Gently move your chest down as you reach your arms overhead",
@@ -50320,6 +50419,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch shoulders",
   "how": [
    "Relax your arms at your sides",
    "Raise your shoulders up towards your ears",
@@ -50450,6 +50550,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch cross",
   "how": [
    "Reach your left arm across your body",
    "Hold it straight"
@@ -50921,6 +51022,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch neck",
   "how": [
    "Relax your shoulders",
    "Gently tilt your head towards your shoulder",
@@ -51453,6 +51555,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch wallchest",
   "how": [
    "Stand and place a bent arm against a wall or doorway",
    "Slowly lean toward your arm until you feel a stretch in your lats"
@@ -53376,6 +53479,7 @@
   "needs": [],
   "level": "beginner",
   "oneSided": true,
+  "move": "stretch balance",
   "sources": [
    "movekit/single-leg-balance"
   ]
@@ -53404,6 +53508,7 @@
   "needs": [],
   "level": "beginner",
   "oneSided": true,
+  "move": "stretch balance reach",
   "sources": [
    "movekit/single-leg-balance-reach"
   ]
@@ -53584,15 +53689,13 @@
   "load": "cable",
   "needs": [],
   "joints": "isolation",
-  "movement": "elbow-extension",
+  "movement": "hip-extension",
   "bends": [
-   "elbow"
+   "hip"
   ],
   "support": "free",
   "back": 0,
   "level": "intermediate",
-  "length": "short",
-  "move": "kickback cable one",
   "how": [
    "Attach the ankle cuff to a low pulley, face the weight stack and hold the frame",
    "With knees and hips slightly bent and abs tight, slowly kick the leg back in an arc",
@@ -53760,6 +53863,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch fold one",
   "how": [
    "Sit with one leg straight and the other foot against the inner thigh",
    "Sit up tall, then lean forward from the hips over the straight leg",
@@ -54420,6 +54524,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "squat half",
   "how": [
    "Stand with your feet shoulder-width apart",
    "Bend your knees and sit back with your hips, staying above parallel",
@@ -54522,6 +54627,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch calfpull",
   "sources": [
    "wger/1274"
   ]
@@ -57077,6 +57183,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "stretch lunge",
   "sources": [
    "movekit/spiderman-stretch"
   ]
@@ -57099,6 +57206,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "stretch cobra",
   "sources": [
    "movekit/prone-press-up-spinal-extension"
   ]
@@ -57121,6 +57229,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch turn chair",
   "how": [
    "Sit with a straight back, feet on the floor, fingers behind your head and chin down",
    "Twist your upper body to one side about 3 times",
@@ -57635,6 +57744,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch skyreach",
   "how": [
    "Drop into a squat and hold one ankle with the opposite hand",
    "Fold your other arm to your chest",
@@ -58112,6 +58222,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch clasp",
   "how": [
    "Clasp your hands behind your back with your palms together",
    "Straighten your arms and rotate them so your palms face down",
@@ -58139,6 +58250,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch wallchest",
   "how": [
    "Stand with your left arm close to a wall",
    "Extend your left arm and put your hand on the wall",
@@ -58168,6 +58280,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch wallchest",
   "how": [
    "Stand with your right arm close to a wall",
    "Extend your right arm and put your hand on the wall",
@@ -58361,6 +58474,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch calfwall",
   "sources": [
    "wger/1239"
   ]
@@ -58583,6 +58697,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch quadstand",
   "how": [
    "Stand with your back two to three feet from a bench or step",
    "Lift one leg behind you and rest your foot on it, then switch sides",
@@ -58702,6 +58817,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch stagger",
   "how": [
    "Stand up straight with your left foot slightly in front of your right",
    "Bend both knees and lift your back heel as you press your right hip forward",
@@ -58764,6 +58880,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch side",
   "how": [
    "Stand slightly wider than your hips with soft knees and your right hand on your right hip",
    "Raise your left arm and place that hand behind your head",
@@ -58830,9 +58947,9 @@
   ],
   "load": "body",
   "needs": [],
-  "movement": "shoulder-rotation",
+  "movement": "hip-extension",
   "bends": [
-   "shoulder"
+   "hip"
   ],
   "support": "free",
   "back": 0,
@@ -59164,6 +59281,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch pelvis standing",
   "how": [
    "Stand with your feet hip-width apart and your knees slightly bent",
    "Move your pelvis forward and back a few times",
@@ -59331,6 +59449,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch stagger heel",
   "how": [
    "Stand with your feet hip-width apart, one foot slightly in front",
    "Bend both knees and keep your back heel on the floor",
@@ -59358,6 +59477,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch stagger heel",
   "sources": [
    "wger/1240"
   ]
@@ -59378,6 +59498,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch toes",
   "how": [
    "Stand with some space in front of you and behind you",
    "Bend at the waist with straight legs and let your upper body hang down",
@@ -59484,6 +59605,7 @@
    "wall"
   ],
   "level": "beginner",
+  "move": "stretch wallchest",
   "sources": [
    "movekit/standing-wall-shoulder-opening-stretch"
   ]
@@ -59601,6 +59723,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch calfstep",
   "how": [
    "Stand with the balls of your feet on the edge of a step and hold a rail or wall",
    "Let one or both heels drop below the step until you feel a calf stretch, and hold",
@@ -60075,6 +60198,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "stretch hamstring free",
   "how": [
    "Lie on your back with both legs straight",
    "Raise one leg and gently pull it towards you with both hands around the thigh",
@@ -60677,6 +60801,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "stretch arms",
   "sources": [
    "movekit/supine-overhead-shoulder-flexion-test"
   ]
@@ -63005,6 +63130,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch straddle",
   "how": [
    "Sit upright with your legs out in front of you in a V",
    "Put your hands on the floor and lean forward as far as possible",
@@ -63107,6 +63233,7 @@
   "load": "foam-roller",
   "needs": [],
   "level": "beginner",
+  "move": "stretch roll upper",
   "sources": [
    "movekit/thoracic-extension-over-foam-roller"
   ]
@@ -63442,6 +63569,7 @@
   ],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch turn ball",
   "how": [
    "Stand upright and hold an exercise ball straight out in front of you",
    "Rotate your torso to one side with your eyes on the ball",
@@ -63469,6 +63597,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "stretch turn",
   "how": [
    "Stand with feet shoulder-width apart, hands on your hips or arms out in front",
    "Turn your torso slowly to one side and hold for a few seconds",
@@ -64343,6 +64472,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch cross",
   "how": [
    "Bring your right arm across your body and over your left shoulder",
    "Hold the elbow with your left hand until you feel a stretch in your triceps",
@@ -64372,6 +64502,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch triceps",
   "how": [
    "Reach one hand behind your head",
    "Grasp that elbow and pull gently",
@@ -64397,6 +64528,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch triceps",
   "how": [
    "Put your left hand on your back",
    "Grab your left elbow with your right hand and pull gently",
@@ -64424,6 +64556,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stretch triceps",
   "how": [
    "Put your right hand on your back",
    "Grab your right elbow with your left hand and pull gently",
@@ -65297,6 +65430,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch round",
   "how": [
    "Clasp your fingers together with your thumbs pointing down",
    "Reach your hands forward and round your shoulders"
@@ -65326,6 +65460,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "stretch fold",
   "how": [
    "Sit with your legs extended and your knees together",
    "Bend forward and hug your thighs from underneath with both arms",
@@ -65493,6 +65628,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch overhead",
   "how": [
    "Reach both hands straight above your head with your palms touching",
    "Push your hands slowly up and back",
@@ -65893,6 +66029,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "stretch kneehug",
   "sources": [
    "movekit/walking-knee-hugs"
   ]
@@ -67344,6 +67481,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "stretch across straight",
   "how": [
    "Lie on your back with your arms out to the sides and your legs straight",
    "Lift one leg and cross it quickly over your body towards the opposite hand",
@@ -67372,11 +67510,9 @@
   "needs": [
    "pull-up-bar"
   ],
-  "movement": "press",
+  "movement": "trunk-rotation",
   "bends": [
-   "shoulder",
-   "elbow",
-   "wrist"
+   "back"
   ],
   "support": "free",
   "back": 0,
@@ -67419,6 +67555,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "stretch lunge turn",
   "how": [
    "Lunge until your back knee almost touches the floor and hold with your torso upright",
    "Lower the elbow on your front leg side to the floor beside your foot and hold",
@@ -67448,6 +67585,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "stretch wristcircle",
   "how": [
    "Stand with your arms straight out to the sides at shoulder height, palms down",
    "Rotate both wrists forward in circles",
