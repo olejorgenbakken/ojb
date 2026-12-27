@@ -296,7 +296,10 @@ upper back, upper external oblique, wall drills and wall-hold rotation.
 
 Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no
-source names a muscle is left out.
+source names a muscle is left out. A rebuild reads the checked-in
+`exercises.json` to retain existing IDs and source order. It stops if an existing
+exercise disappears, splits or joins another, rather than changing the IDs used
+by workout logs.
 
 `library/moves.mjs` ties an exercise to its movement, 1,359 of 1,850. Rules read the name and
 the equipment, `EXACT` and `SHOWS` name the ones the rules cannot. Exercises that are done the

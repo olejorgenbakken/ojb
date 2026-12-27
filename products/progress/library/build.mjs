@@ -26,6 +26,15 @@ const here = new URL(".", import.meta.url);
 
 /** Instructions by source id; own/ entries are written independently. */
 const short = JSON.parse(await readFile(new URL("short.json", here), "utf8"));
+const previous = JSON.parse(
+  await readFile(new URL("exercises.json", here), "utf8"),
+);
+const previousBySource = new Map(
+  previous.flatMap((exercise) =>
+    exercise.sources.map((key) => [key, exercise]),
+  ),
+);
+const previousIds = new Set(previous.map((exercise) => exercise.id));
 
 async function source(file, url) {
   const path = new URL(`build/${file}`, here);
@@ -279,6 +288,21 @@ const records = [
   }),
 ];
 
+const previousOrder = new Map(
+  previous.map((exercise, index) => [exercise.id, index]),
+);
+records.sort((a, b) => {
+  const first = previousBySource.get(`${a.from}/${a.id}`);
+  const second = previousBySource.get(`${b.from}/${b.id}`);
+  return (
+    (previousOrder.get(first?.id) ?? Infinity) -
+      (previousOrder.get(second?.id) ?? Infinity) ||
+    (first?.sources.indexOf(`${a.from}/${a.id}`) ?? 0) -
+      (second?.sources.indexOf(`${b.from}/${b.id}`) ?? 0) ||
+    `${a.from}/${a.id}`.localeCompare(`${b.from}/${b.id}`, "en")
+  );
+});
+
 // Groups of the same exercise. Joined by their own names first, then by what a source says is
 // the same, and never when the resistance differs.
 const group = new Map(records.map((r) => [r, [r]]));
@@ -400,11 +424,39 @@ const left = [];
 const guessed = [];
 const taken = new Set();
 const exercises = [...new Set(group.values())]
-  .map((list) =>
-    list.toSorted((a, b) => RANK.indexOf(a.from) - RANK.indexOf(b.from)),
+  .map((list) => {
+    const earlier = unique(
+      list.map((r) => previousBySource.get(`${r.from}/${r.id}`)),
+    );
+    if (earlier.length > 1) {
+      throw new Error(
+        `Sources now merge existing exercises: ${earlier.map((e) => e.id).join(", ")}`,
+      );
+    }
+    const old = earlier[0];
+    const position = (r) => {
+      const index = old?.sources.indexOf(`${r.from}/${r.id}`) ?? -1;
+      return index < 0 ? Infinity : index;
+    };
+    return {
+      old,
+      list: list.toSorted(
+        (a, b) =>
+          RANK.indexOf(a.from) - RANK.indexOf(b.from) ||
+          position(a) - position(b) ||
+          a.id.localeCompare(b.id, "en"),
+      ),
+    };
+  })
+  .toSorted(
+    (a, b) =>
+      b.list.length - a.list.length ||
+      `${a.list[0].from}/${a.list[0].id}`.localeCompare(
+        `${b.list[0].from}/${b.list[0].id}`,
+        "en",
+      ),
   )
-  .toSorted((a, b) => b.length - a.length)
-  .flatMap((list) => {
+  .flatMap(({ list, old }) => {
     const first = (field) =>
       list.map((r) => r[field]).find((v) => (Array.isArray(v) ? v.length : v));
     const main = first("main");
@@ -434,9 +486,14 @@ const exercises = [...new Set(group.values())]
         : family === "Foam rolling"
           ? "mobility"
           : list[0].kind;
-    let id = slug(name);
-    for (let n = 2; taken.has(id); n += 1) {
-      id = `${slug(name)}-${n}`;
+    let id = old?.id ?? slug(name);
+    if (!old) {
+      for (let n = 2; taken.has(id) || previousIds.has(id); n += 1) {
+        id = `${slug(name)}-${n}`;
+      }
+    }
+    if (taken.has(id)) {
+      throw new Error(`Existing exercise "${id}" split into several groups`);
     }
     taken.add(id);
     const load = only(list)[0] ?? "other";
@@ -492,6 +549,12 @@ const exercises = [...new Set(group.values())]
     };
   })
   .toSorted((a, b) => a.name.localeCompare(b.name, "en"));
+
+for (const id of previousIds) {
+  if (!taken.has(id)) {
+    throw new Error(`Existing exercise "${id}" is missing from the sources`);
+  }
+}
 
 const unchecked = new Set();
 for (const exercise of exercises) {
