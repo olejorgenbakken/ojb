@@ -166,6 +166,8 @@ hand.
 
 ## Working together in git
 
+The owner has decided that every agent may commit without asking, and always works to get its changes into `main`.
+
 Several agents work here at once, each on its own branch.
 
 - **`main` on GitHub is the shared one.** Merge `origin/main` into the branch
