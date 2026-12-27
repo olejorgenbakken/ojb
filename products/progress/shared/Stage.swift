@@ -99,15 +99,21 @@ struct Stage: View {
       .focusable().digitalCrownRotation(
         $crown, from: 0, through: 42, sensitivity: .low, isContinuous: true
       )
-      .onChange(of: crown) { theatre.face(stage.turn + Float(crown) / 42 * 2 * .pi) }
-      .task(id: "\(stage.move?.name ?? "")\(still ?? -1)") {
-        guard let move = stage.move, still == nil else { return }
-        let start = Date.now
+      .onChange(of: crown) { old, new in
+        // Past the end the crown starts over.
+        let step = remainder(new - old, 42)
+        theatre.turn(by: Float(step) / 42 * 2 * .pi, exactly: false)
+      }
+      .task {
+        var last = Date.now
         while !Task.isCancelled {
-          theatre.step(move, -start.timeIntervalSinceNow)
-          try? await Task.sleep(for: .milliseconds(33))
+          let now = Date.now
+          let moves = theatre.tick(now.timeIntervalSince(last))
+          last = now
+          try? await Task.sleep(for: .milliseconds(moves ? 33 : 100))
         }
       }
+      .onChange(of: stage.turn) { theatre.face(stage.turn, glides: true) }
       .onAppear {
         theatre.face(stage.turn)
         set()
@@ -133,12 +139,13 @@ struct Stage: View {
       view.scene = hands.theatre.scene
       view.pointOfView = hands.theatre.camera
       view.isPlaying = true
+      hands.start(view)
       // The light of the room is made in the background. A body that stands still is drawn until
       // it is there, or it stays dark.
-      Task { [weak view, weak hands] in
+      Task { [weak hands] in
         try? await Task.sleep(for: .seconds(2))
         hands?.settled = true
-        if let view, let hands { view.isPlaying = hands.moving }
+        hands?.wake()
       }
       let pan = UIPanGestureRecognizer(target: hands, action: #selector(Hands.pan))
       pan.delegate = hands
@@ -151,15 +158,15 @@ struct Stage: View {
       hands.stage = stage
       hands.flip = still == nil ? nil : flip
       if hands.asked != stage.turn {
-        hands.theatre.face(stage.turn, over: hands.asked == nil ? 0 : 0.6)
+        hands.theatre.face(stage.turn, glides: hands.asked != nil)
         hands.asked = stage.turn
       }
       let trait = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
       stage.set(hands.theatre, still, dark: dark) { UIColor($0).resolvedColor(with: trait) }
-      hands.moving = stage.move != nil && still == nil
-      view.isPlaying = hands.moving || !hands.settled
+      hands.wake()
     }
     static func dismantleUIView(_ view: SCNView, coordinator: Hands) {
+      coordinator.stop()
       view.isPlaying = false
       view.scene = nil
     }
@@ -176,27 +183,58 @@ struct Stage: View {
     }
     final class Hands: NSObject, UIGestureRecognizerDelegate {
       let theatre = Theatre()
-      var settled = false, moving = false
+      var settled = false
       var stage: Stage?, flip: (() -> Void)?, asked: Float?
-      private var start: Float = 0
+      private var link: CADisplayLink?, last: CFTimeInterval?, moved: Float = 0
+      private weak var view: SCNView?
+
+      /// One clock moves both the body and the camera, and stops when neither moves.
+      func start(_ view: SCNView) {
+        self.view = view
+        let link = CADisplayLink(target: self, selector: #selector(tick))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+        link.add(to: .main, forMode: .common)
+        self.link = link
+      }
+      func stop() { link?.invalidate() }
+      func wake() {
+        guard let link, link.isPaused else { return }
+        last = nil
+        link.isPaused = false
+        view?.isPlaying = true
+      }
+      @objc private func tick(_ link: CADisplayLink) {
+        let moves = theatre.tick(last.map { link.targetTimestamp - $0 } ?? 0)
+        last = link.targetTimestamp
+        if !moves, settled {
+          link.isPaused = true
+          view?.isPlaying = false
+        }
+      }
       func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
         guard let pan = gesture as? UIPanGestureRecognizer else { return true }
         let speed = pan.velocity(in: pan.view)
         return abs(speed.x) > abs(speed.y)
       }
       @objc func pan(_ pan: UIPanGestureRecognizer) {
-        if pan.state == .began { start = theatre.turn }
-        let moved = Float(pan.translation(in: pan.view).x) * 0.011
-        if pan.state == .ended {
-          theatre.face(start - moved - Float(pan.velocity(in: pan.view).x) * 0.0018, over: 0.6)
-        } else {
-          theatre.face(start - moved)
+        let speed: Float = -0.011
+        switch pan.state {
+        case .began:
+          moved = 0
+          theatre.hold()
+        case .changed:
+          let now = Float(pan.translation(in: pan.view).x)
+          theatre.turn(by: (now - moved) * speed)
+          moved = now
+        default: theatre.spin(Float(pan.velocity(in: pan.view).x) * speed)
         }
+        wake()
       }
       @objc func tap(_ tap: UITapGestureRecognizer) {
         guard let view = tap.view as? SCNView, let stage else { return }
         if stage.move != nil {
-          if let flip { flip() } else { theatre.scene.isPaused.toggle() }
+          if let flip { flip() } else { theatre.isPaused.toggle() }
+          wake()
           return
         }
         let p = tap.location(in: view)

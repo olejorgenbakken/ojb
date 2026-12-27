@@ -5,9 +5,7 @@ import simd
 final class Theatre {
   let scene = SCNScene(), body = Body(), camera = SCNNode()
   private let holder = SCNNode(), pool = SCNMaterial(), key = SCNLight()
-  private var glow = SCNNode(), load = 0.0, gear: Gear?, shown: String?, painted = "",
-    room: [V3] = []
-  private(set) var turn: Float = 0
+  private var glow = SCNNode(), load = 0.0, gear: Gear?, shown: String?, painted = ""
   /// Whether light falls on the floor. A small picture has no room for it.
   var lit = true
   private var width: Float = 1, height: Float = 1, spill: Float = 0, above: Float?
@@ -18,7 +16,6 @@ final class Theatre {
     camera.camera!.fieldOfView = 16
     camera.camera!.zNear = 5
     camera.camera!.zFar = 400
-    camera.simdEulerAngles.x = -Self.tilt
     scene.rootNode.addChildNode(camera)
     scene.rootNode.addChildNode(holder)
     holder.addChildNode(body.root)
@@ -68,9 +65,21 @@ final class Theatre {
     return node
   }
 
-  // MARK: Framing
+  // MARK: The camera
 
-  private static let tilt: Float = 0.13
+  /// Where it looks from: turn, tilt, the point it looks at (three numbers), and how far away it is.
+  private typealias Eye = SIMD8<Float>
+  private static func eye(_ turn: Float, _ tilt: Float, _ at: V3, _ away: Float) -> Eye {
+    Eye(turn, tilt, at.x, at.y, at.z, away, 0, 0)
+  }
+  private var eye = Eye.zero, lead = Eye.zero, speed = Eye.zero
+  /// One place for each side the exercise is shown from.
+  private var sides: [(side: Side, room: [V3])] = [], places: [Eye] = []
+  /// Far enough away for every side, so the body keeps its size while it is turned by hand.
+  private var around = Eye.zero
+  private var asked: Float = 0
+  /// Turned by hand: where to, how fast it still spins, and the repetition it was let go in.
+  private var hand: (turn: Float, spin: Float, since: Int)?
 
   /// Room is how large the picture is, and spill how far it goes outside the space it was given.
   /// The body keeps inside that space. Only light and shadow go past it.
@@ -78,61 +87,131 @@ final class Theatre {
     let new = (Float(width), Float(height), Float(spill), above)
     guard new != (self.width, self.height, self.spill, self.above) else { return }
     (self.width, self.height, self.spill, self.above) = new
-    frame()
+    measure()
+    jump()
   }
-  /// Moves the camera so everything that will be shown fits, from the side it is seen now.
-  private func frame() {
-    guard !room.isEmpty, width > spill * 2, height > spill * 2 else { return }
-    let up = tan(Float(camera.camera!.fieldOfView) * .pi / 360)
-    let side = up * width / height
+  private var up: Float { tan(Float(camera.camera!.fieldOfView) * .pi / 360) }
+  /// Works out where the camera has to be for everything to fit, once for each side.
+  private func measure() {
+    guard !sides.isEmpty, width > spill * 2, height > spill * 2 else { return }
     let tall = up * (1 - 2 * spill / height)
-    let wide = side * (1 - 2 * spill / width)
-    let view = Turn(angle: Self.tilt, axis: V3(1, 0, 0)) * Turn(angle: -turn, axis: V3(0, 1, 0))
-    var (top, low, right, left) = (
-      -Float.infinity, -Float.infinity, -Float.infinity, -Float.infinity
-    )
-    for point in room where above.map({ point.y > $0 }) ?? true {
-      let p = view.act(point)
-      top = max(top, p.z + p.y / tall)
-      low = max(low, p.z - p.y / tall)
-      right = max(right, p.z + p.x / wide)
-      left = max(left, p.z - p.x / wide)
+    let wide = up * width / height * (1 - 2 * spill / width)
+    let seen = { (room: [V3]) in room.filter { point in self.above.map { point.y > $0 } ?? true } }
+    places = sides.map { side, room in
+      let view =
+        Turn(angle: side.tilt, axis: V3(1, 0, 0)) * Turn(angle: -side.turn, axis: V3(0, 1, 0))
+      let points = seen(room).map { view.act($0) }
+      let most = { (reach: (V3) -> Float) in points.reduce(-Float.infinity) { max($0, reach($1)) } }
+      let (top, low) = (most { $0.z + $0.y / tall }, most { $0.z - $0.y / tall })
+      let (right, left) = (most { $0.z + $0.x / wide }, most { $0.z - $0.x / wide })
+      let deep = (most(\.z) - most { -$0.z }) / 2
+      let at = V3(wide * (right - left) / 2, tall * (top - low) / 2, deep)
+      return Self.eye(
+        side.turn, side.tilt, view.inverse.act(at), max((top + low) / 2, (right + left) / 2) - deep)
     }
-    let away = max((top + low) / 2, (right + left) / 2)
-    let place = V3(wide * (right - left) / 2, tall * (top - low) / 2, away)
-    camera.simdPosition = Turn(angle: -Self.tilt, axis: V3(1, 0, 0)).act(place)
+    let room = seen(sides[0].room)
+    let (low, high) = (room.map(\.y).min()!, room.map(\.y).max()!)
+    let middle = V3(0, (low + high) / 2, 0)
+    var away: Float = 0
+    for step in 0..<16 {
+      let view =
+        Turn(angle: Side.tilt, axis: V3(1, 0, 0))
+        * Turn(angle: Float(step) * .pi / 8, axis: V3(0, 1, 0))
+      for point in room {
+        let p = view.act(point - middle)
+        away = max(away, p.z + abs(p.x) / wide, p.z + abs(p.y) / tall)
+      }
+    }
+    around = Self.eye(0, Side.tilt, middle, away)
+  }
+  private func look() {
+    holder.simdEulerAngles.y = -eye[0]
+    camera.simdEulerAngles.x = -eye[1]
+    camera.simdPosition =
+      Turn(angle: -eye[0], axis: V3(0, 1, 0)).act(V3(eye[2], eye[3], eye[4]))
+      + Turn(angle: -eye[1], axis: V3(1, 0, 0)).act(V3(0, 0, eye[5]))
     // The light on the floor ends inside the picture, however narrow that is.
     let half = Float((glow.geometry as! SCNPlane).width) / 2
-    let size = min(1, side * away * 0.95 / half)
+    let size = min(1, up * width / height * eye[5] * 0.95 / half)
     glow.simdScale = V3(size, size, 1)
+  }
+  private var goal: Eye? {
+    guard !places.isEmpty else { return nil }
+    if let hand {
+      var goal = around
+      goal[0] = hand.turn
+      return goal
+    }
+    var goal = places[turns % places.count]
+    // The short way round.
+    goal[0] += ((eye[0] - goal[0]) / (2 * .pi)).rounded() * 2 * .pi
+    return goal
+  }
+  private func jump() {
+    guard let goal else { return }
+    (eye, lead, speed) = (goal, goal, .zero)
+    look()
   }
   /// A close look at one part, for the small pictures of muscles.
   func near(_ part: V3, size: Float) {
-    room = []
-    let aim = V3(0, 0, size / tan(Float(camera.camera!.fieldOfView) * .pi / 360))
-    camera.simdPosition =
-      Turn(angle: -turn, axis: V3(0, 1, 0)).act(part)
-      + Turn(angle: -Self.tilt, axis: V3(1, 0, 0)).act(aim)
+    (sides, places) = ([], [])
+    eye = Self.eye(asked, Side.tilt, part, size / up)
+    look()
   }
-  func face(_ angle: Float, over seconds: Double = 0) {
-    turn = angle
-    ease(seconds) {
-      holder.simdEulerAngles.y = -angle
-      frame()
+  /// Shows a body that stands still from this side, at once or on its way there.
+  func face(_ angle: Float, glides: Bool = false) {
+    asked = angle
+    guard playing == nil else { return }
+    hand = nil
+    sides = sides.prefix(1).map { (Side(turn: angle), $0.room) }
+    measure()
+    if !glides { jump() }
+  }
+  /// Follows a finger exactly. The crown moves in steps, so there the body comes after.
+  func turn(by angle: Float, exactly: Bool = true) {
+    let to = (hand?.turn ?? eye[0]) + angle
+    if exactly { (eye[0], lead[0], speed[0]) = (to, to, 0) }
+    hand = (to, 0, turns)
+  }
+  func hold() { turn(by: eye[0] - (hand?.turn ?? eye[0])) }
+  /// Lets go, and the body keeps the speed of the finger until it has run out.
+  func spin(_ speed: Float) { hand = (hand?.turn ?? eye[0], speed, turns) }
+
+  /// Moves everything on. False when there is nothing left to move.
+  @discardableResult func tick(_ seconds: Double) -> Bool {
+    let seconds = min(max(seconds, 0), 0.05)
+    let dt = Float(seconds)
+    let plays = playing != nil && !isPaused
+    if plays, let playing, let gear {
+      clock += seconds
+      body.stand(playing, after: clock, gear: gear)
+      // Two repetitions are left for the side that was chosen by hand.
+      if let hand, hand.spin == 0, turns > hand.since + 2 { self.hand = nil }
     }
-  }
-  private func ease(_ seconds: Double, _ change: () -> Void) {
-    SCNTransaction.begin()
-    SCNTransaction.animationDuration = seconds
-    #if !os(watchOS)
-      SCNTransaction.animationTimingFunction = CAMediaTimingFunction(
-        controlPoints: 0.22, 1, 0.36, 1)
-    #endif
-    change()
-    SCNTransaction.commit()
+    if let hand, hand.spin != 0 {
+      let slower = abs(hand.spin) < 0.03 ? 0 : hand.spin * exp(-3.4 * dt)
+      let step = hand.spin * dt
+      (eye[0], lead[0]) = (eye[0] + step, lead[0] + step)
+      self.hand = (hand.turn + step, slower, turns)
+    }
+    guard let goal else { return plays }
+    let stiff: Float = hand == nil ? 6.5 : 9
+    lead += (goal - lead) * (1 - exp(-stiff * 1.6 * dt))
+    speed += ((lead - eye) * stiff * stiff - speed * 2 * stiff) * dt
+    eye += speed * dt
+    let left = goal - eye
+    let rests = (left * left).sum() < 1e-6 && (speed * speed).sum() < 1e-6
+    if rests { (eye, lead, speed) = (goal, goal, .zero) }
+    look()
+    return plays || !rests || (hand?.spin ?? 0) != 0
   }
 
   // MARK: What is shown
+
+  private var playing: Move?, clock = 0.0
+  var isPaused = false
+  /// How many repetitions are done. The camera goes on while the body rests between two.
+  private var turns: Int { playing.map { Int((clock + $0.rest) / $0.whole) } ?? 0 }
 
   /// Alone means the camera keeps to that one position, as in a still picture.
   func show(_ move: Move?, still: Float?, kg: Double? = nil, alone: Bool = false) {
@@ -145,32 +224,41 @@ final class Theatre {
     }
     let first = shown == nil
     shown = key
-    if let gear {
-      body.stop(gear)
-      gear.root.removeFromParentNode()
-    }
+    gear?.root.removeFromParentNode()
     let next = move ?? .standing
     let tools = Gear(next, kg: kg)
     gear = tools
     holder.addChildNode(tools.root)
     let poses: [Float] = move == nil ? [0] : alone ? [still ?? 0] : [0, 0.25, 0.5, 0.75, 1]
-    room = poses.flatMap { at -> [V3] in
+    var parts: [[String: V3]] = []
+    var room = poses.flatMap { at -> [V3] in
       body.stand(next, at: at, gear: tools)
+      parts.append(body.bones.mapValues { $0.simdConvertPosition(.zero, to: holder) })
       return body.outline(in: holder) + tools.outline(in: holder)
     }
     // It turns about its own middle.
     let deep = room.map(\.z)
-    let middle = move == nil ? 0 : (deep.min()! + deep.max()!) / 2
-    holder.simdPivot.columns.3 = SIMD4(0, 0, middle, 1)
-    room = room.map { $0 - V3(0, 0, middle) }
-    ease(first || alone ? 0 : 0.7) { frame() }
+    let middle = V3(0, 0, move == nil ? 0 : (deep.min()! + deep.max()!) / 2)
+    holder.simdPivot.columns.3 = SIMD4(middle, 1)
+    room = room.map { $0 - middle }
+    let shown = move == nil || alone ? [Side(turn: asked)] : next.sides
+    sides = shown.map { side in
+      guard !side.close.isEmpty else { return (side, room) }
+      return (
+        side,
+        parts.flatMap { part in
+          side.close.flatMap { name -> [V3] in
+            [V3(1, 0, 0), V3(0, 1, 0), V3(0, 0, 1)].flatMap {
+              [part[name]! - middle + $0 * side.air, part[name]! - middle - $0 * side.air]
+            }
+          }
+        }
+      )
+    }
     body.stand(next, at: still ?? 0, gear: tools)
-    #if !os(watchOS)
-      if move != nil, still == nil { body.play(next, gear: tools) }
-    #endif
-  }
-  func step(_ move: Move, _ seconds: Double) {
-    if let gear { body.stand(move, after: seconds, gear: gear) }
+    (playing, clock, isPaused, hand) = (still == nil ? move : nil, 0, false, nil)
+    measure()
+    if first || alone { jump() }
   }
   func paint(_ colours: [String: Ink], edge: Swift.Set<String>, dark: Bool) {
     let key = colours.map { "\($0)\($1)" }.sorted().joined() + edge.sorted().joined() + "\(dark)"

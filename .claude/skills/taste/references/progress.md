@@ -13,6 +13,8 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
   opens. If he has to type something the app could have known, that is a bug.
 - **It changes the plan by itself, and he can undo.** Every change is in a list with
   its reason.
+- **An exercise is only swapped when he says yes.** The app suggests it with the
+  reason, and everything stays as it was until he answers.
 - **It always shows the next step** towards the goal, and avoiding injury is one of
   the goals.
 - **A figure is calculated, never guessed by a language model.** A day without a log
@@ -49,6 +51,10 @@ Offered and not chosen: grey plates.
 ## The body
 
 - **It is 3D and shows how an exercise is done**, during the workout as well.
+- **An exercise is shown from the sides that matter for good technique.** The camera
+  moves to the next side after each repetition.
+- **Turning it is even.** It follows the finger exactly, keeps its size, and slows
+  down by itself when let go.
 - **It has no face.** It shows a movement, not a person.
 - **It is muscular, so the border of every muscle is seen**, but not so shaded that it
   looks like plastic. The skin is therefore matte and the border a thin line, which is

@@ -16,6 +16,13 @@ struct Pose {
   var fist: Float = 1
   var foot = V3(1.96, -7.46, 0.19), knee = V3(0.25, 0, 1), toe: Float = 0
 }
+/// A side the exercise is shown from. Close names the bones that have to be seen well.
+struct Side {
+  static let tilt: Float = 0.13
+  var turn: Float, tilt = Side.tilt
+  var close: [String] = [], air: Float = 1.7
+  static let arms = ["armL", "armR", "foreL", "foreR", "handL", "handR"]
+}
 enum Kit { case none, barbell, dumbbells, cable }
 struct Move {
   var name: String, from: Pose, to: Pose, kit: Kit = .none
@@ -23,6 +30,13 @@ struct Move {
   var main: [String], helps: [String]
   var turn: Float = 0.7
   var lower = 2.2, lift = 1.2  // seconds
+  /// Where else to look from to see good technique, one for each repetition after the first.
+  var more: [Side] = []
+  var sides: [Side] { [Side(turn: turn)] + more }
+  /// The camera moves while the body rests between two repetitions.
+  static let hold = 0.35
+  var rest: Double { more.isEmpty ? Self.hold : 1.2 }
+  var whole: Double { lower + Self.hold + lift + rest }
   /// What to lift today.
   var kg: Double {
     switch name {
@@ -208,86 +222,16 @@ extension Body {
     return set
   }
 
-  /// Where the movement is after so many seconds, for the watch, which has no keyframes.
+  /// Where the movement is after so many seconds: slowly with the weight, faster against it.
   func stand(_ move: Move, after seconds: Double, gear: Gear) {
-    let still = 0.35
-    let t = seconds.truncatingRemainder(dividingBy: move.lower + move.lift + still * 2)
+    let t = seconds.truncatingRemainder(dividingBy: move.whole)
     func ease(_ x: Double) -> Float {
       let x = max(0, min(1, x))
       return Float(x * x * (3 - 2 * x))
     }
+    let turned = move.lower + Move.hold
     stand(
-      move,
-      at: t < move.lower + still
-        ? ease(t / move.lower) : 1 - ease((t - move.lower - still) / move.lift), gear: gear)
-  }
-  #if !os(watchOS)
-    /// Plays the movement again and again: slowly with the weight, faster against it.
-    func play(_ move: Move, gear: Gear) {
-      let steps = 24
-      let still = 0.35
-      let whole = move.lower + move.lift + still * 2
-      var times: [NSNumber] = []
-      var sets: [Set] = []
-      func add(_ time: Double, _ t: Float) {
-        times.append(NSNumber(value: time / whole))
-        sets.append(solve(mix(move.from, move.to, t)))
-      }
-      func ease(_ x: Float) -> Float { x * x * (3 - 2 * x) }
-      for i in 0...steps {
-        let x = Float(i) / Float(steps)
-        add(move.lower * Double(x), ease(x))
-      }
-      for i in 0...steps {
-        let x = Float(i) / Float(steps)
-        add(move.lower + still + move.lift * Double(x), 1 - ease(x))
-      }
-      add(whole, 0)
-      func run(_ node: SCNNode, _ path: String, _ values: [Any]) {
-        let a = CAKeyframeAnimation(keyPath: path)
-        a.values = values
-        a.keyTimes = times
-        a.duration = whole
-        a.repeatCount = .infinity
-        a.calculationMode = .linear
-        node.addAnimation(SCNAnimation(caAnimation: a), forKey: path)
-      }
-      func vector(_ v: V3) -> NSValue { NSValue(scnVector3: SCNVector3(v)) }
-      func vector(_ q: Turn) -> NSValue {
-        NSValue(scnVector4: SCNVector4(q.imag.x, q.imag.y, q.imag.z, q.real))
-      }
-      run(bones["hips"]!, "position", sets.map { vector($0.hips) })
-      for name in order {
-        var last = sets[0].turns[name]!
-        run(
-          bones[name]!, "orientation",
-          sets.map { set in
-            var q = set.turns[name]!
-            if simd_dot(q.vector, last.vector) < 0 { q = Turn(vector: -q.vector) }
-            last = q
-            return vector(q)
-          })
-      }
-      for (node, spots) in gear.paths(sets.map(\.grips)) {
-        run(node, "position", spots.map(vector))
-      }
-      if gear.nodes.count == 2 {
-        for (i, node) in gear.nodes.enumerated() {
-          var last = sets[0].bars[i]
-          run(
-            node, "orientation",
-            sets.map { set in
-              var q = set.bars[i]
-              if simd_dot(q.vector, last.vector) < 0 { q = Turn(vector: -q.vector) }
-              last = q
-              return vector(q)
-            })
-        }
-      }
-    }
-  #endif
-  func stop(_ gear: Gear) {
-    for node in Array(bones.values) + gear.nodes { node.removeAllAnimations() }
+      move, at: t < turned ? ease(t / move.lower) : 1 - ease((t - turned) / move.lift), gear: gear)
   }
 }
 extension Turn {
@@ -516,16 +460,14 @@ final class Gear {
     }
     return all
   }
-  func paths(_ grips: [[V3]]) -> [(SCNNode, [V3])] {
-    if nodes.count == 2 {
-      return [(nodes[0], grips.map { $0[0] }), (nodes[1], grips.map { $0[1] })]
-    }
-    return nodes.map { ($0, grips.map { ($0[0] + $0[1]) / 2 }) }
-  }
   func follow(_ set: Body.Set) {
-    for (node, at) in paths([set.grips]) { node.simdPosition = at[0] }
-    if nodes.count == 2 {
-      for (i, node) in nodes.enumerated() { node.simdOrientation = set.bars[i] }
+    guard nodes.count == 2 else {
+      nodes.first?.simdPosition = (set.grips[0] + set.grips[1]) / 2
+      return
+    }
+    for (i, node) in nodes.enumerated() {
+      node.simdPosition = set.grips[i]
+      node.simdOrientation = set.bars[i]
     }
   }
 }
@@ -559,6 +501,7 @@ extension Move {
     m.main = ["biceps", "forearm"]
     m.helps = []
     m.turn = 1.0
+    m.more = [Side(turn: 0, close: Side.arms)]
     m.from.arm.palm = V3(-1, 0, 0)
     m.to.arm.palm = V3(-1, 0, 0)
     return m
@@ -584,7 +527,8 @@ extension Move {
       palm: V3(0, 0.12, 1))
     return Move(
       name: "Bench press", from: top, to: low, kit: .barbell, bench: 0, main: ["chest"],
-      helps: ["triceps", "deltoids"], turn: 0.75)
+      helps: ["triceps", "deltoids"], turn: 0.75,
+      more: [Side(turn: .pi, tilt: 0.95, close: Side.arms), Side(turn: 1.25)])
   }()
   static let incline: Move = {
     var top = lying(32)
@@ -595,7 +539,8 @@ extension Move {
       hand: V3(3.7, 0.95, -2.4), elbow: V3(1, -1, 0.3), grip: V3(0, 1, 0), palm: V3(0, 0, 1))
     return Move(
       name: "Incline press", from: top, to: low, kit: .dumbbells, bench: 32, main: ["chest"],
-      helps: ["triceps", "deltoids"], turn: 0.75)
+      helps: ["triceps", "deltoids"], turn: 0.75,
+      more: [Side(turn: .pi, tilt: 0.8, close: Side.arms), Side(turn: 1.45)])
   }()
   static let curl: Move = {
     var low = Pose()
@@ -608,7 +553,8 @@ extension Move {
       grip: V3(0.05, 0.8, 0.45), palm: V3(0, 0.45, -0.8))
     return Move(
       name: "Curl", from: low, to: top, kit: .dumbbells, main: ["biceps"], helps: ["forearm"],
-      turn: 0.6, lower: 1.3, lift: 2.2)
+      turn: 0.6, lower: 1.3, lift: 2.2,
+      more: [Side(turn: 1.45, close: ["armL", "foreL", "handL"])])
   }()
   static let pushdown: Move = {
     var top = Pose()
@@ -623,7 +569,8 @@ extension Move {
       grip: V3(-0.1, -0.85, 0.6), palm: V3(0, -0.6, -0.85))
     return Move(
       name: "Triceps pushdown", from: top, to: low, kit: .cable, main: ["triceps"], helps: [],
-      turn: 2.3, lower: 1.2, lift: 2.2)
+      turn: 2.3, lower: 1.2, lift: 2.2,
+      more: [Side(turn: 1.5, close: ["armL", "foreL", "handL"])])
   }()
   static let raise: Move = {
     var low = Pose()
@@ -636,7 +583,8 @@ extension Move {
       grip: V3(1, -0.1, 0.4), palm: V3(-0.1, -1, 0))
     return Move(
       name: "Lateral raise", from: low, to: top, kit: .dumbbells, main: ["deltoids"],
-      helps: ["trapezius"], turn: 0.4, lower: 1.3, lift: 2.2)
+      helps: ["trapezius"], turn: 0.4, lower: 1.3, lift: 2.2,
+      more: [Side(turn: 1.3), Side(turn: 2.7, close: Side.arms)])
   }()
   static let squat: Move = {
     var top = Pose()
@@ -660,8 +608,10 @@ extension Move {
     low.arm.palm = V3(0, -0.5, 0.85)
     return Move(
       name: "Squat", from: top, to: low, kit: .barbell, main: ["quadriceps", "gluteal"],
-      helps: ["hamstring", "adductors", "lower-back"], turn: 0.9
-    )
+      helps: ["hamstring", "adductors", "lower-back"], turn: 0.9,
+      more: [
+        Side(turn: 1.5), Side(turn: 0, close: ["shinL", "shinR", "footL", "footR"], air: 1.9),
+      ])
   }()
   static let hinge: Move = {
     var top = Pose()
@@ -680,7 +630,8 @@ extension Move {
     low.arm.fore = V3(0.05, -1, -0.08)
     return Move(
       name: "Romanian deadlift", from: top, to: low, kit: .barbell, main: ["hamstring", "gluteal"],
-      helps: ["lower-back", "trapezius", "forearm"], turn: 1.0)
+      helps: ["lower-back", "trapezius", "forearm"], turn: 1.0,
+      more: [Side(turn: 1.55), Side(turn: 2.6)])
   }()
   static let row: Move = {
     var low = Pose()
@@ -702,6 +653,7 @@ extension Move {
     return Move(
       name: "Barbell row", from: low, to: top, kit: .barbell, main: ["upper-back"],
       helps: ["biceps", "trapezius", "lower-back"], turn: 2.2,
-      lower: 1.2, lift: 2.0)
+      lower: 1.2, lift: 2.0,
+      more: [Side(turn: 1.5), Side(turn: 2.75, close: Side.arms)])
   }()
 }

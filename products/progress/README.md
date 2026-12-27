@@ -44,12 +44,13 @@ are chosen by us from common practice, not measured on anyone:
 
 - The weight goes up when every set reaches the top of its range with reps left
 - The first weight of an exercise is a careful guess, and the first session corrects it
-- An exercise without progress in three weeks is swapped, at most one a week, and never
-  for one that was swapped before
+- After three weeks without progress the app asks whether to swap an exercise, one at a
+  time. Nothing is swapped without a yes, and after a no it waits six weeks
 - A week is made easier when most exercises get weaker
 - Pain lowers the weight, or leaves the exercise out, for seven days
 
-The app does this by itself, says why, and every change can be undone.
+Except for the swap, the app does this by itself. It always says why, and every change can
+be undone.
 
 ## The exercises
 
@@ -83,5 +84,7 @@ The mesh, skeleton and weights in `body/source/` come from
 `bake.mjs` makes every muscle larger than in the source. The
 muscle map and the movements are made here. The
 head has no face on purpose: the body shows a movement, not a person. The bar is
-loaded with the plates the chosen weight needs. The movements have not been checked
+loaded with the plates the chosen weight needs. Each movement in `shared/Moves.swift`
+names the sides that show good technique, and the camera moves to the next one while
+the body rests between two repetitions. The movements have not been checked
 by anyone who teaches lifting, so do not learn technique from them yet.
