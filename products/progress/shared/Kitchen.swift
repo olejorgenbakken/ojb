@@ -40,7 +40,7 @@ import SwiftUI
     do {
       try FileManager.default.createDirectory(
         at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try JSONEncoder().encode(diary).write(to: file, options: .atomic)
+      try JSONEncoder().encode(diary.kept).write(to: file, options: .atomic)
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
     }

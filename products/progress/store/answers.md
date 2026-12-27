@@ -14,7 +14,7 @@ server.
 
 | Question                  | Answer                                                  |
 | ------------------------- | ------------------------------------------------------- |
-| Health or wellness topics | Yes: advice on exercise, and counting of calories       |
+| Health or wellness topics | Yes: advice on exercise and food, and calories          |
 | Medical or treatment      | None. Pain only lowers a weight or leaves something out |
 | Everything else           | None                                                    |
 
@@ -23,8 +23,13 @@ server.
 - Regulated medical device: no
 - Encryption: only what the system has, so exempt. It is in the build already
 - Category: Health & Fitness
-- Content rights: the app has content from others, under the licences on its Sources page.
-  Instructions from wger are used only where they are CC0. Its names, muscles and equipment are used with credit
+- Content rights: yes, the app has content from others, and has the right to use it. The licences
+  are shown in the app
+  - Exercises, under Plan, Exercises, Sources: MoveKit (CC BY 4.0), free-exercise-db (public
+    domain) and wger. Instructions from wger are used only where they are CC0. Its names, muscles
+    and equipment are used with credit
+  - Food, under Plan, Food, the plan, What it rests on: Matvaretabellen (CC BY 4.0), and Open Food
+    Facts, with its data under ODbL and its pictures under CC BY-SA
 - Price: free, with no in-app purchases
 - Trader in the EU: has to be answered for a free app too. An app that is free and earns nothing
   normally means not a trader, but the answer is the developer's own. It is asked again before the
@@ -36,24 +41,34 @@ server.
 >
 > Health: the watch app starts a strength workout for each session, so repetitions are counted
 > with the wrist down, and saves it when the session ends. Background mode: workout-processing.
-> iPhone reads weight, sleep and pulse to fit the plan, and saves what was eaten. All of it can be
-> refused, and the app still works.
+> iPhone reads weight, height, birth date, sex, steps, sleep, resting pulse and heart rate variation
+> to fit the plan, reads and saves what was eaten, and saves weight. All of it can be refused, and
+> the app still works.
+>
+> Food: choose Plan, Food, then Scan, and point the camera at the barcode of any packed food. The
+> camera is used for nothing else. The product comes from Open Food Facts and is shown before it is
+> logged. Food can also be found by name with Add food.
+>
+> Food plan: it is only for those who are 18 or older. It gives no plan for losing weight close to
+> underweight, and never less energy than the body uses at rest. It says to ask a doctor first with
+> pregnancy, illness or an eating disorder.
 >
 > Counting: open a session on the watch, choose an exercise such as a biceps curl, and curl the
 > arm with the watch. The number follows. Without movement the planned number stays.
 >
-> Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, with
-> links to the studies. The app gives no diagnosis or treatment.
+> Method: how weights, sets and swaps are decided is under Plan, Exercises, Sources, and how the
+> food plan is made is in the food plan, under What it rests on. Both link to the studies. The app
+> gives no diagnosis or treatment.
 
 ## Where Apple's rules are met
 
-| Rule         | What it asks                                | Where                                           |
-| ------------ | ------------------------------------------- | ----------------------------------------------- |
-| 1.4.1        | Say how figures are found, and see a doctor | Sources, and the note under Today, Shown        |
-| 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty  |
-| 2.5.4        | Background modes only for their purpose     | `watch/training/Awake.swift`                    |
-| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, Shown, Privacy |
-| 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | The app has no server and no advertising        |
+| Rule         | What it asks                                | Where                                                                                             |
+| ------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 1.4.1        | Say how figures are found, and see a doctor | Sources, What it rests on, and the notes under Today, Shown and in the food plan                  |
+| 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                    |
+| 2.5.4        | Background modes only for their purpose     | `watch/training/Awake.swift`                                                                      |
+| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, Shown, Privacy                                                   |
+| 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | No server and no advertising. Weights read from Health are left out of the file that is backed up |
 
 ## Pictures
 
