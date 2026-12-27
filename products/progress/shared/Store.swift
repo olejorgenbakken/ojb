@@ -14,6 +14,8 @@ import UserNotifications
   /// The next set, as it is until something else is chosen.
   var kg = 0.0
   var reps = 0
+  /// What the watch has felt of the set that is being done.
+  var felt: Felt?
   /// A stretch that is being held. It is not kept, since it is over in a minute.
   private(set) var hold: (from: Date, until: Date)?
   private let file = URL.applicationSupportDirectory.appending(path: "training.json")
@@ -75,7 +77,8 @@ import UserNotifications
     save()
   }
   func done(left: Int) {
-    change { $0.log(kg: kg, reps: reps, left: left, at: .now) }
+    change { $0.log(kg: kg, reps: reps, left: left, felt: felt, at: .now) }
+    felt = nil
     Bell.set(for: log.active?.restUntil)
   }
   func undo() {
@@ -109,6 +112,10 @@ import UserNotifications
     log.follow(aim, at: .now)
     save()
     return log.changes.last
+  }
+  func adviseNoMore(on lift: Lift) {
+    log.unadvised = (log.unadvised ?? []).union([lift.id])
+    save()
   }
   func restMore() {
     change(keeps: true) { $0.restMore(30, at: .now) }
@@ -223,7 +230,11 @@ import UserNotifications
       }
       if let sets = start.string(forKey: "sets").flatMap(Int.init) {
         self.start()
-        for _ in 0..<sets where log.active?.isOver == false { done(left: 2) }
+        for _ in 0..<sets where log.active?.isOver == false {
+          // As if the movement got smaller in every set.
+          if start.bool(forKey: "shorter") { felt = Felt(reps: reps, early: 1, late: 0.6) }
+          done(left: 2)
+        }
         if !start.bool(forKey: "rest") { skipRest() }
       }
       if start.bool(forKey: "hurt") { hurts("deltoids", isLeft: true, .moderate) }

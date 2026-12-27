@@ -35,6 +35,30 @@ nonisolated struct Exercise: Decodable, Identifiable, Hashable, Sendable {
   static func == (a: Self, b: Self) -> Bool { a.id == b.id }
   func hash(into hasher: inout Hasher) { hasher.combine(id) }
 
+  /// If each repetition moves a watch on the wrist enough to be counted.
+  ///
+  /// Where the hands are still or the load is on the legs there is nothing to count. A lunge or
+  /// one leg at a time is left out too: the watch feels both sides and cannot tell them apart.
+  var movesWrist: Bool {
+    guard kind == .strength || kind == .power, isHeld != true else { return false }
+    func isCalled(_ words: String...) -> Bool { words.contains { id.contains($0) } }
+    switch movement {
+    case "squat", "hinge":
+      return !isCalled("leg-press", "hack") && oneSided != true
+    case "pulldown":
+      return load != "body" && !isCalled("pull-up", "chin-up", "assisted")
+    case "row":
+      return load != "body" && load != "suspension" && !isCalled("inverted")
+    case "trunk-flexion":
+      return load == "body" && !isCalled("reverse")
+    case "press", "overhead-press", "chest-fly", "elbow-flexion", "elbow-extension",
+      "front-raise", "shoulder-raise", "rear-raise", "shoulder-rotation", "shrug", "pullover",
+      "olympic":
+      return true
+    default:
+      return false
+    }
+  }
   var equipment: String { Self.equipment(load) }
   static func equipment(_ load: String) -> String {
     switch load {

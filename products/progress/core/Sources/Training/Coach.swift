@@ -7,6 +7,8 @@ nonisolated struct Done: Codable, Hashable, Sendable {
   var left: Int
   var at: Date
   var isWarmup = false
+  /// What the watch felt, when it counted the set.
+  var felt: Felt?
 
   /// The most that could have been lifted once: Epley's formula, with those left counted as done.
   var strength: Double { kg * (1 + Double(reps + left) / 30) }
