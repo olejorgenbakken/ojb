@@ -4,12 +4,15 @@ enum Place: Hashable {
   case library(String?)
   case family(Family)
   case exercise(Exercise)
+  case training, food
 }
 
 extension View {
-  func opensExercises() -> some View {
+  func opensPlaces() -> some View {
     navigationDestination(for: Place.self) { place in
       switch place {
+      case .training: Training()
+      case .food: Food()
       case .library(let muscle): LibraryPage(muscle: muscle)
       case .family(let family): FamilyPage(family: family)
       case .exercise(let exercise): ExercisePage(exercise: exercise)

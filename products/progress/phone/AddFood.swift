@@ -1,0 +1,581 @@
+import SwiftUI
+import VisionKit
+
+/// What is usually eaten at this hour comes first. Searching and scanning are for the rest.
+struct AddFood: View {
+  enum Start: Identifiable {
+    case search, scan
+    var id: Self { self }
+  }
+  private enum Page: Identifiable {
+    case scan
+    case amount(Edible)
+    case form(Draft)
+    case dish(Dish)
+    var id: String {
+      switch self {
+      case .scan: "scan"
+      case .amount(let food): food.id
+      case .form(let draft): "form" + draft.id
+      case .dish(let dish): dish.id.uuidString
+      }
+    }
+  }
+  var start = Start.search
+  /// For a meal or a day that has been.
+  var at: Date?
+  @Environment(\.dismiss) private var dismiss
+  private let kitchen = Kitchen.shared
+  @State private var search = UserDefaults.standard.string(forKey: "search") ?? ""
+  @State private var page: Page?
+  @State private var looking = false
+  @State private var problem: String?
+  var body: some View {
+    let found = kitchen.find(search)
+    let code = search.filter { !$0.isWhitespace }
+    NavigationStack {
+      List {
+        if looking { ProgressView("Looking it up").frame(maxWidth: .infinity) }
+        if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill") }
+        if Products.url(code) != nil {
+          Button("Look up \(code)", systemImage: "barcode") { Task { await look(up: code) } }
+            .disabled(looking)
+        } else if search.isEmpty {
+          usual
+        } else {
+          Section {
+            ForEach(dishes, content: row)
+            if found.isEmpty, dishes.isEmpty {
+              Text("No food called \(search).").foregroundStyle(.secondary)
+            }
+            ForEach(found) { food in
+              row(food, kitchen.diary.grams(of: food)).swipeActions {
+                if food.source != .table, kitchen.diary.foods.contains(where: { $0.id == food.id })
+                {
+                  Button("Remove", systemImage: "trash", role: .destructive) {
+                    withAnimation { kitchen.forget(food) }
+                  }
+                }
+              }
+            }
+          }
+        }
+        Section {
+          Button("New food", systemImage: "square.and.pencil") {
+            page = .form(.init(id: "own:" + UUID().uuidString, name: code.isNumber ? "" : search))
+          }
+          Button("New meal", systemImage: "bookmark") { page = .dish(Dish(name: "", bites: [])) }
+        }.tint(.primary)
+      }
+      .listSectionSpacing(22)
+      .searchable(
+        text: $search, placement: .navigationBarDrawer(displayMode: .always),
+        prompt: "Food or barcode"
+      )
+      .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+        if Scanner.isSupported {
+          ToolbarItem(placement: .primaryAction) {
+            Button("Scan", systemImage: "barcode.viewfinder") { page = .scan }.tint(.primary)
+          }
+        }
+      }
+      .sheet(item: $page) { page in
+        switch page {
+        case .scan:
+          Scanner { code in
+            self.page = nil
+            Task { await look(up: code) }
+          }
+        case .amount(let food):
+          AmountSheet(food: food, at: at) { dismiss() }
+        case .dish(let dish): DishSheet(dish: dish, at: at) { dismiss() }
+        case .form(let draft):
+          FoodForm(draft: draft) { food in
+            kitchen.keep(food)
+            self.page = .amount(food)
+          }
+        }
+      }
+      .onAppear {
+        if start == .scan { page = .scan }
+      }
+      #if DEBUG
+        .task {
+          while !kitchen.isOpen { try? await Task.sleep(for: .milliseconds(100)) }
+          switch UserDefaults.standard.string(forKey: "show") {
+          case "amount", "servings", "nutrients", "nutrient", "correct", "picker":
+            page = kitchen.find(search).first.map { .amount($0) }
+          case "dish": page = kitchen.diary.dishes.first.map { .dish($0) }
+          case "form": page = .form(.init(id: "own:1", name: "Bread"))
+          default: break
+          }
+        }
+      #endif
+    }
+  }
+  private var title: String {
+    guard let at else { return "Add food" }
+    return Calendar.current.isDateInToday(at)
+      ? "Add at \(at.formatted(date: .omitted, time: .shortened))" : "Add to \(at.day)"
+  }
+  private var dishes: [Dish] {
+    kitchen.diary.dishes.filter { search.isEmpty || $0.name.localizedStandardContains(search) }
+      .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+  }
+  @ViewBuilder private var usual: some View {
+    let saved = Set(kitchen.diary.dishes.map(\.foods))
+    let plates = kitchen.diary.usual(at: at ?? .now, 4).filter { !saved.contains($0.foods) }
+    let protein = Shown.nutrients.isOn ? kitchen.protein : []
+    if !dishes.isEmpty {
+      Section {
+        ForEach(dishes, content: row)
+      } header: {
+        Head("bookmark.fill", "Saved meals")
+      }
+    }
+    if !plates.isEmpty {
+      Section {
+        ForEach(plates, id: \.foods) { plate in
+          HStack(spacing: 12) {
+            Icon(kitchen.mark(plate), size: 52)
+            row(plate.name, plate.nutrients)
+            Spacer()
+            LogButton {
+              kitchen.log(plate, at: at ?? .now)
+              dismiss()
+            }
+          }
+        }
+      } header: {
+        Head("clock.arrow.circlepath", at == nil ? "Usual now" : "Usual then")
+      }
+    }
+    if !protein.isEmpty {
+      Section {
+        ForEach(protein, id: \.food.id) { row($0.food, $0.grams) }
+      } header: {
+        Head("fish.fill", "Much protein")
+      }
+    }
+    if plates.isEmpty, protein.isEmpty {
+      Section {
+        ForEach(kitchen.likely(6)) { food in row(food, kitchen.diary.grams(of: food)) }
+      } header: {
+        Head("fork.knife", "Foods")
+      }
+    }
+  }
+  private func row(_ dish: Dish) -> some View {
+    HStack(spacing: 12) {
+      Button {
+        page = .dish(dish)
+      } label: {
+        HStack(spacing: 12) {
+          Icon(kitchen.mark(Serving(bites: dish.bites)), size: 52)
+          row(dish.name, dish.nutrients)
+        }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+      }.buttonStyle(.plain)
+      LogButton {
+        kitchen.put(dish.served(at: at ?? .now))
+        dismiss()
+      }
+    }
+  }
+  private func row(_ food: Edible, _ grams: Double) -> some View {
+    HStack(spacing: 12) {
+      Button {
+        page = .amount(food)
+      } label: {
+        FoodRow(food: food, grams: grams).frame(maxWidth: .infinity, alignment: .leading)
+          .contentShape(.rect)
+      }.buttonStyle(.plain)
+      LogButton { log(food, grams) }
+    }
+  }
+  private func row(_ name: String, _ nutrients: Nutrients) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(name).fontWeight(.medium)
+      if let figures = nutrients.figures {
+        Text(figures).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      }
+    }
+  }
+  private func log(_ food: Edible, _ grams: Double) {
+    kitchen.log(food, grams, at: at ?? .now)
+    dismiss()
+  }
+  /// What is known here already is not looked up again.
+  private func look(up code: String) async {
+    if let known = kitchen.diary.foods.first(where: { $0.id == "off:" + code }) {
+      page = .amount(known)
+      return
+    }
+    guard let url = Products.url(code) else {
+      problem = "\(code) is not the barcode of a food."
+      return
+    }
+    (looking, problem) = (true, nil)
+    defer { looking = false }
+    do {
+      var request = URLRequest(url: url)
+      // They ask every app to say what it is.
+      request.setValue("Progress/1 (party.lmfaole.progress)", forHTTPHeaderField: "User-Agent")
+      let (data, answer) = try await URLSession.shared.data(for: request)
+      let status = (answer as? HTTPURLResponse)?.statusCode ?? 0
+      guard status == 200 || status == 404 else {
+        problem = "Open Food Facts answered \(status). Try again, or make a new food."
+        return
+      }
+      let found = status == 200 ? try Products.read(data, code: code, kitchen.kinds) : nil
+      // Anyone can write there, so the figures are shown before anything is logged.
+      page = .form(
+        found?.food.map { .init($0) } ?? .init(id: "off:" + code, name: found?.name ?? ""))
+      if found == nil { problem = "\(code) is not in Open Food Facts." }
+    } catch {
+      problem = "Open Food Facts could not be reached. \(error.localizedDescription)"
+    }
+  }
+}
+extension String {
+  fileprivate var isNumber: Bool { !isEmpty && allSatisfy(\.isNumber) }
+}
+
+/// How much, and when. It starts at what was eaten last time.
+struct AmountSheet: View {
+  var food: Edible
+  var bite: Bite?
+  var at: Date?
+  var done: () -> Void
+  @Environment(\.dismiss) private var dismiss
+  var body: some View {
+    NavigationStack {
+      AmountPage(food: food, bite: bite, at: at, done: done)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+        }
+    }
+  }
+}
+
+/// How much of a food, in grams or in servings, with all that can be changed about it.
+struct AmountPage: View {
+  private var bite: Bite?
+  private var done: () -> Void
+  /// Takes the amount instead of the log, for a food in a saved meal.
+  private var commit: ((Edible, Double) -> Void)?
+  @Environment(\.dismiss) private var dismiss
+  private let kitchen = Kitchen.shared
+  @State private var food: Edible
+  @State private var grams: Double
+  /// Nothing is grams.
+  @State private var unit: Edible.Portion?
+  @State private var at: Date
+  @FocusState private var isTyping: Bool
+  init(
+    food: Edible, grams: Double? = nil, bite: Bite? = nil, at: Date? = nil,
+    done: @escaping () -> Void = {}, commit: ((Edible, Double) -> Void)? = nil
+  ) {
+    let diary = Kitchen.shared.diary
+    let grams = grams ?? bite?.grams ?? diary.grams(of: food)
+    (self.bite, self.done, self.commit) = (bite, done, commit)
+    _food = State(initialValue: food)
+    _grams = State(initialValue: grams)
+    _unit = State(initialValue: diary.count(grams, of: food)?.portion)
+    _at = State(initialValue: bite?.at ?? at ?? .now)
+  }
+  var body: some View {
+    let nutrients = food.per100 * (grams / 100)
+    let portions = kitchen.diary.portions(of: food)
+    List {
+      Section {
+        VStack(spacing: 10) {
+          Icon(kitchen.mark(food), size: 96)
+          Text(food.name).font(.sans(20, .title3, bold: true)).multilineTextAlignment(.center)
+        }.frame(maxWidth: .infinity).listRowBackground(Color.clear)
+      }
+      Section {
+        Stepper {
+          VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+              TextField("0", value: count, format: .number.precision(.fractionLength(0...2)))
+                .keyboardType(.decimalPad).focused($isTyping).fixedSize().accessibilityLabel(
+                  "Amount"
+                )
+                .font(.sans(44, .largeTitle, bold: true))
+              Text(unit?.name ?? "g").foregroundStyle(.secondary)
+            }
+            if unit != nil {
+              Text(grams.amount("g")).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            }
+          }.monospacedDigit().alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+        } onIncrement: {
+          count.wrappedValue += step
+        } onDecrement: {
+          count.wrappedValue = max(0, count.wrappedValue - step)
+        }
+        choice("Gram", nil)
+        ForEach(portions, id: \.self) { choice($0.name.capital, $0) }
+        NavigationLink {
+          ServingsPage(food: food)
+        } label: {
+          Label("Edit servings", systemImage: "slider.horizontal.3")
+        }
+      }
+      Section {
+        if Shown.calories.isOn || Shown.nutrients.isOn {
+          Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 12) {
+            GridRow {
+              Text("")
+              Text(grams.amount("g")).fontWeight(.medium)
+              Text("100 g")
+            }.font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            if Shown.calories.isOn {
+              figure("Energy", nutrients.kcal, food.per100.kcal, "kcal")
+            }
+            if Shown.nutrients.isOn {
+              figure("Protein", nutrients.protein, food.per100.protein)
+              figure("Carbohydrate", nutrients.carbs, food.per100.carbs)
+              figure(.sugars)
+              figure("Fat", nutrients.fat, food.per100.fat)
+              figure(.saturated)
+              figure("Fibre", nutrients.fibre, food.per100.fibre)
+              figure(.salt)
+            }
+          }
+        }
+        AllNutrients(name: food.short, bites: [Bite(food, grams, at: at)])
+        NavigationLink {
+          CorrectPage(food: food, bite: bite) { new in
+            food = new
+            guard var bite = current else { return }
+            bite.food = new
+            kitchen.put([bite])
+          }
+        } label: {
+          Label("Correct the figures", systemImage: "square.and.pencil")
+        }
+      } footer: {
+        Text(food.source.name)
+      }.monospacedDigit()
+      if commit == nil {
+        Section { DatePicker("Eaten", selection: $at, in: ...max(.now, at)) }
+      }
+      if bite != nil || commit != nil {
+        Section {
+          NavigationLink {
+            FoodPicker { change(to: $0) }
+          } label: {
+            Label("Change to another food", systemImage: "arrow.left.arrow.right")
+          }
+          if let bite = current {
+            Button("Remove", systemImage: "trash", role: .destructive) {
+              kitchen.remove([bite])
+              dismiss()
+              done()
+            }
+          }
+        }
+      }
+    }
+    .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
+    .scrollDismissesKeyboard(.interactively)
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItemGroup(placement: .keyboard) {
+        Spacer()
+        Button("Done") { isTyping = false }
+      }
+    }
+    // The size of a serving can change on its own page.
+    .onChange(of: portions) {
+      guard let old = unit, !portions.contains(old) else { return }
+      let times = grams / old.grams
+      unit = portions.first { $0.name == old.name }
+      if let unit { grams = times * unit.grams }
+    }
+    .safeAreaBar(edge: .bottom) {
+      if !isTyping {
+        Button {
+          save()
+          dismiss()
+          done()
+        } label: {
+          Label(bite == nil && commit == nil ? "Log" : "Save", systemImage: "checkmark")
+            .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
+        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo).disabled(grams <= 0)
+          .padding(.horizontal, 20).padding(.bottom, 8)
+      }
+    }
+    #if DEBUG
+      .shows("servings") { ServingsPage(food: food) }
+      .shows("nutrients") {
+        NutrientsPage(name: food.short, bites: [Bite(food, grams, at: at)])
+      }
+      .shows("nutrient") { NutrientPage(nutrient: .iron, bites: [Bite(food, grams, at: at)]) }
+      .shows("correct") { CorrectPage(food: food, bite: bite) { _ in } }
+      .shows("picker") { FoodPicker { _ in } }
+    #endif
+  }
+  /// The bite as it is now, since a correction can have changed it.
+  private var current: Bite? {
+    bite.flatMap { bite in kitchen.diary.bites.first { $0.id == bite.id } }
+  }
+  private var step: Double { unit == nil ? 10 : 0.5 }
+  private var count: Binding<Double> {
+    Binding {
+      grams / (unit?.grams ?? 1)
+    } set: {
+      grams = min(5000, max(0, $0 * (unit?.grams ?? 1)))
+    }
+  }
+  private func save() {
+    if let commit {
+      commit(food, grams)
+    } else if var bite = current {
+      (bite.food, bite.grams, bite.at) = (food, grams, at)
+      kitchen.put([bite])
+    } else {
+      kitchen.log(food, grams, at: at)
+    }
+  }
+  /// As many servings as before when the new food has the same one, or else what is usual of it.
+  private func change(to new: Edible) {
+    let same = unit.flatMap { old in
+      kitchen.diary.portions(of: new).first { $0.name == old.name }
+    }
+    if let same, let old = unit {
+      grams = grams / old.grams * same.grams
+      unit = same
+    } else {
+      grams = kitchen.diary.grams(of: new)
+      unit = kitchen.diary.count(grams, of: new)?.portion
+    }
+    food = new
+  }
+  private func choice(_ name: String, _ portion: Edible.Portion?) -> some View {
+    Button {
+      if let portion { grams = grams / (unit?.grams ?? grams) * portion.grams }
+      unit = portion
+    } label: {
+      HStack {
+        Ends {
+          Text(name)
+        } end: {
+          if let portion {
+            Text(portion.grams.amount("g")).foregroundStyle(.secondary).monospacedDigit()
+          }
+        }
+        Image(systemName: "checkmark").fontWeight(.semibold).opacity(unit == portion ? 1 : 0)
+          .accessibilityHidden(true)
+      }
+    }.foregroundStyle(.primary).accessibilityAddTraits(unit == portion ? .isSelected : [])
+  }
+  /// Left out when it is not known, as many labels say nothing about it.
+  @ViewBuilder private func figure(_ one: Nutrient) -> some View {
+    if let whole = food.more?[one] {
+      figure(one.name, whole * grams / 100, whole)
+    }
+  }
+  private func figure(_ name: String, _ now: Double?, _ whole: Double?, _ unit: String = "g")
+    -> some View
+  {
+    GridRow {
+      Text(name).frame(maxWidth: .infinity, alignment: .leading)
+      Text(now?.amount(unit) ?? "Not known").fontWeight(.medium)
+      Text(whole?.amount(unit) ?? "").foregroundStyle(.secondary)
+    }.accessibilityElement(children: .combine)
+  }
+}
+extension String {
+  fileprivate var capital: String { prefix(1).uppercased() + dropFirst() }
+}
+#if DEBUG
+  extension View {
+    /// Opens a page at once, to look at it: `-show servings`.
+    func shows(_ name: String, @ViewBuilder _ page: @escaping () -> some View) -> some View {
+      modifier(Opened(name: name, page: page))
+    }
+  }
+  private struct Opened<Page: View>: ViewModifier {
+    var name: String
+    @ViewBuilder var page: () -> Page
+    @State private var isOpen = false
+    func body(content: Content) -> some View {
+      content.navigationDestination(isPresented: $isOpen, destination: page)
+        .task {
+          try? await Task.sleep(for: .seconds(1))
+          isOpen = UserDefaults.standard.string(forKey: "show") == name
+        }
+    }
+  }
+#endif
+extension Edible.Source {
+  fileprivate var name: String {
+    switch self {
+    case .table: "Matvaretabellen, Norwegian Food Safety Authority"
+    case .product: "Open Food Facts, checked by you"
+    case .own: "Typed in by you"
+    }
+  }
+}
+
+/// Reads the barcode on a product with the camera.
+struct Scanner: View {
+  /// A build that does not say why it needs the camera may not open it.
+  static let isSupported =
+    DataScannerViewController.isSupported
+    && Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil
+  var found: (String) -> Void
+  @Environment(\.dismiss) private var dismiss
+  var body: some View {
+    NavigationStack {
+      Group {
+        if DataScannerViewController.isAvailable {
+          Camera(found: found).ignoresSafeArea()
+        } else {
+          ContentUnavailableView(
+            "The camera is off", systemImage: "barcode.viewfinder",
+            description: Text(
+              "Turn it on for Progress in Settings, or write the barcode in the search field."))
+        }
+      }
+      .navigationTitle("Scan").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+      }
+    }
+  }
+}
+private struct Camera: UIViewControllerRepresentable {
+  var found: (String) -> Void
+  func makeCoordinator() -> Finder { Finder(found: found) }
+  func makeUIViewController(context: Context) -> DataScannerViewController {
+    let scanner = DataScannerViewController(
+      recognizedDataTypes: [.barcode(symbologies: [.ean13, .ean8, .upce])],
+      isHighlightingEnabled: true)
+    scanner.delegate = context.coordinator
+    try? scanner.startScanning()
+    return scanner
+  }
+  func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {}
+  final class Finder: DataScannerViewControllerDelegate {
+    var found: ((String) -> Void)?
+    init(found: @escaping (String) -> Void) { self.found = found }
+    func dataScanner(
+      _ scanner: DataScannerViewController, didAdd items: [RecognizedItem],
+      allItems: [RecognizedItem]
+    ) {
+      for case .barcode(let code) in items {
+        guard let text = code.payloadStringValue, let found else { continue }
+        // Only the first, as it goes on reading while the page closes.
+        self.found = nil
+        scanner.stopScanning()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        found(text)
+        return
+      }
+    }
+  }
+}

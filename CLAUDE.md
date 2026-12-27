@@ -204,6 +204,20 @@ session ID, since names change.
 
 A new session is for work none of these own. It is closed when the work is in `main`.
 
+## Simulators are shared
+
+All sessions run on one Mac, and too many simulators at once make it unusable for the
+owner.
+
+- **At most two are booted on the whole Mac**, counting everyone's: one iPhone and one
+  watch. Look first with `xcrun simctl list devices booted`.
+- **When it is full, do other work and look again later.** Never shut down a simulator
+  another session is using. Ask that session if it has been left on.
+- **Boot it when you are ready to look, and shut it down right after**, with
+  `xcrun simctl shutdown <id>`. Build first, for `generic/platform=iOS Simulator` or
+  `generic/platform=watchOS Simulator`, since that needs none booted.
+- **One build at a time in each session**, and none left running in the background.
+
 ## Commits
 
 Conventional commits, lower-case subject, imperative mood, scoped to the

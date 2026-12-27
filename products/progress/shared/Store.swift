@@ -250,7 +250,9 @@ import UserNotifications
     /// Shows training that never happened. It is never saved.
     func pretend() {
       isPretending = true
-      log = .example(in: Library.shared.byID, until: .now, stuck: "machine-pec-fly")
+      log = .example(
+        in: Library.shared.byID, until: .now, stuck: "machine-pec-fly",
+        form: Vital.nights(until: .now).form)
     }
   #endif
 }

@@ -1,13 +1,16 @@
 import SwiftUI
 
 @main struct ProgressSketch: App {
+  @Environment(\.scenePhase) private var phase
   @State private var model = Model()
-  @State private var tab = UserDefaults.standard.string(forKey: "tab") ?? "today"
+  /// Training and food are pages in these, and a sketch can still be started at them.
+  @State private var tab =
+    ["training": "plan", "plan": "plan", "body": "body"][
+      UserDefaults.standard.string(forKey: "tab") ?? ""] ?? "today"
   /// The welcome is shown once, also when it is skipped.
   @AppStorage("welcomed") private var welcomed = false
   @State private var welcoming = false
   @State private var starts = false
-  @Environment(\.scenePhase) private var phase
   /// The place that is near is chosen, when there is one that wants to be.
   private func arrive() async {
     guard Store.shared.log.spots.contains(where: { $0.point != nil }),
@@ -20,12 +23,9 @@ import SwiftUI
       @Bindable var model = model
       TabView(selection: $tab) {
         Tab("Today", systemImage: "sun.max", value: "today") { Today() }
-        Tab("Training", systemImage: "dumbbell", value: "training") { Training() }
-        if Shown.food.isOn {
-          Tab("Food", systemImage: "fork.knife", value: "food") { Food() }
-        }
-        if Shown.weight.isOn || Shown.recovery.isOn {
-          Tab("Body", systemImage: "figure", value: "body") { NavigationStack { BodyPage() } }
+        Tab("Plan", systemImage: "list.bullet.clipboard", value: "plan") { PlanPage() }
+        Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: "body") {
+          NavigationStack { BodyPage().opensPlaces() }
         }
       }
       .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("-icons"))) {
@@ -66,12 +66,25 @@ import SwiftUI
           still.disablesAnimations = true
           withTransaction(still) { welcoming = true }
         }
+        await Kitchen.shared.open()
+        Kitchen.shared.review(Store.shared.log)
       }
-      .onChange(of: phase) { if phase == .active { Task { await arrive() } } }
+      .onChange(of: Store.shared.log.workouts.count) {
+        if Kitchen.shared.isOpen { Kitchen.shared.review(Store.shared.log) }
+      }
+      .onChange(of: phase) {
+        guard phase == .active else { return }
+        Task { await arrive() }
+        guard Kitchen.shared.isOpen else { return }
+        Task {
+          await Kitchen.shared.refresh()
+          Kitchen.shared.review(Store.shared.log)
+        }
+      }
       .task {
         guard UserDefaults.standard.bool(forKey: "end") else { return }
         try? await Task.sleep(for: .seconds(2))
-        func lists(_ view: UIView) -> [UICollectionView] {
+        @MainActor func lists(_ view: UIView) -> [UICollectionView] {
           ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(lists)
         }
         for _ in 0..<3 {
