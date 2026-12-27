@@ -141,6 +141,13 @@ private func food(_ id: String, _ iron: Double? = nil, kcal: Double = 100) -> Ed
     #expect(diary.dish(plate)?.name == "Weekend")
     #expect(Set(plate.bites.map(\.id)).isDisjoint(with: dish.bites.map(\.id)))
   }
+  @Test func weighingsFromHealthAreNotKept() {
+    var diary = Diary()
+    diary.weigh(Weighing(at: .now, kg: 80))
+    diary.read([Weighing(at: .now - 60, kg: 81, isFromHealth: true)], from: .distantPast)
+    #expect(diary.weighings.map(\.kg) == [81, 80])
+    #expect(diary.kept.weighings.map(\.kg) == [80])
+  }
   @Test func aDiaryFromAnOlderVersionIsRead() throws {
     let old = #"{"person":{},"bites":[],"weighings":[],"foods":[],"shifts":[]}"#
     let diary = try JSONDecoder().decode(Diary.self, from: Data(old.utf8))

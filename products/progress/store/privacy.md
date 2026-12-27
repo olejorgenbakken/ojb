@@ -4,9 +4,9 @@ Progress has no account, no ads and no tracking. The developer receives nothing.
 
 ## What stays on the device
 
-What is logged is kept on the iPhone and the Apple Watch: sessions, weights, pain, the goal, places and food. A backup of the device includes it. Deleting the app deletes it.
+What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes it, but not weights, sleep, steps or pulse read from Health. Deleting the app deletes it.
 
-What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same.
+What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is left to eat today is sent from the iPhone to the Apple Watch.
 
 ## Health
 
@@ -15,7 +15,7 @@ Each kind of data is asked for when it is first needed, and each can be refused.
 - Read: weight, height, birth date, sex, steps, sleep, resting pulse, heart rate variation, heart rate, energy burned in a workout, and the energy, protein, carbohydrate, fat and fibre that was eaten
 - Saved: finished sessions as workouts with heart rate and energy, what was eaten with its vitamins and minerals, and weight
 
-What is turned off under Shown is neither asked for nor read.
+When food, weight, or sleep and pulse is turned off under Shown, it is neither asked for nor read. The watch still measures heart rate during a session.
 
 It is used to fit the training and the food, and to show it. It is never used for ads, never sold, and never sent to anyone. What is saved in Health stays there when the app is deleted, and can be removed in the Health app.
 
@@ -25,7 +25,7 @@ The location is used to choose the place that is near, if a place is saved with 
 
 ## Movement
 
-The watch counts repetitions from how the wrist moves. The movement itself is not kept. The count, and how far the wrist turned, are kept with the set.
+The watch counts repetitions from how the wrist moves. The movement itself is not kept. The count is kept with the set.
 
 ## Camera
 

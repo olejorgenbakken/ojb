@@ -189,10 +189,16 @@ offers no weight loss and does not ask for weighing.
 
 ## The watch
 
-**One app, Training. Food is information in it**: calories, protein, carbohydrate and fat left
-today, and nothing about food can be added there. The Food app that was made first goes away.
-The crown changes the number, a double tap takes the likely answer, and the watch taps the wrist
-when a rest is over.
+**One app, Training.** The crown changes the number, a double tap takes the likely answer, and
+the watch taps the wrist when a rest is over. There was a Food app too, and he chose to remove it.
+
+**Food is one page in it, only to look at**: what is left today of calories, protein, carbs and
+fat. What is off under Shown is not there. How is provisional:
+
+- The phone sends the figures, and only those that are on. The watch does not read food from Health.
+- There is no page until the phone has sent something, or when there is no plan and nothing eaten.
+- Without a plan it says what is eaten, since there is nothing to be left of.
+- On a day the phone has not sent, nothing is eaten yet and the targets are the same.
 
 **The watch counts the repetitions**, which he asked for. He has approved these:
 
