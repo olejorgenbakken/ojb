@@ -1,7 +1,8 @@
 import AppKit
 import SceneKit
 
-/// Takes the still pictures of the body, in the same room as the apps show it.
+/// Takes the still pictures of the body, in the same room as the apps show it. With names of
+/// movements after it, it takes only those: small ones, since the library has hundreds.
 @main struct Run {
   static func main() {
     let theatre = Theatre()
@@ -19,6 +20,17 @@ import SceneKit
       try! NSBitmapImageRep(data: image.tiffRepresentation!)!.representation(
         using: .png, properties: [:])!.write(to: URL(filePath: "../stills/\(name).png"))
     }
+    func small(_ name: String, _ side: Int) {
+      SCNTransaction.flush()
+      let image = renderer.snapshot(
+        atTime: 0, with: CGSize(width: side, height: side), antialiasingMode: .multisampling4X)
+      let file = CGImageDestinationCreateWithURL(
+        URL(filePath: "../moves/\(name).heic") as CFURL, "public.heic" as CFString, 1, nil)!
+      CGImageDestinationAddImage(
+        file, image.cgImage(forProposedRect: nil, context: nil, hints: nil)!,
+        [kCGImageDestinationLossyCompressionQuality: 0.75] as CFDictionary)
+      precondition(CGImageDestinationFinalize(file), name)
+    }
     func paint(_ parts: [String], _ ink: NSColor, _ more: [String] = []) {
       theatre.paint(
         Dictionary(uniqueKeysWithValues: parts.map { ($0, ink) } + more.map { ($0, helps) }),
@@ -28,12 +40,18 @@ import SceneKit
     theatre.fill(
       CGSize(width: 360, height: 360), free: CGRect(x: 14, y: 14, width: 332, height: 332),
       above: nil)
-    for move in Move.all {
+    func pose(_ move: Move) -> String {
       paint(move.main, green, move.helps)
       theatre.face(move.turn)
       theatre.show(move, still: move.bench == nil ? 0.8 : 0.7, alone: true)
-      shoot("move-" + move.name.lowercased().replacingOccurrences(of: " ", with: "-"), 360)
+      return "move-" + move.name.lowercased().replacingOccurrences(of: " ", with: "-")
     }
+    let names = CommandLine.arguments.dropFirst()
+    guard names.isEmpty else {
+      for name in names { small(pose(Move.named(name)), 256) }
+      return
+    }
+    for move in Move.all { shoot(pose(move), 360) }
     theatre.show(nil, still: 0)
     let groups: [(String, [String], V3, Float, Float)] = [
       ("Chest", ["chest"], V3(0, 5, 0), 2.9, 0.25),
