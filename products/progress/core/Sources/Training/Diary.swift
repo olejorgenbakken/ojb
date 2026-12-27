@@ -26,6 +26,8 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     return isKept == true ? plan.kept : plan
   }
 
+  /// Whether food is in use: there is a plan, or something was logged.
+  var isBegun: Bool { chosen != nil || bites.contains { !$0.isGone } }
   var targets: Nutrients? { plan?.targets }
 
   // MARK: What was eaten

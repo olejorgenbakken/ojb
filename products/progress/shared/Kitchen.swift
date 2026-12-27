@@ -171,15 +171,11 @@ import SwiftUI
       steps: body.steps.average(28, at: .now),
       sessions: Int((Double(done.count) / weeks).rounded()))
   }
-  /// Keeps what a person said, for the food plan to start from.
-  func keep(_ person: Person, kg: Double?) {
+  func follow(_ plan: FoodPlan, _ person: Person, kg: Double?) {
+    diary.chosen = plan
     diary.person = person
     if let kg { diary.weigh(weighing(kg)) }
     save()
-  }
-  func follow(_ plan: FoodPlan, _ person: Person, kg: Double?) {
-    diary.chosen = plan
-    keep(person, kg: kg)
   }
   /// Goes back to how it was before a plan was chosen.
   func restore(_ old: Diary) {

@@ -50,6 +50,17 @@ enum Shown: String, CaseIterable, Identifiable {
     case .body: "Body"
     }
   }
+  /// What a person goes without when it is off.
+  var without: String {
+    switch self {
+    case .food: "Off: no food log, no food plan and no calories"
+    case .calories: "Off: the food plan is still made, without showing calories"
+    case .nutrients: "Off: the food plan is still made, without showing grams"
+    case .weight: "Off: no weighing, and food can only aim to keep the weight"
+    case .recovery: "Off: no advice on sleep, and no link between sleep and strength"
+    case .body: "Off: muscles are named, not drawn. Exercises still show how they are done"
+    }
+  }
   var mark: Mark {
     switch self {
     case .food: .topic(.food)
@@ -76,7 +87,14 @@ enum Shown: String, CaseIterable, Identifiable {
         ) {
           HStack(spacing: 14) {
             Icon(one.mark)
-            Text(one.name).fontWeight(.medium)
+            #if os(iOS)
+              VStack(alignment: .leading, spacing: 1) {
+                Text(one.name).fontWeight(.medium)
+                Text(one.without).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              }
+            #else
+              Text(one.name).fontWeight(.medium)
+            #endif
           }
         }.tint(.go)
       }

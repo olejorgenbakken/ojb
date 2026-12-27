@@ -161,15 +161,21 @@ Provisional, chosen while he was away and not confirmed by him:
 
 ## The first launch
 
-**The welcome is filled in from Health** (weight, height, age and sex), so a person types less. He
-decided that, and that it must work when Health is refused.
+- **What the app is used for is chosen in the welcome**, and it says what happens when something is
+  off.
+- **The welcome is short, and a feature is set up when it is first met.** He asked for both to be
+  looked into.
+- **Weight, height, age and sex are filled in from Health**, so a person types less, and it must work
+  when Health is refused.
 
 Provisional, how it was done and not confirmed by him:
 
-- It is one page, You, before the first session. Health is asked for by its button, not by the page.
-- The answers are kept for the food plan, which is still set up the first time it is wanted.
-- The page is gone when food is off, and weight is gone from it when weight is off.
-- Every field can be left empty. Skip keeps no typed answer.
+- Three pages: goal and place, what is shown, and the first session.
+- The longest session and what comes first are changed on the session itself, which follows at once.
+- Weight, height, age and sex moved from the welcome to the food plan, the only place that uses them.
+- Everything is still on to begin with. Calories and nutrients are chosen with the first food plan.
+- What is on takes no room before it is set up, other than the one place that offers it.
+- One line for each switch says what goes when it is off, before it is turned off.
 
 ## What a person can leave out
 
@@ -193,7 +199,7 @@ How the rest works was chosen while he was away, so it is provisional:
   "hidden", and the app never offers to turn it on again.
 - The page does not ask why, and there is no "sensitive" mode, since that would name the person
   instead of the choice.
-- The eye is on the first page of the welcome too, since the body is shown on the third.
+- The switches come before the first body in the welcome, so it is never shown to someone who turns it off.
 - Training is the same whatever is off.
 - A plan for losing or gaining becomes one that keeps the weight while weight is off, and comes
   back when it is on again. The app does not change the plan in between.

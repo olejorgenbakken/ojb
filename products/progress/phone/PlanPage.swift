@@ -189,6 +189,8 @@ private struct WeekGrid: View {
     let slept = byDay(kitchen.body.sleep)
     let walked = byDay(kitchen.body.steps)
     let sessions = store.log.workouts.count { $0.began >= days[0] }
+    // What nothing is known about yet has no row.
+    let isKnown = { (readings: [Date: Double]) in readings.keys.contains { $0 >= days[0] } }
     let rows =
       // A day without a session is a day of rest, and not a day that was missed.
       [
@@ -197,26 +199,28 @@ private struct WeekGrid: View {
           sum: "\(sessions) of \(store.log.plans.count) sessions"
         ) { trained.contains($0) ? .met : .unknown }
       ]
-      + (Shown.food.isOn
+      + (Shown.food.isOn && kitchen.diary.isBegun
         ? [
           row(.topic(.food), "Eat", days) { day in
             guard let plan, let one = eaten[day] else { return .unknown }
             return plan.isMet(by: one) ? .met : .missed
           }
         ] : [])
-      + (Shown.recovery.isOn
+      + (Shown.recovery.isOn && isKnown(slept)
         ? [
           row(.topic(.sleep), "Sleep", days) {
             slept[$0].map { $0 >= 7 ? .met : .missed } ?? .unknown
           }
         ] : [])
-      + [
-        row(.symbol("figure.walk", .go), "Walk", days) { day in
-          let isEnough = walked[day].map { $0 >= Double(kitchen.diary.stepGoal) }
-          // Today is not over.
-          return isEnough == true ? .met : isEnough == nil || day == today ? .unknown : .missed
-        }
-      ]
+      + (!isKnown(walked)
+        ? []
+        : [
+          row(.symbol("figure.walk", .go), "Walk", days) { day in
+            let isEnough = walked[day].map { $0 >= Double(kitchen.diary.stepGoal) }
+            // Today is not over.
+            return isEnough == true ? .met : isEnough == nil || day == today ? .unknown : .missed
+          }
+        ])
     Section {
       if size.isAccessibilitySize {
         // Eight columns have no room for letters this large.

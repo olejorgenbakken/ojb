@@ -326,7 +326,7 @@ struct Today: View {
         AdviceSection()
         if kitchen.isOpen {
           DaySoFar()
-          if Shown.food.isOn { EatNext() }
+          if Shown.food.isOn, kitchen.diary.isBegun { EatNext() }
         }
       }
       .listSectionSpacing(22)
