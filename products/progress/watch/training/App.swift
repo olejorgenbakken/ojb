@@ -303,7 +303,7 @@ struct SessionPage: View {
   ) -> some View {
     VStack(spacing: 2) {
       Button(name, systemImage: icon, action: action).labelStyle(.iconOnly).tint(tint).font(.title3)
-      Text(name).font(.caption)
+      Text(name).font(.caption).accessibilityHidden(true)
     }
   }
 }
