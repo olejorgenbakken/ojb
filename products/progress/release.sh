@@ -1,33 +1,55 @@
 #!/bin/bash
-# Checks what App Store review stops, then signs and uploads. Uploading is asked about first.
-# release.sh check stops after the checks. Safe to run again: the build number is the time.
+# release.sh check says what App Store review would stop. Nothing is signed or uploaded.
+# release.sh archive builds what is uploaded, without uploading it.
+# release.sh testflight and store sign and upload. Only .github/workflows/progress.yml runs them,
+# since the key is in the secrets there. Safe to run again: the build number is the time.
 set -euo pipefail
 cd "$(dirname "$0")"
+to=${1:-check}
 bad=0
 say() {
   echo "- $*"
   bad=1
 }
+# Stops the App Store, but not a build for testing.
+later() {
+  echo "- For the App Store: $*"
+  case $to in check | store) bad=1 ;; esac
+}
 stop() {
   printf '%s\n' "$@" >&2
   exit 1
 }
+failed() {
+  grep -E 'error:' "$2" | sort -u | head -10 >&2 || tail -40 "$2" >&2
+  stop "$1 All of it is in products/progress/$2"
+}
+case $to in
+check | archive) ;;
+testflight | store)
+  [ "${GITHUB_ACTIONS:-}" = true ] || stop "Signing is only done on GitHub. Start it at" \
+    "https://github.com/olejorgenbakken/ole-jorgen/actions/workflows/progress.yml"
+  for one in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+    [ -n "${!one:-}" ] || stop "$one is empty. products/progress/store/testflight.md says where it comes from."
+  done
+  ;;
+*) stop "Use check, archive, testflight or store." ;;
+esac
 out=build/release
 rm -rf "$out"
 mkdir -p "$out"
-./fits.sh
+case $to in check | store) ./fits.sh ;; esac
 
 sdk=$(xcrun --sdk iphoneos --show-sdk-version)
 [ "${sdk%%.*}" -ge 26 ] || say "The SDK is $sdk, and Apple takes 26 or later. Update Xcode."
 
 echo "Building without signing"
+archive=$out/Progress.xcarchive
 xcodebuild -project Progress.xcodeproj -scheme Progress -configuration Release \
   -destination generic/platform=iOS -derivedDataPath build/xcode -quiet \
-  CODE_SIGNING_ALLOWED=NO build >"$out/build.txt" 2>&1 || {
-  grep -E 'error:' "$out/build.txt" | head -5 >&2 || true
-  stop "The build failed. All of it is in products/progress/$out/build.txt"
-}
-app=build/xcode/Build/Products/Release-iphoneos/Progress.app
+  -archivePath "$archive" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d%H%M)" \
+  archive >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
+app=$archive/Products/Applications/Progress.app
 watch=$app/Watch/Training.app
 [ -d "$watch" ] || say "The watch app is not in the iPhone app."
 [ "$(find "$app/Watch" -maxdepth 1 -name '*.app' 2>/dev/null | wc -l)" -le 1 ] ||
@@ -38,10 +60,10 @@ value() { plutil -extract "$2" raw "$1/Info.plist" 2>/dev/null || true; }
 explained() {
   local app=$1 framework=$2 key=$3 name
   name=$(basename "$app" .app)
-  if otool -L "$app/$name" | grep -q "/$framework.framework/"; then
+  if grep -q "/$framework.framework/" <<<"$(otool -L "$app/$name")"; then
     [ -n "$(value "$app" "$key")" ] || say "$name uses $framework without $key."
   else
-    [ -z "$(value "$app" "$key")" ] || say "$name has $key, but does not use $framework yet."
+    [ -z "$(value "$app" "$key")" ] || later "$name has $key, but does not use $framework yet."
   fi
 }
 for one in "$app" "$watch"; do
@@ -65,8 +87,8 @@ while read -r one; do
 done < <(find "$app" -name '*.appex' -type d)
 # The camera is reached through more than one framework.
 if [ -n "$(value "$app" NSCameraUsageDescription)" ] &&
-  ! otool -L "$app/Progress" | grep -qE '/(AVFoundation|VisionKit)\.framework/'; then
-  say "Progress has NSCameraUsageDescription, but does not use the camera yet."
+  ! grep -qE '/(AVFoundation|VisionKit)\.framework/' <<<"$(otool -L "$app/Progress")"; then
+  later "Progress has NSCameraUsageDescription, but does not use the camera yet."
 fi
 [ -f "$app/privacy.md" ] || say "The privacy text is not in the app."
 
@@ -74,8 +96,8 @@ part() { awk -v want="## $1" '/^## / { on = ($0 == want); next } on' store/listi
 fits() {
   local text
   text=$(part "$1")
-  [ -n "$text" ] || { say "$1 is empty in store/listing.md."; return; }
-  [ "$(printf %s "$text" | wc -m)" -le "$2" ] || say "$1 is longer than $2 characters."
+  [ -n "$text" ] || { later "$1 is empty in store/listing.md."; return; }
+  [ "$(printf %s "$text" | wc -m)" -le "$2" ] || later "$1 is longer than $2 characters."
 }
 fits Name 30
 fits Subtitle 30
@@ -85,43 +107,41 @@ fits Description 4000
 for page in "Support URL" "Privacy policy URL"; do
   url=$(part "$page")
   if [ -z "$url" ]; then
-    say "$page is empty in store/listing.md."
+    later "$page is empty in store/listing.md."
   elif ! curl -fsSL --max-time 20 -o /dev/null "$url"; then
-    say "$page does not answer: $url"
+    later "$page does not answer: $url"
   fi
 done
 
 [ "$bad" = 0 ] || stop "Not ready. Nothing is uploaded."
 echo "Ready"
-[ "${1:-}" != check ] || exit 0
+[ "$to" != check ] || exit 0
 
-# shellcheck disable=SC1091
-[ ! -f ../../.env.local ] || . ../../.env.local
-[ -n "${APPLE_TEAM_ID:-}" ] || stop "No APPLE_TEAM_ID in .env.local." \
-  "It is at https://developer.apple.com/account under Membership details."
-build=$(date -u +%Y%m%d%H%M)
-read -rp "Upload build $build to App Store Connect? Type yes: " answer
-[ "$answer" = yes ] || stop "Nothing is uploaded."
+# An archive without a signature has no entitlements, and the export takes them from it. Signing
+# the archive itself would make a new development certificate on every clean machine.
+xcodebuild -project Progress.xcodeproj -alltargets -configuration Release -showBuildSettings -json \
+  2>/dev/null >"$out/settings.json"
+while read -r one; do
+  rights=$(jq -r --arg name "$(basename "$one")" 'first(.[].buildSettings
+    | select(.FULL_PRODUCT_NAME == $name) | .CODE_SIGN_ENTITLEMENTS) // empty' "$out/settings.json")
+  codesign --force --sign - --generate-entitlement-der ${rights:+--entitlements "$rights"} "$one"
+done < <(find "$app" -type d \( -name '*.app' -o -name '*.appex' -o -name '*.framework' \) | sort -r)
+[ "$to" != archive ] || exit 0
 
-echo "Signing"
-xcodebuild -project Progress.xcodeproj -scheme Progress -configuration Release \
-  -destination generic/platform=iOS -derivedDataPath build/xcode -quiet \
-  -archivePath "$out/Progress.xcarchive" -allowProvisioningUpdates \
-  DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CURRENT_PROJECT_VERSION="$build" \
-  archive >"$out/archive.txt" 2>&1 || {
-  grep -E 'error:' "$out/archive.txt" | head -5 >&2 || true
-  stop "Signing failed. Sign in under Xcode, Settings, Accounts, and run this again."
-}
+key=$(mktemp)
+trap 'rm -f "$key"' EXIT
+printf '%s\n' "$ASC_KEY_P8" >"$key"
 plutil -create xml1 "$out/options.plist"
 plutil -insert method -string app-store-connect "$out/options.plist"
 plutil -insert destination -string upload "$out/options.plist"
+plutil -insert signingStyle -string automatic "$out/options.plist"
 plutil -insert teamID -string "$APPLE_TEAM_ID" "$out/options.plist"
-echo "Uploading"
-xcodebuild -exportArchive -archivePath "$out/Progress.xcarchive" -exportPath "$out" \
+# Without a finished listing, the build can never reach anyone outside the team.
+[ "$to" = store ] || plutil -insert testFlightInternalTestingOnly -bool true "$out/options.plist"
+echo "Signing and uploading"
+xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out" \
   -exportOptionsPlist "$out/options.plist" -allowProvisioningUpdates \
-  >"$out/upload.txt" 2>&1 || {
-  grep -E 'error:' "$out/upload.txt" | head -5 >&2 || true
-  stop "The upload failed. The app has to exist first: https://appstoreconnect.apple.com/apps"
-}
-echo "Build $build is uploaded. Apple needs some minutes before it is in TestFlight."
-open https://appstoreconnect.apple.com/apps
+  -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" \
+  -authenticationKeyIssuerID "$ASC_ISSUER_ID" >"$out/upload.txt" 2>&1 ||
+  failed "Nothing is uploaded. products/progress/store/testflight.md has what has to exist first." "$out/upload.txt"
+echo "Build $(value "$app" CFBundleVersion) is uploaded. Apple needs some minutes before it is in TestFlight."
