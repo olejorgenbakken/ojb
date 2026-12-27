@@ -18,7 +18,8 @@ final class Body {
   static let muscles = text("muscles").split(separator: "\n").map(String.init)
   static let map = [UInt8](data("muscles"))
   static let side = 2048
-  /// How far every point is from the edge of its muscle, at half the size of the map.
+  /// How far every point is from the nearest furrow, at half the size of the map. After that comes
+  /// how far it is from where its muscle ends.
   static let swell = [UInt8](data("swell"))
   static let half = 1024
 
@@ -145,11 +146,12 @@ final class Body {
     material.diffuse.contents = Self.picture { at, x, y in
       let i = Int(Self.map[(y * Self.side + x) * 2])
       let deep = Float(Self.swell[at]) / 255
+      let inner = Float(Self.swell[at + Self.half * Self.half]) / 255
       var ink = skin
       if let colour = table[i] {
-        ink = simd_mix(skin, colour, V3(repeating: min(1, max(0, deep - 0.15) * 3)))
+        ink = simd_mix(skin, colour, V3(repeating: min(1, max(0, inner - 0.15) * 3)))
       }
-      if edges[i], deep < 0.42 { ink = line } else { ink *= 1 - 0.34 * Self.seam(deep) }
+      if edges[i], inner < 0.42 { ink = line } else { ink *= 1 - 0.34 * Self.seam(deep) }
       return ink
     }
   }
@@ -177,7 +179,7 @@ final class Body {
     let h = { (i: Int, j: Int) in Float(swell[at + i + j * half]) / 255 }
     let across = h(2, 0) + h(1, 0) - h(-1, 0) - h(-2, 0)
     let down = h(0, 2) + h(0, 1) - h(0, -1) - h(0, -2)
-    let n = simd_normalize(V3(-across, down, 1))
+    let n = simd_normalize(V3(-across * 1.5, down * 1.5, 1))
     return (n * 0.5 + 0.5) * 255
   }
   /// How near the border between two muscles. It is narrow, so the border is a line and not a shadow.

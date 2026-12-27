@@ -31,6 +31,8 @@ nonisolated struct Target: Hashable, Sendable {
 nonisolated struct Exposure: Sendable {
   var date: Date, sets: [Done], isEasy = false
   var way: Way?
+  /// The heaviest there was, when that is what was lifted. It says little about how much is possible.
+  var limit: Double?
   var strength: Double { sets.map(\.strength).max() ?? 0 }
 }
 
@@ -46,6 +48,22 @@ nonisolated enum Coach {
   /// The first set today. `history` is oldest first, and holds only sets that were hard.
   static func start(
     _ lift: Lift, _ history: [Exposure], now: Date, isEasy: Bool = false, guess: Double? = nil
+  ) -> Target {
+    // Light weights on a journey do not count once there are heavier ones again.
+    let free = history.filter { ($0.limit ?? .infinity) >= lift.heaviest }
+    var target = begin(lift, free.isEmpty ? history : free, now: now, isEasy: isEasy, guess: guess)
+    guard lift.weights != nil, target.kg != lift.round(target.kg) else { return target }
+    let kg = lift.round(target.kg)
+    // What is missing in weight is made up for in repetitions.
+    let able = reps(at: kg, target.kg * (1 + Double(target.reps + aim) / 30))
+    if kg < target.kg { target.reps = min(max(target.reps, able), most) }
+    target.kg = kg
+    return target
+  }
+  /// More repetitions than this train something else.
+  private static let most = 30
+  private static func begin(
+    _ lift: Lift, _ history: [Exposure], now: Date, isEasy: Bool, guess: Double?
   ) -> Target {
     var target = settled(lift, history, now: now, isEasy: isEasy, guess: guess)
     guard target.reason == .newWay || target.reason == .fast,
@@ -89,11 +107,14 @@ nonisolated enum Coach {
       return Target(kg: kg, reps: high, reason: .newWay)
     }
     if left >= 4 || (reps >= high && left >= 1) {
-      let more = kg + lift.step
+      let more = min(kg + lift.step, max(kg, lift.heaviest))
+      guard more > kg else {
+        return Target(kg: kg, reps: min(reps + 1, max(Self.most, reps)), reason: .moreReps)
+      }
       let able = self.reps(at: more, strength)
       // Two kilos more is a lot on a light dumbbell, so then the repetitions go on.
       guard able >= low || kg == 0 else { return Target(kg: kg, reps: reps + 1, reason: .moreReps) }
-      return Target(kg: more, reps: min(max(able, low), high), reason: .up(lift.step))
+      return Target(kg: more, reps: min(max(able, low), high), reason: .up(more - kg))
     }
     if reps + left < low {
       let less = down(lift, from: kg, able: reps + left, strength)
@@ -117,7 +138,10 @@ nonisolated enum Coach {
     if done.left >= 4 {
       // Nothing is known the first time, so it goes faster towards what is right.
       let kg = lift.round(isFirst ? max(done.kg * 1.15, done.kg + lift.step) : done.kg + lift.step)
-      let more = kg > done.kg ? kg : done.kg + lift.step
+      let more = min(kg > done.kg ? kg : done.kg + lift.step, max(done.kg, lift.heaviest))
+      guard more > done.kg else {
+        return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
+      }
       return Target(
         kg: more, reps: isFirst ? high : min(max(reps(at: more, done.strength), low), high),
         reason: .up(more - done.kg))

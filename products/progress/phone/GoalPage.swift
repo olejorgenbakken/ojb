@@ -242,6 +242,7 @@ private struct GoalChoice: View {
         VStack(spacing: 1) {
           Text(goal.name).fontWeight(.semibold)
           Text(goal.promise).font(.sans(13, .caption)).foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
         }
       }.contentShape(.rect)
     }.buttonStyle(.plain).frame(maxWidth: .infinity)
@@ -252,6 +253,7 @@ private struct GoalChoice: View {
 /// Hard sets for each muscle in a week, and where they are now when that is another number.
 private struct SetsChart: View {
   var new: Outlook, now: Outlook?
+  @ScaledMetric(relativeTo: .subheadline) private var line = 22
   private static let parts = Muscle.trained.map { (name: $0.name, parts: $0.parts) }
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -263,7 +265,7 @@ private struct SetsChart: View {
           Text(new.sets(of: $0.parts), format: .number.precision(.fractionLength(0)))
             .monospacedDigit()
         }.fixedSize(horizontal: true, vertical: false)
-      }.frame(height: 330)
+      }.frame(height: max(330, line * Double(Self.parts.count)))
       HStack(spacing: 16) {
         HStack(spacing: 6) {
           VStack(spacing: 3) {

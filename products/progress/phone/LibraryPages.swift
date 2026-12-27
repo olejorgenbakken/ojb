@@ -172,13 +172,28 @@ struct FamilyPage: View {
 struct ExercisePage: View {
   var exercise: Exercise
   @State private var others: [Match] = []
+  @State private var page = CGSize(width: 400, height: 800)
+  @Environment(\.dynamicTypeSize) private var textSize
   var body: some View {
     let family = Library.shared.family(of: exercise)
     List {
       Section {
-        Lift(exercise).stage().frame(height: 330).padding(30).listRowInsets(.horizontal, 0)
-          .listRowInsets(.vertical, 0).listRowSeparator(.hidden)
-        LazyVGrid(columns: Array(repeating: GridItem(alignment: .top), count: 4), spacing: 16) {
+        Lift(exercise).stage()
+          .fills(CGRect(x: 24, y: 120, width: page.width - 48, height: page.height * 0.8 - 200))
+          .frame(width: page.width, height: page.height * 0.8)
+          .mask {
+            LinearGradient(
+              stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
+              startPoint: .top, endPoint: .bottom)
+          }
+          .frame(maxWidth: .infinity).listRowInsets(EdgeInsets())
+          .listRowBackground(Color.clear).listRowSeparator(.hidden)
+      }.listSectionMargins(.all, 0)
+      Section {
+        let columns = textSize.isAccessibilitySize ? 2 : 4
+        LazyVGrid(
+          columns: Array(repeating: GridItem(alignment: .top), count: columns), spacing: 16
+        ) {
           ForEach(exercise.main, id: \.self) {
             Fact(.muscle(Muscle.group($0)), Muscle.title($0), "Main")
           }
@@ -187,72 +202,84 @@ struct ExercisePage: View {
           }
         }.listRowSeparator(.hidden)
       }.listRowBackground(Color.clear)
-      Section {
-        LabeledContent(
-          "Equipment",
-          value: ([exercise.equipment] + exercise.needs.map(Exercise.equipment)).joined(
-            separator: ", "))
-        if let movement = exercise.movement {
-          LabeledContent("Movement", value: Exercise.movement(movement))
-        }
-        if let level = exercise.level {
-          LabeledContent("Level", value: level.rawValue.capitalized)
-        }
-        if let back = exercise.back {
-          LabeledContent("Load on the back", value: ["Low", "Some", "High"][back])
-        }
-        if family.all.count > 1 {
-          NavigationLink(value: Place.family(family)) {
-            LabeledContent("Variants", value: "\(family.all.count)")
-          }
-        }
-      }
-      if let last = Store.shared.log.history(of: exercise.id).last {
+      Group {
         Section {
-          ForEach(Array(last.sets.enumerated()), id: \.offset) { _, set in
-            LabeledContent(
-              Lift(exercise, last.way).text(kg: set.kg, reps: set.reps),
-              value: Lift(exercise, last.way).isHard ? "\(set.left) left" : ""
-            )
-            .monospacedDigit()
+          LabeledContent(
+            "Equipment",
+            value: ([exercise.equipment] + exercise.needs.map(Exercise.equipment)).joined(
+              separator: ", "))
+          if let movement = exercise.movement {
+            LabeledContent("Movement", value: Exercise.movement(movement))
           }
-        } header: {
-          Head(
-            "clock.arrow.circlepath", "Last time",
-            last.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
-        }
-      }
-      if !others.isEmpty {
-        Section {
-          ForEach(others, id: \.exercise.id) { match in
-            NavigationLink(value: Place.exercise(match.exercise)) {
-              ExerciseRow(exercise: match.exercise, why: match.why.first)
+          if let level = exercise.level {
+            LabeledContent("Level", value: level.rawValue.capitalized)
+          }
+          if let back = exercise.back {
+            LabeledContent("Load on the back", value: ["Low", "Some", "High"][back])
+          }
+          if family.all.count > 1 {
+            NavigationLink(value: Place.family(family)) {
+              LabeledContent("Variants", value: "\(family.all.count)")
             }
           }
-        } header: {
-          Head("arrow.left.arrow.right", "Instead")
         }
-      }
-      if let how = exercise.how {
-        Section {
-          ForEach(Array(how.enumerated()), id: \.offset) { index, step in
-            HStack(alignment: .firstTextBaseline, spacing: 14) {
-              if how.count > 1 {
-                Text("\(index + 1)").font(.sans(17, .body, bold: true)).monospacedDigit()
-                  .foregroundStyle(.secondary).frame(minWidth: 18, alignment: .trailing)
+        if let last = Store.shared.log.history(of: exercise.id).last {
+          Section {
+            ForEach(Array(last.sets.enumerated()), id: \.offset) { _, set in
+              LabeledContent(
+                Lift(exercise, last.way).text(kg: set.kg, reps: set.reps),
+                value: Lift(exercise, last.way).isHard ? "\(set.left) left" : ""
+              )
+              .monospacedDigit()
+            }
+          } header: {
+            Head(
+              "clock.arrow.circlepath", "Last time",
+              last.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+          }
+        }
+        if !others.isEmpty {
+          Section {
+            ForEach(others, id: \.exercise.id) { match in
+              NavigationLink(value: Place.exercise(match.exercise)) {
+                ExerciseRow(exercise: match.exercise, why: match.why.first)
               }
-              Text(step)
             }
+          } header: {
+            Head("arrow.left.arrow.right", "Instead")
           }
-        } header: {
-          Head("list.number", "How")
-        } footer: {
-          if let credit { Text(.init(credit)) }
         }
-      }
+        if let how = exercise.how {
+          Section {
+            ForEach(Array(how.enumerated()), id: \.offset) { index, step in
+              HStack(alignment: .firstTextBaseline, spacing: 14) {
+                if how.count > 1 {
+                  Text("\(index + 1)").font(.sans(17, .body, bold: true)).monospacedDigit()
+                    .foregroundStyle(.secondary).frame(minWidth: 18, alignment: .trailing)
+                }
+                Text(step)
+              }
+            }
+          } header: {
+            Head("list.number", "How")
+          } footer: {
+            if let credit { Text(.init(credit)) }
+          }
+        }
+      }.listRowBackground(Color.lit)
+    }
+    .onScene().scrollContentBackground(.hidden).background { SceneColour().ignoresSafeArea() }
+    .contentMargins(.top, 0).ignoresSafeArea(edges: .top).scrollEdgeEffectStyle(.soft, for: .top)
+    .onGeometryChange(for: CGSize.self) {
+      $0.size
+    } action: {
+      page = $0
     }
     .navigationTitle(exercise.name).navigationBarTitleDisplayMode(.inline)
-    .task { others = Array(Swap.others(for: exercise, in: Library.shared.all).prefix(3)) }
+    .task {
+      let found = Swap.others(for: exercise, in: Library.shared.all, at: Store.shared.log.spot)
+      others = Array(found.prefix(3))
+    }
   }
   private var credit: String? {
     guard let from = exercise.howFrom else { return nil }

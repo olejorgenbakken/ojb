@@ -72,8 +72,21 @@ Offered and not chosen: grey plates.
 - **It is muscular, so the border of every muscle is seen**, but not so shaded that it
   looks like plastic. The skin is therefore matte and the border a thin line, which is
   derived.
-- **It is never cut by the frame it is in.** It stands in a room with one large lamp,
-  which is derived.
+- **It is never cut by the frame it is in.**
+- **It stands in an empty room with no decoration.** There is only the body and what it
+  trains with. Detailed rooms were built and turned down: they looked uncanny and random.
+  One seamless surface for each kind of place is derived, and so are its colours: warm at
+  home, blue-grey at a hotel and grey at a gym.
+- **The light follows the time of day.**
+- **The view fills the whole screen when training**, with the controls on top of it.
+- **A page or card with the exercise at its top has the colour of the scene.** Grey text on
+  it is darker than elsewhere, so it can be read, which is derived.
+- **An exercise is shown with its movement wherever it is chosen or comes next**: during a
+  rest, in the watch's list of swaps and in a suggested swap. The watch ends a workout with
+  the trained muscles on the body.
+- **It can be turned, tilted and zoomed.**
+- **It is drawn with SceneKit.** RealityKit was chosen first, but it is missing on the
+  watch and adds little to a room this plain.
 - **The weight on the bar is the weight that is chosen.**
 - **Weights let the exercise be seen when they are in front of it**, and they do it
   gently. They open from the middle and keep their edge and colour, which is derived.

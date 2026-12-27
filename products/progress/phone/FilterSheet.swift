@@ -85,7 +85,7 @@ struct MuscleGrid<Content: View>: View {
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     LazyVGrid(
-      columns: Array(repeating: GridItem(spacing: 0), count: size.isAccessibilitySize ? 2 : columns),
+      columns: Array(repeating: GridItem(spacing: 0, alignment: .top), count: size.isAccessibilitySize ? 2 : columns),
       spacing: 12
     ) { content }
   }
