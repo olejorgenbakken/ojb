@@ -74,8 +74,8 @@ of use. `UNSAFE` holds back texts that ask for a loaded bar against the neck, an
 
 Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no
-source names a muscle is left out. `MOVES` ties an exercise to its movement in
-`shared/Moves.swift`.
+source names a muscle is left out. `MOVES` ties an exercise to its movement.
+Every exercise in the five sessions has one.
 
 ## The body
 
@@ -84,7 +84,9 @@ The mesh, skeleton and weights in `body/source/` come from
 `bake.mjs` makes every muscle larger than in the source. The
 muscle map and the movements are made here. The
 head has no face on purpose: the body shows a movement, not a person. The bar is
-loaded with the plates the chosen weight needs. Each movement in `shared/Moves.swift`
+loaded with the plates the chosen weight needs, and a machine lifts that much of its
+stack. Free weights are in `shared/Moves.swift`, machines and cables in
+`shared/MachineMoves.swift`, built from the parts in `shared/Machine.swift`. Each movement
 names the sides that show good technique, and the camera moves to the next one while
 the body rests between two repetitions. The movements have not been checked
 by anyone who teaches lifting, so do not learn technique from them yet.

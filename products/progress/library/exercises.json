@@ -4051,6 +4051,7 @@
   ],
   "pattern": "hinge",
   "joints": "compound",
+  "move": "Hip thrust",
   "how": [
    "Sit with your shoulder blades near the top of a bench and a barbell above your hips",
    "Drive through your feet and push your hips up as far as possible",
@@ -8086,6 +8087,7 @@
   "helps": [],
   "load": "machine",
   "needs": [],
+  "move": "Reverse fly",
   "sources": [
    "wger/139",
    "wger/2703"
@@ -9264,6 +9266,7 @@
   "load": "cable",
   "needs": [],
   "joints": "isolation",
+  "move": "Cable fly",
   "how": [
    "Step in front of two high pulleys, lean slightly forward, hands together in front",
    "Open your arms to the sides in a wide arc until your chest stretches",
@@ -9539,6 +9542,7 @@
   "load": "cable",
   "needs": [],
   "joints": "isolation",
+  "move": "Overhead rope extension",
   "how": [
    "Hold a low pulley rope above your head, arms straight, palms facing each other",
    "Slowly lower the rope behind your head until your triceps are stretched, then pause",
@@ -9600,6 +9604,7 @@
   "load": "cable",
   "needs": [],
   "joints": "isolation",
+  "move": "Rope pushdown",
   "how": [
    "Face the cable, lean slightly forward and hold the rope with palms facing each other",
    "Push the rope down until your arms are straight, pulling the ends apart",
@@ -10387,6 +10392,7 @@
   "load": "machine",
   "needs": [],
   "joints": "isolation",
+  "move": "Leg press calf raise",
   "how": [
    "Press the platform up, then set your toes and balls of your feet on its lower edge",
    "Press your heels up as high as possible and hold for a second",
@@ -19336,6 +19342,7 @@
    "bench"
   ],
   "joints": "isolation",
+  "move": "Preacher curl",
   "how": [
    "Sit at the preacher bench and hold the EZ bar with your palms up",
    "Rest your upper arms on the pad and press your chest against it",
@@ -19399,6 +19406,7 @@
    "bench"
   ],
   "joints": "isolation",
+  "move": "EZ bar skullcrusher",
   "how": [
    "Lie on the bench and hold the EZ bar over you with a close grip and elbows in",
    "Bend your elbows to lower the bar until it is directly above your forehead",
@@ -23931,6 +23939,7 @@
   "needs": [],
   "pattern": "push",
   "joints": "compound",
+  "move": "Incline machine press",
   "how": [
    "Set the seat so the handles are near the top of your chest",
    "Press the handles forward until your arms are extended, then pause",
@@ -26946,6 +26955,7 @@
   "needs": [],
   "pattern": "core",
   "joints": "isolation",
+  "move": "Kneeling cable crunch",
   "how": [
    "Kneel below a high pulley and hold the rope next to your face",
    "Crunch down so your elbows move toward the middle of your thighs",
@@ -27749,6 +27759,7 @@
   "needs": [],
   "pattern": "pull",
   "joints": "compound",
+  "move": "Lat pulldown",
   "how": [
    "Sit with the knee pad adjusted and grip the bar wide, palms forward",
    "Lean back about 30 degrees with your chest out",
@@ -29991,6 +30002,7 @@
   "load": "machine",
   "needs": [],
   "joints": "isolation",
+  "move": "Lying leg curl",
   "how": [
    "Lie face down with the pad on the back of your legs, just under the calves",
    "Stretch your legs fully and grab the side handles",
@@ -30724,6 +30736,7 @@
   "load": "machine",
   "needs": [],
   "joints": "isolation",
+  "move": "Leg extension",
   "how": [
    "Sit with the pad on your lower legs just above your feet and hold the side bars",
    "Extend your legs to the maximum and pause for a second",
@@ -30761,6 +30774,7 @@
   "needs": [],
   "pattern": "squat",
   "joints": "compound",
+  "move": "Leg press",
   "how": [
    "Place your feet shoulder width on the platform and release the safety bars",
    "Press up until your legs are extended, without locking your knees",
@@ -30824,6 +30838,7 @@
   "load": "machine",
   "needs": [],
   "joints": "isolation",
+  "move": "Machine fly",
   "how": [
    "Sit with your back flat on the pad and your upper arms parallel to the floor",
    "Push the handles together slowly, squeeze your chest and hold for a second",
@@ -31017,6 +31032,7 @@
   "needs": [],
   "pattern": "pull",
   "joints": "compound",
+  "move": "Seated cable row",
   "how": [
    "Sit with your feet on the platform, knees slightly bent, and grab the V-bar",
    "Sit upright with arms extended, chest out and back slightly arched",
@@ -31054,6 +31070,7 @@
   "load": "machine",
   "needs": [],
   "joints": "isolation",
+  "move": "Seated calf raise",
   "how": [
    "Sit with your toes on the platform, heels off, and lower thighs under the pad",
    "Push your heels up slightly and release the safety bar",
@@ -32186,6 +32203,7 @@
   "needs": [],
   "pattern": "pull",
   "joints": "compound",
+  "move": "Neutral-grip pulldown",
   "sources": [
    "movekit/neutral-grip-lat-pulldown",
    "wger/1510"
@@ -39546,6 +39564,7 @@
   "load": "machine",
   "needs": [],
   "joints": "isolation",
+  "move": "Seated leg curl",
   "how": [
    "Sit with your lower legs on the lever and the lap pad just above your knees",
    "Start with straight legs and hold the handles",

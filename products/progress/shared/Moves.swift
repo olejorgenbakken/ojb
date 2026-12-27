@@ -14,7 +14,8 @@ struct Pose {
   var hips = V3(0, 0, 0), lean: Float = 0, bend: Float = 0, head: Float = 0
   var arm = Arm()
   var fist: Float = 1
-  var foot = V3(1.96, -7.46, 0.19), knee = V3(0.25, 0, 1), toe: Float = 0
+  /// Toe tips the whole foot, and ball bends the toes back.
+  var foot = V3(1.96, -7.46, 0.19), knee = V3(0.25, 0, 1), toe: Float = 0, ball: Float = 0
 }
 /// A side the exercise is shown from. Close names the bones that have to be seen well.
 struct Side {
@@ -23,7 +24,7 @@ struct Side {
   var close: [String] = [], air: Float = 1.7
   static let arms = ["armL", "armR", "foreL", "foreR", "handL", "handR"]
 }
-enum Kit { case none, barbell, dumbbells, cable }
+enum Kit { case none, barbell, curved, sled, dumbbells, cable }
 struct Move {
   var name: String, from: Pose, to: Pose, kit: Kit = .none
   var bench: Float?  // the slope of the back rest
@@ -32,6 +33,14 @@ struct Move {
   var lower = 2.2, lift = 1.2  // seconds
   /// Where else to look from to see good technique, one for each repetition after the first.
   var more: [Side] = []
+  /// What the body sits on, pulls and pushes, apart from what lies in the hands.
+  var parts: [Part] = []
+  /// Where the plates of a sled are, from the balls of the feet.
+  var pegs = V3(0, 1.2, 1.5)
+  /// A hand or foot on a lever goes in an arc about this point.
+  var round: V3?
+  /// The point the back turns about when it leans on something.
+  var leans: V3?
   var sides: [Side] { [Side(turn: turn)] + more }
   /// The camera moves while the body rests between two repetitions.
   static let hold = 0.35
@@ -49,13 +58,18 @@ struct Move {
     case "Triceps pushdown": 35
     case "Squat": 110
     case "Romanian deadlift": 90
+    case "EZ bar skullcrusher", "Preacher curl": 30
+    case "Overhead rope extension", "Rope pushdown": 25
+    case "Cable fly", "Reverse fly": 15
+    case "Leg press", "Leg press calf raise": 160
+    case "Hip thrust": 100
     default: 70
     }
   }
 }
 
-private func about(_ x: V3, _ degrees: Float) -> Turn { Turn(angle: degrees * .pi / 180, axis: x) }
-private func unit(_ v: V3) -> V3 { simd_length(v) < 1e-5 ? V3(0, 1, 0) : simd_normalize(v) }
+func about(_ x: V3, _ degrees: Float) -> Turn { Turn(angle: degrees * .pi / 180, axis: x) }
+func unit(_ v: V3) -> V3 { simd_length(v) < 1e-5 ? V3(0, 1, 0) : simd_normalize(v) }
 /// The turn that takes one pair of directions to another.
 private func turn(_ a: V3, _ side: V3, to b: V3, _ other: V3) -> Turn {
   func frame(_ a: V3, _ s: V3) -> simd_float3x3 {
@@ -67,7 +81,10 @@ private func turn(_ a: V3, _ side: V3, to b: V3, _ other: V3) -> Turn {
 }
 
 extension Body {
-  struct Set { var hips: V3, turns: [String: Turn], grips: [V3], bars: [Turn] }
+  struct Set {
+    var hips: V3, turns: [String: Turn], grips: [V3], bars: [Turn]
+    var place: [String: V3], world: [String: Turn]
+  }
 
   /// Works out every joint for one pose.
   func solve(_ pose: Pose) -> Set {
@@ -180,31 +197,41 @@ extension Body {
       put("thigh" + s, turn(kr - hr, z, to: knee - h, out))
       put("shin" + s, turn(fr - kr, z, to: h + way * d - knee, out))
       put("foot" + s, about(x, pose.toe))
-      put("toe" + s, about(x, 0))
+      put("toe" + s, about(x, pose.toe + pose.ball))
     }
     var turns: [String: Turn] = [:]
     for name in order {
       turns[name] = parent[name].map { world[$0]!.inverse * world[name]! } ?? world[name]!
     }
-    return Set(hips: place["hips"]!, turns: turns, grips: grips, bars: bars)
+    return Set(
+      hips: place["hips"]!, turns: turns, grips: grips, bars: bars, place: place, world: world)
   }
   private func wrap(_ a: Float) -> Float { a > .pi ? a - 2 * .pi : a < -.pi ? a + 2 * .pi : a }
 
-  private func mix(_ a: Pose, _ b: Pose, _ t: Float) -> Pose {
+  private func mix(_ move: Move, _ t: Float) -> Pose {
+    let (a, b) = (move.from, move.to)
     func m(_ x: V3, _ y: V3) -> V3 { simd_mix(x, y, V3(repeating: t)) }
     func arc(_ x: V3, _ y: V3) -> V3 {
       Turn(ix: 0, iy: 0, iz: 0, r: 1).act(
         unit(Turn(from: unit(x), to: unit(y)).slerp(t).act(unit(x))))
     }
+    func swing(_ x: V3, _ y: V3, _ middle: V3?) -> V3 {
+      guard let middle, x != y else { return m(x, y) }
+      let (from, to) = (x - middle, y - middle)
+      let long = simd_length(from) * (1 - t) + simd_length(to) * t
+      return middle + arc(from, to) * long
+    }
     var p = a
-    p.hips = m(a.hips, b.hips)
+    let root = rest["hips"]!
+    p.hips = swing(a.hips + root, b.hips + root, move.leans) - root
     p.lean += (b.lean - a.lean) * t
     p.bend += (b.bend - a.bend) * t
     p.head += (b.head - a.head) * t
     p.toe += (b.toe - a.toe) * t
-    p.foot = m(a.foot, b.foot)
+    p.ball += (b.ball - a.ball) * t
+    p.foot = swing(a.foot, b.foot, move.round)
     p.knee = m(a.knee, b.knee)
-    p.arm.hand = a.arm.hand.map { m($0, b.arm.hand!) }
+    p.arm.hand = a.arm.hand.map { swing($0, b.arm.hand!, move.round) }
     p.arm.upper = arc(a.arm.upper, b.arm.upper)
     p.arm.fore = arc(a.arm.fore, b.arm.fore)
     p.arm.elbow = m(a.arm.elbow, b.arm.elbow)
@@ -215,10 +242,10 @@ extension Body {
 
   /// Stands in one place of the movement, 0 at the start and 1 at the turn.
   @discardableResult func stand(_ move: Move, at t: Float, gear: Gear? = nil) -> Set {
-    let set = solve(mix(move.from, move.to, t))
+    let set = solve(mix(move, t))
     bones["hips"]!.simdPosition = set.hips
     for (name, turn) in set.turns { bones[name]!.simdOrientation = turn }
-    gear?.follow(set)
+    gear?.follow(set, at: t)
     return set
   }
 
@@ -240,7 +267,6 @@ extension Turn {
   }
 }
 
-/// What is held and what is leaned on.
 /// A plate as in competitions: the colour says the weight, and so does the size.
 struct Plate: Equatable {
   var kg: Double, radius: CGFloat, thick: CGFloat, ink: Ink
@@ -257,9 +283,9 @@ struct Plate: Equatable {
       kg: 2.5, radius: 0.95, thick: 0.26, ink: Ink(red: 0.72, green: 0.16, blue: 0.15, alpha: 1)),
     Plate(kg: 1.25, radius: 0.75, thick: 0.2, ink: Ink(white: 0.6, alpha: 1)),
   ]
-  /// What goes on each side of a 20 kg bar, heaviest first.
-  static func each(side total: Double) -> [Plate] {
-    var left = max(0, total - 20) / 2
+  /// What goes on each side of a bar with its own weight, heaviest first.
+  static func each(side total: Double, bar: Double) -> [Plate] {
+    var left = max(0, total - bar) / 2
     var plates: [Plate] = []
     for plate in all {
       while left >= plate.kg, plates.count < 7 {
@@ -271,13 +297,16 @@ struct Plate: Equatable {
   }
 }
 
+/// What is held and what is leaned on.
 final class Gear {
   let root = SCNNode()
   private(set) var nodes: [SCNNode] = []
-  private let kit: Kit
+  private let kit: Kit, machine: Machine
+  /// Where the plates begin, and what the bar weighs by itself.
+  private let collar: Float, own: Double
   private var plates: [Plate] = [], rings: [[SCNNode]] = [], heads: [SCNNode] = []
 
-  private static func shape(_ g: SCNGeometry, _ ink: Ink, metal: Bool = false) -> SCNNode {
+  static func shape(_ g: SCNGeometry, _ ink: Ink, metal: Bool = false) -> SCNNode {
     let m = SCNMaterial()
     m.lightingModel = .physicallyBased
     m.diffuse.contents = ink
@@ -291,12 +320,48 @@ final class Gear {
     node.simdPosition.x = x
     return node
   }
-  private static let steel = Ink(white: 0.82, alpha: 1), rubber = Ink(white: 0.2, alpha: 1)
+  static let steel = Ink(white: 0.82, alpha: 1), rubber = Ink(white: 0.2, alpha: 1)
 
   init(_ move: Move, kg: Double) {
     kit = move.kit
+    machine = Machine(move.parts)
+    pegs = move.pegs
+    (collar, own) =
+      switch kit {
+      case .curved: (3.4, 10)
+      case .sled: (2.7, 0)
+      default: (6.5, 20)
+      }
+    root.addChildNode(machine.root)
     switch kit {
     case .none: break
+    case .curved:
+      let bar = SCNNode()
+      let bends = [V3(0, 0, 0), V3(0.5, 0, 0), V3(0.75, -0.2, 0), V3(1.9, 0.2, 0), V3(2.4, 0, 0)]
+      for side in [Float(-1), 1] {
+        let points = (bends + [V3(collar, 0, 0)]).map { V3($0.x * side, $0.y, 0) }
+        for (a, b) in zip(points, points.dropFirst()) {
+          let rod = Self.shape(SCNCapsule(capRadius: 0.14, height: 1), Self.steel, metal: true)
+          (rod.geometry as! SCNCapsule).height = CGFloat(simd_length(b - a)) + 0.24
+          rod.simdPosition = (a + b) / 2
+          rod.simdOrientation = Turn(from: V3(0, 1, 0), to: unit(b - a))
+          bar.addChildNode(rod)
+        }
+        let sleeve = SCNCylinder(radius: 0.25, height: 1.8)
+        bar.addChildNode(
+          Self.lying(Self.shape(sleeve, Self.steel, metal: true), side * (collar + 0.9)))
+        let stop = SCNCylinder(radius: 0.4, height: 0.2)
+        bar.addChildNode(Self.lying(Self.shape(stop, Self.steel, metal: true), side * collar))
+      }
+      nodes = [bar]
+    case .sled:
+      let sled = SCNNode()
+      for side in [Float(-1), 1] {
+        let peg = SCNCylinder(radius: 0.22, height: 2.6)
+        sled.addChildNode(
+          Self.lying(Self.shape(peg, Self.steel, metal: true), side * (collar + 1.2)))
+      }
+      nodes = [sled]
     case .barbell:
       let bar = SCNNode()
       bar.addChildNode(
@@ -366,6 +431,7 @@ final class Gear {
   }
   /// Puts on what the weight asks for. What is already right stays, and the rest slides off and on.
   func load(_ kg: Double, over seconds: Double = 0) {
+    machine.load(kg)
     if kit == .dumbbells {
       let size = Float(cbrt(max(kg, 1) / 36))
       slide(seconds) {
@@ -373,8 +439,8 @@ final class Gear {
       }
       return
     }
-    guard kit == .barbell, let bar = nodes.first else { return }
-    let wanted = Plate.each(side: kg)
+    guard takesPlates, let bar = nodes.first else { return }
+    let wanted = Plate.each(side: kg, bar: own)
     var same = 0
     while same < min(plates.count, wanted.count), plates[same] == wanted[same] { same += 1 }
     for pair in rings[same...] {
@@ -388,7 +454,7 @@ final class Gear {
       }
     }
     rings.removeLast(rings.count - same)
-    var out = 6.62 + wanted[..<same].reduce(0) { $0 + Float($1.thick) + 0.03 }
+    var out = collar + 0.12 + wanted[..<same].reduce(0) { $0 + Float($1.thick) + 0.03 }
     for plate in wanted[same...] {
       let place = out + Float(plate.thick) / 2
       let pair = [Float(-1), 1].map { side -> SCNNode in
@@ -434,10 +500,10 @@ final class Gear {
   func outline(in node: SCNNode) -> [V3] {
     var all: [V3] = []
     // Room for the largest plates, so the camera stays where it is when the weight changes.
-    if kit == .barbell, let bar = nodes.first {
+    if takesPlates, let bar = nodes.first {
       for step in 0..<12 {
         let angle = Float(step) * .pi / 6
-        for x in [Float(-8), 8] {
+        for x in [-collar - 1.5, collar + 1.5] {
           all.append(
             node.simdConvertPosition(V3(x, cos(angle) * 2.25, sin(angle) * 2.25), from: bar))
         }
@@ -460,9 +526,21 @@ final class Gear {
     }
     return all
   }
-  func follow(_ set: Body.Set) {
+  private let pegs: V3
+  private var takesPlates: Bool { [.barbell, .curved, .sled].contains(kit) }
+  func follow(_ set: Body.Set, at t: Float) {
+    machine.follow(set, at: t)
+    if kit == .sled {
+      nodes[0].simdPosition = (set.place["toeL"]! + set.place["toeR"]!) / 2 + pegs
+      return
+    }
     guard nodes.count == 2 else {
       nodes.first?.simdPosition = (set.grips[0] + set.grips[1]) / 2
+      // The bends of the bar lie in the hands.
+      if kit == .curved {
+        let along = set.bars[0].act(V3(0, 1, 0))
+        nodes[0].simdOrientation = about(V3(1, 0, 0), atan2(along.z, along.y) * 180 / .pi)
+      }
       return
     }
     for (i, node) in nodes.enumerated() {
@@ -473,9 +551,10 @@ final class Gear {
 }
 
 extension Move {
-  static let all: [Move] = [
-    bench, incline, curl, pushdown, raise, hammer, squat, hinge, row, dumbbells,
-  ]
+  static let all: [Move] =
+    [
+      bench, incline, curl, pushdown, raise, hammer, squat, hinge, row, dumbbells,
+    ] + onMachines
   static let today: [Move] = [bench, incline, curl, pushdown, raise, hammer]
   static func named(_ name: String) -> Move { all.first { $0.name == name } ?? bench }
   /// At ease, so the arms do not take the width.
@@ -507,7 +586,7 @@ extension Move {
     return m
   }()
 
-  private static func lying(_ slope: Float) -> Pose {
+  static func lying(_ slope: Float) -> Pose {
     var p = Pose()
     p.lean = -90 + slope
     p.hips = V3(0, -3.75 + 0.95 - 1.31, 0 - 0.07)
