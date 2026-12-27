@@ -60,8 +60,9 @@ struct PlatePage: View {
         Text("Nothing left in this meal").foregroundStyle(.secondary)
       }
     }
-    .listSectionSpacing(22)
-    .navigationTitle((plate?.at ?? at).formatted(date: .omitted, time: .shortened))
+    .labelStyle(.row).listSectionSpacing(22)
+    .navigationTitle(plate.map(kitchen.name) ?? "Meal")
+    .navigationSubtitle((plate?.at ?? at).formatted(date: .omitted, time: .shortened))
     .navigationBarTitleDisplayMode(.inline)
     .sheet(item: $changing) { AmountSheet(food: $0.food, bite: $0) {} }
     .sheet(isPresented: $adding) { AddFood(at: plate?.bites.last?.at ?? at) }
@@ -210,7 +211,7 @@ struct DayPage: View {
       }
       Plates(day: day, title: "Meals")
     }
-    .listSectionSpacing(22)
+    .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle(day.day).navigationBarTitleDisplayMode(.inline)
     .toolbar { Button("Add food", systemImage: "plus") { adding = true }.tint(.primary) }
     .sheet(isPresented: $adding) { AddFood(at: time) }

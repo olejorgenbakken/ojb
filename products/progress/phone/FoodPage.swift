@@ -3,7 +3,6 @@ import SwiftUI
 
 struct Food: View {
   private let kitchen = Kitchen.shared
-  @Environment(\.dynamicTypeSize) private var size
   @State private var adding: AddFood.Start? =
     ProcessInfo.processInfo.arguments.contains("-add") ? .search : nil
   @State private var planning = ProcessInfo.processInfo.arguments.contains("-plan-food")
@@ -24,12 +23,14 @@ struct Food: View {
         Button {
           planning = true
         } label: {
-          HStack(spacing: 14) {
-            Icon(.symbol("target", .orange), size: 40)
-            VStack(alignment: .leading, spacing: 1) {
-              Text(diary.plan?.name ?? "Set up food").fontWeight(.medium)
-              if let text = diary.plan.map(\.targets.figures) ?? "How much to eat, and why" {
-                Text(text).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          HStack {
+            IconRow {
+              Icon(.symbol("target", .orange), size: 40)
+              VStack(alignment: .leading, spacing: 1) {
+                Text(diary.plan?.name ?? "Set up food").fontWeight(.medium)
+                if let text = diary.plan.map(\.targets.figures) ?? "How much to eat, and why" {
+                  Text(text).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+                }
               }
             }
             Spacer()
@@ -45,7 +46,7 @@ struct Food: View {
         ).multilineTextAlignment(.leading).foregroundStyle(.secondary)
       }
     }
-    .listSectionSpacing(22)
+    .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle("Food")
     .toolbar {
       if Scanner.isSupported {
@@ -77,16 +78,12 @@ struct Food: View {
   @ViewBuilder private func today(_ diary: Diary) -> some View {
     let eaten = diary.total(on: .now)
     if let targets = diary.targets, let left = diary.left(at: .now) {
-      let row =
-        size.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
-        : AnyLayout(HStackLayout(spacing: 16))
       VStack(alignment: .leading, spacing: 16) {
         if Shown.calories.isOn {
           amount(abs(left.kcal), left.kcal < 0 ? "kcal over" : "kcal left")
         }
         if Shown.nutrients.isOn {
-          row {
+          IconRow(spacing: 16) {
             macro("Protein", left.protein, targets.protein)
             macro("Carbs", left.carbs, targets.carbs)
             macro("Fat", left.fat, targets.fat)
@@ -111,16 +108,16 @@ struct Food: View {
     }.accessibilityElement(children: .combine)
   }
   private func macro(_ name: String, _ left: Double, _ all: Double) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
-      HStack(alignment: .firstTextBaseline) {
-        Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-        Spacer(minLength: 0)
-        Text("\(Int(abs(left).rounded()))").font(.sans(17, .body, bold: true)).monospacedDigit()
-      }
+    let grams = Int(left.rounded())
+    let side = grams < 0 ? "over" : "left"
+    return VStack(alignment: .leading, spacing: 2) {
+      Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      Text("\(abs(grams)) g \(side)".whole).font(.sans(17, .body, bold: true)).monospacedDigit()
+        .oneLine(0.8)
       ProgressView(value: min(all, max(0, all - left)), total: max(1, all)).tint(.orange)
+        .padding(.top, 4)
     }.accessibilityElement(children: .ignore)
-      .accessibilityLabel(
-        "\(name), \(Int(abs(left).rounded())) grams \(left < 0 ? "over" : "left")")
+      .accessibilityLabel("\(name), \(abs(grams)) grams \(side)")
   }
 }
 
@@ -365,8 +362,8 @@ extension Nutrients {
   /// Energy and protein, or the one of them that is shown.
   var figures: String? {
     let all =
-      (Shown.calories.isOn ? ["\(Int(kcal.rounded()).formatted()) kcal"] : [])
-      + (Shown.nutrients.isOn ? ["\(Int(protein.rounded())) g protein"] : [])
+      (Shown.calories.isOn ? ["\(Int(kcal.rounded()).formatted()) kcal".whole] : [])
+      + (Shown.nutrients.isOn ? ["\(Int(protein.rounded()))\u{a0}g protein"] : [])
     return all.isEmpty ? nil : all.joined(separator: ", ")
   }
 }
@@ -375,7 +372,9 @@ struct KcalText: View {
   var kcal: Double
   init(_ kcal: Double) { self.kcal = kcal }
   var body: some View {
-    if Shown.calories.isOn { Text("\(Int(kcal.rounded()).formatted()) kcal").monospacedDigit() }
+    if Shown.calories.isOn {
+      Text("\(Int(kcal.rounded()).formatted()) kcal".whole).monospacedDigit()
+    }
   }
 }
 extension Double {
