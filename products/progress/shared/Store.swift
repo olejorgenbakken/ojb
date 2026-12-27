@@ -97,10 +97,21 @@ import UserNotifications
     hold = (now, now + Double(max(1, reps)))
     Bell.set(for: hold?.until, saying: "Hold is over")
   }
+  /// A goal with its sessions made to fit. The one that is followed stays as it was accepted.
+  func fitted(_ choice: Aim) -> Aim {
+    let now = log.aim
+    let isSame =
+      choice.goal == now.goal && choice.stretches == now.stretches && choice.minutes == now.minutes
+    if isSame, now.minutes != nil { return now }
+    let new = log.fitted(choice, in: Library.shared.byID, now: .now)
+    // Plans that already fit ask for nothing.
+    return isSame && new.fitted == now.fitted ? now : new
+  }
   /// The goal the next sessions follow. One that is going on is finished as it began.
   func choose(_ aim: Aim) {
     var aim = aim
     aim.since = .now
+    aim.minutes = aim.minutes ?? Fit.usual
     log.chosen = aim
     save()
   }

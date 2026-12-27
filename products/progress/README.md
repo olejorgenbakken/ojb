@@ -25,7 +25,7 @@ Pages open directly: `-tab training|food|body`, `-session`, `-pain`,
 `-changes`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Training on the watch, and `-show amount` in Food. `-tab training -goal strength` opens
-the goal, and `-filter YES` with the library opens its filters. `-aim power` and
+the goal, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
 `-flexible YES` set the goal of the made-up training.
 
 ## What is where
@@ -51,7 +51,7 @@ are chosen by us from common practice, not measured on anyone:
 - A week is made easier when most exercises get weaker
 - Pain lowers the weight, or leaves the exercise out, for seven days
 
-Except for the swap and the goal, the app does this by itself. It always says why, and
+Except for the swap, the goal and the length, the app does this by itself. It always says why, and
 every change can be undone.
 
 ### The goal
@@ -69,6 +69,21 @@ next session.
 
 A muscle that helps counts as half a set, as in Pelland. There is no goal for endurance,
 because ACSM found too few comparisons to build one on.
+
+### The length of a session
+
+The wanted length is chosen with the goal, from 30 to 90 minutes and 60 to begin with.
+`Fit.swift` finds what to change, the page shows it, and nothing changes before it is
+accepted. What was accepted is stored, so a plan never changes by itself later.
+
+- Growth follows the square root of the sets in a week (Pelland 2025), so what is lost for
+  each minute saved can be calculated. The least costly change is made first
+- No muscle goes below four sets a week, or gets more than 18 because there is time left
+- The first exercise in a session, all fast sets and three heavy sets always stay. When that
+  takes longer than wanted, the page says how short it gets
+
+That chest and arms count double, and that a stretch weighs the same as a set, are our own
+judgement and are not measured. How long a session takes is an estimate too.
 
 ### Which exercise can stand in for another
 

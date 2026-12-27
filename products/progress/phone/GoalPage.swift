@@ -5,22 +5,24 @@ import SwiftUI
 struct GoalPage: View {
   @Environment(\.dismiss) private var dismiss
   private let store = Store.shared
-  @State private var aim = Store.shared.log.aim
+  @State private var choice = Store.shared.log.aim
+  private var minutes: Int { choice.minutes ?? Fit.usual }
   var body: some View {
+    let aim = store.fitted(choice)
     let now = store.log.outlook(store.log.aim, in: Library.shared.byID, now: .now)
     let new = store.log.outlook(aim, in: Library.shared.byID, now: .now)
-    let isSame = aim.goal == store.log.aim.goal && aim.stretches == store.log.aim.stretches
+    let isSame = aim == store.log.aim
     NavigationStack {
       List {
         Section {
           HStack(spacing: 0) {
             ForEach(Goal.allCases, id: \.self) { goal in
-              GoalChoice(goal: goal, isOn: aim.goal == goal) { aim.goal = goal }
+              GoalChoice(goal: goal, isOn: choice.goal == goal) { choice.goal = goal }
             }
           }
         }.listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
         Section {
-          Toggle(isOn: $aim.stretches.animation()) {
+          Toggle(isOn: $choice.stretches.animation()) {
             HStack(spacing: 14) {
               Icon(.symbol("figure.flexibility", .go), size: 40)
               VStack(alignment: .leading, spacing: 1) {
@@ -30,7 +32,18 @@ struct GoalPage: View {
               }
             }
           }.tint(.go)
+          Stepper(value: length.animation(), in: Fit.lengths, step: 5) {
+            HStack(spacing: 14) {
+              Icon(.symbol("timer", .go), size: 40)
+              VStack(alignment: .leading, spacing: 1) {
+                Text("\(minutes) min").fontWeight(.medium).monospacedDigit()
+                  .contentTransition(.numericText())
+                Text("Longest session").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              }
+            }
+          }
         }
+        FittingRows(aim: aim, minutes: minutes, longest: new.minutes)
         Section {
           facts(new, now).listRowSeparator(.hidden)
           SetsChart(new: new, now: isSame ? nil : now)
@@ -59,13 +72,22 @@ struct GoalPage: View {
         }.buttonStyle(.borderedProminent).foregroundStyle(isSame ? Color.secondary : .onGo)
           .disabled(isSame).padding(.horizontal, 20).padding(.bottom, 8)
       }
-      .sensoryFeedback(.selection, trigger: aim)
+      .sensoryFeedback(.selection, trigger: choice)
       .onAppear {
         if let goal = UserDefaults.standard.string(forKey: "goal").flatMap(Goal.init) {
-          aim.goal = goal
+          choice.goal = goal
         }
-        if UserDefaults.standard.bool(forKey: "stretches") { aim.stretches = true }
+        if UserDefaults.standard.bool(forKey: "stretches") { choice.stretches = true }
+        let length = UserDefaults.standard.integer(forKey: "minutes")
+        if length > 0 { choice.minutes = length }
       }
+    }
+  }
+  private var length: Binding<Int> {
+    Binding {
+      minutes
+    } set: {
+      choice.minutes = $0
     }
   }
   private func facts(_ new: Outlook, _ now: Outlook) -> some View {
@@ -82,7 +104,7 @@ struct GoalPage: View {
     new > now ? .more : new < now ? .less : nil
   }
   @ViewBuilder private func lifts(_ week: Outlook) -> some View {
-    let way: Way? = aim.goal == .strength ? .heavy : aim.goal == .power ? .fast : nil
+    let way: Way? = choice.goal == .strength ? .heavy : choice.goal == .power ? .fast : nil
     if let way {
       Section {
         ForEach(week.lifts(way), id: \.entry.lift.id) { entry, days in
@@ -102,7 +124,7 @@ struct GoalPage: View {
           }
         }
       } header: {
-        Head(aim.goal.symbol, way == .heavy ? "Heavy, and first" : "Lifted fast")
+        Head(choice.goal.symbol, way == .heavy ? "Heavy, and first" : "Lifted fast")
       }
     }
   }

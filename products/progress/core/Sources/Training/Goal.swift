@@ -13,6 +13,10 @@ nonisolated struct Aim: Codable, Hashable, Sendable {
   var goal = Goal.size
   /// Flexibility and mobility, at the end of every session.
   var stretches = false
+  /// The longest a session may be, once it has been chosen.
+  var minutes: Int?
+  /// The plans as they were when the length was accepted. Nothing means that all of it fits.
+  var fitted: [Plan]?
   var since = Date.distantPast
 }
 
@@ -49,16 +53,11 @@ nonisolated struct Outlook: Sendable {
 
 nonisolated extension Log {
   var aim: Aim { chosen ?? Aim() }
-  var plans: [Plan] { Program.plans(for: aim) }
+  var plans: [Plan] { aim.fitted ?? Program.plans(for: aim) }
 
   /// What a week would be with another goal, with the weights it would start at.
   func outlook(_ aim: Aim, in library: [String: Exercise], now: Date) -> Outlook {
-    var log = self
-    log.chosen = aim
-    // An easy week passes, and would make any plan look small.
-    log.changes = log.changes.filter {
-      if case .easyWeek = $0.kind { false } else { true }
-    }
+    let log = settled(aim)
     return Outlook(sessions: log.plans.indices.map { log.session($0, in: library, now: now) })
   }
   /// The sets the plans give a group in a week, before pain and easy weeks take any away.

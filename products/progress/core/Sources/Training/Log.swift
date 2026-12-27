@@ -220,7 +220,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     guard !recent else { return }
     // What has been asked about before stays out: a swap may be undone, and each needs its own place.
     let used = Set(
-      plans.flatMap { $0.parts.map(\.id) }
+      Program.plans(for: aim).flatMap { $0.parts.map(\.id) }
         + changes.flatMap { change -> [String] in
           if case .swap(_, let from, let to) = change.kind { [from, to] } else { [] }
         })

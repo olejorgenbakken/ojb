@@ -157,12 +157,14 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
 
   /// About how long it takes: the sets, the rests, and finding the next equipment.
-  var minutes: Int {
-    let seconds = entries.reduce(0.0) { sum, entry in
-      let rest = entry.together == nil ? entry.lift.rest : (20 + entry.lift.rest) / 2
+  var minutes: Int { Int((seconds / 60).rounded()) }
+  var seconds: TimeInterval {
+    let kept = entries.filter { $0.sets > 0 }
+    return kept.reduce(0) { sum, entry in
+      let isPaired = entry.together != nil && kept.count { $0.together == entry.together } > 1
+      let rest = isPaired ? (20 + entry.lift.rest) / 2 : entry.lift.rest
       return sum + Double(entry.sets) * (entry.lift.work + rest) + Double(entry.start.warmups) * 85
         + 60
     }
-    return Int((seconds / 60).rounded())
   }
 }

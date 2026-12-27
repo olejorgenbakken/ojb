@@ -18,6 +18,8 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
 - **He chooses one main goal, and can add flexibility to it.** Flexibility and mobility
   are one goal, and chest and arms stay the focus of all.
 - **A new goal shows its plan first**, and nothing changes until he says yes.
+- **He sets how long a session may be.** The app shows what has to change to fit it, and he
+  accepts the changes himself.
 - **Exercises can be filtered by what he wants from them**, and swaps are chosen by the
   same knowledge. The models are calculated, and built on good published research.
 - **It always shows the next step** towards the goal, and avoiding injury is one of
