@@ -199,6 +199,7 @@ session ID, since names change.
 | App Store, signing, Xcode project and `store/`       | `f1164ae9-dbf6-45b1-bc0b-35b22a0496b7` |
 | Rooms, light and camera in 3D                        | `23b7badc-3d44-4001-9706-ed41bdffb8d8` |
 | The body and its movements                           | `da0071ec-5e89-4530-8d42-20ea0a51f600` |
+| Illustrations and icons                              | `c1caab2d-2876-4289-864d-08ffa3b3c2ed` |
 
 A new session is for work none of these own. It is closed when the work is in `main`.
 
