@@ -19,7 +19,9 @@ struct GoalPage: View {
         Section {
           MuscleGrid(columns: 3) {
             ForEach(Goal.allCases, id: \.self) { goal in
-              GoalChoice(goal: goal, isOn: choice.goal == goal) { choice.goal = goal }
+              BigChoice(goal.symbol, goal.name, goal.promise, isOn: choice.goal == goal) {
+                choice.goal = goal
+              }
             }
           }
         }.listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
@@ -230,19 +232,26 @@ struct AreaChoice: View {
   }
 }
 
-private struct GoalChoice: View {
-  var goal: Goal, isOn: Bool, pick: () -> Void
+/// One of a few, with what it gives.
+struct BigChoice: View {
+  var symbol: String, name: String, about: String, isOn: Bool, pick: () -> Void
+  init(
+    _ symbol: String, _ name: String, _ about: String, isOn: Bool, pick: @escaping () -> Void
+  ) {
+    (self.symbol, self.name, self.about) = (symbol, name, about)
+    (self.isOn, self.pick) = (isOn, pick)
+  }
   var body: some View {
     Button {
       withAnimation { pick() }
     } label: {
       VStack(spacing: 8) {
-        Icon(.symbol(goal.symbol, .go), size: 72).padding(4).overlay {
+        Icon(.symbol(symbol, .go), size: 72).padding(4).overlay {
           if isOn { Circle().stroke(.primary, lineWidth: 3) }
         }
         VStack(spacing: 1) {
-          Text(goal.name).fontWeight(.semibold)
-          Text(goal.promise).font(.sans(13, .caption)).foregroundStyle(.secondary)
+          Text(name).fontWeight(.semibold)
+          Text(about).font(.sans(13, .caption)).foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
         }
       }.contentShape(.rect)
