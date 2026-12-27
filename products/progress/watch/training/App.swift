@@ -39,7 +39,7 @@ struct Ready: View {
           Text(workout.name).font(.title3.weight(.semibold)).fixedSize(
             horizontal: false, vertical: true)
           Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(4)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondary).fixedSize()
           if workout.isEasy {
             Label("Easy", systemImage: "leaf.fill").labelIconToTitleSpacing(4)
               .foregroundStyle(.secondary)
@@ -47,7 +47,8 @@ struct Ready: View {
         }.layoutPriority(1)
         Spacer(minLength: 0)
         if workout.plan == 0 {
-          Image(uiImage: Picture.named("ready")).resizable().scaledToFit().frame(maxWidth: 100)
+          Image(uiImage: Picture.named("ready")).resizable().scaledToFit()
+            .frame(minWidth: 84, maxWidth: 100)
             .mask {
               LinearGradient(
                 stops: [.init(color: .black, location: 0.65), .init(color: .clear, location: 1)],
@@ -65,14 +66,21 @@ struct Ready: View {
     .containerBackground(Color.go.gradient.opacity(0.35), for: .tabView)
     .toolbar {
       ToolbarItemGroup(placement: .bottomBar) {
-        HStack(spacing: 5) {
-          Icon(
-            .muscle(workout?.leastRested(store.log) ?? "Chest"), size: 34,
-            status: rested > 0.8 ? .good : .near)
-          Text(rested, format: .percent.precision(.fractionLength(0)))
+        // Everything is rested before the first session, so the goal it was made for is shown.
+        if store.log.isNew {
+          Label(store.log.aim.goal.name, systemImage: "target").labelIconToTitleSpacing(5)
             .font(.body.weight(.semibold)).fixedSize()
-        }.accessibilityElement(children: .ignore)
-          .accessibilityLabel("Muscles \(Int(rested * 100))% rested")
+            .accessibilityLabel("Goal, \(store.log.aim.goal.name)")
+        } else {
+          HStack(spacing: 5) {
+            Icon(
+              .muscle(workout?.leastRested(store.log) ?? "Chest"), size: 34,
+              status: rested > 0.8 ? .good : .near)
+            Text(rested, format: .percent.precision(.fractionLength(0)))
+              .font(.body.weight(.semibold)).fixedSize()
+          }.accessibilityElement(children: .ignore)
+            .accessibilityLabel("Muscles \(Int(rested * 100))% rested")
+        }
         Spacer()
         Button("Start", systemImage: "play.fill") {
           store.start()
@@ -460,6 +468,9 @@ struct SetPage: View {
             .buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
             .handGestureShortcut(.primaryAction)
           }
+          if isAsked, store.log.hasNeverAnswered {
+            Text("Left: reps still possible").font(.sans(13, .caption)).foregroundStyle(.secondary)
+          }
         }
         // What does not fit goes below, never up under the title.
         .frame(maxHeight: .infinity, alignment: .top)
@@ -554,11 +565,16 @@ private struct Dial: View {
       HStack(spacing: 3) {
         if isCounted { Image(systemName: "applewatch.radiowaves.left.and.right") }
         Text(unit)
+        // What the crown changes. Two symbols do not fit.
+        if field == unit, !isCounted { Image(systemName: "digitalcrown.arrow.clockwise.fill") }
       }.font(.sans(13, .caption)).foregroundStyle(.secondary)
     }
     .padding(.vertical, 4).frame(maxWidth: .infinity, maxHeight: 76).background(
       Color(white: field == unit ? 0.22 : 0.1), in: .rect(cornerRadius: 18)
     )
+    .overlay {
+      if field == unit { RoundedRectangle(cornerRadius: 18).strokeBorder(Color.go, lineWidth: 2) }
+    }
     .focusable().focused($field, equals: unit)
     .digitalCrownRotation(
       $value, from: range.lowerBound, through: range.upperBound, by: step, sensitivity: .low

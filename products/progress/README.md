@@ -31,6 +31,41 @@ the place, `-move YES` with `-show session` plays a recorded set to the counter 
 `-sets 5 -shorter YES -rest YES` with it shows what is said when the movement got smaller,
 `-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
+`SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
+booted.
+
+## The first launch
+
+The phone asks for what the plan is made from, one choice on each page: the goal, the place,
+what comes first and the longest session. The last page is the session they give. Everything is chosen
+already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The
+watch opens at a session that is ready to start. The rest is explained where it is first used.
+
+`-new YES` shows it again, and saves no training. `-step 1` to `-step 4` opens a later page, with
+`-goal strength` or `-place home` chosen, and
+`-press start`, `later` or `skip` leaves it from there. `-tab today`, `-session`, `-sets 1` and
+`-rest YES` go past it, to the app, the first set and the first rest.
+
+| Where             | What only a new person sees                 | Until                               |
+| ----------------- | ------------------------------------------- | ----------------------------------- |
+| Today, phone      | The assumed goal, if the welcome is skipped | A goal is chosen or training begins |
+| Today, watch      | The assumed goal, in place of how rested    | The same                            |
+| Reps left, both   | What the number means                       | The first answer                    |
+| First set, watch  | Health and motion, asked for by the system  | The permissions are answered        |
+| First rest, phone | What the notification is for                | The permission is answered          |
+
+Food and Body, and Food on the watch, say "Example" while their figures are made up. The word
+goes when the figures do.
+
+A change to one of these places, a new permission or a new default is not done before it
+has been seen with `-new YES` on both devices:
+
+- Start works without choosing anything first, and Skip leads to a session that is ready
+- Something new that changes the plan has its page in the welcome, or a default that needs none
+- A permission is asked for where it is used, never at launch
+- No made-up figure looks like the person's own
+- Nothing is explained twice, or after it has been used
+
 ## What is where
 
 - `core/`: how training is decided, without any page. `xcrun swift test` there

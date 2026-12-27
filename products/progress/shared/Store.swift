@@ -218,6 +218,11 @@ import UserNotifications
     await Library.shared.load()
     #if DEBUG
       let start = UserDefaults.standard
+      if start.bool(forKey: "new") {
+        isPretending = true
+        log = Log()
+        start.removeObject(forKey: "welcomed")
+      }
       if start.bool(forKey: "example") {
         pretend()
         if let goal = start.string(forKey: "aim").flatMap(Goal.init) {
@@ -264,8 +269,15 @@ private enum Bell {
     center.removePendingNotificationRequests(withIdentifiers: [id])
     guard let date, date > .now, !UserDefaults.standard.bool(forKey: "quiet") else { return }
     let lift = Store.shared.active?.current.lift.name ?? ""
+    let isRest = Store.shared.active?.restUntil == date
     Task {
+      // The hands are busy during a stretch, so the question waits for a rest.
+      if !isRest {
+        guard await center.notificationSettings().authorizationStatus != .notDetermined
+        else { return }
+      }
       guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true,
+        date > .now,
         Store.shared.active?.restUntil == date || Store.shared.hold?.until == date
       else { return }
       let content = UNMutableNotificationContent()
