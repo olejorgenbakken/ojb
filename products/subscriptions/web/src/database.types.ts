@@ -6319,7 +6319,22 @@ export type Database = {
           track_link: string | null;
         };
         ComputedFields: never;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "listening_history_album_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "album_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_album_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "albums";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       artist_albums: {
         Row: {
@@ -6332,7 +6347,22 @@ export type Database = {
           square_image: string | null;
         };
         ComputedFields: never;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       artist_pages: {
         Row: {
@@ -6357,7 +6387,22 @@ export type Database = {
           track_link: string | null;
         };
         ComputedFields: never;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       artist_years: {
         Row: {
@@ -6367,7 +6412,22 @@ export type Database = {
           record_id: string | null;
         };
         ComputedFields: never;
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       book_pages: {
         Row: {
@@ -7247,7 +7307,69 @@ export type Database = {
           track_id: string | null;
         };
         ComputedFields: never;
-        Relationships: [];
+        Insert: {
+          album_id?: string | null;
+          artist_id?: string | null;
+          played_at?: string | null;
+          track_id?: string | null;
+        };
+        Update: {
+          album_id?: string | null;
+          artist_id?: string | null;
+          played_at?: string | null;
+          track_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "listening_history_album_id_fkey";
+            columns: ["album_id"];
+            isOneToOne: false;
+            referencedRelation: "album_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_album_id_fkey";
+            columns: ["album_id"];
+            isOneToOne: false;
+            referencedRelation: "albums";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artist_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_artist_id_fkey";
+            columns: ["artist_id"];
+            isOneToOne: false;
+            referencedRelation: "artists";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "track_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "listening_history_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "track_years";
+            referencedColumns: ["record_id"];
+          },
+          {
+            foreignKeyName: "listening_history_track_id_fkey";
+            columns: ["track_id"];
+            isOneToOne: false;
+            referencedRelation: "tracks";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       podcast_episode_list: {
         Row: {
