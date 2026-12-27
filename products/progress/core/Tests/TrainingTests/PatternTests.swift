@@ -31,11 +31,11 @@ private let byID: [String: Exercise] = {
 /// Sessions two days apart. `sleep` is what an hour more of it gives, in percent.
 private func sessions(
   _ count: Int, seed: Int, sleep: Double = 0, isKnown: (Int) -> Bool = { _ in true }
-) -> [Patterns.Session] {
+) -> [Findings.Session] {
   var dice = Dice(state: UInt64(seed) &* 7919)
   return (0..<count).map { at in
     let hours = 7 + dice.noise()
-    let values: [Patterns.Factor: Double] = [
+    let values: [Findings.Factor: Double] = [
       .sleep: hours, .carbs: 3 + dice.noise(), .energy: 32 + 3 * dice.noise(),
       .gap: 4 + dice.noise(),
     ]
@@ -49,34 +49,34 @@ private func sessions(
 @Suite struct Finding {
   @Test func whatIsThereIsMostlyFound() {
     let found = (0..<200).count { seed in
-      let all = Patterns(sessions(80, seed: seed, sleep: 1.5)).findings
+      let all = Findings(sessions(80, seed: seed, sleep: 1.5)).findings
       return all.contains { $0.factor == .sleep && (1...4).contains($0.effect) }
     }
     #expect(found >= 160)
   }
   @Test func noiseIsSeldomTakenForAPattern() {
-    let wrong = (0..<500).count { !Patterns(sessions(80, seed: $0)).findings.isEmpty }
+    let wrong = (0..<500).count { !Findings(sessions(80, seed: $0)).findings.isEmpty }
     #expect(wrong <= 25)
   }
   @Test func whatGoesAgainstTheResearchIsNotSaid() {
-    let all = (0..<50).flatMap { Patterns(sessions(80, seed: $0, sleep: -2)).findings }
+    let all = (0..<50).flatMap { Findings(sessions(80, seed: $0, sleep: -2)).findings }
     #expect(all.allSatisfy { $0.factor != .sleep })
   }
   @Test func fewKnownNightsSayNothing() {
-    let some = Patterns(sessions(80, seed: 1, sleep: 4) { $0 < Patterns.least - 1 })
-    #expect(some.known(.sleep) == Patterns.least - 1)
+    let some = Findings(sessions(80, seed: 1, sleep: 4) { $0 < Findings.least - 1 })
+    #expect(some.known(.sleep) == Findings.least - 1)
     #expect(some.findings.allSatisfy { $0.factor != .sleep })
-    #expect(Patterns(sessions(80, seed: 1, sleep: 4) { $0 % 3 > 0 }).findings.first?.factor == .sleep)
-    #expect(Patterns([]).findings.isEmpty)
+    #expect(Findings(sessions(80, seed: 1, sleep: 4) { $0 % 3 > 0 }).findings.first?.factor == .sleep)
+    #expect(Findings([]).findings.isEmpty)
   }
   @Test func theExampleShowsTheSleepThatWasPutInIt() throws {
     let nights = Vital.nights(until: now)
     let diary = Diary.example(until: now)
     let log = Log.example(in: byID, until: now, form: nights.form)
-    let found = Patterns(log, diary, sleep: nights, at: now)
+    let found = Findings(log, diary, sleep: nights, at: now)
     #expect(found.findings.map(\.factor) == [.sleep])
-    let even = Patterns(Log.example(in: byID, until: now), diary, sleep: nights, at: now)
+    let even = Findings(Log.example(in: byID, until: now), diary, sleep: nights, at: now)
     #expect(even.findings.isEmpty)
-    #expect(Patterns(log, diary, sleep: Vital(), at: now).findings.isEmpty)
+    #expect(Findings(log, diary, sleep: Vital(), at: now).findings.isEmpty)
   }
 }

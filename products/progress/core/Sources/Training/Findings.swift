@@ -5,7 +5,7 @@ import Foundation
 /// It is a Bayesian linear regression that begins at no effect, so a few odd sessions move it
 /// little and it knows how sure it is. Everything stays on the device. It finds what goes together,
 /// which is not the same as a cause.
-nonisolated struct Patterns: Hashable, Sendable {
+nonisolated struct Findings: Hashable, Sendable {
   enum Factor: Int, CaseIterable, Sendable {
     /// Hours, the night before.
     case sleep
@@ -183,7 +183,7 @@ nonisolated struct Patterns: Hashable, Sendable {
   }
 }
 
-nonisolated extension Patterns {
+nonisolated extension Findings {
   /// Four months are enough to see it, and few enough that it is still the same person.
   static let window = 120
 
