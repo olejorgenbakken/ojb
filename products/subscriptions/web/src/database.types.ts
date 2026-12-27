@@ -6575,6 +6575,7 @@ export type Database = {
           amount: number | null;
           name: string | null;
           position: number | null;
+          section_link: string | null;
         };
         ComputedFields: never;
         Relationships: [];
@@ -8579,6 +8580,7 @@ export type Database = {
           key_page: string;
           last_error: string;
           last_fetched_at: string;
+          medium: string;
           name: string;
           needs_app: boolean;
           signs_in_with: string;
