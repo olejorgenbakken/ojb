@@ -8,6 +8,7 @@ import Bell from "lucide-solid/icons/bell";
 import BellOff from "lucide-solid/icons/bell-off";
 import Book from "lucide-solid/icons/book";
 import Bookmark from "lucide-solid/icons/bookmark";
+import ChevronDown from "lucide-solid/icons/chevron-down";
 import ChevronLeft from "lucide-solid/icons/chevron-left";
 import ChevronRight from "lucide-solid/icons/chevron-right";
 import CircleCheck from "lucide-solid/icons/circle-check";
@@ -29,6 +30,7 @@ import ListFilter from "lucide-solid/icons/list-filter";
 import ListMusic from "lucide-solid/icons/list-music";
 import LockOpen from "lucide-solid/icons/lock-open";
 import LogOut from "lucide-solid/icons/log-out";
+import Menu from "lucide-solid/icons/menu";
 import Mic from "lucide-solid/icons/mic";
 import MicVocal from "lucide-solid/icons/mic-vocal";
 import EighthNotes from "lucide-solid/icons/eighth-notes";
@@ -43,6 +45,7 @@ import Trophy from "lucide-solid/icons/trophy";
 import Tv from "lucide-solid/icons/tv";
 import UserPlus from "lucide-solid/icons/user-plus";
 import Users from "lucide-solid/icons/users";
+import X from "lucide-solid/icons/x";
 import { Show } from "solid-js";
 import { Dynamic } from "solid-js/web";
 
@@ -89,13 +92,16 @@ const ACTIONS = {
   "arrow-up-right": ArrowUpRight,
   bell: Bell,
   "bell-off": BellOff,
+  "chevron-down": ChevronDown,
   "chevron-left": ChevronLeft,
   "chevron-right": ChevronRight,
   "layout-grid": LayoutGrid,
   "list-filter": ListFilter,
   "log-out": LogOut,
+  menu: Menu,
   search: Search,
   "triangle-alert": TriangleAlert,
+  x: X,
 };
 
 const GLYPHS = { ...MEANINGS, ...ACTIONS };

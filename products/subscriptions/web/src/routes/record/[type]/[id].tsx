@@ -1,33 +1,20 @@
 import { facts, place } from "@ojb/tokens/data";
-import type { Column, Picture as Shape, Row } from "@ojb/tokens/data";
 import { useParams } from "@solidjs/router";
 import { createMemo, For, onMount, Show } from "solid-js";
 
 import { Details } from "../../../details";
+import { createDetail } from "../../../detail";
+import type { Detail } from "../../../detail";
 import { arrive, arriving } from "../../../glide";
 import { Icon } from "../../../icon";
 import { Cell, Table } from "../../../list";
-import type { List } from "../../../list";
-import { createLive, failed, Fetched } from "../../../live";
+import { Fetched } from "../../../live";
 import { Pending } from "../../../pending";
 import { NotFound } from "../../../not-found";
-import { Linked, Picture } from "../../../picture";
+import { Behind, Linked, Picture } from "../../../picture";
 import { useSections } from "../../../sections";
 import type { RecordType } from "../../../sections";
-import { supabase } from "../../../supabase";
 import { Title } from "../../../title";
-
-/** One thing, and the lists that belong to it. */
-type Detail = {
-  picture: Shape | null;
-  columns: Array<Column>;
-  row: Row;
-  lists: Array<List>;
-};
-
-function isDetail(value: unknown): value is Detail {
-  return typeof value === "object" && value !== null && "lists" in value;
-}
 
 function Facts(props: { detail: Detail }) {
   onMount(arrive);
@@ -42,6 +29,9 @@ function Facts(props: { detail: Detail }) {
   return (
     <article>
       <Show when={props.detail.picture}>
+        {(shape) => <Behind row={props.detail.row} shape={shape()} />}
+      </Show>
+      <Show when={props.detail.picture}>
         {(shape) => <Picture row={props.detail.row} shape={shape()} isFirst />}
       </Show>
       <div>
@@ -51,7 +41,7 @@ function Facts(props: { detail: Detail }) {
             <Details of={said()} />
           </p>
         </Show>
-        <Show when={description()}>{(text) => <p>{text()}</p>}</Show>
+        <Show when={description()}>{(text) => <p>{String(text())}</p>}</Show>
         <Show when={known().length}>
           <dl>
             <For each={known()}>
@@ -91,6 +81,9 @@ function PendingFacts() {
     >
       {(thing) => (
         <article>
+          <span data-tone>
+            <img src={thing().address} alt="" />
+          </span>
           <span data-picture={thing().shape}>
             <img src={thing().address} alt="" />
           </span>
@@ -107,19 +100,7 @@ function PendingFacts() {
 function DetailPage(props: { type: RecordType; id: string }) {
   // Read once: another thing is a new component.
   const { type, id } = props;
-  const live = createLive(
-    `record/${type.name}/${id}`,
-    type.tables,
-    async () => {
-      const { data, error } = await supabase.rpc("read_record", {
-        type_name: type.name,
-        id,
-      });
-      return error
-        ? failed(`Read ${type.name}`, error)
-        : { detail: isDetail(data) ? data : null };
-    },
-  );
+  const live = createDetail(type, id);
 
   return (
     <Fetched live={live} pending={<PendingFacts />}>

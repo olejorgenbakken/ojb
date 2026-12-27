@@ -105,7 +105,7 @@ unavoidable, is in `references/global-first.md`.
 | Focus           | `currentColor` outline with offset                                 |
 | Radius          | The voice decides. `0` in `quiet`                                  |
 | Shadows         | None                                                               |
-| Surfaces        | Flat. No gradient, no blur                                         |
+| Surfaces        | Flat. No gradient, and one blur: a picture's own colour in `soft`  |
 | Borders         | Floating layers, form fields, tables — nowhere else                |
 | Spacing         | `em`, `ch`, `lh` — never px                                        |
 | Density         | Airy, everywhere                                                   |

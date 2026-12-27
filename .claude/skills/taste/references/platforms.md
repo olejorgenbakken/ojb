@@ -54,12 +54,17 @@ It has three places, the same on every platform:
 | iPad                | The system's tabs at the top, and the lists of a kind in a bar at the bottom                                      |
 | Mac                 | A sidebar with the places and every kind of media, which open to show their lists. ⌘1 to ⌘3 for the places        |
 | Web, 60em and wider | The same sidebar, and the lists of the kind that is open in a second column beside it                             |
-| Web, narrower       | As on an iPhone. The way back to Home is at the top of the page                                                   |
+| Web, narrower       | One line over the page: a menu button and where the reader is. The button opens the whole sidebar over the page   |
 
 **The bar on an iPhone stands still while the pages slide**, and changes when the
 reader has arrived. It is as wide as what is in it, and nothing ends up behind it at
 the end of a page. The system's own bar cannot split, so it is drawn with the
 system's glass. A name has 12 points of air on each side.
+
+**A narrow web page has no bar at the bottom, and never two lines of menu.** Stated.
+The iPhone's bar does not work in a browser, and two lines that scroll sideways hide
+half of what is in them. In a list, the name in the line is the way back to its
+section.
 
 **A kind of media has at most three lists**, each with a name of one short word where
 that is possible. More than that is a choice inside a list.

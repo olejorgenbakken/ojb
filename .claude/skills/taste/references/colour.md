@@ -14,6 +14,11 @@ no accent, success, warning or info token ever exists.
 - **No accent colour at all.** Black, white and grey only. Colour reaches the
   screen through content and syntax highlighting — never through the UI. Pictures
   are content and keep their colours; see `icons-and-imagery.md`.
+- **A picture may colour the page behind it**, in `soft`. Stated. The colour comes
+  from content and never reaches a button or a menu. `TONE` in
+  `packages/tokens/src/data/source.ts` takes the hue from the picture and the
+  lightness from a grey, so AAA holds for every picture. `tone.test.ts` measures
+  that. Never raise its numbers without the test.
 - **Pure greys, zero saturation.** Neither warm nor cool. Chroma is `0`, not
   "nearly 0".
 - **Light and dark are equals** and follow the OS. Both are designed from the

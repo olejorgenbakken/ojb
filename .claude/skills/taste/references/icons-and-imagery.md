@@ -8,7 +8,8 @@ why each is tightly fenced.
 
 - **An icon replaces a word where it says the same with less.** Search, filter,
   sort, view, notifications and sign-out are icons, and so are a duration, a
-  number of views and "Watched" on a row. A word whose icon would have to be
+  number of views,
+  "Watched", "Listened to" and everything else that happens to a thing. A word whose icon would have to be
   explained stays a word. **Never decoration beside a label.** A button reading
   `Save` does not get a disk icon.
 - **A section and a list have one icon each**, beside the name in the menu and in
@@ -89,18 +90,32 @@ the frame it gets.
 - **One format in a row.** Tall for films, series, books, games and a mix of
   things, square for music, podcasts and channels, wide for videos. Every
   picture fills its frame, so a shelf and a list are even. Stated.
+- **A list may have a form of its own**, from `LIST_LOOKS` in tokens. Books stand
+  on a board in their own proportions, videos are large, and updates are under
+  the day they came. Stated.
+- **A ranking has its position as a large number**, and a share of a whole is a
+  ring beside its number. In a shelf the ring is on the picture, with the number
+  as its label.
+- **Home opens with what is newest, close together**: one picture as large as
+  four, and small ones around it. Stated: a single large picture did not look
+  good. The name is under the picture, never on it, because contrast on a picture
+  cannot be promised. What happened is an icon in the corner, on the page's
+  colour.
+- **A row for several things shows up to four of their pictures** in one frame.
 - **Find the right format before cropping.** A game has a tall `cover_url`
   beside the art from the store. What only exists in another shape is cropped
   from the middle.
 - **A page about one thing shows the whole picture.** There is nothing beside it
-  to be even with.
+  to be even with. A wide picture without a name in it, `backdrop_link`, is over
+  the top of the page, and the cover stands half on it.
 - **A missing picture is an empty frame**, so names stay in line. No drawn
   placeholder: that would be an illustration.
 - **The name beside a picture is its text**, so its `alt` is empty. An `alt`
   would say the name twice.
 - **A list gets the small version**, about 300 pixels, from `small_image` in the
   database. A page about one thing gets the original.
-- The palette stays neutral around pictures. They are the only colour.
+- The palette stays neutral around pictures. They are the only colour, and on
+  the page about one thing they may colour what is behind it; see `colour.md`.
 
 ## Brand
 

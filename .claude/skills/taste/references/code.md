@@ -119,6 +119,9 @@ too; it is a rule about change boundaries, not about TypeScript.
 
 - **The pyramid and typed errors interact well:** the error union is the natural
   unit-test matrix. A test per union member, at the level that produces it.
+- **How a page looks is tested with real titles and covers**, from
+  `products/<name>/examples`. What is personal in them is made up. Edge cases
+  have small answers of their own.
 - **e2e tests must include the keyboard walkthrough** required by
   `accessibility.md`, otherwise that gate never actually runs.
 - **Changesets and Conventional commits overlap.** Keep the commit type and the

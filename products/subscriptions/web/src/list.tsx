@@ -1,7 +1,9 @@
 import {
   amountColumn,
+  days,
   format,
   KINDS,
+  lookOf,
   place,
   search,
   SHAPES,
@@ -14,7 +16,6 @@ import type {
   Order,
   Picture as PictureShape,
   Row,
-  Value,
 } from "@ojb/tokens/data";
 import { useLocation, useSearchParams } from "@solidjs/router";
 import { createMemo, For, Show } from "solid-js";
@@ -24,6 +25,7 @@ import { Details } from "./details";
 import { Icon } from "./icon";
 import { Pending } from "./pending";
 import { Linked, Picture } from "./picture";
+import { Ring } from "./ring";
 import { Shelf } from "./shelf";
 import { Sums } from "./sums";
 
@@ -94,8 +96,15 @@ function Heading(props: { column: Column; order: Order | undefined }) {
   );
 }
 
-export function Cell(props: { value: Value | undefined; kind: Kind }) {
+export function Cell(props: { value: Row[string] | undefined; kind: Kind }) {
   const text = () => format(props.value, props.kind);
+  if (props.kind === "percent" && typeof props.value === "number") {
+    return (
+      <>
+        {text()} <Ring share={props.value} />
+      </>
+    );
+  }
   return (
     <Show when={props.kind === "date" && props.value} fallback={text()}>
       {(date) => <time datetime={String(date())}>{text()}</time>}
@@ -139,7 +148,16 @@ export function Table(props: {
 }) {
   const isRanked = () => SHAPES[props.list.shape].isRanked;
   const amount = () => amountColumn(props.list);
-  const rest = () => props.list.columns.slice(1);
+  /** The date is the heading of its rows, until they are sorted another way. */
+  const isDiary = () =>
+    lookOf(props.list.title) === "diary" && props.order === undefined;
+  const columns = () =>
+    isDiary()
+      ? props.list.columns.filter(({ kind }) => kind !== "date")
+      : props.list.columns;
+  const rest = () => columns().slice(1);
+  const groups = () =>
+    isDiary() ? days(props.list, props.rows) : [{ day: "", rows: props.rows }];
   const marks = (column: Column) => ({
     "data-amount": KINDS[column.kind].isAmount || undefined,
     "data-wide":
@@ -147,7 +165,7 @@ export function Table(props: {
   });
 
   return (
-    <table>
+    <table data-look={lookOf(props.list.title)}>
       <thead>
         <tr>
           <Show when={isRanked()}>
@@ -155,7 +173,7 @@ export function Table(props: {
               Position
             </th>
           </Show>
-          <For each={props.list.columns}>
+          <For each={columns()}>
             {(column) => (
               <th
                 scope="col"
@@ -177,31 +195,45 @@ export function Table(props: {
           </For>
         </tr>
       </thead>
-      <tbody>
-        <For each={props.rows}>
-          {(row) => {
-            return (
-              <tr>
-                <Show when={isRanked()}>
-                  <td data-amount>{row["position"]}</td>
-                </Show>
-                <th scope="row">
-                  <Name list={props.list} row={row} />
+      <For each={groups()}>
+        {(group) => (
+          <tbody>
+            <Show when={group.day}>
+              <tr data-day>
+                <th scope="rowgroup" colspan={columns().length}>
+                  {group.day}
                 </th>
-                <For each={rest()}>
-                  {(column) => (
-                    <td {...marks(column)}>
-                      <Linked row={row} column={column}>
-                        <Cell value={row[column.name]} kind={column.kind} />
-                      </Linked>
-                    </td>
-                  )}
-                </For>
               </tr>
-            );
-          }}
-        </For>
-      </tbody>
+            </Show>
+            <For each={group.rows}>
+              {(row) => {
+                return (
+                  <tr>
+                    <Show when={isRanked()}>
+                      <td data-position>{String(row["position"])}</td>
+                    </Show>
+                    <th scope="row">
+                      <Name
+                        list={{ ...props.list, columns: columns() }}
+                        row={row}
+                      />
+                    </th>
+                    <For each={rest()}>
+                      {(column) => (
+                        <td {...marks(column)}>
+                          <Linked row={row} column={column}>
+                            <Cell value={row[column.name]} kind={column.kind} />
+                          </Linked>
+                        </td>
+                      )}
+                    </For>
+                  </tr>
+                );
+              }}
+            </For>
+          </tbody>
+        )}
+      </For>
       <Show when={props.hasTotals === true && props.list.totals}>
         {(totals) => (
           <tfoot>
@@ -274,6 +306,7 @@ function Controls(props: ParentProps<{ list: List; isPictures: boolean }>) {
                 )}
               </For>
             </select>
+            <Icon name="chevron-down" />
           </label>
         )}
       </Show>

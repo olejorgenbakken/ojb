@@ -18,6 +18,17 @@ async function open(page: Page) {
 }
 
 testScreens("record", open);
+testScreens("record-backdrop", async (page) => {
+  const row = {
+    ...record.row,
+    backdrop_link: "https://images.test/square.svg",
+  };
+  await openSignedIn(page, path, {
+    ...answers,
+    read_record: { ...record, row },
+  });
+  await expect(page.getByRole("table")).toBeVisible();
+});
 
 test("a name in a list opens its page", async ({ page }) => {
   await openSignedIn(page, "/music/artists", answers);

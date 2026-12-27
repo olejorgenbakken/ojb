@@ -1,14 +1,15 @@
 import { listIcon, sectionIcon } from "@ojb/tokens/data";
 import { A } from "@solidjs/router";
-import { For, Match, Show, Switch } from "solid-js";
+import { createMemo, For, Match, Show, Switch } from "solid-js";
 
+import { Front, leadOf, PendingFront } from "./front";
 import { Icon } from "./icon";
 import { isList, Table } from "./list";
 import type { List } from "./list";
 import { createLive, failed, Fetched } from "./live";
 import { Pending } from "./pending";
 import { pathTo } from "./sections";
-import type { Section } from "./sections";
+import type { RecordType, Section } from "./sections";
 import { Shelf } from "./shelf";
 import { Sums } from "./sums";
 import { supabase } from "./supabase";
@@ -37,38 +38,69 @@ function Start(props: { list: List }) {
   );
 }
 
-/** The first list in a section, which stands for all of it on the front page. */
-export function SectionShelf(props: { section: Section; isLink?: boolean }) {
-  // Read once: a section that changes is a new component.
-  const { section } = props;
+function createFirst(section: Section) {
   const [first = ""] = section.lists;
-  const live = createLive(`first/${section.slug}`, section.tables, async () => {
+  return createLive(`first/${section.slug}`, section.tables, async () => {
     const { data, error } = await supabase.rpc("read_list", {
       section_slug: section.slug,
       list_title: first,
       at_most: AT_MOST,
     });
-    return error
-      ? failed(`Read ${section.title}`, error)
-      : { list: isList(data) ? data : null };
+    const list: List | null = isList(data) ? data : null;
+    return error ? failed(`Read ${section.title}`, error) : { list };
   });
+}
+
+/** What is newest, first on the front page. */
+export function Newest(props: {
+  section: Section;
+  types: ReadonlyArray<RecordType>;
+}) {
+  // Read once: a section that changes is a new component.
+  const live = createFirst(props.section);
+  const list = () => live.value()?.list;
+  const lead = createMemo(
+    () => {
+      const value = list();
+      return value ? leadOf(value, props.types) : undefined;
+    },
+    undefined,
+    { equals: (a, b) => JSON.stringify(a) === JSON.stringify(b) },
+  );
+  const [title = ""] = props.section.lists;
+  return (
+    <section>
+      <h2>
+        <Icon name={listIcon(title)} /> {title}
+      </h2>
+      <Fetched live={live} pending={<PendingFront />}>
+        {(value) => (
+          <Show when={value().list} fallback={<p>No rows</p>}>
+            {(newest) => (
+              <Show when={lead()} fallback={<Start list={newest()} />}>
+                {(first) => <Front list={newest()} lead={first()} />}
+              </Show>
+            )}
+          </Show>
+        )}
+      </Fetched>
+    </section>
+  );
+}
+
+/** The first list in a section, which stands for all of it on the front page. */
+export function SectionShelf(props: { section: Section }) {
+  // Read once: a section that changes is a new component.
+  const { section } = props;
+  const live = createFirst(section);
 
   return (
     <section>
       <h2>
-        <Show
-          when={props.isLink}
-          fallback={
-            <>
-              <Icon name={listIcon(first)} /> {first}
-            </>
-          }
-        >
-          <A href={`/${section.slug}`}>
-            <Icon name={sectionIcon(section.slug)} /> {section.title}{" "}
-            <Icon name="chevron-right" />
-          </A>
-        </Show>
+        <A href={`/${section.slug}`}>
+          <Icon name={sectionIcon(section.slug)} /> {section.title}{" "}
+          <Icon name="chevron-right" />
+        </A>
       </h2>
       <Fetched
         live={live}

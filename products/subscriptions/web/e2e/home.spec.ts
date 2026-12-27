@@ -1,21 +1,63 @@
 import { expect, test } from "@playwright/test";
 
-import { openSignedIn, openSignedOut, testScreens } from "./harness";
-import { profiles, ranking, recordTypes, sections, shelves } from "./lists";
+import {
+  openExamples,
+  openSignedIn,
+  openSignedOut,
+  testScreens,
+} from "./harness";
+import {
+  diary,
+  looks,
+  profiles,
+  ranking,
+  record,
+  recordTypes,
+  sections,
+  shelves,
+} from "./lists";
 
-const home = { sections, record_pages: recordTypes, read_list: ranking };
+const home = {
+  sections,
+  record_pages: recordTypes,
+  read_list: ranking,
+  read_record: record,
+};
 const music = { ...home, read_shelves: shelves };
 
 testScreens("signed-out", openSignedOut);
 testScreens("home", async (page) => {
-  await openSignedIn(page, "/", home);
-  await expect(
-    page.getByRole("heading", { name: "Music", exact: true }),
-  ).toBeVisible();
+  await openExamples(page, "/");
+  await expect(page.getByRole("heading", { name: "Podcasts" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Politisk" })).toBeVisible();
 });
+for (const [name, path, heading] of [
+  ["games", "/games", "Achievements"],
+  ["books", "/books", "Books"],
+  ["updates", "/updates", "Updates"],
+  ["youtube", "/youtube", "Suggested"],
+] as const) {
+  testScreens(name, async (page) => {
+    await openExamples(page, path);
+    await expect(
+      page.getByRole("main").getByRole("heading", { name: heading }),
+    ).toBeVisible();
+    await expect(page.getByRole("main").locator("img").first()).toBeVisible();
+  });
+}
 testScreens("section", async (page) => {
   await openSignedIn(page, "/music", music);
   await expect(page.getByRole("heading", { name: "Artists" })).toBeVisible();
+});
+testScreens("looks", async (page) => {
+  await openSignedIn(page, "/music", { ...home, read_shelves: looks });
+  await expect(page.getByRole("img", { name: "40 percent" })).toBeVisible();
+});
+testScreens("diary", async (page) => {
+  await openSignedIn(page, "/music/artists", { ...home, read_list: diary });
+  await expect(
+    page.getByRole("rowheader", { name: "20 December 2026" }),
+  ).toBeVisible();
 });
 testScreens("profiles", async (page) => {
   await openSignedIn(page, "/profiles", { ...home, read_shelves: profiles });
@@ -74,14 +116,27 @@ test("a shelf leads to its kind of media, and from there to a list", async ({
   );
 });
 
-test("the three places are at the bottom of a phone", async ({ page }) => {
+test("the menu is over the page on a phone, and closes when a link is followed", async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  await openSignedIn(page, "/", music);
-  const links = page.getByRole("navigation").getByRole("link");
-  await expect(links).toHaveText(["Home", "Updates", "Profiles"]);
-  await expect(links.first()).toBeInViewport();
-  await links.last().click();
-  await expect(page).toHaveURL("/profiles");
+  await openExamples(page, "/");
+  const menu = page.getByRole("navigation");
+  const podcasts = menu.getByRole("link", { name: "Podcasts" });
+  await expect(podcasts).toBeHidden();
+  await menu.getByRole("button", { name: "Menu" }).click();
+  await podcasts.click();
+  await expect(page).toHaveURL("/podcasts");
+  await expect(menu.getByRole("link")).toHaveText(["Podcasts"]);
+});
+
+test("a list on a phone has the way back to its section over it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 900 });
+  await openExamples(page, "/music/tracks");
+  await page.getByRole("navigation").getByRole("link").click();
+  await expect(page).toHaveURL("/music");
 });
 
 for (const width of [375, 1440]) {
@@ -91,6 +146,12 @@ for (const width of [375, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await openSignedIn(page, "/music/artists", music);
     const lists = page.getByRole("list", { name: "Music" });
+    const openMenu = async () => {
+      if (width < 960) {
+        await page.getByRole("button", { name: "Menu" }).click();
+      }
+    };
+    await openMenu();
     await expect(lists.getByRole("link")).toHaveText([
       "Music",
       "Artists",
@@ -100,6 +161,7 @@ for (const width of [375, 1440]) {
     await expect(tracks).toBeInViewport();
     await tracks.click();
     await expect(page).toHaveURL("/music/tracks");
+    await openMenu();
     await expect(tracks).toHaveAttribute("aria-current", "page");
     await page.getByRole("link", { name: "Home" }).click();
     await expect(lists).toHaveCount(0);

@@ -1,22 +1,25 @@
-import { Router } from "@solidjs/router";
+import { Router, useLocation } from "@solidjs/router";
 import type { RouteSectionProps } from "@solidjs/router";
 import { FileRoutes } from "@solidjs/start/router";
 import { isAuthImplicitGrantRedirectError } from "@supabase/supabase-js";
 import type { Provider, Session } from "@supabase/supabase-js";
 import {
+  createEffect,
   createSignal,
   Match,
+  on,
   onCleanup,
   Show,
   Suspense,
   Switch,
 } from "solid-js";
 
+import { Icon } from "./icon";
 import { forget } from "./kept";
 import { Alert } from "./live";
 import { forgetTold, Notifier } from "./notify";
 import {
-  HomeLink,
+  Here,
   ListLinks,
   MediaLinks,
   PlaceLinks,
@@ -30,19 +33,49 @@ import { useGlide } from "./glide";
 
 import "./app.css";
 
-/** Beside the page where there is room, and under it where not: first where the
-    app can be, then what is in the section that is open. */
+/** Beside the page where there is room. Where not it is one line over the page,
+    and the rest is behind a button. */
 function Sidebar() {
   // There is one connection, and the page beside reports when it is lost.
   const live = { ...useSections(), liveError: () => undefined };
+  const location = useLocation();
+  const [menu, setMenu] = createSignal<HTMLElement>();
+  createEffect(
+    on(
+      () => location.pathname,
+      () => menu()?.hidePopover(),
+      { defer: true },
+    ),
+  );
+  // Where there is room it is part of the page, and not over it.
+  const wide = matchMedia("(width >= 60em)");
+  const close = () => menu()?.hidePopover();
+  wide.addEventListener("change", close);
+  onCleanup(() => {
+    wide.removeEventListener("change", close);
+  });
   return (
     <nav>
-      <div data-places>
-        <SectionsError live={live} />
-        <PlaceLinks />
-        <MediaLinks live={live} />
+      <div data-bar>
+        <button
+          type="button"
+          popovertarget="menu"
+          aria-label="Menu"
+          title="Menu"
+        >
+          <Icon name="menu" />
+          <Icon name="x" />
+        </button>
+        <Here live={live} />
       </div>
-      <ListLinks live={live} />
+      <SectionsError live={live} />
+      <div id="menu" popover ref={setMenu}>
+        <div data-places>
+          <PlaceLinks />
+          <MediaLinks live={live} />
+        </div>
+        <ListLinks live={live} />
+      </div>
     </nav>
   );
 }
@@ -109,7 +142,6 @@ function Root(props: RouteSectionProps) {
           <Sidebar />
           <Notifier />
           <main>
-            <HomeLink />
             <Suspense>{props.children}</Suspense>
           </main>
         </SectionsProvider>

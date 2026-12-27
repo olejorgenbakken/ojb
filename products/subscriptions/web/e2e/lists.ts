@@ -125,6 +125,79 @@ export const profiles = [
   { ...ranking, title: "Game profiles", choice: null },
 ];
 
+const IMAGE = "https://images.test/square.svg";
+
+/** One list of each form of its own, and shares as rings. */
+export const looks = [
+  {
+    ...ranking,
+    title: "Books",
+    picture: "poster",
+    shape: "list",
+    choice: null,
+    columns: [
+      { name: "book", label: "Book", kind: "text" },
+      { name: "read_pct", label: "Read", kind: "percent" },
+    ],
+    rows: [
+      {
+        position: 1,
+        book: "First book",
+        book_link: "book/00000000-0000-0000-0000-000000000005",
+        read_pct: 40,
+        poster_image: IMAGE,
+      },
+      { position: 2, book: "Second book", read_pct: 100, poster_image: IMAGE },
+      { position: 3, book: "A book without a picture", read_pct: null },
+    ],
+  },
+  {
+    ...ranking,
+    title: "Videos",
+    picture: "wide",
+    shape: "list",
+    choice: null,
+    rows: [
+      {
+        position: 1,
+        artist: "A video",
+        artist_link: "https://example.com",
+        plays: 3,
+        wide_image: IMAGE,
+      },
+    ],
+  },
+];
+
+export const diary = {
+  ...ranking,
+  title: "Updates",
+  shape: "list",
+  choice: null,
+  columns: [
+    { name: "title", label: "Title", kind: "text" },
+    { name: "what", label: "What", kind: "text" },
+    { name: "noticed_on", label: "Noticed", kind: "date" },
+  ],
+  rows: [
+    {
+      position: 1,
+      title: "Four new films",
+      what: "Film",
+      noticed_on: "2026-12-20",
+      images: [IMAGE, IMAGE, IMAGE, IMAGE],
+    },
+    {
+      position: 2,
+      title: "Two new books",
+      what: "Book",
+      noticed_on: "2026-12-20",
+      images: [IMAGE, IMAGE],
+    },
+    { position: 3, title: "A game", what: "Game", noticed_on: "2026-12-19" },
+  ],
+};
+
 /** What `read_shelves` answers for both sections. */
 export const shelves = [ranking, list];
 

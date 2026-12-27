@@ -1,4 +1,4 @@
-import { place } from "@ojb/tokens/data";
+import { lookOf, place, SHAPES, shareOf } from "@ojb/tokens/data";
 import type { Picture as Shape, Row } from "@ojb/tokens/data";
 import { createSignal, For, onCleanup, onMount, Show } from "solid-js";
 
@@ -6,6 +6,7 @@ import { Details } from "./details";
 import { IconButton } from "./icon";
 import type { List } from "./list";
 import { Linked, Picture } from "./picture";
+import { Ring } from "./ring";
 
 /** For a pointer without a wheel that goes sideways. Not there when everything
     is on the screen. */
@@ -73,17 +74,29 @@ export function Shelf(props: {
       <ul
         ref={setShelf}
         data-shelf={props.shape}
+        data-look={lookOf(props.list.title)}
+        data-ranked={SHAPES[props.list.shape].isRanked ? "" : undefined}
         data-whole={props.isWhole === true ? "" : undefined}
       >
         <For each={props.rows}>
           {(row) => {
             const { name, caption } = place(props.list, row);
+            const share = shareOf(props.list, row);
             return (
               <li>
                 <Show when={props.list.columns[0]}>
                   {(column) => (
                     <Linked row={row} column={column()}>
                       <Picture row={row} shape={props.shape} />
+                      <Show when={share !== undefined}>
+                        <Ring
+                          share={share ?? 0}
+                          label={`${String(share)} percent`}
+                        />
+                      </Show>
+                      <Show when={SHAPES[props.list.shape].isRanked}>
+                        <span data-position>{String(row["position"])}</span>
+                      </Show>
                       {name}
                     </Linked>
                   )}

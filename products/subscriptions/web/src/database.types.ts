@@ -2871,6 +2871,7 @@ export type Database = {
           existing_source: string | null;
           genre: string | null;
           header_image: string | null;
+          hero_image: string | null;
           id: string;
           igdb_aggregated_rating: number | null;
           igdb_id: number | null;
@@ -2918,6 +2919,7 @@ export type Database = {
           existing_source?: string | null;
           genre?: string | null;
           header_image?: string | null;
+          hero_image?: string | null;
           id?: string;
           igdb_aggregated_rating?: number | null;
           igdb_id?: number | null;
@@ -2964,6 +2966,7 @@ export type Database = {
           existing_source?: string | null;
           genre?: string | null;
           header_image?: string | null;
+          hero_image?: string | null;
           id?: string;
           igdb_aggregated_rating?: number | null;
           igdb_id?: number | null;
@@ -6719,6 +6722,7 @@ export type Database = {
       };
       game_pages: {
         Row: {
+          backdrop_link: string | null;
           description: string | null;
           developer: string | null;
           developer_link: string | null;
@@ -7833,6 +7837,7 @@ export type Database = {
         Row: {
           happened_at: string | null;
           id: string | null;
+          images: string[] | null;
           is_urgent: boolean | null;
           square_image: string | null;
           title: string | null;
@@ -7844,6 +7849,7 @@ export type Database = {
       };
       updates_list: {
         Row: {
+          images: string[] | null;
           noticed_on: string | null;
           position: number | null;
           square_image: string | null;
@@ -8237,6 +8243,24 @@ export type Database = {
         Returns: undefined;
       };
       has_rows: { Args: { view_name: string }; Returns: boolean };
+      import_health: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cadence: string;
+          credential_status: string;
+          enabled: boolean;
+          failed_jobs_7d: number;
+          health_status: string;
+          last_error: string;
+          last_succeeded_at: string;
+          latest_job_status: string;
+          name: string;
+          queued_jobs: number;
+          running_jobs: number;
+          seconds_since_success: number;
+          source_key: string;
+        }[];
+      };
       import_runs: {
         Args: Record<PropertyKey, never>;
         Returns: {

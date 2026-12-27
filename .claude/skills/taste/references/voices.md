@@ -66,6 +66,8 @@ as `quiet`, with the corners one and two steps of the space scale (`--space-xs`,
 `--space-sm`), and 150ms on state changes. It has no celebration. What a page is
 made of in this voice is in `platforms.md`.
 
+A picture may colour the page behind it in this voice, and only in this one.
+
 The media app uses it on the web, by his choice.
 
 **`playful`** — a quiz, a game, anything that should feel pleased to see you.

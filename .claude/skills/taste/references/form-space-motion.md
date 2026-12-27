@@ -10,7 +10,9 @@ spacing is wrong, and there is nothing else to blame.
   font size automatically.
 - **No borders and no shadows by default.** Air alone separates content.
 - **No gradients and no blur.** A surface is one flat colour from the token
-  set, floating layers included.
+  set, floating layers included. The one exception is `[data-tone]` in
+  `@ojb/tokens/tone.css`, the colour of a picture behind the page about it, in
+  `soft`. The text stands on one even tone and not on the picture.
 - **Density is airy**, in apps as well as on websites.
 - **`prefers-reduced-motion`** disables all non-essential motion, in every voice.
 - **Radius and motion are the voice's**, not this file's — see `voices.md`. They
@@ -144,6 +146,11 @@ summary {
   animation: correct var(--motion-celebration);
 }
 ```
+
+**A picture that can be opened lifts a little when it is pointed at**, in `soft`.
+On iPhone, which has no pointer, pictures shrink slightly at the edge of a shelf,
+and the large one on top follows the finger. They never fade, because a name that
+fades loses its contrast. None of it with reduced motion.
 
 The generated voice stylesheet sets both tokens to `0s linear` under
 `prefers-reduced-motion`, so a component never asks and never forgets.

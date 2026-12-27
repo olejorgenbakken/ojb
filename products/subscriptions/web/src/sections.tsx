@@ -100,8 +100,8 @@ export function PlaceLinks() {
   );
 }
 
-/** Says when the sections could not be read. The links are left out on a phone,
-    and the pages have nothing to say about it. */
+/** Says when the sections could not be read. The pages have nothing to say about
+    it. */
 export function SectionsError(props: { live: Live }) {
   return (
     <Fetched live={props.live} pending={undefined}>
@@ -110,7 +110,7 @@ export function SectionsError(props: { live: Live }) {
   );
 }
 
-function isIn({ slug: section }: Section, pathname: string) {
+function isIn({ slug: section }: Pick<Section, "slug">, pathname: string) {
   return `${pathname}/`.startsWith(`/${section}/`);
 }
 
@@ -149,6 +149,31 @@ export function MediaLinks(props: { live: Live }) {
   );
 }
 
+/** The place that is open, or the way back to it from a list. A page about one
+    thing belongs to no section, so there it is the way home. */
+export function Here(props: { live: Live }) {
+  const location = useLocation();
+  const here = () =>
+    [
+      ...PLACES,
+      ...(props.live.value()?.sections ?? []).map(({ slug: name, title }) => ({
+        slug: name,
+        title,
+        path: `/${name}`,
+      })),
+    ].find((place) => isIn(place, location.pathname)) ?? PLACES[0];
+  return (
+    <Show when={here()}>
+      {(place) => (
+        <A href={place().path} end>
+          <Icon name={sectionIcon(place().slug)} />
+          {place().title}
+        </A>
+      )}
+    </Show>
+  );
+}
+
 /** The section that is open, when it has lists to choose between. */
 function useOpen(live: Live) {
   const location = useLocation();
@@ -161,34 +186,13 @@ function useOpen(live: Live) {
       );
 }
 
-/** The way out of a kind of media on a phone, where its lists have the bar. */
-export function HomeLink() {
-  const open = useOpen(useSections());
-  const isKind = () => {
-    const section = open();
-    return section !== undefined && isMedia(section);
-  };
-  return (
-    <Show when={isKind()}>
-      <p data-home>
-        <A href="/">
-          <Icon name="chevron-left" /> Home
-        </A>
-      </p>
-    </Show>
-  );
-}
-
 /** The lists in the section that is open. One list is the section itself. */
 export function ListLinks(props: { live: Live }) {
   const open = useOpen(props.live);
   return (
     <Show when={open()}>
       {(section) => (
-        <ul
-          data-lists={isMedia(section()) ? "media" : "place"}
-          aria-label={section().title}
-        >
+        <ul data-lists aria-label={section().title}>
           <li>
             <A href={`/${section().slug}`} end>
               <Icon name={sectionIcon(section().slug)} />
