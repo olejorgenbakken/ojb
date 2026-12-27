@@ -10,6 +10,7 @@ struct SubscriptionsApp: App {
 
   init() {
     Cache.keepPictures()
+    Preferences.shared.start()
     #if os(macOS)
       Notifier.shared.start()
     #endif
@@ -17,7 +18,7 @@ struct SubscriptionsApp: App {
 
   var body: some Scene {
     WindowGroup(id: "main") {
-      Home().tasteRoot()
+      Home().tasteRoot().chosenScheme()
     }
     .defaultSize(width: 1100, height: 700)
     .commands { MenuBar() }
@@ -31,7 +32,7 @@ struct SubscriptionsApp: App {
     #endif
 
     #if os(macOS)
-      Settings { NotificationSettings().tasteRoot() }
+      Settings { SettingsWindow().tasteRoot().chosenScheme() }
     #endif
   }
 }
@@ -42,17 +43,24 @@ private struct Connection: Decodable {
   let url: String
   let anonKey: String
 
-  static func load() throws -> Connection {
-    guard let file = Bundle.main.url(forResource: "Supabase", withExtension: "plist") else {
-      throw CocoaError(.fileNoSuchFile)
+  static let own: Connection = {
+    do {
+      guard let file = Bundle.main.url(forResource: "Supabase", withExtension: "plist") else {
+        throw CocoaError(.fileNoSuchFile)
+      }
+      return try PropertyListDecoder().decode(Connection.self, from: Data(contentsOf: file))
+    } catch {
+      preconditionFailure("Supabase.plist cannot be used: \(error)")
     }
-    return try PropertyListDecoder().decode(Connection.self, from: Data(contentsOf: file))
-  }
+  }()
 }
+
+/// Where Google and Trakt send him back, which they have to be told first.
+var callbackAddress: String { "\(Connection.own.url)/functions/v1/service-callback" }
 
 let supabase: SupabaseClient = {
   do {
-    let connection = try Connection.load()
+    let connection = Connection.own
     guard let url = URL(string: connection.url) else {
       throw URLError(.badURL)
     }
@@ -68,13 +76,21 @@ let supabase: SupabaseClient = {
 }()
 
 func describe(_ operation: String, _ error: any Error) -> String {
-  let code =
-    switch error {
-    case let error as PostgrestError: error.code?.rawValue
-    case let error as AuthError: error.code?.rawValue
-    default: String?.none
+  var message = error.localizedDescription
+  var code: String?
+  switch error {
+  case let error as PostgrestError: code = error.code?.rawValue
+  case let error as AuthError: code = error.code?.rawValue
+  case let error as FunctionsError:
+    code = error.response.map { String($0.status.code) }
+    // The function says why it said no.
+    let answer = error.response.flatMap {
+      try? JSONDecoder().decode([String: String].self, from: $0.body)
     }
-  return "\(operation) failed: \(error.localizedDescription) (\(code ?? "no code"))"
+    message = answer?["error"] ?? message
+  default: break
+  }
+  return "\(operation) failed: \(message)\(code.map { " (\($0))" } ?? "")"
 }
 
 struct Home: View {

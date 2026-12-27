@@ -18,7 +18,7 @@ enum Extent {
 }
 
 /// The start of several lists, each leading to the rest of it.
-struct Overview<Top: View, Bottom: View>: View {
+struct Overview<Top: View>: View {
   /// A section, and what is read for it.
   private struct Shelf {
     let section: ListSection
@@ -30,19 +30,17 @@ struct Overview<Top: View, Bottom: View>: View {
   let open: (Destination) -> Void
   let refresh: () async -> Void
   let top: Top
-  let bottom: Bottom
   @State private var shelves: [Shelf]
   @Environment(\.listsInBar) private var listsInBar
 
   init(
     _ title: String, _ extent: Extent, of sections: [ListSection],
     open: @escaping (Destination) -> Void, refresh: @escaping () async -> Void,
-    @ViewBuilder top: () -> Top, @ViewBuilder bottom: () -> Bottom
+    @ViewBuilder top: () -> Top
   ) {
     (self.title, self.extent) = (title, extent)
     (self.open, self.refresh) = (open, refresh)
     self.top = top()
-    self.bottom = bottom()
     _shelves = State(initialValue: sections.map { Shelf(section: $0) })
   }
 
@@ -220,7 +218,6 @@ struct Overview<Top: View, Bottom: View>: View {
               }
             }
           }
-          bottom
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(margin)
@@ -258,7 +255,6 @@ struct Overview<Top: View, Bottom: View>: View {
             ShelfPlaceholders(title: shelf.section.title)
           }
         }
-        bottom
       }
     }
 

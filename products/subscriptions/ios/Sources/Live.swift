@@ -135,6 +135,20 @@ final class Live<Value: Sendable> {
   }
 }
 
+extension JSONDecoder {
+  /// Reads a moment as the database writes it.
+  nonisolated static var database: JSONDecoder {
+    let decoder = JSONDecoder()
+    decoder.dateDecodingStrategy = .custom {
+      let text = try $0.singleValueContainer().decode(String.self)
+      // Postgres leaves the fraction out when there is none.
+      return try (try? Date(text, strategy: .iso8601.time(includingFractionalSeconds: true)))
+        ?? Date(text, strategy: .iso8601)
+    }
+    return decoder
+  }
+}
+
 extension Live where Value: Decodable {
   func follow(_ tables: [String], _ query: Query) async {
     await follow(tables, [query]) { try JSONDecoder().decode(Value.self, from: $0[0]) }

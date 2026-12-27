@@ -19,17 +19,6 @@
       case isUrgent = "is_urgent"
       case titleLink = "title_link"
     }
-
-    static func decode(_ body: Data) throws -> [Update] {
-      let decoder = JSONDecoder()
-      decoder.dateDecodingStrategy = .custom {
-        let text = try $0.singleValueContainer().decode(String.self)
-        // Postgres leaves the fraction out when there is none.
-        return try (try? Date(text, strategy: .iso8601.time(includingFractionalSeconds: true)))
-          ?? Date(text, strategy: .iso8601)
-      }
-      return try decoder.decode([Update].self, from: body)
-    }
   }
 
   nonisolated struct Notice: Equatable {
@@ -45,20 +34,23 @@
     var ids: Set<String>
     var summary: Date
 
-    private static let summaryHour = 18
     private static let inSummary = 3
 
     /// What to say now. Something urgent is said at once while it is less than a
     /// day old, and the rest once a day. Everything there is the first time is
-    /// old news.
+    /// old news, and so is what he does not want to hear of.
     static func decide(
-      _ updates: [Update], told: Told?, now: Date, calendar: Calendar = .current
+      _ updates: [Update], told: Told?, now: Date, _ choices: Choices,
+      calendar: Calendar = .current
     ) -> (notices: [Notice], told: Told) {
       let today = calendar.startOfDay(for: now)
       let all = Set(updates.map(\.id))
       guard let told else { return ([], Told(ids: all, summary: today)) }
 
-      let fresh = updates.filter { !told.ids.contains($0.id) }
+      let fresh = updates.filter { update in
+        !told.ids.contains(update.id)
+          && !choices.muted.contains { update.id.hasPrefix("\($0)/") }
+      }
       let isAtOnce = { (update: Update) in
         update.isUrgent && now.timeIntervalSince(update.happenedAt) < 24 * 60 * 60
       }
@@ -67,7 +59,8 @@
       }
       let rest = fresh.filter { !isAtOnce($0) }
       let isDue =
-        calendar.component(.hour, from: now) >= summaryHour && told.summary < today
+        choices.summaryHour.map { calendar.component(.hour, from: now) >= $0 } == true
+        && told.summary < today
 
       if isDue, !rest.isEmpty {
         notices.append(
@@ -78,7 +71,7 @@
               .joined(separator: "\n")))
       }
       // What has left the log is forgotten here too.
-      let waiting = Set(isDue ? [] : rest.map(\.id))
+      let waiting = Set(isDue || choices.summaryHour == nil ? [] : rest.map(\.id))
       return (notices, Told(ids: all.subtracting(waiting), summary: isDue ? today : told.summary))
     }
   }
@@ -168,7 +161,10 @@
         group.addTask { await self.follow(live) }
         group.addTask {
           // Every read has a date of its own, also when the answer is the same.
-          for await _ in Observations({ @MainActor in live.date }) { await self.tell(live) }
+          let seen = Observations { @MainActor in
+            (live.date, Preferences.shared.isRead, Preferences.shared.value)
+          }
+          for await _ in seen { await self.tell(live) }
         }
         group.addTask {
           // An event comes closer without a row changing.
@@ -195,12 +191,17 @@
       let log = Query(
         view: "updates", columns: "id, what, title, happened_at, is_urgent, title_link",
         order: "happened_at")
-      await live.follow(tables ?? [], [log]) { try Update.decode($0[0]) }
+      await live.follow(tables ?? [], [log]) {
+        try JSONDecoder.database.decode([Update].self, from: $0[0])
+      }
     }
 
     private func tell(_ live: Live<[Update]>) async {
-      guard let updates = live.value, live.error == nil, !Task.isCancelled else { return }
-      let (notices, next) = Told.decide(updates.reversed(), told: told, now: .now)
+      guard let updates = live.value, live.error == nil, Preferences.shared.isRead,
+        !Task.isCancelled
+      else { return }
+      let (notices, next) = Told.decide(
+        updates.reversed(), told: told, now: .now, Preferences.shared.value)
       told = next
       for notice in notices {
         let content = UNMutableNotificationContent()
@@ -238,28 +239,6 @@
         opened = .log
       }
       NSApp.activate()
-    }
-  }
-
-  /// The Settings window, where a Mac keeps such a choice.
-  struct NotificationSettings: View {
-    private let notifier = Notifier.shared
-
-    var body: some View {
-      Form {
-        Toggle(
-          isOn: Binding(get: { notifier.isOn }, set: { on in Task { await notifier.set(on) } })
-        ) {
-          Text("Notifications")
-          Text("Events, renewals, lower prices and failing imports at once. The rest at 18:00.")
-        }
-        if let error = notifier.error {
-          Text(error)
-        }
-      }
-      .formStyle(.grouped)
-      .frame(width: 440)
-      .fixedSize(horizontal: false, vertical: true)
     }
   }
 #endif

@@ -37,18 +37,31 @@ enum Place: String, CaseIterable {
   var destination: Destination { self == .home ? .home : .section(rawValue) }
 }
 
-/// The front page, a section, or a list in one. Written as `games/Library` where
-/// it is remembered.
+/// The front page, a section, or a list in one, and what is under Profiles.
+/// Written as `games/Library` where it is remembered.
 enum Destination: Hashable, RawRepresentable {
   case home
   case section(String)
   case list(section: String, title: String)
+  case services
+  case service(String)
+  case settings
 
   init?(rawValue: String) {
     let parts = rawValue.split(separator: "/", maxSplits: 1).map(String.init)
     switch parts.count {
-    case 1: self = rawValue == "home" ? .home : .section(rawValue)
-    case 2: self = .list(section: parts[0], title: parts[1])
+    case 1:
+      self =
+        switch rawValue {
+        case "home": .home
+        case "services": .services
+        case "settings": .settings
+        default: .section(rawValue)
+        }
+    case 2:
+      self =
+        parts[0] == "services"
+        ? .service(parts[1]) : .list(section: parts[0], title: parts[1])
     default: return nil
     }
   }
@@ -58,12 +71,15 @@ enum Destination: Hashable, RawRepresentable {
     case .home: "home"
     case .section(let slug): slug
     case .list(let section, let title): "\(section)/\(title)"
+    case .services: "services"
+    case .service(let key): "services/\(key)"
+    case .settings: "settings"
     }
   }
 
   var section: String? {
     switch self {
-    case .home: nil
+    case .home, .services, .service, .settings: nil
     case .section(let slug), .list(let slug, _): slug
     }
   }
@@ -101,7 +117,8 @@ struct Navigation: View {
     content
       .task {
         await live.follow(
-          ["section_lists"],
+          // What he has hidden is not among the sections.
+          ["section_lists", "settings"],
           [
             Query(view: "sections", columns: "slug, title, lists, tables", order: "position"),
             Query(view: "record_pages", columns: "name, tables", order: "name"),
@@ -147,11 +164,14 @@ struct Navigation: View {
         .navigationTitle("Media")
         .onChange(of: destination, initial: true) {
           if let section = destination?.section { open = section }
+          if destination == .services { open = Place.profiles.rawValue }
         }
       } detail: {
         // A place in the sidebar starts a trail of its own.
         Trail(isLog: destination == Place.updates.destination) {
           screen(destination ?? .home)
+        } screen: {
+          screen($0)
         } page: {
           page($0)
         }
@@ -193,8 +213,13 @@ struct Navigation: View {
 
     private func go(to destination: Destination) { self.destination = destination }
     private func refresh() async {}
-    private var top: some View { EmptyView() }
-    private func bottom(_ slug: String) -> some View { EmptyView() }
+
+    @ViewBuilder private func top(_ slug: String) -> some View {
+      if slug == Place.profiles.rawValue {
+        You(signOut: signOut)
+        ServicesShelf(open: go)
+      }
+    }
   #else
     private var content: some View {
       TabView(selection: $place) {
@@ -275,9 +300,13 @@ struct Navigation: View {
     }
     private func refresh() async { await live.refresh() }
 
-    @ViewBuilder private var top: some View {
+    @ViewBuilder private func top(_ slug: String) -> some View {
       if let authError {
         Text(authError)
+      }
+      if slug == Place.profiles.rawValue {
+        You(signOut: signOut)
+        ServicesShelf(open: go)
       }
       if live.value == nil || live.error != nil {
         Fetched(live, "sections") { _ in
@@ -286,16 +315,21 @@ struct Navigation: View {
         }
       }
     }
-
-    @ViewBuilder private func bottom(_ slug: String) -> some View {
-      if slug == Place.profiles.rawValue {
-        Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right", action: signOut)
-          .listRowSeparator(.hidden)
-      }
-    }
   #endif
 
   @ViewBuilder private func screen(_ destination: Destination) -> some View {
+    switch destination {
+    case .services: ServicesPage()
+    case .service(let key): ServicePage(key: key).id(key)
+    case .settings:
+      #if !os(macOS)
+        SettingsPage()
+      #endif
+    default: listed(destination)
+    }
+  }
+
+  @ViewBuilder private func listed(_ destination: Destination) -> some View {
     if let contents = live.value {
       switch destination {
       case .home:
@@ -318,6 +352,7 @@ struct Navigation: View {
         } else {
           missing(slug)
         }
+      case .services, .service, .settings: EmptyView()
       }
     } else {
       waiting(destination)
@@ -328,9 +363,7 @@ struct Navigation: View {
     _ title: String, _ extent: Extent, of sections: [ListSection], _ slug: String = ""
   ) -> some View {
     Overview(title, extent, of: sections, open: go, refresh: refresh) {
-      top
-    } bottom: {
-      bottom(slug)
+      top(slug)
     }
     .id(sections)
   }
@@ -338,16 +371,14 @@ struct Navigation: View {
   /// A section without rows is not among the sections.
   private func missing(_ slug: String) -> some View {
     Page(Place(rawValue: slug)?.title ?? "") {
-      top
+      top(slug)
       Text("No rows")
-      bottom(slug)
     }
   }
 
   private func waiting(_ destination: Destination) -> some View {
     Page(Place.allCases.first { $0.destination == destination }?.title ?? "") {
-      top
-      bottom(destination.section ?? "")
+      top(destination.section ?? "")
     }
   }
 
@@ -518,18 +549,21 @@ extension EnvironmentValues {
 
 #if os(macOS)
   /// A screen and the pages opened from it, with a way back.
-  private struct Trail<Root: View, Next: View>: View {
+  private struct Trail<Root: View, Over: View, Next: View>: View {
     /// The log is where a notification opens its page from.
     let isLog: Bool
     @ViewBuilder let root: Root
+    @ViewBuilder let screen: (Destination) -> Over
     @ViewBuilder let page: (RecordPage) -> Next
     @State private var path: [Step] = []
 
     var body: some View {
       NavigationStack(path: $path) {
         root.navigationDestination(for: Step.self) { step in
-          // The sidebar leads to the screens, so only pages open over one.
-          if case .page(let visit) = step { page(visit.page) }
+          switch step {
+          case .screen(let destination): screen(destination)
+          case .page(let visit): page(visit.page)
+          }
         }
       }
       .environment(\.openPage) { path.append(.page(Visit(page: $0))) }
@@ -570,6 +604,11 @@ extension EnvironmentValues {
         link
       } else {
         DisclosureGroup(isExpanded: isOpen) {
+          if section.slug == Place.profiles.rawValue {
+            NavigationLink(value: Destination.services) {
+              SidebarLabel("Services", symbol: RecordIcon(section: "services").symbol)
+            }
+          }
           ForEach(section.lists, id: \.self) { list in
             NavigationLink(value: Destination.list(section: section.slug, title: list)) {
               SidebarLabel(list, symbol: RecordIcon(list: list).symbol)

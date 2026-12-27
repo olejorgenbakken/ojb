@@ -16,6 +16,7 @@ private struct Behind: ViewModifier {
   let backing: Backing?
 
   @State private var scrolled = Scrolled()
+  @AppStorage("tone") private var hasTone = true
 
   private struct Scrolled: Equatable {
     var offset: CGFloat = 0
@@ -35,7 +36,9 @@ private struct Behind: ViewModifier {
       .background {
         if let backing {
           ZStack(alignment: .top) {
-            ToneFill(address: backing.tone).offset(y: -max(scrolled.offset, 0))
+            if hasTone {
+              ToneFill(address: backing.tone).offset(y: -max(scrolled.offset, 0))
+            }
             if let address = backing.backdrop {
               backdrop(address, height: scrolled.top + backing.reach)
             }
