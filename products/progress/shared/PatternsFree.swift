@@ -6,23 +6,24 @@ extension Patterns {
     "free": { w in
       let name = w.first()
       return freeArms(name, &w) ?? freePush(name, &w) ?? freeTrunk(name, &w) ?? freeLegs(name, &w)
+        ?? freeMore(name, &w)
     }
   ]
 
   /// An arm in the directions of the chest: x out, y towards the head, z ahead.
-  private static func along(
+  static func along(
     _ upper: V3, _ fore: V3, elbow: V3 = V3(0, 0, -1), palm: V3 = V3(-1, 0, 0)
   ) -> Arm {
     Arm(upper: upper, fore: fore, elbow: elbow, grip: fore, palm: palm, near: true)
   }
-  private static func each(_ m: inout Move, _ change: (inout Pose) -> Void) {
+  static func each(_ m: inout Move, _ change: (inout Pose) -> Void) {
     change(&m.from)
     change(&m.to)
     for i in m.keys.indices { change(&m.keys[i].1) }
     for i in m.back.indices { change(&m.back[i].1) }
   }
   /// The same way back, at the same pace.
-  private static func there(_ first: Pose, _ rest: [(Double, Pose)], like m: Move) -> Move {
+  static func there(_ first: Pose, _ rest: [(Double, Pose)], like m: Move) -> Move {
     var n = chain(first, rest)
     n.timed = false
     n.lift = n.lower
