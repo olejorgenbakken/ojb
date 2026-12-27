@@ -17,7 +17,7 @@ struct Fact: View {
       VStack(spacing: 0) {
         Text(value).font(.sans(17, .body, bold: true)).monospacedDigit().lineLimit(1)
           .minimumScaleFactor(0.8)
-        Text(name).font(.sans(12, .caption)).foregroundStyle(.secondary).lineLimit(1)
+        Text(name).font(.sans(12, .caption)).lineLimit(1).foregroundStyle(.secondary)
       }
     }
     .frame(maxWidth: .infinity)
@@ -211,6 +211,8 @@ struct UpNext: View {
   var workout: Workout
   @Environment(Model.self) private var model
   private let store = Store.shared
+  @State private var placing = false
+  @State private var missing: [(from: Exercise, to: Exercise)] = []
   private var hasLegs: Bool { workout.groups.first.map(Muscle.legs.contains) ?? false }
   var body: some View {
     Section {
@@ -220,6 +222,13 @@ struct UpNext: View {
             horizontal: false, vertical: true)
           Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(6)
             .foregroundStyle(.secondary)
+          Button {
+            placing = true
+          } label: {
+            Label(store.log.spot.name, systemImage: store.log.spot.kind.symbol)
+              .labelIconToTitleSpacing(6).foregroundStyle(.secondary).lineLimit(1)
+              .contentShape(.rect)
+          }.buttonStyle(.plain)
           if workout.isEasy {
             Label("Easy week", systemImage: "leaf.fill").labelIconToTitleSpacing(6)
               .foregroundStyle(.secondary)
@@ -254,6 +263,37 @@ struct UpNext: View {
         }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
       }
     }
+    .onScene().listRowBackground(SceneColour())
+    .sheet(isPresented: $placing) { SpotList() }
+    .task(id: workout.entries.map(\.lift.id) + store.log.spot.has.sorted()) {
+      withAnimation { missing = store.missing }
+    }
+    if !missing.isEmpty {
+      Section {
+        ForEach(missing, id: \.from.id) { swap in
+          NavigationLink(value: Place.exercise(swap.to)) {
+            HStack(spacing: 12) {
+              ExercisePicture(Lift(swap.to), 44)
+              VStack(alignment: .leading, spacing: 1) {
+                Text(swap.to.name).fontWeight(.medium).lineLimit(1)
+                Text(swap.from.name).font(.sans(13, .caption)).foregroundStyle(.secondary)
+                  .strikethrough().lineLimit(1)
+              }
+            }
+          }
+        }
+        Button {
+          withAnimation { store.agree(to: missing) }
+        } label: {
+          Label(
+            missing.count == 1 ? "Swap" : "Swap \(missing.count)",
+            systemImage: "arrow.left.arrow.right"
+          ).fontWeight(.medium).frame(maxWidth: .infinity)
+        }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(.go)
+      } header: {
+        Head(store.log.spot.kind.symbol, "Not at \(store.log.spot.name)")
+      }
+    }
   }
   private var facts: some View {
     let rested = workout.rested(store.log)
@@ -275,23 +315,6 @@ struct UpNext: View {
     }
   }
 }
-/// The movement when there is a picture of it, or else the muscle.
-struct ExercisePicture: View {
-  var lift: Lift, width: CGFloat
-  init(_ lift: Lift, _ width: CGFloat) {
-    self.lift = lift
-    self.width = width
-  }
-  var body: some View {
-    if let move = lift.move {
-      Still(name: move, width: width)
-    } else {
-      Icon(.muscle(lift.group), size: width * 0.8).frame(width: width, height: width)
-        .background(.primary.opacity(0.07), in: .rect(cornerRadius: width * 0.24))
-    }
-  }
-}
-
 /// Eaten minus burned is what moves the weight.
 struct Balance: View {
   var body: some View {
@@ -343,6 +366,7 @@ struct Training: View {
   private let store = Store.shared
   @State private var picked = UserDefaults.standard.string(forKey: "muscle") ?? "Chest"
   @State private var choosing = false
+  @State private var placing = false
   @State private var path = NavigationPath()
   private var muscle: Muscle { Muscle.all.first { $0.name == picked } ?? Muscle.all[0] }
   var body: some View {
@@ -389,6 +413,19 @@ struct Training: View {
               Sign("chevron.right")
             }.contentShape(.rect)
           }.buttonStyle(.plain)
+          Button {
+            placing = true
+          } label: {
+            HStack(spacing: 14) {
+              Icon(.symbol(store.log.spot.kind.symbol, .go), size: 40)
+              VStack(alignment: .leading, spacing: 1) {
+                Text("Place").font(.sans(13, .caption)).foregroundStyle(.secondary)
+                Text(store.log.spot.name).fontWeight(.medium)
+              }
+              Spacer()
+              Sign("chevron.right")
+            }.contentShape(.rect)
+          }.buttonStyle(.plain)
         }
         Week()
       }
@@ -396,10 +433,12 @@ struct Training: View {
       .navigationTitle("Training")
       .opensExercises()
       .sheet(isPresented: $choosing) { GoalPage() }
+      .sheet(isPresented: $placing) { SpotList() }
       .task {
         await Library.shared.load()
         let start = UserDefaults.standard
         if start.string(forKey: "goal") != nil { choosing = true }
+        if start.string(forKey: "place") != nil { placing = true }
         if let id = start.string(forKey: "exercise"), let exercise = Library.shared.byID[id] {
           path.append(Place.exercise(exercise))
         } else if let muscle = start.string(forKey: "library") {
@@ -841,7 +880,7 @@ struct ChangeRow: View {
       Group {
         switch change.kind {
         case .swap(_, let from, let to):
-          Icon(.muscle(Library.shared.byID[to].map { Lift($0).group } ?? "Chest"), size: 38)
+          if let exercise = Library.shared.byID[to] { ExercisePicture(Lift(exercise), 44) }
           VStack(alignment: .leading, spacing: 1) {
             Text(Library.name(from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               .strikethrough(change.answer == .yes)

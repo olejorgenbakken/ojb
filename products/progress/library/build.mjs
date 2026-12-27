@@ -16,6 +16,7 @@ import {
   TRAINS,
   UNSAFE,
   USUAL,
+  namedNeeds,
 } from "./words.mjs";
 import { facts, LEVELS } from "./facts.mjs";
 
@@ -454,7 +455,10 @@ const exercises = [...new Set(group.values())]
       main,
       helps: muscles.helps.filter((m) => !main.includes(m)),
       load,
-      needs: unique(list.flatMap((r) => r.needs)),
+      needs: unique([
+        ...list.flatMap((r) => r.needs),
+        ...namedNeeds(name, load),
+      ]),
       joints: first("joints"),
       movement: more.movement,
       bends: more.bends,

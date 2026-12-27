@@ -16,7 +16,7 @@ case $kind in
 phone)
   name=Progress swift+=(phone/*.swift) files+=("${body[@]}" library/exercises.json)
   sdk=iphonesimulator target=arm64-apple-ios27.0-simulator device=iPhone
-  extra='<key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array>'
+  extra='<key>NSLocationWhenInUseUsageDescription</key><string>Chooses the place that is near. It stays on the device.</string><key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array>'
   ;;
 training | food)
   name=Training swift+=(watch/training/*.swift) files+=("${body[@]}" library/exercises.json)

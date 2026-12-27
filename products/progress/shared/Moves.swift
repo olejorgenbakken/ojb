@@ -60,7 +60,7 @@ struct Pose {
   var arm = Arm()
   var fist: Float = 1
   /// Toe tips the whole foot, and ball bends the toes back.
-  var foot = V3(1.96, -7.46, 0.19), knee = V3(0.25, 0, 1), toe: Float = 0, ball: Float = 0
+  var foot = V3(1.5, -7.46, 0.1), knee = V3(0.25, 0, 1), toe: Float = 0, ball: Float = 0
 }
 /// A side the exercise is shown from. Close names the bones that have to be seen well.
 struct Side {
@@ -80,12 +80,15 @@ struct Move {
   var more: [Side] = []
   /// What the body sits on, pulls and pushes, apart from what lies in the hands.
   var parts: [Part] = []
+  var pieces: [Part] { (bench.map { Room.bench($0) } ?? []) + parts }
   /// Where the plates of a sled are, from the balls of the feet.
   var pegs = V3(0, 1.2, 1.5)
   /// A hand or foot on a lever goes in an arc about this point.
   var round: V3?
-  /// The point the back turns about when it leans on something.
+  /// The feet go about this point instead, when the hands have their own.
+  var tips: V3?
   var carries = false  // the bar rests on the body all the way
+  /// The point the back turns about when it leans on something.
   var leans: V3?
   var sides: [Side] { [Side(turn: turn)] + more }
   /// The camera moves while the body rests between two repetitions.
@@ -304,6 +307,17 @@ extension Body {
       miss = max(miss, simd_length(place["foot" + s]! - flip(pose.foot)))
       put("toe" + s, about(x, pose.toe + pose.ball))
     }
+    // Half a joint turns half as far.
+    for name in order where name.contains("Half") {
+      let bone = name.replacing("Half", with: "")
+      put(name, simd_slerp(world[parent[bone]!]!, world[bone]!, 0.5))
+      if bone.hasPrefix("arm") {
+        // The shoulder gathers above the joint when the arm lifts.
+        let up = world[bone]!.act(simd_normalize(rest["fore" + bone.suffix(1)]! - rest[bone]!))
+        let t = max(0, min(1, (up.y + 0.6) / 1.1))
+        place[name]! += V3(0, 0.3 * t * t * (3 - 2 * t), 0)
+      }
+    }
     var turns: [String: Turn] = [:]
     for name in order {
       turns[name] = parent[name].map { world[$0]!.inverse * world[name]! } ?? world[name]!
@@ -336,7 +350,7 @@ extension Body {
     p.head += (b.head - a.head) * t
     p.toe += (b.toe - a.toe) * t
     p.ball += (b.ball - a.ball) * t
-    p.foot = swing(a.foot, b.foot, move.round)
+    p.foot = swing(a.foot, b.foot, move.tips ?? move.round)
     p.knee = m(a.knee, b.knee)
     p.arm.hand = a.arm.hand.map { swing($0, b.arm.hand!, move.round) }
     p.arm.upper = arc(a.arm.upper, b.arm.upper)
@@ -352,7 +366,12 @@ extension Body {
   @discardableResult func stand(_ move: Move, at t: Float, gear: Gear? = nil) -> Set {
     let set = solve(mix(move, t))
     bones["hips"]!.simdPosition = set.hips
-    for (name, turn) in set.turns { bones[name]!.simdOrientation = turn }
+    for (name, turn) in set.turns {
+      bones[name]!.simdOrientation = turn
+      if name.contains("Half"), let up = parent[name] {
+        bones[name]!.simdPosition = set.world[up]!.inverse.act(set.place[name]! - set.place[up]!)
+      }
+    }
     gear?.follow(set, at: t)
     return set
   }
@@ -409,7 +428,8 @@ struct Plate: Equatable {
 final class Gear {
   let root = SCNNode()
   private(set) var nodes: [SCNNode] = []
-  private let kit: Kit, machine: Machine
+  private let kit: Kit
+  let machine: Machine
   /// Where the plates begin, and what the bar weighs by itself.
   private let collar: Float, own: Double
   private var plates: [Plate] = [], rings: [[SCNNode]] = [], heads: [SCNNode] = []
@@ -435,12 +455,12 @@ final class Gear {
 
   init(_ move: Move, kg: Double) {
     kit = move.kit
-    machine = Machine(move.parts)
+    machine = Machine(move.pieces)
     pegs = move.pegs
     (collar, own) =
       switch kit {
       case .curved: (3.4, 10)
-      case .sled: (2.7, 0)
+      case .sled: (3, 0)
       default: (6.5, 20)
       }
     root.addChildNode(machine.root)
@@ -521,26 +541,6 @@ final class Gear {
     }
     load(kg)
     nodes.forEach(root.addChildNode)
-    if let slope = move.bench {
-      func pad(_ long: CGFloat, _ at: V3, _ angle: Float) {
-        let n = Self.shape(
-          SCNBox(width: 2.8, height: 0.7, length: long, chamferRadius: 0.3), Self.rubber)
-        n.simdPosition = at
-        n.simdOrientation = about(V3(1, 0, 0), angle)
-        root.addChildNode(n)
-      }
-      let top: Float = -3.75
-      let back = about(V3(1, 0, 0), slope).act(V3(0, 0, -1))
-      pad(3, V3(0, top - 0.35, 0.6), 0)
-      pad(8, V3(0, top - 0.35, -0.9) + back * 4, slope)
-      for z in [Float(0.8), -5.5] {
-        let leg = Self.shape(
-          SCNBox(width: 0.5, height: 3.9, length: 0.5, chamferRadius: 0.1),
-          Ink(white: 0.34, alpha: 1))
-        leg.simdPosition = V3(0, -6.2, z)
-        root.addChildNode(leg)
-      }
-    }
   }
   /// Puts on what the weight asks for. What is already right stays, and the rest slides off and on.
   func load(_ kg: Double, over seconds: Double = 0) {
@@ -697,7 +697,9 @@ final class Gear {
       }
     }
     root.enumerateChildNodes { part, _ in
-      guard let shape = part.geometry, part.name != "rope" else { return }
+      guard let shape = part.geometry, part.name != "rope",
+        part.categoryBitMask & Machine.far == 0
+      else { return }
       let (low, high) = (V3(shape.boundingBox.min), V3(shape.boundingBox.max))
       let round = !(shape is SCNBox)
       let corner = Float(2).squareRoot()
@@ -752,8 +754,8 @@ extension Move {
     var p = Pose()
     p.fist = 0.22
     p.arm = Arm(
-      upper: V3(0.38, -1, -0.02), fore: V3(0.3, -1, 0.24), elbow: V3(0.3, 0, -1),
-      grip: V3(0.12, -1, 0.2), palm: V3(-1, -0.1, -0.1))
+      upper: V3(0.3, -1, -0.04), fore: V3(0.17, -1, 0.2), elbow: V3(0.3, 0, -1),
+      grip: V3(0.04, -1, 0.14), palm: V3(-1, -0.1, -0.1))
     return Move(name: "Body", from: p, to: p, main: [], helps: [])
   }()
   static let dumbbells: Move = {
@@ -775,6 +777,8 @@ extension Move {
     m.more = [Side(turn: 0, close: Side.arms)]
     m.from.arm.palm = V3(-1, 0, 0)
     m.to.arm.palm = V3(-1, 0, 0)
+    m.to.arm.fore = V3(0.12, 0.72, 0.62)
+    m.to.arm.grip = V3(0.06, 0.66, 0.6)
     return m
   }()
 
@@ -804,6 +808,8 @@ extension Move {
   static let incline: Move = {
     var top = lying(32)
     var low = lying(32)
+    top.hips.y += 0.03
+    low.hips.y += 0.03
     top.arm = Arm(
       hand: V3(1.9, 5.82, -3.26), elbow: V3(1, -0.4, 0.4), grip: V3(0, 1, 0), palm: V3(0, 0, 1))
     low.arm = Arm(
@@ -844,10 +850,11 @@ extension Move {
       name: "Triceps pushdown", from: top, to: low, main: ["triceps"], helps: [],
       turn: 2.3, lower: 1.2, lift: 2.2,
       more: [Side(turn: 1.5, close: ["armL", "foreL", "handL"])])
-    m.parts = [
-      Part(form: .roll(Grip.radius, 5), on: .hands, at: .zero, look: .steel),
-      Part(form: .stick(0.05, to: .room, V3(0, 18, 5)), on: .hands, at: .zero, look: .steel),
-    ]
+    m.parts =
+      Room.high(7.6, top: 12.5, over: 5, slack: 8) + [
+        Part(form: .roll(Grip.radius, 5), on: .hands, at: .zero, look: .steel),
+        Room.cable(to: Room.above(12.5, 5)),
+      ]
     return m
   }()
   static let raise: Move = {
@@ -901,7 +908,7 @@ extension Move {
     top.foot = V3(1.5, -7.46, 0)
     low.foot = top.foot
     top.arm = Arm(
-      upper: V3(0.1, -1, 0.1), fore: V3(0.05, -1, 0.39), elbow: V3(0.3, 0, -1), grip: V3(0, -1, 0),
+      upper: V3(0.1, -1, 0.1), fore: V3(0.05, -1, 0.44), elbow: V3(0.3, 0, -1), grip: V3(0, -1, 0),
       palm: V3(0, 0, -1), along: Arm.across)
     low.arm = top.arm
     low.arm.upper = V3(0.1, -1, -0.26)

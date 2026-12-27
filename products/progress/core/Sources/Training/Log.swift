@@ -67,6 +67,11 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   var closed: UUID?
   /// The goal. Files from before there was a choice have none.
   var chosen: Aim?
+  /// The places there are to train, and the one that is used now. Older files have none.
+  var places: [Spot]?
+  var here: UUID?
+  /// The place the device last said it was at.
+  var seen: UUID?
 
   private static let day: TimeInterval = 86_400
 
@@ -78,7 +83,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       return sets.isEmpty
         ? nil
         : Exposure(
-          date: workout.began, sets: sets, isEasy: workout.isEasy, way: entries[0].lift.way)
+          date: workout.began, sets: sets, isEasy: workout.isEasy, way: entries[0].lift.way,
+          limit: entries[0].lift.weights.flatMap { weights in
+            sets.contains { $0.kg >= weights.to } ? weights.to : nil
+          })
     }
   }
 
@@ -141,10 +149,13 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     var warm: Set<String> = []
     let entries = zip(plans[plan].parts, parts(of: plan)).compactMap {
       original, part -> Workout.Entry? in
-      guard let exercise = library[part.id] else { return nil }
-      let lift = Lift(exercise, part.way)
+      let id = fitted(part.id, in: plan, library)
+      guard let exercise = library[id] else { return nil }
+      let lift = spot.lift(exercise, part.way)
       guard effect(on: lift, at: now) < .out else { return nil }
-      let start = start(lift, replacing: nearest(lift, original.id, in: library), now: now)
+      let start = start(
+        lift, replacing: nearest(lift, id == part.id ? original.id : part.id, in: library),
+        now: now)
       var entry = Workout.Entry(
         lift: lift, sets: easy && part.way != .stretch ? (part.sets + 1) / 2 : part.sets,
         together: part.together,
@@ -199,18 +210,20 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     decide(after: workout, now: now, in: library)
   }
 
+  /// The times when the weights there were did not decide.
+  private func free(of id: String) -> [Exposure] { history(of: id).filter { $0.limit == nil } }
   /// Changes the program when the figures ask for it.
   private mutating func decide(after workout: Workout, now: Date, in library: [Exercise]) {
     guard !workout.isEasy else { return }
     let ids = Set(workouts.suffix(10).flatMap { $0.entries.map(\.lift.id) })
-    if Coach.needsEasyWeek(ids.map(history), now: now) {
+    if Coach.needsEasyWeek(ids.map(free), now: now) {
       changes.append(Change(date: now, kind: .easyWeek(until: now + 7 * Self.day), answer: .yes))
       return
     }
     // A question that no longer has a reason is not asked.
     changes = changes.filter {
       guard case .swap(_, let from, _) = $0.kind, $0.answer == .waiting else { return true }
-      return Coach.standsStill(history(of: from))
+      return Coach.standsStill(free(of: from))
     }
     // One at a time, so it can be seen what helped.
     let recent = changes.contains {
@@ -226,9 +239,11 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         + changes.flatMap { change -> [String] in
           if case .swap(_, let from, let to) = change.kind { [from, to] } else { [] }
         })
+    // The plan is made for where there is most to train with, and a journey does not change it.
+    let usual = spots.filter { $0.kind == .gym }.max { $0.has.count < $1.has.count } ?? .gym
     for part in parts(of: workout.plan)
     // The heavy and the fast ones stay: strength is best at what was trained.
-    where part.way == nil && Coach.standsStill(history(of: part.id)) {
+    where part.way == nil && Coach.standsStill(free(of: part.id)) {
       let kept = changes.contains {
         if case .swap(workout.plan, part.id, _) = $0.kind {
           return now.timeIntervalSince($0.date) < 42 * Self.day
@@ -237,8 +252,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       }
       guard !kept, let old = library.first(where: { $0.id == part.id }),
         // The same movement on the same equipment is no change.
-        let new = Swap.others(for: old, in: library, without: used, onlyOtherEquipment: false)
-          .map(\.exercise).first(where: { $0.family != old.family || $0.load != old.load })
+        let new = Swap.others(
+          for: old, in: library, without: used, onlyOtherEquipment: false, at: usual
+        )
+        .map(\.exercise).first(where: { $0.family != old.family || $0.load != old.load })
       else { continue }
       changes.append(
         Change(
@@ -268,6 +285,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     changes.sort { $0.date < $1.date }
     if let theirs = other.chosen, theirs.since > aim.since { chosen = theirs }
+    for spot in other.places ?? [] {
+      let mine = places?.first { $0.id == spot.id }
+      if spot.changed > mine?.changed ?? .distantPast { save(spot, at: spot.changed) }
+    }
     for pain in other.pains {
       let mine = pains.firstIndex { $0.part == pain.part && $0.isLeft == pain.isLeft }
       if let mine {
