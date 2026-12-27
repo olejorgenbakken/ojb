@@ -17,7 +17,7 @@ struct GoalPage: View {
     NavigationStack(path: $path) {
       List {
         Section {
-          HStack(spacing: 0) {
+          MuscleGrid(columns: 3) {
             ForEach(Goal.allCases, id: \.self) { goal in
               GoalChoice(goal: goal, isOn: choice.goal == goal) { choice.goal = goal }
             }
@@ -169,7 +169,7 @@ private struct GoalPlan: View {
     .navigationTitle(summary).navigationBarTitleDisplayMode(.inline)
   }
   private func facts(_ new: Outlook, _ now: Outlook) -> some View {
-    HStack {
+    Facts {
       Fact(.symbol("calendar", .go), "\(new.sessions.count)", "Sessions")
       Fact(.symbol("timer", .go), "\(new.minutes) min", "Longest", change(new.minutes, now.minutes))
       Fact(.symbol("repeat", .go), "\(new.sets)", "Sets", change(new.sets, now.sets))
@@ -223,7 +223,7 @@ struct AreaChoice: View {
           }
         }
         Text(area.name).font(.sans(12, .caption)).fontWeight(isOn ? .semibold : .regular)
-          .foregroundStyle(isOn ? .primary : .secondary).lineLimit(1).minimumScaleFactor(0.8)
+          .foregroundStyle(isOn ? .primary : .secondary).oneLine(0.8)
       }.contentShape(.rect)
     }.buttonStyle(.plain).frame(maxWidth: .infinity)
       .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -243,6 +243,7 @@ private struct GoalChoice: View {
         VStack(spacing: 1) {
           Text(goal.name).fontWeight(.semibold)
           Text(goal.promise).font(.sans(13, .caption)).foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
         }
       }.contentShape(.rect)
     }.buttonStyle(.plain).frame(maxWidth: .infinity)
@@ -253,6 +254,7 @@ private struct GoalChoice: View {
 /// Hard sets for each muscle in a week, and where they are now when that is another number.
 private struct SetsChart: View {
   var new: Outlook, now: Outlook?
+  @ScaledMetric(relativeTo: .subheadline) private var line = 22
   private static let parts = Muscle.trained.map { (name: $0.name, parts: $0.parts) }
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
@@ -264,7 +266,7 @@ private struct SetsChart: View {
           Text(new.sets(of: $0.parts), format: .number.precision(.fractionLength(0)))
             .monospacedDigit()
         }.fixedSize(horizontal: true, vertical: false)
-      }.frame(height: 330)
+      }.frame(height: max(330, line * Double(Self.parts.count)))
       HStack(spacing: 16) {
         HStack(spacing: 6) {
           VStack(spacing: 3) {

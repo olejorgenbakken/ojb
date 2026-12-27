@@ -114,6 +114,25 @@ export const NEEDS = {
   other: null,
 };
 
+/** What a name says is needed, where the field beside it says nothing. */
+const NAMED_NEEDS = [
+  [
+    "pull-up-bar",
+    /pull[- ]?ups?\b|chin[- ]?up|\bchins\b|muscle[- ]?up|hanging|rope climb|london bridge|inverted row|bodyweight (mid )?row|front lever|toes[- ]to[- ]bar/,
+  ],
+  ["box", /\bbox\b|step-?up/],
+  ["bench", /\bbench\b|\bincline|\bdecline|preacher/],
+  ["dip-bars", /^((ring|weighted) )?(triceps )?dips\b|\bbody-up\b/],
+];
+// These stand by themselves, with a seat of their own.
+const STANDS = new Set(["machine", "cable", "smith", "suspension"]);
+export function namedNeeds(name, load) {
+  const text = name.toLowerCase();
+  return STANDS.has(load)
+    ? []
+    : NAMED_NEEDS.flatMap(([need, words]) => (words.test(text) ? [need] : []));
+}
+
 /** The resistance a name tells, which is surer than the field beside it. The first that fits. */
 export const NAMED_LOADS = [
   ["smith", /\bsmith\b|\bmulti press\b/],

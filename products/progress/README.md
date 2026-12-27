@@ -26,19 +26,21 @@ Pages open directly: `-tab training|food|body`, `-session`, `-pain`,
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Training on the watch, and `-show amount` in Food. `-tab training -goal strength` opens
 the goal, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
-`-flexible YES` set the goal of the made-up training.
+`-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
+the place, `-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
 booted.
 
 ## The first launch
 
-The phone asks for what the plan is made from, one choice on each page: the goal, what comes
-first and the longest session. The last page is the session they give. Everything is chosen
+The phone asks for what the plan is made from, one choice on each page: the goal, the place,
+what comes first and the longest session. The last page is the session they give. Everything is chosen
 already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The
 watch opens at a session that is ready to start. The rest is explained where it is first used.
 
-`-new YES` shows it again, and saves no training. `-step 1` to `-step 3` opens a later page, and
+`-new YES` shows it again, and saves no training. `-step 1` to `-step 4` opens a later page, with
+`-goal strength` or `-place home` chosen, and
 `-press start`, `later` or `skip` leaves it from there. `-tab today`, `-session`, `-sets 1` and
 `-rest YES` go past it, to the app, the first set and the first rest.
 
@@ -69,8 +71,8 @@ has been seen with `-new YES` on both devices:
 - `shared/`: the 3D body, how it moves, the icons and the colours
 - `library/`: the exercises, and how they are merged
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
-  pictures in `stills/`. `shared/Theatre.swift` is the room it stands in, for the
-  apps and the pictures alike
+  pictures in `stills/`. `shared/Theatre.swift` is its light and camera, for the apps
+  and the pictures alike, and `shared/Space.swift` is the empty room of each place
 
 ## How training is decided
 

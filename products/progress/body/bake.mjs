@@ -40,6 +40,16 @@ for (const s of ["L", "R"]) {
     ["toe" + s, "foot" + s, "toe1-1." + s],
   );
 }
+// Turns half as much as the joint it sits in, so skin that belongs to both sides keeps its
+// thickness when the joint bends.
+const HALVES = ["arm", "fore", "thigh", "shin"].flatMap((n) => [
+  n + "L",
+  n + "R",
+]);
+for (const name of HALVES) {
+  const [, up, source] = S.find((b) => b[0] === name);
+  S.push([name.slice(0, -1) + "Half" + name.at(-1), up, source]);
+}
 const id = Object.fromEntries(S.map((b, i) => [b[0], i]));
 const map = (b) => {
   const s = b.endsWith(".L") ? "L" : "R",
@@ -88,6 +98,7 @@ const map = (b) => {
   }
   return "head";
 };
+const F_BODY = new Set(F.flatMap((f) => f.map((q) => q[0])));
 const w = V.map(() => ({}));
 for (const [b, l] of Object.entries(W)) {
   const k = id[map(b)];
@@ -100,6 +111,69 @@ for (const [b, l] of Object.entries(W)) {
     }
   }
 }
+// The source has short upper arms and thighs for its height. Here they are as long as in de Leva
+// 1996 (doi 10.1016/0021-9290(95)00178-6): 0.162 and 0.243 of the height. The knee moves down, so
+// the height stays, and the arm takes the hand with it.
+const heads = Object.fromEntries(S.map((b) => [b[0], head(b[2])]));
+for (const s of ["L", "R"]) {
+  heads["thigh" + s] = heads[`thighHalf${s}`] = [
+    1.05 * (s === "L" ? 1 : -1),
+    0.95,
+    0,
+  ];
+}
+const LONGER = { arm: 0.26, knee: 0.2 };
+const share = (p, a, b) => {
+  const d = sub(b, a);
+  return Math.min(1, Math.max(0, dot(sub(p, a), d) / dot(d, d)));
+};
+const old = structuredClone(heads);
+const moved = (bone, p) => {
+  const s = bone.at(-1),
+    limb = bone.replace(/(\d*|Half)[LR]$/, "");
+  const at = (n) => old[n + s];
+  if (/^(arm|fore|twist|hand|finger)$/.test(limb)) {
+    const way = mul(norm(sub(at("fore"), at("arm"))), LONGER.arm);
+    return mul(way, limb === "arm" ? share(p, at("arm"), at("fore")) : 1);
+  }
+  if (limb === "thigh" || limb === "shin") {
+    const way = mul(norm(sub(at("shin"), at("thigh"))), LONGER.knee);
+    return mul(
+      way,
+      limb === "thigh"
+        ? share(p, at("thigh"), at("shin"))
+        : 1 - share(p, at("shin"), at("foot")),
+    );
+  }
+  return [0, 0, 0];
+};
+for (const [name, place] of Object.entries(old)) {
+  heads[name] = plus(place, moved(name, place));
+}
+V.forEach((p, i) => {
+  let by = [0, 0, 0];
+  for (const [bone, pull] of Object.entries(w[i])) {
+    by = plus(by, mul(moved(S[bone][0], p), pull));
+  }
+  V[i] = plus(p, by);
+});
+// The neck runs down into the shoulder in a slope, and the shoulder is round, not square.
+const hill = (x, middle, wide) => Math.exp(-(((x - middle) / wide) ** 2));
+const ramp = (x, from, to) => {
+  const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
+V.forEach((p, i) => {
+  if (!F_BODY.has(i)) {
+    return;
+  }
+  const x = Math.abs(p[0]);
+  const high = ramp(p[1], 5.5, 6.3) * (1 - ramp(p[1], 6.9, 7.5));
+  const up = 0.24 * hill(x, 0.85, 0.5) * high * hill(p[2], -0.1, 0.8);
+  const off = ramp(x, 1.75, 2.5) * ramp(p[1], 5.7, 6.3);
+  V[i] = plus(p, [-Math.sign(p[0]) * 0.06 * off, up - 0.08 * off, 0]);
+});
+
 const N = V.map(() => [0, 0, 0]);
 for (const f of F) {
   const p = f.map((q) => V[q[0]]);
@@ -112,12 +186,22 @@ N.forEach((n, i) => (N[i] = norm(n)));
 // The figure has a head but no face: it shows a movement, not a person. Every point of the
 // measured head is moved out to one smooth shape, a skull that narrows to a chin.
 const middle = [0, 8.2, 0.52];
-const skull = ([x, y, z]) => {
-  const down = Math.max(0, -y / 1.2);
-  return Math.hypot(
-    x / (0.77 * (1 - 0.15 * down ** 2)),
-    y / (y > 0 ? 1.08 : 1.2),
-    (z - 0.22 * down ** 2) / (1.0 - 0.18 * down ** 2),
+// Below one is inside. A brain case that is longest from front to back, cheeks, and a jaw that
+// ends in a chin, melted together.
+const egg = ([x, y, z], [mx, my, mz], [rx, ry, rz], e = 2) =>
+  (Math.abs((x - mx) / rx) ** e +
+    Math.abs((y - my) / ry) ** e +
+    Math.abs((z - mz) / rz) ** e) **
+  (1 / e);
+const skull = (p) => {
+  const parts = [
+    egg(p, [0, 0.27, -0.1], [0.76, 0.84, 0.98]),
+    egg(p, [0, -0.12, 0.26], [0.68, 0.8, 0.64], 2.2),
+    egg(p, [0, -0.6, 0.27], [0.57, 0.54, 0.57], 2.2),
+  ];
+  const k = 7;
+  return (
+    -Math.log(parts.reduce((sum, d) => sum + Math.exp(-k * d), 0)) / k + 0.05
   );
 };
 const headed = V.map((_, i) => {
@@ -162,8 +246,24 @@ for (const f of F) {
     tri.push(a[0], a[2], a[3]);
   }
 }
-const top4 = (v) => {
-  let a = Object.entries(w[v])
+const parts = w.map((own) => {
+  const all = { ...own };
+  for (const name of HALVES) {
+    const me = id[name],
+      half = id[name.slice(0, -1) + "Half" + name.at(-1)];
+    const up = S.findIndex((b) => b[0] === S[me][1]);
+    // What both sides pull at goes to the bone between them.
+    const both = 2 * Math.min(all[me] ?? 0, all[up] ?? 0);
+    if (both > 0) {
+      all[me] -= both / 2;
+      all[up] -= both / 2;
+      all[half] = both;
+    }
+  }
+  return all;
+});
+const top4 = (v, from = parts) => {
+  let a = Object.entries(from[v])
     .map(([k, x]) => [+k, x])
     .toSorted((one, two) => two[1] - one[1])
     .slice(0, 4);
@@ -177,13 +277,6 @@ const top4 = (v) => {
   }
   return a;
 };
-const heads = Object.fromEntries(S.map((b) => [b[0], head(b[2])]));
-for (const s of ["L", "R"]) {
-  heads["thigh" + s] = head("upperleg02." + s);
-  heads["thigh" + s][1] = 0.95;
-  heads["thigh" + s][2] = 0.0;
-  heads["thigh" + s][0] = 1.05 * (s === "L" ? 1 : -1);
-}
 writeFileSync(
   "bones.txt",
   S.map((b) =>
@@ -287,16 +380,6 @@ const Z = {
     [0.4, 1.4],
     [0.07, 1.15],
   ]),
-  glute: curve([
-    [0.08, 0.75],
-    [0.6, 1.35],
-    [1.4, 1.3],
-    [1.85, 0.6],
-    [1.75, -0.2],
-    [1.1, -0.65],
-    [0.4, -0.6],
-    [0.08, -0.2],
-  ]),
 };
 const frame = (a, b) => {
   const ax = norm(sub(b, a)),
@@ -318,10 +401,76 @@ const cyl = (f, p) => {
     t = dot(d, f.ax) / f.l;
   return [t, (Math.atan2(dot(d, f.o), dot(d, f.f)) * 180) / Math.PI];
 };
-const blob = (t, a, t0, a0, dt, da, e = 2.3) => {
-  const d = ((a - a0 + 540) % 360) - 180;
-  return Math.pow(Math.abs(t - t0) / dt, e) + Math.pow(Math.abs(d) / da, e) < 1;
+// Which head of which muscle a point on a limb belongs to: the nearest one, so neighbours share one
+// border instead of each having its own. A place is where the middle is, along the limb and around
+// it, and how far it reaches.
+const nearest = (t, a, places, reach) => {
+  const [first] = places
+    .map(([part, t0, a0, dt, da]) => {
+      const d = ((a - a0 + 540) % 360) - 180;
+      return [(Math.abs(t - t0) / dt) ** 2.2 + (Math.abs(d) / da) ** 2.2, part];
+    })
+    .toSorted((one, two) => one[0] - two[0]);
+  return first[0] < reach ? first[1] : 0;
 };
+// A muscle and one of its heads, in one number.
+const part = (name, which = 0) => M[name] * 8 + which;
+const LIMBS = {
+  arm: [
+    [part("deltoids", 0), 0.08, 80, 0.44, 42],
+    [part("deltoids", 1), 0.06, 22, 0.36, 44],
+    [part("deltoids", 2), 0.06, 138, 0.36, 44],
+    [part("biceps"), 0.62, 2, 0.35, 62],
+    [part("triceps", 0), 0.55, 140, 0.4, 48],
+    [part("triceps", 1), 0.55, 212, 0.42, 50],
+  ],
+  fore: [
+    [part("forearm", 0), 0.3, 40, 0.36, 72],
+    [part("forearm", 1), 0.3, 185, 0.34, 78],
+    [part("forearm", 2), 0.3, 300, 0.36, 50],
+  ],
+  thigh: [
+    [part("quadriceps", 0), 0.47, 12, 0.42, 34],
+    [part("quadriceps", 1), 0.5, 70, 0.43, 42],
+    [part("quadriceps", 2), 0.68, -34, 0.31, 34],
+    [part("adductors"), 0.24, -82, 0.34, 42],
+    [part("hamstring", 0), 0.58, 146, 0.38, 38],
+    [part("hamstring", 1), 0.58, 210, 0.38, 38],
+  ],
+  shin: [
+    [part("calves", 0), 0.27, 134, 0.25, 54],
+    [part("calves", 1), 0.29, 226, 0.28, 52],
+    [part("tibialis"), 0.42, 36, 0.36, 30],
+  ],
+};
+// The seat curves round the hip, where an outline drawn from behind would tear. So it is measured
+// around the body, and evened out over the skin. Above nought is inside.
+const next = V.map(() => new Set());
+for (const f of F) {
+  f.forEach((q, i) => {
+    const other = f[(i + 1) % f.length][0];
+    next[q[0]].add(other);
+    next[other].add(q[0]);
+  });
+}
+let seat = V.map(([side, y, z]) => {
+  const x = Math.abs(side),
+    around = (Math.atan2(x, 0.1 - z) * 180) / Math.PI,
+    high = y - 0.88 - 0.14 * (x - 0.9);
+  return (
+    1 -
+    (Math.abs((around - 43) / 46) ** 2.4 + Math.abs(high / 1.02) ** 2.4) **
+      (1 / 2.4)
+  );
+});
+for (let round = 0; round < 5; round++) {
+  seat = seat.map((own, i) => {
+    const near = [...next[i]];
+    return near.length
+      ? own / 2 + near.reduce((sum, j) => sum + seat[j], 0) / near.length / 2
+      : own;
+  });
+}
 const obl = curve([
   [1.0, 3.85],
   [1.6, 3.95],
@@ -332,7 +481,7 @@ const obl = curve([
   [0.98, 1.7],
   [0.93, 2.8],
 ]);
-function muscle(p, n, b) {
+function muscle(p, n, b, seated) {
   const x = Math.abs(p[0]),
     y = p[1],
     z = p[2],
@@ -344,115 +493,84 @@ function muscle(p, n, b) {
   }
   if (/fore|twist/.test(bone)) {
     const [t, a] = cyl(R, q);
-    return blob(t, a, 0.32, 10, 0.33, 72) || blob(t, a, 0.32, 185, 0.31, 78)
-      ? M.forearm
-      : 0;
+    return nearest(t, a, LIMBS.fore, 1.25);
   }
   const arm = y > 4.4 ? x > 1.72 + 0.24 * (6.3 - y) : bone === "arm";
   if (arm) {
     const [t, a] = cyl(A, q);
-    if (
-      blob(t, a, 0.14, 80, 0.42, 40, 2) ||
-      blob(t, a, 0.1, 28, 0.3, 42, 2) ||
-      blob(t, a, 0.1, 132, 0.3, 42, 2)
-    ) {
-      const g = [54, 106].some((k) => Math.abs(a - k) < 2.6 - t * 4 && t > 0.1);
-      return g ? 0 : M.deltoids;
-    }
-    if (blob(t, a, 0.62, 2, 0.36, 60)) {
-      return M.biceps;
-    }
-    if (blob(t, a, 0.55, 146, 0.38, 38) || blob(t, a, 0.58, 214, 0.38, 32)) {
-      return M.triceps;
-    }
-    return 0;
+    return nearest(t, a, LIMBS.arm, 1.5);
   }
-  if (nz > 0.25 && ((x - 1.5) / 0.46) ** 2 + ((y + 3.05) / 0.5) ** 2 < 1) {
-    return M.knees;
+  if (
+    nz > 0.25 &&
+    ((x - 1.5) / 0.46) ** 2 + ((y + 3.05 + LONGER.knee) / 0.5) ** 2 < 1
+  ) {
+    return part("knees");
   }
-  if (nz < 0.15 && z < 0 && inside(Z.glute, x, y)) {
-    return M.gluteal;
+  if (seated > 0) {
+    return part("gluteal");
   }
-  if (y < -0.25 + 0.8 * x && /thigh|hips|shin/.test(bone) && y > -3.2) {
+  if (
+    y < -0.25 + 0.8 * x &&
+    /thigh|hips|shin/.test(bone) &&
+    y > -3.2 - LONGER.knee
+  ) {
     const [t, a] = cyl(TH, q);
-    if (blob(t, a, 0.47, 12, 0.4, 22, 2.4)) {
-      return M.quadriceps;
-    }
-    if (blob(t, a, 0.52, 62, 0.38, 25, 2.4)) {
-      return M.quadriceps;
-    }
-    if (blob(t, a, 0.7, -34, 0.22, 21, 2)) {
-      return M.quadriceps;
-    }
-    if (blob(t, a, 0.24, -82, 0.3, 38, 2)) {
-      return M.adductors;
-    }
-    if (
-      blob(t, a, 0.58, 146, 0.34, 29, 2.4) ||
-      blob(t, a, 0.58, 207, 0.34, 27, 2.4)
-    ) {
-      return M.hamstring;
-    }
-    return 0;
+    // The front and the inside meet along a line from the outer hip to the inner knee.
+    const front = a > -150 && a < 12 - 130 * t;
+    const across = part(front ? "quadriceps" : "adductors") >> 3;
+    const places =
+      a > 60 || a < -150
+        ? LIMBS.thigh
+        : LIMBS.thigh.filter(([m]) => m >> 3 !== across);
+    return nearest(t, a, places, 1.35);
   }
   if (bone === "shin") {
     const [t, a] = cyl(SH, q);
-    if (blob(t, a, 0.0, 0, 0.075, 48, 2)) {
-      return M.knees;
+    if ((t / 0.075) ** 2 + (a / 48) ** 2 < 1) {
+      return part("knees");
     }
-    if (
-      blob(t, a, 0.27, 132, 0.25, 46, 2.1) ||
-      blob(t, a, 0.29, 228, 0.27, 46, 2.1)
-    ) {
-      return M.calves;
-    }
-    if (blob(t, a, 0.42, 36, 0.33, 24, 2.1)) {
-      return M.tibialis;
-    }
-    return 0;
+    return nearest(t, a, LIMBS.shin, 1.25);
   }
   if (nz <= 0.12 || (y > 5.95 && z < 0.35)) {
     if (inside(Z.trap, x, y)) {
-      return M.trapezius;
+      return part("trapezius");
     }
   }
   if (bone === "neck" && y > 6.35) {
-    return M.neck;
+    return part("neck");
   }
   if (nz > -0.1 && z > 0 && inside(Z.chest, x, y)) {
-    return M.chest;
+    return part("chest");
   }
   if (
     nz > 0.2 &&
-    x > 0.06 &&
     y > 0.35 &&
     y < 3.98 &&
     x < Math.min(0.84, 0.35 + 0.36 * (y - 0.2))
   ) {
-    for (const g of [3.3, 2.66, 2.03]) {
-      if (Math.abs(y - g + 0.04 * x) < 0.045) {
-        return 0;
-      }
-    }
-    return M.abs;
+    return part(
+      "abs",
+      [3.3, 2.66, 2.03].filter((g) => y + 0.04 * x < g).length,
+    );
   }
   if (nz <= 0.1) {
     if (inside(Z.lat, x, y)) {
-      return M["upper-back"];
+      return part("upper-back");
     }
     if (inside(Z.low, x, y)) {
-      return M["lower-back"];
+      return part("lower-back");
     }
   }
   if (z > -0.9 && inside(obl, x, y) && !(nz < 0 && x < 1.25)) {
-    return M.obliques;
+    return part("obliques");
   }
   return 0;
 }
 const Q = 2048,
   img = new Uint8Array(Q * Q),
+  headOf = new Uint8Array(Q * Q),
   skin = new Uint8Array(Q * Q);
-const dom = (v) => top4(v)[0][0];
+const dom = (v) => top4(v, w)[0][0];
 for (let i = 0; i < tri.length; i += 3) {
   const c = [0, 1, 2].map((k) => vs[tri[i + k]]),
     u = c.map((q) => [T[q[1]][0] * Q, (1 - T[q[1]][1]) * Q]);
@@ -490,9 +608,12 @@ for (let i = 0; i < tri.length; i += 3) {
         mix(V),
         norm(mix(N)),
         dom(c[a > b && a > g ? 0 : b > g ? 1 : 2][0]),
+        a * seat[c[0][0]] + b * seat[c[1][0]] + g * seat[c[2][0]],
       );
       if (inn || m) {
-        img[y * Q + x] = m && mix(V)[0] > 0 ? m | 64 : m;
+        const spot = y * Q + x;
+        img[spot] = m && mix(V)[0] > 0 ? (m >> 3) | 64 : m >> 3;
+        headOf[spot] = m & 7;
       }
     }
   }
@@ -500,82 +621,197 @@ for (let i = 0; i < tri.length; i += 3) {
 writeFileSync("muscles.bin", img);
 writeFileSync("muscles.txt", names.join("\n"));
 
-// How far it is to the edge of the muscle, which gives every muscle its swell and its furrow.
+// How far it is to the nearest border, which gives every muscle its swell and its furrow. A border
+// between two muscles is a furrow. Where a muscle ends in a tendon, or one of its heads meets
+// another, the skin dips less: that border counts as already this many points away.
+const TENDON = 7;
+const between = {
+  chest: 2,
+  deltoids: 9,
+  abs: 4,
+  quadriceps: 1.5,
+  triceps: 2,
+  hamstring: 2.5,
+  calves: 1.5,
+  forearm: 6,
+  trapezius: 5,
+  "upper-back": 3,
+  "lower-back": 3,
+  neck: 8,
+  gluteal: 4,
+};
+// The seat is one round mass that runs into the hip and the lower back. Only under it is a fold.
+const ROUND = 13,
+  FOLD = 6;
 const HALF = 1024,
-  far = new Float32Array(HALF * HALF).fill(1e3),
   label = (x, y) => img[(y * Q + x) * 2],
+  headAt = (x, y) => headOf[(y * Q + x) * 2],
   covered = (x, y) => skin[(y * Q + x) * 2];
-for (let y = 1; y < HALF - 1; y++) {
-  for (let x = 1; x < HALF - 1; x++) {
-    for (const [i, j] of [
-      [1, 0],
-      [-1, 0],
-      [0, 1],
-      [0, -1],
-    ]) {
+// The skin is cut into pieces to lie flat. For every point just past the edge of a piece, this is
+// where that point really is, on the piece at the other side of the cut.
+const cuts = [];
+const go = (p, way, k) => [p[0] + way[0] * k, p[1] + way[1] * k];
+{
+  const place = (t) => [T[t][0] * HALF, (1 - T[t][1]) * HALF];
+  const index = (p) => {
+    const [x, y] = p.map((q) => Math.min(HALF - 2, Math.max(1, Math.floor(q))));
+    return y * HALF + x;
+  };
+  const seen = new Map();
+  for (const f of F) {
+    f.forEach((one, i) => {
+      const two = f[(i + 1) % f.length];
+      const [a, b] = (one[0] < two[0] ? [one, two] : [two, one]).map((q) =>
+        place(q[1]),
+      );
+      // Straight in from the edge, towards the rest of this face.
+      const along = [b[0] - a[0], b[1] - a[1]],
+        long = Math.hypot(...along) || 1,
+        third = place(f[(i + 2) % f.length][1]);
+      let into = [-along[1] / long, along[0] / long];
+      if ((third[0] - a[0]) * into[0] + (third[1] - a[1]) * into[1] < 0) {
+        into = [-into[0], -into[1]];
+      }
+      const here = { a, b, along, long, into },
+        name = [one[0], two[0]].toSorted((x, y) => x - y).join(" "),
+        there = seen.get(name);
+      if (!there) {
+        seen.set(name, here);
+        return;
+      }
       if (
-        covered(x, y) &&
-        covered(x + i, y + j) &&
-        label(x, y) !== label(x + i, y + j)
+        Math.hypot(
+          a[0] - there.a[0],
+          a[1] - there.a[1],
+          b[0] - there.b[0],
+          b[1] - there.b[1],
+        ) < 0.01
       ) {
-        far[y * HALF + x] = 0.5;
+        return;
+      }
+      for (const [me, you] of [
+        [here, there],
+        [there, here],
+      ]) {
+        const steps = Math.ceil(me.long * 2);
+        for (let n = 0; n <= steps; n++) {
+          const mine = go(me.a, me.along, n / steps),
+            yours = go(you.a, you.along, n / steps);
+          for (let k = 0.5; k < 7; k += 0.5) {
+            const past = index(go(mine, me.into, -k));
+            if (!skin[Math.floor(past / HALF) * 2 * Q + (past % HALF) * 2]) {
+              cuts.push([
+                past,
+                index(go(yours, you.into, (k * you.long) / me.long)),
+              ]);
+            }
+          }
+        }
+      }
+    });
+  }
+}
+const distances = (border) => {
+  const far = new Float32Array(HALF * HALF).fill(1e3);
+  for (let y = 1; y < HALF - 1; y++) {
+    for (let x = 1; x < HALF - 1; x++) {
+      for (const [i, j] of [
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ]) {
+        if (covered(x, y) && covered(x + i, y + j)) {
+          far[y * HALF + x] = Math.min(
+            far[y * HALF + x],
+            border(x, y, x + i, y + j),
+          );
+        }
       }
     }
   }
-}
-const pass = (from, to, step) => {
-  for (let y = from; y !== to; y += step) {
-    for (let x = from; x !== to; x += step) {
-      const spot = y * HALF + x;
-      far[spot] = Math.min(
-        far[spot],
-        far[spot - step] + 1,
-        far[spot - step * HALF] + 1,
-        far[spot - step * HALF - step] + Math.SQRT2,
-        far[spot - step * HALF + step] + Math.SQRT2,
-      );
+  const pass = (from, to, step) => {
+    for (let y = from; y !== to; y += step) {
+      for (let x = from; x !== to; x += step) {
+        const spot = y * HALF + x;
+        far[spot] = Math.min(
+          far[spot],
+          far[spot - step] + 1,
+          far[spot - step * HALF] + 1,
+          far[spot - step * HALF - step] + Math.SQRT2,
+          far[spot - step * HALF + step] + Math.SQRT2,
+        );
+      }
+    }
+  };
+  for (let round = 0; round < 4; round++) {
+    pass(1, HALF - 1, 1);
+    pass(HALF - 2, 0, -1);
+    for (const [a, b] of cuts) {
+      far[a] = far[b];
     }
   }
+  return far;
 };
-pass(1, HALF - 1, 1);
-pass(HALF - 2, 0, -1);
-let swell = new Float32Array(HALF * HALF);
-for (let y = 0; y < HALF; y++) {
-  for (let x = 0; x < HALF; x++) {
-    swell[y * HALF + x] =
-      1 - Math.exp(-far[y * HALF + x] / (label(x, y) ? 11 : 6));
+const far = distances((x, y, i, j) => {
+  const [one, two] = [label(x, y), label(i, j)];
+  if ((one & 63) !== (two & 63)) {
+    const both = new Set([names[one & 63], names[two & 63]]);
+    if (both.has("gluteal")) {
+      return both.has("hamstring") ? FOLD : ROUND;
+    }
+    return one &&
+      two &&
+      !names[one & 63].startsWith("neck") &&
+      !names[two & 63].startsWith("neck")
+      ? 0.5
+      : TENDON;
   }
+  return one === two && headAt(x, y) === headAt(i, j)
+    ? 1e3
+    : (between[names[one & 63]] ?? 0.5);
+});
+const edge = distances((x, y, i, j) => {
+  const [one, two] = [label(x, y), label(i, j)];
+  return one === two ? 1e3 : one && two ? 1.5 : 0.5;
+});
+let swell = far.map((d) => 1 - Math.exp(-d / 15));
+const known = Uint8Array.from({ length: HALF * HALF }, (_, i) =>
+  covered(i % HALF, Math.floor(i / HALF)) ? 1 : 0,
+);
+for (const [past] of cuts) {
+  known[past] = 1;
 }
+const join = (from) => {
+  for (const [past, there] of cuts) {
+    from[past] = from[there];
+  }
+  return from;
+};
+swell = join(swell);
 // Rounds off the ridges, without letting what is outside the skin in.
 const soften = (from, step) => {
   const to = new Float32Array(from);
-  for (let y = 4; y < HALF - 4; y++) {
-    for (let x = 4; x < HALF - 4; x++) {
-      if (!covered(x, y)) {
-        continue;
-      }
-      let sum = 0,
-        count = 0;
-      for (let k = -3; k <= 3; k++) {
-        const i = step === 1 ? k : 0,
-          j = step === 1 ? 0 : k;
-        if (covered(x + i, y + j)) {
-          sum += from[(y + j) * HALF + x + i];
-          count++;
-        }
-      }
-      to[y * HALF + x] = sum / count;
+  for (let i = 4 * HALF; i < known.length - 4 * HALF; i++) {
+    if (!known[i]) {
+      continue;
     }
+    let sum = 0,
+      count = 0;
+    for (let k = -3; k <= 3; k++) {
+      if (known[i + k * step]) {
+        sum += from[i + k * step];
+        count++;
+      }
+    }
+    to[i] = sum / count;
   }
   return to;
 };
 for (let round = 0; round < 3; round++) {
-  swell = soften(soften(swell, 1), HALF);
+  swell = join(soften(join(soften(swell, 1)), HALF));
 }
 // Carries on past the edge of each piece of skin, so no seam shows where two pieces meet.
-const known = Uint8Array.from({ length: HALF * HALF }, (_, i) =>
-  covered(i % HALF, Math.floor(i / HALF)) ? 1 : 0,
-);
 for (let round = 0; round < 8; round++) {
   const found = [];
   for (let i = HALF; i < known.length - HALF; i++) {
@@ -593,7 +829,11 @@ for (let round = 0; round < 8; round++) {
 }
 writeFileSync(
   "swell.bin",
-  Uint8Array.from(swell, (v) => 255 * v),
+  Uint8Array.from([
+    ...swell.map((v) => 255 * v),
+    // How far it is to where the muscle ends, for its colour.
+    ...edge.map((d) => 255 * (1 - Math.exp(-d / 11))),
+  ]),
 );
 
 // The source is a man of ordinary build. Each muscle grows outwards along its own swell, in
@@ -609,7 +849,7 @@ const growth = {
   trapezius: 0.22,
   "upper-back": 0.3,
   "lower-back": 0.07,
-  gluteal: 0.12,
+  gluteal: 0.06,
   quadriceps: 0.28,
   hamstring: 0.17,
   adductors: 0.08,
@@ -624,23 +864,66 @@ for (const [v, t] of vs) {
   amount[v][1]++;
 }
 let more = amount.map(([sum, count]) => (count ? sum / count : 0));
-const beside = V.map(() => new Set());
-for (const f of F) {
-  f.forEach((q, i) => {
-    const next = f[(i + 1) % f.length][0];
-    beside[q[0]].add(next);
-    beside[next].add(q[0]);
-  });
-}
-for (let round = 0; round < 2; round++) {
+for (let round = 0; round < 4; round++) {
   more = more.map((own, i) => {
-    const near = [...beside[i]];
+    const near = [...next[i]];
     return near.length === 0
       ? own
       : own / 2 + near.reduce((sum, j) => sum + more[j], 0) / near.length / 2;
   });
 }
-const grown = smooth.map((p, i) => plus(p, mul(N[i], more[i])));
+let grown = smooth.map((p, i) => plus(p, mul(N[i], more[i])));
+// The source is flat from the hip joint down. The seat is fullest at the height of that joint, falls
+// slowly towards the back and quickly towards the thigh, and its two sides meet in the middle.
+grown = grown.map((p, i) => {
+  if (!F_BODY.has(i) || p[2] > 0.1) {
+    return p;
+  }
+  const x = Math.abs(p[0]);
+  const high = ramp(p[1], -0.38, 0.25) * (1 - ramp(p[1], 0.72, 1.95));
+  const behind = ramp(-p[2], -0.1, 0.35);
+  const full = 0.38 * high + 0.3 * hill(p[1], 0.36, 0.42);
+  const out = full * behind * ramp(x, 0, 0.4) * (1 - ramp(x, 0.9, 1.85));
+  const inward = 0.1 * high * behind * hill(x, 0.35, 0.25);
+  // The waist runs into the hip in one line, without a step above the thigh.
+  const hip = 0.16 * hill(p[1], 1.25, 0.6) * ramp(x, 0.9, 1.5);
+  return plus(p, [Math.sign(p[0]) * (hip - inward), 0, -out]);
+});
+for (let round = 0; round < 5; round++) {
+  grown = grown.map((p, i) => {
+    const much =
+      0.5 * ramp(seat[i], -0.3, 0.3) * ramp(Math.abs(p[0]), 0.1, 0.4);
+    if (!much || !F_BODY.has(i)) {
+      return p;
+    }
+    const near = [...next[i]];
+    const mean = mul(
+      near.reduce((sum, j) => plus(sum, grown[j]), [0, 0, 0]),
+      1 / near.length,
+    );
+    return plus(p, mul(sub(mean, p), much));
+  });
+}
+// Takes the folds of the throat away, and the edge where the head meets it.
+const throat = grown.map(
+  (p, i) =>
+    (1 - ramp(Math.abs(p[0]), 0.8, 1.3)) *
+    ramp(p[1], 5.9, 6.4) *
+    (1 - ramp(headed[i], 0.5, 1)),
+);
+for (let round = 0; round < 14; round++) {
+  grown = grown.map((p, i) => {
+    const near = [...next[i]];
+    if (!throat[i] || near.length === 0) {
+      return p;
+    }
+    const mean = mul(
+      near.reduce((sum, j) => plus(sum, grown[j]), [0, 0, 0]),
+      1 / near.length,
+    );
+    return plus(p, mul(sub(mean, p), 0.6 * throat[i]));
+  });
+}
 const facing = V.map(() => [0, 0, 0]);
 for (const f of F) {
   const p = f.map((q) => grown[q[0]]);

@@ -5,9 +5,10 @@ import SwiftUI
 struct Welcome: View {
   /// Says whether the first session begins now.
   var close: (Bool) -> Void
-  private enum Step: Int, CaseIterable { case goal, first, length, session }
+  private enum Step: Int, CaseIterable { case goal, place, first, length, session }
   private let store = Store.shared
   @State private var choice = Store.shared.log.aim
+  @State private var kind = Spot.gym.kind
   @State private var result: FirstSession.Result?
   @State private var path: [Step] = []
   var body: some View {
@@ -15,6 +16,7 @@ struct Welcome: View {
       page(.goal).navigationDestination(for: Step.self) { page($0) }
     }
     .sensoryFeedback(.selection, trigger: choice)
+    .sensoryFeedback(.selection, trigger: kind)
     .onAppear(perform: pretend)
   }
   private func page(_ step: Step) -> some View {
@@ -22,6 +24,7 @@ struct Welcome: View {
       VStack(alignment: .leading, spacing: 24) {
         switch step {
         case .goal: goals
+        case .place: places
         case .first: areas
         case .length: length
         case .session: FirstSession(result: $result)
@@ -56,6 +59,7 @@ struct Welcome: View {
   private func title(_ step: Step) -> String {
     switch step {
     case .goal: "Goal"
+    case .place: "Place"
     case .first: "Comes first"
     case .length: "Session time"
     case .session: "First session"
@@ -68,35 +72,60 @@ struct Welcome: View {
   }
   /// The first session as it would be, before anything is saved.
   private func decide() {
+    let library = Library.shared.byID
     let aim = store.fitted(choice)
     var log = store.log
     log.follow(aim, at: .now)
-    result = .init(aim: aim, workout: log.next(in: Library.shared.byID, now: .now))
+    if kind != log.spot.kind {
+      let spot = Spot.usual(kind)
+      log.save(spot, at: .now)
+      log.choose(spot.id)
+      let first = log.next(in: library, now: .now)
+      log.agree(
+        to: log.missing(from: first, in: library, now: .now), in: first.plan, at: .now)
+    }
+    result = .init(aim: aim, workout: log.next(in: library, now: .now))
   }
   private func finish(starts: Bool) {
-    if let result { _ = store.optimize(to: result.aim) }
+    if let result {
+      _ = store.optimize(to: result.aim)
+      if kind != store.log.spot.kind {
+        _ = store.added(.usual(kind))
+        // What was shown is what is agreed to.
+        store.agree(to: store.missing)
+      }
+    }
     close(starts)
   }
 
   private var goals: some View {
     ForEach(Goal.allCases, id: \.self) { goal in
-      let isOn = choice.goal == goal
-      Button {
-        withAnimation { choice.goal = goal }
-      } label: {
-        HStack(spacing: 16) {
-          Icon(.symbol(goal.symbol, .go), size: 72).padding(4).overlay {
-            if isOn { Circle().stroke(.primary, lineWidth: 3) }
-          }
-          VStack(alignment: .leading, spacing: 2) {
-            Text(goal.name).font(.sans(22, .title2, bold: true))
-            Text(goal.promise).foregroundStyle(.secondary)
-          }
-          Spacer(minLength: 0)
-          if isOn { Image(systemName: "checkmark").fontWeight(.semibold) }
-        }.contentShape(.rect)
-      }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
+      row(goal.symbol, goal.name, goal.promise, isOn: choice.goal == goal) { choice.goal = goal }
     }
+  }
+  private var places: some View {
+    ForEach(Spot.Kind.allCases.reversed(), id: \.self) { place in
+      row(place.symbol, place.name, place.has, isOn: kind == place) { kind = place }
+    }
+  }
+  private func row(
+    _ symbol: String, _ name: String, _ about: String, isOn: Bool, pick: @escaping () -> Void
+  ) -> some View {
+    Button {
+      withAnimation { pick() }
+    } label: {
+      HStack(spacing: 16) {
+        Icon(.symbol(symbol, .go), size: 72).padding(4).overlay {
+          if isOn { Circle().stroke(.primary, lineWidth: 3) }
+        }
+        VStack(alignment: .leading, spacing: 2) {
+          Text(name).font(.sans(22, .title2, bold: true))
+          Text(about).foregroundStyle(.secondary)
+        }
+        Spacer(minLength: 0)
+        if isOn { Image(systemName: "checkmark").fontWeight(.semibold) }
+      }.contentShape(.rect)
+    }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
   }
   @ViewBuilder private var areas: some View {
     Stage(Dictionary(uniqueKeysWithValues: choice.areas.map { ($0.rawValue, Color.go) })) {
@@ -135,6 +164,7 @@ struct Welcome: View {
       let step = start.integer(forKey: "step")
       guard step > 0, path.isEmpty else { return }
       if let goal = start.string(forKey: "goal").flatMap(Goal.init) { choice.goal = goal }
+      if let place = start.string(forKey: "place").flatMap(Spot.Kind.init) { kind = place }
       if step == Step.session.rawValue { decide() }
       path = Step.allCases.filter { $0 != .goal && $0.rawValue <= step }
       switch start.string(forKey: "press") {
@@ -172,6 +202,16 @@ private struct FirstSession: View {
           }.accessibilityElement(children: .combine)
         }
       }
+    }
+  }
+}
+extension Spot.Kind {
+  /// The most of what a usual one has.
+  fileprivate var has: String {
+    switch self {
+    case .home: "Dumbbells and bands"
+    case .hotel: "Dumbbells and a bench"
+    case .gym: "Everything"
     }
   }
 }
