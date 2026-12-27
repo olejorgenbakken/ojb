@@ -241,11 +241,11 @@ extension Patterns {
     let grip = w.one(of: ["wide", "narrow", "neutral", "reverse", "hex"], or: "")
     let single = w.has("one")
     var b = base(&w, lean: tool == "straps" ? 0 : 4)
-    if tool == "goblet", b.bench != nil || b.pose.rests != nil { return nil }
     let bar = ["barbell", "smith", "ez"].contains(tool)
-    let neutral = ["neutral", "hex"].contains(grip) || tool == "landmine" || tool == "plate"
+    let neutral =
+      ["neutral", "hex"].contains(grip) || ["landmine", "plate", "goblet"].contains(tool)
     var x: Float = grip == "wide" ? 3.9 : grip == "narrow" ? 1.9 : grip == "hex" ? 0.95 : 3.1
-    if ["landmine", "plate"].contains(tool) { x = 0.55 }
+    if ["landmine", "plate", "goblet"].contains(tool) { x = 0.6 }
     let close = x < 2.2
     let palm = neutral ? V3(-1, 0, 0) : grip == "reverse" ? V3(0, 1, 0) : V3(0, -1, 0.12)
     let along = neutral ? nil : Arm.across
@@ -255,7 +255,9 @@ extension Patterns {
     // On the floor the upper arms stop the way down.
     let depth: Float =
       b.pose.lean < -100
-      ? 3.1 : b.pose.rests != nil ? 2.85 : grip == "hex" ? 2.35 : tool == "plate" ? 2.6 : 1.85
+      ? 3.1
+      : b.pose.rests != nil
+        ? 2.85 : grip == "hex" ? 2.35 : tool == "goblet" ? 3.3 : tool == "plate" ? 2.7 : 1.85
     let low = V3(bar && !close ? x : x + (close ? 0 : 0.45), close ? 3.6 : 4.25, depth)
     let far = V3(
       bar ? x : tool == "machine" ? x + 0.45 : grip == "hex" ? x : max(0.55, x - 0.9), 5.5, 6.1)
@@ -397,7 +399,7 @@ extension Patterns {
         V3(0.5, 9.4, 5), elbow: V3(1, -0.6, 0), grip: V3(0, 0.8, 0.6), palm: V3(-1, 0, 0))
     }
     if tool == "ez" {
-      (low.hand!.x, top.hand!.x) = (1.35, 1.35)
+      (low.hand, top.hand!.x) = (V3(1.35, 6.4, 2.2), 1.35)
       low.onCurved()
       top.onCurved()
     }
@@ -489,7 +491,10 @@ extension Patterns {
       p.head = -14
       return p
     }
-    var (up, down) = (pose(palmAt + (hands == "wide" ? 4.75 : 5)), pose(palmAt + 1.75))
+    var (up, down) = (
+      pose(palmAt + (hands == "wide" ? 4.75 : 5)),
+      pose(palmAt + (place == "knees" ? 2.45 : hands == "narrow" && !place.isEmpty ? 2.05 : 1.75))
+    )
     let at = V3(x, palmAt, point(down, V3(0, 5, 0)).z)
     let arm = Arm.at(
       at, elbow: hands == "narrow" ? V3(0.35, 0.3, -1) : V3(0.8, 0.3, -1),
@@ -507,7 +512,7 @@ extension Patterns {
       let pike = { (deep: Bool) -> Pose in
         var p = Pose()
         p.lean = deep ? 128 : 134
-        p.hips = V3(0, deep ? -1.2 : 0.1, deep ? -1 : -1.7)
+        p.hips = V3(0, deep ? -1.2 : -0.1, deep ? -1 : -1.7)
         p.foot = V3(1.2, -6.7, -3.6)
         p.toe = 40
         p.ball = -36
@@ -515,7 +520,7 @@ extension Patterns {
         p.fist = -1
         p.head = deep ? 6 : 16
         p.arm = .at(
-          V3(2.6, palmAt, 3), elbow: V3(1, 0.4, 0.1), grip: V3(0, 0, 1), palm: V3(0, -1, 0))
+          V3(2.6, palmAt, 3.1), elbow: V3(1, 0.4, 0.1), grip: V3(0, 0, 1), palm: V3(0, -1, 0))
         return p
       }
       (m.from, m.to) = (pike(false), pike(true))
@@ -564,8 +569,8 @@ extension Patterns {
       var pull = up
       pull.twist = -8
       pull.arm = Arm(
-        upper: V3(0.25, 0.15, -1), fore: V3(-0.05, -1, 0.1), elbow: V3(0, 1, -0.4),
-        grip: V3(0, -1, 0), palm: V3(-1, 0, 0))
+        hand: point(up, V3(2.7, 2.9, 1.6)), elbow: V3(0.2, 1, -0.5), grip: V3(0, -1, 0),
+        palm: V3(-1, 0, 0))
       pull.other { $0.arm = m.from.arm }
       pull.right[0].fist = 1
       pull.fist = 1
@@ -579,16 +584,18 @@ extension Patterns {
       (m.lower, m.lift, m.stay) = (2.4, 2.4, 0.2)
     case "tap":
       var tap = up
-      tap.arm = .near(
-        V3(-1.6, 5.4, 1.75), elbow: V3(0.6, -1, 0.6), grip: V3(-1, 0.1, 0), palm: V3(0, 0, -1))
-      tap.arm.onChest = false
-      tap.arm.hand = nil
-      tap.arm.upper = V3(0.25, -0.5, 1)
-      tap.arm.fore = V3(-1, 0.45, 0.12)
+      tap.arm = .at(
+        point(up, V3(-0.4, 5.1, 2.6)), elbow: V3(0.8, -0.5, -0.5), grip: V3(-1, 0.1, 0.1),
+        palm: V3(0, 1, 0.3))
       tap.other { $0.arm = up.arm }
       var still = up
       still.other { _ in }
-      m.keys = [(0.5, still)]
+      var way = up
+      way.arm = .at(
+        V3(1.7, palmAt + 1.7, at.z), elbow: V3(0.8, 0.1, -0.8), grip: V3(-0.6, -0.4, 0.6),
+        palm: V3(-0.8, 0, -0.6))
+      way.other { $0.arm = up.arm }
+      m.keys = [(0.26, way), (0.5, still), (0.74, way.mirrored)]
       (m.from, m.to) = (tap, tap.mirrored)
       (m.main, m.helps) = (["abs", "obliques"], ["deltoids", "chest"])
       (m.lower, m.lift, m.stay) = (1.6, 1.6, 0.1)
@@ -673,7 +680,7 @@ extension Patterns {
       b = base(&bent)
     }
     if tool == "landmine", b.pose.foot.z < -2 { return nil }
-    if tool == "machine" { return nil }
+    if tool == "machine" { return grip == "neutral" || single ? nil : seatedRow(grip) }
     let bar = ["barbell", "smith", "ez", "landmine"].contains(tool)
     let x: Float =
       grip == "wide"
@@ -695,11 +702,11 @@ extension Patterns {
       // Clear of the knees on the way down.
       low.upper = V3(0.34, -1, 0.1)
       low.fore = V3(0.2, -1, 0.26)
-      top.fore.x = 0
+      top.fore.x = tool == "kettlebells" ? 0.14 : 0
     }
     if b.pose.foot.z < -2 {
       // The bench is in the way of a higher pull.
-      top.upper = bar ? V3(0.36, -0.55, -1) : V3(0.75, 0, -1)
+      top.upper = bar ? V3(0.36, -0.92, -1) : V3(0.75, 0, -1)
     }
     if bar, tool != "landmine" { (low.wide, top.wide) = (x, x) }
     var m = b.move(low, top, ["upper-back"], ["biceps", "trapezius", "lower-back"])
@@ -712,7 +719,7 @@ extension Patterns {
       // The other hand on a bench.
       var words = Words("one")
       let rest = Arm.at(
-        V3(1.7, -2.85, 4.2), elbow: V3(1, 0, -0.6), grip: V3(0, 0, 1), palm: V3(0, -1, 0))
+        V3(1.7, -2.85, 3.4), elbow: V3(1, 0, -0.6), grip: V3(0, 0, 1), palm: V3(0, -1, 0))
       share(&m, &words, rest: rest)
       if b.parts.isEmpty {
         for i in [0, 1] {
@@ -726,18 +733,44 @@ extension Patterns {
         }
         m.from.right[0].fist = 0
         m.to.right[0].fist = 0
+        (m.from.foot, m.to.foot) = (V3(1.2, -7.46, -2.8), V3(1.2, -7.46, -2.8))
         m.to.twist = 5
         m.from.twist = -4
         m.parts += [
-          Part(form: .box(V3(2.6, 0.7, 8)), at: V3(-1.7, -3.75, 6.7)),
-          Room.beam(V3(-1.7, -4.2, 4.1), V3(-1.7, Room.low, 4.1), 0.44),
-          Room.beam(V3(-1.7, -4.2, 9.5), V3(-1.7, Room.low, 9.5), 0.44),
-          Room.beam(V3(-3, Room.low, 4.1), V3(-0.4, Room.low, 4.1)),
-          Room.beam(V3(-3, Room.low, 9.5), V3(-0.4, Room.low, 9.5)),
+          Part(form: .box(V3(2.6, 0.7, 8)), at: V3(-1.7, -3.75, 5.9)),
+          Room.beam(V3(-1.7, -4.2, 3.3), V3(-1.7, Room.low, 3.3), 0.44),
+          Room.beam(V3(-1.7, -4.2, 8.7), V3(-1.7, Room.low, 8.7), 0.44),
+          Room.beam(V3(-3, Room.low, 3.3), V3(-0.4, Room.low, 3.3)),
+          Room.beam(V3(-3, Room.low, 8.7), V3(-0.4, Room.low, 8.7)),
         ]
       }
     }
     share(&m, &w)
+    return m
+  }
+  /// Sitting with the chest against a pad, and the arms of a machine out in front.
+  private static func seatedRow(_ grip: String) -> Move? {
+    var b = Base()
+    b.pose = Room.sitting(2)
+    let palm = grip == "under" ? V3(0, 1, 0) : V3(0, -1, 0)
+    let x: Float = grip == "wide" ? 3.2 : 2.3
+    let from = point(b.pose, V3(x, 4.6, 6.2))
+    let to = point(b.pose, V3(x, 3.6, 2.6))
+    let out = Arm.at(
+      from, elbow: V3(0.6, -1, -0.3), grip: V3(0, -0.05, 1), palm: palm, along: Arm.across)
+    let home = Arm.at(
+      to, elbow: grip == "wide" ? V3(1, -0.2, -0.7) : V3(0.45, -0.7, -1),
+      grip: V3(0, -0.05, 1), palm: palm, along: Arm.across)
+    var m = b.move(out, home, ["upper-back"], ["biceps", "trapezius"])
+    m.weight = 50
+    (m.lower, m.lift, m.turn, m.more) = (1.2, 2.1, 2.2, [Side(turn: 1.5), Side(turn: 2.7)])
+    let chest = point(b.pose, V3(0, 3.6, 2.02))
+    m.parts =
+      Room.chair() + [
+        Part(form: .box(V3(2, 3.2, 0.6)), at: chest, tilt: 2),
+        Room.beam(chest + V3(0, 0, 0.3), V3(0, chest.y, 9), 0.4),
+      ]
+    lever(&m, from, to, off: 6.4, post: 9)
     return m
   }
   private static func pulled(
@@ -871,7 +904,9 @@ extension Patterns {
     m.weight = 50
     (m.lower, m.lift) = (1.2, 2.2)
     let (parts, end) =
-      tool == "band" ? Room.post(ahead: 0.9, y: 12.5) : Room.tower(ahead: 0.9, y: 13 + shift.y)
+      tool == "band"
+      ? Room.post(ahead: 0.9, y: 12.5)
+      : Room.tower(ahead: kneel == "half" ? 6.4 : 0.9, y: 13 + shift.y)
     if tool == "band" {
       m.parts += Room.rig(12.5, z: 1) + Room.held("handles", to: V3(0, 12.4, 1), band: true)
     } else {
@@ -973,14 +1008,14 @@ extension Patterns {
     if help == "machine" {
       for i in [0, 1] {
         var p = i == 0 ? m.from : m.to
-        p.leg = Leg(flex: 4, out: 0, knee: 88, ankle: 40)
+        p.leg = Leg(flex: i == 0 ? 4 : -9, out: 0, knee: 88, ankle: 40)
         if i == 0 { m.from = p } else { m.to = p }
       }
       m.parts += [
-        Part(form: .box(V3(4, 0.7, 3)), on: .joint("shin"), at: V3(0, -1.3, -1.1)),
+        Part(form: .box(V3(4.4, 2.6, 0.7)), on: .limb("shin"), at: V3(0, -1.6, 1)),
         Part(
-          form: .stick(0.2, to: .joint("shin"), V3(0, -1.5, -7)), on: .joint("shin"),
-          at: V3(0, -1.5, -1.1), look: .steel),
+          form: .stick(0.2, to: .limb("shin"), V3(0, -10, 1.35)), on: .limb("shin"),
+          at: V3(0, -1.5, 1.35), look: .steel),
         Room.beam(V3(0, Room.low, -7.4), V3(0, 6, -7.4), 0.5, axle: true),
         Room.foot(-7.4), Room.rail(-9, -5.6),
       ]
@@ -1100,7 +1135,7 @@ extension Patterns {
     let bar =
       ["barbell", "ez", "cable", "band", "smith"].contains(tool) && grip != "hammer"
       && single.isEmpty
-    let across = bar ? Arm.across : nil
+    let across = bar && place != "high" ? Arm.across : nil
     var low = Move.curl.from.arm
     var top = Move.curl.to.arm
     low.along = across
@@ -1160,7 +1195,7 @@ extension Patterns {
       low.upper = V3(1, 0, 0.1)
       low.fore = V3(1, 0.05, 0.2)
       top.upper = low.upper
-      top.fore = V3(-0.6, 0.75, 0.15)
+      top.fore = V3(-0.5, 0.85, 0.15)
       (low.grip, low.palm) = (low.fore, V3(0, 1, 0))
       (top.grip, top.palm) = (top.fore, V3(-0.75, -0.6, 0))
       var half = b.pose
@@ -1185,15 +1220,17 @@ extension Patterns {
     }
     if place == "behind" {
       low.upper = V3(0.2, -1, -0.45)
-      low.fore = V3(0.1, -1, 0.0)
+      low.fore = V3(0.1, -1, -0.3)
       top.upper = V3(0.2, -1, -0.35)
       top.fore = V3(0.05, 0.5, 1)
       (top.grip, top.palm) = (top.fore, V3(0, 1, -0.5))
     }
-    if bar || tool == "smith" {
+    if bar || tool == "smith" || tool == "machine" {
       let wide: Float =
         tool == "ez"
-        ? 1.35 : grip == "wide" ? 3.4 : grip == "narrow" ? 1.2 : place == "preacher" ? 1.6 : 2.5
+        ? 1.35
+        : tool == "machine"
+          ? 1.5 : grip == "wide" ? 3.4 : grip == "narrow" ? 1.6 : place == "preacher" ? 1.6 : 2.5
       (low.wide, top.wide) = (wide, wide)
       if tool == "ez" {
         low.onCurved()
@@ -1316,7 +1353,10 @@ extension Patterns {
     let rope = w.has("rope")
     let lies = w.one(of: ["flat", "incline", "decline", "floor"], or: "")
     let single = w.has("one")
-    var words = Words(lies.isEmpty ? w.one(of: ["seated", "stool", "kneel"], or: "") : lies)
+    var seat = w.one(of: ["seated", "stool", "kneel"], or: "")
+    // A back rest would stop what goes down behind the head.
+    if seat == "seated", ["goblet", "bell"].contains(tool) { seat = "stool" }
+    var words = Words(lies.isEmpty ? seat : lies)
     var b = base(&words)
     if tool == "straps" {
       return strapArms(curl: false, b.move(Arm(), Arm(), ["triceps"], ["abs"]))
@@ -1469,8 +1509,14 @@ extension Patterns {
     let single = w.one(of: ["one", "alt"], or: "")
     let top = w.has("overhead")
     var b = base(&w)
-    if way == "rear", b.pose.lean < 30 {
-      if b.pose.foot.z > 3 { return nil }
+    if way == "rear", b.pose.foot.z > 3 {
+      // Folded over the thighs, the arms down beside the calves.
+      b.pose = Room.sitting(58, foot: V3(1.2, -7.46, 3.6))
+      b.pose.knee = V3(0.05, 1, 0.6)
+      b.pose.head = -14
+      b.pose.hips.y -= 0.3
+      b.parts = Room.chair(long: 2.6)
+    } else if way == "rear", b.pose.lean < 30 {
       var bent = Words("bent")
       b = base(&bent)
       b.pose.lean = 68
@@ -1537,6 +1583,14 @@ extension Patterns {
       (up.grip, up.palm) = (up.fore, V3(-0.2, 0, 1))
     }
     var m = b.move(low, up, main, helps)
+    if way == "front", top, !(two && tool != "barbell" && tool != "ez") {
+      var half = b.pose
+      half.arm = up
+      half.arm.upper = V3(0.1, 0.06, 1)
+      half.arm.fore = V3(0.02, 0.12, 1)
+      (half.arm.grip, half.arm.palm) = (half.arm.fore, V3(0, -1, 0.1))
+      m.keys = [(0.44, half)]
+    }
     m.kit = kit(tool)
     m.weight = m.kit == .barbell ? 25 : m.kit == .plate ? 10 : 8
     (m.lower, m.lift) = (1.3, 2.2)

@@ -59,6 +59,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "pulldown half one",
   "how": [
    "Attach a D-handle to a high pulley",
    "Pull the weight down with one hand using your lat muscles"
@@ -234,6 +235,7 @@
   "back": 0,
   "level": "beginner",
   "oneSided": true,
+  "move": "sidebend",
   "sources": [
    "movekit/roman-chair-45-degree-side-bend"
   ]
@@ -327,6 +329,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "rollout",
   "how": [
    "Kneel with both hands on the ab roller on the floor in front of you",
    "Roll slowly straight forward as far as you can without your body touching the floor",
@@ -361,6 +364,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "rollout",
   "how": [
    "Kneel with the ab wheel in front of you and hold the handles firmly",
    "Roll the wheel slowly forward as you extend your body",
@@ -1295,6 +1299,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "row bent kettlebells alt",
   "how": [
    "Bend over with knees slightly bent and butt pushed out, and grab two kettlebells",
    "Row one toward your stomach or rib cage, pulling your shoulder blade back",
@@ -2686,6 +2691,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "crunch ball",
   "sources": [
    "wger/165"
   ]
@@ -2715,6 +2721,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "slide ball",
   "how": [
    "Lie on your back with your legs extended and ankles on top of the ball",
    "Raise your hips, with your weight on your shoulder blades and feet",
@@ -4084,6 +4091,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "rollout barbell",
   "how": [
    "Get into a pushup position with your hands on a loaded barbell",
    "Lift your hips and roll the bar toward your feet, keeping your arms vertical",
@@ -4122,6 +4130,7 @@
   "support": "free",
   "back": 0,
   "level": "advanced",
+  "move": "rollout barbell",
   "how": [
    "Kneel with both hands on a loaded barbell on the floor in front of you",
    "Roll slowly straight forward as far as you can without your body touching the floor",
@@ -4416,6 +4425,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean barbell power splitjerk",
   "how": [
    "Grip the bar just outside your legs, hips low, back straight and chest up",
    "Drive up, extend explosively and catch the bar on your shoulders in a front squat",
@@ -4780,6 +4790,7 @@
   "back": 1,
   "level": "intermediate",
   "oneSided": true,
+  "move": "stepup knee barbell front",
   "sources": [
    "movekit/barbell-front-rack-step-up-knee-drive"
   ]
@@ -5761,6 +5772,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "sidebend barbell",
   "how": [
    "Stand with feet shoulder width apart and a barbell on the back of your shoulders",
    "Bend only at the waist to one side as far as possible and hold for a second",
@@ -6132,6 +6144,7 @@
   "back": 1,
   "level": "intermediate",
   "oneSided": true,
+  "move": "stepup knee barbell",
   "sources": [
    "movekit/barbell-step-up-knee-drive"
   ]
@@ -6164,6 +6177,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "stepup barbell",
   "how": [
    "Stand behind a raised platform with a barbell on the back of your shoulders",
    "Place your right foot on it and push mainly through the heel to step up",
@@ -8600,6 +8614,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "pushup knees",
   "how": [
    "Kneel with your hands on the floor, slightly wider than your shoulders",
    "Bend your elbows to lower your torso toward the floor",
@@ -10463,6 +10478,7 @@
   "back": 0,
   "level": "beginner",
   "oneSided": true,
+  "move": "legback cable",
   "sources": [
    "movekit/cable-bench-straight-leg-kickback"
   ]
@@ -11241,6 +11257,7 @@
   "back": 0,
   "level": "beginner",
   "oneSided": true,
+  "move": "legback cable",
   "sources": [
    "movekit/cable-kickback"
   ]
@@ -11663,6 +11680,7 @@
   "support": "free",
   "back": 2,
   "level": "beginner",
+  "move": "pullthrough",
   "how": [
    "Face away from a low pulley with the cable between your legs, feet wide",
    "Bend at the hips and reach through your legs as far as possible",
@@ -14607,6 +14625,7 @@
   ],
   "support": "free",
   "back": 2,
+  "move": "clean barbell power splitjerk",
   "sources": [
    "wger/1446"
   ]
@@ -15276,6 +15295,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "tuck",
   "how": [
    "Lie on your back with legs straight and arms extended behind your head",
    "Tuck your knees to your chest and lift your glutes off the floor",
@@ -15883,6 +15903,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "stretch legswing side",
   "how": [
    "Hold onto a wall or something near you for support",
    "Swing one leg across the front of your body, then back and out to the side",
@@ -17023,6 +17044,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "situp decline",
   "sources": [
    "movekit/decline-sit-up"
   ]
@@ -21154,6 +21176,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "twist goblet",
   "how": [
    "Hold a dumbbell with both hands and lean back to 45 degrees from the floor",
    "Rotate your arms to one side at chest level, then to the other",
@@ -21360,6 +21383,7 @@
   "back": 0,
   "level": "intermediate",
   "length": "long",
+  "move": "extension seated goblet",
   "sources": [
    "movekit/dumbbell-seated-overhead-tricep-extension"
   ]
@@ -21393,6 +21417,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "raise rear seated dumbbells",
   "sources": [
    "movekit/dumbbell-seated-rear-delt-fly"
   ]
@@ -22121,6 +22146,7 @@
   "support": "supported",
   "back": 1,
   "level": "intermediate",
+  "move": "squat dumbbells box",
   "how": [
    "Stand in front of a bench, feet shoulder width apart, dumbbells at your sides",
    "Bend your knees and lower until you lightly touch the bench",
@@ -23195,6 +23221,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "sideplank lift",
   "how": [
    "Lie on your side, supported on one elbow and the side of your foot",
    "Dip your hips up and down",
@@ -23784,6 +23811,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "crunch ball",
   "how": [
    "Lie with your lower back on the ball, feet flat and arms at your sides or crossed",
    "Lower your torso into a stretch, then curl your shoulders and trunk up",
@@ -25143,6 +25171,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "jump",
   "how": [
    "Cross your arms over your chest and stand with your feet shoulder width apart",
    "Squat down until your thighs are parallel to the floor or lower",
@@ -25395,6 +25424,7 @@
   "support": "supported",
   "back": 2,
   "level": "advanced",
+  "move": "squat barbell front box",
   "how": [
    "Rest the bar on your front shoulders with crossed arms, elbows high, bench behind you",
    "Bend your knees and lower slowly until your glutes touch the bench",
@@ -26844,6 +26874,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "row seated machine",
   "sources": [
    "movekit/hammer-strength-iso-lateral-row"
   ]
@@ -29969,6 +30000,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "pushup narrow incline",
   "how": [
    "Place your hands next to each other on a bar or raised platform",
    "Move your feet back until your arms and body are straight",
@@ -31262,6 +31294,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump",
   "sources": [
    "movekit/jump-squats",
    "wger/614"
@@ -33241,6 +33274,7 @@
   ],
   "support": "free",
   "back": 2,
+  "move": "hinge stagger barbell",
   "how": [
    "Use the toes of your non-working leg to help with balance",
    "Do a Romanian deadlift on the working leg"
@@ -35383,6 +35417,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "tuck",
   "how": [
    "Lie with legs extended and hands palms down beside you or under your glutes",
    "Bend your knees and pull your thighs in until your knees are around chest level",
@@ -35893,6 +35928,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "row seated machine",
   "how": [
    "Set the seat so the handles are at chest level, then grasp them",
    "Pull the handles towards your torso, drawing your shoulder blades back",
@@ -37668,6 +37704,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "pullup machine",
   "sources": [
    "movekit/machine-assisted-pull-up"
   ]
@@ -37778,6 +37815,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "curl preacher machine",
   "how": [
    "Adjust the seat, place your upper arms against the pads and grasp the handles",
    "Bend your elbows to pull your lower arms towards your upper arms",
@@ -38386,6 +38424,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "row seated machine",
   "sources": [
    "movekit/machine-neutral-row"
   ]
@@ -38558,6 +38597,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "curl preacher machine",
   "how": [
    "Place the back of your upper arms on the pad and grab the handles palms up",
    "Lift the handles and hold for a second at the top",
@@ -39048,6 +39088,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "toss chest",
   "sources": [
    "movekit/medicine-ball-throw"
   ]
@@ -39188,6 +39229,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "twist ball",
   "how": [
    "Stand back to back with a partner, 2 to 3 feet apart, ball in front of your trunk",
    "Open your hips and turn your shoulders, both twisting in the same direction",
@@ -39430,6 +39472,7 @@
   ],
   "support": "free",
   "back": 1,
+  "move": "overhead ez",
   "how": [
    "Stand with the bar at arm's length, hands outside the bends and palms facing your legs",
    "Pull the bar to your chest by bending your elbows",
@@ -39536,6 +39579,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
+  "move": "climber",
   "how": [
    "Start in a push-up position on your hands and toes",
    "Bring one leg forward until the knee is about under your hip",
@@ -42065,6 +42109,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "pushup pike",
   "how": [
    "Get into a pike position, with your feet raised if you like",
    "Do a push-up from this position"
@@ -42299,6 +42344,7 @@
   "back": 0,
   "level": "advanced",
   "oneSided": true,
+  "move": "squat pistol",
   "how": [
    "Stand tall with feet hip width apart and toes forward",
    "Extend one leg straight out and both arms in front at shoulder level",
@@ -42350,6 +42396,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "squat pistol",
   "sources": [
    "movekit/assisted-pistol-squat"
   ]
@@ -42379,6 +42426,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "squat pistol",
   "how": [
    "Stand on one leg with the other leg straight and slightly forward",
    "Bend your knee slowly into a squat",
@@ -42521,6 +42569,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "pushup tap",
   "how": [
    "Get into a plank with your feet slightly wider than your shoulders",
    "Lift one hand and touch the opposite shoulder",
@@ -43520,6 +43569,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "squat prisoner",
   "how": [
    "Stand with feet hip-width apart, hands behind your head and elbows out",
    "Push your hips back and bend your knees, pushing them outwards",
@@ -43984,6 +44034,7 @@
   ],
   "support": "guided",
   "back": 0,
+  "move": "pullup machine",
   "sources": [
    "wger/477"
   ]
@@ -45030,6 +45081,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "legback fours",
   "how": [
    "Get on your hands and knees, knees bent at 90 degrees, looking forward",
    "Extend one leg up and behind you, straightening the knee and hip",
@@ -45127,6 +45179,7 @@
   ],
   "support": "free",
   "back": 1,
+  "move": "pushup dumbbells row",
   "how": [
    "Get into a push-up position gripping dumbbells",
    "Do a push-up",
@@ -46158,7 +46211,7 @@
   ],
   "support": "free",
   "back": 0,
-  "move": "chop low cable",
+  "move": "chop low band",
   "how": [
    "Attach a band to a rack below knee height and grip the other end with both hands",
    "Face the band and stretch it, knees bent and hands beside your hips",
@@ -47080,6 +47133,7 @@
   ],
   "support": "guided",
   "back": 0,
+  "move": "row seated machine",
   "how": [
    "Sit with your upper body upright and hold a narrow grip",
    "Tighten your muscles and pull slowly towards your chest",
@@ -47714,6 +47768,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "flutter cross",
   "sources": [
    "wger/545"
   ]
@@ -48046,6 +48101,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "move": "raise rear seated dumbbells",
   "how": [
    "Sit on the end of a bench, lean forward with a straight back and pick up the dumbbells",
    "Lift them straight out to the sides until your arms are parallel to the floor",
@@ -49123,6 +49179,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "move": "tuck",
   "how": [
    "Sit on the floor with your arms slightly behind you and raise your legs",
    "Extend your legs",
@@ -49263,6 +49320,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "tuck",
   "how": [
    "Sit on a bench, hold the sides and lean back about 45 degrees with your legs out",
    "Bring your knees in as you move your torso towards them",
@@ -49485,6 +49543,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "move": "raise rear seated dumbbells",
   "how": [
    "Sit bent forward 45 degrees with your arms fully stretched out",
    "Raise your arms to shoulder height",
@@ -49522,6 +49581,7 @@
   ],
   "support": "guided",
   "back": 0,
+  "move": "row seated machine",
   "how": [
    "Sit at the machine with your chest up",
    "Pull and squeeze your shoulder blades together at the end",
@@ -49786,6 +49846,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "extension seated goblet",
   "how": [
    "Sit with back support and hold one dumbbell overhead with both hands",
    "Lower it in an arc behind your head until your forearms touch your biceps",
@@ -51555,7 +51616,7 @@
   "needs": [],
   "joints": "isolation",
   "level": "beginner",
-  "move": "stretch wallchest",
+  "move": "stretch wallchest bent",
   "how": [
    "Stand and place a bent arm against a wall or doorway",
    "Slowly lean toward your arm until you feel a stretch in your lats"
@@ -53696,6 +53757,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "legback cable",
   "how": [
    "Attach the ankle cuff to a low pulley, face the weight stack and hold the frame",
    "With knees and hips slightly bent and abs tight, slowly kick the leg back in an arc",
@@ -55683,6 +55745,7 @@
   "support": "guided",
   "back": 1,
   "level": "beginner",
+  "move": "squat smith front",
   "sources": [
    "movekit/smith-machine-front-squat"
   ]
@@ -57069,6 +57132,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "plank hands spider",
   "how": [
    "Support yourself on your hands and toes, body straight and arms bent to 90 degrees",
    "Lift one foot, turn the leg out and bring the knee as far toward your elbow as possible",
@@ -57948,6 +58012,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "slide ball",
   "sources": [
    "movekit/stability-ball-leg-curl"
   ]
@@ -60766,7 +60831,7 @@
   ],
   "support": "supported",
   "back": 0,
-  "move": "press flat barbell",
+  "move": "press flat barbell narrow",
   "how": [
    "Take a close grip",
    "Push straight up from the bench",
@@ -64026,6 +64091,7 @@
   ],
   "support": "free",
   "back": 2,
+  "move": "squat trap",
   "sources": [
    "wger/1803"
   ]
@@ -64758,6 +64824,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "tuck",
   "how": [
    "Lie on your back with your ankles crossed and your arms across your chest",
    "Raise your legs until your thighs are vertical, knees slightly bent",
@@ -66623,6 +66690,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "crunch ball",
   "how": [
    "Lie on your back with bent knees and hold a weight at your chest or above it",
    "Roll your shoulders slowly about 4 inches off the floor",

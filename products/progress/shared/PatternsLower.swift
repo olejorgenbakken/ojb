@@ -149,13 +149,14 @@ extension Patterns {
     }
     if hands == "prisoner" {
       let arm = Arm.near(
-        V3(1.6, 7.6, -0.5), elbow: V3(1, 0, 0), grip: V3(-0.8, 0.3, -0.3), palm: V3(0, 0, 1))
+        V3(2, 7.7, -0.75), elbow: V3(1, 0, 0), grip: V3(-0.8, 0.3, -0.3), palm: V3(0, 0, 1))
       (l.top, l.low) = (arm, arm)
     }
     let upright = l.kit != .barbell || l.top.hand?.z ?? 1 > 0
     var (top, low) = (Pose(), Pose())
     top.foot = V3(stance == "narrow" ? 1.15 : stance.isEmpty ? 2.1 : 3.2, -7.46, 0)
     top.knee = V3(stance == "narrow" ? 0.12 : stance.isEmpty ? 0.45 : 0.95, 0, 1)
+    if l.kit == .trap { (top.foot.x, top.knee.x) = (1.6, 0.15) }
     top.out = stance.isEmpty ? 12 : stance == "narrow" ? 3 : 32
     top.hips.y = stance == "sumo" || stance == "wide" ? -0.35 : -0.14
     (low.foot, low.knee, low.out) = (top.foot, top.knee, top.out)
@@ -186,7 +187,7 @@ extension Patterns {
         p.leg = nil
         p.other {
           $0.leg = Leg(
-            flex: i == 0 ? 22 : 122, out: i == 0 ? 2 : -4, knee: i == 0 ? 25 : 8, ankle: -10)
+            flex: i == 0 ? 34 : 122, out: i == 0 ? 2 : -4, knee: i == 0 ? 40 : 8, ankle: -10)
         }
         if i == 0 { top = p } else { low = p }
       }
@@ -199,7 +200,19 @@ extension Patterns {
         ? ["adductors", "hamstring"] : ["hamstring", "adductors", "lower-back"],
       turn: 0.9)
     m.more = legs
-    if how == "pistol", l.kit != .none { return nil }
+    if how == "pistol" {
+      if ![Kit.none, .goblet, .bell].contains(l.kit) { return nil }
+      // The free leg is lifted before the hips are low.
+      var half = top
+      half.hips.y = -1.6
+      (half.lean, half.bend) = (16, 6)
+      half.right[0].leg = Leg(flex: 92, out: -2, knee: 24, ankle: -10)
+      half.arm = l.kit == .none ? ahead : l.top
+      half.right[0].arm = half.arm
+      half.right[0].fist = l.kit == .none ? half.fist : 1
+      if l.kit != .none { half.fist = 1 }
+      m.keys = [(0.36, half)]
+    }
     if stance == "sumo" { m.main = ["quadriceps", "gluteal", "adductors"] }
     if how == "straps" {
       // Leaning back a little against two straps.
@@ -219,9 +232,11 @@ extension Patterns {
       l.parts = Room.straps(6)
     }
     l.on(&m)
+    if how == "pistol", l.kit != .none { copyArms(&m, l) }
     if l.kit == .none, !stance.isEmpty, hands.isEmpty { m.from.arm.upper.x += 0.3 }
     if smith {
       // The bar cannot leave its line, so the feet stand a little in front of it.
+      let line: Float = l.top.hand!.z > 0 ? 0.9 : -1
       for i in [0, 1] {
         var p = i == 0 ? m.from : m.to
         p.load = nil
@@ -229,19 +244,20 @@ extension Patterns {
         p.lean = i == 0 ? 0 : 20
         p.hips.z = 0
         let at = point(p, bar)
-        p.hips.z = -1 - at.z
+        p.hips.z = line - at.z
         p.arm = l.top
         if i == 0 { m.from = p } else { m.to = p }
       }
-      m.parts += Room.guides(-1)
+      m.parts += Room.guides(line)
     }
     if how == "box" {
-      m.to.hips.y = -5
+      let rise: Float = l.kit == .dumbbells || (l.top.hand?.z ?? 0) > 1 ? 0.95 : 0
+      m.to.hips.y = -5 + rise
       m.to.load = nil
       m.to.hips.z = -3.1
       m.to.lean = max(m.to.lean, 30)
       m.stay = 0.7
-      m.parts.append(Room.box(V3(4.4, 2.55, 3.2), V3(0, 0, -3.9)))
+      m.parts.append(Room.box(V3(4.4, 2.55 + rise, 3.2), V3(0, 0, -3.9)))
     }
     if how == "wall" {
       for i in [0, 1] {
@@ -380,7 +396,10 @@ extension Patterns {
   }
 
   static func sideLunge(_ w: inout Words) -> Move? {
-    let l = load(&w, reach: true)
+    var l = load(&w, reach: true)
+    if l.kit == .dumbbells || l.kit == .kettlebells {
+      (l.low.upper, l.low.fore) = (V3(0.1, -1, 0.6), V3(0.05, -1, 0.6))
+    }
     var stand = Pose()
     stand.hips = V3(-1.5, -0.14, 0.1)
     stand.foot = V3(-0.4, -7.46, 0)
@@ -427,12 +446,12 @@ extension Patterns {
     stand.knee = V3(0.1, 0, 1)
     stand.other { _ in }
     var low = stand
-    low.hips = V3(0.7, -3.9, -1.2)
+    low.hips = V3(0.7, l.kit == .none ? -3.9 : -3.5, -1.2)
     low.lean = 16
     low.head = -8
     low.out = 8
     low.other {
-      ($0.foot, $0.toe, $0.ball) = step(-3.4, -5.2, tip: 58)
+      ($0.foot, $0.toe, $0.ball) = step(l.kit == .none ? -3.4 : -3, -5.6, tip: 58)
       $0.knee = V3(-0.3, -0.6, 1)
       $0.out = -12
     }
@@ -595,7 +614,7 @@ extension Patterns {
       top.other { ($0.foot, $0.toe, $0.ball) = step(1.7, -2.2, tip: 32) }
       low.other { ($0.foot, $0.toe, $0.ball) = step(1.7, -2.2, tip: 32) }
       (low.hips.y, top.hips.y) = (-1, -0.35)
-      if !tool.isEmpty { arm.upper.z = 0.24 }
+      if !tool.isEmpty { (arm.upper.z, arm.fore.z) = (0.34, 0.42) }
     }
     if way == "morning" {
       if tool.isEmpty == false { (arm, down) = (onBack, onBack) }
@@ -719,8 +738,8 @@ extension Patterns {
     guard var m = swing(&words) else { return nil }
     (m.kit, m.weight) = (.none, 30)
     m.from.arm.fore = V3(-0.12, -1, -0.4)
-    m.to.arm.upper = V3(-0.06, -1, 0.42)
-    m.to.arm.fore = V3(-0.24, -1, 0.45)
+    m.to.arm.upper = V3(-0.06, -1, 0.47)
+    m.to.arm.fore = V3(-0.24, -1, 0.52)
     let (parts, end) = band ? Room.post(ahead: -9, y: -7) : Room.tower(ahead: -9, y: -7)
     m.parts = parts + Room.rope(to: end)
     (m.lower, m.lift, m.stay) = (1.4, 2, 0.4)
@@ -853,7 +872,8 @@ extension Patterns {
       top.leg =
         bent ? Leg(flex: -8, out: 2, knee: 88, ankle: 0) : Leg(flex: -6, out: 0, knee: 6, ankle: 30)
       top.bend = -3
-      if bent { top.hips.y -= 0.14 }
+      top.reach = 0.4
+      top.hips.y -= bent ? 0.14 : 0.2
       var m = Move(
         name: "", from: low, to: top, main: ["gluteal"], helps: ["hamstring"], turn: 2.1,
         lower: 1.2,
@@ -1109,7 +1129,8 @@ extension Patterns {
       p.lean = lean
       p.hips = V3(0, hips, 0)
       p.head = 26
-      p.foot = V3(1.2, ball ? -4.4 : -7.35, z)
+      if ball { p.rests = (Room.floor, on: [""]) }
+      p.foot = V3(1.2, ball ? -2.05 : -7.35, z)
       p.toe = ball ? -40 : -24
       p.arm = Arm(
         upper: V3(0.6, -0.12, 1), fore: V3(0.2, -0.05, 1), elbow: V3(1, 0, 0), grip: V3(0.1, 0, 1),
@@ -1118,13 +1139,13 @@ extension Patterns {
       return p
     }
     var m = Move(
-      name: "", from: ball ? pose(8.3, -108, -6.4) : pose(8, -100, -6.7),
-      to: ball ? pose(4.2, -126, -5) : pose(4.2, -122, -5.4), main: ["hamstring"],
+      name: "", from: ball ? pose(7.6, -113, -5.5) : pose(8, -100, -6.7),
+      to: ball ? pose(4.6, -128, -4.5) : pose(4.2, -122, -5.4), main: ["hamstring"],
       helps: ["gluteal", "calves"], turn: 1, lower: 1.6, lift: 2.2)
     m.more = [Side(turn: 1.55)]
     m.parts = [Room.mat(-9, 10)]
     if ball {
-      m.parts.append(Part(form: .ball(1.55), on: .joint("foot"), at: V3(0, -1.45, 0), look: .pad))
+      m.parts.append(Part(form: .ball(2.75), on: .joint("foot"), at: V3(0, -3.4, 0), look: .pad))
     }
     return m
   }

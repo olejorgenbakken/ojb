@@ -109,7 +109,7 @@ const RULES = {
         tool,
         one,
         hang,
-        style,
+        load === "barbell" && /jerk/.test(n) ? "power" : style,
         pick(n, [
           [/no overhead/, undefined],
           [/press/, "press"],
@@ -870,7 +870,7 @@ const RULES = {
       return;
     }
     if (/jump/.test(n)) {
-      return load === "body" ? "jump squat" : undefined;
+      return load === "body" ? "jump" : undefined;
     }
     if (/step-down/.test(n)) {
       return "stepup";
@@ -1043,6 +1043,9 @@ const RULES = {
     }
     if (/thrust/.test(n)) {
       return load === "body" ? say("thrust", one) : undefined;
+    }
+    if (load === "cable") {
+      return "legback cable";
     }
     return say("bridge", one, TOOL[load]);
   },
@@ -1512,11 +1515,13 @@ const SHOWS = {
   "stretch wallchest": [
     "Standing biceps stretch left",
     "Standing biceps stretch right",
-    "Single-arm against wall",
     "Horizontal shoulder flexion stretch",
     "Standing wall shoulder opening stretch",
   ],
-  "stretch wallchest bent": ["Doorway pectoral stretch"],
+  "stretch wallchest bent": [
+    "Doorway pectoral stretch",
+    "Single-arm against wall",
+  ],
   "stretch wallflex": ["Shoulder flexion wall stretch"],
   "stretch wide": ["Adductor/groin"],
   "stretch wrist down": ["Seated wrist extensor stretch"],
@@ -1527,7 +1532,9 @@ const SHOWS = {
 /** What the rules cannot see from the name. */
 const EXACT = {
   "Crossbody leg swings": "stretch legswing side",
-  "Mb throw": null,
+  "Mb throw": "toss chest",
+  "Supine press": "press flat barbell narrow",
+  "Reverse wood chops": "chop low band",
 };
 
 const NAMED = {

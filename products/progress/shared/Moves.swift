@@ -331,7 +331,8 @@ extension Body {
           for _ in 0..<12 {
             let x =
               (elbow + fore * short + grip * Grip.out + palm * Grip.down - curl * k * Grip.aside).x
-            let side = max(-0.9, min(0.9, fore.x + (wide * k - x) / (short + Grip.out)))
+            let side = max(
+              -0.9, min(0.9, fore.x + (place["chest"]!.x + wide * k - x) / (short + Grip.out)))
             let rest = unit(V3(0, fore.y, fore.z)) * (1 - side * side).squareRoot()
             fore = V3(side, rest.y, rest.z)
             straighten()

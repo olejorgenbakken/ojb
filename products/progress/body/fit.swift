@@ -251,6 +251,16 @@ import simd
           for j in touches[i] where group.insert(j).inserted { next.append(j) }
         }
         let feet = group.flatMap { points[$0] }.filter { $0.y < floor + joint }
+        // What is held in the hands does not have to stand alone.
+        let held = { (i: Int) -> Bool in
+          guard i < all.count, case .hands = all[i].part.on else { return false }
+          return true
+        }
+        if group.allSatisfy(held) {
+          left.subtract(group)
+          found.formUnion(group)
+          continue
+        }
         let wide = feet.map(\.x).max()! - feet.map(\.x).min()!
         let deep = feet.map(\.z).max()! - feet.map(\.z).min()!
         if wide < 2 || deep < 2 {
@@ -454,7 +464,9 @@ import simd
           let t = Float(step) / Float(steps) * move.last
           let set = body.stand(move, at: t, gear: gear)
           if set.miss > miss { (miss, missed) = (set.miss, t) }
-          wide = (min(wide.0, set.grips[0].x), max(wide.1, set.grips[0].x))
+          // The middle of the bar goes with the hands, so what counts is how far apart they are.
+          let apart = simd_length(set.grips[0] - set.grips[1]) / 2
+          wide = (min(wide.0, apart), max(wide.1, apart))
           let skin = body.outline(in: scene, every: 1)
           let hip = set.grips[0] - set.place["thighL"]!
           let front = set.world["chest"]!.act(V3(0, 0, 1))
