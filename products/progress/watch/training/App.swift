@@ -217,10 +217,9 @@ struct SessionPage: View {
         }
       }.tag(0)
       if let workout = store.active, !workout.isOver {
-        workout.current.lift.stage(kg: store.kg, isClose: true).padding(.horizontal, 8).padding(
-          .bottom, 14
-        )
-        .id(workout.current.lift.id).tag(1).navigationTitle(workout.current.lift.name)
+        FullStage(stage: workout.current.lift.stage(kg: store.kg))
+          .id(workout.current.lift.id).tag(1)
+          .navigationTitle { Text(workout.current.lift.name).foregroundStyle(.white) }
       }
     }
     .tabViewStyle(.page).navigationBarBackButtonHidden()
@@ -235,6 +234,17 @@ struct SessionPage: View {
     VStack(spacing: 2) {
       Button(name, systemImage: icon, action: action).labelStyle(.iconOnly).tint(tint).font(.title3)
       Text(name).font(.caption)
+    }
+  }
+}
+/// The exercise on the whole screen, with the body below the time.
+private struct FullStage: View {
+  var stage: Stage
+  var body: some View {
+    GeometryReader { page in
+      let (edge, size) = (page.safeAreaInsets, page.size)
+      stage.fills(
+        CGRect(x: edge.leading + 6, y: edge.top, width: size.width - 12, height: size.height))
     }
   }
 }

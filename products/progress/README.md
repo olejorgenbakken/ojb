@@ -26,7 +26,8 @@ Pages open directly: `-tab training|food|body`, `-session`, `-pain`,
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Training on the watch, and `-show amount` in Food. `-tab training -goal strength` opens
 the goal, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
-`-flexible YES` set the goal of the made-up training.
+`-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
+the place, `-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 ## What is where
 
@@ -36,8 +37,8 @@ the goal, `-minutes 45` sets its length, and `-filter YES` with the library open
 - `shared/`: the 3D body, how it moves, the icons and the colours
 - `library/`: the exercises, and how they are merged
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
-  pictures in `stills/`. `shared/Theatre.swift` is the room it stands in, for the
-  apps and the pictures alike
+  pictures in `stills/`. `shared/Theatre.swift` is its light and camera, for the apps
+  and the pictures alike, and `shared/Space.swift` is the empty room of each place
 
 ## How training is decided
 

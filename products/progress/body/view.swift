@@ -25,7 +25,9 @@ import SceneKit
         edge: [], dark: true)
     }
     theatre.lit = false
-    theatre.fill(360, 360, spill: 14, above: nil)
+    theatre.fill(
+      CGSize(width: 360, height: 360), free: CGRect(x: 14, y: 14, width: 332, height: 332),
+      above: nil)
     for move in Move.all {
       paint(move.main, green, move.helps)
       theatre.face(move.turn)

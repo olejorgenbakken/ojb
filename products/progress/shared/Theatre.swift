@@ -1,23 +1,30 @@
 import SceneKit
 import simd
 
-/// The room the body stands in: a studio with one large soft lamp, and a floor that takes shadows.
+/// Where the body stands: in the room of a place, or in a studio with one large soft lamp and a
+/// floor that takes shadows.
 final class Theatre {
   let scene = SCNScene(), body = Body(), camera = SCNNode()
-  private let holder = SCNNode(), pool = SCNMaterial(), key = SCNLight()
+  /// Turns under the camera, with the body and the room on it.
+  private let table = SCNNode(), holder = SCNNode(), lamps = SCNNode()
+  private let pool = SCNMaterial(), key = SCNLight()
   private var glow = SCNNode(), load = 0.0, gear: Gear?, shown: String?, painted = ""
   /// Whether light falls on the floor. A small picture has no room for it.
   var lit = true
-  private var width: Float = 1, height: Float = 1, spill: Float = 0, above: Float?
-  private static let ground: Float = -8.22
+  private var above: Float?
+  /// The picture, and the part of it that the body keeps inside.
+  private var size = CGSize(width: 1, height: 1), free = CGRect.zero
+  private static let ground = Space.ground
+  private let rim = SCNLight()
+  private var shadow = SCNNode()
+  private var space: Space?, place: Place?
 
   init() {
     camera.camera = SCNCamera()
-    camera.camera!.fieldOfView = 16
-    camera.camera!.zNear = 5
-    camera.camera!.zFar = 400
     scene.rootNode.addChildNode(camera)
-    scene.rootNode.addChildNode(holder)
+    scene.rootNode.addChildNode(table)
+    scene.rootNode.addChildNode(lamps)
+    table.addChildNode(holder)
     holder.addChildNode(body.root)
     scene.background.contents = Ink.clear
     scene.lightingEnvironment.contents = Self.studio
@@ -32,7 +39,6 @@ final class Theatre {
     key.shadowColor = Ink(white: 0, alpha: 0.55)
     key.shadowBias = 4
     lamp(key, from: V3(-6, 19, 9))
-    let rim = SCNLight()
     rim.type = .directional
     rim.intensity = 450
     lamp(rim, from: V3(10, 7, -13))
@@ -44,14 +50,14 @@ final class Theatre {
     let shade = SCNMaterial()
     shade.lightingModel = .shadowOnly
     shade.writesToDepthBuffer = false
-    _ = floor(shade, 0.02)
+    shadow = floor(shade, 0.02)
   }
   private func lamp(_ light: SCNLight, from place: V3) {
     let node = SCNNode()
     node.light = light
     node.simdPosition = place
     node.simdLook(at: .zero)
-    scene.rootNode.addChildNode(node)
+    lamps.addChildNode(node)
   }
   private func floor(_ material: SCNMaterial, _ lift: Float) -> SCNNode {
     let plane = SCNPlane(width: 34, height: 34)
@@ -65,9 +71,48 @@ final class Theatre {
     return node
   }
 
+  // MARK: The room
+
+  /// From far away nothing is bent. In a room that would hide how deep it is.
+  private static let narrow: Float = 16, wide: Float = 34
+  private var sight = narrow
+  /// The kind of room, and how high the sun is outside.
+  struct Place: Equatable {
+    var kind: Spot.Kind, sun: Double, isDark: Bool
+  }
+  /// Puts the body in the room of a place, or back in the studio.
+  private func enter(_ place: Place?) {
+    guard place != self.place else { return }
+    if place?.kind != self.place?.kind {
+      space?.root.removeFromParentNode()
+      space = place.map { Space($0.kind) }
+      if let space { table.addChildNode(space.root) }
+      // The lamps belong to the room, and turn with it.
+      (space == nil ? scene.rootNode : table).addChildNode(lamps)
+      shadow.isHidden = space != nil
+      glow.isHidden = space != nil
+      sight = space == nil ? Self.narrow : Self.wide
+      measure()
+    }
+    self.place = place
+    guard let place, let space else {
+      (key.intensity, key.color, rim.intensity) = (950, Ink.white, 450)
+      scene.lightingEnvironment.intensity = 1.35
+      return
+    }
+    let sun = Float(place.sun)
+    let day = Space.day(sun)
+    space.paint(dark: place.isDark)
+    key.color = Space.warmth(max(sun, 14))
+    key.intensity = CGFloat(700 + 250 * day)
+    key.shadowColor = Ink(white: 0, alpha: place.isDark ? 0.6 : 0.4)
+    scene.lightingEnvironment.intensity = CGFloat(0.9 + 0.3 * day)
+  }
+
   // MARK: The camera
 
-  /// Where it looks from: turn, tilt, the point it looks at (three numbers), and how far away it is.
+  /// Where it looks from: turn, tilt, the point it looks at (three numbers), how far away it is,
+  /// and where in the picture that point is.
   private typealias Eye = SIMD8<Float>
   private static func eye(_ turn: Float, _ tilt: Float, _ at: V3, _ away: Float) -> Eye {
     Eye(turn, tilt, at.x, at.y, at.z, away, 0, 0)
@@ -80,22 +125,27 @@ final class Theatre {
   private var asked: Float = 0
   /// Turned by hand: where to, how fast it still spins, and the repetition it was let go in.
   private var hand: (turn: Float, spin: Float, since: Int)?
+  /// How far it is tilted by hand, and how much closer or further away it is.
+  private var lean: Float = 0, zoom: Float = 1
 
-  /// Room is how large the picture is, and spill how far it goes outside the space it was given.
-  /// The body keeps inside that space. Only light and shadow go past it.
-  func fill(_ width: CGFloat, _ height: CGFloat, spill: CGFloat, above: Float?) {
-    let new = (Float(width), Float(height), Float(spill), above)
-    guard new != (self.width, self.height, self.spill, self.above) else { return }
-    (self.width, self.height, self.spill, self.above) = new
+  /// The body keeps inside the free part of the picture. Light, shadow and the room go past it.
+  func fill(_ size: CGSize, free: CGRect, above: Float?) {
+    guard size != self.size || free != self.free || above != self.above else { return }
+    let isNew = size != self.size || space == nil
+    (self.size, self.free, self.above) = (size, free, above)
     measure()
-    jump()
+    if isNew { jump() }
   }
-  private var up: Float { tan(Float(camera.camera!.fieldOfView) * .pi / 360) }
+  private var up: Float { tan(sight * .pi / 360) }
+  private var slim: Float { Float(size.width / size.height) }
   /// Works out where the camera has to be for everything to fit, once for each side.
   private func measure() {
-    guard !sides.isEmpty, width > spill * 2, height > spill * 2 else { return }
-    let tall = up * (1 - 2 * spill / height)
-    let wide = up * width / height * (1 - 2 * spill / width)
+    guard !sides.isEmpty, free.width > 0, free.height > 0 else { return }
+    let tall = up * Float(free.height / size.height)
+    let wide = up * Float(free.width / size.height)
+    // The middle of the free part, from the middle of the picture.
+    let aside = Float(free.midX / size.width) * 2 - 1
+    let lift = 1 - Float(free.midY / size.height) * 2
     let seen = { (room: [V3]) in room.filter { point in self.above.map { point.y > $0 } ?? true } }
     places = sides.map { side, room in
       let view =
@@ -106,8 +156,10 @@ final class Theatre {
       let (right, left) = (most { $0.z + $0.x / wide }, most { $0.z - $0.x / wide })
       let deep = (most(\.z) - most { -$0.z }) / 2
       let at = V3(wide * (right - left) / 2, tall * (top - low) / 2, deep)
-      return Self.eye(
+      var eye = Self.eye(
         side.turn, side.tilt, view.inverse.act(at), max((top + low) / 2, (right + left) / 2) - deep)
+      (eye[6], eye[7]) = (aside, lift)
+      return eye
     }
     let room = seen(sides[0].room)
     let (low, high) = (room.map(\.y).min()!, room.map(\.y).max()!)
@@ -123,24 +175,41 @@ final class Theatre {
       }
     }
     around = Self.eye(0, Side.tilt, middle, away)
+    (around[6], around[7]) = (aside, lift)
   }
   @discardableResult private func look(after seconds: Float? = nil) -> Bool {
-    holder.simdEulerAngles.y = -eye[0]
-    camera.simdEulerAngles.x = -eye[1]
+    table.simdEulerAngles.y = -eye[0]
+    // Never from below the floor.
+    let low = asin(max(-1, min(0, (Self.ground + 2 - eye[3]) / eye[5])))
+    let tilt = space == nil ? eye[1] : max(eye[1], low)
+    camera.simdEulerAngles.x = -tilt
     camera.simdPosition =
       Turn(angle: -eye[0], axis: V3(0, 1, 0)).act(V3(eye[2], eye[3], eye[4]))
-      + Turn(angle: -eye[1], axis: V3(1, 0, 0)).act(V3(0, 0, eye[5]))
+      + Turn(angle: -tilt, axis: V3(1, 0, 0)).act(V3(0, 0, eye[5]))
+    camera.camera!.projectionTransform = SCNMatrix4(lens)
     // The light on the floor ends inside the picture, however narrow that is.
     let half = Float((glow.geometry as! SCNPlane).width) / 2
-    let size = min(1, up * width / height * eye[5] * 0.95 / half)
+    let size = min(1, up * slim * eye[5] * 0.95 / half)
     glow.simdScale = V3(size, size, 1)
     return gear?.clear(from: camera.simdPosition, after: seconds) ?? false
+  }
+  /// Moves the picture without turning the camera, so the body is not bent.
+  private var lens: simd_float4x4 {
+    let (near, far): (Float, Float) = (3, 400)
+    return simd_float4x4(
+      columns: (
+        SIMD4(1 / (up * slim), 0, 0, 0), SIMD4(0, 1 / up, 0, 0),
+        SIMD4(-eye[6], -eye[7], (far + near) / (near - far), -1),
+        SIMD4(0, 0, 2 * far * near / (near - far), 0)
+      ))
   }
   private var goal: Eye? {
     guard !places.isEmpty else { return nil }
     if let hand {
       var goal = around
       goal[0] = hand.turn
+      goal[1] += lean
+      goal[5] = min(goal[5] * zoom, 100)
       return goal
     }
     var goal = places[turns % places.count]
@@ -163,7 +232,7 @@ final class Theatre {
   func face(_ angle: Float, glides: Bool = false) {
     asked = angle
     guard playing == nil else { return }
-    hand = nil
+    release()
     sides = sides.prefix(1).map { (Side(turn: angle), $0.room) }
     measure()
     if !glides { jump() }
@@ -174,9 +243,31 @@ final class Theatre {
     if exactly { (eye[0], lead[0], speed[0]) = (to, to, 0) }
     hand = (to, 0, turns)
   }
+  /// Looks from higher up or further down, and never from below the floor.
+  func tilt(by angle: Float) {
+    guard hand != nil else { return }
+    lean = min(1.15, max(-0.1, lean + angle))
+    if !places.isEmpty { (eye[1], lead[1], speed[1]) = (around[1] + lean, around[1] + lean, 0) }
+  }
+  /// More than one is closer.
+  func zoom(by much: Float) {
+    if hand == nil { hold() }
+    zoom = min(1.9, max(0.4, zoom / much))
+  }
   func hold() { turn(by: eye[0] - (hand?.turn ?? eye[0])) }
   /// Lets go, and the body keeps the speed of the finger until it has run out.
   func spin(_ speed: Float) { hand = (hand?.turn ?? eye[0], speed, turns) }
+
+  private func release() {
+    (hand, lean, zoom) = (nil, 0, 1)
+    #if DEBUG
+      // -eye "2.7 0.4 1" looks from there: turn, tilt and how far away.
+      let eye = UserDefaults.standard.string(forKey: "eye")?.split(separator: " ")
+      if let eye = eye?.compactMap({ Float($0) }), eye.count == 3, space != nil {
+        (hand, lean, zoom) = ((eye[0], 0, 1_000_000), eye[1], eye[2])
+      }
+    #endif
+  }
 
   /// Moves everything on. False when there is nothing left to move.
   @discardableResult func tick(_ seconds: Double) -> Bool {
@@ -187,7 +278,7 @@ final class Theatre {
       clock += seconds
       body.stand(playing, after: clock, gear: gear)
       // Two repetitions are left for the side that was chosen by hand.
-      if let hand, hand.spin == 0, turns > hand.since + 2 { self.hand = nil }
+      if let hand, hand.spin == 0, turns > hand.since + 2 { release() }
     }
     if let hand, hand.spin != 0 {
       let slower = abs(hand.spin) < 0.03 ? 0 : hand.spin * exp(-3.4 * dt)
@@ -215,7 +306,11 @@ final class Theatre {
   private var turns: Int { playing.map { Int((clock + $0.rest) / $0.whole) } ?? 0 }
 
   /// Alone means the camera keeps to that one position, as in a still picture.
-  func show(_ move: Move?, still: Float?, kg: Double? = nil, alone: Bool = false) {
+  func show(
+    _ move: Move?, still: Float?, kg: Double? = nil, alone: Bool = false, in place: Place? = nil
+  ) {
+    let first = shown == nil
+    enter(place)
     let kg = kg ?? move?.kg ?? 0
     defer { load = kg }
     let key = "\(move?.name ?? "") \(still ?? -1)"
@@ -226,7 +321,6 @@ final class Theatre {
       }
       return
     }
-    let first = shown == nil
     shown = key
     gear?.root.removeFromParentNode()
     let next = move ?? .standing
@@ -247,7 +341,8 @@ final class Theatre {
     room = room.map { $0 - middle }
     let shown = move == nil || alone ? [Side(turn: asked)] : next.sides
     sides = shown.map { side in
-      guard !side.close.isEmpty else { return (side, room) }
+      // Behind a whole page nothing fades at an edge, so all of it has to fit.
+      guard !side.close.isEmpty, space == nil else { return (side, room) }
       return (
         side,
         parts.flatMap { part in
@@ -260,7 +355,8 @@ final class Theatre {
       )
     }
     body.stand(next, at: still ?? 0, gear: tools)
-    (playing, clock, isPaused, hand) = (still == nil ? move : nil, 0, false, nil)
+    (playing, clock, isPaused) = (still == nil ? move : nil, 0, false)
+    release()
     measure()
     if first || alone { jump() }
   }
@@ -269,13 +365,13 @@ final class Theatre {
     guard key != painted else { return }
     painted = key
     pool.transparency = dark && lit ? 1 : 0
-    self.key.shadowColor = Ink(white: 0, alpha: dark ? 0.55 : 0.3)
+    if space == nil { self.key.shadowColor = Ink(white: 0, alpha: dark ? 0.55 : 0.3) }
     body.paint(colours, edge: edge, dark: dark)
   }
 
   // MARK: Drawn once
 
-  private static func draw(_ width: Int, _ height: Int, _ make: (CGContext) -> Void) -> CGImage {
+  static func draw(_ width: Int, _ height: Int, _ make: (CGContext) -> Void) -> CGImage {
     let context = CGContext(
       data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
       space: CGColorSpace(name: CGColorSpace.sRGB)!,
@@ -283,7 +379,7 @@ final class Theatre {
     make(context)
     return context.makeImage()!
   }
-  private static func fade(_ stops: [(CGFloat, CGFloat, CGFloat)]) -> CGGradient {
+  static func fade(_ stops: [(CGFloat, CGFloat, CGFloat)]) -> CGGradient {
     CGGradient(
       colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!,
       colors: stops.map { CGColor(srgbRed: $0.0, green: $0.0, blue: $0.0, alpha: $0.1) } as CFArray,

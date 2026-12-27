@@ -7,5 +7,5 @@ bash fit.sh
 app=build/Viewer.app/Contents
 mkdir -p "$app/MacOS" "$app/Resources" ../stills
 cp body.bin bones.txt muscles.bin muscles.txt swell.bin "$app/Resources/"
-swiftc -swift-version 5 -parse-as-library ../shared/{Body,Machine,MachineMoves,Moves,Theatre}.swift view.swift -o "$app/MacOS/Viewer"
+swiftc -swift-version 5 -parse-as-library ../core/Sources/Training/*.swift ../shared/{Body,Machine,MachineMoves,Moves,Space,Theatre}.swift view.swift -o "$app/MacOS/Viewer"
 "$app/MacOS/Viewer" stills

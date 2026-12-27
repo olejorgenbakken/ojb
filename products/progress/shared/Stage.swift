@@ -10,13 +10,19 @@ struct Stage: View {
   var turn: Float = 0.35
   /// Shows only what is above this height, and lets the rest fade away.
   var above: Float?
+  /// The room it is done in. Without one it is a studio.
+  var place: Spot?
+  /// The part of the picture that nothing lies on top of, where the picture fills all it is given.
+  /// Without it the picture has no edge, and light fades out around the body.
+  var free: CGRect?
   var tap: ((String, Bool) -> Void)?
   @Environment(\.accessibilityReduceMotion) private var calm
   @Environment(\.colorScheme) private var scheme
   @State private var end = false
   @State private var size = CGSize.zero
 
-  init(_ move: Move, kg: Double? = nil) {
+  init(_ move: Move, kg: Double? = nil, in place: Spot? = nil) {
+    self.place = place
     self.move = move
     self.kg = kg
     turn = move.turn
@@ -26,8 +32,10 @@ struct Stage: View {
   }
   init(
     _ colours: [String: Color] = [:], edge: Swift.Set<String> = [], turn: Float = 0.35,
-    above: Float? = nil, tap: ((String, Bool) -> Void)? = nil
+    above: Float? = nil,
+    in place: Spot? = nil, tap: ((String, Bool) -> Void)? = nil
   ) {
+    self.place = place
     self.colours = colours
     self.edge = edge
     self.turn = turn
@@ -45,11 +53,15 @@ struct Stage: View {
       #endif
     }
     .mask {
-      LinearGradient(
-        stops: fade(size.height, low: above != nil), startPoint: .top, endPoint: .bottom
-      )
-      .mask {
-        LinearGradient(stops: fade(size.width), startPoint: .leading, endPoint: .trailing)
+      if free == nil {
+        LinearGradient(
+          stops: fade(size.height, low: above != nil), startPoint: .top, endPoint: .bottom
+        )
+        .mask {
+          LinearGradient(stops: fade(size.width), startPoint: .leading, endPoint: .trailing)
+        }
+      } else {
+        Rectangle()
       }
     }
     .onGeometryChange(for: CGSize.self) {
@@ -57,7 +69,7 @@ struct Stage: View {
     } action: {
       size = $0
     }
-    .padding(-Self.spill)
+    .padding(free == nil ? -Self.spill : 0)
     .accessibilityElement().accessibilityLabel(move.map { "How to do \($0.name)" } ?? "Body")
     .accessibilityAddTraits(.isImage)
   }
@@ -75,8 +87,20 @@ struct Stage: View {
       .init(color: .clear, location: 1 - (low ? edge : 0)),
     ]
   }
+  /// Fills the page behind what is on it, and keeps the body inside the free part.
+  func fills(_ free: CGRect) -> some View {
+    var all = self
+    all.free = free
+    return all.ignoresSafeArea()
+  }
+  fileprivate func fill(_ theatre: Theatre, _ size: CGSize) {
+    let all = CGRect(origin: .zero, size: size)
+    theatre.fill(size, free: free ?? all.insetBy(dx: Self.spill, dy: Self.spill), above: above)
+  }
   fileprivate func set(_ theatre: Theatre, _ still: Float?, dark: Bool, _ ink: (Color) -> UIColor) {
-    theatre.show(move, still: move == nil ? 0 : still, kg: kg)
+    theatre.show(
+      move, still: move == nil ? 0 : still, kg: kg,
+      in: place.map { .init(kind: $0.kind, sun: $0.sun(at: .now), isDark: dark) })
     theatre.paint(colours.mapValues(ink), edge: edge, dark: dark)
   }
 }
@@ -94,7 +118,7 @@ struct Stage: View {
       .onGeometryChange(for: CGSize.self) {
         $0.size
       } action: {
-        theatre.fill($0.width, $0.height, spill: Stage.spill, above: stage.above)
+        stage.fill(theatre, $0)
       }
       .focusable().digitalCrownRotation(
         $crown, from: 0, through: 42, sensitivity: .low, isContinuous: true
@@ -118,7 +142,7 @@ struct Stage: View {
         theatre.face(stage.turn)
         set()
       }.onChange(of: still) { set() }.onChange(of: stage.move?.name) { set() }
-      .onChange(of: stage.kg) { set() }
+      .onChange(of: stage.kg) { set() }.onChange(of: stage.place) { set() }
     }
     private func set() { stage.set(theatre, still, dark: true) { UIColor($0) } }
   }
@@ -129,9 +153,11 @@ struct Stage: View {
     func makeUIView(context: Context) -> SCNView {
       let view = Screen()
       let hands = context.coordinator
+      hands.stage = stage
+      view.edge = stage.free == nil ? Stage.spill : 0
       view.sized = { [weak hands] size in
         guard let hands, let stage = hands.stage else { return }
-        hands.theatre.fill(size.width, size.height, spill: Stage.spill, above: stage.above)
+        stage.fill(hands.theatre, size)
       }
       view.backgroundColor = .clear
       view.antialiasingMode = .multisampling4X
@@ -150,6 +176,9 @@ struct Stage: View {
       let pan = UIPanGestureRecognizer(target: hands, action: #selector(Hands.pan))
       pan.delegate = hands
       view.addGestureRecognizer(pan)
+      let pinch = UIPinchGestureRecognizer(target: hands, action: #selector(Hands.pinch))
+      pinch.delegate = hands
+      view.addGestureRecognizer(pinch)
       view.addGestureRecognizer(UITapGestureRecognizer(target: hands, action: #selector(Hands.tap)))
       return view
     }
@@ -157,6 +186,7 @@ struct Stage: View {
       let hands = context.coordinator
       hands.stage = stage
       hands.flip = still == nil ? nil : flip
+      if view.bounds.width > 0 { stage.fill(hands.theatre, view.bounds.size) }
       if hands.asked != stage.turn {
         hands.theatre.face(stage.turn, glides: hands.asked != nil)
         hands.asked = stage.turn
@@ -172,21 +202,29 @@ struct Stage: View {
     }
 
     final class Screen: SCNView {
-      var sized: ((CGSize) -> Void)?
+      var sized: ((CGSize) -> Void)?, edge: CGFloat = 0
       override func layoutSubviews() {
         super.layoutSubviews()
         sized?(bounds.size)
       }
       override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        bounds.insetBy(dx: Stage.spill, dy: Stage.spill).contains(point)
+        bounds.insetBy(dx: edge, dy: edge).contains(point)
       }
     }
     final class Hands: NSObject, UIGestureRecognizerDelegate {
       let theatre = Theatre()
       var settled = false
       var stage: Stage?, flip: (() -> Void)?, asked: Float?
-      private var link: CADisplayLink?, last: CFTimeInterval?, moved: Float = 0
+      private var link: CADisplayLink?, last: CFTimeInterval?, moved = CGPoint.zero
       private weak var view: SCNView?
+      private var isAlone: Bool {
+        var above = view?.superview
+        while let one = above {
+          if one is UIScrollView { return false }
+          above = one.superview
+        }
+        return stage?.place != nil
+      }
 
       /// One clock moves both the body and the camera, and stops when neither moves.
       func start(_ view: SCNView) {
@@ -212,19 +250,27 @@ struct Stage: View {
         }
       }
       func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        if gesture is UIPinchGestureRecognizer { return stage?.place != nil }
         guard let pan = gesture as? UIPanGestureRecognizer else { return true }
         let speed = pan.velocity(in: pan.view)
-        return abs(speed.x) > abs(speed.y)
+        // Up and down scrolls the page it is on, if it is on one that scrolls.
+        return isAlone || abs(speed.x) > abs(speed.y)
+      }
+      @objc func pinch(_ pinch: UIPinchGestureRecognizer) {
+        theatre.zoom(by: Float(pinch.scale))
+        pinch.scale = 1
+        wake()
       }
       @objc func pan(_ pan: UIPanGestureRecognizer) {
         let speed: Float = -0.011
         switch pan.state {
         case .began:
-          moved = 0
+          moved = .zero
           theatre.hold()
         case .changed:
-          let now = Float(pan.translation(in: pan.view).x)
-          theatre.turn(by: (now - moved) * speed)
+          let now = pan.translation(in: pan.view)
+          theatre.turn(by: Float(now.x - moved.x) * speed)
+          if stage?.place != nil { theatre.tilt(by: Float(now.y - moved.y) * 0.006) }
           moved = now
         default: theatre.spin(Float(pan.velocity(in: pan.view).x) * speed)
         }

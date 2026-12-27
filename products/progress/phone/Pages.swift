@@ -17,7 +17,7 @@ struct Fact: View {
       VStack(spacing: 0) {
         Text(value).font(.sans(17, .body, bold: true)).monospacedDigit().lineLimit(1)
           .minimumScaleFactor(0.8)
-        Text(name).font(.sans(12, .caption)).foregroundStyle(.secondary).lineLimit(1)
+        Text(name).font(.sans(12, .caption)).lineLimit(1).foregroundStyle(.secondary)
       }
     }
     .frame(maxWidth: .infinity)
@@ -263,6 +263,7 @@ struct UpNext: View {
         }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
       }
     }
+    .onScene().listRowBackground(SceneColour())
     .sheet(isPresented: $placing) { SpotList() }
     .task(id: workout.entries.map(\.lift.id) + store.log.spot.has.sorted()) {
       withAnimation { missing = store.missing }

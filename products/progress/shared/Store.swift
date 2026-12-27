@@ -360,14 +360,14 @@ extension Lift {
     return telling != "triceps" && Self.behind.contains(telling)
   }
   /// The movement when there is one, or else the muscles it trains.
-  /// `isClose` leaves the legs out when they have nothing to do with it.
-  func stage(kg: Double? = nil, isClose: Bool = false) -> Stage {
-    if let move { return Stage(Move.named(move), kg: kg) }
+  func stage(kg: Double? = nil) -> Stage {
+    let place = Store.shared.log.spot
+    if let move { return Stage(Move.named(move), kg: kg, in: place) }
     return Stage(
       Dictionary(
         main.map { ($0, Color.go) } + helps.map { ($0, Color.go.mix(with: .gray, by: 0.5)) },
         uniquingKeysWith: { first, _ in first }),
-      turn: seenFromBehind ? 2.75 : 0.35, above: isClose && !Muscle.legs.contains(group) ? 0 : nil)
+      turn: seenFromBehind ? 2.75 : 0.35, in: place)
   }
   var group: String { Muscle.group(main[0]) }
 }
@@ -379,6 +379,17 @@ extension Lift {
   func next(_ kg: Double, _ way: Double) -> Double {
     if let weights { return weights.round(kg + way * step) }
     return max(load == "body" ? 0 : step, kg + way * step)
+  }
+}
+
+extension Spot {
+  /// How high the sun is there. Where the place is not known, the time zone says enough.
+  func sun(at date: Date) -> Double {
+    #if DEBUG
+      if let sun = UserDefaults.standard.string(forKey: "sun").flatMap(Double.init) { return sun }
+    #endif
+    let zone = Double(TimeZone.current.secondsFromGMT(for: date)) / 240
+    return Sun.height(at: date, point ?? Point(latitude: 45, longitude: zone))
   }
 }
 
@@ -544,4 +555,17 @@ extension Change {
     case .plan: "You asked for it"
     }
   }
+}
+
+/// The colour of the scene, for a page or a card that has the exercise at its top.
+struct SceneColour: View {
+  @Environment(\.colorScheme) private var scheme
+  var body: some View {
+    let spot = Store.shared.log.spot
+    Space.seen(spot.kind, Float(spot.sun(at: .now)), dark: scheme == .dark)
+  }
+}
+extension View {
+  /// Grey text has to be read on the colour of the scene.
+  func onScene() -> some View { foregroundStyle(.primary, .primary.opacity(0.8)) }
 }
