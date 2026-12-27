@@ -66,7 +66,7 @@ struct Step<Side: View>: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .background(alignment: .bottom) {
-          if !last && open {
+          if !last {
             Rectangle().fill(.primary.opacity(0.18)).frame(width: 3).padding(.top, 60)
           }
         }
@@ -80,7 +80,7 @@ struct Step<Side: View>: View {
           }
           Spacer(minLength: 8)
           side
-        }.frame(minHeight: 60)
+        }.padding(.vertical, 6).frame(minHeight: 60)
         if open {
           HStack(spacing: 18) { ForEach(why, id: \.1) { Label($0.1, systemImage: $0.0) } }
             .labelIconToTitleSpacing(6).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
@@ -101,7 +101,10 @@ struct LogButton: View {
       withAnimation {
         done = true
       } completion: {
-        withAnimation { log() }
+        withAnimation {
+          log()
+          done = false
+        }
       }
     } label: {
       Label("Log", systemImage: done ? "checkmark" : "plus").labelStyle(.iconOnly).fontWeight(
@@ -109,23 +112,53 @@ struct LogButton: View {
       ).contentTransition(.symbolEffect(.replace)).frame(width: 20, height: 22)
     }
     .buttonStyle(.borderedProminent).buttonBorderShape(.circle).foregroundStyle(Color.onGo)
-    .sensoryFeedback(.success, trigger: done)
+    .sensoryFeedback(.success, trigger: done) { !$0 && $1 }
   }
 }
 
 struct Today: View {
-  @Environment(Model.self) private var model
   private let store = Store.shared
+  private let kitchen = Kitchen.shared
+  @AppStorage("foodLater") private var isFoodLater = false
+  @State private var planning = false
   @State private var pain = false
   @State private var log = false
+  @State private var adding: AddFood.Start?
+  @State private var path =
+    UserDefaults.standard.string(forKey: "tab") == "food"
+    ? NavigationPath([Place.food]) : NavigationPath()
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       List {
         if let problem = store.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
         if let workout = store.workout {
           UpNext(workout: workout)
+        }
+        if kitchen.isOpen, kitchen.diary.plan == nil, !isFoodLater {
+          Section {
+            HStack(spacing: 14) {
+              Icon(.topic(.food), size: 44)
+              VStack(alignment: .leading, spacing: 1) {
+                Text("Set up food").fontWeight(.medium)
+                Text("How much to eat for what you train for")
+                  .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              }
+            }.listRowSeparator(.hidden)
+            HStack(spacing: 12) {
+              Button {
+                withAnimation { isFoodLater = true }
+              } label: {
+                Text("Not now").frame(maxWidth: .infinity)
+              }.buttonStyle(.bordered).tint(.primary)
+              Button {
+                planning = true
+              } label: {
+                Text("Set up").frame(maxWidth: .infinity)
+              }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+            }.buttonBorderShape(.capsule).controlSize(.large).fontWeight(.medium)
+          }
         }
         if let question = store.question {
           Section {
@@ -161,40 +194,25 @@ struct Today: View {
             Head("bandage.fill", "Take care")
           }
         }
-        Section {
-          ForEach(model.next) { meal in
-            Step(
-              mark: .meal(meal.food), time: meal.time,
-              name: meal.name.components(separatedBy: ",")[0],
-              why: [
-                ("target", "\(meal.protein) of \(model.proteinLeft) g protein"),
-                ("repeat", "Mondays"),
-              ], first: meal.id == model.next.first?.id, last: meal.id == model.next.last?.id
-            ) { LogButton { model.log(meal) } }
-          }
-        } header: {
-          Head("fork.knife", "Eat next")
-        }
-        Section {
-          NavigationLink {
-            BodyPage()
-          } label: {
-            GoalChart()
-          }.listRowSeparator(.hidden)
-          Balance()
-        } header: {
-          Head("flag.fill", "85 kg", "18 March")
+        ShiftSection()
+        AdviceSection()
+        if kitchen.isOpen {
+          DaySoFar()
+          EatNext()
         }
       }
       .listSectionSpacing(22)
       .navigationTitle("Today")
-      .opensExercises()
+      .opensPlaces()
       .toolbar {
         Button("Pain", systemImage: "bandage") { pain = true }.tint(.primary)
         Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }.tint(.primary)
+        Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
       }
+      .sheet(item: $adding) { AddFood(start: $0) }
       .sheet(isPresented: $pain) { PainSheet() }
       .sheet(isPresented: $log) { Changes() }
+      .sheet(isPresented: $planning) { FoodPlanPage() }
       .task {
         guard ProcessInfo.processInfo.arguments.contains("-pain") else { return }
         try? await Task.sleep(for: .seconds(1.5))
@@ -205,6 +223,75 @@ struct Today: View {
       }
     }
   }
+}
+/// The night, the food and the training of this day together, in the order they came.
+struct DaySoFar: View {
+  private enum Event: Identifiable {
+    case ate(Serving)
+    case trained(Workout)
+    var date: Date {
+      switch self {
+      case .ate(let plate): plate.at
+      case .trained(let workout): workout.began
+      }
+    }
+    var id: Date { date }
+  }
+  private let store = Store.shared
+  private let kitchen = Kitchen.shared
+  var body: some View {
+    let diary = kitchen.diary
+    let calendar = Calendar.current
+    let left = diary.left(at: .now)
+    let night = kitchen.body.sleep.days.last { calendar.isDateInToday($0.date) }?.value
+    let events =
+      (Serving.all(diary.eaten(on: .now)).map(Event.ate)
+      + store.log.workouts.filter { calendar.isDateInToday($0.began) }.map(Event.trained))
+      .sorted { $0.date < $1.date }
+    if left != nil || night != nil || !events.isEmpty {
+      Section {
+        if left != nil || night != nil {
+          HStack {
+            if let night {
+              Fact(.topic(.sleep), night.hours, "Slept", night < 7 ? .near : .good)
+            }
+            if let left {
+              Fact(
+                .topic(.food), Int(abs(left.kcal).rounded()).formatted(),
+                left.kcal < 0 ? "kcal over" : "kcal left")
+              Fact(
+                .symbol("fish.fill", .orange), "\(Int(max(0, left.protein).rounded())) g",
+                "Protein left", left.protein < 1 ? .good : nil)
+            }
+          }.padding(.vertical, 4).listRowSeparator(.hidden)
+        }
+        ForEach(events) { event in
+          let isFirst = event.id == events.first?.id
+          let isLast = event.id == events.last?.id
+          switch event {
+          case .ate(let plate):
+            NavigationLink {
+              PlatePage(plate)
+            } label: {
+              Step(
+                mark: kitchen.mark(plate), time: time(plate.at), name: kitchen.name(plate),
+                solid: true, first: isFirst, last: isLast, status: .good
+              ) { Text("\(Int(plate.nutrients.kcal).formatted()) kcal").monospacedDigit() }
+            }
+          case .trained(let workout):
+            Step(
+              mark: .topic(.training), time: time(workout.began), name: workout.name, solid: true,
+              first: isFirst, last: isLast, status: .good
+            ) { Text("\(workout.sets) sets").monospacedDigit() }
+          }
+        }
+        NavigationLink(value: Place.food) { Label("Food", systemImage: "fork.knife") }
+      } header: {
+        Head("clock", "So far")
+      }
+    }
+  }
+  private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 }
 /// The session to do now, with everything decided.
 struct UpNext: View {
@@ -292,121 +379,60 @@ struct ExercisePicture: View {
   }
 }
 
-/// Eaten minus burned is what moves the weight.
-struct Balance: View {
-  var body: some View {
-    HStack {
-      Fact(.topic(.food), "2 390", "Eaten")
-      Sign("minus")
-      Fact(.topic(.burned), "2 850", "Burned")
-      Sign("arrow.right")
-      Fact(.topic(.weight), "−\(0.45.formatted()) kg", "A week", .less)
-    }.padding(.vertical, 4)
-  }
-}
-
-struct GoalChart: View {
-  var body: some View {
-    Chart {
-      ForEach(Model.weight) {
-        LineMark(
-          x: .value("Day", $0.date), y: .value("Trend", $0.trend), series: .value("", "trend"))
-      }
-      .foregroundStyle(Color.cyan).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
-      ForEach(Model.forecast) {
-        LineMark(
-          x: .value("Day", $0.date), y: .value("Forecast", $0.value), series: .value("", "forecast")
-        )
-      }
-      .foregroundStyle(.secondary).lineStyle(.init(lineWidth: 2, dash: [3, 5]))
-      PointMark(x: .value("Day", Model.forecast[1].date), y: .value("Goal", 85)).foregroundStyle(
-        .clear
-      )
-      .annotation(position: .overlay) { Image(systemName: "flag.fill").font(.subheadline) }
-      PointMark(x: .value("Day", Date.now), y: .value("Now", 90.2)).foregroundStyle(Color.cyan)
-        .symbolSize(100)
-        .annotation(position: .topTrailing) {
-          Text(90.2.formatted()).font(.sans(17, .body, bold: true))
-        }
-    }
-    .chartYScale(domain: 84...96).chartYAxis(.hidden)
-    .chartXAxis {
-      AxisMarks(values: .stride(by: .month)) {
-        AxisValueLabel(format: .dateTime.month(.abbreviated)).font(.sans(12, .caption))
-      }
-    }
-    .frame(height: 130)
-  }
-}
-
 struct Training: View {
   private let store = Store.shared
   @State private var picked = UserDefaults.standard.string(forKey: "muscle") ?? "Chest"
   @State private var choosing = false
-  @State private var path = NavigationPath()
   private var muscle: Muscle { Muscle.all.first { $0.name == picked } ?? Muscle.all[0] }
   var body: some View {
     let rested = store.log.rested(at: .now)
-    NavigationStack(path: $path) {
-      List {
-        Section {
-          Stage(
-            Dictionary(
-              uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
-                ($0, Color.gray.mix(with: .go, by: 0.1 + rested[$0, default: 1] * 0.9))
-              }), edge: muscle.parts, turn: muscle.isBehind ? 2.75 : 0.35
-          ) { name, _ in
-            if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
-              withAnimation { picked = hit.name }
+    List {
+      Section {
+        Stage(
+          Dictionary(
+            uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
+              ($0, Color.gray.mix(with: .go, by: 0.1 + rested[$0, default: 1] * 0.9))
+            }), edge: muscle.parts, turn: muscle.isBehind ? 2.75 : 0.35
+        ) { name, _ in
+          if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
+            withAnimation { picked = hit.name }
+          }
+        }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
+          .horizontal, 0
+        ).listRowSeparator(.hidden)
+          .listRowInsets(.vertical, 0)
+        MuscleGrid {
+          ForEach(Muscle.trained) { muscle in
+            Choice(.muscle(muscle.name), muscle.name, isOn: picked == muscle.name) {
+              picked = muscle.name
             }
-          }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
-            .horizontal, 0
-          ).listRowSeparator(.hidden)
-            .listRowInsets(.vertical, 0)
-          MuscleGrid {
-            ForEach(Muscle.trained) { muscle in
-              Choice(.muscle(muscle.name), muscle.name, isOn: picked == muscle.name) {
-                picked = muscle.name
-              }
+          }
+        }.listRowSeparator(.hidden)
+      }.listRowBackground(Color.clear)
+      MuscleFacts(muscle: muscle)
+      Section {
+        Button {
+          choosing = true
+        } label: {
+          HStack(spacing: 14) {
+            Icon(.symbol(store.log.aim.goal.symbol, .go), size: 40)
+            VStack(alignment: .leading, spacing: 1) {
+              Text("Goal").font(.sans(13, .caption)).foregroundStyle(.secondary)
+              Text(store.log.aim.name).fontWeight(.medium)
             }
-          }.listRowSeparator(.hidden)
-        }.listRowBackground(Color.clear)
-        MuscleFacts(muscle: muscle)
-        Section {
-          Button {
-            choosing = true
-          } label: {
-            HStack(spacing: 14) {
-              Icon(.symbol(store.log.aim.goal.symbol, .go), size: 40)
-              VStack(alignment: .leading, spacing: 1) {
-                Text("Goal").font(.sans(13, .caption)).foregroundStyle(.secondary)
-                Text(store.log.aim.name).fontWeight(.medium)
-              }
-              Spacer()
-              if !store.isOptimized(store.log.aim) {
-                Text("Optimize").fontWeight(.medium).foregroundStyle(Color.go)
-              }
-              Sign("chevron.right")
-            }.contentShape(.rect)
-          }.buttonStyle(.plain)
-        }
-        Week()
+            Spacer()
+            if !store.isOptimized(store.log.aim) {
+              Text("Optimize").fontWeight(.medium).foregroundStyle(Color.go)
+            }
+            Sign("chevron.right")
+          }.contentShape(.rect)
+        }.buttonStyle(.plain)
       }
-      .listSectionSpacing(22)
-      .navigationTitle("Training")
-      .opensExercises()
-      .sheet(isPresented: $choosing) { GoalPage() }
-      .task {
-        await Library.shared.load()
-        let start = UserDefaults.standard
-        if start.string(forKey: "goal") != nil { choosing = true }
-        if let id = start.string(forKey: "exercise"), let exercise = Library.shared.byID[id] {
-          path.append(Place.exercise(exercise))
-        } else if let muscle = start.string(forKey: "library") {
-          path.append(Place.library(muscle == "all" ? nil : muscle))
-        }
-      }
+      Week()
     }
+    .listSectionSpacing(22)
+    .navigationTitle("Training")
+    .sheet(isPresented: $choosing) { GoalPage() }
   }
 }
 /// One group of muscles: when it can be trained, how much it has been, and whether it is stronger.
@@ -557,247 +583,6 @@ struct Week: View {
   }
 }
 
-struct Food: View {
-  @Environment(Model.self) private var model
-  @State private var adding = ProcessInfo.processInfo.arguments.contains("-add")
-  private let week: [(String, Int, Int)] = [
-    ("Tue", 2410, 2480), ("Wed", 2260, 2280), ("Thu", 2470, 2480), ("Fri", 2690, 2480),
-    ("Sat", 2170, 2175), ("Sun", 2170, 2175),
-  ]
-  var body: some View {
-    NavigationStack {
-      List {
-        Section {
-          VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-              Text(model.kcalLeft, format: .number).font(.sans(52, .largeTitle, bold: true))
-                .contentTransition(.numericText())
-              Text("kcal left").foregroundStyle(.secondary)
-              Spacer()
-              HStack(spacing: 6) {
-                Icon(.topic(.training), size: 28)
-                Text("+200").font(.sans(15, .subheadline, bold: true))
-              }
-              .accessibilityElement(children: .ignore).accessibilityLabel(
-                "200 more, because you train today")
-            }
-            HStack(spacing: 16) {
-              macro("Protein", model.proteinLeft, 175)
-              macro("Carbs", 118, 280)
-              macro("Fat", 41, 73)
-            }
-          }.listRowSeparator(.hidden)
-        }
-        Section {
-          ForEach(meals) { meal in
-            let planned = model.next.contains { $0.id == meal.id }
-            step(meal, planned)
-          }
-        } header: {
-          Head("clock", "Today")
-        }
-        Section {
-          Chart {
-            ForEach(week, id: \.0) { day, eaten, target in
-              BarMark(x: .value("Day", day), y: .value("Eaten", eaten), width: 22).foregroundStyle(
-                day == "Fri" ? Color.yellow : Color.secondary.opacity(0.6)
-              ).cornerRadius(5)
-              RectangleMark(
-                x: .value("Day", day), y: .value("Target", target), width: 34, height: 3
-              ).foregroundStyle(.primary)
-            }
-            BarMark(x: .value("Day", "Now"), y: .value("Eaten", 2480 - model.kcalLeft), width: 22)
-              .foregroundStyle(Color.orange).cornerRadius(5)
-            RectangleMark(x: .value("Day", "Now"), y: .value("Target", 2480), width: 34, height: 3)
-              .foregroundStyle(.primary)
-          }
-          .chartYAxis(.hidden).chartXAxis {
-            AxisMarks { AxisValueLabel().font(.sans(12, .caption)) }
-          }.frame(height: 150).listRowSeparator(.hidden)
-          HStack {
-            Fact(.topic(.food), "+210", "Fri", .more)
-            Sign("arrow.right")
-            Fact(.topic(.food), "−105", "Sat", .less)
-            Fact(.topic(.food), "−105", "Sun", .less)
-            Sign("arrow.right")
-            Fact(.topic(.weight), "On pace", "Week", .good)
-          }
-        } header: {
-          Head("calendar", "Week")
-        }
-      }
-      .listSectionSpacing(22)
-      .navigationTitle("Food")
-      .toolbar {
-        Button("Scan", systemImage: "barcode.viewfinder") {}.tint(.primary)
-        Button("Add food", systemImage: "plus") { adding = true }.tint(.primary)
-      }
-      .sheet(isPresented: $adding) { AddFood().environment(model) }
-    }
-  }
-  private var meals: [Meal] { model.next.reversed() + model.eaten }
-  private func step(_ meal: Meal, _ planned: Bool) -> some View {
-    Step(
-      mark: .meal(meal.food), time: meal.time, name: meal.name, solid: !planned,
-      first: meal.id == meals.first?.id, last: meal.id == meals.last?.id,
-      status: planned ? nil : .good
-    ) {
-      Text("\(meal.kcal)").monospacedDigit().foregroundStyle(planned ? .secondary : .primary)
-      if planned { LogButton { model.log(meal) } }
-    }
-    .swipeActions { Button("Swap", systemImage: "arrow.left.arrow.right") {} }
-  }
-  private func macro(_ name: String, _ left: Int, _ all: Int) -> some View {
-    VStack(alignment: .leading, spacing: 6) {
-      HStack(alignment: .firstTextBaseline) {
-        Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-        Spacer(minLength: 0)
-        Text("\(left)").font(.sans(17, .body, bold: true))
-      }
-      ProgressView(value: Double(all - left), total: Double(all)).tint(.orange)
-    }.accessibilityElement(children: .ignore).accessibilityLabel("\(name), \(left) grams left")
-  }
-}
-
-/// What is usually eaten at this hour comes first. Searching is for the rest.
-struct AddFood: View {
-  @Environment(Model.self) private var model
-  @Environment(\.dismiss) private var dismiss
-  @State private var search = ""
-  private static let usual = [
-    Meal(time: "Now", food: .snack, name: "Skyr and banana", kcal: 260, protein: 24),
-    Meal(time: "Now", food: .evening, name: "Cottage cheese and berries", kcal: 230, protein: 26),
-    Meal(time: "Now", food: .lunch, name: "Chicken wrap", kcal: 620, protein: 44),
-  ]
-  private static let rest = [
-    Meal(time: "Now", food: .breakfast, name: "Oatmeal with milk", kcal: 340, protein: 16),
-    Meal(time: "Now", food: .dinner, name: "Salmon, potatoes, broccoli", kcal: 690, protein: 46),
-    Meal(time: "Now", food: .snack, name: "Protein bar", kcal: 205, protein: 20),
-    Meal(time: "Now", food: .snack, name: "Apple", kcal: 80, protein: 0),
-  ]
-  private var found: [Meal] {
-    search.isEmpty
-      ? Self.usual : (Self.usual + Self.rest).filter { $0.name.localizedStandardContains(search) }
-  }
-  var body: some View {
-    NavigationStack {
-      List {
-        Section {
-          ForEach(found) { meal in
-            HStack(spacing: 12) {
-              Icon(.meal(meal.food), size: 44)
-              VStack(alignment: .leading, spacing: 2) {
-                Text(meal.name).fontWeight(.medium)
-                Text("\(meal.kcal) kcal, \(meal.protein) g protein").font(.sans(15, .subheadline))
-                  .foregroundStyle(.secondary)
-              }
-              Spacer()
-              LogButton {
-                var eaten = meal
-                eaten.time = Date.now.formatted(date: .omitted, time: .shortened)
-                model.log(eaten)
-                dismiss()
-              }
-            }
-          }
-        } header: {
-          if search.isEmpty { Head("clock.arrow.circlepath", "Usual now") }
-        }
-      }
-      .overlay { if found.isEmpty { ContentUnavailableView.search(text: search) } }
-      .searchable(text: $search, prompt: "Food")
-      .navigationTitle("Add food").navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
-        ToolbarItem(placement: .primaryAction) {
-          Button("Scan", systemImage: "barcode.viewfinder") {}.tint(.primary)
-        }
-      }
-    }
-  }
-}
-
-struct BodyPage: View {
-  @State private var days = 30
-  @State private var at: Date?
-  private var shown: [Day] { Model.weight.filter { $0.id >= -days } }
-  var body: some View {
-    let near = at.flatMap { at in
-      shown.min { abs($0.date.distance(to: at)) < abs($1.date.distance(to: at)) }
-    }
-    List {
-      Section {
-        HStack(alignment: .firstTextBaseline) {
-          Text("\((near ?? shown.last!).trend, format: .number.precision(.fractionLength(1))) kg")
-            .font(.sans(40, .largeTitle, bold: true)).contentTransition(.numericText())
-          Spacer()
-          if let near {
-            Text(near.date, format: .dateTime.day().month(.wide)).foregroundStyle(.secondary)
-          } else {
-            Label("85 kg", systemImage: "flag.fill").labelIconToTitleSpacing(6).foregroundStyle(
-              .secondary)
-          }
-        }
-        Chart {
-          ForEach(shown) {
-            PointMark(x: .value("Day", $0.date), y: .value("Weight", $0.value)).foregroundStyle(
-              .secondary.opacity(0.5)
-            ).symbolSize(18)
-          }
-          ForEach(shown) {
-            LineMark(x: .value("Day", $0.date), y: .value("Trend", $0.trend)).foregroundStyle(
-              Color.cyan
-            ).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
-          }
-          if let near { RuleMark(x: .value("Day", near.date)).foregroundStyle(.secondary) }
-        }
-        .chartXSelection(value: $at).chartYScale(domain: .automatic(includesZero: false))
-        .chartYAxis {
-          AxisMarks(values: .automatic(desiredCount: 4)) {
-            AxisGridLine()
-            AxisValueLabel().font(.sans(12, .caption))
-          }
-        }
-        .chartXAxis {
-          AxisMarks(values: .automatic(desiredCount: 4)) {
-            AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
-          }
-        }
-        .frame(height: 190)
-        Picker("Period", selection: $days) {
-          Text("7 d").tag(7)
-          Text("30 d").tag(30)
-          Text("90 d").tag(90)
-        }.pickerStyle(.segmented)
-        Balance()
-      }.listRowSeparator(.hidden)
-      Section {
-        Chart(Array([7.2, 6.1, 6.8, 5.9, 7.4, 8.1, 7.7].enumerated()), id: \.offset) {
-          night, hours in
-          BarMark(x: .value("Night", night), y: .value("Hours", hours), width: 22).foregroundStyle(
-            night == 6 ? Color.indigo : Color.secondary.opacity(0.6)
-          ).cornerRadius(5)
-          RuleMark(y: .value("Need", 7.5)).foregroundStyle(.primary).lineStyle(
-            .init(lineWidth: 1.5, dash: [3, 4]))
-        }.chartXAxis(.hidden).chartXScale(domain: -0.5...6.5).chartYScale(domain: 0...9).chartYAxis
-        { AxisMarks(values: [0, 4, 8]) { AxisValueLabel().font(.sans(12, .caption)) } }.frame(
-          height: 110)
-        HStack {
-          Fact(.topic(.sleep), "7:40", "Sleep", .good)
-          Fact(.topic(.heart), "54", "Pulse", .good)
-          Fact(.symbol("waveform.path.ecg", .pink), "62 ms", "Variation", .good)
-          Sign("arrow.right")
-          Fact(.topic(.training), "100%", "Weights")
-        }
-      } header: {
-        Head("bed.double.fill", "Recovery", "7 nights")
-      }.listRowSeparator(.hidden)
-    }
-    .listSectionSpacing(22)
-    .navigationTitle("Body")
-  }
-}
-
 /// A swap the app thinks will help. Nothing happens until it is answered.
 struct Question: View {
   var change: Change
@@ -885,22 +670,50 @@ struct ChangeRow: View {
 
 struct Changes: View {
   @Environment(\.dismiss) private var dismiss
-  private let store = Store.shared
+  private enum One: Identifiable {
+    case training(Change)
+    case food(Shift)
+    var id: UUID {
+      switch self {
+      case .training(let change): change.id
+      case .food(let shift): shift.id
+      }
+    }
+    var date: Date {
+      switch self {
+      case .training(let change): change.date
+      case .food(let shift): shift.date
+      }
+    }
+    var why: String {
+      switch self {
+      case .training(let change): change.why
+      case .food(let shift): shift.reason.name
+      }
+    }
+  }
+  private var all: [One] {
+    (Store.shared.log.changes.filter { $0.answer != .waiting }.map(One.training)
+      + Kitchen.shared.diary.shifts.map(One.food)).sorted { $0.date > $1.date }
+  }
   var body: some View {
     NavigationStack {
       List {
-        ForEach(store.log.changes.filter { $0.answer != .waiting }.reversed()) { change in
+        ForEach(all) { one in
           Section {
-            ChangeRow(change: change)
+            switch one {
+            case .training(let change): ChangeRow(change: change)
+            case .food(let shift): ShiftRow(shift: shift)
+            }
           } header: {
             HStack {
-              Text(change.why)
+              Text(one.why)
               Spacer()
-              Text(change.date, format: .dateTime.day().month(.abbreviated))
+              Text(one.date, format: .dateTime.day().month(.abbreviated))
             }.font(.sans(15, .subheadline)).textCase(nil)
           }
         }
-        if store.log.changes.allSatisfy({ $0.answer == .waiting }) {
+        if all.isEmpty {
           Text("The app has not changed anything yet.").foregroundStyle(.secondary)
         }
       }

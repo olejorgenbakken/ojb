@@ -1,0 +1,68 @@
+import Foundation
+
+/// A meal that was saved, to log again with one tap. The times of its bites mean nothing.
+nonisolated struct Dish: Codable, Hashable, Identifiable, Sendable {
+  var id = UUID()
+  var name: String
+  var bites: [Bite]
+  var nutrients: Nutrients { bites.reduce(Nutrients()) { $0 + $1.nutrients } }
+  var foods: Set<String> { Set(bites.map(\.food.id)) }
+  /// The same again, or a part of it.
+  func served(_ share: Double = 1, at date: Date) -> [Bite] {
+    bites.map { Bite($0.food, ($0.grams * share).rounded(), at: date) }
+  }
+}
+
+nonisolated extension Diary {
+  mutating func save(_ dish: Dish) {
+    if let at = dishes.firstIndex(where: { $0.id == dish.id }) {
+      dishes[at] = dish
+    } else {
+      dishes.append(dish)
+    }
+  }
+  /// The saved meal with the same foods.
+  func dish(_ plate: Serving) -> Dish? { dishes.first { $0.foods == plate.foods } }
+
+  // MARK: Servings
+
+  /// The sizes one serving can have: one's own when there are any, or else what the source says.
+  func portions(of food: Edible) -> [Edible.Portion] { servings[food.id] ?? food.portions }
+  mutating func set(_ portions: [Edible.Portion], for food: Edible) {
+    let good = portions.filter { !$0.name.isEmpty && $0.grams > 0 }
+    servings[food.id] = good == food.portions ? nil : good
+  }
+  /// The amount as servings, when it is a whole or a half number of them. The fewest come first.
+  func count(_ grams: Double, of food: Edible) -> (portion: Edible.Portion, count: Double)? {
+    portions(of: food).compactMap { portion in
+      let count = grams / portion.grams
+      let half = (count * 2).rounded() / 2
+      return (0.5...20).contains(half) && abs(count - half) < 0.001 ? (portion, half) : nil
+    }
+    .min {
+      ($0.1.truncatingRemainder(dividingBy: 1), $0.1) < (
+        $1.1.truncatingRemainder(dividingBy: 1), $1.1
+      )
+    }
+  }
+
+  // MARK: Corrections
+
+  /// Puts new figures in the place of a food's old ones, in the library and in saved meals. The
+  /// bites to change are given back, since they have to be sent on as well.
+  mutating func correct(_ old: String, _ new: Edible) -> [Bite] {
+    foods.removeAll { $0.id == new.id }
+    foods.append(new)
+    if new.id != old, let own = servings[old] { servings[new.id] = own }
+    for (at, dish) in dishes.enumerated() {
+      for (place, bite) in dish.bites.enumerated() where bite.food.id == old {
+        dishes[at].bites[place].food = new
+      }
+    }
+    return bites.filter { $0.food.id == old && !$0.isGone }.map {
+      var bite = $0
+      bite.food = new
+      return bite
+    }
+  }
+}

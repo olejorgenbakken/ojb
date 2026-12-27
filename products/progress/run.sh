@@ -14,13 +14,13 @@ swift=(shared/*.swift core/Sources/Training/*.swift) files=()
 body=(body/{body.bin,bones.txt,muscles.bin,muscles.txt,swell.bin} stills/*.png)
 case $kind in
 phone)
-  name=Progress swift+=(phone/*.swift) files+=("${body[@]}" library/exercises.json)
+  name=Progress swift+=(phone/*.swift) files+=("${body[@]}" library/{exercises,foods,kinds}.json)
   sdk=iphonesimulator target=arm64-apple-ios27.0-simulator device=iPhone
   extra='<key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array>'
   ;;
 training | food)
   name=Training swift+=(watch/training/*.swift) files+=("${body[@]}" library/exercises.json)
-  [ "$kind" = training ] || name=Food swift=(shared/{Icons,Look}.swift watch/food/*.swift) files=(stills/muscle-*.png)
+  [ "$kind" = training ] || name=Food swift=(shared/{Health,Icons,Kitchen,Look}.swift core/Sources/Training/*.swift watch/food/*.swift) files=(library/{foods,kinds}.json)
   sdk=watchsimulator target=arm64-apple-watchos27.0-simulator device='Apple Watch'
   extra='<key>WKApplication</key><true/><key>WKWatchOnly</key><true/><key>UIDeviceFamily</key><array><integer>4</integer></array>'
   ;;

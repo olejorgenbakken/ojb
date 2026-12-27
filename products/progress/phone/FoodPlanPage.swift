@@ -1,0 +1,326 @@
+import SwiftUI
+
+/// What the food is for, and what it comes to in a day. It has an answer as soon as the facts are
+/// there, and Apple Health fills in those it knows.
+struct FoodPlanPage: View {
+  @Environment(\.dismiss) private var dismiss
+  var body: some View {
+    NavigationStack {
+      FoodPlanForm()
+        .navigationTitle("Food plan").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+        }
+    }
+  }
+}
+/// The plan itself, for any page. It saves its own answer, and needs a navigation stack around it.
+struct FoodPlanForm: View {
+  private let kitchen = Kitchen.shared
+  @State private var person = Kitchen.shared.diary.person
+  @State private var kg = Self.known
+  /// Nothing until it is chosen, and then what the app suggests is used.
+  @State private var course: FoodPlan.Course?
+  @State private var goal: Double?
+  @State private var old: Diary?
+  @State private var isEmpty = false
+  @FocusState private var isTyping: Bool
+  private static var known: Double? {
+    Kitchen.shared.diary.kg.map { ($0 * 10).rounded() / 10 }
+  }
+  private static let courses: [(FoodPlan.Course, name: String, symbol: String)] = [
+    (.lose, "Lose weight", "arrow.down"), (.keep, "Keep weight", "equal"),
+    (.gain, "Gain weight", "arrow.up"),
+  ]
+
+  /// The diary as it would be with what the page says.
+  private var diary: Diary {
+    var diary = kitchen.diary
+    diary.person = person
+    if let kg, kg != Self.known { diary.weigh(Weighing(at: .now, kg: kg)) }
+    return diary
+  }
+  private func shown(_ diary: Diary) -> FoodPlan.Course {
+    course ?? diary.plan?.course ?? diary.suggested(for: Store.shared.log.aim.goal)
+  }
+  private func shownGoal(_ diary: Diary) -> Double? {
+    let shown = shown(diary)
+    return goal ?? (diary.plan?.course == shown ? diary.plan?.goal : diary.suggestedGoal(shown))
+  }
+  var body: some View {
+    let diary = diary
+    let shown = shown(diary)
+    let goal = shownGoal(diary)
+    let isFollowed =
+      kitchen.diary.plan.map { $0.course == shown && $0.goal == goal } == true
+      && person == kitchen.diary.person && kg == Self.known
+    let plan =
+      isFollowed
+      ? kitchen.diary.plan
+      : diary.draft(
+        shown, goal: goal, kitchen.activity(Store.shared.log, for: diary), at: .now)
+    List {
+      facts
+      Section {
+        ForEach(Self.courses, id: \.0) { one, name, symbol in
+          Button {
+            withAnimation { (course, self.goal) = (one, nil) }
+          } label: {
+            HStack(spacing: 14) {
+              Icon(.symbol(symbol, .cyan), size: 40, solid: one == shown)
+              Text(name).fontWeight(.medium)
+              Spacer()
+              if one == shown { Image(systemName: "checkmark").foregroundStyle(Color.go) }
+            }
+          }.foregroundStyle(.primary)
+            .accessibilityAddTraits(one == shown ? .isSelected : [])
+        }
+        if shown != .keep, let goal, let range = range(shown, diary) {
+          Stepper(
+            value: Binding {
+              goal
+            } set: {
+              self.goal = $0
+            }, in: range, step: 0.5
+          ) {
+            LabeledContent("Goal", value: "\(goal.formatted()) kg").monospacedDigit()
+          }
+        }
+      } header: {
+        Head("flag.fill", "Goal")
+      }
+      if let plan {
+        day(plan, diary)
+      } else {
+        Section { Text(missing(diary, shown)).foregroundStyle(.secondary) }
+      }
+      Section {
+        NavigationLink("What it rests on") { FoodStudies() }
+      } footer: {
+        Text(
+          "For healthy adults. With pregnancy, illness or an eating disorder, ask a doctor first."
+        )
+      }
+    }
+    .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
+    .scrollDismissesKeyboard(.interactively)
+    .toolbar {
+      ToolbarItemGroup(placement: .keyboard) {
+        Spacer()
+        Button("Done") { isTyping = false }
+      }
+    }
+    .safeAreaBar(edge: .bottom) {
+      if let plan, !isTyping { button(plan, isFollowed: isFollowed) }
+    }
+    .sensoryFeedback(.success, trigger: isFollowed) { !$0 && $1 }
+  }
+  private var facts: some View {
+    Section {
+      if Health.isThere {
+        Button("Fill from Apple Health", systemImage: "square.and.arrow.down") {
+          Task { await fill() }
+        }
+      }
+      LabeledContent("Weight") { number("kg", $kg) }
+      LabeledContent("Height") { number("cm", $person.height) }
+      if let birth = person.birth {
+        DatePicker(
+          "Born",
+          selection: Binding {
+            birth
+          } set: {
+            person.birth = $0
+          }, in: ...Date.now,
+          displayedComponents: .date)
+      } else {
+        LabeledContent("Born") {
+          Button("Choose") {
+            person.birth = Calendar.current.date(byAdding: .year, value: -30, to: .now)
+          }
+        }
+      }
+      Picker("Sex", selection: $person.sex) {
+        Text("Not said").tag(Person.Sex?.none)
+        Text("Female").tag(Person.Sex?.some(.female))
+        Text("Male").tag(Person.Sex?.some(.male))
+      }
+      Picker("Activity", selection: $person.activity) {
+        Text("From steps and training").tag(Person.Activity?.none)
+        Text("Mostly sitting").tag(Person.Activity?.some(.inactive))
+        Text("Some walking").tag(Person.Activity?.some(.low))
+        Text("Active").tag(Person.Activity?.some(.active))
+        Text("Very active").tag(Person.Activity?.some(.very))
+      }
+    } header: {
+      Head("person.fill", "You")
+    } footer: {
+      if isEmpty {
+        Text(
+          "Apple Health gave nothing. What it may share is in Settings, under Privacy and Security, Health."
+        )
+      } else if person.sex == nil {
+        Text("Energy need is calculated with sex. Without it, the middle of the two is used.")
+      }
+    }.tint(.primary)
+  }
+  private func number(_ unit: String, _ value: Binding<Double?>) -> some View {
+    HStack(spacing: 4) {
+      TextField(unit, value: value, format: .number.precision(.fractionLength(0...1)))
+        .keyboardType(.decimalPad).multilineTextAlignment(.trailing).focused($isTyping)
+        .monospacedDigit()
+      if value.wrappedValue != nil { Text(unit) }
+    }
+  }
+  private func fill() async {
+    let (before, was) = (person, kg)
+    await kitchen.connect(.facts)
+    let found = await kitchen.facts(filling: person)
+    withAnimation {
+      person = found
+      if was == nil { kg = Self.known }
+      isEmpty = person == before && kg == was
+    }
+  }
+  private func range(_ course: FoodPlan.Course, _ diary: Diary) -> ClosedRange<Double>? {
+    guard let kg = diary.kg.map({ ($0 * 2).rounded() / 2 }), let lowest = diary.lowest else {
+      return nil
+    }
+    return course == .lose
+      ? min(lowest, kg - 0.5)...(kg - 0.5) : max(lowest, kg + 0.5)...max(lowest, kg) + 30
+  }
+  private func missing(_ diary: Diary, _ course: FoodPlan.Course) -> String {
+    if kg == nil || person.height == nil || person.birth == nil {
+      return "The plan needs weight, height and date of birth."
+    }
+    if !person.isAdult(at: .now) { return "The plan is for those who are 18 or older." }
+    return course == .lose && !diary.canLose
+      ? "This is close to underweight, so there is no plan for losing more."
+      : "The plan could not be calculated from this."
+  }
+  private func day(_ plan: FoodPlan, _ diary: Diary) -> some View {
+    Section {
+      HStack(alignment: .firstTextBaseline, spacing: 6) {
+        Text(plan.kcal, format: .number).font(.sans(44, .largeTitle, bold: true))
+          .contentTransition(.numericText())
+        Text("kcal").foregroundStyle(.secondary)
+      }.listRowSeparator(.hidden)
+      Balance(eaten: plan.kcal, burned: plan.burned, pace: plan.pace).listRowSeparator(.hidden)
+      LabeledContent("Protein", value: "\(plan.protein) g")
+      LabeledContent("Carbohydrate", value: "\(plan.carbs) g")
+      LabeledContent("Fat", value: "\(plan.fat) g")
+      LabeledContent("Fibre", value: "\(plan.fibre) g")
+    } header: {
+      Head("fork.knife", "Each day")
+    } footer: {
+      Text(
+        plan.isLearned
+          ? "Burned is learned from the food and the weight."
+          : "Burned is an estimate, and can be some hundred kcal wrong. It is corrected after two to three weeks with food and weight."
+      )
+    }
+  }
+  private func button(_ plan: FoodPlan, isFollowed: Bool) -> some View {
+    HStack(spacing: 12) {
+      if isFollowed, let old {
+        Button("Undo", systemImage: "arrow.uturn.backward") {
+          withAnimation {
+            kitchen.restore(old)
+            (person, kg, course, goal) = (old.person, Self.known, nil, nil)
+            self.old = nil
+          }
+        }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
+          .font(.sans(19, .headline)).controlSize(.large)
+      }
+      Button {
+        withAnimation {
+          old = kitchen.diary
+          kitchen.follow(plan, person, kg: kg == Self.known ? nil : kg)
+          kg = Self.known
+        }
+      } label: {
+        Label(
+          isFollowed ? "Following" : "Follow this plan",
+          systemImage: isFollowed ? "checkmark" : "target"
+        ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
+      }.buttonStyle(.borderedProminent).foregroundStyle(isFollowed ? Color.secondary : .onGo)
+        .disabled(isFollowed)
+    }.padding(.horizontal, 20).padding(.bottom, 8)
+  }
+}
+
+/// How the plan is made, and the research behind each part.
+struct FoodStudies: View {
+  var body: some View {
+    List {
+      Section {
+        ForEach(Study.food) { StudyRow(study: $0) }
+      } footer: {
+        Text(
+          "The limits for steps, whole days and how much the plan may change at once are the app's own judgement."
+        )
+      }
+      Section("Food") {
+        Link(destination: URL(string: "https://www.matvaretabellen.no")!) {
+          source(
+            "Matvaretabellen \(String(Kitchen.shared.year))",
+            "Norwegian Food Safety Authority. CC BY 4.0, shortened.")
+        }
+        Link(destination: URL(string: "https://world.openfoodfacts.org")!) {
+          source(
+            "Open Food Facts",
+            "Products by barcode. Open Database License, and CC BY-SA for the pictures.")
+        }
+      }
+    }
+    .navigationTitle("What it rests on").navigationBarTitleDisplayMode(.inline)
+  }
+  private func source(_ name: String, _ what: String) -> some View {
+    HStack {
+      VStack(alignment: .leading, spacing: 2) {
+        Text(name)
+        Text(what).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      }
+      Spacer()
+      Sign("arrow.up.right")
+    }.foregroundStyle(.primary)
+  }
+}
+
+extension Study {
+  static let food = [
+    Study(
+      "Morton and others, 2018", "10.1136/bjsports-2017-097608",
+      "About 1.6 g of protein for each kg gives most of what it can for muscle."),
+    Study(
+      "Belfield and others, 2026", "10.1016/j.ajcnut.2026.101542",
+      "More protein keeps muscle while losing weight."),
+    Study(
+      "Murphy and Koehler, 2022", "10.1111/sms.14075",
+      "More than 500 kcal too little a day costs muscle, even with training."),
+    Study(
+      "Helms and others, 2023", "10.1186/s40798-023-00651-y",
+      "Gaining faster gives more fat and little more muscle."),
+    Study(
+      "Mountjoy and others, IOC, 2023", "10.1136/bjsports-2023-106994",
+      "Too little energy over time harms health and training."),
+    Study(
+      "Henselmans and others, 2026", "10.1007/s40279-025-02341-z",
+      "Carbohydrate has no clear effect on how muscle grows."),
+    Study(
+      "Nordic Nutrition Recommendations, 2023", "10.6027/nord2023-003",
+      "25 to 40 % of the energy from fat, and 25 to 35 g of fibre."),
+    Study(
+      "Ding and others, 2025", "10.1016/s2468-2667(25)00164-1",
+      "Most of what steps give comes by 7 000 a day."),
+    Study(
+      "Craven and others, 2022", "10.1007/s40279-022-01706-y",
+      "Too little sleep makes the next session worse."),
+    Study(
+      "Mifflin and others, 1990", "10.1093/ajcn/51.2.241",
+      "How much energy the body uses at rest. No plan goes under it."),
+    Study(
+      "Prado-Nóvoa and others, 2024", "10.1038/s41598-024-66767-7",
+      "Formulas for energy need can miss by several hundred kcal."),
+  ]
+}

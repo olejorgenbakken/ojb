@@ -1,0 +1,212 @@
+import Foundation
+
+/// Everything that was eaten and weighed, and the plan for it.
+nonisolated struct Diary: Codable, Hashable, Sendable {
+  var person = Person()
+  var bites: [Bite] = []
+  var weighings: [Weighing] = []
+  /// Products that were scanned and foods that were typed in.
+  var foods: [Edible] = []
+  /// Meals that were saved.
+  var dishes: [Dish] = []
+  /// One's own serving sizes, by the food's id.
+  var servings: [String: [Edible.Portion]] = [:]
+  /// The plan as it was accepted. The shifts after it are what the app changed.
+  var chosen: FoodPlan?
+  var shifts: [Shift] = []
+  /// The targets as another device sent them, for one that has no plan of its own.
+  var sent: Nutrients?
+  static let day: TimeInterval = 86_400
+
+  /// The plan that is followed now.
+  var plan: FoodPlan? {
+    guard let chosen else { return nil }
+    return shifts.last { !$0.isOff && $0.date >= chosen.since }?.to ?? chosen
+  }
+
+  var targets: Nutrients? { plan?.targets ?? sent }
+
+  // MARK: What was eaten
+
+  mutating func log(_ bite: Bite) {
+    if let at = bites.firstIndex(where: { $0.id == bite.id }) {
+      guard bite.changed >= bites[at].changed else { return }
+      bites.remove(at: at)
+    }
+    let at = bites.lastIndex { $0.at <= bite.at }.map { $0 + 1 } ?? 0
+    bites.insert(bite, at: at)
+  }
+  func eaten(on date: Date) -> [Bite] {
+    bites.filter { !$0.isGone && Calendar.current.isDate($0.at, inSameDayAs: date) }
+  }
+  func total(on date: Date) -> Nutrients {
+    eaten(on: date).reduce(Nutrients()) { $0 + $1.nutrients }
+  }
+  /// The days before today that seem to be written down whole. The others are unknown and are left
+  /// out, never counted as little food. Two meals and half the energy that is needed: our judgement.
+  func wholeDays(_ count: Int, before now: Date) -> [(date: Date, eaten: Nutrients)] {
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: now)
+    guard let first = calendar.date(byAdding: .day, value: -count, to: today) else { return [] }
+    let least = (plan?.burned).map { Double($0) / 2 } ?? 1000
+    let days = Dictionary(
+      grouping: bites.filter { !$0.isGone && $0.at >= first && $0.at < today }
+    ) { calendar.startOfDay(for: $0.at) }
+    return days.compactMap { date, bites in
+      let total = bites.reduce(Nutrients()) { $0 + $1.nutrients }
+      return total.kcal >= least && Serving.all(bites).count >= 2 ? (date, total) : nil
+    }.sorted { $0.date < $1.date }
+  }
+  /// A usual day in the last week. Four whole days are the least that say it.
+  func average(at now: Date) -> Nutrients? {
+    let days = wholeDays(7, before: now)
+    return days.count < 4
+      ? nil : days.reduce(Nutrients()) { $0 + $1.eaten } * (1 / Double(days.count))
+  }
+
+  // MARK: What to eat
+
+  /// What is left of the day, and less than nothing when it is passed.
+  func left(at now: Date) -> Nutrients? {
+    guard let targets else { return nil }
+    let eaten = total(on: now)
+    return Nutrients(
+      kcal: targets.kcal - eaten.kcal, protein: targets.protein - eaten.protein,
+      carbs: targets.carbs - eaten.carbs, fat: targets.fat - eaten.fat,
+      fibre: (targets.fibre ?? 0) - (eaten.fibre ?? 0))
+  }
+  /// The meals that are usual at this hour, as they were last. What fits the rest of the day comes
+  /// first. How much each part counts is our own judgement.
+  func usual(at now: Date, _ count: Int = 3) -> [Serving] {
+    let left = left(at: now)
+    let just = Set(
+      eaten(on: now).filter { now.timeIntervalSince($0.at) < 4 * 3600 }.map(\.food.id))
+    let old = Serving.all(bites.filter { !$0.isGone && $0.at > now - 42 * Self.day }).filter {
+      !Calendar.current.isDate($0.at, inSameDayAs: now)
+    }
+    var found: [Set<String>: (score: Double, plate: Serving)] = [:]
+    for plate in old {
+      let apart = abs(Self.hour(plate.at) - Self.hour(now))
+      let hours = min(apart, 24 - apart)
+      guard hours <= 2.5, plate.foods.isDisjoint(with: just) else { continue }
+      let score = exp(-now.timeIntervalSince(plate.at) / Self.day / 14) * (1 - hours / 4)
+      found[plate.foods] = ((found[plate.foods]?.score ?? 0) + score, plate)
+    }
+    func worth(_ one: (score: Double, plate: Serving)) -> Double {
+      guard let left else { return one.score }
+      let isTooMuch = one.plate.nutrients.kcal > max(0, left.kcal) + 100
+      let share = left.protein > 0 ? min(1, one.plate.nutrients.protein / left.protein) : 0
+      return one.score * (isTooMuch ? 0.4 : 1) * (1 + share)
+    }
+    return found.values.sorted { (worth($0), $0.plate.at) > (worth($1), $1.plate.at) }
+      .prefix(count).map(\.plate)
+  }
+  private static func hour(_ date: Date) -> Double {
+    let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
+    return Double(parts.hour ?? 0) + Double(parts.minute ?? 0) / 60
+  }
+  /// How much of a food was eaten last.
+  func grams(of food: Edible) -> Double {
+    bites.last { $0.food.id == food.id && !$0.isGone }?.grams
+      ?? servings[food.id]?.first?.grams ?? food.helping
+  }
+  /// The foods that give most of the protein that is left, without passing the energy that is left.
+  /// Those that are eaten already come before the others.
+  func protein(from others: [Edible], at now: Date, _ count: Int = 3) -> [Bite] {
+    guard let left = left(at: now), left.protein >= 15, left.kcal >= 80 else { return [] }
+    let mine = bites.reversed().filter { !$0.isGone && $0.at > now - 42 * Self.day }.map(\.food)
+    var seen: Set<String> = []
+    func good(_ foods: [Edible]) -> [Bite] {
+      foods.filter { food in
+        food.per100.protein >= 8 && food.per100.protein * 4 >= food.per100.kcal * 0.35
+          && seen.insert(food.id).inserted
+      }
+      .map { Bite($0, grams(of: $0), at: now) }
+      .filter { $0.nutrients.protein >= 10 && $0.nutrients.kcal <= left.kcal + 50 }
+      .sorted { $0.nutrients.protein > $1.nutrients.protein }
+    }
+    return Array((good(mine) + good(others)).prefix(count))
+  }
+
+  // MARK: Weight
+
+  /// The weight without the noise of water and food: each weighing counts less the older it is.
+  var trend: [Vital.Day] {
+    var days: [Vital.Day] = []
+    for one in weighings {
+      guard let last = days.last else {
+        days.append(.init(date: one.at, value: one.kg))
+        continue
+      }
+      let share = 1 - exp(-one.at.timeIntervalSince(last.date) / Self.day / 7)
+      days.append(.init(date: one.at, value: last.value + share * (one.kg - last.value)))
+    }
+    return days
+  }
+  var kg: Double? { trend.last?.value }
+  /// Kilos a day, as the straight line that fits best. Four weighings over ten days are the least.
+  func slope(from: Date, to: Date) -> Double? {
+    let all = weighings.filter { $0.at >= from && $0.at <= to }
+    guard all.count >= 4, let first = all.first?.at, let last = all.last?.at,
+      last.timeIntervalSince(first) >= 10 * Self.day
+    else { return nil }
+    let days = all.map { $0.at.timeIntervalSince(first) / Self.day }
+    let x = days.reduce(0, +) / Double(all.count)
+    let y = all.reduce(0) { $0 + $1.kg } / Double(all.count)
+    var (up, down) = (0.0, 0.0)
+    for (day, one) in zip(days, all) {
+      up += (day - x) * (one.kg - y)
+      down += (day - x) * (day - x)
+    }
+    return up / down
+  }
+  /// Kilos a week, over the last three weeks.
+  func pace(at now: Date) -> Double? { slope(from: now - 21 * Self.day, to: now).map { $0 * 7 } }
+  /// When the goal is reached if it goes on as it does, or as planned until that is known.
+  func arrival(at now: Date) -> Date? {
+    guard let plan, let goal = plan.goal, let kg else { return nil }
+    let left = goal - kg
+    let pace = [self.pace(at: now), plan.pace].compactMap(\.self).first {
+      abs($0) >= 0.05 && $0 * left > 0
+    }
+    guard let pace, left / pace < 104 else { return nil }
+    return now + left / pace * 7 * Self.day
+  }
+  mutating func weigh(_ weighing: Weighing) {
+    weighings.removeAll { $0.id == weighing.id }
+    weighings.append(weighing)
+    weighings.sort { $0.at < $1.at }
+  }
+  /// What Health has from a date takes the place of what it had.
+  mutating func read(_ others: [Weighing], from: Date) {
+    let own = weighings.filter { !$0.isFromHealth || $0.at < from }
+    let known = Set(own.map(\.id))
+    weighings = (own + others.filter { !known.contains($0.id) }).sorted { $0.at < $1.at }
+  }
+
+  // MARK: Two devices
+
+  /// Joins what another device has eaten. The one changed last wins.
+  /// Only what is newer, as the same version comes back without all that is known of the food.
+  mutating func merge(_ other: [Bite]) {
+    let had = Dictionary(bites.map { ($0.id, $0.changed) }) { max($0, $1) }
+    for bite in other where bite.changed > had[bite.id] ?? .distantPast { log(bite) }
+  }
+}
+
+nonisolated extension Diary {
+  /// What an older version did not write is empty.
+  init(from decoder: any Decoder) throws {
+    let all = try decoder.container(keyedBy: CodingKeys.self)
+    func read<T: Decodable>(_ key: CodingKeys, _ none: T) throws -> T {
+      try all.decodeIfPresent(T.self, forKey: key) ?? none
+    }
+    self.init(
+      person: try read(.person, Person()), bites: try read(.bites, []),
+      weighings: try read(.weighings, []), foods: try read(.foods, []),
+      dishes: try read(.dishes, []), servings: try read(.servings, [:]),
+      chosen: try all.decodeIfPresent(FoodPlan.self, forKey: .chosen),
+      shifts: try read(.shifts, []),
+      sent: try all.decodeIfPresent(Nutrients.self, forKey: .sent))
+  }
+}
