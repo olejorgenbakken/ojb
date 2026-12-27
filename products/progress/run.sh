@@ -20,9 +20,11 @@ phone)
   ;;
 training | food)
   name=Training swift+=(watch/training/*.swift) files+=("${body[@]}" library/exercises.json)
+  files+=(reps/{network,set}.bin)
   [ "$kind" = training ] || name=Food swift=(shared/{Icons,Look}.swift watch/food/*.swift) files=(stills/muscle-*.png)
   sdk=watchsimulator target=arm64-apple-watchos27.0-simulator device='Apple Watch'
   extra='<key>WKApplication</key><true/><key>WKWatchOnly</key><true/><key>UIDeviceFamily</key><array><integer>4</integer></array>'
+  [ "$kind" = food ] || extra+='<key>NSMotionUsageDescription</key><string>Counts repetitions from how the wrist moves. It stays on the watch.</string><key>NSHealthUpdateUsageDescription</key><string>Keeps counting with the wrist down. Nothing is saved in Health.</string><key>NSHealthShareUsageDescription</key><string>Nothing is read from Health.</string><key>WKBackgroundModes</key><array><string>workout-processing</string></array>'
   ;;
 *)
   echo "phone, training, food or watch, not $kind" >&2
@@ -38,7 +40,13 @@ id=party.lmfaole.progress.sketch.$kind
 app=build/$kind/$name.app
 rm -rf "$app"
 mkdir -p "$app"
-xcrun -sdk $sdk swiftc -swift-version 6 -default-isolation MainActor -target $target -O -D DEBUG -parse-as-library "${swift[@]}" -o "$app/$name"
+allow=()
+if [ "$kind" = training ]; then
+  # A simulator reads what the app is allowed from the program and not from the signature.
+  echo "<?xml version='1.0'?><plist version='1.0'><dict><key>application-identifier</key><string>$id</string><key>com.apple.developer.healthkit</key><true/></dict></plist>" >"build/$kind/allow.plist"
+  for part in -sectcreate __TEXT __entitlements "build/$kind/allow.plist"; do allow+=(-Xlinker "$part"); done
+fi
+xcrun -sdk $sdk swiftc -swift-version 6 -default-isolation MainActor -target $target -O -D DEBUG -parse-as-library "${swift[@]}" ${allow[@]+"${allow[@]}"} -o "$app/$name"
 cp "${files[@]}" "$app/"
 icon=
 if [ -f "watch/icons/$kind.png" ]; then

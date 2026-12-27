@@ -13,6 +13,8 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
   opens. If he has to type something the app could have known, that is a bug.
 - **It changes the plan by itself, and he can undo.** Every change is in a list with
   its reason.
+- **Food changes the same way.** The app makes the change, tells him, and he can undo it.
+  It never asks first.
 - **An exercise is only swapped when he says yes.** The app suggests it with the
   reason, and everything stays as it was until he answers.
 - **He chooses one main goal, and can add flexibility to it.** Flexibility and mobility
@@ -104,3 +106,22 @@ Offered and not chosen: grey plates.
 for. The crown changes the number, a double tap takes the likely answer, and the watch
 taps the wrist when a rest is over. Food probably has to be installed on its own. That
 is a reading of Apple's documentation and has not been tried.
+
+**The watch counts the repetitions**, which he asked for. The rest here was chosen while he was
+away, so it is provisional:
+
+- The count replaces the planned number while the set is done, and the crown wins over it.
+- "Reps left" is one number for the crown, from 0 to 4+ and 2 to begin with, beside a check.
+  Five buttons were 28 pt wide on 40 mm, which is Apple's least.
+- End shows the summary first when a set is logged, as on the phone.
+- A session is a workout to the watch, so it counts with the wrist down. He agreed to that. Nothing
+  is read from Health or saved there.
+
+**It learns when the number is changed, and guides form**, which he also asked for. How is
+provisional:
+
+- The count is adjusted after three misses in the same direction for an exercise.
+- The only thing said about form is that the last reps got shorter, in the rest and never during
+  the set. It is not called bad form, and does not change the weight.
+- It takes the place of the next set's weight and reps in the rest. A tap says what to do, and has
+  the button that stops it for that exercise. Nothing turns it on again yet.
