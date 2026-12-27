@@ -1,0 +1,1871 @@
+[
+  {
+    "id": "dairy",
+    "icon": "🥛",
+    "names": ["dairy", "meieriprodukt", "melkeprodukt"],
+    "groups": ["1"]
+  },
+  {
+    "id": "milk",
+    "icon": "🥛",
+    "is": "dairy",
+    "names": [
+      "milk",
+      "melk",
+      "lettmelk",
+      "helmelk",
+      "skummet melk",
+      "cultured milk",
+      "kefir",
+      "buttermilk",
+      "kulturmelk",
+      "milk beverage"
+    ],
+    "groups": ["1.1"]
+  },
+  {
+    "id": "milkshake",
+    "icon": "🥤",
+    "is": "milk",
+    "names": ["milkshake", "protein shake", "proteinshake"]
+  },
+  {
+    "id": "yoghurt",
+    "icon": "🥣",
+    "is": "dairy",
+    "names": [
+      "yoghurt",
+      "yogurt",
+      "jogurt",
+      "skyr",
+      "quark",
+      "kvarg",
+      "kesam",
+      "cultured",
+      "cultured oat product"
+    ],
+    "groups": ["1.2"]
+  },
+  {
+    "id": "cream",
+    "icon": "🥛",
+    "is": "dairy",
+    "names": [
+      "cream",
+      "sour cream",
+      "creme fraiche",
+      "crème fraîche",
+      "fløte",
+      "rømme",
+      "coffee whitener",
+      "cream substitute"
+    ],
+    "groups": ["1.3"]
+  },
+  {
+    "id": "cheese",
+    "icon": "🧀",
+    "is": "dairy",
+    "names": [
+      "cheese",
+      "ost",
+      "gulost",
+      "brunost",
+      "brown cheese",
+      "cheddar",
+      "mozzarella",
+      "parmesan",
+      "feta",
+      "brie",
+      "halloumi",
+      "burrata",
+      "cottage cheese",
+      "cream cheese",
+      "kremost",
+      "appenzeller",
+      "curd",
+      "cheese spread",
+      "smøreost"
+    ],
+    "groups": ["1.4"]
+  },
+  {
+    "id": "egg",
+    "icon": "🥚",
+    "names": ["egg", "egg white", "egg yolk", "eggehvite", "eggeplomme"],
+    "groups": ["2"]
+  },
+  {
+    "id": "fried-egg",
+    "icon": "🍳",
+    "is": "egg",
+    "names": [
+      "omelette",
+      "omelett",
+      "fried egg",
+      "speilegg",
+      "scrambled eggs",
+      "eggerøre"
+    ]
+  },
+  {
+    "id": "meat",
+    "icon": "🥩",
+    "names": [
+      "meat",
+      "kjøtt",
+      "minced meat",
+      "kjøttdeig",
+      "karbonadedeig",
+      "mince",
+      "offal",
+      "innmat",
+      "heart",
+      "liver",
+      "blood",
+      "lungs"
+    ],
+    "groups": ["3"]
+  },
+  {
+    "id": "beef",
+    "icon": "🥩",
+    "is": "meat",
+    "names": [
+      "beef",
+      "veal",
+      "storfe",
+      "okse",
+      "oksekjøtt",
+      "kalv",
+      "steak",
+      "biff",
+      "entrecote",
+      "sirloin",
+      "roast beef",
+      "roastbiff"
+    ],
+    "groups": ["3.3"]
+  },
+  {
+    "id": "game",
+    "icon": "🥩",
+    "is": "meat",
+    "names": [
+      "game",
+      "vilt",
+      "moose",
+      "elg",
+      "reindeer",
+      "rein",
+      "roe deer",
+      "deer",
+      "hjort",
+      "hare",
+      "rabbit",
+      "whale",
+      "hval"
+    ],
+    "groups": ["3.10"]
+  },
+  {
+    "id": "pork",
+    "icon": "🍖",
+    "is": "meat",
+    "names": [
+      "pork",
+      "svin",
+      "svinekjøtt",
+      "pork loin",
+      "ham",
+      "skinke",
+      "ribs",
+      "ribbe",
+      "head cheese",
+      "sylte",
+      "smoked picnic shoulder"
+    ],
+    "groups": ["3.4"]
+  },
+  {
+    "id": "lamb",
+    "icon": "🍖",
+    "is": "meat",
+    "names": ["lamb", "mutton", "lam", "fårekjøtt", "sau"],
+    "groups": ["3.2"]
+  },
+  {
+    "id": "bacon",
+    "icon": "🥓",
+    "is": "pork",
+    "names": ["bacon", "pork, bacon", "sideflesk", "pancetta"]
+  },
+  {
+    "id": "poultry",
+    "icon": "🍗",
+    "is": "meat",
+    "names": [
+      "poultry",
+      "fjærkre",
+      "turkey",
+      "kalkun",
+      "duck",
+      "and",
+      "goose",
+      "ptarmigan",
+      "rype"
+    ],
+    "groups": ["3.1"]
+  },
+  {
+    "id": "chicken",
+    "icon": "🍗",
+    "is": "poultry",
+    "names": [
+      "chicken",
+      "chicken fillet",
+      "chicken breast",
+      "hen",
+      "kylling",
+      "kyllingfilet",
+      "høns",
+      "chicken nuggets",
+      "butter chicken"
+    ]
+  },
+  {
+    "id": "meatball",
+    "icon": "🧆",
+    "is": "meat",
+    "names": [
+      "meat balls",
+      "meatball",
+      "kjøttbolle",
+      "kjøttkake",
+      "meat rissoles",
+      "patty",
+      "beef patties",
+      "pork patties",
+      "meat loaf",
+      "karbonade",
+      "plant-based balls"
+    ]
+  },
+  {
+    "id": "sausage",
+    "icon": "🌭",
+    "is": "meat",
+    "names": [
+      "sausage",
+      "pølse",
+      "hot dog",
+      "salami",
+      "pepperoni",
+      "chorizo",
+      "plant-based sausage",
+      "sausage spread",
+      "black pudding"
+    ]
+  },
+  {
+    "id": "cold-cuts",
+    "icon": "🥓",
+    "is": "meat",
+    "names": [
+      "serrano ham",
+      "schwarzwald ham",
+      "prosciutto",
+      "spekeskinke",
+      "cold cuts",
+      "pålegg"
+    ],
+    "groups": ["3.5"]
+  },
+  {
+    "id": "liver-paste",
+    "icon": "🫙",
+    "is": "meat",
+    "names": ["liver paste", "leverpostei", "pâté", "paté"]
+  },
+  {
+    "id": "schnitzel",
+    "icon": "🥩",
+    "is": "meat",
+    "names": ["schnitzel", "wienerschnitzel"]
+  },
+  {
+    "id": "fish",
+    "icon": "🐟",
+    "names": [
+      "fish",
+      "fisk",
+      "fish fillet",
+      "fiskefilet",
+      "fish cakes",
+      "fiskekake",
+      "fish balls",
+      "fiskebolle",
+      "fish fingers",
+      "fiskepinne",
+      "fish pudding",
+      "fiskepudding",
+      "fish gratin",
+      "fiskegrateng",
+      "fish dish",
+      "fish in aspic",
+      "ceviche"
+    ],
+    "groups": ["4", "4.4"]
+  },
+  {
+    "id": "fatty-fish",
+    "icon": "🐟",
+    "is": "fish",
+    "names": ["fatty fish", "oily fish", "feit fisk"],
+    "groups": ["4.1.1"]
+  },
+  {
+    "id": "salmon",
+    "icon": "🐟",
+    "is": "fatty-fish",
+    "names": [
+      "salmon",
+      "laks",
+      "røkelaks",
+      "gravlaks",
+      "gravlax",
+      "lox",
+      "steamed salmon"
+    ]
+  },
+  {
+    "id": "trout",
+    "icon": "🐟",
+    "is": "fatty-fish",
+    "names": ["trout", "ørret", "char", "røye"]
+  },
+  {
+    "id": "mackerel",
+    "icon": "🐟",
+    "is": "fatty-fish",
+    "names": ["mackerel", "makrell", "makrell i tomat"]
+  },
+  {
+    "id": "herring",
+    "icon": "🐟",
+    "is": "fatty-fish",
+    "names": [
+      "herring",
+      "sild",
+      "sardine",
+      "sprat",
+      "brisling",
+      "anchovy",
+      "ansjos"
+    ]
+  },
+  {
+    "id": "lean-fish",
+    "icon": "🐟",
+    "is": "fish",
+    "names": [
+      "lean fish",
+      "white fish",
+      "hvit fisk",
+      "mager fisk",
+      "lemon sole",
+      "lomre"
+    ],
+    "groups": ["4.1.2"]
+  },
+  {
+    "id": "cod",
+    "icon": "🐟",
+    "is": "lean-fish",
+    "names": [
+      "cod",
+      "torsk",
+      "saithe",
+      "sei",
+      "haddock",
+      "hyse",
+      "pollock",
+      "skrei"
+    ]
+  },
+  { "id": "tuna", "icon": "🐟", "is": "fish", "names": ["tuna", "tunfisk"] },
+  {
+    "id": "roe",
+    "icon": "🫙",
+    "is": "fish",
+    "names": ["roe", "caviar", "kaviar", "rogn", "caviar spread", "roe paste"]
+  },
+  {
+    "id": "shellfish",
+    "icon": "🦐",
+    "names": ["shellfish", "skalldyr", "seafood", "sjømat"],
+    "groups": ["4.3"]
+  },
+  {
+    "id": "shrimp",
+    "icon": "🦐",
+    "is": "shellfish",
+    "names": ["shrimp", "prawn", "king prawn", "reke", "scampi"]
+  },
+  {
+    "id": "crab",
+    "icon": "🦀",
+    "is": "shellfish",
+    "names": [
+      "crab",
+      "krabbe",
+      "king crab",
+      "snow crab",
+      "crabsticks",
+      "surimi",
+      "crab stuffed shell"
+    ]
+  },
+  {
+    "id": "lobster",
+    "icon": "🦞",
+    "is": "shellfish",
+    "names": ["lobster", "hummer", "crawfish", "crayfish", "kreps"]
+  },
+  {
+    "id": "mussel",
+    "icon": "🦪",
+    "is": "shellfish",
+    "names": [
+      "mussel",
+      "oyster",
+      "scallop",
+      "blåskjell",
+      "østers",
+      "kamskjell",
+      "clam",
+      "periwinkle"
+    ]
+  },
+  {
+    "id": "squid",
+    "icon": "🦑",
+    "is": "shellfish",
+    "names": ["squid", "blekksprut", "calamari", "octopus"]
+  },
+  {
+    "id": "snail",
+    "icon": "🐌",
+    "is": "shellfish",
+    "names": ["snail", "snegl"]
+  },
+  {
+    "id": "sushi",
+    "icon": "🍣",
+    "names": ["sushi", "sashimi", "maki", "nigiri"]
+  },
+  {
+    "id": "grain",
+    "icon": "🌾",
+    "names": [
+      "grain",
+      "korn",
+      "barley",
+      "bygg",
+      "pearled barley",
+      "buckwheat",
+      "bokhvete",
+      "millet",
+      "hirse",
+      "bulgur",
+      "couscous",
+      "semolina",
+      "semulegryn",
+      "quinoa",
+      "amaranth",
+      "sorghum",
+      "wheat",
+      "spelt"
+    ],
+    "groups": ["5", "5.2"]
+  },
+  {
+    "id": "flour",
+    "icon": "🌾",
+    "is": "grain",
+    "names": [
+      "flour",
+      "mel",
+      "hvetemel",
+      "starch",
+      "potato starch",
+      "corn starch",
+      "bran",
+      "wheatgerm",
+      "flour mix",
+      "cornmeal"
+    ],
+    "groups": ["5.1"]
+  },
+  {
+    "id": "oats",
+    "icon": "🥣",
+    "is": "grain",
+    "names": [
+      "oats",
+      "rolled oats",
+      "oatmeal",
+      "havregryn",
+      "havre",
+      "oatbran",
+      "oat bran"
+    ]
+  },
+  {
+    "id": "porridge",
+    "icon": "🥣",
+    "is": "grain",
+    "names": ["porridge", "grøt", "havregrøt", "overnight oats"],
+    "groups": ["5.12"]
+  },
+  {
+    "id": "cereal",
+    "icon": "🥣",
+    "is": "grain",
+    "names": [
+      "breakfast cereal",
+      "cereal",
+      "frokostblanding",
+      "muesli",
+      "müsli",
+      "granola",
+      "corn flakes",
+      "corn and rice flakes"
+    ],
+    "groups": ["5.3"]
+  },
+  {
+    "id": "rice",
+    "icon": "🍚",
+    "is": "grain",
+    "names": ["rice", "ris", "basmati", "risotto"]
+  },
+  {
+    "id": "pasta",
+    "icon": "🍝",
+    "is": "grain",
+    "names": [
+      "pasta",
+      "spaghetti",
+      "macaroni",
+      "makaroni",
+      "lasagne",
+      "lasagna",
+      "lasagnette",
+      "pasta dish",
+      "linguine",
+      "penne",
+      "carbonara",
+      "bolognese"
+    ]
+  },
+  {
+    "id": "noodles",
+    "icon": "🍜",
+    "is": "grain",
+    "names": ["noodles", "nudler", "ramen", "pad thai"]
+  },
+  {
+    "id": "bread",
+    "icon": "🍞",
+    "names": [
+      "bread",
+      "brød",
+      "grovbrød",
+      "loff",
+      "toast",
+      "rye bread",
+      "pumpernickel",
+      "hamburger bun",
+      "hot dog bun",
+      "pizza crust",
+      "chapatis",
+      "naan",
+      "brioche",
+      "focaccia bread",
+      "malt loaf"
+    ],
+    "groups": ["5.5", "5.6"]
+  },
+  {
+    "id": "roll",
+    "icon": "🥯",
+    "is": "bread",
+    "names": [
+      "roll",
+      "rolls",
+      "rundstykke",
+      "bagel",
+      "bun",
+      "scone",
+      "muesli roll"
+    ]
+  },
+  {
+    "id": "baguette",
+    "icon": "🥖",
+    "is": "bread",
+    "names": ["baguette", "bagett", "ciabatta"]
+  },
+  {
+    "id": "flatbread",
+    "icon": "🫓",
+    "is": "bread",
+    "names": [
+      "flatbread",
+      "flatbrød",
+      "lefse",
+      "lompe",
+      "pita bread",
+      "pitabrød",
+      "tortilla",
+      "crisp bread",
+      "crispbread",
+      "knekkebrød",
+      "rusk",
+      "kavring",
+      "taco shells",
+      "pastry",
+      "filo pastry",
+      "puff pastry",
+      "rice paper"
+    ],
+    "groups": ["5.7"]
+  },
+  {
+    "id": "rice-cake",
+    "icon": "🍘",
+    "is": "grain",
+    "names": [
+      "rice cake",
+      "riskake",
+      "corn cake",
+      "maiskake",
+      "cracker",
+      "kjeks"
+    ]
+  },
+  {
+    "id": "biscuit",
+    "icon": "🍪",
+    "names": [
+      "biscuit",
+      "cookie",
+      "kjeks, søt",
+      "småkake",
+      "ginger nuts",
+      "gingersnaps",
+      "pepperkake",
+      "coconut macaroon",
+      "marzipan ring cake",
+      "kransekake"
+    ],
+    "groups": ["5.8"]
+  },
+  {
+    "id": "bar",
+    "icon": "🍫",
+    "names": [
+      "bar",
+      "muesli bar",
+      "müslibar",
+      "protein bar",
+      "proteinbar",
+      "fruit bar"
+    ]
+  },
+  {
+    "id": "pancake",
+    "icon": "🥞",
+    "names": [
+      "pancake",
+      "pannekake",
+      "griddle cake",
+      "lapper",
+      "sveler",
+      "crepe"
+    ],
+    "groups": ["5.9"]
+  },
+  { "id": "waffle", "icon": "🧇", "names": ["waffle", "vaffel", "vafler"] },
+  {
+    "id": "cake",
+    "icon": "🍰",
+    "names": [
+      "cake",
+      "kake",
+      "swiss roll",
+      "pavlova",
+      "meringue",
+      "marengs",
+      "pie",
+      "pai",
+      "tart",
+      "terte",
+      "cream puff",
+      "brownie",
+      "cheesecake",
+      "crumble pie"
+    ],
+    "groups": ["5.10"]
+  },
+  {
+    "id": "muffin",
+    "icon": "🧁",
+    "is": "cake",
+    "names": ["muffin", "cupcake", "cupcakes with icing"]
+  },
+  {
+    "id": "pastry",
+    "icon": "🥐",
+    "is": "cake",
+    "names": [
+      "croissant",
+      "danish pastry",
+      "wienerbrød",
+      "danish pastries",
+      "danish pastry ring",
+      "cinnamon roll",
+      "kanelbolle",
+      "sweet bun",
+      "bolle",
+      "bolle, søt",
+      "saffron buns",
+      "yeast ring",
+      "skolebrød"
+    ]
+  },
+  {
+    "id": "doughnut",
+    "icon": "🍩",
+    "is": "cake",
+    "names": ["doughnut", "donut", "smultring", "berliner"]
+  },
+  {
+    "id": "vegetable",
+    "icon": "🥬",
+    "names": ["vegetable", "grønnsak", "greens", "wok mix", "wok"],
+    "groups": ["6"]
+  },
+  {
+    "id": "leaf",
+    "icon": "🥬",
+    "is": "vegetable",
+    "names": [
+      "lettuce",
+      "lettuce leaves",
+      "spinach",
+      "spinat",
+      "kale",
+      "grønnkål",
+      "cabbage",
+      "kål",
+      "brussels sprouts",
+      "rosenkål",
+      "rocket",
+      "ruccola",
+      "chard",
+      "leaf beet",
+      "chicory",
+      "sauerkraut",
+      "surkål",
+      "asparagus",
+      "asparges",
+      "celery",
+      "stangselleri",
+      "rhubarb",
+      "rabarbra"
+    ]
+  },
+  {
+    "id": "salad",
+    "icon": "🥗",
+    "is": "vegetable",
+    "names": [
+      "salad",
+      "salat",
+      "caesar salad",
+      "greek salad",
+      "coleslaw",
+      "salad nicoise",
+      "tzatziki"
+    ],
+    "groups": ["10.9.3"]
+  },
+  {
+    "id": "potato-salad",
+    "icon": "🥔",
+    "is": "potato",
+    "names": ["potato salad", "potetsalat"]
+  },
+  {
+    "id": "tomato",
+    "icon": "🍅",
+    "is": "vegetable",
+    "names": ["tomato", "tomat", "tomato purée", "tomatpuré", "cherry tomato"]
+  },
+  {
+    "id": "cucumber",
+    "icon": "🥒",
+    "is": "vegetable",
+    "names": [
+      "cucumber",
+      "agurk",
+      "pickled cucumber",
+      "courgette",
+      "zucchini",
+      "squash"
+    ]
+  },
+  {
+    "id": "carrot",
+    "icon": "🥕",
+    "is": "vegetable",
+    "names": ["carrot", "gulrot", "baby carrot"]
+  },
+  {
+    "id": "broccoli",
+    "icon": "🥦",
+    "is": "vegetable",
+    "names": ["broccoli", "brokkoli", "cauliflower", "blomkål"]
+  },
+  {
+    "id": "pepper-sweet",
+    "icon": "🫑",
+    "is": "vegetable",
+    "names": ["sweet pepper", "bell pepper", "paprika"]
+  },
+  {
+    "id": "chilli",
+    "icon": "🌶️",
+    "is": "vegetable",
+    "names": ["chilli", "chili", "jalapeño", "chili powder", "chilipulver"]
+  },
+  {
+    "id": "onion",
+    "icon": "🧅",
+    "is": "vegetable",
+    "names": ["onion", "løk", "shallot", "sjalottløk", "leek", "purre"]
+  },
+  {
+    "id": "garlic",
+    "icon": "🧄",
+    "is": "vegetable",
+    "names": ["garlic", "hvitløk", "garlic powder"]
+  },
+  {
+    "id": "ginger",
+    "icon": "🫚",
+    "is": "vegetable",
+    "names": [
+      "ginger",
+      "ingefær",
+      "turmeric",
+      "gurkemeie",
+      "horse-radish",
+      "pepperrot",
+      "wasabi"
+    ]
+  },
+  {
+    "id": "root",
+    "icon": "🫜",
+    "is": "vegetable",
+    "names": [
+      "root vegetable",
+      "rotgrønnsak",
+      "beetroot",
+      "rødbete",
+      "swede",
+      "kålrot",
+      "mashed swede",
+      "turnip",
+      "nepe",
+      "radish",
+      "reddik",
+      "parsnip",
+      "pastinakk",
+      "celeriac",
+      "sellerirot",
+      "parsley root",
+      "persillerot",
+      "kohlrabi",
+      "salsify",
+      "jerusalem artichoke",
+      "cassava",
+      "yam"
+    ]
+  },
+  {
+    "id": "sweet-corn",
+    "icon": "🌽",
+    "is": "vegetable",
+    "names": ["sweet corn", "mais", "corn", "baby corn", "maiskolbe"]
+  },
+  {
+    "id": "aubergine",
+    "icon": "🍆",
+    "is": "vegetable",
+    "names": ["aubergine", "eggplant"]
+  },
+  {
+    "id": "avocado",
+    "icon": "🥑",
+    "is": "vegetable",
+    "names": ["avocado", "avokado", "guacamole"]
+  },
+  {
+    "id": "mushroom",
+    "icon": "🍄‍🟫",
+    "is": "vegetable",
+    "names": [
+      "mushroom",
+      "sopp",
+      "champignon",
+      "sjampinjong",
+      "chanterelle",
+      "kantarell"
+    ]
+  },
+  {
+    "id": "pumpkin",
+    "icon": "🎃",
+    "is": "vegetable",
+    "names": ["pumpkin", "gresskar"]
+  },
+  {
+    "id": "olive",
+    "icon": "🫒",
+    "is": "vegetable",
+    "names": ["olive", "oliven", "capers", "kapers"]
+  },
+  {
+    "id": "sprout",
+    "icon": "🌱",
+    "is": "vegetable",
+    "names": [
+      "sprouts",
+      "spirer",
+      "alfalfa seeds",
+      "broccoli sprouts",
+      "lentil sprouts",
+      "sunflower sprouts",
+      "scallion",
+      "spring onion",
+      "vårløk"
+    ]
+  },
+  {
+    "id": "seaweed",
+    "icon": "🌿",
+    "is": "vegetable",
+    "names": ["seaweed", "nori", "wakame", "wakame salad", "tang", "tare"]
+  },
+  {
+    "id": "potato",
+    "icon": "🥔",
+    "names": ["potato", "potet", "kokt potet", "mashed potatoes", "potetmos"],
+    "groups": ["15"]
+  },
+  {
+    "id": "sweet-potato",
+    "icon": "🍠",
+    "is": "potato",
+    "names": ["sweet potato", "søtpotet"]
+  },
+  {
+    "id": "fries",
+    "icon": "🍟",
+    "is": "potato",
+    "names": ["french fries", "fries", "chips, warm", "pommes frites"]
+  },
+  {
+    "id": "legume",
+    "icon": "🫘",
+    "names": [
+      "legume",
+      "belgfrukt",
+      "bean",
+      "bønne",
+      "kidney beans",
+      "chick peas",
+      "chickpea",
+      "kikert",
+      "lentil",
+      "linse",
+      "hummus",
+      "cowpeas",
+      "soya",
+      "tempeh soy bean product"
+    ],
+    "groups": ["12"]
+  },
+  {
+    "id": "pea",
+    "icon": "🫛",
+    "is": "legume",
+    "names": [
+      "pea",
+      "ert",
+      "green beans",
+      "beans, green",
+      "edamame",
+      "sugar snap",
+      "pea puree"
+    ]
+  },
+  {
+    "id": "plant-protein",
+    "icon": "🫘",
+    "is": "legume",
+    "names": [
+      "tofu",
+      "tempeh",
+      "seitan",
+      "soya protein",
+      "mycoprotein",
+      "plant-based minced",
+      "plant-based product",
+      "plant-based",
+      "vegetarian",
+      "vegetar"
+    ],
+    "groups": ["10.6"]
+  },
+  { "id": "falafel", "icon": "🧆", "is": "legume", "names": ["falafel"] },
+  {
+    "id": "fruit",
+    "icon": "🍎",
+    "names": ["fruit", "frukt", "fruit cocktail", "compote"],
+    "groups": ["13"]
+  },
+  {
+    "id": "apple",
+    "icon": "🍎",
+    "is": "fruit",
+    "names": ["apple", "eple", "crab apple"]
+  },
+  {
+    "id": "pear",
+    "icon": "🍐",
+    "is": "fruit",
+    "names": ["pear", "pære", "nashi"]
+  },
+  {
+    "id": "banana",
+    "icon": "🍌",
+    "is": "fruit",
+    "names": ["banana", "banan", "plantain", "plaintain"]
+  },
+  {
+    "id": "orange",
+    "icon": "🍊",
+    "is": "fruit",
+    "names": [
+      "orange",
+      "appelsin",
+      "clementine",
+      "klementin",
+      "mandarin",
+      "satsuma",
+      "grapefruit",
+      "grapefrukt",
+      "pomelo",
+      "kumquat",
+      "orange peel"
+    ]
+  },
+  {
+    "id": "lemon",
+    "icon": "🍋",
+    "is": "fruit",
+    "names": ["lemon", "sitron", "lemon peel"]
+  },
+  { "id": "lime", "icon": "🍋‍🟩", "is": "fruit", "names": ["lime"] },
+  {
+    "id": "grape",
+    "icon": "🍇",
+    "is": "fruit",
+    "names": ["grape", "drue", "raisin", "rosin"]
+  },
+  {
+    "id": "melon",
+    "icon": "🍉",
+    "is": "fruit",
+    "names": ["melon", "watermelon", "vannmelon", "honeydew"]
+  },
+  {
+    "id": "pineapple",
+    "icon": "🍍",
+    "is": "fruit",
+    "names": ["pineapple", "ananas"]
+  },
+  {
+    "id": "peach",
+    "icon": "🍑",
+    "is": "fruit",
+    "names": [
+      "peach",
+      "peaches",
+      "fersken",
+      "nectarine",
+      "nektarin",
+      "apricot",
+      "aprikos",
+      "plum",
+      "plomme",
+      "prune",
+      "sviske"
+    ]
+  },
+  {
+    "id": "mango",
+    "icon": "🥭",
+    "is": "fruit",
+    "names": [
+      "mango",
+      "papaya",
+      "guava",
+      "passion fruit",
+      "pasjonsfrukt",
+      "persimmon",
+      "fig",
+      "fiken",
+      "tropical fruit",
+      "carambola",
+      "cherimoya",
+      "jackfruit",
+      "lychee",
+      "rambutan",
+      "prickly pear",
+      "tamarinds"
+    ]
+  },
+  {
+    "id": "kiwi",
+    "icon": "🥝",
+    "is": "fruit",
+    "names": ["kiwi", "kiwi fruit"]
+  },
+  {
+    "id": "coconut",
+    "icon": "🥥",
+    "is": "fruit",
+    "names": ["coconut", "kokos", "kokosnøtt", "coconut milk", "kokosmelk"]
+  },
+  {
+    "id": "date",
+    "icon": "🌴",
+    "is": "fruit",
+    "names": ["date", "daddel", "dadler", "date balls"]
+  },
+  {
+    "id": "berry",
+    "icon": "🫐",
+    "is": "fruit",
+    "names": [
+      "berry",
+      "bær",
+      "blueberry",
+      "blåbær",
+      "blackberry",
+      "bjørnebær",
+      "blackcurrant",
+      "solbær",
+      "crowberry",
+      "elderberry",
+      "bog blueberry",
+      "black chokeberry"
+    ],
+    "groups": ["13.1"]
+  },
+  {
+    "id": "strawberry",
+    "icon": "🍓",
+    "is": "berry",
+    "names": ["strawberry", "jordbær", "raspberry", "bringebær"]
+  },
+  {
+    "id": "red-berry",
+    "icon": "🍒",
+    "is": "berry",
+    "names": [
+      "cherry",
+      "kirsebær",
+      "cranberry",
+      "tranebær",
+      "lingonberry",
+      "tyttebær",
+      "redcurrant",
+      "rips",
+      "rowan-berries",
+      "rosehip",
+      "nype",
+      "goji berry",
+      "pomegranate",
+      "granateple"
+    ]
+  },
+  {
+    "id": "nut",
+    "icon": "🥜",
+    "names": [
+      "nut",
+      "nøtt",
+      "nøtter",
+      "peanut",
+      "peanøtt",
+      "almond",
+      "mandel",
+      "cashew nuts",
+      "walnuts",
+      "valnøtt",
+      "nut mix",
+      "nøtteblanding",
+      "mixed nuts",
+      "chilli nuts",
+      "pistachio nuts",
+      "nut roast"
+    ],
+    "groups": ["14.2", "14.3"]
+  },
+  {
+    "id": "chestnut",
+    "icon": "🌰",
+    "is": "nut",
+    "names": ["chestnut", "kastanje", "hazelnut", "hasselnøtt", "acorn"]
+  },
+  {
+    "id": "water-chestnut",
+    "icon": "🥬",
+    "is": "vegetable",
+    "names": [
+      "water chestnut",
+      "bamboo shoots",
+      "lotus root",
+      "artichoke",
+      "artichoke heart",
+      "artisjokk"
+    ]
+  },
+  {
+    "id": "nut-butter",
+    "icon": "🥜",
+    "is": "nut",
+    "names": [
+      "peanut butter",
+      "peanøttsmør",
+      "nut spread",
+      "almond spread",
+      "cashew nut spread",
+      "sesame paste",
+      "tahini"
+    ]
+  },
+  {
+    "id": "seed",
+    "icon": "🌻",
+    "names": [
+      "seed",
+      "frø",
+      "sunflower seeds",
+      "solsikkefrø",
+      "chia seeds",
+      "linseeds",
+      "linfrø",
+      "sesame seeds",
+      "poppy seeds",
+      "psyllium husk",
+      "pine nuts",
+      "squash seeds",
+      "gresskarkjerner"
+    ],
+    "groups": ["14.1"]
+  },
+  {
+    "id": "sugar",
+    "icon": "🍬",
+    "names": [
+      "sugar",
+      "sukker",
+      "frosting",
+      "chocolate butter cream",
+      "vanilla sugar"
+    ],
+    "groups": ["7"]
+  },
+  {
+    "id": "honey",
+    "icon": "🍯",
+    "is": "sugar",
+    "names": ["honey", "honning", "syrup", "sirup", "agave syrup"]
+  },
+  {
+    "id": "sweets",
+    "icon": "🍬",
+    "is": "sugar",
+    "names": [
+      "sweets",
+      "candy",
+      "godteri",
+      "snop",
+      "sweets mix",
+      "caramel",
+      "karamell",
+      "liquorice",
+      "lakris",
+      "marshmallow",
+      "chewing gum",
+      "tyggegummi",
+      "pastilles",
+      "drops",
+      "foam candy",
+      "fruit jellies",
+      "wine gum",
+      "seigmann"
+    ]
+  },
+  {
+    "id": "chocolate",
+    "icon": "🍫",
+    "is": "sweets",
+    "names": [
+      "chocolate",
+      "sjokolade",
+      "chocolate bar",
+      "marzipan",
+      "marsipan",
+      "chocolate truffles",
+      "chocolate fondant",
+      "cocoa powder",
+      "kakao",
+      "cocoa beans",
+      "chocolate puffed rice balls"
+    ],
+    "groups": ["7.2"]
+  },
+  {
+    "id": "chocolate-spread",
+    "icon": "🫙",
+    "is": "sweets",
+    "names": [
+      "chocolate spread",
+      "hazelnut spread",
+      "cocoa and hazelnuts spread",
+      "sweet spread",
+      "sjokoladepålegg",
+      "milk spread",
+      "prim",
+      "nugatti"
+    ],
+    "groups": ["7.4"]
+  },
+  {
+    "id": "ice-cream",
+    "icon": "🍨",
+    "is": "dessert",
+    "names": [
+      "ice cream",
+      "iskrem",
+      "sorbet",
+      "sherbet",
+      "frozen ice dessert",
+      "gelato",
+      "ice lolly",
+      "saftis"
+    ]
+  },
+  {
+    "id": "dessert",
+    "icon": "🍮",
+    "names": [
+      "pudding",
+      "dessertpudding",
+      "custard",
+      "vaniljekrem",
+      "mousse",
+      "fromasj",
+      "panna cotta",
+      "jelly",
+      "gelé",
+      "rice cream",
+      "riskrem",
+      "dessert"
+    ],
+    "groups": ["7.3"]
+  },
+  {
+    "id": "jam",
+    "icon": "🫙",
+    "names": ["jam", "syltetøy", "marmalade", "marmelade"]
+  },
+  {
+    "id": "fat",
+    "icon": "🧈",
+    "names": [
+      "fat",
+      "fett",
+      "butter",
+      "smør",
+      "margarine",
+      "margarin",
+      "ghee",
+      "brelett",
+      "butter sauce"
+    ],
+    "groups": ["8"]
+  },
+  {
+    "id": "oil",
+    "icon": "🫒",
+    "is": "fat",
+    "names": [
+      "oil",
+      "olje",
+      "olive oil",
+      "olivenolje",
+      "rapsolje",
+      "rapeseed oil"
+    ],
+    "groups": ["8.2"]
+  },
+  {
+    "id": "sauce",
+    "icon": "🫙",
+    "names": [
+      "sauce",
+      "saus",
+      "mayonnaise",
+      "majones",
+      "dressing",
+      "pesto",
+      "aioli",
+      "remoulade",
+      "mustard",
+      "sennep",
+      "soy sauce",
+      "soyasaus",
+      "curry paste",
+      "miso",
+      "vinegar",
+      "eddik",
+      "ajvar",
+      "mustard sauce",
+      "mango salsa"
+    ],
+    "groups": ["8.3"]
+  },
+  {
+    "id": "salad-spread",
+    "icon": "🫙",
+    "is": "sauce",
+    "names": [
+      "mayonnaise salad",
+      "majonessalat",
+      "italian salad",
+      "italiensk salat",
+      "shrimp salad",
+      "rekesalat",
+      "egg salad",
+      "eggesalat",
+      "crabstick salad",
+      "beetroot salad",
+      "waldorf salad",
+      "herring salad",
+      "vegetable spread",
+      "salmon spread",
+      "fish paté"
+    ]
+  },
+  {
+    "id": "ketchup",
+    "icon": "🥫",
+    "is": "sauce",
+    "names": [
+      "ketchup",
+      "tomato ketchup",
+      "tomato sauce",
+      "tomatsaus",
+      "taco sauce",
+      "tomato salsa",
+      "salsa",
+      "canned food",
+      "hermetikk"
+    ]
+  },
+  {
+    "id": "drink",
+    "icon": "🥤",
+    "names": [
+      "drink",
+      "drikke",
+      "beverage",
+      "soda",
+      "brus",
+      "soft drinks",
+      "cola",
+      "energy drink",
+      "energidrikk",
+      "sports drink",
+      "sportsdrikk",
+      "slush",
+      "lemonade",
+      "nectar"
+    ],
+    "groups": ["9", "9.4"]
+  },
+  {
+    "id": "water",
+    "icon": "💧",
+    "is": "drink",
+    "names": [
+      "water",
+      "vann",
+      "mineral water",
+      "mineralvann",
+      "sparkling water"
+    ],
+    "groups": ["9.6"]
+  },
+  {
+    "id": "coffee",
+    "icon": "☕️",
+    "is": "drink",
+    "names": [
+      "coffee",
+      "kaffe",
+      "espresso",
+      "latte",
+      "cappuccino",
+      "cappucino",
+      "americano",
+      "cortado",
+      "macchiato",
+      "café au lait",
+      "mocha",
+      "cocoa",
+      "hot chocolate",
+      "varm sjokolade"
+    ],
+    "groups": ["9.1"]
+  },
+  {
+    "id": "tea",
+    "icon": "🍵",
+    "is": "drink",
+    "names": ["tea", "te", "green tea", "grønn te", "iced tea", "iste"]
+  },
+  {
+    "id": "juice",
+    "icon": "🧃",
+    "is": "drink",
+    "names": [
+      "juice",
+      "appelsinjuice",
+      "orange juice",
+      "fruit drink",
+      "fruit juice drink",
+      "saft"
+    ],
+    "groups": ["9.2"]
+  },
+  { "id": "smoothie", "icon": "🥤", "is": "drink", "names": ["smoothie"] },
+  {
+    "id": "alcohol",
+    "icon": "🍺",
+    "is": "drink",
+    "names": ["alcohol", "alkohol"],
+    "groups": ["9.3"]
+  },
+  {
+    "id": "beer",
+    "icon": "🍺",
+    "is": "alcohol",
+    "names": ["beer", "øl", "lager", "ale", "pils", "cider", "sider"]
+  },
+  {
+    "id": "wine",
+    "icon": "🍷",
+    "is": "alcohol",
+    "names": [
+      "wine",
+      "vin",
+      "rødvin",
+      "hvitvin",
+      "red wine",
+      "white wine",
+      "fortified wines"
+    ]
+  },
+  {
+    "id": "spirits",
+    "icon": "🥃",
+    "is": "alcohol",
+    "names": [
+      "spirits",
+      "brennevin",
+      "whisky",
+      "vodka",
+      "gin",
+      "rum",
+      "liqueur",
+      "likør",
+      "egg-flip"
+    ]
+  },
+  {
+    "id": "plant-drink",
+    "icon": "🥛",
+    "is": "drink",
+    "names": [
+      "plant drink",
+      "plantedrikk",
+      "oat milk",
+      "havremelk",
+      "soy milk",
+      "soyamelk",
+      "almond milk",
+      "based beverage",
+      "oat based beverage"
+    ],
+    "groups": ["9.5"]
+  },
+  {
+    "id": "snack",
+    "icon": "🥔",
+    "names": [
+      "snack",
+      "potato crisps",
+      "potetgull",
+      "crisps",
+      "chips",
+      "cheese doodles",
+      "cheeze doodles",
+      "ostepop",
+      "tortilla chips",
+      "potato snacks",
+      "pork scratchings",
+      "lentil crisps"
+    ],
+    "groups": ["10.5"]
+  },
+  {
+    "id": "salted-sticks",
+    "icon": "🥨",
+    "is": "snack",
+    "names": ["pretzel", "salted sticks", "saltstenger"]
+  },
+  {
+    "id": "popcorn",
+    "icon": "🍿",
+    "is": "snack",
+    "names": ["popcorn", "popkorn"]
+  },
+  {
+    "id": "meal",
+    "icon": "🍽️",
+    "names": ["meal", "måltid", "dinner", "middag", "ready meal", "ferdigrett"],
+    "groups": ["10", "10.9", "10.11"]
+  },
+  {
+    "id": "stew",
+    "icon": "🍲",
+    "is": "meal",
+    "names": [
+      "stew",
+      "casserole",
+      "gryte",
+      "chili con carne",
+      "goulash",
+      "gulach",
+      "bidos",
+      "hash",
+      "lapskaus",
+      "moussaka",
+      "shephards' pie",
+      "fårikål",
+      "casserole base"
+    ],
+    "groups": ["3.7"]
+  },
+  {
+    "id": "curry",
+    "icon": "🍛",
+    "is": "meal",
+    "names": ["curry", "karri, rett", "tikka masala"]
+  },
+  {
+    "id": "soup",
+    "icon": "🍲",
+    "is": "meal",
+    "names": [
+      "soup",
+      "suppe",
+      "bouillabaisse",
+      "stock",
+      "kraft",
+      "buljong",
+      "bouillon powder",
+      "minestrone"
+    ],
+    "groups": ["10.9.4"]
+  },
+  {
+    "id": "pizza",
+    "icon": "🍕",
+    "is": "meal",
+    "names": ["pizza", "calzone", "pizza topping", "grandiosa"]
+  },
+  {
+    "id": "burger",
+    "icon": "🍔",
+    "is": "meal",
+    "names": ["burger", "hamburger", "cheeseburger"]
+  },
+  {
+    "id": "taco",
+    "icon": "🌮",
+    "is": "meal",
+    "names": ["taco", "taco with shell", "taco with tortilla"],
+    "groups": ["10.9.2"]
+  },
+  {
+    "id": "wrap",
+    "icon": "🌯",
+    "is": "meal",
+    "names": ["wrap", "burrito", "kebab durum", "enchilada"]
+  },
+  {
+    "id": "kebab",
+    "icon": "🥙",
+    "is": "meal",
+    "names": [
+      "kebab",
+      "kebab meat",
+      "kebabkjøtt",
+      "pita",
+      "pita with kebab",
+      "pita with falafel",
+      "gyros"
+    ]
+  },
+  {
+    "id": "sandwich",
+    "icon": "🥪",
+    "is": "meal",
+    "names": [
+      "sandwich",
+      "panini",
+      "smørbrød",
+      "brødskive med pålegg",
+      "bruschetta"
+    ],
+    "groups": ["10.9.1"]
+  },
+  {
+    "id": "dumpling",
+    "icon": "🥟",
+    "is": "meal",
+    "names": ["dumpling", "spring roll", "vårrull", "borek", "samosa", "wonton"]
+  },
+  {
+    "id": "quiche",
+    "icon": "🥧",
+    "is": "meal",
+    "names": ["quiche", "savoury pie"]
+  },
+  {
+    "id": "spice",
+    "icon": "🧂",
+    "names": [
+      "spice",
+      "krydder",
+      "salt",
+      "pepper",
+      "taco spice mix",
+      "baking powder",
+      "bakepulver",
+      "baking soda",
+      "natron",
+      "bakers yeast",
+      "gjær",
+      "gelatin",
+      "gelatin leaves"
+    ],
+    "groups": ["10.7"]
+  },
+  {
+    "id": "herb",
+    "icon": "🌿",
+    "names": [
+      "herb",
+      "urt",
+      "basil",
+      "basilikum",
+      "parsley",
+      "persille",
+      "dill",
+      "mint",
+      "mynte",
+      "coriander",
+      "koriander",
+      "chives",
+      "gressløk",
+      "rosemary",
+      "thyme"
+    ],
+    "groups": ["16"]
+  },
+  {
+    "id": "supplement",
+    "icon": "💊",
+    "names": [
+      "supplement",
+      "kosttilskudd",
+      "vitamins",
+      "vitaminer",
+      "cod liver oil",
+      "tran",
+      "omega-3",
+      "creatine",
+      "kreatin",
+      "multi",
+      "vitamin bears",
+      "vitamineral"
+    ],
+    "groups": ["10.10"]
+  },
+  {
+    "id": "protein-powder",
+    "icon": "🥤",
+    "is": "supplement",
+    "names": [
+      "protein powder",
+      "proteinpulver",
+      "whey",
+      "myseprotein",
+      "casein"
+    ]
+  },
+  {
+    "id": "baby-food",
+    "icon": "🍼",
+    "names": [
+      "baby food",
+      "barnemat",
+      "infant formula",
+      "breast milk replacement"
+    ],
+    "groups": ["11"]
+  }
+]

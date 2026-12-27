@@ -11,4 +11,5 @@ products/*/ios/Sources/AppIcon.icon/Assets/icon.svg
 
 # Written by products/progress/library/build.mjs.
 products/progress/library/exercises.json
+products/progress/library/foods.json
 products/progress/library/short.json

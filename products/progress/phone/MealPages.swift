@@ -1,0 +1,337 @@
+import SwiftUI
+
+/// What was eaten together. Everything in it can be changed afterwards.
+struct PlatePage: View {
+  var ids: Set<UUID>, at: Date
+  private let kitchen = Kitchen.shared
+  @State private var opened = Date.now
+  @State private var changing: Bite?
+  @State private var adding = false
+  @State private var naming = false
+  @State private var name = ""
+  @State private var dish: Dish?
+  init(_ plate: Serving) { (ids, at) = (Set(plate.bites.map(\.id)), plate.at) }
+  var body: some View {
+    let bites = kitchen.diary.bites
+    // One that is moved to another time takes the page with it.
+    let day = bites.first { ids.contains($0.id) && !$0.isGone }?.at ?? at
+    let plate = Serving.all(kitchen.diary.eaten(on: day)).first { plate in
+      plate.bites.contains { ids.contains($0.id) }
+    }
+    let gone = bites.filter {
+      $0.isGone && $0.changed >= opened && Calendar.current.isDate($0.at, inSameDayAs: at)
+    }
+    List {
+      if !gone.isEmpty { Removed { kitchen.restore(gone) } }
+      if let plate {
+        Section {
+          Balances(nutrients: plate.nutrients)
+          AllNutrients(name: kitchen.name(plate), bites: plate.bites)
+        }
+        Section {
+          ForEach(plate.bites) { bite in
+            Button {
+              changing = bite
+            } label: {
+              FoodRow(food: bite.food, grams: bite.grams).frame(
+                maxWidth: .infinity, alignment: .leading
+              )
+              .contentShape(.rect)
+            }.buttonStyle(.plain).accessibilityHint("Change")
+              .swipeActions {
+                Button("Remove", systemImage: "trash", role: .destructive) {
+                  withAnimation { kitchen.remove([bite]) }
+                }
+              }
+          }
+          Button("Add food", systemImage: "plus") { adding = true }.tint(.primary)
+        }
+        Section {
+          if let saved = kitchen.diary.dish(plate) {
+            Button("Saved as \(saved.name)", systemImage: "bookmark.fill") { dish = saved }
+          } else {
+            Button("Save meal", systemImage: "bookmark") {
+              name = plate.name
+              naming = true
+            }
+          }
+        }.tint(.primary)
+      } else {
+        Text("Nothing left in this meal").foregroundStyle(.secondary)
+      }
+    }
+    .listSectionSpacing(22)
+    .navigationTitle((plate?.at ?? at).formatted(date: .omitted, time: .shortened))
+    .navigationBarTitleDisplayMode(.inline)
+    .sheet(item: $changing) { AmountSheet(food: $0.food, bite: $0) {} }
+    .sheet(isPresented: $adding) { AddFood(at: plate?.bites.last?.at ?? at) }
+    .sheet(item: $dish) { DishSheet(dish: $0) {} }
+    .alert("Save meal", isPresented: $naming) {
+      TextField("Name", text: $name)
+      Button("Cancel", role: .cancel) {}
+      Button("Save") {
+        if let plate {
+          kitchen.save(Dish(name: name.isEmpty ? plate.name : name, bites: plate.bites))
+        }
+      }
+    } message: {
+      Text("It can be logged again with one tap.")
+    }
+  }
+}
+
+/// What a meal or a day gives, in one row.
+private struct Balances: View {
+  var nutrients: Nutrients
+  var body: some View {
+    if Shown.calories.isOn || Shown.nutrients.isOn {
+      Facts {
+        if Shown.calories.isOn {
+          Fact(.topic(.food), Int(nutrients.kcal.rounded()).formatted(), "kcal")
+        }
+        if Shown.nutrients.isOn {
+          Fact(.symbol("fish.fill", .orange), "\(Int(nutrients.protein.rounded())) g", "Protein")
+          Fact(.symbol("bolt.fill", .orange), "\(Int(nutrients.carbs.rounded())) g", "Carbs")
+          Fact(.symbol("drop.fill", .orange), "\(Int(nutrients.fat.rounded())) g", "Fat")
+        }
+      }.padding(.vertical, 4)
+    }
+  }
+}
+struct AllNutrients: View {
+  var name: String, bites: [Bite]
+  var body: some View {
+    if Shown.nutrients.isOn {
+      NavigationLink {
+        NutrientsPage(name: name, bites: bites)
+      } label: {
+        Label("All nutrients", systemImage: "list.bullet")
+      }
+    }
+  }
+}
+private struct Removed: View {
+  var undo: () -> Void
+  var body: some View {
+    HStack {
+      Text("Removed").foregroundStyle(.secondary)
+      Spacer()
+      Button("Undo", systemImage: "arrow.uturn.backward") { withAnimation(.default, undo) }
+        .buttonStyle(.bordered).tint(.primary)
+    }
+  }
+}
+
+/// The meals of one day, the last first.
+struct Plates: View {
+  var day: Date, title: String
+  private let kitchen = Kitchen.shared
+  @State private var removed: [Bite] = []
+  var body: some View {
+    let plates = Array(Serving.all(kitchen.diary.eaten(on: day)).reversed())
+    Section {
+      if !removed.isEmpty {
+        Removed {
+          kitchen.restore(removed)
+          removed = []
+        }
+      }
+      ForEach(plates) { plate in
+        NavigationLink {
+          PlatePage(plate)
+        } label: {
+          Step(
+            mark: kitchen.mark(plate),
+            time: plate.at.formatted(date: .omitted, time: .shortened), name: kitchen.name(plate),
+            solid: true, first: plate.id == plates.first?.id, last: plate.id == plates.last?.id,
+            status: .good
+          ) { KcalText(plate.nutrients.kcal) }
+        }
+        .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16))
+        .listRowSeparator(.hidden)
+        .swipeActions {
+          Button("Remove", systemImage: "trash", role: .destructive) {
+            withAnimation {
+              removed = plate.bites
+              kitchen.remove(plate.bites)
+            }
+          }
+        }
+      }
+      if plates.isEmpty { Text("Nothing logged").foregroundStyle(.secondary) }
+    } header: {
+      Head("clock", title)
+    }
+  }
+}
+
+/// Every day with food, to look back at or to fill in.
+struct DaysPage: View {
+  private let kitchen = Kitchen.shared
+  var body: some View {
+    let calendar = Calendar.current
+    let days = Dictionary(grouping: kitchen.diary.bites.filter { !$0.isGone }) {
+      calendar.startOfDay(for: $0.at)
+    }
+    // Yesterday can be filled in even if nothing was logged.
+    let some = Set(days.keys).union(
+      (0..<7).map { calendar.startOfDay(for: .now - Double($0) * Diary.day) })
+    List(some.sorted(by: >), id: \.self) { day in
+      let all = (days[day] ?? []).reduce(Nutrients()) { $0 + $1.nutrients }
+      NavigationLink {
+        DayPage(day: day)
+      } label: {
+        LabeledContent {
+          if all.kcal > 0 {
+            Text(all.figures ?? "Logged")
+          } else {
+            Text("Nothing logged")
+          }
+        } label: {
+          Text(day.day)
+        }.monospacedDigit()
+      }
+    }
+    .navigationTitle("All days").navigationBarTitleDisplayMode(.inline)
+  }
+}
+struct DayPage: View {
+  var day: Date
+  private let kitchen = Kitchen.shared
+  @State private var adding = false
+  var body: some View {
+    let bites = kitchen.diary.eaten(on: day)
+    List {
+      if !bites.isEmpty {
+        Section {
+          Balances(nutrients: bites.reduce(Nutrients()) { $0 + $1.nutrients })
+          AllNutrients(name: day.day, bites: bites)
+        }
+      }
+      Plates(day: day, title: "Meals")
+    }
+    .listSectionSpacing(22)
+    .navigationTitle(day.day).navigationBarTitleDisplayMode(.inline)
+    .toolbar { Button("Add food", systemImage: "plus") { adding = true }.tint(.primary) }
+    .sheet(isPresented: $adding) { AddFood(at: time) }
+  }
+  /// The same time of day as now, or the time itself today.
+  private var time: Date {
+    let calendar = Calendar.current
+    let now = calendar.dateComponents([.hour, .minute], from: .now)
+    return calendar.date(
+      bySettingHour: now.hour ?? 12, minute: now.minute ?? 0, second: 0, of: day) ?? day
+  }
+}
+extension Date {
+  var day: String { formatted(.dateTime.weekday(.wide).day().month(.wide)) }
+}
+
+/// A saved meal: what is in it, and how much of it to log. What is changed is kept at once.
+struct DishSheet: View {
+  @State var dish: Dish
+  var at: Date?
+  var done: () -> Void
+  @Environment(\.dismiss) private var dismiss
+  private let kitchen = Kitchen.shared
+  @State private var share = 1.0
+  @State private var time = Date.now
+  @State private var asking = false
+  @State private var isGone = false
+  init(dish: Dish, at: Date? = nil, done: @escaping () -> Void) {
+    _dish = State(initialValue: dish)
+    _time = State(initialValue: at ?? .now)
+    self.done = done
+  }
+  var body: some View {
+    let isNew = !kitchen.diary.dishes.contains { $0.id == dish.id }
+    NavigationStack {
+      List {
+        Section {
+          TextField(dish.bites.isEmpty ? "Name" : Serving(bites: dish.bites).name, text: $dish.name)
+            .accessibilityLabel("Name")
+        }
+        foods
+        if !dish.bites.isEmpty { amount }
+        if !isNew {
+          Button("Delete saved meal", systemImage: "trash", role: .destructive) { asking = true }
+            .confirmationDialog(
+              "Delete \(dish.name)?", isPresented: $asking, titleVisibility: .visible
+            ) {
+              Button("Delete", role: .destructive) {
+                isGone = true
+                kitchen.remove(dish)
+                dismiss()
+              }
+            } message: {
+              Text("What was eaten stays in the log.")
+            }
+        }
+      }
+      .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
+      .scrollDismissesKeyboard(.interactively)
+      .navigationTitle(isNew ? "New meal" : "Saved meal").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+      }
+      .safeAreaBar(edge: .bottom) {
+        Button {
+          kitchen.put(dish.served(share, at: time))
+          dismiss()
+          done()
+        } label: {
+          Label("Log", systemImage: "checkmark")
+            .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
+        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo).disabled(dish.bites.isEmpty)
+          .padding(.horizontal, 20).padding(.bottom, 8)
+      }
+      .onChange(of: dish.bites) { keep() }
+      // A food in it can get new figures while it is open.
+      .onChange(of: kitchen.diary.dishes) {
+        if let new = kitchen.diary.dishes.first(where: { $0.id == dish.id }) {
+          dish.bites = new.bites
+        }
+      }
+    }.onDisappear { keep() }
+  }
+  private var foods: some View {
+    Section {
+      ForEach(dish.bites) { bite in
+        NavigationLink {
+          AmountPage(
+            food: bite.food, grams: bite.grams,
+            commit: { food, grams in
+              guard let at = dish.bites.firstIndex(where: { $0.id == bite.id }) else { return }
+              (dish.bites[at].food, dish.bites[at].grams) = (food, grams)
+            })
+        } label: {
+          FoodRow(food: bite.food, grams: bite.grams)
+        }
+      }.onDelete { dish.bites.remove(atOffsets: $0) }
+      NavigationLink {
+        FoodPicker { food in
+          dish.bites.append(Bite(food, kitchen.diary.grams(of: food), at: .now))
+        }
+      } label: {
+        Label("Add food", systemImage: "plus")
+      }
+    }
+  }
+  private var amount: some View {
+    Section {
+      Balances(nutrients: dish.nutrients * share)
+      AllNutrients(
+        name: dish.name.isEmpty ? "Meal" : dish.name, bites: dish.served(share, at: .now))
+      Stepper(value: $share, in: 0.25...10, step: 0.25) {
+        Text("\(share.formatted()) × the meal").monospacedDigit()
+      }
+      DatePicker("Eaten", selection: $time, in: ...max(.now, time))
+    }
+  }
+  private func keep() {
+    guard !isGone, !dish.bites.isEmpty else { return }
+    var dish = dish
+    if dish.name.isEmpty { dish.name = Serving(bites: dish.bites).name }
+    if kitchen.diary.dishes.first(where: { $0.id == dish.id }) != dish { kitchen.save(dish) }
+  }
+}
