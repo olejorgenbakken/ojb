@@ -331,6 +331,11 @@ struct Muscle: Identifiable {
     let rested = log.rested(at: .now)
     return parts.map { rested[$0, default: 1] }.min() ?? 1
   }
+  /// Until it can be trained hard again. Rest comes back at the same pace it is counted with.
+  func hours(_ log: Log) -> Int {
+    let ready = rested(log)
+    return ready >= 0.8 ? 0 : Int((36 * Foundation.log((1 - ready) / 0.2)).rounded(.up))
+  }
   func sets(_ log: Log) -> Double { log.sets(of: parts, from: .now - 7 * 86_400) }
   /// What the program gives it in a week, and a little less is still enough.
   func goal(_ log: Log) -> ClosedRange<Int> {
@@ -482,6 +487,27 @@ extension Lift {
   func text(kg: Double, reps: Int) -> String {
     if way == .stretch { return "\(reps) s" }
     return kg == 0 ? "\(reps) reps" : "\(kg.formatted()) kg × \(reps)"
+  }
+  /// What was done last time, all sets in one line. Nothing the first time.
+  func last(_ log: Log) -> String? {
+    guard isHard, let sets = log.history(of: id).last(where: { $0.way == way })?.sets else {
+      return nil
+    }
+    let reps = sets.map(\.reps)
+    let (low, high) = (sets.map(\.kg).min() ?? 0, sets.map(\.kg).max() ?? 0)
+    let kg = high == 0 ? "" : " at \(high.formatted()) kg"
+    if low != high { return "\(sets.count) sets, up to \(high.formatted()) kg" }
+    if Set(reps).count == 1 { return "\(sets.count) × \(reps[0])\(kg)" }
+    return reps.map(String.init).joined(separator: ", ") + (kg.isEmpty ? " reps" : kg)
+  }
+}
+extension Gain {
+  var text: String {
+    switch self {
+    case .kg(let more): "+\(more.formatted()) kg"
+    case .sets(let more): more == 1 ? "+1 set" : "+\(more) sets"
+    case .reps(let more): more == 1 ? "+1 rep" : "+\(more) reps"
+    }
   }
 }
 extension Workout {

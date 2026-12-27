@@ -8,6 +8,7 @@ struct Food: View {
   @State private var planning = ProcessInfo.processInfo.arguments.contains("-plan-food")
   var body: some View {
     let diary = kitchen.diary
+    let end = Shown.weight.isOn ? diary.arrival(at: .now) : nil
     List {
       if let problem = kitchen.problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
@@ -27,7 +28,10 @@ struct Food: View {
             IconRow {
               Icon(.symbol("target", .food), size: 40)
               VStack(alignment: .leading, spacing: 1) {
-                Text(diary.plan?.name ?? "Set up food").fontWeight(.medium)
+                Text(
+                  [diary.plan?.name ?? "Set up food", end?.formatted(.dateTime.day().month(.wide))]
+                    .compactMap(\.self).joined(separator: " by ")
+                ).fontWeight(.medium)
                 if let text = diary.plan.map(\.targets.figures) ?? "How much to eat, and why" {
                   Text(text).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
                 }
@@ -37,6 +41,11 @@ struct Food: View {
             Sign("chevron.right")
           }
         }.foregroundStyle(.primary)
+        fits
+        if Shown.weight.isOn {
+          if !diary.trend.isEmpty { GoalChart().listRowSeparator(.hidden) }
+          NavigationLink(value: Place.weight) { Label("Weight", systemImage: "scalemass") }
+        }
       } header: {
         Head("flag.fill", "Plan")
       } footer: {
@@ -75,12 +84,28 @@ struct Food: View {
       }
     #endif
   }
+  /// Said only when the food takes the body another way than the training needs.
+  private var fits: Label<Text, Image>? {
+    guard Shown.food.isOn, Shown.weight.isOn, let plan = kitchen.diary.plan else { return nil }
+    let better = kitchen.diary.suggested(for: Store.shared.log.aim.goal)
+    return switch (plan.course, better) {
+    case (.lose, .gain):
+      Label(
+        "The training is for bigger muscles, and the food is for less weight. Muscle grows slower then.",
+        systemImage: "exclamationmark.triangle")
+    case (.gain, .lose):
+      Label(
+        "The food is for more weight. At this weight, muscle can grow without it.",
+        systemImage: "exclamationmark.triangle")
+    default: nil
+    }
+  }
   @ViewBuilder private func today(_ diary: Diary) -> some View {
     let eaten = diary.total(on: .now)
     if let targets = diary.targets, let left = diary.left(at: .now) {
       VStack(alignment: .leading, spacing: 16) {
         if Shown.calories.isOn {
-          amount(abs(left.kcal), left.kcal < 0 ? "kcal over" : "kcal left")
+          amount(left.kcal < 0 ? eaten.kcal : left.kcal, left.kcal < 0 ? "kcal eaten" : "kcal left")
         }
         if Shown.nutrients.isOn {
           IconRow(spacing: 16) {
@@ -108,16 +133,17 @@ struct Food: View {
     }.accessibilityElement(children: .combine)
   }
   private func macro(_ name: String, _ left: Double, _ all: Double) -> some View {
-    let grams = Int(left.rounded())
-    let side = grams < 0 ? "over" : "left"
+    let isAbove = left.rounded() < 0
+    let grams = Int((isAbove ? all - left : left).rounded())
+    let side = isAbove ? "eaten" : "left"
     return VStack(alignment: .leading, spacing: 2) {
       Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-      Text("\(abs(grams)) g \(side)".whole).font(.sans(17, .body, bold: true)).monospacedDigit()
+      Text("\(grams) g \(side)".whole).font(.sans(17, .body, bold: true)).monospacedDigit()
         .oneLine(0.8)
       ProgressView(value: min(all, max(0, all - left)), total: max(1, all)).tint(.food)
         .padding(.top, 4)
     }.accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(name), \(abs(grams)) grams \(side)")
+      .accessibilityLabel("\(name), \(grams) grams \(side)")
   }
 }
 
@@ -218,8 +244,7 @@ private struct FoodWeek: View {
         let label =
           if let note, missing.count == 1 {
             "Week, \(note), no complete data for \(missing[0].formatted(.dateTime.weekday(.wide)))"
-          } else if let note { "Week, \(note)" }
-          else { "Week" }
+          } else if let note { "Week, \(note)" } else { "Week" }
         Head("calendar", "Week", note)
           .accessibilityElement(children: .ignore).accessibilityLabel(label)
       }.listRowSeparator(.hidden)

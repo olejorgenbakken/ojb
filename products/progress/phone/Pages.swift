@@ -251,12 +251,9 @@ struct Today: View {
   @State private var pain = false
   @State private var log = false
   @State private var adding: AddFood.Start?
-  @State private var path =
-    UserDefaults.standard.string(forKey: "tab") == "food" && Shown.food.isOn
-    ? NavigationPath([Place.food]) : NavigationPath()
   @State private var choosing = false
   var body: some View {
-    NavigationStack(path: $path) {
+    NavigationStack {
       List {
         if let problem = store.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
@@ -304,29 +301,14 @@ struct Today: View {
             Head("arrow.triangle.2.circlepath", "Changed", change.why)
           }
         }
-        if !store.log.hurting.isEmpty {
-          Section {
-            ForEach(store.log.hurting, id: \.key) { pain in
-              HStack(spacing: 12) {
-                Icon(pain.mark, size: 44, status: .near)
-                VStack(alignment: .leading, spacing: 1) {
-                  Text(pain.name).fontWeight(.medium)
-                  Text(pain.level.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button("Gone") { withAnimation { store.healed(pain) } }
-                  .buttonStyle(.bordered).tint(.primary)
-              }
-            }
-          } header: {
-            Head("bandage.fill", "Take care")
-          }
-        }
+        Hurting()
         ShiftSection()
         AdviceSection()
         if kitchen.isOpen {
           DaySoFar()
           if Shown.food.isOn, kitchen.diary.isBegun { EatNext() }
+          WeekGrid()
+          if !Findings.Factor.shown.isEmpty { PatternSection().listRowSeparator(.hidden) }
         }
       }
       .listSectionSpacing(22)
@@ -399,12 +381,13 @@ struct DaySoFar: View {
         if left != nil || night != nil {
           Facts {
             if let night {
-              Fact(.topic(.sleep), night.hours, "Slept", night < 7 ? .near : .good)
+              Fact(.topic(.sleep), night.hours, "Slept")
             }
             if let left, Shown.calories.isOn {
               Fact(
-                .topic(.food), Int(abs(left.kcal).rounded()).formatted(),
-                left.kcal < 0 ? "kcal over" : "kcal left")
+                .topic(.food),
+                Int((left.kcal < 0 ? diary.total(on: .now).kcal : left.kcal).rounded())
+                  .formatted(), left.kcal < 0 ? "kcal eaten" : "kcal left")
             }
             if let left, Shown.nutrients.isOn {
               Fact(
@@ -432,9 +415,6 @@ struct DaySoFar: View {
               first: isFirst, last: isLast, status: .good
             ) { Text("\(workout.sets) sets").monospacedDigit() }
           }
-        }
-        if Shown.food.isOn {
-          NavigationLink(value: Place.food) { Label("Food", systemImage: "fork.knife") }
         }
       } header: {
         Head("clock", "So far")
@@ -620,12 +600,39 @@ struct Training: View {
           }.contentShape(.rect)
         }.buttonStyle(.plain)
       }
+      Section {
+        NavigationLink(value: Place.library(nil)) {
+          Label("All exercises", systemImage: "list.bullet")
+        }
+      }
       Week()
+      StrengthSection()
+      Walk()
     }
     .listSectionSpacing(22)
     .navigationTitle("Training")
     .sheet(isPresented: $choosing) { GoalPage() }
     .sheet(isPresented: $placing) { SpotList() }
+  }
+}
+/// Training, and the page in it a sketch was started at.
+struct TrainingTab: View {
+  @State private var path = NavigationPath()
+  @State private var choosing = false
+  var body: some View {
+    NavigationStack(path: $path) {
+      Training().opensPlaces().sheet(isPresented: $choosing) { GoalPage() }
+    }
+    .task {
+      let start = UserDefaults.standard
+      if start.string(forKey: "goal") != nil { choosing = true }
+      await Library.shared.load()
+      if let id = start.string(forKey: "exercise"), let exercise = Library.shared.byID[id] {
+        path.append(Place.exercise(exercise))
+      } else if let muscle = start.string(forKey: "library") {
+        path.append(Place.library(muscle == "all" ? nil : muscle))
+      }
+    }
   }
 }
 /// What the training is for, and the way to change it.
@@ -681,8 +688,7 @@ struct MuscleFacts: View {
     let goal = Muscle.trained.contains { $0.name == muscle.name } ? muscle.goal(log) : nil
     let lift = log.mainLift(of: muscle.parts)
     let best = lift.map { log.history(of: $0.id).filter { $0.date > .now - 56 * 86_400 } } ?? []
-    // Rest comes back at the same pace it is counted with.
-    let hours = ready >= 0.8 ? 0 : 36 * log2((1 - ready) / 0.2) * 0.693
+    let hours = muscle.hours(log)
     Section {
       Text(muscle.name).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
         .listRowSeparator(.hidden)
@@ -691,7 +697,7 @@ struct MuscleFacts: View {
           .symbol(
             ready >= 0.8
               ? "battery.100percent" : ready > 0.4 ? "battery.50percent" : "battery.25percent",
-            ready >= 0.8 ? .brand : .near), hours == 0 ? "Now" : "In \(Int(hours.rounded(.up))) h",
+            ready >= 0.8 ? .brand : .near), hours == 0 ? "Now" : "In \(hours) h",
           "Rested")
         Fact(
           .symbol("repeat", .brand), "\(sets)",

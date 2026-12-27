@@ -129,3 +129,22 @@ struct Icon: View {
     }
   }
 }
+
+/// The mark being stacked, from the plate at the bottom. It says that something is finished.
+struct Stacked: View {
+  @Environment(\.accessibilityReduceMotion) private var isStill
+  @State private var isDown = false
+  var body: some View {
+    ZStack {
+      ForEach(0..<3) { plate in
+        let isThere = isDown || isStill
+        Logo(which: plate..<plate + 1).fill(Color.brand)
+          .offset(y: isThere ? 0 : -24).opacity(isThere ? 1 : 0)
+          .animation(
+            .timingCurve(0.2, 0, 0, 1, duration: 0.42).delay(Double(2 - plate) * 0.14),
+            value: isDown)
+      }
+    }
+    .aspectRatio(1, contentMode: .fit).onAppear { isDown = true }.accessibilityHidden(true)
+  }
+}

@@ -110,7 +110,6 @@ private let areas: [Set<String>] = [
     }
     log.end(at: now, in: library)
     #expect(log.history(of: bench.id).isEmpty)
-    #expect(log.workouts[0].records(before: Log()).isEmpty)
   }
   @Test func theNewestGoalWinsOnBothDevices() {
     var phone = Log(chosen: aim(.strength))

@@ -64,6 +64,27 @@ each one means. The icons are in `shared/Icons.swift`.
     shared links. `stabel.app` and `stabel.fit` were free, and neither is registered. `stabel.no`
     and `stabel.com` are taken.
 
+## The brand in the app
+
+The brief is his, and he approved how it is used:
+
+- **Three pillars: training, food and recovery.** Training gives the signal and comes first. Food and
+  recovery support it. They are never added up to one score.
+- **The main line is "Muscle is built between sessions, too."**
+- **What was lifted last is shown in the set**, where the next one is decided.
+- **A finished session is the logo with one line for each pillar**: what was lifted, what to eat, and
+  when the muscles are rested. No trophies and no records.
+- **Words are exact, down to earth and calm.** "Off target" and never "missed", "eaten" and never
+  "over". Nothing promises a body, or that one thing led to another.
+
+Derived, and not confirmed by him:
+
+- More than last time is said by one thing: weight, then sets, then repetitions at the same weight.
+  An easy session is not compared.
+- Food becomes Weight when food is off, and Today is shown when a chosen tab goes away.
+- Steps stand under Training. They are for health, and never a way to eat more.
+- What was lifted last is not on the watch, which has no room for it.
+
 ## Where it differs from the rest of the repo
 
 | Subject       | Here                                                                                   |
@@ -109,7 +130,8 @@ He was asked about these and approved them:
 
 - The food plan is set up the first time it is wanted. It changes at most every fourteen days, by
   at most 250 kcal.
-- Three pages: Today, Plan and Progress. Training and Food open from them.
+- Four tabs: Today, Training, Food and Recovery. The last three are the pillars of the brand, and he
+  asked for the tabs to follow them.
 - Correcting a food changes earlier meals too, unless he turns that off.
 - Foods to eat more of are never raw meat, fish or beans, and never liver. What is lowest in a week
   is named from four whole days.
@@ -180,7 +202,8 @@ Provisional, chosen while he was away and not confirmed by him:
 
 Provisional, how it was done and not confirmed by him:
 
-- Three pages: goal and place, what is shown, and the first session.
+- It opens on what the app is for, in copper, with the logo. It asks for nothing and is not counted.
+- Three pages follow: goal and place, what is shown, and the first session.
 - The longest session and what comes first are changed on the session itself, which follows at once.
 - Weight, height, age and sex moved from the welcome to the food plan, the only place that uses them.
 - Everything is still on to begin with. Calories and nutrients are chosen with the first food plan.
@@ -241,7 +264,7 @@ fat. What is off under Shown is not there. How is provisional:
 
 **Training can be on the watch face**, and opens the session for today. How is provisional:
 
-- A dumbbell and no figures. A tap does not start the session, since it may be a mistake.
+- The logo and no figures. A tap does not start the session, since it may be a mistake.
 
 The rest was chosen while he was away, so it is provisional:
 

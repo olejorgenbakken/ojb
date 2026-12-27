@@ -125,10 +125,14 @@ private struct SetPage: View {
                 Text(why.text).foregroundStyle(why.isUp ? .primary : .secondary)
               } icon: {
                 Image(systemName: why.symbol)
-                  .foregroundStyle(why.isUp ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.secondary))
+                  .foregroundStyle(
+                    why.isUp ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.secondary))
               }
             }
           }.labelIconToTitleSpacing(6)
+          if target.reason != .warmup, let last = lift.last(store.log) {
+            Text("Last: \(last)").monospacedDigit().foregroundStyle(.primary.opacity(0.8))
+          }
         }
         Spacer(minLength: 0)
         Button("Swap", systemImage: "arrow.left.arrow.right", action: swap)
@@ -167,7 +171,7 @@ private struct SetPage: View {
           }
           Text(entry.lift.way == .stretch ? "\(set.reps) s" : "\(set.reps) reps")
           Text(entry.lift.isHard ? set.left > 3 ? "4+ left" : "\(set.left) left" : "")
-            .foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .trailing)
+            .foregroundStyle(.primary.opacity(0.8)).frame(maxWidth: .infinity, alignment: .trailing)
         }
       }
     }.monospacedDigit()
@@ -358,9 +362,11 @@ private struct SwapSheet: View {
 private struct Summary: View {
   var workout: Workout, close: () -> Void
   private let store = Store.shared
+  private let kitchen = Kitchen.shared
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     let trained = workout.trained
-    let records = workout.records(before: store.log)
+    let gains = workout.gains(after: store.log)
     let last = trained.entries.flatMap(\.working).map(\.at).max() ?? workout.began
     VStack(spacing: 20) {
       if Shown.body.isOn {
@@ -378,25 +384,30 @@ private struct Summary: View {
           }.frame(maxWidth: .infinity, alignment: .leading)
         }.scrollBounceBehavior(.basedOnSize)
       }
-      Facts {
-        Fact(
-          .symbol("square.stack.3d.up.fill", .brand),
-          "\(trained.sets)", "Sets")
-        Fact(
-          .symbol("timer", .brand), "\(max(1, Int(last.timeIntervalSince(workout.began) / 60))) min",
-          "Time")
-        Fact(.symbol("trophy.fill", .brand), "\(records.count)", "Records")
+      let minutes = max(1, Int(last.timeIntervalSince(workout.began) / 60))
+      HStack(spacing: 20) {
+        if !size.isAccessibilitySize { Stacked().frame(width: 104) }
+        VStack(alignment: .leading, spacing: 10) {
+          pillar("Training", "\(trained.sets) sets in \(minutes) min")
+          if let food { pillar("Food", food) }
+          pillar("Recovery", rest(trained))
+        }.frame(maxWidth: .infinity, alignment: .leading)
       }
-      if let first = records.first {
-        HStack(spacing: 12) {
-          ExercisePicture(first, 44)
-          Text(first.name).fontWeight(.medium)
-          Spacer()
-          Label {
-            Text("Best yet")
-          } icon: {
-            Image(systemName: "arrow.up.right").foregroundStyle(Color.brand)
-          }.labelIconToTitleSpacing(6)
+      if !gains.isEmpty {
+        VStack(alignment: .leading, spacing: 10) {
+          Text("More than last time").font(.sans(15, .subheadline)).foregroundStyle(
+            .primary.opacity(0.8))
+          ForEach(gains.prefix(3), id: \.lift.id) { one in
+            HStack(spacing: 12) {
+              if !size.isAccessibilitySize { ExercisePicture(one.lift, 36) }
+              Text(one.lift.name).fontWeight(.medium).lineLimit(size.isAccessibilitySize ? 2 : 1)
+              Spacer()
+              Text(one.gain.text.whole).fontWeight(.medium).monospacedDigit().fixedSize()
+            }.accessibilityElement(children: .combine)
+          }
+          if gains.count > 3 {
+            Text("And \(gains.count - 3) more").foregroundStyle(.primary.opacity(0.8))
+          }
         }
       }
       Button {
@@ -411,6 +422,26 @@ private struct Summary: View {
     .onScene().background { SceneColour().ignoresSafeArea() }
     .navigationTitle(workout.name).navigationBarTitleDisplayMode(.inline)
     .sensoryFeedback(.success, trigger: workout.isOver, condition: { $1 })
+  }
+  private func pillar(_ name: String, _ text: String) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(name).font(.sans(15, .subheadline)).foregroundStyle(.primary.opacity(0.8))
+      Text(text).fontWeight(.medium).fixedSize(horizontal: false, vertical: true)
+    }.accessibilityElement(children: .combine)
+  }
+  private var food: String? {
+    guard Shown.nutrients.isOn, let left = kitchen.diary.left(at: .now)?.protein else { return nil }
+    let grams = Int(left.rounded())
+    return grams > 0 ? "\(grams) g protein left today" : "Protein for today is eaten"
+  }
+  /// The muscle that takes longest decides.
+  private func rest(_ trained: Workout) -> String {
+    let hours =
+      Muscle.trained.filter {
+        !Set(trained.entries.flatMap(\.lift.main)).isDisjoint(with: $0.parts)
+      }
+      .map { $0.hours(store.log) }.max() ?? 0
+    return hours == 0 ? "Muscles are rested" : "Muscles rested in about \(hours) h"
   }
 }
 

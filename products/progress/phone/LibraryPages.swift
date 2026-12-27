@@ -4,15 +4,14 @@ enum Place: Hashable {
   case library(String?)
   case family(Family)
   case exercise(Exercise)
-  case training, food
+  case weight
 }
 
 extension View {
   func opensPlaces() -> some View {
     navigationDestination(for: Place.self) { place in
       switch place {
-      case .training: Training()
-      case .food: Food()
+      case .weight: WeightPage()
       case .library(let muscle): LibraryPage(muscle: muscle)
       case .family(let family): FamilyPage(family: family)
       case .exercise(let exercise): ExercisePage(exercise: exercise)
@@ -296,11 +295,13 @@ struct ExercisePage: View {
       case "movekit":
         return "Exercise: [MoveKit](https://movekit.com/exercises/\(from.id))."
       default:
-        return "Exercise: [free-exercise-db](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/\(from.id))."
+        return
+          "Exercise: [free-exercise-db](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/\(from.id))."
       }
     }
     guard from.source == "wger" else {
-      return "Shortened from [free-exercise-db](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/\(from.id))."
+      return
+        "Shortened from [free-exercise-db](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/\(from.id))."
     }
     return "Shortened from [wger](https://wger.de/en/exercise/\(from.id)/view/)"
       + (from.by.map { " by \($0)" } ?? "") + (from.licence.map { ", \($0)" } ?? "") + "."

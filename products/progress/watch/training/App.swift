@@ -19,8 +19,10 @@ import WatchKit
           Rested().tag(1)
           if Shown.food.isOn, let left = food?.seen(at: now) { Food(left: left).tag(5) }
           Places().tag(3)
-          List { Shown.Switches([.food, .calories, .nutrients, .body]) }.tag(4).navigationTitle("Shown")
-            .containerBackground(Color.brand.gradient.opacity(0.35), for: .tabView)
+          List { Shown.Switches([.food, .calories, .nutrients, .body]) }.tag(4).navigationTitle(
+            "Shown"
+          )
+          .containerBackground(Color.brand.gradient.opacity(0.35), for: .tabView)
         }.tabViewStyle(.verticalPage)
           .defaultScrollAnchor(.top)
           .navigationDestination(isPresented: $training) { SessionPage { training = false } }
@@ -146,7 +148,7 @@ struct Places: View {
               }.frame(
                 maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .center
               )
-                .contentShape(.rect)
+              .contentShape(.rect)
             }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
           }
         }
@@ -205,8 +207,8 @@ struct Question: View {
           }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
       }.scrollBounceBehavior(.basedOnSize)
-      .containerBackground(Color.brand.gradient.opacity(0.35), for: .tabView)
-      .navigationTitle("Swap?")
+        .containerBackground(Color.brand.gradient.opacity(0.35), for: .tabView)
+        .navigationTitle("Swap?")
     }
   }
 }
@@ -428,7 +430,7 @@ struct PainList: View {
 struct Finished: View {
   var workout: Workout, end: () -> Void
   var body: some View {
-    let records = workout.records(before: Store.shared.log).count
+    let gains = workout.gains(after: Store.shared.log).count
     let trained = workout.trained
     VStack(spacing: 10) {
       HStack {
@@ -436,21 +438,19 @@ struct Finished: View {
           Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35)
         }
         VStack(alignment: .leading, spacing: 6) {
-          fact("square.stack.3d.up.fill", .brand, workout.sets, "Sets")
-          fact("trophy.fill", .brand, records, "Records")
+          Stacked().frame(width: 34)
+          fact(workout.sets, "Sets")
+          if gains > 0 { fact(gains, "Up from last") }
         }.fixedSize()
       }.padding(.top, 8)
       Button("Done", systemImage: "checkmark", action: end).buttonStyle(.borderedProminent)
         .foregroundStyle(Color.onBrand).handGestureShortcut(.primaryAction)
     }.navigationTitle(workout.name)
   }
-  private func fact(_ symbol: String, _ tint: Color, _ value: Int, _ name: String) -> some View {
-    HStack(spacing: 6) {
-      Icon(.symbol(symbol, tint), size: 28)
-      VStack(alignment: .leading, spacing: 0) {
-        Text("\(value)").font(.title3.weight(.semibold)).monospacedDigit()
-        Text(name).font(.caption2).foregroundStyle(.secondary)
-      }
+  private func fact(_ value: Int, _ name: String) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text("\(value)").font(.title3.weight(.semibold)).monospacedDigit()
+      Text(name).font(.caption2).foregroundStyle(.secondary)
     }.accessibilityElement(children: .combine)
   }
 }
@@ -604,7 +604,9 @@ private struct Dial: View {
       Color(white: field == unit ? 0.22 : 0.1), in: .rect(cornerRadius: 18)
     )
     .overlay {
-      if field == unit { RoundedRectangle(cornerRadius: 18).strokeBorder(Color.brand, lineWidth: 2) }
+      if field == unit {
+        RoundedRectangle(cornerRadius: 18).strokeBorder(Color.brand, lineWidth: 2)
+      }
     }
     .focusable().focused($field, equals: unit)
     .digitalCrownRotation(

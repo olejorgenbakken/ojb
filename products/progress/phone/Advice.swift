@@ -1,0 +1,87 @@
+import SwiftUI
+
+/// The one thing that would help most now, with the figure it rests on. What their own sessions
+/// show comes before what holds for most people.
+struct AdviceSection: View {
+  private let kitchen = Kitchen.shared
+  @State private var weighing = false
+  var body: some View {
+    let diary = kitchen.diary
+    if let tip = kitchen.patterns.tip(diary.targets, kg: diary.kg, among: Findings.Factor.shown) {
+      Section {
+        HStack(spacing: 14) {
+          Icon(tip.factor.mark, size: 44)
+          VStack(alignment: .leading, spacing: 1) {
+            Text(tip.action(diary.targets, kg: diary.kg)).fontWeight(.medium)
+            Text("Goes with lifting about \(tip.percent) more, in \(tip.sessions) sessions")
+              .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          }
+        }.accessibilityElement(children: .combine)
+      } header: {
+        Head("lightbulb.fill", "Helps most now")
+      }
+    } else if let first = kitchen.diary.advice(
+      sleep: kitchen.body.sleep, steps: kitchen.body.steps, at: .now
+    ).first(where: \.isShown) {
+      Section {
+        HStack(spacing: 14) {
+          Icon(first.mark, size: 44, status: .near)
+          VStack(alignment: .leading, spacing: 1) {
+            Text(first.name).fontWeight(.medium)
+            Text(first.why).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          }
+          Spacer(minLength: 4)
+          if case .weigh = first {
+            Button("Add") { weighing = true }.buttonStyle(.bordered).tint(.primary)
+          }
+        }
+      } header: {
+        Head("lightbulb.fill", "Helps most now")
+      }.sheet(isPresented: $weighing) { WeighSheet() }
+    }
+  }
+}
+extension Advice {
+  fileprivate var isShown: Bool {
+    switch self {
+    case .weigh: Shown.weight.isOn
+    case .protein, .fibre: Shown.nutrients.isOn
+    case .sleep: Shown.recovery.isOn
+    case .steps: true
+    }
+  }
+  fileprivate var mark: Mark {
+    switch self {
+    case .weigh: .topic(.weight)
+    case .protein, .fibre: .topic(.food)
+    case .sleep: .topic(.sleep)
+    case .steps: .symbol("figure.walk", .brand)
+    }
+  }
+  fileprivate var name: String {
+    switch self {
+    case .weigh: "Weigh in the morning"
+    case .protein: "Eat more protein"
+    case .sleep: "Sleep longer"
+    case .steps: "Walk more"
+    case .fibre: "Eat more fibre"
+    }
+  }
+  fileprivate var why: String {
+    switch self {
+    case .weigh(let days):
+      days.map { "\($0) days since last time" } ?? "The plan follows the weight"
+    case .protein(let average, let target), .fibre(let average, let target):
+      "\(average) of \(target) g a day this week"
+    case .sleep(let hours): "\(hours.hours) a night this week, 7:00 is the least for most adults"
+    case .steps(let average, let target):
+      "\(average.formatted()) of \(target.formatted()) steps a day this week"
+    }
+  }
+}
+extension Double {
+  /// Hours and minutes.
+  var hours: String {
+    Duration.seconds(self * 3600).formatted(.time(pattern: .hourMinute))
+  }
+}

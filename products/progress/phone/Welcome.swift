@@ -14,7 +14,8 @@ struct Welcome: View {
   @State private var path: [Step] = []
   var body: some View {
     NavigationStack(path: $path) {
-      page(.training).navigationDestination(for: Step.self) { page($0) }
+      Opening(next: { path.append(.training) }, skip: { close(false) })
+        .navigationDestination(for: Step.self) { page($0) }
     }
     .sensoryFeedback(.selection, trigger: choice)
     .sensoryFeedback(.selection, trigger: kind)
@@ -140,12 +141,14 @@ struct Welcome: View {
   private func pretend() {
     #if DEBUG
       let start = UserDefaults.standard
-      let step = start.integer(forKey: "step")
-      guard step > 0, path.isEmpty else { return }
+      guard let step = start.string(forKey: "step").flatMap(Int.init), path.isEmpty else { return }
       if let goal = start.string(forKey: "goal").flatMap(Goal.init) { choice.goal = goal }
       if let place = start.string(forKey: "place").flatMap(Spot.Kind.init) { kind = place }
       if step >= Step.session.rawValue { decide() }
-      path = Step.allCases.filter { $0 != .training && $0.rawValue <= step }
+      Task {
+        try? await Task.sleep(for: .seconds(1))
+        withAnimation { path = Step.allCases.filter { $0.rawValue <= step } }
+      }
       switch start.string(forKey: "press") {
       case "start": finish(starts: true)
       case "later": finish(starts: false)
@@ -153,6 +156,50 @@ struct Welcome: View {
       default: break
       }
     #endif
+  }
+}
+
+/// What the app is for, in its own colour. It asks for nothing, so it is not counted with the rest.
+private struct Opening: View {
+  var next: () -> Void, skip: () -> Void
+  @Environment(\.dynamicTypeSize) private var size
+  var body: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 28) {
+        Logo().aspectRatio(1, contentMode: .fit)
+          .frame(maxWidth: size.isAccessibilitySize ? 96 : 220).accessibilityHidden(true)
+        Text("Muscle is built between sessions, too")
+          .font(.sans(34, .largeTitle, bold: true)).fixedSize(horizontal: false, vertical: true)
+          .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 14) {
+          line("Training", "gives the signal.")
+          line("Food", "gives the energy and the building blocks.")
+          line("Recovery", "makes room for adaptation.")
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 24).padding(.top, 8)
+      .padding(.bottom, 24)
+    }
+    .scrollBounceBehavior(.basedOnSize)
+    .foregroundStyle(Color.onBrand)
+    .background { Color.brand.ignoresSafeArea() }
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) { Button("Skip", action: skip).tint(.onBrand) }
+        .sharedBackgroundVisibility(.hidden)
+    }
+    .safeAreaBar(edge: .bottom) {
+      Button(action: next) {
+        Label("Continue", systemImage: "arrow.right")
+          .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
+      }.buttonStyle(.borderedProminent).tint(.onBrand).foregroundStyle(Color.brand)
+        .padding(.horizontal, 20).padding(.bottom, 8)
+    }
+    // The colours of the icon, also when the rest is dark.
+    .toolbarColorScheme(.light, for: .navigationBar).environment(\.colorScheme, .light)
+  }
+  private func line(_ name: String, _ does: String) -> some View {
+    Text("\(Text(name).fontWeight(.semibold)) \(does)").font(.sans(20, .title3))
+      .fixedSize(horizontal: false, vertical: true)
   }
 }
 
