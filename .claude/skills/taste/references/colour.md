@@ -1,6 +1,7 @@
 # Colour
 
 There is no palette. There is a lightness axis, and one named exception.
+Progress has colours of its own, in `progress.md`.
 
 **Saturation is the voice's**, not this file's — `voices.md`. Everything below
 describes `quiet` and `soft`, which are both grey. No voice carries a colour yet. How saturated a playful product may be, and toward

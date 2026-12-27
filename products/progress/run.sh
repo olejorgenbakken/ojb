@@ -14,7 +14,7 @@ swift=(shared/*.swift) files=(../../packages/tokens/apple/Sources/OJBTokens/Inst
 body=(body/{body.bin,bones.txt,muscles.bin,muscles.txt,swell.bin} stills/*.png)
 case $kind in
 phone)
-  name=Progress swift+=(phone/*.swift) files+=("${body[@]}")
+  name=Progress swift+=(phone/*.swift) files+=("${body[@]}" library/exercises.json)
   sdk=iphonesimulator target=arm64-apple-ios27.0-simulator device=iPhone
   extra='<key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array>'
   ;;

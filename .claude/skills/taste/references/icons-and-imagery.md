@@ -39,7 +39,8 @@ why each is tightly fenced.
 - **Lists are rows with a small picture. Home and the page of a section are made
   of pictures**, in shelves to go through sideways.
 - **Never illustrations.** No mascots, no spot illustrations, no decorative
-  graphics, no empty-state artwork.
+  graphics, no empty-state artwork. The 3D body in Progress is the one exception,
+  in `progress.md`.
 - **Never a logo.** A simple favicon taken from Lucide, and nothing else. The
   project's name set in Instrument Sans is the entire identity.
 

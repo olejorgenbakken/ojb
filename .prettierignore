@@ -8,3 +8,6 @@ pnpm-lock.yaml
 # Written by scripts/generate-icons.mjs.
 products/*/web/public/favicon.svg
 products/*/ios/Sources/AppIcon.icon/Assets/icon.svg
+
+# Written by products/progress/library/build.mjs.
+products/progress/library/exercises.json

@@ -3,7 +3,8 @@
 Training and food for iPhone and Apple Watch.
 
 This is a sketch. It runs, and every figure in it is made up. Nothing is
-stored, and no exercise library, Apple Health or Supabase is connected yet.
+stored, and neither Apple Health nor Supabase is connected yet. The exercise
+library is real.
 
 ## Run it
 
@@ -16,7 +17,8 @@ products/progress/run.sh watch
 ```
 
 Pages open directly: `-tab training|food|body`, `-session`, `-pain`,
-`-changes`, `-icons`, `-add`, `-session -kg 60` and `-how Curl` on the phone, `-show session`
+`-changes`, `-icons`, `-add`, `-session -kg 60` `-how Curl`,
+`-tab training -library all` and `-tab training -exercise barbell-squat` on the phone, `-show session`
 and `-top 1` in Training on the watch, and `-show amount` in Food.
 
 ## What is where
@@ -24,9 +26,28 @@ and `-top 1` in Training on the watch, and `-show amount` in Food.
 - `phone/`: the app for iPhone, with everything in it
 - `watch/training/` and `watch/food/`: two apps, so each opens where it is used
 - `shared/`: the 3D body, how it moves, the icons and the colours
+- `library/`: the exercises, and how they are merged
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/`. `shared/Theatre.swift` is the room it stands in, for the
   apps and the pictures alike
+
+## The exercises
+
+`library/exercises.json` is three open sources merged to one library, where an
+exercise is there once with its other names. `node library/build.mjs` rebuilds
+it and says how many there are. It fails on a word it does not know, so
+`library/words.mjs` is where a new muscle, equipment or spelling is added.
+
+- [MoveKit](https://movekit.com): names, muscles and equipment. CC BY 4.0
+- [free-exercise-db](https://github.com/yuhonas/free-exercise-db): instructions.
+  Public domain
+- [wger](https://wger.de): more exercises and instructions. Mostly CC BY-SA, so a
+  text is never mixed with another, and its page names who wrote it
+
+Exercises are the same when their names are, when a source says so, or when
+`JOINED` does. Different resistance is always another exercise. One where no
+source names a muscle is left out. `MOVES` ties an exercise to its movement in
+`shared/Moves.swift`.
 
 ## The body
 

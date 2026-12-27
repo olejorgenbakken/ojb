@@ -1,0 +1,65 @@
+# Progress
+
+Training and food for iPhone and Apple Watch, in `products/progress`. Everything
+here is stated by him unless it says otherwise. It is the only product with these
+exceptions, and nothing on this page applies to Media or to the web.
+
+It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
+`shared/Icons.swift`, and they move to `packages/tokens` when the app itself is built.
+
+## What it is for
+
+- **The app does the job, and he confirms.** Every page has a ready answer when it
+  opens. If he has to type something the app could have known, that is a bug.
+- **It changes the plan by itself, and he can undo.** Every change is in a list with
+  its reason.
+- **It always shows the next step** towards the goal, and avoiding injury is one of
+  the goals.
+- **A figure is calculated, never guessed by a language model.** A day without a log
+  is unknown, never zero.
+
+## Where it differs from the rest of the repo
+
+| Subject       | Here                                                                                   |
+| ------------- | -------------------------------------------------------------------------------------- |
+| Who wins      | Apple's Human Interface Guidelines, at their newest, over this skill                   |
+| Accent        | Green, for what is active, for progress and for muscles that are worked                |
+| Other colours | One fixed colour for each area, always with its icon                                   |
+| Illustration  | The 3D body, and nothing else. No mascots and no drawings                              |
+| Icons         | Everywhere, and as little text as possible. A word stays where an icon is not obvious  |
+| Grouping      | By cause: what leads to something stands beside it. The arrow between them is derived  |
+| Search        | Never for the whole app. Only where something is chosen, such as a food or an exercise |
+
+| Area     | Colour |
+| -------- | ------ |
+| Training | Green  |
+| Food     | Orange |
+| Sleep    | Indigo |
+| Heart    | Pink   |
+| Weight   | Cyan   |
+| Pain     | Red    |
+
+**A colour is never the only thing that says something.** A state has a symbol too: a
+check when it is fine and an exclamation mark when it is near the limit.
+
+**The plates on a bar have the colours of competition plates**: red 25, blue 20, yellow
+15 and green 10 kg. They are things and not states, so red there does not mean pain.
+Offered and not chosen: grey plates.
+
+## The body
+
+- **It is 3D and shows how an exercise is done**, during the workout as well.
+- **It has no face.** It shows a movement, not a person.
+- **It is muscular, so the border of every muscle is seen**, but not so shaded that it
+  looks like plastic. The skin is therefore matte and the border a thin line, which is
+  derived.
+- **It is never cut by the frame it is in.** It stands in a room with one large lamp,
+  which is derived.
+- **The weight on the bar is the weight that is chosen.**
+
+## The watch
+
+**Two apps, Training and Food**, as Apple does with Clock. Each opens at what it is
+for. The crown changes the number, a double tap takes the likely answer, and the watch
+taps the wrist when a rest is over. Food probably has to be installed on its own. That
+is a reading of Apple's documentation and has not been tried.

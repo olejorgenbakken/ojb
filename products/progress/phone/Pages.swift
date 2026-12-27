@@ -282,9 +282,10 @@ struct Training: View {
   @Environment(Model.self) private var model
   @State private var picked = "Chest"
   @State private var at: Int?
+  @State private var path = NavigationPath()
   private var muscle: Muscle { Muscle.all.first { $0.name == picked }! }
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       List {
         Section {
           Stage(
@@ -356,6 +357,9 @@ struct Training: View {
             }
             .frame(height: 120)
           }
+          NavigationLink(value: Place.library(picked)) {
+            Label("Exercises", systemImage: "list.bullet")
+          }
         }
         Section {
           Chart(Muscle.all) { muscle in
@@ -416,6 +420,18 @@ struct Training: View {
       }
       .listSectionSpacing(22)
       .navigationTitle("Training")
+      .opensExercises()
+      .task {
+        await Library.shared.load()
+        let start = UserDefaults.standard
+        if let id = start.string(forKey: "exercise"),
+          let exercise = Library.shared.all.first(where: { $0.id == id })
+        {
+          path.append(Place.exercise(exercise))
+        } else if let muscle = start.string(forKey: "library") {
+          path.append(Place.library(muscle == "all" ? nil : muscle))
+        }
+      }
     }
   }
 }
