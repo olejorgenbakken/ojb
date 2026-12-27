@@ -285,15 +285,18 @@ that says nothing of use. `UNSAFE` holds back texts that ask for a loaded bar
 against the neck, and `TRAINS` corrects a source that names the wrong muscle.
 
 An `own/` entry set to `null` holds back instructions where the exercise cannot
-be identified from its name. The names reviewed so far are alternate walking,
-bear walk 2, bent high pulls, black widow knee slides, Blaze, cable back pressure,
-cable side pressure, core rotation, dumbbell upper chest variation, dynamic side
-hold, front pull narrow, front pull wide, hamstring chokes, hamstring kicks,
-Hercules pillars, high-cable lateral raise, hip hinge, horizontal traction
-isometry, incline static hold, iron cross, leg wheel, mb throw, overhead press
-isometric, pullback, reach ups, row, scissors, skipping, standard, suspended
-crossess, trap press, triceps extensions on cable, triceps extensions on cable
-with bar, upper back, upper external oblique, wall drills and wall-hold rotation.
+be identified from its name. The names reviewed so far are abdominal stabilization,
+abdominals stretch variations one, two, three and four, alternate walking, banded
+shoulder drills, barbell triceps extension, bear walk 2, bent high pulls, bizeps
+curls trifecta, black widow knee slides, Blaze, bodyweight biceps curl, braced
+squat, cable back pressure, cable side pressure, core rotation, dumbbell upper
+chest variation, dynamic side hold, front pull narrow, front pull wide, hamstring
+chokes, hamstring kicks, Hercules pillars, high-cable lateral raise, hip hinge,
+horizontal traction isometry, incline static hold, iron cross, leg wheel, mb
+throw, overhead press isometric, pullback, reach ups, row, scissors, skipping,
+standard, suspended crossess, trap press, triceps extensions on cable, triceps
+extensions on cable with bar, upper back, upper external oblique, wall drills and
+wall-hold rotation.
 
 Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no

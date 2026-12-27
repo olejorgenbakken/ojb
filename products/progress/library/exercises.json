@@ -141,6 +141,16 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "how": [
+   "Stand on both feet with space in front of you",
+   "Jump from both feet and land on one foot with the knee bent",
+   "Regain balance and repeat, landing on the other foot"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "2-to-1-landing",
+   "own": true
+  },
   "sources": [
    "movekit/2-to-1-landing"
   ]
@@ -241,6 +251,16 @@
   "back": 0,
   "level": "beginner",
   "oneSided": true,
+  "how": [
+   "Position yourself sideways on a 45-degree Roman chair with your feet secured",
+   "Lower your torso sideways over the pad",
+   "Return under control, then turn around and repeat on the other side"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "roman-chair-45-degree-side-bend",
+   "own": true
+  },
   "sources": [
    "movekit/roman-chair-45-degree-side-bend"
   ]
@@ -403,15 +423,14 @@
   "back": 0,
   "isHeld": true,
   "how": [
-   "Lie on your back with your knees bent",
-   "Gently pull your belly button toward your spine",
-   "Do not move your hips"
+   "Lie on your back with your knees bent and your feet on the floor",
+   "Gently draw your lower abdomen inward while breathing normally",
+   "Release and repeat"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1828",
-   "licence": "CC-BY-SA 4",
-   "by": "beagle"
+   "own": true
   },
   "sources": [
    "wger/1828"
@@ -482,18 +501,6 @@
   "needs": [],
   "level": "beginner",
   "move": "stretch cobra",
-  "how": [
-   "Lie face down with your hands under your shoulders",
-   "Press into the floor and lift your chest with your elbows slightly bent",
-   "Hold for a few seconds, then slowly lower yourself",
-   "Keep your hips on the ground"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1450",
-   "licence": "CC-BY-SA 4",
-   "by": "hpmbala"
-  },
   "sources": [
    "movekit/abdominals-stretch-variation-one",
    "wger/1450"
@@ -1721,16 +1728,13 @@
   "support": "free",
   "back": 1,
   "how": [
-   "Put all your weight on one leg",
-   "Tilt forward with a neutral back as you lift your other leg behind you",
-   "Slowly come back up using your glutes",
-   "Keep your hips and pelvis level the whole time"
+   "Stand on one leg",
+   "Extend the other leg behind you while keeping your hips facing forward"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1141",
-   "licence": "CC-BY-SA 4",
-   "by": "cleen"
+   "own": true
   },
   "sources": [
    "wger/1141"
@@ -2161,6 +2165,16 @@
   "back": 0,
   "level": "beginner",
   "move": "gym assisted",
+  "how": [
+   "Set the assistance and position yourself on the machine's support",
+   "Hold the handles and bend your elbows to lower your body",
+   "Press back up under control"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "assisted-dip-machine",
+   "own": true
+  },
   "sources": [
    "movekit/assisted-dip-machine"
   ]
@@ -2289,15 +2303,14 @@
   "back": 0,
   "move": "bodyrow",
   "how": [
-   "Lie under a bar and grip it, palms facing you, arms straight and body in line",
-   "Pull your chest toward the bar, bringing your shoulder blades together",
-   "Hold for a moment, then lower slowly until your arms are straight"
+   "Lie beneath a secure low bar and grip it with both hands",
+   "Keep your body straight and pull your chest toward the bar",
+   "Lower until your arms are extended"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1219",
-   "licence": "CC-BY-SA 4",
-   "by": "PaukOne"
+   "own": true
   },
   "sources": [
    "wger/1219"
@@ -3123,6 +3136,16 @@
   "back": 0,
   "level": "beginner",
   "move": "facepull band",
+  "how": [
+   "Secure a band above head height and hold an end in each hand",
+   "Pull your hands toward your face with your elbows out",
+   "Extend your arms under control"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "band-high-face-pull",
+   "own": true
+  },
   "sources": [
    "movekit/band-high-face-pull"
   ]
@@ -3220,6 +3243,16 @@
   "back": 0,
   "level": "beginner",
   "move": "pulldown kneel band",
+  "how": [
+   "Secure a band overhead and kneel facing the anchor",
+   "Hold an end in each hand and pull your elbows down toward your sides",
+   "Extend your arms upward under control"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "band-kneeling-pulldown",
+   "own": true
+  },
   "sources": [
    "movekit/band-kneeling-pulldown"
   ]
@@ -3597,6 +3630,16 @@
   "back": 0,
   "level": "beginner",
   "move": "pulldown band",
+  "how": [
+   "Secure a band overhead and sit facing the anchor",
+   "Hold an end in each hand and pull your elbows down toward your sides",
+   "Extend your arms upward under control"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "band-seated-pulldown",
+   "own": true
+  },
   "sources": [
    "movekit/band-seated-pulldown"
   ]
@@ -3897,6 +3940,16 @@
   "level": "beginner",
   "length": "short",
   "move": "kickback band",
+  "how": [
+   "Stand on a band and hold an end in one hand while hinging forward",
+   "Keep your upper arm beside your torso and straighten your elbow behind you",
+   "Bend your elbow under control and change sides"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "band-tricep-kickbacks",
+   "own": true
+  },
   "sources": [
    "movekit/band-tricep-kickbacks"
   ]
@@ -4497,6 +4550,16 @@
   "level": "advanced",
   "oneSided": true,
   "move": "lunge bulgarian barbell",
+  "how": [
+   "Stand in front of a bench with a barbell across your upper back and one foot resting behind you",
+   "Bend the front knee and hip to lower your body",
+   "Push through the front foot to rise, then change legs"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "barbell-bulgarian-split-squat",
+   "own": true
+  },
   "sources": [
    "movekit/barbell-bulgarian-split-squat"
   ]
@@ -5109,6 +5172,16 @@
   "back": 0,
   "level": "intermediate",
   "move": "press high barbell",
+  "how": [
+   "Lie on a high incline bench holding a barbell above your upper chest",
+   "Bend your elbows to lower the bar toward your chest",
+   "Press upward under control"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "barbell-high-incline-bench-press",
+   "own": true
+  },
   "sources": [
    "movekit/barbell-high-incline-bench-press"
   ]
@@ -5780,6 +5853,16 @@
   "support": "free",
   "back": 2,
   "move": "row bent barbell",
+  "how": [
+   "Hold a barbell with palms facing you and hinge forward at your hips",
+   "Pull the bar toward your torso while keeping your back steady",
+   "Lower it under control"
+  ],
+  "howFrom": {
+   "source": "wger",
+   "id": "1698",
+   "own": true
+  },
   "sources": [
    "wger/1698"
   ]
@@ -6127,6 +6210,16 @@
   "level": "intermediate",
   "oneSided": true,
   "move": "lunge split barbell",
+  "how": [
+   "Stand with a barbell across your upper back and one foot ahead of the other",
+   "Bend both knees to lower your body",
+   "Stand and repeat with the other leg forward"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "barbell-split-squat",
+   "own": true
+  },
   "sources": [
    "movekit/barbell-split-squat"
   ]
@@ -6422,17 +6515,6 @@
   "support": "free",
   "back": 0,
   "move": "extension flat barbell",
-  "how": [
-   "Hold a barbell overhead with a narrow overhand grip",
-   "Lower your forearms behind your upper arms, keeping your elbows overhead",
-   "Extend your forearms overhead again"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "50",
-   "licence": "CC-BY-SA 4",
-   "by": "sevae"
-  },
   "sources": [
    "wger/50"
   ]
@@ -8113,18 +8195,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Curl the dumbbell across your body to your shoulder with your palm facing up",
-   "Curl it across your body to your shoulder with your palm facing down",
-   "Curl it to the outer side of your shoulder while rotating the shoulder outward",
-   "Alternate between the three curls"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1483",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
-  },
   "sources": [
    "wger/1483"
   ]
@@ -8434,18 +8504,6 @@
   "support": "free",
   "back": 0,
   "move": "bodyrow under",
-  "how": [
-   "Grip a waist or chest-high bar, palms facing you, and lean back with straight arms",
-   "Bend your elbows to pull your upper body toward the bar",
-   "Lower yourself back down with control",
-   "Keep your elbows high and your core tight"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1608",
-   "licence": "CC-BY-SA 4",
-   "by": "tenebrizz"
-  },
   "sources": [
    "wger/1608"
   ]
@@ -8562,6 +8620,16 @@
   "level": "intermediate",
   "oneSided": true,
   "move": "lunge reverse",
+  "how": [
+   "Stand on a stable low platform",
+   "Step one foot back off the platform and bend both knees",
+   "Press through the front foot to return, then change legs"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "bodyweight-deficit-reverse-lunge",
+   "own": true
+  },
   "sources": [
    "movekit/bodyweight-deficit-reverse-lunge"
   ]
@@ -9517,18 +9585,6 @@
   "support": "free",
   "back": 0,
   "move": "squat",
-  "how": [
-   "Stand tall, feet slightly wider than your shoulders, plate held straight out in front",
-   "Push your hips back and bend your knees into a squat as far as you can",
-   "Hold for a few moments, then stand back up",
-   "Keep your core tight and a natural arch in your back"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "124",
-   "licence": "CC-BY-SA 4",
-   "by": "sevae"
-  },
   "sources": [
    "wger/124"
   ]
@@ -9786,6 +9842,16 @@
   "level": "beginner",
   "oneSided": true,
   "move": "lunge bulgarian",
+  "how": [
+   "Stand in front of a bench and place one foot behind you on it",
+   "Bend the front knee and hip to lower your body",
+   "Push through the front foot to rise, then change legs"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "bulgarian-split-squat",
+   "own": true
+  },
   "sources": [
    "movekit/bulgarian-split-squat"
   ]
@@ -10405,6 +10471,16 @@
   "back": 0,
   "level": "beginner",
   "move": "facepull cable",
+  "how": [
+   "Stand facing a high cable and hold its bar with both hands",
+   "Pull the bar toward your face with your elbows out",
+   "Extend your arms under control"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "cable-bar-face-pull",
+   "own": true
+  },
   "sources": [
    "movekit/cable-bar-face-pull"
   ]
@@ -10560,6 +10636,16 @@
   "back": 0,
   "level": "beginner",
   "move": "press flat cable",
+  "how": [
+   "Lie on a bench between cable handles and hold one in each hand beside your chest",
+   "Press the handles upward over your chest",
+   "Lower them under control"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "cable-bench-press",
+   "own": true
+  },
   "sources": [
    "movekit/cable-bench-press"
   ]
@@ -11179,6 +11265,16 @@
   "back": 0,
   "level": "beginner",
   "move": "press incline cable",
+  "how": [
+   "Lie on an incline bench between cable handles and hold one in each hand beside your chest",
+   "Press the handles upward over your chest",
+   "Lower them under control"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "cable-incline-bench-press",
+   "own": true
+  },
   "sources": [
    "movekit/cable-incline-bench-press"
   ]
@@ -12033,6 +12129,16 @@
   "back": 0,
   "level": "beginner",
   "move": "facepull kneel cable",
+  "how": [
+   "Kneel facing a high cable and hold an end of the rope in each hand",
+   "Pull your hands toward your face with your elbows out",
+   "Extend your arms under control"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "cable-rope-kneeling-face-pull",
+   "own": true
+  },
   "sources": [
    "movekit/cable-rope-kneeling-face-pull"
   ]
@@ -12404,6 +12510,16 @@
   "back": 0,
   "level": "beginner",
   "move": "facepull seated cable",
+  "how": [
+   "Sit facing a cable and hold an end of the rope in each hand",
+   "Pull your hands toward your face with your elbows out",
+   "Extend your arms under control"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "cable-seated-rope-face-pull",
+   "own": true
+  },
   "sources": [
    "movekit/cable-seated-rope-face-pull"
   ]
@@ -12435,6 +12551,16 @@
   "level": "beginner",
   "oneSided": true,
   "move": "sidebend cable",
+  "how": [
+   "Stand sideways to a low cable and hold its handle in the hand nearest the machine",
+   "Bend your trunk sideways away from the cable",
+   "Return under control and repeat on the other side"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "cable-side-bend",
+   "own": true
+  },
   "sources": [
    "movekit/cable-side-bend"
   ]
@@ -13540,16 +13666,14 @@
   "support": "free",
   "back": 0,
   "how": [
-   "Rest your forearms on the pads, back close to the pad, knees bent at a right angle",
-   "Raise your knees while turning your legs slightly to one side",
-   "Do the same to the other side",
-   "Keep your back upright and look straight ahead"
+   "Support yourself on the pads of a captain's chair and let your legs hang",
+   "Raise your bent knees toward one side of your chest without swinging",
+   "Lower under control and repeat toward the other side"
   ],
   "howFrom": {
    "source": "wger",
    "id": "2675",
-   "licence": "CC-BY-SA 4",
-   "by": "fen"
+   "own": true
   },
   "sources": [
    "wger/2675"
@@ -15851,16 +15975,14 @@
   "back": 0,
   "move": "pullover flat goblet",
   "how": [
-   "Lie across a bench on your upper back and shoulders, one dumbbell above your chest",
-   "Lower the dumbbell back and down in an arc as far as is comfortable",
-   "Raise it slowly along the same arc",
-   "Keep your elbows bent about 15 degrees throughout"
+   "Lie across a bench with your upper back supported and hold a dumbbell above your chest",
+   "Lower the weight behind your head with your elbows slightly bent",
+   "Bring it back above your chest under control"
   ],
   "howFrom": {
    "source": "wger",
    "id": "161",
-   "licence": "CC-BY-SA 3",
-   "by": "powerade69"
+   "own": true
   },
   "sources": [
    "wger/161"
