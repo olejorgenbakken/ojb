@@ -79,6 +79,9 @@ Offered and not chosen: grey plates.
 - **The view fills the whole screen when training**, with the controls on top of it.
 - **A page or card with the exercise at its top has the colour of the scene.** Grey text on
   it is darker than elsewhere, so it can be read, which is derived.
+- **An exercise is shown with its movement wherever it is chosen or comes next**: during a
+  rest, in the watch's list of swaps and in a suggested swap. The watch ends a workout with
+  the trained muscles on the body.
 - **It can be turned, tilted and zoomed.**
 - **It is drawn with SceneKit.** RealityKit was chosen first, but it is missing on the
   watch and adds little to a room this plain.

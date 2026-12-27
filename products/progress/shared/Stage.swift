@@ -291,6 +291,23 @@ struct Stage: View {
   }
 #endif
 
+/// The movement when there is a picture of it, or else the muscle.
+struct ExercisePicture: View {
+  var lift: Lift, width: CGFloat
+  init(_ lift: Lift, _ width: CGFloat) {
+    self.lift = lift
+    self.width = width
+  }
+  var body: some View {
+    if let move = lift.move {
+      Still(name: move, width: width)
+    } else {
+      Icon(.muscle(lift.group), size: width * 0.8).frame(width: width, height: width)
+        .background(.primary.opacity(0.07), in: .rect(cornerRadius: width * 0.24))
+    }
+  }
+}
+
 /// A still of an exercise, taken from the same body.
 struct Still: View {
   var name: String, width: CGFloat = 92

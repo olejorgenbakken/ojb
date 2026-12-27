@@ -315,23 +315,6 @@ struct UpNext: View {
     }
   }
 }
-/// The movement when there is a picture of it, or else the muscle.
-struct ExercisePicture: View {
-  var lift: Lift, width: CGFloat
-  init(_ lift: Lift, _ width: CGFloat) {
-    self.lift = lift
-    self.width = width
-  }
-  var body: some View {
-    if let move = lift.move {
-      Still(name: move, width: width)
-    } else {
-      Icon(.muscle(lift.group), size: width * 0.8).frame(width: width, height: width)
-        .background(.primary.opacity(0.07), in: .rect(cornerRadius: width * 0.24))
-    }
-  }
-}
-
 /// Eaten minus burned is what moves the weight.
 struct Balance: View {
   var body: some View {
@@ -897,7 +880,7 @@ struct ChangeRow: View {
       Group {
         switch change.kind {
         case .swap(_, let from, let to):
-          Icon(.muscle(Library.shared.byID[to].map { Lift($0).group } ?? "Chest"), size: 38)
+          if let exercise = Library.shared.byID[to] { ExercisePicture(Lift(exercise), 44) }
           VStack(alignment: .leading, spacing: 1) {
             Text(Library.name(from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               .strikethrough(change.answer == .yes)

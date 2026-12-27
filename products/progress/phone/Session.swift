@@ -323,14 +323,9 @@ private struct Summary: View {
   var workout: Workout, close: () -> Void
   private let store = Store.shared
   var body: some View {
-    let done = workout.entries.filter { !$0.working.isEmpty }
-    let trained = {
-      var trained = workout
-      trained.entries = done
-      return trained
-    }()
+    let trained = workout.trained
     let records = workout.records(before: store.log)
-    let last = done.flatMap(\.working).map(\.at).max() ?? workout.began
+    let last = trained.entries.flatMap(\.working).map(\.at).max() ?? workout.began
     VStack(spacing: 20) {
       Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35).frame(
         maxHeight: .infinity)

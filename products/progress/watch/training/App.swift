@@ -262,9 +262,14 @@ struct SwapList: View {
             done()
           } label: {
             VStack(alignment: .leading) {
-              let kg = store.opening(match.exercise)
-              Text(match.exercise.name)
-              if kg > 0 { Text("\(kg.formatted()) kg").foregroundStyle(.secondary) }
+              HStack(spacing: 8) {
+                ExercisePicture(Lift(match.exercise), 48)
+                VStack(alignment: .leading) {
+                  let kg = store.opening(match.exercise)
+                  Text(match.exercise.name)
+                  if kg > 0 { Text("\(kg.formatted()) kg").foregroundStyle(.secondary) }
+                }
+              }
               if let why = match.why.first {
                 Label(why.text, systemImage: why.symbol).labelIconToTitleSpacing(4)
                   .font(.sans(13, .caption)).foregroundStyle(.secondary)
@@ -315,22 +320,27 @@ struct Finished: View {
   var workout: Workout, end: () -> Void
   var body: some View {
     let records = workout.records(before: Store.shared.log).count
+    let trained = workout.trained
     VStack(spacing: 10) {
       HStack {
-        fact(
-          "square.stack.3d.up.fill", .go, workout.sets, "Sets")
-        fact("trophy.fill", .yellow, records, "Records")
-      }
+        Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35)
+        VStack(alignment: .leading, spacing: 6) {
+          fact("square.stack.3d.up.fill", .go, workout.sets, "Sets")
+          fact("trophy.fill", .yellow, records, "Records")
+        }.fixedSize()
+      }.padding(.top, 8)
       Button("Done", systemImage: "checkmark", action: end).buttonStyle(.borderedProminent)
         .foregroundStyle(Color.onGo).handGestureShortcut(.primaryAction)
     }.navigationTitle(workout.name)
   }
   private func fact(_ symbol: String, _ tint: Color, _ value: Int, _ name: String) -> some View {
-    VStack(spacing: 2) {
-      Icon(.symbol(symbol, tint), size: 40)
-      Text("\(value)").font(.title3.weight(.semibold)).monospacedDigit()
-      Text(name).font(.caption).foregroundStyle(.secondary)
-    }.frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+    HStack(spacing: 6) {
+      Icon(.symbol(symbol, tint), size: 28)
+      VStack(alignment: .leading, spacing: 0) {
+        Text("\(value)").font(.title3.weight(.semibold)).monospacedDigit()
+        Text(name).font(.caption2).foregroundStyle(.secondary)
+      }
+    }.accessibilityElement(children: .combine)
   }
 }
 struct SetPage: View {
@@ -347,15 +357,18 @@ struct SetPage: View {
           Text(timerInterval: rest.from...rest.until, countsDown: true)
             .font(.sans(60, .largeTitle, bold: true))
             .monospacedDigit().multilineTextAlignment(.center)
+            .lineLimit(1).minimumScaleFactor(0.5)
           ProgressView(timerInterval: rest.from...rest.until, countsDown: true) {
             EmptyView()
           } currentValueLabel: {
             EmptyView()
           }
-          Label(
-            workout.text(kg: store.kg, reps: store.reps),
-            systemImage: entry.lift.way == .stretch ? "figure.flexibility" : "dumbbell.fill"
-          ).labelIconToTitleSpacing(6)
+          HStack(spacing: 8) {
+            ExercisePicture(entry.lift, 40)
+            Text(workout.text(kg: store.kg, reps: store.reps)).fontWeight(.medium)
+          }
+          .accessibilityElement(children: .combine).accessibilityLabel(entry.lift.name)
+          .accessibilityValue(workout.text(kg: store.kg, reps: store.reps))
           // With the wrist down only the time matters.
           HStack {
             Button {

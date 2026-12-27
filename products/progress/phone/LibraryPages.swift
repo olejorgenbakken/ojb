@@ -173,6 +173,7 @@ struct ExercisePage: View {
   var exercise: Exercise
   @State private var others: [Match] = []
   @State private var page = CGSize(width: 400, height: 800)
+  @Environment(\.dynamicTypeSize) private var textSize
   var body: some View {
     let family = Library.shared.family(of: exercise)
     List {
@@ -189,7 +190,10 @@ struct ExercisePage: View {
           .listRowBackground(Color.clear).listRowSeparator(.hidden)
       }.listSectionMargins(.all, 0)
       Section {
-        LazyVGrid(columns: Array(repeating: GridItem(alignment: .top), count: 4), spacing: 16) {
+        let columns = textSize.isAccessibilitySize ? 2 : 4
+        LazyVGrid(
+          columns: Array(repeating: GridItem(alignment: .top), count: columns), spacing: 16
+        ) {
           ForEach(exercise.main, id: \.self) {
             Fact(.muscle(Muscle.group($0)), Muscle.title($0), "Main")
           }

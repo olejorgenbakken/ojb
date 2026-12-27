@@ -4,6 +4,7 @@ import SwiftUI
 /// Where training is done now. A tap chooses, and what a place has is behind its button.
 struct SpotList: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var textSize
   @State private var path: [Spot] = []
   private let store = Store.shared
   var body: some View {
@@ -35,7 +36,10 @@ struct SpotList: View {
           }
         }
         Section {
-          HStack(spacing: 0) {
+          let row =
+            textSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 0))
+          row {
             ForEach(Spot.Kind.allCases, id: \.self) { kind in
               Choice(.symbol(kind.symbol, .go), kind.name, isOn: false) {
                 path = [store.added(.usual(kind))]
@@ -180,8 +184,13 @@ private struct SpotPage: View {
 private struct WeightsRow: View {
   var kit: String
   @Binding var weights: Weights?
+  @Environment(\.dynamicTypeSize) private var textSize
   var body: some View {
-    HStack(spacing: 6) {
+    let row =
+      textSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 6))
+      : AnyLayout(HStackLayout(spacing: 6))
+    row {
       Picker("Lightest", selection: from) {
         Text("Any weight").tag(Double?.none)
         ForEach(lightest, id: \.self) {
@@ -190,6 +199,7 @@ private struct WeightsRow: View {
       }
       if let weights {
         Text("to").foregroundStyle(.secondary)
+          .padding(.leading, textSize.isAccessibilitySize ? 12 : 0)
         Picker("Heaviest", selection: part(\.to, weights)) {
           let most = kit == "barbell" ? 300.0 : kit == "dumbbell" ? 80 : 48
           ForEach(Array(stride(from: weights.from, through: most, by: weights.step)), id: \.self) {

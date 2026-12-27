@@ -335,6 +335,12 @@ extension Workout {
     var seen: Set<String> = []
     return entries.map { Muscle.group($0.lift.main[0]) }.filter { seen.insert($0).inserted }
   }
+  /// Only the exercises that were done.
+  var trained: Workout {
+    var trained = self
+    trained.entries.removeAll(where: \.working.isEmpty)
+    return trained
+  }
   func rested(_ log: Log) -> Double {
     let rested = log.rested(at: .now)
     let parts = Set(entries.flatMap(\.lift.main))
