@@ -253,7 +253,8 @@ struct SessionPage: View {
     }
     .task {
       // The question about Health would cover what is to be looked at.
-      if !UserDefaults.standard.bool(forKey: "quiet") { await Awake.stay() }
+      guard !UserDefaults.standard.bool(forKey: "quiet"), let workout = store.active else { return }
+      await Awake.stay(workout.name) { store.log.workouts.contains { $0.id == workout.id } }
     }
     .task(id: counting) {
       (count, store.felt) = (.planned, nil)
