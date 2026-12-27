@@ -198,23 +198,28 @@ nonisolated struct ReadFailure: Error, CustomStringConvertible {
 struct Fetched<Value: Sendable, Content: View, Placeholder: View>: View {
   let live: Live<Value>
   let noun: String
+  let saysConnection: Bool
   let content: (Value) -> Content
   let placeholder: Placeholder
 
-  /// - Parameter noun: What is being fetched, in the plural.
+  /// - Parameters:
+  ///   - noun: What is being fetched, in the plural.
+  ///   - saysConnection: Whether it says that live updates are lost. There is one
+  ///     connection, so a page says it once.
   init(
-    _ live: Live<Value>, _ noun: String,
+    _ live: Live<Value>, _ noun: String, saysConnection: Bool = true,
     @ViewBuilder content: @escaping (Value) -> Content,
     @ViewBuilder placeholder: () -> Placeholder
   ) {
     self.live = live
     self.noun = noun
+    self.saysConnection = saysConnection
     self.content = content
     self.placeholder = placeholder()
   }
 
   var body: some View {
-    if let error = live.liveError {
+    if saysConnection, let error = live.liveError {
       Text(error)
     }
     if let error = live.error {

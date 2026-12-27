@@ -113,7 +113,7 @@ struct Home: View {
           }
         }
       case .signedIn:
-        Navigation(authError: authError, signOut: signOut)
+        Navigation(authError: authError).focusedSceneValue(\.signOut, signOut)
       }
     }
     .task {

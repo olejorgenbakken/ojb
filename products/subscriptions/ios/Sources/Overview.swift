@@ -2,7 +2,7 @@ import OJBTokens
 import Supabase
 import SwiftUI
 
-nonisolated private struct ShelvesRequest: Encodable {
+nonisolated struct ShelvesRequest: Encodable {
   let section: String
 
   enum CodingKeys: String, CodingKey {
@@ -136,11 +136,7 @@ struct Overview<Top: View>: View {
             HStack {
               name
               Spacer()
-              // As the list draws it beside a link.
-              Image(systemName: "chevron.forward")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(.tertiary)
-                .accessibilityHidden(true)
+              Chevron()
             }
             .contentShape(.rect)
           }
@@ -202,7 +198,10 @@ struct Overview<Top: View>: View {
         VStack(alignment: .leading, spacing: sectionGap) {
           top
           ForEach(shelves, id: \.section.slug) { shelf in
-            Fetched(shelf.live, shelf.section.title.lowercased()) { lists in
+            Fetched(
+              shelf.live, shelf.section.title.lowercased(),
+              saysConnection: shelf.section == shelves.first?.section
+            ) { lists in
               ForEach(lists, id: \.title) { list in
                 VStack(alignment: .leading, spacing: gap) {
                   heading(list, in: shelf.section)
@@ -246,7 +245,10 @@ struct Overview<Top: View>: View {
       Page(title, behind: backing) {
         top
         ForEach(shelves, id: \.section.slug) { shelf in
-          Fetched(shelf.live, shelf.section.title.lowercased()) { lists in
+          Fetched(
+            shelf.live, shelf.section.title.lowercased(),
+            saysConnection: shelf.section == shelves.first?.section
+          ) { lists in
             ForEach(lists, id: \.title) { list in
               heading(list, in: shelf.section).listRowSeparator(.hidden)
               start(of: list, in: shelf.section)

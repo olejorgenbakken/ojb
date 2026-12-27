@@ -86,8 +86,10 @@ struct Picture: View {
 struct Ring: View {
   /// From 0 to 100.
   let share: Double
+  /// With room for the number in it.
+  var isLarge = false
 
-  @ScaledMetric private var size = 16
+  @ScaledMetric private var scale = 1
   private let line = StrokeStyle(lineWidth: 2.5)
 
   var body: some View {
@@ -101,6 +103,8 @@ struct Ring: View {
     .frame(width: size, height: size)
     .accessibilityHidden(true)
   }
+
+  private var size: CGFloat { (isLarge ? 48 : 16) * scale }
 }
 
 /// A page, and the picture it was opened from.

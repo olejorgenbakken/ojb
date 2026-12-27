@@ -8,6 +8,8 @@ nonisolated struct Service: Decodable, Sendable {
   let key: String
   let id: String
   let name: String
+  /// The kind of media it brings something to.
+  let medium: String
   let brings: String
   let status: String
   let isOn: Bool
@@ -23,7 +25,7 @@ nonisolated struct Service: Decodable, Sendable {
   let lastError: String?
 
   enum CodingKeys: String, CodingKey {
-    case name, brings, status
+    case name, medium, brings, status
     case key = "source_key"
     case id = "source_id"
     case isOn = "is_on"
@@ -39,12 +41,14 @@ nonisolated struct Service: Decodable, Sendable {
     case lastError = "last_error"
   }
 
-  var needsAttention: Bool { status == "Failing" || status == "Not connected" }
+  func isIn(_ kind: String) -> Bool { slug(medium) == kind }
+  /// Whether there is something only he can do about it.
+  var needsHim: Bool { status == "Failing" || status == "Not connected" }
   var hasAccount: Bool { signsInWith != nil || asksForKey }
 }
 
 extension Live<[Service]> {
-  fileprivate func follow() async {
+  func follow() async {
     await follow(
       ["settings"], [Query("services", function: "services", [String: String]())]
     ) {
@@ -53,39 +57,111 @@ extension Live<[Service]> {
   }
 }
 
+/// Leads to a service, or to those of one kind. Only what is unusual is said.
 private struct ServiceLink: View {
-  let service: Service
+  let title: String
+  var icon: RecordIcon?
+  let about: String
+  let unusual: String?
+  let destination: Destination
 
   var body: some View {
-    NavigationLink(value: Step.screen(.service(service.key))) {
+    NavigationLink(value: Step.screen(destination)) {
       LabeledContent {
-        Text(service.status)
+        if let unusual { Text(unusual) }
       } label: {
-        Label(service.name, systemImage: RecordIcon(service: service.status).symbol)
+        if let icon {
+          Label {
+            text
+          } icon: {
+            KindIcon(icon: icon)
+          }
+        } else {
+          text
+        }
       }
     }
+  }
+
+  private var text: some View {
+    VStack(alignment: .leading) {
+      Text(title)
+      Text(about).step(.sm).foregroundStyle(Color("fg-muted", bundle: .tokens))
+    }
+  }
+}
+
+/// As wide whatever it shows, so the names beside it stand in line.
+private struct KindIcon: View {
+  let icon: RecordIcon
+
+  @ScaledMetric private var width = 24
+
+  var body: some View {
+    Image(systemName: icon.symbol).frame(width: width)
   }
 }
 
 private struct ServicePlaceholders: View {
   var body: some View {
-    ForEach(0..<4, id: \.self) { _ in LabeledContent("A service", value: "Working") }
+    ForEach(0..<4, id: \.self) { _ in LabeledContent("A service", value: "On") }
   }
 }
 
-/// Everything data comes from. What needs him comes first.
+/// Something only he can do, and the button that starts it.
+private struct WaitingService: View {
+  let service: Service
+
+  @Environment(\.next) private var next
+  @Environment(\.dynamicTypeSize) private var size
+  @Environment(\.appearsActive) private var isActive
+
+  var body: some View {
+    let action = service.status == "Failing" ? "Fix" : "Connect"
+    let layout =
+      size.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+    layout {
+      Label {
+        VStack(alignment: .leading) {
+          Text(service.name)
+          Text(service.brings).step(.sm).foregroundStyle(Color("fg-muted", bundle: .tokens))
+          if let cause = service.lastError {
+            Text(cause).step(.sm).foregroundStyle(Color("danger", bundle: .tokens))
+          }
+        }
+      } icon: {
+        KindIcon(icon: RecordIcon(section: slug(service.medium)))
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
+      Button {
+        next?.wrappedValue = .screen(.service(service.key))
+      } label: {
+        // The button is grey in a window that is not in use.
+        Text(action).foregroundStyle(Color(isActive ? "bg" : "fg", bundle: .tokens))
+      }
+      .buttonStyle(.borderedProminent)
+      .tint(Color("fg", bundle: .tokens))
+      .accessibilityLabel("\(action) \(service.name)")
+    }
+  }
+}
+
+/// Everything data comes from: what needs him, and then one row for each kind.
 struct ServicesPage: View {
   @State private var live = Live<[Service]>()
 
   var body: some View {
     Panel(title: "Services") {
       Fetched(live, "services") { services in
-        let waiting = services.filter(\.needsAttention)
-        if !waiting.isEmpty {
-          Section { ForEach(waiting, id: \.key) { ServiceLink(service: $0) } }
-        }
-        Section {
-          ForEach(services.filter { !$0.needsAttention }, id: \.key) { ServiceLink(service: $0) }
+        let waiting = services.filter(\.needsHim)
+        if waiting.isEmpty {
+          Section { rest(of: services) }
+        } else {
+          Section("Needs you") {
+            ForEach(waiting, id: \.key) { WaitingService(service: $0) }
+          }
+          Section("Everything else") { rest(of: services) }
         }
       } placeholder: {
         ServicePlaceholders()
@@ -95,84 +171,53 @@ struct ServicesPage: View {
     .focusedSceneValue(\.refresh, live.refresh)
     .task { await live.follow() }
   }
+
+  private func rest(of services: [Service]) -> some View {
+    // In the order the services have.
+    let kinds: [String] = services.filter { !$0.needsHim }.reduce(into: []) { found, service in
+      if !found.contains(service.medium) { found.append(service.medium) }
+    }
+    return ForEach(kinds, id: \.self) { kind in link(kind, services) }
+  }
+
+  private func link(_ kind: String, _ services: [Service]) -> some View {
+    let all = services.filter { $0.medium == kind }
+    let rest = all.filter { !$0.needsHim }
+    let off = rest.count { !$0.isOn }
+    return ServiceLink(
+      title: kind, icon: RecordIcon(section: slug(kind)),
+      about: rest.map(\.name).joined(separator: ", "),
+      unusual: off > 0 ? "\(off) off" : nil,
+      // One service is the page of its kind.
+      destination: all.count == 1 ? .service(all[0].key) : .medium(slug(kind)))
+  }
 }
 
-/// Those that need him, and the way to the rest.
-struct ServicesShelf: View {
-  let open: (Destination) -> Void
+/// The services of one kind of media.
+struct MediumServicesPage: View {
+  /// As in an address.
+  let kind: String
 
   @State private var live = Live<[Service]>()
-  @Space(.sm) private var gap
 
   var body: some View {
-    #if os(macOS)
-      VStack(alignment: .leading, spacing: gap) {
-        Button {
-          open(.services)
-        } label: {
-          HStack(alignment: .firstTextBaseline) {
-            heading
-            Image(systemName: "chevron.forward")
-              .foregroundStyle(Color("fg-muted", bundle: .tokens))
-              .accessibilityHidden(true)
-          }
-          .contentShape(.rect)
+    let services = live.value?.filter { $0.isIn(kind) } ?? []
+    Panel(title: services.first?.medium ?? "") {
+      Fetched(live, "services") { _ in
+        if services.isEmpty { Text("Not found") }
+        ForEach(services, id: \.key) { service in
+          ServiceLink(
+            title: service.name, about: service.brings,
+            unusual: service.needsHim ? service.status : service.isOn ? nil : "Off",
+            destination: .service(service.key))
         }
-        .buttonStyle(.plain)
-        .help("Show all")
-        rows
+      } placeholder: {
+        ServicePlaceholders()
       }
-      .task { await live.follow() }
-    #else
-      NavigationLink(value: Step.screen(.services)) { heading }
-        .listRowSeparator(.hidden)
-        // On one row, because a list drops those that are scrolled away.
-        .task { await live.follow() }
-      rows
-    #endif
-  }
-
-  private var heading: some View {
-    HStack(alignment: .firstTextBaseline) {
-      Image(systemName: RecordIcon(section: "services").symbol).imageScale(.small)
-      Text("Services")
     }
-    .step(.lg, emphasis: true)
-    .accessibilityElement()
-    .accessibilityLabel("Services")
-    .accessibilityAddTraits(.isHeader)
-  }
-
-  private var rows: some View {
-    Fetched(live, "services") { services in
-      let waiting = services.filter(\.needsAttention)
-      if waiting.isEmpty {
-        Text("Every service works").listRowSeparator(.hidden)
-      }
-      ForEach(waiting, id: \.key) { service in
-        #if os(macOS)
-          Button {
-            open(.service(service.key))
-          } label: {
-            HStack {
-              Label(service.name, systemImage: RecordIcon(service: service.status).symbol)
-              Spacer()
-              Text(service.status)
-              Image(systemName: "chevron.forward")
-                .foregroundStyle(Color("fg-muted", bundle: .tokens))
-                .accessibilityHidden(true)
-            }
-            .contentShape(.rect)
-          }
-          .buttonStyle(.plain)
-          .frame(maxWidth: 400)
-        #else
-          ServiceLink(service: service)
-        #endif
-      }
-    } placeholder: {
-      ServicePlaceholders()
-    }
+    .refreshable { await live.refresh() }
+    .focusedSceneValue(\.refresh, live.refresh)
+    .task { await live.follow() }
   }
 }
 
@@ -256,14 +301,6 @@ struct ServicePage: View {
         )
         .disabled(isBusy)
       }
-      LabeledContent("Status") {
-        // Not a label, which takes all the height it is offered here.
-        HStack {
-          Image(systemName: RecordIcon(service: service.status).symbol)
-            .accessibilityHidden(true)
-          Text(isFetching ? "Fetching" : service.status)
-        }
-      }
       if let date = service.lastFetchedAt {
         let row = LabeledContent(
           "Fetched", value: date.formatted(date: .abbreviated, time: .shortened))
@@ -274,11 +311,14 @@ struct ServicePage: View {
         }
       }
       if service.canFetch {
-        Button("Fetch now", systemImage: "arrow.clockwise") { Task { await fetch(service) } }
-          .disabled(isBusy || isFetching)
+        Button(isFetching ? "Fetching" : "Fetch now", systemImage: "arrow.clockwise") {
+          Task { await fetch(service) }
+        }
+        .disabled(isBusy || isFetching)
       }
       if let cause = service.lastError {
         Text("Fetch from \(service.name) failed: \(cause)")
+          .foregroundStyle(Color("danger", bundle: .tokens))
       }
       if let error {
         Text(error)

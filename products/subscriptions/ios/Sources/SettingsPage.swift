@@ -1,4 +1,5 @@
 import OJBTokens
+import Supabase
 import SwiftUI
 
 /// A form on the page colour.
@@ -50,6 +51,9 @@ extension View {
   struct SettingsWindow: View {
     var body: some View {
       TabView {
+        Tab("Account", systemImage: "person.crop.circle") {
+          Panel(title: "Account") { AccountSettings() }
+        }
         Tab("Media", systemImage: "square.stack") {
           Panel(title: "Media") {
             PreferencesError()
@@ -74,6 +78,7 @@ extension View {
   struct SettingsPage: View {
     var body: some View {
       Panel(title: "Settings") {
+        AccountSettings()
         PreferencesError()
         MediaSettings()
         DetailSettings()
@@ -82,6 +87,35 @@ extension View {
     }
   }
 #endif
+
+/// Who he is signed in as, and the way out.
+private struct AccountSettings: View {
+  @State private var error: String?
+
+  var body: some View {
+    Section {
+      if let email = supabase.auth.currentSession?.user.email {
+        LabeledContent("Signed in as", value: email)
+      }
+      Button("Sign out", systemImage: "rectangle.portrait.and.arrow.right") {
+        Task {
+          do {
+            try await supabase.auth.signOut()
+          } catch {
+            self.error = describe("Sign-out", error)
+          }
+        }
+      }
+      if let error {
+        Text(error)
+      }
+    } header: {
+      #if !os(macOS)
+        Text("Account")
+      #endif
+    }
+  }
+}
 
 private struct PreferencesError: View {
   var body: some View {

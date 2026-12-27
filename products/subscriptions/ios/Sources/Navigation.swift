@@ -32,18 +32,20 @@ nonisolated private struct Contents: Hashable {
 enum Place: String, CaseIterable {
   case home, updates, profiles
 
-  var title: String { rawValue.capitalized }
+  var title: String { self == .profiles ? "Profile" : rawValue.capitalized }
   var symbol: String { RecordIcon(section: rawValue).symbol }
   var destination: Destination { self == .home ? .home : .section(rawValue) }
 }
 
-/// The front page, a section, or a list in one, and what is under Profiles.
+/// The front page, a section, or a list in one, and what is under Profile.
 /// Written as `games/Library` where it is remembered.
 enum Destination: Hashable, RawRepresentable {
   case home
   case section(String)
   case list(section: String, title: String)
   case services
+  /// The services of one kind of media.
+  case medium(String)
   case service(String)
   case settings
 
@@ -60,8 +62,11 @@ enum Destination: Hashable, RawRepresentable {
         }
     case 2:
       self =
-        parts[0] == "services"
-        ? .service(parts[1]) : .list(section: parts[0], title: parts[1])
+        switch parts[0] {
+        case "services": .service(parts[1])
+        case "medium": .medium(parts[1])
+        default: .list(section: parts[0], title: parts[1])
+        }
     default: return nil
     }
   }
@@ -72,6 +77,7 @@ enum Destination: Hashable, RawRepresentable {
     case .section(let slug): slug
     case .list(let section, let title): "\(section)/\(title)"
     case .services: "services"
+    case .medium(let slug): "medium/\(slug)"
     case .service(let key): "services/\(key)"
     case .settings: "settings"
     }
@@ -79,7 +85,7 @@ enum Destination: Hashable, RawRepresentable {
 
   var section: String? {
     switch self {
-    case .home, .services, .service, .settings: nil
+    case .home, .services, .medium, .service, .settings: nil
     case .section(let slug), .list(let slug, _): slug
     }
   }
@@ -97,7 +103,6 @@ enum Step: Hashable {
 /// places to a sidebar.
 struct Navigation: View {
   let authError: String?
-  let signOut: () -> Void
 
   @State private var live = Live<Contents>()
   #if os(macOS)
@@ -179,7 +184,6 @@ struct Navigation: View {
       }
       .focusedSceneValue(\.shortcuts, shortcuts)
       .focusedSceneValue(\.destination, $destination)
-      .focusedSceneValue(\.signOut, signOut)
       .onChange(of: Notifier.shared.opened, initial: true) { showOpened() }
       .onChange(of: live.value, initial: true) {
         // A window is never empty, also when the list it remembers is gone.
@@ -214,12 +218,9 @@ struct Navigation: View {
     private func go(to destination: Destination) { self.destination = destination }
     private func refresh() async {}
 
-    @ViewBuilder private func top(_ slug: String) -> some View {
-      if slug == Place.profiles.rawValue {
-        You(signOut: signOut)
-        ServicesShelf(open: go)
-      }
-    }
+    /// The sidebar says what is wrong with the sections.
+    private var top: some View { EmptyView() }
+    private var notices: some View { EmptyView() }
   #else
     private var content: some View {
       TabView(selection: $place) {
@@ -296,17 +297,33 @@ struct Navigation: View {
     }
 
     private func go(to destination: Destination) {
-      if case .list(_, let title) = destination { chosen = title }
+      guard case .list(let slug, let title) = destination, kind(.section(slug)) != nil else {
+        path(in: place).wrappedValue.append(.screen(destination))
+        return
+      }
+      // A list in the bar is a choice in its kind.
+      let start = Step.screen(.section(slug))
+      if paths[place]?.first != start { path(in: place).wrappedValue = [start] }
+      chosen = title
     }
     private func refresh() async { await live.refresh() }
 
-    @ViewBuilder private func top(_ slug: String) -> some View {
+    /// What is wrong, for a page that has placeholders of its own.
+    @ViewBuilder private var notices: some View {
       if let authError {
         Text(authError)
       }
-      if slug == Place.profiles.rawValue {
-        You(signOut: signOut)
-        ServicesShelf(open: go)
+      if live.value == nil || live.error != nil {
+        Fetched(live, "sections") { _ in
+        } placeholder: {
+          EmptyView()
+        }
+      }
+    }
+
+    @ViewBuilder private var top: some View {
+      if let authError {
+        Text(authError)
       }
       if live.value == nil || live.error != nil {
         Fetched(live, "sections") { _ in
@@ -320,11 +337,19 @@ struct Navigation: View {
   @ViewBuilder private func screen(_ destination: Destination) -> some View {
     switch destination {
     case .services: ServicesPage()
+    case .medium(let slug): MediumServicesPage(kind: slug).id(slug)
     case .service(let key): ServicePage(key: key).id(key)
     case .settings:
       #if !os(macOS)
         SettingsPage()
       #endif
+    case Place.profiles.destination:
+      ProfilePage(
+        section: live.value?.section(Place.profiles.rawValue), media: live.value?.media ?? [],
+        isWaiting: live.value == nil && live.error == nil, open: go, refresh: refresh
+      ) {
+        notices
+      }
     default: listed(destination)
     }
   }
@@ -341,7 +366,7 @@ struct Navigation: View {
           if section.lists.count == 1, let list = section.lists.first {
             RecordsPage(section: section, title: list, tables: tables)
           } else {
-            overview(section.title, .all, of: [section], slug)
+            overview(section.title, .all, of: [section])
           }
         } else {
           missing(slug)
@@ -352,7 +377,7 @@ struct Navigation: View {
         } else {
           missing(slug)
         }
-      case .services, .service, .settings: EmptyView()
+      case .services, .medium, .service, .settings: EmptyView()
       }
     } else {
       waiting(destination)
@@ -360,10 +385,10 @@ struct Navigation: View {
   }
 
   private func overview(
-    _ title: String, _ extent: Extent, of sections: [ListSection], _ slug: String = ""
+    _ title: String, _ extent: Extent, of sections: [ListSection]
   ) -> some View {
     Overview(title, extent, of: sections, open: go, refresh: refresh) {
-      top(slug)
+      top
     }
     .id(sections)
   }
@@ -371,14 +396,14 @@ struct Navigation: View {
   /// A section without rows is not among the sections.
   private func missing(_ slug: String) -> some View {
     Page(Place(rawValue: slug)?.title ?? "") {
-      top(slug)
+      top
       Text("No rows")
     }
   }
 
   private func waiting(_ destination: Destination) -> some View {
     Page(Place.allCases.first { $0.destination == destination }?.title ?? "") {
-      top(destination.section ?? "")
+      top
     }
   }
 
@@ -563,6 +588,7 @@ extension EnvironmentValues {
     @ViewBuilder let screen: (Destination) -> Over
     @ViewBuilder let page: (RecordPage) -> Next
     @State private var path: [Step] = []
+    @State private var next: Step?
 
     var body: some View {
       NavigationStack(path: $path) {
@@ -574,6 +600,12 @@ extension EnvironmentValues {
         }
       }
       .environment(\.openPage) { path.append(.page(Visit(page: $0))) }
+      .environment(\.next, $next)
+      .onChange(of: next) { _, step in
+        guard let step else { return }
+        path.append(step)
+        next = nil
+      }
       .onChange(of: Notifier.shared.opened, initial: true) { _, opened in
         guard isLog, case .page(let page) = opened else { return }
         path = [.page(Visit(page: page))]
@@ -604,7 +636,9 @@ extension EnvironmentValues {
 
     var body: some View {
       let link = NavigationLink(value: Destination.section(section.slug)) {
-        SidebarLabel(section.title, symbol: RecordIcon(section: section.slug).symbol)
+        SidebarLabel(
+          Place(rawValue: section.slug)?.title ?? section.title,
+          symbol: RecordIcon(section: section.slug).symbol)
       }
       if section.lists.count == 1 {
         // A heading over one list would say the same thing twice.
