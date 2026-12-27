@@ -4,8 +4,8 @@ Training and food for iPhone and Apple Watch, in `products/progress`. Everything
 here is stated by him unless it says otherwise. It is the only product with these
 exceptions, and nothing on this page applies to Media or to the web.
 
-It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
-`shared/Icons.swift`, and they move to `packages/tokens` when the app itself is built.
+The colours and the logo come from the voice `stabel` in `packages/tokens`, and `voices.md` says what
+each one means. The icons are in `shared/Icons.swift`.
 
 ## What it is for
 
@@ -51,15 +51,25 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
   there". There is one watch app.
 - **Signing and uploading happen on GitHub, never on the Mac.** His words: "I don't have the ability to
   sign into xcode on this machine because of company policy". `store/testflight.md` has the steps.
-- The name and the web address are not decided. He wants his own domain, and says the problem is
-  competitors and which domains are free.
+- **The app is called Stabel**, on iPhone and on the watch. It is Norwegian for a stack. Folders,
+  targets and identifiers still say Progress and Training, since nobody sees them.
+- **It has a logo: three slanted slabs, in sand on copper.** Approved. It is a stack and an S, with
+  one slope and upright ends. The drawing is `STABEL_MARK` in `packages/tokens`, and the copper of
+  the icon is the copper of the app.
+- **The brand is not finished.** By the list in `icons-and-imagery.md`:
+  - Done 2026-12-28: no app called Stabel in the App Store in seven countries, the app icon seen on
+    an iPhone and drawn in every variant, and the name in the app and the listing.
+  - Open: names outside the App Store, trademark for name and logo, the nearest logos in the same
+    field, 16px, the icon on a watch, the domain, the favicon in a tab, the screenshots, and the picture for
+    shared links. `stabel.app` and `stabel.fit` were free, and neither is registered. `stabel.no`
+    and `stabel.com` are taken.
 
 ## Where it differs from the rest of the repo
 
 | Subject       | Here                                                                                   |
 | ------------- | -------------------------------------------------------------------------------------- |
 | Who wins      | Apple's Human Interface Guidelines, at their newest, over this skill                   |
-| Accent        | Green, for what is active, for progress and for muscles that are worked                |
+| Accent        | Copper, for what is active, for progress and for muscles that are worked               |
 | Other colours | One fixed colour for each area, always with its icon                                   |
 | Illustration  | The 3D body, and nothing else. No mascots and no drawings                              |
 | Icons         | Everywhere, and as little text as possible. A word stays where an icon is not obvious  |
@@ -68,11 +78,11 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
 
 | Area     | Colour |
 | -------- | ------ |
-| Training | Green  |
-| Food     | Orange |
-| Sleep    | Indigo |
-| Heart    | Pink   |
-| Weight   | Cyan   |
+| Training | Copper |
+| Food     | Green  |
+| Sleep    | Violet |
+| Heart    | Rose   |
+| Weight   | Blue   |
 | Pain     | Red    |
 
 **A colour is never the only thing that says something.** A state has a symbol too: a
@@ -161,15 +171,21 @@ Provisional, chosen while he was away and not confirmed by him:
 
 ## The first launch
 
-**The welcome is filled in from Health** (weight, height, age and sex), so a person types less. He
-decided that, and that it must work when Health is refused.
+- **What the app is used for is chosen in the welcome**, and it says what happens when something is
+  off.
+- **The welcome is short, and a feature is set up when it is first met.** He asked for both to be
+  looked into.
+- **Weight, height, age and sex are filled in from Health**, so a person types less, and it must work
+  when Health is refused.
 
 Provisional, how it was done and not confirmed by him:
 
-- It is one page, You, before the first session. Health is asked for by its button, not by the page.
-- The answers are kept for the food plan, which is still set up the first time it is wanted.
-- The page is gone when food is off, and weight is gone from it when weight is off.
-- Every field can be left empty. Skip keeps no typed answer.
+- Three pages: goal and place, what is shown, and the first session.
+- The longest session and what comes first are changed on the session itself, which follows at once.
+- Weight, height, age and sex moved from the welcome to the food plan, the only place that uses them.
+- Everything is still on to begin with. Calories and nutrients are chosen with the first food plan.
+- What is on takes no room before it is set up, other than the one place that offers it.
+- One line for each switch says what goes when it is off, before it is turned off.
 
 ## What a person can leave out
 
@@ -193,7 +209,7 @@ How the rest works was chosen while he was away, so it is provisional:
   "hidden", and the app never offers to turn it on again.
 - The page does not ask why, and there is no "sensitive" mode, since that would name the person
   instead of the choice.
-- The eye is on the first page of the welcome too, since the body is shown on the third.
+- The switches come before the first body in the welcome, so it is never shown to someone who turns it off.
 - Training is the same whatever is off.
 - A plan for losing or gaining becomes one that keeps the weight while weight is off, and comes
   back when it is on again. The app does not change the plan in between.

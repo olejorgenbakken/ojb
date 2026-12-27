@@ -198,6 +198,9 @@ catalogs:
     '@commitlint/config-conventional':
       specifier: ^19.0.0
       version: 19.8.1
+    '@fontsource-variable/hubot-sans':
+      specifier: ^6.0.1
+      version: 6.0.1
     '@fontsource-variable/instrument-sans':
       specifier: ^5.3.1
       version: 5.3.1
@@ -284,6 +287,9 @@ importers:
 
   packages/tokens:
     dependencies:
+      '@fontsource-variable/hubot-sans':
+        specifier: 'catalog:'
+        version: 6.0.1
       '@fontsource-variable/instrument-sans':
         specifier: 'catalog:'
         version: 5.3.1
@@ -562,6 +568,9 @@ packages:
 
   '@emnapi/wasi-threads@1.2.2':
     resolution: {integrity: sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA==}
+
+  '@fontsource-variable/hubot-sans@6.0.1':
+    resolution: {integrity: sha512-hXq7V8u2hG3mCRLSvp99/hn96NP3k1WzUjbXWgu5ZB1GRphQPizpB4SgzstZalJMV47urTOYowylKGbidIvf3Q==}
 
   '@fontsource-variable/instrument-sans@5.3.1':
     resolution: {integrity: sha512-wzGCv+XcXpLmEGHols6perKNHgP9yzf4Qvrr2Q7z10wb2SxAHmYJDsVzXSGhBrabKMalfFHBC0zOIL6MiGkK9A==}
@@ -2746,6 +2755,8 @@ snapshots:
     dependencies:
       tslib: 2.9.1
     optional: true
+
+  '@fontsource-variable/hubot-sans@6.0.1': {}
 
   '@fontsource-variable/instrument-sans@5.3.1': {}
 

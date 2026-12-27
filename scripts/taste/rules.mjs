@@ -133,14 +133,16 @@ export const RULES = [
     // Not anchored to the line start: these are usually written inline, as
     // `:root { --radius: 0 }`, and an anchored pattern silently missed every
     // one of them.
-    pattern: /--(?:radius|motion)[\w-]*\s*:/gu,
+    pattern:
+      /--(?:radius|motion|brand|on-brand|area|near|font-display|weight-display)[\w-]*\s*:/gu,
     reason: "a product picks a voice, not values — voices.md",
   },
   {
     id: "no-accent-tokens",
     files: /\.(css|tsx?)$/u,
-    pattern: /--(?:primary|accent|brand|success|warning|info)\b/gu,
-    reason: "the palette is greyscale; --danger is the only colour — colour.md",
+    pattern: /--(?:primary|accent|success|warning|info)\b/gu,
+    reason:
+      "no accent or state colours; --brand and --danger are the only two shared — colour.md",
   },
   {
     id: "no-danger-fill",

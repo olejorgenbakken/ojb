@@ -19,7 +19,7 @@ struct SpotList: View {
                   dismiss()
                 } label: {
                   HStack(spacing: 14) {
-                    Icon(.symbol(spot.kind.symbol, .go), solid: spot.id == store.log.spot.id)
+                    Icon(.symbol(spot.kind.symbol, .brand), solid: spot.id == store.log.spot.id)
                     Text(spot.name).fontWeight(.medium)
                     Spacer()
                   }.contentShape(.rect)
@@ -41,7 +41,7 @@ struct SpotList: View {
             ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 0))
           row {
             ForEach(Spot.Kind.allCases, id: \.self) { kind in
-              Choice(.symbol(kind.symbol, .go), kind.name, isOn: false) {
+              Choice(.symbol(kind.symbol, .brand), kind.name, isOn: false) {
                 path = [store.added(.usual(kind))]
               }
             }
@@ -85,7 +85,7 @@ private struct SpotPage: View {
               Text("Choose when near")
               if finding { Text("Finding").foregroundStyle(.secondary) }
             }
-          }.tint(.go).disabled(finding)
+          }.tint(.brand).disabled(finding)
           if let problem {
             Button(problem) { open(URL(string: UIApplication.openSettingsURLString)!) }
           }
@@ -112,10 +112,16 @@ private struct SpotPage: View {
         if !swaps.isEmpty {
           Section {
             ForEach(swaps, id: \.id) { swap in
-              VStack(alignment: .leading) {
-                Text(Library.name(swap.to))
-                Text(Library.name(swap.from)).font(.sans(13, .caption)).foregroundStyle(.secondary)
-              }
+              HStack(spacing: 12) {
+                if let exercise = Library.shared.byID[swap.to], Lift(exercise).hasStage {
+                  ExercisePicture(Lift(exercise), 44).accessibilityHidden(true)
+                }
+                VStack(alignment: .leading) {
+                  Text(Library.name(swap.to))
+                  Text("Instead of \(Library.name(swap.from))")
+                    .font(.sans(13, .caption)).foregroundStyle(.secondary)
+                }
+              }.accessibilityElement(children: .combine)
             }
             .onDelete { rows in
               for swap in rows.map({ swaps[$0] }) { spot.swaps[swap.plan]?[swap.from] = nil }
@@ -153,7 +159,7 @@ private struct SpotPage: View {
         Text(Exercise.equipment(kit)).foregroundStyle(isOn ? .primary : .secondary)
         Spacer()
         Image(systemName: isOn ? "checkmark.circle.fill" : "circle").font(.title3)
-          .foregroundStyle(isOn ? AnyShapeStyle(Color.go) : AnyShapeStyle(.tertiary))
+          .foregroundStyle(isOn ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.tertiary))
           .contentTransition(.symbolEffect(.replace))
       }.contentShape(.rect)
     }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])

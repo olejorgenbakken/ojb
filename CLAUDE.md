@@ -207,16 +207,28 @@ A new session is for work none of these own. It is closed when the work is in `m
 ## Simulators are shared
 
 All sessions run on one Mac, and too many simulators at once make it unusable for the
-owner.
+owner. So everyone uses the same pair, which stays on: `Shared iPhone` and `Shared Watch`.
 
-- **At most two are booted on the whole Mac**, counting everyone's: one iPhone and one
-  watch. Look first with `xcrun simctl list devices booted`.
-- **When it is full, do other work and look again later.** Never shut down a simulator
-  another session is using. Ask that session if it has been left on.
-- **Boot it when you are ready to look, and shut it down right after**, with
-  `xcrun simctl shutdown <id>`. Build first, for `generic/platform=iOS Simulator` or
-  `generic/platform=watchOS Simulator`, since that needs none booted.
-- **One build at a time in each session**, and none left running in the background.
+- **Use no other simulator, and make no new one.** Another screen size is an exception:
+  shut the shared one of that kind down during your turn, and start it again after.
+- **Build before your turn**, for `generic/platform=iOS Simulator` or
+  `generic/platform=watchOS Simulator`. One build at a time in each session.
+- **Take a turn before you install, open or change anything.** Both devices go together,
+  since an installed app replaces the one from another session:
+
+  ```sh
+  mkdir /tmp/shared-simulators && echo "<session name>" > /tmp/shared-simulators/who
+  rm -r /tmp/shared-simulators   # when done
+  ```
+
+  If `mkdir` fails, `who` says whose turn it is. Do other work and try again later. Keep a
+  turn under ten minutes. Ask that session if it takes longer, and never remove its turn.
+
+- **Name the device**: `SIMULATOR="Shared Watch" products/progress/run.sh training`.
+- **Open the app with `-example YES`**, so that nothing is saved, and put back what you change,
+  such as text size or dark mode. Do not erase the devices or delete the app.
+- **Leave them on.** If they are off, start them with `xcrun simctl boot "Shared iPhone"` and
+  the same for the watch.
 
 ## Commits
 

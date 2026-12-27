@@ -35,7 +35,7 @@ struct Session: View {
         }
       }
       .sheet(isPresented: $swapping) { SwapSheet() }
-      .sheet(isPresented: $pain) { PainSheet().tint(.go) }
+      .sheet(isPresented: $pain) { PainSheet().tint(.brand) }
       .onAppear {
         if ProcessInfo.processInfo.arguments.contains("-taken") { swapping = true }
         if ProcessInfo.processInfo.arguments.contains("-ending") { ending = true }
@@ -114,7 +114,7 @@ private struct SetPage: View {
           row {
             HStack(spacing: 5) {
               ForEach(0..<entry.sets, id: \.self) { set in
-                Capsule().fill(set < entry.working.count ? Color.go : .primary.opacity(0.22))
+                Capsule().fill(set < entry.working.count ? Color.brand : .primary.opacity(0.22))
                   .frame(width: 20, height: 7)
               }
             }
@@ -125,7 +125,7 @@ private struct SetPage: View {
                 Text(why.text).foregroundStyle(why.isUp ? .primary : .secondary)
               } icon: {
                 Image(systemName: why.symbol)
-                  .foregroundStyle(why.isUp ? AnyShapeStyle(Color.go) : AnyShapeStyle(.secondary))
+                  .foregroundStyle(why.isUp ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.secondary))
               }
             }
           }.labelIconToTitleSpacing(6)
@@ -158,7 +158,7 @@ private struct SetPage: View {
     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
       ForEach(Array(entry.working.enumerated().suffix(3)), id: \.offset) { index, set in
         GridRow {
-          Image(systemName: "checkmark").foregroundStyle(Color.go)
+          Image(systemName: "checkmark").foregroundStyle(Color.brand)
             .accessibilityLabel("Set \(index + 1) done")
           if entry.lift.way == .stretch {
             Text(Workout.side(index))
@@ -191,7 +191,7 @@ private struct SetPage: View {
           .sans(19, .headline, bold: true)
         )
         .frame(maxWidth: .infinity, minHeight: 44)
-      }.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
+      }.buttonStyle(.glassProminent).foregroundStyle(Color.onBrand)
     } else {
       Text("Reps left").font(.sans(20, .title3, bold: true)).frame(
         maxWidth: .infinity, alignment: .leading)
@@ -209,7 +209,7 @@ private struct SetPage: View {
               .minimumScaleFactor(0.6).frame(maxWidth: .infinity, minHeight: 56)
           }.buttonBorderShape(.roundedRectangle(radius: 20))
           if left == Coach.aim {
-            button.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
+            button.buttonStyle(.glassProminent).foregroundStyle(Color.onBrand)
           } else {
             button.buttonStyle(.glass).tint(.primary)
           }
@@ -258,7 +258,7 @@ private struct Rest: View {
         } label: {
           Label("Skip", systemImage: "forward.fill").fontWeight(.medium)
             .frame(maxWidth: .infinity).padding(.vertical, 8)
-        }.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
+        }.buttonStyle(.glassProminent).foregroundStyle(Color.onBrand)
       }
       if permission == .notDetermined {
         Text("A notification says when the rest is over").font(.sans(15, .subheadline))
@@ -298,7 +298,7 @@ private struct Hold: View {
           store.hold == nil ? "Start" : "Done",
           systemImage: store.hold == nil ? "play.fill" : "checkmark"
         ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-      }.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
+      }.buttonStyle(.glassProminent).foregroundStyle(Color.onBrand)
     }
     // Nobody touches the phone in a stretch, so it would go dark in the middle of it.
     .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -380,12 +380,12 @@ private struct Summary: View {
       }
       Facts {
         Fact(
-          .symbol("square.stack.3d.up.fill", .go),
+          .symbol("square.stack.3d.up.fill", .brand),
           "\(trained.sets)", "Sets")
         Fact(
-          .symbol("timer", .go), "\(max(1, Int(last.timeIntervalSince(workout.began) / 60))) min",
+          .symbol("timer", .brand), "\(max(1, Int(last.timeIntervalSince(workout.began) / 60))) min",
           "Time")
-        Fact(.symbol("trophy.fill", .yellow), "\(records.count)", "Records")
+        Fact(.symbol("trophy.fill", .brand), "\(records.count)", "Records")
       }
       if let first = records.first {
         HStack(spacing: 12) {
@@ -395,7 +395,7 @@ private struct Summary: View {
           Label {
             Text("Best yet")
           } icon: {
-            Image(systemName: "arrow.up.right").foregroundStyle(Color.go)
+            Image(systemName: "arrow.up.right").foregroundStyle(Color.brand)
           }.labelIconToTitleSpacing(6)
         }
       }
@@ -405,7 +405,7 @@ private struct Summary: View {
       } label: {
         Label("Done", systemImage: "checkmark").font(.sans(19, .headline, bold: true))
           .frame(maxWidth: .infinity).padding(.vertical, 6)
-      }.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
+      }.buttonStyle(.glassProminent).foregroundStyle(Color.onBrand)
     }
     .padding(.horizontal, 20).padding(.bottom, 20)
     .onScene().background { SceneColour().ignoresSafeArea() }

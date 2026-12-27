@@ -47,7 +47,7 @@ extension Findings.Factor {
     switch self {
     case .sleep: .topic(.sleep)
     case .carbs, .energy: .topic(.food)
-    case .gap: .symbol("clock.fill", .orange)
+    case .gap: .symbol("clock.fill", .food)
     }
   }
 }

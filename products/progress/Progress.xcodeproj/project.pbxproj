@@ -70,14 +70,14 @@
 		0C000000000000000000000C /* icons in Progress */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Training.xcassets,
+				AppIcon.icon,
 			);
 			target = 0C000000000000000000000D /* Progress */;
 		};
 		0C000000000000000000000E /* icons in Training */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
-				Training.xcassets,
+				AppIcon.icon,
 			);
 			target = 0C0000000000000000000005 /* Training */;
 		};
@@ -144,6 +144,11 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		0C00000000000000000000B0 /* brand */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = brand;
+			sourceTree = "<group>";
+		};
 		0C0000000000000000000017 /* core */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			name = core;
@@ -265,6 +270,7 @@
 			isa = PBXGroup;
 			children = (
 				0C0000000000000000000017 /* core */,
+				0C00000000000000000000B0 /* brand */,
 				0C0000000000000000000018 /* shared */,
 				0C0000000000000000000019 /* phone */,
 				0C000000000000000000001A /* watch/training */,
@@ -308,6 +314,7 @@
 				0C0000000000000000000027 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				0C00000000000000000000B0 /* brand */,
 				0C0000000000000000000017 /* core */,
 				0C0000000000000000000018 /* shared */,
 				0C0000000000000000000019 /* phone */,
@@ -334,6 +341,7 @@
 				0C00000000000000000000AB /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				0C00000000000000000000B0 /* brand */,
 				0C0000000000000000000017 /* core */,
 				0C0000000000000000000018 /* shared */,
 				0C000000000000000000001A /* watch/training */,
@@ -358,6 +366,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				0C00000000000000000000B0 /* brand */,
 				0C00000000000000000000A7 /* watch/face */,
 			);
 			name = Face;
@@ -510,7 +519,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = phone/Progress.entitlements;
-				INFOPLIST_KEY_CFBundleDisplayName = Progress;
+				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads the barcode on food. No picture is kept.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
@@ -527,7 +536,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = phone/Progress.entitlements;
-				INFOPLIST_KEY_CFBundleDisplayName = Progress;
+				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads the barcode on food. No picture is kept.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
@@ -545,7 +554,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = watch/training/Training.entitlements;
 				INFOPLIST_FILE = watch/training/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Training;
+				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Puts heart rate and energy in the workout that is saved.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each session as a workout, and keeps counting with the wrist down.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. It stays on the watch.";
@@ -563,7 +572,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = watch/training/Training.entitlements;
 				INFOPLIST_FILE = watch/training/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Training;
+				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Puts heart rate and energy in the workout that is saved.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each session as a workout, and keeps counting with the wrist down.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. It stays on the watch.";
@@ -581,7 +590,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				INFOPLIST_FILE = watch/face/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Training;
+				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.watchkitapp.face;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
@@ -594,7 +603,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				INFOPLIST_FILE = watch/face/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Training;
+				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.watchkitapp.face;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;

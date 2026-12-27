@@ -16,15 +16,14 @@ enum Topic: String, CaseIterable {
   }
   var color: Color {
     switch self {
-    case .training: .go
-    case .food: .orange
-    case .sleep: .indigo
-    case .heart, .burned: .pink
-    case .weight: .cyan
-    case .pain: .red
+    case .training: .brand
+    case .food: .food
+    case .sleep: .recovery
+    case .heart, .burned: .heart
+    case .weight: .weight
+    case .pain: .danger
     }
   }
-  var ink: Color { [.sleep, .heart, .burned, .pain].contains(self) ? .white : .onGo }
 }
 /// Said with a shape as well as a colour.
 enum Status {
@@ -39,9 +38,9 @@ enum Status {
   }
   var color: Color {
     switch self {
-    case .good: .go
-    case .near: .yellow
-    case .less, .more: .white
+    case .good: .brand
+    case .near: .near
+    case .less, .more: .primary
     }
   }
 }
@@ -86,9 +85,9 @@ struct Icon: View {
     ZStack {
       switch mark {
       case .topic(let topic):
-        glyph(topic.symbol, solid ? topic.ink : topic.color, on: topic.color, side)
-      case .symbol(let name, let color): glyph(name, solid ? .onGo : color, on: color, side)
-      case .meal(let meal): glyph(meal.symbol, solid ? .onGo : .orange, on: .orange, side)
+        glyph(topic.symbol, solid ? .onBrand : topic.color, on: topic.color, side)
+      case .symbol(let name, let color): glyph(name, solid ? .onBrand : color, on: color, side)
+      case .meal(let meal): glyph(meal.symbol, solid ? .onBrand : .food, on: .food, side)
       case .muscle(let name):
         Circle().fill(.primary.opacity(0.1))
         if Shown.body.isOn {
@@ -106,7 +105,7 @@ struct Icon: View {
           image.resizable().scaledToFit().padding(side * 0.1)
             .frame(width: side, height: side).background(.white, in: .circle)
         } placeholder: {
-          glyph(Topic.food.symbol, .orange, on: .orange, side)
+          glyph(Topic.food.symbol, .food, on: .food, side)
         }
       }
     }
@@ -114,7 +113,7 @@ struct Icon: View {
     .overlay(alignment: .bottomTrailing) {
       if let status {
         Image(systemName: status.symbol).font(.system(size: side * 0.22, weight: .heavy))
-          .foregroundStyle(Color.onGo)
+          .foregroundStyle(Color.onBrand)
           .frame(width: side * 0.4, height: side * 0.4).background(status.color, in: .circle)
           .offset(x: side * 0.08, y: side * 0.08)
       }

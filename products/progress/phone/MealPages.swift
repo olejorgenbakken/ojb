@@ -91,9 +91,9 @@ private struct Balances: View {
           Fact(.topic(.food), Int(nutrients.kcal.rounded()).formatted(), "kcal")
         }
         if Shown.nutrients.isOn {
-          Fact(.symbol("fish.fill", .orange), "\(Int(nutrients.protein.rounded())) g", "Protein")
-          Fact(.symbol("bolt.fill", .orange), "\(Int(nutrients.carbs.rounded())) g", "Carbs")
-          Fact(.symbol("drop.fill", .orange), "\(Int(nutrients.fat.rounded())) g", "Fat")
+          Fact(.symbol("fish.fill", .food), "\(Int(nutrients.protein.rounded())) g", "Protein")
+          Fact(.symbol("bolt.fill", .food), "\(Int(nutrients.carbs.rounded())) g", "Carbs")
+          Fact(.symbol("drop.fill", .food), "\(Int(nutrients.fat.rounded())) g", "Fat")
         }
       }.padding(.vertical, 4)
     }
@@ -283,7 +283,7 @@ struct DishSheet: View {
         } label: {
           Label("Log", systemImage: "checkmark")
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo).disabled(dish.bites.isEmpty)
+        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand).disabled(dish.bites.isEmpty)
           .padding(.horizontal, 20).padding(.bottom, 8)
       }
       .onChange(of: dish.bites) { keep() }

@@ -12,7 +12,7 @@ struct FilterSheet: View {
         Section {
           MuscleGrid {
             ForEach(Filter.Purpose.allCases, id: \.self) { one in
-              Choice(.symbol(one.symbol, .go), one.name, isOn: filter.purpose == one) {
+              Choice(.symbol(one.symbol, .brand), one.name, isOn: filter.purpose == one) {
                 filter.purpose = filter.purpose == one ? nil : one
               }
             }
@@ -40,7 +40,7 @@ struct FilterSheet: View {
               Text($0.rawValue.capitalized).tag(Exercise.Level?.some($0))
             }
           }
-          Toggle("One side at a time", isOn: $filter.isOneSided).tint(.go)
+          Toggle("One side at a time", isOn: $filter.isOneSided).tint(.brand)
         }
       }
       .navigationTitle("Filter").navigationBarTitleDisplayMode(.inline)

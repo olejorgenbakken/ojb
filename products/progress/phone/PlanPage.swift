@@ -128,7 +128,7 @@ struct PlanPage: View {
         ) { "\($0.hours) a night" }
       }
       measured(
-        .symbol("figure.walk", .go), "Walk", "\(steps.formatted()) steps a day",
+        .symbol("figure.walk", .brand), "Walk", "\(steps.formatted()) steps a day",
         kitchen.body.steps.average(7, at: .now), least: Double(steps), .facts
       ) { "\(Int($0).formatted()) a day" }
     }
@@ -189,6 +189,8 @@ private struct WeekGrid: View {
     let slept = byDay(kitchen.body.sleep)
     let walked = byDay(kitchen.body.steps)
     let sessions = store.log.workouts.count { $0.began >= days[0] }
+    // What nothing is known about yet has no row.
+    let isKnown = { (readings: [Date: Double]) in readings.keys.contains { $0 >= days[0] } }
     let rows =
       // A day without a session is a day of rest, and not a day that was missed.
       [
@@ -197,26 +199,28 @@ private struct WeekGrid: View {
           sum: "\(sessions) of \(store.log.plans.count) sessions"
         ) { trained.contains($0) ? .met : .unknown }
       ]
-      + (Shown.food.isOn
+      + (Shown.food.isOn && kitchen.diary.isBegun
         ? [
           row(.topic(.food), "Eat", days) { day in
             guard let plan, let one = eaten[day] else { return .unknown }
             return plan.isMet(by: one) ? .met : .missed
           }
         ] : [])
-      + (Shown.recovery.isOn
+      + (Shown.recovery.isOn && isKnown(slept)
         ? [
           row(.topic(.sleep), "Sleep", days) {
             slept[$0].map { $0 >= 7 ? .met : .missed } ?? .unknown
           }
         ] : [])
-      + [
-        row(.symbol("figure.walk", .go), "Walk", days) { day in
-          let isEnough = walked[day].map { $0 >= Double(kitchen.diary.stepGoal) }
-          // Today is not over.
-          return isEnough == true ? .met : isEnough == nil || day == today ? .unknown : .missed
-        }
-      ]
+      + (!isKnown(walked)
+        ? []
+        : [
+          row(.symbol("figure.walk", .brand), "Walk", days) { day in
+            let isEnough = walked[day].map { $0 >= Double(kitchen.diary.stepGoal) }
+            // Today is not over.
+            return isEnough == true ? .met : isEnough == nil || day == today ? .unknown : .missed
+          }
+        ])
     Section {
       if size.isAccessibilitySize {
         // Eight columns have no room for letters this large.
@@ -265,7 +269,7 @@ private struct WeekGrid: View {
   private func sign(_ answer: Answer) -> some View {
     Group {
       switch answer {
-      case .met: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.go)
+      case .met: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.brand)
       case .missed: Image(systemName: "circle").foregroundStyle(.secondary)
       case .unknown:
         Image(systemName: "circle.fill").imageScale(.small).scaleEffect(0.4)

@@ -1,7 +1,8 @@
 /**
  * Emit the colour tokens as an Xcode asset catalog.
  *
- * There is no generated Swift here, and that is the point. A `.colorset` holds
+ * There is no generated Swift here, and that is the point. (`stabel.ts` says
+ * why one product differs.) A `.colorset` holds
  * both appearances, and UIKit and SwiftUI pick the right one themselves when
  * the system switches to dark — `Color("fg-muted", bundle: .module)` is the
  * whole API. A generated `enum Colour` would add a second name for every token

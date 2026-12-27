@@ -25,9 +25,10 @@ why each is tightly fenced.
   columns.
 - **Library: Lucide.** Consistent stroke, neutral, broad coverage.
 - **SF Symbols on iPhone and Mac.** Stated. The system draws them to
-  match its own buttons, and people know them. Lucide stays on the web and in the
-  app icon. A symbol in a toolbar always has a label, which is its name to
-  VoiceOver and its help text on a Mac.
+  match its own buttons, and people know them. Lucide stays on the web, and in the
+  app icon of a product without a logo. A symbol in a toolbar always has a label, which is its name to
+  VoiceOver and its help text on a Mac. Progress uses Apple's food emoji for
+  food items, as stated in `progress.md`.
 - **Each platform puts icons where its own apps do.** On Apple's, menus have a
   symbol beside every action, in the menu bar too, and that is an exception
   to never beside a label. An iPhone row is swiped for its actions. On the web an
@@ -41,8 +42,8 @@ why each is tightly fenced.
 - **Never illustrations.** No mascots, no spot illustrations, no decorative
   graphics, no empty-state artwork. The 3D body in Progress is the one exception,
   in `progress.md`.
-- **Never a logo.** A simple favicon taken from Lucide, and nothing else. The
-  project's name set in Instrument Sans is the entire identity.
+- **A product is encouraged to have a logo and a brand.** It is whole and checked
+  before it ships, never only a wordmark. See [Brand](#brand).
 
 ## Icons
 
@@ -125,18 +126,47 @@ the frame it gets.
 
 ## Brand
 
-There is no logo, no wordmark file, no brand colour, and no illustration
-system. The favicon and the app icon are one Lucide glyph, `library`. Stated.
+Logos and branding are encouraged. This replaces the earlier rule of never a logo.
+His condition: all of it is gone through and verified, with domain, app icon, favicon
+and everything else that carries the brand, and is not only a wordmark, and not sloppy.
+
+Go through the list with him before the brand ships. Write the result of each row, and
+the date, under the product's name in its reference file. A row that is not checked is
+written as open, never as done. He named the domain, the app icon and the favicon. The
+other rows and the ways to check are derived from "everything".
+
+| Part            | It is done when                                                                 |
+| --------------- | ------------------------------------------------------------------------------- |
+| Name            | No app or product in the same field has it, in every country it is sold in      |
+| Trademark       | Name and logo are searched in the registers of those countries                  |
+| Domain          | It is registered. That it was free one day is not enough                        |
+| Logo            | One vector drawing that he approved, beside the nearest logos in the same field |
+| Smallest size   | It is recognised at 16px, in one colour, on light and on dark                   |
+| App icon        | Seen on a home screen: light, dark, tinted, and round on the watch              |
+| Favicon         | Made from the same drawing, and seen in a tab in both modes                     |
+| Name in the app | The same on the home screen, in permission texts, in the store and on the web   |
+| Store and links | The listing, the screenshots and the picture shown when a link is shared        |
+
+- **A name in a typeface is not a logo.** The mark works without the name beside it.
+- **One drawing is the source of every size and format.** Nothing is redrawn by hand.
+- **The colour of the logo is the colour of the product.** Stated for Stabel: it must
+  work everywhere, and not only on the icon and in the store. It is `--brand` in the
+  voice, and is adjusted until it is AAA as text in both modes. The icon then uses that
+  same value. A product with a grey voice keeps its colour in the logo.
+- **Until its brand is approved, a product has one Lucide glyph** as favicon and app
+  icon. Subscriptions has `library`, which is stated. Do not make a quick logo to fill
+  the gap.
 
 ```html
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 ```
 
 Use an SVG favicon with `currentColor` and a `prefers-color-scheme` rule inside
-it, so the tab icon follows the OS mode like everything else. Pick a glyph that
-reads at 16px — Lucide icons with interior detail do not.
+it, so the tab icon follows the OS mode like everything else. A logo with colours of
+its own keeps them. Pick a glyph that reads at 16px — Lucide icons with interior detail
+do not.
 
-**All icons come from one drawing**, `icon.svg` in the product's folder.
+**All icons of Subscriptions come from one drawing**, `icon.svg` in the product's folder.
 `pnpm generate:icons` makes the favicon, the home screen icons and the layered
 icon for iPhone and Mac from it, and `pnpm generate:check` fails when they differ.
 

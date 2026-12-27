@@ -25,7 +25,7 @@ struct Food: View {
         } label: {
           HStack {
             IconRow {
-              Icon(.symbol("target", .orange), size: 40)
+              Icon(.symbol("target", .food), size: 40)
               VStack(alignment: .leading, spacing: 1) {
                 Text(diary.plan?.name ?? "Set up food").fontWeight(.medium)
                 if let text = diary.plan.map(\.targets.figures) ?? "How much to eat, and why" {
@@ -114,7 +114,7 @@ struct Food: View {
       Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
       Text("\(abs(grams)) g \(side)".whole).font(.sans(17, .body, bold: true)).monospacedDigit()
         .oneLine(0.8)
-      ProgressView(value: min(all, max(0, all - left)), total: max(1, all)).tint(.orange)
+      ProgressView(value: min(all, max(0, all - left)), total: max(1, all)).tint(.food)
         .padding(.top, 4)
     }.accessibilityElement(children: .ignore)
       .accessibilityLabel("\(name), \(abs(grams)) grams \(side)")
@@ -180,9 +180,9 @@ private struct FoodWeek: View {
               Fact(.topic(.food), Int(average.kcal.rounded()).formatted(), "kcal a day")
             }
             if Shown.nutrients.isOn {
-              Fact(.symbol("fish.fill", .orange), "\(Int(average.protein.rounded())) g", "Protein")
+              Fact(.symbol("fish.fill", .food), "\(Int(average.protein.rounded())) g", "Protein")
               if let fibre = average.fibre {
-                Fact(.symbol("leaf.fill", .orange), "\(Int(fibre.rounded())) g", "Fibre")
+                Fact(.symbol("leaf.fill", .food), "\(Int(fibre.rounded())) g", "Fibre")
               }
             }
           }
@@ -243,7 +243,7 @@ private struct FoodWeek: View {
         BarMark(
           x: .value("Day", Date.now, unit: .day),
           y: .value("Eaten", diary.total(on: .now).kcal), width: 22
-        ).foregroundStyle(Color.orange).cornerRadius(5)
+        ).foregroundStyle(Color.food).cornerRadius(5)
         if let kcal = diary.targets?.kcal {
           RuleMark(y: .value("Target", kcal)).foregroundStyle(.primary)
             .lineStyle(.init(lineWidth: 1.5, dash: [3, 4]))

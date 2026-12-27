@@ -15,6 +15,9 @@
  * See `.claude/skills/taste/references/voices.md`.
  */
 
+import type { ColourToken } from "../colour/index.ts";
+import { STABEL_PALETTE } from "./stabel.ts";
+
 /**
  * How long something takes and how it gets there, as a CSS shorthand fragment:
  * `transition: background-color var(--motion)`. Duration and easing travel
@@ -26,12 +29,33 @@ export interface Motion {
   readonly easing: string;
 }
 
+/** A font the voice adds for the largest headings and the name. */
+export interface DisplayFont {
+  /** What the stylesheet imports, or `""` when the shared font is enough. */
+  readonly source: string;
+  readonly family: string;
+  readonly weight: string;
+}
+
+/** The one set of letters every greyscale voice uses. */
+export const NO_DISPLAY: DisplayFont = {
+  source: "",
+  family: "var(--font-sans)",
+  weight: "var(--weight-emphasis)",
+};
+
 /** A voice: the four axes a product owns, and nothing else. */
 export interface Voice {
   /** The CSS file name and the import path, e.g. `@ojb/tokens/quiet.css`. */
   readonly name: string;
   /** Why this voice exists, and what kind of product it is for. */
   readonly note: string;
+  /**
+   * The colours that differ from the shared greys, and the ones only this voice
+   * has. Empty means greyscale, where `--brand` is the text colour.
+   */
+  readonly palette: ReadonlyArray<ColourToken>;
+  readonly display: DisplayFont;
   /** Corner radius for surfaces, and for controls, in that order. */
   readonly radius: { readonly surface: string; readonly control: string };
   /** A state change. Everything that is not a celebration. */
@@ -46,15 +70,15 @@ export const STILL: Motion = { duration: "0s", easing: "linear" };
 /**
  * Every voice.
  *
- * **Colour and type are missing on purpose.** Both axes are product-owned —
- * that is decided — but the playful voice's hue and its display font are not,
- * and this package does not invent a taste. Until they are named, every
- * voice shares one palette and one type scale, and `voices.md` lists them as open.
+ * The playful voice's hue and display font are not chosen, and this package
+ * does not invent a taste, so it is grey until they are. See `voices.md`.
  */
 export const VOICES = [
   {
     name: "quiet",
     note: "The stated taste, unchanged. A dashboard, a tool, anything whose job is to be read rather than enjoyed.",
+    palette: [],
+    display: NO_DISPLAY,
     radius: { surface: "0", control: "0" },
     motion: STILL,
     celebration: STILL,
@@ -62,6 +86,8 @@ export const VOICES = [
   {
     name: "soft",
     note: "An app that is opened every day and is mostly pictures and lists. As grey as quiet, with round corners, and it answers when it is pointed at.",
+    palette: [],
+    display: NO_DISPLAY,
     // The surface is one step rounder than what sits on it, so a control near
     // the corner of a panel follows the curve instead of cutting it.
     radius: { surface: "var(--space-sm)", control: "var(--space-xs)" },
@@ -72,6 +98,8 @@ export const VOICES = [
   {
     name: "playful",
     note: "A quiz, a game, anything that should feel like it is pleased to see you. Rounder, and allowed to move.",
+    palette: [],
+    display: NO_DISPLAY,
     // One and two steps of the space scale, rather than two new numbers: a
     // radius that tracks the type size is the same idea the space scale already
     // commits to, and it means a control in small type is not over-rounded.
@@ -83,6 +111,20 @@ export const VOICES = [
       duration: "420ms",
       easing: "cubic-bezier(0.34, 1.56, 0.64, 1)",
     },
+  },
+  {
+    name: "stabel",
+    note: "Stabel, the app for building muscle, on every surface it has. Copper, sand and dark earth. Precise and calm: things settle into place, and nothing bounces.",
+    palette: STABEL_PALETTE,
+    display: {
+      source: "@fontsource-variable/hubot-sans",
+      family: '"Hubot Sans Variable", var(--font-sans)',
+      weight: "800",
+    },
+    radius: { surface: "var(--space-sm)", control: "var(--space-xs)" },
+    motion: { duration: "150ms", easing: "cubic-bezier(0.2, 0, 0, 1)" },
+    // The three plates of the mark being laid down. It slows and stops.
+    celebration: { duration: "420ms", easing: "cubic-bezier(0.2, 0, 0, 1)" },
   },
 ] as const satisfies ReadonlyArray<Voice>;
 

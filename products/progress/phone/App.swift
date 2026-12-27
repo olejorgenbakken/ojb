@@ -36,7 +36,7 @@ import SwiftUI
         Running().environment(model)
       }
       .fullScreenCover(isPresented: $model.training) {
-        Session().environment(model).font(.sans(17)).tint(.go)
+        Session().environment(model).font(.sans(17)).tint(.brand)
       }
       .fullScreenCover(isPresented: $welcoming) {
         // One cover has to be gone before the next can open.
@@ -49,9 +49,9 @@ import SwiftUI
           starts = $0
           welcomed = true
           welcoming = false
-        }.font(.sans(17)).tint(.go)
+        }.font(.sans(17)).tint(.brand)
       }
-      .environment(model).font(.sans(17)).tint(.go)
+      .environment(model).font(.sans(17)).tint(.brand)
       .task {
         Shown.connect()
         await Store.shared.open()

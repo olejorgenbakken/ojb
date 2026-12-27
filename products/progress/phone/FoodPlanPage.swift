@@ -23,6 +23,8 @@ struct FoodPlanForm: View {
   @State private var course: FoodPlan.Course?
   @State private var goal: Double?
   @State private var old: Diary?
+  /// What is part of food is chosen when food is first set up.
+  @State private var isFirst = Kitchen.shared.diary.plan == nil
   @FocusState private var isTyping: Bool
   private static let courses: [(FoodPlan.Course, name: String, symbol: String)] = [
     (.lose, "Lose weight", "arrow.down"), (.keep, "Keep weight", "equal"),
@@ -66,10 +68,10 @@ struct FoodPlanForm: View {
               withAnimation { (course, self.goal) = (one, nil) }
             } label: {
               HStack(spacing: 14) {
-                Icon(.symbol(symbol, .cyan), size: 40, solid: one == shown)
+                Icon(.symbol(symbol, .weight), size: 40, solid: one == shown)
                 Text(name).fontWeight(.medium)
                 Spacer()
-                if one == shown { Image(systemName: "checkmark").foregroundStyle(Color.go) }
+                if one == shown { Image(systemName: "checkmark").foregroundStyle(Color.brand) }
               }
             }.foregroundStyle(.primary)
               .accessibilityAddTraits(one == shown ? .isSelected : [])
@@ -87,6 +89,13 @@ struct FoodPlanForm: View {
           }
         } header: {
           Head("flag.fill", "Goal")
+        }
+      }
+      if isFirst {
+        Section {
+          Shown.Switches([.calories, .nutrients])
+        } header: {
+          Head("eye", "Shown")
         }
       }
       if let plan {
@@ -186,7 +195,7 @@ struct FoodPlanForm: View {
           isFollowed ? "Following" : "Follow this plan",
           systemImage: isFollowed ? "checkmark" : "target"
         ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-      }.buttonStyle(.borderedProminent).foregroundStyle(isFollowed ? Color.secondary : .onGo)
+      }.buttonStyle(.borderedProminent).foregroundStyle(isFollowed ? Color.secondary : .onBrand)
         .disabled(isFollowed)
     }.padding(.horizontal, 20).padding(.bottom, 8)
   }
@@ -197,8 +206,6 @@ struct PersonFacts: View {
   @Binding var person: Person
   @Binding var kg: Double?
   var isTyping: FocusState<Bool>.Binding
-  /// Only what Health can fill in.
-  var isWelcome = false
   private let kitchen = Kitchen.shared
   @State private var isEmpty = false
   @State private var isFilling = false
@@ -211,7 +218,7 @@ struct PersonFacts: View {
         }.disabled(isFilling)
       }
       // Without the weight the plan asks for it once, as none can be made from nothing.
-      if Shown.weight.isOn || (!isWelcome && Self.known == nil) {
+      if Shown.weight.isOn || Self.known == nil {
         LabeledContent("Weight") { number("kg", $kg) }
       }
       LabeledContent("Height") { number("cm", $person.height) }
@@ -236,24 +243,20 @@ struct PersonFacts: View {
         Text("Female").tag(Person.Sex?.some(.female))
         Text("Male").tag(Person.Sex?.some(.male))
       }
-      if !isWelcome {
-        Picker("Activity", selection: $person.activity) {
-          Text("From steps and training").tag(Person.Activity?.none)
-          Text("Mostly sitting").tag(Person.Activity?.some(.inactive))
-          Text("Some walking").tag(Person.Activity?.some(.low))
-          Text("Active").tag(Person.Activity?.some(.active))
-          Text("Very active").tag(Person.Activity?.some(.very))
-        }
+      Picker("Activity", selection: $person.activity) {
+        Text("From steps and training").tag(Person.Activity?.none)
+        Text("Mostly sitting").tag(Person.Activity?.some(.inactive))
+        Text("Some walking").tag(Person.Activity?.some(.low))
+        Text("Active").tag(Person.Activity?.some(.active))
+        Text("Very active").tag(Person.Activity?.some(.very))
       }
     } header: {
-      if !isWelcome { Head("person.fill", "You") }
+      Head("person.fill", "You")
     } footer: {
       if isEmpty {
         Text(
           "Apple Health gave nothing new. What it may share is in Settings, under Privacy and Security, Health."
         )
-      } else if isWelcome {
-        Text("For how much to eat. It can be left empty.")
       } else if person.sex == nil {
         Text("Energy need is calculated with sex. Without it, the middle of the two is used.")
       }

@@ -78,7 +78,7 @@ struct NutrientRow: View {
       }
       if let amount, let goal {
         let (whole, isMost) = goal.parts
-        ProgressView(value: min(amount, whole), total: max(whole, 0.001)).tint(.orange)
+        ProgressView(value: min(amount, whole), total: max(whole, 0.001)).tint(.food)
           .accessibilityHidden(true)
         HStack(spacing: 4) {
           if isMost, amount > whole { Image(systemName: "exclamationmark.triangle.fill") }

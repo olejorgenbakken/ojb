@@ -42,8 +42,9 @@ open the app without them.
 
 ## What can be left out
 
-**Shown**, in the More menu on Today and on the first page of the welcome, opens a switch for each thing in `shared/Shown.swift`. Everything is on
-until it is turned off, and what is off is gone from every page, with nothing about it left.
+**Shown**, in the More menu on Today, opens a switch for each thing in `shared/Shown.swift`, with what
+goes when it is off. The second page of the welcome has the same switches. Everything is on until it
+is turned off, and what is off is gone from every page, with nothing about it left.
 
 | Off                    | What goes                                                          |
 | ---------------------- | ------------------------------------------------------------------ |
@@ -68,15 +69,16 @@ weight is on again, and then it comes back as it was.
 
 ## The first launch
 
-The phone asks for what the plan is made from, one choice on each page: the goal, the place,
-what comes first and the longest session. Then come weight, height, birth date and sex, which Apple
-Health fills in when its button is pressed. They are kept for the food plan, can be left empty, and
-have no page when food is turned off. The last page is the session. Everything is chosen
+The phone has three pages. The first asks for the goal and the place. The second has a switch for
+food, weight, sleep and pulse, and the body, each with what goes when it is off. The third is the
+session, which changes at once with the longest session and what comes first. Everything is chosen
 already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The
-watch opens at a session that is ready to start. The rest is explained where it is first used.
+watch opens at a session that is ready to start. The rest is explained where it is first used. What is
+on but not begun takes no room: "Eat next" waits for a food plan or the first logged food, and the 7
+days on Plan have a row for food, sleep and steps once something is known about them.
 
-`-new YES` shows it again, and saves no training or food. `-step 1` to `-step 5` opens a later page, with
-`-goal strength` or `-place home` chosen, and
+`-new YES` shows it again, and saves no training or food. `-step 1` opens what is shown, `-step 2` the
+session and `-step 3` what comes first, with `-goal strength` or `-place home` chosen, and
 `-press start`, `later` or `skip` leaves it from there. `-tab today`, `-session`, `-sets 1` and
 `-rest YES` go past it, to the app, the first set and the first rest.
 
@@ -84,6 +86,7 @@ watch opens at a session that is ready to start. The rest is explained where it 
 | ----------------- | ------------------------------------------- | ----------------------------------- |
 | Today, phone      | The assumed goal, if the welcome is skipped | A goal is chosen or training begins |
 | Today, watch      | The assumed goal, in place of how rested    | The same                            |
+| Food plan, phone  | Calories and nutrients, on or off           | The first food plan                 |
 | Reps left, both   | What the number means                       | The first answer                    |
 | First set, watch  | Health and motion, asked for by the system  | The permissions are answered        |
 | First rest, phone | What the notification is for                | The permission is answered          |
@@ -115,7 +118,8 @@ Training and Food open from the first two, and have no tab of their own.
 - `phone/`: the app for iPhone, with everything in it
 - `watch/training/`: the app for the watch, with what is left to eat in `Food.swift`
 - `reps/`: the network that counts repetitions, and how it is made
-- `shared/`: the 3D body, how it moves, the icons and the colours
+- `shared/`: the 3D body, how it moves and the icons
+- `brand/`: the colours and the logo, written by `pnpm generate:tokens`
 - `library/`: the exercises, and how they are merged
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/` and `moves/`. `body/pictures.sh` takes the ones `moves/` is missing,
@@ -126,7 +130,8 @@ Training and Food open from the first two, and have no tab of their own.
 
 `Progress.xcodeproj` builds everything. A folder is a part of the app, so a new Swift file needs no
 change there. The project goes to
-the App Store as one app: Progress, with Training for the watch inside it.
+the App Store as one app: Stabel, for iPhone with the watch app inside it. Its icon is
+`watch/icons/AppIcon.icon`, for both.
 
 ```sh
 products/progress/release.sh check

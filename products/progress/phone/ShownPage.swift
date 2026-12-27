@@ -5,23 +5,34 @@ struct ShownPage: View {
   @Environment(\.dismiss) private var dismiss
   var body: some View {
     NavigationStack {
-      List {
-        Section {
-          Shown.Switches()
-        } footer: {
-          Text("What is off is gone from every page. An exercise still shows how it is done.")
+      ShownList()
+        .navigationTitle("Shown").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
         }
-        Section {
-          NavigationLink("Privacy") { PrivacyPage() }
-        } footer: {
-          Text(
-            "This is general advice on training and food, not medical advice. Ask a doctor before starting when ill, injured or pregnant."
-          )
-        }
+    }
+  }
+}
+/// The switches, for this page and the welcome. What is part of food waits there until food is set up.
+struct ShownList: View {
+  var isWelcome = false
+  var body: some View {
+    List {
+      Section {
+        Shown.Switches(isWelcome ? [.food, .weight, .recovery, .body] : Shown.allCases)
+      } footer: {
+        Text(
+          isWelcome
+            ? "What is on is set up where it is first used. Training is the same with all of it off, and the choice can be changed later."
+            : "What is off is gone from every page and not read from Apple Health. Nothing is deleted, and training is the same."
+        )
       }
-      .navigationTitle("Shown").navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+      Section {
+        NavigationLink("Privacy") { PrivacyPage() }
+      } footer: {
+        Text(
+          "This is general advice on training and food, not medical advice. Ask a doctor before starting when ill, injured or pregnant."
+        )
       }
     }
   }
