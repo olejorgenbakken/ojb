@@ -18,15 +18,15 @@ The general-practice skills — `visual-design`, `accessibility`,
 matter of taste. Where they disagree with this document, **this document wins**,
 without discussion. The specific places they will disagree:
 
-| General advice                                | What applies here instead                                    |
-| --------------------------------------------- | ------------------------------------------------------------ |
-| Use an accent colour to direct attention      | No accent colour exists. Hierarchy is type, weight and space |
-| Subtle shadows and radius make UI feel modern | No shadows ever; radius is the voice's (`voices.md`)         |
-| Motion gives feedback and continuity          | The voice decides, and `quiet` does not move                 |
-| Prefer Baseline Widely Available features     | Bleeding edge, no fallbacks, no polyfills                    |
-| Write friendly, reassuring microcopy          | Impersonal, technical, no pleasantries                       |
-| Translate errors into plain language          | Exact cause, error code, stack trace                         |
-| Use colour to separate chart series           | Pattern and shape only                                       |
+| General advice                                | What applies here instead                                  |
+| --------------------------------------------- | ---------------------------------------------------------- |
+| Use an accent colour to direct attention      | None outside `stabel`. Hierarchy is type, weight and space |
+| Subtle shadows and radius make UI feel modern | No shadows ever; radius is the voice's (`voices.md`)       |
+| Motion gives feedback and continuity          | The voice decides, and `quiet` does not move               |
+| Prefer Baseline Widely Available features     | Bleeding edge, no fallbacks, no polyfills                  |
+| Write friendly, reassuring microcopy          | Impersonal, technical, no pleasantries                     |
+| Translate errors into plain language          | Exact cause, error code, stack trace                       |
+| Use colour to separate chart series           | Pattern and shape only                                     |
 
 ## The four laws
 
@@ -98,7 +98,7 @@ unavoidable, is in `references/global-first.md`.
 | Weights         | Two: regular, and medium or semibold                               |
 | Type scale      | Fluid, `clamp()`                                                   |
 | Measure         | 65–70 characters, line-height ~1.6                                 |
-| Colour          | Greyscale, zero saturation, in every voice so far. No accent, ever |
+| Colour          | Greyscale in every voice but `stabel`, which has a brand colour    |
 | Colour format   | OKLCH with relative colour syntax                                  |
 | Modes           | Light and dark, equal, OS-driven                                   |
 | Pure values     | White yes, pure black never                                        |
@@ -170,7 +170,7 @@ reasoning.
 - `references/icons-and-imagery.md` — Lucide, pictures in colour, and what a brand needs before it ships
 - `references/cli.md` — text-by-default output, dense help, semantic colour, exit codes
 - `references/api.md` — named subpath exports, strict semver, TSDoc and TypeDoc
-- `references/progress.md` — the training and food app: HIG first, green, area colours, the 3D body, one watch app
+- `references/progress.md` — the training and food app: HIG first, copper, area colours, the 3D body, one watch app
 - `references/docs-site.md` — one site, `@since` and stability tags, typechecked examples, the theme
 
 ## Enforcement

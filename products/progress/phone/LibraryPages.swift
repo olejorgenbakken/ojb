@@ -98,7 +98,7 @@ struct LibraryPage: View {
     .toolbar {
       ToolbarItem(placement: .primaryAction) {
         Button("Filter", systemImage: "line.3.horizontal.decrease") { filtering = true }
-          .tint(filter.isEmpty ? .primary : .go)
+          .tint(filter.isEmpty ? .primary : .brand)
       }
       ToolbarItem(placement: .secondaryAction) {
         Button("Sources", systemImage: "info.circle") { sources = true }

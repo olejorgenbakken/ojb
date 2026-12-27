@@ -149,8 +149,10 @@ other rows and the ways to check are derived from "everything".
 
 - **A name in a typeface is not a logo.** The mark works without the name beside it.
 - **One drawing is the source of every size and format.** Nothing is redrawn by hand.
-- **The colours of the logo stay in the logo.** The interface keeps the colours of its
-  voice, and still has no accent. Derived, not stated.
+- **The colour of the logo is the colour of the product.** Stated for Stabel: it must
+  work everywhere, and not only on the icon and in the store. It is `--brand` in the
+  voice, and is adjusted until it is AAA as text in both modes. The icon then uses that
+  same value. A product with a grey voice keeps its colour in the logo.
 - **Until its brand is approved, a product has one Lucide glyph** as favicon and app
   icon. Subscriptions has `library`, which is stated. Do not make a quick logo to fill
   the gap.

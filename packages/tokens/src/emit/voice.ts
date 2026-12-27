@@ -4,7 +4,7 @@
  * A product imports exactly one of these instead of a shared entry point, so
  * the voice is settled at build time and there is no runtime switch to get
  * wrong. `shared.css` holds everything no voice owns, and each voice file
- * imports it and then declares its own four values.
+ * imports it and then declares its own values.
  *
  * Reduced motion is handled here rather than in `base.css`, and that is the
  * point of putting motion in a token at all: one media query turns every voice
@@ -13,6 +13,7 @@
 
 import type { Motion, Voice } from "../voice/index.ts";
 import { STILL, VOICES } from "../voice/index.ts";
+import { declaration } from "./css.ts";
 import type { GeneratedFile } from "./file.ts";
 
 /** One file per voice, such as `voice/quiet.css`. */
@@ -39,8 +40,11 @@ function stylesheet(voice: Voice): string {
  * See .claude/skills/taste/references/voices.md
  */
 @import "../shared.css";
-@layer tokens {
+${voice.display.source === "" ? "" : `@import "${voice.display.source}";\n`}@layer tokens {
   :root {
+    ${palette(voice)}
+    --font-display: ${voice.display.family};
+    --weight-display: ${voice.display.weight};
     --radius: ${voice.radius.surface};
     --radius-control: ${voice.radius.control};
     --motion: ${shorthand(voice.motion)};
@@ -58,6 +62,14 @@ function stylesheet(voice: Voice): string {
   }
 }
 `;
+}
+
+function palette(voice: Voice): string {
+  return voice.palette.length === 0
+    ? "--brand: var(--fg);\n    --on-brand: var(--bg);"
+    : voice.palette
+        .map((token) => declaration(token).replaceAll("\n", "\n    "))
+        .join("\n    ");
 }
 
 function shorthand({ duration, easing }: Motion): string {

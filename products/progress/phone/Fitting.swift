@@ -32,7 +32,7 @@ private struct FittingRow: View {
       ForEach(fitting.parts) { part in
         HStack(spacing: 10) {
           Image(systemName: symbol(part)).foregroundStyle(
-            part.to > part.from ? Color.go : .secondary)
+            part.to > part.from ? Color.brand : .secondary)
           Text(Library.name(part.id)).foregroundStyle(part.to == 0 ? .secondary : .primary)
             .strikethrough(part.to == 0)
           Spacer()

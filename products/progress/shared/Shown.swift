@@ -64,11 +64,11 @@ enum Shown: String, CaseIterable, Identifiable {
   var mark: Mark {
     switch self {
     case .food: .topic(.food)
-    case .calories: .symbol("flame.fill", .orange)
-    case .nutrients: .symbol("chart.pie.fill", .orange)
+    case .calories: .symbol("flame.fill", .food)
+    case .nutrients: .symbol("chart.pie.fill", .food)
     case .weight: .topic(.weight)
     case .recovery: .topic(.sleep)
-    case .body: .symbol("figure.arms.open", .go)
+    case .body: .symbol("figure.arms.open", .brand)
     }
   }
 
@@ -96,7 +96,7 @@ enum Shown: String, CaseIterable, Identifiable {
               Text(one.name).fontWeight(.medium)
             #endif
           }
-        }.tint(.go)
+        }.tint(.brand)
       }
     }
   }

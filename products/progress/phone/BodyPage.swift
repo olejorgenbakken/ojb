@@ -48,7 +48,7 @@ struct GoalChart: View {
         LineMark(
           x: .value("Day", $0.date), y: .value("Trend", $0.value), series: .value("", "trend"))
       }
-      .foregroundStyle(Color.cyan).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
+      .foregroundStyle(Color.weight).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
       if let last = trend.last {
         if let goal, let end {
           ForEach([last, .init(date: end, value: goal)]) {
@@ -61,7 +61,7 @@ struct GoalChart: View {
             .annotation(position: .overlay) { Image(systemName: "flag.fill").font(.subheadline) }
         }
         PointMark(x: .value("Day", last.date), y: .value("Now", last.value))
-          .foregroundStyle(Color.cyan).symbolSize(100)
+          .foregroundStyle(Color.weight).symbolSize(100)
           .annotation(position: .topTrailing, overflowResolution: .init(x: .fit, y: .fit)) {
             Text(last.value.weight).font(.sans(17, .body, bold: true))
           }
@@ -136,7 +136,7 @@ extension Advice {
     case .weigh: .topic(.weight)
     case .protein, .fibre: .topic(.food)
     case .sleep: .topic(.sleep)
-    case .steps: .symbol("figure.walk", .go)
+    case .steps: .symbol("figure.walk", .brand)
     }
   }
   fileprivate var name: String {
@@ -267,7 +267,7 @@ struct BodyPage: View {
             }
             ForEach(trend) {
               LineMark(x: .value("Day", $0.date), y: .value("Trend", $0.value)).foregroundStyle(
-                Color.cyan
+                Color.weight
               ).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
             }
             if let near { RuleMark(x: .value("Day", near.date)).foregroundStyle(.secondary) }
@@ -325,7 +325,7 @@ struct BodyPage: View {
                 x: .value("Night", night.date, unit: .day), y: .value("Hours", night.value),
                 width: 22
               ).foregroundStyle(
-                night.id == sleep.last?.id ? Color.indigo : Color.secondary.opacity(0.6)
+                night.id == sleep.last?.id ? Color.recovery : Color.secondary.opacity(0.6)
               ).cornerRadius(5)
             }
             RuleMark(y: .value("Least", 7)).foregroundStyle(.primary)
@@ -353,7 +353,7 @@ struct BodyPage: View {
           }
           if let variation {
             Fact(
-              .symbol("waveform.path.ecg", .pink),
+              .symbol("waveform.path.ecg", .heart),
               variation.formatted(.number.precision(.fractionLength(0))) + " ms", "Variation",
               body.variation.usual(at: .now).map { variation < $0.lowerBound ? .near : .good })
           }

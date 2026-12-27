@@ -27,8 +27,8 @@ struct Stage: View {
     self.kg = kg
     turn = move.turn
     colours = Dictionary(
-      uniqueKeysWithValues: move.main.map { ($0, Color.go) }
-        + move.helps.map { ($0, Color.go.mix(with: .gray, by: 0.5)) })
+      uniqueKeysWithValues: move.main.map { ($0, Color.brand) }
+        + move.helps.map { ($0, Color.brand.mix(with: .gray, by: 0.5)) })
   }
   init(
     _ colours: [String: Color] = [:], edge: Swift.Set<String> = [], turn: Float = 0.35,
@@ -191,7 +191,8 @@ struct Stage: View {
         hands.theatre.face(stage.turn, glides: hands.asked != nil)
         hands.asked = stage.turn
       }
-      let trait = UITraitCollection(userInterfaceStyle: dark ? .dark : .light)
+      // The body is lit and not read, so it has the bright colours by day too, as the stills have.
+      let trait = UITraitCollection(userInterfaceStyle: .dark)
       stage.set(hands.theatre, still, dark: dark) { UIColor($0).resolvedColor(with: trait) }
       hands.wake()
     }

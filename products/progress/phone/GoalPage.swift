@@ -39,17 +39,17 @@ struct GoalPage: View {
         Section {
           Toggle(isOn: $choice.stretches.animation()) {
             HStack(spacing: 14) {
-              Icon(.symbol("figure.flexibility", .go), size: 40)
+              Icon(.symbol("figure.flexibility", .brand), size: 40)
               VStack(alignment: .leading, spacing: 1) {
                 Text("Flexibility and mobility").fontWeight(.medium)
                 Text("After every session").font(.sans(15, .subheadline))
                   .foregroundStyle(.secondary)
               }
             }
-          }.tint(.go)
+          }.tint(.brand)
           Stepper(value: length.animation(), in: Fit.lengths, step: 5) {
             HStack(spacing: 14) {
-              Icon(.symbol("timer", .go), size: 40)
+              Icon(.symbol("timer", .brand), size: 40)
               VStack(alignment: .leading, spacing: 1) {
                 Text("\(minutes) min").fontWeight(.medium).monospacedDigit()
                   .contentTransition(.numericText())
@@ -67,7 +67,7 @@ struct GoalPage: View {
         Section {
           NavigationLink(value: "plan") {
             HStack(spacing: 14) {
-              Icon(.symbol("calendar", .go), size: 40)
+              Icon(.symbol("calendar", .brand), size: 40)
               VStack(alignment: .leading, spacing: 1) {
                 Text(plan.summary).fontWeight(.medium)
                 Text("\(plan.new.sessions.count) sessions, \(plan.new.sets) sets")
@@ -114,7 +114,7 @@ struct GoalPage: View {
         Label(
           isDone ? "Optimized" : "Optimize to goal", systemImage: isDone ? "checkmark" : "target"
         ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-      }.buttonStyle(.borderedProminent).foregroundStyle(isDone ? Color.secondary : .onGo)
+      }.buttonStyle(.borderedProminent).foregroundStyle(isDone ? Color.secondary : .onBrand)
         .disabled(isDone)
     }.padding(.horizontal, 20).padding(.bottom, 8)
   }
@@ -172,9 +172,9 @@ private struct GoalPlan: View {
   }
   private func facts(_ new: Outlook, _ now: Outlook) -> some View {
     Facts {
-      Fact(.symbol("calendar", .go), "\(new.sessions.count)", "Sessions")
-      Fact(.symbol("timer", .go), "\(new.minutes) min", "Longest", change(new.minutes, now.minutes))
-      Fact(.symbol("repeat", .go), "\(new.sets)", "Sets", change(new.sets, now.sets))
+      Fact(.symbol("calendar", .brand), "\(new.sessions.count)", "Sessions")
+      Fact(.symbol("timer", .brand), "\(new.minutes) min", "Longest", change(new.minutes, now.minutes))
+      Fact(.symbol("repeat", .brand), "\(new.sets)", "Sets", change(new.sets, now.sets))
     }
   }
   private func change(_ new: Int, _ now: Int) -> Status? {
@@ -246,7 +246,7 @@ struct BigChoice: View {
       withAnimation { pick() }
     } label: {
       VStack(spacing: 8) {
-        Icon(.symbol(symbol, .go), size: 72).padding(4).overlay {
+        Icon(.symbol(symbol, .brand), size: 72).padding(4).overlay {
           if isOn { Circle().stroke(.primary, lineWidth: 3) }
         }
         VStack(spacing: 1) {
@@ -318,7 +318,7 @@ private struct SetsChart: View {
     BarMark(
       xStart: .value("Zero", 0), xEnd: .value("Sets", sets), y: .value("Muscle", name),
       height: 12
-    ).foregroundStyle(Color.go).cornerRadius(6)
+    ).foregroundStyle(Color.brand).cornerRadius(6)
       .accessibilityLabel(name)
       .accessibilityValue("\(sets.formatted(.number.precision(.fractionLength(0)))) sets a week")
   }

@@ -77,7 +77,8 @@ function isSeed(key: string): key is keyof Seeds {
   return key in SEED_PROPERTIES;
 }
 
-function declaration(token: ColourToken): string {
+/** One token as a custom property, with its note above it. */
+export function declaration(token: ColourToken): string {
   const note = token.note === "" ? "" : `/* ${token.note} */\n`;
   return `${note}--${token.name}: ${value(token)};`;
 }

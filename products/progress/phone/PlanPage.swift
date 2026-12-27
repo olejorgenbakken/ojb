@@ -128,7 +128,7 @@ struct PlanPage: View {
         ) { "\($0.hours) a night" }
       }
       measured(
-        .symbol("figure.walk", .go), "Walk", "\(steps.formatted()) steps a day",
+        .symbol("figure.walk", .brand), "Walk", "\(steps.formatted()) steps a day",
         kitchen.body.steps.average(7, at: .now), least: Double(steps), .facts
       ) { "\(Int($0).formatted()) a day" }
     }
@@ -215,7 +215,7 @@ private struct WeekGrid: View {
       + (!isKnown(walked)
         ? []
         : [
-          row(.symbol("figure.walk", .go), "Walk", days) { day in
+          row(.symbol("figure.walk", .brand), "Walk", days) { day in
             let isEnough = walked[day].map { $0 >= Double(kitchen.diary.stepGoal) }
             // Today is not over.
             return isEnough == true ? .met : isEnough == nil || day == today ? .unknown : .missed
@@ -269,7 +269,7 @@ private struct WeekGrid: View {
   private func sign(_ answer: Answer) -> some View {
     Group {
       switch answer {
-      case .met: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.go)
+      case .met: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.brand)
       case .missed: Image(systemName: "circle").foregroundStyle(.secondary)
       case .unknown:
         Image(systemName: "circle.fill").imageScale(.small).scaleEffect(0.4)

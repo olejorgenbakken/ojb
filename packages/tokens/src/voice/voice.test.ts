@@ -30,10 +30,11 @@ describe("every voice declares the same properties", () => {
   const expected = [...new Set(declaredProperties(first.text))];
 
   for (const sheet of rest) {
-    it(`${sheet.path} matches ${first.path}`, () => {
+    it(`${sheet.path} has all of ${first.path}`, () => {
+      const declared = new Set(declaredProperties(sheet.text));
       assert.deepEqual(
-        [...new Set(declaredProperties(sheet.text))],
-        expected,
+        expected.filter((name) => !declared.has(name)),
+        [],
         "a component written for one voice would lose a value in another",
       );
     });

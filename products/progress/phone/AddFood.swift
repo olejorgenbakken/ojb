@@ -404,7 +404,7 @@ struct AmountPage: View {
         } label: {
           Label(bite == nil && commit == nil ? "Log" : "Save", systemImage: "checkmark")
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo).disabled(grams <= 0)
+        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand).disabled(grams <= 0)
           .padding(.horizontal, 20).padding(.bottom, 8)
       }
     }
