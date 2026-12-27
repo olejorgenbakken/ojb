@@ -120,7 +120,9 @@ gh workflow run progress.yml -f to=testflight
 ```
 
 `testflight` sends a build that only the team can install, also while the listing is unfinished.
-`store` sends one that can be submitted, and stops at whatever `check` finds. `archive` builds
+`store` sends one that can be submitted, and stops at whatever `check` finds. `setup` tries the key
+and registers the identifiers in the Xcode project with Apple, which the uploads do too, so a new
+extension needs nothing by hand. `archive` builds
 without uploading, to test the workflow. A run costs macOS minutes, so it is only started by hand.
 
 - `store/testflight.md`: what has to exist before the first upload, and how it gets to the iPhone
