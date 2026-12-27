@@ -13,6 +13,8 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
   opens. If he has to type something the app could have known, that is a bug.
 - **It changes the plan by itself, and he can undo.** Every change is in a list with
   its reason.
+- **Food changes the same way.** The app makes the change, tells him, and he can undo it.
+  It never asks first.
 - **An exercise is only swapped when he says yes.** The app suggests it with the
   reason, and everything stays as it was until he answers.
 - **He chooses one main goal, and can add flexibility to it.** Flexibility and mobility
