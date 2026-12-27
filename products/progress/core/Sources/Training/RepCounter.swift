@@ -76,25 +76,7 @@ nonisolated struct RepCounter: Sendable {
   }
 
   /// What there is to keep of the set.
-  ///
-  /// The range is the angle the wrist turns and not the force, since a slow repetition has less
-  /// force and the same range. There is none when the set is short, or the wrist turns too little
-  /// or too unevenly to say.
-  var felt: Felt {
-    guard reps >= 6 else { return Felt(reps: reps) }
-    // The last two are left out: they are where strength ends, and nothing to change.
-    let turns = bursts[Self.set(bursts)].flatMap { Self.turns(steps[$0.from...$0.to]) }.dropLast(2)
-    let third = turns.count / 3
-    guard third > 0 else { return Felt(reps: reps) }
-    func middle(_ part: ArraySlice<Float>) -> Float { part.sorted()[part.count / 2] }
-    let (early, late) = (turns.prefix(third), turns.suffix(third))
-    guard middle(early) > Self.least,
-      [early, late].allSatisfy({ $0.max()! - $0.min()! < middle($0) / 2 })
-    else { return Felt(reps: reps) }
-    return Felt(reps: reps, early: Double(middle(early)), late: Double(middle(late)))
-  }
-  /// Less than 20 degrees is mostly noise.
-  private static let least: Float = 0.35
+  var felt: Felt { Felt(reps: reps) }
 
   /// The longest run of bursts with only short pauses between. The rest was something else.
   private static func set(_ bursts: [(from: Int, to: Int, reps: Int)]) -> Range<Int> {
@@ -121,30 +103,11 @@ nonisolated struct RepCounter: Sendable {
     let (high, low) = (wave.tops(1), wave.tops(-1))
     return high.count >= low.count ? high : low
   }
-
-  /// How far the wrist turned from each top to the next, in radians.
-  private static func turns(_ steps: ArraySlice<Motion>) -> [Float] {
-    let tops = tops(steps)
-    let axis = Wave(steps.map(\.turn)).axis
-    let speed = steps.map { ($0.turn * axis).sum() * Float(perStep) / Float(rate) }
-    return zip(tops, tops.dropFirst()).map { from, to in
-      let drift = speed[from..<to].reduce(0, +) / Float(to - from)
-      var angle: Float = 0
-      var low: Float = 0
-      var high: Float = 0
-      for turn in speed[from..<to] {
-        angle += turn - drift
-        (low, high) = (min(low, angle), max(high, angle))
-      }
-      return high - low
-    }
-  }
 }
 
 /// One movement as a curve, and how long it takes before it comes again.
 nonisolated private struct Wave {
   var line: [Float], period = 8, likeness: Float = 0, spread: Float
-  var axis: SIMD3<Float>
 
   init(_ all: [SIMD3<Float>]) {
     let count = all.count
@@ -159,7 +122,6 @@ nonisolated private struct Wave {
       let next = smooth.reduce(into: SIMD3<Float>.zero) { $0 += $1 * ($1 * axis).sum() }
       axis = next / (((next * next).sum()).squareRoot() + 1e-12)
     }
-    self.axis = axis
     let line = smooth.map { ($0 * axis).sum() }
     self.line = line
     let power = line.reduce(0) { $0 + $1 * $1 } + 1e-9
