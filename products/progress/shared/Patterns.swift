@@ -71,7 +71,7 @@ enum Patterns {
     default: return nil
     }
   }
-  typealias Make = (inout Words) -> Move?
+  typealias Make = @MainActor (inout Words) -> Move?
   static let all: [String: Make] = upper.merging(lower) { a, _ in a }
     .merging(core) { a, _ in a }.merging(cardio) { a, _ in a }.merging(jumps) { a, _ in a }.merging(
       power
@@ -185,10 +185,10 @@ extension Pose {
 extension Room {
   /// A part the other way round: what stood in front stands to the left.
   static func aside(_ parts: [Part]) -> [Part] {
-    func turn(_ v: V3) -> V3 { V3(v.z, v.y, -v.x) }
+    let turn = { (v: V3) in V3(v.z, v.y, -v.x) }
     return parts.flatMap { part in
       (part.pair ? [Float(1), -1] : [1]).map { side in
-        func own(_ v: V3) -> V3 { turn(V3(v.x * side, v.y, v.z)) }
+        let own = { (v: V3) in turn(V3(v.x * side, v.y, v.z)) }
         var new = part
         new.pair = false
         if case .weight = part.on { new.at = turn(part.at) } else { new.at = own(part.at) }
