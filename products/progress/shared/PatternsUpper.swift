@@ -257,7 +257,7 @@ extension Patterns {
       b.pose.lean < -100
       ? 3.1
       : b.pose.rests != nil
-        ? 2.85 : grip == "hex" ? 2.35 : tool == "goblet" ? 3.3 : tool == "plate" ? 2.7 : 1.85
+        ? 2.85 : grip == "hex" ? 2.35 : tool == "goblet" ? 3.75 : tool == "plate" ? 2.7 : 1.85
     let low = V3(bar && !close ? x : x + (close ? 0 : 0.45), close ? 3.6 : 4.25, depth)
     let far = V3(
       bar ? x : tool == "machine" ? x + 0.45 : grip == "hex" ? x : max(0.55, x - 0.9), 5.5, 6.1)
@@ -446,7 +446,9 @@ extension Patterns {
     case "band": m.parts += underfoot
     default: break
     }
-    share(&m, &w, rest: .loose)
+    var aside = Arm.loose
+    if push { aside.upper.x = 0.5 }
+    share(&m, &w, rest: aside)
     if push {
       // The legs start it.
       var dip = m.from
@@ -697,7 +699,8 @@ extension Patterns {
       low = .near(
         V3(0.42, 2.7, 4.9), elbow: V3(0.6, -0.4, -1), grip: V3(0, -0.53, 0.85), palm: V3(-1, 0, 0))
       top = .near(
-        V3(0.42, 2.3, 2), elbow: V3(0.7, -0.4, -1), grip: V3(0, -0.53, 0.85), palm: V3(-1, 0, 0))
+        V3(0.42, single ? 3 : 2.3, single ? 2.6 : 2), elbow: V3(0.7, -0.4, -1),
+        grip: V3(0, -0.53, 0.85), palm: V3(-1, 0, 0))
     } else if !bar, b.pose.lean < 70, b.parts.isEmpty {
       // Clear of the knees on the way down.
       low.upper = V3(0.34, -1, 0.1)
@@ -706,7 +709,7 @@ extension Patterns {
     }
     if b.pose.foot.z < -2 {
       // The bench is in the way of a higher pull.
-      top.upper = bar ? V3(0.36, -0.92, -1) : V3(0.75, 0, -1)
+      top.upper = bar ? V3(0.5, -1, -0.45) : V3(0.75, 0, -1)
     }
     if bar, tool != "landmine" { (low.wide, top.wide) = (x, x) }
     var m = b.move(low, top, ["upper-back"], ["biceps", "trapezius", "lower-back"])
@@ -736,6 +739,11 @@ extension Patterns {
         (m.from.foot, m.to.foot) = (V3(1.2, -7.46, -2.8), V3(1.2, -7.46, -2.8))
         m.to.twist = 5
         m.from.twist = -4
+        m.from.hips.y -= 0.25
+        m.from.arm.upper = V3(0.5, -1, 0.2)
+        m.from.arm.fore = V3(0.3, -1, 0.3)
+        m.to.arm.upper.x = 0.5
+        m.to.arm.fore = V3(0.12, -1, 0.05)
         m.parts += [
           Part(form: .box(V3(2.6, 0.7, 8)), at: V3(-1.7, -3.75, 5.9)),
           Room.beam(V3(-1.7, -4.2, 3.3), V3(-1.7, Room.low, 3.3), 0.44),
@@ -753,7 +761,7 @@ extension Patterns {
     var b = Base()
     b.pose = Room.sitting(2)
     let palm = grip == "under" ? V3(0, 1, 0) : V3(0, -1, 0)
-    let x: Float = grip == "wide" ? 3.2 : 2.3
+    let x: Float = grip == "wide" ? 3.2 : grip == "under" ? 1.8 : 2.3
     let from = point(b.pose, V3(x, 4.6, 6.2))
     let to = point(b.pose, V3(x, 3.6, 2.6))
     let out = Arm.at(
@@ -777,6 +785,7 @@ extension Patterns {
     _ w: inout Words, _ tool: String, _ grip: String, _ single: Bool, _ from: String
   ) -> Move? {
     let rope = w.has("rope")
+    let alternates = w.has("alt")
     var b = base(&w)
     let sits = b.pose.foot.z > 3 && b.pose.leg == nil && b.pose.right.isEmpty
     if sits {
@@ -788,19 +797,19 @@ extension Patterns {
           Part(form: .box(V3(5, 2.6, 0.3)), at: V3(0, -4.4, 8.35), tilt: -18, look: .frame),
           Room.beam(V3(0, -5, 8.6), V3(0, Room.low, 8.6)), Room.rail(1, 9),
         ]
-    } else {
+    } else if b.pose.foot.z > -3 {
       b.pose.hips.y -= 0.4
       b.pose.load = 0.05
     }
     (b.turn, b.sides) = (2.2, [Side(turn: 1.5), Side(turn: 2.7, close: Side.arms)])
     let wide = grip == "wide"
-    let x: Float = single ? 1.4 : wide ? 2.5 : grip == "neutral" ? 0.65 : 1.7
+    let x: Float = single ? 1.4 : wide ? 2.4 : grip == "neutral" ? 0.65 : 1.7
     let palm = grip == "under" ? V3(0, 1, 0) : grip == "neutral" ? V3(-1, 0, 0) : V3(0, -1, 0)
     let height: Float = from == "above" ? 11 : from == "below" ? -7 : point(b.pose, V3(0, 3.4, 0)).y
     let slope: Float = from == "above" ? 0.75 : from == "below" ? -0.55 : -0.05
-    let along = grip == "neutral" || single || rope ? nil : Arm.across
+    let along = grip == "neutral" || single || rope || alternates ? nil : Arm.across
     let out = Arm.near(
-      V3(x, 5.2 + slope * 3.6, from.isEmpty ? 6 : 5.1), elbow: V3(0.6, -1, -0.3),
+      V3(x, 5.2 + slope * 3.6, from.isEmpty ? (wide ? 5.8 : 6) : 5.1), elbow: V3(0.6, -1, -0.3),
       grip: V3(0, slope, 1), palm: palm, along: along)
     let home = Arm.near(
       V3(x + 0.15, wide ? 4.4 : 3 + slope, wide ? 2.3 : 1.9),
@@ -817,12 +826,18 @@ extension Patterns {
       ? Room.post(ahead: away, y: height) : Room.tower(ahead: away, y: height)
     let hold =
       single
-      ? "one" : rope ? "rope" : grip == "neutral" ? "close" : tool == "band" ? "handles" : "bar"
+      ? "one"
+      : rope
+        ? "rope" : grip == "neutral" ? "close" : tool == "band" || alternates ? "handles" : "bar"
     m.parts += parts + Room.held(hold, to: end, band: tool == "band")
     if single {
       var words = Words("one")
       share(&m, &words)
       (m.from.twist, m.to.twist) = (-8, 8)
+    }
+    if alternates {
+      var words = Words("alt")
+      share(&m, &words)
     }
     share(&m, &w)
     return m
@@ -1149,8 +1164,9 @@ extension Patterns {
       top.fore = V3(0.12, 0.7, 0.65)
     }
     if grip == "cross" {
-      top.upper = V3(0.3, -1, 0.2)
-      top.fore = V3(-0.85, 0.55, 0.5)
+      top.upper = V3(0.3, -1, 0.4)
+      top.fore = V3(-0.75, 0.6, 0.8)
+      low.upper.x = 0.34
       (low.palm, top.palm, top.grip) = (V3(-1, 0, 0), V3(-0.5, -0.7, -0.4), V3(-0.8, 0.5, 0.5))
     }
     if grip == "drag" {
@@ -1159,6 +1175,7 @@ extension Patterns {
       if !bar { (low.upper.x, top.upper.x, top.fore.x) = (0.5, 0.55, 0.3) }
     }
     if place.isEmpty, grip == "narrow" || tool == "ez" { low.upper = V3(0.36, -1, 0.26) }
+    if place.isEmpty, grip == "narrow", tool == "barbell" { low.fore.z = 0.45 }
     if bar, b.bench != nil {
       low.upper = V3(0.3, -1, 0.42)
       low.fore = V3(0.1, -1, 0.7)
@@ -1193,7 +1210,7 @@ extension Patterns {
       if tool != "cable" { return nil }
       (low.elbow, top.elbow) = (V3(0, -1, 0), V3(0, -1, 0))
       low.upper = V3(1, 0, 0.1)
-      low.fore = V3(1, 0.05, 0.2)
+      low.fore = V3(1, 0.16, 0.1)
       top.upper = low.upper
       top.fore = V3(-0.5, 0.85, 0.15)
       (low.grip, low.palm) = (low.fore, V3(0, 1, 0))
@@ -1220,12 +1237,12 @@ extension Patterns {
     }
     if place == "behind" {
       low.upper = V3(0.2, -1, -0.45)
-      low.fore = V3(0.1, -1, -0.3)
+      low.fore = V3(0.16, -1, -0.08)
       top.upper = V3(0.2, -1, -0.35)
       top.fore = V3(0.05, 0.5, 1)
       (top.grip, top.palm) = (top.fore, V3(0, 1, -0.5))
     }
-    if bar || tool == "smith" || tool == "machine" {
+    if place != "high", bar || tool == "smith" || tool == "machine" {
       let wide: Float =
         tool == "ez"
         ? 1.35
@@ -1548,6 +1565,7 @@ extension Patterns {
       if bar || tool == "cable" {
         (low.along, up.along) = (Arm.across, Arm.across)
         (low.wide, up.wide) = (1.9, 1.9)
+        if top { (low.upper.z, low.fore.z) = (0.3, 0.6) }
       }
       helps = ["trapezius", "chest"]
     case "rear", "y":
@@ -1699,6 +1717,12 @@ extension Patterns {
       grip: V3(-0.2, -0.9, 0.3), palm: V3(0, -0.2, -1), along: Arm.across)
     if bar { (low.wide, top.wide) = (2.1, 2.1) }
     if bar { (low.upper.z, low.fore.z) = (0.32, 0.44) }
+    if tool == "ez" {
+      low.onCurved()
+      top.onCurved()
+      top.upper = V3(0.8, -0.2, 0.62)
+      top.fore = V3(-0.8, -0.5, 0.75)
+    }
     if tool == "band" { (low.upper.z, low.fore.z) = (0.42, 0.42) }
     if tool == "bell" || rope {
       low.upper.z = 0.4
@@ -1739,7 +1763,7 @@ extension Patterns {
       upper: V3(0.24, -1, behind ? -0.24 : 0.08), fore: V3(0.12, -1, behind ? -0.3 : 0.2),
       elbow: V3(0.3, 0, -1), grip: V3(0, -1, 0), palm: bar ? V3(0, 0, -1) : V3(-1, 0, 0),
       along: bar ? Arm.across : nil)
-    if bar { arm.wide = 2.9 }
+    if bar { arm.wide = tool == "cable" ? 2.5 : 2.9 }
     if tool == "trap" {
       arm.wide = 3.2
       arm.along = V3(0, 0, 1)

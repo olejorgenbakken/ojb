@@ -215,6 +215,7 @@ import simd
     var cable: [Float] = []
     var weights: [Float] = []
     func worn(_ part: Part) -> Bool {
+      if part.rests { return true }
       guard part.look == .band, case .stick(_, let to, _) = part.form else { return false }
       switch to {
       case .joint, .limb, .hand, .hands: return true

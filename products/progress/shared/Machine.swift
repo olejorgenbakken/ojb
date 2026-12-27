@@ -42,6 +42,8 @@ struct Part {
   var form: Form, on = Spot.room, at: V3, tilt: Float = 0, look = Look.pad
   /// One on each side. Otherwise one in the middle.
   var pair = false
+  /// The body carries it, as a weight on the hips. Nothing else has to hold it up.
+  var rests = false
   /// How the weights follow a cable: how long it is when they are down, and their share of what is
   /// pulled out. Without it they follow the movement.
   var pull: (slack: Float, share: Float)?

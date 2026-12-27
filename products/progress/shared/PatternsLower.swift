@@ -232,7 +232,11 @@ extension Patterns {
       l.parts = Room.straps(6)
     }
     l.on(&m)
-    if how == "pistol", l.kit != .none { copyArms(&m, l) }
+    if how == "pistol", l.kit != .none {
+      l.low.hand = V3(0.6, 7.7, 4.3)
+      m.to.arm = l.low
+      copyArms(&m, l)
+    }
     if l.kit == .none, !stance.isEmpty, hands.isEmpty { m.from.arm.upper.x += 0.3 }
     if smith {
       // The bar cannot leave its line, so the feet stand a little in front of it.
@@ -275,7 +279,7 @@ extension Patterns {
       m.helps = ["gluteal"]
     }
     if how == "sissy" {
-      if l.kit != .none { return nil }
+      if ![Kit.none, .plate].contains(l.kit) { return nil }
       for i in [0, 1] {
         let (foot, toe, ball) = step(1.2, 0, tip: i == 0 ? 0 : 52)
         var p = Pose()
@@ -286,6 +290,7 @@ extension Patterns {
         p.head = i == 0 ? 0 : 14
         p.arm = i == 0 ? .loose : ahead
         p.fist = 0.3
+        if l.kit != .none { (p.arm, p.fist) = (l.top, 1) }
         if i == 0 { m.from = p } else { m.to = p }
       }
       (m.main, m.helps) = (["quadriceps"], ["abs"])
@@ -398,7 +403,7 @@ extension Patterns {
   static func sideLunge(_ w: inout Words) -> Move? {
     var l = load(&w, reach: true)
     if l.kit == .dumbbells || l.kit == .kettlebells {
-      (l.low.upper, l.low.fore) = (V3(0.1, -1, 0.6), V3(0.05, -1, 0.6))
+      (l.low.upper, l.low.fore) = (V3(0.5, -1, 0.55), V3(0.38, -1, 0.5))
     }
     var stand = Pose()
     stand.hips = V3(-1.5, -0.14, 0.1)
@@ -435,6 +440,11 @@ extension Patterns {
       $0.fist = m.from.fist
     }
     copyArms(&m, l)
+    if l.kit == .dumbbells || l.kit == .kettlebells {
+      // One on each side of the bent leg.
+      m.to.right[0].arm.upper = V3(0, -1, 0.55)
+      m.to.right[0].arm.fore = V3(-0.05, -1, 0.5)
+    }
     (m.lower, m.lift) = (1.8, 1.6)
     return m
   }
@@ -446,12 +456,13 @@ extension Patterns {
     stand.knee = V3(0.1, 0, 1)
     stand.other { _ in }
     var low = stand
-    low.hips = V3(0.7, l.kit == .none ? -3.9 : -3.5, -1.2)
+    let light = l.kit == .none || l.kit == .goblet
+    low.hips = V3(0.7, light ? -3.9 : -3.5, -1.2)
     low.lean = 16
     low.head = -8
     low.out = 8
     low.other {
-      ($0.foot, $0.toe, $0.ball) = step(l.kit == .none ? -3.4 : -3, -5.6, tip: 58)
+      ($0.foot, $0.toe, $0.ball) = step(light ? -3.4 : -3, -5.6, tip: 58)
       $0.knee = V3(-0.3, -0.6, 1)
       $0.out = -12
     }
@@ -594,13 +605,15 @@ extension Patterns {
       low.hips.y = deep
       if tool == "bell" { low.hips.y += sumo ? 0.4 : -0.3 }
       down.elbow = V3(0.3, 0, -1)
+      if tool.isEmpty { (arm, down) = (.loose, hanging) }
       if tool == "dumbbells" || tool == "kettlebells" {
         low.hips.y = tool == "dumbbells" ? -3.1 : -2.6
         low.lean = 58
       }
       (down.upper, down.fore) =
         tool == "trap"
-        ? (hanging.upper, hanging.fore) : (V3(down.upper.x, -1, -0.02), V3(down.fore.x, -1, 0.3))
+        ? (hanging.upper, hanging.fore)
+        : (V3(down.upper.x, -1, -0.02), V3(down.fore.x, -1, tool == "cable" ? 0.8 : 0.3))
     }
     if sumo {
       top.foot = V3(3.3, -7.46, 0)
@@ -614,7 +627,7 @@ extension Patterns {
       top.other { ($0.foot, $0.toe, $0.ball) = step(1.7, -2.2, tip: 32) }
       low.other { ($0.foot, $0.toe, $0.ball) = step(1.7, -2.2, tip: 32) }
       (low.hips.y, top.hips.y) = (-1, -0.35)
-      if !tool.isEmpty { (arm.upper.z, arm.fore.z) = (0.34, 0.42) }
+      if !tool.isEmpty { (arm.upper.z, arm.fore.z) = (0.34, 0.66) }
     }
     if way == "morning" {
       if tool.isEmpty == false { (arm, down) = (onBack, onBack) }
@@ -649,7 +662,20 @@ extension Patterns {
     (m.from.arm, m.to.arm) = (arm, down)
     m.parts += l.parts
     if tool == "smith" {
-      return nil
+      guard way == "rdl" || way == "stiff" else { return nil }
+      // The bar cannot leave its line, so the hips go back behind it.
+      let line: Float = 1.5
+      (m.from.load, m.to.load) = (nil, nil)
+      m.to.hips.z = way == "stiff" ? -1.7 : -2.7
+      m.from.arm.hand = V3(2.75, -0.3, line)
+      m.to.arm.hand = V3(2.75, way == "stiff" ? -4.2 : -3.9, line)
+      var half = m.from
+      half.lean = (m.from.lean + m.to.lean) / 2
+      half.hips = (m.from.hips + m.to.hips) / 2
+      half.head = -10
+      half.arm.hand!.y = -1.7
+      m.keys = [(0.5, half)]
+      m.parts += Room.guides(line)
     }
     if tool.isEmpty { (m.from.fist, m.to.fist) = (0.2, 0.2) }
     copyArms(&m, l)
@@ -760,6 +786,7 @@ extension Patterns {
       upper: V3(0.5, -0.12, 1), fore: V3(0.12, -0.1, 1), elbow: V3(1, 0, 0), grip: V3(0, 0, 1),
       palm: V3(0, -1, 0))
     low.fist = 0
+    if way == "frog" { low.arm.upper = V3(1, -0.12, 0.8) }
     var top = low
     top.lean = -121
     top.hips = V3(0, -5.55, 0.2)

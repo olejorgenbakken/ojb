@@ -235,7 +235,6 @@
   "back": 0,
   "level": "beginner",
   "oneSided": true,
-  "move": "sidebend",
   "sources": [
    "movekit/roman-chair-45-degree-side-bend"
   ]
@@ -883,6 +882,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "free heeltouch",
   "how": [
    "Lie with your knees bent, feet 18-24 inches apart and arms by your sides",
    "Crunch forward and to the right to touch your right heel, and hold for a second",
@@ -1221,6 +1221,7 @@
   ],
   "support": "free",
   "back": 1,
+  "move": "row cable above alt",
   "how": [
    "Set the cable high, hold the handle in your left hand and step your left foot back",
    "Pull your elbow in toward your torso, twisting slightly",
@@ -1378,6 +1379,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "jump split",
   "how": [
    "Start standing",
    "Jump into a split with one leg forward and one back, lowering your hips slightly",
@@ -1774,6 +1776,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free archerpull",
   "how": [
    "Hang from a bar with a wide overhand grip and shoulder blades pulled down",
    "Pull up toward one hand while you extend the other arm out to the side",
@@ -1821,6 +1824,7 @@
   "back": 0,
   "level": "advanced",
   "oneSided": true,
+  "move": "free archer",
   "sources": [
    "movekit/archer-push-up"
   ]
@@ -1900,6 +1904,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free tyi",
   "how": [
    "Stand with feet hip-width apart, core engaged and arms at your sides",
    "Raise your arms to the sides (T), then up at 45° (Y), then straight overhead (I)",
@@ -1991,6 +1996,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "free worlds",
   "how": [
    "Lie on a flat bench with dumbbells next to your thighs, palms facing up",
    "Move the dumbbells in a semicircle until they are over your head",
@@ -2986,6 +2992,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "free morning band",
   "how": [
    "Stand on one end of a band, bend at the hips and loop the other end behind your neck",
    "Keep your legs straight and extend your hips until you are nearly upright",
@@ -3239,6 +3246,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "free legcurl band",
   "sources": [
    "movekit/band-leg-curl"
   ]
@@ -3348,6 +3356,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free openers",
   "how": [
    "Hold a band in front of your stomach, elbows bent 90 degrees and upper arms at your sides",
    "Rotate your hands outward and squeeze your shoulder blades together and down",
@@ -3420,6 +3429,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "pullover band",
   "sources": [
    "movekit/band-pullover"
   ]
@@ -5695,6 +5705,7 @@
   "back": 0,
   "level": "beginner",
   "length": "short",
+  "move": "free seatedcalf barbell",
   "how": [
    "Sit on a bench with the balls of your feet on a block",
    "Have someone hold a barbell on your thighs, about 3 inches above your knees",
@@ -5814,6 +5825,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "sidelunge barbell",
   "how": [
    "Stand with feet wide, lead foot angled out and a barbell on the back of your shoulders",
    "Bend your lead knee and hip to lower toward that side",
@@ -6568,6 +6580,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "curl cable behind one",
   "how": [
    "Do a cable curl with your upper arm extended behind your body",
    "Start each curl with your biceps stretched"
@@ -7318,6 +7331,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "fly bent cable down",
   "sources": [
    "wger/1469"
   ]
@@ -7504,6 +7518,7 @@
   "back": 2,
   "level": "intermediate",
   "oneSided": true,
+  "move": "row landmine one",
   "how": [
    "Secure one bar end, bend forward and grab the loaded end with one hand behind the plates",
    "Pull the bar up with your elbow in until the plates touch your lower chest",
@@ -8335,6 +8350,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "bodyrow under",
   "how": [
    "Grip a waist or chest-high bar, palms facing you, and lean back with straight arms",
    "Bend your elbows to pull your upper body toward the bar",
@@ -8426,6 +8442,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "hinge floor",
   "sources": [
    "movekit/bodyweight-deadlift"
   ]
@@ -8496,6 +8513,7 @@
   "back": 0,
   "level": "beginner",
   "length": "long",
+  "move": "free donkeycalf",
   "how": [
    "Set your lower back and hips under the pad, balls of your feet on the block",
    "Raise your heels as high as possible and hold for a second",
@@ -9087,6 +9105,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free boxhandstand",
   "how": [
    "Do a pike push-up with your legs on an elevated surface"
   ],
@@ -9492,6 +9511,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "free bradford",
   "how": [
    "Sit with the bar at shoulder level, palms forward, grip wider than your shoulders",
    "Lift the bar overhead until your arms are locked",
@@ -10124,7 +10144,6 @@
   ],
   "support": "free",
   "back": 0,
-  "move": "superman",
   "how": [
    "Lie on your stomach with your fingers laced behind your head",
    "Raise your head and lift your elbows as far as they go"
@@ -10612,6 +10631,7 @@
   "support": "free",
   "back": 2,
   "level": "beginner",
+  "move": "hinge floor cable",
   "how": [
    "Stand between two low cables and squat down to grasp the handles",
    "Drive through your heels to stand up, hands hanging at your sides",
@@ -12096,6 +12116,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "row bent cable",
   "sources": [
    "movekit/cable-row-bar-standing-row"
   ]
@@ -12613,6 +12634,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "row cable under",
   "sources": [
    "movekit/cable-supinating-row"
   ]
@@ -14910,6 +14932,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "curl barbell narrow",
   "how": [
    "Stand tall and hold a barbell with palms up, hands a few inches apart",
    "Curl the bar up until your forearms touch your biceps, then squeeze for a second",
@@ -15525,6 +15548,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "twist up",
   "how": [
    "Sit back and raise your feet off the ground with your knees bent",
    "Rotate left and right, touching the ground with your hands each time"
@@ -15814,6 +15838,7 @@
   "back": 0,
   "level": "beginner",
   "oneSided": true,
+  "move": "curl dumbbells cross alt",
   "how": [
    "Stand with a dumbbell in each hand at your sides, palms facing in",
    "Curl one dumbbell up to your opposite shoulder and hold for a second",
@@ -16140,6 +16165,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "free cuban",
   "how": [
    "Stand with dumbbells, upper arms parallel to the floor and forearms hanging down",
    "Rotate your shoulders until your wrists are directly above your elbows",
@@ -17188,6 +17214,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free deficit",
   "how": [
    "Place your hands on blocks or push-up handles",
    "Do push-ups, lowering your chest below the level of your hands"
@@ -17830,6 +17857,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "free windmill two",
   "how": [
    "Put a kettlebell by your front foot and press another overhead with the opposite arm",
    "Turn your feet away from the raised arm and push your butt out toward that side",
@@ -17929,6 +17957,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free legpress",
   "how": [
    "Lie on your back with your knees and hips bent at 90 degrees",
    "Place your hands on your thighs just above your knees",
@@ -18044,6 +18073,7 @@
   "support": "supported",
   "back": 0,
   "level": "advanced",
+  "move": "free dragonflag",
   "sources": [
    "movekit/bench-dragon-flag"
   ]
@@ -18112,6 +18142,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free dragonflag",
   "how": [
    "Use a firm grip to steady your upper body",
    "Keep your body completely rigid throughout the movement",
@@ -18145,6 +18176,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free dropcurl",
   "how": [
    "Hold a dumbbell in each hand at chest height, arms angled slightly toward each other",
    "Lower one dumbbell slowly until your arm is almost straight, then curl it back up",
@@ -18409,6 +18441,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free curlpress",
   "how": [
    "Bend your elbows and lift the dumbbells to your shoulders",
    "Push the dumbbells overhead while turning your palms to face forward",
@@ -18444,6 +18477,7 @@
   ],
   "support": "free",
   "back": 1,
+  "move": "free bradford dumbbells",
   "how": [
    "Hold the dumbbells in front of your shoulders",
    "Press them overhead and lower them toward the back of your shoulders",
@@ -19725,6 +19759,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "free morning dumbbells",
   "sources": [
    "movekit/dumbbell-good-morning"
   ]
@@ -20516,6 +20551,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "raise rear prone dumbbells one",
   "how": [
    "Lie chest down on a slightly inclined bench, holding a dumbbell in one hand, palm in",
    "Raise that arm to the side until it is roughly parallel to the floor",
@@ -20749,6 +20785,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "move": "curl spider dumbbells",
   "how": [
    "Lie face down on an incline bench with your shoulders near the top",
    "Let your arms hang straight down with your palms facing forward",
@@ -21135,6 +21172,7 @@
   "back": 1,
   "level": "beginner",
   "oneSided": true,
+  "move": "row bent dumbbells one",
   "how": [
    "Place one leg and the same-side hand on a bench, torso parallel to the floor",
    "Pull the dumbbell straight up to the side of your chest, upper arm close to your side",
@@ -21479,6 +21517,7 @@
   "back": 0,
   "level": "beginner",
   "length": "short",
+  "move": "free seatedcalf dumbbells one",
   "how": [
    "Sit on a bench with the ball of one foot on a block",
    "Rest the dumbbell on that thigh, about 3 inches above your knee",
@@ -21646,6 +21685,7 @@
   "level": "intermediate",
   "isHeld": true,
   "oneSided": true,
+  "move": "free raisedplank hold",
   "sources": [
    "movekit/dumbbell-side-plank"
   ]
@@ -22480,6 +22520,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "free superman dumbbells",
   "sources": [
    "movekit/dumbbell-superman"
   ]
@@ -22586,6 +22627,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "free pronated",
   "how": [
    "Lie on a flat bench, arms straight above your shoulders, palms facing forward",
    "Slowly lower the dumbbells until they are near your ears",
@@ -22921,6 +22963,7 @@
   "back": 2,
   "level": "intermediate",
   "oneSided": true,
+  "move": "free windmill dumbbell",
   "sources": [
    "movekit/dumbbell-windmill"
   ]
@@ -25287,6 +25330,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "bridge frog",
   "how": [
    "Lie on your back with the soles of your feet together and your knees apart",
    "Brace your trunk and squeeze your glutes to raise your hips",
@@ -25580,6 +25624,7 @@
   "support": "free",
   "back": 0,
   "isHeld": true,
+  "move": "free lever",
   "how": [
    "Hold your body horizontal, parallel to the floor"
   ],
@@ -25618,6 +25663,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free lever pull",
   "how": [
    "Get into the front lever position with legs straight, or tucked to make it easier",
    "Pull your chest closer to the bar"
@@ -25658,6 +25704,7 @@
   "support": "free",
   "back": 0,
   "isHeld": true,
+  "move": "free lever tuck",
   "sources": [
    "wger/1214"
   ]
@@ -26229,6 +26276,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "free gironda",
   "how": [
    "Hang from the bar with a shoulder width underhand grip",
    "Stick your chest out and lean back throughout the movement",
@@ -26669,6 +26717,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "free gorilla",
   "how": [
    "Hang with an underhand grip slightly wider than your shoulders",
    "Bend your knees so your calves are parallel to the floor",
@@ -27185,6 +27234,7 @@
   "support": "free",
   "back": 0,
   "isHeld": true,
+  "move": "free handstand free",
   "how": [
    "Hold a free standing handstand",
    "Press your arms into the ground",
@@ -27226,6 +27276,7 @@
   "support": "free",
   "back": 0,
   "level": "advanced",
+  "move": "free handstand",
   "how": [
    "Place your hands at shoulder width and kick up against the wall",
    "Lower yourself slowly until your head almost touches the floor",
@@ -27886,6 +27937,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free heeltouch",
   "how": [
    "Lie on your back with your knees bent and arms along your sides",
    "Lift your head, shoulders and upper back slightly",
@@ -27994,6 +28046,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "curl cable high",
   "how": [
    "Stand between two high pulleys and hold a handle in each hand",
    "Raise your upper arms parallel to the floor, palms facing you",
@@ -28414,6 +28467,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free hindu",
   "how": [
    "Start in downward facing dog",
    "Move into cobra without resting your legs or torso on the ground",
@@ -28653,6 +28707,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "free kneeraise",
   "how": [
    "Fix a band low on a post and to one ankle, then face away",
    "Raise your knee to 90 degrees and pause",
@@ -29150,6 +29205,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free ytw",
   "how": [
    "Set up on a glute ham raise or stability ball with a light plate in each hand",
    "Raise your torso in line with your legs, with your arms in a W",
@@ -29361,6 +29417,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "row prone barbell",
   "how": [
    "Lie face down on an incline bench, arms hanging with palms down",
    "Flare your elbows and pull up until your upper arms are level with your back",
@@ -30869,6 +30926,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "free archer",
   "how": [
    "Start in a push-up position, hands just outside shoulder width",
    "Shift your weight far to one side and lower as that elbow bends",
@@ -30970,6 +31028,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "situp",
   "how": [
    "Lie with your knees bent, feet flat and arms crossed or at your sides",
    "Tighten your glutes and hamstrings strongly",
@@ -32352,6 +32411,7 @@
   "support": "free",
   "back": 1,
   "level": "advanced",
+  "move": "squat pistol goblet",
   "how": [
    "Hold a kettlebell by the horns in front of you and lift one leg",
    "Sit back and squat down on the other leg",
@@ -33151,6 +33211,7 @@
   "back": 2,
   "level": "advanced",
   "oneSided": true,
+  "move": "free windmill",
   "how": [
    "Clean and press a kettlebell overhead, then turn your feet away from it",
    "Push your butt out toward the kettlebell side",
@@ -33260,6 +33321,7 @@
   "back": 2,
   "level": "intermediate",
   "oneSided": true,
+  "move": "hinge stagger dumbbells",
   "sources": [
    "movekit/kickstand-dumbbell-romanian-deadlift"
   ]
@@ -33752,6 +33814,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "row kneel cable above",
   "how": [
    "Kneel facing a high pulley and hold the rope with your arms extended",
    "Pull the rope to your upper chest, elbows out and shoulders back",
@@ -33893,6 +33956,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "row kneel cable above one",
   "how": [
    "Kneel at a high pulley and hold the handle, arm extended and palm forward",
    "Pull it down to your torso, turning your palm to face you",
@@ -33933,6 +33997,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "free kneelsquat",
   "how": [
    "Kneel under a racked bar, rest it across your back shoulders and unrack it",
    "Sit back until your butt touches your calves",
@@ -34002,6 +34067,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "curl dumbbells reverse alt",
   "how": [
    "Hold the cables with your elbows slightly bent and forearms turned down",
    "Curl one arm at a time until your thumb meets your upper middle chest",
@@ -34078,6 +34144,7 @@
   ],
   "support": "free",
   "back": 1,
+  "move": "row bent dumbbells one",
   "how": [
    "Row a heavy dumbbell with a looser technique than a normal row"
   ],
@@ -34557,6 +34624,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free pulldownback",
   "how": [
    "Bend your upper body forward",
    "Move the dumbbells close along your body toward your back",
@@ -34699,6 +34767,7 @@
   "support": "free",
   "back": 0,
   "isHeld": true,
+  "move": "pulldown hold",
   "how": [
    "Pull the bar down to your chest",
    "Hold it there without moving for the set time"
@@ -34995,6 +35064,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free frontside",
   "how": [
    "Raise the dumbbells out to the sides and pause at the top",
    "Bring them together in front of you with straight arms, then lower to your thighs",
@@ -35117,6 +35187,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "free leaning",
   "sources": [
    "movekit/leaning-single-arm-dumbbell-lateral-raise"
   ]
@@ -35192,6 +35263,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free legcurl band",
   "sources": [
    "wger/1603"
   ]
@@ -36051,6 +36123,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "crunch",
   "how": [
    "Lie with your feet flat on the floor and your hands behind your head",
    "Lift your upper body until your shoulder blades clear the ground",
@@ -36645,6 +36718,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "facepull seated cable",
   "how": [
    "Sit upright with knees slightly bent and hold the rope ends palms down",
    "Lift your elbows and pull the rope to your neck until your hands are near your ears",
@@ -36992,6 +37066,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "move": "row prone barbell",
   "how": [
    "Lie face down on a bench with a cambered bar underneath",
    "Grab the bar palms down, wider than your shoulders",
@@ -37161,6 +37236,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "move": "free lyingcurl",
   "how": [
    "Lie back on a bench with a dumbbell in each hand, arms hanging at your sides",
    "Curl the dumbbells up until your forearms are vertical",
@@ -37383,6 +37459,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "move": "curl spider ez",
   "how": [
    "Lie face down on a tall bench with your upper chest over the end",
    "Let the barbell hang from straight arms, palms up",
@@ -37603,6 +37680,7 @@
   "back": 0,
   "level": "beginner",
   "oneSided": true,
+  "move": "raise rear prone dumbbells one",
   "how": [
    "Lie chest down on a flat bench with a dumbbell in one hand, palm facing in",
    "Raise that arm to the side until your elbow is at shoulder height",
@@ -37638,6 +37716,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "free lyingcurl",
   "how": [
    "Lie face up on a flat bench with a dumbbell in each hand, palms facing your thighs",
    "Lower your nearly straight arms towards the floor as far as you can",
@@ -39145,6 +39224,7 @@
   "back": 2,
   "level": "intermediate",
   "oneSided": true,
+  "move": "row landmine one",
   "how": [
    "Stand staggered at a landmine, lean forward and grip the barbell overhand",
    "Rest your other forearm on your front leg",
@@ -39424,6 +39504,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "free backshrug",
   "how": [
    "Lie face down on an incline bench with a dumbbell in each hand",
    "Let your arms hang straight down with your palms facing each other",
@@ -39532,6 +39613,7 @@
   "support": "free",
   "back": 0,
   "level": "advanced",
+  "move": "free mixedgrip",
   "how": [
    "Grab the bar just wider than your shoulders, one palm forward and one facing you",
    "Pull yourself up, keeping the elbow of the palm facing you close to your torso",
@@ -40835,6 +40917,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "situp press",
   "how": [
    "Lie on the floor with feet secured, knees bent and a weight held at your chest",
    "Sit up as you press the weight above your head",
@@ -40903,6 +40986,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "curl cable high",
   "how": [
    "Set both pulleys above shoulder height and stand in the middle",
    "Hold the handles palms up, arms straight out and parallel to the floor",
@@ -41039,6 +41123,7 @@
   "support": "free",
   "back": 1,
   "isHeld": true,
+  "move": "overhead barbell hold",
   "how": [
    "Hold a weight still overhead, or push up against an immovable object",
    "Do not move your joints"
@@ -43116,6 +43201,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free tilt",
   "how": [
    "Lie on your back with your knees bent and feet flat on the floor",
    "Tilt your pelvis to flatten your lower back, using your abs and glutes",
@@ -43278,6 +43364,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "raise side dumbbells",
   "how": [
    "Stand upright with a dumbbell in each hand, palms facing your torso",
    "Lift your straight arms out to the sides to about shoulder height",
@@ -43442,6 +43529,7 @@
   "support": "supported",
   "back": 0,
   "isHeld": true,
+  "move": "curl preacher dumbbells hold",
   "how": [
    "Hold a fixed curl position on a preacher pad or incline bench, without moving the joint"
   ],
@@ -43635,6 +43723,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "raise rear prone dumbbells",
   "sources": [
    "movekit/prone-lateral-raises"
   ]
@@ -43727,6 +43816,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "move": "free retract",
   "how": [
    "Lie on your stomach with your head on a towel and arms straight out to your sides",
    "Slowly lift your arms and pull your shoulder blades together",
@@ -44117,6 +44207,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "punch",
   "how": [
    "Stand stable",
    "Throw normal straight punches"
@@ -44577,6 +44668,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free deficit bars",
   "how": [
    "Get into a push-up position with your hands on the parallettes and feet on the ground",
    "Lower your body with your elbows close to your sides",
@@ -44624,6 +44716,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "free ball",
   "how": [
    "Start with your hands about 36 inches apart and your toes on an exercise ball",
    "Lower until your chest almost touches the floor",
@@ -46113,6 +46206,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free angel",
   "how": [
    "Lie flat on your stomach with your arms extended in front of you",
    "Lift both arms and move them slowly to your sides",
@@ -47868,6 +47962,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "row prone barbell",
   "sources": [
    "movekit/seal-row"
   ]
@@ -47929,6 +48024,7 @@
   "back": 0,
   "level": "beginner",
   "length": "long",
+  "move": "free legcurl seated",
   "how": [
    "Fix a band near the floor and sit on a bench with it behind your ankles, legs straight",
    "Bend your knees and bring your feet towards the bench, then pause",
@@ -48053,6 +48149,7 @@
   "support": "supported",
   "back": 1,
   "level": "beginner",
+  "move": "free torsotwist barbell",
   "how": [
    "Sit on the end of a bench with the bar behind your head at the base of your neck",
    "Turn your waist slowly from side to side",
@@ -48378,6 +48475,7 @@
   "back": 0,
   "level": "beginner",
   "length": "short",
+  "move": "free seatedcalf dumbbells",
   "how": [
    "Sit with the weight on your knees",
    "Extend your ankles to lift the weight",
@@ -48943,6 +49041,7 @@
   "support": "supported",
   "back": 2,
   "level": "intermediate",
+  "move": "free morning seated",
   "how": [
    "Take the bar across the back of your shoulders in a rack and sit back onto a box",
    "Keep the bar tight and bend forward at the hips as far as possible",
@@ -49069,6 +49168,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "move": "gym abduction",
   "how": [
    "Sit with your back flat, knees level with the pivot and outer thighs against the pads",
    "Push your legs outward slowly from your hips and hold for 1 to 2 seconds",
@@ -49980,6 +50080,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "move": "curl incline dumbbells wide",
   "how": [
    "Sit on a 60° incline bench with your arms fully extended down, palms facing outwards",
    "Curl the dumbbells up using only your biceps",
@@ -50236,6 +50337,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "row cable one",
   "how": [
    "Stand a couple of feet from a low cable in a wide split stance",
    "Hold the handle with your arm extended and shoulder forward",
@@ -50571,6 +50673,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free sidefront",
   "how": [
    "Stand with dumbbells at your sides and your arms almost fully extended",
    "Raise them out to the sides to shoulder height, palms down, then lower",
@@ -50673,6 +50776,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free oneleg",
   "how": [
    "Start in a push-up position with shoulders above your hands and abs tight",
    "Lift one foot about five centimetres off the floor, toes pointing down",
@@ -50878,6 +50982,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "sidebend dumbbells",
   "how": [
    "Hold a weight in one hand",
    "Bend sideways towards your knee",
@@ -51050,6 +51155,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "free sidefront",
   "how": [
    "Stand with dumbbells at your sides and elbows slightly bent",
    "Raise them in front to shoulder height, move them out to the sides, then lower",
@@ -51151,6 +51257,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "free raisedplank",
   "sources": [
    "movekit/side-plank-lateral-raise"
   ]
@@ -51369,6 +51476,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "free sidetoside",
   "how": [
    "Hang with a wide grip, palms forward, chest out and torso leaning back",
    "Pull up to the left until the bar almost touches your upper chest, then lower",
@@ -51406,6 +51514,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free archer",
   "how": [
    "Start in push-up position",
    "Lean your weight to the right and do a push-up with your chest over that hand",
@@ -51574,6 +51683,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "move": "press flat goblet",
   "how": [
    "Lie on a flat bench and hold one dumbbell upright over your chest with both hands",
    "Lower it to your lower chest with your elbows close to your sides",
@@ -51714,6 +51824,7 @@
   ],
   "support": "free",
   "back": 2,
+  "move": "row bent cable one",
   "sources": [
    "wger/1186"
   ]
@@ -52201,6 +52312,7 @@
   ],
   "support": "free",
   "back": 1,
+  "move": "row bent dumbbells one",
   "how": [
    "Pull the dumbbell toward your lower chest or waist, leading with your elbow",
    "Pause at the top and squeeze your lats",
@@ -52533,6 +52645,7 @@
   "back": 1,
   "level": "beginner",
   "oneSided": true,
+  "move": "overhead kettlebells one",
   "how": [
    "Extend your legs and hips to pull the kettlebell to your shoulder, palm turning inward",
    "Look at the kettlebell and press it up and out until it locks out overhead",
@@ -52572,6 +52685,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "overhead kettlebells one",
   "how": [
    "Extend your legs and hips to pull the kettlebell to your shoulder, palm turning forward",
    "Keep your elbow out to the side and press up and out until locked out overhead",
@@ -52612,6 +52726,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "overhead kettlebells push one",
   "how": [
    "Extend your legs and hips to pull the kettlebell to your shoulder, palm turning forward",
    "Dip by bending your knees with your torso upright",
@@ -52790,6 +52905,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "free swing",
   "how": [
    "Stand with feet shoulder-width apart, hinge at the hips and grab the bell with one hand",
    "Hike it back between your legs, then extend your hips to send it to chest height",
@@ -53084,6 +53200,7 @@
   "support": "free",
   "back": 1,
   "level": "advanced",
+  "move": "squat kettlebells overhead one",
   "how": [
    "Bring the kettlebell to your shoulder and press it overhead with one arm",
    "Look straight ahead and lower your torso between your legs, arm locked out",
@@ -53197,6 +53314,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "free onearm",
   "how": [
    "Support yourself on your toes and one straight arm, with your hand under your shoulder",
    "Set your feet wide and place your free hand behind your back",
@@ -53672,6 +53790,7 @@
   "back": 2,
   "level": "advanced",
   "oneSided": true,
+  "move": "lunge bulgarian barbell",
   "how": [
    "Rest the bar on the base of your neck and place one foot back on a flat bench",
    "Lower slowly until your thigh is parallel to the floor",
@@ -53995,6 +54114,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "stepup high",
   "how": [
    "Place a box in a rack and secure a band or rope above it",
    "Hold the band for balance and step onto the box until you stand fully upright",
@@ -54688,6 +54808,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "move": "situp cross",
   "how": [
    "Lie with your knees bent and feet on the floor",
    "Sit up and drive your left elbow across your body toward the right",
@@ -55978,6 +56099,7 @@
   "back": 1,
   "level": "beginner",
   "oneSided": true,
+  "move": "lunge split smith",
   "sources": [
    "movekit/smith-machine-lunge"
   ]
@@ -56377,6 +56499,7 @@
   "support": "guided",
   "back": 2,
   "level": "beginner",
+  "move": "hinge stiff smith",
   "how": [
    "Grip the bar at shoulder width and stand with your feet shoulder-width apart or closer",
    "With knees slightly bent and still, bend at the waist until your hamstrings stretch",
@@ -56796,6 +56919,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "free snatchshrug",
   "how": [
    "Hold the bar at mid thigh with a wide grip",
    "Keep your back straight and leaning slightly forward",
@@ -58824,6 +58948,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "raise front barbell overhead",
   "how": [
    "Stand and hold the bar with palms down and hands closer than shoulder width",
    "Lift the bar until it is directly over your head",
@@ -59308,6 +59433,7 @@
   ],
   "support": "free",
   "back": 1,
+  "move": "free morning body wide",
   "how": [
    "Stand with your legs as wide apart as possible",
    "Bend at the hips and push them back",
@@ -59344,6 +59470,7 @@
   ],
   "support": "free",
   "back": 1,
+  "move": "free morning body wide",
   "how": [
    "Stand wider than your shoulders with your toes slightly out and hands behind your head",
    "Hinge at your hips and lower your upper body towards the floor",
@@ -60196,6 +60323,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "move": "row bent barbell",
   "how": [
    "Stand on a bench behind a loaded barbell at its end and take a medium overhand grip",
    "Push your hips back, lift your chest and keep a neutral spine",
@@ -60333,6 +60461,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "raise front prone barbell",
   "how": [
    "Lie face down on an incline bench",
    "Hold the barbell overhand and let it hang with straight arms",
@@ -63553,6 +63682,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free toetap",
   "how": [
    "Lie on your back with your arms at your sides and your knees bent at 90 degrees in the air",
    "Lower one foot slowly to tap the floor",
@@ -63593,6 +63723,7 @@
   ],
   "support": "free",
   "back": 1,
+  "move": "free toetouch",
   "how": [
    "Stand with your feet close together",
    "Hinge at your hips and lower your upper body towards your toes",
@@ -63764,6 +63895,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free torsotwist",
   "how": [
    "Stand upright",
    "Twist your torso to one side, then the other",
@@ -64503,6 +64635,7 @@
   "back": 0,
   "length": "short",
   "isHeld": true,
+  "move": "pushdown hold",
   "how": [
    "Pin one upper arm against your torso at the cable and hinge at the hips",
    "Straighten your elbow until your triceps is fully contracted"
@@ -65233,6 +65366,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free sidetoside",
   "how": [
    "Hang with an overhand grip slightly wider than your shoulders",
    "Pull up until your chin is above the bar",
@@ -66337,6 +66471,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free wallslide",
   "sources": [
    "wger/1679"
   ]
@@ -66542,6 +66677,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free wallslide",
   "how": [
    "Stand with your heels, hips, shoulders and back of your head against a wall",
    "Hold your upper arms straight out with your elbows at 90 degrees",
@@ -66802,6 +66938,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "free jumpsquat",
   "how": [
    "Stand just wider than your shoulders with a light barbell across the back of them",
    "Squat partly down, then jump up right away",
@@ -67024,6 +67161,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "squat plate sissy",
   "how": [
    "Stand with your toes raised, hold a rack with one hand and a plate on your chest",
    "Bend your knees and lower slowly, bringing your pelvis and knees forward",
@@ -67564,6 +67702,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "row seated cable wide",
   "sources": [
    "movekit/wide-grip-seated-cable-row"
   ]
@@ -67654,6 +67793,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free wipers",
   "how": [
    "Hang from a pull-up bar and raise your legs to the ceiling",
    "Move your lower body from left to right like a windshield wiper",
@@ -67948,6 +68088,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free ytw",
   "sources": [
    "wger/2454"
   ]
@@ -67973,6 +68114,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free ytw dumbbells",
   "how": [
    "Hinge forward with a flat back or lie face down on an incline bench, thumbs up",
    "Raise your arms into a Y, then a T, squeezing your shoulder blades",
@@ -68098,6 +68240,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "free zottman",
   "how": [
    "Stand with a dumbbell in each hand, palms facing each other and elbows close",
    "Curl to shoulder level, turning your palms up, and squeeze for a second",
@@ -68138,6 +68281,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "move": "free zottman preacher",
   "how": [
    "Rest your upper arms on the preacher bench, dumbbells at shoulder height, palms down",
    "Lower the dumbbells slowly until your arms are straight",

@@ -76,7 +76,7 @@ enum Patterns {
     .merging(core) { a, _ in a }.merging(cardio) { a, _ in a }.merging(jumps) { a, _ in a }.merging(
       power
     ) { a, _ in a }.merging(stretches) { a, _ in a }.merging(straps) { a, _ in a }
-    .merging(gym) { a, _ in a }
+    .merging(gym) { a, _ in a }.merging(variants) { a, _ in a }
 
   /// The words of a name, used up one by one.
   struct Words {
