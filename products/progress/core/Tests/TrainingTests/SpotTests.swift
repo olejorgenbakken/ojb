@@ -1,0 +1,130 @@
+import Foundation
+import Testing
+
+@testable import Training
+
+private let now = Date(timeIntervalSince1970: 1_790_000_000)
+private let library: [Exercise] = {
+  let file = URL(filePath: #filePath).appending(path: "../../../../library/exercises.json")
+    .standardized
+  return try! JSONDecoder().decode([Exercise].self, from: Data(contentsOf: file))
+}()
+private let byID = Dictionary(uniqueKeysWithValues: library.map { ($0.id, $0) })
+private func at(_ kind: Spot.Kind) -> Log {
+  var log = Log()
+  let spot = Spot.usual(kind)
+  log.save(spot, at: now)
+  log.choose(spot.id)
+  return log
+}
+private let curl = byID["dumbbell-curl"]!
+private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
+  Exposure(
+    date: now - 86_400, sets: [Done(kg: kg, reps: reps, left: 2, at: now)], limit: limit)
+}
+
+@Suite struct Spots {
+  @Test func everyMachineInTheLibraryIsOneThatCanBeChosen() {
+    let kit = Set(Spot.kit.flatMap(\.all))
+    for exercise in library where exercise.load == "machine" && exercise.kind == .strength {
+      #expect(Spot.needs(exercise).allSatisfy(kit.contains), "\(exercise.name)")
+    }
+  }
+  @Test func theGymHasWhatThePlansAskFor() {
+    for goal in Goal.allCases {
+      var log = Log()
+      log.chosen = Aim(goal: goal, since: now)
+      for plan in log.plans.indices {
+        #expect(
+          log.missing(from: log.session(plan, in: byID, now: now), in: byID, now: now).isEmpty)
+      }
+    }
+  }
+  @Test(arguments: [Spot.Kind.home, .hotel], Goal.allCases)
+  func everySessionCanBeDoneAnywhereAfterOneYes(_ kind: Spot.Kind, _ goal: Goal) {
+    var log = at(kind)
+    log.chosen = Aim(goal: goal, since: now)
+    for plan in log.plans.indices {
+      let before = log.session(plan, in: byID, now: now)
+      log.agree(to: log.missing(from: before, in: byID, now: now), in: plan, at: now)
+      let after = log.session(plan, in: byID, now: now)
+      #expect(after.entries.count == before.entries.count)
+      #expect(Set(after.entries.map(\.lift.id)).count == after.entries.count)
+      #expect(after.entries.allSatisfy { log.spot.fits(byID[$0.lift.id]!) })
+    }
+    log.choose(nil)
+    #expect(
+      log.session(0, in: byID, now: now).entries.map(\.lift.id) == log.plans[0].parts.map(\.id))
+  }
+  @Test func whatIsTakenAwayAfterwardsIsAskedAboutAgain() {
+    var log = at(.home)
+    let first = log.missing(from: log.session(0, in: byID, now: now), in: byID, now: now)
+    log.agree(to: first, in: 0, at: now)
+    var spot = log.spot
+    spot.has = []
+    log.save(spot, at: now)
+    let again = log.missing(from: log.session(0, in: byID, now: now), in: byID, now: now)
+    #expect(!again.isEmpty)
+    log.agree(to: again, in: 0, at: now)
+    #expect(log.missing(from: log.session(0, in: byID, now: now), in: byID, now: now).isEmpty)
+  }
+  @Test func theNearestPlaceIsChosenAndTheHandWinsUntilTheNext() {
+    var log = Log()
+    var (home, gym) = (Spot.usual(.home), Spot.usual(.gym))
+    home.point = .init(latitude: 59.91, longitude: 10.75)
+    gym.point = .init(latitude: 59.92, longitude: 10.75)
+    log.save(home, at: now)
+    log.save(gym, at: now)
+    log.arrive(at: .init(latitude: 59.9101, longitude: 10.7501))
+    #expect(log.spot.id == home.id)
+    log.choose(gym.id)
+    log.arrive(at: home.point!)
+    #expect(log.spot.id == gym.id)
+    log.arrive(at: .init(latitude: 60.4, longitude: 5.3))
+    #expect(log.spot.id == gym.id)
+    log.arrive(at: home.point!)
+    #expect(log.spot.id == home.id)
+  }
+  @Test func aRemovedPlaceStaysGoneAfterItIsJoined() {
+    var phone = at(.home)
+    let watch = phone
+    phone.remove(phone.spot, at: now + 1)
+    phone.merge(watch)
+    #expect(phone.spots.isEmpty)
+    #expect(phone.spot.kind == .gym)
+  }
+}
+
+@Suite struct WeightsThatAreThere {
+  private var light: Lift {
+    var spot = Spot.usual(.hotel)
+    spot.weights["dumbbell"] = Weights(from: 2, to: 10, step: 2)
+    return spot.lift(curl)
+  }
+  @Test func neverMoreThanTheHeaviestAndThenMoreRepetitions() {
+    let target = Coach.start(light, [did(18, 12)], now: now)
+    #expect(target.kg == 10)
+    #expect(target.reps > 15 && target.reps <= 30)
+    let next = Coach.start(light, [did(10, 20, limit: 10)], now: now)
+    #expect(next.kg == 10 && next.reps == 21)
+    let easy = Coach.next(light, after: Done(kg: 10, reps: 20, left: 4, at: now))
+    #expect(easy.kg == 10 && easy.reps == 22)
+  }
+  @Test func aJourneyDoesNotMakeTheGymLighter() {
+    let history = [did(18, 12), did(10, 20, limit: 10)]
+    #expect(Coach.start(Lift(curl), history, now: now).kg == 18)
+  }
+  @Test func theBodyAloneHasNoWeightToAdd() {
+    let push = Spot.usual(.home).lift(byID["push-up"]!)
+    let next = Coach.next(push, after: Done(kg: 0, reps: 15, left: 4, at: now), isFirst: true)
+    #expect(next.kg == 0 && next.reps == 17)
+  }
+}
+
+@Test func theSunIsHighInSummerAndGoneInWinter() throws {
+  let oslo = Spot.Point(latitude: 59.91, longitude: 10.75)
+  let noon = try Date("2026-06-21T11:17:00Z", strategy: .iso8601)
+  let dark = try Date("2026-12-21T16:00:00Z", strategy: .iso8601)
+  #expect(abs(Sun.height(at: noon, oslo) - 53.5) < 1)
+  #expect(Sun.height(at: dark, oslo) < -5)
+}

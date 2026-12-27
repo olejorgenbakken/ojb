@@ -60,10 +60,11 @@ enum Health {
     case .facts:
       (
         [],
-        [
-          weight, HKQuantityType(.height), HKQuantityType(.stepCount),
+        // What is turned off is neither asked for nor read.
+        Set(Shown.weight.isOn ? [weight] : []).union([
+          HKQuantityType(.height), HKQuantityType(.stepCount),
           HKCharacteristicType(.biologicalSex), HKCharacteristicType(.dateOfBirth),
-        ]
+        ])
       )
     case .recovery:
       (
@@ -148,6 +149,7 @@ enum Health {
     if try await isAsked(.facts) {
       body.steps = try await days(.stepCount, .cumulativeSum, .count()) { $0.sumQuantity() }
     }
+    guard Shown.recovery.isOn else { return body }
     body.isRecoveryAsked = try await isAsked(.recovery)
     guard body.isRecoveryAsked else { return body }
     body.sleep = try await sleep()

@@ -6,12 +6,13 @@ struct Balance: View {
   var eaten: Int, burned: Int
   /// Kilos a week.
   var pace: Double
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
-    HStack {
+    Facts {
       Fact(.topic(.food), eaten.formatted(), "Eaten")
-      Sign("minus")
+      if !size.isAccessibilitySize { Sign("minus") }
       Fact(.topic(.burned), burned.formatted(), "Burned")
-      Sign("arrow.right")
+      if !size.isAccessibilitySize { Sign("arrow.right") }
       Fact(
         .topic(.weight), "\(pace.signed) kg", "A week",
         abs(pace) < 0.05 ? nil : pace < 0 ? .less : .more)
@@ -22,7 +23,9 @@ struct Balance: View {
 struct KnownBalance: View {
   private let kitchen = Kitchen.shared
   var body: some View {
-    if let plan = kitchen.diary.plan, let eaten = kitchen.diary.average(at: .now)?.kcal {
+    if Shown.calories.isOn, let plan = kitchen.diary.plan,
+      let eaten = kitchen.diary.average(at: .now)?.kcal
+    {
       Balance(
         eaten: Int(eaten), burned: plan.burned,
         pace: (eaten - Double(plan.burned)) * 7 / FoodPlan.perKg)
@@ -32,6 +35,7 @@ struct KnownBalance: View {
 
 /// The weight so far, and where it goes.
 struct GoalChart: View {
+  @Environment(\.dynamicTypeSize) private var size
   private let kitchen = Kitchen.shared
   var body: some View {
     let diary = kitchen.diary
@@ -65,7 +69,7 @@ struct GoalChart: View {
     }
     .chartYScale(domain: (all.min() ?? 0) - 1...(all.max() ?? 0) + 2).chartYAxis(.hidden)
     .chartXAxis {
-      AxisMarks(values: .automatic(desiredCount: 4)) {
+      AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 4)) {
         AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
       }
     }
@@ -84,7 +88,7 @@ struct AdviceSection: View {
   @State private var weighing = false
   var body: some View {
     let diary = kitchen.diary
-    if let tip = kitchen.patterns.tip(diary.targets, kg: diary.kg) {
+    if let tip = kitchen.patterns.tip(diary.targets, kg: diary.kg, among: Patterns.Factor.shown) {
       Section {
         HStack(spacing: 14) {
           Icon(tip.factor.mark, size: 44)
@@ -99,7 +103,7 @@ struct AdviceSection: View {
       }
     } else if let first = kitchen.diary.advice(
       sleep: kitchen.body.sleep, steps: kitchen.body.steps, at: .now
-    ).first {
+    ).first(where: \.isShown) {
       Section {
         HStack(spacing: 14) {
           Icon(first.mark, size: 44, status: .near)
@@ -119,6 +123,14 @@ struct AdviceSection: View {
   }
 }
 extension Advice {
+  fileprivate var isShown: Bool {
+    switch self {
+    case .weigh: Shown.weight.isOn
+    case .protein, .fibre: Shown.nutrients.isOn
+    case .sleep: Shown.recovery.isOn
+    case .steps: true
+    }
+  }
   fileprivate var mark: Mark {
     switch self {
     case .weigh: .topic(.weight)
@@ -208,15 +220,19 @@ struct BodyPage: View {
       if let problem = kitchen.problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
-      PatternSection().listRowSeparator(.hidden)
-      weight.listRowSeparator(.hidden)
+      if !Patterns.Factor.shown.isEmpty { PatternSection().listRowSeparator(.hidden) }
+      if Shown.weight.isOn { weight.listRowSeparator(.hidden) }
       StrengthSection()
-      if Health.isThere || kitchen.body.isRecoveryAsked { recovery.listRowSeparator(.hidden) }
+      if Shown.recovery.isOn, Health.isThere || kitchen.body.isRecoveryAsked {
+        recovery.listRowSeparator(.hidden)
+      }
     }
     .listSectionSpacing(22)
     .navigationTitle("Progress")
     .toolbar {
-      Button("Add weight", systemImage: "plus") { weighing = true }.tint(.primary)
+      if Shown.weight.isOn {
+        Button("Add weight", systemImage: "plus") { weighing = true }.tint(.primary)
+      }
     }
     .sheet(isPresented: $weighing) { WeighSheet() }
   }
@@ -326,7 +342,7 @@ struct BodyPage: View {
             AxisMarks(values: [0, 4, 8]) { AxisValueLabel().font(.sans(12, .caption)) }
           }.frame(height: 110)
         }
-        HStack {
+        Facts {
           if let slept {
             Fact(.topic(.sleep), slept.hours, "Sleep", slept < 7 ? .near : .good)
           }

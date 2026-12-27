@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct Session: View {
   @Environment(Model.self) private var model
@@ -89,17 +90,28 @@ private struct Order: View {
 private struct SetPage: View {
   var workout: Workout, swap: () -> Void
   private let store = Store.shared
+  @Environment(\.dynamicTypeSize) private var size
+  @State private var free = CGRect.zero
   var body: some View {
     let entry = workout.current
     let lift = entry.lift
     let target = workout.target
     VStack(spacing: 0) {
-      lift.stage(kg: store.kg, isClose: true).frame(minHeight: 120, maxHeight: .infinity)
+      Color.clear.frame(minHeight: 120, maxHeight: .infinity).allowsHitTesting(false)
+        .onGeometryChange(for: CGRect.self) {
+          $0.frame(in: .global)
+        } action: {
+          free = $0
+        }
       HStack(spacing: 12) {
         VStack(alignment: .leading, spacing: 4) {
           Text(lift.name).font(.sans(28, .title, bold: true)).lineLimit(2)
             .minimumScaleFactor(0.75)
-          HStack(spacing: 14) {
+          let row =
+            size.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 14))
+          row {
             HStack(spacing: 5) {
               ForEach(0..<entry.sets, id: \.self) { set in
                 Capsule().fill(set < entry.working.count ? Color.go : .primary.opacity(0.22))
@@ -109,15 +121,19 @@ private struct SetPage: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(entry.working.count) of \(entry.sets) sets done")
             if let why = target.why {
-              Label(why.text, systemImage: why.symbol)
-                .foregroundStyle(why.isUp ? AnyShapeStyle(Color.go) : AnyShapeStyle(.secondary))
+              Label {
+                Text(why.text).foregroundStyle(why.isUp ? .primary : .secondary)
+              } icon: {
+                Image(systemName: why.symbol)
+                  .foregroundStyle(why.isUp ? AnyShapeStyle(Color.go) : AnyShapeStyle(.secondary))
+              }
             }
           }.labelIconToTitleSpacing(6)
         }
         Spacer(minLength: 0)
         Button("Swap", systemImage: "arrow.left.arrow.right", action: swap)
           .labelStyle(.iconOnly).font(.body.weight(.medium)).controlSize(.large)
-          .buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
+          .buttonStyle(.glass).buttonBorderShape(.circle).tint(.primary)
       }
       sets(entry).padding(.top, 8)
       Spacer().frame(height: 12)
@@ -132,6 +148,10 @@ private struct SetPage: View {
       }
     }
     .padding(.horizontal, 20).padding(.bottom, 12)
+    .background {
+      if lift.hasStage { lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14)) }
+    }
+    .onScene()
     .sensoryFeedback(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
   }
   private func sets(_ entry: Workout.Entry) -> some View {
@@ -142,7 +162,7 @@ private struct SetPage: View {
             .accessibilityLabel("Set \(index + 1) done")
           if entry.lift.way == .stretch {
             Text(Workout.side(index))
-          } else {
+          } else if !entry.lift.isPlain {
             Text("\(set.kg.formatted()) kg")
           }
           Text(entry.lift.way == .stretch ? "\(set.reps) s" : "\(set.reps) reps")
@@ -154,10 +174,11 @@ private struct SetPage: View {
   }
   @ViewBuilder private func numbers(_ lift: Lift, isWarmup: Bool) -> some View {
     @Bindable var store = store
-    number(
-      store.kg.formatted(), lift.load == "body" ? "kg added" : "kg",
-      down: { store.kg = max(lift.load == "body" ? 0 : lift.step, store.kg - lift.step) },
-      up: { store.kg += lift.step })
+    if !lift.isPlain {
+      number(
+        store.kg.formatted(), lift.load == "body" ? "kg added" : "kg",
+        down: { store.kg = lift.next(store.kg, -1) }, up: { store.kg = lift.next(store.kg, 1) })
+    }
     number(
       "\(store.reps)", "reps", down: { store.reps = max(1, store.reps - 1) },
       up: { store.reps += 1 })
@@ -170,25 +191,32 @@ private struct SetPage: View {
           .sans(19, .headline, bold: true)
         )
         .frame(maxWidth: .infinity, minHeight: 44)
-      }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+      }.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
     } else {
       Text("Reps left").font(.sans(20, .title3, bold: true)).frame(
         maxWidth: .infinity, alignment: .leading)
+      if store.log.hasNeverAnswered {
+        Text("How many more were possible").foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 6)
+      }
       HStack(spacing: 8) {
         ForEach(0..<5) { left in
           let button = Button {
             withAnimation { store.done(left: left) }
           } label: {
-            Text(left == 4 ? "4+" : "\(left)").font(.sans(24, .title2, bold: true)).frame(
-              maxWidth: .infinity, minHeight: 56)
+            Text(left == 4 ? "4+" : "\(left)").font(.sans(24, .title2, bold: true)).lineLimit(1)
+              .minimumScaleFactor(0.6).frame(maxWidth: .infinity, minHeight: 56)
           }.buttonBorderShape(.roundedRectangle(radius: 20))
           if left == Coach.aim {
-            button.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+            button.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
           } else {
-            button.buttonStyle(.bordered).tint(.primary)
+            button.buttonStyle(.glass).tint(.primary)
           }
         }
       }
+      // Five have to fit beside each other, and they are large already.
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
   }
   private func number(
@@ -199,7 +227,7 @@ private struct SetPage: View {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(value).font(.sans(60, .largeTitle, bold: true)).monospacedDigit().contentTransition(
           .numericText())
-        Text(unit).foregroundStyle(.secondary)
+        Text(unit).foregroundStyle(.primary.opacity(0.8))
       }.frame(maxWidth: .infinity)
       Button("More", systemImage: "plus", action: up).buttonStyle(Round())
     }.buttonRepeatBehavior(.enabled)
@@ -209,6 +237,9 @@ private struct SetPage: View {
 private struct Rest: View {
   var from: Date, until: Date, next: String, symbol: String
   private let store = Store.shared
+  @Environment(\.openURL) private var openURL
+  @Environment(\.scenePhase) private var phase
+  @State private var permission: UNAuthorizationStatus?
   var body: some View {
     VStack(spacing: 0) {
       Text(timerInterval: from...until, countsDown: true).font(.sans(88, .largeTitle, bold: true))
@@ -221,16 +252,30 @@ private struct Rest: View {
           store.restMore()
         } label: {
           Label("30 s", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 8)
-        }.buttonStyle(.bordered).tint(.primary)
+        }.buttonStyle(.glass).tint(.primary)
         Button {
           withAnimation { store.skipRest() }
         } label: {
           Label("Skip", systemImage: "forward.fill").fontWeight(.medium)
             .frame(maxWidth: .infinity).padding(.vertical, 8)
-        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+        }.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
+      }
+      if permission == .notDetermined {
+        Text("A notification says when the rest is over").font(.sans(15, .subheadline))
+          .foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+      } else if permission == .denied {
+        Button("Notifications are off", systemImage: "bell.slash") {
+          if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+        }.font(.sans(15, .subheadline)).tint(.secondary).frame(minHeight: 44)
       }
     }
     .restEnds(until)
+    // The answer is given in an alert or in Settings, and both make the app active again.
+    .task(id: phase) {
+      permission = await UNUserNotificationCenter.current().notificationSettings()
+        .authorizationStatus
+    }
   }
 }
 
@@ -253,7 +298,7 @@ private struct Hold: View {
           store.hold == nil ? "Start" : "Done",
           systemImage: store.hold == nil ? "play.fill" : "checkmark"
         ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-      }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+      }.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
     }
     // Nobody touches the phone in a stretch, so it would go dark in the middle of it.
     .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -314,18 +359,26 @@ private struct Summary: View {
   var workout: Workout, close: () -> Void
   private let store = Store.shared
   var body: some View {
-    let done = workout.entries.filter { !$0.working.isEmpty }
-    let trained = {
-      var trained = workout
-      trained.entries = done
-      return trained
-    }()
+    let trained = workout.trained
     let records = workout.records(before: store.log)
-    let last = done.flatMap(\.working).map(\.at).max() ?? workout.began
+    let last = trained.entries.flatMap(\.working).map(\.at).max() ?? workout.began
     VStack(spacing: 20) {
-      Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35).frame(
-        maxHeight: .infinity)
-      HStack {
+      if Shown.body.isOn {
+        Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35).frame(
+          maxHeight: .infinity)
+      } else {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 16) {
+            ForEach(workout.entries.filter { !$0.done.isEmpty }, id: \.lift.id) { entry in
+              HStack(spacing: 14) {
+                ExercisePicture(entry.lift, 60)
+                Text(entry.lift.name).fontWeight(.medium)
+              }
+            }
+          }.frame(maxWidth: .infinity, alignment: .leading)
+        }.scrollBounceBehavior(.basedOnSize)
+      }
+      Facts {
         Fact(
           .symbol("square.stack.3d.up.fill", .go),
           "\(trained.sets)", "Sets")
@@ -339,8 +392,11 @@ private struct Summary: View {
           ExercisePicture(first, 44)
           Text(first.name).fontWeight(.medium)
           Spacer()
-          Label("Best yet", systemImage: "arrow.up.right").labelIconToTitleSpacing(6)
-            .foregroundStyle(Color.go)
+          Label {
+            Text("Best yet")
+          } icon: {
+            Image(systemName: "arrow.up.right").foregroundStyle(Color.go)
+          }.labelIconToTitleSpacing(6)
         }
       }
       Button {
@@ -349,9 +405,10 @@ private struct Summary: View {
       } label: {
         Label("Done", systemImage: "checkmark").font(.sans(19, .headline, bold: true))
           .frame(maxWidth: .infinity).padding(.vertical, 6)
-      }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+      }.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
     }
     .padding(.horizontal, 20).padding(.bottom, 20)
+    .onScene().background { SceneColour().ignoresSafeArea() }
     .navigationTitle(workout.name).navigationBarTitleDisplayMode(.inline)
     .sensoryFeedback(.success, trigger: workout.isOver, condition: { $1 })
   }
@@ -362,8 +419,7 @@ struct Round: ButtonStyle {
     configuration.label.labelStyle(.iconOnly).font(.title2.weight(.medium)).frame(
       width: 60, height: 60
     )
-    .background(.fill.tertiary, in: .circle).contentShape(.circle).opacity(
-      configuration.isPressed ? 0.5 : 1)
+    .contentShape(.circle).glassEffect(.regular.interactive(), in: .circle)
   }
 }
 /// The session while it is out of the way, where Music keeps its player.

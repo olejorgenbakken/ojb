@@ -7,6 +7,17 @@ import SwiftUI
   @State private var tab =
     ["training": "plan", "plan": "plan", "body": "body"][
       UserDefaults.standard.string(forKey: "tab") ?? ""] ?? "today"
+  /// The welcome is shown once, also when it is skipped.
+  @AppStorage("welcomed") private var welcomed = false
+  @State private var welcoming = false
+  @State private var starts = false
+  /// The place that is near is chosen, when there is one that wants to be.
+  private func arrive() async {
+    guard Store.shared.log.spots.contains(where: { $0.point != nil }),
+      let point = try? await Here.find()
+    else { return }
+    withAnimation { Store.shared.arrive(at: point) }
+  }
   var body: some Scene {
     WindowGroup {
       @Bindable var model = model
@@ -27,12 +38,32 @@ import SwiftUI
       .fullScreenCover(isPresented: $model.training) {
         Session().environment(model).font(.sans(17)).tint(.go)
       }
+      .fullScreenCover(isPresented: $welcoming) {
+        // One cover has to be gone before the next can open.
+        guard starts else { return }
+        starts = false
+        Store.shared.start()
+        model.training = true
+      } content: {
+        Welcome {
+          starts = $0
+          welcomed = true
+          welcoming = false
+        }.font(.sans(17)).tint(.go)
+      }
       .environment(model).font(.sans(17)).tint(.go)
       .task {
         await Store.shared.open()
+        Task { await arrive() }
         if ProcessInfo.processInfo.arguments.contains("-session") {
           Store.shared.start()
           model.training = true
+        } else if Store.shared.log.isNew, !welcomed, Store.shared.active == nil,
+          UserDefaults.standard.string(forKey: "tab") == nil
+        {
+          var still = Transaction()
+          still.disablesAnimations = true
+          withTransaction(still) { welcoming = true }
         }
         await Kitchen.shared.open()
         Kitchen.shared.review(Store.shared.log)
@@ -41,7 +72,9 @@ import SwiftUI
         if Kitchen.shared.isOpen { Kitchen.shared.review(Store.shared.log) }
       }
       .onChange(of: phase) {
-        guard phase == .active, Kitchen.shared.isOpen else { return }
+        guard phase == .active else { return }
+        Task { await arrive() }
+        guard Kitchen.shared.isOpen else { return }
         Task {
           await Kitchen.shared.refresh()
           Kitchen.shared.review(Store.shared.log)
@@ -50,7 +83,7 @@ import SwiftUI
       .task {
         guard UserDefaults.standard.bool(forKey: "end") else { return }
         try? await Task.sleep(for: .seconds(2))
-        func lists(_ view: UIView) -> [UICollectionView] {
+        @MainActor func lists(_ view: UIView) -> [UICollectionView] {
           ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(lists)
         }
         for _ in 0..<3 {

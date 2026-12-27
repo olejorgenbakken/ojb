@@ -17,10 +17,6 @@ nonisolated struct Match: Identifiable, Hashable, Sendable {
 /// The score is Gower's similarity (1971): each trait is compared by itself from 0 to 1, and the
 /// score is their weighted mean over the traits that are known. The weights are our own judgement.
 nonisolated enum Swap {
-  /// What there is to train with. A place can have less.
-  static let gym: Set<String> = [
-    "barbell", "dumbbell", "cable", "machine", "ez-bar", "smith",
-  ]
   /// In the library for those who look for them, but hard on the neck, shoulders or knees, so the
   /// app never asks for them.
   private static let avoided: Set<String> = [
@@ -41,7 +37,7 @@ nonisolated enum Swap {
   static func others(
     for exercise: Exercise, _ way: Way? = nil, in library: [Exercise],
     without used: Set<String> = [], onlyOtherEquipment: Bool = true,
-    with equipment: Set<String> = gym
+    at spot: Spot = .gym
   ) -> [Match] {
     let isLoaded = exercise.kind == .strength
     return library.filter {
@@ -49,7 +45,7 @@ nonisolated enum Swap {
         && !used.contains($0.id) && $0.isHeld == exercise.isHeld
         && !Set($0.main).isDisjoint(with: exercise.main.prefix(1))
         && (!isLoaded
-          || equipment.contains($0.load)
+          || spot.offers($0)
             && !(onlyOtherEquipment && isTaken($0, with: exercise)))
     }
     .map { Match(exercise: $0, score: score($0, for: exercise, way), why: why($0, exercise)) }
@@ -84,6 +80,10 @@ nonisolated enum Swap {
     trait(1, 1 - Double(max(0, (other.back ?? 0) - (exercise.back ?? 0))) / 2)
     trait(1, other.length.map { $0 == .long ? 1 : exercise.length == .long ? 0 : 0.5 })
     trait(1, other.level.map { $0 == .advanced ? 0 : 1 })
+    // What is not lifted cannot be made heavier, so weights come first where there are some.
+    if exercise.load != "body", ["body", "band", "suspension"].contains(other.load) {
+      trait(1.5, 0)
+    }
     trait(1.5, trust(other))
     return all > 0 ? sum / all : 0
   }
@@ -126,7 +126,7 @@ nonisolated enum Swap {
     // One dumbbell is under half of a bar, and a cable or machine differs from gym to gym.
     let share = [
       "barbell": 1, "smith": 1, "trap-bar": 1, "ez-bar": 0.9, "dumbbell": 0.4, "machine": 0.8,
-      "cable": 0.7,
+      "cable": 0.7, "kettlebell": 0.4,
     ]
     // A machine carries part of the weight, and a leg press far more than a squat.
     let isGuided = ["machine", "smith"].contains(other.load)

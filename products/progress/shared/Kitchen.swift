@@ -177,7 +177,7 @@ import SwiftUI
   /// Lets the plan follow what has happened. The app does it itself, says it and can undo it.
   func review(_ log: Log) {
     let before = diary.shifts.count
-    diary.decide(activity(log), isWeaker: log.isEasy(at: .now), at: .now)
+    if Shown.food.isOn { diary.decide(activity(log), isWeaker: log.isEasy(at: .now), at: .now) }
     if diary.shifts.count != before { tellWatch() }
     patterns = Patterns(log, diary, sleep: body.sleep, at: .now)
   }
@@ -207,7 +207,7 @@ import SwiftUI
     save()
     Task {
       await health("Your weight was not saved in Apple Health.") {
-        guard try await Health.mayWrite(.weight, asks: true) else { return }
+        guard Shown.weight.isOn, try await Health.mayWrite(.weight, asks: true) else { return }
         try await Health.write(new)
       }
     }
@@ -219,7 +219,7 @@ import SwiftUI
   func refresh() async {
     guard isReal else { return }
     await health("Apple Health could not be read.") {
-      if try await Health.isAsked(.facts) {
+      if Shown.weight.isOn, try await Health.isAsked(.facts) {
         let (weighings, from) = try await Health.weighings()
         diary.read(weighings, from: from)
         save()
@@ -248,7 +248,7 @@ import SwiftUI
   }
   /// Sends what was eaten here to the other device through Health, and takes what it has.
   private func share(asks: Bool) async {
-    guard isReal else { return }
+    guard isReal, Shown.food.isOn else { return }
     await health("What you ate was not saved in Apple Health.") {
       guard try await Health.mayWrite(.food, asks: asks) else { return }
       let (bites, targets) = try await Health.trade(

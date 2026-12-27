@@ -91,8 +91,12 @@ struct Icon: View {
       case .meal(let meal): glyph(meal.symbol, solid ? .onGo : .orange, on: .orange, side)
       case .muscle(let name):
         Circle().fill(.primary.opacity(0.1))
-        Image(uiImage: Picture.named("muscle-\(name)-\(status == .near ? "near" : "go")"))
-          .resizable().scaledToFit().clipShape(.circle)
+        if Shown.body.isOn {
+          Image(uiImage: Picture.named("muscle-\(name)-\(status == .near ? "near" : "go")"))
+            .resizable().scaledToFit().clipShape(.circle)
+        } else {
+          Text(name.prefix(2)).font(.system(size: side * 0.4, weight: .semibold, design: .rounded))
+        }
       case .food(let icon):
         Circle().fill(.primary.opacity(0.1))
         Text(icon).font(.system(size: side * 0.55))

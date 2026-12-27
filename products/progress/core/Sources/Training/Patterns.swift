@@ -62,9 +62,12 @@ nonisolated struct Patterns: Hashable, Sendable {
   }
   /// What would give most now: the strongest finding where the last sessions were on the worse
   /// side. It never says to eat more than the plan does.
-  func tip(_ targets: Nutrients?, kg: Double?) -> Finding? {
+  func tip(_ targets: Nutrients?, kg: Double?, among factors: [Factor] = Factor.allCases)
+    -> Finding?
+  {
     findings.first { one in
-      guard let recent = recent(one.factor), one.isShort(recent) else { return false }
+      guard factors.contains(one.factor), let recent = recent(one.factor), one.isShort(recent)
+      else { return false }
       return switch one.factor {
       case .sleep, .gap: true
       case .carbs: targets.flatMap { all in kg.map { recent * $0 < all.carbs * 0.95 } } ?? false

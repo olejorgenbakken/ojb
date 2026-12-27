@@ -14,6 +14,8 @@ import UserNotifications
   /// The next set, as it is until something else is chosen.
   var kg = 0.0
   var reps = 0
+  /// What the watch has felt of the set that is being done.
+  var felt: Felt?
   /// A stretch that is being held. It is not kept, since it is over in a minute.
   private(set) var hold: (from: Date, until: Date)?
   private let file = URL.applicationSupportDirectory.appending(path: "training.json")
@@ -75,7 +77,8 @@ import UserNotifications
     save()
   }
   func done(left: Int) {
-    change { $0.log(kg: kg, reps: reps, left: left, at: .now) }
+    change { $0.log(kg: kg, reps: reps, left: left, felt: felt, at: .now) }
+    felt = nil
     Bell.set(for: log.active?.restUntil)
   }
   func undo() {
@@ -110,6 +113,10 @@ import UserNotifications
     save()
     return log.changes.last
   }
+  func adviseNoMore(on lift: Lift) {
+    log.unadvised = (log.unadvised ?? []).union([lift.id])
+    save()
+  }
   func restMore() {
     change(keeps: true) { $0.restMore(30, at: .now) }
     Bell.set(for: log.active?.restUntil)
@@ -117,7 +124,7 @@ import UserNotifications
   func later() { change { $0.later(at: .now) } }
   func swap(to exercise: Exercise) {
     guard let old = log.active?.current.lift else { return }
-    let lift = Lift(exercise, old.way)
+    let lift = log.spot.lift(exercise, old.way)
     let start = log.start(lift, replacing: old, now: .now)
     change { $0.swap(to: lift, start: start, at: .now) }
     Bell.set(for: nil)
@@ -137,6 +144,46 @@ import UserNotifications
     (pain.isGone, pain.at) = (true, .now)
     log.hurts(pain)
     prepare()
+    save()
+  }
+  func choose(_ spot: Spot) {
+    log.choose(spot.id)
+    save()
+  }
+  func save(_ spot: Spot) {
+    log.save(spot, at: .now)
+    save()
+  }
+  /// A new place, with a name no other place has. Training is there from now on.
+  func added(_ spot: Spot) -> Spot {
+    var spot = spot
+    let names = Set(log.spots.map(\.name))
+    let name = spot.name
+    var number = 2
+    while names.contains(spot.name) {
+      spot.name = "\(name) \(number)"
+      number += 1
+    }
+    log.save(spot, at: .now)
+    choose(spot)
+    return spot
+  }
+  func remove(_ spot: Spot) {
+    log.remove(spot, at: .now)
+    save()
+  }
+  func arrive(at point: Spot.Point) {
+    log.arrive(at: point)
+    save()
+  }
+  /// What the next session needs that is not here, and what would do instead.
+  var missing: [(from: Exercise, to: Exercise)] {
+    guard log.active == nil, let next else { return [] }
+    return log.missing(from: next, in: Library.shared.byID, now: .now)
+  }
+  func agree(to swaps: [(from: Exercise, to: Exercise)]) {
+    guard let next else { return }
+    log.agree(to: swaps, in: next.plan, at: .now)
     save()
   }
   /// The swap the app asks about.
@@ -161,7 +208,8 @@ import UserNotifications
     let used = Set(workout.entries.map(\.lift.id))
     return Array(
       Swap.others(
-        for: exercise, workout.current.lift.way, in: Library.shared.all, without: used
+        for: exercise, workout.current.lift.way, in: Library.shared.all, without: used,
+        at: log.spot
       )
       .filter { log.effect(on: Lift($0.exercise), at: .now) != .out }.prefix(count))
   }
@@ -170,15 +218,28 @@ import UserNotifications
     await Library.shared.load()
     #if DEBUG
       let start = UserDefaults.standard
+      if start.bool(forKey: "new") {
+        isPretending = true
+        log = Log()
+        start.removeObject(forKey: "welcomed")
+      }
       if start.bool(forKey: "example") {
         pretend()
         if let goal = start.string(forKey: "aim").flatMap(Goal.init) {
           log.chosen = Aim(goal: goal, stretches: start.bool(forKey: "flexible"), since: .now)
         }
       }
+      if let kind = start.string(forKey: "at").flatMap(Spot.Kind.init) {
+        _ = added(.usual(kind))
+        if start.bool(forKey: "agree") { agree(to: missing) }
+      }
       if let sets = start.string(forKey: "sets").flatMap(Int.init) {
         self.start()
-        for _ in 0..<sets where log.active?.isOver == false { done(left: 2) }
+        for _ in 0..<sets where log.active?.isOver == false {
+          // As if the movement got smaller in every set.
+          if start.bool(forKey: "shorter") { felt = Felt(reps: reps, early: 1, late: 0.6) }
+          done(left: 2)
+        }
         if !start.bool(forKey: "rest") { skipRest() }
       }
       if start.bool(forKey: "hurt") { hurts("deltoids", isLeft: true, .moderate) }
@@ -187,7 +248,7 @@ import UserNotifications
   /// The weight an exercise would start at.
   func opening(_ exercise: Exercise) -> Double {
     let old = log.active?.current.lift
-    return log.start(Lift(exercise, old?.way), replacing: old, now: .now).kg
+    return log.start(log.spot.lift(exercise, old?.way), replacing: old, now: .now).kg
   }
 
   #if DEBUG
@@ -210,8 +271,15 @@ private enum Bell {
     center.removePendingNotificationRequests(withIdentifiers: [id])
     guard let date, date > .now, !UserDefaults.standard.bool(forKey: "quiet") else { return }
     let lift = Store.shared.active?.current.lift.name ?? ""
+    let isRest = Store.shared.active?.restUntil == date
     Task {
+      // The hands are busy during a stretch, so the question waits for a rest.
+      if !isRest {
+        guard await center.notificationSettings().authorizationStatus != .notDetermined
+        else { return }
+      }
       guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true,
+        date > .now,
         Store.shared.active?.restUntil == date || Store.shared.hold?.until == date
       else { return }
       let content = UNMutableNotificationContent()
@@ -292,6 +360,12 @@ extension Workout {
     var seen: Set<String> = []
     return entries.map { Muscle.group($0.lift.main[0]) }.filter { seen.insert($0).inserted }
   }
+  /// Only the exercises that were done.
+  var trained: Workout {
+    var trained = self
+    trained.entries.removeAll(where: \.working.isEmpty)
+    return trained
+  }
   func rested(_ log: Log) -> Double {
     let rested = log.rested(at: .now)
     let parts = Set(entries.flatMap(\.lift.main))
@@ -316,17 +390,51 @@ extension Lift {
     let telling = (main + helps).first { $0 != "deltoids" } ?? ""
     return telling != "triceps" && Self.behind.contains(telling)
   }
+  /// Without a movement there is only the body to look at.
+  var hasStage: Bool { move != nil || Shown.body.isOn }
   /// The movement when there is one, or else the muscles it trains.
-  /// `isClose` leaves the legs out when they have nothing to do with it.
-  func stage(kg: Double? = nil, isClose: Bool = false) -> Stage {
-    if let move { return Stage(Move.named(move), kg: kg) }
+  func stage(kg: Double? = nil) -> Stage {
+    let place = Store.shared.log.spot
+    if let move { return Stage(Move.named(move), kg: kg, in: place) }
     return Stage(
       Dictionary(
         main.map { ($0, Color.go) } + helps.map { ($0, Color.go.mix(with: .gray, by: 0.5)) },
         uniquingKeysWith: { first, _ in first }),
-      turn: seenFromBehind ? 2.75 : 0.35, above: isClose && !Muscle.legs.contains(group) ? 0 : nil)
+      turn: seenFromBehind ? 2.75 : 0.35, in: place)
   }
   var group: String { Muscle.group(main[0]) }
+}
+
+extension Lift {
+  /// Nothing that can be made heavier, so only the repetitions are chosen.
+  var isPlain: Bool { heaviest == 0 }
+  /// One step up or down among the weights there are.
+  func next(_ kg: Double, _ way: Double) -> Double {
+    if let weights { return weights.round(kg + way * step) }
+    return max(load == "body" ? 0 : step, kg + way * step)
+  }
+}
+
+extension Spot {
+  /// How high the sun is there. Where the place is not known, the time zone says enough.
+  func sun(at date: Date) -> Double {
+    #if DEBUG
+      if let sun = UserDefaults.standard.string(forKey: "sun").flatMap(Double.init) { return sun }
+    #endif
+    let zone = Double(TimeZone.current.secondsFromGMT(for: date)) / 240
+    return Sun.height(at: date, point ?? Point(latitude: 45, longitude: zone))
+  }
+}
+
+extension Spot.Kind {
+  var name: String { rawValue.capitalized }
+  var symbol: String {
+    switch self {
+    case .home: "house.fill"
+    case .hotel: "suitcase.rolling.fill"
+    case .gym: "dumbbell.fill"
+    }
+  }
 }
 
 extension Pain {
@@ -334,16 +442,18 @@ extension Pain {
   /// As the body colours it.
   var key: String { isLeft.map { ($0 ? "left " : "right ") + part } ?? part }
   var name: String {
-    let word =
-      [
-        "deltoids": "shoulder", "gluteal": "glute", "calves": "calf", "knees": "knee",
-        "quadriceps": "thigh", "forearm": "forearm", "tibialis": "shin",
-      ][part] ?? part.replacing("-", with: " ")
-    return isLeft.map { ($0 ? "Left " : "Right ") + word }
+    isLeft.map { ($0 ? "Left " : "Right ") + word }
       ?? word.prefix(1).uppercased() + word.dropFirst()
   }
+  private var word: String {
+    [
+      "deltoids": "shoulder", "gluteal": "glute", "calves": "calf", "knees": "knee",
+      "quadriceps": "thigh", "forearm": "forearm", "tibialis": "shin",
+    ][part] ?? part.replacing("-", with: " ")
+  }
   var mark: Mark {
-    .muscle(part == "knees" ? "Knees" : Muscle.group(part))
+    if !Shown.body.isOn { return .muscle(word.prefix(1).uppercased() + word.dropFirst()) }
+    return .muscle(part == "knees" ? "Knees" : Muscle.group(part))
   }
 }
 extension Pain.Level {
@@ -377,7 +487,7 @@ extension Lift {
   /// A set in as few words as it takes.
   func text(kg: Double, reps: Int) -> String {
     if way == .stretch { return "\(reps) s" }
-    return load == "body" && kg == 0 ? "\(reps) reps" : "\(kg.formatted()) kg × \(reps)"
+    return kg == 0 ? "\(reps) reps" : "\(kg.formatted()) kg × \(reps)"
   }
 }
 extension Workout {
@@ -480,4 +590,17 @@ extension Change {
     case .plan: "You asked for it"
     }
   }
+}
+
+/// The colour of the scene, for a page or a card that has the exercise at its top.
+struct SceneColour: View {
+  @Environment(\.colorScheme) private var scheme
+  var body: some View {
+    let spot = Store.shared.log.spot
+    Space.seen(spot.kind, Float(spot.sun(at: .now)), dark: scheme == .dark)
+  }
+}
+extension View {
+  /// Grey text has to be read on the colour of the scene.
+  func onScene() -> some View { foregroundStyle(.primary, .primary.opacity(0.8)) }
 }

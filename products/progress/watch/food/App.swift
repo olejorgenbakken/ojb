@@ -16,7 +16,9 @@ import WatchKit
       NavigationStack(path: $path) {
         TabView(selection: $page) {
           Left(now: now, last: $last).tag(0)
-          Eaten(now: now).tag(1)
+          if Shown.nutrients.isOn { Eaten(now: now).tag(1) }
+          List { Shown.Switches([.calories, .nutrients]) }.tag(2).navigationTitle("Shown")
+            .containerBackground(Color.orange.gradient.opacity(0.35), for: .tabView)
         }
         .tabViewStyle(.verticalPage)
         .navigationDestination(for: Edible.self) { food in
@@ -51,7 +53,11 @@ extension View {
     let kitchen = Kitchen.shared
     return alert(
       "Not saved",
-      isPresented: Binding { kitchen.problem != nil } set: { if !$0 { kitchen.problem = nil } }
+      isPresented: Binding {
+        kitchen.problem != nil
+      } set: {
+        if !$0 { kitchen.problem = nil }
+      }
     ) {
       Button("OK") {}
     } message: {
@@ -70,29 +76,35 @@ struct Left: View {
     let left = targets.map { Int(($0.kcal - eaten.kcal).rounded()) }
     ScrollView {
       VStack(spacing: 8) {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
-          Text(abs(left ?? Int(eaten.kcal.rounded())), format: .number)
-            .font(.sans(40, .largeTitle, bold: true))
-            .contentTransition(.numericText())
-          Text(left.map { $0 < 0 ? "kcal over" : "kcal left" } ?? "kcal eaten")
-            .foregroundStyle(.secondary)
-        }.accessibilityElement(children: .combine)
-        if let targets {
-          Gauge(value: min(eaten.kcal, targets.kcal), in: 0...max(1, targets.kcal)) {}
-            .gaugeStyle(.accessoryLinearCapacity).tint(.orange).accessibilityHidden(true)
+        if Shown.calories.isOn {
+          HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(abs(left ?? Int(eaten.kcal.rounded())), format: .number)
+              .font(.sans(40, .largeTitle, bold: true))
+              .contentTransition(.numericText())
+            Text(left.map { $0 < 0 ? "kcal over" : "kcal left" } ?? "kcal eaten")
+              .foregroundStyle(.secondary)
+          }.accessibilityElement(children: .combine)
+          if let targets {
+            Gauge(value: min(eaten.kcal, targets.kcal), in: 0...max(1, targets.kcal)) {}
+              .gaugeStyle(.accessoryLinearCapacity).tint(.orange).accessibilityHidden(true)
+          }
         }
         ForEach(kitchen.likely(3)) { food in
-          let kcal = Int((food.per100.kcal * kitchen.diary.grams(of: food) / 100).rounded())
+          let grams = kitchen.diary.grams(of: food)
+          let amount =
+            Shown.calories.isOn
+            ? (Int((food.per100.kcal * grams / 100).rounded()), "kcal") : (Int(grams), "g")
           NavigationLink(value: food) {
             HStack {
               Icon(kitchen.mark(food), size: 30)
               Text(food.short).foregroundStyle(.white).lineLimit(2)
               Spacer(minLength: 6)
-              Text(kcal, format: .number).foregroundStyle(.white.opacity(0.75)).monospacedDigit()
+              Text("\(amount.0)\(Shown.calories.isOn ? "" : " g")")
+                .foregroundStyle(.white.opacity(0.75)).monospacedDigit()
             }
           }
           .buttonBorderShape(.roundedRectangle(radius: 14)).controlSize(.small)
-          .accessibilityLabel("\(food.short), \(kcal) kcal")
+          .accessibilityLabel("\(food.short), \(amount.0) \(amount.1)")
         }
         if kitchen.isOpen, targets == nil {
           VStack(spacing: 6) {
@@ -142,8 +154,10 @@ struct Amount: View {
           .font(.sans(48, .largeTitle, bold: true)).monospacedDigit()
         Text("g").foregroundStyle(.secondary)
       }
-      Text("\(Int((food.per100.kcal * grams / 100).rounded())) kcal").foregroundStyle(.secondary)
-        .monospacedDigit()
+      if Shown.calories.isOn {
+        Text("\(Int((food.per100.kcal * grams / 100).rounded())) kcal").foregroundStyle(.secondary)
+          .monospacedDigit()
+      }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .focusable()

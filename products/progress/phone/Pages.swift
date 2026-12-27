@@ -1,35 +1,86 @@
 import Charts
 import SwiftUI
 
+extension EnvironmentValues { @Entry var stacked = false }
+
+/// One line that shrinks at default sizes and wraps at accessibility sizes, so no word is cut.
+struct OneLine: ViewModifier {
+  var scale: CGFloat
+  @Environment(\.dynamicTypeSize) private var size
+  func body(content: Content) -> some View {
+    content.lineLimit(size.isAccessibilitySize ? nil : 1)
+      .minimumScaleFactor(size.isAccessibilitySize ? 1 : scale)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+extension View {
+  func oneLine(_ scale: CGFloat = 1) -> some View { modifier(OneLine(scale: scale)) }
+}
+
+/// Facts side by side, or one under the other at accessibility sizes.
+struct Facts<Content: View>: View {
+  @ViewBuilder var content: Content
+  @Environment(\.dynamicTypeSize) private var size
+  var body: some View {
+    let stacked = size.isAccessibilitySize
+    let layout =
+      stacked
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout())
+    layout { content }.environment(\.stacked, stacked)
+  }
+}
+
 /// An icon, its value, and one word for what it is.
 struct Fact: View {
   var mark: Mark, value: String, name: String
   var status: Status?
+  @Environment(\.stacked) private var stacked
   init(_ mark: Mark, _ value: String, _ name: String, _ status: Status? = nil) {
     self.mark = mark
     self.value = value
     self.name = name
     self.status = status
   }
+  private var words: String {
+    switch status {
+    case .good: ", fine"
+    case .near: ", near the limit"
+    case .less: ", less"
+    case .more: ", more"
+    case nil: ""
+    }
+  }
   var body: some View {
-    VStack(spacing: 6) {
-      Icon(mark, size: 38, status: status)
-      VStack(spacing: 0) {
-        Text(value).font(.sans(17, .body, bold: true)).monospacedDigit().lineLimit(1)
-          .minimumScaleFactor(0.8)
-        Text(name).font(.sans(12, .caption)).foregroundStyle(.secondary).lineLimit(1)
+    Group {
+      if stacked {
+        HStack(spacing: 14) {
+          Icon(mark, size: 38, status: status)
+          Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          Spacer(minLength: 8)
+          Text(value).font(.sans(17, .body, bold: true)).monospacedDigit()
+            .multilineTextAlignment(.trailing)
+        }
+      } else {
+        VStack(spacing: 6) {
+          Icon(mark, size: 38, status: status)
+          VStack(spacing: 0) {
+            Text(value).font(.sans(17, .body, bold: true)).monospacedDigit().oneLine(0.8)
+            Text(name).font(.sans(12, .caption)).foregroundStyle(.secondary).oneLine()
+          }
+        }
       }
     }
     .frame(maxWidth: .infinity)
-    .accessibilityElement(children: .ignore).accessibilityLabel("\(name), \(value)")
+    .accessibilityElement(children: .ignore).accessibilityLabel("\(name), \(value)\(words)")
   }
 }
 struct Sign: View {
   var name: String
+  @Environment(\.stacked) private var stacked
   init(_ name: String) { self.name = name }
   var body: some View {
-    Image(systemName: name).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-      .accessibilityHidden(true)
+    Image(systemName: stacked && name == "arrow.right" ? "arrow.down" : name)
+      .font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
   }
 }
 struct Head: View {
@@ -72,11 +123,19 @@ struct Step<Side: View>: View {
         }
       VStack(alignment: .leading, spacing: 8) {
         HStack {
-          VStack(alignment: .leading, spacing: 1) {
-            Text(name).fontWeight(.medium).lineLimit(2)
-            if let time {
-              Text(time).font(.sans(15, .subheadline)).monospacedDigit().foregroundStyle(.secondary)
-            }
+          if why.isEmpty {
+            title
+          } else {
+            Button {
+              withAnimation { open.toggle() }
+            } label: {
+              HStack(spacing: 8) {
+                title
+                Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
+                  .foregroundStyle(.secondary).rotationEffect(.degrees(open ? 180 : 0))
+              }.contentShape(.rect)
+            }.buttonStyle(.plain).accessibilityValue(open ? "Open" : "Closed")
+              .accessibilityHint("Shows why")
           }
           Spacer(minLength: 8)
           side
@@ -88,8 +147,15 @@ struct Step<Side: View>: View {
         }
       }
     }
-    .contentShape(.rect).onTapGesture { if !why.isEmpty { withAnimation { open.toggle() } } }
     .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16)).listRowSeparator(.hidden)
+  }
+  private var title: some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Text(name).fontWeight(.medium).lineLimit(2)
+      if let time {
+        Text(time).font(.sans(15, .subheadline)).monospacedDigit().foregroundStyle(.secondary)
+      }
+    }
   }
 }
 /// Logs a meal. The plus becomes a tick before the row moves.
@@ -125,8 +191,9 @@ struct Today: View {
   @State private var log = false
   @State private var adding: AddFood.Start?
   @State private var path =
-    UserDefaults.standard.string(forKey: "tab") == "food"
+    UserDefaults.standard.string(forKey: "tab") == "food" && Shown.food.isOn
     ? NavigationPath([Place.food]) : NavigationPath()
+  @State private var choosing = false
   var body: some View {
     NavigationStack(path: $path) {
       List {
@@ -136,7 +203,7 @@ struct Today: View {
         if let workout = store.workout {
           UpNext(workout: workout)
         }
-        if kitchen.isOpen, kitchen.diary.plan == nil, !isFoodLater {
+        if Shown.food.isOn, kitchen.isOpen, kitchen.diary.plan == nil, !isFoodLater {
           Section {
             HStack(spacing: 14) {
               Icon(.topic(.food), size: 44)
@@ -198,7 +265,7 @@ struct Today: View {
         AdviceSection()
         if kitchen.isOpen {
           DaySoFar()
-          EatNext()
+          if Shown.food.isOn { EatNext() }
         }
       }
       .listSectionSpacing(22)
@@ -207,9 +274,21 @@ struct Today: View {
       .toolbar {
         Button("Pain", systemImage: "bandage") { pain = true }.tint(.primary)
         Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }.tint(.primary)
-        Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
+        if Shown.food.isOn {
+          Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
+        }
+        Button("Shown", systemImage: "eye") { choosing = true }.tint(.primary)
       }
       .sheet(item: $adding) { AddFood(start: $0) }
+      .sheet(isPresented: $choosing) {
+        // What was turned on is read from Health, and what was turned off is let go of.
+        Task {
+          await kitchen.refresh()
+          kitchen.review(store.log)
+        }
+      } content: {
+        ShownPage()
+      }
       .sheet(isPresented: $pain) { PainSheet() }
       .sheet(isPresented: $log) { Changes() }
       .sheet(isPresented: $planning) { FoodPlanPage() }
@@ -220,6 +299,7 @@ struct Today: View {
       }
       .onAppear {
         if ProcessInfo.processInfo.arguments.contains("-changes") { log = true }
+        if ProcessInfo.processInfo.arguments.contains("-shown") { choosing = true }
       }
     }
   }
@@ -242,23 +322,28 @@ struct DaySoFar: View {
   var body: some View {
     let diary = kitchen.diary
     let calendar = Calendar.current
-    let left = diary.left(at: .now)
-    let night = kitchen.body.sleep.days.last { calendar.isDateInToday($0.date) }?.value
+    let left = Shown.calories.isOn || Shown.nutrients.isOn ? diary.left(at: .now) : nil
+    let night =
+      Shown.recovery.isOn
+      ? kitchen.body.sleep.days.last { calendar.isDateInToday($0.date) }?.value : nil
+    let plates = Shown.food.isOn ? Serving.all(diary.eaten(on: .now)) : []
     let events =
-      (Serving.all(diary.eaten(on: .now)).map(Event.ate)
+      (plates.map(Event.ate)
       + store.log.workouts.filter { calendar.isDateInToday($0.began) }.map(Event.trained))
       .sorted { $0.date < $1.date }
     if left != nil || night != nil || !events.isEmpty {
       Section {
         if left != nil || night != nil {
-          HStack {
+          Facts {
             if let night {
               Fact(.topic(.sleep), night.hours, "Slept", night < 7 ? .near : .good)
             }
-            if let left {
+            if let left, Shown.calories.isOn {
               Fact(
                 .topic(.food), Int(abs(left.kcal).rounded()).formatted(),
                 left.kcal < 0 ? "kcal over" : "kcal left")
+            }
+            if let left, Shown.nutrients.isOn {
               Fact(
                 .symbol("fish.fill", .orange), "\(Int(max(0, left.protein).rounded())) g",
                 "Protein left", left.protein < 1 ? .good : nil)
@@ -276,7 +361,7 @@ struct DaySoFar: View {
               Step(
                 mark: kitchen.mark(plate), time: time(plate.at), name: kitchen.name(plate),
                 solid: true, first: isFirst, last: isLast, status: .good
-              ) { Text("\(Int(plate.nutrients.kcal).formatted()) kcal").monospacedDigit() }
+              ) { KcalText(plate.nutrients.kcal) }
             }
           case .trained(let workout):
             Step(
@@ -285,7 +370,9 @@ struct DaySoFar: View {
             ) { Text("\(workout.sets) sets").monospacedDigit() }
           }
         }
-        NavigationLink(value: Place.food) { Label("Food", systemImage: "fork.knife") }
+        if Shown.food.isOn {
+          NavigationLink(value: Place.food) { Label("Food", systemImage: "fork.knife") }
+        }
       } header: {
         Head("clock", "So far")
       }
@@ -298,25 +385,44 @@ struct UpNext: View {
   var workout: Workout
   @Environment(Model.self) private var model
   private let store = Store.shared
+  @State private var choosing = false
+  @Environment(\.dynamicTypeSize) private var size
+  @State private var placing = false
+  @State private var missing: [(from: Exercise, to: Exercise)] = []
   private var hasLegs: Bool { workout.groups.first.map(Muscle.legs.contains) ?? false }
   var body: some View {
     Section {
-      HStack(spacing: 0) {
+      let hero =
+        size.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+        : AnyLayout(HStackLayout(spacing: 0))
+      hero {
         VStack(alignment: .leading, spacing: 12) {
           Text(workout.name).font(.sans(30, .title, bold: true)).fixedSize(
             horizontal: false, vertical: true)
           Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(6)
             .foregroundStyle(.secondary)
+          Button {
+            placing = true
+          } label: {
+            Label(store.log.spot.name, systemImage: store.log.spot.kind.symbol)
+              .labelIconToTitleSpacing(6).foregroundStyle(.secondary).lineLimit(1)
+              .contentShape(.rect)
+          }.buttonStyle(.plain)
           if workout.isEasy {
             Label("Easy week", systemImage: "leaf.fill").labelIconToTitleSpacing(6)
               .foregroundStyle(.secondary)
           }
         }
-        Spacer(minLength: 8)
-        Stage(
-          workout.colours, turn: workout.seenFromBehind ? 2.75 : 0.45, above: hasLegs ? nil : 0
-        ).frame(width: 190, height: 230)
-      }.listRowSeparator(.hidden).listRowInsets(.vertical, 0)
+        if !size.isAccessibilitySize { Spacer(minLength: 8) }
+        if Shown.body.isOn {
+          Stage(
+            workout.colours, turn: workout.seenFromBehind ? 2.75 : 0.45, above: hasLegs ? nil : 0
+          ).frame(width: 190, height: 230)
+            .frame(maxWidth: size.isAccessibilitySize ? .infinity : nil)
+        }
+      }.listRowSeparator(.hidden)
+        .listRowInsets(.vertical, size.isAccessibilitySize || !Shown.body.isOn ? 16 : 0)
       ScrollView(.horizontal) {
         HStack(spacing: 8) {
           ForEach(workout.entries, id: \.lift.id) { entry in
@@ -327,7 +433,13 @@ struct UpNext: View {
           }
         }.padding(.horizontal, 20)
       }.scrollIndicators(.hidden).listRowInsets(.horizontal, 0).listRowSeparator(.hidden)
-      facts.listRowSeparator(.hidden)
+      if store.log.isNew {
+        // Everything is rested the first time, so what the session rests on is said instead.
+        GoalRow { choosing = true }.listRowSeparator(.hidden)
+          .sheet(isPresented: $choosing) { GoalPage() }
+      } else {
+        facts.listRowSeparator(.hidden)
+      }
       if workout.entries.isEmpty {
         Text("Nothing can be trained without pain now.").foregroundStyle(.secondary)
       } else {
@@ -341,11 +453,42 @@ struct UpNext: View {
         }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
       }
     }
+    .onScene().listRowBackground(SceneColour())
+    .sheet(isPresented: $placing) { SpotList() }
+    .task(id: workout.entries.map(\.lift.id) + store.log.spot.has.sorted()) {
+      withAnimation { missing = store.missing }
+    }
+    if !missing.isEmpty {
+      Section {
+        ForEach(missing, id: \.from.id) { swap in
+          NavigationLink(value: Place.exercise(swap.to)) {
+            HStack(spacing: 12) {
+              ExercisePicture(Lift(swap.to), 44)
+              VStack(alignment: .leading, spacing: 1) {
+                Text(swap.to.name).fontWeight(.medium).lineLimit(1)
+                Text(swap.from.name).font(.sans(13, .caption)).foregroundStyle(.secondary)
+                  .strikethrough().lineLimit(1)
+              }
+            }
+          }
+        }
+        Button {
+          withAnimation { store.agree(to: missing) }
+        } label: {
+          Label(
+            missing.count == 1 ? "Swap" : "Swap \(missing.count)",
+            systemImage: "arrow.left.arrow.right"
+          ).fontWeight(.medium).frame(maxWidth: .infinity)
+        }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(.go)
+      } header: {
+        Head(store.log.spot.kind.symbol, "Not at \(store.log.spot.name)")
+      }
+    }
   }
   private var facts: some View {
     let rested = workout.rested(store.log)
     let up = workout.entries.first { $0.start.gain > 0 }
-    return HStack {
+    return Facts {
       Fact(
         .muscle(workout.groups.first ?? "Chest"),
         rested.formatted(.percent.precision(.fractionLength(0))),
@@ -362,45 +505,33 @@ struct UpNext: View {
     }
   }
 }
-/// The movement when there is a picture of it, or else the muscle.
-struct ExercisePicture: View {
-  var lift: Lift, width: CGFloat
-  init(_ lift: Lift, _ width: CGFloat) {
-    self.lift = lift
-    self.width = width
-  }
-  var body: some View {
-    if let move = lift.move {
-      Still(name: move, width: width)
-    } else {
-      Icon(.muscle(lift.group), size: width * 0.8).frame(width: width, height: width)
-        .background(.primary.opacity(0.07), in: .rect(cornerRadius: width * 0.24))
-    }
-  }
-}
 
 struct Training: View {
   private let store = Store.shared
+  @Environment(\.dynamicTypeSize) private var size
   @State private var picked = UserDefaults.standard.string(forKey: "muscle") ?? "Chest"
   @State private var choosing = false
+  @State private var placing = UserDefaults.standard.string(forKey: "place") != nil
   private var muscle: Muscle { Muscle.all.first { $0.name == picked } ?? Muscle.all[0] }
   var body: some View {
     let rested = store.log.rested(at: .now)
     List {
       Section {
-        Stage(
-          Dictionary(
-            uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
-              ($0, Color.gray.mix(with: .go, by: 0.1 + rested[$0, default: 1] * 0.9))
-            }), edge: muscle.parts, turn: muscle.isBehind ? 2.75 : 0.35
-        ) { name, _ in
-          if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
-            withAnimation { picked = hit.name }
-          }
-        }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
-          .horizontal, 0
-        ).listRowSeparator(.hidden)
-          .listRowInsets(.vertical, 0)
+        if Shown.body.isOn {
+          Stage(
+            Dictionary(
+              uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
+                ($0, Color.gray.mix(with: .go, by: 0.1 + rested[$0, default: 1] * 0.9))
+              }), edge: muscle.parts, turn: muscle.isBehind ? 2.75 : 0.35
+          ) { name, _ in
+            if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
+              withAnimation { picked = hit.name }
+            }
+          }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
+            .horizontal, 0
+          ).listRowSeparator(.hidden)
+            .listRowInsets(.vertical, 0)
+        }
         MuscleGrid {
           ForEach(Muscle.trained) { muscle in
             Choice(.muscle(muscle.name), muscle.name, isOn: picked == muscle.name) {
@@ -411,19 +542,17 @@ struct Training: View {
       }.listRowBackground(Color.clear)
       MuscleFacts(muscle: muscle)
       Section {
+        GoalRow { choosing = true }
         Button {
-          choosing = true
+          placing = true
         } label: {
           HStack(spacing: 14) {
-            Icon(.symbol(store.log.aim.goal.symbol, .go), size: 40)
+            Icon(.symbol(store.log.spot.kind.symbol, .go), size: 40)
             VStack(alignment: .leading, spacing: 1) {
-              Text("Goal").font(.sans(13, .caption)).foregroundStyle(.secondary)
-              Text(store.log.aim.name).fontWeight(.medium)
+              Text("Place").font(.sans(13, .caption)).foregroundStyle(.secondary)
+              Text(store.log.spot.name).fontWeight(.medium)
             }
             Spacer()
-            if !store.isOptimized(store.log.aim) {
-              Text("Optimize").fontWeight(.medium).foregroundStyle(Color.go)
-            }
             Sign("chevron.right")
           }.contentShape(.rect)
         }.buttonStyle(.plain)
@@ -433,6 +562,46 @@ struct Training: View {
     .listSectionSpacing(22)
     .navigationTitle("Training")
     .sheet(isPresented: $choosing) { GoalPage() }
+    .sheet(isPresented: $placing) { SpotList() }
+  }
+}
+/// What the training is for, and the way to change it.
+struct GoalRow: View {
+  var open: () -> Void
+  @Environment(\.dynamicTypeSize) private var size
+  private let store = Store.shared
+  var body: some View {
+    let aim = store.log.aim
+    let first = Area.allCases.filter(aim.areas.contains).map(\.name)
+    Button(action: open) {
+      HStack(spacing: 14) {
+        Icon(.symbol(aim.goal.symbol, .go), size: 40)
+        VStack(alignment: .leading, spacing: 1) {
+          Text("Goal").font(.sans(13, .caption)).foregroundStyle(.secondary)
+          Text(aim.name).fontWeight(.medium)
+          if store.log.isNew {
+            Text("First: \(first.formatted(.list(type: .and)).lowercased())")
+              .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          }
+          if size.isAccessibilitySize { optimize.padding(.top, 6) }
+        }
+        Spacer()
+        if !size.isAccessibilitySize { optimize }
+        Sign("chevron.right")
+      }.contentShape(.rect)
+    }.buttonStyle(.plain)
+  }
+  @ViewBuilder private var optimize: some View {
+    if !store.isOptimized(store.log.aim) {
+      Label {
+        Text("Optimize").fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.5)
+      } icon: {
+        if !size.isAccessibilitySize {
+          Image(systemName: "target").foregroundStyle(Color.go)
+        }
+      }.labelIconToTitleSpacing(6).padding(.horizontal, 12).padding(.vertical, 6)
+        .background(.primary.opacity(0.08), in: .capsule)
+    }
   }
 }
 /// One group of muscles: when it can be trained, how much it has been, and whether it is stronger.
@@ -440,6 +609,7 @@ struct MuscleFacts: View {
   var muscle: Muscle
   private let store = Store.shared
   @State private var at: Date?
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     let log = store.log
     let ready = muscle.rested(log)
@@ -453,7 +623,7 @@ struct MuscleFacts: View {
     Section {
       Text(muscle.name).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
         .listRowSeparator(.hidden)
-      HStack {
+      Facts {
         Fact(
           .symbol(
             ready >= 0.8
@@ -508,24 +678,25 @@ struct MuscleFacts: View {
       }
       .chartXSelection(value: $at)
       .chartXAxis {
-        AxisMarks(values: .automatic(desiredCount: 3)) {
+        AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {
           AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
         }
       }
       .chartYScale(domain: (values.min()! * 0.97 - 1)...(values.max()! * 1.03 + 1))
       .chartYAxis {
-        AxisMarks(values: .automatic(desiredCount: 3)) {
+        AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 3)) {
           AxisGridLine()
           AxisValueLabel().font(.sans(12, .caption))
         }
       }
-      .frame(height: 140)
+      .frame(height: size.isAccessibilitySize ? 220 : 140)
     }
   }
 }
 /// The last seven days against what the program gives, and the sessions around today.
 struct Week: View {
   private let store = Store.shared
+  @ScaledMetric(relativeTo: .subheadline) private var line = 22
   var body: some View {
     let log = store.log
     let done = log.workouts.filter { $0.began > .now - 7 * 86_400 }
@@ -554,8 +725,8 @@ struct Week: View {
         }
         .chartYAxis(.hidden).chartXAxis(.hidden)
         .chartYScale(domain: Muscle.trained.map(\.name))
-      }.frame(height: 330).listRowSeparator(.hidden)
-      HStack(alignment: .top) {
+      }.frame(height: max(330, line * Double(Muscle.trained.count))).listRowSeparator(.hidden)
+      let days = HStack(alignment: .top) {
         ForEach(done.suffix(3)) { workout in
           session(
             workout.groups.first ?? "Chest",
@@ -568,6 +739,10 @@ struct Week: View {
             Library.shared.byID[part.id].map { Lift($0).group } ?? "Chest",
             step == 0 ? "Next" : "", isDone: false)
         }
+      }
+      ViewThatFits(in: .horizontal) {
+        days
+        ScrollView(.horizontal) { days }.scrollIndicators(.hidden)
       }
     } header: {
       Head("calendar", "7 days", "\(sets) of \(all) sets")
@@ -626,7 +801,7 @@ struct ChangeRow: View {
       Group {
         switch change.kind {
         case .swap(_, let from, let to):
-          Icon(.muscle(Library.shared.byID[to].map { Lift($0).group } ?? "Chest"), size: 38)
+          if let exercise = Library.shared.byID[to] { ExercisePicture(Lift(exercise), 44) }
           VStack(alignment: .leading, spacing: 1) {
             Text(Library.name(from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               .strikethrough(change.answer == .yes)
@@ -694,7 +869,9 @@ struct Changes: View {
   }
   private var all: [One] {
     (Store.shared.log.changes.filter { $0.answer != .waiting }.map(One.training)
-      + Kitchen.shared.diary.shifts.map(One.food)).sorted { $0.date > $1.date }
+      + (Shown.food.isOn ? Kitchen.shared.diary.shifts : []).map(One.food)).sorted {
+        $0.date > $1.date
+      }
   }
   var body: some View {
     NavigationStack {
@@ -757,16 +934,35 @@ struct PainSheet: View {
     NavigationStack {
       List {
         Section {
-          Stage(colours, turn: 0.4) { muscle, left in
-            withAnimation {
-              part = muscle
-              isLeft = Pain.hasSides(muscle) ? left : nil
-            }
-          }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
-            .horizontal, 0)
+          if Shown.body.isOn {
+            Stage(colours, turn: 0.4) { muscle, left in
+              withAnimation {
+                part = muscle
+                isLeft = Pain.hasSides(muscle) ? left : nil
+              }
+            }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
+              .horizontal, 0)
+          } else {
+            MuscleGrid {
+              ForEach(Muscle.all.flatMap(\.parts) + ["knees", "neck"], id: \.self) { muscle in
+                let pain = Pain(part: muscle, level: .mild, at: .now)
+                Choice(pain.mark, pain.name, isOn: part == muscle) {
+                  part = muscle
+                  isLeft = store.log.hurting.first { $0.part == muscle }?.isLeft
+                }
+              }
+            }.padding(.vertical, 12)
+          }
         }.listRowBackground(Color.clear).listRowInsets(.vertical, 0)
         if let picked {
           Section {
+            if !Shown.body.isOn, Pain.hasSides(picked.part) {
+              Picker("Side", selection: $isLeft) {
+                Text("Left").tag(true as Bool?)
+                Text("Both").tag(nil as Bool?)
+                Text("Right").tag(false as Bool?)
+              }.pickerStyle(.segmented).listRowSeparator(.hidden)
+            }
             HStack(spacing: 8) {
               ForEach(Pain.Level.allCases, id: \.self) { level in
                 let isOn = known?.level == level

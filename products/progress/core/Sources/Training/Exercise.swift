@@ -35,6 +35,30 @@ nonisolated struct Exercise: Decodable, Identifiable, Hashable, Sendable {
   static func == (a: Self, b: Self) -> Bool { a.id == b.id }
   func hash(into hasher: inout Hasher) { hasher.combine(id) }
 
+  /// If each repetition moves a watch on the wrist enough to be counted.
+  ///
+  /// Where the hands are still or the load is on the legs there is nothing to count. A lunge or
+  /// one leg at a time is left out too: the watch feels both sides and cannot tell them apart.
+  var movesWrist: Bool {
+    guard kind == .strength || kind == .power, isHeld != true else { return false }
+    func isCalled(_ words: String...) -> Bool { words.contains { id.contains($0) } }
+    switch movement {
+    case "squat", "hinge":
+      return !isCalled("leg-press", "hack") && oneSided != true
+    case "pulldown":
+      return load != "body" && !isCalled("pull-up", "chin-up", "assisted")
+    case "row":
+      return load != "body" && load != "suspension" && !isCalled("inverted")
+    case "trunk-flexion":
+      return load == "body" && !isCalled("reverse")
+    case "press", "overhead-press", "chest-fly", "elbow-flexion", "elbow-extension",
+      "front-raise", "shoulder-raise", "rear-raise", "shoulder-rotation", "shrug", "pullover",
+      "olympic":
+      return true
+    default:
+      return false
+    }
+  }
   var equipment: String { Self.equipment(load) }
   static func equipment(_ load: String) -> String {
     switch load {
@@ -59,6 +83,8 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   /// The joints that work, for when one of them hurts.
   var bends: [String]?
   var isHardOnBack: Bool?
+  /// The weights there are where it is done, when they are known.
+  var weights: Weights?
 
   init(_ exercise: Exercise, _ way: Way? = nil) {
     self.way = way
@@ -96,8 +122,11 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   /// Seconds one set takes.
   var work: TimeInterval { way == .stretch ? 60 : way == .fast ? 15 : 40 }
   /// The smallest change there is weights for.
-  var step: Double { load == "machine" ? 5 : load == "dumbbell" ? 2 : 2.5 }
-  var lightest: Double { isBar ? 20 : load == "ez-bar" ? 10 : load == "body" ? 0 : step }
+  var step: Double { weights?.step ?? (load == "machine" ? 5 : load == "dumbbell" ? 2 : 2.5) }
+  var lightest: Double {
+    weights?.from ?? (isBar ? 20 : load == "ez-bar" ? 10 : load == "body" ? 0 : step)
+  }
+  var heaviest: Double { weights?.to ?? .infinity }
 
   /// What one set is worth to a group of muscles.
   func share(of group: Set<String>) -> Double {
@@ -108,10 +137,12 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
     switch load {
     case "machine": isCompound ? 30 : 15
     case "cable": isCompound ? 25 : 10
-    case "dumbbell": isCompound ? 12 : 6
+    case "dumbbell": round(isCompound ? 12 : 6)
     default: lightest
     }
   }
 
-  func round(_ kg: Double) -> Double { max(lightest, (kg / step).rounded() * step) }
+  func round(_ kg: Double) -> Double {
+    weights?.round(kg) ?? max(lightest, (kg / step).rounded() * step)
+  }
 }

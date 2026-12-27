@@ -2,6 +2,14 @@ import Charts
 import SwiftUI
 
 struct Food: View {
+  private func hint(_ plan: FoodPlan?) -> String? {
+    guard let plan else { return "How much to eat, and why" }
+    // Losing is only safe while the weight is followed.
+    if !Shown.weight.isOn, plan.course == .lose {
+      return "Made for losing weight, which needs weighing. Choose the one that keeps it."
+    }
+    return plan.targets.figures
+  }
   private let kitchen = Kitchen.shared
   @Environment(\.dynamicTypeSize) private var size
   @State private var adding: AddFood.Start? =
@@ -13,7 +21,9 @@ struct Food: View {
       if let problem = kitchen.problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
-      Section { today(diary) }.listRowSeparator(.hidden)
+      if Shown.calories.isOn || Shown.nutrients.isOn {
+        Section { today(diary) }.listRowSeparator(.hidden)
+      }
       ShiftSection()
       EatNext()
       Plates(day: .now, title: "Today")
@@ -26,10 +36,9 @@ struct Food: View {
             Icon(.symbol("target", .orange), size: 40)
             VStack(alignment: .leading, spacing: 1) {
               Text(diary.plan?.name ?? "Set up food").fontWeight(.medium)
-              Text(
-                diary.plan.map { "\($0.kcal.formatted()) kcal, \($0.protein) g protein" }
-                  ?? "How much to eat, and why"
-              ).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              if let text = hint(diary.plan) {
+                Text(text).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              }
             }
             Spacer()
             Sign("chevron.right")
@@ -81,23 +90,25 @@ struct Food: View {
         ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14))
         : AnyLayout(HStackLayout(spacing: 16))
       VStack(alignment: .leading, spacing: 16) {
-        amount(abs(left.kcal), left.kcal < 0 ? "kcal over" : "kcal left")
-        row {
-          macro("Protein", left.protein, targets.protein)
-          macro("Carbs", left.carbs, targets.carbs)
-          macro("Fat", left.fat, targets.fat)
+        if Shown.calories.isOn {
+          amount(abs(left.kcal), left.kcal < 0 ? "kcal over" : "kcal left")
+        }
+        if Shown.nutrients.isOn {
+          row {
+            macro("Protein", left.protein, targets.protein)
+            macro("Carbs", left.carbs, targets.carbs)
+            macro("Fat", left.fat, targets.fat)
+          }
         }
       }
     } else {
-      amount(eaten.kcal, "kcal eaten")
-      Text("\(Int(eaten.protein.rounded())) g protein").foregroundStyle(.secondary)
-    }
-    if eaten.kcal > 0 {
-      NavigationLink {
-        NutrientsPage(name: "Today", bites: diary.eaten(on: .now))
-      } label: {
-        Label("All nutrients", systemImage: "list.bullet")
+      if Shown.calories.isOn { amount(eaten.kcal, "kcal eaten") }
+      if Shown.nutrients.isOn {
+        Text("\(Int(eaten.protein.rounded())) g protein").foregroundStyle(.secondary)
       }
+    }
+    if Shown.nutrients.isOn, eaten.kcal > 0 {
+      AllNutrients(name: "Today", bites: diary.eaten(on: .now))
     }
   }
   private func amount(_ kcal: Double, _ what: String) -> some View {
@@ -130,29 +141,31 @@ struct EatNext: View {
     let usual = kitchen.diary.usual(at: .now, count)
     let next =
       usual.isEmpty ? kitchen.protein.prefix(count).map { Serving(bites: [$0]) } : usual
-    let left = kitchen.diary.left(at: .now)?.protein ?? 0
     if !next.isEmpty {
       Section {
         ForEach(next, id: \.foods) { plate in
-          let protein = Int(plate.nutrients.protein.rounded())
           Step(
             mark: kitchen.mark(plate),
-            time: "\(Int(plate.nutrients.kcal.rounded()).formatted()) kcal",
+            time: Shown.calories.isOn
+              ? "\(Int(plate.nutrients.kcal.rounded()).formatted()) kcal" : nil,
             name: kitchen.name(plate),
-            why: [
-              (
-                "target",
-                left >= 1
-                  ? "\(protein) of \(Int(left.rounded())) g protein" : "\(protein) g protein"
-              ),
-              usual.isEmpty ? ("leaf", "Much protein") : ("repeat", "Usual now"),
-            ], first: plate.foods == next.first?.foods, last: plate.foods == next.last?.foods
+            why: why(plate, isUsual: !usual.isEmpty), first: plate.foods == next.first?.foods,
+            last: plate.foods == next.last?.foods
           ) { LogButton { kitchen.log(plate) } }
         }
       } header: {
         Head("fork.knife", "Eat next")
       }
     }
+  }
+  private func why(_ plate: Serving, isUsual: Bool) -> [(String, String)] {
+    let usual = isUsual ? [("repeat", "Usual now")] : []
+    guard Shown.nutrients.isOn else { return usual }
+    let left = kitchen.diary.left(at: .now)?.protein ?? 0
+    let protein = Int(plate.nutrients.protein.rounded())
+    let share =
+      left >= 1 ? "\(protein) of \(Int(left.rounded())) g protein" : "\(protein) g protein"
+    return [("target", share)] + (isUsual ? usual : [("leaf", "Much protein")])
   }
 }
 
@@ -165,32 +178,38 @@ private struct FoodWeek: View {
     let first = Calendar.current.startOfDay(for: .now - 7 * Diary.day)
     if !diary.bites.isEmpty {
       Section {
-        if !days.isEmpty { chart(days, first) }
-        if let average = diary.average(at: .now) {
-          HStack {
-            Fact(.topic(.food), Int(average.kcal.rounded()).formatted(), "kcal a day")
-            Fact(.symbol("fish.fill", .orange), "\(Int(average.protein.rounded())) g", "Protein")
-            if let fibre = average.fibre {
-              Fact(.symbol("leaf.fill", .orange), "\(Int(fibre.rounded())) g", "Fibre")
+        if Shown.calories.isOn, !days.isEmpty { chart(days, first) }
+        if Shown.calories.isOn || Shown.nutrients.isOn, let average = diary.average(at: .now) {
+          Facts {
+            if Shown.calories.isOn {
+              Fact(.topic(.food), Int(average.kcal.rounded()).formatted(), "kcal a day")
+            }
+            if Shown.nutrients.isOn {
+              Fact(.symbol("fish.fill", .orange), "\(Int(average.protein.rounded())) g", "Protein")
+              if let fibre = average.fibre {
+                Fact(.symbol("leaf.fill", .orange), "\(Int(fibre.rounded())) g", "Fibre")
+              }
             }
           }
-          let lowest = diary.lowest(at: .now).map {
-            $0.name.prefix(1).lowercased() + $0.name.dropFirst()
-          }
-          let week = diary.week(at: .now)
-          NavigationLink {
-            NutrientsPage(name: "A day this week", bites: week.bites, days: week.days)
-          } label: {
-            Label {
-              VStack(alignment: .leading, spacing: 1) {
-                Text("All nutrients")
-                if !lowest.isEmpty {
-                  Text("Lowest: \(lowest.formatted(.list(type: .and)))")
-                    .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          if Shown.nutrients.isOn {
+            let lowest = diary.lowest(at: .now).map {
+              $0.name.prefix(1).lowercased() + $0.name.dropFirst()
+            }
+            let week = diary.week(at: .now)
+            NavigationLink {
+              NutrientsPage(name: "A day this week", bites: week.bites, days: week.days)
+            } label: {
+              Label {
+                VStack(alignment: .leading, spacing: 1) {
+                  Text("All nutrients")
+                  if !lowest.isEmpty {
+                    Text("Lowest: \(lowest.formatted(.list(type: .and)))")
+                      .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+                  }
                 }
+              } icon: {
+                Image(systemName: "list.bullet")
               }
-            } icon: {
-              Image(systemName: "list.bullet")
             }
           }
         }
@@ -256,11 +275,14 @@ struct FoodRow: View {
             (size.map {
               ($0.count == 1 ? "1 " : "\($0.count.formatted()) × ") + "\($0.portion.name), "
             }
-              ?? "") + "\(Int(grams.rounded())) g, \(Int(nutrients.kcal.rounded())) kcal"
+              ?? "") + "\(Int(grams.rounded())) g"
+              + (Shown.calories.isOn ? ", \(Int(nutrients.kcal.rounded())) kcal" : "")
           ).font(.sans(15, .subheadline))
-          Text(
-            "\(Int(nutrients.protein.rounded())) g protein, \(Int(nutrients.carbs.rounded())) g carbs, \(Int(nutrients.fat.rounded())) g fat"
-          ).font(.sans(13, .caption))
+          if Shown.nutrients.isOn {
+            Text(
+              "\(Int(nutrients.protein.rounded())) g protein, \(Int(nutrients.carbs.rounded())) g carbs, \(Int(nutrients.fat.rounded())) g fat"
+            ).font(.sans(13, .caption))
+          }
           if times > 0 {
             Label("Eaten \(times) \(times == 1 ? "time" : "times")", systemImage: "repeat")
               .labelIconToTitleSpacing(4).font(.sans(13, .caption))
@@ -275,7 +297,7 @@ struct FoodRow: View {
 struct ShiftSection: View {
   private let kitchen = Kitchen.shared
   var body: some View {
-    if let shift = kitchen.diary.shifts.last, shift.date > .now - 3 * Diary.day,
+    if Shown.food.isOn, let shift = kitchen.diary.shifts.last, shift.date > .now - 3 * Diary.day,
       kitchen.diary.canUndo(shift)
     {
       Section {
@@ -294,8 +316,10 @@ struct ShiftRow: View {
       Group {
         Icon(.topic(.food), size: 38)
         VStack(alignment: .leading, spacing: 1) {
-          Text(name(shift.from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-            .strikethrough(!shift.isOff)
+          if Shown.calories.isOn {
+            Text(name(shift.from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              .strikethrough(!shift.isOff)
+          }
           Text(name(shift.to)).fontWeight(.medium).strikethrough(shift.isOff)
         }
       }.opacity(shift.isOff ? 0.6 : 1)
@@ -311,14 +335,18 @@ struct ShiftRow: View {
     }
   }
   private func name(_ plan: FoodPlan) -> String {
-    shift.from.course == shift.to.course
+    guard Shown.calories.isOn else {
+      return shift.to.kcal < shift.from.kcal ? "Less food" : "More food"
+    }
+    return shift.from.course == shift.to.course || !Shown.weight.isOn
       ? "\(plan.kcal.formatted()) kcal a day"
       : "\(plan.course.name), \(plan.kcal.formatted()) kcal"
   }
 }
 extension Shift.Reason {
   var name: String {
-    switch self {
+    if !Shown.weight.isOn, self != .weaker { return "Fits what is burned" }
+    return switch self {
     case .pace(let was, let wanted):
       "\(was.signed) kg a week, not \(wanted.signed)"
     case .reached(let kg): "Reached \(kg.formatted()) kg"
@@ -336,7 +364,27 @@ extension FoodPlan.Course {
   }
 }
 extension FoodPlan {
-  var name: String { goal.map { "\(course.name) to \($0.formatted()) kg" } ?? course.name }
+  var name: String {
+    guard Shown.weight.isOn else { return "Food plan" }
+    return goal.map { "\(course.name) to \($0.formatted()) kg" } ?? course.name
+  }
+}
+extension Nutrients {
+  /// Energy and protein, or the one of them that is shown.
+  var figures: String? {
+    let all =
+      (Shown.calories.isOn ? ["\(Int(kcal.rounded()).formatted()) kcal"] : [])
+      + (Shown.nutrients.isOn ? ["\(Int(protein.rounded())) g protein"] : [])
+    return all.isEmpty ? nil : all.joined(separator: ", ")
+  }
+}
+/// The energy beside a meal.
+struct KcalText: View {
+  var kcal: Double
+  init(_ kcal: Double) { self.kcal = kcal }
+  var body: some View {
+    if Shown.calories.isOn { Text("\(Int(kcal.rounded()).formatted()) kcal").monospacedDigit() }
+  }
 }
 extension Double {
   /// With one decimal, and plus or minus in front.

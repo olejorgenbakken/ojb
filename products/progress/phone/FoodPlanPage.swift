@@ -40,8 +40,10 @@ struct FoodPlanForm: View {
     if let kg, kg != Self.known { diary.weigh(Weighing(at: .now, kg: kg)) }
     return diary
   }
+  /// A plan for another weight has to be followed on the scale, so without weight it is kept.
   private func shown(_ diary: Diary) -> FoodPlan.Course {
-    course ?? diary.plan?.course ?? diary.suggested(for: Store.shared.log.aim.goal)
+    guard Shown.weight.isOn else { return .keep }
+    return course ?? diary.plan?.course ?? diary.suggested(for: Store.shared.log.aim.goal)
   }
   private func shownGoal(_ diary: Diary) -> Double? {
     let shown = shown(diary)
@@ -61,36 +63,38 @@ struct FoodPlanForm: View {
         shown, goal: goal, kitchen.activity(Store.shared.log, for: diary), at: .now)
     List {
       facts
-      Section {
-        ForEach(Self.courses, id: \.0) { one, name, symbol in
-          Button {
-            withAnimation { (course, self.goal) = (one, nil) }
-          } label: {
-            HStack(spacing: 14) {
-              Icon(.symbol(symbol, .cyan), size: 40, solid: one == shown)
-              Text(name).fontWeight(.medium)
-              Spacer()
-              if one == shown { Image(systemName: "checkmark").foregroundStyle(Color.go) }
-            }
-          }.foregroundStyle(.primary)
-            .accessibilityAddTraits(one == shown ? .isSelected : [])
-        }
-        if shown != .keep, let goal, let range = range(shown, diary) {
-          Stepper(
-            value: Binding {
-              goal
-            } set: {
-              self.goal = $0
-            }, in: range, step: 0.5
-          ) {
-            LabeledContent("Goal", value: "\(goal.formatted()) kg").monospacedDigit()
+      if Shown.weight.isOn {
+        Section {
+          ForEach(Self.courses, id: \.0) { one, name, symbol in
+            Button {
+              withAnimation { (course, self.goal) = (one, nil) }
+            } label: {
+              HStack(spacing: 14) {
+                Icon(.symbol(symbol, .cyan), size: 40, solid: one == shown)
+                Text(name).fontWeight(.medium)
+                Spacer()
+                if one == shown { Image(systemName: "checkmark").foregroundStyle(Color.go) }
+              }
+            }.foregroundStyle(.primary)
+              .accessibilityAddTraits(one == shown ? .isSelected : [])
           }
+          if shown != .keep, let goal, let range = range(shown, diary) {
+            Stepper(
+              value: Binding {
+                goal
+              } set: {
+                self.goal = $0
+              }, in: range, step: 0.5
+            ) {
+              LabeledContent("Goal", value: "\(goal.formatted()) kg").monospacedDigit()
+            }
+          }
+        } header: {
+          Head("flag.fill", "Goal")
         }
-      } header: {
-        Head("flag.fill", "Goal")
       }
       if let plan {
-        day(plan, diary)
+        if Shown.calories.isOn || Shown.nutrients.isOn { day(plan, diary) }
       } else {
         Section { Text(missing(diary, shown)).foregroundStyle(.secondary) }
       }
@@ -200,16 +204,22 @@ struct FoodPlanForm: View {
   }
   private func day(_ plan: FoodPlan, _ diary: Diary) -> some View {
     Section {
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
-        Text(plan.kcal, format: .number).font(.sans(44, .largeTitle, bold: true))
-          .contentTransition(.numericText())
-        Text("kcal").foregroundStyle(.secondary)
-      }.listRowSeparator(.hidden)
-      Balance(eaten: plan.kcal, burned: plan.burned, pace: plan.pace).listRowSeparator(.hidden)
-      LabeledContent("Protein", value: "\(plan.protein) g")
-      LabeledContent("Carbohydrate", value: "\(plan.carbs) g")
-      LabeledContent("Fat", value: "\(plan.fat) g")
-      LabeledContent("Fibre", value: "\(plan.fibre) g")
+      if Shown.calories.isOn {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Text(plan.kcal, format: .number).font(.sans(44, .largeTitle, bold: true))
+            .contentTransition(.numericText())
+          Text("kcal").foregroundStyle(.secondary)
+        }.listRowSeparator(.hidden)
+      }
+      if Shown.weight.isOn {
+        Balance(eaten: plan.kcal, burned: plan.burned, pace: plan.pace).listRowSeparator(.hidden)
+      }
+      if Shown.nutrients.isOn {
+        LabeledContent("Protein", value: "\(plan.protein) g")
+        LabeledContent("Carbohydrate", value: "\(plan.carbs) g")
+        LabeledContent("Fat", value: "\(plan.fat) g")
+        LabeledContent("Fibre", value: "\(plan.fibre) g")
+      }
     } header: {
       Head("fork.knife", "Each day")
     } footer: {

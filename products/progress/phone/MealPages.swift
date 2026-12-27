@@ -26,11 +26,7 @@ struct PlatePage: View {
       if let plate {
         Section {
           Balances(nutrients: plate.nutrients)
-          NavigationLink {
-            NutrientsPage(name: kitchen.name(plate), bites: plate.bites)
-          } label: {
-            Label("All nutrients", systemImage: "list.bullet")
-          }
+          AllNutrients(name: kitchen.name(plate), bites: plate.bites)
         }
         Section {
           ForEach(plate.bites) { bite in
@@ -88,12 +84,30 @@ struct PlatePage: View {
 private struct Balances: View {
   var nutrients: Nutrients
   var body: some View {
-    HStack {
-      Fact(.topic(.food), Int(nutrients.kcal.rounded()).formatted(), "kcal")
-      Fact(.symbol("fish.fill", .orange), "\(Int(nutrients.protein.rounded())) g", "Protein")
-      Fact(.symbol("bolt.fill", .orange), "\(Int(nutrients.carbs.rounded())) g", "Carbs")
-      Fact(.symbol("drop.fill", .orange), "\(Int(nutrients.fat.rounded())) g", "Fat")
-    }.padding(.vertical, 4)
+    if Shown.calories.isOn || Shown.nutrients.isOn {
+      Facts {
+        if Shown.calories.isOn {
+          Fact(.topic(.food), Int(nutrients.kcal.rounded()).formatted(), "kcal")
+        }
+        if Shown.nutrients.isOn {
+          Fact(.symbol("fish.fill", .orange), "\(Int(nutrients.protein.rounded())) g", "Protein")
+          Fact(.symbol("bolt.fill", .orange), "\(Int(nutrients.carbs.rounded())) g", "Carbs")
+          Fact(.symbol("drop.fill", .orange), "\(Int(nutrients.fat.rounded())) g", "Fat")
+        }
+      }.padding(.vertical, 4)
+    }
+  }
+}
+struct AllNutrients: View {
+  var name: String, bites: [Bite]
+  var body: some View {
+    if Shown.nutrients.isOn {
+      NavigationLink {
+        NutrientsPage(name: name, bites: bites)
+      } label: {
+        Label("All nutrients", systemImage: "list.bullet")
+      }
+    }
   }
 }
 private struct Removed: View {
@@ -131,7 +145,7 @@ struct Plates: View {
             time: plate.at.formatted(date: .omitted, time: .shortened), name: kitchen.name(plate),
             solid: true, first: plate.id == plates.first?.id, last: plate.id == plates.last?.id,
             status: .good
-          ) { Text(Int(plate.nutrients.kcal.rounded()), format: .number).monospacedDigit() }
+          ) { KcalText(plate.nutrients.kcal) }
         }
         .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16))
         .listRowSeparator(.hidden)
@@ -169,9 +183,7 @@ struct DaysPage: View {
       } label: {
         LabeledContent {
           if all.kcal > 0 {
-            Text(
-              "\(Int(all.kcal.rounded()).formatted()) kcal, \(Int(all.protein.rounded())) g protein"
-            )
+            Text(all.figures ?? "Logged")
           } else {
             Text("Nothing logged")
           }
@@ -193,11 +205,7 @@ struct DayPage: View {
       if !bites.isEmpty {
         Section {
           Balances(nutrients: bites.reduce(Nutrients()) { $0 + $1.nutrients })
-          NavigationLink {
-            NutrientsPage(name: day.day, bites: bites)
-          } label: {
-            Label("All nutrients", systemImage: "list.bullet")
-          }
+          AllNutrients(name: day.day, bites: bites)
         }
       }
       Plates(day: day, title: "Meals")
@@ -312,12 +320,8 @@ struct DishSheet: View {
   private var amount: some View {
     Section {
       Balances(nutrients: dish.nutrients * share)
-      NavigationLink {
-        NutrientsPage(
-          name: dish.name.isEmpty ? "Meal" : dish.name, bites: dish.served(share, at: .now))
-      } label: {
-        Label("All nutrients", systemImage: "list.bullet")
-      }
+      AllNutrients(
+        name: dish.name.isEmpty ? "Meal" : dish.name, bites: dish.served(share, at: .now))
       Stepper(value: $share, in: 0.25...10, step: 0.25) {
         Text("\(share.formatted()) × the meal").monospacedDigit()
       }

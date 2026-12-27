@@ -12,13 +12,17 @@ struct NutrientsPage: View {
     let all = bites.reduce(Nutrients()) { $0 + $1.nutrients } * (1 / Double(days))
     List {
       Section {
-        NutrientRow(name: "Energy", unit: "kcal", amount: all.kcal, goal: at(targets?.kcal))
+        if Shown.calories.isOn {
+          NutrientRow(name: "Energy", unit: "kcal", amount: all.kcal, goal: at(targets?.kcal))
+        }
         NutrientRow(name: "Protein", unit: "g", amount: all.protein, goal: at(targets?.protein))
         NutrientRow(name: "Carbohydrate", unit: "g", amount: all.carbs, goal: at(targets?.carbs))
         NutrientRow(name: "Fat", unit: "g", amount: all.fat, goal: at(targets?.fat))
         NutrientRow(name: "Fibre", unit: "g", amount: all.fibre, goal: at(targets?.fibre))
       } header: {
-        Head("fork.knife", "Energy", days > 1 ? "A day, from \(days) days" : nil)
+        Head(
+          "fork.knife", Shown.calories.isOn ? "Energy" : "Most of it",
+          days > 1 ? "A day, from \(days) days" : nil)
       }
       ForEach(Nutrient.Group.allCases, id: \.self) { group in
         Section {

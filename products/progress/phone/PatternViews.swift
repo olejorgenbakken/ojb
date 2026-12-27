@@ -5,10 +5,11 @@ struct PatternSection: View {
   private let kitchen = Kitchen.shared
   var body: some View {
     let patterns = kitchen.patterns
-    let known = Patterns.Factor.allCases.map(patterns.known).max() ?? 0
+    let findings = patterns.findings.filter { Patterns.Factor.shown.contains($0.factor) }
+    let known = Patterns.Factor.shown.map(patterns.known).max() ?? 0
     Section {
-      if !patterns.findings.isEmpty {
-        ForEach(patterns.findings) { one in
+      if !findings.isEmpty {
+        ForEach(findings) { one in
           HStack(spacing: 14) {
             Icon(one.factor.mark, size: 44)
             VStack(alignment: .leading, spacing: 1) {
@@ -19,7 +20,9 @@ struct PatternSection: View {
         }
       } else if known < Patterns.least {
         VStack(alignment: .leading, spacing: 8) {
-          Text("Log food and sleep on training days to see what makes you stronger.")
+          Text(
+            "\(Shown.food.isOn ? "Log food" : "Sleep with the watch")\(Shown.food.isOn && Shown.recovery.isOn ? " and sleep with the watch" : "") on training days to see what goes with strength."
+          )
           ProgressView(value: Double(known), total: Double(Patterns.least))
           Text("\(known) of \(Patterns.least) sessions").font(.sans(15, .subheadline))
             .foregroundStyle(.secondary)
@@ -30,7 +33,7 @@ struct PatternSection: View {
     } header: {
       Head("sparkle.magnifyingglass", "What goes with strength")
     } footer: {
-      if let most = patterns.findings.map(\.sessions).max() {
+      if let most = findings.map(\.sessions).max() {
         Text(
           "Learned on this iPhone from \(most) sessions. It shows what goes together, not what causes it."
         )
@@ -40,6 +43,16 @@ struct PatternSection: View {
 }
 
 extension Patterns.Factor {
+  static var shown: [Self] {
+    allCases.filter {
+      switch $0 {
+      case .sleep: Shown.recovery.isOn
+      case .carbs: Shown.nutrients.isOn
+      case .energy: Shown.calories.isOn
+      case .gap: Shown.food.isOn
+      }
+    }
+  }
   var mark: Mark {
     switch self {
     case .sleep: .topic(.sleep)

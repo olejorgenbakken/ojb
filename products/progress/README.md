@@ -4,11 +4,11 @@ Training and food for iPhone and Apple Watch.
 
 Training works: the app plans the session, chooses the weights, and keeps what is
 logged in a file on the device. Phone and watch each have their own until they are
-joined through Supabase. Reps for an exercise done with one arm or one leg are per side,
-and the weaker side counts.
+joined through Supabase. Training on the watch saves each session in Health as a workout.
+Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
 
-Food and weight work too, on the phone and in the food app on the watch. Apple Health
-and the barcode scanner are written but **turned off**: see [Apple Health](#apple-health).
+Food and weight work too, on the phone and in the food app on the watch. They share food and the
+plan through [Apple Health](#apple-health).
 
 ## Run it
 
@@ -25,11 +25,70 @@ the rest, since `-session` and `-sets` write to the real file without it. `-sets
 logs four sets, and `-quiet YES` asks for no permission.
 
 Pages open directly: `-tab plan|training|food|body`, `-session`, `-pain`,
-`-changes`, `-icons`, `-add`, `-tab training -library all` and
+`-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Training on the watch, and `-show amount` in Food. `-tab training -goal strength` opens
 the goal, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
-`-flexible YES` set the goal of the made-up training.
+`-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
+the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
+`-sets 5 -shorter YES -rest YES` with it shows what is said when the movement got smaller,
+`-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
+
+`SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
+booted.
+
+`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO` and `-body NO`
+open the app without them.
+
+## What can be left out
+
+The eye on Today, and on the first page of the welcome, opens a switch for each thing in `shared/Shown.swift`. Everything is on
+until it is turned off, and what is off is gone from every page, with nothing about it left.
+
+| Off                    | What goes                                                          |
+| ---------------------- | ------------------------------------------------------------------ |
+| Food                   | Its page, what to eat next and its part of the plan                |
+| Calories               | Every number of them, the week, and eaten against burned           |
+| Protein, carbs and fat | The bars, and the grams in each meal                               |
+| Weight                 | The number, the curve, the goal and the pace                       |
+| Sleep and pulse        | Recovery                                                           |
+| Body                   | The body, except where it does an exercise. Muscles become letters |
+
+Training is decided in the same way whatever is off. The watch has its own switches on the
+last page of each app, since it does not share anything with the phone yet.
+
+A page that shows one of these asks `Shown.weight.isOn` and so on, also for what VoiceOver
+says and for a reason that names it. What is off is not read from Health either. Without weight
+the food plan can only keep the weight, since losing or gaining has to be followed on the scale.
+
+## The first launch
+
+The phone asks for what the plan is made from, one choice on each page: the goal, the place,
+what comes first and the longest session. The last page is the session they give. Everything is chosen
+already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The
+watch opens at a session that is ready to start. The rest is explained where it is first used.
+
+`-new YES` shows it again, and saves no training. `-step 1` to `-step 4` opens a later page, with
+`-goal strength` or `-place home` chosen, and
+`-press start`, `later` or `skip` leaves it from there. `-tab today`, `-session`, `-sets 1` and
+`-rest YES` go past it, to the app, the first set and the first rest.
+
+| Where             | What only a new person sees                 | Until                               |
+| ----------------- | ------------------------------------------- | ----------------------------------- |
+| Today, phone      | The assumed goal, if the welcome is skipped | A goal is chosen or training begins |
+| Today, watch      | The assumed goal, in place of how rested    | The same                            |
+| Reps left, both   | What the number means                       | The first answer                    |
+| First set, watch  | Health and motion, asked for by the system  | The permissions are answered        |
+| First rest, phone | What the notification is for                | The permission is answered          |
+
+A change to one of these places, a new permission or a new default is not done before it
+has been seen with `-new YES` on both devices:
+
+- Start works without choosing anything first, and Skip leads to a session that is ready
+- Something new that changes the plan has its page in the welcome, or a default that needs none
+- A permission is asked for where it is used, never at launch
+- No made-up figure looks like the person's own
+- Nothing is explained twice, or after it has been used
 
 Food has `-tab food -show today|week|iron|days|day|plate`, and
 `-tab food -add YES -search salmon -show amount|servings|nutrients|nutrient|correct|picker`,
@@ -48,11 +107,104 @@ Training and Food open from the first two, and have no tab of their own.
 - `core/`: how training is decided, without any page. `xcrun swift test` there
 - `phone/`: the app for iPhone, with everything in it
 - `watch/training/` and `watch/food/`: two apps, so each opens where it is used
+- `reps/`: the network that counts repetitions, and how it is made
 - `shared/`: the 3D body, how it moves, the icons and the colours
 - `library/`: the exercises, and how they are merged
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
-  pictures in `stills/`. `shared/Theatre.swift` is the room it stands in, for the
-  apps and the pictures alike
+  pictures in `stills/`. `shared/Theatre.swift` is its light and camera, for the apps
+  and the pictures alike, and `shared/Space.swift` is the empty room of each place
+
+## Release
+
+`Progress.xcodeproj` builds everything. A folder is a part of the app, so a new Swift file needs no
+change there, except that the Food app names what it takes from `shared/`. The project goes to
+the App Store as one app: Progress, with Training for the watch inside it.
+
+```sh
+products/progress/release.sh check
+products/progress/release.sh
+```
+
+The first builds without signing and says what App Store review would stop. The second does the
+same, then signs with `APPLE_TEAM_ID` from `.env.local`, asks, and uploads.
+
+- `store/listing.md`: the texts on the product page
+- `store/answers.md`: privacy, age rating, notes for review, and where each of Apple's rules is met
+- `store/privacy.md`: the privacy policy. The app shows the same file
+- `store/pricing.md`: a proposal for how the app can earn
+
+Change `privacy.md` and `answers.md` together with anything that reads new data or sends
+something.
+
+## How repetitions are counted
+
+The watch counts from how the wrist moves. `core/Sources/Training/RepCounter.swift` does it on
+the watch. Of the movement, a set keeps the count and how far the wrist turned early and late in
+it (`Felt.swift`). The movement itself is not kept or sent.
+
+- A small network says when repetitions are being done, since walking and picking up a weight
+  look like repetitions too. Within that time the tops of the movement are counted
+- The number is live, with a watch beside "reps". Turning the crown on it wins for that set
+- A pause of up to 8 seconds is within the set. That is chosen from the recordings
+- Short repetitions count like the others
+
+Where it cannot count, the planned number stays, as before:
+
+- The hands are still or on the frame, as in pull-ups, leg press and leg curls.
+  `Exercise.movesWrist` has the list
+- Lunges and one leg at a time. The number is for each side, and the watch feels both legs
+- The screen went to sleep during the set, and Health was not allowed. Only a workout may go on with
+  the wrist down, so `watch/training/Awake.swift` starts one for the session. It is saved in Health
+  with heart rate and energy, unless no set was logged. It may end a workout in Apple's own app
+
+### What it learns
+
+When the number is changed, the difference from the count is kept with the set. When the last three
+counted sets of an exercise were wrong in the same direction, the smallest of those differences is
+added to the next count. More than 3 is not used, since that set was not felt well.
+
+The network itself does not change. Training its last layer on a person's own sets was tried on the
+recordings, and made it worse: from 83 % within one to between 72 and 78 %. The rule above has
+only been tried in a simulation. A watch that is always 2 off went from 19 to 57 % within one there,
+and one with nothing to learn stayed at 82 %.
+
+### What it says about range
+
+One sensor on the wrist can feel that the movement got smaller, and no more about form than that.
+When the late repetitions turn the wrist less than 75 % as far as the early ones in two sets in a
+row, the rest says so, once for an exercise in a session. It can be stopped for each exercise.
+
+- The last two repetitions are left out, and so are warm-ups, fast sets and counts that were more
+  than 1 off
+- The limits are judgement, not from a study
+- It could be measured in 692 of the 1,137 sets: nearly all curls and raises, and about half of
+  the squats and presses. In the rest nothing is said
+- It speaks up in 3 % of ordinary sets, in 85 % where the range was made 30 % smaller, and in 13 %
+  where it was made 20 % smaller. That is for one set, and two are needed
+
+### How good it is
+
+Measured with `reps/check.swift` on people the network was not trained on, 1,137 sets:
+
+| Off by    | Sets |
+| --------- | ---- |
+| Nothing   | 50 % |
+| 1 at most | 82 % |
+| 2 at most | 87 % |
+
+Within one it is right in 89 to 96 % of the sets of curls, 82 % of shoulder presses and 77 % of
+chest presses. In 1,797 minutes of something else it counted fewer than 4 in 73 % of them.
+
+The recordings were made with a sensor on the right arm. It has not been tried on a watch, or on
+the left wrist, so the figures there are not known.
+
+### Making the network again
+
+The recordings are `exercise_data.50.0000_multionly.mat` from
+[Microsoft's Exercise Recognition from Wearable Sensors](https://github.com/microsoft/Exercise-Recognition-from-Wearable-Sensors),
+94 people, under the licence in `reps/LICENSE`. `reps/set.bin` and `reps/curl.bin` are sets from them, for the tests.
+`steps.py` reads them, `train.swift` makes `network.bin` in about a minute on the GPU of a Mac,
+and `check.swift` measures. Each says at the top how it is run.
 
 ## How training is decided
 
@@ -212,14 +364,11 @@ changes the plan.
 
 The code is in `shared/Health.swift`. It reads weight, height, birth date, sex, steps,
 sleep, pulse and heart rate variability, and writes food and weight. The phone and the
-watch share food and plan through it. It is off until the Xcode project gives the
-phone and food apps:
+watch share food and plan through it. Each kind is asked for where it is first
+used, and what is turned off under Shown is neither asked for nor read.
 
-- the entitlement `com.apple.developer.healthkit`
-- `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` in `Info.plist`
-- `NSCameraUsageDescription`, on the phone, for the barcode scanner
-
-Without them the buttons are hidden. None of it has been tried with real health data.
+It has not been tried with real health data, and neither has the sharing between a real phone and
+a real watch, or the barcode scanner with a real camera.
 
 ## The body
 

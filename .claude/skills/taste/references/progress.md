@@ -13,6 +13,8 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
   opens. If he has to type something the app could have known, that is a bug.
 - **It changes the plan by itself, and he can undo.** Every change is in a list with
   its reason.
+- **Food changes the same way.** The app makes the change, tells him, and he can undo it.
+  It never asks first.
 - **An exercise is only swapped when he says yes.** The app suggests it with the
   reason, and everything stays as it was until he answers.
 - **He chooses one main goal, and can add flexibility to it.** Flexibility and mobility
@@ -30,6 +32,15 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
   the goals.
 - **A figure is calculated, never guessed by a language model.** A day without a log
   is unknown, never zero.
+
+## Apple
+
+- **Health is approved, and the platform is to be used in full.** His words: "health integration is
+  approved. i want full use of the plattform".
+- **The app has to meet what Apple asks for on the App Store, and keep meeting it.**
+  `products/progress/release.sh check` says what is missing.
+- Provisional: privacy and the note about seeing a doctor are on the page for what is shown. How the
+  app earns is a proposal in `store/pricing.md`, and nothing of it is decided.
 
 ## Where it differs from the rest of the repo
 
@@ -98,8 +109,21 @@ Provisional, chosen while he was away and not confirmed by him:
 - **It is muscular, so the border of every muscle is seen**, but not so shaded that it
   looks like plastic. The skin is therefore matte and the border a thin line, which is
   derived.
-- **It is never cut by the frame it is in.** It stands in a room with one large lamp,
-  which is derived.
+- **It is never cut by the frame it is in.**
+- **It stands in an empty room with no decoration.** There is only the body and what it
+  trains with. Detailed rooms were built and turned down: they looked uncanny and random.
+  One seamless surface for each kind of place is derived, and so are its colours: warm at
+  home, blue-grey at a hotel and grey at a gym.
+- **The light follows the time of day.**
+- **The view fills the whole screen when training**, with the controls on top of it.
+- **A page or card with the exercise at its top has the colour of the scene.** Grey text on
+  it is darker than elsewhere, so it can be read, which is derived.
+- **An exercise is shown with its movement wherever it is chosen or comes next**: during a
+  rest, in the watch's list of swaps and in a suggested swap. The watch ends a workout with
+  the trained muscles on the body.
+- **It can be turned, tilted and zoomed.**
+- **It is drawn with SceneKit.** RealityKit was chosen first, but it is missing on the
+  watch and adds little to a room this plain.
 - **The weight on the bar is the weight that is chosen.**
 - **Weights let the exercise be seen when they are in front of it**, and they do it
   gently. They open from the middle and keep their edge and colour, which is derived.
@@ -113,9 +137,45 @@ Provisional, chosen while he was away and not confirmed by him:
 - **How to do an exercise is two to four short points**, with a link to the original.
   Offered and not chosen: the whole text.
 
+## What a person can leave out
+
+He asked for the app to be more personal without losing what it is for, and for a way to turn
+off what is hard for someone who is sensitive about their body. How was chosen while he was
+away, so it is provisional:
+
+- Six switches: food, calories, nutrients, weight, sleep and pulse, and the body. All are on to
+  begin with. They are separate, because someone may want protein without calories.
+- What is off is gone everywhere, also from VoiceOver and from reasons. No empty place, no
+  "hidden", and the app never offers to turn it on again.
+- The page is called Shown. It does not ask why, and there is no "sensitive" mode, since that
+  would name the person instead of the choice.
+- The eye is on the first page of the welcome too, since the body is shown on the third.
+- Training is the same whatever is off.
+- The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
+  letters.
+
 ## The watch
 
 **Two apps, Training and Food**, as Apple does with Clock. Each opens at what it is
 for. The crown changes the number, a double tap takes the likely answer, and the watch
 taps the wrist when a rest is over. Food probably has to be installed on its own. That
 is a reading of Apple's documentation and has not been tried.
+
+**The watch counts the repetitions**, which he asked for. The rest here was chosen while he was
+away, so it is provisional:
+
+- The count replaces the planned number while the set is done, and the crown wins over it.
+- "Reps left" is one number for the crown, from 0 to 4+ and 2 to begin with, beside a check.
+  Five buttons were 28 pt wide on 40 mm, which is Apple's least.
+- End shows the summary first when a set is logged, as on the phone.
+- A session is a workout to the watch, so it counts with the wrist down. He agreed to that. It is
+  saved in Health, and left out when no set was logged.
+
+**It learns when the number is changed, and guides form**, which he also asked for. How is
+provisional:
+
+- The count is adjusted after three misses in the same direction for an exercise.
+- The only thing said about form is that the last reps got shorter, in the rest and never during
+  the set. It is not called bad form, and does not change the weight.
+- It takes the place of the next set's weight and reps in the rest. A tap says what to do, and has
+  the button that stops it for that exercise. Nothing turns it on again yet.

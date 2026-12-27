@@ -23,7 +23,9 @@ struct PlanPage: View {
           NavigationLink(value: Place.library(nil)) {
             Label("Exercises", systemImage: "list.bullet")
           }
-          NavigationLink(value: Place.food) { Label("Food", systemImage: "fork.knife") }
+          if Shown.food.isOn {
+            NavigationLink(value: Place.food) { Label("Food", systemImage: "fork.knife") }
+          }
         }
       }
       .listSectionSpacing(22)
@@ -57,7 +59,7 @@ struct PlanPage: View {
       VStack(alignment: .leading, spacing: 4) {
         Text("Train for \(store.log.aim.name.lowercased())")
           .font(.sans(28, .title, bold: true))
-        if let plan = diary.plan {
+        if Shown.food.isOn, Shown.weight.isOn, let plan = diary.plan {
           Text(
             diary.arrival(at: .now).map {
               "\(plan.name) by \($0.formatted(.dateTime.day().month(.wide)))"
@@ -65,12 +67,12 @@ struct PlanPage: View {
           ).foregroundStyle(.secondary)
         }
       }
-      if !diary.trend.isEmpty { GoalChart() }
+      if Shown.weight.isOn, !diary.trend.isEmpty { GoalChart() }
     }.listRowSeparator(.hidden)
   }
   /// Said only when the food takes the body another way than the training needs.
   private var fits: Label<Text, Image>? {
-    guard let plan = kitchen.diary.plan else { return nil }
+    guard Shown.food.isOn, Shown.weight.isOn, let plan = kitchen.diary.plan else { return nil }
     let better = kitchen.diary.suggested(for: store.log.aim.goal)
     return switch (plan.course, better) {
     case (.lose, .gain):
@@ -99,27 +101,32 @@ struct PlanPage: View {
           .topic(.training), "Train", "\(log.plans.count) sessions a week",
           "\(done) in the last 7 days", isMet: done >= log.plans.count, opens: true)
       }.foregroundStyle(.primary)
-      Button {
-        sheet = .food
-      } label: {
-        if let plan = diary.plan {
-          let average = diary.average(at: .now)
-          part(
-            .topic(.food), "Eat", "\(plan.kcal.formatted()) kcal, \(plan.protein) g protein",
-            average.map {
-              "\(Int($0.kcal).formatted()) kcal, \(Int($0.protein)) g protein eaten a day"
-            } ?? "Known after 3 whole days",
-            isMet: average.map { plan.isMet(by: $0) }, opens: true)
-        } else {
-          part(
-            .topic(.food), "Eat", "Set up food", "How much to eat for what you train for",
-            isMet: nil, opens: true)
-        }
-      }.foregroundStyle(.primary)
-      measured(
-        .topic(.sleep), "Sleep", "7 hours or more", kitchen.body.sleep.average(7, at: .now),
-        least: 7, .recovery
-      ) { "\($0.hours) a night" }
+      if Shown.food.isOn {
+        Button {
+          sheet = .food
+        } label: {
+          if let plan = diary.plan {
+            let average = diary.average(at: .now)
+            part(
+              .topic(.food), "Eat", plan.targets.figures ?? "Enough food and protein",
+              average.map { eaten in
+                eaten.figures.map { "\($0) eaten a day" }
+                  ?? (plan.isMet(by: eaten) ? "On target" : "Under target")
+              } ?? "Known after 3 whole days",
+              isMet: average.map { plan.isMet(by: $0) }, opens: true)
+          } else {
+            part(
+              .topic(.food), "Eat", "Set up food", "How much to eat for what you train for",
+              isMet: nil, opens: true)
+          }
+        }.foregroundStyle(.primary)
+      }
+      if Shown.recovery.isOn {
+        measured(
+          .topic(.sleep), "Sleep", "7 hours or more", kitchen.body.sleep.average(7, at: .now),
+          least: 7, .recovery
+        ) { "\($0.hours) a night" }
+      }
       measured(
         .symbol("figure.walk", .go), "Walk", "\(steps.formatted()) steps a day",
         kitchen.body.steps.average(7, at: .now), least: Double(steps), .facts
@@ -187,12 +194,16 @@ private struct WeekGrid: View {
         }.accessibilityHidden(true)
         // A day without a session is a day of rest, and not a day that was missed.
         row(.topic(.training), "Train", days) { trained.contains($0) ? .met : .unknown }
-        row(.topic(.food), "Eat", days) { day in
-          guard let plan, let one = eaten[day] else { return .unknown }
-          return plan.isMet(by: one) ? .met : .missed
+        if Shown.food.isOn {
+          row(.topic(.food), "Eat", days) { day in
+            guard let plan, let one = eaten[day] else { return .unknown }
+            return plan.isMet(by: one) ? .met : .missed
+          }
         }
-        row(.topic(.sleep), "Sleep", days) {
-          slept[$0].map { $0 >= 7 ? .met : .missed } ?? .unknown
+        if Shown.recovery.isOn {
+          row(.topic(.sleep), "Sleep", days) {
+            slept[$0].map { $0 >= 7 ? .met : .missed } ?? .unknown
+          }
         }
         row(.symbol("figure.walk", .go), "Walk", days) { day in
           let isEnough = walked[day].map { $0 >= Double(kitchen.diary.stepGoal) }

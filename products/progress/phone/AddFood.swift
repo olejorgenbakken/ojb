@@ -127,7 +127,7 @@ struct AddFood: View {
   @ViewBuilder private var usual: some View {
     let saved = Set(kitchen.diary.dishes.map(\.foods))
     let plates = kitchen.diary.usual(at: at ?? .now, 4).filter { !saved.contains($0.foods) }
-    let protein = kitchen.protein
+    let protein = Shown.nutrients.isOn ? kitchen.protein : []
     if !dishes.isEmpty {
       Section {
         ForEach(dishes, content: row)
@@ -197,8 +197,9 @@ struct AddFood: View {
   private func row(_ name: String, _ nutrients: Nutrients) -> some View {
     VStack(alignment: .leading, spacing: 2) {
       Text(name).fontWeight(.medium)
-      Text("\(Int(nutrients.kcal.rounded())) kcal, \(Int(nutrients.protein.rounded())) g protein")
-        .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      if let figures = nutrients.figures {
+        Text(figures).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      }
     }
   }
   private func log(_ food: Edible, _ grams: Double) {
@@ -323,26 +324,28 @@ struct AmountPage: View {
         }
       }
       Section {
-        Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 12) {
-          GridRow {
-            Text("")
-            Text(grams.amount("g")).fontWeight(.medium)
-            Text("100 g")
-          }.font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-          figure("Energy", nutrients.kcal, food.per100.kcal, "kcal")
-          figure("Protein", nutrients.protein, food.per100.protein)
-          figure("Carbohydrate", nutrients.carbs, food.per100.carbs)
-          figure(.sugars)
-          figure("Fat", nutrients.fat, food.per100.fat)
-          figure(.saturated)
-          figure("Fibre", nutrients.fibre, food.per100.fibre)
-          figure(.salt)
+        if Shown.calories.isOn || Shown.nutrients.isOn {
+          Grid(alignment: .trailing, horizontalSpacing: 16, verticalSpacing: 12) {
+            GridRow {
+              Text("")
+              Text(grams.amount("g")).fontWeight(.medium)
+              Text("100 g")
+            }.font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            if Shown.calories.isOn {
+              figure("Energy", nutrients.kcal, food.per100.kcal, "kcal")
+            }
+            if Shown.nutrients.isOn {
+              figure("Protein", nutrients.protein, food.per100.protein)
+              figure("Carbohydrate", nutrients.carbs, food.per100.carbs)
+              figure(.sugars)
+              figure("Fat", nutrients.fat, food.per100.fat)
+              figure(.saturated)
+              figure("Fibre", nutrients.fibre, food.per100.fibre)
+              figure(.salt)
+            }
+          }
         }
-        NavigationLink {
-          NutrientsPage(name: food.short, bites: [Bite(food, grams, at: at)])
-        } label: {
-          Label("All nutrients", systemImage: "list.bullet")
-        }
+        AllNutrients(name: food.short, bites: [Bite(food, grams, at: at)])
         NavigationLink {
           CorrectPage(food: food, bite: bite) { new in
             food = new
