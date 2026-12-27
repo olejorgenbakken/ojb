@@ -10,7 +10,7 @@ struct FilterSheet: View {
     NavigationStack {
       Form {
         Section {
-          HStack(spacing: 0) {
+          MuscleGrid {
             ForEach(Filter.Purpose.allCases, id: \.self) { one in
               Choice(.symbol(one.symbol, .go), one.name, isOn: filter.purpose == one) {
                 filter.purpose = filter.purpose == one ? nil : one
@@ -21,7 +21,7 @@ struct FilterSheet: View {
           Head("target", "Good for")
         }.listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
         Section {
-          HStack(spacing: 0) {
+          MuscleGrid(columns: 3) {
             ForEach(Filter.Spared.allCases, id: \.self) { one in
               Choice(.muscle(one.picture), one.name, isOn: filter.sparing.contains(one)) {
                 filter.sparing.formSymmetricDifference([one])
@@ -78,11 +78,16 @@ struct FilterSheet: View {
 }
 
 /// One of several things to choose, with its picture and its name.
-/// Muscles to choose from, five in a row.
+/// Things to choose from, five in a row and two at accessibility sizes.
 struct MuscleGrid<Content: View>: View {
+  var columns = 5
   @ViewBuilder var content: Content
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
-    LazyVGrid(columns: Array(repeating: GridItem(spacing: 0), count: 5), spacing: 12) { content }
+    LazyVGrid(
+      columns: Array(repeating: GridItem(spacing: 0, alignment: .top), count: size.isAccessibilitySize ? 2 : columns),
+      spacing: 12
+    ) { content }
   }
 }
 
@@ -102,7 +107,7 @@ struct Choice: View {
         Icon(mark, size: 46).padding(3).overlay {
           if isOn { Circle().stroke(.primary, lineWidth: 2.5) }
         }
-        Text(name).font(.sans(12, .caption)).lineLimit(1).minimumScaleFactor(0.7)
+        Text(name).font(.sans(12, .caption)).oneLine(0.7)
           .foregroundStyle(isOn ? .primary : .secondary)
       }.contentShape(.rect)
     }.buttonStyle(.plain).frame(maxWidth: .infinity)
