@@ -27,7 +27,9 @@ Pages open directly: `-tab training|food|body`, `-session`, `-pain`,
 Training on the watch, and `-show amount` in Food. `-tab training -goal strength` opens
 the goal, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
 `-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
-the place, `-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
+the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
+`-sets 5 -shorter YES -rest YES` with it shows what is said when the movement got smaller,
+`-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
 booted.
@@ -49,6 +51,7 @@ watch opens at a session that is ready to start. The rest is explained where it 
 | Today, phone      | The assumed goal, if the welcome is skipped | A goal is chosen or training begins |
 | Today, watch      | The assumed goal, in place of how rested    | The same                            |
 | Reps left, both   | What the number means                       | The first answer                    |
+| First set, watch  | Health and motion, asked for by the system  | The permissions are answered        |
 | First rest, phone | What the notification is for                | The permission is answered          |
 
 Food and Body, and Food on the watch, say "Example" while their figures are made up. The word
@@ -68,11 +71,82 @@ has been seen with `-new YES` on both devices:
 - `core/`: how training is decided, without any page. `xcrun swift test` there
 - `phone/`: the app for iPhone, with everything in it
 - `watch/training/` and `watch/food/`: two apps, so each opens where it is used
+- `reps/`: the network that counts repetitions, and how it is made
 - `shared/`: the 3D body, how it moves, the icons and the colours
 - `library/`: the exercises, and how they are merged
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/`. `shared/Theatre.swift` is its light and camera, for the apps
   and the pictures alike, and `shared/Space.swift` is the empty room of each place
+
+## How repetitions are counted
+
+The watch counts from how the wrist moves. `core/Sources/Training/RepCounter.swift` does it on
+the watch. Of the movement, a set keeps the count and how far the wrist turned early and late in
+it (`Felt.swift`). The movement itself is not kept or sent.
+
+- A small network says when repetitions are being done, since walking and picking up a weight
+  look like repetitions too. Within that time the tops of the movement are counted
+- The number is live, with a watch beside "reps". Turning the crown on it wins for that set
+- A pause of up to 8 seconds is within the set. That is chosen from the recordings
+- Short repetitions count like the others
+
+Where it cannot count, the planned number stays, as before:
+
+- The hands are still or on the frame, as in pull-ups, leg press and leg curls.
+  `Exercise.movesWrist` has the list
+- Lunges and one leg at a time. The number is for each side, and the watch feels both legs
+- The screen went to sleep during the set, and Health was not allowed. Only a workout may go on with
+  the wrist down, so `watch/training/Awake.swift` starts one for the session. Nothing is read from
+  Health or saved there. It may end a workout in Apple's own app
+
+### What it learns
+
+When the number is changed, the difference from the count is kept with the set. When the last three
+counted sets of an exercise were wrong in the same direction, the smallest of those differences is
+added to the next count. More than 3 is not used, since that set was not felt well.
+
+The network itself does not change. Training its last layer on a person's own sets was tried on the
+recordings, and made it worse: from 83 % within one to between 72 and 78 %. The rule above has
+only been tried in a simulation. A watch that is always 2 off went from 19 to 57 % within one there,
+and one with nothing to learn stayed at 82 %.
+
+### What it says about range
+
+One sensor on the wrist can feel that the movement got smaller, and no more about form than that.
+When the late repetitions turn the wrist less than 75 % as far as the early ones in two sets in a
+row, the rest says so, once for an exercise in a session. It can be stopped for each exercise.
+
+- The last two repetitions are left out, and so are warm-ups, fast sets and counts that were more
+  than 1 off
+- The limits are judgement, not from a study
+- It could be measured in 692 of the 1,137 sets: nearly all curls and raises, and about half of
+  the squats and presses. In the rest nothing is said
+- It speaks up in 3 % of ordinary sets, in 85 % where the range was made 30 % smaller, and in 13 %
+  where it was made 20 % smaller. That is for one set, and two are needed
+
+### How good it is
+
+Measured with `reps/check.swift` on people the network was not trained on, 1,137 sets:
+
+| Off by    | Sets |
+| --------- | ---- |
+| Nothing   | 50 % |
+| 1 at most | 82 % |
+| 2 at most | 87 % |
+
+Within one it is right in 89 to 96 % of the sets of curls, 82 % of shoulder presses and 77 % of
+chest presses. In 1,797 minutes of something else it counted fewer than 4 in 73 % of them.
+
+The recordings were made with a sensor on the right arm. It has not been tried on a watch, or on
+the left wrist, so the figures there are not known.
+
+### Making the network again
+
+The recordings are `exercise_data.50.0000_multionly.mat` from
+[Microsoft's Exercise Recognition from Wearable Sensors](https://github.com/microsoft/Exercise-Recognition-from-Wearable-Sensors),
+94 people, under the licence in `reps/LICENSE`. `reps/set.bin` and `reps/curl.bin` are sets from them, for the tests.
+`steps.py` reads them, `train.swift` makes `network.bin` in about a minute on the GPU of a Mac,
+and `check.swift` measures. Each says at the top how it is run.
 
 ## How training is decided
 
