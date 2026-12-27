@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		0C0000000000000000000001 /* Training.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 0C0000000000000000000002 /* Training.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		0C00000000000000000000A1 /* Face.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0C00000000000000000000A2 /* Face.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -17,6 +18,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = 0C0000000000000000000005;
 			remoteInfo = Training;
+		};
+		0C00000000000000000000A3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0C0000000000000000000004 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0C00000000000000000000A4;
+			remoteInfo = Face;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -32,12 +40,24 @@
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0C00000000000000000000A5 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				0C00000000000000000000A1 /* Face.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		0C0000000000000000000007 /* Progress.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Progress.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0C0000000000000000000002 /* Training.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Training.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0C0000000000000000000008 /* Food.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Food.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0C00000000000000000000A2 /* Face.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Face.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -168,6 +188,13 @@
 			);
 			target = 0C0000000000000000000005 /* Training */;
 		};
+		0C00000000000000000000A6 /* watch/face in Face */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 0C00000000000000000000A4 /* Face */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -263,6 +290,15 @@
 			path = reps;
 			sourceTree = "<group>";
 		};
+		0C00000000000000000000A7 /* watch/face */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0C00000000000000000000A6 /* watch/face in Face */,
+			);
+			name = watch/face;
+			path = watch/face;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -287,6 +323,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0C00000000000000000000A8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -297,6 +340,7 @@
 				0C0000000000000000000018 /* shared */,
 				0C0000000000000000000019 /* phone */,
 				0C000000000000000000001A /* watch/training */,
+				0C00000000000000000000A7 /* watch/face */,
 				0C000000000000000000001B /* watch/food */,
 				0C000000000000000000001C /* icons */,
 				0C000000000000000000001D /* stills */,
@@ -314,6 +358,7 @@
 			children = (
 				0C0000000000000000000007 /* Progress.app */,
 				0C0000000000000000000002 /* Training.app */,
+				0C00000000000000000000A2 /* Face.appex */,
 				0C0000000000000000000008 /* Food.app */,
 			);
 			name = Products;
@@ -355,10 +400,12 @@
 				0C000000000000000000002C /* Sources */,
 				0C0000000000000000000023 /* Frameworks */,
 				0C000000000000000000002D /* Resources */,
+				0C00000000000000000000A5 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				0C00000000000000000000AB /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				0C0000000000000000000017 /* core */,
@@ -392,6 +439,26 @@
 			productReference = 0C0000000000000000000008 /* Food.app */;
 			productType = "com.apple.product-type.application";
 		};
+		0C00000000000000000000A4 /* Face */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0C00000000000000000000AC /* Build configuration list for Face */;
+			buildPhases = (
+				0C00000000000000000000AA /* Sources */,
+				0C00000000000000000000A8 /* Frameworks */,
+				0C00000000000000000000A9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0C00000000000000000000A7 /* watch/face */,
+			);
+			name = Face;
+			productName = Face;
+			productReference = 0C00000000000000000000A2 /* Face.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -417,6 +484,7 @@
 			targets = (
 				0C000000000000000000000D /* Progress */,
 				0C0000000000000000000005 /* Training */,
+				0C00000000000000000000A4 /* Face */,
 				0C000000000000000000000A /* Food */,
 			);
 		};
@@ -438,6 +506,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		0C0000000000000000000030 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0C00000000000000000000A9 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -468,6 +543,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0C00000000000000000000AA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -475,6 +557,11 @@
 			isa = PBXTargetDependency;
 			target = 0C0000000000000000000005 /* Training */;
 			targetProxy = 0C0000000000000000000003 /* PBXContainerItemProxy */;
+		};
+		0C00000000000000000000AB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0C00000000000000000000A4 /* Face */;
+			targetProxy = 0C00000000000000000000A3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -628,6 +715,32 @@
 			};
 			name = Release;
 		};
+		0C00000000000000000000AD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = watch/face/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Training;
+				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.watchkitapp.face;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		0C00000000000000000000AE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = watch/face/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Training;
+				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.watchkitapp.face;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -663,6 +776,15 @@
 			buildConfigurations = (
 				0C0000000000000000000038 /* Debug */,
 				0C0000000000000000000039 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0C00000000000000000000AC /* Build configuration list for Face */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0C00000000000000000000AD /* Debug */,
+				0C00000000000000000000AE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

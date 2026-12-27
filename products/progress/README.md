@@ -28,7 +28,7 @@ Training on the watch, and `-show amount` in Food. `-tab training -goal strength
 the goal, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
 `-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
-`-sets 5 -shorter YES -rest YES` with it shows what is said when the movement got smaller,
+`-sets 5 -rest YES` with it shows the rest after five sets,
 `-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
@@ -110,25 +110,40 @@ the App Store as one app: Progress, with Training for the watch inside it.
 
 ```sh
 products/progress/release.sh check
-products/progress/release.sh
 ```
 
-The first builds without signing and says what App Store review would stop. The second does the
-same, then signs with `APPLE_TEAM_ID` from `.env.local`, asks, and uploads.
+It builds without signing and says what App Store review would stop. Signing and uploading happen
+only on GitHub, in `.github/workflows/progress.yml`, because the key is in the secrets there:
 
+```sh
+gh workflow run progress.yml -f to=testflight
+```
+
+`testflight` sends a build that only the team can install, also while the listing is unfinished.
+`store` sends one that can be submitted, and stops at whatever `check` finds. `archive` builds
+without uploading, to test the workflow. A run costs macOS minutes, so it is only started by hand.
+
+- `store/testflight.md`: what has to exist before the first upload, and how it gets to the iPhone
+  and the watch
 - `store/listing.md`: the texts on the product page
 - `store/answers.md`: privacy, age rating, notes for review, and where each of Apple's rules is met
 - `store/privacy.md`: the privacy policy. The app shows the same file
-- `store/pricing.md`: a proposal for how the app can earn
+- `store/pricing.md`: how the app earns, and what a tip jar needs
 
 Change `privacy.md` and `answers.md` together with anything that reads new data or sends
 something.
 
+## The watch face
+
+`watch/face` puts Training on the watch face, as a circle, in a corner or as a line. It opens the
+session for today, or the one that is going on. It does not start one, since a tap there may be a
+mistake.
+
 ## How repetitions are counted
 
 The watch counts from how the wrist moves. `core/Sources/Training/RepCounter.swift` does it on
-the watch. Of the movement, a set keeps the count and how far the wrist turned early and late in
-it (`Felt.swift`). The movement itself is not kept or sent.
+the watch. Of the movement, a set keeps only the count (`Felt.swift`). The movement itself is not
+kept or sent, and nothing is said about form.
 
 - A small network says when repetitions are being done, since walking and picking up a weight
   look like repetitions too. Within that time the tops of the movement are counted
@@ -156,20 +171,6 @@ recordings, and made it worse: from 83 % within one to between 72 and 78 %. The 
 only been tried in a simulation. A watch that is always 2 off went from 19 to 57 % within one there,
 and one with nothing to learn stayed at 82 %.
 
-### What it says about range
-
-One sensor on the wrist can feel that the movement got smaller, and no more about form than that.
-When the late repetitions turn the wrist less than 75 % as far as the early ones in two sets in a
-row, the rest says so, once for an exercise in a session. It can be stopped for each exercise.
-
-- The last two repetitions are left out, and so are warm-ups, fast sets and counts that were more
-  than 1 off
-- The limits are judgement, not from a study
-- It could be measured in 692 of the 1,137 sets: nearly all curls and raises, and about half of
-  the squats and presses. In the rest nothing is said
-- It speaks up in 3 % of ordinary sets, in 85 % where the range was made 30 % smaller, and in 13 %
-  where it was made 20 % smaller. That is for one set, and two are needed
-
 ### How good it is
 
 Measured with `reps/check.swift` on people the network was not trained on, 1,137 sets:
@@ -190,7 +191,7 @@ the left wrist, so the figures there are not known.
 
 The recordings are `exercise_data.50.0000_multionly.mat` from
 [Microsoft's Exercise Recognition from Wearable Sensors](https://github.com/microsoft/Exercise-Recognition-from-Wearable-Sensors),
-94 people, under the licence in `reps/LICENSE`. `reps/set.bin` and `reps/curl.bin` are sets from them, for the tests.
+94 people, under the licence in `reps/LICENSE`. `reps/set.bin` is a set from them, for the tests.
 `steps.py` reads them, `train.swift` makes `network.bin` in about a minute on the GPU of a Mac,
 and `check.swift` measures. Each says at the top how it is run.
 

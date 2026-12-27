@@ -45,6 +45,7 @@ FOOD AND BODY
 PRIVACY
 
 - No account, no ads and no tracking
+- Free, with nothing locked
 - What is logged stays on the device and in Health
 
 The method and its sources are in the app. It gives general advice on training and food, not medical advice. Ask a doctor before starting when ill, injured or pregnant.

@@ -39,8 +39,20 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
   approved. i want full use of the plattform".
 - **The app has to meet what Apple asks for on the App Store, and keep meeting it.**
   `products/progress/release.sh check` says what is missing.
-- Provisional: privacy and the note about seeing a doctor are on the page for what is shown. How the
-  app earns is a proposal in `store/pricing.md`, and nothing of it is decided.
+- **The app is free, with nothing locked and no subscription.** His words: "theres no db to support,
+  so no reason to ask for money. I would rather have a tip jar, or/and a one time payment for a
+  feature that takes a lot of time or effort". The tip jar comes after the first release.
+  `store/pricing.md` has the rest.
+- **The camera is approved for scanning barcodes on food.**
+- **Privacy and the note about seeing a doctor are on the page for what is shown.** Approved.
+- **The exercise texts from wger are rewritten in our own words.**
+- **Food on the watch is information inside Training, and nothing is logged there.** His words: "food
+  can be reduced to info on the watch, integrated well, without options to add anything about it
+  there". There is one watch app.
+- **Signing and uploading happen on GitHub, never on the Mac.** His words: "I don't have the ability to
+  sign into xcode on this machine because of company policy". `store/testflight.md` has the steps.
+- The name and the web address are not decided. He wants his own domain, and says the problem is
+  competitors and which domains are free.
 
 ## Where it differs from the rest of the repo
 
@@ -134,21 +146,22 @@ for. The crown changes the number, a double tap takes the likely answer, and the
 taps the wrist when a rest is over. Food probably has to be installed on its own. That
 is a reading of Apple's documentation and has not been tried.
 
-**The watch counts the repetitions**, which he asked for. The rest here was chosen while he was
-away, so it is provisional:
+**The watch counts the repetitions**, which he asked for. He has approved these:
 
-- The count replaces the planned number while the set is done, and the crown wins over it.
+- The count replaces the planned number while the set is done, and the crown corrects it.
+- The count is adjusted after three misses in the same direction for an exercise.
+- Reps are for each side in one-sided exercises.
+- It only counts, and says nothing about form. "Last reps got shorter" was built, and he chose
+  to remove it.
+- A session is a workout to the watch, so it counts with the wrist down. It is saved in Health,
+  and left out when no set was logged.
+
+**Training can be on the watch face**, and opens the session for today. How is provisional:
+
+- A dumbbell and no figures. A tap does not start the session, since it may be a mistake.
+
+The rest was chosen while he was away, so it is provisional:
+
 - "Reps left" is one number for the crown, from 0 to 4+ and 2 to begin with, beside a check.
   Five buttons were 28 pt wide on 40 mm, which is Apple's least.
 - End shows the summary first when a set is logged, as on the phone.
-- A session is a workout to the watch, so it counts with the wrist down. He agreed to that. It is
-  saved in Health, and left out when no set was logged.
-
-**It learns when the number is changed, and guides form**, which he also asked for. How is
-provisional:
-
-- The count is adjusted after three misses in the same direction for an exercise.
-- The only thing said about form is that the last reps got shorter, in the rest and never during
-  the set. It is not called bad form, and does not change the weight.
-- It takes the place of the next set's weight and reps in the rest. A tap says what to do, and has
-  the button that stops it for that exercise. Nothing turns it on again yet.

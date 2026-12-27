@@ -26,6 +26,8 @@ import WatchKit
             Store.shared.active != nil || UserDefaults.standard.string(forKey: "show") == "session"
           if training { Store.shared.start() }
         }
+        // From the watch face. A tap there may be a mistake, so it does not start anything.
+        .onOpenURL { _ in page = 0 }
     }
   }
 }
@@ -407,7 +409,6 @@ struct SetPage: View {
   private let store = Store.shared
   @FocusState private var field: String?
   @State private var left = Coach.aim
-  @State private var reading: Log.Advice?
   @Environment(\.isLuminanceReduced) private var asleep
   var body: some View {
     let entry = workout.current
@@ -424,23 +425,12 @@ struct SetPage: View {
           } currentValueLabel: {
             EmptyView()
           }
-          if let advice = store.log.advice {
-            Button {
-              reading = advice
-            } label: {
-              HStack(spacing: 8) {
-                ExercisePicture(advice.lift, 40)
-                Text("Last reps got shorter").font(.footnote).lineLimit(2)
-              }
-            }.buttonStyle(.plain).accessibilityHint("Opens what to do")
-          } else {
-            HStack(spacing: 8) {
-              ExercisePicture(entry.lift, 40)
-              Text(workout.text(kg: store.kg, reps: store.reps)).fontWeight(.medium)
-            }
-            .accessibilityElement(children: .combine).accessibilityLabel(entry.lift.name)
-            .accessibilityValue(workout.text(kg: store.kg, reps: store.reps))
+          HStack(spacing: 8) {
+            ExercisePicture(entry.lift, 40)
+            Text(workout.text(kg: store.kg, reps: store.reps)).fontWeight(.medium)
           }
+          .accessibilityElement(children: .combine).accessibilityLabel(entry.lift.name)
+          .accessibilityValue(workout.text(kg: store.kg, reps: store.reps))
           // With the wrist down only the time matters.
           HStack {
             Button {
@@ -489,21 +479,6 @@ struct SetPage: View {
         : "\(entry.lift.way == .fast ? "Fast" : entry.lift.group) \(entry.working.count + 1)/\(entry.sets)"
     )
     .onAppear { field = entry.lift.isPlain ? "reps" : "kg" }
-    .sheet(item: $reading) { advice in
-      NavigationStack {
-        ScrollView {
-          VStack(alignment: .leading, spacing: 12) {
-            Text(advice.text).frame(maxWidth: .infinity, alignment: .leading)
-            Button {
-              store.adviseNoMore(on: advice.lift)
-              reading = nil
-            } label: {
-              Label("Stop for this exercise", systemImage: "bell.slash").frame(maxWidth: .infinity)
-            }
-          }
-        }.navigationTitle("Range")
-      }
-    }
   }
   private var stretch: some View {
     VStack(spacing: 6) {
