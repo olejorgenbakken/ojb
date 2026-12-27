@@ -1,40 +1,30 @@
-# How the app can earn
+# How the app earns
 
-A proposal. Nothing of it is built or decided.
+Decided on 27 December 2026: the app is free. Nothing is locked, and there is no subscription. His
+words: "theres no db to support, so no reason to ask for money. I would rather have a tip jar,
+or/and a one time payment for a feature that takes a lot of time or effort".
 
-## Proposal
+| When                    | What                                                                         |
+| ----------------------- | ---------------------------------------------------------------------------- |
+| The first release       | Free, with no purchases                                                      |
+| After the first release | A tip jar. It unlocks nothing                                                |
+| Later, if at all        | One payment, once, for a new feature that takes a lot of time or effort      |
+| If it gets a server     | The question is asked again, since the reason above is that it costs nothing |
 
-Free to use for as long as wanted, and one purchase called Plus.
+What is free in the first release stays free. Which feature could cost something is not decided.
 
-| Free                                | Plus                                        |
-| ----------------------------------- | ------------------------------------------- |
-| Logging, on iPhone and Apple Watch  | Optimize to goal, and what it changes later |
-| The plan, and weights that go up    | Counting of repetitions on the watch        |
-| Every exercise, and the body in 3D  | More than one place                         |
-| Pain, and everything that is safety | The food plan, and history past 3 months    |
+## What the tip jar needs
 
-| Price    | Norway | After VAT and Apple |
-| -------- | ------ | ------------------- |
-| One year | 249 kr | About 169 kr        |
-| For ever | 599 kr | About 407 kr        |
+- In-app purchase. Apple does not allow another way to tip the developer in the app (3.1.1)
+- Consumable products in App Store Connect, one for each amount. The amounts are not decided
+- The Paid Apps agreement, with bank and tax
+- The Small Business Program, applied for before the first tip, so Apple takes 15 % and not 30 %
+- A new answer about being a trader in the EU, in `answers.md`
 
-With 25 % VAT and 15 % to Apple, which is the rate in the Small Business Program under 1 million
-USD a year. The yearly one has two free weeks, and both are shared with the family.
+The first release needs none of it.
 
-## Why
+## What makes more people find it
 
-- Logging free is what Hevy and Strong do. A log someone depends on is what makes the rest worth
-  paying for, and safety must never cost
-- The price is just under Hevy, 275 kr a year and 899 kr for ever, and far under Fitbod, 879 to
-  1190 kr, which also plans the sessions
-- No monthly price. Training shows results after months, and a monthly one is cancelled first
-- Nothing costs money to run, so a price for ever is safe to offer
-- The offer comes after the third session, when the plan has changed something and can show it.
-  Never in the welcome, and never during a session
-
-## What else is worth doing
-
-- Offer codes for gyms and trainers, one for each, so it is seen which of them bring anyone
 - A nomination for featuring in App Store Connect, at least three weeks before the release. Apple
   Watch, Health and an app that works without an account are what they look for
 - Accessibility labels on the product page, since large text and VoiceOver are done already
@@ -44,10 +34,3 @@ USD a year. The yearly one has two free weeks, and both are shared with the fami
 
 Ads, selling data, or using Health for marketing. Apple forbids the last for health data (5.1.3),
 and all three break what `privacy.md` says.
-
-## What it needs
-
-- Paid Apps agreement, bank and tax in App Store Connect
-- Small Business Program, applied for before the first sale
-- StoreKit 2 with the purchase shared between iPhone and the watch app. A Food app with its own
-  listing would not share it
