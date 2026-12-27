@@ -114,12 +114,20 @@ struct Ready: View {
 }
 /// Where it is done. What a place has is chosen on the phone, and here it is what most have.
 struct Places: View {
+  @Environment(\.dynamicTypeSize) private var textSize
   private let store = Store.shared
   var body: some View {
     let missing = store.missing
+    let places =
+      textSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+      : AnyLayout(HStackLayout(spacing: 4))
+    let place =
+      textSize.isAccessibilitySize
+      ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
     ScrollView {
       VStack(spacing: 8) {
-        HStack(spacing: 4) {
+        places {
           ForEach(Spot.Kind.allCases, id: \.self) { kind in
             let isOn = store.log.spot.kind == kind
             Button {
@@ -131,22 +139,33 @@ struct Places: View {
                 }
               }
             } label: {
-              VStack(spacing: 2) {
+              place {
                 Icon(.symbol(kind.symbol, .go), size: 46, solid: isOn)
                 Text(kind.name).font(.caption2)
                   .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-              }.frame(maxWidth: .infinity)
+              }.frame(
+                maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .center
+              )
+                .contentShape(.rect)
             }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
           }
         }
         ForEach(missing, id: \.from.id) { swap in
-          Label(swap.to.name, systemImage: "arrow.turn.down.right").font(.footnote)
-            .labelIconToTitleSpacing(6).lineLimit(2)
-            .frame(maxWidth: .infinity, alignment: .leading)
+          HStack(spacing: 6) {
+            if Lift(swap.to).hasStage {
+              ExercisePicture(Lift(swap.to), 40).accessibilityHidden(true)
+            }
+            Label(swap.to.name, systemImage: "arrow.turn.down.right").font(.footnote)
+              .labelIconToTitleSpacing(6)
+          }.frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(swap.to.name) instead of \(swap.from.name)")
         }
         if !missing.isEmpty {
           Button("Swap \(missing.count)") { withAnimation { store.agree(to: missing) } }
             .buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+            .accessibilityLabel(
+              "Swap \(missing.count) \(missing.count == 1 ? "exercise" : "exercises")")
         }
       }
     }
@@ -160,20 +179,32 @@ struct Question: View {
   private let store = Store.shared
   var body: some View {
     if case .swap(_, let from, let to) = change.kind {
-      VStack(alignment: .leading, spacing: 4) {
-        Text(Library.name(from)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-        Label(Library.name(to), systemImage: "arrow.turn.down.right").font(.headline)
-          .labelIconToTitleSpacing(6).lineLimit(2)
-        Label("3 weeks", systemImage: "equal").labelIconToTitleSpacing(6).font(.footnote)
-          .foregroundStyle(.secondary).accessibilityLabel(change.why)
-        Spacer(minLength: 0)
-        HStack {
-          Button("Keep") { withAnimation { store.answer(change, .no) } }.tint(.gray)
-          Button("Swap") { withAnimation { store.answer(change, .yes) } }
-            .buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
-        }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
+      ScrollView {
+        VStack(alignment: .leading, spacing: 4) {
+          VStack(alignment: .leading, spacing: 4) {
+            Text(Library.name(from)).font(.footnote).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+              if let exercise = Library.shared.byID[to], Lift(exercise).hasStage {
+                ExercisePicture(Lift(exercise), 32).accessibilityHidden(true)
+              }
+              Label {
+                Text(Library.name(to)).font(.headline)
+              } icon: {
+                Image(systemName: "arrow.turn.down.right").font(.caption2)
+              }.labelIconToTitleSpacing(4)
+            }
+          }.accessibilityElement(children: .ignore)
+            .accessibilityLabel("Swap \(Library.name(from)) for \(Library.name(to))")
+          Label(change.why, systemImage: "equal").labelIconToTitleSpacing(6).font(.footnote)
+            .foregroundStyle(.secondary)
+          HStack {
+            Button("Keep") { withAnimation { store.answer(change, .no) } }.tint(.gray)
+              .foregroundStyle(.white)
+            Button("Swap") { withAnimation { store.answer(change, .yes) } }
+              .buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+          }
+        }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
+      }.scrollBounceBehavior(.basedOnSize)
       .containerBackground(Color.go.gradient.opacity(0.35), for: .tabView)
       .navigationTitle("Swap?")
     }

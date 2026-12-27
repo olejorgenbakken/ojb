@@ -112,10 +112,16 @@ private struct SpotPage: View {
         if !swaps.isEmpty {
           Section {
             ForEach(swaps, id: \.id) { swap in
-              VStack(alignment: .leading) {
-                Text(Library.name(swap.to))
-                Text(Library.name(swap.from)).font(.sans(13, .caption)).foregroundStyle(.secondary)
-              }
+              HStack(spacing: 12) {
+                if let exercise = Library.shared.byID[swap.to], Lift(exercise).hasStage {
+                  ExercisePicture(Lift(exercise), 44).accessibilityHidden(true)
+                }
+                VStack(alignment: .leading) {
+                  Text(Library.name(swap.to))
+                  Text("Instead of \(Library.name(swap.from))")
+                    .font(.sans(13, .caption)).foregroundStyle(.secondary)
+                }
+              }.accessibilityElement(children: .combine)
             }
             .onDelete { rows in
               for swap in rows.map({ swaps[$0] }) { spot.swaps[swap.plan]?[swap.from] = nil }
