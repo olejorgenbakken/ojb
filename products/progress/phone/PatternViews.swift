@@ -98,10 +98,12 @@ struct StrengthSection: View {
       ForEach(rows, id: \.lift.id) { row in
         let label = HStack(spacing: 14) {
           ExercisePicture(row.lift, 52)
-          Text(row.lift.name)
-          Spacer(minLength: 4)
-          Text("\(row.kg > 0 ? "+" : row.kg < 0 ? "\u{2212}" : "")\(abs(row.kg)) kg")
-            .font(.sans(17, .body, bold: true)).monospacedDigit().fixedSize()
+          Ends {
+            Text(row.lift.name)
+          } end: {
+            Text("\(row.kg > 0 ? "+" : row.kg < 0 ? "\u{2212}" : "")\(abs(row.kg)) kg")
+              .font(.sans(17, .body, bold: true)).monospacedDigit().fixedSize()
+          }
         }
         if let exercise = Library.shared.byID[row.lift.id] {
           NavigationLink(value: Place.exercise(exercise)) { label }

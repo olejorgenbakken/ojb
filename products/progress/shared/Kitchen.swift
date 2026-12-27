@@ -50,7 +50,7 @@ import SwiftUI
 
   /// The foods that give much protein, for one who has not eaten any here yet.
   var protein: [Bite] { diary.protein(from: starters, at: .now) }
-  /// Single foods that are likely now, for the watch.
+  /// Single foods that are likely now.
   func likely(_ count: Int) -> [Edible] {
     var seen: Set<String> = []
     let mine = diary.usual(at: .now, 6).flatMap(\.bites).map(\.food)
@@ -162,34 +162,24 @@ import SwiftUI
     diary.person = person
     if let kg { diary.weigh(weighing(kg)) }
     diary.chosen = plan
-    tellWatch()
+    save()
   }
   /// Goes back to how it was before a plan was chosen.
   func restore(_ old: Diary) {
     (diary.person, diary.chosen) = (old.person, old.chosen)
     diary.weighings = old.weighings
-    tellWatch()
+    save()
   }
   func set(_ shift: Shift, isOff: Bool) {
     diary.set(shift, isOff: isOff, at: .now)
-    tellWatch()
+    save()
   }
   /// Lets the plan follow what has happened. The app does it itself, says it and can undo it.
   func review(_ log: Log) {
     let before = diary.shifts.count
     if Shown.food.isOn { diary.decide(activity(log), isWeaker: log.isEasy(at: .now), at: .now) }
-    if diary.shifts.count != before { tellWatch() }
+    if diary.shifts.count != before { save() }
     patterns = Findings(log, diary, sleep: body.sleep, at: .now)
-  }
-  /// The targets travel with the food, so the last food is sent again when they change.
-  private func tellWatch() {
-    if let last = diary.bites.last(where: { !$0.isGone && $0.at > .now - 7 * Diary.day }) {
-      var bite = last
-      bite.changed = .now
-      diary.log(bite)
-    }
-    save()
-    Task { await share(asks: false) }
   }
 
   // MARK: Weight
@@ -251,11 +241,8 @@ import SwiftUI
     guard isReal, Shown.food.isOn else { return }
     await health("What you ate was not saved in Apple Health.") {
       guard try await Health.mayWrite(.food, asks: asks) else { return }
-      let (bites, targets) = try await Health.trade(
-        diary.bites.filter { $0.at > .now - 30 * Diary.day }, targets: diary.plan?.targets)
-      diary.merge(bites)
+      diary.merge(try await Health.trade(diary.bites.filter { $0.at > .now - 30 * Diary.day }))
       diary.fill(from: known)
-      if let targets { diary.sent = targets }
       save()
     }
   }

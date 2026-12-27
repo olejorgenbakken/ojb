@@ -121,10 +121,12 @@ struct NutrientPage: View {
           ForEach(from, id: \.food.id) { one in
             HStack(spacing: 12) {
               Icon(kitchen.mark(one.food), size: 40)
-              Text(one.food.name)
-              Spacer()
-              Text((one.amount / Double(days)).amount(nutrient.unit)).fontWeight(.medium)
-                .monospacedDigit()
+              Ends {
+                Text(one.food.name)
+              } end: {
+                Text((one.amount / Double(days)).amount(nutrient.unit)).fontWeight(.medium)
+                  .monospacedDigit()
+              }
             }.accessibilityElement(children: .combine)
           }
         } header: {
@@ -140,14 +142,16 @@ struct NutrientPage: View {
             } label: {
               HStack(spacing: 12) {
                 Icon(kitchen.mark(food), size: 40)
-                VStack(alignment: .leading, spacing: 1) {
-                  Text(food.name)
-                  Text("\(Int(food.helping)) g").font(.sans(15, .subheadline))
-                    .foregroundStyle(.secondary)
+                Ends {
+                  VStack(alignment: .leading, spacing: 1) {
+                    Text(food.name)
+                    Text("\(Int(food.helping)) g").font(.sans(15, .subheadline))
+                      .foregroundStyle(.secondary)
+                  }
+                } end: {
+                  Text(((food.more?[nutrient] ?? 0) * food.helping / 100).amount(nutrient.unit))
+                    .fontWeight(.medium)
                 }
-                Spacer()
-                Text(((food.more?[nutrient] ?? 0) * food.helping / 100).amount(nutrient.unit))
-                  .fontWeight(.medium)
               }.monospacedDigit().accessibilityElement(children: .combine)
             }
           }

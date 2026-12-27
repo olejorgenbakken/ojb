@@ -95,20 +95,25 @@ Offered and not chosen: grey plates.
 - **Servings can be edited, foods can be changed after they are logged, and meals can be saved.**
 - **A food shows everything known about it**, not only the macros.
 
+He was asked about these and approved them:
+
+- The food plan is set up the first time it is wanted. It changes at most every fourteen days, by
+  at most 250 kcal.
+- Three pages: Today, Plan and Progress. Training and Food open from them.
+- Correcting a food changes earlier meals too, unless he turns that off.
+- Foods to eat more of are never raw meat, fish or beans, and never liver. What is lowest in a week
+  is named from four whole days.
+- A pattern is only told when it is 99 % sure, and it never changes the plan or the weights.
+- The icons are Apple's food emoji, in full colour on a neutral disc. Names are in English, and a
+  search in Norwegian finds them too.
+- The camera reads the barcodes of foods.
+
 Provisional, chosen while he was away and not confirmed by him:
 
-- The food plan is set up the first time it is wanted, never on top of the app at launch.
-- A day counts as whole with two meals and half of what is burned. The plan changes at most
-  every fourteen days, by at most 250 kcal.
+- A day counts as whole with two meals and half of what is burned.
 - Training weights never change because of heart rate variability or pulse.
-- Three pages: Today, Plan and Progress. Training and Food open from them.
-- The icons are Apple's food emoji, in full colour on a neutral disc. Only a scanned product
-  shows its pack, when its label is checked.
-- The names of foods are in English. A search in Norwegian finds them too.
-- A pattern is only told when it is 99 % sure, and it never changes the plan by itself.
-- Correcting a food changes earlier meals too, unless he turns that off.
-- What is lowest in a week is named from four whole days. Foods to eat more of are never raw meat
-  or fish, and never liver.
+- Only a scanned product shows its pack, when its label is checked.
+- While weight is hidden, the only food plan offered is to keep the weight.
 
 ## The body
 
@@ -166,6 +171,9 @@ away, so it is provisional:
 - Training is the same whatever is off.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.
+
+**What is off is not read from Health and not used**, which he decided. With weight off, the app
+offers no weight loss and does not ask for weighing.
 
 ## The watch
 

@@ -133,7 +133,9 @@ gh workflow run progress.yml -f to=testflight
 ```
 
 `testflight` sends a build that only the team can install, also while the listing is unfinished.
-`store` sends one that can be submitted, and stops at whatever `check` finds. `archive` builds
+`store` sends one that can be submitted, and stops at whatever `check` finds. `setup` tries the key
+and registers the identifiers in the Xcode project with Apple, which the uploads do too, so a new
+extension needs nothing by hand. `archive` builds
 without uploading, to test the workflow. A run costs macOS minutes, so it is only started by hand.
 
 - `store/testflight.md`: what has to exist before the first upload, and how it gets to the iPhone
@@ -300,7 +302,7 @@ Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no
 source names a muscle is left out.
 
-`library/moves.mjs` ties an exercise to its movement, 1,359 of 1,850. Rules read the name and
+`library/moves.mjs` ties an exercise to its movement, 1,390 of 1,850. Rules read the name and
 the equipment, `EXACT` and `SHOWS` name the ones the rules cannot. Exercises that are done the
 same way share one. A movement that `body/fit.sh` stops is not used, and `library/checked.json`
 has the result. An exercise without a movement shows its muscles, never one that is nearly right.
@@ -338,7 +340,7 @@ judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.sw
   table once a month, on Wi-Fi, and downloads it only when it has changed.
   `library/foods/main.swift` makes the copy in the app.
 - [Open Food Facts](https://world.openfoodfacts.org): products by barcode, shown for
-  correction before they are used. Open Database License. Not tried against the live service.
+  correction before they are used. Open Database License.
 
 What is logged keeps its own figures, so a newer table never changes an old day. Everything
 logged can be changed afterwards: the food, the amount, the time and the figures. A correction

@@ -66,7 +66,8 @@ private func sessions(
     let some = Findings(sessions(80, seed: 1, sleep: 4) { $0 < Findings.least - 1 })
     #expect(some.known(.sleep) == Findings.least - 1)
     #expect(some.findings.allSatisfy { $0.factor != .sleep })
-    #expect(Findings(sessions(80, seed: 1, sleep: 4) { $0 % 3 > 0 }).findings.first?.factor == .sleep)
+    #expect(
+      Findings(sessions(80, seed: 1, sleep: 4) { $0 % 3 > 0 }).findings.first?.factor == .sleep)
     #expect(Findings([]).findings.isEmpty)
   }
   @Test func theExampleShowsTheSleepThatWasPutInIt() throws {

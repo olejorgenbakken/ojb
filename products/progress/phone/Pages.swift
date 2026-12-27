@@ -30,6 +30,27 @@ struct Facts<Content: View>: View {
   }
 }
 
+/// What a row is about, and its figure at the end, or under it at accessibility sizes.
+struct Ends<Start: View, End: View>: View {
+  @ViewBuilder var start: Start
+  @ViewBuilder var end: End
+  @Environment(\.dynamicTypeSize) private var size
+  var body: some View {
+    if size.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: 2) {
+        start
+        end
+      }.frame(maxWidth: .infinity, alignment: .leading)
+    } else {
+      HStack {
+        start
+        Spacer(minLength: 8)
+        end
+      }
+    }
+  }
+}
+
 /// An icon, its value, and one word for what it is.
 struct Fact: View {
   var mark: Mark, value: String, name: String
@@ -105,6 +126,7 @@ struct Step<Side: View>: View {
   var solid = false, first = false, last = false, status: Status?
   @ViewBuilder var side: Side
   @State private var open = false
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     HStack(alignment: .top, spacing: 14) {
       Icon(mark, size: 44, solid: solid, status: status)
@@ -122,7 +144,7 @@ struct Step<Side: View>: View {
           }
         }
       VStack(alignment: .leading, spacing: 8) {
-        HStack {
+        Ends {
           if why.isEmpty {
             title
           } else {
@@ -137,7 +159,7 @@ struct Step<Side: View>: View {
             }.buttonStyle(.plain).accessibilityValue(open ? "Open" : "Closed")
               .accessibilityHint("Shows why")
           }
-          Spacer(minLength: 8)
+        } end: {
           side
         }.padding(.vertical, 6).frame(minHeight: 60)
         if open {
@@ -151,7 +173,7 @@ struct Step<Side: View>: View {
   }
   private var title: some View {
     VStack(alignment: .leading, spacing: 1) {
-      Text(name).fontWeight(.medium).lineLimit(2)
+      Text(name).fontWeight(.medium).lineLimit(size.isAccessibilitySize ? nil : 2)
       if let time {
         Text(time).font(.sans(15, .subheadline)).monospacedDigit().foregroundStyle(.secondary)
       }

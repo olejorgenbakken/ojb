@@ -460,10 +460,12 @@ struct AmountPage: View {
       unit = portion
     } label: {
       HStack {
-        Text(name)
-        Spacer()
-        if let portion {
-          Text(portion.grams.amount("g")).foregroundStyle(.secondary).monospacedDigit()
+        Ends {
+          Text(name)
+        } end: {
+          if let portion {
+            Text(portion.grams.amount("g")).foregroundStyle(.secondary).monospacedDigit()
+          }
         }
         Image(systemName: "checkmark").fontWeight(.semibold).opacity(unit == portion ? 1 : 0)
           .accessibilityHidden(true)
