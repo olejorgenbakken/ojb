@@ -95,6 +95,8 @@ struct Pose {
   var load: Float?
   /// The hips go to the height where the lowest of these bones rests on this.
   var rests: (Float, on: [String])?
+  /// What is held, and how thick it is. It goes around the legs, never through them.
+  var clear: (kit: Kit, size: Float)?
 }
 /// A side the exercise is shown from. Close names the bones that have to be seen well.
 struct Side {
@@ -231,6 +233,40 @@ extension Body {
     for (s, k) in [("L", Float(1)), ("R", Float(-1))] {
       func flip(_ v: V3) -> V3 { V3(v.x * k, v.y, v.z) }
       let own = k > 0 ? pose : other
+      put("thigh" + s, hips)
+      let h = place["thigh" + s]!
+      let kr = rest["shin" + s]!
+      let fr = rest["foot" + s]!
+      let hr = rest["thigh" + s]!
+      let l1 = simd_length(kr - hr)
+      let l2 = simd_length(fr - kr)
+      func bones(_ thigh: V3, _ shin: V3, _ front: V3, _ calf: V3) {
+        put("thigh" + s, turn(kr - hr, z, to: thigh, front))
+        put("shin" + s, turn(fr - kr, z, to: shin, calf))
+      }
+      if let leg = own.leg {
+        let thigh =
+          hips * about(x, -leg.flex) * about(z, k * leg.out) * about(y, k * leg.turn)
+        let shin = thigh * about(x, leg.knee)
+        bones(thigh.act(-y), shin.act(-y), thigh.act(z), shin.act(z))
+        put("foot" + s, shin * about(x, leg.ankle))
+      } else {
+        let line = flip(own.foot) - h
+        let d = min(simd_length(line), (l1 + l2) * 0.9995)
+        let way = unit(line)
+        let pole = flip(own.knee)
+        let out = unit(pole - way * simd_dot(pole, way))
+        let along = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
+        let knee = h + way * along + out * max(0, l1 * l1 - along * along).squareRoot()
+        bones(knee - h, h + way * d - knee, out, out)
+        put("foot" + s, about(y, k * own.out) * about(x, own.toe))
+        miss = max(miss, simd_length(place["foot" + s]! - flip(own.foot)))
+      }
+      put("toe" + s, world["foot" + s]! * about(x, own.ball))
+    }
+    for (s, k) in [("L", Float(1)), ("R", Float(-1))] {
+      func flip(_ v: V3) -> V3 { V3(v.x * k, v.y, v.z) }
+      let own = k > 0 ? pose : other
       let arm = own.arm
       func aim(_ v: V3) -> V3 { arm.near ? chest.act(flip(v)) : flip(v) }
       // The whole shoulder, up or down, forward or back.
@@ -269,8 +305,10 @@ extension Body {
           (grip, palm) = (bent.act(grip), bent.act(palm))
         }
       }
+      var clear: V3?
+      var bent: V3?
       func reach() {
-        guard let hand = arm.hand else {
+        guard let hand = arm.hand ?? clear else {
           straighten()
           guard let wide = arm.wide else { return }
           let elbow = place["arm" + s]! + up * long
@@ -285,7 +323,8 @@ extension Body {
           return
         }
         let held =
-          arm.onChest ? place["chest"]! + chest.act(flip(hand) - rest["chest"]!) : flip(hand)
+          clear
+          ?? (arm.onChest ? place["chest"]! + chest.act(flip(hand) - rest["chest"]!) : flip(hand))
         // The hand turns with the forearm, and the forearm goes where the hand is.
         for _ in 0..<8 {
           let wrist =
@@ -302,7 +341,8 @@ extension Body {
         let line = goal - from
         let d = min(simd_length(line), (long + short) * 0.998)
         let way = unit(line)
-        let pole = arm.onChest || arm.near ? chest.act(flip(arm.elbow)) : flip(arm.elbow)
+        let pole =
+          bent ?? (arm.onChest || arm.near ? chest.act(flip(arm.elbow)) : flip(arm.elbow))
         let out = unit(pole - way * simd_dot(pole, way))
         let along = (long * long - short * short + d * d) / (2 * d)
         let elbow = from + way * along + out * max(0, long * long - along * along).squareRoot()
@@ -318,12 +358,26 @@ extension Body {
           * about(V3(0, 0, 1), k * (raised * 26 + own.shrug * 22)))
       shoulder()
       reach()
+      if own.clear != nil, own.fist > 0.5 {
+        if arm.hand == nil { bent = up * long + unit(aim(arm.elbow)) * 1.4 }
+        for _ in 0..<4 {
+          let held =
+            place["arm" + s]! + up * long + fore * short + grip * Grip.out + palm * Grip.down
+            - curl * k * Grip.aside
+          let away = push(own.clear!, held, curl, world, place)
+          guard simd_length(away) > 0.005 else { break }
+          clear = (clear ?? held) + away
+          reach()
+        }
+      }
       let restUp = unit(e - a)
       let restFore = unit(w - e)
       var front = fore - up * simd_dot(fore, up)
-      if simd_length(front) < 0.08 {
+      // An arm that is nearly straight says little about where its elbow points.
+      let doubt = max(0, 1 - simd_length(front) / 0.35)
+      if doubt > 0 {
         let pole = aim(arm.elbow)
-        front = -(pole - up * simd_dot(pole, up))
+        front -= unit(pole - up * simd_dot(pole, up)) * 0.35 * doubt * doubt
       }
       let turnUp = turn(restUp, restFore, to: up, front)
       world["arm" + s] = turnUp
@@ -351,10 +405,12 @@ extension Body {
       let frame = Turn(simd_float3x3(grip, palm, curl))
       for (finger, joints) in Grip.fingers.enumerated() {
         var bent = Turn(ix: 0, iy: 0, iz: 0, r: 1)
+        // On a flat hand the thumb lies in the plane of the palm.
+        if finger == 0, own.fist < 0 { bent = about(V3(1, 0, 0), 24 * own.fist * k) }
         for (joint, bend) in joints.enumerated() {
           let mirrored = Turn(
             ix: bend.imag.x * k, iy: bend.imag.y * k, iz: bend.imag.z, r: bend.real)
-          bent *= simd_slerp(Turn(ix: 0, iy: 0, iz: 0, r: 1), mirrored, own.fist)
+          bent *= simd_slerp(Turn(ix: 0, iy: 0, iz: 0, r: 1), mirrored, max(0, own.fist))
           put("finger\(finger + 1)\(joint + 1)" + s, frame * bent * frame.inverse * turnHand)
         }
       }
@@ -363,43 +419,12 @@ extension Body {
       ends.append(curl * k)
       hands.append(grip)
       palms.append(palm)
-      if let hand = arm.hand {
+      if let hand = arm.hand, clear == nil {
         let held =
           arm.onChest ? place["chest"]! + chest.act(flip(hand) - rest["chest"]!) : flip(hand)
         miss = max(miss, simd_length((own.fist > 0.5 ? grips.last! : place["hand" + s]!) - held))
       }
       bars.append(Turn(from: V3(0, 1, 0), to: curl * (curl.x + curl.z < 0 ? -1 : 1)))
-
-      put("thigh" + s, hips)
-      let h = place["thigh" + s]!
-      let kr = rest["shin" + s]!
-      let fr = rest["foot" + s]!
-      let hr = rest["thigh" + s]!
-      let l1 = simd_length(kr - hr)
-      let l2 = simd_length(fr - kr)
-      func bones(_ thigh: V3, _ shin: V3, _ front: V3, _ calf: V3) {
-        put("thigh" + s, turn(kr - hr, z, to: thigh, front))
-        put("shin" + s, turn(fr - kr, z, to: shin, calf))
-      }
-      if let leg = own.leg {
-        let thigh =
-          hips * about(x, -leg.flex) * about(z, k * leg.out) * about(y, k * leg.turn)
-        let shin = thigh * about(x, leg.knee)
-        bones(thigh.act(-y), shin.act(-y), thigh.act(z), shin.act(z))
-        put("foot" + s, shin * about(x, leg.ankle))
-      } else {
-        let line = flip(own.foot) - h
-        let d = min(simd_length(line), (l1 + l2) * 0.9995)
-        let way = unit(line)
-        let pole = flip(own.knee)
-        let out = unit(pole - way * simd_dot(pole, way))
-        let along = (l1 * l1 - l2 * l2 + d * d) / (2 * d)
-        let knee = h + way * along + out * max(0, l1 * l1 - along * along).squareRoot()
-        bones(knee - h, h + way * d - knee, out, out)
-        put("foot" + s, about(y, k * own.out) * about(x, own.toe))
-        miss = max(miss, simd_length(place["foot" + s]! - flip(own.foot)))
-      }
-      put("toe" + s, world["foot" + s]! * about(x, own.ball))
     }
     // Half a joint turns half as far.
     for name in order where name.contains("Half") {
@@ -419,6 +444,60 @@ extension Body {
     return Set(
       hips: place["hips"]!, turns: turns, grips: grips, bars: bars, ends: ends, hands: hands,
       palms: palms, place: place, world: world, miss: miss)
+  }
+  /// How far what is held has to move to lie beside the legs.
+  private func push(
+    _ held: (kit: Kit, size: Float), _ grip: V3, _ along: V3, _ world: [String: Turn],
+    _ place: [String: V3]
+  ) -> V3 {
+    let fingers: Float = 0.46
+    var points = [(grip, fingers)]
+    switch held.kit {
+    case .barbell, .curved, .stick:
+      let middle = V3(0, grip.y, grip.z)
+      for t in [Float(0.2), 0.4, 0.6, 0.8, 1] {
+        points.append((simd_mix(grip, middle, V3(repeating: t)), 0.17))
+      }
+    case .dumbbell, .dumbbells:
+      for t in [Float(-1), -0.6, 0.6, 1] { points.append((grip + along * t * 1.25, held.size)) }
+    case .kettlebell, .kettlebells:
+      points.append((grip - V3(0, held.size + 0.72, 0), held.size))
+    default: break
+    }
+    var most = V3.zero
+    for (point, thick) in points {
+      for (s, k) in [("L", Float(1)), ("R", Float(-1))] {
+        for (bone, next) in [("thigh", "shin"), ("shin", "foot")] {
+          let line = rest[next + s]! - rest[bone + s]!
+          let turn = world[bone + s]!
+          let at = turn.inverse.act(point - place[bone + s]!)
+          let t = simd_dot(at, line) / simd_length_squared(line)
+          guard t > -0.12, t < 1.05 else { continue }
+          let away = at - line * t
+          let far = simd_length(away)
+          let rings = girth[bone + "L"]!
+          let ring = max(0, min(7, t * 8 - 0.5))
+          let turned = (atan2(away.x * k, away.z) / (2 * .pi) + 1) * 16
+          func skin(_ i: Int, _ j: Int) -> Float { rings[min(7, i) * 16 + j % 16] }
+          func around(_ i: Int) -> Float {
+            let part = turned - turned.rounded(.down)
+            return skin(i, Int(turned)) * (1 - part) + skin(i, Int(turned) + 1) * part
+          }
+          let part = ring - ring.rounded(.down)
+          let deep = around(Int(ring)) * (1 - part) + around(Int(ring) + 1) * part + thick - far
+          guard deep > 0, far > 0.05 else { continue }
+          var way = turn.act(away / far)
+          if held.kit.isBar {
+            // Both hands are on it, so it only goes forward or up.
+            way = V3(0, way.y, way.z)
+            let part = max(0.35, simd_length(way))
+            way /= part * part
+          }
+          if deep * simd_length(way) > simd_length(most) { most = way * deep }
+        }
+      }
+    }
+    return most
   }
   private func wrap(_ a: Float) -> Float { a > .pi ? a - 2 * .pi : a < -.pi ? a + 2 * .pi : a }
 

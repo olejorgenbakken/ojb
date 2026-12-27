@@ -88,8 +88,13 @@ extension Gear {
 
   /// Puts what is held where the hands are. False when it goes with the bars.
   func carry(_ kit: Kit, _ set: Body.Set) -> Bool {
-    let middle = (set.grips[0] + set.grips[1]) / 2
-    let across = unit(set.grips[0] - set.grips[1])
+    // With the hands far apart only the left one holds it.
+    let one =
+      [.bell, .goblet, .plate, .ball].contains(kit)
+      && simd_length(set.grips[0] - set.grips[1]) > 3
+      || kit == .landmine && simd_length(set.grips[0] - set.grips[1]) > 1.8
+    let middle = one ? set.grips[0] : (set.grips[0] + set.grips[1]) / 2
+    let across = one ? set.bars[0].act(V3(0, 1, 0)) : unit(set.grips[0] - set.grips[1])
     let down = V3(0, -1, 0)
     func ease(_ x: Float, _ a: Float, _ b: Float) -> Float {
       let t = max(0, min(1, (x - a) / (b - a)))

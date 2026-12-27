@@ -13,11 +13,29 @@ enum Patterns {
     guard var move = make(&words), words.isEmpty else { return nil }
     move.name = key
     move.helps.removeAll(where: move.main.contains)
+    if [.goblet, .plate, .ball].contains(move.kit) {
+      // Too thick to close the hands around.
+      if move.from.fist > 0.5 { move.from.fist = 0.52 }
+      if move.to.fist > 0.5 { move.to.fist = 0.52 }
+      for i in move.keys.indices where move.keys[i].1.fist > 0.5 { move.keys[i].1.fist = 0.52 }
+    }
+    if move.from.arm.hand == crossed.hand, move.from.arm.near,
+      move.from.right.first?.arm.hand ?? crossed.hand == crossed.hand
+    {
+      // One forearm lies over the other.
+      move.from.other { $0.arm.hand! += V3(0.4, -0.8, 0.9) }
+      move.to.other { $0.arm.hand! += V3(0.4, -0.8, 0.9) }
+    }
+    if let load = kept(move, key) {
+      move.from.clear = load
+      move.to.clear = load
+      for i in move.keys.indices { move.keys[i].1.clear = load }
+    }
     if held {
       // Nobody is quite still: the back lifts a little with each breath.
       move.from = move.to
       move.keys = []
-      move.to.bend -= 1.2
+      if move.bench == nil { move.to.bend -= 1.2 }
       move.to.head += 1
       (move.lower, move.lift) = (2, 2.4)
     }
@@ -25,6 +43,31 @@ enum Patterns {
     if tempo == "slow" { (move.lower, move.lift) = (4, 3) }
     if paused { move.stay = 1.4 }
     return move
+  }
+  /// What has to be kept out of the legs. A bar on the hips lies there on purpose.
+  static func kept(_ move: Move, _ key: String) -> (kit: Kit, size: Float)? {
+    guard !move.carries, !["bridge", "thrust"].contains(key.prefix { $0 != " " }) else {
+      return nil
+    }
+    switch move.kit {
+    case .dumbbell, .dumbbells: return (move.kit, 0.86 * Float(cbrt(max(move.kg, 1) / 36)))
+    case .kettlebell, .kettlebells:
+      return (move.kit, 0.95 * Float(cbrt(max(move.kg, 4) / 16)))
+    case .barbell, .curved, .stick: return (move.kit, 0.15)
+    case .none:
+      let bar = move.parts.contains {
+        if case .roll = $0.form, case .hands = $0.on { true } else { false }
+      }
+      let cord = move.parts.contains {
+        guard case .stick(let radius, _, _) = $0.form, radius < 0.1 else { return false }
+        switch $0.on {
+        case .hand, .hands: return true
+        default: return false
+        }
+      }
+      return cord ? (bar ? .stick : .none, 0.15) : nil
+    default: return nil
+    }
   }
   typealias Make = (inout Words) -> Move?
   static let all: [String: Make] = upper.merging(lower) { a, _ in a }
@@ -126,7 +169,7 @@ extension Pose {
     let drop = (Room.thigh * Room.thigh - simd_length_squared(up)).squareRoot()
     let turned = about(V3(1, 0, 0), lean).act(V3(0, joint.y - drop, joint.z) - hip)
     p.hips = V3(0, knee.y, knee.z) - hip - turned
-    p.foot = knee + V3(0, 0.1, -4.24)
+    p.foot = knee + V3(0, -0.12, -4.24)
     p.knee = V3(0, -1, 0.4)
     p.toe = 172
     return p
@@ -181,7 +224,7 @@ extension Room {
     var parts = [beam(V3(0, low, z), V3(0, max(y + 1, -2), z), 0.5, far: true), foot(z)]
     parts[1].far = true
     parts.append(beam(V3(0, low, z - 1), V3(0, low, z + 1), far: true))
-    let end = V3(0, y, away + 0.1 * sign)
+    let end = V3(0, y, away + 0.2 * sign)
     return left != 0 ? (aside(parts), V3(end.z, end.y, 0)) : (parts, end)
   }
   /// A pole on each side to tie an elastic to.
@@ -234,6 +277,7 @@ extension Room {
     } + [
       beam(V3(x, top, z - 0.95), V3(x, top, z + 0.95), pair: !one, far: true),
       beam(V3(x, low, z - 0.95), V3(x, low, z + 0.95), pair: !one, far: true),
+      beam(V3(x, y, z - 0.95), V3(x, y, z + 0.95), pair: !one, far: true),
     ]
   }
   /// The bar of a rig with its posts.
@@ -261,7 +305,7 @@ extension Room {
     Part(form: .box(size), at: V3(at.x, floor + size.y / 2, at.z), look: .frame)
   }
   static func mat(_ from: Float, _ to: Float) -> Part {
-    Part(form: .box(V3(6, 0.16, to - from)), at: V3(0, floor - 0.08, (from + to) / 2))
+    Part(form: .box(V3(6, 0.08, to - from)), at: V3(0, floor - 0.02, (from + to) / 2))
   }
   /// Two straps from one place above, with a handle in each hand.
   static func straps(_ z: Float, y: Float = 13) -> [Part] {

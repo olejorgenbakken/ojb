@@ -7,7 +7,15 @@ import simd
 /// slides along or misses what it holds, or when a pad or a foot does not touch.
 @main struct Fit {
   /// How deep a point may be. Flesh and pads give way, a cable and a bar do not.
-  static func limit(_ key: String, _ move: Move) -> Float {
+  /// What is put together from words is drawn small and changes often, so it gets a centimetre more.
+  static func limit(_ key: String, _ move: Move, whole: Bool) -> Float {
+    guard whole else {
+      // Fingers close around what they hold up in both hands, and these have no handle to close on.
+      let grasped =
+        key.hasPrefix("gear")
+        && key.range(of: "× (finger|hand|twist)", options: .regularExpression) != nil
+      return grasped && [.goblet, .ball, .plate, .bell].contains(move.kit) ? 0.45 : 0.16
+    }
     let soft = move.pieces.indices.contains {
       move.pieces[$0].look == .pad && key.hasPrefix("part \($0) ")
     }
@@ -198,7 +206,7 @@ import simd
 
   /// Equipment has to hold together: every piece reaches the floor through others it touches, no
   /// cable ends in the air, no bar grows, and what moves never goes through what stands still.
-  static func build(_ move: Move, _ body: Body) -> [String] {
+  static func build(_ move: Move, _ body: Body, whole: Bool) -> [String] {
     let gear = Gear(move, kg: move.kg)
     let floor: Float = -8.2
     let joint: Float = 0.05
@@ -206,6 +214,13 @@ import simd
     var lengths: [Int: (Float, Float)] = [:]
     var cable: [Float] = []
     var weights: [Float] = []
+    func worn(_ part: Part) -> Bool {
+      guard part.look == .band, case .stick(_, let to, _) = part.form else { return false }
+      switch to {
+      case .joint, .limb, .hand, .hands: return true
+      default: return false
+      }
+    }
     func fault(_ text: String, _ size: Float) { wrong[text] = max(wrong[text] ?? 0, size) }
     for step in 0...8 {
       let set = body.stand(move, at: Float(step) / 8, gear: gear)
@@ -244,6 +259,12 @@ import simd
         left.subtract(group)
         found.formUnion(group)
       }
+      // An elastic is held by the body itself.
+      var next = all.indices.filter { worn(all[$0].part) && !found.contains($0) }
+      found.formUnion(next)
+      while let i = next.popLast() {
+        for j in touches[i] where found.insert(j).inserted { next.append(j) }
+      }
       for i in nodes.indices where !found.contains(i) {
         let near = nodes.indices.filter(found.contains).map {
           min(gap(points[i], nodes[$0]), gap(points[$0], nodes[i]))
@@ -258,9 +279,15 @@ import simd
         let old = lengths[i] ?? (long, long)
         lengths[i] = (min(old.0, long), max(old.1, long))
         if radius < 0.1 {
-          for end in ends {
+          for end in ends where !worn(part) {
             let near = nodes.indices.filter { $0 != i }.map { gap([end], nodes[$0]) }.min() ?? 9
-            if near > joint { fault("\(name(i)) is a cable that ends in the air", near) }
+            // A cuff around the ankle or wrist holds the end.
+            let cuffed: Bool
+            switch part.on {
+            case .joint, .limb: cuffed = set.place.values.contains { simd_length($0 - end) < 1 }
+            default: cuffed = false
+            }
+            if near > joint, !cuffed { fault("\(name(i)) is a cable that ends in the air", near) }
           }
           if case .room = spot {
             switch part.on {
@@ -289,8 +316,10 @@ import simd
         }
       }
     }
-    for (i, long) in lengths where long.1 - long.0 > 0.08 {
-      guard case .stick(let radius, _, _) = gear.machine.all[i].part.form, radius >= 0.1 else {
+    for (i, long) in lengths where long.1 - long.0 > (whole ? 0.08 : 0.18) {
+      // Elastic is there to be stretched.
+      let part = gear.machine.all[i].part
+      guard case .stick(let radius, _, _) = part.form, radius >= 0.1, part.look != .band else {
         continue
       }
       fault("\(gear.machine.all[i].node.name!) is a bar that grows", long.1 - long.0)
@@ -307,6 +336,37 @@ import simd
       }
     }
     return wrong.map { "\($0.key): \(String(format: "%.2f", $0.value))" }
+  }
+
+  /// Joints bent further than people can, and bones that turn in a jump. Knees and elbows fold to
+  /// about 150 degrees, a wrist to 80.
+  static var wristLimit: Float = 82
+  static func strain(_ set: Body.Set, _ before: Body.Set?) -> [(String, Float)] {
+    func angle(_ a: V3, _ b: V3) -> Float {
+      acos(max(-1, min(1, simd_dot(unit(a), unit(b))))) * 180 / .pi
+    }
+    let at = set.place
+    var all: [(String, Float)] = []
+    for (i, s) in ["L", "R"].enumerated() {
+      let elbow = angle(at["fore" + s]! - at["arm" + s]!, at["hand" + s]! - at["fore" + s]!)
+      let knee = angle(at["shin" + s]! - at["thigh" + s]!, at["foot" + s]! - at["shin" + s]!)
+      let wrist = angle(at["hand" + s]! - at["fore" + s]!, set.hands[i])
+      if elbow > 152 { all.append(("an elbow folds", elbow)) }
+      if knee > 157 { all.append(("a knee folds", knee)) }
+      if wrist > wristLimit { all.append(("a wrist bends", wrist)) }
+      // The shin only folds back.
+      let thigh = set.world["thigh" + s]!
+      let fold = simd_dot(thigh.inverse.act(unit(at["foot" + s]! - at["shin" + s]!)), V3(0, 0, 1))
+      if fold > 0.2 { all.append(("a knee bends the wrong way", fold)) }
+    }
+    if let before {
+      for (name, turn) in set.world where !name.hasPrefix("finger") {
+        let step = turn * before.world[name]!.inverse
+        let size = 2 * acos(min(1, abs(step.real))) * 180 / .pi
+        if size > 40 { all.append(("\(name) turns in a jump of", size)) }
+      }
+    }
+    return all
   }
 
   /// Lengths between the joints as parts of the height: de Leva 1996, men, doi
@@ -330,6 +390,7 @@ import simd
     let arguments = CommandLine.arguments.dropFirst()
     let tells = arguments.contains("-all")
     let names = arguments.filter { $0 != "-all" }
+    let written = Swift.Set(Move.all.map(\.name))
     let body = Body()
     let owners = body.owners
     let flesh = Flesh(body, owners)
@@ -342,11 +403,27 @@ import simd
     shape.forEach { print("FAIL \($0)") }
     var faults = shape.count
     func say(_ number: Float) -> String { String(format: "%.2f", number) }
-    for move in Move.all where names.isEmpty || names.contains(move.name) {
-      var wrong = build(move, body)
+    let moves =
+      names.isEmpty
+      ? Move.all
+      : names.compactMap { name in
+        let move = Move.all.first { $0.name == name } ?? Patterns.move(name)
+        if move == nil {
+          print("FAIL \(name)\n       there is no such movement")
+          faults += 1
+        }
+        return move
+      }
+    for move in moves {
+      // Written out one by one, with both hands and both feet at work.
+      let whole = written.contains(move.name)
+      var wrong = build(move, body, whole: whole)
+      let ease: Float = whole ? 0 : 0.1
+      wristLimit = whole ? 82 : 93
       let loads: [Double] =
         switch move.kit {
         case .none: [move.kg]
+        case _ where !whole: [move.kg]
         case .dumbbells: [move.kg, 40]
         default: [move.kg, 180]
         }
@@ -363,6 +440,10 @@ import simd
         var crease: [Float] = []  // how far the bar is off the middle of the fold at the hip
         var feet: Float = 0
         var own: (Float, String, Float) = (0, "", 0)
+        var (air, low): (Float, Float) = (0, 0)
+        var joints: [String: (Float, Float)] = [:]
+        var before: Body.Set?
+        let grasps = move.kit != .none || move.pieces.contains { $0.on.isHeld }
         for step in 0...24 {
           let t = Float(step) / 24
           let set = body.stand(move, at: t, gear: gear)
@@ -397,6 +478,14 @@ import simd
               own = (deep.depth, "\(owners[deep.point]) × \(owners[deep.other])", t)
             }
           }
+          for (name, size) in strain(set, before) where size > joints[name]?.0 ?? 0 {
+            joints[name] = (size, t)
+          }
+          before = set
+          let pose = body.pose(move, t)
+          let sides = [pose, pose.right.first ?? pose]
+          let all = skin.indices.map { abs(skin[$0].y + 8.2) }.min()!
+          var rests = all
           var held: [Float] = [.infinity, .infinity]
           var foot = skin.indices.reduce(into: ["L": Float.infinity, "R": .infinity]) { all, i in
             guard owners[i].hasPrefix("foot") || owners[i].hasPrefix("toe") else { return }
@@ -439,20 +528,34 @@ import simd
                 if d < worst[key]?.0 ?? 0 { worst[key] = (d, t) }
               }
             }
+            if node.title == "gear" {
+              low = min(low, Self.skin(node).map(\.y).min()! + 8.2)
+            }
+            rests = min(rests, abs(least))
             let old = near[label] ?? (.infinity, -.infinity)
             near[label] = (min(old.0, least), max(old.1, least))
           }
-          for i in 0..<2 { hold[i] = max(hold[i], held[i]) }
+          if !move.flies { air = max(air, rests) }
+          for i in 0..<2 where whole || grasps && sides[i].fist > 0.9 {
+            hold[i] = max(hold[i], held[i])
+          }
           for (key, depth) in crossings(gear) where depth > crossed[key]?.0 ?? 0 {
             crossed[key] = (depth, t)
           }
-          feet = max(feet, foot["L"]!, foot["R"]!)
+          for (i, side) in ["L", "R"].enumerated() {
+            let own = sides[i]
+            let stands =
+              [0, 24].contains(step) && own.leg == nil && own.foot.y < -6.6 && !move.flies
+            if whole || stands { feet = max(feet, foot[side]!) }
+          }
         }
+        // The hands press on the outside of these, they do not close around them.
+        let grasped: Float = [.goblet, .ball, .plate, .landmine].contains(move.kit) ? 0.42 : 0.05
         let load = kg == loads[0] ? "" : " with \(Int(kg)) kg"
-        for (key, value) in worst where value.0 < -limit(key, move) {
+        for (key, value) in worst where value.0 < -limit(key, move, whole: whole) {
           wrong.append("\(key) is \(say(-value.0)) deep at \(say(value.1))\(load)")
         }
-        for (key, value) in crossed where value.0 > 0.05 {
+        for (key, value) in crossed where value.0 > 0.05 + ease {
           wrong.append("\(key) is \(say(value.0)) deep at \(say(value.1))\(load)")
         }
         guard kg == loads[0] else { continue }
@@ -462,28 +565,41 @@ import simd
         if move.carries, crease.max()! - crease.min()! > roll {
           wrong.append("the bar rolls \(say(crease.max()! - crease.min()!)) along the body")
         }
-        if floor < -0.05 { wrong.append("the floor is \(say(-floor)) deep") }
-        if own.0 > selfLimit { wrong.append("\(own.1) is \(say(own.0)) deep at \(say(own.2))") }
-        if hold.max()! > Self.miss { wrong.append("a hand is \(say(hold.max()!)) from its grip") }
-        if miss > Self.miss { wrong.append("a limb is \(say(miss)) short") }
+        if floor < -0.05 - ease { wrong.append("the floor is \(say(-floor)) deep") }
+        let both =
+          own.1.range(of: "^(hand|finger).* × (hand|finger)", options: .regularExpression) != nil
+        if own.0 > selfLimit + (both ? ease * 2 : ease) {
+          wrong.append("\(own.1) is \(say(own.0)) deep at \(say(own.2))")
+        }
+        if hold.max()! > Self.miss + (whole ? 0 : grasped) {
+          wrong.append("a hand is \(say(hold.max()!)) from its grip")
+        }
+        if air > touch + ease { wrong.append("the body floats \(say(air)) above what carries it") }
+        if low < -0.08 - ease { wrong.append("what is held is \(say(-low)) under the floor") }
+        for (name, value) in joints {
+          wrong.append("\(name) \(say(value.0)) at \(say(value.1))")
+        }
+        if miss > Self.miss + ease / 2 { wrong.append("a limb is \(say(miss)) short") }
         let holdsBar =
           [.barbell, .curved].contains(move.kit)
           || move.pieces.contains { part in
             if case .hands = part.on, case .roll = part.form { true } else { false }
           }
-        if holdsBar, wide.1 - wide.0 > slip {
+        if holdsBar, wide.1 - wide.0 > slip + ease {
           wrong.append("the hands slide \(say(wide.1 - wide.0)) along the bar")
         }
         for (i, part) in move.pieces.enumerated() where part.look == .pad {
           guard let (_, most) = near.first(where: { $0.key.hasPrefix("part \(i) ") })?.value
           else { continue }
           if case .stack = part.form { continue }
-          if most > touch { wrong.append("part \(i) is \(say(most)) away from the body") }
+          if most > touch + ease { wrong.append("part \(i) is \(say(most)) away from the body") }
         }
         let hangs = move.pieces.contains { part in
           if case .limb("shin") = part.on { true } else { false }
         }
-        if !hangs, feet > touch { wrong.append("a foot is \(say(feet)) above what it stands on") }
+        if !hangs, feet > touch + ease {
+          wrong.append("a foot is \(say(feet)) above what it stands on")
+        }
         if tells {
           print("\(move.name): own \(own.1) \(say(own.0)), feet \(say(feet))")
           print("    bar", bar.map(say).joined(separator: " "))
@@ -502,4 +618,13 @@ import simd
 }
 extension SCNNode {
   var title: String { name ?? parent?.title ?? "gear" }
+}
+extension Part.Spot {
+  /// In the hands, so they have to close around it.
+  var isHeld: Bool {
+    switch self {
+    case .hand, .hands, .fist: true
+    default: false
+    }
+  }
 }

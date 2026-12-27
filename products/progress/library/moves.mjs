@@ -1,0 +1,1182 @@
+import { readFile, writeFile } from "node:fs/promises";
+import { text } from "node:stream/consumers";
+import { MOVES } from "./words.mjs";
+
+/**
+ * Which movement the body shows for an exercise, as a pattern in a few words: "row cable one". The
+ * patterns themselves are in shared/Patterns*.swift, and `body/fit.sh -library` proves that every
+ * one named here exists and that nothing goes through anything.
+ *
+ * An exercise nobody has modelled gets nothing. The app then shows its muscles, which is better
+ * than the wrong movement.
+ */
+
+const TOOL = {
+  barbell: "barbell",
+  "ez-bar": "ez",
+  dumbbell: "dumbbells",
+  kettlebell: "kettlebells",
+  cable: "cable",
+  band: "band",
+  machine: "machine",
+  smith: "smith",
+  landmine: "landmine",
+  suspension: "straps",
+  plate: "plate",
+  "medicine-ball": "ball",
+  "trap-bar": "trap",
+};
+
+/** The first word whose pattern fits, from pairs of a pattern and a word. */
+const pick = (name, pairs) => pairs.find(([is]) => is.test(name))?.[1];
+const say = (...words) => words.flat().filter(Boolean).join(" ");
+
+const ONE =
+  /single-arm|one-arm|1-arm|one-hand|unilateral|\(single\)|\bsingle\b/;
+const ALT = /alternat|see-?saw/;
+const SEATED = /seated|sitting/;
+
+/** One side at a time, or in turns. */
+const sides = ({ n, oneSided }) =>
+  ALT.test(n) ? "alt" : ONE.test(n) || oneSided ? "one" : undefined;
+
+const slope = (n) =>
+  pick(n, [
+    [/high.incline|incline ohp/, "high"],
+    [/decline/, "decline"],
+    [/incline/, "incline"],
+  ]);
+
+const RULES = {
+  press(e) {
+    const { n, load } = e;
+    const tool = TOOL[load];
+    if (load === "body") {
+      if (/dip-bar knee/.test(n)) {
+        return "hangraise knees bars";
+      }
+      if (n.startsWith("floor dips")) {
+        return;
+      }
+      if (/dip/.test(n)) {
+        return pick(n, [
+          [/bench|chair|floor/, "dip bench"],
+          [/chest/, "dip chest"],
+          [/./, "dip"],
+        ]);
+      }
+      if (!/push-?up/.test(n)) {
+        return;
+      }
+      if (
+        /archer|clock|depth jump|deficit|handstand|hindu|reverse-grip|planche|rotations|to side plank|parallettes|russian|three-point|side to side|single-arm|tyson|on exercise ball|vpush/.test(
+          n,
+        )
+      ) {
+        return;
+      }
+      return say(
+        "pushup",
+        /close-grip|diamond|triceps position|\(close/.test(n)
+          ? "narrow"
+          : /wide/.test(n) && "wide",
+        pick(n, [
+          [/knee/, "knees"],
+          [/decline|feet on/, "decline"],
+          [/incline/, "incline"],
+          [/pike/, "pike"],
+          [/wall/, "wall"],
+          [/clap|explosive|plyo/, "clap"],
+        ]),
+      );
+    }
+    if (/push-up/.test(n)) {
+      return n.startsWith("dumbbell push-up") ? "pushup dumbbells" : undefined;
+    }
+    if (load === "machine" || /plate loaded/.test(n)) {
+      return /dip|incline|decline|lying/.test(n)
+        ? undefined
+        : "press seated machine";
+    }
+    if (load === "suspension") {
+      return n === "suspension chest press" ? "press straps" : undefined;
+    }
+    if (load === "cable") {
+      return say(
+        "press",
+        slope(n) ??
+          (/bench press/.test(n) ? "flat" : SEATED.test(n) && "seated"),
+        "cable",
+        sides(e),
+      );
+    }
+    if (
+      !["barbell", "dumbbell", "kettlebell", "ez-bar", "smith"].includes(load)
+    ) {
+      return;
+    }
+    if (/chain press|guillotine|neck press|to chin|^single-arm floor/.test(n)) {
+      return;
+    }
+    if (/static hold/.test(n)) {
+      return "press incline dumbbells hold";
+    }
+    const single = n.startsWith("single dumbbell");
+    if (single) {
+      return "press flat goblet";
+    }
+    return say(
+      "press",
+      /bridge/.test(n)
+        ? "bridge"
+        : /floor/.test(n)
+          ? "floor"
+          : (slope(n) ?? "flat"),
+      tool,
+      pick(n, [
+        [/hex/, "hex"],
+        [/reverse|underhand/, "reverse"],
+        [/palms.*in|neutral|hammer/, "neutral"],
+        [/close|tucked/, load === "dumbbell" ? "neutral" : "narrow"],
+        [/wide/, "wide"],
+      ]),
+      load !== "barbell" && sides(e),
+    );
+  },
+
+  "overhead-press"(e) {
+    const { n, load } = e;
+    const tool = TOOL[load];
+    if (/high.incline/.test(n)) {
+      return say("press high", tool);
+    }
+    if (/bench press isometric/.test(n)) {
+      return "press flat barbell hold";
+    }
+    if (/kettlebell floor press/.test(n)) {
+      return "press floor kettlebells";
+    }
+    if (
+      load === "body" ||
+      load === "other" ||
+      /anti-grav|bent press|bradford|cuban|devil|kreis|around|jammer|para press|to side|side-on|isometric|suspension/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (load === "machine") {
+      return "overhead seated machine";
+    }
+    if (load === "landmine") {
+      return "overhead landmine one";
+    }
+    if (load === "smith") {
+      return "overhead seated smith";
+    }
+    return say(
+      "overhead",
+      n.startsWith("z press")
+        ? "sit"
+        : /incline/.test(n)
+          ? "high"
+          : /seated|sitting/.test(n) && "seated",
+      tool,
+      pick(n, [
+        [/arnold/, load === "dumbbell" ? "arnold" : undefined],
+        [/behind/, "behind"],
+        [/neutral|palms-in/, "neutral"],
+      ]),
+      /push/.test(n) && "push",
+      /hold/.test(n) && "hold",
+      load !== "barbell" && sides(e),
+    );
+  },
+
+  row(e) {
+    const { n, load } = e;
+    if (/renegade|plank to row/.test(n)) {
+      return load === "dumbbell" ? "pushup dumbbells row" : undefined;
+    }
+    if (
+      /lying dumbbell row ss|gorilla|upper back|pullback|shotgun|rotation|supinating|power pull|perpendicular/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (
+      load === "body" ||
+      load === "suspension" ||
+      n.startsWith("inverted row")
+    ) {
+      if (/backpack|doorframe|single-arm/.test(n)) {
+        return;
+      }
+      return say(
+        "bodyrow",
+        (load === "suspension" || /straps/.test(n)) && "straps",
+        /incline/.test(n) && "easy",
+      );
+    }
+    const under =
+      /underhand|reverse|supinated|yates|hands under/.test(n) && "under";
+    if (load === "machine") {
+      return /t.bar/.test(n)
+        ? "row landmine"
+        : /high row|single-arm/.test(n)
+          ? undefined
+          : say("row seated machine", under);
+    }
+    if (load === "landmine" || /long bar|meadows/.test(n)) {
+      return /chest-supported/.test(n)
+        ? "row prone landmine"
+        : say("row landmine", /single-arm|meadows|unilateral/.test(n) && "one");
+    }
+    if (load === "cable") {
+      if (/standing row|bent row|neck/.test(n)) {
+        return;
+      }
+      if (/rear-delt|high/.test(n)) {
+        return say(
+          "row",
+          /kneel/.test(n) ? "kneel" : /seated/.test(n) && "seated",
+          "cable",
+          "above",
+          sides(e),
+        );
+      }
+      return say(
+        "row seated cable",
+        under,
+        !under && /wide/.test(n) && "wide",
+        sides(e),
+      );
+    }
+    if (load === "band") {
+      return say("row", SEATED.test(n) && "sit", "band");
+    }
+    if (load === "smith") {
+      return "row bent smith";
+    }
+    if (!["barbell", "dumbbell", "kettlebell", "ez-bar"].includes(load)) {
+      return;
+    }
+    const lying = /incline|chest-supported|seal|bench|lying|helms/.test(n);
+    return say(
+      "row",
+      lying ? "prone" : "bent",
+      TOOL[load],
+      under,
+      /rear-delt/.test(n) && "wide",
+      !lying && /unilateral|single|kroc/.test(n) ? "one" : sides(e),
+    );
+  },
+
+  pulldown(e) {
+    const { n, load } = e;
+    if (load === "body" || /pull-?up|\bchins?\b/.test(n)) {
+      if (
+        /front lever|german|horizontal|ice cream|inverted lat|kipping|muscle-up|london|rope climb|archer|side to side|single-arm|typewriter|towel|mixed|gorilla|sternum|rings|trx|fingerboard|commando|rocky/.test(
+          n,
+        )
+      ) {
+        return;
+      }
+      if (/leg raises/.test(n)) {
+        return "hangraise straight";
+      }
+      if (/australian/.test(n)) {
+        return "bodyrow";
+      }
+      if (n.endsWith("hang")) {
+        return "pullup hang";
+      }
+      if (/scapul/.test(n)) {
+        return "pullup scap";
+      }
+      if (/machine/.test(n)) {
+        return "pullup machine";
+      }
+      return say(
+        "pullup",
+        pick(n, [
+          [/chin/, "under"],
+          [/neutral|v-bar/, "neutral"],
+          [/wide/, "wide"],
+        ]),
+        pick(n, [
+          [/band/, "band"],
+          [/l-sit/, "tuck"],
+          [/jump|foot-assisted/, "jump"],
+          [/weighted/, "weighted"],
+        ]),
+        /hold/.test(n) && "hold",
+      );
+    }
+    if (
+      /isometric|lat pull dumbbell|front pull|cross body|incline bench|modified|rocky/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    return say(
+      "pulldown",
+      /half-kneel/.test(n) ? "half" : /kneel/.test(n) && "kneel",
+      load === "band" && "band",
+      pick(n, [
+        [/behind the neck/, "behind"],
+        [/v-bar/, "close"],
+        [/close-grip front|^close-grip lat|narrow/, "close"],
+        [/supinated|underhand|biceps|under/, "under"],
+        [/neutral/, "neutral"],
+        [/wide|ancho/, "wide"],
+      ]),
+      /single-arm|1-arm|unilateral/.test(n) && "one",
+    );
+  },
+
+  "chest-fly"(e) {
+    const { n, load } = e;
+    if (
+      /around|iron cross|bodyweight|pressure|bent over|twist|suspension/.test(n)
+    ) {
+      return;
+    }
+    if (load === "machine") {
+      return "Machine fly";
+    }
+    if (load === "dumbbell") {
+      return say(
+        "fly",
+        slope(n) ?? (/upper/.test(n) ? "incline" : "flat"),
+        "dumbbells",
+        sides(e),
+      );
+    }
+    if (load === "band") {
+      return "fly band";
+    }
+    return say(
+      "fly",
+      slope(n) ?? (/bench/.test(n) && "flat"),
+      "cable",
+      pick(n, [
+        [/low-to-high|^low|upper/, "up"],
+        [/high-to-low|lower/, "down"],
+      ]),
+      sides(e),
+    );
+  },
+
+  pullover(e) {
+    const { n, load } = e;
+    if (/front raise|row|side straight/.test(n)) {
+      return;
+    }
+    if (load === "machine") {
+      return;
+    }
+    if (load === "dumbbell") {
+      return "pullover flat goblet";
+    }
+    if (load === "barbell") {
+      return say("pullover", slope(n) ?? "flat", "barbell");
+    }
+    if (load === "band") {
+      return /straight arm/.test(n) ? "pullover band" : undefined;
+    }
+    return "pullover cable";
+  },
+
+  "elbow-flexion"(e) {
+    const { n, load } = e;
+    if (
+      /trifecta|elevated|drop curl|to press|isometric|externally|internally|zottman|kong|w curl|lying(?! against)|bodyweight|manual|backpack|towel|pressure|hercules|with band$|gorilla|inverted|plate|prone/.test(
+        n,
+      )
+    ) {
+      return /lying high bench/.test(n) ? "curl high barbell" : undefined;
+    }
+    const hammer = /hammer/.test(n) && "hammer";
+    const reverse = /reverse|overhand/.test(n) && "reverse";
+    if (load === "suspension") {
+      return sides(e) || hammer || reverse ? undefined : "curl straps";
+    }
+    if (load === "machine") {
+      return /dumbbells/.test(n)
+        ? "curl preacher dumbbells"
+        : "curl preacher machine";
+    }
+    if (/preacher|scott/.test(n)) {
+      return load === "barbell" || load === "ez-bar"
+        ? say("curl preacher", TOOL[load], reverse)
+        : load === "dumbbell"
+          ? say("curl preacher dumbbells", hammer, sides(e))
+          : say("curl preacher", TOOL[load]);
+    }
+    if (/concentration/.test(n)) {
+      return load === "dumbbell" ? "curl concentration" : undefined;
+    }
+    if (/spider/.test(n)) {
+      return say("curl spider", TOOL[load]);
+    }
+    if (load === "cable") {
+      if (hammer) {
+        return "curl cable hammer";
+      }
+      if (/bayesian/.test(n)) {
+        return "curl cable behind";
+      }
+      if (/high cable|overhead/.test(n)) {
+        return "curl cable high";
+      }
+      return say("curl cable", reverse, /single-arm/.test(n) && "one");
+    }
+    if (load === "kettlebell") {
+      return /two hands|goblet/.test(n)
+        ? "curl goblet"
+        : say("curl kettlebells", sides(e));
+    }
+    if (load === "ez-bar" && /cable/.test(n)) {
+      return "curl cable reverse";
+    }
+    return say(
+      "curl",
+      /over incline/.test(n)
+        ? undefined
+        : /incline/.test(n)
+          ? "incline"
+          : SEATED.test(n) && "seated",
+      TOOL[load],
+      pick(n, [
+        [/hammer/, "hammer"],
+        [/reverse/, "reverse"],
+        [/drag/, "drag"],
+        [/close/, load === "dumbbell" ? undefined : "narrow"],
+        [/wide|inner/, "wide"],
+      ]),
+      /cross-body/.test(n) ? ["cross", "alt"] : sides(e),
+    );
+  },
+
+  "elbow-extension"(e) {
+    const { n, load } = e;
+    if (/glute kickback|leg kickback|kneeling kickbacks/.test(n)) {
+      return /single-leg cable/.test(n) ? "legback cable" : undefined;
+    }
+    if (
+      /jm press|tate|to skull|body|plank|towel|incline pushdown|internal|cross|drag|rocking|-pronated|isometric|halo|sled|plate/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (load === "suspension") {
+      return /standing/.test(n) ? "extension straps" : undefined;
+    }
+    if (load === "machine" || load === "other") {
+      return;
+    }
+    if (/kickback|bent-over/.test(n)) {
+      return say(
+        "kickback",
+        TOOL[load],
+        /two-arm/.test(n) ? undefined : load !== "band" && "one",
+      );
+    }
+    if (load === "band") {
+      return /skull/.test(n) ? "extension flat band" : "extension band";
+    }
+    if (load === "cable") {
+      if (/overhead|low cable|low-pulley/.test(n)) {
+        return say(
+          "extension cable",
+          /rope|press/.test(n) && "rope",
+          /single-arm/.test(n) && "one",
+        );
+      }
+      if (/lying/.test(n)) {
+        return "extension flat cable";
+      }
+      if (/incline/.test(n)) {
+        return "extension incline cable";
+      }
+      if (/kneeling/.test(n)) {
+        return "extension kneel cable rope";
+      }
+      return say(
+        "pushdown",
+        pick(n, [
+          [/rope/, /single-arm/.test(n) ? undefined : "rope"],
+          [/reverse/, "reverse"],
+          [/v bar|v-bar/, "close"],
+        ]),
+        /single-arm/.test(n) && "one",
+      );
+    }
+    const lying =
+      /skull|incline|decline|lying|floor|barbell triceps extension$/.test(n) &&
+      !/overhead/.test(n);
+    return say(
+      "extension",
+      lying
+        ? /floor/.test(n)
+          ? "floor"
+          : (slope(n) ?? "flat")
+        : SEATED.test(n) && "seated",
+      load === "dumbbell" && !lying && !sides(e)
+        ? "goblet"
+        : load === "kettlebell"
+          ? "goblet"
+          : TOOL[load],
+      sides(e),
+    );
+  },
+
+  "shoulder-raise"(e) {
+    const { n, load } = e;
+    if (/upright|^upright/.test(n)) {
+      return load === "machine"
+        ? undefined
+        : say("upright", TOOL[load], /rope/.test(n) && "rope", sides(e));
+    }
+    if (/claps/.test(n)) {
+      return "raise side overhead";
+    }
+    if (/crucifix|isometric/.test(n)) {
+      return "raise side dumbbells hold";
+    }
+    if (
+      /incline shoulder raise|straight raises|prone|side plank|partials|drivers|pirate|d2|t\/y|lying|suspension|incline|leaning|high-cable|back \(cable\)|behind/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (load === "machine") {
+      return "raise side seated machine";
+    }
+    return say(
+      /scaption/.test(n) ? "raise scap" : "raise side",
+      SEATED.test(n) && "seated",
+      TOOL[load],
+      /full|dumbbell raise$/.test(n) && "overhead",
+      sides(e),
+    );
+  },
+
+  "rear-raise"(e) {
+    const { n, load } = e;
+    if (
+      /scapular|external rotation|sled|ytwl|combo|snow|trap-3|w-raise|ytw|bend over face|bent over dumbbell face|dumbbell bent over face|scarecrow|split|w fly|lying single-arm|cross-body/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (load === "suspension") {
+      return;
+    }
+    if (load === "machine") {
+      return /single/.test(n) ? undefined : "Reverse fly";
+    }
+    if (/apart/.test(n)) {
+      return "facepull apart";
+    }
+    if (/face pull/.test(n)) {
+      return say(
+        "facepull",
+        /kneel/.test(n) ? "kneel" : SEATED.test(n) && "seated",
+        TOOL[load],
+      );
+    }
+    if (load === "band") {
+      return /high face/.test(n) ? "facepull band" : "raise rear band";
+    }
+    if (/row/.test(n)) {
+      return load === "cable" ? undefined : say("row bent", TOOL[load], "wide");
+    }
+    if (/y-t/.test(n)) {
+      return "raise y prone";
+    }
+    if (/y-raise/.test(n)) {
+      return "raise y prone dumbbells";
+    }
+    if (load === "cable") {
+      return say("raise rear", /bent/.test(n) && "bent", "cable", sides(e));
+    }
+    return say(
+      "raise rear",
+      /chest-supported|incline|lying/.test(n)
+        ? "prone"
+        : /seated/.test(n)
+          ? "seated"
+          : "bent",
+      TOOL[load],
+    );
+  },
+
+  "front-raise"(e) {
+    const { n, load } = e;
+    if (/pullover|lateral-to|side/.test(n)) {
+      return load === "cable" ? "raise front cable" : undefined;
+    }
+    return say(
+      "raise front",
+      /incline/.test(n) && "incline",
+      TOOL[load],
+      /head/.test(n) && "overhead",
+      sides(e),
+    );
+  },
+
+  shrug(e) {
+    const { n, load } = e;
+    if (
+      /trap press|snatch|lying|mid trap|middle back|cable 30/.test(n) ||
+      load === "machine"
+    ) {
+      return;
+    }
+    return say(
+      "shrug",
+      SEATED.test(n) && "seated",
+      TOOL[load],
+      /behind/.test(n) && "behind",
+      /kelso|silverback/.test(n) && "bent",
+    );
+  },
+
+  "shoulder-rotation"(e) {
+    const { n, load } = e;
+    if (load === "body" || load === "barbell" || /drills|pendular/.test(n)) {
+      return;
+    }
+    return say("rotate", /internal/.test(n) && "in", TOOL[load]);
+  },
+
+  squat(e) {
+    const { n, load } = e;
+    // With bands it is still the bar that is lifted.
+    const tool = /with bands|reverse band/.test(n) ? "barbell" : TOOL[load];
+    if (
+      /turkish|dragon|shrimp|jefferson|side slides|side squat|single-leg barbell|kneeling|hack|zercher|pendulum|1 leg box|single-leg high|single-arm overhead|landmine squat to|squat row|weighted jump|coordination/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (/jump/.test(n)) {
+      return load === "body" ? "jump squat" : undefined;
+    }
+    if (/step-down/.test(n)) {
+      return "stepup";
+    }
+    if (load === "machine") {
+      if (/single-leg/.test(n)) {
+        return;
+      }
+      if (/leg press/.test(n) && !/smith/.test(n)) {
+        return "Leg press";
+      }
+      return;
+    }
+    if (/wall sit/.test(n)) {
+      return "squat wall hold";
+    }
+    if (/pistol/.test(n)) {
+      return load === "suspension" || load === "smith"
+        ? undefined
+        : say("squat pistol", load === "kettlebell" && "goblet");
+    }
+    if (load === "suspension") {
+      return /single-leg/.test(n) ? undefined : "squat straps";
+    }
+    if (/leg press/.test(n)) {
+      return;
+    }
+    if (load === "plate") {
+      return "squat plate";
+    }
+    return say(
+      "squat",
+      pick(n, [
+        [/goblet/, "goblet"],
+        [/sumo/, load === "dumbbell" ? "goblet" : tool],
+        [/./, tool],
+      ]),
+      pick(n, [
+        [/overhead/, load === "kettlebell" ? undefined : "overhead"],
+        [/front|frankenstein/, "front"],
+      ]),
+      pick(n, [
+        [/sumo/, "sumo"],
+        [/narrow|cyclist/, "narrow"],
+        [/wide/, "wide"],
+      ]),
+      pick(n, [
+        [/box|bench/, "box"],
+        [/sissy/, "sissy"],
+        [/heel elev|cyclist/, "heels"],
+        [/prisoner/, "prisoner"],
+        [/deep|hindu|olympic/, "deep"],
+      ]),
+      /hold|isometric/.test(n) && "hold",
+    );
+  },
+
+  hinge(e) {
+    const { n, load } = e;
+    const tool = /with bands|reverse band/.test(n) ? "barbell" : TOOL[load];
+    if (
+      /windmill|airplane|arabesque|leg swings|elephant|pancake|reach|touch|car |rickshaw|sledge|cross body|side deadlift|seated/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (/swing/.test(n)) {
+      return /single|vertical/.test(n) ? undefined : "swing bell";
+    }
+    if (/pull.through/.test(n)) {
+      return say("pullthrough", load === "band" && "band");
+    }
+    if (load === "suspension" || load === "machine" || load === "smith") {
+      return;
+    }
+    if (/single-leg/.test(n)) {
+      return say("singlehinge", tool, load && load !== "body" && "one");
+    }
+    if (/good morning|hip hinge drill/.test(n)) {
+      return load === "body" || load === "barbell"
+        ? say("hinge morning", tool)
+        : undefined;
+    }
+    const kind = pick(n, [
+      [/sumo/, "sumo"],
+      [/romanian|rdl|hip hinge/, /kickstand/.test(n) ? "stagger" : "rdl"],
+      [/stiff/, "stiff"],
+      [/rack/, "rack"],
+      [/./, "floor"],
+    ]);
+    if (kind === "sumo") {
+      return say(
+        "hinge sumo",
+        load === "kettlebell" || load === "dumbbell" ? "bell" : tool,
+      );
+    }
+    return say("hinge", kind === "rdl" ? undefined : kind, tool);
+  },
+
+  lunge(e) {
+    const { n, load } = e;
+    const tool = TOOL[load];
+    if (
+      /turkish|jumps|sprint|twist|sliding|foot-elevated|pass through|crossing|barbell side/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (load === "suspension" || load === "machine") {
+      return;
+    }
+    const held = /goblet/.test(n)
+      ? "goblet"
+      : /front rack/.test(n)
+        ? "barbell front"
+        : tool;
+    if (/step-?up/.test(n)) {
+      return say(
+        "stepup",
+        /knee/.test(n) && "knee",
+        /high/.test(n) && "high",
+        held,
+      );
+    }
+    if (/\blateral/.test(n)) {
+      return say("sidelunge", held);
+    }
+    if (/curtsy/.test(n)) {
+      return say("curtsy", load === "kettlebell" ? "goblet" : held);
+    }
+    if (/walking/.test(n)) {
+      return say("lunge forward", held);
+    }
+    return say(
+      "lunge",
+      pick(n, [
+        [/bulgarian/, "bulgarian"],
+        [/reverse|back lunge|rear/, "reverse"],
+        [/split squat/, "split"],
+        [/./, "forward"],
+      ]),
+      held,
+      /hold/.test(n) && "hold",
+    );
+  },
+
+  "hip-extension"(e) {
+    const { n, load } = e;
+    const one = /single-leg|b-stance/.test(n) && "one";
+    if (
+      /downward|flutter|happy|pidgeon|figure|side glute|physio|feet.elevated|suspension|machine|drive|donkey|leg lift/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (/quadruped/.test(n)) {
+      return "legback bent";
+    }
+    if (/hip extension with/.test(n)) {
+      return "legback band";
+    }
+    if (/glute extension/.test(n)) {
+      return "legback cable";
+    }
+    if (/frog/.test(n)) {
+      return load === "body" ? "bridge frog" : undefined;
+    }
+    if (/thrust/.test(n)) {
+      return load === "body" ? say("thrust", one) : undefined;
+    }
+    return say("bridge", one, TOOL[load]);
+  },
+
+  "knee-flexion"(e) {
+    const { n, load } = e;
+    if (/ball leg curl/.test(n)) {
+      return "slide ball";
+    }
+    if (/slid|glider/.test(n)) {
+      return "slide";
+    }
+    if (/reverse nordic/.test(n)) {
+      return "nordic back";
+    }
+    if (/nordic|glute.ham/.test(n)) {
+      return "nordic";
+    }
+    if (load === "machine") {
+      return /standing|single/.test(n) ? undefined : "Lying leg curl";
+    }
+  },
+
+  "knee-extension"({ n, load }) {
+    if (load === "machine") {
+      return /single/.test(n) ? undefined : "Leg extension";
+    }
+  },
+
+  "calf-raise"(e) {
+    const { n, load } = e;
+    if (/eversion|plantarflex|donkey|balance|squat|horizontal|hack/.test(n)) {
+      return;
+    }
+    if (/press/.test(n)) {
+      return "Leg press calf raise";
+    }
+    if (/seated/.test(n)) {
+      return load === "machine" ? "Seated calf raise" : undefined;
+    }
+    if (load === "machine") {
+      return;
+    }
+    return say(
+      "calf",
+      /bent/.test(n) && "bent",
+      /single|left|right/.test(n) && "one",
+      TOOL[load],
+    );
+  },
+
+  "shin-raise"({ n, load }) {
+    return load === "body" && /tibialis/.test(n) ? "shin" : undefined;
+  },
+
+  "hip-abduction"({ n, load }) {
+    if (/reverse|seated|horse|supine/.test(n) || load === "machine") {
+      return;
+    }
+    if (/clamshell/.test(n)) {
+      return say("clamshell", TOOL[load]);
+    }
+    if (/hydrant/.test(n)) {
+      return "legout fours";
+    }
+    return say("legout", TOOL[load]);
+  },
+
+  "hip-adduction"({ load }) {
+    return load === "cable" || load === "band"
+      ? say("legout in", TOOL[load])
+      : undefined;
+  },
+
+  "trunk-flexion"(e) {
+    const { n, load } = e;
+    if (/air bike|bicycle|elbow to knee/.test(n)) {
+      return "bicycle";
+    }
+    if (
+      /3008|janda|otis|sit outs|teaser|sphinx|roman|side crunch|bosu|seated|twists|standing rope|suspended|levitation|splinter|elbow thrust|booklet|cable reverse|band/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (load === "machine") {
+      return;
+    }
+    if (/press sit-up/.test(n)) {
+      return "situp press";
+    }
+    if (/v-up/.test(n)) {
+      return "vup";
+    }
+    if (/cocoon|tuck/.test(n)) {
+      return "tuck";
+    }
+    if (/heel/.test(n)) {
+      return;
+    }
+    if (/reverse crunch/.test(n)) {
+      return /decline/.test(n) ? undefined : "hipraise";
+    }
+    if (load === "medicine-ball") {
+      return "crunch ball";
+    }
+    const plus = load === "dumbbell" ? "goblet" : undefined;
+    if (/sit-?up|negative/.test(n)) {
+      return say(
+        "situp",
+        pick(n, [
+          [/decline/, "decline"],
+          [/butterfly|frog/, "butterfly"],
+        ]),
+        plus,
+      );
+    }
+    if (/standing side/.test(n)) {
+      return "crunch standing cross";
+    }
+    return say(
+      "crunch",
+      pick(n, [
+        [/exercise ball crunch|ball crunches/, "ball"],
+        [/legs/, "up"],
+        [/decline/, "decline"],
+      ]),
+      /cross-body|oblique/.test(n) && "cross",
+      /overhead/.test(n) ? "overhead" : /reach/.test(n) ? "reach" : plus,
+    );
+  },
+
+  "hip-flexion"(e) {
+    const { n, load } = e;
+    if (load === "suspension" || load === "band" || load === "smith") {
+      return;
+    }
+    if (load === "dumbbell") {
+      return;
+    }
+    if (/captain|parallel bars\)$|on parallel/.test(n) && !/l-sit/.test(n)) {
+      return say("hangraise", /oblique/.test(n) ? "side" : "knees", "chair");
+    }
+    if (/l-sit/.test(n)) {
+      return say(
+        "lsit",
+        /tuck/.test(n) ? "tuck" : /straddle/.test(n) && "straddle",
+      );
+    }
+    if (/hanging|toes-to-bar|garhammer/.test(n)) {
+      return say(
+        "hangraise",
+        pick(n, [
+          [/knee|garhammer/, "knees"],
+          [/pike|toes/, "toes"],
+          [/./, "straight"],
+        ]),
+        ALT.test(n) && "alt",
+      );
+    }
+    if (/^knee raises$/.test(n)) {
+      return "hangraise knees";
+    }
+    if (/bent-knee hip/.test(n)) {
+      return "hipraise";
+    }
+    if (/bottoms|butt-up/.test(n)) {
+      return "hipraise straight";
+    }
+    if (/scissors/.test(n)) {
+      return "flutter cross";
+    }
+    if (/knee tuck|leg tucks|leg pull-in/.test(n)) {
+      return say("tuck", /bench/.test(n) && "bench");
+    }
+    if (/toe taps|abdominal press|ball|jackknife/.test(n)) {
+      return;
+    }
+    return say(
+      "legraise",
+      /bench/.test(n) ? "bench" : /standing/.test(n) && "standing",
+    );
+  },
+
+  "trunk-rotation"(e) {
+    const { n, load } = e;
+    if (/pallof/.test(n)) {
+      return say(
+        "pallof",
+        load === "band" && "band",
+        /rotation/.test(n) && "turn",
+      );
+    }
+    if (/chop|cable lift/.test(n)) {
+      return say(
+        "chop",
+        /reverse|low to high|lift/.test(n) ? "low" : "high",
+        load === "band" ? "band" : "cable",
+      );
+    }
+    if (/trunk rotation|core rotation/.test(n)) {
+      return load === "cable" ? "chop level cable" : undefined;
+    }
+    if (/russian|full twist|plate twist/.test(n) && load !== "cable") {
+      return say(
+        "twist",
+        { plate: "plate", "medicine-ball": "ball", dumbbell: "goblet" }[load],
+      );
+    }
+    if (/landmine/.test(n)) {
+      return "landmine";
+    }
+  },
+
+  brace(e) {
+    const { n, load } = e;
+    if (load === "suspension" || load === "kettlebell") {
+      return;
+    }
+    if (/^ab (roller|wheel)/.test(n)) {
+      return "rollout";
+    }
+    if (/rollout/.test(n)) {
+      return /bench/.test(n) ? undefined : "rollout barbell";
+    }
+    if (
+      /copenhagen|draw-in|breathing|stabilization|dragon|lever|pelvic|walking|touch$/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (/dead ?bug/.test(n)) {
+      return say("deadbug", load === "dumbbell" && "dumbbells");
+    }
+    if (/bird|quadriped/.test(n)) {
+      return "birddog";
+    }
+    if (/cat plank|cow-cat/.test(n)) {
+      return "catcow";
+    }
+    if (/saw/.test(n)) {
+      return "plank saw";
+    }
+    if (/hollow/.test(n)) {
+      return "hollow hold";
+    }
+    if (/side plank/.test(n)) {
+      return load === "dumbbell"
+        ? undefined
+        : say("sideplank", /dynamic/.test(n) ? "lift" : "hold");
+    }
+    if (/spider/.test(n)) {
+      return "plank hands spider";
+    }
+    if (/jacks/.test(n)) {
+      return "plank jacks";
+    }
+    if (/shoulder taps/.test(n)) {
+      return "pushup tap";
+    }
+    if (/reach/.test(n)) {
+      return "plank hands reach";
+    }
+    if (/leg lift/.test(n)) {
+      return "plank leg";
+    }
+    return say("plank", /hand/.test(n) && "hands", "hold");
+  },
+
+  "trunk-extension"(e) {
+    const { n, load } = e;
+    if (/superman/.test(n)) {
+      return /kneeling/.test(n)
+        ? "birddog"
+        : /towel/.test(n) || load === "dumbbell"
+          ? undefined
+          : "superman";
+    }
+    if (
+      /side bend|reverse|no hyper|single-leg|ball/.test(n) ||
+      load === "machine"
+    ) {
+      return;
+    }
+    return say("backext", load === "dumbbell" && "goblet");
+  },
+
+  "side-bend"({ n, load }) {
+    if (/ball|machine|high-pulley/.test(n)) {
+      return;
+    }
+    return say("sidebend", TOOL[load]);
+  },
+
+  carry({ n, load }) {
+    if (load === "other") {
+      return;
+    }
+    return say("walk", TOOL[load], /suitcase/.test(n) && "one");
+  },
+};
+
+/** What the rules get wrong or cannot see from the name. */
+const NAMED = {};
+
+const CHECKED = new URL("checked.json", import.meta.url);
+
+/** The movement that shows this exercise, whether or not it has been checked. */
+export function moveOf({ name, ...exercise }) {
+  if (name in NAMED) {
+    return NAMED[name] ?? undefined;
+  }
+  const { movement, kind } = exercise;
+  const n = name.toLowerCase();
+  return RULES[movement ?? kind]?.({ ...exercise, n }) || undefined;
+}
+
+/** The movements the check in body/fit.swift found no fault with. */
+export const checked = new Set(JSON.parse(await readFile(CHECKED, "utf8")));
+
+// On its own it lists every movement to check, or takes the ones that passed.
+if (process.argv[1] === import.meta.filename) {
+  if (process.argv[2] === "-checked") {
+    const passed = (await text(process.stdin)).split("\n").filter(Boolean);
+    await writeFile(CHECKED, `${JSON.stringify(passed.toSorted(), null, 2)}\n`);
+    process.stdout.write(`${passed.length} movements checked\n`);
+  } else {
+    const all = JSON.parse(
+      await readFile(new URL("exercises.json", import.meta.url), "utf8"),
+    );
+    const moves = new Set(
+      all.map((e) => MOVES[e.id] ?? moveOf(e)).filter(Boolean),
+    );
+    process.stdout.write([...moves].join("\n"));
+  }
+}

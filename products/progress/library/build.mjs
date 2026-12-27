@@ -19,6 +19,7 @@ import {
   namedNeeds,
 } from "./words.mjs";
 import { facts, LEVELS } from "./facts.mjs";
+import { checked, moveOf } from "./moves.mjs";
 
 const here = new URL(".", import.meta.url);
 
@@ -481,6 +482,15 @@ const exercises = [...new Set(group.values())]
   })
   .toSorted((a, b) => a.name.localeCompare(b.name, "en"));
 
+const unchecked = new Set();
+for (const exercise of exercises) {
+  const move = exercise.move ?? moveOf(exercise);
+  exercise.move = checked.has(move) ? move : undefined;
+  if (move && !exercise.move) {
+    unchecked.add(move);
+  }
+}
+
 for (const id of Object.keys(MOVES)) {
   if (!taken.has(id)) {
     throw new Error(`"${id}" has a movement, but is not in the library`);
@@ -502,6 +512,7 @@ Kinds: ${count(exercises.map((e) => e.kind))}
 Resistance: ${count(exercises.map((e) => e.load))}
 In several sources: ${exercises.filter((e) => e.sources.length > 1).length}
 With instructions: ${exercises.filter((e) => e.how).length}, with a movement: ${exercises.filter((e) => e.move).length}
+Left without one because it fails the check, or has not been through it: ${unchecked.size}
 Movement taken from the muscle alone: ${guessed.length}${guessed.length ? ` (${guessed.join(", ")})` : ""}
 Left out because no source names a muscle: ${left.length}
 `,
