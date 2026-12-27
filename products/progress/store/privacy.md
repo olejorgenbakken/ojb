@@ -6,6 +6,8 @@ Progress has no account, no ads and no tracking. The developer receives nothing.
 
 What is logged is kept on the iPhone and the Apple Watch: sessions, weights, pain, the goal, places and food. A backup of the device includes it. Deleting the app deletes it.
 
+What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same.
+
 ## Health
 
 Each kind of data is asked for when it is first needed, and each can be refused. The app works without it.

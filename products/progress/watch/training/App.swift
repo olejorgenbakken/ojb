@@ -20,6 +20,7 @@ import WatchKit
           .navigationDestination(isPresented: $training) { SessionPage { training = false } }
       }.tint(.go)
         .task {
+          Shown.connect()
           await Store.shared.open()
           // A session that is going on is what the app is opened for.
           training =
