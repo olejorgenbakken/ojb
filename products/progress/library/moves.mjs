@@ -48,6 +48,207 @@ const slope = (n) =>
   ]);
 
 const RULES = {
+  olympic(e) {
+    const { n, load } = e;
+    if (!["barbell", "dumbbell", "kettlebell"].includes(load)) {
+      return;
+    }
+    if (
+      /bottoms-up|man maker|bent high|double.*alternating|jerk balance|rack delivery|snatch-grip deadlift|sumo/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    if (n.startsWith("front squat")) {
+      return "squat barbell front";
+    }
+    if (n === "clean deadlift") {
+      return "hinge floor barbell";
+    }
+    const one =
+      load !== "barbell" &&
+      /single-arm|alternating|^kettlebell (dead|hang) clean|^open palm|^dumbbell snatch/.test(
+        n,
+      ) &&
+      !n.startsWith("double") &&
+      "one";
+    const tool = TOOL[load];
+    if (/thruster/.test(n)) {
+      return say("thruster", tool, one);
+    }
+    if (/snatch balance/.test(n)) {
+      return "dropsnatch";
+    }
+    if (n === "jerk dip squat") {
+      return "jerkdip barbell";
+    }
+    const hang = /hang|blocks/.test(n) && "hang";
+    if (/pull/.test(n)) {
+      return say(
+        "pull",
+        tool,
+        one,
+        hang,
+        /snatch/.test(n) && "wide",
+        /high/.test(n) && "high",
+      );
+    }
+    const style = pick(n, [
+      [/split (clean|snatch)/, "split"],
+      [/muscle/, "muscle"],
+      [/power|clean (and|&) press/, "power"],
+      [/./, load === "barbell" ? "squat" : "power"],
+    ]);
+    if (/snatch/.test(n)) {
+      return say("snatch", tool, one, hang, style);
+    }
+    if (/clean/.test(n)) {
+      return say(
+        "clean",
+        tool,
+        one,
+        hang,
+        style,
+        pick(n, [
+          [/no overhead/, undefined],
+          [/press/, "press"],
+          [/jerk/, load === "barbell" ? "splitjerk" : "jerk"],
+        ]),
+      );
+    }
+    return say(
+      "jerk",
+      tool,
+      one,
+      pick(n, [
+        [/split|^jerk ol/, "split"],
+        [/squat/, "squat"],
+        [/./, "push"],
+      ]),
+    );
+  },
+  jump({ n, load, oneSided }) {
+    if (load !== "body") {
+      return;
+    }
+    if (/skater|lateral bound to stick/.test(n)) {
+      return "bound";
+    }
+    if (/^bounds$|^single-leg bound/.test(n)) {
+      return n === "bounds" ? "run bound" : undefined;
+    }
+    if (
+      /2-to-1|approach|depth|lateral (box|push)|shuffle|box skip|cone|hurdle|sprint|skipping|quick step|crossover|diagonal|standing long|stride|lateral hop|single-leg butt|quick leap/.test(
+        n,
+      ) &&
+      !n.startsWith("lateral cone")
+    ) {
+      return;
+    }
+    const how = pick(n, [
+      [/bench jump|box jump/, "box"],
+      [/tuck/, "tuck"],
+      [/star/, "star"],
+      [/broad/, "broad"],
+      [/butt/, "butt"],
+      [/frog/, "frog"],
+      [/pogo/, "pogo"],
+      [/split|scissors/, "split"],
+      [/side hop|lateral cone/, "side"],
+      [/snap/, "snap"],
+      [/hop/, "one"],
+      [/vertical|countermovement|rocket/, ""],
+      [/./, "none"],
+    ]);
+    if (how === "none" || (oneSided && how !== "one")) {
+      return;
+    }
+    return say("jump", how);
+  },
+  throw({ n, load }) {
+    if (load !== "medicine-ball" && !/wall ball/.test(n)) {
+      return;
+    }
+    if (/3 point|run release|supine|single-arm/.test(n)) {
+      return;
+    }
+    return pick(n, [
+      [/slam/, "slam"],
+      [/wall ball/, "wallball"],
+      [/chest|return push/, "toss chest"],
+      [/overhead/, "toss over"],
+      [/backward/, "toss back"],
+      [/scoop|mb throw/, "toss scoop"],
+    ]);
+  },
+  cardio({ n, load, name }) {
+    if (
+      /swim|aqua|kick(board| with|ing)|breathing|on water|skating|jump rope/.test(
+        n,
+      )
+    ) {
+      return;
+    }
+    const onMachine = load === "machine";
+    return pick(n, [
+      [/^battle ropes/, "ropes"],
+      [/ball slams/, "slam"],
+      [/^bear crawl/, "crawl"],
+      [/boxing/, "punch"],
+      [
+        /suspen|climbmill|step mill|blaze|wall-hold|arc trainer|versaclimber|retro|jumps|skips|skipping/,
+        "",
+      ],
+      [/burpee/, "burpee"],
+      [/squat thrust/, "burpee thrust"],
+      [/butt kicks|talons/, "run butt"],
+      [/jumping jack/, "jack"],
+      [/mountain climber/, "climber"],
+      [/^high.knees/, "run high"],
+      [/march/, "run march"],
+      [/prowler/, "sled fast"],
+      [/recumbent/, "bike recumbent"],
+      [/assault bike/, "bike air"],
+      [/spin bike|cycling (sprint|intervals)/, "bike spin"],
+      [/bicycling|cycling|steady state ride/, onMachine ? "bike" : "bike spin"],
+      [/elliptical/, "elliptical"],
+      [/rowing/, "rower"],
+      [/ski (erg|machine)/, "skierg"],
+      [/stair/, "stairs"],
+      [/walk|hiking/, onMachine ? "run walk tread" : "run walk"],
+      [/rucking|step jack/, ""],
+      [
+        /run|jogging|sprints|hill climb/,
+        onMachine || /treadmill/.test(name) ? "run tread" : "run",
+      ],
+    ]);
+  },
+  locomotion({ n, load }) {
+    if (load === "sled" && n === "sled push") {
+      return "sled";
+    }
+    return n === "marching high knees"
+      ? "run march"
+      : n === "bear walk 2"
+        ? "crawl"
+        : undefined;
+  },
+  wrist({ n, load }) {
+    if (
+      !["barbell", "dumbbell"].includes(load) ||
+      /pronation|supination|rotations|behind|finger|standing/.test(n)
+    ) {
+      return;
+    }
+    return say(
+      "wrist",
+      TOOL[load],
+      /down|extens/.test(n) && "down",
+      /bench/.test(n) && "bench",
+      /single-arm|eccentric/.test(n) && "one",
+    );
+  },
   press(e) {
     const { n, load } = e;
     const tool = TOOL[load];

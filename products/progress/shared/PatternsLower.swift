@@ -1171,6 +1171,7 @@ extension Patterns {
     }
     m.keys = [(0.5, pass(true))]
     m.stay = 0
+    m.loops = !single
     m.kit = l.kit
     m.weight = l.kit == .trap ? 100 : 24
     m.parts = l.parts
@@ -1187,6 +1188,11 @@ extension Patterns {
       }
       m.keys[0].1.right[0].arm = .loose
       m.keys[0].1.right[0].fist = 0.3
+      // The weight stays in the same hand on the next step.
+      var next = pass(false)
+      (next.arm, next.fist) = (m.keys[0].1.arm, 1)
+      (next.right[0].arm, next.right[0].fist) = (.loose, 0.3)
+      m.back = [(0.5, next)]
     }
     return m
   }

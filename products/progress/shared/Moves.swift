@@ -29,6 +29,12 @@ enum Grip {
   static let out: Float = 0.82, down: Float = 0.408
   /// The knuckles sit nearer the thumb than the wrist does.
   static let aside: Float = 0.194
+  /// The thumb of a fist around nothing: it folds over the fingers.
+  static let closed: [Turn] = [
+    Turn(ix: 0.1197, iy: -0.1328, iz: -0.0822, r: 0.9804),
+    Turn(ix: 0.3612, iy: -0.2714, iz: 0.0591, r: 0.8902),
+    Turn(ix: 0.2931, iy: -0.3355, iz: -0.0258, r: 0.8949),
+  ]
   /// Each joint from the thumb to the little finger, in the hand's own directions: along the
   /// hand, out of the palm, and towards the little finger. A joint turns with the one before it.
   static let fingers: [[Turn]] = [
@@ -39,13 +45,13 @@ enum Grip {
     ],
     [
       Turn(ix: 0.0878, iy: -0.1188, iz: 0.5878, r: 0.7954),
-      Turn(ix: 0, iy: 0, iz: 0.8134, r: 0.5817),
-      Turn(ix: 0, iy: 0, iz: 0.3393, r: 0.9407),
+      Turn(ix: 0.252, iy: -0.1802, iz: 0.7734, r: 0.5531),
+      Turn(ix: 0.0889, iy: -0.2466, iz: 0.3274, r: 0.9078),
     ],
     [
       Turn(ix: 0.031, iy: -0.0406, iz: 0.6056, r: 0.7942),
-      Turn(ix: 0, iy: 0, iz: 0.8134, r: 0.5817),
-      Turn(ix: 0, iy: 0, iz: 0.3329, r: 0.943),
+      Turn(ix: 0.0913, iy: -0.0653, iz: 0.8083, r: 0.578),
+      Turn(ix: 0.0293, iy: -0.0829, iz: 0.3316, r: 0.9393),
     ],
     [
       Turn(ix: -0.0107, iy: 0.0138, iz: 0.6128, r: 0.79), Turn(ix: 0, iy: 0, iz: 0.7509, r: 0.6604),
@@ -53,8 +59,8 @@ enum Grip {
     ],
     [
       Turn(ix: -0.0424, iy: 0.0582, iz: 0.5878, r: 0.8058),
-      Turn(ix: 0, iy: 0, iz: 0.7319, r: 0.6814),
-      Turn(ix: 0, iy: 0, iz: 0.3394, r: 0.9406),
+      Turn(ix: -0.0889, iy: 0.0828, iz: 0.7265, r: 0.6764),
+      Turn(ix: -0.043, iy: 0.1191, iz: 0.3367, r: 0.9331),
     ],
   ]
 }
@@ -143,11 +149,21 @@ struct Move {
   var flies = false
   /// The point the back turns about when it leans on something.
   var leans: V3?
+  /// Left and right take turns and it never goes backwards, as in walking. One turn takes `lower`.
+  var loops = false
+  /// Another way back than the way there, from 0 at the turn to 1 at the start.
+  var back: [(Float, Pose)] = []
+  /// The places follow a clock of their own, as in a lift with a slow and a quick part.
+  var timed = false
+  /// Times go to 1 at the turn, and on to 2 when the way back is another.
+  var last: Float { back.isEmpty ? 1 : 2 }
   var sides: [Side] { [Side(turn: turn)] + more }
   /// The camera moves while the body rests between two repetitions.
   static let hold = 0.35
   var rest: Double { more.isEmpty ? Self.hold : 1.2 }
-  var whole: Double { lower + stay + lift + rest }
+  var whole: Double {
+    loops ? lower * 2 * max(1, (2 / lower).rounded()) : lower + stay + lift + rest
+  }
   /// What the example lifts, when the name does not say.
   var weight: Double?
   /// What to lift today.
@@ -326,12 +342,19 @@ extension Body {
           clear
           ?? (arm.onChest ? place["chest"]! + chest.act(flip(hand) - rest["chest"]!) : flip(hand))
         // The hand turns with the forearm, and the forearm goes where the hand is.
-        for _ in 0..<8 {
-          let wrist =
+        var last: V3?
+        for _ in 0..<24 {
+          var wrist =
             held
             - (own.fist > 0.5
               ? grip * Grip.out + palm * Grip.down - curl * k * Grip.aside
               : .zero)
+          // Halfway each time, or a folded arm swings between two answers.
+          if let last {
+            if simd_length(wrist - last) < 0.002 { break }
+            wrist = (wrist + last) / 2
+          }
+          last = wrist
           bend(to: wrist)
           straighten()
         }
@@ -403,14 +426,19 @@ extension Body {
       put("twist" + s, Turn(angle: wrap(roll) * 0.5, axis: fore) * twist)
       put("hand" + s, turnHand)
       let frame = Turn(simd_float3x3(grip, palm, curl))
+      let fist = own.fist
       for (finger, joints) in Grip.fingers.enumerated() {
         var bent = Turn(ix: 0, iy: 0, iz: 0, r: 1)
         // On a flat hand the thumb lies in the plane of the palm.
         if finger == 0, own.fist < 0 { bent = about(V3(1, 0, 0), 24 * own.fist * k) }
         for (joint, bend) in joints.enumerated() {
-          let mirrored = Turn(
-            ix: bend.imag.x * k, iy: bend.imag.y * k, iz: bend.imag.z, r: bend.real)
-          bent *= simd_slerp(Turn(ix: 0, iy: 0, iz: 0, r: 1), mirrored, max(0, own.fist))
+          let flipped = { (turn: Turn) in
+            Turn(ix: turn.imag.x * k, iy: turn.imag.y * k, iz: turn.imag.z, r: turn.real)
+          }
+          bent *=
+            finger == 0 && fist > 1
+            ? simd_slerp(flipped(bend), flipped(Grip.closed[joint]), min(1, fist - 1))
+            : simd_slerp(Turn(ix: 0, iy: 0, iz: 0, r: 1), flipped(bend), max(0, min(1, fist)))
           put("finger\(finger + 1)\(joint + 1)" + s, frame * bent * frame.inverse * turnHand)
         }
       }
@@ -504,12 +532,33 @@ extension Body {
   /// Where the body is at one time, through every place on the way, without corners.
   func pose(_ move: Move, _ t: Float) -> Pose {
     let move = settled(move)
-    guard !move.keys.isEmpty else { return mix(move, move.from, move.to, t) }
-    let stops = [(0, move.from)] + move.keys + [(1, move.to)]
+    guard !move.keys.isEmpty || t > 1 else { return mix(move, move.from, move.to, t) }
+    let returns = t > 1 && !move.loops
+    let t = returns ? t - 1 : t
+    let stops =
+      returns
+      ? [(0, move.to)] + move.back + [(1, move.from)]
+      : [(0, move.from)] + move.keys + [(1, move.to)]
     func at(_ t: Float) -> Pose {
       let i = min(stops.count - 1, stops.firstIndex { $0.0 > t } ?? stops.count - 1)
       let (a, b) = (stops[i - 1], stops[i])
       return mix(move, a.1, b.1, (t - a.0) / (b.0 - a.0))
+    }
+    if move.loops {
+      let step = { (t: Float) -> Pose in
+        let turn = Int(t.rounded(.down))
+        let pose = at(t - Float(turn))
+        guard turn % 2 != 0 else { return pose }
+        var other = pose.mirrored
+        if [.dumbbell, .kettlebell].contains(move.kit) {
+          // What is carried in one hand stays there.
+          let right = pose.right.first ?? pose
+          (other.arm, other.fist) = (pose.arm, pose.fist)
+          other.other { ($0.arm, $0.fist) = (right.arm, right.fist) }
+        }
+        return other
+      }
+      return mix(move, step(t - 0.09), step(t + 0.09), 0.5)
     }
     let near = min(0.07, t, 1 - t)
     return near < 0.001 ? at(t) : mix(move, at(t - near), at(t + near), 0.5)
@@ -517,13 +566,14 @@ extension Body {
   /// The same movement with the hips where they have to be to stand in balance or to lie on
   /// something. It is worked out once.
   private func settled(_ move: Move) -> Move {
-    let all = [move.from, move.to] + move.keys.map(\.1)
+    let all = [move.from, move.to] + (move.keys + move.back).map(\.1)
     guard all.contains(where: { $0.load != nil || $0.rests != nil }) else { return move }
     if let done, done.name == move.name { return done }
     var new = move
     new.from = settled(move.from)
     new.to = settled(move.to)
     new.keys = move.keys.map { ($0.0, settled($0.1)) }
+    new.back = move.back.map { ($0.0, settled($0.1)) }
     done = new
     return new
   }
@@ -641,15 +691,32 @@ extension Body {
 
   /// Where the movement is after so many seconds: slowly with the weight, faster against it.
   func stand(_ move: Move, after seconds: Double, gear: Gear) {
+    if move.loops {
+      let t = (seconds / move.lower).truncatingRemainder(dividingBy: 2)
+      stand(move, at: Float(t), gear: gear)
+      return
+    }
     let t = seconds.truncatingRemainder(dividingBy: move.whole)
     // As smooth as people move: Flash and Hogan 1985, doi 10.1523/JNEUROSCI.05-07-01688.1985.
-    func ease(_ x: Double) -> Float {
+    func ease(_ x: Double, timed: Bool = false) -> Float {
       let x = max(0, min(1, x))
+      if timed {
+        // Its places have their own times, so only the start and the stop are soft.
+        let soft = 0.12
+        let top = 1 / (1 - soft)
+        if x < soft { return Float(top * x * x / (2 * soft)) }
+        if x > 1 - soft { return Float(1 - top * (1 - x) * (1 - x) / (2 * soft)) }
+        return Float(top * (x - soft / 2))
+      }
       return Float(x * x * x * (10 - 15 * x + 6 * x * x))
     }
     let turned = move.lower + move.stay
+    let gone = ease((t - turned) / move.lift, timed: move.timed && !move.back.isEmpty)
     stand(
-      move, at: t < turned ? ease(t / move.lower) : 1 - ease((t - turned) / move.lift), gear: gear)
+      move,
+      at: t < turned
+        ? ease(t / move.lower, timed: move.timed) : move.back.isEmpty ? 1 - gone : 1 + gone,
+      gear: gear)
   }
 }
 extension Turn {

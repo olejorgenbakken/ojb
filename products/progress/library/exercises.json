@@ -981,6 +981,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "run walk",
   "how": [
    "Walk for 1m30s at about 4.5 km/h",
    "Jog for 30 s at 7 km/h"
@@ -1142,6 +1143,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean kettlebells one hang power",
   "how": [
    "Hold two kettlebells hanging, with your butt pushed back and eyes straight ahead",
    "Extend your legs and hips to pull one to your shoulder, rotating your wrist",
@@ -2018,6 +2020,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "bike air",
   "how": [
    "Set the seat so your knees bend slightly at full pedal extension",
    "Grip the moving handles firmly",
@@ -2050,6 +2053,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "run tread",
   "how": [
    "Step onto the curved belt and start with short, light steps",
    "Drive your feet backward beneath your hips to speed up the belt",
@@ -2608,6 +2612,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "toss back",
   "how": [
    "Stand a few meters in front of a partner, both facing the same way",
    "Hold the ball between your legs and squat down",
@@ -2736,6 +2741,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "slam",
   "how": [
    "Stand with feet about shoulder-width apart, holding the ball at chest height",
    "Drive your hips forward and lift the ball overhead, rising onto your toes",
@@ -4457,6 +4463,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "clean barbell power press",
   "how": [
    "Grip the bar slightly wider than your shoulders with a flat back and the bar at your shins",
    "Pull it up close to your body, then extend forcefully as if jumping",
@@ -5237,6 +5244,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "snatch barbell muscle",
   "how": [
    "Hold the bar at mid thigh with a wide grip, hips low and chest up",
    "Drive up through your hips, knees and ankles as quickly as possible",
@@ -5342,6 +5350,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "snatch barbell power",
   "how": [
    "Take a wide grip with the bar near your shins, hips low and chest up",
    "Drive the bar up fast and close to your body until you are fully extended",
@@ -5919,6 +5928,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "snatch barbell squat",
   "how": [
    "Grip the bar wider than your shoulders with a flat back and hips low",
    "Lift it close to your legs, then extend explosively from mid thigh and shrug",
@@ -6242,6 +6252,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "thruster barbell",
   "how": [
    "Do a front squat",
    "At the top, push the bar above your head",
@@ -6412,6 +6423,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "wrist barbell",
   "how": [
    "Sit with your forearms on your thighs and wrists hanging over your knees",
    "Hold a barbell with palms up and hands shoulder-width apart",
@@ -6454,6 +6466,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "ropes",
   "how": [
    "Stand facing an anchored rope with one end in each hand, arms at your sides",
    "Raise one arm to shoulder level as quickly as you can",
@@ -6492,6 +6505,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "ropes",
   "how": [
    "Hold the rope ends at arm's length in front of your hips, hands shoulder-width apart",
    "Brace your core",
@@ -6571,6 +6585,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "crawl",
   "sources": [
    "movekit/bear-crawl"
   ]
@@ -6688,6 +6703,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "crawl",
   "how": [
    "Rest your weight on your palms and the balls of your feet, close to a pushup position",
    "Step with your right palm and left foot, then your left palm and right foot",
@@ -6952,6 +6968,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "move": "jump box",
   "how": [
    "Stand 1-2 feet from a box or bench, feet shoulder width apart",
    "Do a short squat and swing your arms behind you",
@@ -7873,6 +7890,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "bike spin",
   "how": [
    "Sit on the bike and adjust the seat to your height"
   ],
@@ -7902,6 +7920,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "bike",
   "how": [
    "Sit on the bike and adjust the seat to your height",
    "Start pedaling and choose the manual setting or a program",
@@ -9013,6 +9032,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "run bound",
   "sources": [
    "movekit/bounds"
   ]
@@ -9085,6 +9105,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump box",
   "how": [
    "Jump from standing onto the box",
    "Stretch your body tall",
@@ -9130,6 +9151,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump box",
   "how": [
    "Stand an arm's length from the box, legs slightly bent and arms at your sides",
    "Swing your arms and jump up and forward, landing on the box with both feet at once",
@@ -9344,6 +9366,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "punch",
   "sources": [
    "wger/2542"
   ]
@@ -9564,6 +9587,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "jump broad",
   "how": [
    "Stand in a partial squat with feet shoulder-width apart, facing a soft landing area",
    "Swing your arms, dip your legs and jump forward as far as you can",
@@ -9776,6 +9800,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "burpee",
   "how": [
    "From standing, squat down and place your hands on the floor",
    "Kick your feet back into a plank and do a push-up",
@@ -9872,6 +9897,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "run butt",
   "how": [
    "Stand upright with your feet hip-width apart",
    "Jog in place, kicking your heels back to or close to your glutes",
@@ -13548,6 +13574,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "toss over",
   "how": [
    "Stand facing a wall or partner with the ball behind your head in both hands",
    "Stretch back as far as possible, then throw the ball forward forcefully",
@@ -13858,6 +13885,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "toss chest",
   "how": [
    "Kneel facing a wall or partner and hold the ball tight to your chest",
    "Explode forward with your hips and push the ball as hard as possible",
@@ -13898,6 +13926,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "toss chest",
   "how": [
    "Kneel and hold a medicine ball tight to your chest with both hands",
    "Explode forward with your hips and push the ball as far as possible",
@@ -14512,6 +14541,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean barbell squat",
   "how": [
    "Grip the bar just outside your legs, hips low, back straight and chest up",
    "Drive through your heels, then jump up through hips, knees and ankles past mid-thigh",
@@ -14596,6 +14626,7 @@
   "support": "free",
   "back": 2,
   "level": "beginner",
+  "move": "hinge floor barbell",
   "how": [
    "Stand with feet under your hips and grip the bar overhand, about shoulder-width",
    "Squat to the bar with your spine extended and your shoulders in front of the bar",
@@ -14642,6 +14673,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean barbell hang squat",
   "how": [
    "Grip the bar on the blocks just outside your legs, back straight and chest up",
    "Drive through your heels to full extension with straight arms, then shrug hard",
@@ -14688,6 +14720,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "pull barbell",
   "how": [
    "Grip the bar just outside your legs, hips low, back straight and chest up",
    "Drive through your heels to lift the bar above your knees, back angle unchanged",
@@ -15517,6 +15550,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "jump",
   "how": [
    "Stand with your feet shoulder-width apart",
    "Dip quickly into a shallow squat, then jump as high as possible with an arm swing",
@@ -16161,6 +16195,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "bike spin",
   "sources": [
    "wger/177"
   ]
@@ -16186,6 +16221,7 @@
   "load": "machine",
   "needs": [],
   "level": "beginner",
+  "move": "bike",
   "sources": [
    "movekit/cycling-cooldown"
   ]
@@ -16212,6 +16248,7 @@
   "load": "machine",
   "needs": [],
   "level": "intermediate",
+  "move": "bike spin",
   "sources": [
    "movekit/cycling-intervals"
   ]
@@ -16237,6 +16274,7 @@
   "load": "machine",
   "needs": [],
   "level": "intermediate",
+  "move": "bike spin",
   "sources": [
    "movekit/cycling-sprint"
   ]
@@ -16262,6 +16300,7 @@
   "load": "machine",
   "needs": [],
   "level": "beginner",
+  "move": "bike",
   "sources": [
    "movekit/cycling-warmup"
   ]
@@ -17616,6 +17655,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "jerk kettlebells push",
   "how": [
    "Clean two kettlebells to your shoulders with your palms facing forward",
    "Dip your knees with your torso upright, then drive up through your heels",
@@ -17701,6 +17741,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "snatch kettlebells power",
   "how": [
    "Place two kettlebells behind your feet, bend your knees and sit back to pick them up",
    "Swing the kettlebells forcefully between your legs, then reverse direction",
@@ -17781,6 +17822,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump butt",
   "how": [
    "Stand with your knees slightly bent",
    "Squat a short distance, then immediately jump as high as you can",
@@ -18530,6 +18572,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean dumbbells power",
   "how": [
    "Stand with feet shoulder width apart and lower the dumbbells to the floor, hips back",
    "Jump up hard, keeping your arms straight until your body is fully extended",
@@ -19777,6 +19820,7 @@
   ],
   "support": "free",
   "back": 2,
+  "move": "clean dumbbells hang power",
   "how": [
    "Stand tall with the dumbbells at your sides",
    "Hinge at your hips to lower them to your knees",
@@ -20500,6 +20544,7 @@
   ],
   "support": "free",
   "back": 2,
+  "move": "clean dumbbells muscle press",
   "how": [
    "Stand holding a dumbbell in each hand at your thighs",
    "Drive through your hips and knees and pull the dumbbells to your shoulders, no squat",
@@ -21325,7 +21370,6 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
-  "move": "raise rear seated dumbbells",
   "sources": [
    "movekit/dumbbell-seated-rear-delt-fly"
   ]
@@ -21662,6 +21706,7 @@
   "back": 2,
   "level": "advanced",
   "oneSided": true,
+  "move": "clean dumbbells one power press",
   "sources": [
    "movekit/dumbbell-single-arm-clean-and-press"
   ]
@@ -21939,6 +21984,7 @@
   ],
   "support": "free",
   "back": 2,
+  "move": "snatch dumbbells one power",
   "how": [
    "Place the dumbbell between your feet, chest up, back flat and shoulders above your hips",
    "Drive up hard with your legs, elbow high and dumbbell close to your body",
@@ -22417,6 +22463,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "thruster dumbbells",
   "how": [
    "Rest the dumbbells on your shoulders and squat down",
    "Push up to standing and raise the dumbbells overhead",
@@ -22850,6 +22897,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "wrist dumbbells",
   "how": [
    "Sit on a bench with your forearms on your thighs and wrists hanging over your knees",
    "Hold the weight with your palms up and hands shoulder width apart",
@@ -22893,6 +22941,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "wrist dumbbells down",
   "how": [
    "Hold two dumbbells with an overhand grip and lay your forearms across your knees",
    "Let your wrists bend down fully",
@@ -23645,6 +23694,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "elliptical",
   "how": [
    "Step onto the elliptical",
    "Choose the manual setting or a program from the menu",
@@ -23677,6 +23727,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "elliptical",
   "sources": [
    "wger/962"
   ]
@@ -25128,6 +25179,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "jump frog",
   "how": [
    "Put your hands behind your head and squat with your torso upright and head up",
    "Jump forward several feet",
@@ -25353,6 +25405,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump box",
   "how": [
    "Stand with feet shoulder width apart, 1-2 feet from the box",
    "Do a short squat and swing your arms behind you",
@@ -25847,6 +25900,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "squat barbell front",
   "how": [
    "Rest the bar on your front shoulders, held with your fingers in a clean grip",
    "Sit down between your legs until your hamstrings touch your calves",
@@ -26754,7 +26808,6 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
-  "move": "row seated machine",
   "sources": [
    "movekit/hammer-strength-iso-lateral-row"
   ]
@@ -27148,6 +27201,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean barbell hang squat",
   "how": [
    "Hold the bar at mid thigh, back straight and leaning slightly forward",
    "Extend your hips, knees and ankles hard and shrug your shoulders",
@@ -27197,6 +27251,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean barbell hang squat",
   "how": [
    "Hold the bar just below your knees with your back straight",
    "Extend your hips, knees and ankles hard, then shrug and bend your arms",
@@ -27249,6 +27304,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean barbell hang power",
   "sources": [
    "movekit/hang-power-clean"
   ]
@@ -27291,6 +27347,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "snatch barbell hang squat",
   "how": [
    "Hold the bar at your hips with a wide grip and your knees slightly bent",
    "Extend your legs and hips hard, then shrug",
@@ -27341,6 +27398,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "snatch barbell hang squat",
   "how": [
    "Hold the bar just below your knees with a wide grip, knees slightly bent",
    "Extend your legs and hips hard, then shrug",
@@ -27618,6 +27676,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "dropsnatch",
   "how": [
    "Hold a light bar across your back shoulders, feet turned out",
    "Dip your knees slightly and pop up to unload the bar",
@@ -27946,6 +28005,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "run high",
   "how": [
    "Stand upright with your feet hip width apart",
    "Run in place, driving each knee as high as possible toward your chest",
@@ -28112,6 +28172,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "run high",
   "sources": [
    "movekit/high-knees-running"
   ]
@@ -28177,6 +28238,7 @@
   ],
   "joints": "compound",
   "level": "beginner",
+  "move": "run walk",
   "how": [
    "Walk on trails, hills or uneven ground in supportive footwear",
    "Take shorter, controlled steps uphill and downhill",
@@ -28213,6 +28275,7 @@
   "load": "machine",
   "needs": [],
   "level": "intermediate",
+  "move": "run tread",
   "sources": [
    "movekit/hill-climb-repeats"
   ]
@@ -28235,6 +28298,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "run",
   "how": [
    "Start at the base of a moderate hill",
    "Sprint up at maximum effort with high knees and pumping arms",
@@ -30187,6 +30251,7 @@
   "load": "machine",
   "needs": [],
   "level": "beginner",
+  "move": "run walk tread",
   "sources": [
    "movekit/incline-treadmill-walk"
   ]
@@ -30213,6 +30278,7 @@
   "load": "machine",
   "needs": [],
   "level": "beginner",
+  "move": "bike spin",
   "sources": [
    "movekit/indoor-cycling-spin"
   ]
@@ -30949,6 +31015,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "jerkdip barbell",
   "how": [
    "Rack the bar on your front shoulders with your feet under your hips",
    "Dip by bending your knees forward without moving your hips back",
@@ -30991,6 +31058,7 @@
   ],
   "support": "free",
   "back": 2,
+  "move": "jerk barbell split",
   "how": [
    "Hold the bar in front on your shoulders",
    "Bend and extend your knees to push the bar up, then dive under it",
@@ -31069,6 +31137,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "run tread",
   "how": [
    "Step onto the treadmill and choose a manual setting or a program",
    "Jog with proper posture",
@@ -31178,6 +31247,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "jack",
   "how": [
    "Stand upright with your feet together and arms at your sides",
    "Jump your feet out while raising your arms overhead",
@@ -31543,6 +31613,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "clean kettlebells power press",
   "sources": [
    "movekit/double-kettlebell-clean-and-press",
    "wger/1360"
@@ -31609,6 +31680,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean kettlebells one power",
   "how": [
    "Place the kettlebell between your feet and push your butt back",
    "Extend your legs and hips to bring it to your shoulder, rotating your wrist",
@@ -31974,6 +32046,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean kettlebells one hang power",
   "how": [
    "Place the kettlebell between your feet and push your butt back",
    "Extend your legs and hips to bring it to your shoulder, rotating your wrist",
@@ -32796,6 +32869,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "thruster kettlebells",
   "how": [
    "Clean two kettlebells to your shoulders",
    "Squat as low as you can with an upright, straight back",
@@ -34601,6 +34675,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "bound",
   "how": [
    "Stand on one leg with your knee slightly bent",
    "Jump explosively sideways toward the opposite leg",
@@ -34687,6 +34762,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump side",
   "how": [
    "Stand side-on at the end of a row of cones set several feet apart",
    "Dip your knees, then immediately jump up and sideways over the cone",
@@ -35762,7 +35838,6 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
-  "move": "row seated machine",
   "how": [
    "Set the seat so the handles are at chest level, then grasp them",
    "Pull the handles towards your torso, drawing your shoulder blades back",
@@ -36036,6 +36111,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "wrist dumbbells down one",
   "sources": [
    "movekit/loaded-wrist-extensor-eccentric"
   ]
@@ -36067,6 +36143,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "wrist dumbbells one",
   "sources": [
    "movekit/loaded-wrist-flexor-eccentric"
   ]
@@ -36184,6 +36261,7 @@
   "load": "machine",
   "needs": [],
   "level": "intermediate",
+  "move": "run tread",
   "sources": [
    "movekit/long-run"
   ]
@@ -38244,7 +38322,6 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
-  "move": "row seated machine",
   "sources": [
    "movekit/machine-neutral-row"
   ]
@@ -38725,7 +38802,6 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
-  "move": "row seated machine under",
   "sources": [
    "movekit/machine-underhand-row"
   ]
@@ -38825,6 +38901,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "run march",
   "sources": [
    "wger/1584"
   ]
@@ -38856,6 +38933,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "run march",
   "how": [
    "Stand tall with your abs engaged",
    "Lift one knee toward your chest as high as is comfortable",
@@ -38906,6 +38984,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "toss scoop",
   "sources": [
    "movekit/medicine-ball-throw"
   ]
@@ -39006,6 +39085,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "toss chest",
   "how": [
    "Face a partner or a wall and hold the ball at your torso with both hands",
    "Pull the ball to your chest, then throw it by extending your elbows",
@@ -39086,6 +39166,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "toss scoop",
   "how": [
    "Stand in a half squat with the ball hanging near your feet",
    "Thrust your hips forward and extend your legs to jump up",
@@ -39131,6 +39212,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "slam",
   "sources": [
    "movekit/medicine-ball-slam"
   ]
@@ -40581,6 +40663,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "clean kettlebells one power",
   "how": [
    "Place one kettlebell between your feet",
    "Extend your legs and hips to raise it towards your shoulders",
@@ -40859,6 +40942,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "slam",
   "how": [
    "Stand with feet shoulder width apart and hold a medicine ball in both hands",
    "Raise the ball above your head and fully extend your body",
@@ -41109,6 +41193,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "wrist dumbbells down bench",
   "how": [
    "Kneel facing a flat bench with a dumbbell in each hand, palms down",
    "Rest your forearms on the bench with your wrists hanging over the edge",
@@ -41145,6 +41230,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "wrist barbell down bench",
   "how": [
    "Kneel facing a flat bench and hold a barbell with your palms down",
    "Rest your forearms on the bench with your wrists hanging over the edge",
@@ -41181,6 +41267,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "wrist barbell bench",
   "how": [
    "Kneel facing a flat bench and hold a barbell with your palms up",
    "Rest your forearms on the bench with your wrists hanging over the edge",
@@ -41217,6 +41304,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "wrist dumbbells bench",
   "how": [
    "Kneel facing a flat bench with a dumbbell in each hand, palms up",
    "Rest your forearms on the bench with your wrists hanging over the edge",
@@ -42845,6 +42933,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump pogo",
   "how": [
    "Stand upright with feet hip width apart and knees slightly bent",
    "Make quick, low jumps using mainly your ankles",
@@ -42957,6 +43046,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean barbell hang power",
   "how": [
    "Grip the bar on the boxes just outside your legs, hips low and back straight",
    "Drive through your heels, then jump up through your hips, knees and ankles",
@@ -43010,6 +43100,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "clean barbell power",
   "how": [
    "Squat and grip the bar outside your knees, back flat and chest up",
    "Extend your hips and knees to lift, keeping the bar close and your arms straight",
@@ -43095,6 +43186,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "snatch barbell hang power",
   "how": [
    "Take a wide grip on the bar on blocks, with hips low and chest up",
    "Drive through your heels, then extend your hips, knees and ankles fast",
@@ -43560,6 +43652,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "sled fast",
   "how": [
    "Load the sled so it takes effort but does not slow you down much",
    "Hold the handles with your arms extended and lean into the sled",
@@ -43930,6 +44023,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "jerk barbell push",
   "how": [
    "Stand with the bar on the front of your shoulders and feet under your hips",
    "Dip slightly by bending your knees, without moving your hips back",
@@ -44892,6 +44986,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "bike recumbent",
   "how": [
    "Sit on the bike and adjust the seat to your height",
    "Start pedaling and choose the manual setting or a program",
@@ -44921,6 +45016,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "bike recumbent",
   "how": [
    "Sit on the bike",
    "Set the level and time",
@@ -45027,6 +45123,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "toss chest",
   "how": [
    "Stand in an athletic 2 or 3 point stance facing a partner with a medicine ball",
    "At the signal, move into position to receive the pass",
@@ -46384,6 +46481,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump",
   "how": [
    "Stand relaxed with feet shoulder width apart and arms close to your body",
    "Squat halfway down, then jump as high as you can",
@@ -46845,6 +46943,7 @@
   "load": "machine",
   "needs": [],
   "level": "intermediate",
+  "move": "rower",
   "sources": [
    "movekit/rowing-intervals"
   ]
@@ -46870,6 +46969,7 @@
   "helps": [],
   "load": "machine",
   "needs": [],
+  "move": "rower",
   "how": [
    "Sit on a rowing machine with your back straight"
   ],
@@ -46902,7 +47002,6 @@
   ],
   "support": "guided",
   "back": 0,
-  "move": "row seated machine",
   "how": [
    "Sit with your upper body upright and hold a narrow grip",
    "Tighten your muscles and pull slowly towards your chest",
@@ -46943,6 +47042,7 @@
   "load": "machine",
   "needs": [],
   "level": "intermediate",
+  "move": "rower",
   "sources": [
    "movekit/rowing-sprint"
   ]
@@ -47053,6 +47153,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "rower",
   "how": [
    "Sit on the rower with your heels on the foot pedals and straps secured",
    "Start with your knees against your chest and your upper body leaning slightly forward",
@@ -47224,6 +47325,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "run",
   "sources": [
    "movekit/trail-run"
   ]
@@ -47249,6 +47351,7 @@
   "load": "body",
   "needs": [],
   "level": "beginner",
+  "move": "run",
   "sources": [
    "movekit/running-cooldown"
   ]
@@ -47275,6 +47378,7 @@
   "load": "body",
   "needs": [],
   "level": "intermediate",
+  "move": "run",
   "sources": [
    "movekit/running-intervals"
   ]
@@ -47297,6 +47401,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "run",
   "how": [
    "Start at an easy, sustainable pace on a flat road, path or track",
    "Stay upright with relaxed shoulders and let your arms swing naturally",
@@ -47558,6 +47663,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump split",
   "how": [
    "Start in a lunge with your rear knee nearly touching the ground",
    "Jump as high as you can and swing your arms",
@@ -47859,7 +47965,6 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
-  "move": "raise rear seated dumbbells",
   "how": [
    "Sit on the end of a bench, lean forward with a straight back and pick up the dumbbells",
    "Lift them straight out to the sides until your arms are parallel to the floor",
@@ -48364,6 +48469,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "wrist dumbbells down",
   "how": [
    "Sit with your forearms on your thighs, palms down and wrists over the edge",
    "Curl your wrists up",
@@ -48398,6 +48504,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "wrist dumbbells",
   "how": [
    "Sit with your forearms on your thighs, palms up and wrists over the edge",
    "Curl your wrists up",
@@ -49158,6 +49265,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "wrist barbell",
   "how": [
    "Sit with your forearms on your thighs and hold a barbell palms up at shoulder width",
    "Lower the bar as far as possible with a tight grip",
@@ -49192,6 +49300,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "wrist barbell down",
   "how": [
    "Sit with your forearms on your thighs and hold a barbell palms down at shoulder width",
    "Lower the bar as far as possible with a tight grip",
@@ -49284,7 +49393,6 @@
   ],
   "support": "supported",
   "back": 0,
-  "move": "raise rear seated dumbbells",
   "how": [
    "Sit bent forward 45 degrees with your arms fully stretched out",
    "Raise your arms to shoulder height",
@@ -49322,7 +49430,6 @@
   ],
   "support": "guided",
   "back": 0,
-  "move": "row seated machine",
   "how": [
    "Sit at the machine with your chest up",
    "Pull and squeeze your shoulder blades together at the end",
@@ -49457,6 +49564,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "move": "wrist dumbbells down one",
   "how": [
    "Sit with a dumbbell in one hand, forearm on your thigh and palm down",
    "Lower the dumbbell as far as possible with a tight grip",
@@ -49491,6 +49599,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "wrist dumbbells one",
   "how": [
    "Sit with a dumbbell in one hand, forearm on your thigh and palm up",
    "Lower the dumbbell as far as possible with a tight grip",
@@ -49878,6 +49987,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "punch",
   "how": [
    "Stand in a boxing stance with hands guarding your face and knees slightly bent",
    "Throw combinations of jabs, crosses, hooks and uppercuts into the air",
@@ -50522,6 +50632,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "run",
   "how": [
    "Set two markers a fixed distance apart, commonly 10 to 20 meters",
    "Sprint from one marker to the other and touch the ground or line",
@@ -51736,6 +51847,7 @@
   "back": 2,
   "level": "intermediate",
   "oneSided": true,
+  "move": "snatch dumbbells one power",
   "sources": [
    "movekit/single-arm-dumbbell-snatch"
   ]
@@ -52060,6 +52172,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean kettlebells one power",
   "how": [
    "Place a kettlebell between your feet",
    "Push your butt back and look forward as you bend down to grab it",
@@ -52100,6 +52213,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean kettlebells one power jerk",
   "how": [
    "Extend your legs and hips to pull the kettlebell to your shoulder, palm turning forward",
    "Dip your knees with your torso upright, then drive through your heels and press overhead",
@@ -52182,6 +52296,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "jerk kettlebells one push",
   "how": [
    "Extend your legs and hips to pull the kettlebell to your shoulder, palm turning forward",
    "Dip your knees with your torso upright, then drive through your heels and press overhead",
@@ -52354,6 +52469,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "snatch kettlebells one power",
   "how": [
    "Stand over the kettlebell with bent knees and your butt pushed back",
    "Look straight ahead and swing it back between your legs",
@@ -52399,6 +52515,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "jerk kettlebells one split",
   "how": [
    "Extend your legs and hips to pull the kettlebell to your shoulder, palm turning forward",
    "Dip your knees with your torso upright, then drive through your heels and press overhead",
@@ -52442,6 +52559,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "snatch kettlebells one split",
   "how": [
    "Hold a kettlebell in one hand and squat toward the floor",
    "Extend your hips, knees and ankles to raise it overhead in one uninterrupted motion",
@@ -52690,6 +52808,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean kettlebells one power",
   "how": [
    "Place the kettlebell between your feet and grab the handle with one hand",
    "Raise it rapidly and let it flip so the ball lands in your palm",
@@ -53772,6 +53891,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "jump one",
   "sources": [
    "movekit/single-leg-hop"
   ]
@@ -53803,6 +53923,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump one",
   "how": [
    "Stand on one leg in front of a line of cones with the opposite knee raised",
    "Hop forward over each cone, jumping and landing on the same leg",
@@ -54438,6 +54559,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "bound",
   "how": [
    "Take a half squat position, side-on to your direction of travel",
    "Swing your lead leg inward and shift your weight to the outside leg",
@@ -54510,6 +54632,7 @@
   "load": "machine",
   "needs": [],
   "level": "intermediate",
+  "move": "skierg",
   "sources": [
    "movekit/ski-erg"
   ]
@@ -54534,6 +54657,7 @@
   ],
   "load": "machine",
   "needs": [],
+  "move": "skierg",
   "how": [
    "Stand with feet hip-width apart and grip the handles overhead, palms facing in",
    "Drive your butt back and pull your arms straight down past your knees",
@@ -54758,6 +54882,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "sled",
   "how": [
    "Grab the handles and lean into the sled with your arms fully extended",
    "Push the sled as fast as possible, extending your hips and knees"
@@ -55865,7 +55990,6 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
-  "move": "upright smith one",
   "how": [
    "Hold the bar at thigh level with one hand in a wide grip and stand up straight",
    "Raise your upper arm with the elbow pointed out until it is parallel to the floor",
@@ -56239,6 +56363,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump snap",
   "how": [
    "Stand on your toes with your arms overhead, as tall as you can",
    "Do a small hop with both feet just off the ground",
@@ -56288,6 +56413,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "dropsnatch",
   "how": [
    "Hold the bar across the back of your shoulders with a wide snatch grip",
    "Dip and drive your knees abruptly to pop the bar, then drive yourself under it",
@@ -56337,6 +56463,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "snatch barbell hang squat",
   "how": [
    "Take a wide grip on the bar on blocks, hips low, chest up, shoulders just in front of it",
    "Drive through your heels, then extend hips, knees and ankles to speed the bar up",
@@ -56380,6 +56507,7 @@
   ],
   "support": "free",
   "back": 2,
+  "move": "snatch barbell squat",
   "how": [
    "Take a wide grip and pull the bar slowly from the ground until it clears your knees",
    "Explosively extend your hips, pull the bar up and dive under it",
@@ -56433,6 +56561,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "pull barbell wide",
   "how": [
    "Take a wide snatch grip with the bar near your shins and your shoulders over it",
    "Push through your whole foot and keep the same back angle until it passes your knees",
@@ -56573,6 +56702,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "pull barbell wide high",
   "how": [
    "Hold a light barbell just below your kneecaps",
    "Use your hips to lift it explosively to shoulder level"
@@ -57073,6 +57203,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean barbell split",
   "how": [
    "Grip the bar just outside your legs, hips low, back straight and chest up",
    "Drive through your heels, then extend hips, knees and ankles in a jumping motion",
@@ -57123,6 +57254,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "jerk barbell split",
   "how": [
    "Hold the bar on the front of your shoulders with your feet under your hips",
    "Dip slightly without moving your hips back, then drive up powerfully",
@@ -57164,6 +57296,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump split",
   "how": [
    "Start in a lunge with your rear knee nearly touching the ground",
    "Push through both legs and swing your arms to jump as high as possible",
@@ -57213,6 +57346,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "snatch barbell split",
   "how": [
    "Take a wide grip on the bar on the floor, hips low, chest up, shoulders just in front",
    "Drive through your heels, then extend hips, knees and ankles to speed the bar up",
@@ -57401,6 +57535,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "run",
   "how": [
    "Start in a staggered stance on a track or flat straightaway",
    "Accelerate as fast as possible with high knees, pumping arms and a forward lean",
@@ -57472,6 +57607,7 @@
   "support": "free",
   "back": 2,
   "level": "advanced",
+  "move": "jerk barbell squat",
   "how": [
    "Hold the bar on the front of your shoulders with your feet under your hips",
    "Dip slightly without moving your hips back, then drive up powerfully",
@@ -57536,6 +57672,7 @@
   "load": "body",
   "needs": [],
   "level": "intermediate",
+  "move": "burpee thrust",
   "how": [
    "From standing, squat down with your hands on the ground",
    "Kick your feet back into a plank with your arms extended",
@@ -57729,6 +57866,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "stairs",
   "how": [
    "Step on and select a manual setting or a program",
    "Pump your legs in a steady rhythm, driving the pedals down but not to the floor",
@@ -57758,6 +57896,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "stairs",
   "sources": [
    "wger/1548"
   ]
@@ -59311,6 +59450,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "toss over",
   "how": [
    "Stand with feet shoulder-width apart, holding a medicine ball in both hands",
    "Reach the ball deep behind your head as you bend your knees slightly and lean back",
@@ -59375,6 +59515,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump star",
   "how": [
    "Stand with your feet shoulder-width apart and your arms close to your body",
    "Squat halfway, then jump as high as you can",
@@ -59411,6 +59552,7 @@
   "load": "machine",
   "needs": [],
   "level": "beginner",
+  "move": "bike",
   "sources": [
    "movekit/steady-state-ride"
   ]
@@ -59439,6 +59581,7 @@
   "load": "machine",
   "needs": [],
   "level": "beginner",
+  "move": "rower",
   "sources": [
    "movekit/rowing-machine-steady-state"
   ]
@@ -62726,6 +62869,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "run butt",
   "how": [
    "Bring your heels up to touch your buttocks",
    "Stay on the spot or move forward"
@@ -62839,6 +62983,7 @@
   "load": "machine",
   "needs": [],
   "level": "intermediate",
+  "move": "run tread",
   "sources": [
    "movekit/tempo-run"
   ]
@@ -63075,6 +63220,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "jump side",
   "sources": [
    "movekit/timed-side-hop-test"
   ]
@@ -63600,6 +63746,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "run walk",
   "how": [
    "Run or walk on trails in good shoes",
    "Take smaller steps downhill and keep your knees bent",
@@ -63847,6 +63994,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "run tread",
   "how": [
    "Step onto the treadmill and choose a manual setting or a program",
    "Adjust the elevation to change the intensity",
@@ -64522,6 +64670,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "jump tuck",
   "how": [
    "Stand with slightly bent knees and hold your hands at chest height, palms down",
    "Dip into a quarter squat and jump as high as you can",
@@ -64684,6 +64833,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "clean kettlebells power",
   "how": [
    "Put two kettlebells between your feet, push your hips back and look straight ahead",
    "Extend your legs and hips and raise the kettlebells to your shoulders",
@@ -64728,6 +64878,7 @@
   "support": "free",
   "back": 2,
   "level": "intermediate",
+  "move": "jerk kettlebells push",
   "how": [
    "Clean two kettlebells to your shoulders with your palms forward",
    "Squat down a few inches, then drive both kettlebells overhead",
@@ -65537,6 +65688,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "jump",
   "sources": [
    "movekit/vertical-jump"
   ]
@@ -65669,6 +65821,7 @@
   "helps": [],
   "load": "body",
   "needs": [],
+  "move": "run walk",
   "how": [
    "Walk outdoors or indoors",
    "Try to keep a pace of at least 100 steps per minute"
@@ -65842,6 +65995,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "run walk",
   "how": [
    "Choose a route on pavement, a path or a trail",
    "Walk briskly and upright with even strides, swinging your arms naturally",
@@ -65874,6 +66028,7 @@
   "needs": [],
   "joints": "compound",
   "level": "beginner",
+  "move": "run walk tread",
   "how": [
    "Step onto the treadmill and choose a manual setting or a program",
    "Walk at a moderate to fast pace with proper posture",
@@ -65947,6 +66102,7 @@
   "support": "free",
   "back": 1,
   "level": "intermediate",
+  "move": "wallball",
   "sources": [
    "movekit/wall-ball"
   ]
@@ -65980,6 +66136,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "wallball",
   "how": [
    "Stand shoulder-width apart with a medicine ball",
    "Squat, then thrust the ball as high as you can against the wall",
@@ -66957,7 +67114,6 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
-  "move": "pullover decline barbell",
   "how": [
    "Lie on a decline bench with your legs locked and hold the bar above you with a wide grip",
    "Lower the bar in an arc behind you until your arms are parallel to the floor",

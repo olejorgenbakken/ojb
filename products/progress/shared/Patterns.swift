@@ -18,6 +18,7 @@ enum Patterns {
       if move.from.fist > 0.5 { move.from.fist = 0.52 }
       if move.to.fist > 0.5 { move.to.fist = 0.52 }
       for i in move.keys.indices where move.keys[i].1.fist > 0.5 { move.keys[i].1.fist = 0.52 }
+      for i in move.back.indices where move.back[i].1.fist > 0.5 { move.back[i].1.fist = 0.52 }
     }
     if move.from.arm.hand == crossed.hand, move.from.arm.near,
       move.from.right.first?.arm.hand ?? crossed.hand == crossed.hand
@@ -30,11 +31,12 @@ enum Patterns {
       move.from.clear = load
       move.to.clear = load
       for i in move.keys.indices { move.keys[i].1.clear = load }
+      for i in move.back.indices { move.back[i].1.clear = load }
     }
     if held {
       // Nobody is quite still: the back lifts a little with each breath.
       move.from = move.to
-      move.keys = []
+      (move.keys, move.back, move.loops) = ([], [], false)
       if move.bench == nil { move.to.bend -= 1.2 }
       move.to.head += 1
       (move.lower, move.lift) = (2, 2.4)
@@ -71,7 +73,9 @@ enum Patterns {
   }
   typealias Make = (inout Words) -> Move?
   static let all: [String: Make] = upper.merging(lower) { a, _ in a }
-    .merging(core) { a, _ in a }
+    .merging(core) { a, _ in a }.merging(cardio) { a, _ in a }.merging(jumps) { a, _ in a }.merging(
+      power
+    ) { a, _ in a }
 
   /// The words of a name, used up one by one.
   struct Words {

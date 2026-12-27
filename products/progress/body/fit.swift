@@ -223,7 +223,7 @@ import simd
     }
     func fault(_ text: String, _ size: Float) { wrong[text] = max(wrong[text] ?? 0, size) }
     for step in 0...8 {
-      let set = body.stand(move, at: Float(step) / 8, gear: gear)
+      let set = body.stand(move, at: Float(step) / 8 * move.last, gear: gear)
       let all = gear.machine.all
       let sled = move.kit == .sled ? gear.nodes : []
       let nodes = all.map(\.node) + sled
@@ -435,6 +435,7 @@ import simd
         var hold: [Float] = [0, 0]
         var crossed: [String: (Float, Float)] = [:]
         var miss: Float = 0
+        var missed: Float = 0
         var wide: (Float, Float) = (.infinity, 0)
         var bar: [Float] = []
         var crease: [Float] = []  // how far the bar is off the middle of the fold at the hip
@@ -444,10 +445,14 @@ import simd
         var joints: [String: (Float, Float)] = [:]
         var before: Body.Set?
         let grasps = move.kit != .none || move.pieces.contains { $0.on.isHeld }
-        for step in 0...24 {
-          let t = Float(step) / 24
+        // A movement through many places is looked at more closely.
+        // A quick turn of the arms is not a jump, so what is quick is looked at more often.
+        let quick = move.timed ? Int((move.lower + move.lift * Double(move.last - 1)) * 40) : 0
+        let steps = max(quick, (move.back.isEmpty ? 24 : 48) * max(1, (move.keys.count + 1) / 4))
+        for step in 0...steps {
+          let t = Float(step) / Float(steps) * move.last
           let set = body.stand(move, at: t, gear: gear)
-          miss = max(miss, set.miss)
+          if set.miss > miss { (miss, missed) = (set.miss, t) }
           wide = (min(wide.0, set.grips[0].x), max(wide.1, set.grips[0].x))
           let skin = body.outline(in: scene, every: 1)
           let hip = set.grips[0] - set.place["thighL"]!
@@ -545,7 +550,7 @@ import simd
           for (i, side) in ["L", "R"].enumerated() {
             let own = sides[i]
             let stands =
-              [0, 24].contains(step) && own.leg == nil && own.foot.y < -6.6 && !move.flies
+              [0, 1].contains(t) && own.leg == nil && own.foot.y < -6.6 && !move.flies
             if whole || stands { feet = max(feet, foot[side]!) }
           }
         }
@@ -579,7 +584,9 @@ import simd
         for (name, value) in joints {
           wrong.append("\(name) \(say(value.0)) at \(say(value.1))")
         }
-        if miss > Self.miss + ease / 2 { wrong.append("a limb is \(say(miss)) short") }
+        if miss > Self.miss + ease / 2 {
+          wrong.append("a limb is \(say(miss)) short at \(say(missed))")
+        }
         let holdsBar =
           [.barbell, .curved].contains(move.kit)
           || move.pieces.contains { part in
