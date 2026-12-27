@@ -79,6 +79,13 @@ nonisolated struct Outlook: Sendable {
 
 nonisolated extension Log {
   var aim: Aim { chosen ?? Aim() }
+  /// Nothing is chosen and nothing is trained, so the goal is only what the app assumes.
+  var isNew: Bool { chosen == nil && workouts.isEmpty && active == nil }
+  /// How many repetitions were left has not been answered yet, so what it asks has to be said.
+  var hasNeverAnswered: Bool {
+    (workouts + [active].compactMap(\.self)).flatMap(\.entries)
+      .allSatisfy { $0.working.isEmpty || !$0.lift.isHard }
+  }
   var plans: [Plan] { aim.fitted ?? Program.plans(for: aim) }
 
   /// What a week would be with another goal, with the weights it would start at.

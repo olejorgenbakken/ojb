@@ -240,7 +240,7 @@ struct Today: View {
               ) { LogButton { model.log(meal) } }
             }
           } header: {
-            Head("fork.knife", "Eat next")
+            Head("fork.knife", "Eat next", "Example")
           }
         }
         if Shown.weight.isOn {
@@ -252,7 +252,7 @@ struct Today: View {
             }.listRowSeparator(.hidden)
             if Shown.calories.isOn { Balance() }
           } header: {
-            Head("flag.fill", "85 kg", "18 March")
+            Head("flag.fill", "85 kg", "Example")
           }
         }
       }
@@ -284,6 +284,7 @@ struct UpNext: View {
   var workout: Workout
   @Environment(Model.self) private var model
   private let store = Store.shared
+  @State private var choosing = false
   @Environment(\.dynamicTypeSize) private var size
   @State private var placing = false
   @State private var missing: [(from: Exercise, to: Exercise)] = []
@@ -331,7 +332,13 @@ struct UpNext: View {
           }
         }.padding(.horizontal, 20)
       }.scrollIndicators(.hidden).listRowInsets(.horizontal, 0).listRowSeparator(.hidden)
-      facts.listRowSeparator(.hidden)
+      if store.log.isNew {
+        // Everything is rested the first time, so what the session rests on is said instead.
+        GoalRow { choosing = true }.listRowSeparator(.hidden)
+          .sheet(isPresented: $choosing) { GoalPage() }
+      } else {
+        facts.listRowSeparator(.hidden)
+      }
       if workout.entries.isEmpty {
         Text("Nothing can be trained without pain now.").foregroundStyle(.secondary)
       } else {
@@ -482,21 +489,7 @@ struct Training: View {
         }.listRowBackground(Color.clear)
         MuscleFacts(muscle: muscle)
         Section {
-          Button {
-            choosing = true
-          } label: {
-            HStack(spacing: 14) {
-              Icon(.symbol(store.log.aim.goal.symbol, .go), size: 40)
-              VStack(alignment: .leading, spacing: 1) {
-                Text("Goal").font(.sans(13, .caption)).foregroundStyle(.secondary)
-                Text(store.log.aim.name).fontWeight(.medium)
-                if size.isAccessibilitySize { optimize.padding(.top, 6) }
-              }
-              Spacer()
-              if !size.isAccessibilitySize { optimize }
-              Sign("chevron.right")
-            }.contentShape(.rect)
-          }.buttonStyle(.plain)
+          GoalRow { choosing = true }
           Button {
             placing = true
           } label: {
@@ -530,6 +523,33 @@ struct Training: View {
         }
       }
     }
+  }
+}
+/// What the training is for, and the way to change it.
+struct GoalRow: View {
+  var open: () -> Void
+  @Environment(\.dynamicTypeSize) private var size
+  private let store = Store.shared
+  var body: some View {
+    let aim = store.log.aim
+    let first = Area.allCases.filter(aim.areas.contains).map(\.name)
+    Button(action: open) {
+      HStack(spacing: 14) {
+        Icon(.symbol(aim.goal.symbol, .go), size: 40)
+        VStack(alignment: .leading, spacing: 1) {
+          Text("Goal").font(.sans(13, .caption)).foregroundStyle(.secondary)
+          Text(aim.name).fontWeight(.medium)
+          if store.log.isNew {
+            Text("First: \(first.formatted(.list(type: .and)).lowercased())")
+              .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          }
+          if size.isAccessibilitySize { optimize.padding(.top, 6) }
+        }
+        Spacer()
+        if !size.isAccessibilitySize { optimize }
+        Sign("chevron.right")
+      }.contentShape(.rect)
+    }.buttonStyle(.plain)
   }
   @ViewBuilder private var optimize: some View {
     if !store.isOptimized(store.log.aim) {
@@ -778,7 +798,7 @@ struct Food: View {
         }
       }
       .listSectionSpacing(22)
-      .navigationTitle("Food")
+      .navigationTitle("Food").navigationSubtitle("Example")
       .toolbar {
         Button("Scan", systemImage: "barcode.viewfinder") {}.tint(.primary)
         Button("Add food", systemImage: "plus") { adding = true }.tint(.primary)
@@ -957,7 +977,7 @@ struct BodyPage: View {
       }
     }
     .listSectionSpacing(22)
-    .navigationTitle("Body")
+    .navigationTitle("Body").navigationSubtitle("Example")
   }
 }
 

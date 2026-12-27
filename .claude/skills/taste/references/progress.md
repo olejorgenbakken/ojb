@@ -112,6 +112,7 @@ away, so it is provisional:
   "hidden", and the app never offers to turn it on again.
 - The page is called Shown. It does not ask why, and there is no "sensitive" mode, since that
   would name the person instead of the choice.
+- The eye is on the first page of the welcome too, since the body is shown on the third.
 - Training is the same whatever is off.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.

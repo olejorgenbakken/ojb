@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct Session: View {
   @Environment(Model.self) private var model
@@ -194,13 +195,18 @@ private struct SetPage: View {
     } else {
       Text("Reps left").font(.sans(20, .title3, bold: true)).frame(
         maxWidth: .infinity, alignment: .leading)
+      if store.log.hasNeverAnswered {
+        Text("How many more were possible").foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 6)
+      }
       HStack(spacing: 8) {
         ForEach(0..<5) { left in
           let button = Button {
             withAnimation { store.done(left: left) }
           } label: {
-            Text(left == 4 ? "4+" : "\(left)").font(.sans(24, .title2, bold: true)).frame(
-              maxWidth: .infinity, minHeight: 56)
+            Text(left == 4 ? "4+" : "\(left)").font(.sans(24, .title2, bold: true)).lineLimit(1)
+              .minimumScaleFactor(0.6).frame(maxWidth: .infinity, minHeight: 56)
           }.buttonBorderShape(.roundedRectangle(radius: 20))
           if left == Coach.aim {
             button.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
@@ -209,6 +215,8 @@ private struct SetPage: View {
           }
         }
       }
+      // Five have to fit beside each other, and they are large already.
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
   }
   private func number(
@@ -229,6 +237,9 @@ private struct SetPage: View {
 private struct Rest: View {
   var from: Date, until: Date, next: String, symbol: String
   private let store = Store.shared
+  @Environment(\.openURL) private var openURL
+  @Environment(\.scenePhase) private var phase
+  @State private var permission: UNAuthorizationStatus?
   var body: some View {
     VStack(spacing: 0) {
       Text(timerInterval: from...until, countsDown: true).font(.sans(88, .largeTitle, bold: true))
@@ -249,8 +260,22 @@ private struct Rest: View {
             .frame(maxWidth: .infinity).padding(.vertical, 8)
         }.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
       }
+      if permission == .notDetermined {
+        Text("A notification says when the rest is over").font(.sans(15, .subheadline))
+          .foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+      } else if permission == .denied {
+        Button("Notifications are off", systemImage: "bell.slash") {
+          if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+        }.font(.sans(15, .subheadline)).tint(.secondary).frame(minHeight: 44)
+      }
     }
     .restEnds(until)
+    // The answer is given in an alert or in Settings, and both make the app active again.
+    .task(id: phase) {
+      permission = await UNUserNotificationCenter.current().notificationSettings()
+        .authorizationStatus
+    }
   }
 }
 

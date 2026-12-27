@@ -3,6 +3,10 @@ import SwiftUI
 @main struct ProgressSketch: App {
   @State private var model = Model()
   @State private var tab = UserDefaults.standard.string(forKey: "tab") ?? "today"
+  /// The welcome is shown once, also when it is skipped.
+  @AppStorage("welcomed") private var welcomed = false
+  @State private var welcoming = false
+  @State private var starts = false
   @Environment(\.scenePhase) private var phase
   /// The place that is near is chosen, when there is one that wants to be.
   private func arrive() async {
@@ -34,6 +38,19 @@ import SwiftUI
       .fullScreenCover(isPresented: $model.training) {
         Session().environment(model).font(.sans(17)).tint(.go)
       }
+      .fullScreenCover(isPresented: $welcoming) {
+        // One cover has to be gone before the next can open.
+        guard starts else { return }
+        starts = false
+        Store.shared.start()
+        model.training = true
+      } content: {
+        Welcome {
+          starts = $0
+          welcomed = true
+          welcoming = false
+        }.font(.sans(17)).tint(.go)
+      }
       .environment(model).font(.sans(17)).tint(.go)
       .task {
         await Store.shared.open()
@@ -41,6 +58,12 @@ import SwiftUI
         if ProcessInfo.processInfo.arguments.contains("-session") {
           Store.shared.start()
           model.training = true
+        } else if Store.shared.log.isNew, !welcomed, Store.shared.active == nil,
+          UserDefaults.standard.string(forKey: "tab") == nil
+        {
+          var still = Transaction()
+          still.disablesAnimations = true
+          withTransaction(still) { welcoming = true }
         }
       }
       .onChange(of: phase) { if phase == .active { Task { await arrive() } } }
