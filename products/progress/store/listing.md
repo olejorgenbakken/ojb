@@ -38,7 +38,8 @@ APPLE WATCH
 
 FOOD AND BODY
 
-- What was eaten, by search or by barcode
+- What was eaten, by search or by barcode, with vitamins and minerals
+- A food plan for losing, keeping or gaining weight, with the research behind it
 - Weight, sleep and pulse from Health, when that is allowed
 - Whatever is not wanted can be left out: food, calories, weight, body
 

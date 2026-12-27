@@ -526,6 +526,9 @@ sleep, pulse and heart rate variability, and writes food and weight. The watch g
 what is left to eat from the phone, and does not read food from Health. Each kind is asked for where it is first
 used, and what is turned off under Shown is neither asked for nor read.
 
+What is read from Health is not written to a file that a backup takes to iCloud, as Apple's rule 5.1.3
+does not allow it. `Diary.kept` leaves the weights out, and they are read again.
+
 It has not been tried with real health data, and neither has sending from a real phone to
 a real watch, or the barcode scanner with a real camera.
 
