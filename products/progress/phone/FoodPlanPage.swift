@@ -197,13 +197,14 @@ struct PersonFacts: View {
   var isWelcome = false
   private let kitchen = Kitchen.shared
   @State private var isEmpty = false
+  @State private var isFilling = false
   static var known: Double? { Kitchen.shared.diary.kg.map { ($0 * 10).rounded() / 10 } }
   var body: some View {
     Section {
       if Health.isThere {
         Button("Fill from Apple Health", systemImage: "square.and.arrow.down") {
           Task { await fill() }
-        }
+        }.disabled(isFilling)
       }
       if !isWelcome || Shown.weight.isOn {
         LabeledContent("Weight") { number("kg", $kg) }
@@ -262,6 +263,8 @@ struct PersonFacts: View {
     }
   }
   private func fill() async {
+    isFilling = true
+    defer { isFilling = false }
     let (before, was) = (person, kg)
     await kitchen.connect(.facts)
     let found = await kitchen.facts(filling: person)
