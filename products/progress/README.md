@@ -4,8 +4,8 @@ Training and food for iPhone and Apple Watch.
 
 Training works: the app plans the session, chooses the weights, and keeps what is
 logged in a file on the device. Phone and watch each have their own until they are
-joined through Supabase. Food, weight and balance are still a sketch with made-up
-figures, and Apple Health is not connected.
+joined through Supabase. Training on the watch saves each session in Health as a workout. Food,
+weight and balance are still a sketch with made-up figures, and the phone does not use Health.
 
 ## Run it
 
@@ -101,6 +101,28 @@ has been seen with `-new YES` on both devices:
   pictures in `stills/`. `shared/Theatre.swift` is its light and camera, for the apps
   and the pictures alike, and `shared/Space.swift` is the empty room of each place
 
+## Release
+
+`Progress.xcodeproj` builds everything. A folder is a part of the app, so a new Swift file needs no
+change there, except that the Food app names what it takes from `shared/`. The project goes to
+the App Store as one app: Progress, with Training for the watch inside it.
+
+```sh
+products/progress/release.sh check
+products/progress/release.sh
+```
+
+The first builds without signing and says what App Store review would stop. The second does the
+same, then signs with `APPLE_TEAM_ID` from `.env.local`, asks, and uploads.
+
+- `store/listing.md`: the texts on the product page
+- `store/answers.md`: privacy, age rating, notes for review, and where each of Apple's rules is met
+- `store/privacy.md`: the privacy policy. The app shows the same file
+- `store/pricing.md`: a proposal for how the app can earn
+
+Change `privacy.md` and `answers.md` together with anything that reads new data or sends
+something.
+
 ## How repetitions are counted
 
 The watch counts from how the wrist moves. `core/Sources/Training/RepCounter.swift` does it on
@@ -119,8 +141,8 @@ Where it cannot count, the planned number stays, as before:
   `Exercise.movesWrist` has the list
 - Lunges and one leg at a time. The number is for each side, and the watch feels both legs
 - The screen went to sleep during the set, and Health was not allowed. Only a workout may go on with
-  the wrist down, so `watch/training/Awake.swift` starts one for the session. Nothing is read from
-  Health or saved there. It may end a workout in Apple's own app
+  the wrist down, so `watch/training/Awake.swift` starts one for the session. It is saved in Health
+  with heart rate and energy, unless no set was logged. It may end a workout in Apple's own app
 
 ### What it learns
 

@@ -11,6 +11,13 @@ struct ShownPage: View {
         } footer: {
           Text("What is off is gone from every page. An exercise still shows how it is done.")
         }
+        Section {
+          NavigationLink("Privacy") { PrivacyPage() }
+        } footer: {
+          Text(
+            "This is general advice on training and food, not medical advice. Ask a doctor before starting when ill, injured or pregnant."
+          )
+        }
       }
       .navigationTitle("Shown").navigationBarTitleDisplayMode(.inline)
       .toolbar {

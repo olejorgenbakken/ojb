@@ -33,6 +33,15 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
 - **A figure is calculated, never guessed by a language model.** A day without a log
   is unknown, never zero.
 
+## Apple
+
+- **Health is approved, and the platform is to be used in full.** His words: "health integration is
+  approved. i want full use of the plattform".
+- **The app has to meet what Apple asks for on the App Store, and keep meeting it.**
+  `products/progress/release.sh check` says what is missing.
+- Provisional: privacy and the note about seeing a doctor are on the page for what is shown. How the
+  app earns is a proposal in `store/pricing.md`, and nothing of it is decided.
+
 ## Where it differs from the rest of the repo
 
 | Subject       | Here                                                                                   |
@@ -131,8 +140,8 @@ away, so it is provisional:
 - "Reps left" is one number for the crown, from 0 to 4+ and 2 to begin with, beside a check.
   Five buttons were 28 pt wide on 40 mm, which is Apple's least.
 - End shows the summary first when a set is logged, as on the phone.
-- A session is a workout to the watch, so it counts with the wrist down. He agreed to that. Nothing
-  is read from Health or saved there.
+- A session is a workout to the watch, so it counts with the wrist down. He agreed to that. It is
+  saved in Health, and left out when no set was logged.
 
 **It learns when the number is changed, and guides form**, which he also asked for. How is
 provisional:
