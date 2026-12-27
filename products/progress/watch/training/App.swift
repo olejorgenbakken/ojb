@@ -224,7 +224,7 @@ struct SessionPage: View {
     TabView(selection: $page) {
       Grid(horizontalSpacing: 12, verticalSpacing: 10) {
         GridRow {
-          control("End", "xmark", .primary) {
+          Control("End", "xmark", .primary) {
             if store.active?.entries.allSatisfy(\.done.isEmpty) ?? true {
               store.end()
               end()
@@ -232,15 +232,15 @@ struct SessionPage: View {
               ending = true
             }
           }
-          control("Undo", "arrow.uturn.backward", .yellow) {
+          Control("Undo", "arrow.uturn.backward", .yellow) {
             store.undo()
             page = 0
           }.disabled(store.active?.entries.allSatisfy(\.done.isEmpty) ?? true)
         }
         GridRow {
-          control("Swap", "arrow.left.arrow.right", .primary) { swapping = true }
+          Control("Swap", "arrow.left.arrow.right", .primary) { swapping = true }
             .disabled(store.active?.isOver ?? true)
-          control("Pain", "bandage.fill", .red) { pain = true }
+          Control("Pain", "bandage.fill", .red) { pain = true }
         }
       }.tag(-1)
       Group {
@@ -300,12 +300,18 @@ struct SessionPage: View {
       }
     }
   }
-  private func control(
-    _ name: String, _ icon: String, _ tint: Color, _ action: @escaping () -> Void
-  ) -> some View {
+}
+private struct Control: View {
+  var name: String, icon: String, tint: Color, action: () -> Void
+  @Environment(\.isEnabled) private var isEnabled
+  init(_ name: String, _ icon: String, _ tint: Color, _ action: @escaping () -> Void) {
+    (self.name, self.icon, self.tint, self.action) = (name, icon, tint, action)
+  }
+  var body: some View {
     VStack(spacing: 2) {
       Button(name, systemImage: icon, action: action).labelStyle(.iconOnly).tint(tint).font(.title3)
-      Text(name).font(.caption).accessibilityHidden(true)
+      Text(name).font(.caption).foregroundStyle(isEnabled ? .primary : .tertiary)
+        .accessibilityHidden(true)
     }
   }
 }
