@@ -109,6 +109,10 @@ Offered and not chosen: grey plates.
 - **The font is San Francisco**, the system's own.
 - **How to do an exercise is two to four short points**, with a link to the original.
   Offered and not chosen: the whole text.
+- **Write the wger CC BY-SA instructions in our own words**, from the exercise itself,
+  not by paraphrasing the source. It is unclear whether the licence permits the App
+  Store's copy protection. Write instructions for exercises that have none, too.
+  Leave an exercise without instructions if its name does not make the technique clear.
 
 ## What a person can leave out
 
