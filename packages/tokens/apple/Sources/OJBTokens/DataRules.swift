@@ -85,7 +85,6 @@ public enum RecordIcon: String, Sendable {
   case circleUser = "circle-user"
   case clapperboard
   case clock
-  case creditCard = "credit-card"
   case database
   case eye
   case film
@@ -126,7 +125,6 @@ public enum RecordIcon: String, Sendable {
     case .circleUser: "person.crop.circle"
     case .clapperboard: "movieclapper"
     case .clock: "clock"
-    case .creditCard: "creditcard"
     case .database: "cylinder.split.1x2"
     case .eye: "eye"
     case .film: "film"
@@ -170,7 +168,6 @@ public enum RecordIcon: String, Sendable {
       case "profiles": .circleUser
       case "services": .plug
       case "settings": .settings
-      case "subscriptions": .creditCard
       case "updates": .rotateCcwClock
       case "youtube": .squarePlay
       default: .list
@@ -236,7 +233,6 @@ public enum RecordIcon: String, Sendable {
       case ("what", "New video"): .squarePlay
       case ("what", "Played"): .gamepad2
       case ("what", "Podcast added"): .mic
-      case ("what", "Subscription added"): .creditCard
       case ("what", "Watched"): .clapperboard
       default: nil
       }

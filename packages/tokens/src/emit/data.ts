@@ -138,7 +138,7 @@ public enum Tone {
 }`;
 }
 
-/** `credit-card` is not a name in Swift, `creditCard` is. */
+/** `circle-user` is not a name in Swift, `circleUser` is. */
 function caseName(icon: string): string {
   return icon.replaceAll(/-(.)/gu, (_, next: string) => next.toUpperCase());
 }

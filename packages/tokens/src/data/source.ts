@@ -60,7 +60,6 @@ export const ICONS = {
   "circle-user": "person.crop.circle",
   clapperboard: "movieclapper",
   clock: "clock",
-  "credit-card": "creditcard",
   database: "cylinder.split.1x2",
   eye: "eye",
   film: "film",
@@ -132,7 +131,6 @@ export const VALUE_MARKS: Readonly<
     "New video": "square-play",
     Played: "gamepad-2",
     "Podcast added": "mic",
-    "Subscription added": "credit-card",
     Watched: "clapperboard",
   },
 };
@@ -148,7 +146,6 @@ export const SECTION_ICONS: Readonly<Record<string, Icon>> = {
   profiles: "circle-user",
   services: "plug",
   settings: "settings",
-  subscriptions: "credit-card",
   updates: "rotate-ccw-clock",
   youtube: "square-play",
 };

@@ -17,7 +17,6 @@ import CircleMinus from "lucide-solid/icons/circle-minus";
 import CircleUser from "lucide-solid/icons/circle-user";
 import Clapperboard from "lucide-solid/icons/clapperboard";
 import Clock from "lucide-solid/icons/clock";
-import CreditCard from "lucide-solid/icons/credit-card";
 import Database from "lucide-solid/icons/database";
 import Eye from "lucide-solid/icons/eye";
 import Film from "lucide-solid/icons/film";
@@ -67,7 +66,6 @@ const MEANINGS = {
   "circle-user": CircleUser,
   clapperboard: Clapperboard,
   clock: Clock,
-  "credit-card": CreditCard,
   database: Database,
   eye: Eye,
   film: Film,
