@@ -63,6 +63,8 @@ private func fit(_ aim: Aim, _ minutes: Int) -> Aim {
     #expect(changes[0].parts.map { $0.from - $0.to } == [1])
   }
   @Test func aPlanThatFitsIsLeftAlone() {
+    var log = log
+    log.chosen = Aim(goal: .strength)
     let aim = fit(Aim(goal: .strength), 60)
     #expect(aim.fitted == nil)
     #expect(log.fittings(aim, in: byID, now: now).isEmpty)
@@ -102,6 +104,92 @@ private func fit(_ aim: Aim, _ minutes: Int) -> Aim {
     ]
     log.chosen = log.fitted(Aim(minutes: 45), in: byID, now: now)
     #expect(log.parts(of: 0)[0].id == "dumbbell-bench-press")
+  }
+}
+/// Every muscle alone, and every two together.
+private let firsts: [Set<Area>] = Area.allCases.indices.flatMap { at in
+  Area.allCases[at...].map { [Area.allCases[at], $0] }
+}
+
+@Suite struct Priorities {
+  private func sets(_ aim: Aim) -> (Area) -> Double {
+    let week = log.outlook(aim, in: byID, now: now)
+    return { area in week.sets(of: [area.rawValue]) }
+  }
+  @Test(arguments: Goal.allCases, firsts)
+  func whatComesFirstNeverGetsLessInTheSameTime(goal: Goal, areas: Set<Area>) {
+    let usual = fit(Aim(goal: goal), 60)
+    let first = fit(Aim(goal: goal, focus: areas), 60)
+    for area in areas { #expect(sets(first)(area) >= sets(usual)(area), "\(area)") }
+    let week = log.outlook(first, in: byID, now: now)
+    #expect(week.minutes <= 60 && week.sessions.count == 5)
+    for muscle in Area.allCases.map(\.rawValue) {
+      #expect(week.sets(of: [muscle]) >= 4, "\(muscle)")
+    }
+  }
+  @Test(arguments: [Area.back, .shoulders, .abs, .quads, .hamstrings, .glutes, .calves])
+  func theDifferenceCanBeFelt(area: Area) {
+    let usual = sets(Aim())(area)
+    #expect(sets(fit(Aim(focus: [area]), 60))(area) >= usual * 1.1)
+  }
+  @Test func chestStaysWhenTheCoreComesFirst() {
+    let core = sets(fit(Aim(focus: [.abs]), 60))
+    #expect(core(.chest) >= sets(Aim())(.chest) * 0.9)
+  }
+  @Test func aGoalSavedBeforePrioritiesIsChestAndArms() throws {
+    let old = #"{"goal":"size","stretches":false,"since":0}"#
+    let aim = try JSONDecoder().decode(Aim.self, from: Data(old.utf8))
+    #expect(aim.areas == [.chest, .biceps, .triceps])
+  }
+}
+
+@Suite struct Optimizing {
+  private let swap = Change(
+    date: now, kind: .swap(plan: 0, from: "barbell-bench-press", to: "dumbbell-bench-press"),
+    goal: .size)
+
+  @Test func itIsDoneOnceAndThenThereIsNothingLeft() {
+    var log = log
+    log.changes = [swap]
+    let aim = fit(Aim(focus: Area.legs), 60)
+    #expect(!log.isFitted(aim, in: byID, now: now))
+    log.follow(aim, at: now)
+    #expect(log.isFitted(aim, in: byID, now: now))
+    #expect(log.parts(of: 0)[0].id == "dumbbell-bench-press")
+    #expect(log.fittings(aim, in: byID, now: now).isEmpty)
+  }
+  @Test func undoTakesAllOfItBackAndRedoDoesItAgain() {
+    var log = log
+    log.changes = [swap]
+    let before = log.plans.indices.map(log.parts)
+    log.follow(fit(Aim(goal: .strength, focus: [.back]), 45), at: now)
+    #expect(log.changes.count == 1, "The swap belongs to a plan that is no longer followed")
+    log.changes = [swap]
+    log.chosen = nil
+    log.follow(fit(Aim(focus: Area.legs), 45), at: now)
+    let after = log.plans.indices.map(log.parts)
+    let id = log.changes.last!.id
+    log.answer(id, .no, at: now)
+    #expect(log.plans.indices.map(log.parts) == before)
+    #expect(log.pending.map(\.id) == [swap.id])
+    log.answer(id, .yes, at: now)
+    #expect(log.plans.indices.map(log.parts) == after)
+  }
+  @Test func whatIsShownIsWhatIsDone() {
+    var log = log
+    let aim = fit(Aim(focus: Area.legs), 60)
+    let old = log.plans.indices.map(log.parts)
+    let shown = log.fittings(aim, in: byID, now: now)
+    log.follow(aim, at: now)
+    for session in log.plans.indices {
+      var sets = Dictionary(uniqueKeysWithValues: old[session].map { ($0.id, $0.sets) })
+      for part in shown.first(where: { $0.id == session })?.parts ?? [] {
+        #expect(sets[part.id] ?? 0 == part.from)
+        sets[part.id] = part.to == 0 ? nil : part.to
+      }
+      let new = Dictionary(uniqueKeysWithValues: log.parts(of: session).map { ($0.id, $0.sets) })
+      #expect(sets == new)
+    }
   }
 }
 extension Array {

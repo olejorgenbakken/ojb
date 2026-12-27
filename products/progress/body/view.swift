@@ -35,14 +35,21 @@ import SceneKit
     theatre.show(nil, still: 0)
     let groups: [(String, [String], V3, Float, Float)] = [
       ("Chest", ["chest"], V3(0, 5, 0), 2.9, 0.25),
-      ("Arms", ["biceps", "triceps"], V3(2.6, 4.7, 0), 2.1, 0.7),
-      ("Back", ["upper-back", "trapezius", "lower-back"], V3(0, 4.1, 0), 3.7, 2.8),
-      ("Low back", ["lower-back"], V3(0, 2.0, 0), 2.3, 2.8),
-      ("Legs", ["quadriceps"], V3(0, -1.4, 0), 3.5, 0.35),
       ("Shoulders", ["deltoids"], V3(0.3, 5.6, 0), 3.2, 0.5),
-      ("Core", ["abs", "obliques"], V3(0, 2.2, 0), 2.7, 0.3),
-      ("Knees", ["knees", "quadriceps"], V3(1.5, -3.0, 0), 1.8, 0.4),
+      ("Biceps", ["biceps"], V3(2.6, 4.7, 0), 2.1, 0.5),
       ("Triceps", ["triceps"], V3(2.6, 4.7, 0), 2.2, 2.5),
+      ("Forearms", ["forearm"], V3(3.4, 2.4, 0), 2.2, 0.5),
+      ("Back", ["upper-back"], V3(0, 4.1, 0), 3.4, 2.8),
+      ("Traps", ["trapezius"], V3(0, 5.4, 0), 2.9, 2.8),
+      ("Lower back", ["lower-back"], V3(0, 2.0, 0), 2.3, 2.8),
+      ("Abs", ["abs"], V3(0, 2.4, 0), 2.7, 0.3),
+      ("Obliques", ["obliques"], V3(0.3, 2.2, 0), 2.6, 0.8),
+      ("Quads", ["quadriceps"], V3(0, -1.2, 0), 3.2, 0.35),
+      ("Hamstrings", ["hamstring"], V3(0, -1.5, 0), 3.0, 2.8),
+      ("Glutes", ["gluteal"], V3(0, 0.6, 0), 2.6, 2.7),
+      ("Calves", ["calves"], V3(0, -5.0, 0), 3.0, 2.8),
+      ("Inner thighs", ["adductors"], V3(0, -0.6, 0), 2.6, 0.15),
+      ("Knees", ["knees", "quadriceps"], V3(1.5, -3.0, 0), 1.8, 0.4),
     ]
     for (tone, ink) in [("go", green), ("near", yellow)] {
       for (name, parts, middle, size, turn) in groups {

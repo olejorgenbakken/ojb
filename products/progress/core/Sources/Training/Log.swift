@@ -5,6 +5,8 @@ nonisolated struct Change: Codable, Identifiable, Hashable, Sendable {
   enum Kind: Codable, Hashable, Sendable {
     case swap(plan: Int, from: String, to: String)
     case easyWeek(until: Date)
+    /// A new goal or a plan made again, with the swaps that were done at the same time.
+    case plan(from: Aim?, to: Aim, swaps: [UUID])
   }
   var id = UUID()
   var date: Date, kind: Kind
@@ -220,7 +222,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     guard !recent else { return }
     // What has been asked about before stays out: a swap may be undone, and each needs its own place.
     let used = Set(
-      Program.plans(for: aim).flatMap { $0.parts.map(\.id) }
+      (Program.plans(for: aim) + plans).flatMap { $0.parts.map(\.id) }
         + changes.flatMap { change -> [String] in
           if case .swap(_, let from, let to) = change.kind { [from, to] } else { [] }
         })

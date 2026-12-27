@@ -66,7 +66,7 @@ struct Ready: View {
       ToolbarItemGroup(placement: .bottomBar) {
         HStack(spacing: 5) {
           Icon(
-            .muscle(workout?.groups.first ?? "Chest"), size: 34,
+            .muscle(workout?.leastRested(store.log) ?? "Chest"), size: 34,
             status: rested > 0.8 ? .good : .near)
           Text(rested, format: .percent.precision(.fractionLength(0)))
             .font(.body.weight(.semibold)).fixedSize()
@@ -114,20 +114,18 @@ struct Question: View {
 struct Rested: View {
   private let store = Store.shared
   var body: some View {
-    let muscles = Muscle.all.map { ($0.name, Int($0.rested(store.log) * 100)) }
+    let muscles = Muscle.trained.map { ($0.name, Int($0.rested(store.log) * 100)) }
       .sorted { $0.1 > $1.1 }
-    Grid(horizontalSpacing: 6, verticalSpacing: 8) {
-      ForEach([0, 3], id: \.self) { first in
-        GridRow {
-          ForEach(muscles[first..<first + 3], id: \.0) { name, rested in
-            VStack(spacing: 2) {
-              Icon(.muscle(name), size: 46, status: rested >= 80 ? .good : .near)
-              Text(Double(rested) / 100, format: .percent).font(.body.weight(.semibold))
-                .monospacedDigit()
-            }
-            .frame(maxWidth: .infinity).accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(name) \(rested)% rested")
-          }
+    ScrollView {
+      LazyVGrid(columns: Array(repeating: GridItem(spacing: 4), count: 3), spacing: 10) {
+        ForEach(muscles, id: \.0) { name, rested in
+          VStack(spacing: 2) {
+            Icon(.muscle(name), size: 46, status: rested >= 80 ? .good : .near)
+            Text(name).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+              .foregroundStyle(.secondary)
+            Text(Double(rested) / 100, format: .percent).font(.body.weight(.semibold))
+              .monospacedDigit()
+          }.accessibilityElement(children: .ignore).accessibilityLabel("\(name) \(rested)% rested")
         }
       }
     }

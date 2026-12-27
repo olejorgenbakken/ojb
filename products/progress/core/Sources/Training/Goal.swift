@@ -8,16 +8,42 @@ nonisolated enum Goal: String, Codable, CaseIterable, Sendable {
   case size, strength, power
 }
 
+/// A muscle that can come before the others. These are the ones the plans train and count.
+nonisolated enum Area: String, Codable, CaseIterable, Sendable {
+  case chest
+  case shoulders = "deltoids"
+  case biceps, triceps
+  case back = "upper-back"
+  case abs
+  case quads = "quadriceps"
+  case hamstrings = "hamstring"
+  case glutes = "gluteal"
+  case calves
+
+  static let legs: Set<Area> = [.quads, .hamstrings, .glutes, .calves]
+}
+
 /// The goal that is chosen, and what comes on top of it.
 nonisolated struct Aim: Codable, Hashable, Sendable {
   var goal = Goal.size
   /// Flexibility and mobility, at the end of every session.
   var stretches = false
+  /// What comes first. Nothing means that it has not been chosen, and then it is chest and arms.
+  var focus: Set<Area>?
   /// The longest a session may be, once it has been chosen.
   var minutes: Int?
-  /// The plans as they were when the length was accepted. Nothing means that all of it fits.
+  /// The plans as they were when they were accepted. Nothing means those made for the goal.
   var fitted: [Plan]?
   var since = Date.distantPast
+
+  /// What the usual week is made for.
+  static let usual: Set<Area> = [.chest, .biceps, .triceps]
+  var areas: Set<Area> { focus ?? Self.usual }
+  /// Whether the same was asked for, whatever plans came of it.
+  func asks(_ other: Aim) -> Bool {
+    goal == other.goal && stretches == other.stretches && areas == other.areas
+      && (minutes ?? Fit.usual) == (other.minutes ?? Fit.usual)
+  }
 }
 
 /// How one exercise is done. Nothing means that it is done for size.

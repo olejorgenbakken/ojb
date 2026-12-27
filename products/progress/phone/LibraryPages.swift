@@ -36,7 +36,7 @@ struct LibraryPage: View {
     let shown = near.filter(filter.fits)
     List {
       Section {
-        HStack(spacing: 0) {
+        MuscleGrid {
           ForEach(Muscle.all) { one in
             Choice(.muscle(one.name), one.name, isOn: muscle == one.name) {
               muscle = muscle == one.name ? nil : one.name

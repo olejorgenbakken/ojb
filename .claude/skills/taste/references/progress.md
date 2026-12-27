@@ -16,7 +16,11 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
 - **An exercise is only swapped when he says yes.** The app suggests it with the
   reason, and everything stays as it was until he answers.
 - **He chooses one main goal, and can add flexibility to it.** Flexibility and mobility
-  are one goal, and chest and arms stay the focus of all.
+  are one goal.
+- **One button, "Optimize to goal", makes every change that is needed.** The manual parts
+  of planning come second to it.
+- **He chooses which muscles come first.** Chest, biceps and triceps do until he does.
+- **A muscle is chosen by itself, never as a group.** Biceps and triceps, not arms.
 - **A new goal shows its plan first**, and nothing changes until he says yes.
 - **He sets how long a session may be.** The app shows what has to change to fit it, and he
   accepts the changes himself.

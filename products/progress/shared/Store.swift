@@ -97,23 +97,18 @@ import UserNotifications
     hold = (now, now + Double(max(1, reps)))
     Bell.set(for: hold?.until, saying: "Hold is over")
   }
-  /// A goal with its sessions made to fit. The one that is followed stays as it was accepted.
+  /// The best plan for a goal. The one that is followed stays as it was when it is good enough.
   func fitted(_ choice: Aim) -> Aim {
-    let now = log.aim
-    let isSame =
-      choice.goal == now.goal && choice.stretches == now.stretches && choice.minutes == now.minutes
-    if isSame, now.minutes != nil { return now }
-    let new = log.fitted(choice, in: Library.shared.byID, now: .now)
-    // Plans that already fit ask for nothing.
-    return isSame && new.fitted == now.fitted ? now : new
+    isOptimized(choice) ? log.aim : log.fitted(choice, in: Library.shared.byID, now: .now)
   }
-  /// The goal the next sessions follow. One that is going on is finished as it began.
-  func choose(_ aim: Aim) {
-    var aim = aim
-    aim.since = .now
-    aim.minutes = aim.minutes ?? Fit.usual
-    log.chosen = aim
+  func isOptimized(_ choice: Aim) -> Bool {
+    log.isFitted(choice, in: Library.shared.byID, now: .now)
+  }
+  /// The next sessions follow the goal. One that is going on is finished as it began.
+  func optimize(to aim: Aim) -> Change? {
+    log.follow(aim, at: .now)
     save()
+    return log.changes.last
   }
   func restMore() {
     change(keeps: true) { $0.restMore(30, at: .now) }
@@ -147,9 +142,7 @@ import UserNotifications
   /// The swap the app asks about.
   var question: Change? { log.changes.last { $0.answer == .waiting } }
   func answer(_ change: Change, _ answer: Change.Answer) {
-    guard let at = log.changes.firstIndex(where: { $0.id == change.id }) else { return }
-    log.changes[at].answer = answer
-    if answer == .yes { log.changes[at].date = .now }
+    log.answer(change.id, answer, at: .now)
     save()
   }
   /// `keeps` is for what does not touch the next set, so a weight that was chosen stays.
@@ -237,20 +230,24 @@ private enum Bell {
 struct Muscle: Identifiable {
   var id: String { name }
   let name: String, parts: Set<String>
-  static let all = [
-    Muscle(name: "Chest", parts: ["chest"]),
-    Muscle(name: "Arms", parts: ["biceps", "triceps", "forearm"]),
-    Muscle(name: "Back", parts: ["upper-back", "trapezius", "lower-back"]),
-    Muscle(
-      name: "Legs",
-      parts: ["quadriceps", "hamstring", "gluteal", "calves", "adductors", "tibialis"]),
-    Muscle(name: "Shoulders", parts: ["deltoids"]),
-    Muscle(name: "Core", parts: ["abs", "obliques"]),
-  ]
-  /// The group a muscle is shown as.
-  static func group(_ part: String) -> String {
-    all.first { $0.parts.contains(part) }?.name ?? (part == "neck" ? "Back" : "Core")
+  /// Those the plans train come first, and then the ones that mostly help.
+  static let all =
+    trained + [
+      Muscle(name: "Forearms", parts: ["forearm"]),
+      Muscle(name: "Traps", parts: ["trapezius"]),
+      Muscle(name: "Lower back", parts: ["lower-back"]),
+      Muscle(name: "Obliques", parts: ["obliques"]),
+      Muscle(name: "Inner thighs", parts: ["adductors"]),
+    ]
+  static let trained = Area.allCases.map { area in
+    Muscle(name: area.name, parts: area == .calves ? ["calves", "tibialis"] : [area.rawValue])
   }
+  static let legs: Set<String> = ["Quads", "Hamstrings", "Glutes", "Calves", "Inner thighs"]
+  /// What it is shown as.
+  static func group(_ part: String) -> String {
+    all.first { $0.parts.contains(part) }?.name ?? "Traps"
+  }
+  var isBehind: Bool { !parts.isDisjoint(with: Lift.behind) }
   static func title(_ part: String) -> String {
     switch part {
     case "gluteal": "Glutes"
@@ -260,6 +257,8 @@ struct Muscle: Identifiable {
     case "trapezius": "Traps"
     case "tibialis": "Shins"
     case "forearm": "Forearms"
+    case "upper-back": "Back"
+    case "adductors": "Inner thighs"
     default: part.prefix(1).uppercased() + part.dropFirst().replacing("-", with: " ")
     }
   }
@@ -296,11 +295,17 @@ extension Workout {
     let parts = Set(entries.flatMap(\.lift.main))
     return parts.map { rested[$0, default: 1] }.min() ?? 1
   }
-  var seenFromBehind: Bool { groups.first == "Back" }
+  /// The muscle that decides how rested the session is.
+  func leastRested(_ log: Log) -> String? {
+    let rested = log.rested(at: .now)
+    return entries.flatMap(\.lift.main).min { rested[$0, default: 1] < rested[$1, default: 1] }
+      .map(Muscle.group)
+  }
+  var seenFromBehind: Bool { ["Back", "Traps", "Lower back"].contains(groups.first) }
 }
 
 extension Lift {
-  private static let behind: Set<String> = [
+  static let behind: Set<String> = [
     "upper-back", "trapezius", "lower-back", "gluteal", "hamstring", "calves", "triceps", "neck",
   ]
   /// Shoulders are seen from both sides, so what else works decides.
@@ -317,7 +322,7 @@ extension Lift {
       Dictionary(
         main.map { ($0, Color.go) } + helps.map { ($0, Color.go.mix(with: .gray, by: 0.5)) },
         uniquingKeysWith: { first, _ in first }),
-      turn: seenFromBehind ? 2.75 : 0.35, above: isClose && group != "Legs" ? 0 : nil)
+      turn: seenFromBehind ? 2.75 : 0.35, above: isClose && !Muscle.legs.contains(group) ? 0 : nil)
   }
   var group: String { Muscle.group(main[0]) }
 }
@@ -336,7 +341,7 @@ extension Pain {
       ?? word.prefix(1).uppercased() + word.dropFirst()
   }
   var mark: Mark {
-    .muscle(part == "knees" ? "Knees" : part == "lower-back" ? "Low back" : Muscle.group(part))
+    .muscle(part == "knees" ? "Knees" : Muscle.group(part))
   }
 }
 extension Pain.Level {
@@ -404,7 +409,7 @@ extension Match.Why {
   }
 }
 extension Goal {
-  var name: String { rawValue.capitalized }
+  var name: String { Muscle.title(rawValue) }
   var symbol: String {
     switch self {
     case .size: "figure.strengthtraining.traditional"
@@ -462,11 +467,15 @@ private struct RestEnds: ViewModifier {
   }
 }
 
+extension Area {
+  var name: String { Muscle.title(rawValue) }
+}
 extension Change {
   var why: String {
     switch kind {
     case .swap: "No stronger in 3 weeks"
     case .easyWeek: "Weaker in most exercises"
+    case .plan: "You asked for it"
     }
   }
 }

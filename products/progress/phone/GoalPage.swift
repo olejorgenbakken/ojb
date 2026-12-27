@@ -1,18 +1,19 @@
 import Charts
 import SwiftUI
 
-/// What the training is for, and what a week becomes. Nothing changes before it is confirmed.
+/// What the training is for. One button makes the plan do the most for it, and what that changes
+/// is there for those who want to see it first.
 struct GoalPage: View {
   @Environment(\.dismiss) private var dismiss
   private let store = Store.shared
   @State private var choice = Store.shared.log.aim
+  @State private var done: Change?
+  @State private var path = NavigationPath()
   private var minutes: Int { choice.minutes ?? Fit.usual }
   var body: some View {
-    let aim = store.fitted(choice)
-    let now = store.log.outlook(store.log.aim, in: Library.shared.byID, now: .now)
-    let new = store.log.outlook(aim, in: Library.shared.byID, now: .now)
-    let isSame = aim == store.log.aim
-    NavigationStack {
+    let isDone = store.isOptimized(choice)
+    let plan = GoalPlan(aim: store.fitted(choice), isDone: isDone)
+    NavigationStack(path: $path) {
       List {
         Section {
           HStack(spacing: 0) {
@@ -21,6 +22,17 @@ struct GoalPage: View {
             }
           }
         }.listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
+        Section {
+          MuscleGrid {
+            ForEach(Area.allCases, id: \.self) { area in
+              AreaChoice(area: area, isOn: choice.areas.contains(area)) {
+                choice.focus = choice.areas.symmetricDifference([area])
+              }
+            }
+          }.padding(.vertical, 4).listRowInsets(.horizontal, 8)
+        } header: {
+          Head("star.fill", "Comes first", isEven ? "All the same" : nil)
+        }
         Section {
           Toggle(isOn: $choice.stretches.animation()) {
             HStack(spacing: 14) {
@@ -42,19 +54,24 @@ struct GoalPage: View {
               }
             }
           }
+        } footer: {
+          if plan.new.minutes > minutes {
+            Text("\(plan.new.minutes) min is as short as it gets. Less would be too little.")
+          } else if plan.new.minutes <= minutes - 10 {
+            Text("More sets than this give little.")
+          }
         }
-        FittingRows(aim: aim, minutes: minutes, longest: new.minutes)
         Section {
-          facts(new, now).listRowSeparator(.hidden)
-          SetsChart(new: new, now: isSame ? nil : now)
-        } header: {
-          Head("calendar", "Your week")
-        }
-        lifts(new)
-        Section {
-          ForEach(aim.studies) { StudyRow(study: $0) }
-        } header: {
-          Head("text.book.closed.fill", "Why")
+          NavigationLink(value: "plan") {
+            HStack(spacing: 14) {
+              Icon(.symbol("calendar", .go), size: 40)
+              VStack(alignment: .leading, spacing: 1) {
+                Text(plan.summary).fontWeight(.medium)
+                Text("\(plan.new.sessions.count) sessions, \(plan.new.sets) sets")
+                  .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              }.contentTransition(.numericText())
+            }
+          }
         }
       }
       .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
@@ -62,27 +79,14 @@ struct GoalPage: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
       }
-      .safeAreaBar(edge: .bottom) {
-        Button {
-          store.choose(aim)
-          dismiss()
-        } label: {
-          Label(isSame ? "Your plan" : "Use this plan", systemImage: "checkmark")
-            .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-        }.buttonStyle(.borderedProminent).foregroundStyle(isSame ? Color.secondary : .onGo)
-          .disabled(isSame).padding(.horizontal, 20).padding(.bottom, 8)
-      }
+      .navigationDestination(for: String.self) { _ in plan }
+      .safeAreaBar(edge: .bottom) { button(plan.aim, isDone: isDone) }
       .sensoryFeedback(.selection, trigger: choice)
-      .onAppear {
-        if let goal = UserDefaults.standard.string(forKey: "goal").flatMap(Goal.init) {
-          choice.goal = goal
-        }
-        if UserDefaults.standard.bool(forKey: "stretches") { choice.stretches = true }
-        let length = UserDefaults.standard.integer(forKey: "minutes")
-        if length > 0 { choice.minutes = length }
-      }
+      .sensoryFeedback(.success, trigger: isDone) { !$0 && $1 }
+      .onAppear(perform: pretend)
     }
   }
+  private var isEven: Bool { choice.areas.isEmpty || choice.areas.count == Area.allCases.count }
   private var length: Binding<Int> {
     Binding {
       minutes
@@ -90,21 +94,91 @@ struct GoalPage: View {
       choice.minutes = $0
     }
   }
+  private func button(_ aim: Aim, isDone: Bool) -> some View {
+    HStack(spacing: 12) {
+      if isDone, let done {
+        Button("Undo", systemImage: "arrow.uturn.backward") {
+          withAnimation {
+            store.answer(done, .no)
+            self.done = nil
+          }
+        }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
+          .font(.sans(19, .headline)).controlSize(.large)
+      }
+      Button {
+        withAnimation { done = store.optimize(to: aim) }
+      } label: {
+        Label(
+          isDone ? "Optimized" : "Optimize to goal", systemImage: isDone ? "checkmark" : "target"
+        ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
+      }.buttonStyle(.borderedProminent).foregroundStyle(isDone ? Color.secondary : .onGo)
+        .disabled(isDone)
+    }.padding(.horizontal, 20).padding(.bottom, 8)
+  }
+  /// Opens the page as if something had been chosen, from what the app was started with.
+  private func pretend() {
+    #if DEBUG
+      let start = UserDefaults.standard
+      if let goal = start.string(forKey: "goal").flatMap(Goal.init) { choice.goal = goal }
+      if start.bool(forKey: "stretches") { choice.stretches = true }
+      if let first = start.string(forKey: "first") {
+        choice.focus = Set(first.split(separator: ",").compactMap { Area(rawValue: String($0)) })
+      }
+      let length = start.integer(forKey: "minutes")
+      if length > 0 { choice.minutes = length }
+      if start.bool(forKey: "optimize") { done = store.optimize(to: store.fitted(choice)) }
+      if start.bool(forKey: "plan") { path.append("plan") }
+    #endif
+  }
+}
+
+/// The week a goal gives, what it changes from the one that is followed, and why.
+private struct GoalPlan: View {
+  var aim: Aim, isDone: Bool
+  let new: Outlook, now: Outlook, changes: [Fitting]
+  init(aim: Aim, isDone: Bool) {
+    let (log, library) = (Store.shared.log, Library.shared.byID)
+    self.aim = aim
+    self.isDone = isDone
+    now = log.outlook(log.aim, in: library, now: .now)
+    new = isDone ? now : log.outlook(aim, in: library, now: .now)
+    changes = isDone ? [] : log.fittings(aim, in: library, now: .now)
+  }
+  var summary: String {
+    let count = changes.reduce(0) { $0 + $1.parts.count }
+    return count == 0 ? "Your week" : count == 1 ? "1 change" : "\(count) changes"
+  }
+  var body: some View {
+    List {
+      Section {
+        facts(new, now).listRowSeparator(.hidden)
+        SetsChart(new: new, now: isDone ? nil : now)
+      } header: {
+        Head("calendar", "Your week")
+      }
+      FittingRows(changes: changes)
+      lifts(new)
+      Section {
+        ForEach(aim.studies) { StudyRow(study: $0) }
+      } header: {
+        Head("text.book.closed.fill", "Why")
+      }
+    }
+    .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
+    .navigationTitle(summary).navigationBarTitleDisplayMode(.inline)
+  }
   private func facts(_ new: Outlook, _ now: Outlook) -> some View {
     HStack {
       Fact(.symbol("calendar", .go), "\(new.sessions.count)", "Sessions")
       Fact(.symbol("timer", .go), "\(new.minutes) min", "Longest", change(new.minutes, now.minutes))
-      Fact(.symbol("repeat", .go), "\(sets(new))", "Sets", change(sets(new), sets(now)))
+      Fact(.symbol("repeat", .go), "\(new.sets)", "Sets", change(new.sets, now.sets))
     }
-  }
-  private func sets(_ week: Outlook) -> Int {
-    week.entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.sets }
   }
   private func change(_ new: Int, _ now: Int) -> Status? {
     new > now ? .more : new < now ? .less : nil
   }
   @ViewBuilder private func lifts(_ week: Outlook) -> some View {
-    let way: Way? = choice.goal == .strength ? .heavy : choice.goal == .power ? .fast : nil
+    let way: Way? = aim.goal == .strength ? .heavy : aim.goal == .power ? .fast : nil
     if let way {
       Section {
         ForEach(week.lifts(way), id: \.entry.lift.id) { entry, days in
@@ -124,9 +198,34 @@ struct GoalPage: View {
           }
         }
       } header: {
-        Head(choice.goal.symbol, way == .heavy ? "Heavy, and first" : "Lifted fast")
+        Head(aim.goal.symbol, way == .heavy ? "Heavy, and first" : "Lifted fast")
       }
     }
+  }
+}
+
+/// A part of the body that can come before the others.
+private struct AreaChoice: View {
+  var area: Area, isOn: Bool, pick: () -> Void
+  var body: some View {
+    Button {
+      withAnimation { pick() }
+    } label: {
+      VStack(spacing: 6) {
+        Icon(.muscle(area.name), size: 44).padding(3).overlay {
+          if isOn { Circle().stroke(.primary, lineWidth: 2.5) }
+        }.overlay(alignment: .topTrailing) {
+          if isOn {
+            Image(systemName: "star.fill").font(.system(size: 10, weight: .bold))
+              .foregroundStyle(Color(.systemBackground)).frame(width: 20, height: 20)
+              .background(.primary, in: .circle)
+          }
+        }
+        Text(area.name).font(.sans(12, .caption)).fontWeight(isOn ? .semibold : .regular)
+          .foregroundStyle(isOn ? .primary : .secondary).lineLimit(1).minimumScaleFactor(0.8)
+      }.contentShape(.rect)
+    }.buttonStyle(.plain).frame(maxWidth: .infinity)
+      .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 }
 
@@ -153,11 +252,7 @@ private struct GoalChoice: View {
 /// Hard sets for each muscle in a week, and where they are now when that is another number.
 private struct SetsChart: View {
   var new: Outlook, now: Outlook?
-  private static let parts: [(name: String, parts: Set<String>)] = [
-    ("Chest", ["chest"]), ("Biceps", ["biceps"]), ("Triceps", ["triceps"]),
-    ("Shoulders", ["deltoids"]), ("Back", ["upper-back"]), ("Abs", ["abs"]),
-    ("Quads", ["quadriceps"]), ("Hamstrings", ["hamstring"]),
-  ]
+  private static let parts = Muscle.trained.map { (name: $0.name, parts: $0.parts) }
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 10) {
@@ -168,7 +263,7 @@ private struct SetsChart: View {
           Text(new.sets(of: $0.parts), format: .number.precision(.fractionLength(0)))
             .monospacedDigit()
         }.fixedSize(horizontal: true, vertical: false)
-      }.frame(height: 270)
+      }.frame(height: 330)
       HStack(spacing: 16) {
         HStack(spacing: 6) {
           VStack(spacing: 3) {
@@ -197,7 +292,7 @@ private struct SetsChart: View {
       }
       RuleMark(x: .value("Enough", 10)).foregroundStyle(Color.primary.opacity(0.35))
         .lineStyle(.init(lineWidth: 1.5, dash: [3, 4]))
-    }.chartXScale(domain: 0...27).chartXAxis(.hidden).chartYAxis(.hidden)
+    }.chartXScale(domain: 0...30).chartXAxis(.hidden).chartYAxis(.hidden)
   }
   /// The names and numbers stand beside the bars, one to each, and the chart itself reads them aloud.
   private func column(_ cell: @escaping ((name: String, parts: Set<String>)) -> some View)
@@ -217,6 +312,11 @@ private struct SetsChart: View {
   }
 }
 
+extension Outlook {
+  fileprivate var sets: Int {
+    entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.sets }
+  }
+}
 extension Goal {
   fileprivate var promise: String {
     switch self {

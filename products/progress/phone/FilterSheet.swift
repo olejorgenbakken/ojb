@@ -78,6 +78,14 @@ struct FilterSheet: View {
 }
 
 /// One of several things to choose, with its picture and its name.
+/// Muscles to choose from, five in a row.
+struct MuscleGrid<Content: View>: View {
+  @ViewBuilder var content: Content
+  var body: some View {
+    LazyVGrid(columns: Array(repeating: GridItem(spacing: 0), count: 5), spacing: 12) { content }
+  }
+}
+
 struct Choice: View {
   var mark: Mark, name: String, isOn: Bool, pick: () -> Void
   init(_ mark: Mark, _ name: String, isOn: Bool, pick: @escaping () -> Void) {
@@ -128,8 +136,8 @@ extension Filter.Spared {
   var name: String { rawValue.capitalized }
   var picture: String {
     switch self {
-    case .back: "Back"
-    case .knees: "Legs"
+    case .back: "Lower back"
+    case .knees: "Knees"
     case .shoulders: "Shoulders"
     }
   }

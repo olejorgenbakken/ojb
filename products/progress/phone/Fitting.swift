@@ -1,21 +1,14 @@
 import SwiftUI
 
-/// What the wanted length takes away or adds, session by session.
+/// What a plan takes away and adds, session by session.
 struct FittingRows: View {
-  var aim: Aim, minutes: Int, longest: Int
+  var changes: [Fitting]
   var body: some View {
-    let changes = Store.shared.log.fittings(aim, in: Library.shared.byID, now: .now)
-    if !changes.isEmpty || longest > minutes {
+    if !changes.isEmpty {
       Section {
         ForEach(changes) { FittingRow(fitting: $0) }
       } header: {
-        Head("slider.horizontal.3", "To fit \(minutes) min")
-      } footer: {
-        if longest > minutes {
-          Text("\(longest) min is as short as it gets. Less would be too little for the goal.")
-        } else if longest <= minutes - 10 {
-          Text("More sets than this give little.")
-        }
+        Head("slider.horizontal.3", "What changes")
       }
     }
   }
@@ -26,7 +19,13 @@ private struct FittingRow: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack {
-        Text(fitting.name).fontWeight(.medium)
+        VStack(alignment: .leading, spacing: 1) {
+          if fitting.was != fitting.name {
+            Text(fitting.was).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              .strikethrough()
+          }
+          Text(fitting.name).fontWeight(.medium)
+        }
         Spacer()
         Step(from: "\(fitting.from)", to: "\(fitting.to) min").fontWeight(.medium)
       }
@@ -39,6 +38,8 @@ private struct FittingRow: View {
           Spacer()
           if part.to == 0 {
             Text("Left out").foregroundStyle(.secondary)
+          } else if part.from == 0 {
+            Text("\(part.to) sets").monospacedDigit()
           } else {
             Step(from: "\(part.from)", to: "\(part.to) sets")
           }

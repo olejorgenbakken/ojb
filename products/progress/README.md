@@ -51,14 +51,15 @@ are chosen by us from common practice, not measured on anyone:
 - A week is made easier when most exercises get weaker
 - Pain lowers the weight, or leaves the exercise out, for seven days
 
-Except for the swap, the goal and the length, the app does this by itself. It always says why, and
+Except for the swap and what "Optimize to goal" does, the app does this by itself. It always says why, and
 every change can be undone.
 
 ### The goal
 
 One main goal, size, strength or power, and flexibility as an addition to any of them.
-Chest and arms stay the focus of all. A new goal shows its plan first and starts with the
-next session.
+A new goal starts with the next session. One button, "Optimize to goal", makes every change
+the goal, the priorities and the length need. What changes can be read before it is pressed,
+and all of it can be undone at once.
 
 | Goal        | What the plan does                                              | From                                                                                                    |
 | ----------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -69,6 +70,18 @@ next session.
 
 A muscle that helps counts as half a set, as in Pelland. There is no goal for endurance,
 because ACSM found too few comparisons to build one on.
+
+### The muscles that come first
+
+Any of ten muscles can come before the others: chest, shoulders, biceps, triceps, back, abs,
+quads, hamstrings, glutes and calves. Chest, biceps and triceps do until something else is
+chosen. These ten are the ones the plans train directly. The library can also be opened for
+forearms, traps, lower back, obliques and inner thighs.
+
+- `Fit.swift` tries other sessions for the muscles that were chosen, and moves sets to them
+  within a session. Heavy sets, fast sets and stretches are never moved
+- What comes first never gets fewer sets than the usual week gives it in the same time
+- A muscle that already gets about what helps changes little, as chest and arms do for size
 
 ### The length of a session
 
@@ -82,8 +95,9 @@ accepted. What was accepted is stored, so a plan never changes by itself later.
 - The first exercise in a session, all fast sets and three heavy sets always stay. When that
   takes longer than wanted, the page says how short it gets
 
-That chest and arms count double, and that a stretch weighs the same as a set, are our own
-judgement and are not measured. How long a session takes is an estimate too.
+That what comes first counts three times, that a lost set for another muscle has a small price
+of its own, and that a stretch weighs the same as a set, are our own judgement and are not
+measured. How long a session takes is an estimate too.
 
 ### Which exercise can stand in for another
 

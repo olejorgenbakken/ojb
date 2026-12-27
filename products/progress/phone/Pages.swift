@@ -211,7 +211,7 @@ struct UpNext: View {
   var workout: Workout
   @Environment(Model.self) private var model
   private let store = Store.shared
-  private var hasLegs: Bool { workout.groups.first == "Legs" }
+  private var hasLegs: Bool { workout.groups.first.map(Muscle.legs.contains) ?? false }
   var body: some View {
     Section {
       HStack(spacing: 0) {
@@ -341,10 +341,10 @@ struct GoalChart: View {
 
 struct Training: View {
   private let store = Store.shared
-  @State private var picked = "Chest"
+  @State private var picked = UserDefaults.standard.string(forKey: "muscle") ?? "Chest"
   @State private var choosing = false
   @State private var path = NavigationPath()
-  private var muscle: Muscle { Muscle.all.first { $0.name == picked }! }
+  private var muscle: Muscle { Muscle.all.first { $0.name == picked } ?? Muscle.all[0] }
   var body: some View {
     let rested = store.log.rested(at: .now)
     NavigationStack(path: $path) {
@@ -354,23 +354,20 @@ struct Training: View {
             Dictionary(
               uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
                 ($0, Color.gray.mix(with: .go, by: 0.1 + rested[$0, default: 1] * 0.9))
-              }), edge: muscle.parts, turn: picked == "Back" ? 2.75 : 0.35
+              }), edge: muscle.parts, turn: muscle.isBehind ? 2.75 : 0.35
           ) { name, _ in
             if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
               withAnimation { picked = hit.name }
             }
-          }.frame(height: 340).padding(36).listRowInsets(.horizontal, 0).listRowSeparator(.hidden)
+          }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
+            .horizontal, 0
+          ).listRowSeparator(.hidden)
             .listRowInsets(.vertical, 0)
-          HStack(spacing: 0) {
-            ForEach(Muscle.all) { muscle in
-              Button {
-                withAnimation { picked = muscle.name }
-              } label: {
-                Icon(.muscle(muscle.name), size: 44).padding(3).overlay {
-                  if picked == muscle.name { Circle().stroke(.primary, lineWidth: 2.5) }
-                }
-              }.buttonStyle(.plain).frame(maxWidth: .infinity).accessibilityLabel(muscle.name)
-                .accessibilityAddTraits(picked == muscle.name ? .isSelected : [])
+          MuscleGrid {
+            ForEach(Muscle.trained) { muscle in
+              Choice(.muscle(muscle.name), muscle.name, isOn: picked == muscle.name) {
+                picked = muscle.name
+              }
             }
           }.listRowSeparator(.hidden)
         }.listRowBackground(Color.clear)
@@ -386,6 +383,9 @@ struct Training: View {
                 Text(store.log.aim.name).fontWeight(.medium)
               }
               Spacer()
+              if !store.isOptimized(store.log.aim) {
+                Text("Optimize").fontWeight(.medium).foregroundStyle(Color.go)
+              }
               Sign("chevron.right")
             }.contentShape(.rect)
           }.buttonStyle(.plain)
@@ -418,7 +418,8 @@ struct MuscleFacts: View {
     let log = store.log
     let ready = muscle.rested(log)
     let sets = Int(muscle.sets(log))
-    let goal = muscle.goal(log)
+    // The plan gives no number for what mostly helps.
+    let goal = Muscle.trained.contains { $0.name == muscle.name } ? muscle.goal(log) : nil
     let lift = log.mainLift(of: muscle.parts)
     let best = lift.map { log.history(of: $0.id).filter { $0.date > .now - 56 * 86_400 } } ?? []
     // Rest comes back at the same pace it is counted with.
@@ -434,8 +435,9 @@ struct MuscleFacts: View {
             ready >= 0.8 ? .go : .yellow), hours == 0 ? "Now" : "In \(Int(hours.rounded(.up))) h",
           "Rested")
         Fact(
-          .symbol("repeat", .go), "\(sets)", "of \(goal.lowerBound)–\(goal.upperBound) sets",
-          sets > goal.upperBound ? .more : sets < goal.lowerBound ? .less : .good)
+          .symbol("repeat", .go), "\(sets)",
+          goal.map { "of \($0.lowerBound)–\($0.upperBound) sets" } ?? "Sets in 7 days",
+          goal.map { sets > $0.upperBound ? .more : sets < $0.lowerBound ? .less : .good })
         if best.count > 1 {
           let more = Int((best.last!.strength - best.first!.strength).rounded())
           Fact(
@@ -504,25 +506,29 @@ struct Week: View {
     let sets = done.reduce(0) { $0 + $1.sets }
     let all = log.plans.flatMap(\.parts).filter { $0.way != .stretch }.reduce(0) { $0 + $1.sets }
     Section {
-      Chart(Muscle.all) { muscle in
-        let goal = muscle.goal(log)
-        let sets = muscle.sets(log)
-        BarMark(
-          xStart: .value("From", goal.lowerBound), xEnd: .value("To", goal.upperBound),
-          y: .value("Muscle", muscle.name), height: 24
-        ).foregroundStyle(.primary.opacity(0.13)).cornerRadius(6)
-        BarMark(
-          xStart: .value("Zero", 0), xEnd: .value("Sets", sets),
-          y: .value("Muscle", muscle.name), height: 10
-        ).foregroundStyle(Int(sets) >= goal.lowerBound ? Color.go : Color.secondary)
-          .cornerRadius(5)
-      }
-      .chartYAxis {
-        AxisMarks(preset: .aligned, position: .leading) {
-          AxisValueLabel().font(.sans(15, .subheadline)).foregroundStyle(.primary)
+      HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 0) {
+          ForEach(Muscle.trained) { muscle in
+            Text(muscle.name).font(.sans(15, .subheadline)).lineLimit(1)
+              .frame(maxHeight: .infinity)
+          }
+        }.fixedSize(horizontal: true, vertical: false).accessibilityHidden(true)
+        Chart(Muscle.trained) { muscle in
+          let goal = muscle.goal(log)
+          let sets = muscle.sets(log)
+          BarMark(
+            xStart: .value("From", goal.lowerBound), xEnd: .value("To", goal.upperBound),
+            y: .value("Muscle", muscle.name), height: 24
+          ).foregroundStyle(.primary.opacity(0.13)).cornerRadius(6)
+          BarMark(
+            xStart: .value("Zero", 0), xEnd: .value("Sets", sets),
+            y: .value("Muscle", muscle.name), height: 10
+          ).foregroundStyle(Int(sets) >= goal.lowerBound ? Color.go : Color.secondary)
+            .cornerRadius(5)
         }
-      }
-      .chartXAxis(.hidden).frame(height: 210).listRowSeparator(.hidden)
+        .chartYAxis(.hidden).chartXAxis(.hidden)
+        .chartYScale(domain: Muscle.trained.map(\.name))
+      }.frame(height: 330).listRowSeparator(.hidden)
       HStack(alignment: .top) {
         ForEach(done.suffix(3)) { workout in
           session(
@@ -848,16 +854,32 @@ struct ChangeRow: View {
             Text("Until \(until.formatted(.dateTime.day().month(.wide)))")
               .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
           }
+        case .plan(_, let aim, _):
+          Icon(.symbol(aim.goal.symbol, .go), size: 38)
+          VStack(alignment: .leading, spacing: 1) {
+            Text("Optimized to goal").fontWeight(.medium).strikethrough(isOff)
+            Text(aim.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          }
         }
       }.opacity(isOff ? 0.6 : 1)
       Spacer(minLength: 4)
-      Button(
-        isOff ? "Redo" : "Undo",
-        systemImage: isOff ? "arrow.uturn.forward" : "arrow.uturn.backward"
-      ) {
-        withAnimation { store.answer(change, isOff ? .yes : .no) }
-      }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
+      if canUndo {
+        Button(
+          isOff ? "Redo" : "Undo",
+          systemImage: isOff ? "arrow.uturn.forward" : "arrow.uturn.backward"
+        ) {
+          withAnimation { store.answer(change, isOff ? .yes : .no) }
+        }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
+      }
     }
+  }
+  /// A plan stands on the one before it, so only the last can be taken back.
+  private var canUndo: Bool {
+    guard case .plan = change.kind else { return true }
+    return change.id
+      == store.log.changes.last {
+        if case .plan = $0.kind { true } else { false }
+      }?.id
   }
 }
 
@@ -927,7 +949,8 @@ struct PainSheet: View {
               part = muscle
               isLeft = Pain.hasSides(muscle) ? left : nil
             }
-          }.frame(height: 340).padding(36).listRowInsets(.horizontal, 0)
+          }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
+            .horizontal, 0)
         }.listRowBackground(Color.clear).listRowInsets(.vertical, 0)
         if let picked {
           Section {
@@ -993,7 +1016,7 @@ struct IconSheet: View {
         }
         Section("Exercises show the muscle") {
           grid(
-            ["Chest", "Back", "Arms", "Legs", "Shoulders", "Core", "Triceps", "Knees"].map {
+            (Muscle.all.map(\.name) + ["Knees"]).map {
               (.muscle($0), $0, nil)
             })
         }
@@ -1005,7 +1028,7 @@ struct IconSheet: View {
         }
         Section("State has its own shape") {
           grid([
-            (.topic(.sleep), "Good", .good), (.muscle("Low back"), "Near limit", .near),
+            (.topic(.sleep), "Good", .good), (.muscle("Lower back"), "Near limit", .near),
             (.topic(.food), "Less", .less), (.topic(.food), "More", .more),
           ])
         }
