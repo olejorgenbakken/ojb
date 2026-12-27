@@ -81,7 +81,6 @@ public enum RecordIcon: String, Sendable {
   case book
   case bookmark
   case circleCheck = "circle-check"
-  case circleMinus = "circle-minus"
   case circleUser = "circle-user"
   case clapperboard
   case clock
@@ -122,7 +121,6 @@ public enum RecordIcon: String, Sendable {
     case .book: "book.closed"
     case .bookmark: "bookmark"
     case .circleCheck: "checkmark.circle"
-    case .circleMinus: "minus.circle"
     case .circleUser: "person.crop.circle"
     case .clapperboard: "movieclapper"
     case .clock: "clock"
@@ -199,19 +197,6 @@ public enum RecordIcon: String, Sendable {
       case "Watchlist": .bookmark
       case "Wishlist": .gift
       default: .list
-      }
-  }
-
-  /// How it goes with a service. A status that is new is as good as on.
-  public init(service status: String) {
-    self =
-      switch status {
-      case "Failing": .triangleExclamationPoint
-      case "Not connected": .plug
-      case "Off": .circleMinus
-      case "On": .clock
-      case "Working": .circleCheck
-      default: .clock
       }
   }
 

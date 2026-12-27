@@ -13,7 +13,6 @@ import ChevronDown from "lucide-solid/icons/chevron-down";
 import ChevronLeft from "lucide-solid/icons/chevron-left";
 import ChevronRight from "lucide-solid/icons/chevron-right";
 import CircleCheck from "lucide-solid/icons/circle-check";
-import CircleMinus from "lucide-solid/icons/circle-minus";
 import CircleUser from "lucide-solid/icons/circle-user";
 import Clapperboard from "lucide-solid/icons/clapperboard";
 import Clock from "lucide-solid/icons/clock";
@@ -63,7 +62,6 @@ const MEANINGS = {
   book: Book,
   bookmark: Bookmark,
   "circle-check": CircleCheck,
-  "circle-minus": CircleMinus,
   "circle-user": CircleUser,
   clapperboard: Clapperboard,
   clock: Clock,

@@ -13,7 +13,6 @@ import {
   LIST_LOOKS,
   PICTURES,
   SECTION_ICONS,
-  SERVICE_ICONS,
   SHAPES,
   TONE,
   VALUE_MARKS,
@@ -147,7 +146,6 @@ function swiftIcons(): string {
   const icons = Object.entries(ICONS);
   const sections = Object.entries(SECTION_ICONS);
   const lists = Object.entries(LIST_ICONS);
-  const services = Object.entries(SERVICE_ICONS);
   const marks = Object.entries(COLUMN_MARKS);
   const values = Object.entries(VALUE_MARKS).flatMap(([column, byValue]) =>
     Object.entries(byValue).map(
@@ -180,15 +178,6 @@ ${sections.map(([slug, icon]) => `      case "${slug}": .${caseName(icon)}`).joi
       switch title {
 ${lists.map(([title, icon]) => `      case "${title}": .${caseName(icon)}`).join("\n")}
       default: .list
-      }
-  }
-
-  /// How it goes with a service. A status that is new is as good as on.
-  public init(service status: String) {
-    self =
-      switch status {
-${services.map(([status, icon]) => `      case "${status}": .${caseName(icon)}`).join("\n")}
-      default: .clock
       }
   }
 

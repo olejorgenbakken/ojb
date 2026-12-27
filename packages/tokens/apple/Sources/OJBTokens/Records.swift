@@ -172,6 +172,9 @@ public struct Record: Decodable, Identifiable, Sendable {
     plain("backdrop_link").flatMap { $0.hasPrefix("https://") ? URL(string: $0) : nil }
   }
 
+  /// Where what a row counts is found, as `music/artists`.
+  public var sectionPath: String? { plain("section_link") }
+
   /// How much of the whole a row has, from 0 to 100, drawn as a ring.
   public func share(in columns: [RecordColumn]) -> Double? {
     guard let column = columns.first(where: { $0.kind == .percent }),

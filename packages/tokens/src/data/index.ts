@@ -12,7 +12,6 @@ import {
   LIST_ICONS,
   LIST_LOOKS,
   SECTION_ICONS,
-  SERVICE_ICONS,
   SHAPES,
   VALUE_MARKS,
 } from "./source.ts";
@@ -158,11 +157,6 @@ export function sectionIcon(slug: string): Icon {
 /** What a list is known by, among the others in its section. */
 export function listIcon(title: string): Icon {
   return LIST_ICONS[title] ?? "list";
-}
-
-/** How it goes with a service. A status that is new is as good as on. */
-export function serviceIcon(status: string): Icon {
-  return SERVICE_ICONS[status] ?? "clock";
 }
 
 /**

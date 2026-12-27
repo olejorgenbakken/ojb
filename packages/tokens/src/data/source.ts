@@ -56,7 +56,6 @@ export const ICONS = {
   book: "book.closed",
   bookmark: "bookmark",
   "circle-check": "checkmark.circle",
-  "circle-minus": "minus.circle",
   "circle-user": "person.crop.circle",
   clapperboard: "movieclapper",
   clock: "clock",
@@ -171,15 +170,6 @@ export const LIST_ICONS: Readonly<Record<string, Icon>> = {
   Videos: "play",
   Watchlist: "bookmark",
   Wishlist: "gift",
-};
-
-/** How it goes with a service, by the status in the database. */
-export const SERVICE_ICONS: Readonly<Record<string, Icon>> = {
-  Failing: "triangle-exclamation-point",
-  "Not connected": "plug",
-  Off: "circle-minus",
-  On: "clock",
-  Working: "circle-check",
 };
 
 /** A list whose things have a form of their own. The rest are plain shelves. */
