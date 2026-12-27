@@ -33,10 +33,9 @@ Four axes, and he named all four:
 | Motion  | `--motion` for state changes, `--motion-celebration` for wins |
 | Type    | One display font, or an extra weight                          |
 
-**Colour and type carry no values yet**, and that is deliberate rather than
-unfinished — see the open points. Corners and motion do, which is enough to
-prove the mechanism is a real parameter rather than an assumption baked into the
-maths.
+A voice without a hue is grey, and its `--brand` is the text colour. A component
+can therefore ask for `--brand`, `--on-brand` and `--font-display` in every
+voice. Only `stabel` has colours and a display font of its own.
 
 ## What a voice never owns
 
@@ -77,10 +76,59 @@ tracks the type size is the same commitment the space scale already makes, and a
 control set in small type is then not over-rounded. Motion is 150ms on state
 changes, and a 420ms overshoot for a correct answer.
 
+**`stabel`** — Stabel, the app for building muscle, everywhere it is seen: iPhone,
+watch, icon, website and App Store. See the next section.
+
 _The radius-from-space-scale reading and the two durations are derived from his
 answers rather than stated as numbers: he chose "one step", "two steps", "short
 and functional" and "celebration with overshoot". Flagged as such. Any of the
 four is one sentence to change._
+
+## Stabel, the whole system
+
+Stated: a complete design system from the brief and its colour, used on every
+surface. The brief gave sand, dark earth and burnt copper. The source is
+`packages/tokens/src/voice/stabel.ts`, and nothing below is written by hand
+anywhere else.
+
+| Surface       | What it reads                                                   |
+| ------------- | --------------------------------------------------------------- |
+| Website       | `@ojb/tokens/stabel.css`                                        |
+| Mark, favicon | `@ojb/tokens/stabel-mark.svg` and `@ojb/tokens/stabel-icon.svg` |
+| iPhone, watch | `products/progress/brand/Stabel.swift`: the colours and `Logo`  |
+| App icon      | `icon.json` and `icon.svg` in `products/progress/watch/icons`   |
+
+| Colour                    | Means                                       | In Swift    |
+| ------------------------- | ------------------------------------------- | ----------- |
+| Copper, `--brand`         | Training, progress, and what can be pressed | `.brand`    |
+| Green, `--area-food`      | Food                                        | `.food`     |
+| Violet, `--area-recovery` | Sleep and rest                              | `.recovery` |
+| Rose, `--area-heart`      | Pulse and what is burned                    | `.heart`    |
+| Blue, `--area-weight`     | Body weight                                 | `.weight`   |
+| Yellow, `--near`          | Not there yet, with a symbol as well        | `.near`     |
+| Red, `--danger`           | Pain, and what deletes                      | `.danger`   |
+| `--on-brand`              | What stands on any of the seven             | `.onBrand`  |
+
+- **One copper, and not one for the icon and one for the app.** Stated: the colour
+  must work everywhere. The copper of the brief, `#8B4C23`, is 5.96:1 on the grey
+  page of an iPhone. The one here has the same hue and is AAA as text in both
+  modes. It is brighter in the dark, and tests measure every pair.
+- **The website has sand and dark earth as its pages. The apps have the pages of
+  the system**, since Apple's guidelines win there.
+- **The 3D body is always lit with the bright copper**, by day too. It is a thing
+  under a lamp and not text.
+- **The mark is three plates: training on top, food in the middle, recovery
+  below.** It is never turned, outlined, shaded or filled with a gradient, and
+  its gaps stay open. Room around it is at least one gap. Offset shapes are for
+  comparing or for order, and never decoration on every card.
+- **Calm motion.** 150ms, and 420ms when something is finished. Nothing bounces.
+- **Copy is precise and never a verdict**: "Not logged today" and not "Missed".
+  There is no score that adds the three together.
+
+Derived, and not confirmed by him: food is green so that it is not taken for
+copper, the exact hues of the other areas, Hubot Sans for the name and for
+headings on the website, corners as in `soft`, and the two durations. He turned
+down Bricolage Grotesque.
 
 ## Why a closed set, and not a range
 
@@ -120,11 +168,14 @@ ever gave, and it is the reason motion is a token rather than a prohibition.
 - **The playful voice's hue** is not decided. The question was asked wrongly the
   first time — as though each app picked a colour — and the answer was that a
   voice carries the colour language and an app does not choose. So the hue is one decision belonging here, and it has not been made. Until it is, the voices
-  share one palette.
+  share one palette, except `stabel`.
 - **The display font** for the playful voice, likewise. The axis is decided; no
   font has been named, and this skill does not name fonts he has not chosen.
 
 - **The native targets emit `quiet` colour only.** Radius and motion belong to
-  the platform on iOS and Android (`platforms.md`), and the voices currently
+  the platform on iOS and Android (`platforms.md`), and the grey voices
   share a palette, so a per-voice asset catalog would be a byte-identical copy.
   It stops being a copy the day the hue is decided.
+  Stabel is the exception: `emit/stabel.ts` writes Swift, because the watch is
+  always dark, the 3D body takes a colour and not a name, and the script that
+  takes its pictures has no asset catalog.

@@ -15,6 +15,10 @@
 @import "../shared.css";
 @layer tokens {
   :root {
+    --brand: var(--fg);
+    --on-brand: var(--bg);
+    --font-display: var(--font-sans);
+    --weight-display: var(--weight-emphasis);
     --radius: var(--space-2xs);
     --radius-control: var(--space-xs);
     --motion: 150ms cubic-bezier(0.2, 0, 0, 1);

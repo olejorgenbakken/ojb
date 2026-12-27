@@ -344,9 +344,9 @@ extension Workout {
   var colours: [String: Color] {
     var colours: [String: Color] = [:]
     for part in entries.flatMap(\.lift.helps) {
-      colours[part] = .go.mix(with: .gray, by: 0.6)
+      colours[part] = .brand.mix(with: .gray, by: 0.6)
     }
-    for part in entries.flatMap(\.lift.main) { colours[part] = .go }
+    for part in entries.flatMap(\.lift.main) { colours[part] = .brand }
     return colours
   }
   /// The groups it trains, the first exercise first.
@@ -392,7 +392,7 @@ extension Lift {
     if let move { return Stage(Move.named(move), kg: kg, in: place) }
     return Stage(
       Dictionary(
-        main.map { ($0, Color.go) } + helps.map { ($0, Color.go.mix(with: .gray, by: 0.5)) },
+        main.map { ($0, Color.brand) } + helps.map { ($0, Color.brand.mix(with: .gray, by: 0.5)) },
         uniquingKeysWith: { first, _ in first }),
       turn: seenFromBehind ? 2.75 : 0.35, in: place)
   }

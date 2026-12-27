@@ -12,6 +12,7 @@ catalog:
   # SolidStart 2 pins what it runs on: it peer-depends on solid-js ^1.9.15 and
   # @solidjs/router <2.0.0, so the published "latest" of both (2.x) is wrong
   # here. "Newest available" means newest that works — see stack.md.
+  "@fontsource-variable/hubot-sans": ^6.0.1
   "@fontsource-variable/instrument-sans": ^5.3.1
   "@solidjs/router": ^1.0.2
   "@solidjs/start": ^2.2.5
@@ -35,6 +36,9 @@ catalog:
   tsrs: ^7.1.0
   typedoc: ^0.28.0
   typescript: ^5.8.0
+
+minimumReleaseAgeExclude:
+  - "@fontsource-variable/hubot-sans@6.0.1"
 
 permissions:
   "@cloudflare/oxlint-config":

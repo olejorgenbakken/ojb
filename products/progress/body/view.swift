@@ -1,5 +1,6 @@
 import AppKit
 import SceneKit
+import SwiftUI
 
 /// Takes the still pictures of the body, in the same room as the apps show it. With names of
 /// movements after it, it takes only those: small ones, since the library has hundreds.
@@ -9,9 +10,9 @@ import SceneKit
     let renderer = SCNRenderer(device: MTLCreateSystemDefaultDevice(), options: nil)
     renderer.scene = theatre.scene
     renderer.pointOfView = theatre.camera
-    let green = NSColor(srgbRed: 0.29, green: 0.84, blue: 0.43, alpha: 1)
-    let helps = green.blended(withFraction: 0.5, of: .gray)!
-    let yellow = NSColor(srgbRed: 1, green: 0.84, blue: 0.04, alpha: 1)
+    let brand = NSColor(Color.brand).usingColorSpace(.sRGB)!
+    let helps = brand.blended(withFraction: 0.5, of: .gray)!
+    let near = NSColor(Color.near).usingColorSpace(.sRGB)!
 
     func shoot(_ name: String, _ side: Int) {
       SCNTransaction.flush()
@@ -41,7 +42,7 @@ import SceneKit
       CGSize(width: 360, height: 360), free: CGRect(x: 14, y: 14, width: 332, height: 332),
       above: nil)
     func pose(_ move: Move) -> String {
-      paint(move.main, green, move.helps)
+      paint(move.main, brand, move.helps)
       theatre.face(move.turn)
       theatre.show(move, still: move.bench == nil ? 0.8 : 0.7, alone: true)
       return "move-" + move.name.lowercased().replacingOccurrences(of: " ", with: "-")
@@ -71,7 +72,7 @@ import SceneKit
       ("Inner thighs", ["adductors"], V3(0, -0.6, 0), 2.6, 0.15),
       ("Knees", ["knees", "quadriceps"], V3(1.5, -3.0, 0), 1.8, 0.4),
     ]
-    for (tone, ink) in [("go", green), ("near", yellow)] {
+    for (tone, ink) in [("go", brand), ("near", near)] {
       for (name, parts, middle, size, turn) in groups {
         paint(parts, ink)
         theatre.face(turn)
@@ -79,7 +80,7 @@ import SceneKit
         shoot("muscle-\(name)-\(tone)", 180)
       }
     }
-    paint(["chest", "biceps", "triceps"], green, ["deltoids"])
+    paint(["chest", "biceps", "triceps"], brand, ["deltoids"])
     theatre.face(0.4)
     theatre.near(V3(0, 4.7, 0), size: 4.9)
     shoot("ready", 420)

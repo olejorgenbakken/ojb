@@ -144,6 +144,11 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		0C00000000000000000000B0 /* brand */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = brand;
+			sourceTree = "<group>";
+		};
 		0C0000000000000000000017 /* core */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			name = core;
@@ -265,6 +270,7 @@
 			isa = PBXGroup;
 			children = (
 				0C0000000000000000000017 /* core */,
+				0C00000000000000000000B0 /* brand */,
 				0C0000000000000000000018 /* shared */,
 				0C0000000000000000000019 /* phone */,
 				0C000000000000000000001A /* watch/training */,
@@ -308,6 +314,7 @@
 				0C0000000000000000000027 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				0C00000000000000000000B0 /* brand */,
 				0C0000000000000000000017 /* core */,
 				0C0000000000000000000018 /* shared */,
 				0C0000000000000000000019 /* phone */,
@@ -334,6 +341,7 @@
 				0C00000000000000000000AB /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
+				0C00000000000000000000B0 /* brand */,
 				0C0000000000000000000017 /* core */,
 				0C0000000000000000000018 /* shared */,
 				0C000000000000000000001A /* watch/training */,
@@ -358,6 +366,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				0C00000000000000000000B0 /* brand */,
 				0C00000000000000000000A7 /* watch/face */,
 			);
 			name = Face;

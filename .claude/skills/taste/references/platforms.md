@@ -193,6 +193,7 @@ Two consequences worth stating, because both look like omissions:
   be a second name for every token and a file to keep in step, replacing a
   lookup the platform does for free. The asset catalog carries both appearances
   in one file; that is the whole mechanism.
+  `stabel` is the named exception, and `voices.md` says why.
 - **The hyphen becomes an underscore on Android**, because resource names take
   no hyphens. That is the only name translation in the system, and it happens in
   the emitter, not in the source.

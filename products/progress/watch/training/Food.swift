@@ -23,7 +23,7 @@ struct Food: View {
       }.padding(.horizontal, 8)
     }
     .navigationTitle("Food")
-    .containerBackground(Color.orange.gradient.opacity(0.35), for: .tabView)
+    .containerBackground(Color.food.gradient.opacity(0.35), for: .tabView)
   }
   @ViewBuilder private func row(_ name: String, _ part: FoodLeft.Part?) -> some View {
     if let part {
@@ -42,7 +42,7 @@ struct Food: View {
   @ViewBuilder private func bar(_ part: FoodLeft.Part) -> some View {
     if let target = part.target, target > 0 {
       Gauge(value: min(part.eaten, target), in: 0...target) {}
-        .gaugeStyle(.accessoryLinearCapacity).tint(.orange).accessibilityHidden(true)
+        .gaugeStyle(.accessoryLinearCapacity).tint(.food).accessibilityHidden(true)
     }
   }
 }

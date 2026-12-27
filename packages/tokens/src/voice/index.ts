@@ -6,5 +6,6 @@
  * taste check reads it. See `../colour/index.ts` for the same reasoning.
  */
 
-export type { Motion, Voice, VoiceName } from "./source.ts";
+export type { DisplayFont, Motion, Voice, VoiceName } from "./source.ts";
 export { STILL, VOICES } from "./source.ts";
+export { STABEL_ICON, STABEL_MARK, STABEL_PALETTE } from "./stabel.ts";

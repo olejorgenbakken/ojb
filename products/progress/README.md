@@ -118,7 +118,8 @@ Training and Food open from the first two, and have no tab of their own.
 - `phone/`: the app for iPhone, with everything in it
 - `watch/training/`: the app for the watch, with what is left to eat in `Food.swift`
 - `reps/`: the network that counts repetitions, and how it is made
-- `shared/`: the 3D body, how it moves, the icons and the colours
+- `shared/`: the 3D body, how it moves and the icons
+- `brand/`: the colours and the logo, written by `pnpm generate:tokens`
 - `library/`: the exercises, and how they are merged
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/` and `moves/`. `body/pictures.sh` takes the ones `moves/` is missing,

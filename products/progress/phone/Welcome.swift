@@ -52,7 +52,7 @@ struct Welcome: View {
             step == .session ? "Start" : "Continue",
             systemImage: step == .session ? "play.fill" : "arrow.right"
           ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
           .padding(.horizontal, 20).padding(.bottom, 8)
       }
     }
@@ -124,7 +124,7 @@ struct Welcome: View {
   }
   @ViewBuilder private var areas: some View {
     if Shown.body.isOn {
-      Stage(Dictionary(uniqueKeysWithValues: choice.areas.map { ($0.rawValue, Color.go) })) {
+      Stage(Dictionary(uniqueKeysWithValues: choice.areas.map { ($0.rawValue, Color.brand) })) {
         muscle, _ in
         if let area = Area(rawValue: muscle) { toggle(area) }
       }.frame(height: 300)

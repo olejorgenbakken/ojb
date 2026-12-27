@@ -4,8 +4,8 @@ Training and food for iPhone and Apple Watch, in `products/progress`. Everything
 here is stated by him unless it says otherwise. It is the only product with these
 exceptions, and nothing on this page applies to Media or to the web.
 
-It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
-`shared/Icons.swift`, and they move to `packages/tokens` when the app itself is built.
+The colours and the logo come from the voice `stabel` in `packages/tokens`, and `voices.md` says what
+each one means. The icons are in `shared/Icons.swift`.
 
 ## What it is for
 
@@ -54,13 +54,13 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
 - **The app is called Stabel**, on iPhone and on the watch. It is Norwegian for a stack. Folders,
   targets and identifiers still say Progress and Training, since nobody sees them.
 - **It has a logo: three slanted slabs, in sand on copper.** Approved. It is a stack and an S, with
-  one slope and upright ends. The drawing is `watch/icons/AppIcon.icon/Assets/icon.svg`, and the
-  copper is nowhere else in the app.
+  one slope and upright ends. The drawing is `STABEL_MARK` in `packages/tokens`, and the copper of
+  the icon is the copper of the app.
 - **The brand is not finished.** By the list in `icons-and-imagery.md`:
   - Done 2026-12-28: no app called Stabel in the App Store in seven countries, the app icon seen on
     an iPhone and drawn in every variant, and the name in the app and the listing.
   - Open: names outside the App Store, trademark for name and logo, the nearest logos in the same
-    field, 16px, the icon on a watch, the domain, the favicon, the screenshots, and the picture for
+    field, 16px, the icon on a watch, the domain, the favicon in a tab, the screenshots, and the picture for
     shared links. `stabel.app` and `stabel.fit` were free, and neither is registered. `stabel.no`
     and `stabel.com` are taken.
 
@@ -69,7 +69,7 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
 | Subject       | Here                                                                                   |
 | ------------- | -------------------------------------------------------------------------------------- |
 | Who wins      | Apple's Human Interface Guidelines, at their newest, over this skill                   |
-| Accent        | Green, for what is active, for progress and for muscles that are worked                |
+| Accent        | Copper, for what is active, for progress and for muscles that are worked               |
 | Other colours | One fixed colour for each area, always with its icon                                   |
 | Illustration  | The 3D body, and nothing else. No mascots and no drawings                              |
 | Icons         | Everywhere, and as little text as possible. A word stays where an icon is not obvious  |
@@ -78,11 +78,11 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
 
 | Area     | Colour |
 | -------- | ------ |
-| Training | Green  |
-| Food     | Orange |
-| Sleep    | Indigo |
-| Heart    | Pink   |
-| Weight   | Cyan   |
+| Training | Copper |
+| Food     | Green  |
+| Sleep    | Violet |
+| Heart    | Rose   |
+| Weight   | Blue   |
 | Pain     | Red    |
 
 **A colour is never the only thing that says something.** A state has a symbol too: a
