@@ -165,9 +165,9 @@ private let areas: [Set<String>] = [
   }
   @Test func onlyWhatThereIsToTrainWith() {
     let home = Swap.others(
-      for: bench, in: library, onlyOtherEquipment: false, with: ["dumbbell", "body"])
+      for: bench, in: library, onlyOtherEquipment: false, at: .usual(.home))
     #expect(!home.isEmpty)
-    #expect(home.allSatisfy { ["dumbbell", "body"].contains($0.exercise.load) })
+    #expect(home.allSatisfy { ["dumbbell", "body", "band"].contains($0.exercise.load) })
   }
   @Test func stretchesAreSwappedForStretches() {
     #expect(best("leg-up-hamstring-stretch").allSatisfy { $0.kind == .stretch })

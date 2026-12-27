@@ -1,0 +1,221 @@
+import Foundation
+
+/// The weights there are of one kind, such as dumbbells from 2 to 30 kg.
+nonisolated struct Weights: Codable, Hashable, Sendable {
+  var from: Double, to: Double, step: Double
+  /// For what has no weight of its own, so it only gets harder with more repetitions.
+  static let none = Weights(from: 0, to: 0, step: 2.5)
+  func round(_ kg: Double) -> Double {
+    min(to, max(from, from + ((kg - from) / step).rounded() * step))
+  }
+}
+
+/// Somewhere to train, and what there is to train with there.
+nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
+  enum Kind: String, Codable, CaseIterable, Sendable { case home, hotel, gym }
+  struct Point: Codable, Hashable, Sendable {
+    var latitude: Double, longitude: Double
+    /// Metres. The earth is flat enough within a town.
+    func distance(to other: Point) -> Double {
+      let north = (other.latitude - latitude) * 111_320
+      let east =
+        (other.longitude - longitude) * 111_320 * cos((latitude + other.latitude) / 2 * .pi / 180)
+      return (north * north + east * east).squareRoot()
+    }
+  }
+  var id = UUID()
+  var name: String, kind: Kind
+  /// What there is, as `Spot.kit` calls it.
+  var has: Set<String>
+  /// Only where they are known. Without them any weight is there.
+  var weights: [String: Weights] = [:]
+  /// Where it is, so it can be chosen by itself.
+  var point: Point?
+  /// What is done here in place of what there is no equipment for, by session.
+  var swaps: [Int: [String: String]] = [:]
+  var changed: Date
+  var isGone = false
+
+  /// Everything there is to choose from, in the order it is shown.
+  static let kit: [(name: String, all: [String])] = [
+    (
+      "Weights",
+      [
+        "dumbbell", "barbell", "ez-bar", "kettlebell", "trap-bar", "plate", "medicine-ball",
+        "landmine", "sled",
+      ]
+    ),
+    ("Stands", ["bench", "pull-up-bar", "dip-bars", "box"]),
+    ("Machines", ["cable", "smith"] + machines.map(\.name)),
+    (
+      "Small things",
+      ["band", "suspension", "ball", "foam-roller", "slider", "ropes", "wrist-roller"]
+    ),
+  ]
+  /// One machine does several of the families in the library.
+  private static let machines: [(name: String, families: Set<String>)] = [
+    ("Leg press", ["Leg press"]),
+    ("Hack squat", ["Squat", "Lunge", "Deadlift", "Romanian deadlift"]),
+    ("Leg extension", ["Leg extension"]),
+    ("Leg curl", ["Leg curl"]),
+    ("Calf raise", ["Calf raise"]),
+    ("Hip machine", ["Hip abduction", "Hip adduction", "Single-leg side glute press"]),
+    ("Glute machine", ["Glute drive", "Kickback", "Machine glute extension", "Hip thrust"]),
+    ("Chest press", ["Chest press"]),
+    ("Fly", ["Fly", "Butterfly reverse", "Rear delt raise"]),
+    ("Shoulder press", ["Shoulder press"]),
+    ("Lateral raise", ["Lateral raise"]),
+    ("Row", ["Row", "Shrug"]),
+    ("Pulldown", ["Pulldown", "Pullover"]),
+    ("Assisted pull-up", ["Pull-up", "Dip"]),
+    ("Arm curl", ["Preacher curl", "Curl"]),
+    ("Triceps machine", ["Triceps extension", "Triceps on machine"]),
+    ("Back extension", ["Back extension"]),
+    ("Ab machine", ["Crunch", "Selectorized torso rotation machine", "Side bend"]),
+  ]
+  /// Found anywhere, or a part of what it is used with.
+  private static let everywhere: Set<String> = ["wall", "towel", "stick", "backpack", "rack"]
+  /// These come in sizes that are worth knowing.
+  static let weighed = ["dumbbell", "barbell", "kettlebell"]
+  static func usual(_ kit: String) -> Weights {
+    switch kit {
+    case "barbell": Weights(from: 20, to: 140, step: 2.5)
+    case "kettlebell": Weights(from: 4, to: 24, step: 4)
+    default: Weights(from: 2, to: 20, step: 2)
+    }
+  }
+
+  /// A place as most of its kind are, to take away from and add to.
+  static func usual(_ kind: Kind, now: Date = .distantPast) -> Spot {
+    let has: Set<String>
+    switch kind {
+    case .home: has = ["dumbbell", "band"]
+    case .hotel: has = ["dumbbell", "bench", "ball"]
+    case .gym:
+      has = Set(
+        ["barbell", "dumbbell", "ez-bar", "cable", "smith", "foam-roller", "ball", "slider"]
+          + kit[1].all + machines.map(\.name))
+    }
+    return Spot(
+      name: kind.rawValue.prefix(1).uppercased() + kind.rawValue.dropFirst(), kind: kind, has: has,
+      weights: kind == .gym ? [:] : ["dumbbell": usual("dumbbell")], changed: now)
+  }
+  static let gym = usual(.gym)
+
+  /// What an exercise needs, as `kit` calls it.
+  static func needs(_ exercise: Exercise) -> [String] {
+    let held: [String] =
+      switch exercise.load {
+      case "body": []
+      case "machine": [machine(exercise)]
+      default: [exercise.load]
+      }
+    return held + exercise.needs.filter { !everywhere.contains($0) }
+  }
+  private static func machine(_ exercise: Exercise) -> String {
+    let name = exercise.name.lowercased()
+    // A calf raise can be done in a leg press.
+    if name.contains("leg press") { return "Leg press" }
+    return machines.first { $0.families.contains(exercise.family) }?.name ?? exercise.family
+  }
+  func fits(_ exercise: Exercise) -> Bool { Self.needs(exercise).allSatisfy(has.contains) }
+  /// Where there are weights enough, the body alone is not what the app asks for.
+  func offers(_ exercise: Exercise) -> Bool {
+    fits(exercise) && !(kind == .gym && exercise.load == "body")
+  }
+  /// An exercise with the weights there are here.
+  func lift(_ exercise: Exercise, _ way: Way? = nil) -> Lift {
+    var lift = Lift(exercise, way)
+    let isPlain = ["band", "suspension"].contains(exercise.load)
+    lift.weights =
+      isPlain || kind != .gym && exercise.load == "body" ? Weights.none : weights[exercise.load]
+    return lift
+  }
+}
+
+/// The places that are saved, and the one that counts now.
+nonisolated extension Log {
+  var spots: [Spot] { (places ?? []).filter { !$0.isGone } }
+  /// A gym with everything, until something else is said.
+  var spot: Spot { spots.first { $0.id == here } ?? .gym }
+
+  mutating func save(_ spot: Spot, at now: Date) {
+    var spot = spot
+    spot.changed = now
+    places = (places ?? []).filter { $0.id != spot.id } + [spot]
+    // What was swapped is asked about again when it can no longer be done, and `session` sees to it.
+  }
+  mutating func choose(_ id: UUID?) { here = id }
+  mutating func remove(_ spot: Spot, at now: Date) {
+    var spot = spot
+    spot.isGone = true
+    save(spot, at: now)
+    if here == spot.id { here = nil }
+    if seen == spot.id { seen = nil }
+  }
+  /// Chooses the place that is near. One chosen by hand stays until somewhere else is reached.
+  mutating func arrive(at point: Spot.Point) {
+    let near = spots.compactMap { spot in spot.point.map { (spot.id, $0.distance(to: point)) } }
+      .filter { $0.1 < 200 }.min { $0.1 < $1.1 }?.0
+    guard let near, near != seen else {
+      if near == nil { seen = nil }
+      return
+    }
+    (seen, here) = (near, near)
+  }
+
+  /// What is done here for a part of a session. The part itself when nothing else is agreed.
+  func fitted(_ id: String, in plan: Int, _ library: [String: Exercise]) -> String {
+    guard let to = spot.swaps[plan]?[id], let exercise = library[to], spot.fits(exercise),
+      library[id].map(spot.fits) != true
+    else { return id }
+    return to
+  }
+  /// What there is no equipment for in a session, and what comes nearest here.
+  func missing(from workout: Workout, in library: [String: Exercise], now: Date)
+    -> [(from: Exercise, to: Exercise)]
+  {
+    var used = Set(workout.entries.map(\.lift.id))
+    return workout.entries.compactMap { entry in
+      guard entry.lift.way != .stretch, let old = library[entry.lift.id], !spot.fits(old) else {
+        return nil
+      }
+      let found = Swap.others(
+        for: old, entry.lift.way, in: Array(library.values), without: used,
+        onlyOtherEquipment: false, at: spot
+      ).map(\.exercise)
+      let known = Set(spot.swaps.values.compactMap { $0[old.id] })
+      guard
+        let new = found.first(where: { known.contains($0.id) })
+          ?? found.first(where: { effect(on: Lift($0), at: now) != .out })
+      else { return nil }
+      used.insert(new.id)
+      return (old, new)
+    }
+  }
+  /// Yes to what `missing` came with. It is remembered for the place.
+  mutating func agree(to swaps: [(from: Exercise, to: Exercise)], in plan: Int, at now: Date) {
+    var spot = spot
+    let parts = parts(of: plan).map(\.id)
+    for swap in swaps {
+      // One that was swapped before is known by what the plan calls it.
+      let from = spot.swaps[plan]?.first { $0.value == swap.from.id }?.key
+      let id = parts.contains(swap.from.id) ? swap.from.id : from ?? swap.from.id
+      spot.swaps[plan, default: [:]][id] = swap.to.id
+    }
+    save(spot, at: now)
+    here = spot.id
+  }
+}
+
+/// How high the sun stands, in degrees, near enough to light a room by.
+nonisolated enum Sun {
+  static func height(at date: Date, _ point: Spot.Point) -> Double {
+    let days = date.timeIntervalSince1970 / 86_400
+    let tilt =
+      -23.44 * cos(2 * .pi * (days.truncatingRemainder(dividingBy: 365.2425) + 10) / 365.2425)
+    let hour = 2 * .pi * (days.truncatingRemainder(dividingBy: 1) + point.longitude / 360 - 0.5)
+    let (north, down) = (point.latitude * .pi / 180, tilt * .pi / 180)
+    return asin(sin(north) * sin(down) + cos(north) * cos(down) * cos(hour)) * 180 / .pi
+  }
+}
