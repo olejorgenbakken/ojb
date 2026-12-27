@@ -69,9 +69,13 @@ struct GoalChart: View {
           .foregroundStyle(.secondary).lineStyle(.init(lineWidth: 2, dash: [3, 5]))
           .accessibilityHidden(true)
           PointMark(x: .value("Day", end), y: .value("Goal", goal)).foregroundStyle(.clear)
+            .symbolSize(0)
             .accessibilityHidden(true)
-            .annotation(position: .top, overflowResolution: .init(x: .fit, y: .fit)) {
-              Image(systemName: "flag.fill").font(.subheadline)
+            .annotation(
+              position: .top, alignment: .leading, spacing: 0,
+              overflowResolution: .init(x: .fit, y: .fit)
+            ) {
+              Image(systemName: "flag.fill").font(.system(size: 15))
             }
         }
         PointMark(x: .value("Day", last.date), y: .value("Now", last.value))
@@ -84,11 +88,14 @@ struct GoalChart: View {
       }
     }
     .accessibilityLabel(summary)
-    .chartXScale(range: .plotDimension(padding: 24))
+    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    .chartXScale(range: .plotDimension(startPadding: 2, endPadding: 24))
     .chartYScale(domain: (all.min() ?? 0) - 1...(all.max() ?? 0) + 2).chartYAxis(.hidden)
     .chartXAxis {
-      AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 4)) {
-        AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
+      if !size.isAccessibilitySize {
+        AxisMarks(values: .automatic(desiredCount: 4)) {
+          AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
+        }
       }
     }
     .frame(height: 130)
@@ -360,6 +367,7 @@ struct BodyPage: View {
               .lineStyle(.init(lineWidth: 1.5, dash: [3, 4]))
           }
           .accessibilityLabel("Sleep, hours a night")
+          .dynamicTypeSize(...DynamicTypeSize.accessibility2)
           .chartXAxis {
             AxisMarks(values: .stride(by: .day)) { tick in
               if let date = tick.as(Date.self) {
@@ -376,7 +384,9 @@ struct BodyPage: View {
           )
           .chartYScale(domain: 0...max(9, sleep.map(\.value).max() ?? 9))
           .chartYAxis {
-            AxisMarks(values: [0, 4, 8]) { AxisValueLabel().font(.sans(12, .caption)) }
+            if !size.isAccessibilitySize {
+              AxisMarks(values: [0, 4, 8]) { AxisValueLabel().font(.sans(12, .caption)) }
+            }
           }.frame(height: 110)
         }
         Facts {

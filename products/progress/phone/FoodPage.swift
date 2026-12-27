@@ -160,6 +160,7 @@ struct EatNext: View {
 
 /// The last seven days. A day that is not written down whole has no bar, as it is not known.
 private struct FoodWeek: View {
+  @Environment(\.dynamicTypeSize) private var size
   private let kitchen = Kitchen.shared
   var body: some View {
     let diary = kitchen.diary
@@ -249,10 +250,13 @@ private struct FoodWeek: View {
         }
       }
       .accessibilityLabel("Energy, kcal a day")
+      .dynamicTypeSize(...DynamicTypeSize.accessibility2)
       .chartXScale(domain: first...tomorrow)
       .chartYAxis {
-        AxisMarks(values: .automatic(desiredCount: 3)) {
-          AxisValueLabel().font(.sans(12, .caption))
+        if !size.isAccessibilitySize {
+          AxisMarks(values: .automatic(desiredCount: 3)) {
+            AxisValueLabel().font(.sans(12, .caption))
+          }
         }
       }
       .chartXAxis {
