@@ -196,6 +196,19 @@ const OF_NAME = [
   ],
 ];
 
+/** Where the family or a word in the name points to the wrong movement. */
+const OF_EXACT = {
+  "Dip-bar knee raise": "hip-flexion",
+  "Leg raises pull-up bar": "hip-flexion",
+  "Windshield wipers": "trunk-rotation",
+  "Barbell high incline bench press": "press",
+  "Bench press isometric": "press",
+  "Double kettlebell floor press": "press",
+  "Crossbody leg swings": "hip-flexion",
+  "Standing leg lift with external rotation": "hip-extension",
+  "45° roman chair side bend (oblique hyperextension)": "side-bend",
+};
+
 const OF_MUSCLE = {
   chest: "press",
   biceps: "elbow-flexion",
@@ -226,7 +239,11 @@ const RESTS =
 export function facts({ name, family, main, load, level }) {
   const text = name.toLowerCase();
   let known =
-    OF_FAMILY[family] ?? OF_NAME.find(([pattern]) => pattern.test(text))?.[1];
+    OF_EXACT[name] ??
+    (family === "Kickback" && main[0] === "gluteal"
+      ? "hip-extension"
+      : OF_FAMILY[family]) ??
+    OF_NAME.find(([pattern]) => pattern.test(text))?.[1];
   if (known === "shoulder-raise" && /\bfront\b/.test(text)) {
     known = "front-raise";
   }
@@ -301,7 +318,7 @@ function length(movement, family, text) {
       return "short";
     }
   }
-  return undefined;
+  return;
 }
 
 export const LEVELS = {

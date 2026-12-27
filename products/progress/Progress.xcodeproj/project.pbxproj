@@ -224,6 +224,11 @@
 			path = stills;
 			sourceTree = "<group>";
 		};
+		0C00000000000000000000F1 /* moves */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = moves;
+			sourceTree = "<group>";
+		};
 		0C000000000000000000001E /* body */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
@@ -295,6 +300,7 @@
 				0C000000000000000000001B /* watch/food */,
 				0C000000000000000000001C /* icons */,
 				0C000000000000000000001D /* stills */,
+				0C00000000000000000000F1 /* moves */,
 				0C000000000000000000001E /* body */,
 				0C000000000000000000001F /* library */,
 				0C0000000000000000000020 /* store */,
@@ -335,6 +341,7 @@
 				0C0000000000000000000018 /* shared */,
 				0C0000000000000000000019 /* phone */,
 				0C000000000000000000001D /* stills */,
+				0C00000000000000000000F1 /* moves */,
 			);
 			name = Progress;
 			productName = Progress;
@@ -358,6 +365,7 @@
 				0C0000000000000000000018 /* shared */,
 				0C000000000000000000001A /* watch/training */,
 				0C000000000000000000001D /* stills */,
+				0C00000000000000000000F1 /* moves */,
 			);
 			name = Training;
 			productName = Training;

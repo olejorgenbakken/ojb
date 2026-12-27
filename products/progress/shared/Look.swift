@@ -27,8 +27,12 @@ extension Font {
 
 enum Picture {
   static func named(_ name: String) -> UIImage {
-    Bundle.main.url(forResource: name, withExtension: "png").flatMap {
-      UIImage(contentsOfFile: $0.path)
-    } ?? UIImage()
+    // The ones in moves/ are heic, since there are hundreds of them.
+    let bundle = Bundle.main
+    return
+      (bundle.url(forResource: name, withExtension: "png")
+      ?? bundle.url(forResource: name, withExtension: "heic")).flatMap {
+        UIImage(contentsOfFile: $0.path)
+      } ?? UIImage()
   }
 }

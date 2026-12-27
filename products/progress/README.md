@@ -98,7 +98,8 @@ has been seen with `-new YES` on both devices:
 - `shared/`: the 3D body, how it moves, the icons and the colours
 - `library/`: the exercises, and how they are merged
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
-  pictures in `stills/`. `shared/Theatre.swift` is its light and camera, for the apps
+  pictures in `stills/` and `moves/`. `body/pictures.sh` takes the ones `moves/` is missing,
+  a small one of each movement for the lists. `shared/Theatre.swift` is its light and camera, for the apps
   and the pictures alike, and `shared/Space.swift` is the empty room of each place
 
 ## Release
@@ -283,8 +284,12 @@ of use. `UNSAFE` holds back texts that ask for a loaded bar against the neck, an
 
 Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no
-source names a muscle is left out. `MOVES` ties an exercise to its movement.
-Every exercise in the five sessions has one.
+source names a muscle is left out.
+
+`library/moves.mjs` ties an exercise to its movement, 1,359 of 1,850. Rules read the name and
+the equipment, `EXACT` and `SHOWS` name the ones the rules cannot. Exercises that are done the
+same way share one. A movement that `body/fit.sh` stops is not used, and `library/checked.json`
+has the result. An exercise without a movement shows its muscles, never one that is nearly right.
 
 `library/facts.mjs` adds what the sources do not say: the movement, the joints that
 bend, how much is asked of the back, how well the body is supported, and whether the
@@ -301,7 +306,9 @@ muscle map and the movements are made here. The
 head has no face on purpose: the body shows a movement, not a person. The bar is
 loaded with the plates the chosen weight needs, and a machine lifts that much of its
 stack. Free weights are in `shared/Moves.swift`, machines and cables in
-`shared/MachineMoves.swift`, built from the parts in `shared/Machine.swift`. Each movement
+`shared/MachineMoves.swift`, built from the parts in `shared/Machine.swift`. The rest are made
+from patterns in `shared/Patterns*.swift`, where a few words such as `row bent dumbbells` say
+the position, the equipment and the path. Each movement
 names the sides that show good technique, and the camera moves to the next one while
 the body rests between two repetitions.
 
@@ -312,7 +319,9 @@ touch. It also fails when a hand or a forearm goes into the trunk, a leg or the 
 arm, when one leg goes into the other, when what is held meets the machine, and when a
 carried bar rolls along the body. `run.sh` and `bake.sh` stop when it fails. Skin may
 give way by a few millimetres, and by more under a pad or a heavy bar; the limits are at
-the top of `body/fit.swift`. It does not measure an upper arm against the trunk, or
+the top of `body/fit.swift`, and are wider for a movement made from a pattern.
+`bash body/fit.sh -library` measures every movement the library asks for. It cannot say whether
+a position is the right one for the exercise, so look at a new movement before it is used. It does not measure an upper arm against the trunk, or
 parts that fold against each other, such as a thigh and the belly. Fingers close around `Grip.radius`, so everything held has that
 thickness.
 

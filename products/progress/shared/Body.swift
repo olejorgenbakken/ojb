@@ -28,10 +28,34 @@ final class Body {
   private(set) var rest: [String: V3] = [:]
   private(set) var parent: [String: String] = [:]
   private(set) var order: [String] = []
+  /// The last movement whose balance is worked out.
+  var done: Move?
+  private var owned: [String] = []
   private let material = SCNMaterial()
   private var points: [V3] = [], places: [SIMD2<Float>] = [], pulls: [SIMD4<Float>] = [],
     pullers: [SIMD4<UInt8>] = []
   private(set) var faces: [UInt32] = []
+  /// How thick the left leg is all the way around, from the line between its joints: eight rings
+  /// from the top of the bone to its end, sixteen directions each, the first one straight ahead.
+  private(set) lazy var girth: [String: [Float]] = {
+    var all: [String: [Float]] = [:]
+    for (bone, next) in [("thighL", "shinL"), ("shinL", "footL")] {
+      let (from, line) = (rest[bone]!, rest[next]! - rest[bone]!)
+      let mine = UInt8(order.firstIndex(of: bone)!)
+      var rings = [Float](repeating: 0, count: 8 * 16)
+      for (i, point) in points.enumerated() {
+        let most = (0..<4).max { pulls[i][$0] < pulls[i][$1] }!
+        guard pullers[i][most] == mine else { continue }
+        let t = simd_dot(point - from, line) / simd_length_squared(line)
+        let away = point - from - line * t
+        let ring = max(0, min(7, Int(t * 8)))
+        let turn = Int((atan2(away.x, away.z) / (2 * .pi) * 16).rounded() + 16) % 16
+        rings[ring * 16 + turn] = max(rings[ring * 16 + turn], simd_length(away))
+      }
+      all[bone] = rings
+    }
+    return all
+  }()
 
   static func data(_ name: String) -> Data {
     try! Data(contentsOf: Bundle.main.url(forResource: name, withExtension: "bin")!)
@@ -213,6 +237,21 @@ final class Body {
     skinned(stride(from: 0, to: points.count, by: step)) {
       node.simdConvertTransform($0.simdWorldTransform, from: nil)
     }
+  }
+  /// How low the skin on these bones comes in one pose, without moving the body.
+  func lowest(_ set: Set, _ names: [String]) -> Float {
+    if owned.isEmpty { owned = owners }
+    var low = Float.infinity
+    for i in stride(from: 0, to: points.count, by: 3)
+    where names.contains(where: owned[i].hasPrefix) {
+      var y: Float = 0
+      for j in 0..<4 where pulls[i][j] > 0 {
+        let name = order[Int(pullers[i][j])]
+        y += pulls[i][j] * (set.place[name]! + set.world[name]!.act(points[i] - rest[name]!)).y
+      }
+      low = min(low, y)
+    }
+    return low
   }
   /// The bone that moves each point the most.
   var owners: [String] {

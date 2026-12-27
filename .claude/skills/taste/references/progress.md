@@ -101,7 +101,8 @@ Offered and not chosen: grey plates.
   gently. They open from the middle and keep their edge and colour, which is derived.
 - **It never goes through the equipment or itself, and it holds and rests on it
   exactly.** This is measured, and the build stops when a movement is wrong.
-- **More exercises get a movement after the workout itself is finished.**
+- **All exercises get a movement**, and it has to be right and look natural. One without shows
+  its muscles, not a movement that is nearly right, which is derived.
 
 ## Text
 
