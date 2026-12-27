@@ -7,6 +7,7 @@
     ".": "./src/index.ts",
     "./colour": "./src/colour/index.ts",
     "./data": "./src/data/index.ts",
+    "./tone.css": "./src/data/tone.css",
     "./voice": "./src/voice/index.ts",
     "./oklch": "./src/oklch/index.ts",
     "./quiet.css": "./src/voice/quiet.css",

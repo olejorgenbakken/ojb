@@ -195,6 +195,19 @@ public enum RecordIcon: String, Sendable {
       case ("verdict", "Disliked"): .thumbsDown
       case ("verdict", "Favourite"): .heart
       case ("verdict", "Not again"): .ban
+      case ("what", "Achievement unlocked"): .trophy
+      case ("what", "Added to the library"): .library
+      case ("what", "Added to the watchlist"): .bookmark
+      case ("what", "Added to the wishlist"): .gift
+      case ("what", "Book added"): .book
+      case ("what", "Channel added"): .users
+      case ("what", "Channel suggested"): .userPlus
+      case ("what", "Listened to"): .eighthNotes
+      case ("what", "New video"): .squarePlay
+      case ("what", "Played"): .gamepad2
+      case ("what", "Podcast added"): .mic
+      case ("what", "Subscription added"): .creditCard
+      case ("what", "Watched"): .clapperboard
       default: nil
       }
     guard let icon else { return nil }
@@ -218,5 +231,32 @@ struct ColumnMark {
     case "views": (icon, unit) = (.eye, nil)
     default: return nil
     }
+  }
+}
+
+/// The form a list has of its own.
+public enum RecordLook: Sendable {
+  case bookshelf, large, diary
+
+  /// By the list's title in the database.
+  public init?(list title: String) {
+    switch title {
+    case "Books": self = .bookshelf
+    case "Videos": self = .large
+    case "Updates": self = .diary
+    default: return nil
+    }
+  }
+}
+
+/// The colour of a picture behind the page about it.
+public enum Tone {
+  public static let blur: Double = 64
+  public static let light = Tint(grey: 0.9, saturation: 1)
+  public static let dark = Tint(grey: 0.1, saturation: 0.45)
+
+  public struct Tint: Sendable {
+    public let grey: Double
+    public let saturation: Double
   }
 }

@@ -10,17 +10,19 @@ import {
   KINDS,
   PICTURES,
   LIST_ICONS,
+  LIST_LOOKS,
   SECTION_ICONS,
   SHAPES,
   VALUE_MARKS,
 } from "./source.ts";
-import type { Icon, Kind, Picture, Shape } from "./source.ts";
+import type { Icon, Kind, Look, Picture, Shape } from "./source.ts";
 
 export { KINDS, PICTURES, SHAPES };
-export type { Icon, Kind, Picture, Shape };
+export type { Icon, Kind, Look, Picture, Shape };
 
 export type Value = string | number | null;
-export type Row = Readonly<Record<string, Value>>;
+/** Several values are only ever pictures. */
+export type Row = Readonly<Record<string, Value | ReadonlyArray<string>>>;
 export interface Column {
   readonly name: string;
   readonly label: string;
@@ -50,8 +52,8 @@ function numberFormat(kind: Kind, options: Intl.NumberFormatOptions) {
 }
 
 /** Nothing when the value is missing. */
-export function format(value: Value | undefined, kind: Kind): string {
-  if (value === null || value === undefined) {
+export function format(value: Row[string] | undefined, kind: Kind): string {
+  if (value === null || value === undefined || typeof value === "object") {
     return "";
   }
   switch (kind) {
@@ -99,6 +101,52 @@ export function pictureOf(
   return typeof value === "string" && value.startsWith("https://")
     ? value
     : undefined;
+}
+
+/** The pictures of what a row stands for, when it stands for several things. */
+export function picturesOf(row: Row): ReadonlyArray<string> {
+  const { images } = row;
+  return typeof images === "object" && images !== null
+    ? images.filter((it) => it.startsWith("https://"))
+    : [];
+}
+
+/** A wide picture without a name in it, for the top of a page. */
+export function backdropOf(row: Row): string | undefined {
+  const value = row["backdrop_link"];
+  return typeof value === "string" && value.startsWith("https://")
+    ? value
+    : undefined;
+}
+
+/** How much of the whole a row has, from 0 to 100, drawn as a ring. */
+export function shareOf({ columns }: Columns, row: Row): number | undefined {
+  const column = columns.find(({ kind }) => kind === "percent");
+  const value = column && row[column.name];
+  return typeof value === "number" ? value : undefined;
+}
+
+const LOOKS: Readonly<Record<string, Look>> = LIST_LOOKS;
+
+/** The form a list has of its own, by its title in the database. */
+export function lookOf(title: string): Look | undefined {
+  return LOOKS[title];
+}
+
+/** The rows of each day, in the order they came. */
+export function days({ columns }: Columns, rows: ReadonlyArray<Row>) {
+  const column = columns.find(({ kind }) => kind === "date");
+  const found: Array<{ day: string; rows: Array<Row> }> = [];
+  for (const row of rows) {
+    const date = column ? format(row[column.name], "date") : "";
+    const last = found.at(-1);
+    if (last?.day === date) {
+      last.rows.push(row);
+    } else {
+      found.push({ day: date, rows: [row] });
+    }
+  }
+  return found;
 }
 
 /** What a section is known by, beside its name or instead of it. */

@@ -113,6 +113,22 @@ export const VALUE_MARKS: Readonly<
   ownership: { Owned: "circle-check" },
   status: { "On watchlist": "bookmark", Watched: "circle-check" },
   verdict: { Disliked: "thumbs-down", Favourite: "heart", "Not again": "ban" },
+  // What happened, by what it happened to. A price or a date has to be read.
+  what: {
+    "Achievement unlocked": "trophy",
+    "Added to the library": "library",
+    "Added to the watchlist": "bookmark",
+    "Added to the wishlist": "gift",
+    "Book added": "book",
+    "Channel added": "users",
+    "Channel suggested": "user-plus",
+    "Listened to": "eighth-notes",
+    "New video": "square-play",
+    Played: "gamepad-2",
+    "Podcast added": "mic",
+    "Subscription added": "credit-card",
+    Watched: "clapperboard",
+  },
 };
 
 /** By the section's slug in the database. A new one is a list until it is here. */
@@ -147,6 +163,30 @@ export const LIST_ICONS: Readonly<Record<string, Icon>> = {
   Wishlist: "gift",
 };
 
+/** A list whose things have a form of their own. The rest are plain shelves. */
+export const LIST_LOOKS = {
+  /** Every cover in its own proportions, standing on a board. */
+  Books: "bookshelf",
+  /** One at a time, because the picture is what is chosen by. */
+  Videos: "large",
+  /** A heading for each day, with the date said once. */
+  Updates: "diary",
+} as const satisfies Record<string, "bookshelf" | "large" | "diary">;
+
+/**
+ * The colour of a picture behind the page about it. The picture gives the hue,
+ * and a grey gives the lightness (the blend mode `color`), so no picture takes
+ * the contrast from the text. `tone.test.ts` measures every colour there is.
+ */
+export const TONE = {
+  /** Times the size of body text. */
+  blur: 4,
+  /** The grey, and how much of the picture's own saturation, from 0 to 1. */
+  light: { grey: 0.9, saturation: 1 },
+  dark: { grey: 0.1, saturation: 0.45 },
+} as const;
+
+export type Look = (typeof LIST_LOOKS)[keyof typeof LIST_LOOKS];
 export type Kind = keyof typeof KINDS;
 export type Shape = keyof typeof SHAPES;
 export type Picture = keyof typeof PICTURES;

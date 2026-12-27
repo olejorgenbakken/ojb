@@ -115,6 +115,13 @@ private func record(_ value: Record.Value?, at position: Int = 1) -> Record {
   }
 }
 
+@Test func aRowThatStandsForManyHasTheirPictures() throws {
+  let json = #"{"position": 1, "images": ["https://a.test/1", "javascript:x"], "backdrop_link": null}"#
+  let record = try JSONDecoder().decode(Record.self, from: Data(json.utf8))
+  #expect(record.images == [URL(string: "https://a.test/1")])
+  #expect(record.backdrop == nil)
+}
+
 @Test func rowsAreSortedTheSameWayOnEveryPlatform() {
   for example in Examples.all.sort {
     let column = RecordColumn(name: "it", label: "It", kind: example.kind)

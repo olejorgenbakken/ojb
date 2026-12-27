@@ -10,6 +10,8 @@ import {
   place,
   search,
   sort,
+  days,
+  picturesOf,
 } from "./index.ts";
 import type { Columns, Detail, Kind, Picture, Row, Value } from "./index.ts";
 
@@ -88,6 +90,29 @@ test("a row has the same picture on every platform", () => {
   for (const { picture, value, address } of examples.picture) {
     assert.equal(pictureOf({ [`${picture}_image`]: value }, picture), address);
   }
+});
+
+test("a row that stands for many has their pictures", () => {
+  assert.deepEqual(
+    picturesOf({ images: ["https://a.test/1", "javascript:x"] }),
+    ["https://a.test/1"],
+  );
+  assert.deepEqual(picturesOf({ images: null }), []);
+});
+
+test("the rows of a day are together", () => {
+  const columns = [{ name: "on", label: "On", kind: "date" }] as const;
+  const rows = [{ on: "2026-12-24" }, { on: "2026-12-24" }, { on: null }];
+  assert.deepEqual(
+    days({ shape: "list", columns }, rows).map((it) => [
+      it.day,
+      it.rows.length,
+    ]),
+    [
+      ["24 December 2026", 2],
+      ["", 1],
+    ],
+  );
 });
 
 test("facts leave out the name and what is missing", () => {

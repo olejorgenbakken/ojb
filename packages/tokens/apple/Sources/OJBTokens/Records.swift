@@ -13,6 +13,24 @@ public struct RecordList: Decodable, Sendable {
   public let totals: RecordTotals?
   public let notes: [String]
   public let choice: RecordChoice?
+
+  /// The form it has of its own.
+  public var look: RecordLook? { RecordLook(list: title) }
+
+  /// The rows of each day, in the order they came.
+  public func days(_ rows: [Record]) -> [(day: String, rows: [Record])] {
+    let column = columns.first { $0.kind == .date }
+    var found: [(day: String, rows: [Record])] = []
+    for row in rows {
+      let day = column.flatMap(row.text) ?? ""
+      if found.last?.day == day {
+        found[found.count - 1].rows.append(row)
+      } else {
+        found.append((day, [row]))
+      }
+    }
+    return found
+  }
 }
 
 /// One thing with a page of its own, and the lists that belong to it.
@@ -91,6 +109,8 @@ public struct Record: Decodable, Identifiable, Sendable {
     case missing
     case text(String)
     case number(Decimal)
+    /// Several values are only ever pictures.
+    case texts([String])
 
     init(from decoder: any Decoder) throws {
       let container = try decoder.singleValueContainer()
@@ -98,6 +118,8 @@ public struct Record: Decodable, Identifiable, Sendable {
         self = .missing
       } else if let number = try? container.decode(Decimal.self) {
         self = .number(number)
+      } else if let texts = try? container.decode([String].self) {
+        self = .texts(texts)
       } else {
         self = .text(try container.decode(String.self))
       }
@@ -139,6 +161,25 @@ public struct Record: Decodable, Identifiable, Sendable {
       .flatMap { $0.hasPrefix("https://") ? URL(string: $0) : nil }
   }
 
+  /// The pictures of what a row stands for, when it stands for several things.
+  public var images: [URL] {
+    guard case .texts(let addresses) = values["images"] else { return [] }
+    return addresses.filter { $0.hasPrefix("https://") }.compactMap(URL.init(string:))
+  }
+
+  /// A wide picture without a name in it, for the top of a page.
+  public var backdrop: URL? {
+    plain("backdrop_link").flatMap { $0.hasPrefix("https://") ? URL(string: $0) : nil }
+  }
+
+  /// How much of the whole a row has, from 0 to 100, drawn as a ring.
+  public func share(in columns: [RecordColumn]) -> Double? {
+    guard let column = columns.first(where: { $0.kind == .percent }),
+      case .number(let share) = value(column)
+    else { return nil }
+    return NSDecimalNumber(decimal: share).doubleValue
+  }
+
   fileprivate func plain(_ name: String) -> String? {
     guard case .text(let text) = values[name] else { return nil }
     return text
@@ -157,7 +198,7 @@ public struct Record: Decodable, Identifiable, Sendable {
 
 func format(_ value: Record.Value, _ kind: RecordKind) -> String? {
   switch (value, kind) {
-  case (.missing, _):
+  case (.missing, _), (.texts, _):
     nil
   case (.text(let text), .date):
     (try? Date(text, strategy: .iso8601.year().month().day())).map {
@@ -265,6 +306,7 @@ public struct RecordOrder: SortComparator, Sendable {
     case (.text(let first), .text(let second)):
       result = first.compare(
         second, options: [.numeric, .caseInsensitive], locale: norwegian)
+    case (.texts, _), (_, .texts): return .orderedSame
     case (.number, .text): result = .orderedAscending
     case (.text, .number): result = .orderedDescending
     }
