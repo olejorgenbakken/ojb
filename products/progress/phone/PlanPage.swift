@@ -28,7 +28,7 @@ struct PlanPage: View {
           }
         }
       }
-      .listSectionSpacing(22)
+      .labelStyle(.row).listSectionSpacing(22)
       .navigationTitle("Plan")
       .opensPlaces()
       .sheet(item: $sheet) { sheet in
@@ -138,7 +138,7 @@ struct PlanPage: View {
     _ mark: Mark, _ name: String, _ target: String, _ average: Double?, least: Double,
     _ kind: Health.Part, _ say: (Double) -> String
   ) -> some View {
-    HStack {
+    IconRow {
       part(mark, name, target, average.map(say) ?? "Not known", isMet: average.map { $0 >= least })
       if average == nil, Health.isThere {
         Button("Read") { Task { await kitchen.connect(kind) } }.buttonStyle(.bordered)
@@ -149,12 +149,14 @@ struct PlanPage: View {
   private func part(
     _ mark: Mark, _ name: String, _ target: String, _ now: String, isMet: Bool?, opens: Bool = false
   ) -> some View {
-    HStack(spacing: 14) {
-      Icon(mark, size: 44, status: isMet.map { $0 ? .good : .near })
-      VStack(alignment: .leading, spacing: 1) {
-        Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-        Text(target).fontWeight(.medium)
-        Text(now).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+    HStack {
+      IconRow {
+        Icon(mark, size: 44, status: isMet.map { $0 ? .good : .near })
+        VStack(alignment: .leading, spacing: 1) {
+          Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          Text(target).fontWeight(.medium)
+          Text(now).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+        }
       }
       Spacer(minLength: 4)
       if opens { Sign("chevron.right") }
@@ -168,8 +170,12 @@ private struct WeekGrid: View {
   private enum Answer {
     case met, missed, unknown
   }
+  private struct Row {
+    var mark: Mark, name: String, answers: [Answer], sum: String
+  }
   private let store = Store.shared
   private let kitchen = Kitchen.shared
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     let calendar = Calendar.current
     let today = calendar.startOfDay(for: .now)
@@ -182,37 +188,67 @@ private struct WeekGrid: View {
       uniqueKeysWithValues: kitchen.diary.wholeDays(7, before: .now).map { ($0.date, $0.eaten) })
     let slept = byDay(kitchen.body.sleep)
     let walked = byDay(kitchen.body.steps)
-    Section {
-      Grid(horizontalSpacing: 4, verticalSpacing: 10) {
-        GridRow {
-          Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
-          ForEach(days, id: \.self) { day in
-            Text(day, format: .dateTime.weekday(.narrow)).font(.sans(13, .caption))
-              .fontWeight(day == today ? .semibold : .regular)
-              .foregroundStyle(day == today ? .primary : .secondary).frame(maxWidth: .infinity)
-          }
-        }.accessibilityHidden(true)
-        // A day without a session is a day of rest, and not a day that was missed.
-        row(.topic(.training), "Train", days) { trained.contains($0) ? .met : .unknown }
-        if Shown.food.isOn {
+    let sessions = store.log.workouts.count { $0.began >= days[0] }
+    // What nothing is known about yet has no row.
+    let isKnown = { (readings: [Date: Double]) in readings.keys.contains { $0 >= days[0] } }
+    let rows =
+      // A day without a session is a day of rest, and not a day that was missed.
+      [
+        row(
+          .topic(.training), "Train", days,
+          sum: "\(sessions) of \(store.log.plans.count) sessions"
+        ) { trained.contains($0) ? .met : .unknown }
+      ]
+      + (Shown.food.isOn && kitchen.diary.isBegun
+        ? [
           row(.topic(.food), "Eat", days) { day in
             guard let plan, let one = eaten[day] else { return .unknown }
             return plan.isMet(by: one) ? .met : .missed
           }
-        }
-        if Shown.recovery.isOn {
+        ] : [])
+      + (Shown.recovery.isOn && isKnown(slept)
+        ? [
           row(.topic(.sleep), "Sleep", days) {
             slept[$0].map { $0 >= 7 ? .met : .missed } ?? .unknown
           }
+        ] : [])
+      + (!isKnown(walked)
+        ? []
+        : [
+          row(.symbol("figure.walk", .go), "Walk", days) { day in
+            let isEnough = walked[day].map { $0 >= Double(kitchen.diary.stepGoal) }
+            // Today is not over.
+            return isEnough == true ? .met : isEnough == nil || day == today ? .unknown : .missed
+          }
+        ])
+    Section {
+      if size.isAccessibilitySize {
+        // Eight columns have no room for letters this large.
+        ForEach(rows, id: \.name) { row in
+          IconRow {
+            Icon(row.mark, size: 32)
+            Text(row.name).fontWeight(.medium)
+            Text(row.sum).foregroundStyle(.secondary)
+          }.says(row.name, said(row, days))
         }
-        row(.symbol("figure.walk", .go), "Walk", days) { day in
-          let isEnough = walked[day].map { $0 >= Double(kitchen.diary.stepGoal) }
-          // Today is not over.
-          return isEnough == true ? .met : isEnough == nil || day == today ? .unknown : .missed
-        }
+      } else {
+        Grid(horizontalSpacing: 4, verticalSpacing: 10) {
+          GridRow {
+            Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+            ForEach(days, id: \.self) { day in
+              Text(day, format: .dateTime.weekday(.narrow)).font(.sans(13, .caption))
+                .fontWeight(day == today ? .semibold : .regular)
+                .foregroundStyle(day == today ? .primary : .secondary).frame(maxWidth: .infinity)
+            }
+          }.accessibilityHidden(true)
+          ForEach(rows, id: \.name) { row in
+            GridRow {
+              Icon(row.mark, size: 32)
+              ForEach(days.indices, id: \.self) { sign(row.answers[$0]) }
+            }.says(row.name, said(row, days))
+          }
+        }.dynamicTypeSize(...DynamicTypeSize.xxLarge)
       }
-      // Eight columns have no room to grow more than this.
-      .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     } header: {
       Head("calendar", "7 days")
     }
@@ -223,23 +259,37 @@ private struct WeekGrid: View {
       uniquingKeysWith: max)
   }
   private func row(
-    _ mark: Mark, _ name: String, _ days: [Date], _ answer: @escaping (Date) -> Answer
-  ) -> some View {
-    GridRow {
-      Icon(mark, size: 32)
-      ForEach(days, id: \.self) { day in
-        Group {
-          switch answer(day) {
-          case .met: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.go)
-          case .missed: Image(systemName: "circle").foregroundStyle(.secondary)
-          case .unknown:
-            Image(systemName: "circle.fill").imageScale(.small).scaleEffect(0.4)
-              .foregroundStyle(.tertiary)
-          }
-        }.font(.title2).frame(maxWidth: .infinity)
+    _ mark: Mark, _ name: String, _ days: [Date], sum: String? = nil, _ answer: (Date) -> Answer
+  ) -> Row {
+    let answers = days.map(answer)
+    return Row(
+      mark: mark, name: name, answers: answers,
+      sum: sum ?? "\(answers.count { $0 == .met }) of 7 days")
+  }
+  private func sign(_ answer: Answer) -> some View {
+    Group {
+      switch answer {
+      case .met: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.go)
+      case .missed: Image(systemName: "circle").foregroundStyle(.secondary)
+      case .unknown:
+        Image(systemName: "circle.fill").imageScale(.small).scaleEffect(0.4)
+          .foregroundStyle(.tertiary)
       }
+    }.font(.title2).frame(maxWidth: .infinity)
+  }
+  /// The sum, and then the days that were met and missed. The rest are not known.
+  private func said(_ row: Row, _ days: [Date]) -> String {
+    func list(_ answer: Answer, _ word: String) -> String? {
+      let all = zip(days, row.answers).filter { $1 == answer }
+        .map { $0.0.formatted(.dateTime.weekday(.wide)) }
+      return all.isEmpty ? nil : "\(word) \(all.formatted())"
     }
-    .accessibilityElement(children: .ignore).accessibilityLabel(name)
-    .accessibilityValue("\(days.count { answer($0) == .met }) of 7 days")
+    return [row.sum, list(.met, "Done"), list(.missed, "Missed")].compactMap(\.self)
+      .joined(separator: ". ")
+  }
+}
+extension View {
+  fileprivate func says(_ name: String, _ value: String) -> some View {
+    accessibilityElement(children: .ignore).accessibilityLabel(name).accessibilityValue(value)
   }
 }
