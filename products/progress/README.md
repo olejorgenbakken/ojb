@@ -119,7 +119,7 @@ same, then signs with `APPLE_TEAM_ID` from `.env.local`, asks, and uploads.
 - `store/listing.md`: the texts on the product page
 - `store/answers.md`: privacy, age rating, notes for review, and where each of Apple's rules is met
 - `store/privacy.md`: the privacy policy. The app shows the same file
-- `store/pricing.md`: a proposal for how the app can earn
+- `store/pricing.md`: how the app earns, and what a tip jar needs
 
 Change `privacy.md` and `answers.md` together with anything that reads new data or sends
 something.

@@ -30,6 +30,8 @@ xcodebuild -project Progress.xcodeproj -scheme Progress -configuration Release \
 app=build/xcode/Build/Products/Release-iphoneos/Progress.app
 watch=$app/Watch/Training.app
 [ -d "$watch" ] || say "The watch app is not in the iPhone app."
+[ "$(find "$app/Watch" -maxdepth 1 -name '*.app' 2>/dev/null | wc -l)" -le 1 ] ||
+  say "There is more than one watch app, and Apple takes one."
 
 value() { plutil -extract "$2" raw "$1/Info.plist" 2>/dev/null || true; }
 # What is asked for has to be used, and what is used has to be explained.
@@ -53,6 +55,14 @@ for one in "$app" "$watch"; do
   [ -f "$one/Assets.car" ] || say "$name has no icon."
   [ "$(value "$one" ITSAppUsesNonExemptEncryption)" = false ] || say "$name does not answer about encryption."
 done
+# Widgets and complications have to carry the same version as the app around them.
+while read -r one; do
+  name=$(basename "$one" .appex)
+  [ -f "$one/PrivacyInfo.xcprivacy" ] || say "$name has no privacy manifest."
+  for key in CFBundleShortVersionString CFBundleVersion; do
+    [ "$(value "$one" "$key")" = "$(value "$app" "$key")" ] || say "$name has another $key than the app."
+  done
+done < <(find "$app" -name '*.appex' -type d)
 # The camera is reached through more than one framework.
 if [ -n "$(value "$app" NSCameraUsageDescription)" ] &&
   ! otool -L "$app/Progress" | grep -qE '/(AVFoundation|VisionKit)\.framework/'; then

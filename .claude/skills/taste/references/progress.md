@@ -39,8 +39,18 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
   approved. i want full use of the plattform".
 - **The app has to meet what Apple asks for on the App Store, and keep meeting it.**
   `products/progress/release.sh check` says what is missing.
-- Provisional: privacy and the note about seeing a doctor are on the page for what is shown. How the
-  app earns is a proposal in `store/pricing.md`, and nothing of it is decided.
+- **The app is free, with nothing locked and no subscription.** His words: "theres no db to support,
+  so no reason to ask for money. I would rather have a tip jar, or/and a one time payment for a
+  feature that takes a lot of time or effort". The tip jar comes after the first release.
+  `store/pricing.md` has the rest.
+- **The camera is approved for scanning barcodes on food.**
+- **Privacy and the note about seeing a doctor are on the page for what is shown.** Approved.
+- **The exercise texts from wger are rewritten in our own words.**
+- **Food on the watch is information inside Training, and nothing is logged there.** His words: "food
+  can be reduced to info on the watch, integrated well, without options to add anything about it
+  there". There is one watch app.
+- The name and the web address are not decided. He wants his own domain, and says the problem is
+  competitors and which domains are free.
 
 ## Where it differs from the rest of the repo
 
