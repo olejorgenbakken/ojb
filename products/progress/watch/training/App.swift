@@ -114,12 +114,20 @@ struct Ready: View {
 }
 /// Where it is done. What a place has is chosen on the phone, and here it is what most have.
 struct Places: View {
+  @Environment(\.dynamicTypeSize) private var textSize
   private let store = Store.shared
   var body: some View {
     let missing = store.missing
+    let places =
+      textSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+      : AnyLayout(HStackLayout(spacing: 4))
+    let place =
+      textSize.isAccessibilitySize
+      ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
     ScrollView {
       VStack(spacing: 8) {
-        HStack(spacing: 4) {
+        places {
           ForEach(Spot.Kind.allCases, id: \.self) { kind in
             let isOn = store.log.spot.kind == kind
             Button {
@@ -131,11 +139,14 @@ struct Places: View {
                 }
               }
             } label: {
-              VStack(spacing: 2) {
+              place {
                 Icon(.symbol(kind.symbol, .go), size: 46, solid: isOn)
                 Text(kind.name).font(.caption2)
                   .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-              }.frame(maxWidth: .infinity)
+              }.frame(
+                maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .center
+              )
+                .contentShape(.rect)
             }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
           }
         }
