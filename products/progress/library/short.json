@@ -1,4 +1,906 @@
 {
+ "own/wger/1745": [
+  "Stand facing away from a low cable with its small bar in front of your thighs",
+  "Raise the bar forward to about shoulder height without swinging",
+  "Lower it under control"
+ ],
+ "own/movekit/cable-high-to-low-fly": [
+  "Stand between two high cables holding a handle in each hand",
+  "Bring your hands forward and down in an arc with your elbows slightly bent",
+  "Return your arms under control"
+ ],
+ "own/movekit/cable-low-to-high-fly": [
+  "Stand between two low cables holding a handle in each hand",
+  "Bring your hands forward and upward in an arc with your elbows slightly bent",
+  "Return your arms under control"
+ ],
+ "own/wger/349": [
+  "Stand sideways to a low cable and hold its handle in the hand farthest from the machine",
+  "Raise that arm out to the side to about shoulder height",
+  "Lower under control and change sides"
+ ],
+ "own/movekit/cable-overhead-straight-bar-extensions": [
+  "Face away from a cable and hold its bar overhead with your elbows bent",
+  "Straighten your elbows while keeping your upper arms raised",
+  "Bend your elbows under control"
+ ],
+ "own/movekit/cable-overhead-tricep-press": [
+  "Face away from a cable and hold its attachment overhead with your elbows bent",
+  "Straighten your elbows while keeping your upper arms raised",
+  "Bend your elbows under control"
+ ],
+ "own/movekit/cable-single-arm-neutral-grip-row": [
+  "Hold a cable handle in one hand with your palm facing inward",
+  "Pull your elbow back toward your side without twisting",
+  "Extend your arm under control, then change sides"
+ ],
+ "own/movekit/cable-single-arm-underhand-grip-row": [
+  "Hold a cable handle in one hand with your palm facing up",
+  "Pull your elbow back toward your side without twisting",
+  "Extend your arm under control, then change sides"
+ ],
+ "own/movekit/cable-standing-single-arm-chest-press": [
+  "Stand facing away from a cable and hold its handle beside your chest in one hand",
+  "Press forward without twisting your trunk",
+  "Return under control and change arms"
+ ],
+ "own/movekit/cable-straight-bar-reverse-curl": [
+  "Stand facing a low cable and hold its straight bar with palms down",
+  "Bend your elbows to raise the bar without swinging",
+  "Lower it under control"
+ ],
+ "own/wger/1509": [
+  "Hinge forward and hold a low cable handle in one hand with your upper arm beside your torso",
+  "Straighten your elbow to extend your forearm behind you",
+  "Bend your elbow under control and change sides"
+ ],
+ "own/wger/1825": [
+  "Lie chest-down on an incline bench holding a dumbbell in each hand",
+  "Raise your arms out to the sides with your elbows slightly bent",
+  "Lower the weights under control"
+ ],
+ "own/wger/158": [
+  "Sit at a pulldown station and grip a close handle overhead",
+  "Pull the handle toward your upper chest",
+  "Extend your arms upward under control"
+ ],
+ "own/wger/1086": [
+  "Start in a push-up position with your hands close together",
+  "Lower your chest toward your hands while keeping your body straight",
+  "Press through your hands to return"
+ ],
+ "own/wger/1127": [
+  "Sit at a pulldown station and grip the bar overhead with palms facing you and hands close together",
+  "Pull the bar toward your upper chest",
+  "Extend your arms upward under control"
+ ],
+ "own/wger/2685": [
+  "Bring one arm across the front of your chest",
+  "Use the other arm to draw it gently toward your body",
+  "Release and repeat on the other side"
+ ],
+ "own/wger/174": [
+  "Lie on your back with your legs raised and your hands beside your head",
+  "Curl your upper back off the floor toward your legs",
+  "Lower under control without pulling on your neck"
+ ],
+ "own/wger/974": [
+  "Stand holding a kettlebell in front of your thighs with both hands",
+  "Bend your elbows to lift it toward your chest",
+  "Lower it under control"
+ ],
+ "own/movekit/cycling-cooldown": [
+  "Reduce the bike's resistance after the harder effort",
+  "Pedal easily until ready to stop"
+ ],
+ "own/movekit/cycling-warmup": [
+  "Set the bike to a light resistance",
+  "Pedal comfortably and gradually increase your effort"
+ ],
+ "own/movekit/decline-sit-up": [
+  "Secure your feet on a decline bench and lie back",
+  "Raise your torso toward your knees",
+  "Lower yourself under control"
+ ],
+ "own/wger/386": [
+  "Start in a push-up position with your hands close together beneath your chest",
+  "Lower your chest toward your hands while keeping your body straight",
+  "Press through your hands to return"
+ ],
+ "own/movekit/dip-bar-knee-raise": [
+  "Support yourself on straight arms between parallel bars",
+  "Raise your bent knees toward your chest without swinging",
+  "Lower your legs under control"
+ ],
+ "own/wger/194": [
+  "Support yourself on straight arms between parallel bars",
+  "Bend your elbows to lower your body to a comfortable depth",
+  "Press back up"
+ ],
+ "own/movekit/kettlebell-floor-press": [
+  "Lie on your back holding a kettlebell in each hand above your chest",
+  "Lower your upper arms to the floor",
+  "Press the weights upward"
+ ],
+ "own/wger/1361": [
+  "Stand with a kettlebell held at each shoulder",
+  "Bend your hips and knees to squat",
+  "Press through your feet to stand"
+ ],
+ "own/movekit/dumbbell-goblet-bulgarian-split-squat": [
+  "Hold a dumbbell at your chest and place one foot behind you on a bench",
+  "Bend your front knee and hip to lower your body",
+  "Push through the front foot to rise, then change legs"
+ ],
+ "own/wger/82": [
+  "Hold a dumbbell in each hand and hinge forward at your hips",
+  "Raise your arms out to the sides with your elbows slightly bent",
+  "Lower the weights under control"
+ ],
+ "own/movekit/dumbbell-seated-rear-delt-fly": [
+  "Sit holding a dumbbell in each hand and lean forward at your hips",
+  "Raise your arms out to the sides with your elbows slightly bent",
+  "Lower the weights under control"
+ ],
+ "own/wger/1193": [
+  "Sit with your knees bent and hold a dumbbell in front of your chest",
+  "Rotate your trunk to one side and then the other",
+  "Keep the movement controlled"
+ ],
+ "own/wger/1239": [
+  "Stand facing a wall with one foot behind the other",
+  "Keep the back heel on the floor and lean forward until the calf stretches",
+  "Hold, then change legs"
+ ],
+ "own/wger/1240": [
+  "Stand facing a wall with one foot behind the other",
+  "Bend the back knee while keeping its heel on the floor",
+  "Hold the stretch, then change legs"
+ ],
+ "own/wger/912": [
+  "Stand facing a low cable and hold its straight bar with palms up",
+  "Bend your elbows to raise the bar toward your shoulders",
+  "Lower it under control"
+ ],
+ "own/wger/917": [
+  "Stand facing away from a low cable with its straight bar in front of your thighs",
+  "Raise the bar forward to about shoulder height without swinging",
+  "Lower it under control"
+ ],
+ "own/wger/628": [
+  "Stand facing a high cable and hold its bar with both arms extended",
+  "Pull the bar down toward your thighs with your elbows nearly straight",
+  "Return your arms upward under control"
+ ],
+ "own/wger/629": [
+  "Stand facing a high cable and hold an end of the rope in each hand",
+  "Pull your hands down toward your thighs with your elbows nearly straight",
+  "Return your arms upward under control"
+ ],
+ "own/wger/632": [
+  "Stand with a wide stance and your toes turned outward",
+  "Bend your hips and knees to squat",
+  "Press through your feet to stand"
+ ],
+ "own/wger/2557": [
+  "Stand with one foot ahead of the other and hold a stable support",
+  "Bend both knees to lower your body",
+  "Stand again using the support as needed, then change legs"
+ ],
+ "own/movekit/suspension-assisted-reverse-lunge": [
+  "Face the suspension anchor and hold the handles",
+  "Step one foot back and bend both knees",
+  "Use the straps as needed to stand and repeat with the other leg"
+ ],
+ "own/movekit/suspension-assisted-single-leg-squat": [
+  "Face the suspension anchor and hold the handles",
+  "Lift one foot and squat on the other leg",
+  "Use the straps as needed to stand, then change legs"
+ ],
+ "own/movekit/suspension-squat": [
+  "Face the suspension anchor and hold the handles",
+  "Bend your hips and knees to squat while keeping light tension on the straps",
+  "Press through your feet to stand"
+ ],
+ "own/movekit/suspension-knee-tuck": [
+  "Place your feet in the suspension straps and support yourself on your hands",
+  "Draw your knees toward your chest without letting your hips sag",
+  "Extend your legs back under control"
+ ],
+ "own/movekit/suspension-hamstring-curl": [
+  "Lie on your back with your heels in the suspension straps",
+  "Lift your hips and bend your knees to draw your heels toward you",
+  "Extend your legs under control"
+ ],
+ "own/movekit/tempo-run": [
+  "Run at a sustained pace you can control",
+  "Keep the effort steady for the planned interval, then slow down"
+ ],
+ "own/wger/1529": [
+  "Hang from a pull-up bar with your arms straight",
+  "Raise your legs until your toes approach the bar without swinging",
+  "Lower your legs under control"
+ ],
+ "own/movekit/towel-hang": [
+  "Drape a strong towel over a secure bar and grip both ends",
+  "Lift your feet and hang with your arms straight",
+  "Lower your feet to the floor to finish"
+ ],
+ "own/movekit/trap-bar-carry": [
+  "Stand inside a trap bar and grip its handles",
+  "Stand with the bar and walk with your trunk upright",
+  "Stop and lower the bar under control"
+ ],
+ "own/movekit/trap-bar-shrug": [
+  "Stand inside a trap bar and hold its handles at your sides",
+  "Raise your shoulders without bending your elbows",
+  "Lower your shoulders under control"
+ ],
+ "own/wger/1803": [
+  "Stand inside a trap bar with your feet apart",
+  "Bend your hips and knees to grasp the handles",
+  "Stand by extending your knees and hips, then lower the bar under control"
+ ],
+ "own/wger/659": null,
+ "own/wger/660": null,
+ "own/wger/1336": [
+  "Hold a dumbbell overhead with your elbows bent",
+  "Straighten your elbows to raise the weight",
+  "Lower the weight behind your head under control"
+ ],
+ "own/wger/1699": [
+  "Hold a barbell with palms facing forward and hinge at your hips",
+  "Pull the bar toward your torso while keeping your back steady",
+  "Lower the bar under control"
+ ],
+ "own/wger/684": [
+  "Sit at a pulldown station and grip the bar overhead with palms facing you",
+  "Pull the bar toward your upper chest",
+  "Extend your arms upward under control"
+ ],
+ "own/wger/713": [
+  "Stand facing a wall and place your hands against it",
+  "Bend your elbows to bring your chest toward the wall",
+  "Press through your hands to return"
+ ],
+ "own/wger/1695": [
+  "Hang from a pull-up bar with your hands wider than your shoulders",
+  "Pull yourself upward until your chin approaches the bar",
+  "Lower under control until your arms are extended"
+ ],
+ "own/movekit/wide-grip-seated-cable-row": [
+  "Sit at a cable row station with your feet supported and hold a wide bar",
+  "Pull the bar toward your torso without swinging",
+  "Extend your arms forward under control"
+ ],
+ "own/wger/512": [
+  "Sit at a low cable with your feet supported and hold a narrow handle",
+  "Pull the handle toward your abdomen without swinging",
+  "Extend your arms forward under control"
+ ],
+ "own/movekit/trail-run": [
+  "Run at a pace that lets you place each foot securely",
+  "Adjust your stride to the terrain and continue forward"
+ ],
+ "own/movekit/running-cooldown": [
+  "After running, slow to an easy jog or walk",
+  "Continue at a comfortable pace until ready to stop"
+ ],
+ "own/wger/918": [
+  "Sit with a dumbbell at each side",
+  "Raise your arms out to the sides to about shoulder height",
+  "Lower the weights under control"
+ ],
+ "own/wger/1680": [
+  "Sit upright and rest one ankle across the opposite thigh",
+  "Gently lean forward at your hips until you feel a stretch",
+  "Return upright and repeat on the other side"
+ ],
+ "own/wger/1725": [
+  "Sit at the row machine and hold its handles",
+  "Pull your elbows back toward your sides",
+  "Return your arms forward under control"
+ ],
+ "own/wger/1928": [
+  "Sit at a cable row station with your feet supported and hold a V-handle",
+  "Pull the handle toward your abdomen without swinging",
+  "Extend your arms forward under control"
+ ],
+ "own/movekit/seated-wrist-extensor-stretch": [
+  "Sit and extend one arm in front of you with its palm down",
+  "Gently bend the wrist downward with your other hand",
+  "Release and repeat on the other side"
+ ],
+ "own/movekit/seated-wrist-flexor-stretch": [
+  "Sit and extend one arm in front of you with its palm up",
+  "Gently draw the fingers downward with your other hand",
+  "Release and repeat on the other side"
+ ],
+ "own/movekit/selectorized-overhead-press-machine": [
+  "Sit at the press machine and hold the handles near shoulder height",
+  "Press the handles overhead",
+  "Lower them under control"
+ ],
+ "own/wger/1729": [
+  "Stand sideways to a cable and hold its handle in the hand farthest from the machine",
+  "Keep your elbow bent beside your body and rotate your forearm outward",
+  "Return under control and change sides"
+ ],
+ "own/wger/1728": [
+  "Stand sideways to a cable and hold its handle in the hand nearest the machine",
+  "Keep your elbow bent beside your body and rotate your forearm toward your abdomen",
+  "Return under control and change sides"
+ ],
+ "own/movekit/shoulder-width-neutral-grip-bar-lat-pulldown": [
+  "Sit at a pulldown station and grip the handles overhead with palms facing each other",
+  "Pull the handle toward your upper chest",
+  "Extend your arms upward under control"
+ ],
+ "own/wger/1019": [
+  "Lie on your right side and support yourself on your right forearm",
+  "Lift your hips so your body forms a straight line",
+  "Hold, then lower your hips"
+ ],
+ "own/wger/2773": [
+  "Hold a backpack in one hand and hinge forward at your hips",
+  "Pull your elbow back to bring the backpack toward your side",
+  "Lower under control and repeat with the other arm"
+ ],
+ "own/movekit/single-arm-landmine-press": [
+  "Hold the end of a landmine bar at one shoulder",
+  "Press the bar upward and forward",
+  "Lower it to your shoulder under control, then change arms"
+ ],
+ "own/wger/1668": [
+  "Face away from a cable and hold its handle overhead in one hand with your elbow bent",
+  "Straighten the elbow while keeping your upper arm raised",
+  "Return under control and change arms"
+ ],
+ "own/movekit/single-leg-balance": [
+  "Stand beside a support and lift one foot from the floor",
+  "Balance on the other foot without holding the support if possible",
+  "Set the foot down and change sides"
+ ],
+ "own/movekit/single-leg-dumbbell-romanian-deadlift": [
+  "Stand on one leg holding a dumbbell",
+  "Hinge at the hip as the free leg extends behind you",
+  "Return to standing under control and change legs"
+ ],
+ "own/wger/1913": [
+  "Sit with your upper back against a bench and one foot planted on the floor",
+  "Lift your hips using the planted foot while the other foot stays raised",
+  "Lower under control and repeat on the other side"
+ ],
+ "own/movekit/single-leg-press": [
+  "Sit in the leg press with your back supported and one foot on the platform",
+  "Press through that foot to extend the hip and knee",
+  "Return under control and change legs"
+ ],
+ "own/movekit/single-leg-step-down": [
+  "Stand on one leg at the edge of a low step",
+  "Bend the supporting knee and hip to lower the other heel toward the floor",
+  "Straighten the supporting leg and repeat on the other side"
+ ],
+ "own/wger/2730": [
+  "Start at the top of a pull-up with your chin above the bar",
+  "Lower your body slowly until your arms are extended",
+  "Use a step or assistance to return to the top"
+ ],
+ "own/wger/1963": [
+  "Stand with your feet apart",
+  "Bend your hips and knees slowly to squat",
+  "Return to standing under control"
+ ],
+ "own/movekit/smith-machine-overhead-press": [
+  "Stand beneath a Smith machine bar and hold it at shoulder height",
+  "Press the bar overhead",
+  "Lower it to shoulder height under control"
+ ],
+ "own/movekit/smith-machine-seated-overhead-press": [
+  "Sit beneath a Smith machine bar and hold it at shoulder height",
+  "Press the bar overhead",
+  "Lower it to shoulder height under control"
+ ],
+ "own/movekit/smith-machine-standing-shrugs": [
+  "Stand holding a Smith machine bar in front of your thighs",
+  "Raise your shoulders without bending your elbows",
+  "Lower your shoulders under control"
+ ],
+ "own/movekit/split-squat-isometric-hold": [
+  "Stand with one foot ahead of the other",
+  "Bend both knees and hold the lowered position",
+  "Stand and repeat with the other leg forward"
+ ],
+ "own/wger/991": [
+  "Stand with your left foot in front and your right foot behind",
+  "Bend both knees to lower your body",
+  "Press through your feet to rise"
+ ],
+ "own/wger/992": [
+  "Stand with your right foot in front and your left foot behind",
+  "Bend both knees to lower your body",
+  "Press through your feet to rise"
+ ],
+ "own/movekit/squat-to-calf-raise": [
+  "Stand with your feet apart and squat by bending your hips and knees",
+  "Stand and continue onto the balls of your feet",
+  "Lower your heels before the next squat"
+ ],
+ "own/movekit/stability-ball-leg-curl": [
+  "Lie on your back with your heels on a stability ball",
+  "Lift your hips and bend your knees to roll the ball toward you",
+  "Straighten your legs under control"
+ ],
+ "own/movekit/machine-cable-v-bar-push-downs": [
+  "Attach a V-bar to a high cable and hold it with both hands",
+  "Keep your upper arms beside your body and straighten your elbows",
+  "Bend your elbows under control to return"
+ ],
+ "own/movekit/machine-neutral-row": [
+  "Sit at the row machine and hold the handles with palms facing each other",
+  "Pull your elbows back toward your sides",
+  "Return the handles forward under control"
+ ],
+ "own/movekit/machine-pulldown": [
+  "Sit at the pulldown machine and take hold of the handles",
+  "Pull your elbows down toward your sides",
+  "Let your arms extend upward under control"
+ ],
+ "own/movekit/machine-underhand-row": [
+  "Sit at the row machine and hold the handles with palms up",
+  "Pull your elbows back toward your sides",
+  "Return the handles forward under control"
+ ],
+ "own/wger/1965": [
+  "Stand upright with room to move",
+  "Lift one knee toward your chest, then lower it",
+  "Continue marching, alternating legs"
+ ],
+ "own/movekit/narrow-pulldown": [
+  "Sit at a pulldown station and grip a narrow handle overhead",
+  "Pull the handle toward your upper chest",
+  "Extend your arms upward under control"
+ ],
+ "own/movekit/neutral-grip-lat-pulldown": [
+  "Sit at a pulldown station and hold the handles overhead with palms facing each other",
+  "Pull your elbows down toward your sides",
+  "Extend your arms upward under control"
+ ],
+ "own/wger/1696": [
+  "Hang from neutral-grip handles with your palms facing each other",
+  "Pull yourself upward until your chin reaches the handles",
+  "Lower under control until your arms are extended"
+ ],
+ "own/movekit/plate-pinch": [
+  "Stand and grip a weight plate between your thumb and fingers",
+  "Hold it at your side without letting it slip",
+  "Set it down and repeat with the other hand"
+ ],
+ "own/wger/439": [
+  "Stand at a low cable holding the bar with your palms down",
+  "Bend your elbows to raise the bar without swinging",
+  "Lower it under control"
+ ],
+ "own/wger/1513": [
+  "Face away from a cable and hold its attachment overhead with your elbows bent",
+  "Straighten your elbows while keeping your upper arms raised",
+  "Bend your elbows under control"
+ ],
+ "own/movekit/pallof-press": [
+  "Stand sideways to a cable or secured band and hold the handle at your chest",
+  "Press your hands straight forward without letting your trunk rotate",
+  "Return to your chest and repeat facing the other way"
+ ],
+ "own/wger/1808": [
+  "Grip parallel bars and press yourself up with your arms straight",
+  "Hold your body above the bars without swinging",
+  "Lower your feet to the floor to finish"
+ ],
+ "own/movekit/parallel-bar-support-hold": [
+  "Grip stable parallel bars or chair supports and press yourself up",
+  "Hold your body above the supports with your arms straight",
+  "Lower your feet to the floor to finish"
+ ],
+ "own/movekit/assisted-pistol-squat": [
+  "Stand on one leg while holding a stable support",
+  "Extend the other leg forward and squat on the supporting leg",
+  "Use the support as needed to stand, then change legs"
+ ],
+ "own/wger/1489": [
+  "Start in a plank on your hands with your body straight",
+  "Jump your feet apart and then back together",
+  "Keep your trunk steady as you repeat"
+ ],
+ "own/wger/1091": [
+  "Start in a plank on your hands with your feet apart",
+  "Touch one hand to the opposite shoulder without turning your trunk",
+  "Replace the hand and repeat on the other side"
+ ],
+ "own/wger/1410": [
+  "Start in a plank with your body straight",
+  "Lift one leg slightly without turning your hips",
+  "Lower it and repeat with the other leg"
+ ],
+ "own/movekit/plate-forward-lunge": [
+  "Stand holding a weight plate close to your chest",
+  "Step forward and bend both knees",
+  "Push back to standing and repeat on the other leg"
+ ],
+ "own/wger/1430": [
+  "Stand holding a weight plate between your thumb and fingers",
+  "Keep the plate at your side for the hold",
+  "Set it down and repeat with the other hand"
+ ],
+ "own/wger/1208": [
+  "Stand with your feet apart and your hands behind your head",
+  "Bend your hips and knees to squat",
+  "Press through your feet to stand"
+ ],
+ "own/wger/1537": [
+  "Grip a pull-up bar and pull yourself upward",
+  "Hold the raised position with your elbows bent",
+  "Lower under control"
+ ],
+ "own/wger/2731": [
+  "Grip a pull-up bar and pull yourself up until your chin is above the bar",
+  "Hold without swinging",
+  "Lower under control"
+ ],
+ "own/movekit/quadruped-bent-knee-hip-extension": [
+  "Start on your hands and knees with your trunk steady",
+  "Keeping one knee bent, lift that thigh behind you",
+  "Lower it under control and repeat on the other side"
+ ],
+ "own/movekit/quadruped-thoracic-rotation": [
+  "Start on your hands and knees and place one hand behind your head",
+  "Rotate your chest and elbow upward without moving your hips",
+  "Return under control and repeat on the other side"
+ ],
+ "own/wger/1376": [
+  "Sit on the recumbent bike and adjust the seat so the pedals can be reached comfortably",
+  "Pedal smoothly against a resistance you can control",
+  "Slow the pedals before stepping off"
+ ],
+ "own/wger/493": [
+  "Stand holding a bar with your palms facing down",
+  "Bend your elbows to raise the bar without swinging",
+  "Lower it under control"
+ ],
+ "own/wger/2448": [
+  "Lie on your side with your hips and knees bent and your knees together",
+  "Lift the upper foot while keeping the knees together and your pelvis still",
+  "Lower under control and repeat on the other side"
+ ],
+ "own/wger/1215": [
+  "Lie face down with your arms beside you",
+  "Sweep your arms outward and overhead without lifting your trunk",
+  "Return your arms to your sides under control"
+ ],
+ "own/wger/2635": [
+  "Sit with your legs in front of you and a band secured around your feet",
+  "Pull your elbows back toward your sides",
+  "Extend your arms forward under control"
+ ],
+ "own/wger/828": [
+  "Lie chest-down on an incline bench holding a dumbbell in each hand",
+  "Raise your arms out to the sides with your elbows slightly bent",
+  "Lower the weights under control"
+ ],
+ "own/wger/1283": [
+  "Lie chest-down on an incline bench holding a dumbbell in each hand",
+  "Pull your elbows back to bring the weights toward your sides",
+  "Lower the weights under control"
+ ],
+ "own/wger/1467": [
+  "Lie on an incline bench and hold the barbell with a close grip",
+  "Lower the bar toward your upper chest",
+  "Press the bar upward until your arms are extended"
+ ],
+ "own/wger/1879": [
+  "Lie chest-down on an incline bench with your arms hanging toward the floor",
+  "Raise both arms forward and outward to form a Y",
+  "Lower them under control"
+ ],
+ "own/movekit/incline-treadmill-walk": [
+  "Set the treadmill to an incline and a walking speed you can control",
+  "Walk upright, taking comfortable steps",
+  "Reduce the speed before stepping off"
+ ],
+ "own/movekit/indoor-cycling-spin": [
+  "Set the bike so the pedals can be reached comfortably",
+  "Sit on the saddle and pedal smoothly",
+  "Adjust resistance to maintain a controlled cadence"
+ ],
+ "own/movekit/inverted-row": [
+  "Lie beneath a secure low bar and grip it with both hands",
+  "Keep your body straight and pull your chest toward the bar",
+  "Lower until your arms are extended"
+ ],
+ "own/movekit/jump-squats": [
+  "Stand with your feet apart and bend your hips and knees into a squat",
+  "Jump upward by extending your hips, knees and ankles",
+  "Land with bent knees before the next repetition"
+ ],
+ "own/wger/2748": [
+  "Stand below a pull-up bar and grip it with both hands",
+  "Jump and pull until your chin reaches the bar",
+  "Lower under control until your feet return to the floor"
+ ],
+ "own/movekit/kettlebell-bench-press": [
+  "Lie on a bench holding kettlebells above your chest",
+  "Bend your elbows to lower the weights beside your chest",
+  "Press them upward under control"
+ ],
+ "own/wger/2778": [
+  "Stand holding a kettlebell and use a support for balance if needed",
+  "Rise onto the balls of your feet",
+  "Lower your heels under control"
+ ],
+ "own/movekit/kettlebell-curl": [
+  "Stand holding a kettlebell in front of your thighs",
+  "Bend your elbows to raise it toward your chest",
+  "Lower it under control"
+ ],
+ "own/wger/1003": [
+  "Stand with a kettlebell between your feet",
+  "Bend your knees and hips to grip the handle with both hands",
+  "Stand by extending your hips and knees, then lower the weight under control"
+ ],
+ "own/movekit/kettlebell-farmers-carry": [
+  "Stand holding a kettlebell in each hand at your sides",
+  "Walk with your trunk upright and the weights clear of your legs",
+  "Set both weights down under control"
+ ],
+ "own/movekit/kettlebell-front-raise": [
+  "Stand holding a kettlebell in front of your thighs",
+  "Raise it forward to about shoulder height without swinging",
+  "Lower it under control"
+ ],
+ "own/movekit/kettlebell-hip-thrust": [
+  "Sit with your upper back against a bench and a kettlebell supported on your hips",
+  "Plant your feet and lift your hips until your torso and thighs form a line",
+  "Lower your hips under control"
+ ],
+ "own/movekit/kettlebell-romanian-deadlift": [
+  "Stand holding a kettlebell in front of your thighs",
+  "Keep your knees slightly bent and move your hips back as the weight descends",
+  "Bring your hips forward to stand"
+ ],
+ "own/movekit/kettlebell-shrug": [
+  "Stand holding kettlebells at your sides",
+  "Raise your shoulders toward your ears without bending your elbows",
+  "Lower your shoulders under control"
+ ],
+ "own/movekit/kettlebell-suitcase-carry": [
+  "Stand holding a kettlebell at one side",
+  "Walk with your trunk upright and the weight clear of your leg",
+  "Set it down and repeat on the other side"
+ ],
+ "own/wger/1612": [
+  "Stand with a wide stance and a kettlebell between your feet",
+  "Bend your hips and knees to grasp the handle with both hands",
+  "Stand by extending your hips and knees, then lower under control"
+ ],
+ "own/wger/331": [
+  "Stand with a kettlebell in front of you and your feet apart",
+  "Hinge at the hips and swing the weight back between your legs",
+  "Drive your hips forward to swing it upward, then hinge as it returns"
+ ],
+ "own/movekit/kettlebell-walking-lunges": [
+  "Stand holding kettlebells at your sides",
+  "Step forward and bend both knees to lower your body",
+  "Rise and bring the back leg forward into the next step"
+ ],
+ "own/wger/1452": [
+  "Lie on your back with your legs relaxed",
+  "Bring one knee toward your chest and hold it with your hands",
+  "Release and repeat with the other leg"
+ ],
+ "own/wger/394": [
+  "Sit at a low cable with your feet supported and your knees slightly bent",
+  "Pull the handle toward your abdomen without swinging",
+  "Let the handle travel forward under control until your arms are straight"
+ ],
+ "own/movekit/lying-straight-leg-raise": [
+  "Lie on your back with your legs straight",
+  "Raise your legs while keeping your trunk steady",
+  "Lower them under control"
+ ],
+ "own/movekit/machine-assisted-pull-up": [
+  "Set the assistance and position yourself on the machine's support",
+  "Grip the handles and pull until your chin approaches them",
+  "Lower under control until your arms are extended"
+ ],
+ "own/wger/1748": [
+  "Sit in the hip abduction machine with your outer thighs against the pads",
+  "Move your knees apart against the resistance",
+  "Bring them back together under control"
+ ],
+ "own/movekit/machine-hip-adduction": [
+  "Sit in the hip adduction machine with your inner thighs against the pads",
+  "Bring your knees together against the resistance",
+  "Return under control"
+ ],
+ "own/movekit/machine-lateral-raise": [
+  "Sit in the lateral raise machine with your arms against its pads",
+  "Raise your arms out to the sides to a comfortable height",
+  "Lower under control"
+ ],
+ "own/movekit/machine-horizontal-leg-press": [
+  "Sit in the leg press with your back supported and your feet on the platform",
+  "Press through your feet to extend your hips and knees",
+  "Bend your knees and hips to return under control"
+ ],
+ "own/movekit/machine-plate-loaded-leg-extension": [
+  "Sit in the leg extension machine with your lower legs behind the pad",
+  "Straighten your knees to lift the pad",
+  "Bend your knees under control to lower it"
+ ],
+ "own/movekit/medicine-ball-slam": [
+  "Stand holding a medicine ball with space in front of you",
+  "Raise the ball overhead, then drive it down into the floor",
+  "Retrieve the ball and reset before repeating"
+ ],
+ "own/wger/1243": [
+  "Stand on both feet and hold a support for balance",
+  "Rise onto the balls of your feet",
+  "Lower your heels under control"
+ ],
+ "own/movekit/dumbbell-alternating-forward-lunge": [
+  "Stand with a dumbbell in each hand at your sides",
+  "Step forward and bend both knees to lower your body",
+  "Push back to standing and repeat with the other leg"
+ ],
+ "own/wger/1226": [
+  "Stand with a dumbbell in each hand at your sides",
+  "Curl the weights to your shoulders, then press them overhead",
+  "Lower to your shoulders and then to your sides"
+ ],
+ "own/wger/2750": [
+  "Stand in front of a bench with a dumbbell in each hand and one foot resting behind you",
+  "Bend the front knee and hip to lower your body",
+  "Push through the front foot to rise, then change legs"
+ ],
+ "own/movekit/dumbbell-deadlift": [
+  "Stand with a dumbbell at each side of your feet",
+  "Bend your hips and knees to grasp the weights while keeping your back steady",
+  "Stand by extending your knees and hips, then lower the weights under control"
+ ],
+ "own/wger/1640": [
+  "Hold a dumbbell at each shoulder and stand with your feet apart",
+  "Bend your hips and knees to squat between your feet",
+  "Push through your feet to stand"
+ ],
+ "own/movekit/dumbbell-goblet-forward-lunge": [
+  "Hold a dumbbell close to your chest",
+  "Step forward and bend both knees",
+  "Push through the front foot to stand and repeat with the other leg"
+ ],
+ "own/movekit/dumbbell-goblet-reverse-lunge": [
+  "Hold a dumbbell close to your chest",
+  "Step back and bend both knees",
+  "Push through the front foot to stand and repeat with the other leg"
+ ],
+ "own/movekit/dumbbell-goblet-split-squat": [
+  "Hold a dumbbell close to your chest and stand with one foot ahead of the other",
+  "Bend both knees to lower your body",
+  "Rise without moving your feet, then repeat with the other leg forward"
+ ],
+ "own/wger/203": [
+  "Hold a dumbbell close to your chest and stand with your feet apart",
+  "Bend your hips and knees to squat",
+  "Push through your feet to stand"
+ ],
+ "own/wger/1642": [
+  "Sit with your upper back against a bench and a dumbbell resting across your hips",
+  "Plant your feet and lift your hips until your torso and thighs form a line",
+  "Lower your hips under control"
+ ],
+ "own/movekit/dumbbell-lateral-lunge": [
+  "Stand with a dumbbell in each hand",
+  "Step to one side and bend that knee as you move your hips back",
+  "Push back to standing and repeat on the other side"
+ ],
+ "own/movekit/dumbbell-seated-overhead-press": [
+  "Sit upright with a dumbbell at each shoulder",
+  "Press the weights overhead until your arms are extended",
+  "Lower them to shoulder height under control"
+ ],
+ "own/movekit/dumbbell-seated-shrug": [
+  "Sit upright holding a dumbbell at each side",
+  "Raise your shoulders toward your ears without bending your elbows",
+  "Lower your shoulders under control"
+ ],
+ "own/movekit/dumbbell-single-arm-chest-press": [
+  "Lie on a bench with a dumbbell held over your chest in one hand",
+  "Bend your elbow to lower the weight beside your chest",
+  "Press upward, then repeat on the other side"
+ ],
+ "own/movekit/dumbbell-single-leg-calf-raise": [
+  "Stand on one foot holding a dumbbell, using your free hand for balance",
+  "Rise onto the ball of the supporting foot",
+  "Lower under control and change sides"
+ ],
+ "own/movekit/dumbbell-standing-single-arm-curl": [
+  "Stand holding a dumbbell at one side with your palm facing forward",
+  "Bend your elbow to curl the weight toward your shoulder",
+  "Lower under control and change arms"
+ ],
+ "own/movekit/dumbbell-standing-single-arm-hammer-curl": [
+  "Stand holding a dumbbell at one side with your palm facing inward",
+  "Bend your elbow to raise the weight toward your shoulder",
+  "Lower under control and change arms"
+ ],
+ "own/wger/1776": [
+  "Stand holding a dumbbell at one side",
+  "Walk with your trunk upright and the weight clear of your leg",
+  "Set the weight down and carry it on the other side"
+ ],
+ "own/wger/1088": [
+  "Stand with a wide stance and dumbbells between your feet",
+  "Bend your hips and knees to grasp the weights, keeping your back steady",
+  "Stand by extending your knees and hips, then lower under control"
+ ],
+ "own/wger/1684": [
+  "Stand with a dumbbell at each shoulder",
+  "Squat, then stand and continue the movement into an overhead press",
+  "Lower the weights to your shoulders before the next squat"
+ ],
+ "own/wger/206": [
+  "Stand holding a dumbbell in each hand at your sides",
+  "Step forward and bend both knees",
+  "Rise and bring the back leg forward into the next step"
+ ],
+ "own/wger/1205": [
+  "Sit with a forearm supported on your thigh and hold a dumbbell with your palm up",
+  "Bend your wrist to lift the weight",
+  "Lower under control and repeat with the other hand"
+ ],
+ "own/wger/1881": [
+  "Sit with a forearm supported on your thigh and hold a dumbbell with your palm down",
+  "Extend your wrist to lift the weight",
+  "Lower under control and repeat with the other hand"
+ ],
+ "own/wger/239": [
+  "Lie on a decline bench holding dumbbells above your chest",
+  "With a slight bend in your elbows, open your arms to a comfortable range",
+  "Bring the weights back together above your chest"
+ ],
+ "own/wger/1859": [
+  "Sit on a foam roller and support yourself with your hands",
+  "Shift your weight onto one side of your buttocks and roll slowly",
+  "Change sides and repeat"
+ ],
+ "own/wger/1858": [
+  "Lie face down with a foam roller beneath your thighs and support yourself on your forearms",
+  "Roll slowly along the front of your thighs",
+  "Move your body back to return"
+ ],
+ "own/movekit/forward-lunge": [
+  "Stand with your feet under your hips",
+  "Step forward and bend both knees to lower your body",
+  "Push back to standing and repeat with the other leg"
+ ],
+ "own/wger/1307": [
+  "Support yourself on your forearms and toes",
+  "Hold your body in a straight line from shoulders to heels without letting your hips sag",
+  "Lower your knees to finish"
+ ],
+ "own/wger/265": [
+  "Lie on your back with your knees bent and your feet on the floor",
+  "Press through your feet to lift your hips",
+  "Lower your hips under control"
+ ],
+ "own/wger/1001": [
+  "Place your hands on the floor under your shoulders and extend your legs behind you",
+  "Hold your body in a straight line without letting your hips sag",
+  "Lower your knees to finish"
+ ],
+ "own/movekit/hanging-knee-raises": [
+  "Hang from a bar with your arms straight",
+  "Raise your bent knees toward your chest without swinging",
+  "Lower your legs under control"
+ ],
  "own/wger/2670": null,
  "own/wger/1630": null,
  "own/wger/2734": null,
