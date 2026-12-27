@@ -1,0 +1,10 @@
+#!/bin/bash
+# Builds the body from its sources, then takes the still pictures of it.
+set -euo pipefail
+cd "$(dirname "$0")"
+node bake.mjs
+app=build/Viewer.app/Contents
+mkdir -p "$app/MacOS" "$app/Resources" ../stills
+cp body.bin bones.txt muscles.bin muscles.txt "$app/Resources/"
+swiftc -swift-version 5 -parse-as-library ../shared/{Body,Moves}.swift view.swift -o "$app/MacOS/Viewer"
+"$app/MacOS/Viewer" stills
