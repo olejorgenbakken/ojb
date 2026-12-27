@@ -7,17 +7,17 @@ logged in a file on the device. Phone and watch each have their own until they a
 joined through Supabase. Training on the watch saves each session in Health as a workout.
 Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
 
-Food and weight work too, on the phone and in the food app on the watch. They share food and the
-plan through [Apple Health](#apple-health).
+Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
+what is left to eat today, on a page in Training, and nothing is logged there.
 
 ## Run it
 
-Boot an iPhone or an Apple Watch simulator, then run this. `watch` is both watch
-apps, and `training` or `food` is one of them:
+Boot an iPhone or an Apple Watch simulator, then run this. `training` is the
+app for the watch:
 
 ```sh
 products/progress/run.sh phone
-products/progress/run.sh watch
+products/progress/run.sh training
 ```
 
 `-example YES` shows eight weeks of made-up training and food that is never saved. Use it with
@@ -27,7 +27,7 @@ logs four sets, and `-quiet YES` asks for no permission.
 Pages open directly: `-tab plan|training|food|body`, `-session`, `-pain`,
 `-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
-Training on the watch, and `-show amount` in Food. `-tab training -goal strength` opens
+Training on the watch, where `-top 5` is food. `-tab training -goal strength` opens
 the goal, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
 `-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
@@ -61,8 +61,10 @@ the same way, each under its own name. Delivery has not been tried between a rea
 watch: the simulators said that the watch app was not installed.
 
 A page that shows one of these asks `Shown.weight.isOn` and so on, also for what VoiceOver
-says and for a reason that names it. What is off is not read from Health either. Without weight
-the food plan can only keep the weight, since losing or gaining has to be followed on the scale.
+says and for a reason that names it. What is off is not read from Health either, and nothing is
+learned from it. Without weight the food plan can only keep the weight, since losing or gaining
+has to be followed on the scale. A plan that was made for losing or gaining does the same until
+weight is on again, and then it comes back as it was.
 
 ## The first launch
 
@@ -111,7 +113,7 @@ Training and Food open from the first two, and have no tab of their own.
 
 - `core/`: how training is decided, without any page. `xcrun swift test` there
 - `phone/`: the app for iPhone, with everything in it
-- `watch/training/` and `watch/food/`: two apps, so each opens where it is used
+- `watch/training/`: the app for the watch, with what is left to eat in `Food.swift`
 - `reps/`: the network that counts repetitions, and how it is made
 - `shared/`: the 3D body, how it moves, the icons and the colours
 - `library/`: the exercises, and how they are merged
@@ -123,7 +125,7 @@ Training and Food open from the first two, and have no tab of their own.
 ## Release
 
 `Progress.xcodeproj` builds everything. A folder is a part of the app, so a new Swift file needs no
-change there, except that the Food app names what it takes from `shared/`. The project goes to
+change there. The project goes to
 the App Store as one app: Progress, with Training for the watch inside it.
 
 ```sh
@@ -293,19 +295,167 @@ it and says how many there are. It fails on a word it does not know, so
 - [MoveKit](https://movekit.com): names, muscles and equipment. CC BY 4.0
 - [free-exercise-db](https://github.com/yuhonas/free-exercise-db): instructions.
   Public domain
-- [wger](https://wger.de): more exercises and instructions. Mostly CC BY-SA, so a
-  text is never mixed with another, and its page names who wrote it
+- [wger](https://wger.de): more exercise names, muscles, equipment and links, and
+  instructions where the source text is CC0. Other wger data remains attributed
+  to its source
 
-The instructions are two to four points, shortened from the source by a language
-model and checked against it for length and figures, not by anyone who teaches
-lifting. They are in `library/short.json`, by the source's own id. One made from
-wger has the licence of the text it came from. `null` is a text that says nothing
-of use. `UNSAFE` holds back texts that ask for a loaded bar against the neck, and
-`TRAINS` corrects a source that names the wrong muscle.
+The instructions are two to four points in `library/short.json`, by the source's
+own id. Entries prefixed `own/` are written from the exercise itself, not from its
+source text; the source link identifies the exercise, not the author of the
+instructions. Other entries were shortened from the source by a language model
+and checked against it for length and figures, not by anyone who teaches lifting.
+Only CC0 wger instructions are used; the build excludes other wger instruction
+licences. `null` is a text that says nothing of use. `UNSAFE` holds back texts that ask for a loaded bar
+against the neck, and `TRAINS` corrects a source that names the wrong muscle.
+
+An `own/` entry set to `null` holds back instructions. The following names do
+not identify a single technique clearly enough:
+
+- Abdominal stabilization
+- Abdominals stretch variation four
+- Abdominals stretch variation one
+- Abdominals stretch variation three
+- Abdominals stretch variation two
+- Adductor / groin stretch
+- Adductor slide (slider adduction test)
+- Alternate walking
+- Anti-gravity press
+- Approach jump
+- Arm and neck stretch
+- Arm raises (T/Y/i)
+- Band d2 flexion
+- Banded shoulder drills
+- Barbell silverback shrug
+- Barbell triceps extension
+- Bear walk 2
+- Bench dips on floor
+- Bent high pulls
+- Bizeps curls trifecta
+- Black widow knee slides
+- Blaze
+- Bodyweight biceps curl
+- Braced squat
+- Butterfly narrow grip
+- Butterfly Superman
+- Cable back pressure
+- Cable kickback
+- Cable press around
+- Cable side pressure
+- Cable tri extension, internal rotation
+- Cable triceps press
+- Cat plank
+- Core rotation
+- Crossbody hamstring stretch
+- Curl, with shoulder elevated
+- Decline push-up depth jump
+- Delt stretch
+- Drag pushdown
+- Dragon squat
+- Drop curl
+- Dumbbell frog press
+- Dumbbell shoulder rotations
+- Dumbbell Superman
+- Dumbbell upper chest variation
+- Dynamic planche
+- Dynamic side hold
+- Elephant walks
+- External rotation stretch
+- Front pull narrow
+- Front pull wide
+- Front raise and pullover
+- Full sit outs
+- Glute drive
+- Hamstring chokes
+- Hamstring kicks
+- Hercules pillars
+- High row
+- High-cable lateral raise
+- Hip hinge
+- Horizontal shoulder flexion stretch
+- Horizontal traction isometry
+- Incline bench pulldown
+- Incline shoulder press up
+- Incline static hold
+- Inverted lat pulldown
+- Iron cross
+- Kettlebell assisted Bulgarian split squat
+- Kong curl
+- Kreis press dumbbell
+- Lat pull dumbbell
+- Lateral push off
+- Lateral walk
+- Leg and hip stretch
+- Leg raise
+- Leg raises, standing
+- Leg swings
+- Leg wheel
+- Levitation crunch
+- Lunge sprint
+- Lying dumbbell curls
+- Machine goblet sissy squat
+- Mb throw
+- Medicine ball booklet crunch
+- Mentzer pulldown
+- Modified pulldown
+- Negative crunches
+- Omni cable cross-over
+- Overhead press isometric
+- Preacher curl, externally rotated
+- Preacher curl, internally rotated
+- Pullback
+- Quadratus lumborum stretch
+- Reach ups
+- Rocking triceps pushdown
+- Rope pullover/row
+- Rotator cuff endurance test (internal rotation, resistance band)
+- Row
+- Scissors
+- Seated corkscrew
+- Seated W curl
+- Shoulder raise (dumbbell)
+- Shoulder width three-point push-up
+- Side straight-arm pulldown (cable)
+- Single-arm cable fly
+- Single-leg side glute press
+- Sit-up elbow thrust
+- Skipping, standard
+- Splinter sit-ups
+- Standing wall shoulder opening stretch
+- Supine press
+- Suspended crossess
+- Suspension clock press
+- Suspension inverted biceps curl
+- Suspension inverted shoulder press
+- Suspension power pull
+- Suspension resisted rotation
+- Suspension shoulder scarecrow
+- Suspension split fly
+- Suspension sprinter start
+- Toe taps
+- Toe touch
+- Towel Superman
+- Trap press
+- Triceps extensions on cable
+- Triceps extensions on cable with bar
+- TRX gorilla biceps curl
+- TRX obliques
+- Tyson push-ups
+- Upper back
+- Upper external oblique
+- W-raise
+- Walking bridge
+- Wall drills
+- Wall-hold rotation
+
+Barbell guillotine bench press and Neck press are also withheld because their
+source instructions put a loaded bar at the neck.
 
 Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no
-source names a muscle is left out.
+source names a muscle is left out. A rebuild reads the checked-in
+`exercises.json` to retain existing IDs and source order. It stops if an existing
+exercise disappears, splits or joins another, rather than changing the IDs used
+by workout logs.
 
 `library/moves.mjs` ties an exercise to its movement, 1,390 of 1,850. Rules read the name and
 the equipment, `EXACT` and `SHOWS` name the ones the rules cannot. Exercises that are done the
@@ -376,11 +526,14 @@ changes the plan.
 ## Apple Health
 
 The code is in `shared/Health.swift`. It reads weight, height, birth date, sex, steps,
-sleep, pulse and heart rate variability, and writes food and weight. The phone and the
-watch share food and plan through it. Each kind is asked for where it is first
+sleep, pulse and heart rate variability, and writes food and weight. The watch gets
+what is left to eat from the phone, and does not read food from Health. Each kind is asked for where it is first
 used, and what is turned off under Shown is neither asked for nor read.
 
-It has not been tried with real health data, and neither has the sharing between a real phone and
+What is read from Health is not written to a file that a backup takes to iCloud, as Apple's rule 5.1.3
+does not allow it. `Diary.kept` leaves the weights out, and they are read again.
+
+It has not been tried with real health data, and neither has sending from a real phone to
 a real watch, or the barcode scanner with a real camera.
 
 ## The body

@@ -154,6 +154,10 @@ Provisional, chosen while he was away and not confirmed by him:
 - **The font is San Francisco**, the system's own.
 - **How to do an exercise is two to four short points**, with a link to the original.
   Offered and not chosen: the whole text.
+- **Write the wger CC BY-SA instructions in our own words**, from the exercise itself,
+  not by paraphrasing the source. It is unclear whether the licence permits the App
+  Store's copy protection. Write instructions for exercises that have none, too.
+  Leave an exercise without instructions if its name does not make the technique clear.
 
 ## The first launch
 
@@ -178,7 +182,7 @@ off what is hard for someone who is sensitive about their body. He has approved 
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.
 - **What is off is not used either.** It is not read from Health, and with weight off the app
-  does not offer weight loss or ask for weighing. Not built yet.
+  does not offer weight loss or ask for weighing.
 - **The phone and the watch have the same settings.** The newest choice wins, on either.
 
 Offered and not chosen: a figure with a more ordinary build.
@@ -191,16 +195,23 @@ How the rest works was chosen while he was away, so it is provisional:
   instead of the choice.
 - The eye is on the first page of the welcome too, since the body is shown on the third.
 - Training is the same whatever is off.
-
-**What is off is not read from Health and not used**, which he decided. With weight off, the app
-offers no weight loss and does not ask for weighing.
+- A plan for losing or gaining becomes one that keeps the weight while weight is off, and comes
+  back when it is on again. The app does not change the plan in between.
+- A new food plan needs one weight. It is typed once when none is known, and then never shown.
+- Height, sex and age are only read for food. Steps have no switch and are always read.
 
 ## The watch
 
-**One app, Training. Food is information in it**: calories, protein, carbohydrate and fat left
-today, and nothing about food can be added there. The Food app that was made first goes away.
-The crown changes the number, a double tap takes the likely answer, and the watch taps the wrist
-when a rest is over.
+**One app, Training.** The crown changes the number, a double tap takes the likely answer, and
+the watch taps the wrist when a rest is over. There was a Food app too, and he chose to remove it.
+
+**Food is one page in it, only to look at**: what is left today of calories, protein, carbs and
+fat. What is off under Shown is not there. How is provisional:
+
+- The phone sends the figures, and only those that are on. The watch does not read food from Health.
+- There is no page until the phone has sent something, or when there is no plan and nothing eaten.
+- Without a plan it says what is eaten, since there is nothing to be left of.
+- On a day the phone has not sent, nothing is eaten yet and the targets are the same.
 
 **The watch counts the repetitions**, which he asked for. He has approved these:
 

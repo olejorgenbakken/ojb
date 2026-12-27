@@ -69,8 +69,18 @@ import SwiftUI
         await Kitchen.shared.open()
         Kitchen.shared.review(Store.shared.log)
       }
+      .onChange(of: Kitchen.shared.left) { _, left in
+        if let left { Pair.shared.send(left, as: "food") }
+      }
       .onChange(of: Store.shared.log.workouts.count) {
         if Kitchen.shared.isOpen { Kitchen.shared.review(Store.shared.log) }
+      }
+      .onChange(of: Shown.off) {
+        guard Kitchen.shared.isOpen else { return }
+        Task {
+          await Kitchen.shared.refresh()
+          Kitchen.shared.review(Store.shared.log)
+        }
       }
       .onChange(of: phase) {
         guard phase == .active else { return }

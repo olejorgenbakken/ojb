@@ -5,6 +5,7 @@ nonisolated struct Exercise: Decodable, Identifiable, Hashable, Sendable {
   struct Origin: Decodable, Hashable, Sendable {
     var source: String
     var id: String
+    var own: Bool?
     var licence: String?
     var by: String?
   }

@@ -124,7 +124,9 @@ struct FoodPlanForm: View {
   }
   private func missing(_ diary: Diary, _ course: FoodPlan.Course) -> String {
     if kg == nil || person.height == nil || person.birth == nil {
-      return "The plan needs weight, height and date of birth."
+      return kg == nil
+        ? "The plan needs weight, height and date of birth."
+        : "The plan needs height and date of birth."
     }
     if !person.isAdult(at: .now) { return "The plan is for those who are 18 or older." }
     return course == .lose && !diary.canLose
@@ -152,11 +154,13 @@ struct FoodPlanForm: View {
     } header: {
       Head("fork.knife", "Each day")
     } footer: {
-      Text(
-        plan.isLearned
-          ? "Burned is learned from the food and the weight."
-          : "Burned is an estimate, and can be some hundred kcal wrong. It is corrected after two to three weeks with food and weight."
-      )
+      if Shown.weight.isOn {
+        Text(
+          plan.isLearned
+            ? "Burned is learned from the food and the weight."
+            : "Burned is an estimate, and can be some hundred kcal wrong. It is corrected after two to three weeks with food and weight."
+        )
+      }
     }
   }
   private func button(_ plan: FoodPlan, isFollowed: Bool) -> some View {
@@ -193,7 +197,7 @@ struct PersonFacts: View {
   @Binding var person: Person
   @Binding var kg: Double?
   var isTyping: FocusState<Bool>.Binding
-  /// Only what Health can fill in, and nothing about weight when it is turned off.
+  /// Only what Health can fill in.
   var isWelcome = false
   private let kitchen = Kitchen.shared
   @State private var isEmpty = false
@@ -206,7 +210,8 @@ struct PersonFacts: View {
           Task { await fill() }
         }.disabled(isFilling)
       }
-      if !isWelcome || Shown.weight.isOn {
+      // Without the weight the plan asks for it once, as none can be made from nothing.
+      if Shown.weight.isOn || (!isWelcome && Self.known == nil) {
         LabeledContent("Weight") { number("kg", $kg) }
       }
       LabeledContent("Height") { number("cm", $person.height) }

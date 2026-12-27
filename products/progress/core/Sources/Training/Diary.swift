@@ -14,17 +14,19 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// The plan as it was accepted. The shifts after it are what the app changed.
   var chosen: FoodPlan?
   var shifts: [Shift] = []
-  /// The targets as another device sent them, for one that has no plan of its own.
-  var sent: Nutrients?
+  /// Set while the weight is not followed. The plan then keeps it, whatever was chosen, and what
+  /// was chosen comes back after.
+  var isKept: Bool?
   static let day: TimeInterval = 86_400
 
   /// The plan that is followed now.
   var plan: FoodPlan? {
     guard let chosen else { return nil }
-    return shifts.last { !$0.isOff && $0.date >= chosen.since }?.to ?? chosen
+    let plan = shifts.last { !$0.isOff && $0.date >= chosen.since }?.to ?? chosen
+    return isKept == true ? plan.kept : plan
   }
 
-  var targets: Nutrients? { plan?.targets ?? sent }
+  var targets: Nutrients? { plan?.targets }
 
   // MARK: What was eaten
 
@@ -184,6 +186,14 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     weighings = (own + others.filter { !known.contains($0.id) }).sorted { $0.at < $1.at }
   }
 
+  /// What goes in the file. A backup takes the file to iCloud, where Apple does not allow what was
+  /// read from Health, so those weighings are left out and read again.
+  var kept: Self {
+    var kept = self
+    kept.weighings.removeAll(where: \.isFromHealth)
+    return kept
+  }
+
   // MARK: Two devices
 
   /// Joins what another device has eaten. The one changed last wins.
@@ -206,7 +216,6 @@ nonisolated extension Diary {
       weighings: try read(.weighings, []), foods: try read(.foods, []),
       dishes: try read(.dishes, []), servings: try read(.servings, [:]),
       chosen: try all.decodeIfPresent(FoodPlan.self, forKey: .chosen),
-      shifts: try read(.shifts, []),
-      sent: try all.decodeIfPresent(Nutrients.self, forKey: .sent))
+      shifts: try read(.shifts, []))
   }
 }

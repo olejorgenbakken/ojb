@@ -289,8 +289,18 @@ struct ExercisePage: View {
   }
   private var credit: String? {
     guard let from = exercise.howFrom else { return nil }
+    if from.own == true {
+      switch from.source {
+      case "wger":
+        return "Exercise: [wger](https://wger.de/en/exercise/\(from.id)/view/)."
+      case "movekit":
+        return "Exercise: [MoveKit](https://movekit.com/exercises/\(from.id))."
+      default:
+        return "Exercise: [free-exercise-db](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/\(from.id))."
+      }
+    }
     guard from.source == "wger" else {
-      return "Shortened from [free-exercise-db](https://github.com/yuhonas/free-exercise-db)."
+      return "Shortened from [free-exercise-db](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/\(from.id))."
     }
     return "Shortened from [wger](https://wger.de/en/exercise/\(from.id)/view/)"
       + (from.by.map { " by \($0)" } ?? "") + (from.licence.map { ", \($0)" } ?? "") + "."

@@ -61,10 +61,13 @@ enum Health {
       (
         [],
         // What is turned off is neither asked for nor read.
-        Set(Shown.weight.isOn ? [weight] : []).union([
-          HKQuantityType(.height), HKQuantityType(.stepCount),
-          HKCharacteristicType(.biologicalSex), HKCharacteristicType(.dateOfBirth),
-        ])
+        // Only the food needs the height, the sex and the age.
+        Set(Shown.weight.isOn ? [weight] : []).union([HKQuantityType(.stepCount)]).union(
+          Shown.food.isOn
+            ? [
+              HKQuantityType(.height), HKCharacteristicType(.biologicalSex),
+              HKCharacteristicType(.dateOfBirth),
+            ] : [])
       )
     case .recovery:
       (
@@ -81,6 +84,11 @@ enum Health {
   static func isAsked(_ part: Part) async throws -> Bool {
     let (write, read) = types(part)
     return try await store.statusForAuthorizationRequest(toShare: write, read: read) == .unnecessary
+  }
+  /// One kind alone, so that turning on more does not stop what was allowed before.
+  static func isAsked(_ id: HKQuantityTypeIdentifier) async throws -> Bool {
+    try await store.statusForAuthorizationRequest(toShare: [], read: [HKQuantityType(id)])
+      == .unnecessary
   }
   static func ask(_ part: Part) async throws {
     let (write, read) = types(part)
@@ -146,7 +154,7 @@ enum Health {
 
   static func body() async throws -> Body {
     var body = Body()
-    if try await isAsked(.facts) {
+    if try await isAsked(.stepCount) {
       body.steps = try await days(.stepCount, .cumulativeSum, .count()) { $0.sumQuantity() }
     }
     guard Shown.recovery.isOn else { return body }
@@ -214,7 +222,7 @@ enum Health {
 
   /// Saves what Health lacks and gives back what the other device has put there. An app can only
   /// change its own samples. When the other device has a newer version, this one removes its own.
-  static func trade(_ bites: [Bite], targets: Nutrients?) async throws -> ([Bite], Nutrients?) {
+  static func trade(_ bites: [Bite]) async throws -> [Bite] {
     let found = try await HKSampleQueryDescriptor(
       predicates: [
         .correlation(
@@ -233,21 +241,19 @@ enum Health {
     let new = bites.filter {
       $0.changed == newest[$0.id] && !there.contains(Version(id: $0.id, changed: $0.changed))
     }
-    if !new.isEmpty { try await store.save(new.map { sample($0, targets) }) }
+    if !new.isEmpty { try await store.save(new.map(sample)) }
     let sent = Set(new.map(\.id))
     let old = known.filter {
       $0.sample.sourceRevision.source == .default() && !sent.contains($0.bite.id)
         && $0.bite.changed < newest[$0.bite.id]!
     }
     if !old.isEmpty { try await store.delete(old.map(\.sample)) }
-    let last = known.filter { read(Nutrients.self, $0.sample, "targets") != nil }
-      .max { $0.bite.changed < $1.bite.changed }
-    return (known.map(\.bite), last.flatMap { read(Nutrients.self, $0.sample, "targets") })
+    return known.map(\.bite)
   }
   private struct Version: Hashable { var id: UUID, changed: Date }
 
   /// One that was removed stays as nothing eaten, so the other device removes it too.
-  private static func sample(_ bite: Bite, _ targets: Nutrients?) -> HKCorrelation {
+  private static func sample(_ bite: Bite) -> HKCorrelation {
     var bite = bite
     if bite.isGone { bite.food = Edible(id: "", name: "Removed", per100: Nutrients()) }
     var metadata = mark(bite.id, changed: bite.changed)
@@ -256,7 +262,6 @@ enum Health {
     var short = bite
     short.food.more = nil
     metadata[own + "bite"] = text(short)
-    if let targets { metadata[own + "targets"] = text(targets) }
     func part(_ type: HKQuantityType, _ unit: HKUnit, _ value: Double) -> HKSample {
       HKQuantitySample(
         type: type, quantity: HKQuantity(unit: unit, doubleValue: value), start: bite.at,
