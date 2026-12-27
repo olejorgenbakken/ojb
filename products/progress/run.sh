@@ -30,7 +30,7 @@ training | food)
   ;;
 esac
 # Nothing is built with a body that goes through its equipment. Only checked again after a change.
-if [ "$kind" != food ] && [ -n "$(find shared/{Body,Machine,MachineMoves,Moves}.swift body/{fit.swift,body.bin} -newer build/fits 2>/dev/null || echo new)" ]; then
+if [ "$kind" != food ] && [ -n "$(find shared/{Body,Kits,Machine,MachineMoves,Moves,Patterns*}.swift body/{fit.swift,body.bin} -newer build/fits 2>/dev/null || echo new)" ]; then
   bash body/fit.sh
   mkdir -p build && touch build/fits
 fi

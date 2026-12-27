@@ -13,6 +13,7 @@ struct Part {
     case beam(Float, to: V3)
     /// A wheel that a cable runs over.
     case wheel(Float, Float)
+    case ball(Float)
     /// Weights on a machine. As many as the load asks for are lifted this far, or with a minus
     /// let down this far.
     case stack(Float)
@@ -37,7 +38,7 @@ struct Part {
     case knot(end: Float, long: Float, V3)
   }
   enum Axle { case across, upright }
-  enum Look { case pad, frame, steel }
+  enum Look { case pad, frame, steel, band }
   var form: Form, on = Spot.room, at: V3, tilt: Float = 0, look = Look.pad
   /// One on each side. Otherwise one in the middle.
   var pair = false
@@ -97,6 +98,10 @@ final class Machine {
             SCNCylinder(radius: CGFloat(radius), height: CGFloat(thick)), part.look)
           wheel.simdOrientation = about(V3(0, 0, 1), 90)
           node.addChildNode(wheel)
+        case .ball(let radius):
+          let ball = SCNSphere(radius: CGFloat(radius))
+          ball.segmentCount = 72
+          node.addChildNode(Self.shape(ball, part.look))
         case .stack(let travel):
           let high = max(part.rails, Float(Self.count) * Self.tall + abs(travel))
           for x in [Float(-0.5), 0.5] {
@@ -123,6 +128,7 @@ final class Machine {
     switch look {
     case .pad: Gear.shape(geometry, Ink(white: 0.2, alpha: 1))
     case .frame: Gear.shape(geometry, Ink(white: 0.34, alpha: 1))
+    case .band: Gear.shape(geometry, Ink(red: 0.62, green: 0.5, blue: 0.36, alpha: 1))
     case .steel: Gear.shape(geometry, Gear.steel, metal: true)
     }
   }
@@ -191,7 +197,13 @@ final class Machine {
   private(set) var risen: Float = 0
   private var top = V3.zero
 
-  func follow(_ set: Body.Set, at t: Float) {
+  /// How long the cable is with the weights down, when the parts do not say: as it is at the start.
+  private var slack: Float?
+  var isLoose: Bool {
+    slack == nil && pieces.contains { $0.part.pull.map { $0.slack < 0 } ?? false }
+  }
+  func fasten(_ start: Body.Set) { slack = drawn(start) }
+  private func drawn(_ set: Body.Set) -> Float {
     var drawn: Float = 0
     for (part, side, _) in pieces {
       guard case .stick(let radius, .room, let end) = part.form, radius < 0.1 else { continue }
@@ -202,10 +214,15 @@ final class Machine {
           place(part.on, part.at, side, part.pair, set).0 - V3(end.x * side, end.y, end.z))
       }
     }
+    return drawn
+  }
+
+  func follow(_ set: Body.Set, at t: Float) {
+    let drawn = drawn(set)
     for (part, _, _) in pieces {
       guard case .stack(let travel) = part.form else { continue }
       risen =
-        part.pull.map { (drawn - $0.slack) * $0.share }
+        part.pull.map { (drawn - ($0.slack < 0 ? slack ?? drawn : $0.slack)) * $0.share }
         ?? (travel > 0 ? t * travel : (t - 1) * travel)
       top = part.at + V3(0, Float(Self.count) * Self.tall + risen, 0)
     }
@@ -220,6 +237,7 @@ final class Machine {
         node.simdScale = V3(1, simd_length(end - at), 1)
       case .stack:
         node.simdPosition = at
+        node.simdOrientation = about(V3(0, 1, 0), part.yaw * side)
         for (i, weight) in weights[hung..<hung + Self.count].enumerated() {
           let up = (Float(Self.count - i) - 0.5) * Self.tall
           weight.simdPosition.y = up + (i < lifted ? risen : 0)

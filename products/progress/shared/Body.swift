@@ -28,6 +28,9 @@ final class Body {
   private(set) var rest: [String: V3] = [:]
   private(set) var parent: [String: String] = [:]
   private(set) var order: [String] = []
+  /// The last movement whose balance is worked out.
+  var done: Move?
+  private var owned: [String] = []
   private let material = SCNMaterial()
   private var points: [V3] = [], places: [SIMD2<Float>] = [], pulls: [SIMD4<Float>] = [],
     pullers: [SIMD4<UInt8>] = []
@@ -213,6 +216,21 @@ final class Body {
     skinned(stride(from: 0, to: points.count, by: step)) {
       node.simdConvertTransform($0.simdWorldTransform, from: nil)
     }
+  }
+  /// How low the skin on these bones comes in one pose, without moving the body.
+  func lowest(_ set: Set, _ names: [String]) -> Float {
+    if owned.isEmpty { owned = owners }
+    var low = Float.infinity
+    for i in stride(from: 0, to: points.count, by: 3)
+    where names.contains(where: owned[i].hasPrefix) {
+      var y: Float = 0
+      for j in 0..<4 where pulls[i][j] > 0 {
+        let name = order[Int(pullers[i][j])]
+        y += pulls[i][j] * (set.place[name]! + set.world[name]!.act(points[i] - rest[name]!)).y
+      }
+      low = min(low, y)
+    }
+    return low
   }
   /// The bone that moves each point the most.
   var owners: [String] {

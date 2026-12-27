@@ -31,6 +31,7 @@ import simd
     case let capsule as SCNCapsule:
       let half = Float(capsule.height / 2 - capsule.capRadius)
       return simd_length(p - V3(0, max(-half, min(half, p.y)), 0)) - Float(capsule.capRadius)
+    case let ball as SCNSphere: return simd_length(p) - Float(ball.radius) * scale.x
     case let rod as SCNCylinder:
       return round(Float(rod.radius) * scale.x, Float(rod.height) / 2 * scale.y)
     case let ring as SCNTube: return round(Float(ring.outerRadius), Float(ring.height) / 2)
