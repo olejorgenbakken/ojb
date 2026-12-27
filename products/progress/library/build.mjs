@@ -17,6 +17,7 @@ import {
   UNSAFE,
   USUAL,
 } from "./words.mjs";
+import { facts, LEVELS } from "./facts.mjs";
 
 const here = new URL(".", import.meta.url);
 
@@ -238,6 +239,7 @@ const records = [
             ].includes(p),
         ),
       joints: e.mechanic,
+      level: e.difficulty && word(LEVELS, e.difficulty, "Level"),
       oneSided: e.isUnilateral ?? undefined,
     }),
   ),
@@ -248,6 +250,7 @@ const records = [
       helps: unique(e.secondaryMuscles.map((m) => word(MUSCLES, m, "Muscle"))),
       kind: word(KINDS, e.category, "Category"),
       joints: e.mechanic ?? undefined,
+      level: e.level && word(LEVELS, e.level, "Level"),
       how: e.instructions,
     }),
   ),
@@ -391,6 +394,7 @@ const slug = (name) =>
     .replaceAll(/^-|-$/g, "");
 
 const left = [];
+const guessed = [];
 const taken = new Set();
 const exercises = [...new Set(group.values())]
   .map((list) =>
@@ -423,6 +427,22 @@ const exercises = [...new Set(group.values())]
       id = `${slug(name)}-${n}`;
     }
     taken.add(id);
+    const load = only(list)[0] ?? "other";
+    const level = first("level");
+    let more = { level };
+    if (kind === "strength" || kind === "power") {
+      const { guessed: isGuess, ...found } = facts({
+        name,
+        family,
+        main,
+        load,
+        level,
+      });
+      more = found;
+      if (isGuess) {
+        guessed.push(name);
+      }
+    }
     return {
       id,
       name,
@@ -433,10 +453,16 @@ const exercises = [...new Set(group.values())]
       kind,
       main,
       helps: muscles.helps.filter((m) => !main.includes(m)),
-      load: only(list)[0] ?? "other",
+      load,
       needs: unique(list.flatMap((r) => r.needs)),
-      pattern: first("pattern"),
       joints: first("joints"),
+      movement: more.movement,
+      bends: more.bends,
+      support: more.support,
+      back: more.back,
+      level: more.level,
+      length: more.length,
+      isHeld: more.isHeld,
       oneSided: first("oneSided"),
       move: MOVES[id],
       how: told && short[`${told.from}/${told.id}`],
@@ -472,6 +498,7 @@ Kinds: ${count(exercises.map((e) => e.kind))}
 Resistance: ${count(exercises.map((e) => e.load))}
 In several sources: ${exercises.filter((e) => e.sources.length > 1).length}
 With instructions: ${exercises.filter((e) => e.how).length}, with a movement: ${exercises.filter((e) => e.move).length}
+Movement taken from the muscle alone: ${guessed.length}${guessed.length ? ` (${guessed.join(", ")})` : ""}
 Left out because no source names a muscle: ${left.length}
 `,
 );

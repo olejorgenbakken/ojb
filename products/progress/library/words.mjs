@@ -292,6 +292,7 @@ export const TRAINS = {
   "wger/1603": ["hamstring"],
   "wger/2757": ["obliques"],
   "free-exercise-db/Lower_Back_Curl": ["lower-back"],
+  "free-exercise-db/Smith_Machine_Reverse_Calf_Raises": ["tibialis"],
 };
 
 /** Texts that ask for a loaded bar against or right above the neck. They are not shown. */

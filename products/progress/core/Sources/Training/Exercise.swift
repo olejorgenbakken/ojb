@@ -11,9 +11,22 @@ nonisolated struct Exercise: Decodable, Identifiable, Hashable, Sendable {
   enum Kind: String, Decodable, CaseIterable, Sendable {
     case strength, power, cardio, stretch, mobility
   }
+  enum Level: String, Decodable, CaseIterable, Sendable { case beginner, intermediate, advanced }
+  enum Support: String, Decodable, CaseIterable, Sendable { case guided, supported, free }
+  enum Length: String, Decodable, Sendable { case long, short }
   var id: String, name: String, also: [String], family: String, kind: Kind
   var main: [String], helps: [String], load: String, needs: [String]
-  var pattern: String?, joints: String?
+  var joints: String?
+  var oneSided: Bool?
+  var level: Level?
+  /// Worked out by the library from the name, the resistance and the muscles.
+  var movement: String?, bends: [String]?, support: Support?
+  /// How much the back has to carry, from 0 to 2.
+  var back: Int?
+  /// How long the muscle is while it works, only where it was measured to matter.
+  var length: Length?
+  /// Held still, so it has seconds and not repetitions.
+  var isHeld: Bool?
   var move: String?
   var how: [String]?
   var howFrom: Origin?
@@ -42,8 +55,15 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   var move: String?
   /// Works several joints, so it is heavier and needs a longer rest.
   var isCompound: Bool
+  var way: Way?
+  /// The joints that work, for when one of them hurts.
+  var bends: [String]?
+  var isHardOnBack: Bool?
 
-  init(_ exercise: Exercise) {
+  init(_ exercise: Exercise, _ way: Way? = nil) {
+    self.way = way
+    bends = exercise.bends
+    isHardOnBack = exercise.back == 2
     id = exercise.id
     name = exercise.name
     main = exercise.main
@@ -54,16 +74,34 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   }
   private var isBar: Bool { ["barbell", "smith", "trap-bar"].contains(load) }
   var isHeavy: Bool { isCompound && isBar }
-  var reps: ClosedRange<Int> { isHeavy ? 5...8 : isCompound ? 8...12 : 10...15 }
+  /// Done for strength or size, so it says how strong someone is and counts as a set.
+  var isHard: Bool { way != .fast && way != .stretch }
+  var reps: ClosedRange<Int> {
+    switch way {
+    case .heavy: 3...5
+    case .fast: 3...3
+    case .stretch: 60...60
+    case nil: isHeavy ? 5...8 : isCompound ? 8...12 : 10...15
+    }
+  }
   /// Seconds.
-  var rest: TimeInterval { isHeavy ? 180 : isCompound ? 120 : 75 }
+  var rest: TimeInterval {
+    switch way {
+    case .heavy: 180
+    case .fast: 120
+    case .stretch: 10
+    case nil: isHeavy ? 180 : isCompound ? 120 : 75
+    }
+  }
+  /// Seconds one set takes.
+  var work: TimeInterval { way == .stretch ? 60 : way == .fast ? 15 : 40 }
   /// The smallest change there is weights for.
   var step: Double { load == "machine" ? 5 : load == "dumbbell" ? 2 : 2.5 }
   var lightest: Double { isBar ? 20 : load == "ez-bar" ? 10 : load == "body" ? 0 : step }
 
   /// What one set is worth to a group of muscles.
   func share(of group: Set<String>) -> Double {
-    !group.isDisjoint(with: main) ? 1 : !group.isDisjoint(with: helps) ? 0.5 : 0
+    !isHard ? 0 : !group.isDisjoint(with: main) ? 1 : !group.isDisjoint(with: helps) ? 0.5 : 0
   }
   /// Where to begin when nothing is known: light enough to be safe, and the sets climb from there.
   var opening: Double {

@@ -342,6 +342,7 @@ struct GoalChart: View {
 struct Training: View {
   private let store = Store.shared
   @State private var picked = "Chest"
+  @State private var choosing = false
   @State private var path = NavigationPath()
   private var muscle: Muscle { Muscle.all.first { $0.name == picked }! }
   var body: some View {
@@ -374,14 +375,31 @@ struct Training: View {
           }.listRowSeparator(.hidden)
         }.listRowBackground(Color.clear)
         MuscleFacts(muscle: muscle)
+        Section {
+          Button {
+            choosing = true
+          } label: {
+            HStack(spacing: 14) {
+              Icon(.symbol(store.log.aim.goal.symbol, .go), size: 40)
+              VStack(alignment: .leading, spacing: 1) {
+                Text("Goal").font(.sans(13, .caption)).foregroundStyle(.secondary)
+                Text(store.log.aim.name).fontWeight(.medium)
+              }
+              Spacer()
+              Sign("chevron.right")
+            }.contentShape(.rect)
+          }.buttonStyle(.plain)
+        }
         Week()
       }
       .listSectionSpacing(22)
       .navigationTitle("Training")
       .opensExercises()
+      .sheet(isPresented: $choosing) { GoalPage() }
       .task {
         await Library.shared.load()
         let start = UserDefaults.standard
+        if start.string(forKey: "goal") != nil { choosing = true }
         if let id = start.string(forKey: "exercise"), let exercise = Library.shared.byID[id] {
           path.append(Place.exercise(exercise))
         } else if let muscle = start.string(forKey: "library") {
@@ -483,8 +501,8 @@ struct Week: View {
   var body: some View {
     let log = store.log
     let done = log.workouts.filter { $0.began > .now - 7 * 86_400 }
-    let sets = done.flatMap(\.entries).reduce(0) { $0 + $1.working.count }
-    let all = Program.plans.flatMap(\.parts).reduce(0) { $0 + $1.sets }
+    let sets = done.reduce(0) { $0 + $1.sets }
+    let all = log.plans.flatMap(\.parts).filter { $0.way != .stretch }.reduce(0) { $0 + $1.sets }
     Section {
       Chart(Muscle.all) { muscle in
         let goal = muscle.goal(log)
@@ -512,7 +530,7 @@ struct Week: View {
             workout.began.formatted(.dateTime.weekday(.abbreviated)), isDone: true)
         }
         ForEach(0..<(5 - min(3, done.count)), id: \.self) { step in
-          let plan = (log.nextPlan + step) % Program.plans.count
+          let plan = (log.nextPlan + step) % log.plans.count
           let part = log.parts(of: plan)[0]
           session(
             Library.shared.byID[part.id].map { Lift($0).group } ?? "Chest",
@@ -883,9 +901,9 @@ struct PainSheet: View {
   /// Everything in the program that the pain changes.
   private var changed: [(Lift, Pain.Effect)] {
     var seen: Set<String> = []
-    return Program.plans.indices.flatMap(store.log.parts).compactMap { part in
+    return store.log.plans.indices.flatMap(store.log.parts).compactMap { part in
       guard seen.insert(part.id).inserted, let known,
-        let lift = Library.shared.byID[part.id].map(Lift.init)
+        let lift = Library.shared.byID[part.id].map({ Lift($0, part.way) })
       else { return nil }
       let effect = known.effect(on: lift)
       return effect == .none ? nil : (lift, effect)

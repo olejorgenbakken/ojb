@@ -20,6 +20,9 @@ nonisolated struct Target: Hashable, Sendable {
     case moreReps, same
     case down(Double)
     case easy, away, warmup
+    /// The same exercise in another way than last time.
+    case newWay
+    case fast, hold
   }
   var kg: Double, reps: Int, reason: Reason
 }
@@ -27,6 +30,7 @@ nonisolated struct Target: Hashable, Sendable {
 /// One time an exercise was done.
 nonisolated struct Exposure: Sendable {
   var date: Date, sets: [Done], isEasy = false
+  var way: Way?
   var strength: Double { sets.map(\.strength).max() ?? 0 }
 }
 
@@ -35,26 +39,55 @@ nonisolated struct Exposure: Sendable {
 nonisolated enum Coach {
   /// Repetitions to have left. Near enough to failure to grow, far enough to do it again.
   static let aim = 2
+  /// The share of what can be lifted once that is lifted fast.
+  static let speed = 0.5
   private static let day: TimeInterval = 86_400
 
-  /// The first set today. `history` is oldest first.
+  /// The first set today. `history` is oldest first, and holds only sets that were hard.
   static func start(
     _ lift: Lift, _ history: [Exposure], now: Date, isEasy: Bool = false, guess: Double? = nil
   ) -> Target {
+    var target = settled(lift, history, now: now, isEasy: isEasy, guess: guess)
+    guard target.reason == .newWay || target.reason == .fast,
+      let last = history.last(where: { !$0.isEasy })
+    else { return target }
+    let isAway = now.timeIntervalSince(last.date) > 21 * day
+    if isEasy || isAway {
+      target.kg = lift.round(target.kg * 0.9)
+      target.reason = isEasy ? .easy : .away
+    }
+    return target
+  }
+  private static func settled(
+    _ lift: Lift, _ history: [Exposure], now: Date, isEasy: Bool, guess: Double?
+  ) -> Target {
     let low = lift.reps.lowerBound
     let high = lift.reps.upperBound
+    if lift.way == .stretch { return Target(kg: 0, reps: high, reason: .hold) }
     guard let last = history.last(where: { !$0.isEasy && !$0.sets.isEmpty }) else {
       return Target(kg: lift.round(guess ?? lift.opening), reps: high, reason: .first)
     }
     let kg = last.sets.map(\.kg).max()!
     let sets = last.sets.filter { $0.kg == kg }
-    if isEasy { return Target(kg: lift.round(kg * 0.9), reps: low, reason: .easy) }
-    if now.timeIntervalSince(last.date) > 21 * day {
+    let isOther = last.way != lift.way || lift.way == .fast
+    if isEasy, !isOther { return Target(kg: lift.round(kg * 0.9), reps: low, reason: .easy) }
+    if !isOther, now.timeIntervalSince(last.date) > 21 * day {
       return Target(kg: lift.round(kg * 0.9), reps: low, reason: .away)
     }
     let reps = sets.map(\.reps).min()!
     let left = sets.map(\.left).min()!
     let strength = sets.map(\.strength).min()!
+    // The best set was done fresh, so it says most about what can be lifted once.
+    let most = sets.map(\.strength).max()!
+    if lift.way == .fast {
+      return Target(kg: lift.round(most * speed), reps: high, reason: .fast)
+    }
+    if last.way != lift.way {
+      // The same strength in other repetitions. Rounded down, since the formula is only an average.
+      let able = most / (1 + Double(high + aim) / 30)
+      let kg = max(lift.lightest, (able / lift.step + 0.001).rounded(.down) * lift.step)
+      return Target(kg: kg, reps: high, reason: .newWay)
+    }
     if left >= 4 || (reps >= high && left >= 1) {
       let more = kg + lift.step
       let able = self.reps(at: more, strength)
@@ -63,7 +96,7 @@ nonisolated enum Coach {
       return Target(kg: more, reps: min(max(able, low), high), reason: .up(lift.step))
     }
     if reps + left < low {
-      let less = lift.round(min(kg - lift.step, kg * 0.95))
+      let less = down(lift, from: kg, able: reps + left, strength)
       return less < kg
         ? Target(kg: less, reps: low, reason: .down(kg - less))
         : Target(kg: kg, reps: low, reason: .same)
@@ -78,6 +111,9 @@ nonisolated enum Coach {
     let low = lift.reps.lowerBound
     let high = lift.reps.upperBound
     let able = done.reps + done.left - aim
+    // Speed and stretching are not driven by how many were left.
+    if lift.way == .fast { return Target(kg: done.kg, reps: high, reason: .fast) }
+    if lift.way == .stretch { return Target(kg: 0, reps: high, reason: .hold) }
     if done.left >= 4 {
       // Nothing is known the first time, so it goes faster towards what is right.
       let kg = lift.round(isFirst ? max(done.kg * 1.15, done.kg + lift.step) : done.kg + lift.step)
@@ -87,10 +123,17 @@ nonisolated enum Coach {
         reason: .up(more - done.kg))
     }
     if able < low - 1 {
-      let less = lift.round(min(done.kg - lift.step, done.kg * 0.95))
+      let less = down(lift, from: done.kg, able: done.reps + done.left, done.strength)
       if less < done.kg { return Target(kg: less, reps: low, reason: .down(done.kg - less)) }
     }
     return Target(kg: done.kg, reps: min(max(able, low), high), reason: .same)
+  }
+
+  /// One step when it was nearly right, and straight to the right weight when it was far off.
+  private static func down(_ lift: Lift, from kg: Double, able: Int, _ strength: Double) -> Double {
+    let low = lift.reps.lowerBound
+    let step = min(kg - lift.step, kg * 0.95)
+    return lift.round(able < low - 2 ? min(step, strength / (1 + Double(low + aim) / 30)) : step)
   }
 
   /// Lighter sets before a heavy one. They are not counted.

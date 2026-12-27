@@ -15,6 +15,11 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
   its reason.
 - **An exercise is only swapped when he says yes.** The app suggests it with the
   reason, and everything stays as it was until he answers.
+- **He chooses one main goal, and can add flexibility to it.** Flexibility and mobility
+  are one goal, and chest and arms stay the focus of all.
+- **A new goal shows its plan first**, and nothing changes until he says yes.
+- **Exercises can be filtered by what he wants from them**, and swaps are chosen by the
+  same knowledge. The models are calculated, and built on good published research.
 - **It always shows the next step** towards the goal, and avoiding injury is one of
   the goals.
 - **A figure is calculated, never guessed by a language model.** A day without a log

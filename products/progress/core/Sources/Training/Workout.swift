@@ -15,6 +15,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
   struct Start: Codable, Hashable, Sendable {
     var kg: Double, reps: Int, isFirst: Bool, warmups: Int, gain: Double
+    /// The weight was worked out from the same exercise done in another way.
+    var isNewWay: Bool?
   }
   var id = UUID()
   var name: String, plan: Int, began: Date, changed: Date
@@ -35,14 +37,21 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     let lift = entry.lift
     let first = Target(
       kg: entry.start.kg, reps: entry.start.reps,
-      reason: entry.start.isFirst ? .first : entry.start.gain > 0 ? .up(entry.start.gain) : .same)
+      reason: lift.way == .stretch
+        ? .hold
+        : entry.start.isFirst
+          ? .first
+          : lift.way == .fast
+            ? .fast
+            : entry.start.isNewWay == true
+              ? .newWay : entry.start.gain > 0 ? .up(entry.start.gain) : .same)
     guard let last = entry.working.last else {
       let warmups = Coach.warmup(lift, to: entry.start.kg)
       let done = entry.done.count + warmups.count - entry.start.warmups
       return entry.start.warmups > entry.done.count && warmups.indices.contains(done)
         ? warmups[done] : first
     }
-    if isEasy { return Target(kg: last.kg, reps: lift.reps.lowerBound, reason: .easy) }
+    if isEasy, lift.isHard { return Target(kg: last.kg, reps: lift.reps.lowerBound, reason: .easy) }
     return Coach.next(lift, after: last, isFirst: entry.start.isFirst)
   }
 
@@ -138,9 +147,10 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
 
   /// The exercises that went better than ever before.
   func records(before log: Log) -> [Lift] {
-    entries.compactMap { entry in
+    entries.filter(\.lift.isHard).compactMap { entry in
       let best = log.workouts.filter { $0.began < began }.flatMap(\.entries)
-        .filter { $0.lift.id == entry.lift.id }.flatMap(\.working).map(\.strength).max()
+        .filter { $0.lift.id == entry.lift.id && $0.lift.isHard }.flatMap(\.working).map(\.strength)
+        .max()
       guard let best, let now = entry.working.map(\.strength).max(), now > best else { return nil }
       return entry.lift
     }
@@ -150,7 +160,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   var minutes: Int {
     let seconds = entries.reduce(0.0) { sum, entry in
       let rest = entry.together == nil ? entry.lift.rest : (20 + entry.lift.rest) / 2
-      return sum + Double(entry.sets) * (40 + rest) + Double(entry.start.warmups) * 85 + 60
+      return sum + Double(entry.sets) * (entry.lift.work + rest) + Double(entry.start.warmups) * 85
+        + 60
     }
     return Int((seconds / 60).rounded())
   }

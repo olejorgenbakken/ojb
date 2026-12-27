@@ -36,6 +36,9 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   @Test func goesDownWhenItWasTooHeavy() {
     let target = Coach.start(bench, [did([(100, 4, 0), (100, 3, 0)])], now: now)
     #expect(target == Target(kg: 95, reps: 5, reason: .down(5)))
+    // Far off is put right at once, and not five per cent at a time.
+    let next = Coach.next(raise, after: Done(kg: 20, reps: 1, left: 0, at: now))
+    #expect(next == Target(kg: 14, reps: 10, reason: .down(6)))
   }
   @Test func lightDumbbellsGetRepetitionsUntilTheNextPairIsWithinReach() {
     let target = Coach.start(raise, [did([(6, 15, 1), (6, 15, 1)])], now: now)
@@ -69,10 +72,10 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
 @Suite struct Sessions {
   @Test func everyExerciseInTheProgramIsInTheLibraryAndTakesAboutAnHour() {
     var log = Log()
-    for index in Program.plans.indices {
+    for index in Program.plans(for: Aim()).indices {
       let workout = log.next(in: byID, now: now)
       #expect(workout.plan == index)
-      #expect(workout.entries.count == Program.plans[index].parts.count)
+      #expect(workout.entries.count == Program.plans(for: Aim())[index].parts.count)
       #expect((45...65).contains(workout.minutes), "\(workout.name) takes \(workout.minutes)")
       log.active = workout
       log.active?.log(kg: 40, reps: 8, left: 2, at: now)
@@ -85,7 +88,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   }
   @Test func aWeekGivesEveryMuscleWhatItNeedsAndChestAndArmsMost() {
     func sets(_ group: Set<String>) -> Double {
-      Program.plans.flatMap(\.parts).reduce(0) {
+      Program.plans(for: Aim()).flatMap(\.parts).reduce(0) {
         $0 + Double($1.sets) * Lift(byID[$1.id]!).share(of: group)
       }
     }
@@ -132,7 +135,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   @Test func aSwapInTheMiddleKeepsWhatIsDone() {
     var workout = Log().next(in: byID, now: now)
     workout.log(kg: 20, reps: 8, left: 2, at: now)
-    let other = Lift(Swap.others(for: byID["barbell-bench-press"]!, in: library)[0])
+    let other = Lift(Swap.others(for: byID["barbell-bench-press"]!, in: library)[0].exercise)
     #expect(other.load != "barbell" && other.main.contains("chest"))
     workout.swap(to: other, start: Log().start(other, now: now), at: now)
     #expect(workout.entries[0].working.count == 1 && workout.entries[0].isDone)
@@ -191,7 +194,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     var log = Log()
     for (week, kg) in kilos.enumerated() {
       let date = now - Double(kilos.count - 1 - week) * 7 * day
-      for plan in Program.plans.indices {
+      for plan in Program.plans(for: Aim()).indices {
         log.active = log.next(in: byID, now: date + Double(plan) * 3600)
         guard let count = log.active?.entries.count else { continue }
         for entry in 0..<count {
@@ -221,7 +224,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(log.parts(of: plan).contains { $0.id == to })
     log.changes[index].answer = .no
     #expect(log.parts(of: plan).contains { $0.id == from })
-    for plan in Program.plans.indices {
+    for plan in Program.plans(for: Aim()).indices {
       let ids = log.parts(of: plan).map(\.id)
       #expect(Set(ids).count == ids.count)
     }
@@ -229,8 +232,8 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   @Test func asksOnceAndSwapsNothingBeforeTheAnswer() {
     let log = trained([80, 80, 80, 80, 80, 80], says: .waiting)
     #expect(log.changes.map(\.answer) == [.waiting])
-    for plan in Program.plans.indices {
-      #expect(log.parts(of: plan) == Program.plans[plan].parts)
+    for plan in Program.plans(for: Aim()).indices {
+      #expect(log.parts(of: plan) == Program.plans(for: Aim())[plan].parts)
     }
     let kept = trained([80, 80, 80, 80, 80, 80], says: .no).changes.map(\.kind)
     #expect(Set(kept).count == kept.count)

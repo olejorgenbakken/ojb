@@ -204,15 +204,20 @@ struct SwapList: View {
   var body: some View {
     NavigationStack {
       List {
-        ForEach(store.swaps(3)) { exercise in
+        ForEach(store.swaps(3), id: \.exercise.id) { match in
           Button {
-            store.swap(to: exercise)
+            store.swap(to: match.exercise)
             dismiss()
             done()
           } label: {
             VStack(alignment: .leading) {
-              Text(exercise.name)
-              Text("\(store.opening(exercise).formatted()) kg").foregroundStyle(.secondary)
+              let kg = store.opening(match.exercise)
+              Text(match.exercise.name)
+              if kg > 0 { Text("\(kg.formatted()) kg").foregroundStyle(.secondary) }
+              if let why = match.why.first {
+                Label(why.text, systemImage: why.symbol).labelIconToTitleSpacing(4)
+                  .font(.sans(13, .caption)).foregroundStyle(.secondary)
+              }
             }
           }
         }
@@ -262,8 +267,7 @@ struct Finished: View {
     VStack(spacing: 10) {
       HStack {
         fact(
-          "square.stack.3d.up.fill", .go, workout.entries.reduce(0) { $0 + $1.working.count },
-          "Sets")
+          "square.stack.3d.up.fill", .go, workout.sets, "Sets")
         fact("trophy.fill", .yellow, records, "Records")
       }
       Button("Done", systemImage: "checkmark", action: end).buttonStyle(.borderedProminent)
@@ -297,8 +301,10 @@ struct SetPage: View {
           } currentValueLabel: {
             EmptyView()
           }
-          Label("\(store.kg.formatted()) kg × \(store.reps)", systemImage: "dumbbell.fill")
-            .labelIconToTitleSpacing(6)
+          Label(
+            workout.text(kg: store.kg, reps: store.reps),
+            systemImage: entry.lift.way == .stretch ? "figure.flexibility" : "dumbbell.fill"
+          ).labelIconToTitleSpacing(6)
           // With the wrist down only the time matters.
           HStack {
             Button {
@@ -313,14 +319,16 @@ struct SetPage: View {
           }.opacity(asleep ? 0 : 1)
         }
         .restEnds(rest.until)
+      } else if entry.lift.way == .stretch {
+        stretch
       } else {
         VStack(spacing: 8) {
           HStack(spacing: 6) {
             number(store.kg.formatted(), "kg")
             number("\(store.reps)", "reps")
           }
-          if isWarmup {
-            Button("Warm-up done", systemImage: "checkmark") { log(4) }
+          if isWarmup || entry.lift.way == .fast {
+            Button(isWarmup ? "Warm-up done" : "Done", systemImage: "checkmark") { log(4) }
               .buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
               .handGestureShortcut(.primaryAction)
           } else {
@@ -331,9 +339,23 @@ struct SetPage: View {
     }
     .navigationTitle(
       isWarmup
-        ? "Warm-up" : "\(entry.lift.group) \(entry.working.count + 1)/\(entry.sets)"
+        ? "Warm-up"
+        : "\(entry.lift.way == .fast ? "Fast" : entry.lift.group) \(entry.working.count + 1)/\(entry.sets)"
     )
     .onAppear { field = "kg" }
+  }
+  private var stretch: some View {
+    VStack(spacing: 6) {
+      HoldTime().font(.sans(60, .largeTitle, bold: true))
+      Label(workout.side, systemImage: "figure.flexibility").labelIconToTitleSpacing(6)
+      Button(
+        store.hold == nil ? "Start" : "Done",
+        systemImage: store.hold == nil ? "play.fill" : "checkmark"
+      ) {
+        if store.hold == nil { store.startHold() } else { log(4) }
+      }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+        .handGestureShortcut(.primaryAction).opacity(asleep ? 0 : 1)
+    }
   }
   private func log(_ left: Int) {
     WKInterfaceDevice.current().play(.success)

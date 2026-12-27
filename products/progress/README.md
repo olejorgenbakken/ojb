@@ -24,7 +24,9 @@ logs four sets, and `-quiet YES` asks for no permission.
 Pages open directly: `-tab training|food|body`, `-session`, `-pain`,
 `-changes`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
-Training on the watch, and `-show amount` in Food.
+Training on the watch, and `-show amount` in Food. `-tab training -goal strength` opens
+the goal, and `-filter YES` with the library opens its filters. `-aim power` and
+`-flexible YES` set the goal of the made-up training.
 
 ## What is where
 
@@ -49,8 +51,32 @@ are chosen by us from common practice, not measured on anyone:
 - A week is made easier when most exercises get weaker
 - Pain lowers the weight, or leaves the exercise out, for seven days
 
-Except for the swap, the app does this by itself. It always says why, and every change can
-be undone.
+Except for the swap and the goal, the app does this by itself. It always says why, and
+every change can be undone.
+
+### The goal
+
+One main goal, size, strength or power, and flexibility as an addition to any of them.
+Chest and arms stay the focus of all. A new goal shows its plan first and starts with the
+next session.
+
+| Goal        | What the plan does                                              | From                                                                                                    |
+| ----------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Size        | About ten sets or more a week for a muscle, light or heavy      | [ACSM 2026](https://doi.org/10.1249/mss.0000000000003897)                                               |
+| Strength    | 3 to 5 heavy repetitions, first in the session, two days a week | ACSM 2026 and [Pelland 2025](https://doi.org/10.1007/s40279-025-02344-w)                                |
+| Power       | 3 fast repetitions, far below the heaviest weight               | ACSM 2026                                                                                               |
+| Flexibility | Holds of 60 seconds after the session                           | [Ingram 2024](https://doi.org/10.1007/s40279-024-02143-9), about half of the most that is known to help |
+
+A muscle that helps counts as half a set, as in Pelland. There is no goal for endurance,
+because ACSM found too few comparisons to build one on.
+
+### Which exercise can stand in for another
+
+`Swap.swift` compares what is known of two exercises: muscles, movement, equipment,
+joints, load on the back, length of the muscle and level. The method is
+[Gower's similarity](https://doi.org/10.2307/2528823), where an unknown is left out and
+not counted as different. How much each trait counts is our own judgement and is not
+measured.
 
 ## The exercises
 
@@ -76,6 +102,12 @@ Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no
 source names a muscle is left out. `MOVES` ties an exercise to its movement.
 Every exercise in the five sessions has one.
+
+`library/facts.mjs` adds what the sources do not say: the movement, the joints that
+bend, how much is asked of the back, how well the body is supported, and whether the
+muscle works long or short. These are rules written by hand from the name and the
+equipment, not measured. Filters and swaps are built on them. An exercise with an
+unknown trait is never said to be easy on anything.
 
 ## The body
 

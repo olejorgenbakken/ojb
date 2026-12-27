@@ -1,0 +1,139 @@
+import Foundation
+
+/// One exercise in place of another, how alike they are, and why it is a good choice.
+nonisolated struct Match: Identifiable, Hashable, Sendable {
+  enum Why: Hashable, Sendable {
+    case easierOnBack, longer, sameMovement, sameMuscles, easier
+  }
+  var id: String { exercise.id }
+  var exercise: Exercise
+  /// From 0 to 1.
+  var score: Double
+  var why: [Why]
+}
+
+/// Finds something else that trains the same, for when it is taken, hurts or has stopped helping.
+///
+/// The score is Gower's similarity (1971): each trait is compared by itself from 0 to 1, and the
+/// score is their weighted mean over the traits that are known. The weights are our own judgement.
+nonisolated enum Swap {
+  /// What there is to train with. A place can have less.
+  static let gym: Set<String> = [
+    "barbell", "dumbbell", "cable", "machine", "ez-bar", "smith",
+  ]
+  /// In the library for those who look for them, but hard on the neck, shoulders or knees, so the
+  /// app never asks for them.
+  private static let avoided: Set<String> = [
+    "barbell-guillotine-bench-press", "neck-press", "behind-the-neck-press",
+    "bradford-rocky-presses", "rocky-pull-ups-pulldowns", "wide-grip-pulldown-behind-the-neck",
+    "wide-grip-rear-pull-up", "seated-barbell-twist", "seated-head-harness-neck-resistance",
+    "weighted-jump-squat", "frankenstein-squat", "kneeling-jump-squat",
+  ]
+  /// Movements that are near each other.
+  private static let near: [Set<String>] = [
+    ["press", "overhead-press"], ["row", "pulldown"], ["row", "rear-raise"],
+    ["pulldown", "pullover"], ["squat", "lunge"], ["hinge", "hip-extension"],
+    ["hinge", "trunk-extension"], ["trunk-flexion", "hip-flexion", "brace"],
+    ["trunk-rotation", "side-bend"], ["press", "chest-fly"], ["shoulder-raise", "front-raise"],
+    ["front-raise", "overhead-press"], ["squat", "knee-extension"], ["hinge", "knee-flexion"],
+  ]
+
+  static func others(
+    for exercise: Exercise, _ way: Way? = nil, in library: [Exercise],
+    without used: Set<String> = [], onlyOtherEquipment: Bool = true,
+    with equipment: Set<String> = gym
+  ) -> [Match] {
+    let isLoaded = exercise.kind == .strength
+    return library.filter {
+      $0.kind == exercise.kind && $0.id != exercise.id && !avoided.contains($0.id)
+        && !used.contains($0.id) && $0.isHeld == exercise.isHeld
+        && !Set($0.main).isDisjoint(with: exercise.main.prefix(1))
+        && (!isLoaded
+          || equipment.contains($0.load)
+            && !(onlyOtherEquipment && isTaken($0, with: exercise)))
+    }
+    .map { Match(exercise: $0, score: score($0, for: exercise, way), why: why($0, exercise)) }
+    .sorted { ($1.score, $0.exercise.name) < ($0.score, $1.exercise.name) }
+  }
+
+  /// There is one rack and one row of dumbbells, but each machine and cable stands by itself.
+  /// The same family is the same machine, unless it is built for another length of the muscle.
+  private static func isTaken(_ other: Exercise, with exercise: Exercise) -> Bool {
+    let standsAlone = ["machine", "cable"].contains(exercise.load)
+    return other.load == exercise.load
+      && !(standsAlone
+        && (other.family != exercise.family || other.length != exercise.length))
+  }
+
+  static func score(_ other: Exercise, for exercise: Exercise, _ way: Way? = nil) -> Double {
+    var sum = 0.0
+    var all = 0.0
+    func trait(_ weight: Double, _ likeness: Double?) {
+      guard let likeness else { return }
+      sum += weight * likeness
+      all += weight
+    }
+    trait(4, muscles(other, exercise))
+    // Strength is most of all better at what was trained, so then the movement and what is held
+    // count for more (10.1186/s13102-023-00713-4).
+    let isStrength = way == .heavy || way == .fast
+    trait(isStrength ? 4 : 3, movement(other, exercise))
+    trait(isStrength ? 2 : 0.5, other.load == exercise.load ? 1 : 0)
+    if let one = other.joints, let two = exercise.joints { trait(2, one == two ? 1 : 0) }
+    // Less for the back to carry is never worse.
+    trait(1, 1 - Double(max(0, (other.back ?? 0) - (exercise.back ?? 0))) / 2)
+    trait(1, other.length.map { $0 == .long ? 1 : exercise.length == .long ? 0 : 0.5 })
+    trait(1, other.level.map { $0 == .advanced ? 0 : 1 })
+    trait(1.5, trust(other))
+    return all > 0 ? sum / all : 0
+  }
+
+  /// The angle between what each trains, where a muscle that helps is worth half.
+  private static func muscles(_ one: Exercise, _ two: Exercise) -> Double {
+    func size(_ all: Exercise) -> Double {
+      (Double(all.main.count) + Double(all.helps.count) / 4).squareRoot()
+    }
+    func worth(_ part: String, _ all: Exercise) -> Double {
+      all.main.contains(part) ? 1 : all.helps.contains(part) ? 0.5 : 0
+    }
+    let shared = (one.main + one.helps).reduce(0) { $0 + worth($1, one) * worth($1, two) }
+    return shared / (size(one) * size(two))
+  }
+  private static func movement(_ one: Exercise, _ two: Exercise) -> Double? {
+    guard let a = one.movement, let b = two.movement else { return nil }
+    return a == b ? 1 : near.contains { $0.contains(a) && $0.contains(b) } ? 0.5 : 0
+  }
+  /// Several sources, a picture and an explanation mean that it is known and can be shown.
+  private static func trust(_ exercise: Exercise) -> Double {
+    (Double(min(exercise.sources.count, 3)) / 3 + (exercise.move == nil ? 0 : 1)
+      + (exercise.how == nil ? 0 : 1)) / 3
+  }
+  /// What sets it apart comes before what is the same.
+  private static func why(_ other: Exercise, _ exercise: Exercise) -> [Match.Why] {
+    var why: [Match.Why] = []
+    if (other.back ?? 0) < (exercise.back ?? 0) { why.append(.easierOnBack) }
+    if other.length == .long, exercise.length != .long { why.append(.longer) }
+    if exercise.level == .advanced, let level = other.level, level != .advanced {
+      why.append(.easier)
+    }
+    if let movement = other.movement, movement == exercise.movement { why.append(.sameMovement) }
+    if Set(other.main) == Set(exercise.main) { why.append(.sameMuscles) }
+    return Array(why.prefix(2))
+  }
+
+  /// A careful first weight from the exercise it replaces.
+  static func guess(_ lift: Lift, from other: Lift, at kg: Double) -> Double? {
+    // One dumbbell is under half of a bar, and a cable or machine differs from gym to gym.
+    let share = [
+      "barbell": 1, "smith": 1, "trap-bar": 1, "ez-bar": 0.9, "dumbbell": 0.4, "machine": 0.8,
+      "cable": 0.7,
+    ]
+    // A machine carries part of the weight, and a leg press far more than a squat.
+    let isGuided = ["machine", "smith"].contains(other.load)
+    guard !isGuided || ["machine", "smith"].contains(lift.load) else { return nil }
+    guard lift.isCompound == other.isCompound, let to = share[lift.load],
+      let from = share[other.load]
+    else { return nil }
+    return kg * to / from * 0.85
+  }
+}

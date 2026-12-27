@@ -122,7 +122,11 @@ private struct SetPage: View {
       sets(entry).padding(.top, 8)
       Spacer().frame(height: 12)
       if let rest = store.rest {
-        Rest(from: rest.from, until: rest.until, isBodyweight: lift.load == "body")
+        Rest(
+          from: rest.from, until: rest.until, next: workout.text(kg: store.kg, reps: store.reps),
+          symbol: lift.way == .stretch ? "figure.flexibility" : "dumbbell.fill")
+      } else if lift.way == .stretch {
+        Hold(side: workout.side)
       } else {
         numbers(lift, isWarmup: target.reason == .warmup)
       }
@@ -136,10 +140,14 @@ private struct SetPage: View {
         GridRow {
           Image(systemName: "checkmark").foregroundStyle(Color.go)
             .accessibilityLabel("Set \(index + 1) done")
-          Text("\(set.kg.formatted()) kg")
-          Text("\(set.reps) reps")
-          Text(set.left > 3 ? "4+ left" : "\(set.left) left").foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .trailing)
+          if entry.lift.way == .stretch {
+            Text(Workout.side(index))
+          } else {
+            Text("\(set.kg.formatted()) kg")
+          }
+          Text(entry.lift.way == .stretch ? "\(set.reps) s" : "\(set.reps) reps")
+          Text(entry.lift.isHard ? set.left > 3 ? "4+ left" : "\(set.left) left" : "")
+            .foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .trailing)
         }
       }
     }.monospacedDigit()
@@ -154,12 +162,14 @@ private struct SetPage: View {
       "\(store.reps)", "reps", down: { store.reps = max(1, store.reps - 1) },
       up: { store.reps += 1 })
     Spacer().frame(height: 12)
-    if isWarmup {
+    if isWarmup || lift.way == .fast {
       Button {
         withAnimation { store.done(left: 4) }
       } label: {
-        Label("Warm-up done", systemImage: "checkmark").font(.sans(19, .headline, bold: true))
-          .frame(maxWidth: .infinity, minHeight: 44)
+        Label(isWarmup ? "Warm-up done" : "Done", systemImage: "checkmark").font(
+          .sans(19, .headline, bold: true)
+        )
+        .frame(maxWidth: .infinity, minHeight: 44)
       }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
     } else {
       Text("Reps left").font(.sans(20, .title3, bold: true)).frame(
@@ -197,18 +207,14 @@ private struct SetPage: View {
 }
 
 private struct Rest: View {
-  var from: Date, until: Date, isBodyweight: Bool
+  var from: Date, until: Date, next: String, symbol: String
   private let store = Store.shared
   var body: some View {
     VStack(spacing: 0) {
       Text(timerInterval: from...until, countsDown: true).font(.sans(88, .largeTitle, bold: true))
         .monospacedDigit().multilineTextAlignment(.center)
-      Label(
-        isBodyweight && store.kg == 0
-          ? "\(store.reps) reps" : "\(store.kg.formatted()) kg × \(store.reps)",
-        systemImage: "dumbbell.fill"
-      )
-      .labelIconToTitleSpacing(8).font(.sans(24, .title2, bold: true))
+      Label(next, systemImage: symbol).labelIconToTitleSpacing(8).font(
+        .sans(24, .title2, bold: true))
       Spacer().frame(height: 14)
       HStack {
         Button {
@@ -228,29 +234,57 @@ private struct Rest: View {
   }
 }
 
+/// A stretch counts down by itself, and the other side begins when it is over.
+private struct Hold: View {
+  var side: String
+  private let store = Store.shared
+  var body: some View {
+    VStack(spacing: 0) {
+      HoldTime().font(.sans(88, .largeTitle, bold: true))
+      Label(side, systemImage: "figure.flexibility").labelIconToTitleSpacing(8)
+        .font(.sans(24, .title2, bold: true))
+      Spacer().frame(height: 14)
+      Button {
+        withAnimation {
+          if store.hold == nil { store.startHold() } else { store.done(left: 4) }
+        }
+      } label: {
+        Label(
+          store.hold == nil ? "Start" : "Done",
+          systemImage: store.hold == nil ? "play.fill" : "checkmark"
+        ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
+      }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+    }
+    // Nobody touches the phone in a stretch, so it would go dark in the middle of it.
+    .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+    .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+  }
+}
+
 /// What could be done in place of the exercise, the best first.
 private struct SwapSheet: View {
   @Environment(\.dismiss) private var dismiss
   private let store = Store.shared
   @State private var search = ""
-  private var found: [Exercise] {
-    search.isEmpty
-      ? store.swaps(3)
-      : Array(
-        Library.shared.find(search, in: Library.shared.all.filter { $0.kind == .strength })
-          .prefix(40))
+  private var found: [Match] {
+    guard !search.isEmpty else { return store.swaps(3) }
+    let now = store.active.flatMap { Library.shared.byID[$0.current.lift.id] }
+    let same = Library.shared.all.filter { $0.kind == now?.kind ?? .strength }
+    return Library.shared.find(search, in: same).prefix(40).map {
+      Match(exercise: $0, score: 0, why: [])
+    }
   }
   var body: some View {
     NavigationStack {
       List {
-        ForEach(found) { exercise in
+        ForEach(found, id: \.exercise.id) { match in
           Button {
-            withAnimation { store.swap(to: exercise) }
+            withAnimation { store.swap(to: match.exercise) }
             dismiss()
           } label: {
             HStack {
-              ExerciseRow(exercise: exercise)
-              let kg = store.opening(exercise)
+              ExerciseRow(exercise: match.exercise, why: match.why.first)
+              let kg = store.opening(match.exercise)
               if kg > 0 {
                 Text("\(kg.formatted()) kg").foregroundStyle(.secondary).monospacedDigit()
               }
@@ -294,7 +328,7 @@ private struct Summary: View {
       HStack {
         Fact(
           .symbol("square.stack.3d.up.fill", .go),
-          "\(done.reduce(0) { $0 + $1.working.count })", "Sets")
+          "\(trained.sets)", "Sets")
         Fact(
           .symbol("timer", .go), "\(max(1, Int(last.timeIntervalSince(workout.began) / 60))) min",
           "Time")

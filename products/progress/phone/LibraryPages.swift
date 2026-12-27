@@ -21,43 +21,40 @@ extension View {
 /// Every exercise there is. Variants are one row, and strength is shown until something else is chosen.
 struct LibraryPage: View {
   @State var muscle: String?
-  @State private var kind = Exercise.Kind.strength
-  @State private var load: String?
+  @State private var filter = Filter()
+  @State private var filtering = UserDefaults.standard.bool(forKey: "filter")
   @State private var search = UserDefaults.standard.string(forKey: "find") ?? ""
   @State private var sources = UserDefaults.standard.bool(forKey: "sources")
   private var library: Library { .shared }
-  private var parts: Set<String>? { Muscle.all.first { $0.name == muscle }?.parts }
-  private var shown: [Exercise] {
-    library.all.filter { exercise in
-      exercise.kind == kind && (load == nil || exercise.load == load)
-        && (parts.map { !$0.isDisjoint(with: exercise.main) } ?? true)
+  private var near: [Exercise] {
+    guard let parts = Muscle.all.first(where: { $0.name == muscle })?.parts else {
+      return library.all
     }
-  }
-  private var loads: [String] {
-    Dictionary(grouping: library.all.filter { $0.kind == kind }, by: \.load)
-      .sorted { ($1.value.count, $0.key) < ($0.value.count, $1.key) }.map(\.key)
+    return library.all.filter { !parts.isDisjoint(with: $0.main) }
   }
   var body: some View {
-    let shown = shown
+    let shown = near.filter(filter.fits)
     List {
       Section {
         HStack(spacing: 0) {
           ForEach(Muscle.all) { one in
-            Button {
-              withAnimation { muscle = muscle == one.name ? nil : one.name }
-            } label: {
-              VStack(spacing: 5) {
-                Icon(.muscle(one.name), size: 46).padding(3).overlay {
-                  if muscle == one.name { Circle().stroke(.primary, lineWidth: 2.5) }
-                }
-                Text(one.name).font(.sans(12, .caption)).lineLimit(1).minimumScaleFactor(0.7)
-                  .foregroundStyle(muscle == one.name ? .primary : .secondary)
-              }
-            }.buttonStyle(.plain).frame(maxWidth: .infinity)
-              .accessibilityAddTraits(muscle == one.name ? .isSelected : [])
+            Choice(.muscle(one.name), one.name, isOn: muscle == one.name) {
+              muscle = muscle == one.name ? nil : one.name
+            }
           }
         }
       }.listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
+      if !filter.isEmpty {
+        Section {
+          HStack {
+            Text(filter.words)
+            Spacer()
+            Button("Clear filter", systemImage: "xmark") { withAnimation { filter = Filter() } }
+              .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(.secondary)
+              .frame(minWidth: 44, minHeight: 32)
+          }
+        }
+      }
       Section {
         if search.isEmpty {
           ForEach(library.families(shown)) { family in
@@ -77,12 +74,6 @@ struct LibraryPage: View {
             }
           }
         }
-      } header: {
-        if load != nil || kind != .strength {
-          Text(
-            [kind.rawValue.capitalized, load.map(Exercise.equipment)].compactMap(\.self)
-              .joined(separator: ", "))
-        }
       }
     }
     .overlay {
@@ -93,7 +84,7 @@ struct LibraryPage: View {
           Label("No exercises", systemImage: "magnifyingglass")
         } actions: {
           Button("Show all") {
-            (muscle, load, search) = (nil, nil, "")
+            (muscle, filter, search) = (nil, Filter(), "")
           }
         }
       }
@@ -102,20 +93,16 @@ struct LibraryPage: View {
     .searchable(text: $search, prompt: "Exercises")
     .navigationTitle("Exercises")
     .toolbar {
-      Menu("Filter", systemImage: "line.3.horizontal.decrease") {
-        Picker("Kind", selection: $kind) {
-          ForEach(Exercise.Kind.allCases, id: \.self) { Text($0.rawValue.capitalized).tag($0) }
-        }
-        Picker("Equipment", selection: $load) {
-          Text("All equipment").tag(String?.none)
-          ForEach(loads, id: \.self) { Text(Exercise.equipment($0)).tag(String?.some($0)) }
-        }.pickerStyle(.menu)
-        Divider()
+      ToolbarItem(placement: .primaryAction) {
+        Button("Filter", systemImage: "line.3.horizontal.decrease") { filtering = true }
+          .tint(filter.isEmpty ? .primary : .go)
+      }
+      ToolbarItem(placement: .secondaryAction) {
         Button("Sources", systemImage: "info.circle") { sources = true }
       }
     }
+    .sheet(isPresented: $filtering) { FilterSheet(filter: $filter, near: near) }
     .navigationDestination(isPresented: $sources) { Credits() }
-    .onChange(of: kind) { load = nil }
     .task { await library.load() }
   }
 }
@@ -125,6 +112,8 @@ struct ExerciseRow: View {
   var name: String?
   var note: String?
   var count: Int?
+  /// Why it is suggested, in place of what it is done with.
+  var why: Match.Why?
   /// Off where every row would have the same picture.
   var muscle = true
   var body: some View {
@@ -136,7 +125,10 @@ struct ExerciseRow: View {
       }
       VStack(alignment: .leading, spacing: 2) {
         Text(name ?? exercise.name).fontWeight(.medium)
-        if count == nil {
+        if let why {
+          Label(why.text, systemImage: why.symbol).labelIconToTitleSpacing(5)
+            .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+        } else if count == nil {
           Text(note ?? exercise.equipment).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
         }
       }
@@ -179,6 +171,7 @@ struct FamilyPage: View {
 
 struct ExercisePage: View {
   var exercise: Exercise
+  @State private var others: [Match] = []
   var body: some View {
     let family = Library.shared.family(of: exercise)
     List {
@@ -199,6 +192,15 @@ struct ExercisePage: View {
           "Equipment",
           value: ([exercise.equipment] + exercise.needs.map(Exercise.equipment)).joined(
             separator: ", "))
+        if let movement = exercise.movement {
+          LabeledContent("Movement", value: Exercise.movement(movement))
+        }
+        if let level = exercise.level {
+          LabeledContent("Level", value: level.rawValue.capitalized)
+        }
+        if let back = exercise.back {
+          LabeledContent("Load on the back", value: ["Low", "Some", "High"][back])
+        }
         if family.all.count > 1 {
           NavigationLink(value: Place.family(family)) {
             LabeledContent("Variants", value: "\(family.all.count)")
@@ -208,13 +210,27 @@ struct ExercisePage: View {
       if let last = Store.shared.log.history(of: exercise.id).last {
         Section {
           ForEach(Array(last.sets.enumerated()), id: \.offset) { _, set in
-            LabeledContent("\(set.kg.formatted()) kg × \(set.reps)", value: "\(set.left) left")
-              .monospacedDigit()
+            LabeledContent(
+              Lift(exercise, last.way).text(kg: set.kg, reps: set.reps),
+              value: Lift(exercise, last.way).isHard ? "\(set.left) left" : ""
+            )
+            .monospacedDigit()
           }
         } header: {
           Head(
             "clock.arrow.circlepath", "Last time",
             last.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+        }
+      }
+      if !others.isEmpty {
+        Section {
+          ForEach(others, id: \.exercise.id) { match in
+            NavigationLink(value: Place.exercise(match.exercise)) {
+              ExerciseRow(exercise: match.exercise, why: match.why.first)
+            }
+          }
+        } header: {
+          Head("arrow.left.arrow.right", "Instead")
         }
       }
       if let how = exercise.how {
@@ -236,6 +252,7 @@ struct ExercisePage: View {
       }
     }
     .navigationTitle(exercise.name).navigationBarTitleDisplayMode(.inline)
+    .task { others = Array(Swap.others(for: exercise, in: Library.shared.all).prefix(3)) }
   }
   private var credit: String? {
     guard let from = exercise.howFrom else { return nil }
@@ -258,6 +275,7 @@ struct Credits: View {
           "free-exercise-db, public domain",
           destination: URL(string: "https://github.com/yuhonas/free-exercise-db")!)
       }
+      Section("Goals and swaps") { ForEach(Study.all) { StudyRow(study: $0) } }
       Section("Body") {
         Link(
           "MakeHuman, CC0",

@@ -14,6 +14,8 @@ import UserNotifications
   /// The next set, as it is until something else is chosen.
   var kg = 0.0
   var reps = 0
+  /// A stretch that is being held. It is not kept, since it is over in a minute.
+  private(set) var hold: (from: Date, until: Date)?
   private let file = URL.applicationSupportDirectory.appending(path: "training.json")
 
   init() {
@@ -42,6 +44,10 @@ import UserNotifications
     }
   }
   private func prepare() {
+    if hold != nil {
+      hold = nil
+      Bell.set(for: nil)
+    }
     guard let workout = log.active, !workout.isOver else { return }
     let target = workout.target
     (kg, reps) = (target.kg, target.reps)
@@ -79,6 +85,24 @@ import UserNotifications
   func skipRest() {
     change(keeps: true) { $0.skipRest(at: .now) }
     Bell.set(for: nil)
+    // The hands are busy when it is time for the other side, so it begins by itself.
+    if let workout = log.active, !workout.isOver, workout.current.lift.way == .stretch,
+      !workout.current.working.isEmpty
+    {
+      startHold()
+    }
+  }
+  func startHold() {
+    let now = Date.now
+    hold = (now, now + Double(max(1, reps)))
+    Bell.set(for: hold?.until, saying: "Hold is over")
+  }
+  /// The goal the next sessions follow. One that is going on is finished as it began.
+  func choose(_ aim: Aim) {
+    var aim = aim
+    aim.since = .now
+    log.chosen = aim
+    save()
   }
   func restMore() {
     change(keeps: true) { $0.restMore(30, at: .now) }
@@ -87,7 +111,7 @@ import UserNotifications
   func later() { change { $0.later(at: .now) } }
   func swap(to exercise: Exercise) {
     guard let old = log.active?.current.lift else { return }
-    let lift = Lift(exercise)
+    let lift = Lift(exercise, old.way)
     let start = log.start(lift, replacing: old, now: .now)
     change { $0.swap(to: lift, start: start, at: .now) }
     Bell.set(for: nil)
@@ -126,21 +150,28 @@ import UserNotifications
     save()
   }
   /// What could be done in place of the exercise that is on now.
-  func swaps(_ count: Int) -> [Exercise] {
+  func swaps(_ count: Int) -> [Match] {
     guard let workout = log.active, !workout.isOver,
       let exercise = Library.shared.byID[workout.current.lift.id]
     else { return [] }
     let used = Set(workout.entries.map(\.lift.id))
     return Array(
-      Swap.others(for: exercise, in: Library.shared.all, without: used)
-        .filter { log.effect(on: Lift($0), at: .now) != .out }.prefix(count))
+      Swap.others(
+        for: exercise, workout.current.lift.way, in: Library.shared.all, without: used
+      )
+      .filter { log.effect(on: Lift($0.exercise), at: .now) != .out }.prefix(count))
   }
   /// Opens the pages as if something had been done, from what the app was started with.
   func open() async {
     await Library.shared.load()
     #if DEBUG
       let start = UserDefaults.standard
-      if start.bool(forKey: "example") { pretend() }
+      if start.bool(forKey: "example") {
+        pretend()
+        if let goal = start.string(forKey: "aim").flatMap(Goal.init) {
+          log.chosen = Aim(goal: goal, stretches: start.bool(forKey: "flexible"), since: .now)
+        }
+      }
       if let sets = start.string(forKey: "sets").flatMap(Int.init) {
         self.start()
         for _ in 0..<sets where log.active?.isOver == false { done(left: 2) }
@@ -151,7 +182,8 @@ import UserNotifications
   }
   /// The weight an exercise would start at.
   func opening(_ exercise: Exercise) -> Double {
-    log.start(Lift(exercise), replacing: log.active?.current.lift, now: .now).kg
+    let old = log.active?.current.lift
+    return log.start(Lift(exercise, old?.way), replacing: old, now: .now).kg
   }
 
   #if DEBUG
@@ -167,17 +199,17 @@ import UserNotifications
 /// Says that the rest is over when the app is not open. It is the only thing the app says by itself.
 private enum Bell {
   private static let id = "rest"
-  static func set(for date: Date?) {
+  static func set(for date: Date?, saying title: String = "Rest is over") {
     let center = UNUserNotificationCenter.current()
     center.removePendingNotificationRequests(withIdentifiers: [id])
     guard let date, date > .now, !UserDefaults.standard.bool(forKey: "quiet") else { return }
     let lift = Store.shared.active?.current.lift.name ?? ""
     Task {
       guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true,
-        Store.shared.active?.restUntil == date
+        Store.shared.active?.restUntil == date || Store.shared.hold?.until == date
       else { return }
       let content = UNMutableNotificationContent()
-      content.title = "Rest is over"
+      content.title = title
       content.body = lift
       content.sound = .default
       content.interruptionLevel = .timeSensitive
@@ -228,10 +260,7 @@ struct Muscle: Identifiable {
   func sets(_ log: Log) -> Double { log.sets(of: parts, from: .now - 7 * 86_400) }
   /// What the program gives it in a week, and a little less is still enough.
   func goal(_ log: Log) -> ClosedRange<Int> {
-    let library = Library.shared.byID
-    let planned = Program.plans.indices.flatMap(log.parts).reduce(0.0) { sum, part in
-      sum + (library[part.id].map { Lift($0).share(of: parts) } ?? 0) * Double(part.sets)
-    }
+    let planned = log.planned(parts, in: Library.shared.byID)
     return Int(planned * 0.8)...max(1, Int(planned))
   }
 }
@@ -319,13 +348,92 @@ extension Target {
     case .easy: ("leaf.fill", "Easy", false)
     case .away: ("arrow.counterclockwise", "After a break", false)
     case .warmup: ("flame", "Warm-up", false)
+    case .newWay: ("target", "New goal", false)
+    case .fast: ("bolt.fill", "Lift fast", false)
+    case .hold: ("figure.flexibility", "Hold still", false)
+    }
+  }
+}
+
+extension Lift {
+  /// A set in as few words as it takes.
+  func text(kg: Double, reps: Int) -> String {
+    if way == .stretch { return "\(reps) s" }
+    return load == "body" && kg == 0 ? "\(reps) reps" : "\(kg.formatted()) kg × \(reps)"
+  }
+}
+extension Workout {
+  /// A stretch takes one side at a time.
+  static func side(_ set: Int) -> String { set.isMultiple(of: 2) ? "Left side" : "Right side" }
+  var side: String { Self.side(current.working.count) }
+  func text(kg: Double, reps: Int) -> String {
+    current.lift.way == .stretch ? side : current.lift.text(kg: kg, reps: reps)
+  }
+  /// Stretches are not counted as sets.
+  var sets: Int { entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.working.count } }
+}
+extension Match.Why {
+  var symbol: String {
+    switch self {
+    case .easierOnBack: "figure.stand"
+    case .longer: "arrow.up.and.down"
+    case .sameMovement: "arrow.triangle.2.circlepath"
+    case .sameMuscles: "equal"
+    case .easier: "arrow.down.right"
+    }
+  }
+  var text: String {
+    switch self {
+    case .easierOnBack: "Easier on the back"
+    case .longer: "Longer range"
+    case .sameMovement: "Same movement"
+    case .sameMuscles: "Same muscles"
+    case .easier: "Easier"
+    }
+  }
+}
+extension Goal {
+  var name: String { rawValue.capitalized }
+  var symbol: String {
+    switch self {
+    case .size: "figure.strengthtraining.traditional"
+    case .strength: "scalemass.fill"
+    case .power: "bolt.fill"
     }
   }
 }
 
 extension View {
+  /// The set counts by itself when it has been held long enough.
+  func holdEnds(_ until: Date) -> some View { modifier(HoldEnds(until: until)) }
   /// Goes on by itself when the rest is over, and says so to the hand.
   func restEnds(_ until: Date) -> some View { modifier(RestEnds(until: until)) }
+}
+/// How long is left of a stretch, or how long it is to be.
+struct HoldTime: View {
+  private let store = Store.shared
+  var body: some View {
+    Group {
+      if let hold = store.hold, hold.until > .now {
+        Text(timerInterval: hold.from...hold.until, countsDown: true).holdEnds(hold.until)
+      } else {
+        Text(Duration.seconds(store.reps), format: .time(pattern: .minuteSecond))
+      }
+    }.monospacedDigit().multilineTextAlignment(.center)
+  }
+}
+private struct HoldEnds: ViewModifier {
+  var until: Date
+  func body(content: Content) -> some View {
+    content.task(id: until) {
+      try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
+      guard !Task.isCancelled, Store.shared.hold?.until == until else { return }
+      #if os(watchOS)
+        WKInterfaceDevice.current().play(.success)
+      #endif
+      withAnimation { Store.shared.done(left: 4) }
+    }
+  }
 }
 private struct RestEnds: ViewModifier {
   var until: Date
