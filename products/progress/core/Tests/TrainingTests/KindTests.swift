@@ -22,6 +22,7 @@ private func names(_ text: String, _ count: Int = 40) -> [String] {
     ("Blueberry jam", "jam"), ("Salmon, smoked", "salmon"), ("Tuna in water", "tuna"),
     ("Sweet potato soup", "soup"), ("Water chestnuts", "water-chestnut"), ("Egg white", "egg"),
     ("Lemon sole, raw", "lean-fish"), ("Rice cake", "rice-cake"), ("Tomatoes", "tomato"),
+    ("cocoa and hazelnuts spreads", "chocolate-spread"),
     // In Norwegian, also in one word.
     ("Laks", "salmon"), ("Kornbrød", "bread"), ("Jordbærsyltetøy", "jam"),
   ]) func theNameSaysWhatItIs(_ name: String, _ kind: String) {

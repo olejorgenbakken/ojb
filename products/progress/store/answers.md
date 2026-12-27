@@ -44,13 +44,13 @@ server.
 
 ## Where Apple's rules are met
 
-| Rule         | What it asks                                | Where                                               |
-| ------------ | ------------------------------------------- | --------------------------------------------------- |
-| 1.4.1        | Say how figures are found, and see a doctor | Sources, and the note under Today, Shown            |
-| 2.1          | Nothing made up or unfinished               | `release.sh` stops until the food pages read Health |
-| 2.5.4        | Background modes only for their purpose     | `watch/training/Awake.swift`                        |
-| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, Shown, Privacy     |
-| 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | The app has no server and no advertising            |
+| Rule         | What it asks                                | Where                                           |
+| ------------ | ------------------------------------------- | ----------------------------------------------- |
+| 1.4.1        | Say how figures are found, and see a doctor | Sources, and the note under Today, Shown        |
+| 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty  |
+| 2.5.4        | Background modes only for their purpose     | `watch/training/Awake.swift`                    |
+| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, Shown, Privacy |
+| 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | The app has no server and no advertising        |
 
 ## Pictures
 

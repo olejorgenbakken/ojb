@@ -245,10 +245,10 @@ struct BodyPage: View {
     }
     Section {
       if let last = kitchen.diary.trend.last {
-        HStack(alignment: .firstTextBaseline) {
+        Ends {
           Text("\((near ?? last).value.weight) kg")
             .font(.sans(40, .largeTitle, bold: true)).contentTransition(.numericText())
-          Spacer()
+        } end: {
           if let near {
             Text(near.date, format: .dateTime.day().month(.wide)).foregroundStyle(.secondary)
           } else if let goal = kitchen.diary.plan?.goal {

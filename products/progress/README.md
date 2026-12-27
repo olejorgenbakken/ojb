@@ -332,7 +332,7 @@ judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.sw
   table once a month, on Wi-Fi, and downloads it only when it has changed.
   `library/foods/main.swift` makes the copy in the app.
 - [Open Food Facts](https://world.openfoodfacts.org): products by barcode, shown for
-  correction before they are used. Open Database License. Not tried against the live service.
+  correction before they are used. Open Database License.
 
 What is logged keeps its own figures, so a newer table never changes an old day. Everything
 logged can be changed afterwards: the food, the amount, the time and the figures. A correction

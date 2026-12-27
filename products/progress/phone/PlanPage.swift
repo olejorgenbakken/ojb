@@ -211,6 +211,8 @@ private struct WeekGrid: View {
           return isEnough == true ? .met : isEnough == nil || day == today ? .unknown : .missed
         }
       }
+      // Eight columns have no room to grow more than this.
+      .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     } header: {
       Head("calendar", "7 days")
     }
