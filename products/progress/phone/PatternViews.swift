@@ -5,8 +5,8 @@ struct PatternSection: View {
   private let kitchen = Kitchen.shared
   var body: some View {
     let patterns = kitchen.patterns
-    let findings = patterns.findings.filter { Patterns.Factor.shown.contains($0.factor) }
-    let known = Patterns.Factor.shown.map(patterns.known).max() ?? 0
+    let findings = patterns.findings.filter { Findings.Factor.shown.contains($0.factor) }
+    let known = Findings.Factor.shown.map(patterns.known).max() ?? 0
     Section {
       if !findings.isEmpty {
         ForEach(findings) { one in
@@ -18,13 +18,13 @@ struct PatternSection: View {
             }
           }.accessibilityElement(children: .combine)
         }
-      } else if known < Patterns.least {
+      } else if known < Findings.least {
         VStack(alignment: .leading, spacing: 8) {
           Text(
             "\(Shown.food.isOn ? "Log food" : "Sleep with the watch")\(Shown.food.isOn && Shown.recovery.isOn ? " and sleep with the watch" : "") on training days to see what goes with strength."
           )
-          ProgressView(value: Double(known), total: Double(Patterns.least))
-          Text("\(known) of \(Patterns.least) sessions").font(.sans(15, .subheadline))
+          ProgressView(value: Double(known), total: Double(Findings.least))
+          Text("\(known) of \(Findings.least) sessions").font(.sans(15, .subheadline))
             .foregroundStyle(.secondary)
         }
       } else {
@@ -42,7 +42,7 @@ struct PatternSection: View {
   }
 }
 
-extension Patterns.Factor {
+extension Findings.Factor {
   static var shown: [Self] {
     allCases.filter {
       switch $0 {
@@ -61,7 +61,7 @@ extension Patterns.Factor {
     }
   }
 }
-extension Patterns.Finding {
+extension Findings.Finding {
   var percent: String { (effect / 100).formatted(.percent.precision(.fractionLength(0))) }
   fileprivate var compared: String {
     let worse = factor.sign > 0 ? usual.lowerBound : usual.upperBound

@@ -183,6 +183,25 @@ Several agents work here at once, each on its own branch.
 - **Leave other sessions' worktrees and uncommitted work alone**, and never
   force-push or rewrite commits that are pushed.
 
+## Who to ask about Progress
+
+Each area of `products/progress` has a session that owns it. Ask that session before
+changing its area, when the answer would change what you do. Send the message to the
+session ID, since names change.
+
+| Area                                                 | Session ID                             |
+| ---------------------------------------------------- | -------------------------------------- |
+| Training, technique, food and Health data            | `2164289c-822b-4401-ba0d-e83791fa7bee` |
+| Watch app and counting of repetitions                | `dfa06ddb-cb00-4366-b19e-dc08b03bdb0f` |
+| Human Interface Guidelines, large text and VoiceOver | `0aa8118b-43bb-423c-98f5-d2bb2287b7cb` |
+| Welcome and first use                                | `9c7f5350-61de-43ce-9679-a68f7651e798` |
+| What the app shows, and settings                     | `3de8ee23-6e7c-4018-b431-7c635b86f6cd` |
+| App Store, signing, Xcode project and `store/`       | `f1164ae9-dbf6-45b1-bc0b-35b22a0496b7` |
+| Rooms, light and camera in 3D                        | `23b7badc-3d44-4001-9706-ed41bdffb8d8` |
+| The body and its movements                           | `da0071ec-5e89-4530-8d42-20ea0a51f600` |
+
+A new session is for work none of these own. It is closed when the work is in `main`.
+
 ## Commits
 
 Conventional commits, lower-case subject, imperative mood, scoped to the

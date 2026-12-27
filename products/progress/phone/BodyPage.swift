@@ -88,7 +88,7 @@ struct AdviceSection: View {
   @State private var weighing = false
   var body: some View {
     let diary = kitchen.diary
-    if let tip = kitchen.patterns.tip(diary.targets, kg: diary.kg, among: Patterns.Factor.shown) {
+    if let tip = kitchen.patterns.tip(diary.targets, kg: diary.kg, among: Findings.Factor.shown) {
       Section {
         HStack(spacing: 14) {
           Icon(tip.factor.mark, size: 44)
@@ -220,7 +220,7 @@ struct BodyPage: View {
       if let problem = kitchen.problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
-      if !Patterns.Factor.shown.isEmpty { PatternSection().listRowSeparator(.hidden) }
+      if !Findings.Factor.shown.isEmpty { PatternSection().listRowSeparator(.hidden) }
       if Shown.weight.isOn { weight.listRowSeparator(.hidden) }
       StrengthSection()
       if Shown.recovery.isOn, Health.isThere || kitchen.body.isRecoveryAsked {

@@ -188,7 +188,7 @@ enum Health {
   /// devices that saw the same sleep count once.
   private static func sleep() async throws -> Vital {
     let today = Calendar.current.startOfDay(for: .now)
-    let from = Calendar.current.date(byAdding: .day, value: -Patterns.window, to: today)!
+    let from = Calendar.current.date(byAdding: .day, value: -Findings.window, to: today)!
     let asleep = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
     let samples = try await HKSampleQueryDescriptor(
       predicates: [

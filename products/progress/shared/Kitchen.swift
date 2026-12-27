@@ -12,7 +12,7 @@ import SwiftUI
   /// Read from Health each time, and never kept.
   private(set) var body = Health.Body()
   /// What goes together with strength, learned again after each session.
-  private(set) var patterns = Patterns()
+  private(set) var patterns = Findings()
   /// What each food is, for its icon and for the search.
   private(set) var kinds = FoodKinds()
   /// What was kept has been read, so a plan that is missing is missing.
@@ -179,7 +179,7 @@ import SwiftUI
     let before = diary.shifts.count
     if Shown.food.isOn { diary.decide(activity(log), isWeaker: log.isEasy(at: .now), at: .now) }
     if diary.shifts.count != before { tellWatch() }
-    patterns = Patterns(log, diary, sleep: body.sleep, at: .now)
+    patterns = Findings(log, diary, sleep: body.sleep, at: .now)
   }
   /// The targets travel with the food, so the last food is sent again when they change.
   private func tellWatch() {
