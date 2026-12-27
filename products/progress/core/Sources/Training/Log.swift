@@ -72,6 +72,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   var here: UUID?
   /// The place the device last said it was at.
   var seen: UUID?
+  /// The exercises where nothing is to be said about how they are done.
+  var unadvised: Set<String>?
 
   private static let day: TimeInterval = 86_400
 
@@ -289,6 +291,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       let mine = places?.first { $0.id == spot.id }
       if spot.changed > mine?.changed ?? .distantPast { save(spot, at: spot.changed) }
     }
+    if let theirs = other.unadvised { unadvised = theirs.union(unadvised ?? []) }
     for pain in other.pains {
       let mine = pains.firstIndex { $0.part == pain.part && $0.isLeft == pain.isLeft }
       if let mine {

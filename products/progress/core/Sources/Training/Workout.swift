@@ -55,9 +55,10 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     return Coach.next(lift, after: last, isFirst: entry.start.isFirst)
   }
 
-  mutating func log(kg: Double, reps: Int, left: Int, at now: Date) {
+  mutating func log(kg: Double, reps: Int, left: Int, felt: Felt? = nil, at now: Date) {
     let warming = target.reason == .warmup
-    entries[at].done.append(Done(kg: kg, reps: reps, left: left, at: now, isWarmup: warming))
+    entries[at].done.append(
+      Done(kg: kg, reps: reps, left: left, at: now, isWarmup: warming, felt: felt))
     changed = now
     let lift = current.lift
     // The other in the pair is ready while this one rests.

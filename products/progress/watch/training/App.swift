@@ -44,10 +44,10 @@ struct Ready: View {
             Label("Easy", systemImage: "leaf.fill").labelIconToTitleSpacing(4)
               .foregroundStyle(.secondary)
           }
-        }
+        }.layoutPriority(1)
         Spacer(minLength: 0)
         if workout.plan == 0 {
-          Image(uiImage: Picture.named("ready")).resizable().scaledToFit().frame(width: 100)
+          Image(uiImage: Picture.named("ready")).resizable().scaledToFit().frame(maxWidth: 100)
             .mask {
               LinearGradient(
                 stops: [.init(color: .black, location: 0.65), .init(color: .clear, location: 1)],
@@ -185,13 +185,26 @@ struct SessionPage: View {
     ? -1 : UserDefaults.standard.integer(forKey: "page")
   @State private var swapping = UserDefaults.standard.bool(forKey: "taken")
   @State private var pain = false
+  @State private var ending = false
+  @State private var count = Count.planned
+  /// The set to count, and nothing while there is a rest or when the wrist is still.
+  private var counting: String? {
+    guard let workout = store.active, !workout.isOver, store.rest == nil else { return nil }
+    let lift = workout.current.lift
+    guard lift.way != .stretch, Library.shared.byID[lift.id]?.movesWrist == true else { return nil }
+    return "\(lift.id) \(workout.entries.reduce(0) { $0 + $1.done.count })"
+  }
   var body: some View {
     TabView(selection: $page) {
       Grid(horizontalSpacing: 12, verticalSpacing: 10) {
         GridRow {
           control("End", "xmark", .primary) {
-            store.end()
-            end()
+            if store.active?.entries.allSatisfy(\.done.isEmpty) ?? true {
+              store.end()
+              end()
+            } else {
+              ending = true
+            }
           }
           control("Undo", "arrow.uturn.backward", .yellow) {
             store.undo()
@@ -212,7 +225,7 @@ struct SessionPage: View {
               end()
             }
           } else {
-            SetPage(workout: workout)
+            SetPage(workout: workout, count: $count)
           }
         }
       }.tag(0)
@@ -227,6 +240,38 @@ struct SessionPage: View {
       SwapList { page = 0 }
     }
     .sheet(isPresented: $pain) { PainList { page = 0 } }
+    .sheet(isPresented: $ending) {
+      if let workout = store.active {
+        NavigationStack {
+          Finished(workout: workout) {
+            ending = false
+            store.end()
+            end()
+          }
+        }
+      }
+    }
+    .task {
+      // The question about Health would cover what is to be looked at.
+      if !UserDefaults.standard.bool(forKey: "quiet") { await Awake.stay() }
+    }
+    .task(id: counting) {
+      (count, store.felt) = (.planned, nil)
+      guard let set = counting, let lift = store.active?.current.lift else { return }
+      let learned = store.log.learned(lift.id)
+      await Wrist.count { felt in
+        guard set == counting else { return }
+        // One repetition may be the weight being picked up.
+        store.felt = felt.flatMap { $0.reps > 1 ? $0 : nil }
+        // It is still felt after the crown was turned, since the difference is what is learned from.
+        guard count != .turned else { return }
+        if let felt = store.felt {
+          (store.reps, count) = (max(1, felt.reps + learned), .counted)
+        } else if count == .counted, let target = store.active?.target {
+          (store.reps, count) = (target.reps, .planned)
+        }
+      }
+    }
   }
   private func control(
     _ name: String, _ icon: String, _ tint: Color, _ action: @escaping () -> Void
@@ -345,8 +390,11 @@ struct Finished: View {
 }
 struct SetPage: View {
   var workout: Workout
+  @Binding var count: Count
   private let store = Store.shared
   @FocusState private var field: String?
+  @State private var left = Coach.aim
+  @State private var reading: Log.Advice?
   @Environment(\.isLuminanceReduced) private var asleep
   var body: some View {
     let entry = workout.current
@@ -355,7 +403,7 @@ struct SetPage: View {
       if let rest = store.rest {
         VStack(spacing: 6) {
           Text(timerInterval: rest.from...rest.until, countsDown: true)
-            .font(.sans(60, .largeTitle, bold: true))
+            .font(.sans(50, .largeTitle, bold: true))
             .monospacedDigit().multilineTextAlignment(.center)
             .lineLimit(1).minimumScaleFactor(0.5)
           ProgressView(timerInterval: rest.from...rest.until, countsDown: true) {
@@ -363,18 +411,29 @@ struct SetPage: View {
           } currentValueLabel: {
             EmptyView()
           }
-          HStack(spacing: 8) {
-            ExercisePicture(entry.lift, 40)
-            Text(workout.text(kg: store.kg, reps: store.reps)).fontWeight(.medium)
+          if let advice = store.log.advice {
+            Button {
+              reading = advice
+            } label: {
+              HStack(spacing: 8) {
+                ExercisePicture(advice.lift, 40)
+                Text("Last reps got shorter").font(.footnote).lineLimit(2)
+              }
+            }.buttonStyle(.plain).accessibilityHint("Opens what to do")
+          } else {
+            HStack(spacing: 8) {
+              ExercisePicture(entry.lift, 40)
+              Text(workout.text(kg: store.kg, reps: store.reps)).fontWeight(.medium)
+            }
+            .accessibilityElement(children: .combine).accessibilityLabel(entry.lift.name)
+            .accessibilityValue(workout.text(kg: store.kg, reps: store.reps))
           }
-          .accessibilityElement(children: .combine).accessibilityLabel(entry.lift.name)
-          .accessibilityValue(workout.text(kg: store.kg, reps: store.reps))
           // With the wrist down only the time matters.
           HStack {
             Button {
               store.restMore()
             } label: {
-              Label("30", systemImage: "plus")
+              Label("30 s", systemImage: "plus")
             }
             Button("Skip", systemImage: "forward.fill") { store.skipRest() }
               .labelStyle(.iconOnly)
@@ -386,19 +445,26 @@ struct SetPage: View {
       } else if entry.lift.way == .stretch {
         stretch
       } else {
-        VStack(spacing: 8) {
+        let isAsked = !isWarmup && entry.lift.way != .fast
+        VStack(spacing: 6) {
           HStack(spacing: 6) {
-            if !entry.lift.isPlain { number(store.kg.formatted(), "kg") }
-            number("\(store.reps)", "reps")
+            if !entry.lift.isPlain { kg(entry.lift) }
+            reps
           }
-          if isWarmup || entry.lift.way == .fast {
-            Button(isWarmup ? "Warm-up done" : "Done", systemImage: "checkmark") { log(4) }
-              .buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
-              .handGestureShortcut(.primaryAction)
-          } else {
-            answers
+          HStack(spacing: 6) {
+            if isAsked { leftOver }
+            Button(isWarmup ? "Warm-up done" : "Done", systemImage: "checkmark") {
+              log(isAsked ? left : 4)
+            }
+            .labelStyle(.iconOnly).font(.title3.weight(.semibold))
+            .buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+            .handGestureShortcut(.primaryAction)
           }
         }
+        // What does not fit goes below, never up under the title.
+        .frame(maxHeight: .infinity, alignment: .top)
+        // What is left to say is how hard it was.
+        .onChange(of: count) { if count == .counted, isAsked { field = "left" } }
       }
     }
     .navigationTitle(
@@ -407,6 +473,21 @@ struct SetPage: View {
         : "\(entry.lift.way == .fast ? "Fast" : entry.lift.group) \(entry.working.count + 1)/\(entry.sets)"
     )
     .onAppear { field = entry.lift.isPlain ? "reps" : "kg" }
+    .sheet(item: $reading) { advice in
+      NavigationStack {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 12) {
+            Text(advice.text).frame(maxWidth: .infinity, alignment: .leading)
+            Button {
+              store.adviseNoMore(on: advice.lift)
+              reading = nil
+            } label: {
+              Label("Stop for this exercise", systemImage: "bell.slash").frame(maxWidth: .infinity)
+            }
+          }
+        }.navigationTitle("Range")
+      }
+    }
   }
   private var stretch: some View {
     VStack(spacing: 6) {
@@ -424,54 +505,71 @@ struct SetPage: View {
   private func log(_ left: Int) {
     WKInterfaceDevice.current().play(.success)
     store.done(left: left)
+    self.left = Coach.aim
   }
-  private var answers: some View {
-    VStack(spacing: 8) {
-      HStack(spacing: 4) {
-        ForEach(0..<5) { left in
-          Button {
-            log(left)
-          } label: {
-            Text(left == 4 ? "4+" : "\(left)").font(.sans(19, .title3, bold: true)).frame(
-              maxWidth: .infinity, minHeight: 46
-            ).background(
-              left == Coach.aim ? Color.go : Color(white: 0.2), in: .rect(cornerRadius: 14)
-            ).foregroundStyle(left == Coach.aim ? Color.onGo : .white)
-          }
-          .buttonStyle(.plain).accessibilityLabel("\(left) reps left").modifier(
-            DoubleTap(on: left == Coach.aim))
-        }
-      }
-      Text("Reps left").font(.sans(13, .caption)).foregroundStyle(.secondary)
-    }
+  private func kg(_ lift: Lift) -> some View {
+    Dial(
+      unit: "kg", text: store.kg.formatted(),
+      value: Binding {
+        store.kg
+      } set: {
+        store.kg = $0
+      },
+      range: (lift.weights?.from ?? 0)...min(lift.heaviest, 500), step: lift.step, field: $field)
   }
-  private func number(_ value: String, _ unit: String) -> some View {
-    let isKg = unit == "kg"
-    let lift = workout.current.lift
-    let turned = Binding<Double> {
-      isKg ? store.kg : Double(store.reps)
-    } set: {
-      if isKg { store.kg = $0 } else { store.reps = max(1, Int($0.rounded())) }
-    }
-    return VStack(spacing: 0) {
-      Text(value).font(.sans(38, .title, bold: true)).monospacedDigit().minimumScaleFactor(0.7)
+  private var reps: some View {
+    Dial(
+      unit: "reps", text: "\(store.reps)", isCounted: count == .counted,
+      value: Binding {
+        Double(store.reps)
+      } set: {
+        let turned = max(1, Int($0.rounded()))
+        // The crown also answers when the number changes by itself.
+        if turned != store.reps { (store.reps, count) = (turned, .turned) }
+      },
+      range: 0...50, step: 1, field: $field)
+  }
+  /// How many more there was strength for.
+  private var leftOver: some View {
+    Dial(
+      unit: "left", text: left == 4 ? "4+" : "\(left)",
+      value: Binding {
+        Double(left)
+      } set: {
+        left = Int($0.rounded())
+      },
+      range: 0...4, step: 1, field: $field)
+  }
+}
+/// A number the crown changes, once it has been tapped.
+private struct Dial: View {
+  var unit: String, text: String, isCounted = false
+  @Binding var value: Double
+  var range: ClosedRange<Double>, step: Double
+  @FocusState.Binding var field: String?
+  var body: some View {
+    VStack(spacing: 0) {
+      Text(text).font(.sans(36, .title, bold: true)).monospacedDigit().minimumScaleFactor(0.7)
         .lineLimit(1)
-      Text(unit).font(.sans(13, .caption)).foregroundStyle(.secondary)
+      HStack(spacing: 3) {
+        if isCounted { Image(systemName: "applewatch.radiowaves.left.and.right") }
+        Text(unit)
+      }.font(.sans(13, .caption)).foregroundStyle(.secondary)
     }
-    .frame(maxWidth: .infinity).padding(.vertical, 8).background(
+    .padding(.vertical, 4).frame(maxWidth: .infinity, maxHeight: 76).background(
       Color(white: field == unit ? 0.22 : 0.1), in: .rect(cornerRadius: 18)
     )
     .focusable().focused($field, equals: unit)
     .digitalCrownRotation(
-      turned, from: isKg ? lift.weights?.from ?? 0 : 0,
-      through: isKg ? min(lift.heaviest, 500) : 50, by: isKg ? lift.step : 1, sensitivity: .low
+      $value, from: range.lowerBound, through: range.upperBound, by: step, sensitivity: .low
     )
     .onTapGesture { field = unit }
-  }
-}
-struct DoubleTap: ViewModifier {
-  var on: Bool
-  func body(content: Content) -> some View {
-    if on { content.handGestureShortcut(.primaryAction) } else { content }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel(unit == "left" ? "Reps left" : unit)
+    .accessibilityValue(isCounted ? "\(text), counted by the watch" : text)
+    .accessibilityAdjustableAction { way in
+      let next = way == .increment ? value + step : value - step
+      value = min(max(next, range.lowerBound), range.upperBound)
+    }
   }
 }
