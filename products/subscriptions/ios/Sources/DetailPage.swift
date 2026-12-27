@@ -12,6 +12,13 @@ nonisolated private struct RecordRequest: Encodable {
   }
 }
 
+extension Query {
+  /// Everything about one thing.
+  static func page(_ page: RecordPage) -> Query {
+    Query(page.type, function: "read_record", RecordRequest(type: page.type, id: page.id))
+  }
+}
+
 /// One thing, what is known about it, and the lists that belong to it.
 struct DetailPage: View {
   let page: RecordPage
@@ -26,6 +33,16 @@ struct DetailPage: View {
 
   private var detail: RecordDetail? { live.value ?? nil }
 
+  /// How much of the picture lies on the wide one behind it.
+  private let overlap: CGFloat = 120
+
+  private var backing: Backing? {
+    guard let detail, !isNarrow else { return nil }
+    let backdrop = detail.row.backdrop
+    return Backing(
+      tone: backdrop ?? detail.row.image(detail.picture), backdrop: backdrop, reach: reach)
+  }
+
   /// The first place outside the app that is about the same thing.
   private var site: (name: String, address: URL)? {
     detail?.facts.lazy.compactMap { fact in
@@ -36,9 +53,7 @@ struct DetailPage: View {
   var body: some View {
     screen
       .task {
-        await live.follow(
-          tables,
-          Query(page.type, function: "read_record", RecordRequest(type: page.type, id: page.id)))
+        await live.follow(tables, .page(page))
       }
   }
 
@@ -72,6 +87,7 @@ struct DetailPage: View {
 
   #if os(macOS)
     @Space(.lg) private var gap
+    private let reach: CGFloat = 260
     @Space(.sm) private var rowGap
 
     private var content: some View {
@@ -89,7 +105,9 @@ struct DetailPage: View {
                     .frame(maxWidth: picture == .wide ? 400 : 240)
                 }
                 facts(detail)
+                  .padding(.top, backing?.backdrop == nil ? 0 : overlap + rowGap)
               }
+              .padding(.top, backing?.backdrop == nil ? 0 : reach - overlap - 20)
               if !isNarrow {
                 ForEach(detail.lists, id: \.title) { RelatedTable(list: $0) }
               }
@@ -113,7 +131,7 @@ struct DetailPage: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .scenePadding()
       }
-      .background(Color("bg", bundle: .tokens))
+      .behind(backing)
     }
 
     private func facts(_ detail: RecordDetail) -> some View {
@@ -131,12 +149,13 @@ struct DetailPage: View {
     }
   #else
     @ScaledMetric private var height = 280
+    private var reach: CGFloat { overlap + gap }
     @Space(.sm) private var gap
     /// The name is on the page first, and in the bar once it is scrolled away.
     @State private var isNameHidden = false
 
     private var content: some View {
-      Page(detail?.name ?? "") {
+      Page(detail?.name ?? "", behind: backing) {
         Fetched(live, "facts") { detail in
           if let detail {
             header(detail)
@@ -181,23 +200,21 @@ struct DetailPage: View {
       .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// A wide picture goes from edge to edge and on under the bar. Others stand in
-    /// the middle, because their proportions are what makes them recognisable.
+    /// The picture stands in the middle, because its proportions are what makes it
+    /// recognisable, and half on the wide one when there is one.
     private func header(_ detail: RecordDetail) -> some View {
       VStack(spacing: gap) {
         if let picture = detail.picture {
-          if picture == .wide {
-            Picture(record: detail.row, picture: picture, isFullWidth: true, isWhole: true)
-              .backgroundExtensionEffect()
-          } else {
-            Picture(record: detail.row, picture: picture, isWhole: true).frame(maxHeight: height)
-          }
+          Picture(record: detail.row, picture: picture, isWhole: true)
+            .frame(maxHeight: height)
+            .padding(.horizontal, 16)
         }
         Text(detail.name).step(.xl, emphasis: true)
           .multilineTextAlignment(.center)
           .padding(.horizontal, 16)
           .accessibilityAddTraits(.isHeader)
       }
+      .padding(.top, detail.row.backdrop == nil ? 0 : gap)
       .frame(maxWidth: .infinity)
       .listRowInsets(EdgeInsets())
       .listRowSeparator(.hidden)

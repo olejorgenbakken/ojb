@@ -107,7 +107,10 @@ the frame it gets.
   from the middle.
 - **A page about one thing shows the whole picture.** There is nothing beside it
   to be even with. A wide picture without a name in it, `backdrop_link`, is over
-  the top of the page, and the cover stands half on it.
+  the top of the page, and the cover stands half on it. On iPhone and Mac it goes
+  under the clock and the buttons, so its top edge fades towards the page's
+  colour. It is the one gradient there is, because they must be readable on any
+  picture. Derived, not stated.
 - **A missing picture is an empty frame**, so names stay in line. No drawn
   placeholder: that would be an illustration.
 - **The name beside a picture is its text**, so its `alt` is empty. An `alt`

@@ -58,6 +58,18 @@ struct Overview<Top: View, Bottom: View>: View {
       .focusedSceneValue(\.refresh, refreshAll)
   }
 
+  /// What is newest, when it is what the page starts with.
+  private func front(_ list: RecordList, in section: ListSection) -> Front.Lead? {
+    extent == .first && section.slug == Place.home.rawValue ? Front.Lead(list) : nil
+  }
+
+  private var backing: Backing? {
+    guard let shelf = shelves.first, let list = shelf.live.value?.first,
+      let lead = front(list, in: shelf.section)
+    else { return nil }
+    return Backing(tone: lead.record.image(lead.picture))
+  }
+
   private func refreshAll() async {
     await refresh()
     for shelf in shelves { await shelf.live.refresh() }
@@ -153,16 +165,25 @@ struct Overview<Top: View, Bottom: View>: View {
   /// Every shelf is as high, whatever its pictures are.
   @ScaledMetric private var height = 150
   @Space(.sm) private var gap
+  @Environment(\.accessibilityReduceMotion) private var isStill
 
   /// One row to scroll sideways, from edge to edge.
   private func row(
     _ list: RecordList, _ picture: RecordPicture, in section: ListSection, margin: CGFloat
   ) -> some View {
-    ScrollView(.horizontal) {
+    // A board that shrinks at one end is not a board.
+    let isMoving = !isStill && list.look != .bookshelf
+    return ScrollView(.horizontal) {
       LazyHStack(alignment: .top, spacing: gap) {
         ForEach(list.rows) {
           PictureCard(record: $0, list: list, picture: picture, in: place(section))
-            .frame(width: height * CGFloat(picture.width) / CGFloat(picture.height))
+            .frame(
+              width: height * (list.look == .large ? 1.35 : 1)
+                * CGFloat(picture.width) / CGFloat(picture.height)
+            )
+            .scrollTransition(axis: .horizontal) { [isMoving] card, phase in
+              card.scaleEffect(phase.isIdentity || !isMoving ? 1 : 0.94)
+            }
         }
       }
       .scrollTargetLayout()
@@ -204,12 +225,14 @@ struct Overview<Top: View, Bottom: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(margin)
       }
-      .background(Color("bg", bundle: .tokens))
+      .behind(backing)
       .navigationTitle(title)
     }
 
     @ViewBuilder private func start(of list: RecordList, in section: ListSection) -> some View {
-      if let picture = list.picture {
+      if let lead = front(list, in: section) {
+        Front(list: list, lead: lead)
+      } else if let picture = list.picture {
         if extent == .first {
           row(list, picture, in: section, margin: margin).padding(.horizontal, -margin)
         } else {
@@ -223,7 +246,7 @@ struct Overview<Top: View, Bottom: View>: View {
     }
   #else
     private var content: some View {
-      Page(title) {
+      Page(title, behind: backing) {
         top
         ForEach(shelves, id: \.section.slug) { shelf in
           Fetched(shelf.live, shelf.section.title.lowercased()) { lists in
@@ -240,7 +263,11 @@ struct Overview<Top: View, Bottom: View>: View {
     }
 
     @ViewBuilder private func start(of list: RecordList, in section: ListSection) -> some View {
-      if let picture = list.picture {
+      if let lead = front(list, in: section) {
+        Front(list: list, lead: lead)
+          .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+          .listRowSeparator(.hidden)
+      } else if let picture = list.picture {
         row(list, picture, in: section, margin: 16)
           .listRowInsets(EdgeInsets())
           .listRowSeparator(.hidden)

@@ -239,7 +239,11 @@ struct RecordsPage: View {
           Page(title) {
             status(list, rows)
             if let list, !rows.isEmpty {
-              Section { RecordRows(list: list, rows: rows) }
+              if list.look == .diary, order.isEmpty {
+                RecordDays(list: list, rows: rows)
+              } else {
+                Section { RecordRows(list: list, rows: rows) }
+              }
               // The sums are for the whole list, not for what a search finds.
               if search.isEmpty {
                 Section {
@@ -333,20 +337,42 @@ private struct RowPlaceholders: View {
   struct RecordRows: View {
     let list: RecordList
     let rows: [Record]
+    /// Where a heading already says the day.
+    var isDated = true
 
     var body: some View {
       ForEach(rows) { record in
-        let placed = PlacedRecord(record, in: list.columns, shape: list.shape)
+        let placed = PlacedRecord(
+          record, in: list.columns.filter { isDated || $0.kind != .date }, shape: list.shape)
         Linked(link: list.columns.first.flatMap(record.link)) {
           Row(
             position: list.shape.isRanked ? record.position : nil,
             picture: list.picture.map { Picture(record: record, picture: $0) },
-            title: placed.name, details: placed.details, amount: placed.amount)
+            title: placed.name, details: placed.details, amount: placed.amount,
+            share: record.share(in: list.columns),
+            pictureHeight: list.look == .diary ? 88 : 56)
         }
         .contextMenu { RecordActions(record: record, list: list) }
         .swipeActions {
           // The system draws the symbol in white.
           SiteActions(record: record, list: list, isBrief: true).tint(.gray)
+        }
+      }
+    }
+  }
+
+  /// What happened each day, under the day.
+  private struct RecordDays: View {
+    let list: RecordList
+    let rows: [Record]
+
+    var body: some View {
+      ForEach(list.days(rows), id: \.day) { day in
+        Section {
+          RecordRows(list: list, rows: day.rows, isDated: false)
+        } header: {
+          Text(day.day).step(.sm, emphasis: true)
+            .foregroundStyle(Color("fg", bundle: .tokens))
         }
       }
     }
@@ -411,13 +437,26 @@ private struct RowPlaceholders: View {
       if list.shape.isRanked {
         // The order is the answer, so the headings do not change it.
         Table(rows, selection: $selection) {
-          TableColumn("Position") { Text($0.position.formatted()) }
+          TableColumn("Position") { Text($0.position.formatted()).step(.lg) }
             .width(60)
             .alignment(.trailing)
           TableColumnForEach(list.columns) { column in
             TableColumn(column.label) { cell($0, column) }
               .width(min: 60, ideal: width(of: column))
               .alignment(column.kind.isAmount ? .trailing : .leading)
+          }
+        }
+      } else if list.look == .diary, order.isEmpty {
+        Table(of: Record.self, selection: $selection, sortOrder: $order) {
+          TableColumnForEach(list.columns.filter { $0.kind != .date }) { column in
+            TableColumn(column.label, sortUsing: RecordOrder(column: column)) {
+              cell($0, column)
+            }
+            .width(min: 60, ideal: width(of: column))
+          }
+        } rows: {
+          ForEach(list.days(rows), id: \.day) { day in
+            Section(day.day) { ForEach(day.rows) { TableRow($0) } }
           }
         }
       } else {
@@ -437,9 +476,12 @@ private struct RowPlaceholders: View {
       let text = record.text(column) ?? ""
       return HStack {
         if column == list.columns.first, let picture = list.picture {
-          Picture(record: record, picture: picture).frame(height: 36)
+          Picture(record: record, picture: picture).frame(height: Self.rowHeight(of: list))
         }
         Text(text)
+        if column.kind == .percent, let share = record.share(in: [column]) {
+          Ring(share: share)
+        }
       }
       .frame(height: Self.rowHeight(of: list))
       .help(text)
@@ -449,7 +491,7 @@ private struct RowPlaceholders: View {
     static var inset: CGFloat { 16 }
 
     private static func rowHeight(of list: RecordList) -> CGFloat {
-      list.picture == nil ? 20 : 36
+      list.picture == nil ? 20 : list.look == .diary ? 56 : 36
     }
 
     /// With the headings and all the rows. A table does not say how tall it is, so

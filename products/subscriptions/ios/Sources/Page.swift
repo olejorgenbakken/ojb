@@ -4,10 +4,12 @@ import SwiftUI
 /// A titled list on the page colour.
 struct Page<Content: View>: View {
   let title: String
+  let backing: Backing?
   let content: Content
 
-  init(_ title: String, @ViewBuilder content: () -> Content) {
+  init(_ title: String, behind backing: Backing? = nil, @ViewBuilder content: () -> Content) {
     self.title = title
+    self.backing = backing
     self.content = content()
   }
 
@@ -15,7 +17,7 @@ struct Page<Content: View>: View {
     List { content.listRowBackground(Color.clear) }
       .listStyle(.plain)
       .scrollContentBackground(.hidden)
-      .background(Color("bg", bundle: .tokens))
+      .behind(backing)
       .navigationTitle(title)
   }
 }
@@ -27,11 +29,14 @@ struct Row: View {
   let title: String
   var details: [PlacedDetail] = []
   var amount: String?
+  /// From 0 to 100.
+  var share: Double?
 
   @Environment(\.dynamicTypeSize) private var size
   /// Room for two digits, so the names line up.
-  @ScaledMetric private var positionWidth = 24
-  @ScaledMetric private var pictureHeight = 56
+  @ScaledMetric private var positionWidth = 32
+  @ScaledMetric private var scale = 1
+  var pictureHeight: CGFloat = 56
 
   var body: some View {
     // Not `LabeledContent`: it moves the amount below a label that wraps, and
@@ -42,10 +47,11 @@ struct Row: View {
     layout {
       if let position {
         Text(position.formatted())
+          .step(.lg)
           .monospacedDigit()
           .frame(minWidth: positionWidth, alignment: .leading)
       }
-      picture?.frame(height: pictureHeight)
+      picture?.frame(height: pictureHeight * scale)
       VStack(alignment: .leading) {
         Text(title).step(.base, emphasis: true)
         if !details.isEmpty {
@@ -56,6 +62,9 @@ struct Row: View {
       .frame(maxWidth: .infinity, alignment: .leading)
       if let amount {
         Text(amount)
+      }
+      if let share {
+        Ring(share: share)
       }
     }
     .accessibilityElement(children: .combine)

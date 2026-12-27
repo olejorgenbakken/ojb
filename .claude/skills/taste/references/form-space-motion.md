@@ -13,6 +13,8 @@ spacing is wrong, and there is nothing else to blame.
   set, floating layers included. The one exception is `[data-tone]` in
   `@ojb/tokens/tone.css`, the colour of a picture behind the page about it, in
   `soft`. The text stands on one even tone and not on the picture.
+  On iPhone and Mac a wide picture also fades at its top edge, under the clock and
+  the buttons; see `icons-and-imagery.md`.
 - **Density is airy**, in apps as well as on websites.
 - **`prefers-reduced-motion`** disables all non-essential motion, in every voice.
 - **Radius and motion are the voice's**, not this file's — see `voices.md`. They
