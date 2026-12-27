@@ -118,10 +118,10 @@ private struct SpotPage: View {
                 }
                 VStack(alignment: .leading) {
                   Text(Library.name(swap.to))
-                  Text(Library.name(swap.from)).font(.sans(13, .caption)).foregroundStyle(.secondary)
+                  Text("Instead of \(Library.name(swap.from))")
+                    .font(.sans(13, .caption)).foregroundStyle(.secondary)
                 }
-              }.accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(Library.name(swap.to)) instead of \(Library.name(swap.from))")
+              }.accessibilityElement(children: .combine)
             }
             .onDelete { rows in
               for swap in rows.map({ swaps[$0] }) { spot.swaps[swap.plan]?[swap.from] = nil }
