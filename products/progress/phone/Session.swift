@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 struct Session: View {
   @Environment(Model.self) private var model
@@ -147,7 +148,9 @@ private struct SetPage: View {
       }
     }
     .padding(.horizontal, 20).padding(.bottom, 12)
-    .background { lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14)) }
+    .background {
+      if lift.hasStage { lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14)) }
+    }
     .onScene()
     .sensoryFeedback(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
   }
@@ -192,13 +195,18 @@ private struct SetPage: View {
     } else {
       Text("Reps left").font(.sans(20, .title3, bold: true)).frame(
         maxWidth: .infinity, alignment: .leading)
+      if store.log.hasNeverAnswered {
+        Text("How many more were possible").foregroundStyle(.secondary)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 6)
+      }
       HStack(spacing: 8) {
         ForEach(0..<5) { left in
           let button = Button {
             withAnimation { store.done(left: left) }
           } label: {
-            Text(left == 4 ? "4+" : "\(left)").font(.sans(24, .title2, bold: true)).frame(
-              maxWidth: .infinity, minHeight: 56)
+            Text(left == 4 ? "4+" : "\(left)").font(.sans(24, .title2, bold: true)).lineLimit(1)
+              .minimumScaleFactor(0.6).frame(maxWidth: .infinity, minHeight: 56)
           }.buttonBorderShape(.roundedRectangle(radius: 20))
           if left == Coach.aim {
             button.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
@@ -207,6 +215,8 @@ private struct SetPage: View {
           }
         }
       }
+      // Five have to fit beside each other, and they are large already.
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
   }
   private func number(
@@ -227,6 +237,9 @@ private struct SetPage: View {
 private struct Rest: View {
   var from: Date, until: Date, next: String, symbol: String
   private let store = Store.shared
+  @Environment(\.openURL) private var openURL
+  @Environment(\.scenePhase) private var phase
+  @State private var permission: UNAuthorizationStatus?
   var body: some View {
     VStack(spacing: 0) {
       Text(timerInterval: from...until, countsDown: true).font(.sans(88, .largeTitle, bold: true))
@@ -247,8 +260,22 @@ private struct Rest: View {
             .frame(maxWidth: .infinity).padding(.vertical, 8)
         }.buttonStyle(.glassProminent).foregroundStyle(Color.onGo)
       }
+      if permission == .notDetermined {
+        Text("A notification says when the rest is over").font(.sans(15, .subheadline))
+          .foregroundStyle(.secondary).multilineTextAlignment(.center)
+          .fixedSize(horizontal: false, vertical: true).padding(.top, 12)
+      } else if permission == .denied {
+        Button("Notifications are off", systemImage: "bell.slash") {
+          if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+        }.font(.sans(15, .subheadline)).tint(.secondary).frame(minHeight: 44)
+      }
     }
     .restEnds(until)
+    // The answer is given in an alert or in Settings, and both make the app active again.
+    .task(id: phase) {
+      permission = await UNUserNotificationCenter.current().notificationSettings()
+        .authorizationStatus
+    }
   }
 }
 
@@ -336,8 +363,21 @@ private struct Summary: View {
     let records = workout.records(before: store.log)
     let last = trained.entries.flatMap(\.working).map(\.at).max() ?? workout.began
     VStack(spacing: 20) {
-      Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35).frame(
-        maxHeight: .infinity)
+      if Shown.body.isOn {
+        Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35).frame(
+          maxHeight: .infinity)
+      } else {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 16) {
+            ForEach(workout.entries.filter { !$0.done.isEmpty }, id: \.lift.id) { entry in
+              HStack(spacing: 14) {
+                ExercisePicture(entry.lift, 60)
+                Text(entry.lift.name).fontWeight(.medium)
+              }
+            }
+          }.frame(maxWidth: .infinity, alignment: .leading)
+        }.scrollBounceBehavior(.basedOnSize)
+      }
       Facts {
         Fact(
           .symbol("square.stack.3d.up.fill", .go),

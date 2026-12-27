@@ -4,8 +4,8 @@ Training and food for iPhone and Apple Watch.
 
 Training works: the app plans the session, chooses the weights, and keeps what is
 logged in a file on the device. Phone and watch each have their own until they are
-joined through Supabase. Food, weight and balance are still a sketch with made-up
-figures, and Apple Health is not connected.
+joined through Supabase. Training on the watch saves each session in Health as a workout. Food,
+weight and balance are still a sketch with made-up figures, and the phone does not use Health.
 
 ## Run it
 
@@ -22,7 +22,7 @@ the rest, since `-session` and `-sets` write to the real file without it. `-sets
 logs four sets, and `-quiet YES` asks for no permission.
 
 Pages open directly: `-tab training|food|body`, `-session`, `-pain`,
-`-changes`, `-icons`, `-add`, `-tab training -library all` and
+`-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Training on the watch, and `-show amount` in Food. `-tab training -goal strength` opens
 the goal, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
@@ -30,6 +30,64 @@ the goal, `-minutes 45` sets its length, and `-filter YES` with the library open
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
 `-sets 5 -shorter YES -rest YES` with it shows what is said when the movement got smaller,
 `-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
+
+`SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
+booted.
+
+`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO` and `-body NO`
+open the app without them.
+
+## What can be left out
+
+The eye on Today, and on the first page of the welcome, opens a switch for each thing in `shared/Shown.swift`. Everything is on
+until it is turned off, and what is off is gone from every page, with nothing about it left.
+
+| Off                    | What goes                                                          |
+| ---------------------- | ------------------------------------------------------------------ |
+| Food                   | The tab, and what to eat next                                      |
+| Calories               | Every number of them, the week, and eaten against burned           |
+| Protein, carbs and fat | The bars, and the grams in each meal                               |
+| Weight                 | The number, the curve, the goal and the pace                       |
+| Sleep and pulse        | Recovery                                                           |
+| Body                   | The body, except where it does an exercise. Muscles become letters |
+
+Training is decided in the same way whatever is off. The watch has its own switches on the
+last page of each app, since it does not share anything with the phone yet.
+
+A page that shows one of these asks `Shown.weight.isOn` and so on, also for what VoiceOver
+says and for a reason that names it.
+
+## The first launch
+
+The phone asks for what the plan is made from, one choice on each page: the goal, the place,
+what comes first and the longest session. The last page is the session they give. Everything is chosen
+already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The
+watch opens at a session that is ready to start. The rest is explained where it is first used.
+
+`-new YES` shows it again, and saves no training. `-step 1` to `-step 4` opens a later page, with
+`-goal strength` or `-place home` chosen, and
+`-press start`, `later` or `skip` leaves it from there. `-tab today`, `-session`, `-sets 1` and
+`-rest YES` go past it, to the app, the first set and the first rest.
+
+| Where             | What only a new person sees                 | Until                               |
+| ----------------- | ------------------------------------------- | ----------------------------------- |
+| Today, phone      | The assumed goal, if the welcome is skipped | A goal is chosen or training begins |
+| Today, watch      | The assumed goal, in place of how rested    | The same                            |
+| Reps left, both   | What the number means                       | The first answer                    |
+| First set, watch  | Health and motion, asked for by the system  | The permissions are answered        |
+| First rest, phone | What the notification is for                | The permission is answered          |
+
+Food and Body, and Food on the watch, say "Example" while their figures are made up. The word
+goes when the figures do.
+
+A change to one of these places, a new permission or a new default is not done before it
+has been seen with `-new YES` on both devices:
+
+- Start works without choosing anything first, and Skip leads to a session that is ready
+- Something new that changes the plan has its page in the welcome, or a default that needs none
+- A permission is asked for where it is used, never at launch
+- No made-up figure looks like the person's own
+- Nothing is explained twice, or after it has been used
 
 ## What is where
 
@@ -42,6 +100,28 @@ the place, `-move YES` with `-show session` plays a recorded set to the counter 
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/`. `shared/Theatre.swift` is its light and camera, for the apps
   and the pictures alike, and `shared/Space.swift` is the empty room of each place
+
+## Release
+
+`Progress.xcodeproj` builds everything. A folder is a part of the app, so a new Swift file needs no
+change there, except that the Food app names what it takes from `shared/`. The project goes to
+the App Store as one app: Progress, with Training for the watch inside it.
+
+```sh
+products/progress/release.sh check
+products/progress/release.sh
+```
+
+The first builds without signing and says what App Store review would stop. The second does the
+same, then signs with `APPLE_TEAM_ID` from `.env.local`, asks, and uploads.
+
+- `store/listing.md`: the texts on the product page
+- `store/answers.md`: privacy, age rating, notes for review, and where each of Apple's rules is met
+- `store/privacy.md`: the privacy policy. The app shows the same file
+- `store/pricing.md`: a proposal for how the app can earn
+
+Change `privacy.md` and `answers.md` together with anything that reads new data or sends
+something.
 
 ## How repetitions are counted
 
@@ -61,8 +141,8 @@ Where it cannot count, the planned number stays, as before:
   `Exercise.movesWrist` has the list
 - Lunges and one leg at a time. The number is for each side, and the watch feels both legs
 - The screen went to sleep during the set, and Health was not allowed. Only a workout may go on with
-  the wrist down, so `watch/training/Awake.swift` starts one for the session. Nothing is read from
-  Health or saved there. It may end a workout in Apple's own app
+  the wrist down, so `watch/training/Awake.swift` starts one for the session. It is saved in Health
+  with heart rate and energy, unless no set was logged. It may end a workout in Apple's own app
 
 ### What it learns
 

@@ -33,6 +33,15 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
 - **A figure is calculated, never guessed by a language model.** A day without a log
   is unknown, never zero.
 
+## Apple
+
+- **Health is approved, and the platform is to be used in full.** His words: "health integration is
+  approved. i want full use of the plattform".
+- **The app has to meet what Apple asks for on the App Store, and keep meeting it.**
+  `products/progress/release.sh check` says what is missing.
+- Provisional: privacy and the note about seeing a doctor are on the page for what is shown. How the
+  app earns is a proposal in `store/pricing.md`, and nothing of it is decided.
+
 ## Where it differs from the rest of the repo
 
 | Subject       | Here                                                                                   |
@@ -100,6 +109,23 @@ Offered and not chosen: grey plates.
 - **How to do an exercise is two to four short points**, with a link to the original.
   Offered and not chosen: the whole text.
 
+## What a person can leave out
+
+He asked for the app to be more personal without losing what it is for, and for a way to turn
+off what is hard for someone who is sensitive about their body. How was chosen while he was
+away, so it is provisional:
+
+- Six switches: food, calories, nutrients, weight, sleep and pulse, and the body. All are on to
+  begin with. They are separate, because someone may want protein without calories.
+- What is off is gone everywhere, also from VoiceOver and from reasons. No empty place, no
+  "hidden", and the app never offers to turn it on again.
+- The page is called Shown. It does not ask why, and there is no "sensitive" mode, since that
+  would name the person instead of the choice.
+- The eye is on the first page of the welcome too, since the body is shown on the third.
+- Training is the same whatever is off.
+- The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
+  letters.
+
 ## The watch
 
 **Two apps, Training and Food**, as Apple does with Clock. Each opens at what it is
@@ -114,8 +140,8 @@ away, so it is provisional:
 - "Reps left" is one number for the crown, from 0 to 4+ and 2 to begin with, beside a check.
   Five buttons were 28 pt wide on 40 mm, which is Apple's least.
 - End shows the summary first when a set is logged, as on the phone.
-- A session is a workout to the watch, so it counts with the wrist down. He agreed to that. Nothing
-  is read from Health or saved there.
+- A session is a workout to the watch, so it counts with the wrist down. He agreed to that. It is
+  saved in Health, and left out when no set was logged.
 
 **It learns when the number is changed, and guides form**, which he also asked for. How is
 provisional:
