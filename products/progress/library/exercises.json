@@ -8048,34 +8048,6 @@
   ]
  },
  {
-  "id": "butterfly",
-  "name": "Butterfly",
-  "also": [],
-  "family": "Fly",
-  "kind": "strength",
-  "main": [
-   "chest"
-  ],
-  "helps": [],
-  "load": "machine",
-  "needs": [],
-  "joints": "isolation",
-  "how": [
-   "Sit with your back flat on the pad and your upper arms parallel to the floor",
-   "Push the handles together slowly, squeeze your chest and hold for a second",
-   "Return slowly until your chest is fully stretched"
-  ],
-  "howFrom": {
-   "source": "free-exercise-db",
-   "id": "Butterfly"
-  },
-  "sources": [
-   "free-exercise-db/Butterfly",
-   "wger/135",
-   "wger/2702"
-  ]
- },
- {
   "id": "butterfly-narrow-grip",
   "name": "Butterfly narrow grip",
   "also": [],
@@ -30838,7 +30810,8 @@
    "Pec deck",
    "Pec deck machine",
    "Chest fly machine",
-   "Machine chest fly"
+   "Machine chest fly",
+   "Butterfly"
   ],
   "family": "Fly",
   "kind": "strength",
@@ -30852,18 +30825,20 @@
   "needs": [],
   "joints": "isolation",
   "how": [
-   "Sit in the machine with a straight back",
-   "Do the movement slowly"
+   "Sit with your back flat on the pad and your upper arms parallel to the floor",
+   "Push the handles together slowly, squeeze your chest and hold for a second",
+   "Return slowly until your chest is fully stretched"
   ],
   "howFrom": {
-   "source": "wger",
-   "id": "926",
-   "licence": "CC-BY-SA 4",
-   "by": "novadani"
+   "source": "free-exercise-db",
+   "id": "Butterfly"
   },
   "sources": [
    "movekit/machine-pec-fly",
+   "free-exercise-db/Butterfly",
    "wger/926",
+   "wger/135",
+   "wger/2702",
    "wger/1904"
   ]
  },

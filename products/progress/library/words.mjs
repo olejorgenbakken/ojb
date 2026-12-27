@@ -326,6 +326,7 @@ export const JOINED = [
     "free-exercise-db/Standing_Bradford_Press",
   ],
   ["movekit/cable-chest-press", "free-exercise-db/Standing_Cable_Chest_Press"],
+  ["movekit/machine-pec-fly", "free-exercise-db/Butterfly"],
   ["movekit/cable-pec-fly", "free-exercise-db/Cable_Crossover"],
   [
     "free-exercise-db/Standing_Dumbbell_Calf_Raise",
