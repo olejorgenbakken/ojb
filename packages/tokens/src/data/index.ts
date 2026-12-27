@@ -9,6 +9,7 @@ import {
   COLUMN_MARKS,
   KINDS,
   PICTURES,
+  LIST_ICONS,
   SECTION_ICONS,
   SHAPES,
   VALUE_MARKS,
@@ -105,6 +106,11 @@ export function sectionIcon(slug: string): Icon {
   return SECTION_ICONS[slug] ?? "list";
 }
 
+/** What a list is known by, among the others in its section. */
+export function listIcon(title: string): Icon {
+  return LIST_ICONS[title] ?? "list";
+}
+
 /**
  * One thing said about a row. The label is what its icon stands for, and the
  * text is empty when the icon says it all.
@@ -156,11 +162,18 @@ export function place(list: Columns, row: Row) {
   };
 }
 
-/** What is known about one thing, after its name. Missing values are left out. */
+/**
+ * What is known about one thing, after its name. Missing values are left out.
+ * One with a mark can be said in a line under the name.
+ */
 export function facts(columns: ReadonlyArray<Column>, row: Row) {
   return columns.slice(1).flatMap((column) => {
     const text = format(row[column.name], column.kind);
-    return text ? { column, text, link: linkOf(row, column) } : [];
+    const link = linkOf(row, column);
+    const said = detail(row, column);
+    return text
+      ? { column, text, link, said: said?.mark && !link ? said : undefined }
+      : [];
   });
 }
 

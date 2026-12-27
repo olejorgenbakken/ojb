@@ -10,6 +10,7 @@
     "./voice": "./src/voice/index.ts",
     "./oklch": "./src/oklch/index.ts",
     "./quiet.css": "./src/voice/quiet.css",
+    "./soft.css": "./src/voice/soft.css",
     "./playful.css": "./src/voice/playful.css",
     "./base.css": "./src/base/base.css"
   },

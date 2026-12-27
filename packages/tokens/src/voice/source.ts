@@ -48,8 +48,8 @@ export const STILL: Motion = { duration: "0s", easing: "linear" };
  *
  * **Colour and type are missing on purpose.** Both axes are product-owned —
  * that is decided — but the playful voice's hue and its display font are not,
- * and this package does not invent a taste. Until they are named, both voices
- * share one palette and one type scale, and `voices.md` lists them as open.
+ * and this package does not invent a taste. Until they are named, every
+ * voice shares one palette and one type scale, and `voices.md` lists them as open.
  */
 export const VOICES = [
   {
@@ -57,6 +57,16 @@ export const VOICES = [
     note: "The stated taste, unchanged. A dashboard, a tool, anything whose job is to be read rather than enjoyed.",
     radius: { surface: "0", control: "0" },
     motion: STILL,
+    celebration: STILL,
+  },
+  {
+    name: "soft",
+    note: "An app that is opened every day and is mostly pictures and lists. As grey as quiet, with round corners, and it answers when it is pointed at.",
+    // The surface is one step rounder than what sits on it, so a control near
+    // the corner of a panel follows the curve instead of cutting it.
+    radius: { surface: "var(--space-sm)", control: "var(--space-xs)" },
+    motion: { duration: "150ms", easing: "cubic-bezier(0.2, 0, 0, 1)" },
+    // Nothing in it is won.
     celebration: STILL,
   },
   {

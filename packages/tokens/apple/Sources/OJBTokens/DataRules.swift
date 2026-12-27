@@ -80,22 +80,32 @@ public enum RecordIcon: String, Sendable {
   case book
   case bookmark
   case circleCheck = "circle-check"
+  case circleUser = "circle-user"
   case clapperboard
   case clock
   case creditCard = "credit-card"
+  case database
   case eye
+  case film
   case gamepad2 = "gamepad-2"
+  case gift
   case heart
   case house
+  case library
   case list
   case listMusic = "list-music"
+  case lockOpen = "lock-open"
   case mic
+  case micVocal = "mic-vocal"
+  case eighthNotes = "eighth-notes"
   case play
   case rotateCcwClock = "rotate-ccw-clock"
   case squarePlay = "square-play"
   case star
   case thumbsDown = "thumbs-down"
   case trophy
+  case tv
+  case userPlus = "user-plus"
   case users
 
   /// The name of the SF Symbol.
@@ -105,22 +115,32 @@ public enum RecordIcon: String, Sendable {
     case .book: "book.closed"
     case .bookmark: "bookmark"
     case .circleCheck: "checkmark.circle"
-    case .clapperboard: "film"
+    case .circleUser: "person.crop.circle"
+    case .clapperboard: "movieclapper"
     case .clock: "clock"
     case .creditCard: "creditcard"
+    case .database: "cylinder.split.1x2"
     case .eye: "eye"
+    case .film: "film"
     case .gamepad2: "gamecontroller"
+    case .gift: "gift"
     case .heart: "heart"
     case .house: "house"
+    case .library: "books.vertical"
     case .list: "list.bullet"
     case .listMusic: "music.note.list"
+    case .lockOpen: "lock.open"
     case .mic: "mic"
+    case .micVocal: "music.mic"
+    case .eighthNotes: "music.note"
     case .play: "play"
     case .rotateCcwClock: "clock.arrow.circlepath"
     case .squarePlay: "play.rectangle"
     case .star: "star"
     case .thumbsDown: "hand.thumbsdown"
     case .trophy: "trophy"
+    case .tv: "tv"
+    case .userPlus: "person.badge.plus"
     case .users: "person.2"
     }
   }
@@ -132,11 +152,35 @@ public enum RecordIcon: String, Sendable {
       case "books": .book
       case "film-and-tv": .clapperboard
       case "games": .gamepad2
+      case "home": .house
       case "music": .listMusic
       case "podcasts": .mic
+      case "profiles": .circleUser
       case "subscriptions": .creditCard
       case "updates": .rotateCcwClock
       case "youtube": .squarePlay
+      default: .list
+      }
+  }
+
+  /// What a list is known by, among the others in its section.
+  public init(list title: String) {
+    self =
+      switch title {
+      case "Achievements": .trophy
+      case "Artists": .micVocal
+      case "Channels": .users
+      case "Films": .film
+      case "Game profiles": .gamepad2
+      case "Latest": .clock
+      case "Library": .library
+      case "Series": .tv
+      case "Sources": .database
+      case "Suggested": .userPlus
+      case "Tracks": .eighthNotes
+      case "Videos": .play
+      case "Watchlist": .bookmark
+      case "Wishlist": .gift
       default: .list
       }
   }

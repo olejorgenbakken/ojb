@@ -21,7 +21,7 @@ interface ShapeRules {
   readonly isRanked: boolean;
 }
 
-/** The proportions of a frame. A picture is fitted inside it, never cropped. */
+/** The proportions of a frame. A picture fills it, so a row is even. */
 interface PictureRules {
   readonly width: number;
   readonly height: number;
@@ -55,22 +55,32 @@ export const ICONS = {
   book: "book.closed",
   bookmark: "bookmark",
   "circle-check": "checkmark.circle",
-  clapperboard: "film",
+  "circle-user": "person.crop.circle",
+  clapperboard: "movieclapper",
   clock: "clock",
   "credit-card": "creditcard",
+  database: "cylinder.split.1x2",
   eye: "eye",
+  film: "film",
   "gamepad-2": "gamecontroller",
+  gift: "gift",
   heart: "heart",
   house: "house",
+  library: "books.vertical",
   list: "list.bullet",
   "list-music": "music.note.list",
+  "lock-open": "lock.open",
   mic: "mic",
+  "mic-vocal": "music.mic",
+  "eighth-notes": "music.note",
   play: "play",
   "rotate-ccw-clock": "clock.arrow.circlepath",
   "square-play": "play.rectangle",
   star: "star",
   "thumbs-down": "hand.thumbsdown",
   trophy: "trophy",
+  tv: "tv",
+  "user-plus": "person.badge.plus",
   users: "person.2",
 } as const satisfies Record<string, string>;
 
@@ -110,11 +120,31 @@ export const SECTION_ICONS: Readonly<Record<string, Icon>> = {
   books: "book",
   "film-and-tv": "clapperboard",
   games: "gamepad-2",
+  home: "house",
   music: "list-music",
   podcasts: "mic",
+  profiles: "circle-user",
   subscriptions: "credit-card",
   updates: "rotate-ccw-clock",
   youtube: "square-play",
+};
+
+/** By the list's title in the database, where a section has more than one. */
+export const LIST_ICONS: Readonly<Record<string, Icon>> = {
+  Achievements: "trophy",
+  Artists: "mic-vocal",
+  Channels: "users",
+  Films: "film",
+  "Game profiles": "gamepad-2",
+  Latest: "clock",
+  Library: "library",
+  Series: "tv",
+  Sources: "database",
+  Suggested: "user-plus",
+  Tracks: "eighth-notes",
+  Videos: "play",
+  Watchlist: "bookmark",
+  Wishlist: "gift",
 };
 
 export type Kind = keyof typeof KINDS;

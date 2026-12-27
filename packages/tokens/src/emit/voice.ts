@@ -15,7 +15,7 @@ import type { Motion, Voice } from "../voice/index.ts";
 import { STILL, VOICES } from "../voice/index.ts";
 import type { GeneratedFile } from "./file.ts";
 
-/** `voice/quiet.css` and `voice/playful.css`. */
+/** One file per voice, such as `voice/quiet.css`. */
 export function emitVoices(): ReadonlyArray<GeneratedFile> {
   return VOICES.map((voice) => ({
     path: `packages/tokens/src/voice/${voice.name}.css`,
