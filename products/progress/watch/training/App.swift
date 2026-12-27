@@ -140,9 +140,13 @@ struct Places: View {
           }
         }
         ForEach(missing, id: \.from.id) { swap in
-          Label(swap.to.name, systemImage: "arrow.turn.down.right").font(.footnote)
-            .labelIconToTitleSpacing(6).lineLimit(2)
-            .frame(maxWidth: .infinity, alignment: .leading)
+          HStack(spacing: 6) {
+            if Lift(swap.to).hasStage {
+              ExercisePicture(Lift(swap.to), 40).accessibilityHidden(true)
+            }
+            Label(swap.to.name, systemImage: "arrow.turn.down.right").font(.footnote)
+              .labelIconToTitleSpacing(6)
+          }.frame(maxWidth: .infinity, alignment: .leading)
         }
         if !missing.isEmpty {
           Button("Swap \(missing.count)") { withAnimation { store.agree(to: missing) } }
@@ -161,12 +165,19 @@ struct Question: View {
   var body: some View {
     if case .swap(_, let from, let to) = change.kind {
       VStack(alignment: .leading, spacing: 4) {
-        Text(Library.name(from)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
-        Label(Library.name(to), systemImage: "arrow.turn.down.right").font(.headline)
-          .labelIconToTitleSpacing(6).lineLimit(2)
-        Label("3 weeks", systemImage: "equal").labelIconToTitleSpacing(6).font(.footnote)
-          .foregroundStyle(.secondary).accessibilityLabel(change.why)
-        Spacer(minLength: 0)
+        ScrollView {
+          VStack(alignment: .leading, spacing: 4) {
+            Text(Library.name(from)).font(.footnote).foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+              if let exercise = Library.shared.byID[to], Lift(exercise).hasStage {
+                ExercisePicture(Lift(exercise), 40).accessibilityHidden(true)
+              }
+              Text(Library.name(to)).font(.headline)
+            }
+            Label("3 weeks", systemImage: "equal").labelIconToTitleSpacing(6).font(.footnote)
+              .foregroundStyle(.secondary).accessibilityLabel(change.why)
+          }.frame(maxWidth: .infinity, alignment: .leading)
+        }
         HStack {
           Button("Keep") { withAnimation { store.answer(change, .no) } }.tint(.gray)
           Button("Swap") { withAnimation { store.answer(change, .yes) } }
