@@ -23,9 +23,12 @@ server.
 - Regulated medical device: no
 - Encryption: only what the system has, so exempt. It is in the build already
 - Category: Health & Fitness
-- Content rights: the app has content from others, under the licences on its Sources page
-- Trader in the EU: a developer who takes payment is normally one. The address, telephone
-  number and e-mail are then shown on the product page
+- Content rights: the app has content from others, under the licences on its Sources page. The
+  exercise texts from wger are CC BY-SA, and are rewritten in our own words before the first upload
+- Price: free, with no in-app purchases
+- Trader in the EU: has to be answered for a free app too. An app that is free and earns nothing
+  normally means not a trader, but the answer is the developer's own. It is asked again before the
+  tip jar. A trader's address, telephone number and e-mail are shown on the product page
 
 ## Notes for review
 
@@ -60,7 +63,8 @@ training in it.
 
 iPhone Duo pictures are required from April 2027 for apps built with the iOS 27.1 SDK or later.
 
-## Not in the first upload
+## One watch app
 
-The Food app for the watch is not part of the iPhone app, and an iPhone app can only bring one
-watch app. It needs its own listing, or to be a page in Training.
+Training is the only one, since an iPhone app can only bring one. Food on the watch is to be
+information in Training, with nothing to log there. When it is built, the notes for review and the
+Health text of the watch app have to say that it reads what was eaten.
