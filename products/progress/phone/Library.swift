@@ -117,7 +117,6 @@ enum Place: Hashable {
   case library(String?)
   case family(Family)
   case exercise(Exercise)
-  case sources
 }
 
 extension View {
@@ -127,7 +126,6 @@ extension View {
       case .library(let muscle): LibraryPage(muscle: muscle)
       case .family(let family): FamilyPage(family: family)
       case .exercise(let exercise): ExercisePage(exercise: exercise)
-      case .sources: Credits()
       }
     }
   }
@@ -139,6 +137,7 @@ struct LibraryPage: View {
   @State private var kind = Exercise.Kind.strength
   @State private var load: String?
   @State private var search = UserDefaults.standard.string(forKey: "find") ?? ""
+  @State private var sources = UserDefaults.standard.bool(forKey: "sources")
   private var library: Library { .shared }
   private var parts: Set<String>? { Muscle.all.first { $0.name == muscle }?.parts }
   private var shown: [Exercise] {
@@ -225,9 +224,10 @@ struct LibraryPage: View {
           ForEach(loads, id: \.self) { Text(Exercise.equipment($0)).tag(String?.some($0)) }
         }.pickerStyle(.menu)
         Divider()
-        NavigationLink("Sources", value: Place.sources)
+        Button("Sources", systemImage: "info.circle") { sources = true }
       }
     }
+    .navigationDestination(isPresented: $sources) { Credits() }
     .onChange(of: kind) { load = nil }
     .task { await library.load() }
   }
