@@ -114,7 +114,7 @@ unavoidable, is in `references/global-first.md`.
 | Charts          | Pattern and shape, not colour                                      |
 | Icons           | Instead of a word they say as clearly. Lucide, SF Symbols on Apple |
 | Imagery         | Full colour, so things are recognised. Never illustrations         |
-| Brand           | No logo. One Lucide glyph as favicon                               |
+| Brand           | A logo is encouraged, whole and checked                            |
 | Loading         | Still shapes where the content will be. No spinner, no motion      |
 | Empty           | One sentence, one action                                           |
 | Language        | English, in everything written                                     |
@@ -167,7 +167,7 @@ reasoning.
 - `references/stack.md` — modernity policy, Solid, Moon, pnpm, the native-API list
 - `references/code.md` — feature folders, TypeScript flags, typed errors, testing
 - `references/accessibility.md` — AA floor, AAA text contrast, the four verification gates
-- `references/icons-and-imagery.md` — Lucide, pictures in colour, no logo
+- `references/icons-and-imagery.md` — Lucide, pictures in colour, and what a brand needs before it ships
 - `references/cli.md` — text-by-default output, dense help, semantic colour, exit codes
 - `references/api.md` — named subpath exports, strict semver, TSDoc and TypeDoc
 - `references/progress.md` — the training and food app: HIG first, green, area colours, the 3D body, one watch app

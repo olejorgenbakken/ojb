@@ -51,8 +51,18 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
   there". There is one watch app.
 - **Signing and uploading happen on GitHub, never on the Mac.** His words: "I don't have the ability to
   sign into xcode on this machine because of company policy". `store/testflight.md` has the steps.
-- The name and the web address are not decided. He wants his own domain, and says the problem is
-  competitors and which domains are free.
+- **The app is called Stabel**, on iPhone and on the watch. It is Norwegian for a stack. Folders,
+  targets and identifiers still say Progress and Training, since nobody sees them.
+- **It has a logo: three slanted slabs, in sand on copper.** Approved. It is a stack and an S, with
+  one slope and upright ends. The drawing is `watch/icons/AppIcon.icon/Assets/icon.svg`, and the
+  copper is nowhere else in the app.
+- **The brand is not finished.** By the list in `icons-and-imagery.md`:
+  - Done 2026-12-28: no app called Stabel in the App Store in seven countries, the app icon seen on
+    an iPhone and drawn in every variant, and the name in the app and the listing.
+  - Open: names outside the App Store, trademark for name and logo, the nearest logos in the same
+    field, 16px, the icon on a watch, the domain, the favicon, the screenshots, and the picture for
+    shared links. `stabel.app` and `stabel.fit` were free, and neither is registered. `stabel.no`
+    and `stabel.com` are taken.
 
 ## Where it differs from the rest of the repo
 

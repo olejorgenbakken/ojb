@@ -129,7 +129,8 @@ Training and Food open from the first two, and have no tab of their own.
 
 `Progress.xcodeproj` builds everything. A folder is a part of the app, so a new Swift file needs no
 change there. The project goes to
-the App Store as one app: Progress, with Training for the watch inside it.
+the App Store as one app: Stabel, for iPhone with the watch app inside it. Its icon is
+`watch/icons/AppIcon.icon`, for both.
 
 ```sh
 products/progress/release.sh check
