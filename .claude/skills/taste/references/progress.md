@@ -84,8 +84,8 @@ Offered and not chosen: grey plates.
 - **It is never cut by the frame it is in.**
 - **It stands in an empty room with no decoration.** There is only the body and what it
   trains with. Detailed rooms were built and turned down: they looked uncanny and random.
-  One seamless surface for each kind of place is derived, and so are its colours: warm at
-  home, blue-grey at a hotel and grey at a gym.
+  One seamless surface for each kind of place is derived.
+- **The room is beige at home, blue-grey at a hotel and grey at a gym.**
 - **The light follows the time of day.**
 - **The view fills the whole screen when training**, with the controls on top of it.
 - **A page or card with the exercise at its top has the colour of the scene.** Grey text on
