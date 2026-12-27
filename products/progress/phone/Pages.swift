@@ -17,6 +17,41 @@ extension View {
   func oneLine(_ scale: CGFloat = 1) -> some View { modifier(OneLine(scale: scale)) }
 }
 
+/// An icon and its words in two columns, or the icon above them at accessibility sizes, where the
+/// words need the whole width.
+struct IconRow<Content: View>: View {
+  var spacing: CGFloat = 14
+  @ViewBuilder var content: Content
+  @Environment(\.dynamicTypeSize) private var size
+  var body: some View {
+    let layout =
+      size.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+      : AnyLayout(HStackLayout(spacing: spacing))
+    layout { content }
+  }
+}
+/// A label in a list, with its icon above the words at accessibility sizes.
+struct RowLabel: LabelStyle {
+  @Environment(\.dynamicTypeSize) private var size
+  func makeBody(configuration: Configuration) -> some View {
+    if size.isAccessibilitySize {
+      IconRow {
+        configuration.icon.foregroundStyle(.tint)
+        configuration.title
+      }
+    } else {
+      Label(configuration)
+    }
+  }
+}
+extension LabelStyle where Self == RowLabel { static var row: RowLabel { .init() } }
+
+extension String {
+  /// Kept on one line, so a figure is never parted from its unit.
+  var whole: String { replacing(" ", with: "\u{a0}") }
+}
+
 /// Facts side by side, or one under the other at accessibility sizes.
 struct Facts<Content: View>: View {
   @ViewBuilder var content: Content
@@ -58,7 +93,7 @@ struct Fact: View {
   @Environment(\.stacked) private var stacked
   init(_ mark: Mark, _ value: String, _ name: String, _ status: Status? = nil) {
     self.mark = mark
-    self.value = value
+    self.value = value.whole
     self.name = name
     self.status = status
   }
@@ -76,10 +111,11 @@ struct Fact: View {
       if stacked {
         HStack(spacing: 14) {
           Icon(mark, size: 38, status: status)
-          Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-          Spacer(minLength: 8)
-          Text(value).font(.sans(17, .body, bold: true)).monospacedDigit()
-            .multilineTextAlignment(.trailing)
+          VStack(alignment: .leading, spacing: 0) {
+            Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            Text(value).font(.sans(17, .body, bold: true)).monospacedDigit()
+          }
+          Spacer(minLength: 0)
         }
       } else {
         VStack(spacing: 6) {
@@ -112,11 +148,14 @@ struct Head: View {
     self.note = note
   }
   var body: some View {
-    HStack(spacing: 8) {
-      Image(systemName: icon).font(.body.weight(.medium)).foregroundStyle(.primary)
-      Text(name).font(.sans(20, .title3, bold: true)).foregroundStyle(.primary)
-      Spacer()
-      if let note { Text(note).font(.sans(15, .subheadline)).foregroundStyle(.secondary) }
+    // A header is dimmed already, so the colours are the whole ones and not a step below it.
+    Ends {
+      HStack(spacing: 8) {
+        Image(systemName: icon).font(.body.weight(.medium))
+        Text(name).font(.sans(20, .title3, bold: true))
+      }.foregroundStyle(Color.primary)
+    } end: {
+      if let note { Text(note).font(.sans(15, .subheadline)).foregroundStyle(Color.secondary) }
     }.textCase(nil)
   }
 }
@@ -295,11 +334,13 @@ struct Today: View {
       .opensPlaces()
       .toolbar {
         Button("Pain", systemImage: "bandage") { pain = true }.tint(.primary)
-        Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }.tint(.primary)
         if Shown.food.isOn {
           Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
         }
-        Button("Shown", systemImage: "eye") { choosing = true }.tint(.primary)
+        Menu("More", systemImage: "ellipsis") {
+          Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }
+          Button("Shown", systemImage: "eye") { choosing = true }
+        }.tint(.primary)
       }
       .sheet(item: $adding) { AddFood(start: $0) }
       .sheet(isPresented: $choosing) {
