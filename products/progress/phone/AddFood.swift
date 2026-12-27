@@ -221,7 +221,7 @@ struct AddFood: View {
     do {
       var request = URLRequest(url: url)
       // They ask every app to say what it is.
-      request.setValue("Progress/1 (party.lmfaole.progress)", forHTTPHeaderField: "User-Agent")
+      request.setValue("Stabel/1 (party.lmfaole.progress)", forHTTPHeaderField: "User-Agent")
       let (data, answer) = try await URLSession.shared.data(for: request)
       let status = (answer as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200 || status == 404 else {
@@ -538,7 +538,7 @@ struct Scanner: View {
           ContentUnavailableView(
             "The camera is off", systemImage: "barcode.viewfinder",
             description: Text(
-              "Turn it on for Progress in Settings, or write the barcode in the search field."))
+              "Turn it on for Stabel in Settings, or write the barcode in the search field."))
         }
       }
       .navigationTitle("Scan").navigationBarTitleDisplayMode(.inline)

@@ -5,6 +5,8 @@ Store Connect asks for is in `answers.md`.
 
 ## Name
 
+Stabel
+
 ## Subtitle
 
 Strength plan that adapts
@@ -19,7 +21,7 @@ workout,gym,lifting,weights,muscle,sets,reps,counter,planner,hypertrophy,dumbbel
 
 ## Description
 
-Progress plans each strength session, chooses the weights, and changes the plan when the figures ask for it. It always says why, and every change can be undone.
+Stabel plans each strength session, chooses the weights, and changes the plan when the figures ask for it. It always says why, and every change can be undone.
 
 TRAINING
 

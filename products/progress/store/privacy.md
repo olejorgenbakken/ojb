@@ -1,6 +1,6 @@
 # Privacy
 
-Progress has no account, no ads and no tracking. The developer receives nothing.
+Stabel has no account, no ads and no tracking. The developer receives nothing.
 
 ## What stays on the device
 
