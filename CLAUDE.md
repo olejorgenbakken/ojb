@@ -200,6 +200,7 @@ session ID, since names change.
 | Rooms, light and camera in 3D                        | `23b7badc-3d44-4001-9706-ed41bdffb8d8` |
 | The body and its movements                           | `da0071ec-5e89-4530-8d42-20ea0a51f600` |
 | Illustrations and icons                              | `c1caab2d-2876-4289-864d-08ffa3b3c2ed` |
+| Graphs                                               | `21e1a1f5-dc13-49af-927f-4a34644bbbbd` |
 
 A new session is for work none of these own. It is closed when the work is in `main`.
 
