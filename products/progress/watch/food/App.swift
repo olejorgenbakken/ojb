@@ -3,141 +3,170 @@ import WatchKit
 
 /// Food on the watch: what is left today, and the usual things one tap away.
 @main struct FoodWatch: App {
-  @State private var day = Day()
-  @State private var path: [Food] =
-    UserDefaults.standard.string(forKey: "show") == "amount" ? [Day.usual[0]] : []
+  @Environment(\.scenePhase) private var phase
+  @State private var path: [Edible] = []
   @State private var page = UserDefaults.standard.integer(forKey: "page")
+  /// What was logged last here, for undoing it.
+  @State private var last: Bite?
+  /// Set again each time the app is looked at, so yesterday is never shown as today.
+  @State private var now = Date.now
+  private let kitchen = Kitchen.shared
   var body: some Scene {
     WindowGroup {
       NavigationStack(path: $path) {
         TabView(selection: $page) {
-          Left(day: day).tag(0)
-          if Shown.nutrients.isOn { Nutrients(day: day).tag(1) }
+          Left(now: now, last: $last).tag(0)
+          if Shown.nutrients.isOn { Eaten(now: now).tag(1) }
           List { Shown.Switches([.calories, .nutrients]) }.tag(2).navigationTitle("Shown")
             .containerBackground(Color.orange.gradient.opacity(0.35), for: .tabView)
         }
         .tabViewStyle(.verticalPage)
-        .navigationDestination(for: Food.self) { food in
-          Amount(food: food) { day.log(food, grams: $0) }
+        .navigationDestination(for: Edible.self) { food in
+          Amount(food: food, grams: kitchen.diary.grams(of: food)) {
+            last = kitchen.log(food, $0)
+            now = .now
+            WKInterfaceDevice.current().play(.success)
+          }
         }
-      }.tint(.orange)
+      }
+      .tint(.orange)
+      .problem()
+      .task {
+        await kitchen.open()
+        #if DEBUG
+          if UserDefaults.standard.string(forKey: "show") == "amount" {
+            path = kitchen.likely(1)
+          }
+        #endif
+      }
+      .onChange(of: phase) {
+        guard phase == .active else { return }
+        now = .now
+        if kitchen.isOpen { Task { await kitchen.refresh() } }
+      }
     }
   }
 }
-struct Food: Hashable {
-  var name: String, symbol: String
-  /// What was eaten last time, which is what it starts at.
-  var grams: Double
-  /// In 100 grams.
-  var kcal: Double, protein: Double, carbs: Double, fat: Double
+extension View {
+  /// Says why something was not saved or read.
+  fileprivate func problem() -> some View {
+    let kitchen = Kitchen.shared
+    return alert(
+      "Not saved",
+      isPresented: Binding {
+        kitchen.problem != nil
+      } set: {
+        if !$0 { kitchen.problem = nil }
+      }
+    ) {
+      Button("OK") {}
+    } message: {
+      Text(kitchen.problem ?? "")
+    }
+  }
 }
-@Observable final class Day {
-  static let usual = [
-    Food(
-      name: "Skyr", symbol: "cup.and.saucer.fill", grams: 250, kcal: 64, protein: 11, carbs: 4,
-      fat: 0.2),
-    Food(
-      name: "Banana", symbol: "carrot.fill", grams: 120, kcal: 88, protein: 1.1, carbs: 20,
-      fat: 0.3),
-    Food(
-      name: "Shake", symbol: "waterbottle.fill", grams: 330, kcal: 67, protein: 9, carbs: 5,
-      fat: 1.2),
-  ]
-  static let target = (kcal: 2480.0, protein: 180.0, carbs: 250.0, fat: 75.0)
-  private(set) var eaten = (kcal: 1340.0, protein: 112.0, carbs: 128.0, fat: 38.0)
-  private(set) var last: (food: Food, grams: Double)?
-  var left: Int { Int((Self.target.kcal - eaten.kcal).rounded()) }
 
-  func log(_ food: Food, grams: Double) {
-    add(food, grams)
-    last = (food, grams)
-    WKInterfaceDevice.current().play(.success)
-  }
-  func undo() {
-    guard let last else { return }
-    add(last.food, -last.grams)
-    self.last = nil
-    WKInterfaceDevice.current().play(.click)
-  }
-  private func add(_ food: Food, _ grams: Double) {
-    let share = grams / 100
-    eaten.kcal += food.kcal * share
-    eaten.protein += food.protein * share
-    eaten.carbs += food.carbs * share
-    eaten.fat += food.fat * share
-  }
-}
-/// Goes when the figures are the person's own.
-struct Example: View {
-  var body: some View { Text("Example").font(.caption2).foregroundStyle(.secondary) }
-}
 struct Left: View {
-  var day: Day
+  var now: Date
+  @Binding var last: Bite?
+  private let kitchen = Kitchen.shared
   var body: some View {
-    VStack(spacing: 6) {
-      if Shown.calories.isOn {
-        HStack(alignment: .firstTextBaseline, spacing: 5) {
-          Text(day.left, format: .number).font(.sans(44, .largeTitle, bold: true))
-            .contentTransition(.numericText())
-          Text("kcal").foregroundStyle(.secondary)
-        }.accessibilityElement(children: .combine).accessibilityLabel("\(day.left) kcal left")
-        Example()
-        Gauge(value: min(day.eaten.kcal, Day.target.kcal), in: 0...Day.target.kcal) {}
-          .gaugeStyle(.accessoryLinearCapacity).tint(.orange).accessibilityHidden(true)
-      }
-      HStack(spacing: 6) {
-        ForEach(Day.usual, id: \.self) { food in
-          NavigationLink(value: food) {
-            VStack(spacing: 4) {
-              Icon(.symbol(food.symbol, .orange), size: 34)
-              Text(
-                Shown.calories.isOn
-                  ? "\(Int(food.kcal * food.grams / 100))" : "\(food.grams.formatted()) g"
-              ).font(.sans(14, .caption, bold: true))
-            }
-            .frame(maxWidth: .infinity, minHeight: 72)
-            .background(Color(white: 0.2), in: .rect(cornerRadius: 16))
-          }.buttonStyle(.plain).accessibilityLabel(food.name)
+    let eaten = kitchen.diary.total(on: now)
+    let targets = kitchen.diary.targets
+    let left = targets.map { Int(($0.kcal - eaten.kcal).rounded()) }
+    ScrollView {
+      VStack(spacing: 8) {
+        if Shown.calories.isOn {
+          HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(abs(left ?? Int(eaten.kcal.rounded())), format: .number)
+              .font(.sans(40, .largeTitle, bold: true))
+              .contentTransition(.numericText())
+            Text(left.map { $0 < 0 ? "kcal over" : "kcal left" } ?? "kcal eaten")
+              .foregroundStyle(.secondary)
+          }.accessibilityElement(children: .combine)
+          if let targets {
+            Gauge(value: min(eaten.kcal, targets.kcal), in: 0...max(1, targets.kcal)) {}
+              .gaugeStyle(.accessoryLinearCapacity).tint(.orange).accessibilityHidden(true)
+          }
         }
-      }
+        ForEach(kitchen.likely(3)) { food in
+          let grams = kitchen.diary.grams(of: food)
+          let amount =
+            Shown.calories.isOn
+            ? (Int((food.per100.kcal * grams / 100).rounded()), "kcal") : (Int(grams), "g")
+          NavigationLink(value: food) {
+            HStack {
+              Icon(kitchen.mark(food), size: 30)
+              Text(food.short).foregroundStyle(.white).lineLimit(2)
+              Spacer(minLength: 6)
+              Text("\(amount.0)\(Shown.calories.isOn ? "" : " g")")
+                .foregroundStyle(.white.opacity(0.75)).monospacedDigit()
+            }
+          }
+          .buttonBorderShape(.roundedRectangle(radius: 14)).controlSize(.small)
+          .accessibilityLabel("\(food.short), \(amount.0) \(amount.1)")
+        }
+        if kitchen.isOpen, targets == nil {
+          VStack(spacing: 6) {
+            Text("No plan yet").fontWeight(.medium)
+            if Health.isThere {
+              Text(
+                "Set up food and log a meal in Progress on iPhone. It arrives through Apple Health."
+              ).font(.footnote).foregroundStyle(.secondary)
+              Button("Get plan") { Task { await kitchen.connect(.food) } }
+            }
+          }.multilineTextAlignment(.center).padding(.top, 8)
+        }
+      }.padding(.horizontal, 4)
     }
     .toolbar {
-      if day.last != nil {
+      if let bite = last {
         ToolbarItem(placement: .topBarLeading) {
-          Button("Undo", systemImage: "arrow.uturn.backward") { withAnimation { day.undo() } }
+          Button("Undo", systemImage: "arrow.uturn.backward") {
+            withAnimation {
+              kitchen.remove([bite])
+              last = nil
+            }
+            WKInterfaceDevice.current().play(.click)
+          }
         }
       }
     }
-    .navigationTitle(Shown.calories.isOn ? "Left" : "Food")
+    .navigationTitle("Food")
     .containerBackground(Color.orange.gradient.opacity(0.35), for: .tabView)
   }
 }
 /// The crown sets how much. It starts at what was eaten last time, so most often it is only Log.
 struct Amount: View {
-  var food: Food
+  var food: Edible
   var log: (Double) -> Void
   @State private var grams: Double
   @Environment(\.dismiss) private var dismiss
-  init(food: Food, log: @escaping (Double) -> Void) {
+  init(food: Edible, grams: Double, log: @escaping (Double) -> Void) {
     self.food = food
     self.log = log
-    _grams = State(initialValue: food.grams)
+    _grams = State(initialValue: grams)
   }
   var body: some View {
     VStack(spacing: 0) {
       HStack(alignment: .firstTextBaseline, spacing: 4) {
-        Text(grams, format: .number).font(.sans(48, .largeTitle, bold: true)).monospacedDigit()
+        Text(grams, format: .number.precision(.fractionLength(0)))
+          .font(.sans(48, .largeTitle, bold: true)).monospacedDigit()
         Text("g").foregroundStyle(.secondary)
       }
       if Shown.calories.isOn {
-        Text("\(Int(food.kcal * grams / 100)) kcal").foregroundStyle(.secondary).monospacedDigit()
+        Text("\(Int((food.per100.kcal * grams / 100).rounded())) kcal").foregroundStyle(.secondary)
+          .monospacedDigit()
       }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .focusable()
-    .digitalCrownRotation($grams, from: 10, through: 1000, by: 10, sensitivity: .medium)
+    .digitalCrownRotation($grams, from: 5, through: 1000, by: 5, sensitivity: .medium)
     .accessibilityElement(children: .combine)
-    .navigationTitle(food.name)
+    .accessibilityAdjustableAction { way in
+      grams = min(1000, max(5, grams + (way == .increment ? 5 : -5)))
+    }
+    .navigationTitle(food.short)
     .containerBackground(Color.orange.gradient.opacity(0.35), for: .navigation)
     .safeAreaInset(edge: .bottom) {
       Button("Log", systemImage: "checkmark") {
@@ -149,29 +178,36 @@ struct Amount: View {
     }
   }
 }
-struct Nutrients: View {
-  var day: Day
+struct Eaten: View {
+  var now: Date
+  private let kitchen = Kitchen.shared
   var body: some View {
-    VStack(spacing: 8) {
-      Example()
-      row("Protein", day.eaten.protein, Day.target.protein)
-      row("Carbs", day.eaten.carbs, Day.target.carbs)
-      row("Fat", day.eaten.fat, Day.target.fat)
+    let eaten = kitchen.diary.total(on: now)
+    let targets = kitchen.diary.targets
+    ScrollView {
+      VStack(spacing: 12) {
+        row("Protein", eaten.protein, targets?.protein)
+        row("Carbs", eaten.carbs, targets?.carbs)
+        row("Fat", eaten.fat, targets?.fat)
+        row("Fibre", eaten.fibre ?? 0, targets?.fibre)
+      }.padding(.horizontal, 12)
     }
-    .padding(.horizontal, 12)
     .navigationTitle("Eaten")
     .containerBackground(Color.orange.gradient.opacity(0.35), for: .tabView)
   }
-  private func row(_ name: String, _ eaten: Double, _ target: Double) -> some View {
+  private func row(_ name: String, _ eaten: Double, _ target: Double?) -> some View {
     VStack(spacing: 4) {
       HStack(alignment: .firstTextBaseline) {
         Text(name)
         Spacer()
-        Text("\(Int(eaten))").font(.title3.weight(.semibold)).monospacedDigit()
-        Text("/ \(Int(target)) g").foregroundStyle(.secondary).monospacedDigit()
+        Text("\(Int(eaten.rounded()))").font(.title3.weight(.semibold)).monospacedDigit()
+        Text(target.map { "/ \(Int($0.rounded())) g" } ?? "g").foregroundStyle(.secondary)
+          .monospacedDigit()
       }
-      Gauge(value: min(eaten, target), in: 0...target) {}
-        .gaugeStyle(.accessoryLinearCapacity).tint(.orange).accessibilityHidden(true)
+      if let target, target > 0 {
+        Gauge(value: min(eaten, target), in: 0...target) {}
+          .gaugeStyle(.accessoryLinearCapacity).tint(.orange).accessibilityHidden(true)
+      }
     }.accessibilityElement(children: .combine)
   }
 }

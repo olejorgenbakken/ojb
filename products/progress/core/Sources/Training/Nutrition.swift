@@ -1,0 +1,122 @@
+import Foundation
+
+/// Energy in kcal, the rest in grams.
+nonisolated struct Nutrients: Codable, Hashable, Sendable {
+  var kcal = 0.0, protein = 0.0, carbs = 0.0, fat = 0.0
+  /// Nothing when the source does not say, which is not the same as none.
+  var fibre: Double?
+
+  static func + (a: Self, b: Self) -> Self {
+    Self(
+      kcal: a.kcal + b.kcal, protein: a.protein + b.protein, carbs: a.carbs + b.carbs,
+      fat: a.fat + b.fat,
+      fibre: a.fibre == nil && b.fibre == nil ? nil : (a.fibre ?? 0) + (b.fibre ?? 0))
+  }
+  static func * (a: Self, by: Double) -> Self {
+    Self(
+      kcal: a.kcal * by, protein: a.protein * by, carbs: a.carbs * by, fat: a.fat * by,
+      fibre: a.fibre.map { $0 * by })
+  }
+}
+
+/// Something that can be eaten, as its source describes it.
+nonisolated struct Edible: Codable, Hashable, Identifiable, Sendable {
+  struct Portion: Codable, Hashable, Sendable { var name: String, grams: Double }
+  enum Source: Sendable { case table, product, own }
+
+  /// The number in the food table, "off:" and the barcode for a product from Open Food Facts, or
+  /// "own:" and anything for one that was typed in.
+  var id: String
+  var name: String
+  /// Other words it can be found by, with its Norwegian and Latin names.
+  var words: String?
+  var per100: Nutrients
+  /// The rest of what is in 100 g. One that is missing is not known, which is not the same as none.
+  var more: [Nutrient: Double]?
+  var portions: [Portion] = []
+  /// The front of the pack, for a product from Open Food Facts.
+  var picture: URL?
+  /// What it is, as in library/kinds.json. Nothing when its name is all there is to go by.
+  var kind: String?
+
+  var source: Source {
+    id.hasPrefix("off:") ? .product : id.hasPrefix("own:") ? .own : .table
+  }
+  /// What one helping most likely is, before any of it has been eaten.
+  var helping: Double {
+    (portions.first { $0.name == "portion" } ?? portions.first { $0.grams >= 40 })?.grams ?? 100
+  }
+}
+
+/// Something that was eaten. It keeps its own copy of the food, so the past never changes.
+nonisolated struct Bite: Codable, Hashable, Identifiable, Sendable {
+  var id = UUID()
+  var at: Date, food: Edible, grams: Double
+  var changed: Date
+  var isGone = false
+  init(_ food: Edible, _ grams: Double, at: Date) {
+    (self.food, self.grams, self.at, changed) = (food, grams, at, at)
+  }
+  var nutrients: Nutrients { food.per100 * (grams / 100) }
+}
+
+/// What was eaten together. It always holds something.
+nonisolated struct Serving: Hashable, Identifiable, Sendable {
+  var bites: [Bite]
+  var id: UUID { bites[0].id }
+  var at: Date { bites[0].at }
+  var nutrients: Nutrients { bites.reduce(Nutrients()) { $0 + $1.nutrients } }
+  var foods: Set<String> { Set(bites.map(\.food.id)) }
+
+  /// What was eaten within half an hour of each other is one meal.
+  static func all(_ bites: [Bite]) -> [Serving] {
+    bites.reduce(into: []) { plates, bite in
+      if let last = plates.last?.bites.last, bite.at.timeIntervalSince(last.at) <= 1800 {
+        plates[plates.count - 1].bites.append(bite)
+      } else {
+        plates.append(Serving(bites: [bite]))
+      }
+    }
+  }
+}
+
+nonisolated struct Weighing: Codable, Hashable, Identifiable, Sendable {
+  var id = UUID()
+  var at: Date, kg: Double
+  /// It is read again from Health each time, so one that is removed there is removed here.
+  var isFromHealth = false
+}
+
+/// Something the body does every day or night: sleep, steps, pulse, heart rate variability.
+nonisolated struct Vital: Hashable, Sendable {
+  struct Day: Hashable, Identifiable, Sendable {
+    var date: Date, value: Double
+    var id: Date { date }
+  }
+  /// The oldest first, and none for a day without a figure.
+  var days: [Day] = []
+
+  /// The average of the last days. Three days are the least that say it.
+  func average(_ count: Int, at now: Date) -> Double? {
+    let some = days.filter { $0.date > now - Double(count) * 86_400 && $0.date <= now }
+    return some.count < 3 ? nil : some.reduce(0) { $0 + $1.value } / Double(some.count)
+  }
+  /// What it mostly is, from the four weeks before this one. Two weeks are the least that say it.
+  func usual(at now: Date) -> ClosedRange<Double>? {
+    let old = days.filter { $0.date > now - 35 * 86_400 && $0.date <= now - 7 * 86_400 }
+      .map(\.value)
+    guard old.count >= 14 else { return nil }
+    let mean = old.reduce(0, +) / Double(old.count)
+    let spread = (old.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(old.count)).squareRoot()
+    return mean - spread...mean + spread
+  }
+}
+
+/// Something that would help now, with figures.
+nonisolated enum Advice: Hashable, Sendable {
+  case weigh(days: Int?)
+  case protein(average: Int, target: Int)
+  case fibre(average: Int, target: Int)
+  case sleep(hours: Double)
+  case steps(average: Int, target: Int)
+}

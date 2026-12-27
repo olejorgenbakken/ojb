@@ -4,8 +4,11 @@ Training and food for iPhone and Apple Watch.
 
 Training works: the app plans the session, chooses the weights, and keeps what is
 logged in a file on the device. Phone and watch each have their own until they are
-joined through Supabase. Training on the watch saves each session in Health as a workout. Food,
-weight and balance are still a sketch with made-up figures, and the phone does not use Health.
+joined through Supabase. Training on the watch saves each session in Health as a workout.
+Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
+
+Food and weight work too, on the phone and in the food app on the watch. They share food and the
+plan through [Apple Health](#apple-health).
 
 ## Run it
 
@@ -17,11 +20,11 @@ products/progress/run.sh phone
 products/progress/run.sh watch
 ```
 
-`-example YES` shows eight weeks of made-up training that is never saved. Use it with
+`-example YES` shows eight weeks of made-up training and food that is never saved. Use it with
 the rest, since `-session` and `-sets` write to the real file without it. `-sets 4`
 logs four sets, and `-quiet YES` asks for no permission.
 
-Pages open directly: `-tab training|food|body`, `-session`, `-pain`,
+Pages open directly: `-tab plan|training|food|body`, `-session`, `-pain`,
 `-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Training on the watch, and `-show amount` in Food. `-tab training -goal strength` opens
@@ -44,7 +47,7 @@ until it is turned off, and what is off is gone from every page, with nothing ab
 
 | Off                    | What goes                                                          |
 | ---------------------- | ------------------------------------------------------------------ |
-| Food                   | The tab, and what to eat next                                      |
+| Food                   | Its page, what to eat next and its part of the plan                |
 | Calories               | Every number of them, the week, and eaten against burned           |
 | Protein, carbs and fat | The bars, and the grams in each meal                               |
 | Weight                 | The number, the curve, the goal and the pace                       |
@@ -55,7 +58,8 @@ Training is decided in the same way whatever is off. The watch has its own switc
 last page of each app, since it does not share anything with the phone yet.
 
 A page that shows one of these asks `Shown.weight.isOn` and so on, also for what VoiceOver
-says and for a reason that names it.
+says and for a reason that names it. What is off is not read from Health either. Without weight
+the food plan can only keep the weight, since losing or gaining has to be followed on the scale.
 
 ## The first launch
 
@@ -77,9 +81,6 @@ watch opens at a session that is ready to start. The rest is explained where it 
 | First set, watch  | Health and motion, asked for by the system  | The permissions are answered        |
 | First rest, phone | What the notification is for                | The permission is answered          |
 
-Food and Body, and Food on the watch, say "Example" while their figures are made up. The word
-goes when the figures do.
-
 A change to one of these places, a new permission or a new default is not done before it
 has been seen with `-new YES` on both devices:
 
@@ -88,6 +89,18 @@ has been seen with `-new YES` on both devices:
 - A permission is asked for where it is used, never at launch
 - No made-up figure looks like the person's own
 - Nothing is explained twice, or after it has been used
+
+Food has `-tab food -show today|week|iron|days|day|plate`, and
+`-tab food -add YES -search salmon -show amount|servings|nutrients|nutrient|correct|picker`,
+or `-show dish` for a saved meal.
+
+## The pages
+
+- **Today**: the next session, what has been eaten and what comes next
+- **Plan**: one goal, and what it takes in training, food, sleep and steps
+- **Progress**: the body, weight, strength and patterns
+
+Training and Food open from the first two, and have no tab of their own.
 
 ## What is where
 
@@ -447,6 +460,71 @@ bend, how much is asked of the back, how well the body is supported, and whether
 muscle works long or short. These are rules written by hand from the name and the
 equipment, not measured. Filters and swaps are built on them. An exercise with an
 unknown trait is never said to be easy on anything.
+
+## The food
+
+The plan starts at resting energy from weight, height, age and sex
+([Mifflin and others](https://doi.org/10.1093/ajcn/51.2.241)) and activity. Such a formula
+[misses by a lot for one person](https://doi.org/10.1038/s41598-024-66767-7), so once there
+are enough whole days of food and enough weighings, the app works out what is really burned
+and moves the plan towards it. It changes the plan by itself, says why under Changes, and
+each change can be undone.
+
+| What          | Rule                                                | From                                                                                                                       |
+| ------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Losing weight | Half a percent a week, at most 500 kcal under a day | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                       |
+| Protein       | 1.6 g for each kilo a day, 2.0 when losing          | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [a review from 2026](https://doi.org/10.1016/j.ajcnut.2026.101542) |
+| Fibre         | 25 to 35 g a day                                    | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                        |
+| Steps         | Advice under 7 000 a day                            | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
+| Sleep         | Advice under 7 hours                                | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
+
+The plan never goes under resting energy, never aims under a BMI of 18.5, and is for adults
+only. How many days are enough, how much may change at once and the exact limits are our own
+judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.swift` and
+`Diary.swift`, and is not medical advice.
+
+- [Matvaretabellen](https://www.matvaretabellen.no), Norwegian Food Safety Authority:
+  2 118 foods in `library/foods.json`. CC BY 4.0, shortened. The phone asks for a newer
+  table once a month, on Wi-Fi, and downloads it only when it has changed.
+  `library/foods/main.swift` makes the copy in the app.
+- [Open Food Facts](https://world.openfoodfacts.org): products by barcode, shown for
+  correction before they are used. Open Database License.
+
+What is logged keeps its own figures, so a newer table never changes an old day. Everything
+logged can be changed afterwards: the food, the amount, the time and the figures. A correction
+changes earlier meals too, unless that is turned off.
+
+- **Servings**: each food can have its own, such as a bowl. Its amount is then counted in it.
+- **Saved meals**: found under Add food, logged with one tap, and opened to change what is in
+  them or how much to log. They are on the phone only, not on the watch.
+- **Nutrients**: 29 besides energy and macros, for a food, a meal, a day or a week, against the
+  [Norwegian reference values](https://www.helsedirektoratet.no/rapporter/referanseverdier-for-energi-og-naeringsstoffer).
+  A sum says "at least" when a food says nothing about it. What there was least of is
+  only named from four whole days, with 90 % of the food known and under 90 % of the
+  recommended. Those limits are our own judgement.
+- **Much of it**: foods with most of a nutrient in one helping. Never raw meat or fish, and never
+  liver, which has more vitamin A in a helping than is safe in a day.
+- **Icons and names**: `library/kinds.json` gives each food a kind, with other names for it and
+  an icon. Search uses it, in English and Norwegian.
+
+## Patterns
+
+`core/Sources/Training/Findings.swift` learns, on the phone, how sleep, carbohydrate the day
+before, energy the week before and hours since the last meal go together with how strong a
+session was. It is a Bayesian regression that starts at no effect. It speaks from 20 sessions,
+when it is 99 % sure, when the direction agrees with research, and when it predicted later
+sessions better than no model. It shows what goes together, not what causes it, and never
+changes the plan.
+
+## Apple Health
+
+The code is in `shared/Health.swift`. It reads weight, height, birth date, sex, steps,
+sleep, pulse and heart rate variability, and writes food and weight. The phone and the
+watch share food and plan through it. Each kind is asked for where it is first
+used, and what is turned off under Shown is neither asked for nor read.
+
+It has not been tried with real health data, and neither has the sharing between a real phone and
+a real watch, or the barcode scanner with a real camera.
 
 ## The body
 

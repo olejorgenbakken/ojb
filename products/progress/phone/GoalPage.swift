@@ -363,7 +363,7 @@ struct StudyRow: View {
 struct Study: Identifiable {
   var name: String, what: String, link: URL
   var id: String { what }
-  private init(_ name: String, _ doi: String, _ what: String) {
+  init(_ name: String, _ doi: String, _ what: String) {
     self.name = name
     self.what = what
     link = URL(string: "https://doi.org/\(doi)")!
