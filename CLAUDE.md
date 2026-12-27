@@ -191,7 +191,8 @@ session ID, since names change.
 
 | Area                                                 | Session ID                             |
 | ---------------------------------------------------- | -------------------------------------- |
-| Training, technique, food and Health data            | `2164289c-822b-4401-ba0d-e83791fa7bee` |
+| Training, technique, nutrition and Health data       | `2164289c-822b-4401-ba0d-e83791fa7bee` |
+| How food is used and shown                           | `b44c8e39-0920-454b-945b-47713ee6f683` |
 | Watch app and counting of repetitions                | `dfa06ddb-cb00-4366-b19e-dc08b03bdb0f` |
 | Human Interface Guidelines, large text and VoiceOver | `0aa8118b-43bb-423c-98f5-d2bb2287b7cb` |
 | Welcome and first use                                | `9c7f5350-61de-43ce-9679-a68f7651e798` |
