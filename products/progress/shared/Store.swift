@@ -113,10 +113,6 @@ import UserNotifications
     save()
     return log.changes.last
   }
-  func adviseNoMore(on lift: Lift) {
-    log.unadvised = (log.unadvised ?? []).union([lift.id])
-    save()
-  }
   func restMore() {
     change(keeps: true) { $0.restMore(30, at: .now) }
     Bell.set(for: log.active?.restUntil)
@@ -236,8 +232,6 @@ import UserNotifications
       if let sets = start.string(forKey: "sets").flatMap(Int.init) {
         self.start()
         for _ in 0..<sets where log.active?.isOver == false {
-          // As if the movement got smaller in every set.
-          if start.bool(forKey: "shorter") { felt = Felt(reps: reps, early: 1, late: 0.6) }
           done(left: 2)
         }
         if !start.bool(forKey: "rest") { skipRest() }
