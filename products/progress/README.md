@@ -7,17 +7,17 @@ logged in a file on the device. Phone and watch each have their own until they a
 joined through Supabase. Training on the watch saves each session in Health as a workout.
 Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
 
-Food and weight work too, on the phone and in the food app on the watch. They share food and the
-plan through [Apple Health](#apple-health).
+Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
+what is left to eat today, on a page in Training, and nothing is logged there.
 
 ## Run it
 
-Boot an iPhone or an Apple Watch simulator, then run this. `watch` is both watch
-apps, and `training` or `food` is one of them:
+Boot an iPhone or an Apple Watch simulator, then run this. `training` is the
+app for the watch:
 
 ```sh
 products/progress/run.sh phone
-products/progress/run.sh watch
+products/progress/run.sh training
 ```
 
 `-example YES` shows eight weeks of made-up training and food that is never saved. Use it with
@@ -27,7 +27,7 @@ logs four sets, and `-quiet YES` asks for no permission.
 Pages open directly: `-tab plan|training|food|body`, `-session`, `-pain`,
 `-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
-Training on the watch, and `-show amount` in Food. `-tab training -goal strength` opens
+Training on the watch, where `-top 5` is food. `-tab training -goal strength` opens
 the goal, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
 `-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
@@ -109,7 +109,7 @@ Training and Food open from the first two, and have no tab of their own.
 
 - `core/`: how training is decided, without any page. `xcrun swift test` there
 - `phone/`: the app for iPhone, with everything in it
-- `watch/training/` and `watch/food/`: two apps, so each opens where it is used
+- `watch/training/`: the app for the watch, with what is left to eat in `Food.swift`
 - `reps/`: the network that counts repetitions, and how it is made
 - `shared/`: the 3D body, how it moves, the icons and the colours
 - `library/`: the exercises, and how they are merged
@@ -121,7 +121,7 @@ Training and Food open from the first two, and have no tab of their own.
 ## Release
 
 `Progress.xcodeproj` builds everything. A folder is a part of the app, so a new Swift file needs no
-change there, except that the Food app names what it takes from `shared/`. The project goes to
+change there. The project goes to
 the App Store as one app: Progress, with Training for the watch inside it.
 
 ```sh
@@ -522,14 +522,14 @@ changes the plan.
 ## Apple Health
 
 The code is in `shared/Health.swift`. It reads weight, height, birth date, sex, steps,
-sleep, pulse and heart rate variability, and writes food and weight. The phone and the
-watch share food and plan through it. Each kind is asked for where it is first
+sleep, pulse and heart rate variability, and writes food and weight. The watch gets
+what is left to eat from the phone, and does not read food from Health. Each kind is asked for where it is first
 used, and what is turned off under Shown is neither asked for nor read.
 
 What is read from Health is not written to a file that a backup takes to iCloud, as Apple's rule 5.1.3
 does not allow it. `Diary.kept` leaves the weights out, and they are read again.
 
-It has not been tried with real health data, and neither has the sharing between a real phone and
+It has not been tried with real health data, and neither has sending from a real phone to
 a real watch, or the barcode scanner with a real camera.
 
 ## The body
