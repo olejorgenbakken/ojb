@@ -43,6 +43,16 @@ struct GoalChart: View {
     let goal = diary.plan?.goal
     let end = diary.arrival(at: .now)
     let all = trend.map(\.value) + (end == nil ? [] : [goal].compactMap(\.self))
+    let summary: String =
+      if let last = trend.last, let goal, let end {
+        "Weight \(last.value.weight) kg, goal \(goal.weight) kg by \(end.formatted(.dateTime.day().month(.wide)))"
+      } else if let last = trend.last {
+        "Weight \(last.value.weight) kg"
+      } else { "Weight" }
+    if size.isAccessibilitySize, let last = trend.last {
+      Text("\(last.value.weight) kg").font(.sans(17, .body, bold: true))
+        .accessibilityHidden(true)
+    }
     Chart {
       ForEach(trend) {
         LineMark(
@@ -57,16 +67,24 @@ struct GoalChart: View {
               series: .value("", "forecast"))
           }
           .foregroundStyle(.secondary).lineStyle(.init(lineWidth: 2, dash: [3, 5]))
+          .accessibilityHidden(true)
           PointMark(x: .value("Day", end), y: .value("Goal", goal)).foregroundStyle(.clear)
-            .annotation(position: .overlay) { Image(systemName: "flag.fill").font(.subheadline) }
+            .accessibilityHidden(true)
+            .annotation(position: .top, overflowResolution: .init(x: .fit, y: .fit)) {
+              Image(systemName: "flag.fill").font(.subheadline)
+            }
         }
         PointMark(x: .value("Day", last.date), y: .value("Now", last.value))
           .foregroundStyle(Color.cyan).symbolSize(100)
           .annotation(position: .topTrailing, overflowResolution: .init(x: .fit, y: .fit)) {
-            Text(last.value.weight).font(.sans(17, .body, bold: true))
+            if !size.isAccessibilitySize {
+              Text(last.value.weight).font(.sans(17, .body, bold: true))
+            }
           }
       }
     }
+    .accessibilityLabel(summary)
+    .chartXScale(range: .plotDimension(padding: 24))
     .chartYScale(domain: (all.min() ?? 0) - 1...(all.max() ?? 0) + 2).chartYAxis(.hidden)
     .chartXAxis {
       AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 4)) {
@@ -263,7 +281,7 @@ struct BodyPage: View {
             ForEach(points) {
               PointMark(x: .value("Day", $0.at), y: .value("Weight", $0.kg)).foregroundStyle(
                 Color.secondary.opacity(0.5)
-              ).symbolSize(18)
+              ).symbolSize(18).accessibilityHidden(true)
             }
             ForEach(trend) {
               LineMark(x: .value("Day", $0.date), y: .value("Trend", $0.value)).foregroundStyle(
@@ -272,6 +290,7 @@ struct BodyPage: View {
             }
             if let near { RuleMark(x: .value("Day", near.date)).foregroundStyle(.secondary) }
           }
+          .accessibilityLabel("Weight trend")
           .chartXSelection(value: $at).chartYScale(domain: .automatic(includesZero: false))
           .chartYAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) {
@@ -304,7 +323,14 @@ struct BodyPage: View {
   }
   private var recovery: some View {
     let body = kitchen.body
-    let sleep = body.sleep.days.filter { $0.date > .now - 7 * Diary.day }
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: .now)
+    let first = calendar.date(byAdding: .day, value: -6, to: today)!
+    let tomorrow = calendar.date(byAdding: .day, value: 1, to: today)!
+    let sleep = body.sleep.days.filter { $0.date >= first && $0.date < tomorrow }
+    let known = Set(sleep.map { calendar.startOfDay(for: $0.date) })
+    let missing = (0..<7).map { calendar.date(byAdding: .day, value: $0, to: first)! }
+      .filter { !known.contains($0) }
     let slept = body.sleep.average(7, at: .now)
     let pulse = body.pulse.average(7, at: .now)
     let variation = body.variation.average(7, at: .now)
@@ -319,23 +345,34 @@ struct BodyPage: View {
         ).foregroundStyle(.secondary)
       } else {
         if !sleep.isEmpty {
+          Text("Minimum: 7 h").font(.sans(13, .caption)).foregroundStyle(.secondary)
           Chart {
             ForEach(sleep) { night in
               BarMark(
                 x: .value("Night", night.date, unit: .day), y: .value("Hours", night.value),
                 width: 22
               ).foregroundStyle(
-                night.id == sleep.last?.id ? Color.indigo : Color.secondary.opacity(0.6)
+                Calendar.current.isDateInToday(night.date)
+                  ? Color.indigo : Color.secondary.opacity(0.6)
               ).cornerRadius(5)
             }
             RuleMark(y: .value("Least", 7)).foregroundStyle(.primary)
               .lineStyle(.init(lineWidth: 1.5, dash: [3, 4]))
           }
-          .chartXAxis(.hidden)
+          .accessibilityLabel("Sleep, hours a night")
+          .chartXAxis {
+            AxisMarks(values: .stride(by: .day)) { tick in
+              if let date = tick.as(Date.self) {
+                AxisValueLabel(centered: true) {
+                  Text(date, format: .dateTime.weekday(.narrow))
+                    .font(.sans(12, .caption))
+                    .fontWeight(Calendar.current.isDateInToday(date) ? .semibold : .regular)
+                }
+              }
+            }
+          }
           .chartXScale(
-            domain: Calendar.current.startOfDay(
-              for: .now - 6 * Diary.day)...Calendar.current
-              .startOfDay(for: .now + Diary.day)
+            domain: first...tomorrow
           )
           .chartYScale(domain: 0...max(9, sleep.map(\.value).max() ?? 9))
           .chartYAxis {
@@ -360,7 +397,15 @@ struct BodyPage: View {
         }
       }
     } header: {
-      Head("bed.double.fill", "Recovery", body.isRecoveryAsked ? "7 nights" : nil)
+      let note = missing.isEmpty ? "7 nights" : "\(known.count) of 7 nights"
+      let label =
+        if !body.isRecoveryAsked { "Recovery" }
+        else if missing.count == 1 {
+          "Recovery, \(note), no data for \(missing[0].formatted(.dateTime.weekday(.wide)))"
+        } else { "Recovery, \(note)" }
+      Head("bed.double.fill", "Recovery", body.isRecoveryAsked ? note : nil)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
     }
   }
 }

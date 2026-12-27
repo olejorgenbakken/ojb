@@ -681,23 +681,31 @@ struct MuscleFacts: View {
       } ?? best.last!
     let values = best.map(\.strength)
     return VStack(alignment: .leading, spacing: 10) {
-      HStack {
+      Ends {
         VStack(alignment: .leading, spacing: 1) {
           Text(lift.name)
           Text("Estimated best, once").font(.sans(13, .caption)).foregroundStyle(.secondary)
         }
-        Spacer()
-        Text("\(Int(near.strength.rounded())) kg").font(.sans(17, .body, bold: true))
-          .contentTransition(.numericText())
+      } end: {
+        VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
+          Text("\(Int(near.strength.rounded())) kg").font(.sans(17, .body, bold: true))
+            .contentTransition(.numericText())
+          Text(near.date, format: .dateTime.day().month(.abbreviated))
+            .font(.sans(13, .caption)).foregroundStyle(.secondary)
+        }
       }
       Chart(best, id: \.date) { one in
         LineMark(x: .value("Date", one.date), y: .value("kg", one.strength))
           .foregroundStyle(Color.go).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
+          .accessibilityLabel(one.date.formatted(.dateTime.day().month(.wide).year()))
+          .accessibilityValue("\(Int(one.strength.rounded())) kg")
         if one.date == near.date {
           PointMark(x: .value("Date", one.date), y: .value("kg", one.strength))
             .foregroundStyle(Color.go).symbolSize(110)
+            .accessibilityHidden(true)
         }
       }
+      .accessibilityLabel("Estimated best for \(lift.name)")
       .chartXSelection(value: $at)
       .chartXAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {
@@ -739,11 +747,14 @@ struct Week: View {
             xStart: .value("From", goal.lowerBound), xEnd: .value("To", goal.upperBound),
             y: .value("Muscle", muscle.name), height: 24
           ).foregroundStyle(.primary.opacity(0.13)).cornerRadius(6)
+            .accessibilityHidden(true)
           BarMark(
             xStart: .value("Zero", 0), xEnd: .value("Sets", sets),
             y: .value("Muscle", muscle.name), height: 10
           ).foregroundStyle(Int(sets) >= goal.lowerBound ? Color.go : Color.secondary)
             .cornerRadius(5)
+            .accessibilityLabel(muscle.name)
+            .accessibilityValue("\(Int(sets)) sets, goal \(goal.lowerBound) to \(goal.upperBound)")
         }
         .chartYAxis(.hidden).chartXAxis(.hidden)
         .chartYScale(domain: Muscle.trained.map(\.name))

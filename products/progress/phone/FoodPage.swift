@@ -175,7 +175,12 @@ private struct FoodWeek: View {
   var body: some View {
     let diary = kitchen.diary
     let days = diary.wholeDays(7, before: .now)
-    let first = Calendar.current.startOfDay(for: .now - 7 * Diary.day)
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: .now)
+    let first = calendar.date(byAdding: .day, value: -7, to: today)!
+    let known = Set(days.map(\.date))
+    let missing = (0..<7).map { calendar.date(byAdding: .day, value: $0, to: first)! }
+      .filter { !known.contains($0) }
     if !diary.bites.isEmpty {
       Section {
         if Shown.calories.isOn, !days.isEmpty { chart(days, first) }
@@ -219,41 +224,60 @@ private struct FoodWeek: View {
           Label("All days", systemImage: "calendar")
         }
       } header: {
-        Head(
-          "calendar", "Week",
-          days.isEmpty || days.count > 6 ? nil : "\(days.count) of 7 days known")
+        let note = missing.isEmpty ? nil : "\(known.count) of 7 days known"
+        let label =
+          if let note, missing.count == 1 {
+            "Week, \(note), no complete data for \(missing[0].formatted(.dateTime.weekday(.wide)))"
+          } else if let note { "Week, \(note)" }
+          else { "Week" }
+        Head("calendar", "Week", note)
+          .accessibilityElement(children: .ignore).accessibilityLabel(label)
       }.listRowSeparator(.hidden)
     }
   }
   private func chart(_ days: [(date: Date, eaten: Nutrients)], _ first: Date) -> some View {
     let diary = kitchen.diary
-    return Chart {
-      ForEach(days, id: \.date) { day in
-        BarMark(
-          x: .value("Day", day.date, unit: .day), y: .value("Eaten", day.eaten.kcal), width: 22
-        ).foregroundStyle(Color.secondary.opacity(0.6)).cornerRadius(5)
-      }
-      BarMark(
-        x: .value("Day", Date.now, unit: .day),
-        y: .value("Eaten", diary.total(on: .now).kcal), width: 22
-      ).foregroundStyle(Color.orange).cornerRadius(5)
+    let calendar = Calendar.current
+    let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: .now))!
+    return VStack(alignment: .leading) {
       if let kcal = diary.targets?.kcal {
-        RuleMark(y: .value("Target", kcal)).foregroundStyle(.primary)
-          .lineStyle(.init(lineWidth: 1.5, dash: [3, 4]))
+        Text("Today's goal: \(kcal.formatted()) kcal")
+          .font(.sans(13, .caption)).foregroundStyle(.secondary)
       }
+      Chart {
+        ForEach(days, id: \.date) { day in
+          BarMark(
+            x: .value("Day", day.date, unit: .day), y: .value("Eaten", day.eaten.kcal), width: 22
+          ).foregroundStyle(Color.secondary.opacity(0.6)).cornerRadius(5)
+        }
+        BarMark(
+          x: .value("Day", Date.now, unit: .day),
+          y: .value("Eaten", diary.total(on: .now).kcal), width: 22
+        ).foregroundStyle(Color.orange).cornerRadius(5)
+        if let kcal = diary.targets?.kcal {
+          RuleMark(y: .value("Target", kcal)).foregroundStyle(.primary)
+            .lineStyle(.init(lineWidth: 1.5, dash: [3, 4]))
+        }
+      }
+      .accessibilityLabel("Energy, kcal a day")
+      .chartXScale(domain: first...tomorrow)
+      .chartYAxis {
+        AxisMarks(values: .automatic(desiredCount: 3)) {
+          AxisValueLabel().font(.sans(12, .caption))
+        }
+      }
+      .chartXAxis {
+        AxisMarks(values: .stride(by: .day)) { tick in
+          if let date = tick.as(Date.self) {
+            AxisValueLabel(centered: true) {
+              Text(date, format: .dateTime.weekday(.narrow))
+                .font(.sans(12, .caption))
+                .fontWeight(Calendar.current.isDateInToday(date) ? .semibold : .regular)
+            }
+          }
+        }
+      }.frame(height: 150)
     }
-    .chartXScale(domain: first...Calendar.current.startOfDay(for: .now + Diary.day))
-    .chartYAxis {
-      AxisMarks(values: .automatic(desiredCount: 3)) {
-        AxisValueLabel().font(.sans(12, .caption))
-      }
-    }
-    .chartXAxis {
-      AxisMarks(values: .stride(by: .day)) {
-        AxisValueLabel(format: .dateTime.weekday(.narrow), centered: true)
-          .font(.sans(12, .caption))
-      }
-    }.frame(height: 150)
   }
 }
 
