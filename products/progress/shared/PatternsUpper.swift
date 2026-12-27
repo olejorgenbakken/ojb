@@ -673,6 +673,7 @@ extension Patterns {
       b = base(&bent)
     }
     if tool == "landmine", b.pose.foot.z < -2 { return nil }
+    if tool == "machine" { return nil }
     let bar = ["barbell", "smith", "ez", "landmine"].contains(tool)
     let x: Float =
       grip == "wide"
@@ -990,7 +991,7 @@ extension Patterns {
   // MARK: Arcs
 
   static func fly(_ w: inout Words) -> Move? {
-    let tool = w.one(of: ["dumbbells", "cable", "band", "straps"], or: "dumbbells")
+    let tool = w.one(of: ["dumbbells", "cable", "band"], or: "dumbbells")
     let way = w.one(of: ["up", "down"], or: "")
     let b = base(&w, lean: 12)
     let lies = b.bench != nil || b.pose.rests != nil
@@ -1010,14 +1011,20 @@ extension Patterns {
     default:
       let y: Float = way == "up" ? -7 : way == "down" ? 10 : lies ? -6 : 4.5
       let z: Float = lies ? point(b.pose, V3(0, 5, 0)).z : -1
+      let one = w.has("one")
+      var handles = Room.handles
+      handles.pair = !one
       m.parts +=
-        Room.flanks(x: 10, z: z, y: y) + [
-          Room.handles,
+        Room.flanks(x: 10, z: z, y: y, one: one) + [
+          handles,
           Part(
             form: .stick(tool == "band" ? 0.09 : 0.05, to: .room, V3(9.9, y, z)), on: .hand,
-            at: .zero, look: tool == "band" ? .band : .steel, pair: true),
+            at: .zero, look: tool == "band" ? .band : .steel, pair: !one),
         ]
-      if tool == "straps" { return nil }
+      if one {
+        var words = Words("one")
+        share(&m, &words, rest: lies ? onBelly : .loose)
+      }
     }
     share(&m, &w, rest: lies ? onBelly : .loose)
     return m
@@ -1048,7 +1055,9 @@ extension Patterns {
       (m.lower, m.lift, m.turn, m.more) = (1.3, 2.2, 2.2, [Side(turn: 1.5)])
       return m
     }
-    b = base(&w).bench == nil ? lying(0) : lying(0)
+    if w.has("decline") { return nil }
+    _ = base(&w)
+    b = lying(0)
     let goblet = tool == "goblet"
     let palm = goblet ? V3(-0.8, 0, 0.6) : V3(0, 0.2, 1)
     let along = goblet ? nil : Arm.across
@@ -1461,6 +1470,7 @@ extension Patterns {
     let top = w.has("overhead")
     var b = base(&w)
     if way == "rear", b.pose.lean < 30 {
+      if b.pose.foot.z > 3 { return nil }
       var bent = Words("bent")
       b = base(&bent)
       b.pose.lean = 68
@@ -1624,6 +1634,7 @@ extension Patterns {
       of: ["barbell", "ez", "dumbbells", "kettlebells", "bell", "cable", "band", "smith"],
       or: "barbell")
     let rope = w.has("rope")
+    if tool == "smith", w.has("one") { return nil }
     let b = base(&w)
     let bar = ["barbell", "ez", "cable", "smith"].contains(tool) && !rope
     var low = Arm(
