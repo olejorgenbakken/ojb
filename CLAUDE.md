@@ -164,6 +164,23 @@ Claude Code's own hook needs `.claude/settings.json`; see `README.md` for the
 contents. Both of these touch files Claude cannot write, so they are run by
 hand.
 
+## Working together in git
+
+Several agents work here at once, each on its own branch.
+
+- **`main` on GitHub is the shared one.** Merge `origin/main` into the branch
+  before starting, and again before finishing. What is only on a local `main`
+  reaches nobody else.
+- **A commit names its files**, so nothing else comes along.
+- **A pull request is merged with a merge commit**, not a squash, because others
+  may have built on the commits.
+- **Solve a conflict by keeping what both sides meant.** Ask the session that
+  wrote the other side when that is unclear.
+- **Say so before editing a file another session is working in**, and say when
+  it is merged.
+- **Leave other sessions' worktrees and uncommitted work alone**, and never
+  force-push or rewrite commits that are pushed.
+
 ## Commits
 
 Conventional commits, lower-case subject, imperative mood, scoped to the
