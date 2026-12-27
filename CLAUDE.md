@@ -193,7 +193,9 @@ session ID, since names change.
 | ---------------------------------------------------- | -------------------------------------- |
 | Training, technique, nutrition and Health data       | `2164289c-822b-4401-ba0d-e83791fa7bee` |
 | How food is used and shown                           | `b44c8e39-0920-454b-945b-47713ee6f683` |
+| How training is logged, on iPhone and watch          | `7e7c29e2-bf6d-4f99-abda-8e8eb40f95e4` |
 | Watch app and counting of repetitions                | `dfa06ddb-cb00-4366-b19e-dc08b03bdb0f` |
+| Motion between exercises                             | `fe011d0d-e8fd-410f-b6a0-ae9f62fc75e6` |
 | Human Interface Guidelines, large text and VoiceOver | `0aa8118b-43bb-423c-98f5-d2bb2287b7cb` |
 | Welcome and first use                                | `9c7f5350-61de-43ce-9679-a68f7651e798` |
 | What the app shows, and settings                     | `3de8ee23-6e7c-4018-b431-7c635b86f6cd` |
