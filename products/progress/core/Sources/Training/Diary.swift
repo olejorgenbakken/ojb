@@ -184,6 +184,14 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     weighings = (own + others.filter { !known.contains($0.id) }).sorted { $0.at < $1.at }
   }
 
+  /// What goes in the file. A backup takes the file to iCloud, where Apple does not allow what was
+  /// read from Health, so those weighings are left out and read again.
+  var kept: Self {
+    var kept = self
+    kept.weighings.removeAll(where: \.isFromHealth)
+    return kept
+  }
+
   // MARK: Two devices
 
   /// Joins what another device has eaten. The one changed last wins.
