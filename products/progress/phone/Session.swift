@@ -2,166 +2,184 @@ import SwiftUI
 
 struct Session: View {
   @Environment(Model.self) private var model
-  @State private var kg = 82.5
-  @State private var reps = 8
-  @State private var done: [(Double, Int, String)] = [(82.5, 8, "2"), (82.5, 8, "2")]
-  @State private var taken = false
-  @State private var place = "Bench press"
-  @State private var search = ""
-  /// The two that fit best, until something else is asked for.
-  private var swaps: [Move] {
-    search.isEmpty
-      ? [.dumbbells, .incline]
-      : Move.all.filter { $0.name.localizedStandardContains(search) }
-  }
+  private let store = Store.shared
+  @State private var swapping = false
+  @State private var pain = false
+  @State private var ending = false
 
   var body: some View {
     NavigationStack {
-      VStack(spacing: 0) {
-        Stage(.named(place), kg: kg).frame(minHeight: 150, maxHeight: .infinity)
-        HStack {
-          VStack(alignment: .leading, spacing: 4) {
-            Text(place).font(.sans(28, .title, bold: true))
-            HStack(spacing: 14) {
-              HStack(spacing: 5) {
-                ForEach(0..<4, id: \.self) { set in
-                  Capsule().fill(set < done.count ? Color.go : .primary.opacity(0.22)).frame(
-                    width: 20, height: 7)
-                }
-              }
-              .accessibilityElement(children: .ignore).accessibilityLabel(
-                "\(done.count) of 4 sets done")
-              Label("+\(2.5.formatted()) kg", systemImage: "arrow.up.right").foregroundStyle(
-                Color.go)
-            }
-            .labelIconToTitleSpacing(6).foregroundStyle(.secondary)
-          }
-          Spacer()
-        }
-        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
-          ForEach(Array(done.enumerated()), id: \.offset) { index, set in
-            GridRow {
-              Image(systemName: "checkmark").foregroundStyle(Color.go).accessibilityLabel(
-                "Set \(index + 1) done")
-              Text("\(set.0, format: .number) kg")
-              Text("\(set.1) reps")
-              Text("\(set.2) left").foregroundStyle(.secondary).frame(
-                maxWidth: .infinity, alignment: .trailing)
-            }
-          }
-        }.monospacedDigit().padding(.top, 8)
-        Spacer().frame(height: 12)
-        if let until = model.restUntil {
-          Text(timerInterval: .now...until, countsDown: true).font(
-            .sans(88, .largeTitle, bold: true)
-          ).monospacedDigit().multilineTextAlignment(.center)
-          Label("\(kg.formatted()) kg × \(reps)", systemImage: "dumbbell.fill")
-            .labelIconToTitleSpacing(8).font(.sans(24, .title2, bold: true))
-          Spacer().frame(height: 14)
-          HStack {
-            Button {
-              model.restUntil = until + 30
-            } label: {
-              Label("30 s", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 8)
-            }.buttonStyle(.bordered).tint(.primary)
-            Button {
-              withAnimation { model.restUntil = nil }
-            } label: {
-              Label("Skip", systemImage: "forward.fill").fontWeight(.medium).frame(
-                maxWidth: .infinity
-              ).padding(.vertical, 8)
-            }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
-          }
-        } else {
-          number(kg.formatted(), "kg", down: { kg -= 2.5 }, up: { kg += 2.5 })
-          number("\(reps)", "reps", down: { reps -= 1 }, up: { reps += 1 })
-          Spacer().frame(height: 12)
-          Text("Reps left").font(.sans(20, .title3, bold: true)).frame(
-            maxWidth: .infinity, alignment: .leading)
-          HStack(spacing: 8) {
-            ForEach(["0", "1", "2", "3", "4+"], id: \.self) { left in
-              let button = Button {
-                log(left)
-              } label: {
-                Text(left).font(.sans(24, .title2, bold: true)).frame(
-                  maxWidth: .infinity, minHeight: 56)
-              }.buttonBorderShape(.roundedRectangle(radius: 20))
-              if left == "2" {
-                button.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
-              } else {
-                button.buttonStyle(.bordered).tint(.primary)
-              }
-            }
+      Group {
+        if let workout = store.active {
+          if workout.isOver || ending {
+            Summary(workout: workout) { model.training = false }
+          } else {
+            SetPage(workout: workout, swap: { swapping = true })
           }
         }
       }
-      .padding(.horizontal, 20).padding(.bottom, 12)
-      .sensoryFeedback(.success, trigger: done.count)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Hide", systemImage: "chevron.down") { model.training = false }.tint(.primary)
         }
-        ToolbarItem(placement: .principal) {
-          HStack(spacing: 6) {
-            ForEach(
-              Array(["Chest", "Chest", "Arms", "Triceps", "Shoulders", "Arms"].enumerated()),
-              id: \.offset
-            ) { index, name in
-              Icon(.muscle(name), size: index == 0 ? 36 : 26).opacity(index == 0 ? 1 : 0.6)
-            }
-          }
-          .accessibilityElement(children: .ignore).accessibilityLabel("Exercise 1 of 6")
+        if let workout = store.active, !workout.isOver, !ending {
+          ToolbarItem(placement: .principal) { Order(workout: workout) }
         }
         ToolbarItem(placement: .primaryAction) {
-          Button("Taken", systemImage: "arrow.left.arrow.right") { taken = true }.tint(.primary)
+          if ending, store.active?.isOver == false {
+            Button("Keep going", systemImage: "play.fill") { withAnimation { ending = false } }
+          } else {
+            menu
+          }
         }
       }
-      .sheet(isPresented: $taken) {
-        NavigationStack {
-          List {
-            ForEach(swaps, id: \.name) { move in
-              Button {
-                withAnimation {
-                  place = move.name
-                  kg = move.kg
-                }
-                taken = false
-              } label: {
-                HStack(spacing: 14) {
-                  Still(name: move.name, width: 76)
-                  Text(move.name).fontWeight(.medium)
-                  Spacer()
-                  Text("\(move.kg.formatted()) kg").foregroundStyle(.secondary)
-                }
-              }.foregroundStyle(.primary)
-            }
-            if search.isEmpty {
-              Button("Do it later", systemImage: "arrow.uturn.down") { taken = false }
-            }
-          }
-          .searchable(text: $search, prompt: "Exercises")
-          .navigationTitle("Bench is taken").navigationBarTitleDisplayMode(.inline)
-          .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button(role: .close) { taken = false } }
-          }
-        }.presentationDetents([.medium, .large])
-      }
+      .sheet(isPresented: $swapping) { SwapSheet() }
+      .sheet(isPresented: $pain) { PainSheet().tint(.go) }
       .onAppear {
-        if ProcessInfo.processInfo.arguments.contains("-rest") { log("2") }
-        if ProcessInfo.processInfo.arguments.contains("-taken") { taken = true }
+        if ProcessInfo.processInfo.arguments.contains("-taken") { swapping = true }
+        if ProcessInfo.processInfo.arguments.contains("-ending") { ending = true }
         if let start = UserDefaults.standard.string(forKey: "kg").flatMap(Double.init) {
-          kg = start
+          store.kg = start
         }
       }
     }
   }
-  private func log(_ left: String) {
-    withAnimation {
-      done.append((kg, reps, left))
-      model.restUntil = .now + 150
+  private var menu: some View {
+    Menu("More", systemImage: "ellipsis") {
+      Button("Undo last set", systemImage: "arrow.uturn.backward") {
+        withAnimation { store.undo() }
+      }.disabled(store.active?.entries.allSatisfy(\.done.isEmpty) ?? true)
+      if store.active?.isOver == false {
+        Button("Do it later", systemImage: "arrow.uturn.down") { withAnimation { store.later() } }
+        Button("Pain", systemImage: "bandage") { pain = true }
+        Divider()
+        Button("End session", systemImage: "stop.fill") {
+          if store.active?.entries.allSatisfy(\.done.isEmpty) == true {
+            model.training = false
+            store.end()
+          } else {
+            withAnimation { ending = true }
+          }
+        }
+      }
+    }.tint(.primary)
+  }
+}
+
+/// The exercises around the one that is on, in the order they come.
+private struct Order: View {
+  var workout: Workout
+  var body: some View {
+    let from = max(0, min(workout.at - 2, workout.entries.count - 5))
+    HStack(spacing: 6) {
+      ForEach(Array(workout.entries.enumerated().dropFirst(from).prefix(5)), id: \.offset) {
+        index, entry in
+        Icon(
+          .muscle(entry.lift.group), size: index == workout.at ? 36 : 26,
+          status: entry.isDone ? .good : nil
+        ).opacity(index == workout.at ? 1 : 0.6)
+      }
     }
-    if left == "0" { kg -= 2.5 }
-    if left == "4+" { kg += 2.5 }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("Exercise \(workout.at + 1) of \(workout.entries.count)")
+  }
+}
+
+/// One set: what to lift, and how many repetitions were left.
+private struct SetPage: View {
+  var workout: Workout, swap: () -> Void
+  private let store = Store.shared
+  var body: some View {
+    let entry = workout.current
+    let lift = entry.lift
+    let target = workout.target
+    VStack(spacing: 0) {
+      lift.stage(kg: store.kg, isClose: true).frame(minHeight: 120, maxHeight: .infinity)
+      HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 4) {
+          Text(lift.name).font(.sans(28, .title, bold: true)).lineLimit(2)
+            .minimumScaleFactor(0.75)
+          HStack(spacing: 14) {
+            HStack(spacing: 5) {
+              ForEach(0..<entry.sets, id: \.self) { set in
+                Capsule().fill(set < entry.working.count ? Color.go : .primary.opacity(0.22))
+                  .frame(width: 20, height: 7)
+              }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(entry.working.count) of \(entry.sets) sets done")
+            if let why = target.why {
+              Label(why.text, systemImage: why.symbol)
+                .foregroundStyle(why.isUp ? AnyShapeStyle(Color.go) : AnyShapeStyle(.secondary))
+            }
+          }.labelIconToTitleSpacing(6)
+        }
+        Spacer(minLength: 0)
+        Button("Swap", systemImage: "arrow.left.arrow.right", action: swap)
+          .labelStyle(.iconOnly).font(.body.weight(.medium)).controlSize(.large)
+          .buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
+      }
+      sets(entry).padding(.top, 8)
+      Spacer().frame(height: 12)
+      if let rest = store.rest {
+        Rest(from: rest.from, until: rest.until, isBodyweight: lift.load == "body")
+      } else {
+        numbers(lift, isWarmup: target.reason == .warmup)
+      }
+    }
+    .padding(.horizontal, 20).padding(.bottom, 12)
+    .sensoryFeedback(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
+  }
+  private func sets(_ entry: Workout.Entry) -> some View {
+    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
+      ForEach(Array(entry.working.enumerated().suffix(3)), id: \.offset) { index, set in
+        GridRow {
+          Image(systemName: "checkmark").foregroundStyle(Color.go)
+            .accessibilityLabel("Set \(index + 1) done")
+          Text("\(set.kg.formatted()) kg")
+          Text("\(set.reps) reps")
+          Text(set.left > 3 ? "4+ left" : "\(set.left) left").foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .trailing)
+        }
+      }
+    }.monospacedDigit()
+  }
+  @ViewBuilder private func numbers(_ lift: Lift, isWarmup: Bool) -> some View {
+    @Bindable var store = store
+    number(
+      store.kg.formatted(), lift.load == "body" ? "kg added" : "kg",
+      down: { store.kg = max(lift.load == "body" ? 0 : lift.step, store.kg - lift.step) },
+      up: { store.kg += lift.step })
+    number(
+      "\(store.reps)", "reps", down: { store.reps = max(1, store.reps - 1) },
+      up: { store.reps += 1 })
+    Spacer().frame(height: 12)
+    if isWarmup {
+      Button {
+        withAnimation { store.done(left: 4) }
+      } label: {
+        Label("Warm-up done", systemImage: "checkmark").font(.sans(19, .headline, bold: true))
+          .frame(maxWidth: .infinity, minHeight: 44)
+      }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+    } else {
+      Text("Reps left").font(.sans(20, .title3, bold: true)).frame(
+        maxWidth: .infinity, alignment: .leading)
+      HStack(spacing: 8) {
+        ForEach(0..<5) { left in
+          let button = Button {
+            withAnimation { store.done(left: left) }
+          } label: {
+            Text(left == 4 ? "4+" : "\(left)").font(.sans(24, .title2, bold: true)).frame(
+              maxWidth: .infinity, minHeight: 56)
+          }.buttonBorderShape(.roundedRectangle(radius: 20))
+          if left == Coach.aim {
+            button.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+          } else {
+            button.buttonStyle(.bordered).tint(.primary)
+          }
+        }
+      }
+    }
   }
   private func number(
     _ value: String, _ unit: String, down: @escaping () -> Void, up: @escaping () -> Void
@@ -174,7 +192,134 @@ struct Session: View {
         Text(unit).foregroundStyle(.secondary)
       }.frame(maxWidth: .infinity)
       Button("More", systemImage: "plus", action: up).buttonStyle(Round())
+    }.buttonRepeatBehavior(.enabled)
+  }
+}
+
+private struct Rest: View {
+  var from: Date, until: Date, isBodyweight: Bool
+  private let store = Store.shared
+  var body: some View {
+    VStack(spacing: 0) {
+      Text(timerInterval: from...until, countsDown: true).font(.sans(88, .largeTitle, bold: true))
+        .monospacedDigit().multilineTextAlignment(.center)
+      Label(
+        isBodyweight && store.kg == 0
+          ? "\(store.reps) reps" : "\(store.kg.formatted()) kg × \(store.reps)",
+        systemImage: "dumbbell.fill"
+      )
+      .labelIconToTitleSpacing(8).font(.sans(24, .title2, bold: true))
+      Spacer().frame(height: 14)
+      HStack {
+        Button {
+          store.restMore()
+        } label: {
+          Label("30 s", systemImage: "plus").frame(maxWidth: .infinity).padding(.vertical, 8)
+        }.buttonStyle(.bordered).tint(.primary)
+        Button {
+          withAnimation { store.skipRest() }
+        } label: {
+          Label("Skip", systemImage: "forward.fill").fontWeight(.medium)
+            .frame(maxWidth: .infinity).padding(.vertical, 8)
+        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+      }
     }
+    .restEnds(until)
+  }
+}
+
+/// What could be done in place of the exercise, the best first.
+private struct SwapSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  private let store = Store.shared
+  @State private var search = ""
+  private var found: [Exercise] {
+    search.isEmpty
+      ? store.swaps(3)
+      : Array(
+        Library.shared.find(search, in: Library.shared.all.filter { $0.kind == .strength })
+          .prefix(40))
+  }
+  var body: some View {
+    NavigationStack {
+      List {
+        ForEach(found) { exercise in
+          Button {
+            withAnimation { store.swap(to: exercise) }
+            dismiss()
+          } label: {
+            HStack {
+              ExerciseRow(exercise: exercise)
+              let kg = store.opening(exercise)
+              if kg > 0 {
+                Text("\(kg.formatted()) kg").foregroundStyle(.secondary).monospacedDigit()
+              }
+            }
+          }.foregroundStyle(.primary)
+        }
+        if search.isEmpty {
+          Button("Do it later", systemImage: "arrow.uturn.down") {
+            withAnimation { store.later() }
+            dismiss()
+          }
+        } else if found.isEmpty {
+          Text("No exercise is called that.").foregroundStyle(.secondary)
+        }
+      }
+      .searchable(text: $search, prompt: "Exercises")
+      .navigationTitle("Swap").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+      }
+    }.presentationDetents([.medium, .large])
+  }
+}
+
+/// What was trained, when it is over.
+private struct Summary: View {
+  var workout: Workout, close: () -> Void
+  private let store = Store.shared
+  var body: some View {
+    let done = workout.entries.filter { !$0.working.isEmpty }
+    let trained = {
+      var trained = workout
+      trained.entries = done
+      return trained
+    }()
+    let records = workout.records(before: store.log)
+    let last = done.flatMap(\.working).map(\.at).max() ?? workout.began
+    VStack(spacing: 20) {
+      Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35).frame(
+        maxHeight: .infinity)
+      HStack {
+        Fact(
+          .symbol("square.stack.3d.up.fill", .go),
+          "\(done.reduce(0) { $0 + $1.working.count })", "Sets")
+        Fact(
+          .symbol("timer", .go), "\(max(1, Int(last.timeIntervalSince(workout.began) / 60))) min",
+          "Time")
+        Fact(.symbol("trophy.fill", .yellow), "\(records.count)", "Records")
+      }
+      if let first = records.first {
+        HStack(spacing: 12) {
+          ExercisePicture(first, 44)
+          Text(first.name).fontWeight(.medium)
+          Spacer()
+          Label("Best yet", systemImage: "arrow.up.right").labelIconToTitleSpacing(6)
+            .foregroundStyle(Color.go)
+        }
+      }
+      Button {
+        close()
+        store.end()
+      } label: {
+        Label("Done", systemImage: "checkmark").font(.sans(19, .headline, bold: true))
+          .frame(maxWidth: .infinity).padding(.vertical, 6)
+      }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+    }
+    .padding(.horizontal, 20).padding(.bottom, 20)
+    .navigationTitle(workout.name).navigationBarTitleDisplayMode(.inline)
+    .sensoryFeedback(.success, trigger: workout.isOver, condition: { $1 })
   }
 }
 
@@ -190,21 +335,28 @@ struct Round: ButtonStyle {
 /// The session while it is out of the way, where Music keeps its player.
 struct Running: View {
   @Environment(Model.self) private var model
+  private let store = Store.shared
   var body: some View {
-    Button {
-      model.training = true
-    } label: {
-      HStack(spacing: 12) {
-        Icon(.muscle("Chest"), size: 32)
-        Text("Bench press").fontWeight(.medium)
-        Spacer()
-        if let until = model.restUntil {
-          Text(timerInterval: .now...until, countsDown: true).monospacedDigit()
-            .multilineTextAlignment(.trailing).frame(width: 60)
-        } else {
-          Text("3 of 4").foregroundStyle(.secondary)
-        }
-      }.padding(.horizontal, 18).contentShape(.rect)
-    }.buttonStyle(.plain)
+    if let workout = store.active {
+      Button {
+        model.training = true
+      } label: {
+        HStack(spacing: 12) {
+          Icon(.muscle(workout.isOver ? workout.groups[0] : workout.current.lift.group), size: 32)
+          Text(workout.isOver ? workout.name : workout.current.lift.name).fontWeight(.medium)
+            .lineLimit(1)
+          Spacer()
+          if let rest = store.rest {
+            Text(timerInterval: rest.from...rest.until, countsDown: true).monospacedDigit()
+              .multilineTextAlignment(.trailing).frame(width: 60).restEnds(rest.until)
+          } else if workout.isOver {
+            Text("Finished").foregroundStyle(.secondary)
+          } else {
+            Text("\(workout.current.working.count + 1) of \(workout.current.sets)")
+              .foregroundStyle(.secondary)
+          }
+        }.padding(.horizontal, 18).contentShape(.rect)
+      }.buttonStyle(.plain)
+    }
   }
 }

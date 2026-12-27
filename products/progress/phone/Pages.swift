@@ -115,59 +115,46 @@ struct LogButton: View {
 
 struct Today: View {
   @Environment(Model.self) private var model
+  private let store = Store.shared
   @State private var pain = false
   @State private var log = false
-  @State private var shown: String?
   var body: some View {
     NavigationStack {
       List {
-        Section {
-          HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 12) {
-              Text("Chest and arms").font(.sans(30, .title, bold: true)).fixedSize(
-                horizontal: false, vertical: true)
-              Label("58 min", systemImage: "timer").labelIconToTitleSpacing(6).foregroundStyle(
-                .secondary)
-            }
-            Spacer(minLength: 8)
-            Stage(
-              [
-                "chest": .go, "biceps": .go, "triceps": .go,
-                "deltoids": .go.mix(with: .gray, by: 0.6),
-              ], turn: 0.45, above: 0
-            ).frame(width: 190, height: 230)
-          }.listRowSeparator(.hidden).listRowInsets(.vertical, 0)
-          ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-              ForEach(Array(Move.today.enumerated()), id: \.offset) { _, move in
-                Button {
-                  shown = move.name
-                } label: {
-                  Still(name: move.name, width: 84)
-                }.buttonStyle(.plain).accessibilityLabel(move.name)
+        if let problem = store.problem {
+          Label(problem, systemImage: "exclamationmark.triangle.fill")
+        }
+        if let workout = store.workout {
+          UpNext(workout: workout)
+        }
+        if let change = store.log.changes.last(where: {
+          !$0.isUndone && $0.date > .now - 3 * 86_400
+        }) {
+          Section {
+            ChangeRow(change: change)
+          } header: {
+            Head("arrow.triangle.2.circlepath", "Changed", change.why)
+          }
+        }
+        if !store.log.hurting.isEmpty {
+          Section {
+            ForEach(store.log.hurting, id: \.key) { pain in
+              HStack(spacing: 12) {
+                Icon(pain.mark, size: 44, status: .near)
+                VStack(alignment: .leading, spacing: 1) {
+                  Text(pain.name).fontWeight(.medium)
+                  Text(pain.level.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Gone") { withAnimation { store.healed(pain) } }
+                  .buttonStyle(.bordered).tint(.primary)
               }
-            }.padding(.horizontal, 20)
-          }.scrollIndicators(.hidden).listRowInsets(.horizontal, 0).listRowSeparator(.hidden)
-          HStack {
-            Fact(.topic(.sleep), "7:40", "Sleep", .good)
-            Fact(.topic(.heart), "54", "Pulse", .good)
-            Fact(.muscle("Chest"), "98%", "Rested", .good)
-            Sign("arrow.right")
-            Fact(.topic(.training), "+\(2.5.formatted()) kg", "Bench")
-          }.listRowSeparator(.hidden)
-          Button {
-            model.training = true
-          } label: {
-            Label("Start", systemImage: "play.fill").font(.sans(19, .headline, bold: true)).frame(
-              maxWidth: .infinity
-            ).padding(.vertical, 6)
-          }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+            }
+          } header: {
+            Head("bandage.fill", "Take care")
+          }
         }
         Section {
-          Step(
-            mark: .topic(.training), time: "17:00", name: "Chest and arms",
-            why: [("calendar", "Free until 18:15")], first: true
-          ) {}
           ForEach(model.next) { meal in
             Step(
               mark: .meal(meal.food), time: meal.time,
@@ -175,32 +162,11 @@ struct Today: View {
               why: [
                 ("target", "\(meal.protein) of \(model.proteinLeft) g protein"),
                 ("repeat", "Mondays"),
-              ]
+              ], first: meal.id == model.next.first?.id, last: meal.id == model.next.last?.id
             ) { LogButton { model.log(meal) } }
           }
-          Step(
-            mark: .topic(.sleep), time: "23:00", name: "Sleep",
-            why: [("dumbbell.fill", "Legs tomorrow"), ("bed.double.fill", "4% weaker under 6 h")],
-            last: true
-          ) {}
         } header: {
-          Head("calendar.day.timeline.left", "Next")
-        }
-        Section {
-          Step(
-            mark: .muscle("Low back"), time: "Fewer sets this week", name: "Back",
-            why: [("arrow.up.right", "35% in 2 weeks"), ("repeat", "12 sets")], first: true,
-            last: true, status: .near
-          ) {
-            VStack(alignment: .trailing, spacing: 6) {
-              Text("94%").fontWeight(.semibold)
-              Gauge(value: 0.94) {}.gaugeStyle(.accessoryLinearCapacity).tint(.yellow).frame(
-                width: 76)
-            }.accessibilityElement(children: .ignore).accessibilityLabel(
-              "Back load, 94% of the limit")
-          }
-        } header: {
-          Head("gauge.with.needle", "Take care")
+          Head("fork.knife", "Eat next")
         }
         Section {
           NavigationLink {
@@ -215,18 +181,106 @@ struct Today: View {
       }
       .listSectionSpacing(22)
       .navigationTitle("Today")
+      .opensExercises()
       .toolbar {
         Button("Pain", systemImage: "bandage") { pain = true }.tint(.primary)
         Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }.tint(.primary)
       }
-      .sheet(item: $shown) { HowTo(move: .named($0)) }
-      .sheet(isPresented: $pain) { Pain() }
+      .sheet(isPresented: $pain) { PainSheet() }
       .sheet(isPresented: $log) { Changes() }
+      .task {
+        guard ProcessInfo.processInfo.arguments.contains("-pain") else { return }
+        try? await Task.sleep(for: .seconds(1.5))
+        pain = true
+      }
       .onAppear {
-        if ProcessInfo.processInfo.arguments.contains("-pain") { pain = true }
-        shown = UserDefaults.standard.string(forKey: "how")
         if ProcessInfo.processInfo.arguments.contains("-changes") { log = true }
       }
+    }
+  }
+}
+/// The session to do now, with everything decided.
+struct UpNext: View {
+  var workout: Workout
+  @Environment(Model.self) private var model
+  private let store = Store.shared
+  private var hasLegs: Bool { workout.groups.first == "Legs" }
+  var body: some View {
+    Section {
+      HStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 12) {
+          Text(workout.name).font(.sans(30, .title, bold: true)).fixedSize(
+            horizontal: false, vertical: true)
+          Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(6)
+            .foregroundStyle(.secondary)
+          if workout.isEasy {
+            Label("Easy week", systemImage: "leaf.fill").labelIconToTitleSpacing(6)
+              .foregroundStyle(.secondary)
+          }
+        }
+        Spacer(minLength: 8)
+        Stage(
+          workout.colours, turn: workout.seenFromBehind ? 2.75 : 0.45, above: hasLegs ? nil : 0
+        ).frame(width: 190, height: 230)
+      }.listRowSeparator(.hidden).listRowInsets(.vertical, 0)
+      ScrollView(.horizontal) {
+        HStack(spacing: 8) {
+          ForEach(workout.entries, id: \.lift.id) { entry in
+            if let exercise = Library.shared.byID[entry.lift.id] {
+              NavigationLink(value: Place.exercise(exercise)) { ExercisePicture(entry.lift, 84) }
+                .buttonStyle(.plain).accessibilityLabel(entry.lift.name)
+            }
+          }
+        }.padding(.horizontal, 20)
+      }.scrollIndicators(.hidden).listRowInsets(.horizontal, 0).listRowSeparator(.hidden)
+      facts.listRowSeparator(.hidden)
+      if workout.entries.isEmpty {
+        Text("Nothing can be trained without pain now.").foregroundStyle(.secondary)
+      } else {
+        Button {
+          store.start()
+          model.training = true
+        } label: {
+          Label(store.active == nil ? "Start" : "Continue", systemImage: "play.fill")
+            .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+      }
+    }
+  }
+  private var facts: some View {
+    let rested = workout.rested(store.log)
+    let up = workout.entries.first { $0.start.gain > 0 }
+    return HStack {
+      Fact(
+        .muscle(workout.groups.first ?? "Chest"),
+        rested.formatted(.percent.precision(.fractionLength(0))),
+        "Rested", rested > 0.8 ? .good : .near)
+      Fact(
+        .symbol("square.stack.3d.up.fill", .go), "\(workout.entries.reduce(0) { $0 + $1.sets })",
+        "Sets")
+      if let up {
+        Sign("arrow.right")
+        Fact(.topic(.training), "+\(up.start.gain.formatted()) kg", up.lift.group)
+      } else if workout.entries.contains(where: \.start.isFirst) {
+        Fact(.symbol("sparkles", .go), "First", "Finds weights")
+      }
+    }
+  }
+}
+/// The movement when there is a picture of it, or else the muscle.
+struct ExercisePicture: View {
+  var lift: Lift, width: CGFloat
+  init(_ lift: Lift, _ width: CGFloat) {
+    self.lift = lift
+    self.width = width
+  }
+  var body: some View {
+    if let move = lift.move {
+      Still(name: move, width: width)
+    } else {
+      Icon(.muscle(lift.group), size: width * 0.8).frame(width: width, height: width)
+        .background(.primary.opacity(0.07), in: .rect(cornerRadius: width * 0.24))
     }
   }
 }
@@ -279,18 +333,20 @@ struct GoalChart: View {
 }
 
 struct Training: View {
-  @Environment(Model.self) private var model
+  private let store = Store.shared
   @State private var picked = "Chest"
-  @State private var at: Int?
   @State private var path = NavigationPath()
   private var muscle: Muscle { Muscle.all.first { $0.name == picked }! }
   var body: some View {
+    let rested = store.log.rested(at: .now)
     NavigationStack(path: $path) {
       List {
         Section {
           Stage(
-            Muscle.ready.mapValues { Color.gray.mix(with: .go, by: 0.1 + $0 * 0.9) },
-            edge: muscle.parts, turn: picked == "Back" ? 2.75 : 0.35
+            Dictionary(
+              uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
+                ($0, Color.gray.mix(with: .go, by: 0.1 + rested[$0, default: 1] * 0.9))
+              }), edge: muscle.parts, turn: picked == "Back" ? 2.75 : 0.35
           ) { name, _ in
             if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
               withAnimation { picked = hit.name }
@@ -310,113 +366,8 @@ struct Training: View {
             }
           }.listRowSeparator(.hidden)
         }.listRowBackground(Color.clear)
-        Section {
-          HStack {
-            Text(picked).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
-            Spacer()
-          }.listRowSeparator(.hidden)
-          HStack {
-            Fact(
-              .symbol(
-                muscle.ready > 0.8
-                  ? "battery.100percent"
-                  : muscle.ready > 0.4 ? "battery.50percent" : "battery.25percent",
-                muscle.ready > 0.8 ? .go : .yellow),
-              muscle.ready > 0.8 ? "Now" : muscle.ready > 0.4 ? "Tomorrow" : "Thursday", "Rested")
-            Fact(
-              .symbol("repeat", .go), "\(muscle.sets)",
-              "of \(muscle.range.lowerBound)–\(muscle.range.upperBound) sets",
-              muscle.range.contains(muscle.sets) ? .good : .less)
-            Fact(
-              .symbol("chart.line.uptrend.xyaxis", .go),
-              "+\(Int(muscle.best.last! - muscle.best.first!)) kg", "8 weeks")
-          }.listRowSeparator(.hidden)
-          VStack(alignment: .leading, spacing: 10) {
-            HStack {
-              Text(muscle.lift)
-              Spacer()
-              Text(
-                "\(Int(muscle.best[at.flatMap { muscle.best.indices.contains($0) ? $0 : nil } ?? 7])) kg"
-              ).font(.sans(17, .body, bold: true)).contentTransition(.numericText())
-            }
-            Chart(Array(muscle.best.enumerated()), id: \.offset) { week, kg in
-              LineMark(x: .value("Week", week), y: .value("kg", kg)).foregroundStyle(Color.go)
-                .lineStyle(.init(lineWidth: 3.5, lineCap: .round))
-              if week == at ?? 7 {
-                PointMark(x: .value("Week", week), y: .value("kg", kg)).foregroundStyle(Color.go)
-                  .symbolSize(110)
-              }
-            }
-            .chartXSelection(value: $at).chartXAxis(.hidden).chartXScale(domain: 0...7.2)
-            .chartYScale(domain: (muscle.best.min()! - 2)...(muscle.best.max()! + 2))
-            .chartYAxis {
-              AxisMarks(values: .automatic(desiredCount: 3)) {
-                AxisGridLine()
-                AxisValueLabel().font(.sans(12, .caption))
-              }
-            }
-            .frame(height: 120)
-          }
-          NavigationLink(value: Place.library(picked)) {
-            Label("Exercises", systemImage: "list.bullet")
-          }
-        }
-        Section {
-          Chart(Muscle.all) { muscle in
-            BarMark(
-              xStart: .value("From", muscle.range.lowerBound),
-              xEnd: .value("To", muscle.range.upperBound), y: .value("Muscle", muscle.name),
-              height: 24
-            ).foregroundStyle(.primary.opacity(0.13)).cornerRadius(6)
-            BarMark(
-              xStart: .value("Zero", 0), xEnd: .value("Sets", muscle.sets),
-              y: .value("Muscle", muscle.name), height: 10
-            ).foregroundStyle(muscle.range.contains(muscle.sets) ? Color.go : Color.secondary)
-              .cornerRadius(5)
-          }
-          .chartYAxis {
-            AxisMarks(preset: .aligned, position: .leading) {
-              AxisValueLabel().font(.sans(15, .subheadline)).foregroundStyle(.primary)
-            }
-          }
-          .chartXAxis(.hidden).frame(height: 210).listRowSeparator(.hidden)
-          HStack {
-            ForEach(
-              [
-                ("Mon", "Chest", true), ("Tue", "Back", true), ("Thu", "Legs", false),
-                ("Fri", "Shoulders", false), ("Sat", "Arms", false),
-              ], id: \.0
-            ) { day, name, done in
-              VStack(spacing: 6) {
-                Icon(.muscle(name), size: 46, status: done ? .good : nil).opacity(done ? 1 : 0.75)
-                Text(day).font(.sans(13, .caption)).foregroundStyle(.secondary)
-              }.frame(maxWidth: .infinity).accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(day), \(name), \(done ? "done" : "planned")")
-            }
-          }
-        } header: {
-          Head("calendar", "Week", "46 of 62 sets")
-        }
-        Section {
-          let load: [Double] = [61, 64, 62, 66, 68, 65, 71, 74]
-          Chart(Array(load.enumerated()), id: \.offset) { week, value in
-            AreaMark(
-              x: .value("Week", week), yStart: .value("Low", value * 0.84),
-              yEnd: .value("High", value * 1.14)
-            ).foregroundStyle(.primary.opacity(0.13)).interpolationMethod(.monotone)
-            LineMark(x: .value("Week", week), y: .value("Load", value)).foregroundStyle(Color.go)
-              .lineStyle(.init(lineWidth: 3.5, lineCap: .round))
-          }.chartXAxis(.hidden).chartYAxis(.hidden).chartYScale(domain: 45...88).frame(height: 100)
-            .listRowSeparator(.hidden)
-          HStack {
-            Fact(.symbol("figure.stand", .go), "71%", "All", .good)
-            Fact(.muscle("Low back"), "94%", "Back", .near)
-            Fact(.muscle("Shoulders"), "62%", "Shoulders", .good)
-            Fact(.muscle("Knees"), "48%", "Knees", .good)
-          }
-        } header: {
-          Head("gauge.with.needle", "Load", "8 weeks")
-        }
+        MuscleFacts(muscle: muscle)
+        Week()
       }
       .listSectionSpacing(22)
       .navigationTitle("Training")
@@ -424,15 +375,154 @@ struct Training: View {
       .task {
         await Library.shared.load()
         let start = UserDefaults.standard
-        if let id = start.string(forKey: "exercise"),
-          let exercise = Library.shared.all.first(where: { $0.id == id })
-        {
+        if let id = start.string(forKey: "exercise"), let exercise = Library.shared.byID[id] {
           path.append(Place.exercise(exercise))
         } else if let muscle = start.string(forKey: "library") {
           path.append(Place.library(muscle == "all" ? nil : muscle))
         }
       }
     }
+  }
+}
+/// One group of muscles: when it can be trained, how much it has been, and whether it is stronger.
+struct MuscleFacts: View {
+  var muscle: Muscle
+  private let store = Store.shared
+  @State private var at: Date?
+  var body: some View {
+    let log = store.log
+    let ready = muscle.rested(log)
+    let sets = Int(muscle.sets(log))
+    let goal = muscle.goal(log)
+    let lift = log.mainLift(of: muscle.parts)
+    let best = lift.map { log.history(of: $0.id).filter { $0.date > .now - 56 * 86_400 } } ?? []
+    // Rest comes back at the same pace it is counted with.
+    let hours = ready >= 0.8 ? 0 : 36 * log2((1 - ready) / 0.2) * 0.693
+    Section {
+      Text(muscle.name).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
+        .listRowSeparator(.hidden)
+      HStack {
+        Fact(
+          .symbol(
+            ready >= 0.8
+              ? "battery.100percent" : ready > 0.4 ? "battery.50percent" : "battery.25percent",
+            ready >= 0.8 ? .go : .yellow), hours == 0 ? "Now" : "In \(Int(hours.rounded(.up))) h",
+          "Rested")
+        Fact(
+          .symbol("repeat", .go), "\(sets)", "of \(goal.lowerBound)–\(goal.upperBound) sets",
+          sets > goal.upperBound ? .more : sets < goal.lowerBound ? .less : .good)
+        if best.count > 1 {
+          let more = Int((best.last!.strength - best.first!.strength).rounded())
+          Fact(
+            .symbol("chart.line.uptrend.xyaxis", .go), "\(more > 0 ? "+" : "")\(more) kg",
+            "8 weeks")
+        }
+      }.listRowSeparator(.hidden)
+      if let lift, best.count > 1 {
+        chart(lift, best)
+      } else {
+        Text("Strength shows here after two sessions.").foregroundStyle(.secondary)
+      }
+      NavigationLink(value: Place.library(muscle.name)) {
+        Label("Exercises", systemImage: "list.bullet")
+      }
+    }
+    .onChange(of: muscle.name) { at = nil }
+  }
+  private func chart(_ lift: Lift, _ best: [Exposure]) -> some View {
+    let near =
+      at.flatMap { at in
+        best.min { abs($0.date.distance(to: at)) < abs($1.date.distance(to: at)) }
+      } ?? best.last!
+    let values = best.map(\.strength)
+    return VStack(alignment: .leading, spacing: 10) {
+      HStack {
+        VStack(alignment: .leading, spacing: 1) {
+          Text(lift.name)
+          Text("Estimated best, once").font(.sans(13, .caption)).foregroundStyle(.secondary)
+        }
+        Spacer()
+        Text("\(Int(near.strength.rounded())) kg").font(.sans(17, .body, bold: true))
+          .contentTransition(.numericText())
+      }
+      Chart(best, id: \.date) { one in
+        LineMark(x: .value("Date", one.date), y: .value("kg", one.strength))
+          .foregroundStyle(Color.go).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
+        if one.date == near.date {
+          PointMark(x: .value("Date", one.date), y: .value("kg", one.strength))
+            .foregroundStyle(Color.go).symbolSize(110)
+        }
+      }
+      .chartXSelection(value: $at)
+      .chartXAxis {
+        AxisMarks(values: .automatic(desiredCount: 3)) {
+          AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
+        }
+      }
+      .chartYScale(domain: (values.min()! * 0.97 - 1)...(values.max()! * 1.03 + 1))
+      .chartYAxis {
+        AxisMarks(values: .automatic(desiredCount: 3)) {
+          AxisGridLine()
+          AxisValueLabel().font(.sans(12, .caption))
+        }
+      }
+      .frame(height: 140)
+    }
+  }
+}
+/// The last seven days against what the program gives, and the sessions around today.
+struct Week: View {
+  private let store = Store.shared
+  var body: some View {
+    let log = store.log
+    let done = log.workouts.filter { $0.began > .now - 7 * 86_400 }
+    let sets = done.flatMap(\.entries).reduce(0) { $0 + $1.working.count }
+    let all = Program.plans.flatMap(\.parts).reduce(0) { $0 + $1.sets }
+    Section {
+      Chart(Muscle.all) { muscle in
+        let goal = muscle.goal(log)
+        let sets = muscle.sets(log)
+        BarMark(
+          xStart: .value("From", goal.lowerBound), xEnd: .value("To", goal.upperBound),
+          y: .value("Muscle", muscle.name), height: 24
+        ).foregroundStyle(.primary.opacity(0.13)).cornerRadius(6)
+        BarMark(
+          xStart: .value("Zero", 0), xEnd: .value("Sets", sets),
+          y: .value("Muscle", muscle.name), height: 10
+        ).foregroundStyle(Int(sets) >= goal.lowerBound ? Color.go : Color.secondary)
+          .cornerRadius(5)
+      }
+      .chartYAxis {
+        AxisMarks(preset: .aligned, position: .leading) {
+          AxisValueLabel().font(.sans(15, .subheadline)).foregroundStyle(.primary)
+        }
+      }
+      .chartXAxis(.hidden).frame(height: 210).listRowSeparator(.hidden)
+      HStack(alignment: .top) {
+        ForEach(done.suffix(3)) { workout in
+          session(
+            workout.groups.first ?? "Chest",
+            workout.began.formatted(.dateTime.weekday(.abbreviated)), isDone: true)
+        }
+        ForEach(0..<(5 - min(3, done.count)), id: \.self) { step in
+          let plan = (log.nextPlan + step) % Program.plans.count
+          let part = log.parts(of: plan)[0]
+          session(
+            Library.shared.byID[part.id].map { Lift($0).group } ?? "Chest",
+            step == 0 ? "Next" : "", isDone: false)
+        }
+      }
+    } header: {
+      Head("calendar", "7 days", "\(sets) of \(all) sets")
+    }
+  }
+  private func session(_ group: String, _ day: String, isDone: Bool) -> some View {
+    VStack(spacing: 6) {
+      Icon(.muscle(group), size: 46, status: isDone ? .good : nil)
+        .opacity(isDone || !day.isEmpty ? 1 : 0.55)
+      Text(day).font(.sans(13, .caption)).foregroundStyle(.secondary)
+    }.frame(maxWidth: .infinity).accessibilityElement(children: .ignore)
+      .accessibilityLabel("\(group), \(isDone ? day + ", done" : day.isEmpty ? "later" : "next")")
   }
 }
 
@@ -677,48 +767,69 @@ struct BodyPage: View {
   }
 }
 
-struct EffectRow: View {
-  var effect: Effect, undo: () -> Void
+extension Change {
+  var why: String {
+    switch kind {
+    case .swap: "No stronger in 3 weeks"
+    case .easyWeek: "Weaker in most exercises"
+    }
+  }
+}
+/// Something the app changed. It can be undone, and done again.
+struct ChangeRow: View {
+  var change: Change
+  private let store = Store.shared
+  private func name(_ id: String) -> String { Library.shared.byID[id]?.name ?? id }
   var body: some View {
     HStack(spacing: 12) {
-      Icon(effect.mark, size: 38)
-      if let from = effect.from {
-        Text(from).foregroundStyle(.secondary).strikethrough()
-        Sign("arrow.right")
-      }
-      Text(effect.to).fontWeight(.medium)
+      Group {
+        switch change.kind {
+        case .swap(_, let from, let to):
+          Icon(.muscle(Library.shared.byID[to].map { Lift($0).group } ?? "Chest"), size: 38)
+          VStack(alignment: .leading, spacing: 1) {
+            Text(name(from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              .strikethrough(!change.isUndone)
+            Text(name(to)).fontWeight(.medium).strikethrough(change.isUndone)
+          }
+        case .easyWeek(let until):
+          Icon(.symbol("leaf.fill", .go), size: 38)
+          VStack(alignment: .leading, spacing: 1) {
+            Text("Easy week").fontWeight(.medium).strikethrough(change.isUndone)
+            Text("Until \(until.formatted(.dateTime.day().month(.wide)))")
+              .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          }
+        }
+      }.opacity(change.isUndone ? 0.6 : 1)
       Spacer(minLength: 4)
-      Button("Undo", systemImage: "arrow.uturn.backward", action: undo).labelStyle(.iconOnly)
-        .buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
+      Button(
+        change.isUndone ? "Redo" : "Undo",
+        systemImage: change.isUndone ? "arrow.uturn.forward" : "arrow.uturn.backward"
+      ) {
+        withAnimation { store.set(change, isUndone: !change.isUndone) }
+      }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
     }
   }
 }
 
 struct Changes: View {
-  @Environment(Model.self) private var model
   @Environment(\.dismiss) private var dismiss
+  private let store = Store.shared
   var body: some View {
     NavigationStack {
       List {
-        ForEach(model.causes) { cause in
+        ForEach(store.log.changes.reversed()) { change in
           Section {
-            ForEach(cause.effects) { effect in
-              EffectRow(effect: effect) {
-                withAnimation {
-                  let index = model.causes.firstIndex { $0.id == cause.id }!
-                  model.causes[index].effects.removeAll { $0.id == effect.id }
-                  if model.causes[index].effects.isEmpty { model.causes.remove(at: index) }
-                }
-              }
-            }
+            ChangeRow(change: change)
           } header: {
-            HStack(spacing: 10) {
-              Icon(cause.mark, size: 30)
-              Text(cause.name).font(.sans(20, .title3, bold: true)).foregroundStyle(.primary)
+            HStack {
+              Text(change.why)
               Spacer()
-              Text(cause.value).font(.sans(15, .subheadline))
-            }.textCase(nil)
+              Text(change.date, format: .dateTime.day().month(.abbreviated))
+            }.font(.sans(15, .subheadline)).textCase(nil)
           }
+        }
+        if store.log.changes.isEmpty {
+          Text("The app has not changed anything yet.").foregroundStyle(.secondary)
         }
       }
       .listSectionSpacing(18)
@@ -730,106 +841,93 @@ struct Changes: View {
   }
 }
 
-struct Pain: View {
-  @Environment(Model.self) private var model
+/// Where it hurts, and what the app does about it at once.
+struct PainSheet: View {
   @Environment(\.dismiss) private var dismiss
-  @State private var level = "Moderate"
-  @State private var name: String?
-  @State private var fixes = [
-    Effect(mark: .muscle("Chest"), from: "Bench", to: "Floor press"),
-    Effect(mark: .muscle("Arms"), from: "Overhead", to: "Triceps"),
-    Effect(mark: .muscle("Shoulders"), from: "10", to: "6 kg lateral raise"),
-  ]
+  private let store = Store.shared
+  @State private var part: String?
+  @State private var isLeft: Bool?
+  private var known: Pain? { store.log.hurting.first { $0.part == part && $0.isLeft == isLeft } }
+  /// Everything in the program that the pain changes.
+  private var changed: [(Lift, Pain.Effect)] {
+    var seen: Set<String> = []
+    return Program.plans.indices.flatMap(store.log.parts).compactMap { part in
+      guard seen.insert(part.id).inserted, let known,
+        let lift = Library.shared.byID[part.id].map(Lift.init)
+      else { return nil }
+      let effect = known.effect(on: lift)
+      return effect == .none ? nil : (lift, effect)
+    }.sorted { $0.1 > $1.1 }
+  }
+  private var colours: [String: Color] {
+    var colours = Dictionary(
+      store.log.hurting.map { ($0.key, Color.red) }, uniquingKeysWith: { first, _ in first })
+    if let picked { colours[picked.key] = .red }
+    return colours
+  }
+  private var picked: Pain? {
+    part.map { known ?? Pain(part: $0, isLeft: isLeft, level: .mild, at: .now) }
+  }
   var body: some View {
     NavigationStack {
       List {
         Section {
-          Stage(Dictionary(uniqueKeysWithValues: model.sore.map { ($0, Color.red) }), turn: 0.4) {
-            muscle, left in
-            let paired = !["abs", "lower-back", "neck"].contains(muscle)
-            let side = left ? "left " : "right "
-            model.sore = paired ? [side + muscle] : [muscle]
-            let word =
-              [
-                "deltoids": "shoulder", "gluteal": "glute", "calves": "calf", "knees": "knee",
-                "quadriceps": "thigh", "upper-back": "upper back", "lower-back": "lower back",
-              ][muscle] ?? muscle
-            withAnimation { name = paired ? (left ? "Left " : "Right ") + word : word.capitalized }
+          Stage(colours, turn: 0.4) { muscle, left in
+            withAnimation {
+              part = muscle
+              isLeft = Pain.hasSides(muscle) ? left : nil
+            }
           }.frame(height: 340).padding(36).listRowInsets(.horizontal, 0)
         }.listRowBackground(Color.clear).listRowInsets(.vertical, 0)
-        if let name {
+        if let picked {
           Section {
-            Picker("How much", selection: $level) {
-              ForEach(["Mild", "Moderate", "Strong"], id: \.self) { Text($0) }
-            }.pickerStyle(.segmented).listRowSeparator(.hidden)
-            if level == "Strong" {
-              Label("Have it examined. Training here is off.", systemImage: "stethoscope")
-            } else if name.hasSuffix("shoulder") {
-              ForEach(fixes) { fix in
-                EffectRow(effect: fix) { withAnimation { fixes.removeAll { $0.id == fix.id } } }
+            HStack(spacing: 8) {
+              ForEach(Pain.Level.allCases, id: \.self) { level in
+                let isOn = known?.level == level
+                Button {
+                  withAnimation { store.hurts(picked.part, isLeft: picked.isLeft, level) }
+                } label: {
+                  Text(level.name).fontWeight(.medium).frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.bordered).tint(isOn ? .red : .primary)
+                .accessibilityAddTraits(isOn ? .isSelected : [])
+              }
+            }.listRowSeparator(.hidden)
+            if known?.level == .strong {
+              Label("Have it examined.", systemImage: "stethoscope")
+            }
+            ForEach(changed, id: \.0.id) { lift, effect in
+              HStack(spacing: 14) {
+                ExercisePicture(lift, 44)
+                Text(lift.name)
+                Spacer()
+                Label(
+                  effect == .out ? "Left out" : "Lighter",
+                  systemImage: effect == .out ? "minus.circle" : "arrow.down.right"
+                ).labelIconToTitleSpacing(6).font(.sans(15, .subheadline))
+                  .foregroundStyle(.secondary)
+              }
+            }
+            if let known {
+              Button("It is gone", systemImage: "checkmark") {
+                withAnimation {
+                  store.healed(known)
+                  part = nil
+                }
               }
             }
           } header: {
-            Head("bandage.fill", name, "7 days")
+            Head("bandage.fill", picked.name, known == nil ? nil : "7 days")
           }
         }
       }
-      .navigationTitle("Pain").navigationBarTitleDisplayMode(.inline)
+      .navigationTitle(part == nil ? "Where does it hurt?" : "Pain")
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) { Button(role: .confirm) { dismiss() } }
       }
       .onAppear {
-        if ProcessInfo.processInfo.arguments.contains("-pain") {
-          model.sore = ["left deltoids"]
-          name = "Left shoulder"
-        }
-      }
-    }
-  }
-}
-
-extension String: @retroactive Identifiable { public var id: String { self } }
-
-/// How an exercise is done, what it trains and how it has gone.
-struct HowTo: View {
-  var move: Move
-  @Environment(\.dismiss) private var dismiss
-  private static let names = [
-    "chest": "Chest", "triceps": "Triceps", "deltoids": "Shoulders", "biceps": "Arms",
-    "forearm": "Arms", "quadriceps": "Legs", "gluteal": "Legs", "hamstring": "Legs",
-    "adductors": "Legs", "lower-back": "Low back", "trapezius": "Back", "upper-back": "Back",
-  ]
-  private var main: [String] { Set(move.main.compactMap { Self.names[$0] }).sorted() }
-  var body: some View {
-    NavigationStack {
-      VStack(spacing: 20) {
-        Stage(move).frame(maxHeight: .infinity)
-        HStack {
-          Fact(
-            .symbol("arrow.down", .primary), "\(move.lower.formatted()) s",
-            move.lower > move.lift ? "Lower" : "Lift")
-          Fact(
-            .symbol("arrow.up", .primary), "\(move.lift.formatted()) s",
-            move.lower > move.lift ? "Lift" : "Lower")
-          ForEach(main, id: \.self) {
-            Fact(.muscle($0), $0, "Main")
-          }
-          if let helps = move.helps.compactMap({ Self.names[$0] }).first(where: {
-            !main.contains($0)
-          }) {
-            Fact(.muscle(helps), helps, "Helps")
-          }
-        }
-        HStack {
-          Fact(.symbol("clock.arrow.circlepath", .go), "80 × 8", "Monday")
-          Sign("arrow.right")
-          Fact(.topic(.training), "\(82.5.formatted()) × 8", "Today", .more)
-        }
-      }
-      .padding(.horizontal, 20).padding(.bottom, 20)
-      .navigationTitle(move.name).navigationBarTitleDisplayMode(.inline)
-      .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+        if let first = store.log.hurting.first { (part, isLeft) = (first.part, first.isLeft) }
       }
     }
   }

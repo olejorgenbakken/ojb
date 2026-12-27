@@ -2,9 +2,10 @@
 
 Training and food for iPhone and Apple Watch.
 
-This is a sketch. It runs, and every figure in it is made up. Nothing is
-stored, and neither Apple Health nor Supabase is connected yet. The exercise
-library is real.
+Training works: the app plans the session, chooses the weights, and keeps what is
+logged in a file on the device. Phone and watch each have their own until they are
+joined through Supabase. Food, weight and balance are still a sketch with made-up
+figures, and Apple Health is not connected.
 
 ## Run it
 
@@ -16,13 +17,18 @@ products/progress/run.sh phone
 products/progress/run.sh watch
 ```
 
+`-example YES` shows eight weeks of made-up training that is never saved. Use it with
+the rest, since `-session` and `-sets` write to the real file without it. `-sets 4`
+logs four sets, and `-quiet YES` asks for no permission.
+
 Pages open directly: `-tab training|food|body`, `-session`, `-pain`,
-`-changes`, `-icons`, `-add`, `-session -kg 60` `-how Curl`,
-`-tab training -library all` and `-tab training -exercise barbell-squat` on the phone, `-show session`
-and `-top 1` in Training on the watch, and `-show amount` in Food.
+`-changes`, `-icons`, `-add`, `-tab training -library all` and
+`-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
+Training on the watch, and `-show amount` in Food.
 
 ## What is where
 
+- `core/`: how training is decided, without any page. `xcrun swift test` there
 - `phone/`: the app for iPhone, with everything in it
 - `watch/training/` and `watch/food/`: two apps, so each opens where it is used
 - `shared/`: the 3D body, how it moves, the icons and the colours
@@ -30,6 +36,20 @@ and `-top 1` in Training on the watch, and `-show amount` in Food.
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/`. `shared/Theatre.swift` is the room it stands in, for the
   apps and the pictures alike
+
+## How training is decided
+
+Nothing is guessed by a language model. All of it is in `core/`, and the numbers there
+are chosen by us from common practice, not measured on anyone:
+
+- The weight goes up when every set reaches the top of its range with reps left
+- The first weight of an exercise is a careful guess, and the first session corrects it
+- An exercise without progress in three weeks is swapped, at most one a week, and never
+  for one that was swapped before
+- A week is made easier when most exercises get weaker
+- Pain lowers the weight, or leaves the exercise out, for seven days
+
+The app does this by itself, says why, and every change can be undone.
 
 ## The exercises
 

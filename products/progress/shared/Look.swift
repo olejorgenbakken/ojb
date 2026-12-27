@@ -1,4 +1,3 @@
-import CoreText
 import SwiftUI
 
 extension Color {
@@ -15,20 +14,9 @@ extension Color {
   static let onGo = Color(white: 0.09)
 }
 
-enum Look {
-  static let ready: Void = {
-    let url = Bundle.main.url(forResource: "InstrumentSans", withExtension: "ttf")!
-    CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-  }()
-}
-
 extension Font {
   static func sans(_ size: CGFloat, _ style: Font.TextStyle = .body, bold: Bool = false) -> Font {
-    if UserDefaults.standard.string(forKey: "face") == "sans" {
-      return .custom("Instrument Sans", size: size, relativeTo: style).weight(
-        bold ? .medium : .regular)
-    }
-    return size > 34
+    size > 34
       ? .system(size: size, weight: bold ? .semibold : .regular, design: .rounded)
       : .system(style, weight: bold ? .semibold : .regular)
   }

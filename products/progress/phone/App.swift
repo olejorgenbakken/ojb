@@ -3,17 +3,6 @@ import SwiftUI
 @main struct ProgressSketch: App {
   @State private var model = Model()
   @State private var tab = UserDefaults.standard.string(forKey: "tab") ?? "today"
-  init() {
-    Look.ready
-    guard UserDefaults.standard.string(forKey: "face") == "sans" else { return }
-    let bar = UINavigationBar.appearance()
-    bar.largeTitleTextAttributes = [
-      .font: UIFont(name: "InstrumentSans-Medium", size: 34) ?? .boldSystemFont(ofSize: 34)
-    ]
-    bar.titleTextAttributes = [
-      .font: UIFont(name: "InstrumentSans-Medium", size: 17) ?? .boldSystemFont(ofSize: 17)
-    ]
-  }
   var body: some Scene {
     WindowGroup {
       @Bindable var model = model
@@ -27,11 +16,20 @@ import SwiftUI
         IconSheet()
       }
       .tabBarMinimizeBehavior(.onScrollDown)
-      .tabViewBottomAccessory(isEnabled: model.running) { Running().environment(model) }
+      .tabViewBottomAccessory(isEnabled: Store.shared.active != nil) {
+        Running().environment(model)
+      }
       .fullScreenCover(isPresented: $model.training) {
         Session().environment(model).font(.sans(17)).tint(.go)
       }
       .environment(model).font(.sans(17)).tint(.go)
+      .task {
+        await Store.shared.open()
+        if ProcessInfo.processInfo.arguments.contains("-session") {
+          Store.shared.start()
+          model.training = true
+        }
+      }
       .task {
         guard UserDefaults.standard.bool(forKey: "end") else { return }
         try? await Task.sleep(for: .seconds(2))
@@ -52,14 +50,6 @@ import SwiftUI
           try? await Task.sleep(for: .seconds(0.4))
         }
       }
-      .onAppear {
-        if ProcessInfo.processInfo.arguments.contains("-session") { model.training = true }
-        if ProcessInfo.processInfo.arguments.contains("-running") {
-          model.running = true
-          model.restUntil = .now + 96
-        }
-      }
-      .onChange(of: model.training) { if model.training { model.running = true } }
     }
   }
 }

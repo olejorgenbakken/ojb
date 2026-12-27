@@ -56,6 +56,13 @@ Offered and not chosen: grey plates.
 - **It is never cut by the frame it is in.** It stands in a room with one large lamp,
   which is derived.
 - **The weight on the bar is the weight that is chosen.**
+- **More exercises get a movement after the workout itself is finished.**
+
+## Text
+
+- **The font is San Francisco**, the system's own.
+- **How to do an exercise is two to four short points**, with a link to the original.
+  Offered and not chosen: the whole text.
 
 ## The watch
 

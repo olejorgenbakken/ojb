@@ -1,0 +1,341 @@
+import SwiftUI
+import UserNotifications
+
+#if os(watchOS)
+  import WatchKit
+#endif
+
+/// What has been trained, kept in a file on the device. Everything the pages show comes from here.
+@Observable final class Store {
+  static let shared = Store()
+  private(set) var log = Log()
+  /// Why something was not read or saved, for the page to say.
+  var problem: String?
+  /// The next set, as it is until something else is chosen.
+  var kg = 0.0
+  var reps = 0
+  private let file = URL.applicationSupportDirectory.appending(path: "training.json")
+
+  init() {
+    guard FileManager.default.fileExists(atPath: file.path) else { return }
+    do {
+      log = try JSONDecoder().decode(Log.self, from: Data(contentsOf: file))
+    } catch {
+      // It is kept beside the new one, so nothing that was trained is written over.
+      let kept = file.deletingLastPathComponent().appending(
+        path: "training-unread-\(Int(Date.now.timeIntervalSince1970)).json")
+      try? FileManager.default.moveItem(at: file, to: kept)
+      problem = "Your training could not be read. The file is kept. \(error.localizedDescription)"
+    }
+    prepare()
+  }
+  private func save() {
+    #if DEBUG
+      if isPretending { return }
+    #endif
+    do {
+      try FileManager.default.createDirectory(
+        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+      try JSONEncoder().encode(log).write(to: file, options: .atomic)
+    } catch {
+      problem = "The last change was not saved. \(error.localizedDescription)"
+    }
+  }
+  private func prepare() {
+    guard let workout = log.active, !workout.isOver else { return }
+    let target = workout.target
+    (kg, reps) = (target.kg, target.reps)
+  }
+
+  /// The session that is going on, or else the next one.
+  var workout: Workout? { log.active ?? next }
+  var next: Workout? {
+    let library = Library.shared.byID
+    return library.isEmpty ? nil : log.next(in: library, now: .now)
+  }
+  var active: Workout? { log.active }
+  /// The rest that is going on. One that is over is no rest.
+  var rest: (from: Date, until: Date)? {
+    guard let from = log.active?.restFrom, let until = log.active?.restUntil, until > .now else {
+      return nil
+    }
+    return (from, until)
+  }
+
+  func start() {
+    guard log.active == nil, let next, !next.entries.isEmpty else { return }
+    log.active = next
+    prepare()
+    save()
+  }
+  func done(left: Int) {
+    change { $0.log(kg: kg, reps: reps, left: left, at: .now) }
+    Bell.set(for: log.active?.restUntil)
+  }
+  func undo() {
+    change { $0.undo(at: .now) }
+    Bell.set(for: nil)
+  }
+  func skipRest() {
+    change(keeps: true) { $0.skipRest(at: .now) }
+    Bell.set(for: nil)
+  }
+  func restMore() {
+    change(keeps: true) { $0.restMore(30, at: .now) }
+    Bell.set(for: log.active?.restUntil)
+  }
+  func later() { change { $0.later(at: .now) } }
+  func swap(to exercise: Exercise) {
+    guard let old = log.active?.current.lift else { return }
+    let lift = Lift(exercise)
+    let start = log.start(lift, replacing: old, now: .now)
+    change { $0.swap(to: lift, start: start, at: .now) }
+    Bell.set(for: nil)
+  }
+  func end() {
+    log.end(at: .now, in: Library.shared.all)
+    save()
+    Bell.set(for: nil)
+  }
+  func hurts(_ part: String, isLeft: Bool?, _ level: Pain.Level) {
+    log.hurts(Pain(part: part, isLeft: isLeft, level: level, at: .now))
+    prepare()
+    save()
+  }
+  func healed(_ pain: Pain) {
+    var pain = pain
+    (pain.isGone, pain.at) = (true, .now)
+    log.hurts(pain)
+    prepare()
+    save()
+  }
+  func set(_ change: Change, isUndone: Bool) {
+    guard let at = log.changes.firstIndex(where: { $0.id == change.id }) else { return }
+    log.changes[at].isUndone = isUndone
+    save()
+  }
+  /// `keeps` is for what does not touch the next set, so a weight that was chosen stays.
+  private func change(keeps: Bool = false, _ body: (inout Workout) -> Void) {
+    guard var workout = log.active else { return }
+    body(&workout)
+    log.active = workout
+    if !keeps { prepare() }
+    save()
+  }
+  /// What could be done in place of the exercise that is on now.
+  func swaps(_ count: Int) -> [Exercise] {
+    guard let workout = log.active, !workout.isOver,
+      let exercise = Library.shared.byID[workout.current.lift.id]
+    else { return [] }
+    let used = Set(workout.entries.map(\.lift.id))
+    return Array(
+      Swap.others(for: exercise, in: Library.shared.all, without: used)
+        .filter { log.effect(on: Lift($0), at: .now) != .out }.prefix(count))
+  }
+  /// Opens the pages as if something had been done, from what the app was started with.
+  func open() async {
+    await Library.shared.load()
+    #if DEBUG
+      let start = UserDefaults.standard
+      if start.bool(forKey: "example") { pretend() }
+      if let sets = start.string(forKey: "sets").flatMap(Int.init) {
+        self.start()
+        for _ in 0..<sets where log.active?.isOver == false { done(left: 2) }
+        if !start.bool(forKey: "rest") { skipRest() }
+      }
+      if start.bool(forKey: "hurt") { hurts("deltoids", isLeft: true, .moderate) }
+    #endif
+  }
+  /// The weight an exercise would start at.
+  func opening(_ exercise: Exercise) -> Double {
+    log.start(Lift(exercise), replacing: log.active?.current.lift, now: .now).kg
+  }
+
+  #if DEBUG
+    private var isPretending = false
+    /// Shows training that never happened. It is never saved.
+    func pretend() {
+      isPretending = true
+      log = .example(in: Library.shared.byID, until: .now, stuck: "machine-pec-fly")
+    }
+  #endif
+}
+
+/// Says that the rest is over when the app is not open. It is the only thing the app says by itself.
+private enum Bell {
+  private static let id = "rest"
+  static func set(for date: Date?) {
+    let center = UNUserNotificationCenter.current()
+    center.removePendingNotificationRequests(withIdentifiers: [id])
+    guard let date, date > .now, !UserDefaults.standard.bool(forKey: "quiet") else { return }
+    let lift = Store.shared.active?.current.lift.name ?? ""
+    Task {
+      guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true,
+        Store.shared.active?.restUntil == date
+      else { return }
+      let content = UNMutableNotificationContent()
+      content.title = "Rest is over"
+      content.body = lift
+      content.sound = .default
+      content.interruptionLevel = .timeSensitive
+      let wait = max(1, date.timeIntervalSinceNow)
+      try? await center.add(
+        UNNotificationRequest(
+          identifier: id, content: content,
+          trigger: UNTimeIntervalNotificationTrigger(timeInterval: wait, repeats: false)))
+    }
+  }
+}
+
+/// The groups of muscles the pages show, and what the log says about each.
+struct Muscle: Identifiable {
+  var id: String { name }
+  let name: String, parts: Set<String>
+  static let all = [
+    Muscle(name: "Chest", parts: ["chest"]),
+    Muscle(name: "Arms", parts: ["biceps", "triceps", "forearm"]),
+    Muscle(name: "Back", parts: ["upper-back", "trapezius", "lower-back"]),
+    Muscle(
+      name: "Legs",
+      parts: ["quadriceps", "hamstring", "gluteal", "calves", "adductors", "tibialis"]),
+    Muscle(name: "Shoulders", parts: ["deltoids"]),
+    Muscle(name: "Core", parts: ["abs", "obliques"]),
+  ]
+  /// The group a muscle is shown as.
+  static func group(_ part: String) -> String {
+    all.first { $0.parts.contains(part) }?.name ?? (part == "neck" ? "Back" : "Core")
+  }
+  static func title(_ part: String) -> String {
+    switch part {
+    case "gluteal": "Glutes"
+    case "deltoids": "Shoulders"
+    case "quadriceps": "Quads"
+    case "hamstring": "Hamstrings"
+    case "trapezius": "Traps"
+    case "tibialis": "Shins"
+    case "forearm": "Forearms"
+    default: part.prefix(1).uppercased() + part.dropFirst().replacing("-", with: " ")
+    }
+  }
+  /// The least rested muscle decides for the group.
+  func rested(_ log: Log) -> Double {
+    let rested = log.rested(at: .now)
+    return parts.map { rested[$0, default: 1] }.min() ?? 1
+  }
+  func sets(_ log: Log) -> Double { log.sets(of: parts, from: .now - 7 * 86_400) }
+  /// What the program gives it in a week, and a little less is still enough.
+  func goal(_ log: Log) -> ClosedRange<Int> {
+    let library = Library.shared.byID
+    let planned = Program.plans.indices.flatMap(log.parts).reduce(0.0) { sum, part in
+      sum + (library[part.id].map { Lift($0).share(of: parts) } ?? 0) * Double(part.sets)
+    }
+    return Int(planned * 0.8)...max(1, Int(planned))
+  }
+}
+
+extension Workout {
+  /// What it trains, as the body shows it.
+  var colours: [String: Color] {
+    var colours: [String: Color] = [:]
+    for part in entries.flatMap(\.lift.helps) {
+      colours[part] = .go.mix(with: .gray, by: 0.6)
+    }
+    for part in entries.flatMap(\.lift.main) { colours[part] = .go }
+    return colours
+  }
+  /// The groups it trains, the first exercise first.
+  var groups: [String] {
+    var seen: Set<String> = []
+    return entries.map { Muscle.group($0.lift.main[0]) }.filter { seen.insert($0).inserted }
+  }
+  func rested(_ log: Log) -> Double {
+    let rested = log.rested(at: .now)
+    let parts = Set(entries.flatMap(\.lift.main))
+    return parts.map { rested[$0, default: 1] }.min() ?? 1
+  }
+  var seenFromBehind: Bool { groups.first == "Back" }
+}
+
+extension Lift {
+  private static let behind: Set<String> = [
+    "upper-back", "trapezius", "lower-back", "gluteal", "hamstring", "calves", "triceps", "neck",
+  ]
+  /// Shoulders are seen from both sides, so what else works decides.
+  private var seenFromBehind: Bool {
+    guard main[0] == "deltoids" else { return Self.behind.contains(main[0]) }
+    let telling = (main + helps).first { $0 != "deltoids" } ?? ""
+    return telling != "triceps" && Self.behind.contains(telling)
+  }
+  /// The movement when there is one, or else the muscles it trains.
+  /// `isClose` leaves the legs out when they have nothing to do with it.
+  func stage(kg: Double? = nil, isClose: Bool = false) -> Stage {
+    if let move { return Stage(Move.named(move), kg: kg) }
+    return Stage(
+      Dictionary(
+        main.map { ($0, Color.go) } + helps.map { ($0, Color.go.mix(with: .gray, by: 0.5)) },
+        uniquingKeysWith: { first, _ in first }),
+      turn: seenFromBehind ? 2.75 : 0.35, above: isClose && group != "Legs" ? 0 : nil)
+  }
+  var group: String { Muscle.group(main[0]) }
+}
+
+extension Pain {
+  static func hasSides(_ part: String) -> Bool { !["abs", "lower-back", "neck"].contains(part) }
+  /// As the body colours it.
+  var key: String { isLeft.map { ($0 ? "left " : "right ") + part } ?? part }
+  var name: String {
+    let word =
+      [
+        "deltoids": "shoulder", "gluteal": "glute", "calves": "calf", "knees": "knee",
+        "quadriceps": "thigh", "forearm": "forearm", "tibialis": "shin",
+      ][part] ?? part.replacing("-", with: " ")
+    return isLeft.map { ($0 ? "Left " : "Right ") + word }
+      ?? word.prefix(1).uppercased() + word.dropFirst()
+  }
+  var mark: Mark {
+    .muscle(part == "knees" ? "Knees" : part == "lower-back" ? "Low back" : Muscle.group(part))
+  }
+}
+extension Pain.Level {
+  var name: String { ["Mild", "Moderate", "Strong"][rawValue] }
+}
+extension Log {
+  /// What still hurts.
+  var hurting: [Pain] { pains.filter { $0.counts(at: .now) } }
+}
+
+extension Target {
+  /// Why it is this set, as a symbol and as few words as it takes.
+  var why: (symbol: String, text: String, isUp: Bool)? {
+    switch reason {
+    case .first: ("sparkles", "First time", false)
+    case .up(let kg): ("arrow.up.right", "+\(kg.formatted()) kg", true)
+    case .moreReps: ("arrow.up.right", "+1 rep", true)
+    case .same: nil
+    case .down(let kg): ("arrow.down.right", "−\(kg.formatted()) kg", false)
+    case .easy: ("leaf.fill", "Easy", false)
+    case .away: ("arrow.counterclockwise", "After a break", false)
+    case .warmup: ("flame", "Warm-up", false)
+    }
+  }
+}
+
+extension View {
+  /// Goes on by itself when the rest is over, and says so to the hand.
+  func restEnds(_ until: Date) -> some View { modifier(RestEnds(until: until)) }
+}
+private struct RestEnds: ViewModifier {
+  var until: Date
+  func body(content: Content) -> some View {
+    content.task(id: until) {
+      try? await Task.sleep(for: .seconds(max(0, until.timeIntervalSinceNow)))
+      guard !Task.isCancelled, Store.shared.active?.restUntil == until else { return }
+      #if os(watchOS)
+        WKInterfaceDevice.current().play(.notification)
+      #else
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+      #endif
+      withAnimation { Store.shared.skipRest() }
+    }
+  }
+}

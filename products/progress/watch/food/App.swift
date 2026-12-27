@@ -7,7 +7,6 @@ import WatchKit
   @State private var path: [Food] =
     UserDefaults.standard.string(forKey: "show") == "amount" ? [Day.usual[0]] : []
   @State private var page = UserDefaults.standard.integer(forKey: "page")
-  init() { Look.ready }
   var body: some Scene {
     WindowGroup {
       NavigationStack(path: $path) {

@@ -10,7 +10,7 @@ if [ "$kind" = watch ]; then
   ./run.sh food
   exec ./run.sh training "$@"
 fi
-swift=(shared/*.swift) files=(../../packages/tokens/apple/Sources/OJBTokens/InstrumentSans.ttf)
+swift=(shared/*.swift core/Sources/Training/*.swift) files=()
 body=(body/{body.bin,bones.txt,muscles.bin,muscles.txt,swell.bin} stills/*.png)
 case $kind in
 phone)
@@ -19,8 +19,8 @@ phone)
   extra='<key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array>'
   ;;
 training | food)
-  name=Training swift+=(watch/training/*.swift) files+=("${body[@]}")
-  [ "$kind" = training ] || name=Food swift=(shared/{Icons,Look}.swift watch/food/*.swift) files=("${files[0]}")
+  name=Training swift+=(watch/training/*.swift) files+=("${body[@]}" library/exercises.json)
+  [ "$kind" = training ] || name=Food swift=(shared/{Icons,Look}.swift watch/food/*.swift) files=(stills/muscle-*.png)
   sdk=watchsimulator target=arm64-apple-watchos27.0-simulator device='Apple Watch'
   extra='<key>WKApplication</key><true/><key>WKWatchOnly</key><true/><key>UIDeviceFamily</key><array><integer>4</integer></array>'
   ;;
@@ -33,7 +33,7 @@ id=party.lmfaole.progress.sketch.$kind
 app=build/$kind/$name.app
 rm -rf "$app"
 mkdir -p "$app"
-xcrun -sdk $sdk swiftc -swift-version 6 -default-isolation MainActor -target $target -O -parse-as-library "${swift[@]}" -o "$app/$name"
+xcrun -sdk $sdk swiftc -swift-version 6 -default-isolation MainActor -target $target -O -D DEBUG -parse-as-library "${swift[@]}" -o "$app/$name"
 cp "${files[@]}" "$app/"
 icon=
 if [ -f "watch/icons/$kind.png" ]; then

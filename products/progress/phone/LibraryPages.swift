@@ -1,118 +1,5 @@
 import SwiftUI
 
-/// One exercise from the library, merged from every source that has it.
-nonisolated struct Exercise: Decodable, Identifiable, Hashable, Sendable {
-  struct Origin: Decodable, Hashable, Sendable {
-    var source: String
-    var id: String
-    var licence: String?
-    var by: String?
-  }
-  enum Kind: String, Decodable, CaseIterable, Sendable {
-    case strength, power, cardio, stretch, mobility
-  }
-  var id: String, name: String, also: [String], family: String, kind: Kind
-  var main: [String], helps: [String], load: String, needs: [String]
-  var move: String?
-  var how: [String]?
-  var howFrom: Origin?
-  var sources: [String]
-
-  static func == (a: Self, b: Self) -> Bool { a.id == b.id }
-  func hash(into hasher: inout Hasher) { hasher.combine(id) }
-
-  var equipment: String { Self.equipment(load) }
-  static func equipment(_ load: String) -> String {
-    switch load {
-    case "body": "Bodyweight"
-    case "ez-bar": "EZ bar"
-    case "smith": "Smith machine"
-    case "other": "Special"
-    default: load.prefix(1).uppercased() + load.dropFirst().replacing("-", with: " ")
-    }
-  }
-}
-
-/// Variants of one exercise, the best known first.
-struct Family: Identifiable, Hashable {
-  var id: String { name }
-  let name: String, all: [Exercise]
-  /// More sources have what more people do.
-  var known: Int { all.reduce(0) { $0 + $1.sources.count } }
-  var title: String { all.count == 1 ? all[0].name : name }
-}
-
-@Observable final class Library {
-  static let shared = Library()
-  private(set) var all: [Exercise] = []
-  private var words: [String: String] = [:]
-
-  func load() async {
-    guard all.isEmpty, let url = Bundle.main.url(forResource: "exercises", withExtension: "json")
-    else { return }
-    let read = await Self.read(url)
-    words = Dictionary(
-      uniqueKeysWithValues: read.map {
-        ($0.id, Self.plain(([$0.name] + $0.also).joined(separator: " | ")))
-      })
-    all = read
-  }
-  @concurrent private static func read(_ url: URL) async -> [Exercise] {
-    do {
-      return try JSONDecoder().decode([Exercise].self, from: Data(contentsOf: url))
-    } catch {
-      fatalError("exercises.json could not be read: \(error)")
-    }
-  }
-  private static func plain(_ text: String) -> String {
-    text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
-      .replacing("-", with: " ")
-  }
-  func families(_ list: [Exercise]) -> [Family] {
-    Dictionary(grouping: list, by: \.family).map { name, all in
-      Family(
-        name: name, all: all.sorted { ($1.sources.count, $0.name) < ($0.sources.count, $1.name) })
-    }.sorted { ($1.known, $0.name) < ($0.known, $1.name) }
-  }
-  func family(of exercise: Exercise) -> Family {
-    families(all.filter { $0.family == exercise.family })[0]
-  }
-  /// Every word has to be there. A name that starts with what was written comes first.
-  func find(_ text: String, in list: [Exercise]) -> [Exercise] {
-    let whole = Self.plain(text).trimmingCharacters(in: .whitespaces)
-    let parts = whole.split(separator: " ")
-    func place(_ exercise: Exercise) -> Int {
-      let name = Self.plain(exercise.name)
-      return name == whole ? 0 : name.hasPrefix(whole) ? 1 : 2
-    }
-    return list.filter { exercise in
-      parts.allSatisfy { words[exercise.id, default: ""].contains($0) }
-    }
-    .map { (place($0), $0) }
-    .sorted { ($0.0, $1.1.sources.count, $0.1.name) < ($1.0, $0.1.sources.count, $1.1.name) }
-    .map(\.1)
-  }
-}
-
-extension Muscle {
-  /// The group a muscle is shown as.
-  static func group(_ part: String) -> String {
-    all.first { $0.parts.contains(part) }?.name ?? (part == "neck" ? "Back" : "Core")
-  }
-  static func title(_ part: String) -> String {
-    switch part {
-    case "gluteal": "Glutes"
-    case "deltoids": "Shoulders"
-    case "quadriceps": "Quads"
-    case "hamstring": "Hamstrings"
-    case "trapezius": "Traps"
-    case "tibialis": "Shins"
-    case "forearm": "Forearms"
-    default: part.prefix(1).uppercased() + part.dropFirst().replacing("-", with: " ")
-    }
-  }
-}
-
 enum Place: Hashable {
   case library(String?)
   case family(Family)
@@ -292,14 +179,11 @@ struct FamilyPage: View {
 
 struct ExercisePage: View {
   var exercise: Exercise
-  private static let behind: Set<String> = [
-    "upper-back", "trapezius", "lower-back", "gluteal", "hamstring", "calves", "triceps", "neck",
-  ]
   var body: some View {
     let family = Library.shared.family(of: exercise)
     List {
       Section {
-        stage.frame(height: 330).padding(30).listRowInsets(.horizontal, 0)
+        Lift(exercise).stage().frame(height: 330).padding(30).listRowInsets(.horizontal, 0)
           .listRowInsets(.vertical, 0).listRowSeparator(.hidden)
         LazyVGrid(columns: Array(repeating: GridItem(alignment: .top), count: 4), spacing: 16) {
           ForEach(exercise.main, id: \.self) {
@@ -321,6 +205,18 @@ struct ExercisePage: View {
           }
         }
       }
+      if let last = Store.shared.log.history(of: exercise.id).last {
+        Section {
+          ForEach(Array(last.sets.enumerated()), id: \.offset) { _, set in
+            LabeledContent("\(set.kg.formatted()) kg × \(set.reps)", value: "\(set.left) left")
+              .monospacedDigit()
+          }
+        } header: {
+          Head(
+            "clock.arrow.circlepath", "Last time",
+            last.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)))
+        }
+      }
       if let how = exercise.how {
         Section {
           ForEach(Array(how.enumerated()), id: \.offset) { index, step in
@@ -340,25 +236,6 @@ struct ExercisePage: View {
       }
     }
     .navigationTitle(exercise.name).navigationBarTitleDisplayMode(.inline)
-  }
-  /// Shoulders are seen from both sides, so what else works decides.
-  private var seenFromBehind: Bool {
-    let telling = (exercise.main + exercise.helps).first { $0 != "deltoids" }
-    return Self.behind.contains(
-      exercise.main[0] == "deltoids" ? telling ?? "" : exercise.main[0])
-      && !(exercise.main[0] == "deltoids" && telling == "triceps")
-  }
-  @ViewBuilder private var stage: some View {
-    if let name = exercise.move {
-      Stage(Move.named(name))
-    } else {
-      Stage(
-        Dictionary(
-          exercise.main.map { ($0, Color.go) }
-            + exercise.helps.map { ($0, Color.go.mix(with: .gray, by: 0.5)) },
-          uniquingKeysWith: { first, _ in first }),
-        turn: seenFromBehind ? 2.75 : 0.35)
-    }
   }
   private var credit: String? {
     guard let from = exercise.howFrom else { return nil }
