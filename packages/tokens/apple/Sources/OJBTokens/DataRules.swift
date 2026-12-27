@@ -76,10 +76,12 @@ public enum RecordPicture: String, Decodable, Sendable {
 }
 
 public enum RecordIcon: String, Sendable {
+  case audioLines = "audio-lines"
   case ban
   case book
   case bookmark
   case circleCheck = "circle-check"
+  case circleMinus = "circle-minus"
   case circleUser = "circle-user"
   case clapperboard
   case clock
@@ -91,6 +93,7 @@ public enum RecordIcon: String, Sendable {
   case gift
   case heart
   case house
+  case layers
   case library
   case list
   case listMusic = "list-music"
@@ -99,10 +102,13 @@ public enum RecordIcon: String, Sendable {
   case micVocal = "mic-vocal"
   case eighthNotes = "eighth-notes"
   case play
+  case plug
   case rotateCcwClock = "rotate-ccw-clock"
+  case settings
   case squarePlay = "square-play"
   case star
   case thumbsDown = "thumbs-down"
+  case triangleExclamationPoint = "triangle-exclamation-point"
   case trophy
   case tv
   case userPlus = "user-plus"
@@ -111,10 +117,12 @@ public enum RecordIcon: String, Sendable {
   /// The name of the SF Symbol.
   public var symbol: String {
     switch self {
+    case .audioLines: "waveform"
     case .ban: "nosign"
     case .book: "book.closed"
     case .bookmark: "bookmark"
     case .circleCheck: "checkmark.circle"
+    case .circleMinus: "minus.circle"
     case .circleUser: "person.crop.circle"
     case .clapperboard: "movieclapper"
     case .clock: "clock"
@@ -126,6 +134,7 @@ public enum RecordIcon: String, Sendable {
     case .gift: "gift"
     case .heart: "heart"
     case .house: "house"
+    case .layers: "square.stack"
     case .library: "books.vertical"
     case .list: "list.bullet"
     case .listMusic: "music.note.list"
@@ -134,10 +143,13 @@ public enum RecordIcon: String, Sendable {
     case .micVocal: "music.mic"
     case .eighthNotes: "music.note"
     case .play: "play"
+    case .plug: "powerplug"
     case .rotateCcwClock: "clock.arrow.circlepath"
+    case .settings: "gearshape"
     case .squarePlay: "play.rectangle"
     case .star: "star"
     case .thumbsDown: "hand.thumbsdown"
+    case .triangleExclamationPoint: "exclamationmark.triangle"
     case .trophy: "trophy"
     case .tv: "tv"
     case .userPlus: "person.badge.plus"
@@ -156,6 +168,8 @@ public enum RecordIcon: String, Sendable {
       case "music": .listMusic
       case "podcasts": .mic
       case "profiles": .circleUser
+      case "services": .plug
+      case "settings": .settings
       case "subscriptions": .creditCard
       case "updates": .rotateCcwClock
       case "youtube": .squarePlay
@@ -168,20 +182,36 @@ public enum RecordIcon: String, Sendable {
     self =
       switch title {
       case "Achievements": .trophy
+      case "All achievements": .trophy
       case "Artists": .micVocal
       case "Channels": .users
+      case "Collection": .layers
+      case "Episodes": .audioLines
       case "Films": .film
       case "Game profiles": .gamepad2
       case "Latest": .clock
       case "Library": .library
+      case "Liked": .heart
       case "Series": .tv
-      case "Sources": .database
       case "Suggested": .userPlus
       case "Tracks": .eighthNotes
       case "Videos": .play
       case "Watchlist": .bookmark
       case "Wishlist": .gift
       default: .list
+      }
+  }
+
+  /// How it goes with a service. A status that is new is as good as on.
+  public init(service status: String) {
+    self =
+      switch status {
+      case "Failing": .triangleExclamationPoint
+      case "Not connected": .plug
+      case "Off": .circleMinus
+      case "On": .clock
+      case "Working": .circleCheck
+      default: .clock
       }
   }
 

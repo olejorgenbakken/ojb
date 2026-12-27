@@ -53,8 +53,11 @@ function stylesheet(): string {
     ${seedBlock("light")}
   }
   @media (prefers-color-scheme: dark) {
-    :root { ${seedBlock("dark")} }
+    :root:not([data-scheme="light"]) { ${seedBlock("dark")} }
   }
+  /* \`<html data-scheme>\` is a choice made in the app over the system's. */
+  :root[data-scheme="light"] { color-scheme: light; }
+  :root[data-scheme="dark"] { color-scheme: dark; ${seedBlock("dark")} }
   :root {
     ${COLOUR_TOKENS.map((token) => declaration(token)).join("\n")}
   }

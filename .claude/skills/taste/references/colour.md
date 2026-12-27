@@ -45,6 +45,10 @@ browser reads.
 Two seeds per mode, swapped by the media query. Everything else derives, so
 moving a seed moves the whole system coherently.
 
+An app may let him choose light or dark over the system's choice. On the web that
+is `<html data-scheme="light">` or `"dark"`, set before the first paint, and it
+swaps the same seeds. Without it the system decides.
+
 **The constraint that shapes the derivation:** `light-dark()` cannot be the
 origin of a relative colour. It resolves at used-value time, while
 `oklch(from …)` needs an absolute colour at computed-value time. So the seeds

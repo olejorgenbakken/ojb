@@ -19,12 +19,23 @@ the other" is an invariant the type system does not carry. */
     --fg-dir: 1;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-scheme="light"]) {
       --l-bg: 0.18;
       --l-fg: 0.93;
       --dir: 1;
       --fg-dir: -1;
     }
+  }
+  /* `<html data-scheme>` is a choice made in the app over the system's. */
+  :root[data-scheme="light"] {
+    color-scheme: light;
+  }
+  :root[data-scheme="dark"] {
+    color-scheme: dark;
+    --l-bg: 0.18;
+    --l-fg: 0.93;
+    --dir: 1;
+    --fg-dir: -1;
   }
   :root {
     /* Absolute, so this and --fg can serve as relative-colour origins below. */

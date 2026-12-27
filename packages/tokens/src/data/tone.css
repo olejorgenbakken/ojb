@@ -28,9 +28,14 @@
   }
 
   @media (prefers-color-scheme: dark) {
-    [data-tone] {
+    :root:not([data-scheme="light"]) [data-tone] {
       --tone: color(srgb 0.1 0.1 0.1);
       --tone-saturation: 0.45;
     }
+  }
+
+  [data-scheme="dark"] [data-tone] {
+    --tone: color(srgb 0.1 0.1 0.1);
+    --tone-saturation: 0.45;
   }
 }

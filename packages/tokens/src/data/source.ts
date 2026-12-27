@@ -51,10 +51,12 @@ export const PICTURES = {
 
 /** Lucide's name on the web, and the SF Symbol that means the same on Apple's. */
 export const ICONS = {
+  "audio-lines": "waveform",
   ban: "nosign",
   book: "book.closed",
   bookmark: "bookmark",
   "circle-check": "checkmark.circle",
+  "circle-minus": "minus.circle",
   "circle-user": "person.crop.circle",
   clapperboard: "movieclapper",
   clock: "clock",
@@ -66,6 +68,7 @@ export const ICONS = {
   gift: "gift",
   heart: "heart",
   house: "house",
+  layers: "square.stack",
   library: "books.vertical",
   list: "list.bullet",
   "list-music": "music.note.list",
@@ -74,10 +77,13 @@ export const ICONS = {
   "mic-vocal": "music.mic",
   "eighth-notes": "music.note",
   play: "play",
+  plug: "powerplug",
   "rotate-ccw-clock": "clock.arrow.circlepath",
+  settings: "gearshape",
   "square-play": "play.rectangle",
   star: "star",
   "thumbs-down": "hand.thumbsdown",
+  "triangle-exclamation-point": "exclamationmark.triangle",
   trophy: "trophy",
   tv: "tv",
   "user-plus": "person.badge.plus",
@@ -140,6 +146,8 @@ export const SECTION_ICONS: Readonly<Record<string, Icon>> = {
   music: "list-music",
   podcasts: "mic",
   profiles: "circle-user",
+  services: "plug",
+  settings: "settings",
   subscriptions: "credit-card",
   updates: "rotate-ccw-clock",
   youtube: "square-play",
@@ -148,19 +156,31 @@ export const SECTION_ICONS: Readonly<Record<string, Icon>> = {
 /** By the list's title in the database, where a section has more than one. */
 export const LIST_ICONS: Readonly<Record<string, Icon>> = {
   Achievements: "trophy",
+  "All achievements": "trophy",
   Artists: "mic-vocal",
   Channels: "users",
+  Collection: "layers",
+  Episodes: "audio-lines",
   Films: "film",
   "Game profiles": "gamepad-2",
   Latest: "clock",
   Library: "library",
+  Liked: "heart",
   Series: "tv",
-  Sources: "database",
   Suggested: "user-plus",
   Tracks: "eighth-notes",
   Videos: "play",
   Watchlist: "bookmark",
   Wishlist: "gift",
+};
+
+/** How it goes with a service, by the status in the database. */
+export const SERVICE_ICONS: Readonly<Record<string, Icon>> = {
+  Failing: "triangle-exclamation-point",
+  "Not connected": "plug",
+  Off: "circle-minus",
+  On: "clock",
+  Working: "circle-check",
 };
 
 /** A list whose things have a form of their own. The rest are plain shelves. */
