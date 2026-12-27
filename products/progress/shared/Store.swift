@@ -109,9 +109,12 @@ import UserNotifications
     prepare()
     save()
   }
-  func set(_ change: Change, isUndone: Bool) {
+  /// The swap the app asks about.
+  var question: Change? { log.changes.last { $0.answer == .waiting } }
+  func answer(_ change: Change, _ answer: Change.Answer) {
     guard let at = log.changes.firstIndex(where: { $0.id == change.id }) else { return }
-    log.changes[at].isUndone = isUndone
+    log.changes[at].answer = answer
+    if answer == .yes { log.changes[at].date = .now }
     save()
   }
   /// `keeps` is for what does not touch the next set, so a weight that was chosen stays.
@@ -336,6 +339,15 @@ private struct RestEnds: ViewModifier {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
       #endif
       withAnimation { Store.shared.skipRest() }
+    }
+  }
+}
+
+extension Change {
+  var why: String {
+    switch kind {
+    case .swap: "No stronger in 3 weeks"
+    case .easyWeek: "Weaker in most exercises"
     }
   }
 }

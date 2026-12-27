@@ -1,6 +1,6 @@
 import Foundation
 
-/// Something the app decided by itself, so that it can be told and undone.
+/// Something the app decided or asks about, so that it can be told and undone.
 nonisolated struct Change: Codable, Identifiable, Hashable, Sendable {
   enum Kind: Codable, Hashable, Sendable {
     case swap(plan: Int, from: String, to: String)
@@ -8,7 +8,9 @@ nonisolated struct Change: Codable, Identifiable, Hashable, Sendable {
   }
   var id = UUID()
   var date: Date, kind: Kind
-  var isUndone = false
+  /// An exercise is only swapped when the one who trains says yes.
+  var answer = Answer.waiting
+  enum Answer: String, Codable, Sendable { case waiting, yes, no }
 }
 
 /// Where it hurts, told on the body. It counts for a week, and then it is forgotten.
@@ -73,7 +75,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   func isEasy(at now: Date) -> Bool {
     changes.contains {
       if case .easyWeek(let until) = $0.kind {
-        return !$0.isUndone && $0.date <= now && now < until
+        return $0.answer == .yes && $0.date <= now && now < until
       }
       return false
     }
@@ -82,7 +84,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   func parts(of plan: Int) -> [Plan.Part] {
     Program.plans[plan].parts.map { part in
       var part = part
-      for change in changes where !change.isUndone {
+      for change in changes where change.answer == .yes {
         if case .swap(plan, part.id, let to) = change.kind { part.id = to }
       }
       return part
@@ -170,27 +172,36 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     guard !workout.isEasy else { return }
     let ids = Set(workouts.suffix(10).flatMap { $0.entries.map(\.lift.id) })
     if Coach.needsEasyWeek(ids.map(history), now: now) {
-      changes.append(Change(date: now, kind: .easyWeek(until: now + 7 * Self.day)))
+      changes.append(Change(date: now, kind: .easyWeek(until: now + 7 * Self.day), answer: .yes))
       return
+    }
+    // A question that no longer has a reason is not asked.
+    changes = changes.filter {
+      guard case .swap(_, let from, _) = $0.kind, $0.answer == .waiting else { return true }
+      return Coach.standsStill(history(of: from))
     }
     // One at a time, so it can be seen what helped.
     let recent = changes.contains {
-      if case .swap = $0.kind { return now.timeIntervalSince($0.date) < 7 * Self.day }
+      if case .swap = $0.kind {
+        return $0.answer == .waiting || now.timeIntervalSince($0.date) < 7 * Self.day
+      }
       return false
     }
     guard !recent else { return }
-    // What has been swapped before stays out: he may undo that swap, and each needs its own place.
+    // What has been asked about before stays out: a swap may be undone, and each needs its own place.
     let used = Set(
       Program.plans.flatMap { $0.parts.map(\.id) }
         + changes.flatMap { change -> [String] in
           if case .swap(_, let from, let to) = change.kind { [from, to] } else { [] }
         })
     for part in parts(of: workout.plan) where Coach.standsStill(history(of: part.id)) {
-      let undone = changes.contains {
-        if case .swap(workout.plan, part.id, _) = $0.kind { return $0.isUndone }
+      let kept = changes.contains {
+        if case .swap(workout.plan, part.id, _) = $0.kind {
+          return now.timeIntervalSince($0.date) < 42 * Self.day
+        }
         return false
       }
-      guard !undone, let old = library.first(where: { $0.id == part.id }),
+      guard !kept, let old = library.first(where: { $0.id == part.id }),
         // The same movement on the same equipment is no change.
         let new = Swap.others(for: old, in: library, without: used, onlyOtherEquipment: false)
           .first(where: { $0.family != old.family || $0.load != old.load })
@@ -213,7 +224,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     workouts.sort { $0.began < $1.began }
     for change in other.changes {
       if let at = changes.firstIndex(where: { $0.id == change.id }) {
-        changes[at].isUndone = changes[at].isUndone || change.isUndone
+        if change.answer == .no || changes[at].answer == .waiting {
+          changes[at].answer = change.answer
+        }
       } else {
         changes.append(change)
       }

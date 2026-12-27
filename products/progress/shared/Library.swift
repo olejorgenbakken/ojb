@@ -37,6 +37,7 @@ struct Family: Identifiable, Hashable {
     text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
       .replacing("-", with: " ")
   }
+  static func name(_ id: String) -> String { shared.byID[id]?.name ?? id }
   func families(_ list: [Exercise]) -> [Family] {
     Dictionary(grouping: list, by: \.family).map { name, all in
       Family(

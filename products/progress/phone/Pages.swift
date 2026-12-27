@@ -127,8 +127,15 @@ struct Today: View {
         if let workout = store.workout {
           UpNext(workout: workout)
         }
+        if let question = store.question {
+          Section {
+            Question(change: question)
+          } header: {
+            Head("arrow.left.arrow.right", "Swap?", question.why)
+          }
+        }
         if let change = store.log.changes.last(where: {
-          !$0.isUndone && $0.date > .now - 3 * 86_400
+          $0.answer == .yes && $0.date > .now - 3 * 86_400
         }) {
           Section {
             ChangeRow(change: change)
@@ -767,19 +774,44 @@ struct BodyPage: View {
   }
 }
 
-extension Change {
-  var why: String {
-    switch kind {
-    case .swap: "No stronger in 3 weeks"
-    case .easyWeek: "Weaker in most exercises"
+/// A swap the app thinks will help. Nothing happens until it is answered.
+struct Question: View {
+  var change: Change
+  private let store = Store.shared
+  var body: some View {
+    if case .swap(_, let from, let to) = change.kind {
+      HStack(spacing: 12) {
+        side(from).foregroundStyle(.secondary)
+        Sign("arrow.right")
+        side(to)
+      }.listRowSeparator(.hidden)
+      HStack(spacing: 12) {
+        Button {
+          withAnimation { store.answer(change, .no) }
+        } label: {
+          Text("Keep").frame(maxWidth: .infinity)
+        }.buttonStyle(.bordered).tint(.primary)
+        Button {
+          withAnimation { store.answer(change, .yes) }
+        } label: {
+          Label("Swap", systemImage: "arrow.left.arrow.right").frame(maxWidth: .infinity)
+        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+      }.buttonBorderShape(.capsule).controlSize(.large).fontWeight(.medium)
     }
+  }
+  private func side(_ id: String) -> some View {
+    VStack(spacing: 8) {
+      if let exercise = Library.shared.byID[id] { ExercisePicture(Lift(exercise), 64) }
+      Text(Library.name(id)).font(.sans(15, .subheadline)).fontWeight(.medium)
+        .multilineTextAlignment(.center).lineLimit(2, reservesSpace: true)
+    }.frame(maxWidth: .infinity)
   }
 }
 /// Something the app changed. It can be undone, and done again.
 struct ChangeRow: View {
   var change: Change
   private let store = Store.shared
-  private func name(_ id: String) -> String { Library.shared.byID[id]?.name ?? id }
+  private var isOff: Bool { change.answer == .no }
   var body: some View {
     HStack(spacing: 12) {
       Group {
@@ -787,25 +819,25 @@ struct ChangeRow: View {
         case .swap(_, let from, let to):
           Icon(.muscle(Library.shared.byID[to].map { Lift($0).group } ?? "Chest"), size: 38)
           VStack(alignment: .leading, spacing: 1) {
-            Text(name(from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-              .strikethrough(!change.isUndone)
-            Text(name(to)).fontWeight(.medium).strikethrough(change.isUndone)
+            Text(Library.name(from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              .strikethrough(change.answer == .yes)
+            Text(Library.name(to)).fontWeight(.medium).strikethrough(isOff)
           }
         case .easyWeek(let until):
           Icon(.symbol("leaf.fill", .go), size: 38)
           VStack(alignment: .leading, spacing: 1) {
-            Text("Easy week").fontWeight(.medium).strikethrough(change.isUndone)
+            Text("Easy week").fontWeight(.medium).strikethrough(isOff)
             Text("Until \(until.formatted(.dateTime.day().month(.wide)))")
               .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
           }
         }
-      }.opacity(change.isUndone ? 0.6 : 1)
+      }.opacity(isOff ? 0.6 : 1)
       Spacer(minLength: 4)
       Button(
-        change.isUndone ? "Redo" : "Undo",
-        systemImage: change.isUndone ? "arrow.uturn.forward" : "arrow.uturn.backward"
+        isOff ? "Redo" : "Undo",
+        systemImage: isOff ? "arrow.uturn.forward" : "arrow.uturn.backward"
       ) {
-        withAnimation { store.set(change, isUndone: !change.isUndone) }
+        withAnimation { store.answer(change, isOff ? .yes : .no) }
       }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
     }
   }
@@ -817,7 +849,7 @@ struct Changes: View {
   var body: some View {
     NavigationStack {
       List {
-        ForEach(store.log.changes.reversed()) { change in
+        ForEach(store.log.changes.filter { $0.answer != .waiting }.reversed()) { change in
           Section {
             ChangeRow(change: change)
           } header: {
@@ -828,7 +860,7 @@ struct Changes: View {
             }.font(.sans(15, .subheadline)).textCase(nil)
           }
         }
-        if store.log.changes.isEmpty {
+        if store.log.changes.allSatisfy({ $0.answer == .waiting }) {
           Text("The app has not changed anything yet.").foregroundStyle(.secondary)
         }
       }

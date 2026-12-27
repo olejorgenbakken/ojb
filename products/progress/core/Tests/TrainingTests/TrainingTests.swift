@@ -187,7 +187,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
 }
 
 @Suite struct Decisions {
-  private func trained(_ kilos: [Double]) -> Log {
+  private func trained(_ kilos: [Double], says: Change.Answer = .yes) -> Log {
     var log = Log()
     for (week, kg) in kilos.enumerated() {
       let date = now - Double(kilos.count - 1 - week) * 7 * day
@@ -198,6 +198,11 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
           log.active?.entries[entry].done = [Done(kg: kg, reps: 8, left: 2, at: date)]
         }
         log.end(at: date, in: library)
+        if says != .waiting {
+          for index in log.changes.indices where log.changes[index].answer == .waiting {
+            log.changes[index].answer = says
+          }
+        }
       }
     }
     return log
@@ -214,12 +219,24 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
       log.changes.firstIndex { if case .swap = $0.kind { true } else { false } })
     guard case .swap(let plan, let from, let to) = log.changes[index].kind else { return }
     #expect(log.parts(of: plan).contains { $0.id == to })
-    log.changes[index].isUndone = true
+    log.changes[index].answer = .no
     #expect(log.parts(of: plan).contains { $0.id == from })
     for plan in Program.plans.indices {
       let ids = log.parts(of: plan).map(\.id)
       #expect(Set(ids).count == ids.count)
     }
+  }
+  @Test func asksOnceAndSwapsNothingBeforeTheAnswer() {
+    let log = trained([80, 80, 80, 80, 80, 80], says: .waiting)
+    #expect(log.changes.map(\.answer) == [.waiting])
+    for plan in Program.plans.indices {
+      #expect(log.parts(of: plan) == Program.plans[plan].parts)
+    }
+    let kept = trained([80, 80, 80, 80, 80, 80], says: .no).changes.map(\.kind)
+    #expect(Set(kept).count == kept.count)
+  }
+  @Test func aQuestionGoesAwayWhenItGoesUpAgain() {
+    #expect(trained([80, 80, 80, 80, 90, 95], says: .waiting).changes.isEmpty)
   }
   @Test func nothingChangesWhileItGoesUp() {
     #expect(trained([70, 72.5, 75, 77.5, 80, 82.5]).changes.isEmpty)
@@ -227,8 +244,8 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(log.changes.isEmpty && log.workouts.count > 35)
   }
   @Test func someoneWhoOnlyKeepsTheirStrengthIsNotMovedAround() {
-    let swaps = Log.example(in: byID, until: now, weekly: 0).changes
-    #expect(swaps.count <= 6)
+    let swaps = trained(Array(repeating: 80, count: 10)).changes
+    #expect(swaps.count > 1 && swaps.count <= 7)
     for (one, next) in zip(swaps, swaps.dropFirst()) {
       #expect(next.date.timeIntervalSince(one.date) >= 7 * day)
     }

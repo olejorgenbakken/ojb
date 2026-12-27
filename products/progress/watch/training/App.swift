@@ -10,6 +10,7 @@ import WatchKit
       NavigationStack {
         TabView(selection: $page) {
           Ready { training = true }.tag(0)
+          if let question = Store.shared.question { Question(change: question).tag(2) }
           Rested().tag(1)
         }.tabViewStyle(.verticalPage)
           .defaultScrollAnchor(.top)
@@ -82,6 +83,31 @@ struct Ready: View {
       }
     }
     .navigationTitle("Today")
+  }
+}
+/// A swap the app thinks will help. Nothing happens until it is answered.
+struct Question: View {
+  var change: Change
+  private let store = Store.shared
+  var body: some View {
+    if case .swap(_, let from, let to) = change.kind {
+      VStack(alignment: .leading, spacing: 4) {
+        Text(Library.name(from)).font(.footnote).foregroundStyle(.secondary).lineLimit(1)
+        Label(Library.name(to), systemImage: "arrow.turn.down.right").font(.headline)
+          .labelIconToTitleSpacing(6).lineLimit(2)
+        Label("3 weeks", systemImage: "equal").labelIconToTitleSpacing(6).font(.footnote)
+          .foregroundStyle(.secondary).accessibilityLabel(change.why)
+        Spacer(minLength: 0)
+        HStack {
+          Button("Keep") { withAnimation { store.answer(change, .no) } }.tint(.gray)
+          Button("Swap") { withAnimation { store.answer(change, .yes) } }
+            .buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
+      .containerBackground(Color.go.gradient.opacity(0.35), for: .tabView)
+      .navigationTitle("Swap?")
+    }
   }
 }
 /// Which muscles can be trained now, and which have to wait.
