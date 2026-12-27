@@ -376,6 +376,8 @@ extension Lift {
     let telling = (main + helps).first { $0 != "deltoids" } ?? ""
     return telling != "triceps" && Self.behind.contains(telling)
   }
+  /// Without a movement there is only the body to look at.
+  var hasStage: Bool { move != nil || Shown.body.isOn }
   /// The movement when there is one, or else the muscles it trains.
   func stage(kg: Double? = nil) -> Stage {
     let place = Store.shared.log.spot
@@ -426,16 +428,18 @@ extension Pain {
   /// As the body colours it.
   var key: String { isLeft.map { ($0 ? "left " : "right ") + part } ?? part }
   var name: String {
-    let word =
-      [
-        "deltoids": "shoulder", "gluteal": "glute", "calves": "calf", "knees": "knee",
-        "quadriceps": "thigh", "forearm": "forearm", "tibialis": "shin",
-      ][part] ?? part.replacing("-", with: " ")
-    return isLeft.map { ($0 ? "Left " : "Right ") + word }
+    isLeft.map { ($0 ? "Left " : "Right ") + word }
       ?? word.prefix(1).uppercased() + word.dropFirst()
   }
+  private var word: String {
+    [
+      "deltoids": "shoulder", "gluteal": "glute", "calves": "calf", "knees": "knee",
+      "quadriceps": "thigh", "forearm": "forearm", "tibialis": "shin",
+    ][part] ?? part.replacing("-", with: " ")
+  }
   var mark: Mark {
-    .muscle(part == "knees" ? "Knees" : Muscle.group(part))
+    if !Shown.body.isOn { return .muscle(word.prefix(1).uppercased() + word.dropFirst()) }
+    return .muscle(part == "knees" ? "Knees" : Muscle.group(part))
   }
 }
 extension Pain.Level {

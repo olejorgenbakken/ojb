@@ -147,7 +147,9 @@ private struct SetPage: View {
       }
     }
     .padding(.horizontal, 20).padding(.bottom, 12)
-    .background { lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14)) }
+    .background {
+      if lift.hasStage { lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14)) }
+    }
     .onScene()
     .sensoryFeedback(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
   }
@@ -336,8 +338,21 @@ private struct Summary: View {
     let records = workout.records(before: store.log)
     let last = trained.entries.flatMap(\.working).map(\.at).max() ?? workout.began
     VStack(spacing: 20) {
-      Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35).frame(
-        maxHeight: .infinity)
+      if Shown.body.isOn {
+        Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35).frame(
+          maxHeight: .infinity)
+      } else {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 16) {
+            ForEach(workout.entries.filter { !$0.done.isEmpty }, id: \.lift.id) { entry in
+              HStack(spacing: 14) {
+                ExercisePicture(entry.lift, 60)
+                Text(entry.lift.name).fontWeight(.medium)
+              }
+            }
+          }.frame(maxWidth: .infinity, alignment: .leading)
+        }.scrollBounceBehavior(.basedOnSize)
+      }
       Facts {
         Fact(
           .symbol("square.stack.3d.up.fill", .go),

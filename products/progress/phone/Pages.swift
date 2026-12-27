@@ -183,6 +183,7 @@ struct Today: View {
   private let store = Store.shared
   @State private var pain = false
   @State private var log = false
+  @State private var choosing = false
   var body: some View {
     NavigationStack {
       List {
@@ -226,29 +227,33 @@ struct Today: View {
             Head("bandage.fill", "Take care")
           }
         }
-        Section {
-          ForEach(model.next) { meal in
-            Step(
-              mark: .meal(meal.food), time: meal.time,
-              name: meal.name.components(separatedBy: ",")[0],
-              why: [
-                ("target", "\(meal.protein) of \(model.proteinLeft) g protein"),
-                ("repeat", "Mondays"),
-              ], first: meal.id == model.next.first?.id, last: meal.id == model.next.last?.id
-            ) { LogButton { model.log(meal) } }
+        if Shown.food.isOn {
+          Section {
+            ForEach(model.next) { meal in
+              Step(
+                mark: .meal(meal.food), time: meal.time,
+                name: meal.name.components(separatedBy: ",")[0],
+                why: (Shown.nutrients.isOn
+                  ? [("target", "\(meal.protein) of \(model.proteinLeft) g protein")] : [])
+                  + [("repeat", "Mondays")],
+                first: meal.id == model.next.first?.id, last: meal.id == model.next.last?.id
+              ) { LogButton { model.log(meal) } }
+            }
+          } header: {
+            Head("fork.knife", "Eat next")
           }
-        } header: {
-          Head("fork.knife", "Eat next")
         }
-        Section {
-          NavigationLink {
-            BodyPage()
-          } label: {
-            GoalChart()
-          }.listRowSeparator(.hidden)
-          Balance()
-        } header: {
-          Head("flag.fill", "85 kg", "18 March")
+        if Shown.weight.isOn {
+          Section {
+            NavigationLink {
+              BodyPage()
+            } label: {
+              GoalChart()
+            }.listRowSeparator(.hidden)
+            if Shown.calories.isOn { Balance() }
+          } header: {
+            Head("flag.fill", "85 kg", "18 March")
+          }
         }
       }
       .listSectionSpacing(22)
@@ -257,7 +262,9 @@ struct Today: View {
       .toolbar {
         Button("Pain", systemImage: "bandage") { pain = true }.tint(.primary)
         Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }.tint(.primary)
+        Button("Shown", systemImage: "eye") { choosing = true }.tint(.primary)
       }
+      .sheet(isPresented: $choosing) { ShownPage() }
       .sheet(isPresented: $pain) { PainSheet() }
       .sheet(isPresented: $log) { Changes() }
       .task {
@@ -267,6 +274,7 @@ struct Today: View {
       }
       .onAppear {
         if ProcessInfo.processInfo.arguments.contains("-changes") { log = true }
+        if ProcessInfo.processInfo.arguments.contains("-shown") { choosing = true }
       }
     }
   }
@@ -305,11 +313,14 @@ struct UpNext: View {
           }
         }
         if !size.isAccessibilitySize { Spacer(minLength: 8) }
-        Stage(
-          workout.colours, turn: workout.seenFromBehind ? 2.75 : 0.45, above: hasLegs ? nil : 0
-        ).frame(width: 190, height: 230)
-          .frame(maxWidth: size.isAccessibilitySize ? .infinity : nil)
-      }.listRowSeparator(.hidden).listRowInsets(.vertical, size.isAccessibilitySize ? 16 : 0)
+        if Shown.body.isOn {
+          Stage(
+            workout.colours, turn: workout.seenFromBehind ? 2.75 : 0.45, above: hasLegs ? nil : 0
+          ).frame(width: 190, height: 230)
+            .frame(maxWidth: size.isAccessibilitySize ? .infinity : nil)
+        }
+      }.listRowSeparator(.hidden)
+        .listRowInsets(.vertical, size.isAccessibilitySize || !Shown.body.isOn ? 16 : 0)
       ScrollView(.horizontal) {
         HStack(spacing: 8) {
           ForEach(workout.entries, id: \.lift.id) { entry in
@@ -446,19 +457,21 @@ struct Training: View {
     NavigationStack(path: $path) {
       List {
         Section {
-          Stage(
-            Dictionary(
-              uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
-                ($0, Color.gray.mix(with: .go, by: 0.1 + rested[$0, default: 1] * 0.9))
-              }), edge: muscle.parts, turn: muscle.isBehind ? 2.75 : 0.35
-          ) { name, _ in
-            if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
-              withAnimation { picked = hit.name }
-            }
-          }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
-            .horizontal, 0
-          ).listRowSeparator(.hidden)
-            .listRowInsets(.vertical, 0)
+          if Shown.body.isOn {
+            Stage(
+              Dictionary(
+                uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
+                  ($0, Color.gray.mix(with: .go, by: 0.1 + rested[$0, default: 1] * 0.9))
+                }), edge: muscle.parts, turn: muscle.isBehind ? 2.75 : 0.35
+            ) { name, _ in
+              if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
+                withAnimation { picked = hit.name }
+              }
+            }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
+              .horizontal, 0
+            ).listRowSeparator(.hidden)
+              .listRowInsets(.vertical, 0)
+          }
           MuscleGrid {
             ForEach(Muscle.trained) { muscle in
               Choice(.muscle(muscle.name), muscle.name, isOn: picked == muscle.name) {
@@ -695,26 +708,32 @@ struct Food: View {
   var body: some View {
     NavigationStack {
       List {
-        Section {
-          VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-              Text(model.kcalLeft, format: .number).font(.sans(52, .largeTitle, bold: true))
-                .contentTransition(.numericText())
-              Text("kcal left").foregroundStyle(.secondary)
-              Spacer()
-              HStack(spacing: 6) {
-                Icon(.topic(.training), size: 28)
-                Text("+200").font(.sans(15, .subheadline, bold: true))
+        if Shown.calories.isOn || Shown.nutrients.isOn {
+          Section {
+            VStack(alignment: .leading, spacing: 16) {
+              if Shown.calories.isOn {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                  Text(model.kcalLeft, format: .number).font(.sans(52, .largeTitle, bold: true))
+                    .contentTransition(.numericText())
+                  Text("kcal left").foregroundStyle(.secondary)
+                  Spacer()
+                  HStack(spacing: 6) {
+                    Icon(.topic(.training), size: 28)
+                    Text("+200").font(.sans(15, .subheadline, bold: true))
+                  }
+                  .accessibilityElement(children: .ignore).accessibilityLabel(
+                    "200 more, because you train today")
+                }
               }
-              .accessibilityElement(children: .ignore).accessibilityLabel(
-                "200 more, because you train today")
-            }
-            HStack(spacing: 16) {
-              macro("Protein", model.proteinLeft, 175)
-              macro("Carbs", 118, 280)
-              macro("Fat", 41, 73)
-            }
-          }.listRowSeparator(.hidden)
+              if Shown.nutrients.isOn {
+                HStack(spacing: 16) {
+                  macro("Protein", model.proteinLeft, 175)
+                  macro("Carbs", 118, 280)
+                  macro("Fat", 41, 73)
+                }
+              }
+            }.listRowSeparator(.hidden)
+          }
         }
         Section {
           ForEach(meals) { meal in
@@ -724,34 +743,38 @@ struct Food: View {
         } header: {
           Head("clock", "Today")
         }
-        Section {
-          Chart {
-            ForEach(week, id: \.0) { day, eaten, target in
-              BarMark(x: .value("Day", day), y: .value("Eaten", eaten), width: 22).foregroundStyle(
-                day == "Fri" ? Color.yellow : Color.secondary.opacity(0.6)
-              ).cornerRadius(5)
-              RectangleMark(
-                x: .value("Day", day), y: .value("Target", target), width: 34, height: 3
-              ).foregroundStyle(.primary)
+        if Shown.calories.isOn {
+          Section {
+            Chart {
+              ForEach(week, id: \.0) { day, eaten, target in
+                BarMark(x: .value("Day", day), y: .value("Eaten", eaten), width: 22).foregroundStyle(
+                  day == "Fri" ? Color.yellow : Color.secondary.opacity(0.6)
+                ).cornerRadius(5)
+                RectangleMark(
+                  x: .value("Day", day), y: .value("Target", target), width: 34, height: 3
+                ).foregroundStyle(.primary)
+              }
+              BarMark(x: .value("Day", "Now"), y: .value("Eaten", 2480 - model.kcalLeft), width: 22)
+                .foregroundStyle(Color.orange).cornerRadius(5)
+              RectangleMark(x: .value("Day", "Now"), y: .value("Target", 2480), width: 34, height: 3)
+                .foregroundStyle(.primary)
             }
-            BarMark(x: .value("Day", "Now"), y: .value("Eaten", 2480 - model.kcalLeft), width: 22)
-              .foregroundStyle(Color.orange).cornerRadius(5)
-            RectangleMark(x: .value("Day", "Now"), y: .value("Target", 2480), width: 34, height: 3)
-              .foregroundStyle(.primary)
+            .chartYAxis(.hidden).chartXAxis {
+              AxisMarks { AxisValueLabel().font(.sans(12, .caption)) }
+            }.frame(height: 150).listRowSeparator(.hidden)
+            HStack {
+              Fact(.topic(.food), "+210", "Fri", .more)
+              Sign("arrow.right")
+              Fact(.topic(.food), "−105", "Sat", .less)
+              Fact(.topic(.food), "−105", "Sun", .less)
+              if Shown.weight.isOn {
+                Sign("arrow.right")
+                Fact(.topic(.weight), "On pace", "Week", .good)
+              }
+            }
+          } header: {
+            Head("calendar", "Week")
           }
-          .chartYAxis(.hidden).chartXAxis {
-            AxisMarks { AxisValueLabel().font(.sans(12, .caption)) }
-          }.frame(height: 150).listRowSeparator(.hidden)
-          HStack {
-            Fact(.topic(.food), "+210", "Fri", .more)
-            Sign("arrow.right")
-            Fact(.topic(.food), "−105", "Sat", .less)
-            Fact(.topic(.food), "−105", "Sun", .less)
-            Sign("arrow.right")
-            Fact(.topic(.weight), "On pace", "Week", .good)
-          }
-        } header: {
-          Head("calendar", "Week")
         }
       }
       .listSectionSpacing(22)
@@ -770,7 +793,9 @@ struct Food: View {
       first: meal.id == meals.first?.id, last: meal.id == meals.last?.id,
       status: planned ? nil : .good
     ) {
-      Text("\(meal.kcal)").monospacedDigit().foregroundStyle(planned ? .secondary : .primary)
+      if Shown.calories.isOn {
+        Text("\(meal.kcal)").monospacedDigit().foregroundStyle(planned ? .secondary : .primary)
+      }
       if planned { LogButton { model.log(meal) } }
     }
     .swipeActions { Button("Swap", systemImage: "arrow.left.arrow.right") {} }
@@ -816,8 +841,14 @@ struct AddFood: View {
               Icon(.meal(meal.food), size: 44)
               VStack(alignment: .leading, spacing: 2) {
                 Text(meal.name).fontWeight(.medium)
-                Text("\(meal.kcal) kcal, \(meal.protein) g protein").font(.sans(15, .subheadline))
-                  .foregroundStyle(.secondary)
+                let facts = [
+                  Shown.calories.isOn ? "\(meal.kcal) kcal" : nil,
+                  Shown.nutrients.isOn ? "\(meal.protein) g protein" : nil,
+                ].compactMap(\.self)
+                if !facts.isEmpty {
+                  Text(facts.joined(separator: ", ")).font(.sans(15, .subheadline))
+                    .foregroundStyle(.secondary)
+                }
               }
               Spacer()
               LogButton {
@@ -854,72 +885,76 @@ struct BodyPage: View {
       shown.min { abs($0.date.distance(to: at)) < abs($1.date.distance(to: at)) }
     }
     List {
-      Section {
-        HStack(alignment: .firstTextBaseline) {
-          Text("\((near ?? shown.last!).trend, format: .number.precision(.fractionLength(1))) kg")
-            .font(.sans(40, .largeTitle, bold: true)).contentTransition(.numericText())
-          Spacer()
-          if let near {
-            Text(near.date, format: .dateTime.day().month(.wide)).foregroundStyle(.secondary)
-          } else {
-            Label("85 kg", systemImage: "flag.fill").labelIconToTitleSpacing(6).foregroundStyle(
-              .secondary)
+      if Shown.weight.isOn {
+        Section {
+          HStack(alignment: .firstTextBaseline) {
+            Text("\((near ?? shown.last!).trend, format: .number.precision(.fractionLength(1))) kg")
+              .font(.sans(40, .largeTitle, bold: true)).contentTransition(.numericText())
+            Spacer()
+            if let near {
+              Text(near.date, format: .dateTime.day().month(.wide)).foregroundStyle(.secondary)
+            } else {
+              Label("85 kg", systemImage: "flag.fill").labelIconToTitleSpacing(6).foregroundStyle(
+                .secondary)
+            }
           }
-        }
-        Chart {
-          ForEach(shown) {
-            PointMark(x: .value("Day", $0.date), y: .value("Weight", $0.value)).foregroundStyle(
-              .secondary.opacity(0.5)
-            ).symbolSize(18)
+          Chart {
+            ForEach(shown) {
+              PointMark(x: .value("Day", $0.date), y: .value("Weight", $0.value)).foregroundStyle(
+                .secondary.opacity(0.5)
+              ).symbolSize(18)
+            }
+            ForEach(shown) {
+              LineMark(x: .value("Day", $0.date), y: .value("Trend", $0.trend)).foregroundStyle(
+                Color.cyan
+              ).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
+            }
+            if let near { RuleMark(x: .value("Day", near.date)).foregroundStyle(.secondary) }
           }
-          ForEach(shown) {
-            LineMark(x: .value("Day", $0.date), y: .value("Trend", $0.trend)).foregroundStyle(
-              Color.cyan
-            ).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
+          .chartXSelection(value: $at).chartYScale(domain: .automatic(includesZero: false))
+          .chartYAxis {
+            AxisMarks(values: .automatic(desiredCount: 4)) {
+              AxisGridLine()
+              AxisValueLabel().font(.sans(12, .caption))
+            }
           }
-          if let near { RuleMark(x: .value("Day", near.date)).foregroundStyle(.secondary) }
-        }
-        .chartXSelection(value: $at).chartYScale(domain: .automatic(includesZero: false))
-        .chartYAxis {
-          AxisMarks(values: .automatic(desiredCount: 4)) {
-            AxisGridLine()
-            AxisValueLabel().font(.sans(12, .caption))
+          .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 4)) {
+              AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
+            }
           }
-        }
-        .chartXAxis {
-          AxisMarks(values: .automatic(desiredCount: 4)) {
-            AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
+          .frame(height: 190)
+          Picker("Period", selection: $days) {
+            Text("7 d").tag(7)
+            Text("30 d").tag(30)
+            Text("90 d").tag(90)
+          }.pickerStyle(.segmented)
+          if Shown.calories.isOn { Balance() }
+        }.listRowSeparator(.hidden)
+      }
+      if Shown.recovery.isOn {
+        Section {
+          Chart(Array([7.2, 6.1, 6.8, 5.9, 7.4, 8.1, 7.7].enumerated()), id: \.offset) {
+            night, hours in
+            BarMark(x: .value("Night", night), y: .value("Hours", hours), width: 22).foregroundStyle(
+              night == 6 ? Color.indigo : Color.secondary.opacity(0.6)
+            ).cornerRadius(5)
+            RuleMark(y: .value("Need", 7.5)).foregroundStyle(.primary).lineStyle(
+              .init(lineWidth: 1.5, dash: [3, 4]))
+          }.chartXAxis(.hidden).chartXScale(domain: -0.5...6.5).chartYScale(domain: 0...9).chartYAxis
+          { AxisMarks(values: [0, 4, 8]) { AxisValueLabel().font(.sans(12, .caption)) } }.frame(
+            height: 110)
+          HStack {
+            Fact(.topic(.sleep), "7:40", "Sleep", .good)
+            Fact(.topic(.heart), "54", "Pulse", .good)
+            Fact(.symbol("waveform.path.ecg", .pink), "62 ms", "Variation", .good)
+            Sign("arrow.right")
+            Fact(.topic(.training), "100%", "Weights")
           }
-        }
-        .frame(height: 190)
-        Picker("Period", selection: $days) {
-          Text("7 d").tag(7)
-          Text("30 d").tag(30)
-          Text("90 d").tag(90)
-        }.pickerStyle(.segmented)
-        Balance()
-      }.listRowSeparator(.hidden)
-      Section {
-        Chart(Array([7.2, 6.1, 6.8, 5.9, 7.4, 8.1, 7.7].enumerated()), id: \.offset) {
-          night, hours in
-          BarMark(x: .value("Night", night), y: .value("Hours", hours), width: 22).foregroundStyle(
-            night == 6 ? Color.indigo : Color.secondary.opacity(0.6)
-          ).cornerRadius(5)
-          RuleMark(y: .value("Need", 7.5)).foregroundStyle(.primary).lineStyle(
-            .init(lineWidth: 1.5, dash: [3, 4]))
-        }.chartXAxis(.hidden).chartXScale(domain: -0.5...6.5).chartYScale(domain: 0...9).chartYAxis
-        { AxisMarks(values: [0, 4, 8]) { AxisValueLabel().font(.sans(12, .caption)) } }.frame(
-          height: 110)
-        HStack {
-          Fact(.topic(.sleep), "7:40", "Sleep", .good)
-          Fact(.topic(.heart), "54", "Pulse", .good)
-          Fact(.symbol("waveform.path.ecg", .pink), "62 ms", "Variation", .good)
-          Sign("arrow.right")
-          Fact(.topic(.training), "100%", "Weights")
-        }
-      } header: {
-        Head("bed.double.fill", "Recovery", "7 nights")
-      }.listRowSeparator(.hidden)
+        } header: {
+          Head("bed.double.fill", "Recovery", "7 nights")
+        }.listRowSeparator(.hidden)
+      }
     }
     .listSectionSpacing(22)
     .navigationTitle("Body")
@@ -1072,16 +1107,35 @@ struct PainSheet: View {
     NavigationStack {
       List {
         Section {
-          Stage(colours, turn: 0.4) { muscle, left in
-            withAnimation {
-              part = muscle
-              isLeft = Pain.hasSides(muscle) ? left : nil
-            }
-          }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
-            .horizontal, 0)
+          if Shown.body.isOn {
+            Stage(colours, turn: 0.4) { muscle, left in
+              withAnimation {
+                part = muscle
+                isLeft = Pain.hasSides(muscle) ? left : nil
+              }
+            }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
+              .horizontal, 0)
+          } else {
+            MuscleGrid {
+              ForEach(Muscle.all.flatMap(\.parts) + ["knees", "neck"], id: \.self) { muscle in
+                let pain = Pain(part: muscle, level: .mild, at: .now)
+                Choice(pain.mark, pain.name, isOn: part == muscle) {
+                  part = muscle
+                  isLeft = store.log.hurting.first { $0.part == muscle }?.isLeft
+                }
+              }
+            }.padding(.vertical, 12)
+          }
         }.listRowBackground(Color.clear).listRowInsets(.vertical, 0)
         if let picked {
           Section {
+            if !Shown.body.isOn, Pain.hasSides(picked.part) {
+              Picker("Side", selection: $isLeft) {
+                Text("Left").tag(true as Bool?)
+                Text("Both").tag(nil as Bool?)
+                Text("Right").tag(false as Bool?)
+              }.pickerStyle(.segmented).listRowSeparator(.hidden)
+            }
             HStack(spacing: 8) {
               ForEach(Pain.Level.allCases, id: \.self) { level in
                 let isOn = known?.level == level

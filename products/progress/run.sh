@@ -21,7 +21,7 @@ phone)
 training | food)
   name=Training swift+=(watch/training/*.swift) files+=("${body[@]}" library/exercises.json)
   files+=(reps/{network,set}.bin)
-  [ "$kind" = training ] || name=Food swift=(shared/{Icons,Look}.swift watch/food/*.swift) files=(stills/muscle-*.png)
+  [ "$kind" = training ] || name=Food swift=(shared/{Icons,Look,Shown}.swift watch/food/*.swift) files=(stills/muscle-*.png)
   sdk=watchsimulator target=arm64-apple-watchos27.0-simulator device='Apple Watch'
   extra='<key>WKApplication</key><true/><key>WKWatchOnly</key><true/><key>UIDeviceFamily</key><array><integer>4</integer></array>'
   [ "$kind" = food ] || extra+='<key>NSMotionUsageDescription</key><string>Counts repetitions from how the wrist moves. It stays on the watch.</string><key>NSHealthUpdateUsageDescription</key><string>Keeps counting with the wrist down. Nothing is saved in Health.</string><key>NSHealthShareUsageDescription</key><string>Nothing is read from Health.</string><key>WKBackgroundModes</key><array><string>workout-processing</string></array>'
