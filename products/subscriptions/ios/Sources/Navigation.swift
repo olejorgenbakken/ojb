@@ -523,6 +523,7 @@ extension EnvironmentValues {
     @ViewBuilder let screen: (Destination) -> Listed
     @ViewBuilder let page: (RecordPage) -> Next
     @Namespace private var pictures
+    @State private var next: Step?
 
     var body: some View {
       NavigationStack(path: $path) {
@@ -543,6 +544,12 @@ extension EnvironmentValues {
         }
       }
       .environment(\.pictures, pictures)
+      .environment(\.next, $next)
+      .onChange(of: next) { _, step in
+        guard let step else { return }
+        path.append(step)
+        next = nil
+      }
     }
   }
 #endif

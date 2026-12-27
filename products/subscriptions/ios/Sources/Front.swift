@@ -81,7 +81,7 @@ private struct FrontCell: View {
 
   var body: some View {
     let placed = PlacedRecord(record, in: list.columns, shape: list.shape)
-    Linked(link: list.columns.first.flatMap(record.link), source: source) {
+    Linked(link: list.columns.first.flatMap(record.link), source: source, isAlone: false) {
       VStack(alignment: .leading, spacing: gap) {
         Picture(
           record: large?.record ?? record, picture: large?.picture ?? picture, isFilling: isLead
@@ -101,8 +101,6 @@ private struct FrontCell: View {
         [placed.name, placed.caption?.spoken].compactMap(\.self).joined(separator: ", "))
     }
     .buttonStyle(.plain)
-    // In a list each link would get an arrow beside it.
-    .navigationLinkIndicatorVisibility(.hidden)
     .lifts()
     .help(placed.name)
     .contextMenu { RecordActions(record: record, list: list) }

@@ -113,12 +113,26 @@ struct Visit: Hashable {
 struct Linked<Label: View>: View {
   let link: RecordLink?
   var source: String?
+  /// False for one of several in a row of a list. A tap in such a row opens
+  /// every `NavigationLink` in it, whatever their style.
+  var isAlone = true
   @ViewBuilder let label: Label
+
+  @Environment(\.next) private var next
 
   var body: some View {
     switch link {
     case .page(let page):
-      NavigationLink(value: Step.page(Visit(page: page, source: source))) { label }
+      let step = Step.page(Visit(page: page, source: source))
+      if !isAlone, let next {
+        Button {
+          next.wrappedValue = step
+        } label: {
+          label
+        }
+      } else {
+        NavigationLink(value: step) { label }
+      }
     case .site(let address): Link(destination: address) { label }
     case nil: label
     }
@@ -128,6 +142,9 @@ struct Linked<Label: View>: View {
 extension EnvironmentValues {
   /// Where a page grows out of the picture that was tapped.
   @Entry var pictures: Namespace.ID?
+
+  /// What to open next, from where a `NavigationLink` does not work.
+  @Entry var next: Binding<Step?>?
 }
 
 /// A picture with its name under it, as on a shelf.
@@ -151,7 +168,7 @@ struct PictureCard: View {
 
   var body: some View {
     let placed = PlacedRecord(record, in: list.columns, shape: list.shape)
-    Linked(link: list.columns.first.flatMap(record.link), source: source) {
+    Linked(link: list.columns.first.flatMap(record.link), source: source, isAlone: false) {
       VStack(alignment: .leading, spacing: gap) {
         frame
         HStack(spacing: beside) {
