@@ -61,8 +61,10 @@ the same way, each under its own name. Delivery has not been tried between a rea
 watch: the simulators said that the watch app was not installed.
 
 A page that shows one of these asks `Shown.weight.isOn` and so on, also for what VoiceOver
-says and for a reason that names it. What is off is not read from Health either. Without weight
-the food plan can only keep the weight, since losing or gaining has to be followed on the scale.
+says and for a reason that names it. What is off is not read from Health either, and nothing is
+learned from it. Without weight the food plan can only keep the weight, since losing or gaining
+has to be followed on the scale. A plan that was made for losing or gaining does the same until
+weight is on again, and then it comes back as it was.
 
 ## The first launch
 

@@ -2,14 +2,6 @@ import Charts
 import SwiftUI
 
 struct Food: View {
-  private func hint(_ plan: FoodPlan?) -> String? {
-    guard let plan else { return "How much to eat, and why" }
-    // Losing is only safe while the weight is followed.
-    if !Shown.weight.isOn, plan.course == .lose {
-      return "Made for losing weight, which needs weighing. Choose the one that keeps it."
-    }
-    return plan.targets.figures
-  }
   private let kitchen = Kitchen.shared
   @Environment(\.dynamicTypeSize) private var size
   @State private var adding: AddFood.Start? =
@@ -36,7 +28,7 @@ struct Food: View {
             Icon(.symbol("target", .orange), size: 40)
             VStack(alignment: .leading, spacing: 1) {
               Text(diary.plan?.name ?? "Set up food").fontWeight(.medium)
-              if let text = hint(diary.plan) {
+              if let text = diary.plan.map(\.targets.figures) ?? "How much to eat, and why" {
                 Text(text).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               }
             }

@@ -61,10 +61,13 @@ enum Health {
       (
         [],
         // What is turned off is neither asked for nor read.
-        Set(Shown.weight.isOn ? [weight] : []).union([
-          HKQuantityType(.height), HKQuantityType(.stepCount),
-          HKCharacteristicType(.biologicalSex), HKCharacteristicType(.dateOfBirth),
-        ])
+        // Only the food needs the height, the sex and the age.
+        Set(Shown.weight.isOn ? [weight] : []).union([HKQuantityType(.stepCount)]).union(
+          Shown.food.isOn
+            ? [
+              HKQuantityType(.height), HKCharacteristicType(.biologicalSex),
+              HKCharacteristicType(.dateOfBirth),
+            ] : [])
       )
     case .recovery:
       (
@@ -81,6 +84,11 @@ enum Health {
   static func isAsked(_ part: Part) async throws -> Bool {
     let (write, read) = types(part)
     return try await store.statusForAuthorizationRequest(toShare: write, read: read) == .unnecessary
+  }
+  /// One kind alone, so that turning on more does not stop what was allowed before.
+  static func isAsked(_ id: HKQuantityTypeIdentifier) async throws -> Bool {
+    try await store.statusForAuthorizationRequest(toShare: [], read: [HKQuantityType(id)])
+      == .unnecessary
   }
   static func ask(_ part: Part) async throws {
     let (write, read) = types(part)
@@ -146,7 +154,7 @@ enum Health {
 
   static func body() async throws -> Body {
     var body = Body()
-    if try await isAsked(.facts) {
+    if try await isAsked(.stepCount) {
       body.steps = try await days(.stepCount, .cumulativeSum, .count()) { $0.sumQuantity() }
     }
     guard Shown.recovery.isOn else { return body }

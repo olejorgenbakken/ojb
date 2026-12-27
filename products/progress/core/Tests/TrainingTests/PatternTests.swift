@@ -78,6 +78,8 @@ private func sessions(
     #expect(found.findings.map(\.factor) == [.sleep])
     let even = Findings(Log.example(in: byID, until: now), diary, sleep: nights, at: now)
     #expect(even.findings.isEmpty)
+    let some = Findings(log, diary, sleep: nights, among: [.gap], at: now)
+    #expect(some.known(.gap) > 0 && some.known(.sleep) == 0 && some.known(.energy) == 0)
     #expect(Findings(log, diary, sleep: Vital(), at: now).findings.isEmpty)
   }
 }

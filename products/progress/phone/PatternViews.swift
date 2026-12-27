@@ -43,16 +43,6 @@ struct PatternSection: View {
 }
 
 extension Findings.Factor {
-  static var shown: [Self] {
-    allCases.filter {
-      switch $0 {
-      case .sleep: Shown.recovery.isOn
-      case .carbs: Shown.nutrients.isOn
-      case .energy: Shown.calories.isOn
-      case .gap: Shown.food.isOn
-      }
-    }
-  }
   var mark: Mark {
     switch self {
     case .sleep: .topic(.sleep)
