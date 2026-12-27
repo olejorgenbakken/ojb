@@ -1,21 +1,36 @@
 import SwiftUI
 
 /// What a person wants to see. The rest is gone from every page, and nothing mentions it.
-/// Each has a name that is also a launch argument, such as `-weight NO`.
+/// Each has a name that is also a launch argument, such as `-weight NO`. Phone and watch share them.
 enum Shown: String, CaseIterable, Identifiable {
   case food, calories, nutrients, weight, recovery, body
   var id: Self { self }
   private static let all = Choices()
+  static var off: Set<Self> { all.off }
 
   /// Calories and nutrients are part of food, and go with it.
   var isOn: Bool {
     get { !Self.all.off.contains(self) && (!isInFood || Shown.food.isOn) }
     nonmutating set {
-      UserDefaults.standard.set(newValue, forKey: rawValue)
-      if newValue { Self.all.off.remove(self) } else { Self.all.off.insert(self) }
+      set(newValue)
+      // The other device's clock may be ahead, and this choice is still the newest.
+      Self.chosen = max(.now, (Self.chosen ?? .distantPast).addingTimeInterval(0.001))
+      Self.onChoice()
     }
   }
+  func set(_ on: Bool) {
+    UserDefaults.standard.set(on, forKey: rawValue)
+    if on { Self.all.off.remove(self) } else { Self.all.off.insert(self) }
+  }
   private var isInFood: Bool { [.calories, .nutrients].contains(self) }
+
+  /// When something was last turned on or off, on either device. The newest wins.
+  static var chosen: Date? {
+    get { UserDefaults.standard.object(forKey: "shownChosen") as? Date }
+    set { UserDefaults.standard.set(newValue, forKey: "shownChosen") }
+  }
+  /// Tells the other device, once `connect` is called.
+  static var onChoice: () -> Void = {}
 
   @Observable final class Choices {
     var off = Set(

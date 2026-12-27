@@ -48,6 +48,12 @@ import SwiftUI
 
   // MARK: Eating
 
+  /// What the watch is told. With food turned off it is empty, so nothing stays there.
+  var left: FoodLeft? {
+    guard isOpen, isReal else { return nil }
+    return FoodLeft(
+      diary, at: .now, calories: Shown.calories.isOn, nutrients: Shown.nutrients.isOn)
+  }
   /// The foods that give much protein, for one who has not eaten any here yet.
   var protein: [Bite] { diary.protein(from: starters, at: .now) }
   /// Single foods that are likely now.

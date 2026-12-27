@@ -53,6 +53,7 @@ import SwiftUI
       }
       .environment(model).font(.sans(17)).tint(.go)
       .task {
+        Shown.connect()
         await Store.shared.open()
         Task { await arrive() }
         if ProcessInfo.processInfo.arguments.contains("-session") {
@@ -67,6 +68,9 @@ import SwiftUI
         }
         await Kitchen.shared.open()
         Kitchen.shared.review(Store.shared.log)
+      }
+      .onChange(of: Kitchen.shared.left) { _, left in
+        if let left { Pair.shared.send(left, as: "food") }
       }
       .onChange(of: Store.shared.log.workouts.count) {
         if Kitchen.shared.isOpen { Kitchen.shared.review(Store.shared.log) }

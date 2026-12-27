@@ -26,6 +26,8 @@ import WatchKit
           .navigationDestination(isPresented: $training) { SessionPage { training = false } }
       }.tint(.go)
         .task {
+          Pair.shared.hear("food") { (left: FoodLeft) in food = left }
+          Shown.connect()
           #if DEBUG
             if UserDefaults.standard.bool(forKey: "example") {
               food = FoodLeft(.example(until: .now), at: .now, calories: true, nutrients: true)

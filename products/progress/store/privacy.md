@@ -6,6 +6,8 @@ Progress has no account, no ads and no tracking. The developer receives nothing.
 
 What is logged is kept on the iPhone and the Apple Watch: sessions, weights, pain, the goal, places and food. A backup of the device includes it. Deleting the app deletes it.
 
+What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is left to eat today is sent from the iPhone to the Apple Watch.
+
 ## Health
 
 Each kind of data is asked for when it is first needed, and each can be refused. The app works without it.
@@ -23,7 +25,7 @@ The location is used to choose the place that is near, if a place is saved with 
 
 ## Movement
 
-The watch counts repetitions from how the wrist moves. The movement itself is not kept. The count, and how far the wrist turned, are kept with the set.
+The watch counts repetitions from how the wrist moves. The movement itself is not kept. The count is kept with the set.
 
 ## Camera
 
