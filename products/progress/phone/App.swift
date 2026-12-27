@@ -72,6 +72,13 @@ import SwiftUI
       .onChange(of: Store.shared.log.workouts.count) {
         if Kitchen.shared.isOpen { Kitchen.shared.review(Store.shared.log) }
       }
+      .onChange(of: Shown.off) {
+        guard Kitchen.shared.isOpen else { return }
+        Task {
+          await Kitchen.shared.refresh()
+          Kitchen.shared.review(Store.shared.log)
+        }
+      }
       .onChange(of: phase) {
         guard phase == .active else { return }
         Task { await arrive() }

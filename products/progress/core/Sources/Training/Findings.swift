@@ -187,7 +187,10 @@ nonisolated extension Findings {
   /// Four months are enough to see it, and few enough that it is still the same person.
   static let window = 120
 
-  init(_ log: Log, _ diary: Diary, sleep: Vital, at now: Date) {
+  init(
+    _ log: Log, _ diary: Diary, sleep: Vital, among factors: [Factor] = Factor.allCases,
+    at now: Date
+  ) {
     let from = now - Double(Self.window) * 86_400
     var apart: [Date: [Double]] = [:]
     var rests: [Date: [Double]] = [:]
@@ -236,7 +239,8 @@ nonisolated extension Findings {
         values[.gap] = meals.last { $0 < date }.map { date.timeIntervalSince($0) / 3600 }
           .flatMap { $0 <= 14 ? $0 : nil }
         return Session(
-          date: date, result: mean(apart[date]!), values: values, rest: rests[date].map(mean))
+          date: date, result: mean(apart[date]!),
+          values: values.filter { factors.contains($0.key) }, rest: rests[date].map(mean))
       })
   }
 }

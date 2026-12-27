@@ -101,6 +101,21 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(diary.shifts.last?.reason == .weaker)
     #expect(diary.plan!.burned - diary.plan!.kcal < before.burned - before.kcal)
   }
+  @Test func aPlanForLosingWaitsWhileTheWeightIsNotFollowed() throws {
+    var diary = Diary.example(until: now)
+    let (before, shifts) = (try #require(diary.plan), diary.shifts)
+    #expect(before.course == .lose)
+    diary.isKept = true
+    let plan = try #require(diary.plan)
+    #expect(plan.course == .keep && plan.goal == nil && plan.kcal == before.burned)
+    #expect(plan.protein < before.protein)
+    #expect(abs(plan.protein * 4 + plan.carbs * 4 + plan.fat * 9 - plan.kcal) < 10)
+    #expect(!diary.canUndo(try #require(shifts.last)))
+    diary.decide(.low, isWeaker: true, at: now + 60 * day)
+    #expect(diary.shifts == shifts)
+    diary.isKept = false
+    #expect(diary.plan == before)
+  }
   @Test func whatIsEatenAtThisHourComesFirst() {
     let lunch = Diary.example(until: now).usual(at: now + 1800)
     #expect(lunch.first?.foods.contains("03.481") == true)

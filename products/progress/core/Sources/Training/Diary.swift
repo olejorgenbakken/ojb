@@ -14,6 +14,9 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// The plan as it was accepted. The shifts after it are what the app changed.
   var chosen: FoodPlan?
   var shifts: [Shift] = []
+  /// Set while the weight is not followed. The plan then keeps it, whatever was chosen, and what
+  /// was chosen comes back after.
+  var isKept: Bool?
   /// The targets as another device sent them, for one that has no plan of its own.
   var sent: Nutrients?
   static let day: TimeInterval = 86_400
@@ -21,7 +24,8 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// The plan that is followed now.
   var plan: FoodPlan? {
     guard let chosen else { return nil }
-    return shifts.last { !$0.isOff && $0.date >= chosen.since }?.to ?? chosen
+    let plan = shifts.last { !$0.isOff && $0.date >= chosen.since }?.to ?? chosen
+    return isKept == true ? plan.kept : plan
   }
 
   var targets: Nutrients? { plan?.targets ?? sent }
