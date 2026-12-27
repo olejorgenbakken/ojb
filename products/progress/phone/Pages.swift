@@ -37,7 +37,7 @@ struct RowLabel: LabelStyle {
   func makeBody(configuration: Configuration) -> some View {
     if size.isAccessibilitySize {
       IconRow {
-        configuration.icon
+        configuration.icon.foregroundStyle(.tint)
         configuration.title
       }
     } else {
