@@ -1659,16 +1659,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Take a short running approach toward the jump",
-   "Plant your feet and jump upward",
-   "Land softly with your knees bent"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "2770",
-   "own": true
-  },
   "sources": [
    "wger/2770"
   ]
@@ -2958,16 +2948,6 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
-  "how": [
-   "Secure a band low to one side and hold it in the opposite hand",
-   "Move that hand diagonally upward and outward across your body",
-   "Return slowly and repeat on the other side"
-  ],
-  "howFrom": {
-   "source": "movekit",
-   "id": "band-d2-flexion",
-   "own": true
-  },
   "sources": [
    "movekit/band-d2-flexion"
   ]
@@ -12164,16 +12144,6 @@
   ],
   "support": "free",
   "back": 1,
-  "how": [
-   "Stand side-on to a cable with the handle in the hand farthest from the machine",
-   "Press your arm forward and across your chest",
-   "Return slowly and repeat on the other side"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1457",
-   "own": true
-  },
   "sources": [
    "wger/1457"
   ]
@@ -24641,16 +24611,6 @@
   ],
   "support": "free",
   "back": 1,
-  "how": [
-   "Stand with feet hip-width apart and fold forward from your hips",
-   "Bend one knee as you straighten the other, keeping your hands near your feet",
-   "Alternate legs slowly"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1391",
-   "own": true
-  },
   "sources": [
    "wger/1391"
   ]
@@ -27516,16 +27476,6 @@
   "support": "guided",
   "back": 0,
   "move": "gym thrust",
-  "how": [
-   "Sit in the glute drive machine with the pad across your hips and feet on the platform",
-   "Press through your feet to extend your hips",
-   "Lower the pad slowly"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1528",
-   "own": true
-  },
   "sources": [
    "wger/1528"
   ]
@@ -29807,6 +29757,17 @@
    "bench"
   ],
   "level": "beginner",
+  "how": [
+   "Sit at the edge of a bench, lie back and draw both knees toward your chest",
+   "Hold one knee and let the other leg lower in a relaxed position",
+   "Note whether the thigh reaches the bench",
+   "Repeat with the other leg"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "thomas-test-hip-extension",
+   "own": true
+  },
   "sources": [
    "movekit/thomas-test-hip-extension"
   ]
@@ -34880,7 +34841,7 @@
   "move": "hangraise knees",
   "how": [
    "Hang from a pull-up bar with arms extended",
-   "Bend your knees and raise them toward your chest without swinging",
+   "Raise your knees to hip height or higher and gently curl your pelvis upward",
    "Lower your legs slowly"
   ],
   "howFrom": {
@@ -41784,16 +41745,6 @@
   "support": "free",
   "back": 0,
   "move": "situp",
-  "how": [
-   "Lie on your back with knees bent and curl your shoulders off the floor",
-   "Lower your shoulders slowly to emphasize the downward phase",
-   "Repeat without pulling on your neck"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "427",
-   "own": true
-  },
   "sources": [
    "wger/427"
   ]
@@ -58794,9 +58745,9 @@
   "back": 0,
   "move": "overhead seated smith",
   "how": [
-   "Sit on a bench under the Smith bar and hold it at shoulder height",
-   "Press the bar overhead until your arms extend",
-   "Lower it slowly"
+   "Sit upright on a bench with the Smith bar in front of your upper chest",
+   "Press overhead until your arms are nearly straight",
+   "Lower slowly to your chin or upper chest, never behind your neck"
   ],
   "howFrom": {
    "source": "wger",
@@ -70527,9 +70478,9 @@
   "back": 0,
   "move": "free wipers",
   "how": [
-   "Hang from a pull-up bar and raise your legs in front",
+   "Hang from a pull-up bar and raise your legs toward the bar",
    "Move your legs together from side to side through a controlled range",
-   "Lower slowly without swinging"
+   "Keep your torso as still as possible, then lower slowly"
   ],
   "howFrom": {
    "source": "wger",

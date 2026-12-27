@@ -16,7 +16,12 @@
  "own/wger/1286": null,
  "own/wger/260": null,
  "own/wger/1492": null,
- "own/movekit/thomas-test-hip-extension": null,
+ "own/movekit/thomas-test-hip-extension": [
+  "Sit at the edge of a bench, lie back and draw both knees toward your chest",
+  "Hold one knee and let the other leg lower in a relaxed position",
+  "Note whether the thigh reaches the bench",
+  "Repeat with the other leg"
+ ],
  "own/wger/1716": null,
  "own/wger/1927": null,
  "own/wger/1511": null,
@@ -58,49 +63,29 @@
  "own/wger/1103": null,
  "own/wger/978": [
   "Hang from a pull-up bar with arms extended",
-  "Bend your knees and raise them toward your chest without swinging",
+  "Raise your knees to hip height or higher and gently curl your pelvis upward",
   "Lower your legs slowly"
  ],
  "own/wger/1743": [
-  "Hang from a pull-up bar and raise your legs in front",
+  "Hang from a pull-up bar and raise your legs toward the bar",
   "Move your legs together from side to side through a controlled range",
-  "Lower slowly without swinging"
+  "Keep your torso as still as possible, then lower slowly"
  ],
- "own/wger/1528": [
-  "Sit in the glute drive machine with the pad across your hips and feet on the platform",
-  "Press through your feet to extend your hips",
-  "Lower the pad slowly"
- ],
+ "own/wger/1528": null,
  "own/wger/1094": [
   "Adjust the chest press machine and sit with your back against the pad",
   "Press the handles forward until your arms extend",
   "Return slowly toward your chest"
  ],
  "own/wger/916": [
-  "Sit on a bench under the Smith bar and hold it at shoulder height",
-  "Press the bar overhead until your arms extend",
-  "Lower it slowly"
+  "Sit upright on a bench with the Smith bar in front of your upper chest",
+  "Press overhead until your arms are nearly straight",
+  "Lower slowly to your chin or upper chest, never behind your neck"
  ],
- "own/wger/2770": [
-  "Take a short running approach toward the jump",
-  "Plant your feet and jump upward",
-  "Land softly with your knees bent"
- ],
- "own/wger/1457": [
-  "Stand side-on to a cable with the handle in the hand farthest from the machine",
-  "Press your arm forward and across your chest",
-  "Return slowly and repeat on the other side"
- ],
- "own/wger/1391": [
-  "Stand with feet hip-width apart and fold forward from your hips",
-  "Bend one knee as you straighten the other, keeping your hands near your feet",
-  "Alternate legs slowly"
- ],
- "own/wger/427": [
-  "Lie on your back with knees bent and curl your shoulders off the floor",
-  "Lower your shoulders slowly to emphasize the downward phase",
-  "Repeat without pulling on your neck"
- ],
+ "own/wger/2770": null,
+ "own/wger/1457": null,
+ "own/wger/1391": null,
+ "own/wger/427": null,
  "own/wger/2645": [
   "Stand with feet about shoulder-width apart",
   "Bend your hips and knees to lower into a squat",
@@ -520,11 +505,7 @@
   "Rotate your torso and pull the band diagonally across your body",
   "Return slowly and repeat on the other side"
  ],
- "own/movekit/band-d2-flexion": [
-  "Secure a band low to one side and hold it in the opposite hand",
-  "Move that hand diagonally upward and outward across your body",
-  "Return slowly and repeat on the other side"
- ],
+ "own/movekit/band-d2-flexion": null,
  "own/movekit/bayesian-curl": [
   "Stand facing away from a low cable with the handle in one hand behind your body",
   "Bend your elbow to curl the handle toward your shoulder",

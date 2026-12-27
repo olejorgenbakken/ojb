@@ -300,8 +300,10 @@ not identify a single technique clearly enough:
 - Adductor slide (slider adduction test)
 - Alternate walking
 - Anti-gravity press
+- Approach jump
 - Arm and neck stretch
 - Arm raises (T/Y/i)
+- Band d2 flexion
 - Banded shoulder drills
 - Barbell silverback shrug
 - Barbell triceps extension
@@ -317,6 +319,7 @@ not identify a single technique clearly enough:
 - Butterfly Superman
 - Cable back pressure
 - Cable kickback
+- Cable press around
 - Cable side pressure
 - Cable tri extension, internal rotation
 - Cable triceps press
@@ -335,17 +338,18 @@ not identify a single technique clearly enough:
 - Dumbbell upper chest variation
 - Dynamic planche
 - Dynamic side hold
+- Elephant walks
 - External rotation stretch
 - Front pull narrow
 - Front pull wide
 - Front raise and pullover
 - Full sit outs
+- Glute drive
 - Hamstring chokes
 - Hamstring kicks
 - Hercules pillars
 - High row
 - High-cable lateral raise
-- Hip extension test (thomas test)
 - Hip hinge
 - Horizontal shoulder flexion stretch
 - Horizontal traction isometry
@@ -373,6 +377,7 @@ not identify a single technique clearly enough:
 - Medicine ball booklet crunch
 - Mentzer pulldown
 - Modified pulldown
+- Negative crunches
 - Omni cable cross-over
 - Overhead press isometric
 - Preacher curl, externally rotated
