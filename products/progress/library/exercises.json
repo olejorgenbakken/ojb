@@ -2144,6 +2144,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "gym assisted",
   "sources": [
    "movekit/assisted-dip-machine"
   ]
@@ -6870,6 +6871,7 @@
   "support": "guided",
   "back": 1,
   "level": "beginner",
+  "move": "gym belt",
   "how": [
    "Attach the belt at your hips to the loading machine or platform",
    "Squat through a full range of motion with your torso upright",
@@ -13007,6 +13009,7 @@
   "support": "guided",
   "back": 0,
   "length": "long",
+  "move": "gym hack calf",
   "how": [
    "Stand in the hack squat machine",
    "Lift the weight with your calves by rising onto your toes"
@@ -13040,6 +13043,7 @@
   "support": "guided",
   "back": 0,
   "length": "long",
+  "move": "gym hack calf",
   "how": [
    "Press your back against the backrest, feet half off the platform",
    "Raise the weight as high as you can with straight knees",
@@ -16841,6 +16845,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "gym decline",
   "how": [
    "Set the seat so the handles are near the bottom of your chest",
    "Keep your chest and head up and your shoulder blades pulled back",
@@ -26344,6 +26349,7 @@
   ],
   "support": "guided",
   "back": 0,
+  "move": "gym thrust",
   "how": [
    "Lie on the back pad and strap yourself in with the waistband",
    "Place your feet shoulder width apart and slightly splayed"
@@ -26467,6 +26473,7 @@
   "back": 0,
   "level": "beginner",
   "oneSided": true,
+  "move": "gym kickback",
   "how": [
    "Drive through your heel, not your toes",
    "Do not hyperextend your lower back at the top"
@@ -26830,6 +26837,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "gym highrow",
   "how": [
    "Set the seat so you just reach the handles and adjust the knee pad",
    "Grasp the handles with an overhand grip",
@@ -26939,6 +26947,7 @@
   ],
   "support": "guided",
   "back": 0,
+  "move": "gym decline",
   "how": [
    "Sit with your head, shoulders and butt on the pad and your heels down",
    "Grip the handles overhand, just outside shoulder width",
@@ -35795,6 +35804,7 @@
   "back": 0,
   "level": "beginner",
   "oneSided": true,
+  "move": "gym press one",
   "sources": [
    "movekit/lever-incline-single-arm-chest-press"
   ]
@@ -37736,6 +37746,7 @@
   "support": "guided",
   "back": 1,
   "level": "beginner",
+  "move": "gym back",
   "how": [
    "Set the pad at shoulder blade or mid back height and put your feet on the platform",
    "Push the pad back with your lower back until your spine is in line with your hips",
@@ -37941,6 +37952,7 @@
   "support": "guided",
   "back": 1,
   "level": "beginner",
+  "move": "gym crunch",
   "how": [
    "Sit with your feet under the pads, triceps on the pads and hands on the top handles",
    "Lift your legs as you crunch your upper body",
@@ -37986,6 +37998,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "gym dip",
   "how": [
    "Sit securely and grasp the handles with your elbows at your sides, bent 90 degrees",
    "Extend your arms downwards, keeping a little bend at the bottom",
@@ -38018,6 +38031,7 @@
   ],
   "support": "guided",
   "back": 0,
+  "move": "gym kickback",
   "sources": [
    "wger/1132"
   ]
@@ -38088,6 +38102,7 @@
   "support": "guided",
   "back": 1,
   "level": "beginner",
+  "move": "gym hack",
   "how": [
    "Set your back and shoulders on the pads, feet shoulder width and toes slightly out",
    "Release the safety bars and straighten your legs without locking your knees",
@@ -38130,6 +38145,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "gym abduction",
   "how": [
    "Sit with your back against the pad and your hip joints in line with the pivot point",
    "Start with your legs together and slowly push them apart as far as is comfortable",
@@ -38171,6 +38187,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "gym adduction",
   "sources": [
    "movekit/machine-hip-adduction"
   ]
@@ -38203,6 +38220,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "gym thrust",
   "sources": [
    "movekit/machine-hip-thrust"
   ]
@@ -38267,6 +38285,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "gym pullover",
   "sources": [
    "movekit/machine-lat-pullover",
    "wger/1384"
@@ -38837,6 +38856,7 @@
   "level": "beginner",
   "length": "short",
   "oneSided": true,
+  "move": "gym lyingcurl",
   "sources": [
    "movekit/cable-single-leg-laying-leg-curl"
   ]
@@ -39743,6 +39763,7 @@
   "support": "guided",
   "back": 1,
   "level": "intermediate",
+  "move": "gym hack narrow",
   "how": [
    "Set your back and shoulders on the pads, feet 3 inches or less apart, toes out",
    "Release the safety bars and straighten your legs without locking your knees",
@@ -41620,6 +41641,7 @@
   ],
   "support": "guided",
   "back": 1,
+  "move": "gym hack",
   "how": [
    "Lower into a hack squat",
    "Pause for 1 to 2 seconds at the bottom",
@@ -45802,6 +45824,7 @@
   "support": "guided",
   "back": 1,
   "level": "intermediate",
+  "move": "gym hack reverse",
   "sources": [
    "movekit/reverse-hack-squat"
   ]
@@ -46170,6 +46193,7 @@
   ],
   "support": "guided",
   "back": 1,
+  "move": "gym hack reverse",
   "how": [
    "Face the pad with your chest against it and shoulders under the shoulder pads",
    "Set your feet shoulder width apart, release the safety and brace your core",
@@ -49080,6 +49104,7 @@
   ],
   "support": "guided",
   "back": 0,
+  "move": "gym adduction",
   "how": [
    "Sit on the machine with your knees inward and against the pads",
    "Pull the pin to release the pads",
@@ -52120,6 +52145,7 @@
   "back": 0,
   "level": "beginner",
   "oneSided": true,
+  "move": "gym highrow one",
   "sources": [
    "movekit/hammer-strength-single-arm-high-row"
   ]
@@ -54203,6 +54229,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "gym extension",
   "how": [
    "Sit with your knee in line with the pivot point and the pad on your lower shin",
    "Keep the pad off your ankle",
@@ -58509,6 +58536,7 @@
   "back": 0,
   "level": "beginner",
   "length": "long",
+  "move": "gym calves",
   "how": [
    "Stand with your shoulders under the pads and the balls of your feet on the block",
    "Raise your heels as high as possible and hold",
@@ -58983,6 +59011,7 @@
   "back": 0,
   "level": "beginner",
   "length": "short",
+  "move": "gym standcurl",
   "how": [
    "Lean forward on the machine with the pad on the back of your right lower leg",
    "Curl your right leg up as far as you can, then lower it back",
@@ -61070,6 +61099,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx fallout",
   "how": [
    "Hold straps set below waist level and lean into an incline push-up position",
    "Lean further in with straight arms until they reach up over your head",
@@ -61104,6 +61134,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "trx tuck",
   "how": [
    "Get into a push-up plank with your feet in the strap handles",
    "Bend your knees and hips and draw your knees to your torso",
@@ -61187,6 +61218,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "trx hinge",
   "sources": [
    "movekit/suspension-assisted-hip-hinge"
   ]
@@ -61222,6 +61254,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx jump",
   "sources": [
    "movekit/suspension-assisted-jump-squat"
   ]
@@ -61258,6 +61291,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "trx side",
   "sources": [
    "movekit/suspension-assisted-lateral-lunge"
   ]
@@ -61294,6 +61328,7 @@
   "back": 0,
   "level": "beginner",
   "oneSided": true,
+  "move": "trx lunge",
   "sources": [
    "movekit/suspension-assisted-reverse-lunge"
   ]
@@ -61327,6 +61362,7 @@
   "back": 1,
   "level": "intermediate",
   "oneSided": true,
+  "move": "trx hinge one",
   "sources": [
    "movekit/suspension-assisted-single-leg-hinge"
   ]
@@ -61362,6 +61398,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "trx pistol",
   "sources": [
    "movekit/suspension-assisted-single-leg-squat"
   ]
@@ -61396,6 +61433,7 @@
   "support": "free",
   "back": 0,
   "level": "advanced",
+  "move": "trx atomic",
   "sources": [
    "movekit/suspension-atomic-push-up"
   ]
@@ -61521,6 +61559,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx fly",
   "how": [
    "Face away from the anchor and lean forward with the handles in front of your chest",
    "Open your arms wide, elbows slightly bent, until your hands are level with your shoulders",
@@ -61627,6 +61666,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "trx clock",
   "sources": [
    "movekit/suspension-clock-press"
   ]
@@ -61663,6 +61703,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "trx cross",
   "sources": [
    "movekit/suspension-crossing-balance-lunge"
   ]
@@ -61697,6 +61738,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx face",
   "how": [
    "Face the anchor and lean back with straight arms and a straight body",
    "Pull the handles towards your face with your elbows high and wide",
@@ -61745,6 +61787,7 @@
   "support": "free",
   "back": 0,
   "level": "advanced",
+  "move": "trx pushup",
   "how": [
    "Hold the strap handles in a push-up plank, as close to parallel to the floor as you can",
    "Lower slowly until your elbows bend past 90 degrees",
@@ -61812,6 +61855,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx legcurl",
   "sources": [
    "movekit/suspension-hamstring-curl"
   ]
@@ -61867,6 +61911,7 @@
   "back": 0,
   "level": "intermediate",
   "isHeld": true,
+  "move": "trx plank",
   "sources": [
    "movekit/suspension-high-plank"
   ]
@@ -61899,6 +61944,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx hips",
   "sources": [
    "movekit/suspension-hip-press"
   ]
@@ -61930,6 +61976,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "trx i",
   "sources": [
    "movekit/suspension-i-raise"
   ]
@@ -61960,6 +62007,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx curl",
   "sources": [
    "movekit/suspension-inverted-biceps-curl"
   ]
@@ -62080,6 +62128,7 @@
   "support": "free",
   "back": 0,
   "level": "advanced",
+  "move": "trx tuck",
   "sources": [
    "movekit/suspension-knee-tuck"
   ]
@@ -62111,6 +62160,7 @@
   "support": "free",
   "back": 0,
   "level": "advanced",
+  "move": "trx rollout",
   "sources": [
    "movekit/suspension-kneeling-rollout"
   ]
@@ -62143,6 +62193,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx triceps",
   "sources": [
    "movekit/suspension-kneeling-triceps-extension"
   ]
@@ -62209,6 +62260,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx climber",
   "sources": [
    "movekit/suspension-mountain-climber"
   ]
@@ -62241,6 +62293,7 @@
   "support": "free",
   "back": 0,
   "level": "advanced",
+  "move": "trx pike",
   "sources": [
    "movekit/suspension-pike"
   ]
@@ -62276,6 +62329,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "trx row",
   "sources": [
    "movekit/suspension-power-pull"
   ]
@@ -62338,6 +62392,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx reverse",
   "sources": [
    "movekit/suspension-reverse-biceps-curl"
   ]
@@ -62371,6 +62426,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx scarecrow",
   "sources": [
    "movekit/suspension-shoulder-scarecrow"
   ]
@@ -62438,6 +62494,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "trx curl one",
   "how": [
    "Hold the suspension handles and lean back with your weight on one arm",
    "Curl slowly to pull yourself up, turning your palm up and squeezing near the top",
@@ -62485,6 +62542,7 @@
   "back": 0,
   "level": "advanced",
   "oneSided": true,
+  "move": "trx press one",
   "sources": [
    "movekit/suspension-single-arm-chest-press"
   ]
@@ -62520,6 +62578,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "trx row one",
   "sources": [
    "movekit/suspension-single-arm-row"
   ]
@@ -62554,6 +62613,7 @@
   "back": 0,
   "level": "intermediate",
   "oneSided": true,
+  "move": "trx press leg",
   "sources": [
    "movekit/suspension-single-leg-chest-press"
   ]
@@ -62586,6 +62646,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx split",
   "sources": [
    "movekit/suspension-split-fly"
   ]
@@ -62691,6 +62752,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "trx squatrow",
   "sources": [
    "movekit/suspension-squat-row"
   ]
@@ -62770,6 +62832,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx t",
   "sources": [
    "movekit/suspension-t-fly"
   ]
@@ -62801,6 +62864,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "trx w",
   "sources": [
    "movekit/suspension-w-fly"
   ]
@@ -62833,6 +62897,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "trx y",
   "how": [
    "Face the anchor and lean back with straight arms and a straight body",
    "Raise your arms up and out into a Y with your elbows slightly bent",
@@ -63229,6 +63294,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "gym abduction",
   "how": [
    "Sit in the abductor machine and grip the handles",
    "Press your legs slowly apart",
@@ -63266,6 +63332,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "gym adduction",
   "how": [
    "Sit in the adductor machine with your legs on the pads and grip the handles",
    "Press your legs slowly together",
@@ -64681,6 +64748,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "trx curl",
   "how": [
    "Face the TRX, lean back with a straight body and hold the straps with straight arms",
    "Open your arms to the sides at chest height",
@@ -64715,6 +64783,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "trx hammer",
   "how": [
    "Hold the grips in line with the straps and lean back with straight arms",
    "Bend your elbows to bring your body towards the straps",
@@ -64788,6 +64857,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "trx fallout",
   "how": [
    "Hold the handles with your arms extended and parallel at chest height",
    "Lean your body forward as you open your arms in line with your shoulders",
