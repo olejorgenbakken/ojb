@@ -45,37 +45,11 @@ private let root = URL(filePath: #filePath).appending(path: "../../../..").stand
         "single-leg-romanian-deadlifts", "machine-crunch",
       ]))
   }
-  @Test func shorterRepetitionsAreFeltAndSlowerOnesAreNot() throws {
-    let curl = RepCounter.Motion.recorded(
-      try Data(contentsOf: root.appending(path: "reps/curl.bin")))
-    /// Recorded curls, where the last half of them is done with another size or speed.
-    func change(size: Float = 1, slowed: Int = 1) throws -> Double {
-      var counter = try #require(RepCounter(network: network))
-      let start = 190 * 4
-      let middle = start + (curl.count - start) / 2
-      for motion in curl[..<middle] { counter.add(motion) }
-      for var motion in curl[middle...] {
-        motion.turn *= size / Float(slowed)
-        for _ in 0..<slowed { counter.add(motion) }
-      }
-      let felt = counter.felt
-      return try #require(felt.late) / #require(felt.early)
-    }
-    #expect(try change() > 0.85)
-    #expect(try change(slowed: 2) > 0.75)
-    #expect(try change(size: 0.6) < 0.75)
-    // The wrist hardly turns in the press, so nothing is said about it.
-    var counter = try #require(RepCounter(network: network))
-    for motion in press { counter.add(motion) }
-    #expect(counter.felt == Felt(reps: 10))
-  }
 }
 
 @Suite struct Feeling {
-  /// A session where each set has what was counted and logged, and how much of the range was left.
-  private func session(_ sets: [(counted: Int, reps: Int, late: Double)], day: Double)
-    throws -> Workout
-  {
+  /// A session where each set has what was counted and logged.
+  private func session(_ sets: [(counted: Int, reps: Int)], day: Double) throws -> Workout {
     let library = try JSONDecoder().decode(
       [Exercise].self, from: Data(contentsOf: root.appending(path: "library/exercises.json")))
     let row = try #require(library.first { $0.id == "barbell-bench-press" })
@@ -89,7 +63,7 @@ private let root = URL(filePath: #filePath).appending(path: "../../../..").stand
       ])
     for (index, set) in sets.enumerated() {
       workout.log(
-        kg: 40, reps: set.reps, left: 2, felt: Felt(reps: set.counted, early: 1, late: set.late),
+        kg: 40, reps: set.reps, left: 2, felt: Felt(reps: set.counted),
         at: now + Double(index) * 100)
     }
     return workout
@@ -100,27 +74,9 @@ private let root = URL(filePath: #filePath).appending(path: "../../../..").stand
   ])
   func aCountOftenCorrectedTheSameWayIsCorrected(counted: [Int], by: Int) throws {
     var log = Log()
-    log.workouts = [try session([(counted[0], 10, 1)], day: 1)]
-    log.active = try session(counted.dropFirst().map { ($0, 10, 1) }, day: 4)
+    log.workouts = [try session([(counted[0], 10)], day: 1)]
+    log.active = try session(counted.dropFirst().map { ($0, 10) }, day: 4)
     #expect(log.learned("barbell-bench-press") == by)
     #expect(log.learned("barbell-squat") == 0)
-  }
-  @Test func shorterRepetitionsAreMentionedOnceWhenTheyComeAgain() throws {
-    var log = Log()
-    func advice(_ late: [Double], counted: Int = 10) throws -> Log.Advice? {
-      log.active = try session(late.map { (counted, 10, $0) }, day: 30)
-      return log.advice
-    }
-    #expect(try advice([0.6]) == nil)
-    #expect(try advice([0.6, 1, 0.6]) == nil)
-    #expect(try advice([1, 0.6, 0.6])?.isUsual == false)
-    #expect(try advice([0.6, 0.6, 0.6]) == nil)
-    #expect(try advice([0.6, 0.6], counted: 8) == nil)
-    log.workouts = [try session([(10, 10, 0.6), (10, 10, 0.6)], day: 1)]
-    #expect(try advice([0.6, 0.6])?.isUsual == false)
-    log.workouts.append(try session([(10, 10, 0.6), (10, 10, 0.6)], day: 8))
-    #expect(try advice([0.6, 0.6])?.isUsual == true)
-    log.unadvised = ["barbell-bench-press"]
-    #expect(try advice([0.6, 0.6]) == nil)
   }
 }
