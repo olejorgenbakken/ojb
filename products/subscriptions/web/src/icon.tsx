@@ -31,6 +31,7 @@ import ListFilter from "lucide-solid/icons/list-filter";
 import ListMusic from "lucide-solid/icons/list-music";
 import LockOpen from "lucide-solid/icons/lock-open";
 import LogOut from "lucide-solid/icons/log-out";
+import Mail from "lucide-solid/icons/mail";
 import Menu from "lucide-solid/icons/menu";
 import Mic from "lucide-solid/icons/mic";
 import MicVocal from "lucide-solid/icons/mic-vocal";
@@ -78,6 +79,7 @@ const MEANINGS = {
   list: List,
   "list-music": ListMusic,
   "lock-open": LockOpen,
+  mail: Mail,
   mic: Mic,
   "mic-vocal": MicVocal,
   "eighth-notes": EighthNotes,

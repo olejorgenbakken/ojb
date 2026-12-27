@@ -97,6 +97,7 @@ public enum RecordIcon: String, Sendable {
   case list
   case listMusic = "list-music"
   case lockOpen = "lock-open"
+  case mail
   case mic
   case micVocal = "mic-vocal"
   case eighthNotes = "eighth-notes"
@@ -137,6 +138,7 @@ public enum RecordIcon: String, Sendable {
     case .list: "list.bullet"
     case .listMusic: "music.note.list"
     case .lockOpen: "lock.open"
+    case .mail: "envelope"
     case .mic: "mic"
     case .micVocal: "music.mic"
     case .eighthNotes: "music.note"
@@ -163,6 +165,7 @@ public enum RecordIcon: String, Sendable {
       case "film-and-tv": .clapperboard
       case "games": .gamepad2
       case "home": .house
+      case "mail-and-calendar": .mail
       case "music": .listMusic
       case "podcasts": .mic
       case "profiles": .circleUser
