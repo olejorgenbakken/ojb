@@ -23,8 +23,8 @@ server.
 - Regulated medical device: no
 - Encryption: only what the system has, so exempt. It is in the build already
 - Category: Health & Fitness
-- Content rights: the app has content from others, under the licences on its Sources page. The
-  exercise texts from wger are CC BY-SA, and are rewritten in our own words before the first upload
+- Content rights: the app has content from others, under the licences on its Sources page.
+  Instructions from wger are used only where they are CC0. Its names, muscles and equipment are used with credit
 - Price: free, with no in-app purchases
 - Trader in the EU: has to be answered for a free app too. An app that is free and earns nothing
   normally means not a trader, but the answer is the developer's own. It is asked again before the

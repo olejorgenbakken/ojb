@@ -1,4 +1,145 @@
 {
+ "own/movekit/slider-adductor-slide": null,
+ "own/movekit/anti-gravity-press": null,
+ "own/wger/1606": null,
+ "own/wger/1925": null,
+ "own/wger/137": null,
+ "own/wger/1908": null,
+ "own/wger/1662": null,
+ "own/wger/1661": null,
+ "own/wger/1911": null,
+ "own/wger/1666": null,
+ "own/movekit/incline-push-up-depth-jump": null,
+ "own/wger/1481": null,
+ "own/wger/1512": null,
+ "own/wger/1503": null,
+ "own/wger/1286": null,
+ "own/wger/260": null,
+ "own/wger/1492": null,
+ "own/movekit/thomas-test-hip-extension": null,
+ "own/wger/1716": null,
+ "own/wger/1927": null,
+ "own/wger/1511": null,
+ "own/wger/1442": null,
+ "own/wger/1325": null,
+ "own/wger/376": null,
+ "own/wger/378": null,
+ "own/wger/1478": null,
+ "own/movekit/lunge-sprint": null,
+ "own/movekit/machine-goblet-sissy-squat": null,
+ "own/wger/976": null,
+ "own/wger/1971": null,
+ "own/wger/1635": null,
+ "own/wger/1484": null,
+ "own/wger/1658": null,
+ "own/wger/1657": null,
+ "own/wger/1485": null,
+ "own/wger/1634": null,
+ "own/wger/1477": null,
+ "own/wger/1448": null,
+ "own/wger/1209": null,
+ "own/wger/1727": null,
+ "own/wger/1735": null,
+ "own/wger/1479": null,
+ "own/wger/607": null,
+ "own/wger/1583": null,
+ "own/movekit/suspension-clock-press": null,
+ "own/movekit/suspension-inverted-shoulder-press": null,
+ "own/movekit/suspension-power-pull": null,
+ "own/movekit/suspension-resisted-rotation": null,
+ "own/movekit/suspension-shoulder-scarecrow": null,
+ "own/movekit/suspension-split-fly": null,
+ "own/movekit/suspension-sprinter-start": null,
+ "own/wger/1425": null,
+ "own/wger/1455": null,
+ "own/wger/1261": null,
+ "own/wger/1259": null,
+ "own/wger/2679": null,
+ "own/wger/1103": null,
+ "own/wger/978": [
+  "Hang from a pull-up bar with arms extended",
+  "Bend your knees and raise them toward your chest without swinging",
+  "Lower your legs slowly"
+ ],
+ "own/wger/1743": [
+  "Hang from a pull-up bar and raise your legs in front",
+  "Move your legs together from side to side through a controlled range",
+  "Lower slowly without swinging"
+ ],
+ "own/wger/1528": [
+  "Sit in the glute drive machine with the pad across your hips and feet on the platform",
+  "Press through your feet to extend your hips",
+  "Lower the pad slowly"
+ ],
+ "own/wger/1094": [
+  "Adjust the chest press machine and sit with your back against the pad",
+  "Press the handles forward until your arms extend",
+  "Return slowly toward your chest"
+ ],
+ "own/wger/916": [
+  "Sit on a bench under the Smith bar and hold it at shoulder height",
+  "Press the bar overhead until your arms extend",
+  "Lower it slowly"
+ ],
+ "own/wger/2770": [
+  "Take a short running approach toward the jump",
+  "Plant your feet and jump upward",
+  "Land softly with your knees bent"
+ ],
+ "own/wger/1457": [
+  "Stand side-on to a cable with the handle in the hand farthest from the machine",
+  "Press your arm forward and across your chest",
+  "Return slowly and repeat on the other side"
+ ],
+ "own/wger/1391": [
+  "Stand with feet hip-width apart and fold forward from your hips",
+  "Bend one knee as you straighten the other, keeping your hands near your feet",
+  "Alternate legs slowly"
+ ],
+ "own/wger/427": [
+  "Lie on your back with knees bent and curl your shoulders off the floor",
+  "Lower your shoulders slowly to emphasize the downward phase",
+  "Repeat without pulling on your neck"
+ ],
+ "own/wger/2645": [
+  "Stand with feet about shoulder-width apart",
+  "Bend your hips and knees to lower into a squat",
+  "Press through your feet to return to standing"
+ ],
+ "own/wger/1201": null,
+ "own/wger/1390": null,
+ "own/free-exercise-db/Side_Jackknife": [
+  "Lie on your side with your legs extended",
+  "Lift your legs and upper body toward each other",
+  "Lower slowly and repeat on the other side"
+ ],
+ "own/movekit/adductor-groin-stretch": null,
+ "own/wger/1590": null,
+ "own/wger/1320": null,
+ "own/movekit/cable-kickback": null,
+ "own/wger/1400": null,
+ "own/wger/1536": null,
+ "own/wger/1429": null,
+ "own/movekit/dumbbell-superman": null,
+ "own/wger/1835": null,
+ "own/movekit/front-raise-and-pullover": null,
+ "own/wger/1712": null,
+ "own/wger/1138": null,
+ "own/movekit/kettlebell-assisted-bulgarian-split-squat": null,
+ "own/wger/1434": null,
+ "own/wger/1514": null,
+ "own/wger/1589": null,
+ "own/movekit/leg-swings": null,
+ "own/wger/1530": null,
+ "own/wger/2757": null,
+ "own/movekit/band-internal-rotation-endurance-test": null,
+ "own/wger/1338": null,
+ "own/movekit/single-arm-cable-fly": null,
+ "own/movekit/standing-wall-shoulder-opening-stretch": null,
+ "own/movekit/suspension-inverted-biceps-curl": null,
+ "own/wger/1474": null,
+ "own/free-exercise-db/Barbell_Guillotine_Bench_Press": null,
+ "own/free-exercise-db/Neck_Press": null,
  "own/movekit/banded-ankle-dorsiflexion-mobilization": [
   "Anchor a band low and loop it around the front of your ankle",
   "Face away from the anchor with the banded foot forward and heel flat",
@@ -123,6 +264,151 @@
   "Stand between low cable handles with one in each hand",
   "Bring your hands upward and together in front of your chest",
   "Return slowly with elbows slightly bent"
+ ],
+ "own/wger/1469": [
+  "Stand between cable handles and hinge forward at your hips",
+  "With elbows slightly bent, bring your hands together in front of you",
+  "Open your arms slowly to return"
+ ],
+ "own/wger/1577": [
+  "Lie on your side with the top knee bent in front and the lower leg bent behind",
+  "Hold the top knee down and reach the other hand toward the rear foot",
+  "Gently turn your chest upward, then switch sides"
+ ],
+ "own/wger/915": [
+  "Hold a weight plate with both hands in front of your chest",
+  "Extend your arms and rotate the plate to one side like a steering wheel",
+  "Rotate to the other side under control"
+ ],
+ "own/wger/1710": [
+  "Kneel facing a bench and place your elbows on it with palms together",
+  "Sit your hips back and lower your chest gently between your arms",
+  "Hold the stretch and breathe"
+ ],
+ "own/wger/1639": [
+  "Hinge forward holding dumbbells with arms hanging",
+  "Pull your elbows out and back, bringing the weights toward your face",
+  "Lower slowly"
+ ],
+ "own/wger/1616": [
+  "Start on hands and knees with a dumbbell held securely behind one knee",
+  "Keeping that knee bent, lift the thigh behind you from the hip",
+  "Lower slowly and switch legs"
+ ],
+ "own/wger/1000": [
+  "Sit on the floor with knees bent and hands behind you",
+  "Lift your hips and bend your elbows to lower your body",
+  "Press through your hands to raise it again"
+ ],
+ "own/free-exercise-db/Frankenstein_Squat": [
+  "Place a barbell across the front of your shoulders and extend your arms forward",
+  "Bend your knees and hips to lower into a squat while keeping your chest up",
+  "Press through your feet to stand"
+ ],
+ "own/wger/2777": [
+  "Hang from a pull-up bar with hips and knees bent",
+  "Curl your pelvis upward to draw your knees toward your chest",
+  "Lower slowly without swinging"
+ ],
+ "own/wger/1487": [
+  "Lie face down and raise your arms overhead in a Y shape",
+  "Lower them, then lift with elbows bent in a W shape",
+  "Lower slowly between each position"
+ ],
+ "own/wger/1853": [
+  "Support yourself on straight arms with your hands beside your hips",
+  "Lift one leg in front while keeping the other foot on a support",
+  "Hold, then lower and switch legs"
+ ],
+ "own/wger/923": [
+  "Lie chest-down on a bench and row dumbbells toward your torso",
+  "Sit upright and raise your shoulders toward your ears while holding the dumbbells",
+  "Lower your shoulders slowly"
+ ],
+ "own/wger/1884": [
+  "Sit with both knees bent to one side in a shinbox position",
+  "Keep your trunk upright and gently lean toward the rear hip",
+  "Hold, then switch sides"
+ ],
+ "own/wger/1195": [
+  "Stand with one foot on a slider",
+  "Slide that foot out to the side as you bend the supporting knee into a squat",
+  "Draw the foot back and repeat on the other side"
+ ],
+ "own/wger/2758": [
+  "Stand upright holding a support for balance",
+  "Turn one leg outward at the hip and lift it in front",
+  "Lower slowly and repeat on the other side"
+ ],
+ "own/movekit/bounds": [
+  "Push off one foot and travel forward in an exaggerated running stride",
+  "Land on the opposite foot with the knee softly bent",
+  "Continue alternating legs with control"
+ ],
+ "own/movekit/towel-doorframe-row": [
+  "Secure a towel around a stable doorframe and hold both ends",
+  "Lean back with arms extended and feet braced",
+  "Pull your chest toward your hands, then lower slowly"
+ ],
+ "own/wger/1504": [
+  "Hold dumbbells at shoulder height",
+  "Press them just above your head and lower them behind your head",
+  "Raise them again and return to the front through a comfortable range"
+ ],
+ "own/wger/2781": [
+  "Stand holding dumbbells with arms extended",
+  "Extend your hips and knees to pull the dumbbells to your shoulders without dropping under them",
+  "Press overhead, then lower under control"
+ ],
+ "own/wger/1288": [
+  "Support yourself on one forearm and the side of your foot",
+  "Lower your hips toward the floor, then lift them back into a side plank",
+  "Repeat on the other side"
+ ],
+ "own/wger/2531": [
+  "Place your hands on the floor and brace your elbows against your abdomen",
+  "Lean forward until your feet lift from the floor",
+  "Hold your body level, then lower your feet"
+ ],
+ "own/wger/2527": [
+  "Kneel with one leg forward and the other behind",
+  "Slide your legs apart slowly into a front split through a comfortable range",
+  "Use your hands for support and return carefully"
+ ],
+ "own/wger/1248": [
+  "Hang from a pull-up bar and pull your chin above it",
+  "Lean back and extend your arms as your body rises toward a horizontal position",
+  "Pull back toward the bar and lower under control"
+ ],
+ "own/wger/1659": [
+  "Sit beside a high cable and hold the handle in the farther hand",
+  "Pull the handle diagonally down across your body toward your side",
+  "Extend your arm slowly and switch sides"
+ ],
+ "own/wger/1136": [
+  "Sit at a pulldown machine and hold a neutral-grip handle overhead",
+  "Pull the handle toward your upper chest",
+  "Extend your arms upward slowly"
+ ],
+ "own/wger/2530": [
+  "Start in a push-up position and lower your chest to the floor",
+  "Shift back onto your forearms, then forward onto your hands",
+  "Press back up to the starting position"
+ ],
+ "own/wger/1701": [
+  "Brace one hand on a stable bench and hold a weight in the other",
+  "Hinge forward and pull the weight toward your hip",
+  "Lower slowly and switch arms"
+ ],
+ "own/wger/1734": [
+  "Hold a kettlebell and step forward with one leg",
+  "Bend both knees to lower into a lunge",
+  "Press back to standing and repeat on the other leg"
+ ],
+ "own/wger/1451": [
+  "Sit or stand upright",
+  "Turn your torso gently to one side through a comfortable range",
+  "Hold, release and repeat on the other side"
  ],
  "own/movekit/suspension-burpee": [
   "Place one foot in a suspension strap and stand on the other leg",
@@ -479,7 +765,8 @@
   "Press back up"
  ],
  "own/wger/2676": [
-  "Lie on your back with your head near the edge of a bench and hold a light weight securely against your forehead",
+  "Lie on your back with your head near the edge of a bench",
+  "Hold a light weight securely against your forehead",
   "Bring your chin toward your chest through a comfortable range",
   "Lower your head slowly with control"
  ],
@@ -1778,11 +2065,6 @@
   "Hinge at your hips and lower the weight close to your legs",
   "Extend your hips quickly to stand, then reset under control"
  ],
- "own/movekit/hollow-body-hold": [
-  "Lie on your back with arms overhead and legs extended",
-  "Lift your shoulders and legs slightly while keeping your lower back against the floor",
-  "Hold the position while breathing"
- ],
  "own/movekit/horizontal-calf-extension-machine": [
   "Sit in the machine and place the balls of your feet on the platform",
   "Extend your ankles to press the platform away",
@@ -2106,10 +2388,6 @@
   "Raise your hips over your shoulders and bend your elbows to lower your head toward the floor",
   "Press through your hands to return"
  ],
- "own/wger/2695": [
-  "Swim using a controlled stroke at a brisk, sustainable pace",
-  "Breathe regularly and keep moving for the planned interval"
- ],
  "own/wger/1449": [
   "Step onto the ClimbMill and select a manageable speed",
   "Climb the moving steps with an upright posture",
@@ -2127,11 +2405,6 @@
   "Lie on your back with your hips and knees bent and your hands against your thighs",
   "Press your thighs and hands gently into each other without moving your legs",
   "Release and repeat while breathing normally"
- ],
- "own/movekit/barbell-thruster": [
-  "Hold the bar across the front of your shoulders and stand with feet about shoulder-width apart",
-  "Squat down, then drive through your feet to stand",
-  "Use the upward drive to press the bar overhead, then lower it to your shoulders"
  ],
  "own/movekit/band-hip-abduction": [
   "Secure a resistance band low to one side and loop it around the farther ankle",
@@ -2493,7 +2766,8 @@
   "Hold the position, then stand when you can no longer maintain it"
  ],
  "own/wger/1688": [
-  "Hold a barbell in front of your thighs, with most of your weight on one foot and the other toes lightly behind you",
+  "Hold a barbell in front of your thighs",
+  "Keep most of your weight on one foot and the other toes lightly behind you",
   "Hinge at your hips while keeping your back steady",
   "Bring your hips forward to stand, then change sides"
  ],
@@ -3346,7 +3620,8 @@
   "Press the bar upward until your arms are extended"
  ],
  "own/wger/1879": [
-  "Lie chest-down on an incline bench with a dumbbell in each hand and your arms hanging toward the floor",
+  "Lie chest-down on an incline bench with a dumbbell in each hand",
+  "Let your arms hang toward the floor",
   "Raise both arms forward and outward to form a Y",
   "Lower them under control"
  ],
@@ -9074,2053 +9349,8 @@
   "Turn your palms up and curl back to shoulder height",
   "Squeeze for a second, then turn your palms down again"
  ],
- "wger/1000": [
-  "Sit with knees bent, feet together and hands behind you, fingers pointing forward",
-  "Raise your hips off the ground and straighten your arms",
-  "Bend your elbows to bring your hips down, then straighten your arms again"
- ],
- "wger/1001": [
-  "Get into a high plank with your hands and toes on the ground",
-  "Hold with your back, arms and legs straight"
- ],
- "wger/1003": [
-  "Stand hip width apart with the kettlebell between your ankles",
-  "Hinge at your hips, bend your knees slightly and grab the handle",
-  "Tighten your abs and glutes and stand up, then hinge to lower",
-  "Do not round your back or lean back at the top"
- ],
- "wger/1006": [
-  "Sit or stand with your back straight",
-  "Use your fingers on your chin to slowly tuck it in and move your head back",
-  "Hold for 5 seconds, then return to your normal head position"
- ],
- "wger/1019": [
-  "Lie on your side with your bottom elbow at a right angle",
-  "Lift your pelvis off the floor, keeping your forearm down",
-  "Hold with your head, pelvis and feet in a straight line"
- ],
- "wger/1020": [
-  "Stand on one leg with the other leg straight and slightly forward",
-  "Bend your knee slowly into a squat",
-  "Rise slowly until your knee is straight",
-  "Keep your back and your other leg straight"
- ],
- "wger/1021": [
-  "Stand on the floor or the edge of a step and raise one foot",
-  "Lift your heel until you stand on your toes and hold for three seconds",
-  "Lower slowly until your heel almost touches the ground",
-  "Don't slam your foot down"
- ],
- "wger/1022": [
-  "Start in a row position",
-  "Extend to a plank and come back",
-  "Finish with a row"
- ],
- "wger/1027": [
-  "Kneel in front of a bench, elbows on it, palms together and hands pointing up",
-  "Stretch your chest toward the floor and bring your hands toward your shoulders",
-  "Hold for a few seconds, then relax back to the start",
-  "Do not move your lower back as you stretch down"
- ],
- "wger/1080": [
-  "Start in downward facing dog",
-  "Move into cobra without resting your legs or torso on the ground",
-  "Finish with a normal push-up"
- ],
- "wger/1081": [
-  "Stand with your back straight and hold a band or stick wide in front of you",
-  "Bring your outstretched arms overhead and down toward your glutes",
-  "Rotate your shoulders back the other way, overhead and down to the front"
- ],
- "wger/1086": [
-  "Take a strong plank position with your hands almost touching",
-  "Bend your elbows to lower your chest slowly to the floor",
-  "Push back up explosively",
-  "Keep your elbows close to your body"
- ],
- "wger/1087": [
-  "Stand tall with the dumbbells at your sides",
-  "Hinge at your hips to lower them to your knees",
-  "Stand up with a slight jump and pull the dumbbells onto your shoulders",
-  "Stand up straight, then lower them to your sides under control"
- ],
- "wger/1088": [
-  "Stand the dumbbell upright on the floor between your legs and take a wide stance",
-  "Squat down with a straight back and grip the top of the dumbbell",
-  "Push the floor away and stand up",
-  "Keep your chest up and your core braced"
- ],
- "wger/1090": [
-  "Push with your arms to lift your body off the ground"
- ],
- "wger/1091": [
-  "Get into a plank with your feet slightly wider than your shoulders",
-  "Lift one hand and touch the opposite shoulder",
-  "Alternate hands"
- ],
- "wger/1093": [
-  "Sit on a rowing machine with your back straight"
- ],
- "wger/1094": [
-  "Set the grips level with your lower chest and sit with your back and head on the pads",
-  "Stick your chest out and push the handles until your arms are almost straight",
-  "Return the handles slowly"
- ],
- "wger/1098": [
-  "Sit bent forward 45 degrees with your arms fully stretched out",
-  "Raise your arms to shoulder height",
-  "Lower them back down"
- ],
- "wger/1099": [
-  "Loop a rubber band around a kettlebell and lift it by the band",
-  "Let it hang at your side and stand on one leg",
-  "Switch legs while you keep holding, then repeat with the other hand"
- ],
- "wger/1100": [
-  "Stand shoulder-width apart with a medicine ball",
-  "Squat, then thrust the ball as high as you can against the wall",
-  "Catch the ball"
- ],
- "wger/1101": [
-  "Pull yourself up until your chin is at or above the bar",
-  "Hold this position for the set time"
- ],
- "wger/1102": null,
- "wger/1103": [
-  "Stand with slightly bent knees and your hands resting on the floor",
-  "Walk forward on your hands",
-  "Keep your glutes tight and your lower back under control"
- ],
- "wger/1104": [
-  "Walk outdoors or indoors",
-  "Try to keep a pace of at least 100 steps per minute"
- ],
- "wger/1105": [
-  "Sit on the floor with your arms slightly behind you and raise your legs",
-  "Extend your legs",
-  "Pull them back in"
- ],
- "wger/1109": null,
- "wger/1113": [
-  "Get into a push-up position with your hands on the parallettes and feet on the ground",
-  "Lower your body with your elbows close to your sides",
-  "Push back up"
- ],
- "wger/1125": [
-  "Pull the bar down close past your chin until it touches your upper chest",
-  "Keep the rest of your body still"
- ],
- "wger/1127": [
-  "Pull the bar down close past your chin until it touches your upper chest",
-  "Keep the rest of your body still"
- ],
- "wger/1131": [
-  "Attach the ankle strap to a low pulley, face the machine and hold on for balance",
-  "Move the strapped leg slowly backward without bending your knee",
-  "Stay upright and keep your back straight to avoid injury"
- ],
- "wger/1132": null,
- "wger/1136": [
-  "Face the cable machine with your knees slightly bent and feet on the floor",
-  "Grip the handle shoulder width apart with your palms facing each other",
-  "Pull down to your chest and hold for one or two seconds",
-  "Return slowly, keeping your back straight"
- ],
- "wger/1137": [
-  "Face the machine and grip the bar overhand, hands shoulder width apart",
-  "Pull the bar down to your thighs with your arms extended",
-  "Keep your back fixed and your abs tight"
- ],
- "wger/1138": [
-  "Lie face down on an incline bench facing the cable machine",
-  "Pull the cable down"
- ],
- "wger/1141": [
-  "Put all your weight on one leg",
-  "Tilt forward with a neutral back as you lift your other leg behind you",
-  "Slowly come back up using your glutes",
-  "Keep your hips and pelvis level the whole time"
- ],
- "wger/1143": [
-  "Set the pad at shoulder blade or mid back height and put your feet on the platform",
-  "Push the pad back with your lower back until your spine is in line with your hips",
-  "Pause for a second, then return slowly",
-  "Do not let the weight stack slam down"
- ],
- "wger/1186": null,
- "wger/1193": [
-  "Hold a dumbbell with both hands and lean back to 45 degrees from the floor",
-  "Rotate your arms to one side at chest level, then to the other",
-  "Do not use a weight so heavy that you lose form"
- ],
- "wger/1195": [
-  "Stay low with your feet a little wider than your shoulders",
-  "Step sideways with your lead leg and push off with the other for three slides",
-  "Turn 180 degrees on your outer leg and do a squat, then continue"
- ],
- "wger/1196": null,
- "wger/12": [
-  "Sit on the machine with your knees inward and against the pads",
-  "Pull the pin to release the pads",
-  "Hold the handles on the sides"
- ],
- "wger/1200": [
-  "Stand up straight",
-  "Lift the balls of your feet and rest on your heels"
- ],
- "wger/1201": [
-  "Stand with your feet hip width apart",
-  "Cross one foot behind you toward the opposite back corner while bending both knees",
-  "Return to standing and switch sides",
-  "Keep your hips and shoulders facing forward"
- ],
- "wger/1203": [
-  "Stand on the floor or the edge of a step and raise one foot",
-  "Lift your heel until you stand on your toes and hold for three seconds",
-  "Lower slowly until your heel almost touches the ground",
-  "Don't slam your foot down"
- ],
- "wger/1205": [
-  "Sit on a bench with your forearms on your thighs and wrists hanging over your knees",
-  "Hold the weight with your palms up and hands shoulder width apart",
-  "Curl your palms and wrists toward your face",
-  "Slowly lower your hands"
- ],
- "wger/1208": [
-  "Stand with feet hip-width apart, hands behind your head and elbows out",
-  "Push your hips back and bend your knees, pushing them outwards",
-  "Drive up through your heels and glutes into a small hop",
-  "Do not bend your spine"
- ],
- "wger/1209": [
-  "Start in a push-up position with shoulders above your hands and abs tight",
-  "Lift one foot about five centimetres off the floor, toes pointing down",
-  "Lower your chest to the floor and push back up, then switch sides",
-  "Keep your body in a straight line and do not move your hips"
- ],
- "wger/1214": null,
- "wger/1215": [
-  "Lie flat on your stomach with your arms extended in front of you",
-  "Lift both arms and move them slowly to your sides",
-  "Move your arms back to the front"
- ],
- "wger/1217": [
-  "Start in a plank with your hands under your shoulders and your fingers spread wide",
-  "Lift your palms and spread your weight evenly over your fingertips and thumbs",
-  "Slowly lower your chest, then press through your fingertips until your arms are straight",
-  "Keep a straight line from head to heels"
- ],
- "wger/1218": [
-  "Kneel with your hands on the floor, slightly wider than your shoulders",
-  "Bend your elbows to lower your torso toward the floor",
-  "Push through your hands to return",
-  "Keep a straight line from head to knees"
- ],
- "wger/1219": [
-  "Lie under a bar and grip it, palms facing you, arms straight and body in line",
-  "Pull your chest toward the bar, bringing your shoulder blades together",
-  "Hold for a moment, then lower slowly until your arms are straight"
- ],
- "wger/1223": [
-  "Stand with your feet shoulder-width apart",
-  "Raise your arms and clap over your head"
- ],
- "wger/1224": [
-  "Hold a dumbbell in each hand with your palms facing forward",
-  "Pull your elbows back and lift the dumbbells to chest height",
-  "Slowly lower the dumbbells"
- ],
- "wger/1225": [
-  "Hold the dumbbells slightly wider than your shoulders with your palms facing forward",
-  "Bend your elbows and lift the dumbbells to your shoulders",
-  "Slowly lower them"
- ],
- "wger/1226": [
-  "Bend your elbows and lift the dumbbells to your shoulders",
-  "Push the dumbbells overhead while turning your palms to face forward",
-  "Reverse the movement to lower them"
- ],
- "wger/1227": [
-  "Bend at your hips until your back is almost parallel to the floor, arms hanging down",
-  "Lift your elbows out to the sides until your upper arms are parallel to the floor",
-  "Slowly lower the dumbbells",
-  "Keep your arms in line with your shoulders"
- ],
- "wger/1228": [
-  "Lie on a flat bench and hold the dumbbells over you, pressed together, palms facing in",
-  "Slowly lower the dumbbells to your chest",
-  "Slowly push them back up"
- ],
- "wger/1230": [
-  "Put your left hand on your back",
-  "Grab your left elbow with your right hand and pull gently",
-  "Hold for a few seconds"
- ],
- "wger/1231": [
-  "Put your right hand on your back",
-  "Grab your right elbow with your left hand and pull gently",
-  "Hold for a few seconds"
- ],
- "wger/1232": [
-  "Stand with your left arm close to a wall",
-  "Extend your left arm and put your hand on the wall",
-  "Gently turn your body to the right"
- ],
- "wger/1233": [
-  "Stand with your right arm close to a wall",
-  "Extend your right arm and put your hand on the wall",
-  "Gently turn your body to the left"
- ],
- "wger/1234": [
-  "Place your upper back on a weight bench",
-  "Raise one leg",
-  "Push your hips up by extending the hip of the other leg"
- ],
- "wger/1238": null,
- "wger/1239": null,
- "wger/124": [
-  "Stand tall, feet slightly wider than your shoulders, plate held straight out in front",
-  "Push your hips back and bend your knees into a squat as far as you can",
-  "Hold for a few moments, then stand back up",
-  "Keep your core tight and a natural arch in your back"
- ],
- "wger/1240": null,
- "wger/1241": null,
- "wger/1242": null,
- "wger/1243": null,
- "wger/1244": [
-  "Start on all fours with your hands under your shoulders and your thighs vertical",
-  "Round your back towards the ceiling, tuck your head and tilt your pelvis",
-  "Then arch your back down, draw your shoulders back and lift your head",
-  "Lift your head only as far as is comfortable"
- ],
- "wger/1245": [
-  "Hold your body horizontal, parallel to the floor"
- ],
- "wger/1246": [
-  "Hold the handles with your arms extended and parallel at chest height",
-  "Lean your body forward as you open your arms in line with your shoulders",
-  "Keep your abs and glutes tight",
-  "Try not to extend your shoulders beyond 90 degrees"
- ],
- "wger/1248": [
-  "Start at the top of a pull-up",
-  "Push back with your shoulders until you are in a front lever",
-  "Pull yourself back up to the start"
- ],
- "wger/1252": [
-  "Get into the front lever position with legs straight, or tucked to make it easier",
-  "Pull your chest closer to the bar"
- ],
- "wger/1259": [
-  "Put your feet in the stirrups and hold a high plank with your hands under your shoulders",
-  "Pull your knees to your right elbow",
-  "Push them back out to the center"
- ],
- "wger/1260": [
-  "Hold the grips in line with the straps and lean back with straight arms",
-  "Bend your elbows to bring your body towards the straps",
-  "Finish by turning your hands slightly outward",
-  "Keep your body completely straight"
- ],
- "wger/1261": [
-  "Face the TRX, lean back with a straight body and hold the straps with straight arms",
-  "Open your arms to the sides at chest height",
-  "Bend your elbows to pull your body towards the straps",
-  "Keep your feet flat on the floor"
- ],
- "wger/1262": [
-  "Hold the suspension handles and lean back with your weight on one arm",
-  "Curl slowly to pull yourself up, turning your palm up and squeezing near the top",
-  "Lower yourself back down",
-  "Keep your spine neutral"
- ],
- "wger/1266": [
-  "Hold the handles palms down and lean forward on your toes with straight elbows",
-  "Bend your elbows slowly to 90 degrees and hold for a moment",
-  "Straighten your arms to return",
-  "Keep your abs and glutes tight"
- ],
- "wger/1270": [
-  "Set the pulleys to the lowest setting and grab the handles",
-  "Step back for slight tension, feet shoulder width apart and knees slightly bent",
-  "Bring your hands together in front of your chest and squeeze briefly",
-  "Return slowly with your elbows slightly bent"
- ],
- "wger/1273": null,
- "wger/1274": null,
- "wger/1280": [
-  "Hold a lat pulldown bar with a close underhand grip",
-  "Pull the bar straight down toward the ground",
-  "Make sure your biceps do most of the work"
- ],
- "wger/1282": [
-  "Grip the bar with your palms facing you",
-  "Pull yourself up until your chin is at or above the bar",
-  "Hold the top position",
-  "Keep your core tight, your shoulders stable and your body still"
- ],
- "wger/1283": [
-  "Lie face down on a 45 degree bench, head just above the edge",
-  "Row the dumbbells toward the top of your stomach and squeeze your back",
-  "Lower the dumbbells to the start",
-  "Keep your core and lats engaged"
- ],
- "wger/1284": [
-  "Get into a push-up position with your shoulders in front of your wrists",
-  "Do a push-up with your shoulders kept in that same position"
- ],
- "wger/1285": [
-  "Bring your heels up to touch your buttocks",
-  "Stay on the spot or move forward"
- ],
- "wger/1286": [
-  "Start in a plank with your hands under your shoulders and your feet hip width apart",
-  "Bend your knees slightly and jump both feet in toward your core",
-  "Push off as soon as your feet touch the ground and jump back to the plank",
-  "Keep your eyes on the ground and your core tight"
- ],
- "wger/1287": [
-  "Lie on your back with your arms extended overhead",
-  "Tighten your abs and lift your torso as you reach towards the ceiling",
-  "Return slowly with control"
- ],
- "wger/1288": [
-  "Lie on your side, supported on one elbow and the side of your foot",
-  "Dip your hips up and down",
-  "Keep your body in a straight line"
- ],
- "wger/1294": null,
- "wger/1296": null,
- "wger/1298": null,
- "wger/1303": [
-  "Rest your chest on the end of a bench, back almost parallel to the floor",
-  "Pull your elbows back until your lats are as tight as possible"
- ],
- "wger/1304": [
-  "Stand staggered at a landmine, lean forward and grip the barbell overhand",
-  "Rest your other forearm on your front leg",
-  "Drive your elbow back toward your hip until it is level with your torso",
-  "Keep the working shoulder down"
- ],
- "wger/1307": null,
- "wger/1318": null,
- "wger/1320": null,
- "wger/1325": [
-  "Push off the ground and land on one leg",
-  "Regain your balance",
-  "Jump to the other leg"
- ],
- "wger/1336": [
-  "Keep your elbows fixed",
-  "Move slowly and with control, without momentum",
-  "Do not overextend"
- ],
- "wger/1338": [
-  "Raise the dumbbells slowly and with control",
-  "Always keep your arms bent",
-  "Do not use momentum or overextend"
- ],
- "wger/1353": [
-  "Place your feet wide",
-  "Bring the weights toward your lower chest or stomach",
-  "Keep the movement slow and controlled"
- ],
- "wger/1360": null,
- "wger/1361": null,
- "wger/137": [
-  "Sit with feet firmly on the floor, narrow grip, upper arms parallel to the floor",
-  "Press your arms together until the handles almost touch",
-  "Go slowly back without letting the weights rest"
- ],
- "wger/1370": null,
- "wger/1372": null,
- "wger/1373": [
-  "Jump from standing onto the box",
-  "Stretch your body tall",
-  "Step back down, do not jump"
- ],
- "wger/1376": [
-  "Sit on the bike",
-  "Set the level and time",
-  "Start pedaling"
- ],
- "wger/1377": [
-  "Stand upright",
-  "Twist your torso to one side, then the other",
-  "Keep your feet and hips stable"
- ],
- "wger/1381": null,
- "wger/1384": null,
- "wger/1387": [
-  "Stand with your feet hip width apart and one arm extended in front",
-  "Swing your leg up in front of you and back down",
-  "Keep the leg as straight as possible with your toes up",
-  "Switch legs"
- ],
- "wger/1388": [
-  "Stand upright, brace your core and lift one leg off the ground",
-  "Hinge at the hips and lower your torso until you feel a stretch in the standing leg",
-  "Return to standing, and do both sides",
-  "Keep your back straight and don't rotate your hips"
- ],
- "wger/1390": [
-  "Stand with your feet close together",
-  "Hinge at your hips and lower your upper body towards your toes",
-  "Reach for your toes or as far down your legs as is comfortable"
- ],
- "wger/1391": [
-  "Hinge at your hips until you feel a stretch behind your knees",
-  "Bend one leg while the other is straight",
-  "Switch smoothly, bending one knee as you straighten the other"
- ],
- "wger/1392": [
-  "Stand with your feet wider than your shoulders and hands on your hips",
-  "Hinge at your hips and lower your upper body",
-  "Come back up",
-  "Keep your back straight"
- ],
- "wger/1393": [
-  "Sit with one leg straight and the other foot against the inner thigh",
-  "Sit up tall, then lean forward from the hips over the straight leg",
-  "Reach for your shin, ankle or foot and hold, then switch sides",
-  "Don't round your back"
- ],
- "wger/1394": [
-  "Sit on the ground with your legs straight in front of you",
-  "Reach both hands past your toes or as far as you can go",
-  "Return to the start"
- ],
- "wger/1395": [
-  "Hold onto a wall or something near you for support",
-  "Swing one leg across the front of your body, then back and out to the side",
-  "Slowly increase your range of motion"
- ],
- "wger/1396": [
-  "Stand with your legs as wide apart as possible",
-  "Bend at the hips and push them back",
-  "Keep your back straight"
- ],
- "wger/1397": [
-  "Stand wider than your shoulders with your toes slightly out and hands behind your head",
-  "Hinge at your hips and lower your upper body towards the floor",
-  "Keep your back straight and your chest open"
- ],
- "wger/1398": [
-  "Sit on the ground and bend one knee toward you",
-  "Hold behind your hamstring and gently pull the leg to your chest",
-  "Straighten your leg up toward the ceiling"
- ],
- "wger/1400": [
-  "Stand and cross one straight leg behind the other",
-  "Bend the other leg slightly and reach down toward the toes of the straight leg"
- ],
- "wger/1406": null,
- "wger/1407": null,
- "wger/1408": null,
- "wger/1409": [
-  "Use a firm grip to steady your upper body",
-  "Keep your body completely rigid throughout the movement",
-  "Do not let your lower back sag"
- ],
- "wger/1410": [
-  "Get into a plank position",
-  "Lift one leg at a time, alternating sides"
- ],
- "wger/1411": [
-  "Lie on your back with your knees bent and arms along your sides",
-  "Lift your head, shoulders and upper back slightly",
-  "Bend sideways to reach your right hand toward your right heel",
-  "Return to the center and switch sides, keeping your neck neutral"
- ],
- "wger/1412": [
-  "Lie on your back with hands behind your head and legs extended",
-  "Lift your shoulders and twist to bring one knee and the opposite elbow together",
-  "Alternate sides in a pedaling motion",
-  "Keep your core engaged and the movement controlled"
- ],
- "wger/1415": [
-  "Lie on your back with knees bent, holding a dumbbell close to your chest or overhead",
-  "Lift your shoulders and upper back off the floor",
-  "Slowly lower yourself back down",
-  "Keep the movement controlled to prevent strain"
- ],
- "wger/1425": [
-  "Lie on your back with your arms at your sides and your knees bent at 90 degrees in the air",
-  "Lower one foot slowly to tap the floor",
-  "Return and switch legs",
-  "Keep your lower back pressed into the floor"
- ],
- "wger/1426": [
-  "Stand with feet shoulder-width apart, hands behind your head or a dumbbell in one hand",
-  "Lean to one side and bring your elbow towards your hip, or crunch towards the dumbbell",
-  "Return to the start and work both sides"
- ],
- "wger/1429": [
-  "Hold a dumbbell with your elbow bent at 90 degrees and close to your body",
-  "Rotate your forearm outward with your elbow still, then slowly return",
-  "For internal rotation, rotate your forearm inward toward your body and slowly return",
-  "Keep the movements controlled to avoid strain"
- ],
- "wger/1430": [
-  "Pinch one or two weight plates between your thumb and fingers",
-  "Hold them with a straight arm by your side or slightly in front of you",
-  "Hold as long as you can with relaxed shoulders and a firm grip"
- ],
- "wger/1433": [
-  "Attach a band to a rack below knee height and grip the other end with both hands",
-  "Face the band and stretch it, knees bent and hands beside your hips",
-  "Rotate your hips and swing your hands up over the opposite shoulder"
- ],
- "wger/1434": [
-  "Bend your upper body forward",
-  "Move the dumbbells close along your body toward your back",
-  "Keep your arms slightly bent"
- ],
- "wger/1435": [
-  "Hang straight on a pull-up bar",
-  "Pull your shoulder blades together so your body moves slightly up"
- ],
- "wger/1436": [
-  "Set the security pins at about the height of your sticking point",
-  "Lower the bar and rest it on the pins for 1 second while holding tension",
-  "Press the bar up with maximum force"
- ],
- "wger/1437": [
-  "Set the security pins at about the height of your sticking point",
-  "Lower the bar and rest it on the pins for 2 seconds while keeping tension",
-  "Stand up with maximum force"
- ],
- "wger/1439": [
-  "Set the security pins to the height of your lower chin",
-  "Rest the bar on the pins while keeping tension",
-  "Raise the bar overhead"
- ],
- "wger/1440": [
-  "Rest the bar on the front of your shoulders",
-  "Bend your knees with your upper body straight",
-  "Extend your legs and push the bar overhead with force"
- ],
- "wger/1441": [
-  "Sit on a 45 degree incline bench with your elbows 45 degrees out",
-  "Lower the dumbbells until your upper arms are level with your shoulders",
-  "Press the dumbbells up until they meet overhead"
- ],
- "wger/1442": [
-  "Sit on a 45 degree incline bench with the dumbbells overhead",
-  "Lower the dumbbells as in an overhead press",
-  "Turn your palms up, extend your arms in front and bring them together",
-  "Reverse the motion until the dumbbells are overhead"
- ],
- "wger/1443": [
-  "Stand with dumbbells at your sides and your arms almost fully extended",
-  "Raise them out to the sides to shoulder height, palms down, then lower",
-  "Raise them in front to shoulder height, palms down, then lower",
-  "Do not use momentum"
- ],
- "wger/1445": [
-  "Hold the bar in front on your shoulders",
-  "Bend and extend your knees to push the bar up, then dive under it",
-  "Catch the bar overhead with straight arms in a lunge",
-  "Bring your feet parallel while holding the bar locked out"
- ],
- "wger/1446": null,
- "wger/1447": [
-  "Take a wide grip and pull the bar slowly from the ground until it clears your knees",
-  "Explosively extend your hips, pull the bar up and dive under it",
-  "Catch the bar overhead with straight arms in a squat",
-  "Push your head forward during lockout"
- ],
- "wger/1448": [
-  "Sit on a 60° incline bench with your arms fully extended down, palms facing outwards",
-  "Curl the dumbbells up using only your biceps",
-  "Do not use momentum"
- ],
- "wger/1449": [
-  "Step onto the moving stairs and set the speed to your fitness level",
-  "Climb with an upright posture",
-  "Use the handrails for balance if needed"
- ],
- "wger/145": [
-  "Set the pulley slightly below chest height and hold the handle with arms extended",
-  "Bring your arms forward and across your body and hold for 1 second",
-  "Return slowly to the start",
-  "Keep your body facing forward and your hips stable"
- ],
- "wger/1450": [
-  "Lie face down with your hands under your shoulders",
-  "Press into the floor and lift your chest with your elbows slightly bent",
-  "Hold for a few seconds, then slowly lower yourself",
-  "Keep your hips on the ground"
- ],
- "wger/1451": [
-  "Stand with feet shoulder-width apart, hands on your hips or arms out in front",
-  "Turn your torso slowly to one side and hold for a few seconds",
-  "Turn to the other side",
-  "Keep your hips stable"
- ],
- "wger/1452": [
-  "Lie on your back with your legs extended",
-  "Hold one shin or the back of that thigh and gently pull the knee closer",
-  "Hold with your other leg straight on the floor",
-  "Switch sides"
- ],
- "wger/1455": [
-  "Lie on your stomach and hold a towel with your arms extended in front of you",
-  "Pull the towel apart to create tension",
-  "Move it forward and back under your stomach"
- ],
- "wger/1457": [
-  "Hold a chest-high cable handle next to your chest, elbow tight to your side",
-  "Turn away until your torso is at 45 degrees and stagger your feet",
-  "Press your arm across your midline, parallel to the floor, and squeeze your chest",
-  "Keep your chest proud and stop just short of lockout"
- ],
- "wger/1458": [
-  "Attach a D-handle to the cable machine",
-  "Pull the handle as if drawing a sword from across your body"
- ],
- "wger/1461": [
-  "Set up for a normal dumbbell chest press",
-  "Lift your legs straight up or put them on another bench",
-  "Press the dumbbells without any leg drive"
- ],
- "wger/1462": [
-  "Stand stable",
-  "Throw normal straight punches"
- ],
- "wger/1463": [
-  "Hinge at your hips, knees slightly bent, until your torso is almost parallel to the floor",
-  "Lead with your elbows and row the dumbbells to your sides at rib level",
-  "Slowly lower the dumbbells",
-  "Keep your back flat all the time"
- ],
- "wger/1464": [
-  "Lower into a hack squat",
-  "Pause for 1 to 2 seconds at the bottom",
-  "Come back up"
- ],
- "wger/1465": [
-  "Lie face-down on a bench set at 45 degrees, dumbbells hanging with palms forward",
-  "Curl the dumbbells toward your shoulders without moving your upper arms",
-  "Squeeze at the top, then lower under control",
-  "Don't crane your neck"
- ],
- "wger/1466": [
-  "Stand in the hack squat machine",
-  "Lift the weight with your calves by rising onto your toes"
- ],
- "wger/1467": [
-  "Grip the bar just outside shoulder width, narrower than a regular bench press"
- ],
- "wger/1468": [
-  "Lie on the floor and do a skull crusher",
-  "Rest the weight on the floor between reps"
- ],
- "wger/1469": null,
- "wger/1470": [
-  "Attach a D-handle to a high pulley",
-  "Pull the weight down with one hand using your lat muscles"
- ],
- "wger/1471": [
-  "Row a heavy dumbbell with a looser technique than a normal row"
- ],
- "wger/1474": [
-  "Lie on your back with straight legs, low and out to one side",
-  "Raise your legs and hips, lower your legs halfway, then lift legs and hips again",
-  "Lower your legs to the other side, then trace the same W back",
-  "Keep your core strong and your legs straight"
- ],
- "wger/1475": [
-  "Start in a high plank with your hands directly beneath your shoulders",
-  "Lift your left knee toward your right arm and slide it up the forearm",
-  "Repeat with your right knee toward your left arm"
- ],
- "wger/1476": [
-  "Lie with knees bent, feet flat on the floor and arms crossed over your chest",
-  "Use your abs to sit up as you open your arms into a goal post position",
-  "Lower yourself slowly back down"
- ],
- "wger/1477": [
-  "Sit with your hands behind your body",
-  "Bring your knees in and across to one side, squeezing your obliques",
-  "Extend your legs back out, then repeat to the other side"
- ],
- "wger/1478": [
-  "Lie with your feet flat on the floor and your hands behind your head",
-  "Lift your upper body until your shoulder blades clear the ground",
-  "Pause at the top for a one or two count",
-  "Do not move your lower torso"
- ],
- "wger/1479": [
-  "Lie with your knees bent and feet on the floor",
-  "Sit up and drive your left elbow across your body toward the right",
-  "Come back to center, then lower yourself down",
-  "Do the other side"
- ],
- "wger/148": [
-  "Press your back against the backrest, feet half off the platform",
-  "Raise the weight as high as you can with straight knees",
-  "Lower smoothly until your calves are completely stretched"
- ],
- "wger/1480": [
-  "Lie on a bench with the weight over your upper chest, overhand grip, elbows bent back",
-  "Bend your elbows, then let your upper arms drop back",
-  "Lower the weight behind your head toward the floor",
-  "Keep your elbows in tight and your core active"
- ],
- "wger/1481": [
-  "Face the cable machine with feet shoulder width apart and hold the rope with both hands",
-  "Hinge slightly at the hips, chest upright, with shoulders and elbows behind your body",
-  "Drag the rope close to your body and straighten your elbows until they lock out"
- ],
- "wger/1482": [
-  "Stand with feet shoulder width apart and hold the dumbbells with an underhand grip",
-  "Use momentum to curl the dumbbells and squeeze your biceps at the top",
-  "Lower the dumbbells slowly",
-  "Keep your elbows tucked into your sides and your core tight"
- ],
- "wger/1483": [
-  "Curl the dumbbell across your body to your shoulder with your palm facing up",
-  "Curl it across your body to your shoulder with your palm facing down",
-  "Curl it to the outer side of your shoulder while rotating the shoulder outward",
-  "Alternate between the three curls"
- ],
- "wger/1484": [
-  "Set one cable high and one low, and stand staggered between the towers",
-  "Pull the low cable upward and across your body",
-  "Pull the high cable downward and across your body",
-  "Swap the cable positions and do it again"
- ],
- "wger/1485": [
-  "Stand below the rope with one foot back and lean your upper body towards it",
-  "Push the rope down and behind you as you lean back onto your rear foot",
-  "Bring your chest forward during the push",
-  "Release the rope slowly as you lean onto your front foot"
- ],
- "wger/1486": [
-  "Set the cable high, hold the handle in your left hand and step your left foot back",
-  "Pull your elbow in toward your torso, twisting slightly",
-  "Return the handle and foot to the start",
-  "Switch hands and step back with your right foot"
- ],
- "wger/1487": [
-  "Set up on a glute ham raise or stability ball with a light plate in each hand",
-  "Raise your torso in line with your legs, with your arms in a W",
-  "Lower back to the start",
-  "Raise up again with your arms in a Y"
- ],
- "wger/1492": [
-  "Kneel on one leg",
-  "Pull the cable down, driving your elbow into your lats"
- ],
- "wger/1493": [
-  "Do a cable curl with your upper arm extended behind your body",
-  "Start each curl with your biceps stretched"
- ],
- "wger/1496": [
-  "Hold a dumbbell as you would for a curl",
-  "Raise it above your chest, next to your head, leaning your body into the arm to help"
- ],
- "wger/1497": [
-  "Hold the dumbbells with an underhand grip",
-  "Do a normal bench press movement",
-  "Keep your elbows close to your chest"
- ],
- "wger/1498": [
-  "Do a dumbbell bench press with your elbows tucked",
-  "Keep the dumbbells parallel with your body"
- ],
- "wger/1501": [
-  "Bend slightly forward with bent knees, like a gorilla",
-  "Row the dumbbells up to your chest",
-  "Keep the dumbbells straight with your thumbs pointing up"
- ],
- "wger/1503": [
-  "Put your feet up together in a frog-like position",
-  "Lift your butt off the ground as in a hip thrust"
- ],
- "wger/1504": [
-  "Hold the dumbbells in front of your shoulders",
-  "Press them overhead and lower them toward the back of your shoulders",
-  "Press back up and return them to the front"
- ],
- "wger/1508": [
-  "Set the bench to a 45 to 60 degree incline",
-  "Lower the bar until it touches your upper chest"
- ],
- "wger/1509": [
-  "Hold the handle and pull your elbow up and back, slightly above your torso",
-  "Keep your upper arm parallel to the ground for the whole set"
- ],
- "wger/1510": null,
- "wger/1511": [
-  "Hold the cables with your elbows slightly bent and forearms turned down",
-  "Curl one arm at a time until your thumb meets your upper middle chest",
-  "Keep your forearms turned down"
- ],
- "wger/1512": [
-  "Hold a dumbbell in each hand at chest height, arms angled slightly toward each other",
-  "Lower one dumbbell slowly until your arm is almost straight, then curl it back up",
-  "Keep the other dumbbell still at the top, then switch arms"
- ],
- "wger/1513": [
-  "Hold a rope handle with your back against the cable machine",
-  "Straighten your arms until they are fully extended",
-  "Return while resisting the weight"
- ],
- "wger/1514": [
-  "Get into a squatting position, with or without a resistance band",
-  "Step sideways while staying in the squat"
- ],
- "wger/1516": [
-  "Hold a free standing handstand",
-  "Press your arms into the ground",
-  "Contract your core and glutes"
- ],
- "wger/1519": [
-  "Sit or stand and hold an EZ bar overhead with a narrow overhand grip",
-  "Lower the bar slowly behind your head until your elbows reach about 90°",
-  "Extend your arms back up and squeeze your triceps",
-  "Keep your elbows pointed forward and avoid arching your back"
- ],
- "wger/1524": [
-  "Hold the rope ends at arm's length in front of your hips, hands shoulder-width apart",
-  "Brace your core",
-  "Raise and lower your arms explosively, one after the other"
- ],
- "wger/1525": [
-  "Stand with feet about shoulder-width apart, holding the ball at chest height",
-  "Drive your hips forward and lift the ball overhead, rising onto your toes",
-  "Slam it down between your feet as you press your hips back and bend your knees",
-  "Squat down to pick up the ball"
- ],
- "wger/1526": [
-  "Stand with feet hip-width apart and grip the handles overhead, palms facing in",
-  "Drive your butt back and pull your arms straight down past your knees",
-  "Thrust your hips forward and bring your arms back overhead until you stand tall"
- ],
- "wger/1527": [
-  "Place your feet in the middle of the plate at about shoulder width",
-  "Tense your torso and keep your neck relaxed"
- ],
- "wger/1528": [
-  "Lie on the back pad and strap yourself in with the waistband",
-  "Place your feet shoulder width apart and slightly splayed"
- ],
- "wger/1529": [
-  "Hang from a pull-up bar",
-  "Bring your toes up towards the bar"
- ],
- "wger/1530": [
-  "Lie back on a bench with a dumbbell in each hand, arms hanging at your sides",
-  "Curl the dumbbells up until your forearms are vertical",
-  "Lower slowly until they almost touch the floor",
-  "Keep your elbows in place"
- ],
- "wger/1536": null,
- "wger/1537": [
-  "Hold still at any position of the pull-up"
- ],
- "wger/1545": [
-  "Hang from a bar with a wide overhand grip and shoulder blades pulled down",
-  "Pull up toward one hand while you extend the other arm out to the side",
-  "Hold briefly, lower slowly, then switch sides",
-  "Keep the assisting arm as straight as possible"
- ],
- "wger/1546": [
-  "Lie on the bench with your legs up on a separate bench",
-  "Press the bar without any leg drive"
- ],
- "wger/1548": null,
- "wger/1554": [
-  "Take a push-up position, hands slightly wider than your shoulders, core engaged",
-  "Lower your body, then push off hard enough to lift your hands",
-  "Clap at chest level and put your hands back on the floor",
-  "Land with soft elbows to absorb the impact"
- ],
- "wger/1556": [
-  "Hold a dumbbell in each hand and do a burpee until your chest touches the ground",
-  "Jump your feet forward and swing the dumbbells between your legs",
-  "Drive the dumbbells overhead in one continuous motion and lock out your arms",
-  "Lower the dumbbells with control"
- ],
- "wger/1572": [
-  "Start on all fours, hands under your shoulders and knees under your hips",
-  "Extend your right arm forward and left leg backward, then pause briefly",
-  "Return to the start and switch sides",
-  "Keep your spine neutral and your hips square"
- ],
- "wger/1573": [
-  "Kneel with the ab wheel in front of you and hold the handles firmly",
-  "Roll the wheel slowly forward as you extend your body",
-  "Pull the wheel back toward your knees",
-  "Keep your core tight throughout"
- ],
- "wger/1576": [
-  "Stand on your toes with your arms overhead, as tall as you can",
-  "Do a small hop with both feet just off the ground",
-  "Bend your knees and hinge at the hips to absorb the landing",
-  "Hold briefly in balance with your chest up"
- ],
- "wger/1577": [
-  "Lie on your back and cross your right leg over, foot outside your left knee",
-  "Stretch your left arm out to the side at shoulder height",
-  "Gently pull your right knee to the floor on your left and hold for 20 to 30 seconds",
-  "Keep your left shoulder flat on the ground, then switch sides"
- ],
- "wger/1578": [
-  "Stand with your feet hip width apart and a slight bend in your knees",
-  "Push your hips back until your torso is near parallel or hamstrings stretch",
-  "Drive through your heels and push your hips forward to stand",
-  "Keep your back straight and your chest up"
- ],
- "wger/158": [
-  "Grip the bar with palms facing away, hands closer than shoulder width",
-  "Lean back slightly and pull the bar toward your chest",
-  "Pull your shoulders back at the end",
-  "Keep your elbows close to your sides"
- ],
- "wger/1580": [
-  "Stand with the landmine barbell running at 90 degrees to your side",
-  "Hinge slightly at the hips and grip the bar by the plate sleeve",
-  "Raise it to chest height until your upper arm is parallel to the floor"
- ],
- "wger/1581": [
-  "Lie flat with your arm pointing straight up and your elbow straight",
-  "Use only your shoulder to raise the weight as high as is comfortable",
-  "Lower it back to rest"
- ],
- "wger/1582": [
-  "Lie on your side and hold the weight in the arm closest to the bench",
-  "Keep a 90 degree bend at the elbow and lower the weight past the bench",
-  "Go only as low as is comfortable",
-  "Rotate only at the shoulder to bring the weight up toward the opposite shoulder"
- ],
- "wger/1583": [
-  "Take a close grip",
-  "Push straight up from the bench",
-  "Keep your back flat"
- ],
- "wger/1584": null,
- "wger/1589": null,
- "wger/1590": null,
- "wger/1591": null,
- "wger/1593": [
-  "Stand at the Smith machine with one foot forward and the other back",
-  "Lower your body until your front thigh is parallel to the ground"
- ],
- "wger/1603": null,
- "wger/1604": [
-  "Hold a kettlebell at your chest and place one foot on a slider or towel",
-  "Slide that foot out to the side, leg straight, while bending the other knee",
-  "Push through the heel of the bent leg to return",
-  "Don't let the bent knee collapse inward"
- ],
- "wger/1605": [
-  "Lie on your side with your elbow directly under your shoulder",
-  "Rest the inside of your upper foot or ankle on a bench",
-  "Lift your hips and hold your body in a straight line",
-  "Keep your lower leg off the floor"
- ],
- "wger/1606": [
-  "Stand with feet hip-width apart, core engaged and arms at your sides",
-  "Raise your arms to the sides (T), then up at 45° (Y), then straight overhead (I)",
-  "Squeeze your shoulder blades together and keep your shoulders down",
-  "Avoid arching your lower back"
- ],
- "wger/1607": [
-  "Hang with an overhand grip slightly wider than your shoulders",
-  "Pull up until your chin is above the bar",
-  "Shift to one side by straightening the other arm, then move smoothly across",
-  "Lower yourself back down"
- ],
- "wger/1608": [
-  "Grip a waist or chest-high bar, palms facing you, and lean back with straight arms",
-  "Bend your elbows to pull your upper body toward the bar",
-  "Lower yourself back down with control",
-  "Keep your elbows high and your core tight"
- ],
- "wger/161": [
-  "Lie across a bench on your upper back and shoulders, one dumbbell above your chest",
-  "Lower the dumbbell back and down in an arc as far as is comfortable",
-  "Raise it slowly along the same arc",
-  "Keep your elbows bent about 15 degrees throughout"
- ],
- "wger/1612": [
-  "Stand with your feet wider than your shoulders and toes pointing out",
-  "Squeeze your glutes as you come up",
-  "Keep your back straight, shoulders back and chest up",
-  "Keep your knees in line with your toes and do not move them forward"
- ],
- "wger/1613": [
-  "Get on your hands and knees with a resistance band anchored to your foot",
-  "Kick your heel back and up and squeeze your glute at the top",
-  "Keep your core stable and your back flat"
- ],
- "wger/1616": [
-  "Get on all fours, hands under shoulders and knees under hips",
-  "Hold a dumbbell securely behind the knee of the leg you will lift",
-  "Raise that leg until it is parallel to the floor, knee bent at 90 degrees",
-  "Hold for one second, then slowly lower"
- ],
- "wger/1620": [
-  "Sit with the weight on your knees",
-  "Extend your ankles to lift the weight",
-  "Bend your ankles to lower it"
- ],
- "wger/1621": [
-  "Place an upright bench in front of the cable row so you can work one side",
-  "Pull slowly and focus on your lats",
-  "Keep tension in your lats in the stretched position"
- ],
- "wger/1630": null,
- "wger/1634": [
-  "Set a bench in front of a cable row machine and attach a rope",
-  "Lean over the bench",
-  "Pull the rope in a mix of a row and a pullover, using your lats"
- ],
- "wger/1635": [
-  "Place an inclined bench in front of the pulldown machine",
-  "Take a close grip and pull down with the focus on your lats"
- ],
- "wger/1639": [
-  "Bend over with a dumbbell in each hand",
-  "Pull the weights toward your face with your elbows high",
-  "Squeeze your shoulder blades together"
- ],
- "wger/1640": [
-  "Hold a dumbbell in each hand at shoulder height",
-  "Perform a squat"
- ],
- "wger/1642": [
-  "Sit on the ground with a dumbbell resting on your hips",
-  "Thrust your hips upward while squeezing your glutes"
- ],
- "wger/1648": [
-  "Lie down with a weight, with your knees bent or your feet on a bench if you like",
-  "Lift your head and torso while curling your back forward",
-  "Return to the start"
- ],
- "wger/1653": [
-  "Hold a dumbbell in one hand",
-  "Step to the side and squat"
- ],
- "wger/1654": null,
- "wger/1656": [
-  "Sit at the cable machine and brace your body with your free arm",
-  "Start with your hand as close to your chest as possible",
-  "Press at a slight decline, aiming towards the center of your chest"
- ],
- "wger/1657": [
-  "Set one arm on a preacher bench with a dumbbell, or use a preacher curl machine",
-  "Turn your body towards the weight",
-  "Curl with one arm"
- ],
- "wger/1658": [
-  "Set one arm on a preacher bench with a dumbbell, or use a preacher curl machine",
-  "Turn your body away from the weight",
-  "Curl with one arm"
- ],
- "wger/1659": [
-  "Sit diagonally with only one leg under the pad",
-  "Pull the cable down across your body with the opposite arm"
- ],
- "wger/1661": [
-  "Hold the cable in one hand close to your chest, elbow bent and flared out",
-  "Press forward and down until your elbow is straight"
- ],
- "wger/1662": [
-  "Hold the cable in one hand at your opposite shoulder, elbow bent",
-  "Turn toward the cable",
-  "Straighten your elbow across your body"
- ],
- "wger/1666": [
-  "Place your elbow about level with your shoulder",
-  "Curl the weight to your shoulder",
-  "Focus on the stretch as you lower it"
- ],
- "wger/1668": [
-  "Set the pulley at the bottom and hold the cable without an attachment",
-  "Extend your arm directly overhead",
-  "Lower the cable behind your head until you feel a good stretch in your triceps",
-  "Extend up to lockout, keeping your back straight and upper arm still"
- ],
- "wger/1670": [
-  "Stand tall next to a wall or stable support",
-  "Swing one leg forward and backward with control, then switch legs",
-  "Keep your torso upright and your core engaged"
- ],
- "wger/1672": [
-  "Sit with your back flat, knees level with the pivot and outer thighs against the pads",
-  "Push your legs outward slowly from your hips and hold for 1 to 2 seconds",
-  "Return slowly with control",
-  "Do not let the weight stack touch down between repetitions"
- ],
- "wger/1679": null,
- "wger/1680": [
-  "Sit on a bench with your feet flat on the ground",
-  "Place your left ankle over your right knee",
-  "Gently push your left knee down",
-  "Keep your back straight"
- ],
- "wger/1684": [
-  "Rest the dumbbells on your shoulders and squat down",
-  "Push up to standing and raise the dumbbells overhead",
-  "Bring the dumbbells back to your shoulders"
- ],
- "wger/1686": [
-  "Hold a glute bridge with one dumbbell above your chest",
-  "Lower the dumbbell until your elbow touches the floor",
-  "Push the dumbbell back up"
- ],
- "wger/1687": [
-  "Take a bear crawl position with a dumbbell on the floor at around hip level",
-  "Push your knees off the floor and hold",
-  "Reach across with the opposite hand and pull the dumbbell to the other side",
-  "Put your hand back down and repeat with the other hand"
- ],
- "wger/1688": [
-  "Use the toes of your non-working leg to help with balance",
-  "Do a Romanian deadlift on the working leg"
- ],
- "wger/1689": [
-  "Hold your arms out to your sides in a T shape",
-  "Bring your hands together in front of your chest in a wide hugging motion",
-  "Slowly open your arms back to the start",
-  "Don't lock your elbows or turn it into a press"
- ],
- "wger/1690": [
-  "Hold your arms down and slightly behind you, elbows slightly bent",
-  "Bring your hands up and together in front of your upper chest, then squeeze",
-  "Slowly let your arms move back down and out to the sides",
-  "Move smoothly and avoid jerking"
- ],
- "wger/1691": [
-  "Hold your arms out in a Y shape with a slight bend in your elbows",
-  "Bring your hands down and together in front of your lower chest, then squeeze",
-  "Slowly raise your arms along the same path until your chest stretches",
-  "Don't let the weights pull you back too quickly"
- ],
- "wger/1693": [
-  "Lower the dumbbells to a few inches above your chest",
-  "Hold for 20 to 45 seconds without relaxing your chest or shoulders",
-  "Bring the dumbbells down carefully"
- ],
- "wger/1695": [
-  "Drive your elbows down and slightly back to pull your chest towards the bar",
-  "Pull until your chin reaches or clears the bar, then pause",
-  "Lead with your chest and do not shrug"
- ],
- "wger/1696": [
-  "Drive your elbows down and back, pulling your chest toward your hands",
-  "Bring your chin level with or above your hands",
-  "Pause briefly and squeeze your lats",
-  "Avoid shrugging, keep your shoulders down and back"
- ],
- "wger/1698": null,
- "wger/1699": [
-  "Hold the barbell with your arms straight towards the floor",
-  "Keep tension in your lats and back"
- ],
- "wger/1701": [
-  "Pull the dumbbell toward your lower chest or waist, leading with your elbow",
-  "Pause at the top and squeeze your lats",
-  "Don't twist or rotate your shoulders"
- ],
- "wger/1702": [
-  "Sit at the machine and take a wide grip on the bar",
-  "Pull the bar down toward your chest"
- ],
- "wger/1704": [
-  "Support yourself with straight arms on parallel bars, parallettes or the floor",
-  "Pull your knees towards your chest and lift your feet off the ground",
-  "Hold with your hips lifted and your spine tall",
-  "Keep your core tight and your shoulders down"
- ],
- "wger/1706": [
-  "Rest your rear foot on a bench or raised platform",
-  "Squat on your front leg"
- ],
- "wger/171": [
-  "Lie on an incline bench with your feet fixed and hands behind your head",
-  "Roll up your back until your head or elbows touch your knees"
- ],
- "wger/1710": [
-  "Kneel with your hands together and your elbows on a bench in front of you",
-  "Lower your chest down",
-  "Keep your elbows bent with good posture and hold"
- ],
- "wger/1711": [
-  "Lie on your side with a little weight on your shoulder blade to keep it still",
-  "Extend your arm at 90 degrees in front of you on the floor",
-  "Bend your elbow so your fingers point to the ceiling and your palm to your feet",
-  "Keep the elbow still and gently lower your palm toward the floor"
- ],
- "wger/1712": [
-  "Place your hand on a wall or doorway beside you at shoulder height",
-  "Turn your body away from your arm to stretch your chest",
-  "Go only as far as is comfortable"
- ],
- "wger/1713": [
-  "Place your forearm vertically on a door frame at head height",
-  "Step forward past your arm to stretch your chest",
-  "Keep your arm still against the frame"
- ],
- "wger/1714": [
-  "Lean forward with one hand on a chair and hold a dumbbell in the other",
-  "Gently swing the dumbbell in a circle"
- ],
- "wger/1715": [
-  "Lie on your side with a dumbbell in your upper hand",
-  "Tuck your elbow into your side and rest your hand in front of you",
-  "Rotate your shoulder so your hand rises",
-  "Lower your hand"
- ],
- "wger/1716": [
-  "Place your hands on a bench in a press up position",
-  "Push your chest away from the bench to spread your shoulder blades",
-  "Lower your chest so your shoulder blades move together",
-  "Keep your elbows straight"
- ],
- "wger/1717": null,
- "wger/1723": [
-  "Drive through your heel, not your toes",
-  "Do not hyperextend your lower back at the top"
- ],
- "wger/1725": [
-  "Sit at the machine with your chest up",
-  "Pull and squeeze your shoulder blades together at the end",
-  "Do not hunch forward or round your back"
- ],
- "wger/1727": [
-  "Pull the handle down along your side with a straight arm",
-  "Keep your torso still and do not twist"
- ],
- "wger/1728": [
-  "Hold the cable with your elbow tucked to your side",
-  "Rotate your forearm inward",
-  "Move only your forearm and do not rotate your torso"
- ],
- "wger/1729": [
-  "Hold the cable with your elbow fixed at your side",
-  "Rotate your forearm outward smoothly",
-  "Do not let your wrist or elbow drift upward"
- ],
- "wger/1732": [
-  "Stand and hold the band at face height",
-  "Pull toward your face with your elbows high and wide",
-  "Squeeze your shoulder blades together"
- ],
- "wger/1733": [
-  "Lower into a squat",
-  "Hold the position still until your muscles can no longer sustain it"
- ],
- "wger/1734": [
-  "Stand with your feet together and hold the kettlebell close to your chest",
-  "Take a large step forward or backward and lower until both knees are at 90 degrees",
-  "Push off with your front leg to return",
-  "Keep your back straight and your torso upright"
- ],
- "wger/1735": [
-  "Sit rotated onto one hip in the leg press with one foot high at about 45 degrees",
-  "Slowly lower the weight until your knee is bent to near 90 degrees",
-  "Press up through your heel and stop just before your leg is fully extended",
-  "Don't bounce or let your lower back lift off the pad"
- ],
- "wger/1736": [
-  "Hold the dumbbell and shift your weight onto one leg, knees slightly bent",
-  "Hinge at the hips and extend the other leg straight back, hips square to the floor",
-  "Stop when your torso is nearly parallel to the floor, then slowly rise",
-  "Keep your back flat"
- ],
- "wger/1737": [
-  "Do chin-ups on a machine that assists you with counterweights"
- ],
- "wger/1738": null,
- "wger/1739": [
-  "Stand on one leg with the other leg behind you",
-  "Squat on the standing leg"
- ],
- "wger/174": [
-  "Lie on your back with your legs extended straight up",
-  "Reach toward your toes and lift your shoulder blades off the ground",
-  "Lower back down"
- ],
- "wger/1741": [
-  "Hold your legs straight out in front so your body forms an L",
-  "Do a pull-up in this position"
- ],
- "wger/1743": [
-  "Hang from a pull-up bar and raise your legs to the ceiling",
-  "Move your lower body from left to right like a windshield wiper",
-  "Keep your legs straight"
- ],
- "wger/1745": [
-  "Stand with your back to a low pulley, bar held overhand at hip level",
-  "Slowly raise the bar in front of you to shoulder height and pause",
-  "Lower the bar slowly to the start",
-  "Keep your elbows slightly bent and don't swing"
- ],
- "wger/1748": [
-  "Sit with your back against the pad and your hip joints in line with the pivot point",
-  "Start with your legs together and slowly push them apart as far as is comfortable",
-  "Pause briefly, then return slowly with control"
- ],
- "wger/1752": [
-  "Stand at a cable rack with the cable in front of you",
-  "Raise your arm out to the side",
-  "Focus on tension in the back of your shoulder"
- ],
- "wger/1753": [
-  "Stand at a cable rack with the cable behind you",
-  "Raise your arm out to the side",
-  "Focus on tension in the front of your shoulder"
- ],
- "wger/1766": [
-  "Get into a plank with your eyes on the ground",
-  "Slowly raise one arm in front of you and return it",
-  "Do the same with the other arm",
-  "Keep your body as still as possible"
- ],
  "wger/177": null,
- "wger/1774": [
-  "Hold the front edge of a chair, arms straight, hips a few inches in front of it",
-  "Slowly lower your body until your arms are at a right angle",
-  "Push back up until your arms are straight",
-  "Keep your back straight"
- ],
- "wger/1776": [
-  "Hold a dumbbell on one side",
-  "Walk forward and backward",
-  "Do not lean to counter the weight"
- ],
- "wger/1777": [
-  "Place your hands on blocks or push-up handles",
-  "Do push-ups, lowering your chest below the level of your hands"
- ],
- "wger/1779": [
-  "Push the landmine bar straight up above you",
-  "Bring the bar to your side",
-  "Return to the start"
- ],
- "wger/178": [
-  "Lie on your back, hips and knees at 90 degrees, arms toward the ceiling",
-  "Press one leg out and tap your heel to the floor",
-  "Pull your knee back to the start",
-  "Keep your lower back pressed to the floor"
- ],
- "wger/1795": [
-  "Set the cable high",
-  "Pull it across your body from high to low with a straight arm",
-  "Focus on tension in the back of your shoulder"
- ],
- "wger/1803": null,
- "wger/1804": [
-  "Move your knee forward and hold for a couple of seconds",
-  "Return to the starting position",
-  "Keep your heel on the ground"
- ],
- "wger/1807": null,
- "wger/1808": [
-  "Stand between the bars and place your hands on them, knuckles outwards",
-  "Push down to lift yourself off the floor",
-  "Hold with your arms straight for the required time"
- ],
- "wger/1809": [
-  "Lie face down on a bench with your legs hanging off the edge",
-  "Bend your hips and knees so your thighs are vertical and shins horizontal",
-  "Straighten your legs until your toes point straight back",
-  "Return to the bent position"
- ],
- "wger/1810": [
-  "Lie on your stomach with your legs extended and elbows directly under your shoulders",
-  "Press your hands into the floor to lift your chest",
-  "Draw your shoulder blades together and look forward",
-  "Keep your lower back relaxed"
- ],
- "wger/1823": [
-  "Hold a side plank on your elbow and forearm with your legs slightly bent",
-  "Lift your upper knee while keeping your feet close together",
-  "Return slowly to the start",
-  "Keep your core stable and your hips aligned"
- ],
- "wger/1824": [
-  "Lie flat, arms straight up, dumbbells close together and palms facing your feet",
-  "Flare your elbows out and lower the inner ends to the center of your chest",
-  "Touch your chest gently, then straighten your arms",
-  "Keep your upper arms still and do not rest the weight on your body"
- ],
- "wger/1825": [
-  "Lie face down on a 30 to 45 degree bench with dumbbells, thumbs pointing up",
-  "Raise your arms up and out in a Y shape and squeeze your shoulder blades together",
-  "Lower the dumbbells slowly",
-  "Keep your head neutral to avoid neck strain"
- ],
- "wger/1826": [
-  "Hold a band in front of your stomach, elbows bent 90 degrees and upper arms at your sides",
-  "Rotate your hands outward and squeeze your shoulder blades together and down",
-  "Hold for 1 to 2 seconds, then return slowly",
-  "Do not let your elbows leave your sides"
- ],
- "wger/1827": [
-  "Lie on your back with your knees and hips bent at 90 degrees",
-  "Place your hands on your thighs just above your knees",
-  "Push with your hands as hard as you can while your abs pull your knees toward them",
-  "Hold for 10 seconds"
- ],
- "wger/1828": [
-  "Lie on your back with your knees bent",
-  "Gently pull your belly button toward your spine",
-  "Do not move your hips"
- ],
- "wger/1829": [
-  "Face the landmine and hold the bar end at mid chest with both hands",
-  "Squat until your thighs are at least parallel to the floor",
-  "Drive through your heels and press the bar overhead, leaning slightly in",
-  "Lower it slowly to your chest and keep your back flat throughout"
- ],
- "wger/1830": [
-  "Stand with feet hip-width apart and a barbell on your upper back",
-  "Step back and bend both knees until your back knee nearly touches the ground",
-  "Push off your back foot to return, then switch legs",
-  "Keep your back straight and chest up"
- ],
- "wger/1831": [
-  "Sit with your head, shoulders and butt on the pad and your heels down",
-  "Grip the handles overhand, just outside shoulder width",
-  "Push until your arms are straight, elbows 45 degrees from your torso",
-  "Return to the start with your core braced"
- ],
- "wger/1833": [
-  "Lie on your back with your heels on floor gliders or towels",
-  "Lift your hips into a bridge and slide your heels toward your glutes",
-  "Slowly slide your heels back",
-  "Keep your hips lifted throughout"
- ],
- "wger/1834": [
-  "Hinge forward with slightly bent knees and rest one hand on your knee",
-  "Pull the shoulder of your working arm down and back",
-  "Raise that hand about 15 degrees overhead",
-  "Hold your shoulder position throughout"
- ],
- "wger/1835": [
-  "Sit with your feet pressed together and one knee raised out to the side",
-  "Rest your elbow on that knee, bent 90 degrees, hand forward, holding the weight",
-  "Raise your hand until your forearm is vertical, then lower it",
-  "Keep your shoulder down and pulled back"
- ],
- "wger/1838": null,
- "wger/1841": [
-  "Sit with your hands behind you, shoulder width apart, and lock your elbows",
-  "Scoot your feet and hips forward so your shoulders lower towards the ground",
-  "Go as far as you can to get a good stretch"
- ],
- "wger/1842": [
-  "Get into a side plank on your forearm, legs slightly bent and a band above your knees",
-  "Lift your upper knee while keeping your feet close together",
-  "Slowly return to the start",
-  "Keep your core stable and your hips aligned"
- ],
- "wger/1844": [
-  "Get on your hands and knees, widen your knees and drop to your elbows",
-  "Rock forward and backward, bringing your bum closer to your feet",
-  "Do not move your elbows or knees"
- ],
- "wger/1845": [
-  "Sit with your legs completely straight and spread wide",
-  "Place your hands on the back of your neck",
-  "Bend your torso and head towards the floor from your hips"
- ],
- "wger/1846": [
-  "Stand with your feet wide and toes pointed slightly out",
-  "Squat gently until your hips are below your knees",
-  "Hold for 3 to 5 seconds",
-  "Come up under control"
- ],
- "wger/1847": [
-  "Sit with your legs spread and your arms between them",
-  "Push your body up off the floor",
-  "Hold with your legs horizontal and straight"
- ],
- "wger/1852": [
-  "Sit with your legs together and your arms by your sides",
-  "Push your body off the ground with your hands",
-  "Hold with your legs straight and your feet off the floor"
- ],
- "wger/1853": [
-  "Sit with your legs together and your arms by your sides",
-  "Push your body off the ground with your hands",
-  "Hold with your feet on the floor to support some of your leg weight"
- ],
- "wger/1854": [
-  "Move your calves slowly over the foam roller"
- ],
- "wger/1857": [
-  "Lie on your side with the foam roller under the outside of your thigh",
-  "Slowly roll back and forth along the outer thigh with moderate pressure"
- ],
- "wger/1858": [
-  "Lie face down with the foam roller under your thighs",
-  "Slowly roll back and forth over the front of your thighs with moderate pressure"
- ],
- "wger/1859": [
-  "Sit on the foam roller",
-  "Slowly roll back and forth over your glutes with moderate pressure"
- ],
- "wger/1869": [
-  "Lie on your back with knees bent and cross one ankle over the opposite knee",
-  "Hold the thigh or shin of the lower leg and gently pull it towards your chest",
-  "Hold when you feel a stretch in the glute and outer hip, then switch sides",
-  "Keep your head and lower back on the floor"
- ],
- "wger/1877": [
-  "Attach a band at shoulder height and put your arm through the loop to the triceps",
-  "Step back until the band is pulled straight",
-  "Pull your elbow and shoulder back against the band"
- ],
- "wger/1879": [
-  "Sit with your chest on a 45 degree bench, arms hanging, palms facing each other",
-  "Raise your arms forward and out in a Y until in line with your ears",
-  "Pause, then lower slowly",
-  "Keep your back straight and your elbows slightly bent"
- ],
- "wger/1881": [
-  "Hold two dumbbells with an overhand grip and lay your forearms across your knees",
-  "Let your wrists bend down fully",
-  "Extend your wrists"
- ],
- "wger/1882": [
-  "Set the pulley to waist height and hold the handle in your far hand",
-  "Lift your arm out to the side until your elbow is at shoulder height",
-  "Pause, then lower slowly with control",
-  "Keep a slight bend in your elbow and your core engaged"
- ],
- "wger/1884": [
-  "Sit with hips and knees bent at 90 degrees, one leg in front and one out to the side",
-  "Lean your torso forward or sideways towards the front leg to deepen the stretch",
-  "Keep your hips square and your shins and knees flat on the ground"
- ],
- "wger/1885": [
-  "Hinge forward with a flat back or lie face down on an incline bench, thumbs up",
-  "Raise your arms into a Y, then a T, squeezing your shoulder blades",
-  "Pull your bent elbows back into a W, then rotate your forearms out for the L",
-  "Move slowly and with control"
- ],
- "wger/1886": [
-  "Lie on your back with your legs straight and relaxed",
-  "Lift one leg slightly and move it out to the side as far as is comfortable",
-  "Bring it back slowly with control",
-  "Do not lift your pelvis or rotate your torso"
- ],
- "wger/1889": [
-  "Lie on a decline bench, head at the top, hold the handles and extend your legs",
-  "Raise your legs toward the ceiling and pause at the top",
-  "Lower your legs slowly to the start",
-  "Use your abs, not momentum"
- ],
- "wger/1900": [
-  "Face the cable, lean slightly forward and hold the rope with palms facing each other",
-  "Push the rope down until your arms are straight, pulling the ends apart",
-  "Return slowly to the start",
-  "Keep your upper arms still and your elbows tight to your ribs"
- ],
- "wger/1902": [
-  "Get into a plank with a weight plate balanced securely on your upper back",
-  "Lower until your chest nearly touches the floor, elbows at forty-five degrees",
-  "Press up until your arms are straight",
-  "Keep your body in a straight line and do not let your back sag"
- ],
- "wger/1905": [
-  "Set the weight and grip on the cables and take a few steps away",
-  "Bend over",
-  "Pull and extend your back at the same time"
- ],
- "wger/1907": [
-  "Lunge with your hands on your hips",
-  "Keep moving without stopping"
- ],
- "wger/1908": [
-  "Lie on your stomach with your fingers laced behind your head",
-  "Raise your head and lift your elbows as far as they go"
- ],
- "wger/1909": [
-  "Lie on your back and lift your legs straight up with your knees together",
-  "Make very small circles in one direction with both knees",
-  "Keep your back in contact with the floor"
- ],
- "wger/1910": [
-  "Push one foot back and high until the leg is fully extended",
-  "Extend one arm forward with the shoulder high",
-  "Hold still"
- ],
- "wger/1911": [
-  "Get on all fours and raise your knees very slightly off the floor",
-  "Round your back up and push away from your shoulders like a cat making itself big"
- ],
- "wger/1912": [
-  "Sit back and raise your feet off the ground with your knees bent",
-  "Rotate left and right, touching the ground with your hands each time"
- ],
- "wger/1913": [
-  "Lie down and extend one leg",
-  "Raise your body by pressing through the heel of the leg on the ground"
- ],
- "wger/1916": null,
- "wger/1918": null,
- "wger/1924": null,
- "wger/1925": [
-  "Stand with feet shoulder width apart, holding a barbell just past shoulder width",
-  "Bend forward at the hips with slightly bent knees and a straight back",
-  "Squeeze your shoulder blades together, then release"
- ],
- "wger/1927": null,
- "wger/1928": [
-  "Sit at the cable machine with your feet braced and hold the V handle",
-  "Pull the handle towards your midsection"
- ],
- "wger/1935": [
-  "Attach the belt at your hips to the loading machine or platform",
-  "Squat through a full range of motion with your torso upright",
-  "Drive up through the middle of your feet"
- ],
- "wger/1938": [
-  "Get on all fours",
-  "Arch your spine up",
-  "Drop your spine down"
- ],
  "wger/194": null,
- "wger/1947": [
-  "Place the dumbbell between your feet, chest up, back flat and shoulders above your hips",
-  "Drive up hard with your legs, elbow high and dumbbell close to your body",
-  "Drop into a half squat and catch the dumbbell overhead with your arm locked",
-  "Lift with your legs rather than your arms"
- ],
- "wger/1948": [
-  "Stand on one leg in front of a sturdy box or chair",
-  "Squat slowly to the box with your other leg straight out in front",
-  "Pause, then push back up with the working leg",
-  "Never let your other leg touch the ground"
- ],
- "wger/1962": [
-  "Stand tall with your feet together and your arms at your sides",
-  "Step your right foot out to the side and swing both arms overhead",
-  "Bring your foot back and lower your arms",
-  "Repeat with your left foot and keep alternating"
- ],
- "wger/1963": [
-  "Lower slowly for 3 seconds",
-  "Hold at the bottom for 1 second",
-  "Stand up at a normal pace",
-  "Keep your chest up and your weight in your heels"
- ],
- "wger/1965": [
-  "Stand tall with your abs engaged",
-  "Lift one knee toward your chest as high as is comfortable",
-  "Swing the opposite arm forward as the knee lifts",
-  "Alternate legs in a controlled rhythm"
- ],
- "wger/1969": [
-  "Face a high pulley and hold the handle overhand in one hand, elbow bent about 90 degrees",
-  "Push the handle down until your arm is fully extended and hold for 1 second",
-  "Return slowly to the start",
-  "Keep your elbow close to your body and your back straight"
- ],
- "wger/197": [
-  "Place your hands on one bench and your feet on the other, with your legs straight",
-  "Bend your elbows backward as far as you can",
-  "Push yourself up without fully straightening your arms"
- ],
- "wger/1971": [
-  "Hold the pulldown bar with a close grip and face forward",
-  "Pull down with your focus on your biceps",
-  "Avoid using your lats"
- ],
- "wger/203": [
-  "Hold one dumbbell with both hands close to your chest, feet about shoulder width apart",
-  "Move your hips back and squat until your thighs are parallel to the floor",
-  "Stand back up, keeping your knees slightly bent",
-  "Keep your back straight, your weight on your heels and your eyes ahead"
- ],
- "wger/206": [
-  "Stand with feet hip width apart and dumbbells at your sides",
-  "Take a wide step forward and lower your hips until both knees are bent about 90 degrees",
-  "Drive through your front heel to stand up",
-  "Bring your back foot forward and step straight into the next lunge"
- ],
- "wger/239": [
-  "Lie on the decline bench with your arms straight up, about shoulder width apart",
-  "Bend your arms a little and lower them to the sides in a half circle",
-  "Bring them back up without changing the angle of your elbows",
-  "Keep your back in contact with the bench, not arched"
- ],
- "wger/2447": [
-  "Stand on one leg, lean forward and extend the other leg behind you",
-  "Slowly open your hip by rotating your pelvis and upper body",
-  "Close the hip again and return to the start",
-  "Do not let your standing knee collapse inward"
- ],
- "wger/2448": [
-  "Lie on your side with hips and knees bent and your knees stacked",
-  "Lift your top foot while your knees keep touching",
-  "Lower the foot slowly with control",
-  "Do not roll your pelvis backward"
- ],
- "wger/2454": null,
- "wger/2480": [
-  "Swim freestyle at a relaxed, steady pace without stopping",
-  "Use smooth, even strokes and do not focus on speed"
- ],
- "wger/2481": [
-  "Hold a kickboard with arms extended and your face in the water",
-  "Kick from your hips, not your knees, in a steady, compact flutter",
-  "Keep your legs mostly straight with a slight bend"
- ],
- "wger/2483": [
-  "Hold the pool edge with one hand, body flat at the surface and legs kicking gently",
-  "Turn your head to the side until one goggle clears the water, and take a quick breath",
-  "Turn your face back down",
-  "Rotate your head, do not lift it"
- ],
- "wger/2484": [
-  "Push off the wall on your side with one arm extended forward, holding the board or not",
-  "Kick continuously with your head neutral, looking at the bottom of the pool",
-  "To breathe, turn your head sideways with one ear in the water, then turn it back",
-  "Swim a length, then switch sides"
- ],
- "wger/2488": [
-  "Lie on your back with your knees bent and feet flat on the floor",
-  "Tilt your pelvis to flatten your lower back, using your abs and glutes",
-  "Hold for 5 seconds, then release"
- ],
- "wger/2494": [
-  "Loop a band behind one knee and anchor it to something stable in front of you",
-  "Stand in a split stance with the banded knee bent in front",
-  "Straighten the knee against the band and hold for up to 5 seconds, then release"
- ],
- "wger/2527": [
-  "Kneel and extend one leg fully straight in front of you",
-  "Let your hips follow so your back leg begins to unfold",
-  "Lower carefully into the stretch and hold",
-  "Do not go beyond your limit"
- ],
- "wger/2528": [
-  "Drop into a squat and hold one ankle with the opposite hand",
-  "Fold your other arm to your chest",
-  "Twist that arm back until the elbow points at the sky",
-  "Return the hand to your chest, and do both sides"
- ],
- "wger/2529": [
-  "Start in a push-up position and lower your chest",
-  "Push off explosively so your hands leave the floor",
-  "Land softly and go straight into the next one"
- ],
- "wger/2530": [
-  "Start in a push-up position with hands slightly wider than your shoulders",
-  "Lower your chest, then shift your body forward close to the floor",
-  "Extend your arms to come up, then reverse the movement smoothly",
-  "Keep your core tight"
- ],
- "wger/2531": [
-  "Tuck your elbows firmly into your abdomen or pelvic bones to support your body",
-  "Hold your whole body straight and parallel to the ground"
- ],
- "wger/2532": [
-  "Get into a plank position with straight arms",
-  "Lean your shoulders as far forward past your wrists as possible",
-  "Hold with your shoulder blades pushed forward and your body hollow"
- ],
- "wger/2535": [
-  "Contract your quadriceps against an immovable resistance without moving your knee"
- ],
- "wger/2536": [
-  "Hold a barbell or dumbbells at your chest, mid-press or at lockout",
-  "Keep the weight still for a set time"
- ],
- "wger/2537": [
-  "Hold a weight still overhead, or push up against an immovable object",
-  "Do not move your joints"
- ],
- "wger/2538": [
-  "Hold your arms out to the sides at waist height",
-  "Keep them still for a set time instead of moving up and down"
- ],
- "wger/2539": [
-  "Hold a fixed curl position on a preacher pad or incline bench, without moving the joint"
- ],
- "wger/2540": [
-  "Pull the bar down to your chest",
-  "Hold it there without moving for the set time"
- ],
- "wger/2541": [
-  "Pin one upper arm against your torso at the cable and hinge at the hips",
-  "Straighten your elbow until your triceps is fully contracted"
- ],
- "wger/2542": null,
- "wger/2549": [
-  "Walk backward on the treadmill at a slow and steady speed",
-  "Add a slight incline of about 2 to 3 percent if you tolerate it"
- ],
- "wger/2557": [
-  "Stand in a split stance and hold a stable support",
-  "Lower straight down until your back knee almost touches the floor",
-  "Push through your front foot to rise, then switch sides after the set",
-  "Use the support only for balance, not to pull yourself up"
- ],
- "wger/256": [
-  "Stand with feet shoulder width apart, holding the weight with an overhand grip",
-  "Raise your arms in front of you to eye level",
-  "Keep your body still, and use less weight if you cannot",
-  "Keep your elbows slightly bent, as locking them could cause injury"
- ],
- "wger/260": [
-  "Get in a high plank on your hands and toes",
-  "Shift your weight to your left hand and turn your body right",
-  "Bend your right leg behind you and extend your right arm up",
-  "Return to the center and switch sides"
- ],
- "wger/2613": [
-  "Sit with one leg bent 90 degrees in front and the other bent 90 degrees to the side",
-  "Rotate both knees to the other side so your legs swap positions",
-  "Alternate sides slowly with your torso upright",
-  "Keep your feet in contact with the floor"
- ],
- "wger/2615": [
-  "Place one heel on a support at about hip height, with toes up and both legs straight",
-  "Hinge forward at the hips until you feel a stretch in the back of the raised thigh",
-  "Hold, then switch legs",
-  "Keep your back flat and your hips square to the support"
- ],
- "wger/2620": [
-  "Face the pad with your chest against it and shoulders under the shoulder pads",
-  "Set your feet shoulder width apart, release the safety and brace your core",
-  "Bend your knees and push your hips back until your thighs are about parallel",
-  "Drive up through your heels without locking your knees"
- ],
- "wger/2621": [
-  "Do a pike push-up with your legs on an elevated surface"
- ],
- "wger/2622": [
-  "Stand on the middle of a band and hold one end in each hand in front of your thighs",
-  "Raise your hands forward to shoulder height with elbows slightly bent",
-  "Lower slowly under control"
- ],
- "wger/2623": [
-  "Sit with your thighs under the pads and grip the handles, arms fully extended",
-  "Pull down toward your upper chest by driving your elbows down and back",
-  "Squeeze your lats at the bottom",
-  "Return slowly until your arms are straight"
- ],
- "wger/2624": [
-  "Stand side-on to a low pulley, hold the frame and lean your body away",
-  "Grasp the handle in front of your hips with your far hand",
-  "Raise your arm out to shoulder height with a slight bend in the elbow",
-  "Lower slowly, and switch sides after all reps"
- ],
- "wger/2635": [
-  "Sit tall on the floor, legs out and knees slightly bent, with a band around your feet",
-  "Pull the band to your lower ribs and squeeze your shoulder blades together",
-  "Extend your arms slowly",
-  "Keep your chest up and do not rock backward"
- ],
- "wger/2645": null,
- "wger/265": [
-  "Lie on your back with your knees bent and feet on the ground",
-  "Raise your hips until your body is straight from knees to shoulders"
- ],
- "wger/2656": [
-  "Lie on your back and pull your knees toward your armpits",
-  "Hold your feet, ankles or shins with your soles facing the ceiling",
-  "Gently pull your feet down and hold",
-  "Keep your lower back and head on the floor"
- ],
- "wger/2662": [
-  "Squat down with your normal technique",
-  "Pause for about 1 to 2 seconds at the bottom",
-  "Come back up"
- ],
- "wger/2663": [
-  "Kneel on one leg, grab the low cable and put your free hand on your knee",
-  "Rotate your upper torso and bend it slightly sideways to start",
-  "Pull the cable while rotating your upper torso"
- ],
- "wger/2664": [
-  "Sit with one leg out and your heel propped up so the knee is unsupported",
-  "Place both hands just above your kneecap and keep the leg relaxed",
-  "Press down gently until you feel a stretch, hold about three seconds, then release",
-  "You should feel a stretch, never sharp pain"
- ],
- "wger/2666": [
-  "Stand with the balls of your feet on the edge of a step and hold a rail or wall",
-  "Let one or both heels drop below the step until you feel a calf stretch, and hold",
-  "Keep the knee straight, or bend it slightly to reach the soleus",
-  "Do not bounce"
- ],
- "wger/2668": [
-  "Stand on one leg with the knee slightly bent and hold a kettlebell in one hand",
-  "Pass it around your body from hand to hand",
-  "Reverse direction, then switch legs",
-  "Keep your hips level and your torso upright"
- ],
- "wger/2670": [
-  "Walk for 1m30s at about 4.5 km/h",
-  "Jog for 30 s at 7 km/h"
- ],
- "wger/2672": [
-  "Lie face down on an incline bench with your arms toward the floor",
-  "Pull your shoulder blades back and together, and hold briefly",
-  "Return with control and let your shoulder blades separate",
-  "Keep your elbows almost locked and your chest on the bench"
- ],
- "wger/2674": [
-  "Rest your forearms on the pads with your back against the pad and feet off the floor",
-  "Pull your bent knees toward your chest, legs together",
-  "Lower your legs without putting your feet on the floor",
-  "Don't round or arch your back"
- ],
- "wger/2675": [
-  "Rest your forearms on the pads, back close to the pad, knees bent at a right angle",
-  "Raise your knees while turning your legs slightly to one side",
-  "Do the same to the other side",
-  "Keep your back upright and look straight ahead"
- ],
- "wger/2676": [
-  "Use light resistance such as a weight plate, band or neck harness",
-  "Bring your chin towards your chest against the resistance"
- ],
- "wger/2677": null,
- "wger/2678": [
-  "Hold the rings with your body between vertical and horizontal",
-  "Row yourself up to the rings"
- ],
- "wger/2679": [
-  "Set your soles against a wall, hands under your lower chest and knees just off the floor",
-  "Lower your chest close to the floor with your elbows tucked",
-  "Press up and push your hips back towards your heels, then drive forward",
-  "Do not let your hips rise high or your lower back arch"
- ],
- "wger/2682": [
-  "Stand with your heels raised on squat wedges or weight plates",
-  "Hold the dumbbells at your sides",
-  "Squat with your heels higher than your toes"
- ],
- "wger/2685": [
-  "Extend your right arm straight across your chest to the left",
-  "Hook your left arm around your right elbow and pull it a little closer",
-  "Keep your shoulder down, then switch sides"
- ],
- "wger/2690": [
-  "Grip a secure bar and hang with straight elbows",
-  "Gently draw your shoulders down, away from your ears, and hold",
-  "Do not pull up or swing",
-  "Stop if your grip opens, you lose shoulder control or you feel pain"
- ],
- "wger/2691": [
-  "Place your hands and feet securely on the floor and raise your hips",
-  "Push the floor away through your shoulders with your elbows straight",
-  "Hold still for up to 30 seconds",
-  "Stop earlier if you lose alignment or shoulder support, or feel pain"
- ],
  "wger/2693": [
   "Place both hands on a wall above shoulder height and step back",
   "Gently move your chest down as you reach your arms overhead",
@@ -11144,347 +9374,19 @@
   "Hold, using the support for balance and to control depth",
   "Do not bounce or force your hips or ankles"
  ],
- "wger/2703": null,
- "wger/2730": [
-  "Step up on a box so your chin is above the bar with your elbows fully bent",
-  "Take your feet off the box",
-  "Lower yourself as slowly as you can until your arms are straight",
-  "Step back onto the box"
- ],
- "wger/2731": [
-  "Use a box to get your chin above the bar, elbows fully bent and shoulders down",
-  "Take your feet off the box and hold still",
-  "Keep your chest up and your chin above the bar"
- ],
- "wger/2734": [
-  "Stand side on to a chest-high cable, elbow bent about ninety degrees in front of you",
-  "Pull the handle toward your body with your biceps and back",
-  "Return slowly",
-  "Keep your wrist cupped"
- ],
- "wger/2735": [
-  "Stand with your working side to a chest-high cable",
-  "Hold the handle with your elbow bent about ninety degrees and close to your body",
-  "Press the handle across your body to your opposite side",
-  "Return slowly"
- ],
- "wger/2737": [
-  "Set the cable at hand height so it pulls your palm toward facing down",
-  "Rotate your forearm until your palm turns up",
-  "Let it rotate back slowly",
-  "Keep your elbow bent and still at your side"
- ],
- "wger/2746": [
-  "Hang two towels over a pull-up bar and grip one in each hand",
-  "Pull up until your hands are near your chin",
-  "Lower slowly to straight arms"
- ],
- "wger/2748": [
-  "Stand under a bar you can reach with bent arms",
-  "Jump and pull at the same time until your chin passes the bar",
-  "Lower yourself as slowly as you can"
- ],
- "wger/275": [
-  "Hold the cable with palms facing each other and your body straight",
-  "Bend your arms to bring the weight up fast",
-  "Lower slowly without fully straightening your arms",
-  "Keep your elbows at your sides and do not swing your body"
- ],
- "wger/2750": [
-  "Stand with your rear foot on a bench and your torso upright",
-  "Lower until your front thigh is parallel to the floor",
-  "Keep your front knee over your toes, and hold a rack for balance if needed"
- ],
- "wger/2756": [
-  "Hang from the rings and tuck your pelvis",
-  "Raise your legs and lift your hips",
-  "Lower slowly under control",
-  "Keep your torso still without swinging"
- ],
- "wger/2757": [
-  "Stand and bend slowly to one side until you feel a gentle stretch along your waist",
-  "Hold for thirty seconds, then switch sides",
-  "Stop if you feel sharp pain"
- ],
- "wger/2758": [
-  "Stand tall and hold a wall for balance if needed",
-  "Lift one bent knee out to the side with external rotation",
-  "Move slowly and keep your torso upright"
- ],
- "wger/2759": [
-  "Lie face down with your legs straight",
-  "Kick both legs back slowly and squeeze your glutes",
-  "Keep your lower back flat"
- ],
- "wger/2760": [
-  "Lie on your back and breathe in fully",
-  "Let your ribs sink and press your lower back into the floor",
-  "Exhale slowly while keeping the pressure in your abdomen"
- ],
- "wger/2761": [
-  "Lie on your back with both legs straight",
-  "Raise one leg and gently pull it towards you with both hands around the thigh",
-  "Hold, then switch legs",
-  "Keep the knee as straight as possible and your lower back on the mat"
- ],
- "wger/2763": [
-  "Face away from the anchor and lean forward with the handles in front of your chest",
-  "Open your arms wide, elbows slightly bent, until your hands are level with your shoulders",
-  "Squeeze your chest to bring your arms back together",
-  "Do not let your hands go behind your body"
- ],
- "wger/2765": [
-  "Face the anchor and lean back with straight arms and a straight body",
-  "Raise your arms up and out into a Y with your elbows slightly bent",
-  "Pause, then lower your arms with control",
-  "Do not shrug, and keep tension in the straps"
- ],
- "wger/2766": [
-  "Face the anchor and lean back with straight arms and a straight body",
-  "Pull the handles towards your face with your elbows high and wide",
-  "Squeeze your shoulder blades, then straighten your arms with control",
-  "Do not shrug"
- ],
- "wger/2768": [
-  "Stand upright with feet hip width apart and knees slightly bent",
-  "Make quick, low jumps using mainly your ankles",
-  "Land on the balls of your feet and rebound immediately",
-  "Keep your torso upright and bend your knees as little as possible"
- ],
- "wger/2769": [
-  "Stand with your feet shoulder-width apart",
-  "Dip quickly into a shallow squat, then jump as high as possible with an arm swing",
-  "Land softly on both feet and absorb the impact",
-  "Reset before the next jump"
- ],
- "wger/2770": [
-  "Start a few steps away from your takeoff point",
-  "Take two or three controlled steps, speeding up progressively",
-  "Plant firmly and jump as high as possible with an explosive arm swing",
-  "Land under control and regain your balance"
- ],
- "wger/2772": [
-  "Stand on one leg with your knee slightly bent",
-  "Jump explosively sideways toward the opposite leg",
-  "Land on that leg, knee and hip slightly bent, and hold your balance",
-  "Switch direction, keeping your knee aligned as you land"
- ],
- "wger/2773": [
-  "Stand with staggered feet, bend at the hips and rest your free hand on your thigh",
-  "Pull the backpack toward your hip with your elbow close to your body",
-  "Lower it slowly without rotating your torso",
-  "Keep your back neutral"
- ],
- "wger/2774": null,
- "wger/2775": null,
- "wger/2776": [
-  "Start on your hands and knees",
-  "Reach one arm across your chest and under the other, turning your head and chest with it",
-  "Go as far as is comfortable and hold",
-  "Return slowly, then switch sides"
- ],
- "wger/2777": [
-  "Let your lower body hang off the bench",
-  "Flex your abs to raise your lower body",
-  "Extend your abs to return to the start"
- ],
- "wger/2778": [
-  "Stand straight with feet hip width apart and a kettlebell at your side",
-  "Raise your heels slowly until your ankles are fully extended",
-  "Pause, then lower your heels",
-  "Do not use momentum or let your knees collapse inward"
- ],
- "wger/2779": [
-  "Lie on your back with the soles of your feet together and your knees apart",
-  "Brace your trunk and squeeze your glutes to raise your hips",
-  "Lower under control",
-  "Do not arch your lower back"
- ],
- "wger/2780": [
-  "Keep your working upper arm close to your torso with the palm up",
-  "Bend the elbow while your other hand presses against the forearm",
-  "Return slowly with moderate resistance, then switch arms"
- ],
- "wger/2781": [
-  "Stand holding a dumbbell in each hand at your thighs",
-  "Drive through your hips and knees and pull the dumbbells to your shoulders, no squat",
-  "Press both dumbbells overhead until your arms are straight",
-  "Lower them to your shoulders, then to your thighs"
- ],
- "wger/2782": [
-  "Lie on a flat bench and hold one dumbbell upright over your chest with both hands",
-  "Lower it to your lower chest with your elbows close to your sides",
-  "Press it back up until your arms are straight"
- ],
- "wger/284": [
-  "Grab two cables",
-  "Stand in the middle so both have tension",
-  "Hold"
- ],
- "wger/285": [
-  "Stand slightly wider than your shoulders and drop into a squat",
-  "Jump up explosively and tuck your knees into your chest",
-  "Land on both feet",
-  "Do not lock your knees when you land"
- ],
- "wger/289": [
-  "Hold a light barbell just below your kneecaps",
-  "Use your hips to lift it explosively to shoulder level"
- ],
- "wger/291": [
-  "Stand with feet shoulder width apart and arms slightly behind your back",
-  "Squat down as your heels lift, then touch your hands to your heels",
-  "Stand up onto your heels, arms out in front, then row them back",
-  "Keep your back as vertical as possible"
- ],
- "wger/292": [
-  "Lie on your back with your feet flat on the floor",
-  "Raise your hips evenly as high as you can",
-  "Hold for as long as you can"
- ],
  "wger/297": [
   "Lie on your back and contract your abs",
   "Stretch your arms and legs and raise them with your head and shoulders",
   "Keep your lower back in contact with the mat"
  ],
- "wger/312": [
-  "Hold a plank with your feet on a gym ball",
-  "Once stable, slowly move one foot off to the side and touch the floor",
-  "Return the foot to the ball",
-  "Switch feet"
- ],
- "wger/331": [
-  "Hold the kettlebell in both hands with your knees soft",
-  "Hinge your hips back and let it swing between your knees",
-  "Snap your hips forward to stand tall and let your arms swing up",
-  "Do not round your back or lift with your arms"
- ],
- "wger/349": [
-  "Set the cable at waist height and start with your arm across your belly",
-  "Move your hand over and out to the other side",
-  "Work one arm at a time"
- ],
- "wger/351": [
-  "Raise the dumbbells out to the sides and pause at the top",
-  "Bring them together in front of you with straight arms, then lower to your thighs",
-  "Raise them to the front, then open your arms out to the sides",
-  "Lower them until your palms almost touch the sides of your thighs"
- ],
- "wger/355": null,
  "wger/364": [
   "Bend your lower leg against the resistance towards your buttocks"
  ],
- "wger/365": [
-  "Lie on the bench with your lower calves behind the leg holder and grip the bars",
-  "Bend your legs to bring the weight up",
-  "Go slowly back",
-  "Keep your body still and let your legs do all the work"
- ],
- "wger/373": [
-  "Sit with your feet parallel on the platform, one foot width apart",
-  "Lower the weight until your knees form a right angle, pointing slightly outwards",
-  "Push the platform up again immediately without a pause"
- ],
- "wger/374": [
-  "Sit with your feet a bit wider than your shoulders and turned slightly outwards",
-  "Lower the weight until your knees form a right angle, pointing slightly outwards",
-  "Push the platform up again immediately without a pause"
- ],
  "wger/376": null,
- "wger/377": [
-  "Lie on the bench and hold on with your hands to stay stable",
-  "Lift your straight legs to an angle of about 45°",
-  "Pause for 1 second, then lower them slowly"
- ],
- "wger/378": [
-  "Put your forearms on the pads and let your body hang freely",
-  "Lift your legs fast, as high as you can",
-  "Pause for 1 second at the top, then bring them down",
-  "Do not let your body swing, move only your legs"
- ],
- "wger/386": [
-  "Get into a plank with your hands under your chest, thumbs and fingers forming a diamond",
-  "Bend your elbows and lower your chest toward your hands",
-  "Push back up until your arms are straight",
-  "Keep your body straight, core tight and elbows close"
- ],
- "wger/394": [
-  "Sit with your feet on the supports and grab the bar with a wide grip",
-  "Pull rapidly towards your belly button, shoulders pulled together",
-  "Lower slowly until your arms are completely stretched",
-  "Keep your arms and elbows close to your body"
- ],
- "wger/395": [
-  "Sit with your feet on the supports and grab the bar with a narrow grip",
-  "Pull rapidly towards your belly button, shoulders pulled together",
-  "Lower slowly until your arms are completely stretched",
-  "Keep your arms and elbows close to your body"
- ],
- "wger/397": [
-  "Unrack the bar and set your feet wide, beyond your hips",
-  "Push your hips back and sit down fully on a box below parallel",
-  "Stand up explosively",
-  "Stay tight in your upper back and torso"
- ],
- "wger/418": [
-  "Stand with the bar at arm's length, hands outside the bends and palms facing your legs",
-  "Pull the bar to your chest by bending your elbows",
-  "Push it above your head with your arms as straight as possible",
-  "Lower to your chest, then back down to the start"
- ],
- "wger/427": [
-  "Sit on the decline bench, fix your legs and cross your arms over your chest",
-  "Roll your upper body up",
-  "Go slowly down again without a pause",
-  "Do not let your head move"
- ],
- "wger/439": [
-  "Hold your hands at shoulder height",
-  "Curl your arms in toward your head",
-  "Move them back out"
- ],
- "wger/441": null,
  "wger/445": [
   "Lower the bar to your chest",
   "Pause there for 2 seconds without resting",
   "Press back up"
- ],
- "wger/448": [
-  "Bend over with your back parallel to the ground and the bar on the ground",
-  "Grab the bar at shoulder width",
-  "Pull it towards your chest",
-  "Stay bent over and move nothing but your arms"
- ],
- "wger/454": [
-  "Get into a pike position, with your feet raised if you like",
-  "Do a push-up from this position"
- ],
- "wger/456": [
-  "Stand tall with feet hip width apart and toes forward",
-  "Extend one leg straight out and both arms in front at shoulder level",
-  "Brace your core, look straight ahead and squat down slowly",
-  "Keep your free leg and arms extended the whole time"
- ],
- "wger/465": [
-  "Sit at the preacher bench and hold the EZ bar with your palms up",
-  "Rest your upper arms on the pad and press your chest against it",
-  "Lower the bar until your arms are straight",
-  "Curl the bar back up with your biceps"
- ],
- "wger/468": [
-  "Lie on your stomach with your head on a towel and arms straight out to your sides",
-  "Slowly lift your arms and pull your shoulder blades together",
-  "Hold for 3 seconds"
- ],
- "wger/478": [
-  "Bring the dumbbells to your shoulders with your palms facing in and brace your core",
-  "Dip at your knees and use your legs to help press the dumbbells overhead",
-  "Lower them slowly to your shoulders under control"
- ],
- "wger/484": [
-  "Set the bar just below knee level in a rack or Smith machine",
-  "Lift with your glutes and through your heels",
-  "Lower with control for 2 seconds"
  ],
  "wger/490": [
   "Get into a push-up position gripping dumbbells",
@@ -11492,77 +9394,12 @@
   "Drive one elbow up to bring the dumbbell to your body, then return it",
   "Do another push-up and row with the other arm"
  ],
- "wger/493": [
-  "Hold the bar with an overhand grip, palms facing the floor",
-  "Curl the bar up"
- ],
- "wger/498": null,
- "wger/50": [
-  "Hold a barbell overhead with a narrow overhand grip",
-  "Lower your forearms behind your upper arms, keeping your elbows overhead",
-  "Extend your forearms overhead again"
- ],
- "wger/505": [
-  "Get into position on a roman chair with your torso straight and abs tight",
-  "Crunch up, but stop before you are fully vertical",
-  "Lower back, but stop before you lie flat"
- ],
  "wger/508": null,
- "wger/51": [
-  "Sit with your forearms on your thighs and wrists hanging over your knees",
-  "Hold a barbell with palms up and hands shoulder-width apart",
-  "Curl your palms and wrists toward your face and pause",
-  "Slowly lower the barbell"
- ],
- "wger/512": [
-  "Sit with your upper body upright and hold a narrow grip",
-  "Tighten your muscles and pull slowly towards your chest",
-  "Do not lean back"
- ],
- "wger/513": [
-  "Grip the bar slightly wider than your shoulders and lean forward with your chest out",
-  "Pull the bar fast towards your belly button",
-  "Lower it slowly",
-  "Keep your arms next to your body and do not swing"
- ],
- "wger/545": null,
- "wger/569": [
-  "Sit with the back rest almost vertical and grip the bar at shoulder width",
-  "Bring the bar down to chest height",
-  "Press up without fully straightening your arms",
-  "Lower slowly"
- ],
- "wger/57": [
-  "Rest your weight on your palms and the balls of your feet, close to a pushup position",
-  "Step with your right palm and left foot, then your left palm and right foot",
-  "Move as fast as you can"
- ],
  "wger/570": [
   "Stand upright with your hands about shoulder width apart",
   "Raise your shoulders as high as possible",
   "Lower your shoulders",
   "Do not bend your elbows or move your body"
- ],
- "wger/576": [
-  "Hold a weight in one hand",
-  "Bend sideways towards your knee",
-  "Pull yourself back upright with your obliques"
- ],
- "wger/583": [
-  "Start in push-up position",
-  "Lean your weight to the right and do a push-up with your chest over that hand",
-  "Come back to the center, then lean to the left side"
- ],
- "wger/595": [
-  "Do one double-footed jump for each swing of the rope",
-  "Bounce lightly on the balls of your feet in a smooth rhythm"
- ],
- "wger/604": null,
- "wger/607": [
-  "Lie on your back with straight legs and your elbows bent at 90 degrees at your sides",
-  "Sit up and twist right, bringing your left knee toward your right elbow",
-  "Swing your left arm back as you twist",
-  "Lower your body to the start"
  ],
  "wger/616": [
   "From standing, squat down with your hands on the ground",
@@ -11570,254 +9407,12 @@
   "Return your feet to the squat right away",
   "Stand up"
  ],
- "wger/628": [
-  "Hold the ends of a straight bar on a high pulley, palms down and arms straight in front",
-  "Pull your hands down towards your hips",
-  "Raise them back to the start",
-  "Keep your arms straight"
- ],
- "wger/629": [
-  "Hold the ends of a rope on a high pulley with your arms straight in front of you",
-  "Pull your hands down towards your hips",
-  "Raise them back to the start",
-  "Keep your arms straight"
- ],
- "wger/632": [
-  "Stand wider than your shoulders with toes out 45 degrees and a barbell on your shoulders",
-  "Lower slowly by bending your knees and hips until your thighs are parallel to the floor",
-  "Press up with your weight even on forefoot and heel",
-  "Keep your back straight"
- ],
  "wger/650": [
   "Do a front squat",
   "At the top, push the bar above your head",
   "Lower the bar to your shoulders"
  ],
- "wger/659": [
-  "Grip the cable, stand with feet shoulder-width apart and lean forward a little",
-  "Push down and rotate your hands outwards at the very end",
-  "Return without a pause",
-  "Keep your back straight and your elbows still"
- ],
- "wger/660": [
-  "Grip the bar, stand with feet shoulder-width apart and lean forward a little",
-  "Push the bar down",
-  "Return without a pause",
-  "Keep your back straight and your elbows still"
- ],
- "wger/661": [
-  "Sit down and hold the bar firmly",
-  "Press the weight up without fully straightening your arms",
-  "Lower it slowly",
-  "Do not move your upper arms"
- ],
- "wger/674": null,
- "wger/675": [
-  "Lie on your back with a dumbbell in one hand",
-  "Move up to standing with the dumbbell",
-  "Switch hands between reps"
- ],
- "wger/684": [
-  "Grip the bar with your palms facing you and your hands closer than shoulder-width",
-  "Lean back slightly and keep your back straight",
-  "Pull the bar towards your chest and draw your shoulders back slightly at the end"
- ],
- "wger/688": null,
- "wger/691": [
-  "Stand with feet shoulder-width apart and hold the multi press bar overhand at your thighs",
-  "Lift the bar close to your body up to your chin",
-  "Point your elbows out so they form a V at the top",
-  "Pause briefly, then lower slowly"
- ],
- "wger/693": [
-  "Stand with feet shoulder width apart and hold the bar on your thighs, overhand grip",
-  "Lift the bar close to your body up to your chin, with your elbows pointing out",
-  "Pause briefly, then lower slowly"
- ],
- "wger/694": [
-  "Hold a dumbbell in each hand in front of your body, palms towards you",
-  "Lift your hands straight up until they are under your chin",
-  "Lower them again"
- ],
- "wger/716": [
-  "Stand with your heels, hips, shoulders and back of your head against a wall",
-  "Hold your upper arms straight out with your elbows at 90 degrees",
-  "Straighten your arms along the wall as in a shoulder press",
-  "Do not arch your back off the wall"
- ],
  "wger/722": [
   "Step up onto a box with a loaded barbell"
- ],
- "wger/75": [
-  "Lie on a flat bench, feet planted, shoulder blades together and dumbbells above you",
-  "Lower the dumbbells to the sides of your chest with elbows at 45 to 60 degrees",
-  "Push up in a slight arc without the dumbbells colliding or elbows fully locking",
-  "Do not let your elbows splay out too far"
- ],
- "wger/79": [
-  "Bend over slightly while holding two dumbbells",
-  "Pull the dumbbells up to your chest",
-  "Keep your elbows as high as you can"
- ],
- "wger/801": [
-  "Place your hands on dumbbells",
-  "Do normal push-ups, using the extra range of movement"
- ],
- "wger/82": [
-  "Sit on a bench with the weights and bend forward as far as possible",
-  "Bend your elbows slightly",
-  "Raise your arms out to the sides, keeping the same bend in your elbows"
- ],
- "wger/821": [
-  "Grip the edge you have chosen on the fingerboard",
-  "Do a pull-up"
- ],
- "wger/828": null,
- "wger/83": [
-  "Hold a barbell overhand and bend forward until your back is almost parallel to the floor",
-  "Lift the bar to you with your elbows close, then squeeze your back",
-  "Slowly lower the bar",
-  "Keep your back straight, head up and torso still"
- ],
- "wger/84": [
-  "Hold a barbell with palms forward, slightly wider than your shoulders, and lean forward",
-  "Pull the bar fast toward your belly button with your arms next to your body",
-  "Lower it slowly",
-  "Keep your chest out and do not swing your body"
- ],
- "wger/9": [
-  "Hinge at the hips with a flat back and grip the kettlebell with both hands",
-  "Hike it back between your legs, then drive your hips forward explosively",
-  "Let it swing up to chest or shoulder height with straight, relaxed arms",
-  "Let it swing back down and hinge again as it passes between your legs"
- ],
- "wger/909": null,
- "wger/910": null,
- "wger/911": [
-  "Sit at a 45 degree angle with dumbbells",
-  "Do a skull crush"
- ],
- "wger/912": [
-  "Stand upright in front of the cable tower with a straight bar"
- ],
- "wger/913": [
-  "Sit in reverse on a biceps bench",
-  "Hold the weight with a close grip and curl it up"
- ],
- "wger/914": [
-  "Stand in front of a cable tower and hold an EZ bar with a reverse grip",
-  "Curl the bar up"
- ],
- "wger/915": [
-  "Sit and hold a weight plate in both hands, slightly below eye level",
-  "Use the plate like a steering wheel"
- ],
- "wger/916": null,
- "wger/917": [
-  "Stand with your back to the cable tower, the cable between your legs, holding an SZ bar"
- ],
- "wger/918": [
-  "Sit leaning slightly forward",
-  "Raise the dumbbells out to the sides"
- ],
- "wger/919": [
-  "Bend over with your knees slightly bent",
-  "Hold the landmine bar with a triangle grip",
-  "Row the bar up"
- ],
- "wger/923": null,
- "wger/925": [
-  "Hold the bar above your upper chest with your arms fully extended",
-  "Slowly lower it to your upper chest, just below your collarbone",
-  "Push up until your arms are fully extended",
-  "Keep your shoulder blades pressed into the bench and don't bounce the bar"
- ],
- "wger/926": [
-  "Sit in the machine with a straight back",
-  "Do the movement slowly"
- ],
- "wger/927": null,
- "wger/957": [
-  "Get on your hands and knees and draw your abdomen in",
-  "Raise your right leg and left arm",
-  "Hold for 8 seconds with your abdomen in",
-  "Slowly lower your arm and leg, then relax"
- ],
- "wger/958": null,
- "wger/962": null,
- "wger/974": [
-  "Stand with legs slightly apart and hold a kettlebell in both hands, arms extended",
-  "Bend your elbows until your hands reach shoulder height",
-  "Try not to push with your back or body"
- ],
- "wger/975": [
-  "Stand with a kettlebell in one hand and your arm fully extended",
-  "Bend your elbow until your hand reaches shoulder height",
-  "Do not push with your back or body"
- ],
- "wger/976": null,
- "wger/977": [
-  "Stand in front of the box with feet shoulder-width apart, toes slightly out",
-  "Sit back and lower until your glutes gently touch the box",
-  "Pause, then press through your heels to stand up",
-  "Keep your back straight and don't plop down onto the box"
- ],
- "wger/978": null,
- "wger/979": [
-  "Hold the bar with a firm grip in both hands",
-  "Raise your outstretched legs to a 90° angle with your torso"
- ],
- "wger/980": [
-  "Grip the pull-up bar with one palm facing you and the other facing away",
-  "Pull up with your head passing to one side of the bar, then the other side next time",
-  "Don't twist your torso back to the front"
- ],
- "wger/981": [
-  "Stand facing a chair",
-  "Step up onto the chair",
-  "Step off the chair"
- ],
- "wger/984": [
-  "Stand with your back straight",
-  "Take a large step forward with your left leg",
-  "Lower your pelvis until your right knee almost touches the floor",
-  "Come up, step back and switch legs"
- ],
- "wger/985": [
-  "Start in a push-up position with your back, arms and legs straight",
-  "Lower your chest almost to the floor, then push back up",
-  "Rotate to the side on one straight arm and the bottom foot, then switch sides next time",
-  "Keep your back straight"
- ],
- "wger/988": [
-  "Stand tall in front of a chair, take a large step and put the top of one foot on it",
-  "Bend your front knee until your back knee almost touches the ground",
-  "Push back up to the start"
- ],
- "wger/989": [
-  "Stand tall in front of a chair, take a large step and put the top of one foot on it",
-  "Bend your front knee until your back knee almost touches the ground",
-  "Push back up to the start"
- ],
- "wger/990": [
-  "Get down on all fours",
-  "Push one foot back until the leg is fully extended",
-  "Hold for one second, then return and switch legs",
-  "Focus on your glutes"
- ],
- "wger/991": [
-  "Stand with your back straight and take a large step forward with your left leg",
-  "Lower your pelvis until your right knee almost touches the floor",
-  "Raise your pelvis back up"
- ],
- "wger/992": [
-  "Stand with your back straight and take a large step forward with your right leg",
-  "Lower your pelvis until your left knee almost touches the floor",
-  "Raise your pelvis back up"
- ],
- "wger/999": [
-  "Stand straight with your feet hip-width apart",
-  "Step back with one leg and slowly bend both knees to 90 degrees",
-  "Return to standing and switch legs"
  ]
 }

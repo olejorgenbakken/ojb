@@ -273,31 +273,155 @@ it and says how many there are. It fails on a word it does not know, so
 - [MoveKit](https://movekit.com): names, muscles and equipment. CC BY 4.0
 - [free-exercise-db](https://github.com/yuhonas/free-exercise-db): instructions.
   Public domain
-- [wger](https://wger.de): more exercises and instructions. Mostly CC BY-SA, so a
-  text is never mixed with another, and its page names who wrote it
+- [wger](https://wger.de): more exercise names, muscles, equipment and links, and
+  instructions where the source text is CC0. Other wger data remains attributed
+  to its source
 
 The instructions are two to four points in `library/short.json`, by the source's
 own id. Entries prefixed `own/` are written from the exercise itself, not from its
 source text; the source link identifies the exercise, not the author of the
 instructions. Other entries were shortened from the source by a language model
 and checked against it for length and figures, not by anyone who teaches lifting.
-One shortened from wger has the licence of the text it came from. `null` is a text
-that says nothing of use. `UNSAFE` holds back texts that ask for a loaded bar
+Only CC0 wger instructions are used; the build excludes other wger instruction
+licences. `null` is a text that says nothing of use. `UNSAFE` holds back texts that ask for a loaded bar
 against the neck, and `TRAINS` corrects a source that names the wrong muscle.
 
-An `own/` entry set to `null` holds back instructions where the exercise cannot
-be identified from its name. The names reviewed so far are abdominal stabilization,
-abdominals stretch variations one, two, three and four, alternate walking, banded
-shoulder drills, barbell triceps extension, bear walk 2, bent high pulls, bizeps
-curls trifecta, black widow knee slides, Blaze, bodyweight biceps curl, braced
-squat, cable back pressure, cable side pressure, core rotation, dumbbell upper
-chest variation, dynamic side hold, front pull narrow, front pull wide, hamstring
-chokes, hamstring kicks, Hercules pillars, high-cable lateral raise, hip hinge,
-horizontal traction isometry, incline static hold, iron cross, leg wheel, mb
-throw, overhead press isometric, pullback, reach ups, row, scissors, skipping,
-standard, suspended crossess, trap press, triceps extensions on cable, triceps
-extensions on cable with bar, upper back, upper external oblique, wall drills and
-wall-hold rotation.
+An `own/` entry set to `null` holds back instructions. The following names do
+not identify a single technique clearly enough:
+
+- Abdominal stabilization
+- Abdominals stretch variation four
+- Abdominals stretch variation one
+- Abdominals stretch variation three
+- Abdominals stretch variation two
+- Adductor / groin stretch
+- Adductor slide (slider adduction test)
+- Alternate walking
+- Anti-gravity press
+- Arm and neck stretch
+- Arm raises (T/Y/i)
+- Banded shoulder drills
+- Barbell silverback shrug
+- Barbell triceps extension
+- Bear walk 2
+- Bench dips on floor
+- Bent high pulls
+- Bizeps curls trifecta
+- Black widow knee slides
+- Blaze
+- Bodyweight biceps curl
+- Braced squat
+- Butterfly narrow grip
+- Butterfly Superman
+- Cable back pressure
+- Cable kickback
+- Cable side pressure
+- Cable tri extension, internal rotation
+- Cable triceps press
+- Cat plank
+- Core rotation
+- Crossbody hamstring stretch
+- Curl, with shoulder elevated
+- Decline push-up depth jump
+- Delt stretch
+- Drag pushdown
+- Dragon squat
+- Drop curl
+- Dumbbell frog press
+- Dumbbell shoulder rotations
+- Dumbbell Superman
+- Dumbbell upper chest variation
+- Dynamic planche
+- Dynamic side hold
+- External rotation stretch
+- Front pull narrow
+- Front pull wide
+- Front raise and pullover
+- Full sit outs
+- Hamstring chokes
+- Hamstring kicks
+- Hercules pillars
+- High row
+- High-cable lateral raise
+- Hip extension test (thomas test)
+- Hip hinge
+- Horizontal shoulder flexion stretch
+- Horizontal traction isometry
+- Incline bench pulldown
+- Incline shoulder press up
+- Incline static hold
+- Inverted lat pulldown
+- Iron cross
+- Kettlebell assisted Bulgarian split squat
+- Kong curl
+- Kreis press dumbbell
+- Lat pull dumbbell
+- Lateral push off
+- Lateral walk
+- Leg and hip stretch
+- Leg raise
+- Leg raises, standing
+- Leg swings
+- Leg wheel
+- Levitation crunch
+- Lunge sprint
+- Lying dumbbell curls
+- Machine goblet sissy squat
+- Mb throw
+- Medicine ball booklet crunch
+- Mentzer pulldown
+- Modified pulldown
+- Omni cable cross-over
+- Overhead press isometric
+- Preacher curl, externally rotated
+- Preacher curl, internally rotated
+- Pullback
+- Quadratus lumborum stretch
+- Reach ups
+- Rocking triceps pushdown
+- Rope pullover/row
+- Rotator cuff endurance test (internal rotation, resistance band)
+- Row
+- Scissors
+- Seated corkscrew
+- Seated W curl
+- Shoulder raise (dumbbell)
+- Shoulder width three-point push-up
+- Side straight-arm pulldown (cable)
+- Single-arm cable fly
+- Single-leg side glute press
+- Sit-up elbow thrust
+- Skipping, standard
+- Splinter sit-ups
+- Standing wall shoulder opening stretch
+- Supine press
+- Suspended crossess
+- Suspension clock press
+- Suspension inverted biceps curl
+- Suspension inverted shoulder press
+- Suspension power pull
+- Suspension resisted rotation
+- Suspension shoulder scarecrow
+- Suspension split fly
+- Suspension sprinter start
+- Toe taps
+- Toe touch
+- Towel Superman
+- Trap press
+- Triceps extensions on cable
+- Triceps extensions on cable with bar
+- TRX gorilla biceps curl
+- TRX obliques
+- Tyson push-ups
+- Upper back
+- Upper external oblique
+- W-raise
+- Walking bridge
+- Wall drills
+- Wall-hold rotation
+
+Barbell guillotine bench press and Neck press are also withheld because their
+source instructions put a loaded bar at the neck.
 
 Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no

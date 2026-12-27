@@ -478,7 +478,11 @@ const exercises = [...new Set(group.values())]
         ? undefined
         : list.find((r) => {
             const key = `${r.from}/${r.id}`;
-            return short[key] && !UNSAFE.has(key);
+            return (
+              short[key] &&
+              !UNSAFE.has(key) &&
+              (r.from !== "wger" || r.licence === "CC0")
+            );
           }));
     const kind =
       family === "Stretch"

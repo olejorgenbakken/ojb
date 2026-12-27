@@ -1659,16 +1659,14 @@
   "support": "free",
   "back": 0,
   "how": [
-   "Start a few steps away from your takeoff point",
-   "Take two or three controlled steps, speeding up progressively",
-   "Plant firmly and jump as high as possible with an explosive arm swing",
-   "Land under control and regain your balance"
+   "Take a short running approach toward the jump",
+   "Plant your feet and jump upward",
+   "Land softly with your knees bent"
   ],
   "howFrom": {
    "source": "wger",
    "id": "2770",
-   "licence": "CC-BY-SA 4",
-   "by": "AlejandroOS"
+   "own": true
   },
   "sources": [
    "wger/2770"
@@ -1934,18 +1932,6 @@
   "support": "free",
   "back": 0,
   "move": "free tyi",
-  "how": [
-   "Stand with feet hip-width apart, core engaged and arms at your sides",
-   "Raise your arms to the sides (T), then up at 45° (Y), then straight overhead (I)",
-   "Squeeze your shoulder blades together and keep your shoulders down",
-   "Avoid arching your lower back"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1606",
-   "licence": "CC-BY-SA 4",
-   "by": "WiNNiE"
-  },
   "sources": [
    "wger/1606"
   ]
@@ -6196,16 +6182,6 @@
   "support": "free",
   "back": 1,
   "move": "shrug barbell bent",
-  "how": [
-   "Stand with feet shoulder width apart, holding a barbell just past shoulder width",
-   "Bend forward at the hips with slightly bent knees and a straight back",
-   "Squeeze your shoulder blades together, then release"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1925",
-   "licence": "CC-BY-SA 4"
-  },
   "sources": [
    "wger/1925"
   ]
@@ -6652,14 +6628,15 @@
   "level": "intermediate",
   "move": "thruster barbell",
   "how": [
-   "Hold the bar across the front of your shoulders and stand with feet about shoulder-width apart",
-   "Squat down, then drive through your feet to stand",
-   "Use the upward drive to press the bar overhead, then lower it to your shoulders"
+   "Do a front squat",
+   "At the top, push the bar above your head",
+   "Lower the bar to your shoulders"
   ],
   "howFrom": {
-   "source": "movekit",
-   "id": "barbell-thruster",
-   "own": true
+   "source": "wger",
+   "id": "650",
+   "licence": "CC0",
+   "by": "BeLikeWater"
   },
   "sources": [
    "movekit/barbell-thruster",
@@ -7676,6 +7653,16 @@
   "support": "free",
   "back": 0,
   "move": "fly bent cable down",
+  "how": [
+   "Stand between cable handles and hinge forward at your hips",
+   "With elbows slightly bent, bring your hands together in front of you",
+   "Open your arms slowly to return"
+  ],
+  "howFrom": {
+   "source": "wger",
+   "id": "1469",
+   "own": true
+  },
   "sources": [
    "wger/1469"
   ]
@@ -9463,6 +9450,16 @@
   "back": 0,
   "level": "intermediate",
   "move": "run bound",
+  "how": [
+   "Push off one foot and travel forward in an exaggerated running stride",
+   "Land on the opposite foot with the knee softly bent",
+   "Continue alternating legs with control"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "bounds",
+   "own": true
+  },
   "sources": [
    "movekit/bounds"
   ]
@@ -9972,16 +9969,14 @@
   "needs": [],
   "move": "stretch across",
   "how": [
-   "Lie on your back and cross your right leg over, foot outside your left knee",
-   "Stretch your left arm out to the side at shoulder height",
-   "Gently pull your right knee to the floor on your left and hold for 20 to 30 seconds",
-   "Keep your left shoulder flat on the ground, then switch sides"
+   "Lie on your side with the top knee bent in front and the lower leg bent behind",
+   "Hold the top knee down and reach the other hand toward the rear foot",
+   "Gently turn your chest upward, then switch sides"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1577",
-   "licence": "CC-BY-SA 4",
-   "by": "mountain.potato"
+   "own": true
   },
   "sources": [
    "wger/1577"
@@ -10287,14 +10282,14 @@
   "support": "free",
   "back": 0,
   "how": [
-   "Sit and hold a weight plate in both hands, slightly below eye level",
-   "Use the plate like a steering wheel"
+   "Hold a weight plate with both hands in front of your chest",
+   "Extend your arms and rotate the plate to one side like a steering wheel",
+   "Rotate to the other side under control"
   ],
   "howFrom": {
    "source": "wger",
    "id": "915",
-   "licence": "CC-BY-SA 4",
-   "by": "novadani"
+   "own": true
   },
   "sources": [
    "wger/915"
@@ -10318,15 +10313,14 @@
   ],
   "move": "stretch prayer",
   "how": [
-   "Kneel with your hands together and your elbows on a bench in front of you",
-   "Lower your chest down",
-   "Keep your elbows bent with good posture and hold"
+   "Kneel facing a bench and place your elbows on it with palms together",
+   "Sit your hips back and lower your chest gently between your arms",
+   "Hold the stretch and breathe"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1710",
-   "licence": "CC-BY-SA 4",
-   "by": "Croak6728"
+   "own": true
   },
   "sources": [
    "wger/1710"
@@ -10456,17 +10450,6 @@
   "support": "guided",
   "back": 0,
   "move": "Machine fly",
-  "how": [
-   "Sit with feet firmly on the floor, narrow grip, upper arms parallel to the floor",
-   "Press your arms together until the handles almost touch",
-   "Go slowly back without letting the weights rest"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "137",
-   "licence": "CC-BY-SA 3",
-   "by": "wger.de"
-  },
   "sources": [
    "wger/137"
   ]
@@ -10557,16 +10540,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Lie on your stomach with your fingers laced behind your head",
-   "Raise your head and lift your elbows as far as they go"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1908",
-   "licence": "CC-BY-SA 4",
-   "by": "cybro"
-  },
   "sources": [
    "wger/1908"
   ]
@@ -12188,16 +12161,14 @@
   "support": "free",
   "back": 1,
   "how": [
-   "Hold a chest-high cable handle next to your chest, elbow tight to your side",
-   "Turn away until your torso is at 45 degrees and stagger your feet",
-   "Press your arm across your midline, parallel to the floor, and squeeze your chest",
-   "Keep your chest proud and stop just short of lockout"
+   "Stand side-on to a cable with the handle in the hand farthest from the machine",
+   "Press your arm forward and across your chest",
+   "Return slowly and repeat on the other side"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1457",
-   "licence": "CC-BY-SA 4",
-   "by": "Expenses7000"
+   "own": true
   },
   "sources": [
    "wger/1457"
@@ -13322,17 +13293,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Hold the cable in one hand at your opposite shoulder, elbow bent",
-   "Turn toward the cable",
-   "Straighten your elbow across your body"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1662",
-   "licence": "CC-BY-SA 4",
-   "by": "Shiladree"
-  },
   "sources": [
    "wger/1662"
   ]
@@ -13398,16 +13358,6 @@
   "support": "free",
   "back": 0,
   "move": "pushdown",
-  "how": [
-   "Hold the cable in one hand close to your chest, elbow bent and flared out",
-   "Press forward and down until your elbow is straight"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1661",
-   "licence": "CC-BY-SA 4",
-   "by": "Shiladree"
-  },
   "sources": [
    "wger/1661"
   ]
@@ -14188,16 +14138,6 @@
   "back": 0,
   "isHeld": true,
   "move": "catcow",
-  "how": [
-   "Get on all fours and raise your knees very slightly off the floor",
-   "Round your back up and push away from your shoulders like a cat making itself big"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1911",
-   "licence": "CC-BY-SA 4",
-   "by": "cybro"
-  },
   "sources": [
    "wger/1911"
   ]
@@ -16114,13 +16054,14 @@
   "load": "body",
   "needs": [],
   "how": [
-   "Swim using a controlled stroke at a brisk, sustainable pace",
-   "Breathe regularly and keep moving for the planned interval"
+   "Swim a short pool length at a controlled brisk effort, not an all-out sprint",
+   "Keep your strokes smooth and your breathing steady",
+   "Stop at the wall to recover"
   ],
   "howFrom": {
    "source": "wger",
    "id": "2695",
-   "own": true
+   "licence": "CC0"
   },
   "sources": [
    "wger/2695"
@@ -16587,16 +16528,6 @@
   "helps": [],
   "load": "body",
   "needs": [],
-  "how": [
-   "Stand and cross one straight leg behind the other",
-   "Bend the other leg slightly and reach down toward the toes of the straight leg"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1400",
-   "licence": "CC-BY-SA 4",
-   "by": "captive0592"
-  },
   "sources": [
    "wger/1400"
   ]
@@ -16920,17 +16851,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Place your elbow about level with your shoulder",
-   "Curl the weight to your shoulder",
-   "Focus on the stretch as you lower it"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1666",
-   "licence": "CC-BY-SA 4",
-   "by": "Shiladree"
-  },
   "sources": [
    "wger/1666"
   ]
@@ -18850,17 +18770,6 @@
   "support": "free",
   "back": 0,
   "length": "short",
-  "how": [
-   "Face the cable machine with feet shoulder width apart and hold the rope with both hands",
-   "Hinge slightly at the hips, chest upright, with shoulders and elbows behind your body",
-   "Drag the rope close to your body and straighten your elbows until they lock out"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1481",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
-  },
   "sources": [
    "wger/1481"
   ]
@@ -18931,18 +18840,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Stand with your feet hip width apart",
-   "Cross one foot behind you toward the opposite back corner while bending both knees",
-   "Return to standing and switch sides",
-   "Keep your hips and shoulders facing forward"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1201",
-   "licence": "CC-BY-SA 4",
-   "by": "cynomops"
-  },
   "sources": [
    "wger/1201"
   ]
@@ -19005,17 +18902,6 @@
   "support": "free",
   "back": 0,
   "move": "free dropcurl",
-  "how": [
-   "Hold a dumbbell in each hand at chest height, arms angled slightly toward each other",
-   "Lower one dumbbell slowly until your arm is almost straight, then curl it back up",
-   "Keep the other dumbbell still at the top, then switch arms"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1512",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
-  },
   "sources": [
    "wger/1512"
   ]
@@ -19257,15 +19143,14 @@
   "support": "free",
   "back": 0,
   "how": [
-   "Bend over with a dumbbell in each hand",
-   "Pull the weights toward your face with your elbows high",
-   "Squeeze your shoulder blades together"
+   "Hinge forward holding dumbbells with arms hanging",
+   "Pull your elbows out and back, bringing the weights toward your face",
+   "Lower slowly"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1639",
-   "licence": "CC-BY-SA 4",
-   "by": "AlucardEvil40"
+   "own": true
   },
   "sources": [
    "wger/1639"
@@ -19326,15 +19211,14 @@
   "back": 1,
   "move": "free bradford dumbbells",
   "how": [
-   "Hold the dumbbells in front of your shoulders",
-   "Press them overhead and lower them toward the back of your shoulders",
-   "Press back up and return them to the front"
+   "Hold dumbbells at shoulder height",
+   "Press them just above your head and lower them behind your head",
+   "Raise them again and return to the front through a comfortable range"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1504",
-   "licence": "CC-BY-SA 4",
-   "by": "JohnPreston"
+   "own": true
   },
   "sources": [
    "wger/1504"
@@ -20047,16 +19931,14 @@
   "support": "free",
   "back": 0,
   "how": [
-   "Get on all fours, hands under shoulders and knees under hips",
-   "Hold a dumbbell securely behind the knee of the leg you will lift",
-   "Raise that leg until it is parallel to the floor, knee bent at 90 degrees",
-   "Hold for one second, then slowly lower"
+   "Start on hands and knees with a dumbbell held securely behind one knee",
+   "Keeping that knee bent, lift the thigh behind you from the hip",
+   "Lower slowly and switch legs"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1616",
-   "licence": "CC-BY-SA 4",
-   "by": "Tierrasverdes"
+   "own": true
   },
   "sources": [
    "wger/1616"
@@ -20286,16 +20168,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Put your feet up together in a frog-like position",
-   "Lift your butt off the ground as in a hip thrust"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1503",
-   "licence": "CC-BY-SA 4",
-   "by": "JohnPreston"
-  },
   "sources": [
    "wger/1503"
   ]
@@ -21636,16 +21508,14 @@
   "back": 2,
   "move": "clean dumbbells muscle press",
   "how": [
-   "Stand holding a dumbbell in each hand at your thighs",
-   "Drive through your hips and knees and pull the dumbbells to your shoulders, no squat",
-   "Press both dumbbells overhead until your arms are straight",
-   "Lower them to your shoulders, then to your thighs"
+   "Stand holding dumbbells with arms extended",
+   "Extend your hips and knees to pull the dumbbells to your shoulders without dropping under them",
+   "Press overhead, then lower under control"
   ],
   "howFrom": {
    "source": "wger",
    "id": "2781",
-   "licence": "CC-BY-SA 4",
-   "by": "luke726"
+   "own": true
   },
   "sources": [
    "wger/2781"
@@ -22621,18 +22491,6 @@
   "support": "free",
   "back": 0,
   "move": "rotate dumbbells",
-  "how": [
-   "Hold a dumbbell with your elbow bent at 90 degrees and close to your body",
-   "Rotate your forearm outward with your elbow still, then slowly return",
-   "For internal rotation, rotate your forearm inward toward your body and slowly return",
-   "Keep the movements controlled to avoid strain"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1429",
-   "licence": "CC-BY-SA 4",
-   "by": "hpmbala"
-  },
   "sources": [
    "wger/1429"
   ]
@@ -24360,18 +24218,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Start in a plank with your hands under your shoulders and your feet hip width apart",
-   "Bend your knees slightly and jump both feet in toward your core",
-   "Push off as soon as your feet touch the ground and jump back to the plank",
-   "Keep your eyes on the ground and your core tight"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1286",
-   "licence": "CC-BY-SA 4",
-   "by": "painDpice"
-  },
   "sources": [
    "wger/1286"
   ]
@@ -24422,15 +24268,14 @@
   "back": 0,
   "move": "sideplank lift",
   "how": [
-   "Lie on your side, supported on one elbow and the side of your foot",
-   "Dip your hips up and down",
-   "Keep your body in a straight line"
+   "Support yourself on one forearm and the side of your foot",
+   "Lower your hips toward the floor, then lift them back into a side plank",
+   "Repeat on the other side"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1288",
-   "licence": "CC-BY-SA 4",
-   "by": "painDpice"
+   "own": true
   },
   "sources": [
    "wger/1288"
@@ -24607,14 +24452,14 @@
   "back": 0,
   "isHeld": true,
   "how": [
-   "Tuck your elbows firmly into your abdomen or pelvic bones to support your body",
-   "Hold your whole body straight and parallel to the ground"
+   "Place your hands on the floor and brace your elbows against your abdomen",
+   "Lean forward until your feet lift from the floor",
+   "Hold your body level, then lower your feet"
   ],
   "howFrom": {
    "source": "wger",
    "id": "2531",
-   "licence": "CC-BY-SA 4",
-   "by": "ege"
+   "own": true
   },
   "sources": [
    "wger/2531"
@@ -24791,15 +24636,14 @@
   "support": "free",
   "back": 1,
   "how": [
-   "Hinge at your hips until you feel a stretch behind your knees",
-   "Bend one leg while the other is straight",
-   "Switch smoothly, bending one knee as you straighten the other"
+   "Stand with feet hip-width apart and fold forward from your hips",
+   "Bend one knee as you straighten the other, keeping your hands near your feet",
+   "Alternate legs slowly"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1391",
-   "licence": "CC-BY-SA 4",
-   "by": "captive0592"
+   "own": true
   },
   "sources": [
    "wger/1391"
@@ -25278,18 +25122,6 @@
   "helps": [],
   "load": "barbell",
   "needs": [],
-  "how": [
-   "Sit with your feet pressed together and one knee raised out to the side",
-   "Rest your elbow on that knee, bent 90 degrees, hand forward, holding the weight",
-   "Raise your hand until your forearm is vertical, then lower it",
-   "Keep your shoulder down and pulled back"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1835",
-   "licence": "CC-BY-SA 4",
-   "by": "Croak6728"
-  },
   "sources": [
    "wger/1835"
   ]
@@ -25871,14 +25703,14 @@
   "support": "supported",
   "back": 0,
   "how": [
-   "Sit with knees bent, feet together and hands behind you, fingers pointing forward",
-   "Raise your hips off the ground and straighten your arms",
-   "Bend your elbows to bring your hips down, then straighten your arms again"
+   "Sit on the floor with knees bent and hands behind you",
+   "Lift your hips and bend your elbows to lower your body",
+   "Press through your hands to raise it again"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1000",
-   "licence": "CC-BY-SA 4"
+   "own": true
   },
   "sources": [
    "wger/1000"
@@ -26417,6 +26249,16 @@
   "back": 2,
   "level": "intermediate",
   "move": "squat barbell front",
+  "how": [
+   "Place a barbell across the front of your shoulders and extend your arms forward",
+   "Bend your knees and hips to lower into a squat while keeping your chest up",
+   "Press through your feet to stand"
+  ],
+  "howFrom": {
+   "source": "free-exercise-db",
+   "id": "Frankenstein_Squat",
+   "own": true
+  },
   "sources": [
    "free-exercise-db/Frankenstein_Squat"
   ]
@@ -27186,16 +27028,14 @@
   "load": "body",
   "needs": [],
   "how": [
-   "Kneel and extend one leg fully straight in front of you",
-   "Let your hips follow so your back leg begins to unfold",
-   "Lower carefully into the stretch and hold",
-   "Do not go beyond your limit"
+   "Kneel with one leg forward and the other behind",
+   "Slide your legs apart slowly into a front split through a comfortable range",
+   "Use your hands for support and return carefully"
   ],
   "howFrom": {
    "source": "wger",
    "id": "2527",
-   "licence": "CC-BY-SA 4",
-   "by": "Croak6728"
+   "own": true
   },
   "sources": [
    "wger/2527"
@@ -27443,18 +27283,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Get in a high plank on your hands and toes",
-   "Shift your weight to your left hand and turn your body right",
-   "Bend your right leg behind you and extend your right arm up",
-   "Return to the center and switch sides"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "260",
-   "licence": "CC-BY-SA 4",
-   "by": "http://www.realsimple.com/health/fitness-exercise/"
-  },
   "sources": [
    "wger/260"
   ]
@@ -27484,15 +27312,14 @@
   "back": 0,
   "move": "hangraise knees",
   "how": [
-   "Let your lower body hang off the bench",
-   "Flex your abs to raise your lower body",
-   "Extend your abs to return to the start"
+   "Hang from a pull-up bar with hips and knees bent",
+   "Curl your pelvis upward to draw your knees toward your chest",
+   "Lower slowly without swinging"
   ],
   "howFrom": {
    "source": "wger",
    "id": "2777",
-   "licence": "CC-BY-SA 4",
-   "by": "John Garhammer"
+   "own": true
   },
   "sources": [
    "wger/2777"
@@ -27683,14 +27510,14 @@
   "back": 0,
   "move": "gym thrust",
   "how": [
-   "Lie on the back pad and strap yourself in with the waistband",
-   "Place your feet shoulder width apart and slightly splayed"
+   "Sit in the glute drive machine with the pad across your hips and feet on the platform",
+   "Press through your feet to extend your hips",
+   "Lower the pad slowly"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1528",
-   "licence": "CC-BY-SA 4",
-   "by": "schweezer"
+   "own": true
   },
   "sources": [
    "wger/1528"
@@ -29498,16 +29325,6 @@
   "support": "free",
   "back": 1,
   "move": "row cable above",
-  "how": [
-   "Kneel on one leg",
-   "Pull the cable down, driving your elbow into your lats"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1492",
-   "licence": "CC-BY-SA 4",
-   "by": "aahuja"
-  },
   "sources": [
    "wger/1492"
   ]
@@ -30279,14 +30096,15 @@
   "isHeld": true,
   "move": "hollow hold",
   "how": [
-   "Lie on your back with arms overhead and legs extended",
-   "Lift your shoulders and legs slightly while keeping your lower back against the floor",
-   "Hold the position while breathing"
+   "Lie on your back and contract your abs",
+   "Stretch your arms and legs and raise them with your head and shoulders",
+   "Keep your lower back in contact with the mat"
   ],
   "howFrom": {
-   "source": "movekit",
-   "id": "hollow-body-hold",
-   "own": true
+   "source": "wger",
+   "id": "297",
+   "licence": "CC0",
+   "by": "Behrooz"
   },
   "sources": [
    "movekit/hollow-body-hold",
@@ -30347,17 +30165,6 @@
   "load": "body",
   "needs": [],
   "move": "stretch wallchest",
-  "how": [
-   "Place your hand on a wall or doorway beside you at shoulder height",
-   "Turn your body away from your arm to stretch your chest",
-   "Go only as far as is comfortable"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1712",
-   "licence": "CC-BY-SA 4",
-   "by": "Croak6728"
-  },
   "sources": [
    "wger/1712"
   ]
@@ -30547,16 +30354,14 @@
   "back": 0,
   "move": "free ytw",
   "how": [
-   "Set up on a glute ham raise or stability ball with a light plate in each hand",
-   "Raise your torso in line with your legs, with your arms in a W",
-   "Lower back to the start",
-   "Raise up again with your arms in a Y"
+   "Lie face down and raise your arms overhead in a Y shape",
+   "Lower them, then lift with elbows bent in a W shape",
+   "Lower slowly between each position"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1487",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
+   "own": true
   },
   "sources": [
    "wger/1487"
@@ -30623,15 +30428,14 @@
   "support": "free",
   "back": 0,
   "how": [
-   "Start at the top of a pull-up",
-   "Push back with your shoulders until you are in a front lever",
-   "Pull yourself back up to the start"
+   "Hang from a pull-up bar and pull your chin above it",
+   "Lean back and extend your arms as your body rises toward a horizontal position",
+   "Pull back toward the bar and lower under control"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1248",
-   "licence": "CC-BY-SA 4",
-   "by": "clafal"
+   "own": true
   },
   "sources": [
    "wger/1248"
@@ -30791,16 +30595,6 @@
   ],
   "support": "supported",
   "back": 0,
-  "how": [
-   "Lie face down on an incline bench facing the cable machine",
-   "Pull the cable down"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1138",
-   "licence": "CC-BY-SA 4",
-   "by": "Franpol"
-  },
   "sources": [
    "wger/1138"
   ]
@@ -31146,7 +30940,8 @@
   "back": 0,
   "move": "raise y prone dumbbells",
   "how": [
-   "Lie chest-down on an incline bench with a dumbbell in each hand and your arms hanging toward the floor",
+   "Lie chest-down on an incline bench with a dumbbell in each hand",
+   "Let your arms hang toward the floor",
    "Raise both arms forward and outward to form a Y",
    "Lower them under control"
   ],
@@ -31623,18 +31418,6 @@
   ],
   "support": "supported",
   "back": 0,
-  "how": [
-   "Place your hands on a bench in a press up position",
-   "Push your chest away from the bench to spread your shoulder blades",
-   "Lower your chest so your shoulder blades move together",
-   "Keep your elbows straight"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1716",
-   "licence": "CC-BY-SA 4",
-   "by": "Croak6728"
-  },
   "sources": [
    "wger/1716"
   ]
@@ -34907,7 +34690,8 @@
   "back": 2,
   "move": "hinge stagger barbell",
   "how": [
-   "Hold a barbell in front of your thighs, with most of your weight on one foot and the other toes lightly behind you",
+   "Hold a barbell in front of your thighs",
+   "Keep most of your weight on one foot and the other toes lightly behind you",
    "Hinge at your hips while keeping your back steady",
    "Bring your hips forward to stand, then change sides"
   ],
@@ -35083,6 +34867,16 @@
   "support": "free",
   "back": 0,
   "move": "hangraise knees",
+  "how": [
+   "Hang from a pull-up bar with arms extended",
+   "Bend your knees and raise them toward your chest without swinging",
+   "Lower your legs slowly"
+  ],
+  "howFrom": {
+   "source": "wger",
+   "id": "978",
+   "own": true
+  },
   "sources": [
    "wger/978"
   ]
@@ -35644,17 +35438,6 @@
   "support": "free",
   "back": 0,
   "move": "curl dumbbells reverse alt",
-  "how": [
-   "Hold the cables with your elbows slightly bent and forearms turned down",
-   "Curl one arm at a time until your thumb meets your upper middle chest",
-   "Keep your forearms turned down"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1511",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
-  },
   "sources": [
    "wger/1511"
   ]
@@ -35684,18 +35467,6 @@
   ],
   "support": "free",
   "back": 1,
-  "how": [
-   "Sit on a 45 degree incline bench with the dumbbells overhead",
-   "Lower the dumbbells as in an overhead press",
-   "Turn your palms up, extend your arms in front and bring them together",
-   "Reverse the motion until the dumbbells are overhead"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1442",
-   "licence": "CC-BY-SA 4",
-   "by": "M9"
-  },
   "sources": [
    "wger/1442"
   ]
@@ -35802,15 +35573,14 @@
   "back": 0,
   "isHeld": true,
   "how": [
-   "Sit with your legs together and your arms by your sides",
-   "Push your body off the ground with your hands",
-   "Hold with your feet on the floor to support some of your leg weight"
+   "Support yourself on straight arms with your hands beside your hips",
+   "Lift one leg in front while keeping the other foot on a support",
+   "Hold, then lower and switch legs"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1853",
-   "licence": "CC-BY-SA 4",
-   "by": "Croak6728"
+   "own": true
   },
   "sources": [
    "wger/1853"
@@ -36217,17 +35987,6 @@
   "support": "free",
   "back": 0,
   "move": "free pulldownback",
-  "how": [
-   "Bend your upper body forward",
-   "Move the dumbbells close along your body toward your back",
-   "Keep your arms slightly bent"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1434",
-   "licence": "CC-BY-SA 4",
-   "by": "M9"
-  },
   "sources": [
    "wger/1434"
   ]
@@ -36414,14 +36173,14 @@
   "support": "free",
   "back": 0,
   "how": [
-   "Sit diagonally with only one leg under the pad",
-   "Pull the cable down across your body with the opposite arm"
+   "Sit beside a high cable and hold the handle in the farther hand",
+   "Pull the handle diagonally down across your body toward your side",
+   "Extend your arm slowly and switch sides"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1659",
-   "licence": "CC-BY-SA 4",
-   "by": "Shiladree"
+   "own": true
   },
   "sources": [
    "wger/1659"
@@ -36572,17 +36331,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Push off the ground and land on one leg",
-   "Regain your balance",
-   "Jump to the other leg"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1325",
-   "licence": "CC-BY-SA 4",
-   "by": "cleen"
-  },
   "sources": [
    "wger/1325"
   ]
@@ -36641,16 +36389,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Get into a squatting position, with or without a resistance band",
-   "Step sideways while staying in the squat"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1514",
-   "licence": "CC-BY-SA 4",
-   "by": "cozyGalvinism"
-  },
   "sources": [
    "wger/1514"
   ]
@@ -37264,18 +37002,6 @@
   "support": "free",
   "back": 0,
   "move": "legraise standing",
-  "how": [
-   "Put your forearms on the pads and let your body hang freely",
-   "Lift your legs fast, as high as you can",
-   "Pause for 1 second at the top, then bring them down",
-   "Do not let your body swing, move only your legs"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "378",
-   "licence": "CC-BY-SA 3",
-   "by": "wger.de"
-  },
   "sources": [
    "wger/378"
   ]
@@ -37784,18 +37510,6 @@
   "support": "free",
   "back": 0,
   "move": "crunch",
-  "how": [
-   "Lie with your feet flat on the floor and your hands behind your head",
-   "Lift your upper body until your shoulder blades clear the ground",
-   "Pause at the top for a one or two count",
-   "Do not move your lower torso"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1478",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
-  },
   "sources": [
    "wger/1478"
   ]
@@ -38927,18 +38641,6 @@
   "support": "supported",
   "back": 0,
   "move": "free lyingcurl",
-  "how": [
-   "Lie back on a bench with a dumbbell in each hand, arms hanging at your sides",
-   "Curl the dumbbells up until your forearms are vertical",
-   "Lower slowly until they almost touch the floor",
-   "Keep your elbows in place"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1530",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
-  },
   "sources": [
    "wger/1530"
   ]
@@ -38964,6 +38666,16 @@
   ],
   "support": "supported",
   "back": 0,
+  "how": [
+   "Lie chest-down on a bench and row dumbbells toward your torso",
+   "Sit upright and raise your shoulders toward your ears while holding the dumbbells",
+   "Lower your shoulders slowly"
+  ],
+  "howFrom": {
+   "source": "wger",
+   "id": "923",
+   "own": true
+  },
   "sources": [
    "wger/923"
   ]
@@ -41335,17 +41047,6 @@
   "support": "free",
   "back": 0,
   "move": "pulldown",
-  "how": [
-   "Hold the pulldown bar with a close grip and face forward",
-   "Pull down with your focus on your biceps",
-   "Avoid using your lats"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1971",
-   "licence": "CC-BY-SA 4",
-   "by": "Mike Mentzer"
-  },
   "sources": [
    "wger/1971"
   ]
@@ -41546,16 +41247,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Place an inclined bench in front of the pulldown machine",
-   "Take a close grip and pull down with the focus on your lats"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1635",
-   "licence": "CC-BY-SA 4",
-   "by": "Rottekongen"
-  },
   "sources": [
    "wger/1635"
   ]
@@ -42080,16 +41771,14 @@
   "back": 0,
   "move": "situp",
   "how": [
-   "Sit on the decline bench, fix your legs and cross your arms over your chest",
-   "Roll your upper body up",
-   "Go slowly down again without a pause",
-   "Do not let your head move"
+   "Lie on your back with knees bent and curl your shoulders off the floor",
+   "Lower your shoulders slowly to emphasize the downward phase",
+   "Repeat without pulling on your neck"
   ],
   "howFrom": {
    "source": "wger",
    "id": "427",
-   "licence": "CC-BY-SA 3",
-   "by": "wger.de"
+   "own": true
   },
   "sources": [
    "wger/427"
@@ -42117,16 +41806,14 @@
   "back": 0,
   "move": "pulldown neutral",
   "how": [
-   "Face the cable machine with your knees slightly bent and feet on the floor",
-   "Grip the handle shoulder width apart with your palms facing each other",
-   "Pull down to your chest and hold for one or two seconds",
-   "Return slowly, keeping your back straight"
+   "Sit at a pulldown machine and hold a neutral-grip handle overhead",
+   "Pull the handle toward your upper chest",
+   "Extend your arms upward slowly"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1136",
-   "licence": "CC-BY-SA 4",
-   "by": "Franpol"
+   "own": true
   },
   "sources": [
    "wger/1136"
@@ -42560,18 +42247,6 @@
   "support": "free",
   "back": 0,
   "move": "fly cable",
-  "how": [
-   "Set one cable high and one low, and stand staggered between the towers",
-   "Pull the low cable upward and across your body",
-   "Pull the high cable downward and across your body",
-   "Swap the cable positions and do it again"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1484",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
-  },
   "sources": [
    "wger/1484"
   ]
@@ -45640,17 +45315,6 @@
   ],
   "support": "supported",
   "back": 0,
-  "how": [
-   "Set one arm on a preacher bench with a dumbbell, or use a preacher curl machine",
-   "Turn your body away from the weight",
-   "Curl with one arm"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1658",
-   "licence": "CC-BY-SA 4",
-   "by": "Shiladree"
-  },
   "sources": [
    "wger/1658"
   ]
@@ -45675,17 +45339,6 @@
   ],
   "support": "supported",
   "back": 0,
-  "how": [
-   "Set one arm on a preacher bench with a dumbbell, or use a preacher curl machine",
-   "Turn your body towards the weight",
-   "Curl with one arm"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1657",
-   "licence": "CC-BY-SA 4",
-   "by": "Shiladree"
-  },
   "sources": [
    "wger/1657"
   ]
@@ -46954,17 +46607,6 @@
   "load": "body",
   "needs": [],
   "move": "stretch side plain",
-  "how": [
-   "Stand and bend slowly to one side until you feel a gentle stretch along your waist",
-   "Hold for thirty seconds, then switch sides",
-   "Stop if you feel sharp pain"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "2757",
-   "licence": "CC-BY-SA 4",
-   "by": "ruochenma"
-  },
   "sources": [
    "wger/2757"
   ]
@@ -48945,18 +48587,6 @@
   "support": "free",
   "back": 0,
   "length": "short",
-  "how": [
-   "Stand below the rope with one foot back and lean your upper body towards it",
-   "Push the rope down and behind you as you lean back onto your rear foot",
-   "Bring your chest forward during the push",
-   "Release the rope slowly as you lean onto your front foot"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1485",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
-  },
   "sources": [
    "wger/1485"
   ]
@@ -49181,17 +48811,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Set a bench in front of a cable row machine and attach a rope",
-   "Lean over the bench",
-   "Pull the rope in a mix of a row and a pullover, using your lats"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1634",
-   "licence": "CC-BY-SA 4",
-   "by": "Rottekongen"
-  },
   "sources": [
    "wger/1634"
   ]
@@ -49908,16 +49527,14 @@
   "support": "free",
   "back": 0,
   "how": [
-   "Start in a push-up position with hands slightly wider than your shoulders",
-   "Lower your chest, then shift your body forward close to the floor",
-   "Extend your arms to come up, then reverse the movement smoothly",
-   "Keep your core tight"
+   "Start in a push-up position and lower your chest to the floor",
+   "Shift back onto your forearms, then forward onto your hands",
+   "Press back up to the starting position"
   ],
   "howFrom": {
    "source": "wger",
    "id": "2530",
-   "licence": "CC-BY-SA 4",
-   "by": "ege"
+   "own": true
   },
   "sources": [
    "wger/2530"
@@ -50413,15 +50030,14 @@
   "back": 0,
   "move": "press seated machine",
   "how": [
-   "Set the grips level with your lower chest and sit with your back and head on the pads",
-   "Stick your chest out and push the handles until your arms are almost straight",
-   "Return the handles slowly"
+   "Adjust the chest press machine and sit with your back against the pad",
+   "Press the handles forward until your arms extend",
+   "Return slowly toward your chest"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1094",
-   "licence": "CC-BY-SA 4",
-   "by": "colundrum"
+   "own": true
   },
   "sources": [
    "wger/1094"
@@ -50845,17 +50461,6 @@
   ],
   "support": "supported",
   "back": 0,
-  "how": [
-   "Sit with your hands behind your body",
-   "Bring your knees in and across to one side, squeezing your obliques",
-   "Extend your legs back out, then repeat to the other side"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1477",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
-  },
   "sources": [
    "wger/1477"
   ]
@@ -52372,17 +51977,6 @@
   "support": "supported",
   "back": 0,
   "move": "curl incline dumbbells wide",
-  "how": [
-   "Sit on a 60° incline bench with your arms fully extended down, palms facing outwards",
-   "Curl the dumbbells up using only your biceps",
-   "Do not use momentum"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1448",
-   "licence": "CC-BY-SA 4",
-   "by": "M9"
-  },
   "sources": [
    "wger/1448"
   ]
@@ -52631,15 +52225,14 @@
   "load": "body",
   "needs": [],
   "how": [
-   "Sit with hips and knees bent at 90 degrees, one leg in front and one out to the side",
-   "Lean your torso forward or sideways towards the front leg to deepen the stretch",
-   "Keep your hips square and your shins and knees flat on the ground"
+   "Sit with both knees bent to one side in a shinbox position",
+   "Keep your trunk upright and gently lean toward the rear hip",
+   "Hold, then switch sides"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1884",
-   "licence": "CC-BY-SA 4",
-   "by": "teus_ergaster"
+   "own": true
   },
   "sources": [
    "wger/1884"
@@ -52965,17 +52558,6 @@
   "support": "free",
   "back": 0,
   "move": "raise side dumbbells",
-  "how": [
-   "Raise the dumbbells slowly and with control",
-   "Always keep your arms bent",
-   "Do not use momentum or overextend"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1338",
-   "licence": "CC-BY-SA 4",
-   "by": "Anastasious"
-  },
   "sources": [
    "wger/1338"
   ]
@@ -53100,18 +52682,6 @@
   "support": "free",
   "back": 0,
   "move": "free oneleg",
-  "how": [
-   "Start in a push-up position with shoulders above your hands and abs tight",
-   "Lift one foot about five centimetres off the floor, toes pointing down",
-   "Lower your chest to the floor and push back up, then switch sides",
-   "Keep your body in a straight line and do not move your hips"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1209",
-   "licence": "CC-BY-SA 4",
-   "by": "lxmx"
-  },
   "sources": [
    "wger/1209"
   ]
@@ -53401,6 +52971,16 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "how": [
+   "Lie on your side with your legs extended",
+   "Lift your legs and upper body toward each other",
+   "Lower slowly and repeat on the other side"
+  ],
+  "howFrom": {
+   "source": "free-exercise-db",
+   "id": "Side_Jackknife",
+   "own": true
+  },
   "sources": [
    "free-exercise-db/Side_Jackknife"
   ]
@@ -53674,15 +53254,14 @@
   "support": "free",
   "back": 0,
   "how": [
-   "Stay low with your feet a little wider than your shoulders",
-   "Step sideways with your lead leg and push off with the other for three slides",
-   "Turn 180 degrees on your outer leg and do a squat, then continue"
+   "Stand with one foot on a slider",
+   "Slide that foot out to the side as you bend the supporting knee into a squat",
+   "Draw the foot back and repeat on the other side"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1195",
-   "licence": "CC-BY-SA 4",
-   "by": "Insight"
+   "own": true
   },
   "sources": [
    "wger/1195"
@@ -53745,16 +53324,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Pull the handle down along your side with a straight arm",
-   "Keep your torso still and do not twist"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1727",
-   "licence": "CC-BY-SA 4",
-   "by": "barry"
-  },
   "sources": [
    "wger/1727"
   ]
@@ -54697,15 +54266,14 @@
   "back": 1,
   "move": "row bent dumbbells one",
   "how": [
-   "Pull the dumbbell toward your lower chest or waist, leading with your elbow",
-   "Pause at the top and squeeze your lats",
-   "Don't twist or rotate your shoulders"
+   "Brace one hand on a stable bench and hold a weight in the other",
+   "Hinge forward and pull the weight toward your hip",
+   "Lower slowly and switch arms"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1701",
-   "licence": "CC-BY-SA 4",
-   "by": "daiben"
+   "own": true
   },
   "sources": [
    "wger/1701"
@@ -56894,16 +56462,14 @@
   "back": 1,
   "move": "lunge forward kettlebells",
   "how": [
-   "Stand with your feet together and hold the kettlebell close to your chest",
-   "Take a large step forward or backward and lower until both knees are at 90 degrees",
-   "Push off with your front leg to return",
-   "Keep your back straight and your torso upright"
+   "Hold a kettlebell and step forward with one leg",
+   "Bend both knees to lower into a lunge",
+   "Press back to standing and repeat on the other leg"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1734",
-   "licence": "CC-BY-SA 4",
-   "by": "Tierrasverdes"
+   "own": true
   },
   "sources": [
    "wger/1734"
@@ -57064,18 +56630,6 @@
   ],
   "support": "guided",
   "back": 0,
-  "how": [
-   "Sit rotated onto one hip in the leg press with one foot high at about 45 degrees",
-   "Slowly lower the weight until your knee is bent to near 90 degrees",
-   "Press up through your heel and stop just before your leg is fully extended",
-   "Don't bounce or let your lower back lift off the pad"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1735",
-   "licence": "CC-BY-SA 4",
-   "by": "Tierrasverdes"
-  },
   "sources": [
    "wger/1735"
   ]
@@ -57341,18 +56895,6 @@
   "support": "supported",
   "back": 0,
   "move": "situp cross",
-  "how": [
-   "Lie with your knees bent and feet on the floor",
-   "Sit up and drive your left elbow across your body toward the right",
-   "Come back to center, then lower yourself down",
-   "Do the other side"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1479",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
-  },
   "sources": [
    "wger/1479"
   ]
@@ -59228,6 +58770,16 @@
   "support": "guided",
   "back": 0,
   "move": "overhead seated smith",
+  "how": [
+   "Sit on a bench under the Smith bar and hold it at shoulder height",
+   "Press the bar overhead until your arms extend",
+   "Lower it slowly"
+  ],
+  "howFrom": {
+   "source": "wger",
+   "id": "916",
+   "own": true
+  },
   "sources": [
    "wger/916"
   ]
@@ -60120,18 +59672,6 @@
   ],
   "support": "supported",
   "back": 0,
-  "how": [
-   "Lie on your back with straight legs and your elbows bent at 90 degrees at your sides",
-   "Sit up and twist right, bringing your left knee toward your right elbow",
-   "Swing your left arm back as you twist",
-   "Lower your body to the start"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "607",
-   "licence": "CC-BY-SA 3",
-   "by": "djblitzd"
-  },
   "sources": [
    "wger/607"
   ]
@@ -60548,6 +60088,16 @@
   ],
   "support": "free",
   "back": 0,
+  "how": [
+   "Stand with feet about shoulder-width apart",
+   "Bend your hips and knees to lower into a squat",
+   "Press through your feet to return to standing"
+  ],
+  "howFrom": {
+   "source": "wger",
+   "id": "2645",
+   "own": true
+  },
   "sources": [
    "wger/2645"
   ]
@@ -61862,15 +61412,14 @@
   "support": "free",
   "back": 0,
   "how": [
-   "Stand tall and hold a wall for balance if needed",
-   "Lift one bent knee out to the side with external rotation",
-   "Move slowly and keep your torso upright"
+   "Stand upright holding a support for balance",
+   "Turn one leg outward at the hip and lift it in front",
+   "Lower slowly and repeat on the other side"
   ],
   "howFrom": {
    "source": "wger",
    "id": "2758",
-   "licence": "CC-BY-SA 4",
-   "by": "ruochenma"
+   "own": true
   },
   "sources": [
    "wger/2758"
@@ -63711,17 +63260,6 @@
   "support": "supported",
   "back": 0,
   "move": "press flat barbell narrow",
-  "how": [
-   "Take a close grip",
-   "Push straight up from the bench",
-   "Keep your back flat"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1583",
-   "licence": "CC-BY-SA 4",
-   "by": "CptnFatbeard"
-  },
   "sources": [
    "wger/1583"
   ]
@@ -66806,18 +66344,6 @@
   "support": "free",
   "back": 0,
   "move": "free toetap",
-  "how": [
-   "Lie on your back with your arms at your sides and your knees bent at 90 degrees in the air",
-   "Lower one foot slowly to tap the floor",
-   "Return and switch legs",
-   "Keep your lower back pressed into the floor"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1425",
-   "licence": "CC-BY-SA 4",
-   "by": "hpmbala"
-  },
   "sources": [
    "wger/1425"
   ]
@@ -66847,17 +66373,6 @@
   "support": "free",
   "back": 1,
   "move": "free toetouch",
-  "how": [
-   "Stand with your feet close together",
-   "Hinge at your hips and lower your upper body towards your toes",
-   "Reach for your toes or as far down your legs as is comfortable"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1390",
-   "licence": "CC-BY-SA 4",
-   "by": "captive0592"
-  },
   "sources": [
    "wger/1390"
   ]
@@ -66985,16 +66500,14 @@
   "needs": [],
   "move": "stretch turn",
   "how": [
-   "Stand with feet shoulder-width apart, hands on your hips or arms out in front",
-   "Turn your torso slowly to one side and hold for a few seconds",
-   "Turn to the other side",
-   "Keep your hips stable"
+   "Sit or stand upright",
+   "Turn your torso gently to one side through a comfortable range",
+   "Hold, release and repeat on the other side"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1451",
-   "licence": "CC-BY-SA 4",
-   "by": "hpmbala"
+   "own": true
   },
   "sources": [
    "wger/1451"
@@ -67067,6 +66580,16 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "how": [
+   "Secure a towel around a stable doorframe and hold both ends",
+   "Lean back with arms extended and feet braced",
+   "Pull your chest toward your hands, then lower slowly"
+  ],
+  "howFrom": {
+   "source": "movekit",
+   "id": "towel-doorframe-row",
+   "own": true
+  },
   "sources": [
    "movekit/towel-doorframe-row"
   ]
@@ -67257,17 +66780,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Lie on your stomach and hold a towel with your arms extended in front of you",
-   "Pull the towel apart to create tension",
-   "Move it forward and back under your stomach"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1455",
-   "licence": "CC-BY-SA 4",
-   "by": "Yderkone"
-  },
   "sources": [
    "wger/1455"
   ]
@@ -68041,18 +67553,6 @@
   "support": "free",
   "back": 0,
   "move": "trx curl",
-  "how": [
-   "Face the TRX, lean back with a straight body and hold the straps with straight arms",
-   "Open your arms to the sides at chest height",
-   "Bend your elbows to pull your body towards the straps",
-   "Keep your feet flat on the floor"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1261",
-   "licence": "CC-BY-SA 4",
-   "by": "cynomops"
-  },
   "sources": [
    "wger/1261"
   ]
@@ -68112,17 +67612,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Put your feet in the stirrups and hold a high plank with your hands under your shoulders",
-   "Pull your knees to your right elbow",
-   "Push them back out to the center"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1259",
-   "licence": "CC-BY-SA 4",
-   "by": "cynomops"
-  },
   "sources": [
    "wger/1259"
   ]
@@ -68567,18 +68056,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Set your soles against a wall, hands under your lower chest and knees just off the floor",
-   "Lower your chest close to the floor with your elbows tucked",
-   "Press up and push your hips back towards your heels, then drive forward",
-   "Do not let your hips rise high or your lower back arch"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "2679",
-   "licence": "CC-BY-SA 4",
-   "by": "yahoo.ivory"
-  },
   "sources": [
    "wger/2679"
   ]
@@ -69370,18 +68847,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Lie on your back with straight legs, low and out to one side",
-   "Raise your legs and hips, lower your legs halfway, then lift legs and hips again",
-   "Lower your legs to the other side, then trace the same W back",
-   "Keep your core strong and your legs straight"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1474",
-   "licence": "CC-BY-SA 4",
-   "by": "Moffi"
-  },
   "sources": [
    "wger/1474"
   ]
@@ -69441,17 +68906,6 @@
   ],
   "support": "free",
   "back": 0,
-  "how": [
-   "Stand with slightly bent knees and your hands resting on the floor",
-   "Walk forward on your hands",
-   "Keep your glutes tight and your lower back under control"
-  ],
-  "howFrom": {
-   "source": "wger",
-   "id": "1103",
-   "licence": "CC-BY-SA 4",
-   "by": "clafal"
-  },
   "sources": [
    "wger/1103"
   ]
@@ -70193,7 +69647,8 @@
   "support": "free",
   "back": 0,
   "how": [
-   "Lie on your back with your head near the edge of a bench and hold a light weight securely against your forehead",
+   "Lie on your back with your head near the edge of a bench",
+   "Hold a light weight securely against your forehead",
    "Bring your chin toward your chest through a comfortable range",
    "Lower your head slowly with control"
   ],
@@ -71041,15 +70496,14 @@
   "back": 0,
   "move": "free wipers",
   "how": [
-   "Hang from a pull-up bar and raise your legs to the ceiling",
-   "Move your lower body from left to right like a windshield wiper",
-   "Keep your legs straight"
+   "Hang from a pull-up bar and raise your legs in front",
+   "Move your legs together from side to side through a controlled range",
+   "Lower slowly without swinging"
   ],
   "howFrom": {
    "source": "wger",
    "id": "1743",
-   "licence": "CC-BY-SA 4",
-   "by": "Happy"
+   "own": true
   },
   "sources": [
    "wger/1743"
