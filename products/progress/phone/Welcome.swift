@@ -5,10 +5,14 @@ import SwiftUI
 struct Welcome: View {
   /// Says whether the first session begins now.
   var close: (Bool) -> Void
-  private enum Step: Int, CaseIterable { case goal, place, first, length, session }
+  private enum Step: Int, CaseIterable { case goal, place, first, length, you, session }
+  /// What Health knows is only used for food.
+  private var steps: [Step] { Step.allCases.filter { $0 != .you || Shown.food.isOn } }
   private let store = Store.shared
   @State private var choice = Store.shared.log.aim
   @State private var kind = Spot.gym.kind
+  @State private var person = Kitchen.shared.diary.person
+  @State private var kg = PersonFacts.known
   @State private var result: FirstSession.Result?
   @State private var path: [Step] = []
   @State private var choosing = false
@@ -22,21 +26,12 @@ struct Welcome: View {
     .onAppear(perform: pretend)
   }
   private func page(_ step: Step) -> some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: 24) {
-        switch step {
-        case .goal: goals
-        case .place: places
-        case .first: areas
-        case .length: length
-        case .session: FirstSession(result: $result)
-        }
-      }.frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20).padding(.vertical, 12)
+    Group {
+      if step == .you { You(person: $person, kg: $kg) } else { choices(step) }
     }
     .scrollBounceBehavior(.basedOnSize)
     .navigationTitle(title(step))
-    .navigationSubtitle("\(step.rawValue + 1) of \(Step.allCases.count)")
+    .navigationSubtitle("\((steps.firstIndex(of: step) ?? 0) + 1) of \(steps.count)")
     .toolbar {
       if step == .goal {
         ToolbarItem(placement: .topBarLeading) {
@@ -63,17 +58,35 @@ struct Welcome: View {
         .padding(.horizontal, 20).padding(.bottom, 8)
     }
   }
+  private func choices(_ step: Step) -> some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 24) {
+        switch step {
+        case .goal: goals
+        case .place: places
+        case .first: areas
+        case .length: length
+        case .you: EmptyView()
+        case .session: FirstSession(result: $result)
+        }
+      }.frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20).padding(.vertical, 12)
+    }
+  }
   private func title(_ step: Step) -> String {
     switch step {
     case .goal: "Goal"
     case .place: "Place"
     case .first: "Comes first"
     case .length: "Session time"
+    case .you: "You"
     case .session: "First session"
     }
   }
   private func next(after step: Step) {
-    guard let next = Step(rawValue: step.rawValue + 1) else { return finish(starts: true) }
+    guard let next = steps.first(where: { $0.rawValue > step.rawValue }) else {
+      return finish(starts: true)
+    }
     if next == .session { decide() }
     path.append(next)
   }
@@ -94,6 +107,10 @@ struct Welcome: View {
     result = .init(aim: aim, workout: log.next(in: library, now: .now))
   }
   private func finish(starts: Bool) {
+    if Shown.food.isOn {
+      let isNew = Shown.weight.isOn && kg != PersonFacts.known
+      Kitchen.shared.keep(person, kg: isNew ? kg : nil)
+    }
     if let result {
       _ = store.optimize(to: result.aim)
       if kind != store.log.spot.kind {
@@ -175,7 +192,7 @@ struct Welcome: View {
       if let goal = start.string(forKey: "goal").flatMap(Goal.init) { choice.goal = goal }
       if let place = start.string(forKey: "place").flatMap(Spot.Kind.init) { kind = place }
       if step == Step.session.rawValue { decide() }
-      path = Step.allCases.filter { $0 != .goal && $0.rawValue <= step }
+      path = steps.filter { $0 != .goal && $0.rawValue <= step }
       switch start.string(forKey: "press") {
       case "start": finish(starts: true)
       case "later": finish(starts: false)
@@ -183,6 +200,23 @@ struct Welcome: View {
       default: break
       }
     #endif
+  }
+}
+
+/// What Apple Health can fill in. It is asked for by its button, and all of it can be left empty.
+private struct You: View {
+  @Binding var person: Person
+  @Binding var kg: Double?
+  @FocusState private var isTyping: Bool
+  var body: some View {
+    List { PersonFacts(person: $person, kg: $kg, isTyping: $isTyping, isWelcome: true) }
+      .scrollDismissesKeyboard(.interactively)
+      .toolbar {
+        ToolbarItemGroup(placement: .keyboard) {
+          Spacer()
+          Button("Done") { isTyping = false }
+        }
+      }
   }
 }
 

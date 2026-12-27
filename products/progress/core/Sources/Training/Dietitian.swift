@@ -81,7 +81,7 @@ nonisolated extension Diary {
   /// Changes the plan when the figures ask for it. The energy changes at most every two weeks, so
   /// that it can be seen what a change did. `isWeaker` is when the training has gone back.
   mutating func decide(_ activity: Person.Activity, isWeaker: Bool, at now: Date) {
-    guard let plan, let kg else { return }
+    guard isKept != true, let plan, let kg else { return }
     if let goal = plan.goal, plan.course == .lose ? kg <= goal : kg >= goal,
       // One that was taken back is not made again.
       !shifts.contains(where: { $0.isOff && $0.reason == .reached(goal) }),
@@ -114,7 +114,8 @@ nonisolated extension Diary {
   }
   /// A change stands on the one before it, so only the last can be taken back.
   func canUndo(_ shift: Shift) -> Bool {
-    shift.id == shifts.last?.id && shift.date >= (chosen?.since ?? .distantFuture)
+    isKept != true && shift.id == shifts.last?.id
+      && shift.date >= (chosen?.since ?? .distantFuture)
   }
   mutating func set(_ shift: Shift, isOff: Bool, at now: Date) {
     guard canUndo(shift) else { return }
