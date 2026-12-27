@@ -275,12 +275,23 @@ it and says how many there are. It fails on a word it does not know, so
 - [wger](https://wger.de): more exercises and instructions. Mostly CC BY-SA, so a
   text is never mixed with another, and its page names who wrote it
 
-The instructions are two to four points, shortened from the source by a language
-model and checked against it for length and figures, not by anyone who teaches
-lifting. They are in `library/short.json`, by the source's own id. One made from
-wger has the licence of the text it came from. `null` is a text that says nothing
-of use. `UNSAFE` holds back texts that ask for a loaded bar against the neck, and
-`TRAINS` corrects a source that names the wrong muscle.
+The instructions are two to four points in `library/short.json`, by the source's
+own id. Entries prefixed `own/` are written from the exercise itself, not from its
+source text; the source link identifies the exercise, not the author of the
+instructions. Other entries were shortened from the source by a language model
+and checked against it for length and figures, not by anyone who teaches lifting.
+One shortened from wger has the licence of the text it came from. `null` is a text
+that says nothing of use. `UNSAFE` holds back texts that ask for a loaded bar
+against the neck, and `TRAINS` corrects a source that names the wrong muscle.
+
+An `own/` entry set to `null` holds back instructions where the exercise cannot
+be identified from its name. The names reviewed so far are alternate walking,
+bear walk 2, bent high pulls, black widow knee slides, Blaze, cable back pressure,
+cable side pressure, core rotation, dumbbell upper chest variation, dynamic side
+hold, front pull narrow, front pull wide, hamstring chokes, hamstring kicks,
+Hercules pillars, horizontal traction isometry, incline static hold, iron cross,
+leg wheel, mb throw, pullback, reach ups, row, scissors, suspended crossess,
+trap press, upper back, upper external oblique, wall drills and wall-hold rotation.
 
 Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no

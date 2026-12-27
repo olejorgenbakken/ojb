@@ -24,7 +24,7 @@ import { missing } from "./pictures.mjs";
 
 const here = new URL(".", import.meta.url);
 
-/** Two to four points for each text in the sources, or null where it says nothing of use. */
+/** Instructions by source id; own/ entries are written independently. */
 const short = JSON.parse(await readFile(new URL("short.json", here), "utf8"));
 
 async function source(file, url) {
@@ -415,10 +415,19 @@ const exercises = [...new Set(group.values())]
     const muscles = list.find((r) => r.main.length);
     const name = title(list[0].name);
     const family = familyOf(list[0].name, main) ?? name;
-    const told = list.find((r) => {
-      const key = `${r.from}/${r.id}`;
-      return short[key] && !UNSAFE.has(key);
-    });
+    const own = list.find((r) => short[`own/${r.from}/${r.id}`]);
+    const withheld = list.some((r) => short[`own/${r.from}/${r.id}`] === null);
+    if (own && withheld) {
+      throw new Error(`Conflicting instruction decisions for "${name}"`);
+    }
+    const told =
+      own ??
+      (withheld
+        ? undefined
+        : list.find((r) => {
+            const key = `${r.from}/${r.id}`;
+            return short[key] && !UNSAFE.has(key);
+          }));
     const kind =
       family === "Stretch"
         ? "stretch"
@@ -471,12 +480,13 @@ const exercises = [...new Set(group.values())]
       isHeld: more.isHeld,
       oneSided: first("oneSided"),
       move: MOVES[id],
-      how: told && short[`${told.from}/${told.id}`],
+      how: told && short[`${own ? "own/" : ""}${told.from}/${told.id}`],
       howFrom: told && {
         source: told.from,
         id: told.id,
-        licence: told.licence,
-        by: told.by && credited(told.by),
+        own: own ? true : undefined,
+        licence: own ? undefined : told.licence,
+        by: !own && told.by ? credited(told.by) : undefined,
       },
       sources: list.map((r) => `${r.from}/${r.id}`),
     };
