@@ -92,9 +92,21 @@ nonisolated struct FoodPlan: Codable, Hashable, Sendable {
     // Weight over a body mass index of 30 is left out, as fat needs little protein. Our judgement.
     let counted = min(kg, person.kg(index: 30) ?? kg)
     protein = Int((counted * (course == .lose ? 2 : 1.6) / 5).rounded()) * 5
-    fat = Int((kcal * 0.3 / 9).rounded())
-    carbs = max(0, Int(((kcal - Double(protein * 4 + fat * 9)) / 4).rounded()))
+    (fat, carbs) = Self.rest(of: kcal, protein)
     fibre = person.sex == .male ? 35 : person.sex == .female ? 25 : 30
+  }
+  private static func rest(of kcal: Double, _ protein: Int) -> (fat: Int, carbs: Int) {
+    let fat = Int((kcal * 0.3 / 9).rounded())
+    return (fat, max(0, Int(((kcal - Double(protein * 4 + fat * 9)) / 4).rounded())))
+  }
+  /// The same plan with as much food as is used, for one who does not follow the weight.
+  var kept: FoodPlan {
+    guard course != .keep else { return self }
+    var new = self
+    (new.course, new.goal, new.kcal) = (.keep, nil, burned)
+    if course == .lose { new.protein = Int((Double(protein) * 0.8 / 5).rounded()) * 5 }
+    (new.fat, new.carbs) = Self.rest(of: Double(burned), new.protein)
+    return new
   }
 }
 

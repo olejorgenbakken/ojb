@@ -170,7 +170,7 @@ off what is hard for someone who is sensitive about their body. He has approved 
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.
 - **What is off is not used either.** It is not read from Health, and with weight off the app
-  does not offer weight loss or ask for weighing. Not built yet.
+  does not offer weight loss or ask for weighing.
 - **The phone and the watch have the same settings.** The newest choice wins, on either.
 
 Offered and not chosen: a figure with a more ordinary build.
@@ -183,9 +183,10 @@ How the rest works was chosen while he was away, so it is provisional:
   instead of the choice.
 - The eye is on the first page of the welcome too, since the body is shown on the third.
 - Training is the same whatever is off.
-
-**What is off is not read from Health and not used**, which he decided. With weight off, the app
-offers no weight loss and does not ask for weighing.
+- A plan for losing or gaining becomes one that keeps the weight while weight is off, and comes
+  back when it is on again. The app does not change the plan in between.
+- A new food plan needs one weight. It is typed once when none is known, and then never shown.
+- Height, sex and age are only read for food. Steps have no switch and are always read.
 
 ## The watch
 
