@@ -42,7 +42,7 @@ open the app without them.
 
 ## What can be left out
 
-The eye on Today, and on the first page of the welcome, opens a switch for each thing in `shared/Shown.swift`. Everything is on
+**Shown**, in the More menu on Today and on the first page of the welcome, opens a switch for each thing in `shared/Shown.swift`. Everything is on
 until it is turned off, and what is off is gone from every page, with nothing about it left.
 
 | Off                    | What goes                                                          |
