@@ -1,4 +1,4 @@
-import { listIcon, sectionIcon } from "@ojb/tokens/data";
+import { listIcon, pictureOf, place, sectionIcon } from "@ojb/tokens/data";
 import { A } from "@solidjs/router";
 import { createMemo, For, Match, Show, Switch } from "solid-js";
 
@@ -8,6 +8,7 @@ import { isList, Table } from "./list";
 import type { List } from "./list";
 import { createLive, failed, Fetched } from "./live";
 import { Pending } from "./pending";
+import { Linked, Picture } from "./picture";
 import { pathTo } from "./sections";
 import type { RecordType, Section } from "./sections";
 import { Shelf } from "./shelf";
@@ -116,21 +117,67 @@ export function SectionShelf(props: { section: Section }) {
   );
 }
 
+/** Reads the start of every list in a section. */
+export function createShelves(section: Section) {
+  return createLive(`shelves/${section.slug}`, section.tables, async () => {
+    const { data, error } = await supabase.rpc("read_shelves", {
+      section_slug: section.slug,
+    });
+    return error
+      ? failed(`Read ${section.title}`, error)
+      : { lists: Array.isArray(data) ? onlyLists(data) : [] };
+  });
+}
+
+/** The pictures of the first list in a section, in one low row. */
+export function Strip(props: { section: Section }) {
+  // The page around it reports when the connection is lost.
+  const live = { ...createFirst(props.section), liveError: () => undefined };
+  return (
+    <Fetched
+      live={live}
+      pending={
+        <Pending noun={props.section.title.toLowerCase()} shape="strip" />
+      }
+    >
+      {(value) => (
+        <Show when={value().list}>
+          {(list) => (
+            <Show when={list().picture}>
+              {(shape) => (
+                <ul data-strip>
+                  <For
+                    each={list().rows.filter(
+                      (row) => pictureOf(row, shape()) !== undefined,
+                    )}
+                  >
+                    {(row) => (
+                      <li>
+                        <Show when={list().columns[0]}>
+                          {(column) => (
+                            <Linked row={row} column={column()}>
+                              <Picture row={row} shape={shape()} />
+                              <span data-unseen>{place(list(), row).name}</span>
+                            </Linked>
+                          )}
+                        </Show>
+                      </li>
+                    )}
+                  </For>
+                </ul>
+              )}
+            </Show>
+          )}
+        </Show>
+      )}
+    </Fetched>
+  );
+}
+
 /** Every list in a section, each leading to the whole of it. */
 export function SectionShelves(props: { section: Section }) {
   const { section } = props;
-  const live = createLive(
-    `shelves/${section.slug}`,
-    section.tables,
-    async () => {
-      const { data, error } = await supabase.rpc("read_shelves", {
-        section_slug: section.slug,
-      });
-      return error
-        ? failed(`Read ${section.title}`, error)
-        : { lists: Array.isArray(data) ? onlyLists(data) : [] };
-    },
-  );
+  const live = createShelves(section);
 
   return (
     <Fetched

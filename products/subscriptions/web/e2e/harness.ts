@@ -6,6 +6,7 @@ import { expect, test } from "@playwright/test";
 import type { Page, WebSocketRoute } from "@playwright/test";
 
 import type { Json } from "../src/database.types";
+import { services } from "./lists";
 
 const session = {
   access_token: "test",
@@ -140,6 +141,7 @@ export async function openExamples(page: Page, path: string) {
     );
     const inSection = lists[asked.get("section_slug") ?? ""] ?? [];
     const answers = new Map<string, unknown>([
+      ["services", services],
       ["read_shelves", inSection],
       [
         "read_list",

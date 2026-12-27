@@ -15,8 +15,6 @@ const headers = {
   "access-control-allow-headers": "*",
 };
 
-const open = (page: Page, name: string) =>
-  page.getByRole("group").filter({ hasText: name }).locator("summary").click();
 const sent = (page: Page, name: string) =>
   page.waitForRequest(
     (request) =>
@@ -25,10 +23,17 @@ const sent = (page: Page, name: string) =>
 
 testScreens("services", async (page) => {
   await openSignedIn(page, "/profiles/services", views);
-  await open(page, "Discogs");
-  await open(page, "Trakt");
-  await open(page, "Steam");
+  await expect(page.getByRole("heading", { name: "Needs you" })).toBeVisible();
 });
+testScreens("services-medium", (page) =>
+  openSignedIn(page, "/profiles/services/games", views),
+);
+testScreens("service", (page) =>
+  openSignedIn(page, "/profiles/services/music/discogs", views),
+);
+testScreens("service-app", (page) =>
+  openSignedIn(page, "/profiles/services/film-and-tv/trakt", views),
+);
 testScreens("settings", async (page) => {
   await openSignedIn(page, "/profiles/settings", {
     ...views,
@@ -45,34 +50,53 @@ testScreens("settings", async (page) => {
   await expect(page.getByRole("switch", { name: "Books" })).not.toBeChecked();
 });
 
-test("what needs him is first, and alone on the page of profiles", async ({
+test("what needs him is counted, and leads to what to do about it", async ({
   page,
 }) => {
   await openSignedIn(page, "/profiles", views);
-  const names = page.locator("summary");
-  await expect(names).toHaveText([/^Discogs/u, /^Trakt/u, /^YouTube/u]);
-  await page
-    .getByRole("main")
-    .getByRole("link", { name: "Services", exact: true })
-    .click();
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: "3 services need you" }).click();
   await expect(page).toHaveURL("/profiles/services");
-  await expect(names).toHaveText([
-    /^Discogs/u,
-    /^Trakt/u,
-    /^YouTube/u,
-    /^Steam/u,
-    /^Wikidata/u,
+  // One that needs him is not among the others too.
+  await expect(main.getByRole("listitem")).toHaveText([
+    /^Discogs.*The key is not valid.*Fix$/u,
+    /^Trakt.*Connect$/u,
+    /^YouTube.*Connect$/u,
+    /^Games.*Steam, Wikidata.*1 off/u,
   ]);
+  await main.getByRole("link", { name: "Fix Discogs" }).click();
+  await expect(page).toHaveURL("/profiles/services/music/discogs");
+  await expect(page.getByLabel("New key")).toBeVisible();
+});
+
+test("a kind of media leads to its services", async ({ page }) => {
+  await openSignedIn(page, "/profiles/services", views);
+  const main = page.getByRole("main");
+  await main.getByRole("link", { name: /^Games/u }).click();
+  await expect(page).toHaveURL("/profiles/services/games");
+  await main.getByRole("link", { name: /^Wikidata.*Off/u }).click();
+  await expect(page).toHaveURL("/profiles/services/games/wikidata");
+  await main.getByRole("link", { name: "Games" }).click();
+  await expect(page).toHaveURL("/profiles/services/games");
+});
+
+test("nothing asks for him when nothing needs him", async ({ page }) => {
+  await openSignedIn(page, "/profiles/services", {
+    ...views,
+    services: services.filter(({ medium }) => medium === "Games"),
+  });
+  const main = page.getByRole("main");
+  await expect(main.getByRole("link", { name: /^Games/u })).toBeVisible();
+  await expect(main.getByRole("heading")).toHaveText(["Services"]);
 });
 
 test("signs in at the service, and comes back here", async ({ page }) => {
-  await openSignedIn(page, "/profiles/services", {
+  await openSignedIn(page, "/profiles/services/youtube/youtube", {
     ...views,
     "service-sign-in": {
       address: "/profiles/services?connected=google",
     },
   });
-  await open(page, "YouTube");
   const request = sent(page, "service-sign-in");
   await page.getByRole("button", { name: "Sign in with Google" }).click();
   const asked: unknown = (await request).postDataJSON();
@@ -103,7 +127,7 @@ test("says why a sign-in failed, before it left and after", async ({
       json: { error: "Google has no redirect address" },
     }),
   );
-  await open(page, "YouTube");
+  await page.goto("/profiles/services/youtube/youtube");
   await page.getByRole("button", { name: "Sign in with Google" }).click();
   await expect(main.getByRole("alert").last()).toHaveText(
     "Sign-in with Google failed: Google has no redirect address (409)",
@@ -115,7 +139,7 @@ test("turns a service off, and shows what the database says", async ({
 }) => {
   const [steamRow] = services;
   let isOn = true;
-  await openSignedIn(page, "/profiles/services", views);
+  await openSignedIn(page, "/profiles/services/games/steam", views);
   await page.route("**/rpc/switch_service", (route) => {
     isOn = false;
     return route.fulfill({ headers, json: null });
@@ -126,7 +150,7 @@ test("turns a service off, and shows what the database says", async ({
       json: [{ ...steamRow, is_on: isOn }],
     }),
   );
-  const steam = page.getByRole("switch", { name: "Steam" });
+  const steam = page.getByRole("switch", { name: "Use Steam" });
   await expect(steam).toBeChecked();
   const request = sent(page, "switch_service");
   await steam.press("Space");
@@ -136,8 +160,7 @@ test("turns a service off, and shows what the database says", async ({
 });
 
 test("a key is sent, and not left in the field", async ({ page }) => {
-  await openSignedIn(page, "/profiles/services", views);
-  await open(page, "Discogs");
+  await openSignedIn(page, "/profiles/services/music/discogs", views);
   const field = page.getByLabel("New key");
   await field.fill(" secret ");
   const request = sent(page, "save_service_key");

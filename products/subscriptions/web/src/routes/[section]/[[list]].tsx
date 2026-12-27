@@ -11,13 +11,12 @@ import type { List, Wanted } from "../../list";
 import { createLive, failed, Fetched } from "../../live";
 import { Pending } from "../../pending";
 import { NotFound } from "../../not-found";
+import { Profile } from "../../profile";
 import { HOME, pathTo, PROFILES, useSections } from "../../sections";
 import type { Section } from "../../sections";
 import { SectionShelves } from "../../shelves";
-import { ServicesShelf } from "../../services";
 import { supabase } from "../../supabase";
 import { Title } from "../../title";
-import { You } from "../../you";
 
 /** The shape is not known yet, only whether pictures were asked for. */
 function PendingList() {
@@ -114,12 +113,11 @@ export default function Page() {
             <Match keyed when={title()}>
               {(list) => <ListPage section={found} title={list} />}
             </Match>
+            <Match when={params.list === undefined && found.slug === PROFILES}>
+              <Profile section={found} />
+            </Match>
             <Match when={params.list === undefined}>
               <Title>{found.title}</Title>
-              <Show when={found.slug === PROFILES}>
-                <You />
-                <ServicesShelf />
-              </Show>
               <SectionShelves section={found} />
             </Match>
           </Switch>

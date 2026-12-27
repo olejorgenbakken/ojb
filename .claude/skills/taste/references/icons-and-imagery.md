@@ -111,6 +111,8 @@ the frame it gets.
   under the clock and the buttons, so its top edge fades towards the page's
   colour. It is the one gradient there is, because they must be readable on any
   picture. Derived, not stated.
+- **A person is a round picture.** Everything else has the corners of its voice.
+  The button beside him on the web is round too. Stated.
 - **A missing picture is an empty frame**, so names stay in line. No drawn
   placeholder: that would be an illustration.
 - **The name beside a picture is its text**, so its `alt` is empty. An `alt`

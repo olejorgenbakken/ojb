@@ -42,11 +42,11 @@ taste applying only to web, TUI and CLI, and then it would not be one taste.
 Stated. **Each platform navigates the way it is good at.** The app is called Media.
 It has three places, the same on every platform:
 
-| Place    | What is there                                                                         |
-| -------- | ------------------------------------------------------------------------------------- |
-| Home     | The latest, and then one shelf for each kind of media                                 |
-| Updates  | What has changed, and what needs a decision                                           |
-| Profiles | His account, the services that need him, what he has, and his profiles, with settings |
+| Place   | What is there                                                                        |
+| ------- | ------------------------------------------------------------------------------------ |
+| Home    | The latest, and then one shelf for each kind of media                                |
+| Updates | What has changed, and what needs a decision                                          |
+| Profile | Himself, how many services need him, what he has of each kind, and his game profiles |
 
 | Where               | How                                                                                                               |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -74,6 +74,10 @@ of its lists.** A list without pictures shows its sums. A list itself is rows wi
 small picture. The reader can choose pictures instead, and the choice is remembered
 for each list.
 
+**Profile starts with his picture and his name, and has no heading of its own.**
+Stated. Under it is one row of pictures for each kind of media, without names, with
+what he has of it beside the heading. Each number leads to what it counts.
+
 **A table on the web fills the width of the page.**
 
 The web uses the browser's own elements and no component package: links that
@@ -92,8 +96,8 @@ platform keeps it.
 | List or pictures, sorting     | View options at the top | Toolbar, and the headings        | Row under the title |
 | More about one row            | Tap it                  | Inspector, double-click for more | Follow it           |
 | Open the site, share          | Top of the page         | Toolbar                          | On the page         |
-| Sign out                      | Beside his name         | Application menu                 | Beside his name     |
-| Settings                      | From Profiles           | Settings window, ⌘,              | Under Profiles      |
+| Sign out                      | In Settings             | Application menu, Settings       | In Settings         |
+| Settings                      | Top of Profile          | Settings window, ⌘,              | Top of Profile      |
 
 **A page about one thing on a Mac is made of Mac parts.** Stated: it must not look
 like a web page. Each fact is a muted label with its value right beside it, as in

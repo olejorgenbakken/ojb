@@ -2078,32 +2078,50 @@
           {
             "position": 1,
             "name": "Plays",
-            "amount": 150511
+            "amount": 150511,
+            "section_link": "music/tracks"
           },
           {
             "position": 2,
             "name": "Artists",
-            "amount": 6933
+            "amount": 6933,
+            "section_link": "music/artists"
           },
           {
             "position": 3,
             "name": "Games",
-            "amount": 313
+            "amount": 313,
+            "section_link": "games/library"
           },
           {
             "position": 4,
             "name": "Films",
-            "amount": 555
+            "amount": 555,
+            "section_link": "film-and-tv/films"
           },
           {
             "position": 5,
             "name": "Series",
-            "amount": 16
+            "amount": 16,
+            "section_link": "film-and-tv/series"
           },
           {
             "position": 6,
             "name": "Books",
-            "amount": 26
+            "amount": 26,
+            "section_link": "books"
+          },
+          {
+            "position": 7,
+            "name": "Videos",
+            "amount": 327,
+            "section_link": "youtube/videos"
+          },
+          {
+            "position": 8,
+            "name": "Podcasts",
+            "amount": 22,
+            "section_link": "podcasts"
           }
         ],
         "totals": null,

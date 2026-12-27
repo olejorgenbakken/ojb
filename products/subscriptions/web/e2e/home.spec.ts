@@ -14,7 +14,6 @@ import {
   record,
   recordTypes,
   sections,
-  services,
   shelves,
 } from "./lists";
 
@@ -61,13 +60,19 @@ testScreens("diary", async (page) => {
   ).toBeVisible();
 });
 testScreens("profiles", async (page) => {
-  await openSignedIn(page, "/profiles", {
-    ...home,
-    read_shelves: profiles,
-    services,
-  });
-  await expect(page.getByRole("heading", { name: "Collection" })).toBeVisible();
-  await expect(page.locator("summary").first()).toBeVisible();
+  await openExamples(page, "/profiles");
+  await expect(page.getByRole("link", { name: "327 videos" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /need you/u })).toBeVisible();
+});
+
+test("counts lead to what they count, and not to what is hidden", async ({
+  page,
+}) => {
+  await openSignedIn(page, "/profiles", { ...home, read_shelves: profiles });
+  const main = page.getByRole("main");
+  await expect(main.getByText("books")).toBeHidden();
+  await main.getByRole("link", { name: /artists$/u }).click();
+  await expect(page).toHaveURL("/music/artists");
 });
 
 test("every control is reached and used from the keyboard", async ({
@@ -93,7 +98,9 @@ test("every control is reached and used from the keyboard", async ({
 test("signs out from the keyboard", async ({ page }) => {
   await openSignedIn(page, "/profiles", { ...home, read_shelves: profiles });
   await page.getByRole("main").getByRole("link", { name: "Settings" }).focus();
-  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL("/profiles/settings");
+  await page.getByRole("button", { name: "Sign out" }).focus();
   await expect(page.getByRole("button", { name: "Sign out" })).toBeFocused();
   await page.keyboard.press("Space");
   await expect(

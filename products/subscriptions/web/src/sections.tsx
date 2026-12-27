@@ -26,11 +26,16 @@ export const SETTINGS_PATH = `/${PROFILES}/settings`;
 const PLACES = [
   { slug: HOME, title: "Home", path: "/" },
   { slug: "updates", title: "Updates", path: "/updates" },
-  { slug: PROFILES, title: "Profiles", path: `/${PROFILES}` },
+  { slug: PROFILES, title: "Profile", path: `/${PROFILES}` },
 ];
 
 export function isMedia(section: Section) {
   return PLACES.every((place) => place.slug !== section.slug);
+}
+
+/** The page of his profiles is about him, so it has a name of its own. */
+function nameOf({ slug: name, title }: Section) {
+  return PLACES.find((place) => place.slug === name)?.title ?? title;
 }
 
 /** A kind of thing with a page, and what to watch while one is open. */
@@ -79,7 +84,7 @@ export function useSections() {
   return live;
 }
 
-function slug(title: string) {
+export function slug(title: string) {
   return title.toLowerCase().replaceAll(" ", "-");
 }
 
@@ -198,11 +203,11 @@ export function ListLinks(props: { live: Live }) {
   return (
     <Show when={open()}>
       {(section) => (
-        <ul data-lists aria-label={section().title}>
+        <ul data-lists aria-label={nameOf(section())}>
           <li>
             <A href={`/${section().slug}`} end>
               <Icon name={sectionIcon(section().slug)} />
-              {section().title}
+              {nameOf(section())}
             </A>
           </li>
           <For each={section().lists}>

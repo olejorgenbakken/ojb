@@ -109,8 +109,26 @@ export const profiles = [
       { name: "amount", label: "Amount", kind: "number" },
     ],
     rows: [
-      { position: 1, name: "Plays", amount: 150_511 },
-      { position: 2, name: "Films", amount: 555 },
+      {
+        position: 1,
+        name: "Plays",
+        amount: 150_511,
+        section_link: "music/tracks",
+      },
+      {
+        position: 2,
+        name: "Artists",
+        amount: 6938,
+        section_link: "music/artists",
+      },
+      {
+        position: 3,
+        name: "Games",
+        amount: 555,
+        section_link: "games/library",
+      },
+      // Hidden, so not among the sections.
+      { position: 4, name: "Books", amount: 32, section_link: "books" },
     ],
     totals: null,
     notes: [],
@@ -139,6 +157,7 @@ export const services = [
   {
     ...service,
     source_key: "steam",
+    medium: "Games",
     name: "Steam",
     status: "Working",
     signs_in_with: "steam",
@@ -147,6 +166,7 @@ export const services = [
   {
     ...service,
     source_key: "discogs",
+    medium: "Music",
     name: "Discogs",
     status: "Failing",
     asks_for_key: true,
@@ -156,6 +176,7 @@ export const services = [
   {
     ...service,
     source_key: "trakt",
+    medium: "Film and TV",
     name: "Trakt",
     status: "Not connected",
     is_connected: false,
@@ -167,6 +188,7 @@ export const services = [
   {
     ...service,
     source_key: "youtube",
+    medium: "YouTube",
     name: "YouTube",
     status: "Not connected",
     is_connected: false,
@@ -177,6 +199,7 @@ export const services = [
   {
     ...service,
     source_key: "wikidata",
+    medium: "Games",
     name: "Wikidata",
     status: "Off",
     is_on: false,

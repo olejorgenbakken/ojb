@@ -18,6 +18,7 @@ import { useSettings } from "../../settings";
 import { supabase } from "../../supabase";
 import { Title } from "../../title";
 import { Toggle } from "../../toggle";
+import { Account } from "../../you";
 
 /** What is said at once, by the start of an id in the log. */
 const KINDS = [
@@ -170,6 +171,9 @@ export default function SettingsPage() {
     <>
       <Title>Settings</Title>
       <Show when={settings.error()}>{(error) => <Alert>{error()}</Alert>}</Show>
+      <Group title="Account">
+        <Account />
+      </Group>
       <Media />
       <Group title="Details">
         <Toggle

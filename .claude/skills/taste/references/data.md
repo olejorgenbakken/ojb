@@ -311,8 +311,11 @@ out and in again.
   details that came from it are hidden. The history and the collections stay.
 - **Fetching adds what is missing.** What he has written himself is not replaced.
 - **`services()` says how each one goes**: Working, On, Off, Failing or Not
-  connected. Those that need him are on the profile page, and all of them on
-  their own page.
+  connected. Working is never written on a page, only what differs from it.
+- **The profile page says only how many need him**, and nothing when none do.
+  The page of services has those first, each with the button that solves it, and
+  then one row for each kind of media. The switch, the account and the fetching
+  are on the page of each service. Stated.
 - **Settings follow him** in the table `settings`. Only what is about one device
   stays on it: its notifications, its appearance and what it has stored.
 - **A page is filled in with what the database already has**, through
