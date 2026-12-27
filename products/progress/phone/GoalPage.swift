@@ -11,7 +11,8 @@ struct GoalPage: View {
   @State private var path = NavigationPath()
   private var minutes: Int { choice.minutes ?? Fit.usual }
   var body: some View {
-    let isDone = store.isOptimized(choice)
+    // An assumed goal already fits, but it can still be confirmed.
+    let isDone = store.isOptimized(choice) && !store.log.isNew
     let plan = GoalPlan(aim: store.fitted(choice), isDone: isDone)
     NavigationStack(path: $path) {
       List {
@@ -205,7 +206,7 @@ private struct GoalPlan: View {
 }
 
 /// A part of the body that can come before the others.
-private struct AreaChoice: View {
+struct AreaChoice: View {
   var area: Area, isOn: Bool, pick: () -> Void
   var body: some View {
     Button {
@@ -318,7 +319,7 @@ extension Outlook {
   }
 }
 extension Goal {
-  fileprivate var promise: String {
+  var promise: String {
     switch self {
     case .size: "Bigger muscles"
     case .strength: "Heavier lifts"

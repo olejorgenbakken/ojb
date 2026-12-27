@@ -121,6 +121,30 @@ private let areas: [Set<String>] = [
     #expect(phone.aim.goal == .strength)
     #expect(watch.aim.goal == .strength)
   }
+  @Test func theGoalIsAssumedUntilItIsChosenOrTrainedFor() {
+    var log = Log()
+    #expect(log.isNew)
+    #expect(!Log(chosen: Aim(since: now)).isNew)
+    log.active = log.next(in: byID, now: now)
+    #expect(!log.isNew)
+    log.end(at: now, in: library)
+    #expect(log.isNew, "A session that was left without a set is not training")
+  }
+  @Test func anAssumedGoalCanBeConfirmedAsItIs() {
+    var log = Log()
+    log.follow(log.aim, at: now)
+    #expect(!log.isNew)
+  }
+  @Test func aWarmupDoesNotAnswerHowManyWereLeft() {
+    var log = Log()
+    log.active = log.next(in: byID, now: now)
+    log.active?.entries[0].done = [Done(kg: 20, reps: 8, left: 4, at: now, isWarmup: true)]
+    #expect(log.hasNeverAnswered)
+    log.active?.log(kg: 20, reps: 8, left: 2, at: now)
+    #expect(!log.hasNeverAnswered)
+    log.end(at: now, in: library)
+    #expect(!log.hasNeverAnswered)
+  }
   @Test func aSwapBelongsToItsGoal() {
     var log = Log()
     log.changes = [

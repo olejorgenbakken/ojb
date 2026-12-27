@@ -38,7 +38,7 @@ struct Ready: View {
           Text(workout.name).font(.title3.weight(.semibold)).fixedSize(
             horizontal: false, vertical: true)
           Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(4)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondary).fixedSize()
           if workout.isEasy {
             Label("Easy", systemImage: "leaf.fill").labelIconToTitleSpacing(4)
               .foregroundStyle(.secondary)
@@ -64,14 +64,21 @@ struct Ready: View {
     .containerBackground(Color.go.gradient.opacity(0.35), for: .tabView)
     .toolbar {
       ToolbarItemGroup(placement: .bottomBar) {
-        HStack(spacing: 5) {
-          Icon(
-            .muscle(workout?.leastRested(store.log) ?? "Chest"), size: 34,
-            status: rested > 0.8 ? .good : .near)
-          Text(rested, format: .percent.precision(.fractionLength(0)))
+        // Everything is rested before the first session, so the goal it was made for is shown.
+        if store.log.isNew {
+          Label(store.log.aim.goal.name, systemImage: "target").labelIconToTitleSpacing(5)
             .font(.body.weight(.semibold)).fixedSize()
-        }.accessibilityElement(children: .ignore)
-          .accessibilityLabel("Muscles \(Int(rested * 100))% rested")
+            .accessibilityLabel("Goal, \(store.log.aim.goal.name)")
+        } else {
+          HStack(spacing: 5) {
+            Icon(
+              .muscle(workout?.leastRested(store.log) ?? "Chest"), size: 34,
+              status: rested > 0.8 ? .good : .near)
+            Text(rested, format: .percent.precision(.fractionLength(0)))
+              .font(.body.weight(.semibold)).fixedSize()
+          }.accessibilityElement(children: .ignore)
+            .accessibilityLabel("Muscles \(Int(rested * 100))% rested")
+        }
         Spacer()
         Button("Start", systemImage: "play.fill") {
           store.start()
@@ -376,7 +383,8 @@ struct SetPage: View {
             DoubleTap(on: left == Coach.aim))
         }
       }
-      Text("Reps left").font(.sans(13, .caption)).foregroundStyle(.secondary)
+      Text(store.log.hasNeverAnswered ? "Reps left, still possible" : "Reps left")
+        .font(.sans(13, .caption)).foregroundStyle(.secondary)
     }
   }
   private func number(_ value: String, _ unit: String) -> some View {
@@ -390,11 +398,18 @@ struct SetPage: View {
     return VStack(spacing: 0) {
       Text(value).font(.sans(38, .title, bold: true)).monospacedDigit().minimumScaleFactor(0.7)
         .lineLimit(1)
-      Text(unit).font(.sans(13, .caption)).foregroundStyle(.secondary)
+      HStack(spacing: 3) {
+        Text(unit)
+        // What the crown changes.
+        if field == unit { Image(systemName: "digitalcrown.arrow.clockwise.fill") }
+      }.font(.sans(13, .caption)).foregroundStyle(.secondary)
     }
     .frame(maxWidth: .infinity).padding(.vertical, 8).background(
       Color(white: field == unit ? 0.22 : 0.1), in: .rect(cornerRadius: 18)
     )
+    .overlay {
+      if field == unit { RoundedRectangle(cornerRadius: 18).strokeBorder(Color.go, lineWidth: 2) }
+    }
     .focusable().focused($field, equals: unit)
     .digitalCrownRotation(
       turned, from: 0, through: isKg ? 500 : 50, by: isKg ? lift.step : 1, sensitivity: .low

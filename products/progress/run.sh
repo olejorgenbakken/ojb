@@ -53,8 +53,8 @@ cat >"$app/Info.plist" <<PLIST
 <?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>$id</string><key>CFBundleExecutable</key><string>$name</string><key>CFBundleName</key><string>$name</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1</string><key>CFBundleVersion</key><string>1</string><key>MinimumOSVersion</key><string>27.0</string>$icon$extra</dict></plist>
 PLIST
 codesign -s - --force "$app" 2>/dev/null
-udid=$(xcrun simctl list devices booted | grep "$device" | grep -oE '[0-9A-F-]{36}' | head -1)
-[ -n "$udid" ] || { echo "No booted $device simulator" >&2; exit 1; }
+udid=$(xcrun simctl list devices booted | grep "${SIMULATOR:-$device}" | grep -oE '[0-9A-F-]{36}' | head -1)
+[ -n "$udid" ] || { echo "No booted ${SIMULATOR:-$device} simulator" >&2; exit 1; }
 xcrun simctl install "$udid" "$app"
 xcrun simctl launch --terminate-running-process "$udid" "$id" "$@"
 open -a DeviceHub

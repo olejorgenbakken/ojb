@@ -65,15 +65,20 @@ struct Food: Hashable {
     eaten.fat += food.fat * share
   }
 }
+/// Goes when the figures are the person's own.
+struct Example: View {
+  var body: some View { Text("Example").font(.caption2).foregroundStyle(.secondary) }
+}
 struct Left: View {
   var day: Day
   var body: some View {
-    VStack(spacing: 10) {
+    VStack(spacing: 6) {
       HStack(alignment: .firstTextBaseline, spacing: 5) {
         Text(day.left, format: .number).font(.sans(44, .largeTitle, bold: true))
           .contentTransition(.numericText())
         Text("kcal").foregroundStyle(.secondary)
       }.accessibilityElement(children: .combine).accessibilityLabel("\(day.left) kcal left")
+      Example()
       Gauge(value: min(day.eaten.kcal, Day.target.kcal), in: 0...Day.target.kcal) {}
         .gaugeStyle(.accessoryLinearCapacity).tint(.orange).accessibilityHidden(true)
       HStack(spacing: 6) {
@@ -138,7 +143,8 @@ struct Amount: View {
 struct Nutrients: View {
   var day: Day
   var body: some View {
-    VStack(spacing: 12) {
+    VStack(spacing: 8) {
+      Example()
       row("Protein", day.eaten.protein, Day.target.protein)
       row("Carbs", day.eaten.carbs, Day.target.carbs)
       row("Fat", day.eaten.fat, Day.target.fat)

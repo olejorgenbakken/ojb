@@ -173,7 +173,7 @@ struct Today: View {
             ) { LogButton { model.log(meal) } }
           }
         } header: {
-          Head("fork.knife", "Eat next")
+          Head("fork.knife", "Eat next", "Example")
         }
         Section {
           NavigationLink {
@@ -183,7 +183,7 @@ struct Today: View {
           }.listRowSeparator(.hidden)
           Balance()
         } header: {
-          Head("flag.fill", "85 kg", "18 March")
+          Head("flag.fill", "85 kg", "Example")
         }
       }
       .listSectionSpacing(22)
@@ -211,6 +211,8 @@ struct UpNext: View {
   var workout: Workout
   @Environment(Model.self) private var model
   private let store = Store.shared
+  @Environment(\.dynamicTypeSize) private var textSize
+  @State private var choosing = false
   private var hasLegs: Bool { workout.groups.first.map(Muscle.legs.contains) ?? false }
   var body: some View {
     Section {
@@ -228,7 +230,7 @@ struct UpNext: View {
         Spacer(minLength: 8)
         Stage(
           workout.colours, turn: workout.seenFromBehind ? 2.75 : 0.45, above: hasLegs ? nil : 0
-        ).frame(width: 190, height: 230)
+        ).frame(width: textSize.isAccessibilitySize ? 120 : 190, height: 230)
       }.listRowSeparator(.hidden).listRowInsets(.vertical, 0)
       ScrollView(.horizontal) {
         HStack(spacing: 8) {
@@ -240,7 +242,13 @@ struct UpNext: View {
           }
         }.padding(.horizontal, 20)
       }.scrollIndicators(.hidden).listRowInsets(.horizontal, 0).listRowSeparator(.hidden)
-      facts.listRowSeparator(.hidden)
+      if store.log.isNew {
+        // Everything is rested the first time, so what the session rests on is said instead.
+        GoalRow { choosing = true }.listRowSeparator(.hidden)
+          .sheet(isPresented: $choosing) { GoalPage() }
+      } else {
+        facts.listRowSeparator(.hidden)
+      }
       if workout.entries.isEmpty {
         Text("Nothing can be trained without pain now.").foregroundStyle(.secondary)
       } else {
@@ -373,22 +381,7 @@ struct Training: View {
         }.listRowBackground(Color.clear)
         MuscleFacts(muscle: muscle)
         Section {
-          Button {
-            choosing = true
-          } label: {
-            HStack(spacing: 14) {
-              Icon(.symbol(store.log.aim.goal.symbol, .go), size: 40)
-              VStack(alignment: .leading, spacing: 1) {
-                Text("Goal").font(.sans(13, .caption)).foregroundStyle(.secondary)
-                Text(store.log.aim.name).fontWeight(.medium)
-              }
-              Spacer()
-              if !store.isOptimized(store.log.aim) {
-                Text("Optimize").fontWeight(.medium).foregroundStyle(Color.go)
-              }
-              Sign("chevron.right")
-            }.contentShape(.rect)
-          }.buttonStyle(.plain)
+          GoalRow { choosing = true }
         }
         Week()
       }
@@ -407,6 +400,33 @@ struct Training: View {
         }
       }
     }
+  }
+}
+/// What the training is for, and the way to change it.
+struct GoalRow: View {
+  var open: () -> Void
+  private let store = Store.shared
+  var body: some View {
+    let aim = store.log.aim
+    let first = Area.allCases.filter(aim.areas.contains).map(\.name)
+    Button(action: open) {
+      HStack(spacing: 14) {
+        Icon(.symbol(aim.goal.symbol, .go), size: 40)
+        VStack(alignment: .leading, spacing: 1) {
+          Text("Goal").font(.sans(13, .caption)).foregroundStyle(.secondary)
+          Text(aim.name).fontWeight(.medium)
+          if store.log.isNew {
+            Text("First: \(first.formatted(.list(type: .and)).lowercased())")
+              .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          }
+        }
+        Spacer()
+        if !store.isOptimized(aim) {
+          Text("Optimize").fontWeight(.medium).foregroundStyle(Color.go)
+        }
+        Sign("chevron.right")
+      }.contentShape(.rect)
+    }.buttonStyle(.plain)
   }
 }
 /// One group of muscles: when it can be trained, how much it has been, and whether it is stronger.
@@ -627,7 +647,7 @@ struct Food: View {
         }
       }
       .listSectionSpacing(22)
-      .navigationTitle("Food")
+      .navigationTitle("Food").navigationSubtitle("Example")
       .toolbar {
         Button("Scan", systemImage: "barcode.viewfinder") {}.tint(.primary)
         Button("Add food", systemImage: "plus") { adding = true }.tint(.primary)
@@ -794,7 +814,7 @@ struct BodyPage: View {
       }.listRowSeparator(.hidden)
     }
     .listSectionSpacing(22)
-    .navigationTitle("Body")
+    .navigationTitle("Body").navigationSubtitle("Example")
   }
 }
 
