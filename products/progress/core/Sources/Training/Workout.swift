@@ -1,0 +1,157 @@
+import Foundation
+
+/// One session, from the first set to the last. It is a value, so it can be saved after every
+/// tap and sent between the phone and the watch.
+nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
+  struct Entry: Codable, Hashable, Sendable {
+    var lift: Lift, sets: Int, together: String?
+    /// What the first set is, decided when the session starts.
+    var start: Start
+    var done: [Done] = []
+    var replaced: String?
+
+    var working: [Done] { done.filter { !$0.isWarmup } }
+    var isDone: Bool { working.count >= sets }
+  }
+  struct Start: Codable, Hashable, Sendable {
+    var kg: Double, reps: Int, isFirst: Bool, warmups: Int, gain: Double
+  }
+  var id = UUID()
+  var name: String, plan: Int, began: Date, changed: Date
+  var ended: Date?
+  var isEasy = false
+  var entries: [Entry]
+  /// The one being done.
+  var at = 0
+  var restUntil: Date?
+  var restFrom: Date?
+
+  var isOver: Bool { entries.allSatisfy(\.isDone) }
+  var current: Entry { entries[at] }
+
+  /// The set to do now, ready to be confirmed.
+  var target: Target {
+    let entry = current
+    let lift = entry.lift
+    let first = Target(
+      kg: entry.start.kg, reps: entry.start.reps,
+      reason: entry.start.isFirst ? .first : entry.start.gain > 0 ? .up(entry.start.gain) : .same)
+    guard let last = entry.working.last else {
+      let warmups = Coach.warmup(lift, to: entry.start.kg)
+      let done = entry.done.count + warmups.count - entry.start.warmups
+      return entry.start.warmups > entry.done.count && warmups.indices.contains(done)
+        ? warmups[done] : first
+    }
+    if isEasy { return Target(kg: last.kg, reps: lift.reps.lowerBound, reason: .easy) }
+    return Coach.next(lift, after: last, isFirst: entry.start.isFirst)
+  }
+
+  mutating func log(kg: Double, reps: Int, left: Int, at now: Date) {
+    let warming = target.reason == .warmup
+    entries[at].done.append(Done(kg: kg, reps: reps, left: left, at: now, isWarmup: warming))
+    changed = now
+    let lift = current.lift
+    // The other in the pair is ready while this one rests.
+    if !warming, let next = partner() {
+      at = next
+      rest(entries[next].working.count == current.working.count ? 20 : lift.rest, from: now)
+      return
+    }
+    if current.isDone { moveOn() }
+    if isOver {
+      (restFrom, restUntil) = (nil, nil)
+    } else {
+      rest(warming ? 60 : lift.rest, from: now)
+    }
+  }
+  private mutating func rest(_ seconds: TimeInterval, from now: Date) {
+    (restFrom, restUntil) = (now, now + seconds)
+  }
+  private func partner() -> Int? {
+    guard let letter = current.together else { return nil }
+    return entries.indices.filter {
+      $0 != at && entries[$0].together == letter && !entries[$0].isDone
+    }
+    .min { entries[$0].working.count < entries[$1].working.count }
+  }
+  private mutating func moveOn() {
+    if let next = entries.indices.first(where: { !entries[$0].isDone }) { at = next }
+  }
+
+  mutating func skipRest(at now: Date) {
+    (restFrom, restUntil, changed) = (nil, nil, now)
+  }
+  mutating func restMore(_ seconds: TimeInterval, at now: Date) {
+    guard let until = restUntil else { return }
+    restUntil = until + seconds
+    changed = now
+  }
+
+  /// Takes the last set back, wherever in the session it was.
+  mutating func undo(at now: Date) {
+    guard
+      let last = entries.indices.filter({ !entries[$0].done.isEmpty })
+        .max(by: { entries[$0].done.last!.at < entries[$1].done.last!.at })
+    else { return }
+    entries[last].done.removeLast()
+    at = last
+    skipRest(at: now)
+  }
+  /// The equipment is taken, so the rest of the session comes first.
+  mutating func later(at now: Date) {
+    guard let next = entries.indices.first(where: { $0 > at && !entries[$0].isDone }) else {
+      return
+    }
+    let entry = entries.remove(at: at)
+    entries.append(entry)
+    at = next - 1
+    changed = now
+  }
+  /// Ends what is left of the exercises that are not to be done. The sets that are done stay.
+  mutating func leaveOut(at now: Date, _ isOut: (Lift) -> Bool) {
+    let doing = current.lift
+    for index in entries.indices where isOut(entries[index].lift) && !entries[index].isDone {
+      entries[index].sets = entries[index].working.count
+    }
+    entries.removeAll { $0.sets == 0 }
+    at =
+      entries.firstIndex { $0.lift == doing && !$0.isDone }
+      ?? entries.firstIndex { !$0.isDone } ?? 0
+    changed = now
+    if isOver || current.lift != doing { skipRest(at: now) }
+  }
+  /// Sets that are done stay with the exercise they were done on.
+  mutating func swap(to lift: Lift, start: Start, at now: Date) {
+    let old = current
+    var new = Entry(
+      lift: lift, sets: max(1, old.sets - old.working.count), together: old.together, start: start)
+    new.replaced = old.lift.id
+    if old.done.isEmpty {
+      entries[at] = new
+    } else {
+      entries[at].sets = old.working.count
+      entries.insert(new, at: at + 1)
+      at += 1
+    }
+    skipRest(at: now)
+  }
+
+  /// The exercises that went better than ever before.
+  func records(before log: Log) -> [Lift] {
+    entries.compactMap { entry in
+      let best = log.workouts.filter { $0.began < began }.flatMap(\.entries)
+        .filter { $0.lift.id == entry.lift.id }.flatMap(\.working).map(\.strength).max()
+      guard let best, let now = entry.working.map(\.strength).max(), now > best else { return nil }
+      return entry.lift
+    }
+  }
+
+  /// About how long it takes: the sets, the rests, and finding the next equipment.
+  var minutes: Int {
+    let seconds = entries.reduce(0.0) { sum, entry in
+      let rest = entry.together == nil ? entry.lift.rest : (20 + entry.lift.rest) / 2
+      return sum + Double(entry.sets) * (40 + rest) + Double(entry.start.warmups) * 85 + 60
+    }
+    return Int((seconds / 60).rounded())
+  }
+}
