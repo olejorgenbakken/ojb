@@ -1,35 +1,85 @@
 import Charts
 import SwiftUI
 
+extension EnvironmentValues { @Entry var stacked = false }
+
+/// One line that shrinks at default sizes and wraps at accessibility sizes, so no word is cut.
+struct OneLine: ViewModifier {
+  var scale: CGFloat
+  @Environment(\.dynamicTypeSize) private var size
+  func body(content: Content) -> some View {
+    content.lineLimit(size.isAccessibilitySize ? nil : 1)
+      .minimumScaleFactor(size.isAccessibilitySize ? 1 : scale)
+      .fixedSize(horizontal: false, vertical: true)
+  }
+}
+extension View {
+  func oneLine(_ scale: CGFloat = 1) -> some View { modifier(OneLine(scale: scale)) }
+}
+
+/// Facts side by side, or one under the other at accessibility sizes.
+struct Facts<Content: View>: View {
+  @ViewBuilder var content: Content
+  @Environment(\.dynamicTypeSize) private var size
+  var body: some View {
+    let stacked = size.isAccessibilitySize
+    let layout =
+      stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 14)) : AnyLayout(HStackLayout())
+    layout { content }.environment(\.stacked, stacked)
+  }
+}
+
 /// An icon, its value, and one word for what it is.
 struct Fact: View {
   var mark: Mark, value: String, name: String
   var status: Status?
+  @Environment(\.stacked) private var stacked
   init(_ mark: Mark, _ value: String, _ name: String, _ status: Status? = nil) {
     self.mark = mark
     self.value = value
     self.name = name
     self.status = status
   }
+  private var words: String {
+    switch status {
+    case .good: ", fine"
+    case .near: ", near the limit"
+    case .less: ", less"
+    case .more: ", more"
+    case nil: ""
+    }
+  }
   var body: some View {
-    VStack(spacing: 6) {
-      Icon(mark, size: 38, status: status)
-      VStack(spacing: 0) {
-        Text(value).font(.sans(17, .body, bold: true)).monospacedDigit().lineLimit(1)
-          .minimumScaleFactor(0.8)
-        Text(name).font(.sans(12, .caption)).foregroundStyle(.secondary).lineLimit(1)
+    Group {
+      if stacked {
+        HStack(spacing: 14) {
+          Icon(mark, size: 38, status: status)
+          Text(name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          Spacer(minLength: 8)
+          Text(value).font(.sans(17, .body, bold: true)).monospacedDigit()
+            .multilineTextAlignment(.trailing)
+        }
+      } else {
+        VStack(spacing: 6) {
+          Icon(mark, size: 38, status: status)
+          VStack(spacing: 0) {
+            Text(value).font(.sans(17, .body, bold: true)).monospacedDigit().oneLine(0.8)
+            Text(name).font(.sans(12, .caption)).foregroundStyle(.secondary).oneLine()
+          }
+        }
       }
     }
     .frame(maxWidth: .infinity)
-    .accessibilityElement(children: .ignore).accessibilityLabel("\(name), \(value)")
+    .accessibilityElement(children: .ignore).accessibilityLabel("\(name), \(value)\(words)")
   }
 }
 struct Sign: View {
   var name: String
+  @Environment(\.stacked) private var stacked
   init(_ name: String) { self.name = name }
   var body: some View {
-    Image(systemName: name).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-      .accessibilityHidden(true)
+    Image(systemName: stacked && name == "arrow.right" ? "arrow.down" : name)
+      .font(.footnote.weight(.semibold)).foregroundStyle(.secondary).accessibilityHidden(true)
   }
 }
 struct Head: View {
@@ -72,11 +122,19 @@ struct Step<Side: View>: View {
         }
       VStack(alignment: .leading, spacing: 8) {
         HStack {
-          VStack(alignment: .leading, spacing: 1) {
-            Text(name).fontWeight(.medium).lineLimit(2)
-            if let time {
-              Text(time).font(.sans(15, .subheadline)).monospacedDigit().foregroundStyle(.secondary)
-            }
+          if why.isEmpty {
+            title
+          } else {
+            Button {
+              withAnimation { open.toggle() }
+            } label: {
+              HStack(spacing: 8) {
+                title
+                Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
+                  .foregroundStyle(.secondary).rotationEffect(.degrees(open ? 180 : 0))
+              }.contentShape(.rect)
+            }.buttonStyle(.plain).accessibilityValue(open ? "Open" : "Closed")
+              .accessibilityHint("Shows why")
           }
           Spacer(minLength: 8)
           side
@@ -88,8 +146,15 @@ struct Step<Side: View>: View {
         }
       }
     }
-    .contentShape(.rect).onTapGesture { if !why.isEmpty { withAnimation { open.toggle() } } }
     .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16)).listRowSeparator(.hidden)
+  }
+  private var title: some View {
+    VStack(alignment: .leading, spacing: 1) {
+      Text(name).fontWeight(.medium).lineLimit(2)
+      if let time {
+        Text(time).font(.sans(15, .subheadline)).monospacedDigit().foregroundStyle(.secondary)
+      }
+    }
   }
 }
 /// Logs a meal. The plus becomes a tick before the row moves.
@@ -258,7 +323,7 @@ struct UpNext: View {
   private var facts: some View {
     let rested = workout.rested(store.log)
     let up = workout.entries.first { $0.start.gain > 0 }
-    return HStack {
+    return Facts {
       Fact(
         .muscle(workout.groups.first ?? "Chest"),
         rested.formatted(.percent.precision(.fractionLength(0))),
@@ -384,7 +449,12 @@ struct Training: View {
               }
               Spacer()
               if !store.isOptimized(store.log.aim) {
-                Text("Optimize").fontWeight(.medium).foregroundStyle(Color.go)
+                Label {
+                  Text("Optimize").fontWeight(.medium)
+                } icon: {
+                  Image(systemName: "target").foregroundStyle(Color.go)
+                }.labelIconToTitleSpacing(6).padding(.horizontal, 12).padding(.vertical, 6)
+                  .background(.primary.opacity(0.08), in: .capsule)
               }
               Sign("chevron.right")
             }.contentShape(.rect)
@@ -414,6 +484,7 @@ struct MuscleFacts: View {
   var muscle: Muscle
   private let store = Store.shared
   @State private var at: Date?
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     let log = store.log
     let ready = muscle.rested(log)
@@ -427,7 +498,7 @@ struct MuscleFacts: View {
     Section {
       Text(muscle.name).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
         .listRowSeparator(.hidden)
-      HStack {
+      Facts {
         Fact(
           .symbol(
             ready >= 0.8
@@ -482,7 +553,7 @@ struct MuscleFacts: View {
       }
       .chartXSelection(value: $at)
       .chartXAxis {
-        AxisMarks(values: .automatic(desiredCount: 3)) {
+        AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 3)) {
           AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
         }
       }

@@ -16,7 +16,7 @@ struct GoalPage: View {
     NavigationStack(path: $path) {
       List {
         Section {
-          HStack(spacing: 0) {
+          MuscleGrid(columns: 3) {
             ForEach(Goal.allCases, id: \.self) { goal in
               GoalChoice(goal: goal, isOn: choice.goal == goal) { choice.goal = goal }
             }
@@ -168,7 +168,7 @@ private struct GoalPlan: View {
     .navigationTitle(summary).navigationBarTitleDisplayMode(.inline)
   }
   private func facts(_ new: Outlook, _ now: Outlook) -> some View {
-    HStack {
+    Facts {
       Fact(.symbol("calendar", .go), "\(new.sessions.count)", "Sessions")
       Fact(.symbol("timer", .go), "\(new.minutes) min", "Longest", change(new.minutes, now.minutes))
       Fact(.symbol("repeat", .go), "\(new.sets)", "Sets", change(new.sets, now.sets))
@@ -222,7 +222,7 @@ private struct AreaChoice: View {
           }
         }
         Text(area.name).font(.sans(12, .caption)).fontWeight(isOn ? .semibold : .regular)
-          .foregroundStyle(isOn ? .primary : .secondary).lineLimit(1).minimumScaleFactor(0.8)
+          .foregroundStyle(isOn ? .primary : .secondary).oneLine(0.8)
       }.contentShape(.rect)
     }.buttonStyle(.plain).frame(maxWidth: .infinity)
       .accessibilityAddTraits(isOn ? .isSelected : [])

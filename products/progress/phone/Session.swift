@@ -89,6 +89,7 @@ private struct Order: View {
 private struct SetPage: View {
   var workout: Workout, swap: () -> Void
   private let store = Store.shared
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     let entry = workout.current
     let lift = entry.lift
@@ -99,7 +100,11 @@ private struct SetPage: View {
         VStack(alignment: .leading, spacing: 4) {
           Text(lift.name).font(.sans(28, .title, bold: true)).lineLimit(2)
             .minimumScaleFactor(0.75)
-          HStack(spacing: 14) {
+          let row =
+            size.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 14))
+          row {
             HStack(spacing: 5) {
               ForEach(0..<entry.sets, id: \.self) { set in
                 Capsule().fill(set < entry.working.count ? Color.go : .primary.opacity(0.22))
@@ -109,8 +114,12 @@ private struct SetPage: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel("\(entry.working.count) of \(entry.sets) sets done")
             if let why = target.why {
-              Label(why.text, systemImage: why.symbol)
-                .foregroundStyle(why.isUp ? AnyShapeStyle(Color.go) : AnyShapeStyle(.secondary))
+              Label {
+                Text(why.text).foregroundStyle(why.isUp ? .primary : .secondary)
+              } icon: {
+                Image(systemName: why.symbol)
+                  .foregroundStyle(why.isUp ? AnyShapeStyle(Color.go) : AnyShapeStyle(.secondary))
+              }
             }
           }.labelIconToTitleSpacing(6)
         }
@@ -325,7 +334,7 @@ private struct Summary: View {
     VStack(spacing: 20) {
       Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35).frame(
         maxHeight: .infinity)
-      HStack {
+      Facts {
         Fact(
           .symbol("square.stack.3d.up.fill", .go),
           "\(trained.sets)", "Sets")
@@ -339,8 +348,11 @@ private struct Summary: View {
           ExercisePicture(first, 44)
           Text(first.name).fontWeight(.medium)
           Spacer()
-          Label("Best yet", systemImage: "arrow.up.right").labelIconToTitleSpacing(6)
-            .foregroundStyle(Color.go)
+          Label {
+            Text("Best yet")
+          } icon: {
+            Image(systemName: "arrow.up.right").foregroundStyle(Color.go)
+          }.labelIconToTitleSpacing(6)
         }
       }
       Button {
