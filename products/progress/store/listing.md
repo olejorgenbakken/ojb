@@ -33,12 +33,13 @@ APPLE WATCH
 
 - The whole session on the wrist, with or without iPhone near
 - Counts repetitions in most exercises where the hands move
-- Says when the movement gets smaller during a set
+- Shows what is left to eat today, from the food logged on iPhone
 - Each session is saved in Health as a workout
 
 FOOD AND BODY
 
-- What was eaten, by search or by barcode
+- What was eaten, by search or by barcode, with vitamins and minerals
+- A food plan for losing, keeping or gaining weight, with the research behind it
 - Weight, sleep and pulse from Health, when that is allowed
 - Whatever is not wanted can be left out: food, calories, weight, body
 

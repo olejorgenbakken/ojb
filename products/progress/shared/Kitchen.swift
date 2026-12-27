@@ -22,6 +22,13 @@ import SwiftUI
   private let file = URL.applicationSupportDirectory.appending(path: "food.json")
 
   init() {
+    #if DEBUG
+      // The first launch again, with what is kept left alone.
+      if UserDefaults.standard.bool(forKey: "new") {
+        isUnsaved = true
+        return
+      }
+    #endif
     guard FileManager.default.fileExists(atPath: file.path) else { return }
     do {
       diary = try JSONDecoder().decode(Diary.self, from: Data(contentsOf: file))
@@ -35,12 +42,12 @@ import SwiftUI
   }
   private func save() {
     #if DEBUG
-      if isPretending { return }
+      if isPretending || isUnsaved { return }
     #endif
     do {
       try FileManager.default.createDirectory(
         at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try JSONEncoder().encode(diary).write(to: file, options: .atomic)
+      try JSONEncoder().encode(diary.kept).write(to: file, options: .atomic)
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
     }
@@ -48,9 +55,15 @@ import SwiftUI
 
   // MARK: Eating
 
+  /// What the watch is told. With food turned off it is empty, so nothing stays there.
+  var left: FoodLeft? {
+    guard isOpen, isReal else { return nil }
+    return FoodLeft(
+      diary, at: .now, calories: Shown.calories.isOn, nutrients: Shown.nutrients.isOn)
+  }
   /// The foods that give much protein, for one who has not eaten any here yet.
   var protein: [Bite] { diary.protein(from: starters, at: .now) }
-  /// Single foods that are likely now, for the watch.
+  /// Single foods that are likely now.
   func likely(_ count: Int) -> [Edible] {
     var seen: Set<String> = []
     let mine = diary.usual(at: .now, 6).flatMap(\.bites).map(\.food)
@@ -158,38 +171,32 @@ import SwiftUI
       steps: body.steps.average(28, at: .now),
       sessions: Int((Double(done.count) / weeks).rounded()))
   }
-  func follow(_ plan: FoodPlan, _ person: Person, kg: Double?) {
+  /// Keeps what a person said, for the food plan to start from.
+  func keep(_ person: Person, kg: Double?) {
     diary.person = person
     if let kg { diary.weigh(weighing(kg)) }
+    save()
+  }
+  func follow(_ plan: FoodPlan, _ person: Person, kg: Double?) {
     diary.chosen = plan
-    tellWatch()
+    keep(person, kg: kg)
   }
   /// Goes back to how it was before a plan was chosen.
   func restore(_ old: Diary) {
     (diary.person, diary.chosen) = (old.person, old.chosen)
     diary.weighings = old.weighings
-    tellWatch()
+    save()
   }
   func set(_ shift: Shift, isOff: Bool) {
     diary.set(shift, isOff: isOff, at: .now)
-    tellWatch()
+    save()
   }
   /// Lets the plan follow what has happened. The app does it itself, says it and can undo it.
   func review(_ log: Log) {
     let before = diary.shifts.count
     if Shown.food.isOn { diary.decide(activity(log), isWeaker: log.isEasy(at: .now), at: .now) }
-    if diary.shifts.count != before { tellWatch() }
-    patterns = Findings(log, diary, sleep: body.sleep, at: .now)
-  }
-  /// The targets travel with the food, so the last food is sent again when they change.
-  private func tellWatch() {
-    if let last = diary.bites.last(where: { !$0.isGone && $0.at > .now - 7 * Diary.day }) {
-      var bite = last
-      bite.changed = .now
-      diary.log(bite)
-    }
-    save()
-    Task { await share(asks: false) }
+    if diary.shifts.count != before { save() }
+    patterns = Findings(log, diary, sleep: body.sleep, among: Findings.Factor.shown, at: .now)
   }
 
   // MARK: Weight
@@ -217,9 +224,14 @@ import SwiftUI
 
   /// Reads what has been allowed. It never asks.
   func refresh() async {
+    // A plan for another weight is only safe while the weight is followed.
+    if (diary.isKept ?? false) == Shown.weight.isOn {
+      diary.isKept = !Shown.weight.isOn
+      save()
+    }
     guard isReal else { return }
     await health("Apple Health could not be read.") {
-      if Shown.weight.isOn, try await Health.isAsked(.facts) {
+      if Shown.weight.isOn, try await Health.isAsked(.bodyMass) {
         let (weighings, from) = try await Health.weighings()
         diary.read(weighings, from: from)
         save()
@@ -236,7 +248,7 @@ import SwiftUI
   }
   /// Fills in what Health knows and leaves the rest.
   func facts(filling person: Person) async -> Person {
-    guard isReal else { return person }
+    guard isReal, Shown.food.isOn else { return person }
     var new = person
     await health("Apple Health could not be read.") {
       let found = try await Health.person()
@@ -251,11 +263,8 @@ import SwiftUI
     guard isReal, Shown.food.isOn else { return }
     await health("What you ate was not saved in Apple Health.") {
       guard try await Health.mayWrite(.food, asks: asks) else { return }
-      let (bites, targets) = try await Health.trade(
-        diary.bites.filter { $0.at > .now - 30 * Diary.day }, targets: diary.plan?.targets)
-      diary.merge(bites)
+      diary.merge(try await Health.trade(diary.bites.filter { $0.at > .now - 30 * Diary.day }))
       diary.fill(from: known)
-      if let targets { diary.sent = targets }
       save()
     }
   }
@@ -355,6 +364,7 @@ import SwiftUI
 
   #if DEBUG
     private var isPretending = false
+    private var isUnsaved = false
     /// Shows food that was never eaten. It is never saved.
     private func pretend() {
       isPretending = true
@@ -364,6 +374,19 @@ import SwiftUI
   #endif
 }
 
+extension Findings.Factor {
+  /// Carbohydrate and energy are counted for each kg, so they need the weight too.
+  static var shown: [Self] {
+    allCases.filter {
+      switch $0 {
+      case .sleep: Shown.recovery.isOn
+      case .carbs: Shown.nutrients.isOn && Shown.weight.isOn
+      case .energy: Shown.calories.isOn && Shown.weight.isOn
+      case .gap: Shown.food.isOn
+      }
+    }
+  }
+}
 extension Edible {
   /// The food without how it was made.
   var short: String { String(name.prefix { $0 != "," }) }
