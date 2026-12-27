@@ -110,12 +110,21 @@ the App Store as one app: Progress, with Training for the watch inside it.
 
 ```sh
 products/progress/release.sh check
-products/progress/release.sh
 ```
 
-The first builds without signing and says what App Store review would stop. The second does the
-same, then signs with `APPLE_TEAM_ID` from `.env.local`, asks, and uploads.
+It builds without signing and says what App Store review would stop. Signing and uploading happen
+only on GitHub, in `.github/workflows/progress.yml`, because the key is in the secrets there:
 
+```sh
+gh workflow run progress.yml -f to=testflight
+```
+
+`testflight` sends a build that only the team can install, also while the listing is unfinished.
+`store` sends one that can be submitted, and stops at whatever `check` finds. `archive` builds
+without uploading, to test the workflow. A run costs macOS minutes, so it is only started by hand.
+
+- `store/testflight.md`: what has to exist before the first upload, and how it gets to the iPhone
+  and the watch
 - `store/listing.md`: the texts on the product page
 - `store/answers.md`: privacy, age rating, notes for review, and where each of Apple's rules is met
 - `store/privacy.md`: the privacy policy. The app shows the same file

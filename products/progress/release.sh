@@ -80,7 +80,10 @@ done
 # Widgets and complications have to carry the same version as the app around them.
 while read -r one; do
   name=$(basename "$one" .appex)
-  [ -f "$one/PrivacyInfo.xcprivacy" ] || say "$name has no privacy manifest."
+  # Apple asks an extension for a manifest only when it uses an API that has to be explained.
+  if grep -qE 'NSUserDefaults|_(f|l)?stat(fs)?$|mach_absolute_time' <<<"$(nm -u "$one/$name")"; then
+    [ -f "$one/PrivacyInfo.xcprivacy" ] || say "$name has no privacy manifest."
+  fi
   for key in CFBundleShortVersionString CFBundleVersion; do
     [ "$(value "$one" "$key")" = "$(value "$app" "$key")" ] || say "$name has another $key than the app."
   done

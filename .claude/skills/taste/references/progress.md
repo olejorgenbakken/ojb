@@ -49,6 +49,8 @@ It is a sketch so far. The colours are in `shared/Look.swift` and the icons in
 - **Food on the watch is information inside Training, and nothing is logged there.** His words: "food
   can be reduced to info on the watch, integrated well, without options to add anything about it
   there". There is one watch app.
+- **Signing and uploading happen on GitHub, never on the Mac.** His words: "I don't have the ability to
+  sign into xcode on this machine because of company policy". `store/testflight.md` has the steps.
 - The name and the web address are not decided. He wants his own domain, and says the problem is
   competitors and which domains are free.
 
