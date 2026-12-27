@@ -117,7 +117,7 @@ import UserNotifications
   func later() { change { $0.later(at: .now) } }
   func swap(to exercise: Exercise) {
     guard let old = log.active?.current.lift else { return }
-    let lift = Lift(exercise, old.way)
+    let lift = log.spot.lift(exercise, old.way)
     let start = log.start(lift, replacing: old, now: .now)
     change { $0.swap(to: lift, start: start, at: .now) }
     Bell.set(for: nil)
@@ -137,6 +137,46 @@ import UserNotifications
     (pain.isGone, pain.at) = (true, .now)
     log.hurts(pain)
     prepare()
+    save()
+  }
+  func choose(_ spot: Spot) {
+    log.choose(spot.id)
+    save()
+  }
+  func save(_ spot: Spot) {
+    log.save(spot, at: .now)
+    save()
+  }
+  /// A new place, with a name no other place has. Training is there from now on.
+  func added(_ spot: Spot) -> Spot {
+    var spot = spot
+    let names = Set(log.spots.map(\.name))
+    let name = spot.name
+    var number = 2
+    while names.contains(spot.name) {
+      spot.name = "\(name) \(number)"
+      number += 1
+    }
+    log.save(spot, at: .now)
+    choose(spot)
+    return spot
+  }
+  func remove(_ spot: Spot) {
+    log.remove(spot, at: .now)
+    save()
+  }
+  func arrive(at point: Spot.Point) {
+    log.arrive(at: point)
+    save()
+  }
+  /// What the next session needs that is not here, and what would do instead.
+  var missing: [(from: Exercise, to: Exercise)] {
+    guard log.active == nil, let next else { return [] }
+    return log.missing(from: next, in: Library.shared.byID, now: .now)
+  }
+  func agree(to swaps: [(from: Exercise, to: Exercise)]) {
+    guard let next else { return }
+    log.agree(to: swaps, in: next.plan, at: .now)
     save()
   }
   /// The swap the app asks about.
@@ -161,7 +201,8 @@ import UserNotifications
     let used = Set(workout.entries.map(\.lift.id))
     return Array(
       Swap.others(
-        for: exercise, workout.current.lift.way, in: Library.shared.all, without: used
+        for: exercise, workout.current.lift.way, in: Library.shared.all, without: used,
+        at: log.spot
       )
       .filter { log.effect(on: Lift($0.exercise), at: .now) != .out }.prefix(count))
   }
@@ -176,6 +217,10 @@ import UserNotifications
           log.chosen = Aim(goal: goal, stretches: start.bool(forKey: "flexible"), since: .now)
         }
       }
+      if let kind = start.string(forKey: "at").flatMap(Spot.Kind.init) {
+        _ = added(.usual(kind))
+        if start.bool(forKey: "agree") { agree(to: missing) }
+      }
       if let sets = start.string(forKey: "sets").flatMap(Int.init) {
         self.start()
         for _ in 0..<sets where log.active?.isOver == false { done(left: 2) }
@@ -187,7 +232,7 @@ import UserNotifications
   /// The weight an exercise would start at.
   func opening(_ exercise: Exercise) -> Double {
     let old = log.active?.current.lift
-    return log.start(Lift(exercise, old?.way), replacing: old, now: .now).kg
+    return log.start(log.spot.lift(exercise, old?.way), replacing: old, now: .now).kg
   }
 
   #if DEBUG
@@ -327,6 +372,27 @@ extension Lift {
   var group: String { Muscle.group(main[0]) }
 }
 
+extension Lift {
+  /// Nothing that can be made heavier, so only the repetitions are chosen.
+  var isPlain: Bool { heaviest == 0 }
+  /// One step up or down among the weights there are.
+  func next(_ kg: Double, _ way: Double) -> Double {
+    if let weights { return weights.round(kg + way * step) }
+    return max(load == "body" ? 0 : step, kg + way * step)
+  }
+}
+
+extension Spot.Kind {
+  var name: String { rawValue.capitalized }
+  var symbol: String {
+    switch self {
+    case .home: "house.fill"
+    case .hotel: "suitcase.rolling.fill"
+    case .gym: "dumbbell.fill"
+    }
+  }
+}
+
 extension Pain {
   static func hasSides(_ part: String) -> Bool { !["abs", "lower-back", "neck"].contains(part) }
   /// As the body colours it.
@@ -375,7 +441,7 @@ extension Lift {
   /// A set in as few words as it takes.
   func text(kg: Double, reps: Int) -> String {
     if way == .stretch { return "\(reps) s" }
-    return load == "body" && kg == 0 ? "\(reps) reps" : "\(kg.formatted()) kg × \(reps)"
+    return kg == 0 ? "\(reps) reps" : "\(kg.formatted()) kg × \(reps)"
   }
 }
 extension Workout {

@@ -252,7 +252,10 @@ struct ExercisePage: View {
       }
     }
     .navigationTitle(exercise.name).navigationBarTitleDisplayMode(.inline)
-    .task { others = Array(Swap.others(for: exercise, in: Library.shared.all).prefix(3)) }
+    .task {
+      let found = Swap.others(for: exercise, in: Library.shared.all, at: Store.shared.log.spot)
+      others = Array(found.prefix(3))
+    }
   }
   private var credit: String? {
     guard let from = exercise.howFrom else { return nil }

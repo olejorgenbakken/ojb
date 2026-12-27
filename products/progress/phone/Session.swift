@@ -142,7 +142,7 @@ private struct SetPage: View {
             .accessibilityLabel("Set \(index + 1) done")
           if entry.lift.way == .stretch {
             Text(Workout.side(index))
-          } else {
+          } else if !entry.lift.isPlain {
             Text("\(set.kg.formatted()) kg")
           }
           Text(entry.lift.way == .stretch ? "\(set.reps) s" : "\(set.reps) reps")
@@ -154,10 +154,11 @@ private struct SetPage: View {
   }
   @ViewBuilder private func numbers(_ lift: Lift, isWarmup: Bool) -> some View {
     @Bindable var store = store
-    number(
-      store.kg.formatted(), lift.load == "body" ? "kg added" : "kg",
-      down: { store.kg = max(lift.load == "body" ? 0 : lift.step, store.kg - lift.step) },
-      up: { store.kg += lift.step })
+    if !lift.isPlain {
+      number(
+        store.kg.formatted(), lift.load == "body" ? "kg added" : "kg",
+        down: { store.kg = lift.next(store.kg, -1) }, up: { store.kg = lift.next(store.kg, 1) })
+    }
     number(
       "\(store.reps)", "reps", down: { store.reps = max(1, store.reps - 1) },
       up: { store.reps += 1 })
