@@ -46,6 +46,7 @@
 			membershipExceptions = (
 				Icons.swift,
 				Look.swift,
+				Shown.swift,
 				PrivacyInfo.xcprivacy,
 			);
 			target = 0C000000000000000000000A /* Food */;
@@ -152,7 +153,14 @@
 			);
 			target = 0C0000000000000000000005 /* Training */;
 		};
-		0C0000000000000000000015 /* reps in Training */ = {
+		0C0000000000000000000015 /* store in Progress */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				privacy.md,
+			);
+			target = 0C000000000000000000000D /* Progress */;
+		};
+		0C0000000000000000000016 /* reps in Training */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				network.bin,
@@ -163,13 +171,13 @@
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		0C0000000000000000000016 /* core */ = {
+		0C0000000000000000000017 /* core */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			name = core;
 			path = core/Sources/Training;
 			sourceTree = "<group>";
 		};
-		0C0000000000000000000017 /* shared */ = {
+		0C0000000000000000000018 /* shared */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0C0000000000000000000009 /* shared in Food */,
@@ -177,12 +185,12 @@
 			path = shared;
 			sourceTree = "<group>";
 		};
-		0C0000000000000000000018 /* phone */ = {
+		0C0000000000000000000019 /* phone */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = phone;
 			sourceTree = "<group>";
 		};
-		0C0000000000000000000019 /* watch/training */ = {
+		0C000000000000000000001A /* watch/training */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0C000000000000000000000B /* watch/training in Training */,
@@ -191,13 +199,13 @@
 			path = watch/training;
 			sourceTree = "<group>";
 		};
-		0C000000000000000000001A /* watch/food */ = {
+		0C000000000000000000001B /* watch/food */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			name = watch/food;
 			path = watch/food;
 			sourceTree = "<group>";
 		};
-		0C000000000000000000001B /* icons */ = {
+		0C000000000000000000001C /* icons */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0C000000000000000000000C /* icons in Progress */,
@@ -208,7 +216,7 @@
 			path = watch/icons;
 			sourceTree = "<group>";
 		};
-		0C000000000000000000001C /* stills */ = {
+		0C000000000000000000001D /* stills */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0C0000000000000000000010 /* stills in Food */,
@@ -216,7 +224,7 @@
 			path = stills;
 			sourceTree = "<group>";
 		};
-		0C000000000000000000001D /* body */ = {
+		0C000000000000000000001E /* body */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0C0000000000000000000011 /* body in Progress */,
@@ -225,7 +233,7 @@
 			path = body;
 			sourceTree = "<group>";
 		};
-		0C000000000000000000001E /* library */ = {
+		0C000000000000000000001F /* library */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0C0000000000000000000013 /* library in Progress */,
@@ -234,10 +242,18 @@
 			path = library;
 			sourceTree = "<group>";
 		};
-		0C000000000000000000001F /* reps */ = {
+		0C0000000000000000000020 /* store */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				0C0000000000000000000015 /* reps in Training */,
+				0C0000000000000000000015 /* store in Progress */,
+			);
+			path = store;
+			sourceTree = "<group>";
+		};
+		0C0000000000000000000021 /* reps */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0C0000000000000000000016 /* reps in Training */,
 			);
 			path = reps;
 			sourceTree = "<group>";
@@ -245,21 +261,21 @@
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		0C0000000000000000000020 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		0C0000000000000000000021 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		0C0000000000000000000022 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0C0000000000000000000023 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0C0000000000000000000024 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -269,24 +285,25 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		0C0000000000000000000023 = {
+		0C0000000000000000000025 = {
 			isa = PBXGroup;
 			children = (
-				0C0000000000000000000016 /* core */,
-				0C0000000000000000000017 /* shared */,
-				0C0000000000000000000018 /* phone */,
-				0C0000000000000000000019 /* watch/training */,
-				0C000000000000000000001A /* watch/food */,
-				0C000000000000000000001B /* icons */,
-				0C000000000000000000001C /* stills */,
-				0C000000000000000000001D /* body */,
-				0C000000000000000000001E /* library */,
-				0C000000000000000000001F /* reps */,
-				0C0000000000000000000024 /* Products */,
+				0C0000000000000000000017 /* core */,
+				0C0000000000000000000018 /* shared */,
+				0C0000000000000000000019 /* phone */,
+				0C000000000000000000001A /* watch/training */,
+				0C000000000000000000001B /* watch/food */,
+				0C000000000000000000001C /* icons */,
+				0C000000000000000000001D /* stills */,
+				0C000000000000000000001E /* body */,
+				0C000000000000000000001F /* library */,
+				0C0000000000000000000020 /* store */,
+				0C0000000000000000000021 /* reps */,
+				0C0000000000000000000026 /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		0C0000000000000000000024 /* Products */ = {
+		0C0000000000000000000026 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				0C0000000000000000000007 /* Progress.app */,
@@ -301,23 +318,23 @@
 /* Begin PBXNativeTarget section */
 		0C000000000000000000000D /* Progress */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0C0000000000000000000026 /* Build configuration list for Progress */;
+			buildConfigurationList = 0C0000000000000000000028 /* Build configuration list for Progress */;
 			buildPhases = (
-				0C0000000000000000000027 /* Sources */,
-				0C0000000000000000000020 /* Frameworks */,
-				0C0000000000000000000028 /* Resources */,
+				0C0000000000000000000029 /* Sources */,
+				0C0000000000000000000022 /* Frameworks */,
+				0C000000000000000000002A /* Resources */,
 				0C0000000000000000000006 /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				0C0000000000000000000025 /* PBXTargetDependency */,
+				0C0000000000000000000027 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				0C0000000000000000000016 /* core */,
-				0C0000000000000000000017 /* shared */,
-				0C0000000000000000000018 /* phone */,
-				0C000000000000000000001C /* stills */,
+				0C0000000000000000000017 /* core */,
+				0C0000000000000000000018 /* shared */,
+				0C0000000000000000000019 /* phone */,
+				0C000000000000000000001D /* stills */,
 			);
 			name = Progress;
 			productName = Progress;
@@ -326,21 +343,21 @@
 		};
 		0C0000000000000000000005 /* Training */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0C0000000000000000000029 /* Build configuration list for Training */;
+			buildConfigurationList = 0C000000000000000000002B /* Build configuration list for Training */;
 			buildPhases = (
-				0C000000000000000000002A /* Sources */,
-				0C0000000000000000000021 /* Frameworks */,
-				0C000000000000000000002B /* Resources */,
+				0C000000000000000000002C /* Sources */,
+				0C0000000000000000000023 /* Frameworks */,
+				0C000000000000000000002D /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				0C0000000000000000000016 /* core */,
-				0C0000000000000000000017 /* shared */,
-				0C0000000000000000000019 /* watch/training */,
-				0C000000000000000000001C /* stills */,
+				0C0000000000000000000017 /* core */,
+				0C0000000000000000000018 /* shared */,
+				0C000000000000000000001A /* watch/training */,
+				0C000000000000000000001D /* stills */,
 			);
 			name = Training;
 			productName = Training;
@@ -349,18 +366,18 @@
 		};
 		0C000000000000000000000A /* Food */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0C000000000000000000002C /* Build configuration list for Food */;
+			buildConfigurationList = 0C000000000000000000002E /* Build configuration list for Food */;
 			buildPhases = (
-				0C000000000000000000002D /* Sources */,
-				0C0000000000000000000022 /* Frameworks */,
-				0C000000000000000000002E /* Resources */,
+				0C000000000000000000002F /* Sources */,
+				0C0000000000000000000024 /* Frameworks */,
+				0C0000000000000000000030 /* Resources */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				0C000000000000000000001A /* watch/food */,
+				0C000000000000000000001B /* watch/food */,
 			);
 			name = Food;
 			productName = Food;
@@ -376,17 +393,17 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastUpgradeCheck = 2730;
 			};
-			buildConfigurationList = 0C000000000000000000002F /* Build configuration list for the project */;
+			buildConfigurationList = 0C0000000000000000000031 /* Build configuration list for the project */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
 				Base,
 			);
-			mainGroup = 0C0000000000000000000023;
+			mainGroup = 0C0000000000000000000025;
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
-			productRefGroup = 0C0000000000000000000024 /* Products */;
+			productRefGroup = 0C0000000000000000000026 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -398,21 +415,21 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		0C0000000000000000000028 /* Resources */ = {
+		0C000000000000000000002A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		0C000000000000000000002B /* Resources */ = {
+		0C000000000000000000002D /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		0C000000000000000000002E /* Resources */ = {
+		0C0000000000000000000030 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -422,21 +439,21 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		0C0000000000000000000027 /* Sources */ = {
+		0C0000000000000000000029 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		0C000000000000000000002A /* Sources */ = {
+		0C000000000000000000002C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		0C000000000000000000002D /* Sources */ = {
+		0C000000000000000000002F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -446,7 +463,7 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		0C0000000000000000000025 /* PBXTargetDependency */ = {
+		0C0000000000000000000027 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 0C0000000000000000000005 /* Training */;
 			targetProxy = 0C0000000000000000000003 /* PBXContainerItemProxy */;
@@ -454,7 +471,7 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		0C0000000000000000000030 /* Debug */ = {
+		0C0000000000000000000032 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -479,7 +496,7 @@
 			};
 			name = Debug;
 		};
-		0C0000000000000000000031 /* Release */ = {
+		0C0000000000000000000033 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -503,61 +520,61 @@
 			};
 			name = Release;
 		};
-		0C0000000000000000000032 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = phone/Progress.entitlements;
-				INFOPLIST_KEY_CFBundleDisplayName = Progress;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Reads the barcode on food. No picture is kept.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, and shows what was eaten.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses the place that is near. It stays on the device.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress;
-				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Debug;
-		};
-		0C0000000000000000000033 /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = phone/Progress.entitlements;
-				INFOPLIST_KEY_CFBundleDisplayName = Progress;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Reads the barcode on food. No picture is kept.";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, and shows what was eaten.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses the place that is near. It stays on the device.";
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress;
-				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
-			};
-			name = Release;
-		};
 		0C0000000000000000000034 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = watch/training/Training.entitlements;
-				INFOPLIST_FILE = watch/training/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = Training;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "Puts heart rate and energy in the workout that is saved.";
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each session as a workout, and keeps counting with the wrist down.";
-				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. It stays on the watch.";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = party.lmfaole.progress;
-				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.watchkitapp;
-				SDKROOT = watchos;
-				SKIP_INSTALL = YES;
-				TARGETED_DEVICE_FAMILY = 4;
+				CODE_SIGN_ENTITLEMENTS = phone/Progress.entitlements;
+				INFOPLIST_KEY_CFBundleDisplayName = Progress;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Reads the barcode on food. No picture is kept.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, and shows what was eaten.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses the place that is near. It stays on the device.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
 		};
 		0C0000000000000000000035 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = phone/Progress.entitlements;
+				INFOPLIST_KEY_CFBundleDisplayName = Progress;
+				INFOPLIST_KEY_NSCameraUsageDescription = "Reads the barcode on food. No picture is kept.";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, and shows what was eaten.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses the place that is near. It stays on the device.";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		0C0000000000000000000036 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = watch/training/Training.entitlements;
+				INFOPLIST_FILE = watch/training/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Training;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Puts heart rate and energy in the workout that is saved.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each session as a workout, and keeps counting with the wrist down.";
+				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. It stays on the watch.";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = party.lmfaole.progress;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.watchkitapp;
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 4;
+			};
+			name = Debug;
+		};
+		0C0000000000000000000037 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = watch/training/Training.entitlements;
 				INFOPLIST_FILE = watch/training/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Training;
@@ -573,7 +590,7 @@
 			};
 			name = Release;
 		};
-		0C0000000000000000000036 /* Debug */ = {
+		0C0000000000000000000038 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = watch/food/Food.entitlements;
@@ -588,7 +605,7 @@
 			};
 			name = Debug;
 		};
-		0C0000000000000000000037 /* Release */ = {
+		0C0000000000000000000039 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = watch/food/Food.entitlements;
@@ -606,16 +623,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		0C000000000000000000002F /* Build configuration list for the project */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				0C0000000000000000000030 /* Debug */,
-				0C0000000000000000000031 /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		0C0000000000000000000026 /* Build configuration list for Progress */ = {
+		0C0000000000000000000031 /* Build configuration list for the project */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				0C0000000000000000000032 /* Debug */,
@@ -624,7 +632,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		0C0000000000000000000029 /* Build configuration list for Training */ = {
+		0C0000000000000000000028 /* Build configuration list for Progress */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				0C0000000000000000000034 /* Debug */,
@@ -633,11 +641,20 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		0C000000000000000000002C /* Build configuration list for Food */ = {
+		0C000000000000000000002B /* Build configuration list for Training */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				0C0000000000000000000036 /* Debug */,
 				0C0000000000000000000037 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0C000000000000000000002E /* Build configuration list for Food */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0C0000000000000000000038 /* Debug */,
+				0C0000000000000000000039 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

@@ -177,18 +177,20 @@ struct ExercisePage: View {
   var body: some View {
     let family = Library.shared.family(of: exercise)
     List {
-      Section {
-        Lift(exercise).stage()
-          .fills(CGRect(x: 24, y: 120, width: page.width - 48, height: page.height * 0.8 - 200))
-          .frame(width: page.width, height: page.height * 0.8)
-          .mask {
-            LinearGradient(
-              stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
-              startPoint: .top, endPoint: .bottom)
-          }
-          .frame(maxWidth: .infinity).listRowInsets(EdgeInsets())
-          .listRowBackground(Color.clear).listRowSeparator(.hidden)
-      }.listSectionMargins(.all, 0)
+      if Lift(exercise).hasStage {
+        Section {
+          Lift(exercise).stage()
+            .fills(CGRect(x: 24, y: 120, width: page.width - 48, height: page.height * 0.8 - 200))
+            .frame(width: page.width, height: page.height * 0.8)
+            .mask {
+              LinearGradient(
+                stops: [.init(color: .black, location: 0.85), .init(color: .clear, location: 1)],
+                startPoint: .top, endPoint: .bottom)
+            }
+            .frame(maxWidth: .infinity).listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear).listRowSeparator(.hidden)
+        }.listSectionMargins(.all, 0)
+      }
       Section {
         let columns = textSize.isAccessibilitySize ? 2 : 4
         LazyVGrid(
@@ -269,7 +271,8 @@ struct ExercisePage: View {
       }.listRowBackground(Color.lit)
     }
     .onScene().scrollContentBackground(.hidden).background { SceneColour().ignoresSafeArea() }
-    .contentMargins(.top, 0).ignoresSafeArea(edges: .top).scrollEdgeEffectStyle(.soft, for: .top)
+    .contentMargins(.top, 0).ignoresSafeArea(edges: Lift(exercise).hasStage ? .top : [])
+    .scrollEdgeEffectStyle(.soft, for: .top)
     .onGeometryChange(for: CGSize.self) {
       $0.size
     } action: {

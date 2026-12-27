@@ -218,6 +218,11 @@ import UserNotifications
     await Library.shared.load()
     #if DEBUG
       let start = UserDefaults.standard
+      if start.bool(forKey: "new") {
+        isPretending = true
+        log = Log()
+        start.removeObject(forKey: "welcomed")
+      }
       if start.bool(forKey: "example") {
         pretend()
         if let goal = start.string(forKey: "aim").flatMap(Goal.init) {
@@ -264,8 +269,15 @@ private enum Bell {
     center.removePendingNotificationRequests(withIdentifiers: [id])
     guard let date, date > .now, !UserDefaults.standard.bool(forKey: "quiet") else { return }
     let lift = Store.shared.active?.current.lift.name ?? ""
+    let isRest = Store.shared.active?.restUntil == date
     Task {
+      // The hands are busy during a stretch, so the question waits for a rest.
+      if !isRest {
+        guard await center.notificationSettings().authorizationStatus != .notDetermined
+        else { return }
+      }
       guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true,
+        date > .now,
         Store.shared.active?.restUntil == date || Store.shared.hold?.until == date
       else { return }
       let content = UNMutableNotificationContent()
@@ -376,6 +388,8 @@ extension Lift {
     let telling = (main + helps).first { $0 != "deltoids" } ?? ""
     return telling != "triceps" && Self.behind.contains(telling)
   }
+  /// Without a movement there is only the body to look at.
+  var hasStage: Bool { move != nil || Shown.body.isOn }
   /// The movement when there is one, or else the muscles it trains.
   func stage(kg: Double? = nil) -> Stage {
     let place = Store.shared.log.spot
@@ -426,16 +440,18 @@ extension Pain {
   /// As the body colours it.
   var key: String { isLeft.map { ($0 ? "left " : "right ") + part } ?? part }
   var name: String {
-    let word =
-      [
-        "deltoids": "shoulder", "gluteal": "glute", "calves": "calf", "knees": "knee",
-        "quadriceps": "thigh", "forearm": "forearm", "tibialis": "shin",
-      ][part] ?? part.replacing("-", with: " ")
-    return isLeft.map { ($0 ? "Left " : "Right ") + word }
+    isLeft.map { ($0 ? "Left " : "Right ") + word }
       ?? word.prefix(1).uppercased() + word.dropFirst()
   }
+  private var word: String {
+    [
+      "deltoids": "shoulder", "gluteal": "glute", "calves": "calf", "knees": "knee",
+      "quadriceps": "thigh", "forearm": "forearm", "tibialis": "shin",
+    ][part] ?? part.replacing("-", with: " ")
+  }
   var mark: Mark {
-    .muscle(part == "knees" ? "Knees" : Muscle.group(part))
+    if !Shown.body.isOn { return .muscle(word.prefix(1).uppercased() + word.dropFirst()) }
+    return .muscle(part == "knees" ? "Knees" : Muscle.group(part))
   }
 }
 extension Pain.Level {

@@ -13,6 +13,8 @@ import WatchKit
           if let question = Store.shared.question { Question(change: question).tag(2) }
           Rested().tag(1)
           Places().tag(3)
+          List { Shown.Switches([.body]) }.tag(4).navigationTitle("Shown")
+            .containerBackground(Color.go.gradient.opacity(0.35), for: .tabView)
         }.tabViewStyle(.verticalPage)
           .defaultScrollAnchor(.top)
           .navigationDestination(isPresented: $training) { SessionPage { training = false } }
@@ -39,15 +41,16 @@ struct Ready: View {
           Text(workout.name).font(.title3.weight(.semibold)).fixedSize(
             horizontal: false, vertical: true)
           Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(4)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(.secondary).fixedSize()
           if workout.isEasy {
             Label("Easy", systemImage: "leaf.fill").labelIconToTitleSpacing(4)
               .foregroundStyle(.secondary)
           }
         }.layoutPriority(1)
         Spacer(minLength: 0)
-        if workout.plan == 0 {
-          Image(uiImage: Picture.named("ready")).resizable().scaledToFit().frame(maxWidth: 100)
+        if workout.plan == 0, Shown.body.isOn {
+          Image(uiImage: Picture.named("ready")).resizable().scaledToFit()
+            .frame(minWidth: 84, maxWidth: 100)
             .mask {
               LinearGradient(
                 stops: [.init(color: .black, location: 0.65), .init(color: .clear, location: 1)],
@@ -65,14 +68,21 @@ struct Ready: View {
     .containerBackground(Color.go.gradient.opacity(0.35), for: .tabView)
     .toolbar {
       ToolbarItemGroup(placement: .bottomBar) {
-        HStack(spacing: 5) {
-          Icon(
-            .muscle(workout?.leastRested(store.log) ?? "Chest"), size: 34,
-            status: rested > 0.8 ? .good : .near)
-          Text(rested, format: .percent.precision(.fractionLength(0)))
+        // Everything is rested before the first session, so the goal it was made for is shown.
+        if store.log.isNew {
+          Label(store.log.aim.goal.name, systemImage: "target").labelIconToTitleSpacing(5)
             .font(.body.weight(.semibold)).fixedSize()
-        }.accessibilityElement(children: .ignore)
-          .accessibilityLabel("Muscles \(Int(rested * 100))% rested")
+            .accessibilityLabel("Goal, \(store.log.aim.goal.name)")
+        } else {
+          HStack(spacing: 5) {
+            Icon(
+              .muscle(workout?.leastRested(store.log) ?? "Chest"), size: 34,
+              status: rested > 0.8 ? .good : .near)
+            Text(rested, format: .percent.precision(.fractionLength(0)))
+              .font(.body.weight(.semibold)).fixedSize()
+          }.accessibilityElement(children: .ignore)
+            .accessibilityLabel("Muscles \(Int(rested * 100))% rested")
+        }
         Spacer()
         Button("Start", systemImage: "play.fill") {
           store.start()
@@ -229,7 +239,7 @@ struct SessionPage: View {
           }
         }
       }.tag(0)
-      if let workout = store.active, !workout.isOver {
+      if let workout = store.active, !workout.isOver, workout.current.lift.hasStage {
         FullStage(stage: workout.current.lift.stage(kg: store.kg))
           .id(workout.current.lift.id).tag(1)
           .navigationTitle { Text(workout.current.lift.name).foregroundStyle(.white) }
@@ -369,7 +379,9 @@ struct Finished: View {
     let trained = workout.trained
     VStack(spacing: 10) {
       HStack {
-        Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35)
+        if Shown.body.isOn {
+          Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35)
+        }
         VStack(alignment: .leading, spacing: 6) {
           fact("square.stack.3d.up.fill", .go, workout.sets, "Sets")
           fact("trophy.fill", .yellow, records, "Records")
@@ -460,6 +472,9 @@ struct SetPage: View {
             .labelStyle(.iconOnly).font(.title3.weight(.semibold))
             .buttonStyle(.borderedProminent).foregroundStyle(Color.onGo)
             .handGestureShortcut(.primaryAction)
+          }
+          if isAsked, store.log.hasNeverAnswered {
+            Text("Left: reps still possible").font(.sans(13, .caption)).foregroundStyle(.secondary)
           }
         }
         // What does not fit goes below, never up under the title.
@@ -555,11 +570,16 @@ private struct Dial: View {
       HStack(spacing: 3) {
         if isCounted { Image(systemName: "applewatch.radiowaves.left.and.right") }
         Text(unit)
+        // What the crown changes. Two symbols do not fit.
+        if field == unit, !isCounted { Image(systemName: "digitalcrown.arrow.clockwise.fill") }
       }.font(.sans(13, .caption)).foregroundStyle(.secondary)
     }
     .padding(.vertical, 4).frame(maxWidth: .infinity, maxHeight: 76).background(
       Color(white: field == unit ? 0.22 : 0.1), in: .rect(cornerRadius: 18)
     )
+    .overlay {
+      if field == unit { RoundedRectangle(cornerRadius: 18).strokeBorder(Color.go, lineWidth: 2) }
+    }
     .focusable().focused($field, equals: unit)
     .digitalCrownRotation(
       $value, from: range.lowerBound, through: range.upperBound, by: step, sensitivity: .low
