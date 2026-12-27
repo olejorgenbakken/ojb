@@ -1,32 +1,51 @@
 #!/bin/bash
-# Builds the sketch and opens it in the booted simulator: run.sh phone|watch
+# Builds the sketch and opens it in the booted simulator: run.sh phone|training|food|watch
+# The last one is both apps for Apple Watch.
 # What follows is passed to the app, such as: run.sh phone -tab training
 set -euo pipefail
 cd "$(dirname "$0")"
-kind=${1:?phone or watch}
+kind=${1:?phone, training, food or watch}
 shift
+if [ "$kind" = watch ]; then
+  ./run.sh food
+  exec ./run.sh training "$@"
+fi
+swift=(shared/*.swift) files=(../../packages/tokens/apple/Sources/OJBTokens/InstrumentSans.ttf)
+body=(body/{body.bin,bones.txt,muscles.bin,muscles.txt,swell.bin} stills/*.png)
 case $kind in
 phone)
+  name=Progress swift+=(phone/*.swift) files+=("${body[@]}")
   sdk=iphonesimulator target=arm64-apple-ios27.0-simulator device=iPhone
   extra='<key>UILaunchScreen</key><dict/><key>UIDeviceFamily</key><array><integer>1</integer></array>'
   ;;
-watch)
+training | food)
+  name=Training swift+=(watch/training/*.swift) files+=("${body[@]}")
+  [ "$kind" = training ] || name=Food swift=(shared/{Icons,Look}.swift watch/food/*.swift) files=("${files[0]}")
   sdk=watchsimulator target=arm64-apple-watchos27.0-simulator device='Apple Watch'
   extra='<key>WKApplication</key><true/><key>WKWatchOnly</key><true/><key>UIDeviceFamily</key><array><integer>4</integer></array>'
   ;;
 *)
-  echo "phone or watch, not $kind" >&2
+  echo "phone, training, food or watch, not $kind" >&2
   exit 1
   ;;
 esac
 id=party.lmfaole.progress.sketch.$kind
-app=build/$kind/Progress.app
+app=build/$kind/$name.app
 rm -rf "$app"
 mkdir -p "$app"
-xcrun -sdk $sdk swiftc -swift-version 6 -default-isolation MainActor -target $target -O -parse-as-library shared/*.swift "$kind"/*.swift -o "$app/Progress"
-cp ../../packages/tokens/apple/Sources/OJBTokens/InstrumentSans.ttf body/{body.bin,bones.txt,muscles.bin,muscles.txt} stills/*.png "$app/"
+xcrun -sdk $sdk swiftc -swift-version 6 -default-isolation MainActor -target $target -O -parse-as-library "${swift[@]}" -o "$app/$name"
+cp "${files[@]}" "$app/"
+icon=
+if [ -f "watch/icons/$kind.png" ]; then
+  set=build/$kind/Icons.xcassets/AppIcon.appiconset
+  mkdir -p "$set"
+  cp "watch/icons/$kind.png" "$set/icon.png"
+  echo '{"images":[{"filename":"icon.png","idiom":"universal","platform":"watchos","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' >"$set/Contents.json"
+  xcrun actool "build/$kind/Icons.xcassets" --compile "$app" --platform watchsimulator --minimum-deployment-target 27.0 --app-icon AppIcon --output-partial-info-plist "build/$kind/icon.plist" >/dev/null
+  icon='<key>CFBundleIcons</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconName</key><string>AppIcon</string></dict></dict><key>CFBundleIconName</key><string>AppIcon</string>'
+fi
 cat >"$app/Info.plist" <<PLIST
-<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>$id</string><key>CFBundleExecutable</key><string>Progress</string><key>CFBundleName</key><string>Progress</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1</string><key>CFBundleVersion</key><string>1</string><key>MinimumOSVersion</key><string>27.0</string>$extra</dict></plist>
+<?xml version="1.0"?><plist version="1.0"><dict><key>CFBundleIdentifier</key><string>$id</string><key>CFBundleExecutable</key><string>$name</string><key>CFBundleName</key><string>$name</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1</string><key>CFBundleVersion</key><string>1</string><key>MinimumOSVersion</key><string>27.0</string>$icon$extra</dict></plist>
 PLIST
 codesign -s - --force "$app" 2>/dev/null
 udid=$(xcrun simctl list devices booted | grep "$device" | grep -oE '[0-9A-F-]{36}' | head -1)

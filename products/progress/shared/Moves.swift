@@ -21,8 +21,23 @@ struct Move {
   var name: String, from: Pose, to: Pose, kit: Kit = .none
   var bench: Float?  // the slope of the back rest
   var main: [String], helps: [String]
-  var turn: Float = 0.7, look = V3(0, 0, 0), size: Float = 9
+  var turn: Float = 0.7
   var lower = 2.2, lift = 1.2  // seconds
+  /// What to lift today.
+  var kg: Double {
+    switch name {
+    case "Bench press": 82.5
+    case "Incline press": 32
+    case "Dumbbell bench press": 36
+    case "Curl": 14
+    case "Hammer curl": 16
+    case "Lateral raise": 10
+    case "Triceps pushdown": 35
+    case "Squat": 110
+    case "Romanian deadlift": 90
+    default: 70
+    }
+  }
 }
 
 private func about(_ x: V3, _ degrees: Float) -> Turn { Turn(angle: degrees * .pi / 180, axis: x) }
@@ -282,65 +297,112 @@ extension Turn {
 }
 
 /// What is held and what is leaned on.
+/// A plate as in competitions: the colour says the weight, and so does the size.
+struct Plate: Equatable {
+  var kg: Double, radius: CGFloat, thick: CGFloat, ink: Ink
+  static let all = [
+    Plate(
+      kg: 25, radius: 2.25, thick: 0.62, ink: Ink(red: 0.72, green: 0.16, blue: 0.15, alpha: 1)),
+    Plate(
+      kg: 20, radius: 2.25, thick: 0.52, ink: Ink(red: 0.13, green: 0.32, blue: 0.68, alpha: 1)),
+    Plate(kg: 15, radius: 2.0, thick: 0.44, ink: Ink(red: 0.86, green: 0.63, blue: 0.10, alpha: 1)),
+    Plate(
+      kg: 10, radius: 1.65, thick: 0.38, ink: Ink(red: 0.14, green: 0.45, blue: 0.29, alpha: 1)),
+    Plate(kg: 5, radius: 1.2, thick: 0.32, ink: Ink(white: 0.82, alpha: 1)),
+    Plate(
+      kg: 2.5, radius: 0.95, thick: 0.26, ink: Ink(red: 0.72, green: 0.16, blue: 0.15, alpha: 1)),
+    Plate(kg: 1.25, radius: 0.75, thick: 0.2, ink: Ink(white: 0.6, alpha: 1)),
+  ]
+  /// What goes on each side of a 20 kg bar, heaviest first.
+  static func each(side total: Double) -> [Plate] {
+    var left = max(0, total - 20) / 2
+    var plates: [Plate] = []
+    for plate in all {
+      while left >= plate.kg, plates.count < 7 {
+        plates.append(plate)
+        left -= plate.kg
+      }
+    }
+    return plates
+  }
+}
+
 final class Gear {
   let root = SCNNode()
   private(set) var nodes: [SCNNode] = []
   private let kit: Kit
-  init(_ move: Move) {
+  private var plates: [Plate] = [], rings: [[SCNNode]] = [], heads: [SCNNode] = []
+
+  private static func shape(_ g: SCNGeometry, _ ink: Ink, metal: Bool = false) -> SCNNode {
+    let m = SCNMaterial()
+    m.lightingModel = .physicallyBased
+    m.diffuse.contents = ink
+    m.roughness.contents = metal ? 0.32 : 0.5
+    m.metalness.contents = metal ? 0.7 : 0
+    g.materials = [m]
+    return SCNNode(geometry: g)
+  }
+  private static func lying(_ node: SCNNode, _ x: Float) -> SCNNode {
+    node.simdOrientation = about(V3(0, 0, 1), 90)
+    node.simdPosition.x = x
+    return node
+  }
+  private static let steel = Ink(white: 0.82, alpha: 1), rubber = Ink(white: 0.2, alpha: 1)
+
+  init(_ move: Move, kg: Double) {
     kit = move.kit
-    func shape(_ g: SCNGeometry, _ white: CGFloat) -> SCNNode {
-      let m = SCNMaterial()
-      m.lightingModel = .physicallyBased
-      m.diffuse.contents = Ink(white: white, alpha: 1)
-      m.roughness.contents = 0.45
-      m.metalness.contents = 0.2
-      g.materials = [m]
-      return SCNNode(geometry: g)
-    }
-    func lying(_ g: SCNGeometry, _ white: CGFloat, _ x: Float) -> SCNNode {
-      let n = shape(g, white)
-      n.simdOrientation = about(V3(0, 0, 1), 90)
-      n.simdPosition.x = x
-      return n
-    }
     switch kit {
     case .none: break
     case .barbell:
       let bar = SCNNode()
-      bar.addChildNode(lying(SCNCylinder(radius: 0.14, height: 21), 0.75, 0))
-      for k in [Float(-1), 1] {
-        for (r, w, x) in [(2.25, 0.42, 7.2), (1.7, 0.3, 7.62)] as [(CGFloat, CGFloat, Float)] {
-          let plate = SCNTube(innerRadius: 0.24, outerRadius: r, height: w)
-          plate.radialSegmentCount = 64
-          bar.addChildNode(lying(plate, 0.2, x * k))
-        }
+      bar.addChildNode(
+        Self.lying(Self.shape(SCNCylinder(radius: 0.14, height: 13), Self.steel, metal: true), 0))
+      for side in [Float(-1), 1] {
+        let sleeve = SCNCylinder(radius: 0.25, height: 4)
+        bar.addChildNode(
+          Self.lying(Self.shape(sleeve, Self.steel, metal: true), side * 8.5))
+        let stop = SCNCylinder(radius: 0.4, height: 0.2)
+        bar.addChildNode(Self.lying(Self.shape(stop, Self.steel, metal: true), side * 6.5))
       }
       nodes = [bar]
     case .dumbbells:
       nodes = [0, 1].map { _ in
-        let d = SCNNode()
-        let handle = shape(SCNCylinder(radius: 0.16, height: 1.6), 0.75)
-        d.addChildNode(handle)
-        for k in [Float(-1), 1] {
-          let c = SCNCylinder(radius: 0.62, height: 0.75)
-          let end = shape(c, 0.2)
-          end.simdPosition.y = 1.05 * k
-          d.addChildNode(end)
+        let dumbbell = SCNNode()
+        dumbbell.addChildNode(
+          Self.shape(SCNCylinder(radius: 0.16, height: 1.5), Self.steel, metal: true))
+        for side in [Float(-1), 1] {
+          let head = SCNNode()
+          let block = SCNCylinder(radius: 1, height: 1)
+          block.radialSegmentCount = 48
+          let end = Self.shape(block, Self.rubber)
+          end.simdPosition.y = side * 0.5
+          let cap = Self.shape(
+            SCNCylinder(radius: 0.62, height: 0.04), Self.steel, metal: true)
+          cap.simdPosition.y = side * 1.0
+          head.addChildNode(end)
+          head.addChildNode(cap)
+          head.simdPosition.y = side * 0.68
+          heads.append(head)
+          dumbbell.addChildNode(head)
         }
-        return d
+        return dumbbell
       }
     case .cable:
       let bar = SCNNode()
-      bar.addChildNode(lying(SCNCapsule(capRadius: 0.17, height: 5), 0.75, 0))
-      let rope = shape(SCNCylinder(radius: 0.06, height: 16), 0.6)
+      bar.addChildNode(
+        Self.lying(Self.shape(SCNCapsule(capRadius: 0.17, height: 5), Self.steel, metal: true), 0))
+      let rope = Self.shape(SCNCylinder(radius: 0.06, height: 16), Ink(white: 0.6, alpha: 1))
       rope.simdPosition = V3(0, 8, 0)
+      rope.name = "rope"
       bar.addChildNode(rope)
       nodes = [bar]
     }
+    load(kg)
     nodes.forEach(root.addChildNode)
     if let slope = move.bench {
       func pad(_ long: CGFloat, _ at: V3, _ angle: Float) {
-        let n = shape(SCNBox(width: 2.8, height: 0.7, length: long, chamferRadius: 0.3), 0.2)
+        let n = Self.shape(
+          SCNBox(width: 2.8, height: 0.7, length: long, chamferRadius: 0.3), Self.rubber)
         n.simdPosition = at
         n.simdOrientation = about(V3(1, 0, 0), angle)
         root.addChildNode(n)
@@ -350,11 +412,109 @@ final class Gear {
       pad(3, V3(0, top - 0.35, 0.6), 0)
       pad(8, V3(0, top - 0.35, -0.9) + back * 4, slope)
       for z in [Float(0.8), -5.5] {
-        let leg = shape(SCNBox(width: 0.5, height: 3.9, length: 0.5, chamferRadius: 0.1), 0.3)
+        let leg = Self.shape(
+          SCNBox(width: 0.5, height: 3.9, length: 0.5, chamferRadius: 0.1),
+          Ink(white: 0.34, alpha: 1))
         leg.simdPosition = V3(0, -6.2, z)
         root.addChildNode(leg)
       }
     }
+  }
+  /// Puts on what the weight asks for. What is already right stays, and the rest slides off and on.
+  func load(_ kg: Double, over seconds: Double = 0) {
+    if kit == .dumbbells {
+      let size = Float(cbrt(max(kg, 1) / 36))
+      slide(seconds) {
+        for head in heads { head.simdScale = V3(0.86 * size, 1.05 * size, 0.86 * size) }
+      }
+      return
+    }
+    guard kit == .barbell, let bar = nodes.first else { return }
+    let wanted = Plate.each(side: kg)
+    var same = 0
+    while same < min(plates.count, wanted.count), plates[same] == wanted[same] { same += 1 }
+    for pair in rings[same...] {
+      slide(seconds * 0.6) {
+        for ring in pair {
+          ring.simdPosition.x += ring.simdPosition.x > 0 ? 3 : -3
+          ring.opacity = 0
+        }
+      } then: {
+        pair.forEach { $0.removeFromParentNode() }
+      }
+    }
+    rings.removeLast(rings.count - same)
+    var out = 6.62 + wanted[..<same].reduce(0) { $0 + Float($1.thick) + 0.03 }
+    for plate in wanted[same...] {
+      let place = out + Float(plate.thick) / 2
+      let pair = [Float(-1), 1].map { side -> SCNNode in
+        let ring = SCNNode()
+        let disc = SCNTube(innerRadius: 0.26, outerRadius: plate.radius, height: plate.thick * 0.8)
+        disc.radialSegmentCount = 72
+        let rim = SCNTube(
+          innerRadius: plate.radius * 0.82, outerRadius: plate.radius, height: plate.thick)
+        rim.radialSegmentCount = 72
+        let hub = SCNTube(innerRadius: 0.26, outerRadius: 0.5, height: plate.thick * 1.02)
+        ring.addChildNode(Self.shape(disc, plate.ink))
+        ring.addChildNode(Self.shape(rim, plate.ink))
+        ring.addChildNode(Self.shape(hub, Self.steel, metal: true))
+        bar.addChildNode(Self.lying(ring, side * (seconds > 0 ? place + 3 : place)))
+        if seconds > 0 { ring.opacity = 0 }
+        return ring
+      }
+      if seconds > 0 {
+        SCNTransaction.flush()
+        slide(seconds) {
+          for (side, ring) in zip([Float(-1), 1], pair) {
+            ring.simdPosition.x = side * place
+            ring.opacity = 1
+          }
+        }
+      }
+      rings.append(pair)
+      out += Float(plate.thick) + 0.03
+    }
+    plates = wanted
+  }
+  private func slide(
+    _ seconds: Double, _ change: () -> Void, then: (@Sendable @MainActor () -> Void)? = nil
+  ) {
+    SCNTransaction.begin()
+    SCNTransaction.animationDuration = seconds
+    if let then { SCNTransaction.completionBlock = { Task { @MainActor in then() } } }
+    change()
+    SCNTransaction.commit()
+  }
+
+  /// How much room it takes. The rope goes up out of the picture and does not count.
+  func outline(in node: SCNNode) -> [V3] {
+    var all: [V3] = []
+    // Room for the largest plates, so the camera stays where it is when the weight changes.
+    if kit == .barbell, let bar = nodes.first {
+      for step in 0..<12 {
+        let angle = Float(step) * .pi / 6
+        for x in [Float(-8), 8] {
+          all.append(
+            node.simdConvertPosition(V3(x, cos(angle) * 2.25, sin(angle) * 2.25), from: bar))
+        }
+      }
+    }
+    root.enumerateChildNodes { part, _ in
+      guard let shape = part.geometry, part.name != "rope" else { return }
+      let (low, high) = (V3(shape.boundingBox.min), V3(shape.boundingBox.max))
+      let round = !(shape is SCNBox)
+      let corner = Float(2).squareRoot()
+      for step in 0..<(round ? 12 : 4) {
+        let angle = Float(step) * 2 * .pi / (round ? 12 : 4) + (round ? 0 : .pi / 4)
+        let reach = round ? 1 : corner
+        for y in [low.y, high.y] {
+          all.append(
+            node.simdConvertPosition(
+              V3(cos(angle) * high.x * reach, y, sin(angle) * high.z * reach), from: part))
+        }
+      }
+    }
+    return all
   }
   func paths(_ grips: [[V3]]) -> [(SCNNode, [V3])] {
     if nodes.count == 2 {
@@ -424,7 +584,7 @@ extension Move {
       palm: V3(0, 0.12, 1))
     return Move(
       name: "Bench press", from: top, to: low, kit: .barbell, bench: 0, main: ["chest"],
-      helps: ["triceps", "deltoids"], turn: 0.75, look: V3(0, -2.2, -1.8), size: 7.6)
+      helps: ["triceps", "deltoids"], turn: 0.75)
   }()
   static let incline: Move = {
     var top = lying(32)
@@ -435,7 +595,7 @@ extension Move {
       hand: V3(3.7, 0.95, -2.4), elbow: V3(1, -1, 0.3), grip: V3(0, 1, 0), palm: V3(0, 0, 1))
     return Move(
       name: "Incline press", from: top, to: low, kit: .dumbbells, bench: 32, main: ["chest"],
-      helps: ["triceps", "deltoids"], turn: 0.75, look: V3(0, -0.6, -1.6), size: 7.8)
+      helps: ["triceps", "deltoids"], turn: 0.75)
   }()
   static let curl: Move = {
     var low = Pose()
@@ -448,7 +608,7 @@ extension Move {
       grip: V3(0.05, 0.8, 0.45), palm: V3(0, 0.45, -0.8))
     return Move(
       name: "Curl", from: low, to: top, kit: .dumbbells, main: ["biceps"], helps: ["forearm"],
-      turn: 0.6, look: V3(0, 0.6, 0), size: 9.2, lower: 1.3, lift: 2.2)
+      turn: 0.6, lower: 1.3, lift: 2.2)
   }()
   static let pushdown: Move = {
     var top = Pose()
@@ -463,7 +623,7 @@ extension Move {
       grip: V3(-0.1, -0.85, 0.6), palm: V3(0, -0.6, -0.85))
     return Move(
       name: "Triceps pushdown", from: top, to: low, kit: .cable, main: ["triceps"], helps: [],
-      turn: 2.3, look: V3(0, 0.6, 0), size: 9.2, lower: 1.2, lift: 2.2)
+      turn: 2.3, lower: 1.2, lift: 2.2)
   }()
   static let raise: Move = {
     var low = Pose()
@@ -476,7 +636,7 @@ extension Move {
       grip: V3(1, -0.1, 0.4), palm: V3(-0.1, -1, 0))
     return Move(
       name: "Lateral raise", from: low, to: top, kit: .dumbbells, main: ["deltoids"],
-      helps: ["trapezius"], turn: 0.4, look: V3(0, 0.6, 0), size: 9.2, lower: 1.3, lift: 2.2)
+      helps: ["trapezius"], turn: 0.4, lower: 1.3, lift: 2.2)
   }()
   static let squat: Move = {
     var top = Pose()
@@ -500,7 +660,7 @@ extension Move {
     low.arm.palm = V3(0, -0.5, 0.85)
     return Move(
       name: "Squat", from: top, to: low, kit: .barbell, main: ["quadriceps", "gluteal"],
-      helps: ["hamstring", "adductors", "lower-back"], turn: 0.9, look: V3(0, -0.2, -0.4), size: 9.6
+      helps: ["hamstring", "adductors", "lower-back"], turn: 0.9
     )
   }()
   static let hinge: Move = {
@@ -520,7 +680,7 @@ extension Move {
     low.arm.fore = V3(0.05, -1, -0.08)
     return Move(
       name: "Romanian deadlift", from: top, to: low, kit: .barbell, main: ["hamstring", "gluteal"],
-      helps: ["lower-back", "trapezius", "forearm"], turn: 1.0, look: V3(0, 0.2, -0.4), size: 9.4)
+      helps: ["lower-back", "trapezius", "forearm"], turn: 1.0)
   }()
   static let row: Move = {
     var low = Pose()
@@ -541,7 +701,7 @@ extension Move {
       grip: V3(0, -1, 0), palm: V3(0, 0, -1))
     return Move(
       name: "Barbell row", from: low, to: top, kit: .barbell, main: ["upper-back"],
-      helps: ["biceps", "trapezius", "lower-back"], turn: 2.2, look: V3(0, 0.2, -0.4), size: 9.4,
+      helps: ["biceps", "trapezius", "lower-back"], turn: 2.2,
       lower: 1.2, lift: 2.0)
   }()
 }

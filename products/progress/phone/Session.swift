@@ -7,11 +7,18 @@ struct Session: View {
   @State private var done: [(Double, Int, String)] = [(82.5, 8, "2"), (82.5, 8, "2")]
   @State private var taken = false
   @State private var place = "Bench press"
+  @State private var search = ""
+  /// The two that fit best, until something else is asked for.
+  private var swaps: [Move] {
+    search.isEmpty
+      ? [.dumbbells, .incline]
+      : Move.all.filter { $0.name.localizedStandardContains(search) }
+  }
 
   var body: some View {
     NavigationStack {
       VStack(spacing: 0) {
-        Stage(.named(place)).frame(minHeight: 150, maxHeight: .infinity).padding(.horizontal, -20)
+        Stage(.named(place), kg: kg).frame(minHeight: 150, maxHeight: .infinity)
         HStack {
           VStack(alignment: .leading, spacing: 4) {
             Text(place).font(.sans(28, .title, bold: true))
@@ -112,22 +119,27 @@ struct Session: View {
       .sheet(isPresented: $taken) {
         NavigationStack {
           List {
-            ForEach([("Dumbbell bench press", "36"), ("Incline press", "32")], id: \.0) {
-              name, weight in
+            ForEach(swaps, id: \.name) { move in
               Button {
-                withAnimation { place = name }
+                withAnimation {
+                  place = move.name
+                  kg = move.kg
+                }
                 taken = false
               } label: {
                 HStack(spacing: 14) {
-                  Still(name: name, width: 76)
-                  Text(name).fontWeight(.medium)
+                  Still(name: move.name, width: 76)
+                  Text(move.name).fontWeight(.medium)
                   Spacer()
-                  Text("\(weight) kg").foregroundStyle(.secondary)
+                  Text("\(move.kg.formatted()) kg").foregroundStyle(.secondary)
                 }
               }.foregroundStyle(.primary)
             }
-            Button("Do it later", systemImage: "arrow.uturn.down") { taken = false }
+            if search.isEmpty {
+              Button("Do it later", systemImage: "arrow.uturn.down") { taken = false }
+            }
           }
+          .searchable(text: $search, prompt: "Exercises")
           .navigationTitle("Bench is taken").navigationBarTitleDisplayMode(.inline)
           .toolbar {
             ToolbarItem(placement: .cancellationAction) { Button(role: .close) { taken = false } }
@@ -137,6 +149,9 @@ struct Session: View {
       .onAppear {
         if ProcessInfo.processInfo.arguments.contains("-rest") { log("2") }
         if ProcessInfo.processInfo.arguments.contains("-taken") { taken = true }
+        if let start = UserDefaults.standard.string(forKey: "kg").flatMap(Double.init) {
+          kg = start
+        }
       }
     }
   }

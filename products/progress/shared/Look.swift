@@ -33,3 +33,11 @@ extension Font {
       : .system(style, weight: bold ? .semibold : .regular)
   }
 }
+
+enum Picture {
+  static func named(_ name: String) -> UIImage {
+    Bundle.main.url(forResource: name, withExtension: "png").flatMap {
+      UIImage(contentsOfFile: $0.path)
+    } ?? UIImage()
+  }
+}

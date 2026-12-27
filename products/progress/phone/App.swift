@@ -3,7 +3,6 @@ import SwiftUI
 @main struct ProgressSketch: App {
   @State private var model = Model()
   @State private var tab = UserDefaults.standard.string(forKey: "tab") ?? "today"
-  @State private var search = ""
   init() {
     Look.ready
     guard UserDefaults.standard.string(forKey: "face") == "sans" else { return }
@@ -23,16 +22,6 @@ import SwiftUI
         Tab("Training", systemImage: "dumbbell", value: "training") { Training() }
         Tab("Food", systemImage: "fork.knife", value: "food") { Food() }
         Tab("Body", systemImage: "figure", value: "body") { NavigationStack { BodyPage() } }
-        Tab("Search", systemImage: "magnifyingglass", value: "search", role: .search) {
-          NavigationStack {
-            List(
-              ["Skyr", "Banana", "Chicken wrap", "Bench press", "Hack squat"].filter {
-                search.isEmpty || $0.localizedStandardContains(search)
-              }, id: \.self
-            ) { Text($0) }
-            .navigationTitle("Search").searchable(text: $search, prompt: "Food and exercises")
-          }
-        }
       }
       .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("-icons"))) {
         IconSheet()

@@ -110,6 +110,41 @@ for (const f of F) {
   });
 }
 N.forEach((n, i) => (N[i] = norm(n)));
+// The figure has a head but no face: it shows a movement, not a person. Every point of the
+// measured head is moved out to one smooth shape, a skull that narrows to a chin.
+const middle = [0, 8.2, 0.52];
+const skull = ([x, y, z]) => {
+  const down = Math.max(0, -y / 1.2);
+  return Math.hypot(
+    x / (0.77 * (1 - 0.15 * down ** 2)),
+    y / (y > 0 ? 1.08 : 1.2),
+    (z - 0.22 * down ** 2) / (1.0 - 0.18 * down ** 2),
+  );
+};
+const headed = V.map((_, i) => {
+  const k = Math.min(1, Math.max(0, ((w[i][id.head] ?? 0) - 0.25) / 0.6));
+  return k * k * (3 - 2 * k);
+});
+const smooth = V.map((p, i) => {
+  if (!headed[i]) {
+    return p;
+  }
+  const d = norm(sub(p, middle));
+  let near = 0,
+    far = 3;
+  for (let n = 0; n < 30; n++) {
+    const half = (near + far) / 2;
+    if (skull(mul(d, half)) < 1) {
+      near = half;
+    } else {
+      far = half;
+    }
+  }
+  return plus(
+    mul(p, 1 - headed[i]),
+    mul(plus(middle, mul(d, near)), headed[i]),
+  );
+});
 const key = new Map(),
   vs = [],
   tri = [];
@@ -143,30 +178,6 @@ const top4 = (v) => {
   }
   return a;
 };
-const fl = [],
-  bi = [];
-for (const [v] of vs) {
-  fl.push(...V[v]);
-}
-for (const [v] of vs) {
-  fl.push(...N[v]);
-}
-for (const q of vs) {
-  fl.push(T[q[1]][0], 1 - T[q[1]][1]);
-}
-for (const [v] of vs) {
-  const a = top4(v);
-  a.forEach((x) => fl.push(x[1]));
-  a.forEach((x) => bi.push(x[0]));
-}
-const out = Buffer.concat([
-  Buffer.from(new Int32Array([vs.length, tri.length]).buffer),
-  Buffer.from(new Float32Array(fl).buffer),
-  Buffer.from(new Uint8Array(bi)),
-  Buffer.from(new Uint8Array((4 - (bi.length % 4)) % 4)),
-  Buffer.from(new Uint32Array(tri).buffer),
-]);
-writeFileSync("body.bin", out);
 const heads = Object.fromEntries(S.map((b) => [b[0], head(b[2])]));
 for (const s of ["L", "R"]) {
   heads["thigh" + s] = head("upperleg02." + s);
@@ -338,7 +349,7 @@ function muscle(p, n, b) {
       ? M.forearm
       : 0;
   }
-  const arm = bone === "arm" || (y > 4.4 && x > 1.72 + 0.24 * (6.3 - y));
+  const arm = y > 4.4 ? x > 1.72 + 0.24 * (6.3 - y) : bone === "arm";
   if (arm) {
     const [t, a] = cyl(A, q);
     if (
@@ -349,10 +360,10 @@ function muscle(p, n, b) {
       const g = [54, 106].some((k) => Math.abs(a - k) < 2.6 - t * 4 && t > 0.1);
       return g ? 0 : M.deltoids;
     }
-    if (blob(t, a, 0.66, 2, 0.3, 56)) {
+    if (blob(t, a, 0.62, 2, 0.36, 60)) {
       return M.biceps;
     }
-    if (blob(t, a, 0.55, 150, 0.34, 33) || blob(t, a, 0.58, 214, 0.34, 28)) {
+    if (blob(t, a, 0.55, 146, 0.38, 38) || blob(t, a, 0.58, 214, 0.38, 32)) {
       return M.triceps;
     }
     return 0;
@@ -440,7 +451,8 @@ function muscle(p, n, b) {
   return 0;
 }
 const Q = 2048,
-  img = new Uint8Array(Q * Q);
+  img = new Uint8Array(Q * Q),
+  skin = new Uint8Array(Q * Q);
 const dom = (v) => top4(v)[0][0];
 for (let i = 0; i < tri.length; i += 3) {
   const c = [0, 1, 2].map((k) => vs[tri[i + k]]),
@@ -467,6 +479,7 @@ for (let i = 0; i < tri.length; i += 3) {
         continue;
       }
       const inn = Math.min(a, b, g) >= 0;
+      skin[y * Q + x] = 1;
       if (!inn && img[y * Q + x]) {
         continue;
       }
@@ -487,3 +500,200 @@ for (let i = 0; i < tri.length; i += 3) {
 }
 writeFileSync("muscles.bin", img);
 writeFileSync("muscles.txt", names.join("\n"));
+
+// How far it is to the edge of the muscle, which gives every muscle its swell and its furrow.
+const HALF = 1024,
+  far = new Float32Array(HALF * HALF).fill(1e3),
+  label = (x, y) => img[(y * Q + x) * 2],
+  covered = (x, y) => skin[(y * Q + x) * 2];
+for (let y = 1; y < HALF - 1; y++) {
+  for (let x = 1; x < HALF - 1; x++) {
+    for (const [i, j] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      if (
+        covered(x, y) &&
+        covered(x + i, y + j) &&
+        label(x, y) !== label(x + i, y + j)
+      ) {
+        far[y * HALF + x] = 0.5;
+      }
+    }
+  }
+}
+const pass = (from, to, step) => {
+  for (let y = from; y !== to; y += step) {
+    for (let x = from; x !== to; x += step) {
+      const spot = y * HALF + x;
+      far[spot] = Math.min(
+        far[spot],
+        far[spot - step] + 1,
+        far[spot - step * HALF] + 1,
+        far[spot - step * HALF - step] + Math.SQRT2,
+        far[spot - step * HALF + step] + Math.SQRT2,
+      );
+    }
+  }
+};
+pass(1, HALF - 1, 1);
+pass(HALF - 2, 0, -1);
+let swell = new Float32Array(HALF * HALF);
+for (let y = 0; y < HALF; y++) {
+  for (let x = 0; x < HALF; x++) {
+    swell[y * HALF + x] =
+      1 - Math.exp(-far[y * HALF + x] / (label(x, y) ? 11 : 6));
+  }
+}
+// Rounds off the ridges, without letting what is outside the skin in.
+const soften = (from, step) => {
+  const to = new Float32Array(from);
+  for (let y = 4; y < HALF - 4; y++) {
+    for (let x = 4; x < HALF - 4; x++) {
+      if (!covered(x, y)) {
+        continue;
+      }
+      let sum = 0,
+        count = 0;
+      for (let k = -3; k <= 3; k++) {
+        const i = step === 1 ? k : 0,
+          j = step === 1 ? 0 : k;
+        if (covered(x + i, y + j)) {
+          sum += from[(y + j) * HALF + x + i];
+          count++;
+        }
+      }
+      to[y * HALF + x] = sum / count;
+    }
+  }
+  return to;
+};
+for (let round = 0; round < 3; round++) {
+  swell = soften(soften(swell, 1), HALF);
+}
+// Carries on past the edge of each piece of skin, so no seam shows where two pieces meet.
+const known = Uint8Array.from({ length: HALF * HALF }, (_, i) =>
+  covered(i % HALF, Math.floor(i / HALF)) ? 1 : 0,
+);
+for (let round = 0; round < 8; round++) {
+  const found = [];
+  for (let i = HALF; i < known.length - HALF; i++) {
+    const near = known[i]
+      ? []
+      : [i - 1, i + 1, i - HALF, i + HALF].filter((j) => known[j]);
+    if (near.length > 0) {
+      found.push([i, near.reduce((sum, j) => sum + swell[j], 0) / near.length]);
+    }
+  }
+  for (const [i, value] of found) {
+    swell[i] = value;
+    known[i] = 1;
+  }
+}
+writeFileSync(
+  "swell.bin",
+  Uint8Array.from(swell, (v) => 255 * v),
+);
+
+// The source is a man of ordinary build. Each muscle grows outwards along its own swell, in
+// decimetres, so the edges between them show in the outline too. The bones stay where they are.
+const growth = {
+  chest: 0.17,
+  abs: 0.05,
+  obliques: 0.05,
+  deltoids: 0.4,
+  biceps: 0.26,
+  triceps: 0.28,
+  forearm: 0.13,
+  trapezius: 0.22,
+  "upper-back": 0.3,
+  "lower-back": 0.07,
+  gluteal: 0.12,
+  quadriceps: 0.28,
+  hamstring: 0.17,
+  adductors: 0.08,
+  calves: 0.2,
+  tibialis: 0.06,
+};
+const amount = V.map(() => [0, 0]);
+for (const [v, t] of vs) {
+  const x = Math.min(HALF - 1, Math.floor(T[t][0] * HALF)),
+    y = Math.min(HALF - 1, Math.floor((1 - T[t][1]) * HALF));
+  amount[v][0] += (growth[names[label(x, y) & 63]] ?? 0) * swell[y * HALF + x];
+  amount[v][1]++;
+}
+let more = amount.map(([sum, count]) => (count ? sum / count : 0));
+const beside = V.map(() => new Set());
+for (const f of F) {
+  f.forEach((q, i) => {
+    const next = f[(i + 1) % f.length][0];
+    beside[q[0]].add(next);
+    beside[next].add(q[0]);
+  });
+}
+for (let round = 0; round < 2; round++) {
+  more = more.map((own, i) => {
+    const near = [...beside[i]];
+    return near.length === 0
+      ? own
+      : own / 2 + near.reduce((sum, j) => sum + more[j], 0) / near.length / 2;
+  });
+}
+const grown = smooth.map((p, i) => plus(p, mul(N[i], more[i])));
+const facing = V.map(() => [0, 0, 0]);
+for (const f of F) {
+  const p = f.map((q) => grown[q[0]]);
+  const n = cross(sub(p[2], p[0]), sub(p[3] ?? p[1], p[1]));
+  f.forEach((q) => {
+    facing[q[0]] = plus(facing[q[0]], n);
+  });
+}
+const normal = V.map((_, i) => {
+  if (!headed[i]) {
+    return norm(facing[i]);
+  }
+  const d = sub(grown[i], middle);
+  const slope = [0, 1, 2].map((k) => {
+    const e = [0, 0, 0];
+    e[k] = 0.01;
+    return skull(plus(d, e)) - skull(sub(d, e));
+  });
+  return norm(
+    plus(mul(norm(facing[i]), 1 - headed[i]), mul(norm(slope), headed[i])),
+  );
+});
+const fl = [],
+  bi = [];
+for (const [v] of vs) {
+  fl.push(...grown[v]);
+}
+for (const [v] of vs) {
+  fl.push(...normal[v]);
+}
+for (const q of vs) {
+  fl.push(T[q[1]][0], 1 - T[q[1]][1]);
+}
+for (const [v] of vs) {
+  const a = top4(v);
+  a.forEach((x) => fl.push(x[1]));
+  a.forEach((x) => bi.push(x[0]));
+}
+// Lids, lips and ears fold over when they are smoothed out. What faces inwards is left out.
+const shown = [];
+for (let i = 0; i < tri.length; i += 3) {
+  const [a, b, c] = [0, 1, 2].map((k) => vs[tri[i + k]][0]);
+  const n = cross(sub(grown[b], grown[a]), sub(grown[c], grown[a]));
+  if (headed[a] + headed[b] + headed[c] < 2.4 || dot(n, normal[a]) > 0) {
+    shown.push(tri[i], tri[i + 1], tri[i + 2]);
+  }
+}
+const out = Buffer.concat([
+  Buffer.from(new Int32Array([vs.length, shown.length]).buffer),
+  Buffer.from(new Float32Array(fl).buffer),
+  Buffer.from(new Uint8Array(bi)),
+  Buffer.from(new Uint8Array((4 - (bi.length % 4)) % 4)),
+  Buffer.from(new Uint32Array(shown).buffer),
+]);
+writeFileSync("body.bin", out);

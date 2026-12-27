@@ -134,8 +134,8 @@ struct Today: View {
               [
                 "chest": .go, "biceps": .go, "triceps": .go,
                 "deltoids": .go.mix(with: .gray, by: 0.6),
-              ], look: V3(0, 4.3, 0), size: 5.1
-            ).frame(width: 176, height: 190)
+              ], turn: 0.45, above: 0
+            ).frame(width: 190, height: 230)
           }.listRowSeparator(.hidden).listRowInsets(.vertical, 0)
           ScrollView(.horizontal) {
             HStack(spacing: 8) {
@@ -294,7 +294,8 @@ struct Training: View {
             if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
               withAnimation { picked = hit.name }
             }
-          }.frame(height: 330).listRowSeparator(.hidden).listRowInsets(.vertical, 0)
+          }.frame(height: 340).padding(36).listRowInsets(.horizontal, 0).listRowSeparator(.hidden)
+            .listRowInsets(.vertical, 0)
           HStack(spacing: 0) {
             ForEach(Muscle.all) { muscle in
               Button {
@@ -307,6 +308,8 @@ struct Training: View {
                 .accessibilityAddTraits(picked == muscle.name ? .isSelected : [])
             }
           }.listRowSeparator(.hidden)
+        }.listRowBackground(Color.clear)
+        Section {
           HStack {
             Text(picked).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
             Spacer()
@@ -419,7 +422,7 @@ struct Training: View {
 
 struct Food: View {
   @Environment(Model.self) private var model
-  @State private var search = ""
+  @State private var adding = ProcessInfo.processInfo.arguments.contains("-add")
   private let week: [(String, Int, Int)] = [
     ("Tue", 2410, 2480), ("Wed", 2260, 2280), ("Thu", 2470, 2480), ("Fri", 2690, 2480),
     ("Sat", 2170, 2175), ("Sun", 2170, 2175),
@@ -488,7 +491,11 @@ struct Food: View {
       }
       .listSectionSpacing(22)
       .navigationTitle("Food")
-      .toolbar { Button("Scan", systemImage: "barcode.viewfinder") {}.tint(.primary) }
+      .toolbar {
+        Button("Scan", systemImage: "barcode.viewfinder") {}.tint(.primary)
+        Button("Add food", systemImage: "plus") { adding = true }.tint(.primary)
+      }
+      .sheet(isPresented: $adding) { AddFood().environment(model) }
     }
   }
   private var meals: [Meal] { model.next.reversed() + model.eaten }
@@ -512,6 +519,64 @@ struct Food: View {
       }
       ProgressView(value: Double(all - left), total: Double(all)).tint(.orange)
     }.accessibilityElement(children: .ignore).accessibilityLabel("\(name), \(left) grams left")
+  }
+}
+
+/// What is usually eaten at this hour comes first. Searching is for the rest.
+struct AddFood: View {
+  @Environment(Model.self) private var model
+  @Environment(\.dismiss) private var dismiss
+  @State private var search = ""
+  private static let usual = [
+    Meal(time: "Now", food: .snack, name: "Skyr and banana", kcal: 260, protein: 24),
+    Meal(time: "Now", food: .evening, name: "Cottage cheese and berries", kcal: 230, protein: 26),
+    Meal(time: "Now", food: .lunch, name: "Chicken wrap", kcal: 620, protein: 44),
+  ]
+  private static let rest = [
+    Meal(time: "Now", food: .breakfast, name: "Oatmeal with milk", kcal: 340, protein: 16),
+    Meal(time: "Now", food: .dinner, name: "Salmon, potatoes, broccoli", kcal: 690, protein: 46),
+    Meal(time: "Now", food: .snack, name: "Protein bar", kcal: 205, protein: 20),
+    Meal(time: "Now", food: .snack, name: "Apple", kcal: 80, protein: 0),
+  ]
+  private var found: [Meal] {
+    search.isEmpty
+      ? Self.usual : (Self.usual + Self.rest).filter { $0.name.localizedStandardContains(search) }
+  }
+  var body: some View {
+    NavigationStack {
+      List {
+        Section {
+          ForEach(found) { meal in
+            HStack(spacing: 12) {
+              Icon(.meal(meal.food), size: 44)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(meal.name).fontWeight(.medium)
+                Text("\(meal.kcal) kcal, \(meal.protein) g protein").font(.sans(15, .subheadline))
+                  .foregroundStyle(.secondary)
+              }
+              Spacer()
+              LogButton {
+                var eaten = meal
+                eaten.time = Date.now.formatted(date: .omitted, time: .shortened)
+                model.log(eaten)
+                dismiss()
+              }
+            }
+          }
+        } header: {
+          if search.isEmpty { Head("clock.arrow.circlepath", "Usual now") }
+        }
+      }
+      .overlay { if found.isEmpty { ContentUnavailableView.search(text: search) } }
+      .searchable(text: $search, prompt: "Food")
+      .navigationTitle("Add food").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+        ToolbarItem(placement: .primaryAction) {
+          Button("Scan", systemImage: "barcode.viewfinder") {}.tint(.primary)
+        }
+      }
+    }
   }
 }
 
@@ -674,7 +739,7 @@ struct Pain: View {
                 "quadriceps": "thigh", "upper-back": "upper back", "lower-back": "lower back",
               ][muscle] ?? muscle
             withAnimation { name = paired ? (left ? "Left " : "Right ") + word : word.capitalized }
-          }.frame(height: 400)
+          }.frame(height: 340).padding(36).listRowInsets(.horizontal, 0)
         }.listRowBackground(Color.clear).listRowInsets(.vertical, 0)
         if let name {
           Section {
@@ -718,6 +783,7 @@ struct HowTo: View {
     "forearm": "Arms", "quadriceps": "Legs", "gluteal": "Legs", "hamstring": "Legs",
     "adductors": "Legs", "lower-back": "Low back", "trapezius": "Back", "upper-back": "Back",
   ]
+  private var main: [String] { Set(move.main.compactMap { Self.names[$0] }).sorted() }
   var body: some View {
     NavigationStack {
       VStack(spacing: 20) {
@@ -729,11 +795,13 @@ struct HowTo: View {
           Fact(
             .symbol("arrow.up", .primary), "\(move.lift.formatted()) s",
             move.lower > move.lift ? "Lift" : "Lower")
-          ForEach(Array(Set(move.main.compactMap { Self.names[$0] })), id: \.self) {
+          ForEach(main, id: \.self) {
             Fact(.muscle($0), $0, "Main")
           }
-          ForEach(move.helps.prefix(1), id: \.self) {
-            Fact(.muscle(Self.names[$0] ?? "Core"), Self.names[$0] ?? $0, "Helps")
+          if let helps = move.helps.compactMap({ Self.names[$0] }).first(where: {
+            !main.contains($0)
+          }) {
+            Fact(.muscle(helps), helps, "Helps")
           }
         }
         HStack {

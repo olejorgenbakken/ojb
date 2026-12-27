@@ -18,6 +18,9 @@ final class Body {
   static let muscles = text("muscles").split(separator: "\n").map(String.init)
   static let map = [UInt8](data("muscles"))
   static let side = 2048
+  /// How far every point is from the edge of its muscle, at half the size of the map.
+  static let swell = [UInt8](data("swell"))
+  static let half = 1024
 
   let root = SCNNode()
   private(set) var bones: [String: SCNNode] = [:]
@@ -94,9 +97,12 @@ final class Body {
           bytesPerIndex: 4)
       ])
     material.lightingModel = .physicallyBased
-    material.roughness.contents = 0.62
+    material.roughness.contents = 0.85
     material.metalness.contents = 0.0
     material.isDoubleSided = true
+    material.normal.contents = Self.relief
+    material.normal.mipFilter = .linear
+    material.ambientOcclusion.contents = Self.furrows
     material.diffuse.mipFilter = .linear
     skin.materials = [material]
     let node = SCNNode(geometry: skin)
@@ -113,90 +119,102 @@ final class Body {
     paint([:])
   }
 
-  /// Colours the muscles on the skin itself.
-  func paint(
-    _ colours: [String: Ink], skin: Ink = Ink(white: 0.62, alpha: 1),
-    muscle: Ink = Ink(white: 0.47, alpha: 1), edge: Swift.Set<String> = []
-  ) {
-    func bytes(_ ink: Ink) -> UInt32 {
-      var r: CGFloat = 0
-      var g: CGFloat = 0
-      var b: CGFloat = 0
-      var a: CGFloat = 0
+  /// Colours the muscles on the skin itself. The colour gives way towards the edge of each muscle.
+  func paint(_ colours: [String: Ink], edge: Swift.Set<String> = [], dark: Bool = true) {
+    func parts(_ ink: Ink) -> V3 {
+      var (r, g, b, a) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
       #if canImport(UIKit)
         ink.getRed(&r, green: &g, blue: &b, alpha: &a)
       #else
         ink.usingColorSpace(.sRGB)!.getRed(&r, green: &g, blue: &b, alpha: &a)
       #endif
-      func byte(_ x: CGFloat) -> UInt32 { UInt32(max(0, min(255, x * 255))) }
-      return byte(r) | byte(g) << 8 | byte(b) << 16 | 0xff00_0000
+      return V3(Float(r), Float(g), Float(b)) * 255
     }
+    let skin = parts(Ink(white: dark ? 0.62 : 0.66, alpha: 1))
     // The low bits say which muscle, bit 6 says the left side.
-    let table = (0..<128).map { i -> UInt32 in
-      guard i & 63 < Self.muscles.count else { return 0 }
+    let table = (0..<128).map { i -> V3? in
+      guard i & 63 < Self.muscles.count else { return nil }
       let name = Self.muscles[i & 63]
-      return bytes(
-        name == "none"
-          ? skin
-          : colours[name] ?? (i & 64 > 0 ? colours["left " + name] : colours["right " + name])
-            ?? muscle)
+      return (colours[name] ?? colours[(i & 64 > 0 ? "left " : "right ") + name]).map(parts)
     }
     let edges = (0..<128).map {
       $0 & 63 < Self.muscles.count && edge.contains(Self.muscles[$0 & 63])
     }
-    #if os(watchOS)
-      let step = 2
-    #else
-      let step = 1
-    #endif
-    let side = Self.side / step
-    let white = bytes(Ink(white: 1, alpha: 1))
-    let reach = 7
-    var pixels = [UInt32](repeating: 0, count: side * side)
-    Self.map.withUnsafeBufferPointer { map in
-      pixels.withUnsafeMutableBufferPointer { out in
-        for y in 0..<side {
-          for x in 0..<side {
-            let at = y * step * Self.side + x * step
-            let i = Int(map[at])
-            var ink = table[i]
-            if edges[i], x > reach, y > reach, x < side - reach, y < side - reach,
-              Int(map[at - reach]) & 63 != i & 63 || Int(map[at + reach]) & 63 != i & 63
-                || Int(map[at - reach * Self.side]) & 63 != i & 63
-                || Int(map[at + reach * Self.side]) & 63 != i & 63
-            {
-              ink = white
-            }
-            out[y * side + x] = ink
-          }
-        }
+    let line = V3(repeating: dark ? 255 : 20)
+    material.diffuse.contents = Self.picture { at, x, y in
+      let i = Int(Self.map[(y * Self.side + x) * 2])
+      let deep = Float(Self.swell[at]) / 255
+      var ink = skin
+      if let colour = table[i] {
+        ink = simd_mix(skin, colour, V3(repeating: min(1, max(0, deep - 0.15) * 3)))
       }
+      if edges[i], deep < 0.42 { ink = line } else { ink *= 1 - 0.34 * Self.seam(deep) }
+      return ink
     }
-    let image = pixels.withUnsafeBytes { raw in
-      CGImage(
-        width: side, height: side, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: side * 4,
-        space: CGColorSpace(name: CGColorSpace.sRGB)!,
-        bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
-        provider: CGDataProvider(data: Data(raw) as CFData)!, decode: nil, shouldInterpolate: true,
-        intent: .defaultIntent)!
-    }
-    material.diffuse.contents = image
   }
 
-  /// The muscle a line through the room meets first, and whether it is on the left.
-  func hit(from: V3, to: V3) -> (String, Bool)? {
+  private static func picture(_ ink: (Int, Int, Int) -> V3) -> CGImage {
+    var pixels = [UInt32](repeating: 0, count: half * half)
+    for y in 0..<half {
+      for x in 0..<half {
+        let c = simd_clamp(ink(y * half + x, x, y), .zero, V3(repeating: 255))
+        pixels[y * half + x] =
+          UInt32(c.x) | UInt32(c.y) << 8 | UInt32(c.z) << 16 | 0xff00_0000
+      }
+    }
+    let data = pixels.withUnsafeBytes { Data($0) }
+    return CGImage(
+      width: half, height: half, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: half * 4,
+      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+      bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+      provider: CGDataProvider(data: data as CFData)!, decode: nil, shouldInterpolate: true,
+      intent: .defaultIntent)!
+  }
+  /// The slopes of every muscle, so light falls on them as on something modelled.
+  private static let relief = picture { at, x, y in
+    guard x > 1, y > 1, x < half - 2, y < half - 2 else { return V3(128, 128, 255) }
+    let h = { (i: Int, j: Int) in Float(swell[at + i + j * half]) / 255 }
+    let across = h(2, 0) + h(1, 0) - h(-1, 0) - h(-2, 0)
+    let down = h(0, 2) + h(0, 1) - h(0, -1) - h(0, -2)
+    let n = simd_normalize(V3(-across, down, 1))
+    return (n * 0.5 + 0.5) * 255
+  }
+  /// How near the border between two muscles. It is narrow, so the border is a line and not a shadow.
+  private static func seam(_ deep: Float) -> Float {
+    let x = max(0, 1 - deep / 0.3)
+    return x * x * (3 - 2 * x)
+  }
+  private static let furrows = picture { at, _, _ in
+    V3(repeating: 255 * (1 - 0.3 * seam(Float(swell[at]) / 255)))
+  }
+
+  /// Where points of the skin are now, with the bones where they are.
+  private func skinned(_ chosen: some Sequence<Int>, bones place: (SCNNode) -> simd_float4x4)
+    -> [V3]
+  {
     let moved = order.map { name -> simd_float4x4 in
       var back = matrix_identity_float4x4
       back.columns.3 = SIMD4(-rest[name]!, 1)
-      return bones[name]!.presentation.simdWorldTransform * back
+      return place(bones[name]!) * back
     }
-    let now = points.indices.map { i -> V3 in
+    return chosen.map { i -> V3 in
       var sum = SIMD4<Float>.zero
       for k in 0..<4 where pulls[i][k] > 0 {
         sum += pulls[i][k] * (moved[Int(pullers[i][k])] * SIMD4(points[i], 1))
       }
       return V3(sum.x, sum.y, sum.z)
     }
+  }
+  /// A thin spread of the skin, enough to know how much room the body takes.
+  func outline(in node: SCNNode) -> [V3] {
+    skinned(stride(from: 0, to: points.count, by: 9)) {
+      node.simdConvertTransform($0.simdWorldTransform, from: nil)
+    }
+  }
+
+  /// The muscle a line through the room meets first, and whether it is on the left.
+  func hit(from: V3, to: V3) -> (String, Bool)? {
+    let now = skinned(points.indices, bones: { $0.presentation.simdWorldTransform })
     let ray = to - from
     var near = Float.infinity
     var found: (String, Bool)?
@@ -222,22 +240,5 @@ final class Body {
       found = name == "none" ? nil : (name, index & 64 > 0)
     }
     return found
-  }
-
-  /// Soft light from above and a rim from behind, so the shape reads on dark and on light.
-  static func light(_ scene: SCNScene) {
-    func lamp(_ type: SCNLight.LightType, _ power: CGFloat, _ from: V3) {
-      let node = SCNNode()
-      node.light = SCNLight()
-      node.light!.type = type
-      node.light!.intensity = power
-      node.simdPosition = from
-      if type == .directional { node.simdLook(at: .zero) }
-      scene.rootNode.addChildNode(node)
-    }
-    lamp(.ambient, 260, .zero)
-    lamp(.directional, 900, V3(-6, 14, 12))
-    lamp(.directional, 420, V3(12, 4, 6))
-    lamp(.directional, 700, V3(3, 8, -14))
   }
 }
