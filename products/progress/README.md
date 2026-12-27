@@ -291,19 +291,167 @@ it and says how many there are. It fails on a word it does not know, so
 - [MoveKit](https://movekit.com): names, muscles and equipment. CC BY 4.0
 - [free-exercise-db](https://github.com/yuhonas/free-exercise-db): instructions.
   Public domain
-- [wger](https://wger.de): more exercises and instructions. Mostly CC BY-SA, so a
-  text is never mixed with another, and its page names who wrote it
+- [wger](https://wger.de): more exercise names, muscles, equipment and links, and
+  instructions where the source text is CC0. Other wger data remains attributed
+  to its source
 
-The instructions are two to four points, shortened from the source by a language
-model and checked against it for length and figures, not by anyone who teaches
-lifting. They are in `library/short.json`, by the source's own id. One made from
-wger has the licence of the text it came from. `null` is a text that says nothing
-of use. `UNSAFE` holds back texts that ask for a loaded bar against the neck, and
-`TRAINS` corrects a source that names the wrong muscle.
+The instructions are two to four points in `library/short.json`, by the source's
+own id. Entries prefixed `own/` are written from the exercise itself, not from its
+source text; the source link identifies the exercise, not the author of the
+instructions. Other entries were shortened from the source by a language model
+and checked against it for length and figures, not by anyone who teaches lifting.
+Only CC0 wger instructions are used; the build excludes other wger instruction
+licences. `null` is a text that says nothing of use. `UNSAFE` holds back texts that ask for a loaded bar
+against the neck, and `TRAINS` corrects a source that names the wrong muscle.
+
+An `own/` entry set to `null` holds back instructions. The following names do
+not identify a single technique clearly enough:
+
+- Abdominal stabilization
+- Abdominals stretch variation four
+- Abdominals stretch variation one
+- Abdominals stretch variation three
+- Abdominals stretch variation two
+- Adductor / groin stretch
+- Adductor slide (slider adduction test)
+- Alternate walking
+- Anti-gravity press
+- Approach jump
+- Arm and neck stretch
+- Arm raises (T/Y/i)
+- Band d2 flexion
+- Banded shoulder drills
+- Barbell silverback shrug
+- Barbell triceps extension
+- Bear walk 2
+- Bench dips on floor
+- Bent high pulls
+- Bizeps curls trifecta
+- Black widow knee slides
+- Blaze
+- Bodyweight biceps curl
+- Braced squat
+- Butterfly narrow grip
+- Butterfly Superman
+- Cable back pressure
+- Cable kickback
+- Cable press around
+- Cable side pressure
+- Cable tri extension, internal rotation
+- Cable triceps press
+- Cat plank
+- Core rotation
+- Crossbody hamstring stretch
+- Curl, with shoulder elevated
+- Decline push-up depth jump
+- Delt stretch
+- Drag pushdown
+- Dragon squat
+- Drop curl
+- Dumbbell frog press
+- Dumbbell shoulder rotations
+- Dumbbell Superman
+- Dumbbell upper chest variation
+- Dynamic planche
+- Dynamic side hold
+- Elephant walks
+- External rotation stretch
+- Front pull narrow
+- Front pull wide
+- Front raise and pullover
+- Full sit outs
+- Glute drive
+- Hamstring chokes
+- Hamstring kicks
+- Hercules pillars
+- High row
+- High-cable lateral raise
+- Hip hinge
+- Horizontal shoulder flexion stretch
+- Horizontal traction isometry
+- Incline bench pulldown
+- Incline shoulder press up
+- Incline static hold
+- Inverted lat pulldown
+- Iron cross
+- Kettlebell assisted Bulgarian split squat
+- Kong curl
+- Kreis press dumbbell
+- Lat pull dumbbell
+- Lateral push off
+- Lateral walk
+- Leg and hip stretch
+- Leg raise
+- Leg raises, standing
+- Leg swings
+- Leg wheel
+- Levitation crunch
+- Lunge sprint
+- Lying dumbbell curls
+- Machine goblet sissy squat
+- Mb throw
+- Medicine ball booklet crunch
+- Mentzer pulldown
+- Modified pulldown
+- Negative crunches
+- Omni cable cross-over
+- Overhead press isometric
+- Preacher curl, externally rotated
+- Preacher curl, internally rotated
+- Pullback
+- Quadratus lumborum stretch
+- Reach ups
+- Rocking triceps pushdown
+- Rope pullover/row
+- Rotator cuff endurance test (internal rotation, resistance band)
+- Row
+- Scissors
+- Seated corkscrew
+- Seated W curl
+- Shoulder raise (dumbbell)
+- Shoulder width three-point push-up
+- Side straight-arm pulldown (cable)
+- Single-arm cable fly
+- Single-leg side glute press
+- Sit-up elbow thrust
+- Skipping, standard
+- Splinter sit-ups
+- Standing wall shoulder opening stretch
+- Supine press
+- Suspended crossess
+- Suspension clock press
+- Suspension inverted biceps curl
+- Suspension inverted shoulder press
+- Suspension power pull
+- Suspension resisted rotation
+- Suspension shoulder scarecrow
+- Suspension split fly
+- Suspension sprinter start
+- Toe taps
+- Toe touch
+- Towel Superman
+- Trap press
+- Triceps extensions on cable
+- Triceps extensions on cable with bar
+- TRX gorilla biceps curl
+- TRX obliques
+- Tyson push-ups
+- Upper back
+- Upper external oblique
+- W-raise
+- Walking bridge
+- Wall drills
+- Wall-hold rotation
+
+Barbell guillotine bench press and Neck press are also withheld because their
+source instructions put a loaded bar at the neck.
 
 Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no
-source names a muscle is left out.
+source names a muscle is left out. A rebuild reads the checked-in
+`exercises.json` to retain existing IDs and source order. It stops if an existing
+exercise disappears, splits or joins another, rather than changing the IDs used
+by workout logs.
 
 `library/moves.mjs` ties an exercise to its movement, 1,390 of 1,850. Rules read the name and
 the equipment, `EXACT` and `SHOWS` name the ones the rules cannot. Exercises that are done the
