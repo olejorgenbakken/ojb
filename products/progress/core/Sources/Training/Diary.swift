@@ -17,8 +17,6 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// Set while the weight is not followed. The plan then keeps it, whatever was chosen, and what
   /// was chosen comes back after.
   var isKept: Bool?
-  /// The targets as another device sent them, for one that has no plan of its own.
-  var sent: Nutrients?
   static let day: TimeInterval = 86_400
 
   /// The plan that is followed now.
@@ -28,7 +26,7 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     return isKept == true ? plan.kept : plan
   }
 
-  var targets: Nutrients? { plan?.targets ?? sent }
+  var targets: Nutrients? { plan?.targets }
 
   // MARK: What was eaten
 
@@ -218,7 +216,6 @@ nonisolated extension Diary {
       weighings: try read(.weighings, []), foods: try read(.foods, []),
       dishes: try read(.dishes, []), servings: try read(.servings, [:]),
       chosen: try all.decodeIfPresent(FoodPlan.self, forKey: .chosen),
-      shifts: try read(.shifts, []),
-      sent: try all.decodeIfPresent(Nutrients.self, forKey: .sent))
+      shifts: try read(.shifts, []))
   }
 }

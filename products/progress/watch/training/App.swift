@@ -1,10 +1,15 @@
 import SwiftUI
 import WatchKit
 
-/// Training on the watch. Food is an app of its own, so each opens where it is used.
+/// Training on the watch, and what is left to eat today.
 @main struct TrainingWatch: App {
   @State private var training = false
   @State private var page = UserDefaults.standard.integer(forKey: "top")
+  /// What the phone sent last.
+  @State private var food: FoodLeft?
+  /// Set again each time the app is looked at, so yesterday is never shown as today.
+  @State private var now = Date.now
+  @Environment(\.scenePhase) private var phase
   var body: some Scene {
     WindowGroup {
       NavigationStack {
@@ -12,15 +17,22 @@ import WatchKit
           Ready { training = true }.tag(0)
           if let question = Store.shared.question { Question(change: question).tag(2) }
           Rested().tag(1)
+          if Shown.food.isOn, let left = food?.seen(at: now) { Food(left: left).tag(5) }
           Places().tag(3)
-          List { Shown.Switches([.body]) }.tag(4).navigationTitle("Shown")
+          List { Shown.Switches([.food, .calories, .nutrients, .body]) }.tag(4).navigationTitle("Shown")
             .containerBackground(Color.go.gradient.opacity(0.35), for: .tabView)
         }.tabViewStyle(.verticalPage)
           .defaultScrollAnchor(.top)
           .navigationDestination(isPresented: $training) { SessionPage { training = false } }
       }.tint(.go)
         .task {
+          Pair.shared.hear("food") { (left: FoodLeft) in food = left }
           Shown.connect()
+          #if DEBUG
+            if UserDefaults.standard.bool(forKey: "example") {
+              food = FoodLeft(.example(until: .now), at: .now, calories: true, nutrients: true)
+            }
+          #endif
           await Store.shared.open()
           // A session that is going on is what the app is opened for.
           training =
@@ -29,6 +41,7 @@ import WatchKit
         }
         // From the watch face. A tap there may be a mistake, so it does not start anything.
         .onOpenURL { _ in page = 0 }
+        .onChange(of: phase) { if phase == .active { now = .now } }
     }
   }
 }
@@ -211,7 +224,7 @@ struct SessionPage: View {
     TabView(selection: $page) {
       Grid(horizontalSpacing: 12, verticalSpacing: 10) {
         GridRow {
-          control("End", "xmark", .primary) {
+          Control("End", "xmark", .primary) {
             if store.active?.entries.allSatisfy(\.done.isEmpty) ?? true {
               store.end()
               end()
@@ -219,15 +232,15 @@ struct SessionPage: View {
               ending = true
             }
           }
-          control("Undo", "arrow.uturn.backward", .yellow) {
+          Control("Undo", "arrow.uturn.backward", .yellow) {
             store.undo()
             page = 0
           }.disabled(store.active?.entries.allSatisfy(\.done.isEmpty) ?? true)
         }
         GridRow {
-          control("Swap", "arrow.left.arrow.right", .primary) { swapping = true }
+          Control("Swap", "arrow.left.arrow.right", .primary) { swapping = true }
             .disabled(store.active?.isOver ?? true)
-          control("Pain", "bandage.fill", .red) { pain = true }
+          Control("Pain", "bandage.fill", .red) { pain = true }
         }
       }.tag(-1)
       Group {
@@ -287,12 +300,18 @@ struct SessionPage: View {
       }
     }
   }
-  private func control(
-    _ name: String, _ icon: String, _ tint: Color, _ action: @escaping () -> Void
-  ) -> some View {
+}
+private struct Control: View {
+  var name: String, icon: String, tint: Color, action: () -> Void
+  @Environment(\.isEnabled) private var isEnabled
+  init(_ name: String, _ icon: String, _ tint: Color, _ action: @escaping () -> Void) {
+    (self.name, self.icon, self.tint, self.action) = (name, icon, tint, action)
+  }
+  var body: some View {
     VStack(spacing: 2) {
       Button(name, systemImage: icon, action: action).labelStyle(.iconOnly).tint(tint).font(.title3)
-      Text(name).font(.caption)
+      Text(name).font(.caption).foregroundStyle(isEnabled ? .primary : .tertiary)
+        .accessibilityHidden(true)
     }
   }
 }

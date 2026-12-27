@@ -1,0 +1,55 @@
+import SwiftUI
+
+/// What is left to eat today. It is logged on the phone, and here it is only shown.
+struct Food: View {
+  var left: FoodLeft
+  var body: some View {
+    ScrollView {
+      VStack(spacing: 10) {
+        if Shown.calories.isOn, let kcal = left.kcal {
+          VStack(spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 5) {
+              Text(kcal.number, format: .number).font(.sans(40, .largeTitle, bold: true))
+              Text("kcal \(kcal.word)").foregroundStyle(.secondary)
+            }.lineLimit(1).minimumScaleFactor(0.6)
+            bar(kcal)
+          }.accessibilityElement(children: .combine)
+        }
+        if Shown.nutrients.isOn {
+          row("Protein", left.protein)
+          row("Carbs", left.carbs)
+          row("Fat", left.fat)
+        }
+      }.padding(.horizontal, 8)
+    }
+    .navigationTitle("Food")
+    .containerBackground(Color.orange.gradient.opacity(0.35), for: .tabView)
+  }
+  @ViewBuilder private func row(_ name: String, _ part: FoodLeft.Part?) -> some View {
+    if let part {
+      VStack(spacing: 4) {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+          Text(name)
+          Spacer(minLength: 4)
+          Text(part.number, format: .number).font(.title3.weight(.semibold)).monospacedDigit()
+          Text("g \(part.word)").foregroundStyle(.secondary)
+        }.lineLimit(1).minimumScaleFactor(0.7)
+        bar(part)
+      }.accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(name), \(part.number) grams \(part.word)")
+    }
+  }
+  @ViewBuilder private func bar(_ part: FoodLeft.Part) -> some View {
+    if let target = part.target, target > 0 {
+      Gauge(value: min(part.eaten, target), in: 0...target) {}
+        .gaugeStyle(.accessoryLinearCapacity).tint(.orange).accessibilityHidden(true)
+    }
+  }
+}
+extension FoodLeft.Part {
+  fileprivate var number: Int { Int(abs((target ?? 0) - eaten).rounded()) }
+  fileprivate var word: String {
+    guard let target else { return "eaten" }
+    return eaten.rounded() > target.rounded() ? "over" : "left"
+  }
+}
