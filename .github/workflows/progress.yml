@@ -9,6 +9,7 @@ on:
         type: choice
         default: testflight
         options:
+          - setup
           - testflight
           - store
           - archive
@@ -19,7 +20,25 @@ permissions:
 concurrency: progress
 
 jobs:
+  # On Linux, which costs a tenth, so that a missing step stops before the build.
+  register:
+    if: inputs.to != 'archive'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Register the identifiers
+        run: node scripts/register-progress.mjs
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+
   release:
+    needs: register
+    if: ${{ !cancelled() && (inputs.to == 'archive' || (inputs.to != 'setup' && needs.register.result == 'success')) }}
     runs-on: xcode-27
     timeout-minutes: 30
     env:

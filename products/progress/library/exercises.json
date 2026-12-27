@@ -22,6 +22,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free onebox",
   "how": [
    "Stand on one leg in front of a box, with the other leg lifted",
    "Bend the supporting knee and hip to sit back onto the box",
@@ -5204,6 +5205,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "move": "free neckpress",
   "sources": [
    "free-exercise-db/Barbell_Guillotine_Bench_Press"
   ]
@@ -5427,6 +5429,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "free shoulderraise barbell",
   "how": [
    "Lie on an incline bench and hold the bar straight over you, slightly wide grip",
    "Push the bar up by raising your shoulders off the bench",
@@ -7128,6 +7131,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free backraise",
   "how": [
    "Stand beside a low cable with the handle in the farther hand behind your back",
    "Raise that arm out to the side with a slight bend in the elbow",
@@ -13501,6 +13505,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "free cablewrist",
   "how": [
    "Sit at a low pulley, bar held palms up, forearms on your thighs, wrists past your knees",
    "Curl your wrists upward and hold for a second",
@@ -21140,6 +21145,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "free shoulderraise dumbbells",
   "how": [
    "Lie back on an incline bench, arms straight over your shoulders, palms facing forward",
    "Push the dumbbells up by raising your shoulders off the bench",
@@ -27210,6 +27216,7 @@
   "back": 1,
   "level": "intermediate",
   "oneSided": true,
+  "move": "free highsplit",
   "how": [
    "Stand in a split stance with your front foot on a low stable platform",
    "Bend both knees to lower your body",
@@ -29224,6 +29231,7 @@
   ],
   "load": "body",
   "needs": [],
+  "move": "jump tuck",
   "how": [
    "Stand with room to move",
    "Jump upward, drawing your knees toward your chest",
@@ -29381,6 +29389,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free highraise",
   "sources": [
    "wger/1882"
   ]
@@ -30217,6 +30226,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "squat sumo deep hold",
   "how": [
    "Stand with your feet wide apart and toes turned outward",
    "Bend your knees and lower your hips while keeping your torso upright",
@@ -32402,6 +32412,7 @@
   "support": "free",
   "back": 0,
   "level": "advanced",
+  "move": "free jm",
   "how": [
    "Lie on a flat bench, bar above your upper chest with elbows in",
    "Lower the bar halfway, as in a lying triceps extension",
@@ -35086,6 +35097,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "free twistcrunch",
   "how": [
    "Kneel at a high pulley with the rope behind your head, hands by your ears",
    "Crunch down until your elbows reach your knees, then rise slowly",
@@ -39169,6 +39181,7 @@
   "support": "guided",
   "back": 1,
   "level": "beginner",
+  "move": "backext",
   "how": [
    "Adjust the machine so the pad supports your hips and secure your feet",
    "Hinge forward, then raise your torso until it aligns with your legs",
@@ -41719,6 +41732,7 @@
   "support": "free",
   "back": 0,
   "level": "intermediate",
+  "move": "free neckpress",
   "sources": [
    "free-exercise-db/Neck_Press"
   ]
@@ -47165,6 +47179,7 @@
   "support": "supported",
   "back": 0,
   "level": "intermediate",
+  "move": "free bandbench",
   "how": [
    "Hang bands from the top of the rack to the bar and lie on the bench with feet tucked",
    "Squeeze your shoulder blades together, arch your back and unrack the bar",
@@ -47482,6 +47497,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free clamreverse",
   "how": [
    "Lie on your side with your hips and knees bent and your knees together",
    "Lift the upper foot while keeping the knees together and your pelvis still",
@@ -49319,6 +49335,7 @@
   "needs": [],
   "joints": "compound",
   "level": "intermediate",
+  "move": "run walk",
   "how": [
    "Load a rucksack or weighted vest and fit it snugly against your back",
    "Walk at a brisk pace with good posture and your core braced",
@@ -51478,6 +51495,7 @@
   ],
   "support": "supported",
   "back": 1,
+  "move": "free pancake",
   "how": [
    "Sit with your legs spread wide and your back upright",
    "Hinge forward at your hips through a comfortable range",
@@ -51903,6 +51921,7 @@
   "support": "supported",
   "back": 0,
   "level": "beginner",
+  "move": "free cablewrist",
   "how": [
    "Sit on a bench at a low pulley and hold the bar palms up at shoulder width",
    "Rest your forearms on your thighs with your wrists over your knees",
@@ -53003,6 +53022,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free backraise",
   "how": [
    "Stand beside a low cable with the handle in the farther hand behind your body",
    "Raise the arm out to the side",
@@ -56788,6 +56808,7 @@
   ],
   "support": "free",
   "back": 1,
+  "move": "stretch fold",
   "how": [
    "Sit with your legs extended in front of you",
    "Reach forward toward your feet as far as is comfortable",
@@ -57632,6 +57653,7 @@
   "support": "guided",
   "back": 0,
   "level": "beginner",
+  "move": "free shoulderraise smith",
   "how": [
    "Lie on an incline bench with your shoulders right under the bar",
    "Grip at shoulder width, palms forward, and unrack with a slight bend at the elbows",
@@ -58694,6 +58716,7 @@
   "support": "guided",
   "back": 2,
   "level": "intermediate",
+  "move": "free sumosmith",
   "how": [
    "Hold the Smith bar in front of your thighs with a wide stance",
    "Hinge at your hips with knees softly bent and lower the bar",
@@ -59422,6 +59445,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "free sphinx",
   "how": [
    "Lie face down and place your forearms on the floor beneath your shoulders",
    "Gently lift your chest while keeping your hips on the floor",
@@ -60088,6 +60112,7 @@
   ],
   "support": "free",
   "back": 0,
+  "move": "squat",
   "how": [
    "Stand with feet about shoulder-width apart",
    "Bend your hips and knees to lower into a squat",
@@ -60244,6 +60269,7 @@
   "back": 0,
   "level": "beginner",
   "length": "long",
+  "move": "free squatcalf",
   "how": [
    "Stand with your feet apart and squat by bending your hips and knees",
    "Stand and continue onto the balls of your feet",
@@ -61772,6 +61798,7 @@
   "support": "free",
   "back": 1,
   "level": "beginner",
+  "move": "free standcrunch",
   "how": [
    "Stand with your back to a high pulley and hold the rope over your shoulders at your chest",
    "Bend your spine and crunch down as far as you can",
@@ -63223,6 +63250,7 @@
   ],
   "support": "supported",
   "back": 0,
+  "move": "free backabduct",
   "how": [
    "Lie on your back with your legs straight",
    "Slide one leg outward along the floor without rolling your pelvis",
@@ -63468,6 +63496,7 @@
   "helps": [],
   "load": "suspension",
   "needs": [],
+  "move": "trx fly",
   "sources": [
    "wger/927"
   ]
@@ -65668,6 +65697,7 @@
   "support": "free",
   "back": 0,
   "level": "beginner",
+  "move": "free svend",
   "how": [
    "Stand and press two light plates together close to your chest, fingers forward",
    "Squeeze the plates and extend your arms straight out in front of you",
@@ -67008,6 +67038,7 @@
   ],
   "support": "free",
   "back": 1,
+  "move": "free shoulderraise flat barbell",
   "sources": [
    "wger/1581"
   ]
