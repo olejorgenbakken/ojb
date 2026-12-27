@@ -12,7 +12,9 @@ import WatchKit
       NavigationStack(path: $path) {
         TabView(selection: $page) {
           Left(day: day).tag(0)
-          Nutrients(day: day).tag(1)
+          if Shown.nutrients.isOn { Nutrients(day: day).tag(1) }
+          List { Shown.Switches([.calories, .nutrients]) }.tag(2).navigationTitle("Shown")
+            .containerBackground(Color.orange.gradient.opacity(0.35), for: .tabView)
         }
         .tabViewStyle(.verticalPage)
         .navigationDestination(for: Food.self) { food in
@@ -73,20 +75,25 @@ struct Left: View {
   var day: Day
   var body: some View {
     VStack(spacing: 6) {
-      HStack(alignment: .firstTextBaseline, spacing: 5) {
-        Text(day.left, format: .number).font(.sans(44, .largeTitle, bold: true))
-          .contentTransition(.numericText())
-        Text("kcal").foregroundStyle(.secondary)
-      }.accessibilityElement(children: .combine).accessibilityLabel("\(day.left) kcal left")
-      Example()
-      Gauge(value: min(day.eaten.kcal, Day.target.kcal), in: 0...Day.target.kcal) {}
-        .gaugeStyle(.accessoryLinearCapacity).tint(.orange).accessibilityHidden(true)
+      if Shown.calories.isOn {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+          Text(day.left, format: .number).font(.sans(44, .largeTitle, bold: true))
+            .contentTransition(.numericText())
+          Text("kcal").foregroundStyle(.secondary)
+        }.accessibilityElement(children: .combine).accessibilityLabel("\(day.left) kcal left")
+        Example()
+        Gauge(value: min(day.eaten.kcal, Day.target.kcal), in: 0...Day.target.kcal) {}
+          .gaugeStyle(.accessoryLinearCapacity).tint(.orange).accessibilityHidden(true)
+      }
       HStack(spacing: 6) {
         ForEach(Day.usual, id: \.self) { food in
           NavigationLink(value: food) {
             VStack(spacing: 4) {
               Icon(.symbol(food.symbol, .orange), size: 34)
-              Text("\(Int(food.kcal * food.grams / 100))").font(.sans(14, .caption, bold: true))
+              Text(
+                Shown.calories.isOn
+                  ? "\(Int(food.kcal * food.grams / 100))" : "\(food.grams.formatted()) g"
+              ).font(.sans(14, .caption, bold: true))
             }
             .frame(maxWidth: .infinity, minHeight: 72)
             .background(Color(white: 0.2), in: .rect(cornerRadius: 16))
@@ -101,7 +108,7 @@ struct Left: View {
         }
       }
     }
-    .navigationTitle("Left")
+    .navigationTitle(Shown.calories.isOn ? "Left" : "Food")
     .containerBackground(Color.orange.gradient.opacity(0.35), for: .tabView)
   }
 }
@@ -122,7 +129,9 @@ struct Amount: View {
         Text(grams, format: .number).font(.sans(48, .largeTitle, bold: true)).monospacedDigit()
         Text("g").foregroundStyle(.secondary)
       }
-      Text("\(Int(food.kcal * grams / 100)) kcal").foregroundStyle(.secondary).monospacedDigit()
+      if Shown.calories.isOn {
+        Text("\(Int(food.kcal * grams / 100)) kcal").foregroundStyle(.secondary).monospacedDigit()
+      }
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)
     .focusable()

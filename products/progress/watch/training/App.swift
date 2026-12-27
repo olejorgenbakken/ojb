@@ -13,6 +13,8 @@ import WatchKit
           if let question = Store.shared.question { Question(change: question).tag(2) }
           Rested().tag(1)
           Places().tag(3)
+          List { Shown.Switches([.body]) }.tag(4).navigationTitle("Shown")
+            .containerBackground(Color.go.gradient.opacity(0.35), for: .tabView)
         }.tabViewStyle(.verticalPage)
           .defaultScrollAnchor(.top)
           .navigationDestination(isPresented: $training) { SessionPage { training = false } }
@@ -46,7 +48,7 @@ struct Ready: View {
           }
         }.layoutPriority(1)
         Spacer(minLength: 0)
-        if workout.plan == 0 {
+        if workout.plan == 0, Shown.body.isOn {
           Image(uiImage: Picture.named("ready")).resizable().scaledToFit()
             .frame(minWidth: 84, maxWidth: 100)
             .mask {
@@ -237,7 +239,7 @@ struct SessionPage: View {
           }
         }
       }.tag(0)
-      if let workout = store.active, !workout.isOver {
+      if let workout = store.active, !workout.isOver, workout.current.lift.hasStage {
         FullStage(stage: workout.current.lift.stage(kg: store.kg))
           .id(workout.current.lift.id).tag(1)
           .navigationTitle { Text(workout.current.lift.name).foregroundStyle(.white) }
@@ -376,7 +378,9 @@ struct Finished: View {
     let trained = workout.trained
     VStack(spacing: 10) {
       HStack {
-        Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35)
+        if Shown.body.isOn {
+          Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35)
+        }
         VStack(alignment: .leading, spacing: 6) {
           fact("square.stack.3d.up.fill", .go, workout.sets, "Sets")
           fact("trophy.fill", .yellow, records, "Records")

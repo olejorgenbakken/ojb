@@ -22,7 +22,7 @@ the rest, since `-session` and `-sets` write to the real file without it. `-sets
 logs four sets, and `-quiet YES` asks for no permission.
 
 Pages open directly: `-tab training|food|body`, `-session`, `-pain`,
-`-changes`, `-icons`, `-add`, `-tab training -library all` and
+`-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Training on the watch, and `-show amount` in Food. `-tab training -goal strength` opens
 the goal, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
@@ -33,6 +33,29 @@ the place, `-move YES` with `-show session` plays a recorded set to the counter 
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
 booted.
+
+`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO` and `-body NO`
+open the app without them.
+
+## What can be left out
+
+The eye on Today, and on the first page of the welcome, opens a switch for each thing in `shared/Shown.swift`. Everything is on
+until it is turned off, and what is off is gone from every page, with nothing about it left.
+
+| Off                    | What goes                                                          |
+| ---------------------- | ------------------------------------------------------------------ |
+| Food                   | The tab, and what to eat next                                      |
+| Calories               | Every number of them, the week, and eaten against burned           |
+| Protein, carbs and fat | The bars, and the grams in each meal                               |
+| Weight                 | The number, the curve, the goal and the pace                       |
+| Sleep and pulse        | Recovery                                                           |
+| Body                   | The body, except where it does an exercise. Muscles become letters |
+
+Training is decided in the same way whatever is off. The watch has its own switches on the
+last page of each app, since it does not share anything with the phone yet.
+
+A page that shows one of these asks `Shown.weight.isOn` and so on, also for what VoiceOver
+says and for a reason that names it.
 
 ## The first launch
 

@@ -11,10 +11,12 @@ struct Welcome: View {
   @State private var kind = Spot.gym.kind
   @State private var result: FirstSession.Result?
   @State private var path: [Step] = []
+  @State private var choosing = false
   var body: some View {
     NavigationStack(path: $path) {
       page(.goal).navigationDestination(for: Step.self) { page($0) }
     }
+    .sheet(isPresented: $choosing) { ShownPage() }
     .sensoryFeedback(.selection, trigger: choice)
     .sensoryFeedback(.selection, trigger: kind)
     .onAppear(perform: pretend)
@@ -36,6 +38,11 @@ struct Welcome: View {
     .navigationTitle(title(step))
     .navigationSubtitle("\(step.rawValue + 1) of \(Step.allCases.count)")
     .toolbar {
+      if step == .goal {
+        ToolbarItem(placement: .topBarLeading) {
+          Button("Shown", systemImage: "eye") { choosing = true }.tint(.primary)
+        }
+      }
       ToolbarItem(placement: .topBarTrailing) {
         if step == .session {
           Button("Later") { finish(starts: false) }
@@ -128,10 +135,12 @@ struct Welcome: View {
     }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
   }
   @ViewBuilder private var areas: some View {
-    Stage(Dictionary(uniqueKeysWithValues: choice.areas.map { ($0.rawValue, Color.go) })) {
-      muscle, _ in
-      if let area = Area(rawValue: muscle) { toggle(area) }
-    }.frame(height: 300)
+    if Shown.body.isOn {
+      Stage(Dictionary(uniqueKeysWithValues: choice.areas.map { ($0.rawValue, Color.go) })) {
+        muscle, _ in
+        if let area = Area(rawValue: muscle) { toggle(area) }
+      }.frame(height: 300)
+    }
     MuscleGrid {
       ForEach(Area.allCases, id: \.self) { area in
         AreaChoice(area: area, isOn: choice.areas.contains(area)) { toggle(area) }

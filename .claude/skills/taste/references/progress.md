@@ -100,6 +100,23 @@ Offered and not chosen: grey plates.
 - **How to do an exercise is two to four short points**, with a link to the original.
   Offered and not chosen: the whole text.
 
+## What a person can leave out
+
+He asked for the app to be more personal without losing what it is for, and for a way to turn
+off what is hard for someone who is sensitive about their body. How was chosen while he was
+away, so it is provisional:
+
+- Six switches: food, calories, nutrients, weight, sleep and pulse, and the body. All are on to
+  begin with. They are separate, because someone may want protein without calories.
+- What is off is gone everywhere, also from VoiceOver and from reasons. No empty place, no
+  "hidden", and the app never offers to turn it on again.
+- The page is called Shown. It does not ask why, and there is no "sensitive" mode, since that
+  would name the person instead of the choice.
+- The eye is on the first page of the welcome too, since the body is shown on the third.
+- Training is the same whatever is off.
+- The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
+  letters.
+
 ## The watch
 
 **Two apps, Training and Food**, as Apple does with Clock. Each opens at what it is

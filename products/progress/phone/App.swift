@@ -21,8 +21,12 @@ import SwiftUI
       TabView(selection: $tab) {
         Tab("Today", systemImage: "sun.max", value: "today") { Today() }
         Tab("Training", systemImage: "dumbbell", value: "training") { Training() }
-        Tab("Food", systemImage: "fork.knife", value: "food") { Food() }
-        Tab("Body", systemImage: "figure", value: "body") { NavigationStack { BodyPage() } }
+        if Shown.food.isOn {
+          Tab("Food", systemImage: "fork.knife", value: "food") { Food() }
+        }
+        if Shown.weight.isOn || Shown.recovery.isOn {
+          Tab("Body", systemImage: "figure", value: "body") { NavigationStack { BodyPage() } }
+        }
       }
       .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("-icons"))) {
         IconSheet()
