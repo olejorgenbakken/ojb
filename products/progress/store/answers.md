@@ -47,7 +47,8 @@ server.
 >
 > Food: choose Plan, Food, then Scan, and point the camera at the barcode of any packed food. The
 > camera is used for nothing else. The product comes from Open Food Facts and is shown before it is
-> logged. Food can also be found by name with Add food.
+> logged. Food can also be found by name with Add food. The watch app shows what is
+> eaten today, or what is left with a food plan. iPhone sends it, and nothing is logged there.
 >
 > Food plan: it is only for those who are 18 or older. It gives no plan for losing weight close to
 > underweight, and never less energy than the body uses at rest. It says to ask a doctor first with
@@ -80,6 +81,6 @@ iPhone Duo pictures are required from April 2027 for apps built with the iOS 27.
 
 ## One watch app
 
-Training is the only one, since an iPhone app can only bring one. Food on the watch is to be
-information in Training, with nothing to log there. When it is built, the notes for review and the
-Health text of the watch app have to say that it reads what was eaten.
+Training is the only one, since an iPhone app can only bring one. It shows what is eaten or
+left to eat today, which iPhone sends to it. It reads nothing about food from Health, so its Health text says
+only what the workout needs.
