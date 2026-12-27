@@ -155,6 +155,18 @@ Provisional, chosen while he was away and not confirmed by him:
 - **How to do an exercise is two to four short points**, with a link to the original.
   Offered and not chosen: the whole text.
 
+## The first launch
+
+**The welcome is filled in from Health** (weight, height, age and sex), so a person types less. He
+decided that, and that it must work when Health is refused.
+
+Provisional, how it was done and not confirmed by him:
+
+- It is one page, You, before the first session. Health is asked for by its button, not by the page.
+- The answers are kept for the food plan, which is still set up the first time it is wanted.
+- The page is gone when food is off, and weight is gone from it when weight is off.
+- Every field can be left empty. Skip keeps no typed answer.
+
 ## What a person can leave out
 
 He asked for the app to be more personal without losing what it is for, and for a way to turn

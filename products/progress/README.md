@@ -64,11 +64,13 @@ the food plan can only keep the weight, since losing or gaining has to be follow
 ## The first launch
 
 The phone asks for what the plan is made from, one choice on each page: the goal, the place,
-what comes first and the longest session. The last page is the session they give. Everything is chosen
+what comes first and the longest session. Then come weight, height, birth date and sex, which Apple
+Health fills in when its button is pressed. They are kept for the food plan, can be left empty, and
+have no page when food is turned off. The last page is the session. Everything is chosen
 already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The
 watch opens at a session that is ready to start. The rest is explained where it is first used.
 
-`-new YES` shows it again, and saves no training. `-step 1` to `-step 4` opens a later page, with
+`-new YES` shows it again, and saves no training or food. `-step 1` to `-step 5` opens a later page, with
 `-goal strength` or `-place home` chosen, and
 `-press start`, `later` or `skip` leaves it from there. `-tab today`, `-session`, `-sets 1` and
 `-rest YES` go past it, to the app, the first set and the first rest.

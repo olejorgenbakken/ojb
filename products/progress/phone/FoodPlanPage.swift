@@ -18,16 +18,12 @@ struct FoodPlanPage: View {
 struct FoodPlanForm: View {
   private let kitchen = Kitchen.shared
   @State private var person = Kitchen.shared.diary.person
-  @State private var kg = Self.known
+  @State private var kg = PersonFacts.known
   /// Nothing until it is chosen, and then what the app suggests is used.
   @State private var course: FoodPlan.Course?
   @State private var goal: Double?
   @State private var old: Diary?
-  @State private var isEmpty = false
   @FocusState private var isTyping: Bool
-  private static var known: Double? {
-    Kitchen.shared.diary.kg.map { ($0 * 10).rounded() / 10 }
-  }
   private static let courses: [(FoodPlan.Course, name: String, symbol: String)] = [
     (.lose, "Lose weight", "arrow.down"), (.keep, "Keep weight", "equal"),
     (.gain, "Gain weight", "arrow.up"),
@@ -37,7 +33,7 @@ struct FoodPlanForm: View {
   private var diary: Diary {
     var diary = kitchen.diary
     diary.person = person
-    if let kg, kg != Self.known { diary.weigh(Weighing(at: .now, kg: kg)) }
+    if let kg, kg != PersonFacts.known { diary.weigh(Weighing(at: .now, kg: kg)) }
     return diary
   }
   /// A plan for another weight has to be followed on the scale, so without weight it is kept.
@@ -55,14 +51,14 @@ struct FoodPlanForm: View {
     let goal = shownGoal(diary)
     let isFollowed =
       kitchen.diary.plan.map { $0.course == shown && $0.goal == goal } == true
-      && person == kitchen.diary.person && kg == Self.known
+      && person == kitchen.diary.person && kg == PersonFacts.known
     let plan =
       isFollowed
       ? kitchen.diary.plan
       : diary.draft(
         shown, goal: goal, kitchen.activity(Store.shared.log, for: diary), at: .now)
     List {
-      facts
+      PersonFacts(person: $person, kg: $kg, isTyping: $isTyping)
       if Shown.weight.isOn {
         Section {
           ForEach(Self.courses, id: \.0) { one, name, symbol in
@@ -119,73 +115,6 @@ struct FoodPlanForm: View {
     }
     .sensoryFeedback(.success, trigger: isFollowed) { !$0 && $1 }
   }
-  private var facts: some View {
-    Section {
-      if Health.isThere {
-        Button("Fill from Apple Health", systemImage: "square.and.arrow.down") {
-          Task { await fill() }
-        }
-      }
-      LabeledContent("Weight") { number("kg", $kg) }
-      LabeledContent("Height") { number("cm", $person.height) }
-      if let birth = person.birth {
-        DatePicker(
-          "Born",
-          selection: Binding {
-            birth
-          } set: {
-            person.birth = $0
-          }, in: ...Date.now,
-          displayedComponents: .date)
-      } else {
-        LabeledContent("Born") {
-          Button("Choose") {
-            person.birth = Calendar.current.date(byAdding: .year, value: -30, to: .now)
-          }
-        }
-      }
-      Picker("Sex", selection: $person.sex) {
-        Text("Not said").tag(Person.Sex?.none)
-        Text("Female").tag(Person.Sex?.some(.female))
-        Text("Male").tag(Person.Sex?.some(.male))
-      }
-      Picker("Activity", selection: $person.activity) {
-        Text("From steps and training").tag(Person.Activity?.none)
-        Text("Mostly sitting").tag(Person.Activity?.some(.inactive))
-        Text("Some walking").tag(Person.Activity?.some(.low))
-        Text("Active").tag(Person.Activity?.some(.active))
-        Text("Very active").tag(Person.Activity?.some(.very))
-      }
-    } header: {
-      Head("person.fill", "You")
-    } footer: {
-      if isEmpty {
-        Text(
-          "Apple Health gave nothing. What it may share is in Settings, under Privacy and Security, Health."
-        )
-      } else if person.sex == nil {
-        Text("Energy need is calculated with sex. Without it, the middle of the two is used.")
-      }
-    }.tint(.primary)
-  }
-  private func number(_ unit: String, _ value: Binding<Double?>) -> some View {
-    HStack(spacing: 4) {
-      TextField(unit, value: value, format: .number.precision(.fractionLength(0...1)))
-        .keyboardType(.decimalPad).multilineTextAlignment(.trailing).focused($isTyping)
-        .monospacedDigit()
-      if value.wrappedValue != nil { Text(unit) }
-    }
-  }
-  private func fill() async {
-    let (before, was) = (person, kg)
-    await kitchen.connect(.facts)
-    let found = await kitchen.facts(filling: person)
-    withAnimation {
-      person = found
-      if was == nil { kg = Self.known }
-      isEmpty = person == before && kg == was
-    }
-  }
   private func range(_ course: FoodPlan.Course, _ diary: Diary) -> ClosedRange<Double>? {
     guard let kg = diary.kg.map({ ($0 * 2).rounded() / 2 }), let lowest = diary.lowest else {
       return nil
@@ -236,7 +165,7 @@ struct FoodPlanForm: View {
         Button("Undo", systemImage: "arrow.uturn.backward") {
           withAnimation {
             kitchen.restore(old)
-            (person, kg, course, goal) = (old.person, Self.known, nil, nil)
+            (person, kg, course, goal) = (old.person, PersonFacts.known, nil, nil)
             self.old = nil
           }
         }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
@@ -245,8 +174,8 @@ struct FoodPlanForm: View {
       Button {
         withAnimation {
           old = kitchen.diary
-          kitchen.follow(plan, person, kg: kg == Self.known ? nil : kg)
-          kg = Self.known
+          kitchen.follow(plan, person, kg: kg == PersonFacts.known ? nil : kg)
+          kg = PersonFacts.known
         }
       } label: {
         Label(
@@ -256,6 +185,91 @@ struct FoodPlanForm: View {
       }.buttonStyle(.borderedProminent).foregroundStyle(isFollowed ? Color.secondary : .onGo)
         .disabled(isFollowed)
     }.padding(.horizontal, 20).padding(.bottom, 8)
+  }
+}
+
+/// What the plan needs to know about a person, for any list. Apple Health fills in what it knows.
+struct PersonFacts: View {
+  @Binding var person: Person
+  @Binding var kg: Double?
+  var isTyping: FocusState<Bool>.Binding
+  /// Only what Health can fill in, and nothing about weight when it is turned off.
+  var isWelcome = false
+  private let kitchen = Kitchen.shared
+  @State private var isEmpty = false
+  static var known: Double? { Kitchen.shared.diary.kg.map { ($0 * 10).rounded() / 10 } }
+  var body: some View {
+    Section {
+      if Health.isThere {
+        Button("Fill from Apple Health", systemImage: "square.and.arrow.down") {
+          Task { await fill() }
+        }
+      }
+      if !isWelcome || Shown.weight.isOn {
+        LabeledContent("Weight") { number("kg", $kg) }
+      }
+      LabeledContent("Height") { number("cm", $person.height) }
+      if let birth = person.birth {
+        DatePicker(
+          "Born",
+          selection: Binding {
+            birth
+          } set: {
+            person.birth = $0
+          }, in: ...Date.now,
+          displayedComponents: .date)
+      } else {
+        LabeledContent("Born") {
+          Button("Choose") {
+            person.birth = Calendar.current.date(byAdding: .year, value: -30, to: .now)
+          }
+        }
+      }
+      Picker("Sex", selection: $person.sex) {
+        Text("Not said").tag(Person.Sex?.none)
+        Text("Female").tag(Person.Sex?.some(.female))
+        Text("Male").tag(Person.Sex?.some(.male))
+      }
+      if !isWelcome {
+        Picker("Activity", selection: $person.activity) {
+          Text("From steps and training").tag(Person.Activity?.none)
+          Text("Mostly sitting").tag(Person.Activity?.some(.inactive))
+          Text("Some walking").tag(Person.Activity?.some(.low))
+          Text("Active").tag(Person.Activity?.some(.active))
+          Text("Very active").tag(Person.Activity?.some(.very))
+        }
+      }
+    } header: {
+      if !isWelcome { Head("person.fill", "You") }
+    } footer: {
+      if isEmpty {
+        Text(
+          "Apple Health gave nothing new. What it may share is in Settings, under Privacy and Security, Health."
+        )
+      } else if isWelcome {
+        Text("For how much to eat. It can be left empty.")
+      } else if person.sex == nil {
+        Text("Energy need is calculated with sex. Without it, the middle of the two is used.")
+      }
+    }.tint(.primary)
+  }
+  private func number(_ unit: String, _ value: Binding<Double?>) -> some View {
+    HStack(spacing: 4) {
+      TextField(unit, value: value, format: .number.precision(.fractionLength(0...1)))
+        .keyboardType(.decimalPad).multilineTextAlignment(.trailing).focused(isTyping)
+        .monospacedDigit()
+      if value.wrappedValue != nil { Text(unit) }
+    }
+  }
+  private func fill() async {
+    let (before, was) = (person, kg)
+    await kitchen.connect(.facts)
+    let found = await kitchen.facts(filling: person)
+    withAnimation {
+      person = found
+      if was == nil { kg = Self.known }
+      isEmpty = person == before && kg == was
+    }
   }
 }
 

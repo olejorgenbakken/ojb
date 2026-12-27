@@ -22,6 +22,13 @@ import SwiftUI
   private let file = URL.applicationSupportDirectory.appending(path: "food.json")
 
   init() {
+    #if DEBUG
+      // The first launch again, with what is kept left alone.
+      if UserDefaults.standard.bool(forKey: "new") {
+        isUnsaved = true
+        return
+      }
+    #endif
     guard FileManager.default.fileExists(atPath: file.path) else { return }
     do {
       diary = try JSONDecoder().decode(Diary.self, from: Data(contentsOf: file))
@@ -35,7 +42,7 @@ import SwiftUI
   }
   private func save() {
     #if DEBUG
-      if isPretending { return }
+      if isPretending || isUnsaved { return }
     #endif
     do {
       try FileManager.default.createDirectory(
@@ -158,9 +165,14 @@ import SwiftUI
       steps: body.steps.average(28, at: .now),
       sessions: Int((Double(done.count) / weeks).rounded()))
   }
-  func follow(_ plan: FoodPlan, _ person: Person, kg: Double?) {
+  /// Keeps what a person said, for the food plan to start from.
+  func keep(_ person: Person, kg: Double?) {
     diary.person = person
     if let kg { diary.weigh(weighing(kg)) }
+    save()
+  }
+  func follow(_ plan: FoodPlan, _ person: Person, kg: Double?) {
+    keep(person, kg: kg)
     diary.chosen = plan
     tellWatch()
   }
@@ -355,6 +367,7 @@ import SwiftUI
 
   #if DEBUG
     private var isPretending = false
+    private var isUnsaved = false
     /// Shows food that was never eaten. It is never saved.
     private func pretend() {
       isPretending = true
