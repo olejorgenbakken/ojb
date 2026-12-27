@@ -289,10 +289,11 @@ be identified from its name. The names reviewed so far are alternate walking,
 bear walk 2, bent high pulls, black widow knee slides, Blaze, cable back pressure,
 cable side pressure, core rotation, dumbbell upper chest variation, dynamic side
 hold, front pull narrow, front pull wide, hamstring chokes, hamstring kicks,
-Hercules pillars, horizontal traction isometry, incline static hold, iron cross,
-leg wheel, mb throw, pullback, reach ups, row, scissors, suspended crossess,
-trap press, triceps extensions on cable, triceps extensions on cable with bar,
-upper back, upper external oblique, wall drills and wall-hold rotation.
+Hercules pillars, high-cable lateral raise, hip hinge, horizontal traction
+isometry, incline static hold, iron cross, leg wheel, mb throw, overhead press
+isometric, pullback, reach ups, row, scissors, skipping, standard, suspended
+crossess, trap press, triceps extensions on cable, triceps extensions on cable
+with bar, upper back, upper external oblique, wall drills and wall-hold rotation.
 
 Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no
