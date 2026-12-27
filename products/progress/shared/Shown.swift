@@ -58,7 +58,7 @@ enum Shown: String, CaseIterable, Identifiable {
     case .nutrients: "Off: the food plan is still made, without showing grams"
     case .weight: "Off: no weighing, and food can only aim to keep the weight"
     case .recovery: "Off: no advice on sleep, and no link between sleep and strength"
-    case .body: "Off: muscles are letters. Exercises still show how they are done"
+    case .body: "Off: muscles are named, not drawn. Exercises still show how they are done"
     }
   }
   var mark: Mark {

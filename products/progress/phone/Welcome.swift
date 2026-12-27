@@ -170,25 +170,14 @@ private struct FirstSession: View {
     let minutes = choice.minutes ?? Fit.usual
     let first = Area.allCases.filter(choice.areas.contains).map(\.name)
     List {
-      if let workout = result?.workout {
-        Section {
+      Section {
+        if let workout = result?.workout {
           VStack(alignment: .leading, spacing: 6) {
             Text(workout.name).font(.sans(28, .title, bold: true))
             Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(6)
               .foregroundStyle(.secondary).contentTransition(.numericText())
           }
-          ForEach(workout.entries, id: \.lift.id) { entry in
-            HStack(spacing: 14) {
-              ExercisePicture(entry.lift, 64)
-              VStack(alignment: .leading, spacing: 2) {
-                Text(entry.lift.name).fontWeight(.medium)
-                Text("\(entry.sets) sets").foregroundStyle(.secondary)
-              }
-            }.accessibilityElement(children: .combine)
-          }
-        }.listRowSeparator(.hidden)
-      }
-      Section {
+        }
         Stepper(
           value: Binding {
             minutes
@@ -208,6 +197,19 @@ private struct FirstSession: View {
             Sign("chevron.right")
           }.contentShape(.rect)
         }.foregroundStyle(.primary)
+      }
+      if let workout = result?.workout {
+        Section {
+          ForEach(workout.entries, id: \.lift.id) { entry in
+            HStack(spacing: 14) {
+              ExercisePicture(entry.lift, 64)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(entry.lift.name).fontWeight(.medium)
+                Text("\(entry.sets) sets").foregroundStyle(.secondary)
+              }
+            }.accessibilityElement(children: .combine)
+          }
+        }.listRowSeparator(.hidden)
       }
     }.listSectionSpacing(22)
   }

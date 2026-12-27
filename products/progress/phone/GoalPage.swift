@@ -250,7 +250,7 @@ struct BigChoice: View {
           if isOn { Circle().stroke(.primary, lineWidth: 3) }
         }
         VStack(spacing: 1) {
-          Text(name).fontWeight(.semibold)
+          Text(name).fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.6)
           Text(about).font(.sans(13, .caption)).foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
         }
