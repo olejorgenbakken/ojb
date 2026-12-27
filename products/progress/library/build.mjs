@@ -13,10 +13,15 @@ import {
   NOT_ONE,
   SAME,
   TOLD_LOADS,
+  TRAINS,
+  UNSAFE,
   USUAL,
 } from "./words.mjs";
 
 const here = new URL(".", import.meta.url);
+
+/** Two to four points for each text in the sources, or null where it says nothing of use. */
+const short = JSON.parse(await readFile(new URL("short.json", here), "utf8"));
 
 async function source(file, url) {
   const path = new URL(`build/${file}`, here);
@@ -161,6 +166,7 @@ function record(from, id, name, fields) {
       (rest.kind === "stretch" || rest.kind === "cardio" ? "body" : null),
     needs,
     ...rest,
+    ...(TRAINS[`${from}/${id}`] && { main: TRAINS[`${from}/${id}`] }),
   };
 }
 
@@ -402,7 +408,10 @@ const exercises = [...new Set(group.values())]
     const muscles = list.find((r) => r.main.length);
     const name = title(list[0].name);
     const family = familyOf(list[0].name, main) ?? name;
-    const told = list.find((r) => r.how?.join(" ").length > 40);
+    const told = list.find((r) => {
+      const key = `${r.from}/${r.id}`;
+      return short[key] && !UNSAFE.has(key);
+    });
     const kind =
       family === "Stretch"
         ? "stretch"
@@ -430,7 +439,7 @@ const exercises = [...new Set(group.values())]
       joints: first("joints"),
       oneSided: first("oneSided"),
       move: MOVES[id],
-      how: told?.how,
+      how: told && short[`${told.from}/${told.id}`],
       howFrom: told && {
         source: told.from,
         id: told.id,

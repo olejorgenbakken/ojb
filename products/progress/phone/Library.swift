@@ -363,9 +363,9 @@ struct ExercisePage: View {
   private var credit: String? {
     guard let from = exercise.howFrom else { return nil }
     guard from.source == "wger" else {
-      return "Text from [free-exercise-db](https://github.com/yuhonas/free-exercise-db)."
+      return "Shortened from [free-exercise-db](https://github.com/yuhonas/free-exercise-db)."
     }
-    return "Text from [wger](https://wger.de/en/exercise/\(from.id)/view/)"
+    return "Shortened from [wger](https://wger.de/en/exercise/\(from.id)/view/)"
       + (from.by.map { " by \($0)" } ?? "") + (from.licence.map { ", \($0)" } ?? "") + "."
   }
 }

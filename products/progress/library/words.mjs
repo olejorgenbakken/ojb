@@ -286,6 +286,21 @@ export const FAMILIES = [
 export const NOT_ONE =
   /\blimber 11\b|\bradio taiso\b|\bcool-down\b|\bschwimm|\bpatadas\b|\bremo\b|\bmaquina\b|\bdrill\b|\bbobbing\b|\bhackenschmidt\b|\bsupino\b|\blento avanti\b|\bisometria\b|\bp.ndulo\b|\bcurl de\b|\bpress de\b|\bsentadilla|\bejercicio|\belevaci|\btest\b|\bworkout\b|\btraining\b|\bkegel\b/;
 
+/** What a source gets wrong, by the source's own id. */
+export const TRAINS = {
+  "wger/1519": ["triceps"],
+  "wger/1603": ["hamstring"],
+  "wger/2757": ["obliques"],
+  "free-exercise-db/Lower_Back_Curl": ["lower-back"],
+};
+
+/** Texts that ask for a loaded bar against or right above the neck. They are not shown. */
+export const UNSAFE = new Set([
+  "free-exercise-db/Neck_Press",
+  "free-exercise-db/Barbell_Guillotine_Bench_Press",
+  "free-exercise-db/Frankenstein_Squat",
+]);
+
 /** The exercises the body can show, by their id in the library. */
 export const MOVES = {
   "barbell-bench-press": "Bench press",
