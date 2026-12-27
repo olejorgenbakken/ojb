@@ -51,8 +51,11 @@ until it is turned off, and what is off is gone from every page, with nothing ab
 | Sleep and pulse        | Recovery                                                           |
 | Body                   | The body, except where it does an exercise. Muscles become letters |
 
-Training is decided in the same way whatever is off. The watch has its own switches on the
-last page of each app, since it does not share anything with the phone yet.
+Training is decided in the same way whatever is off. The phone and the watch have the same
+switches: a choice on one is sent to the other by `shared/Pair.swift`, and the newest wins. It
+arrives also when the other app is closed, the next time that one opens. Other values can be sent
+the same way, each under its own name. Delivery has not been tried between a real phone and
+watch: the simulators said that the watch app was not installed.
 
 A page that shows one of these asks `Shown.weight.isOn` and so on, also for what VoiceOver
 says and for a reason that names it.

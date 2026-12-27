@@ -125,19 +125,27 @@ Offered and not chosen: grey plates.
 ## What a person can leave out
 
 He asked for the app to be more personal without losing what it is for, and for a way to turn
-off what is hard for someone who is sensitive about their body. How was chosen while he was
-away, so it is provisional:
+off what is hard for someone who is sensitive about their body. He has approved these:
 
 - Six switches: food, calories, nutrients, weight, sleep and pulse, and the body. All are on to
   begin with. They are separate, because someone may want protein without calories.
-- What is off is gone everywhere, also from VoiceOver and from reasons. No empty place, no
-  "hidden", and the app never offers to turn it on again.
-- The page is called Shown. It does not ask why, and there is no "sensitive" mode, since that
-  would name the person instead of the choice.
-- The eye is on the first page of the welcome too, since the body is shown on the third.
-- Training is the same whatever is off.
+- The page is called Shown, and has the privacy note and the note about seeing a doctor.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.
+- **What is off is not used either.** It is not read from Health, and with weight off the app
+  does not offer weight loss or ask for weighing. Not built yet.
+- **The phone and the watch have the same settings.** The newest choice wins, on either.
+
+Offered and not chosen: a figure with a more ordinary build.
+
+How the rest works was chosen while he was away, so it is provisional:
+
+- What is off is gone everywhere, also from VoiceOver and from reasons. No empty place, no
+  "hidden", and the app never offers to turn it on again.
+- The page does not ask why, and there is no "sensitive" mode, since that would name the person
+  instead of the choice.
+- The eye is on the first page of the welcome too, since the body is shown on the third.
+- Training is the same whatever is off.
 
 ## The watch
 

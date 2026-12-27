@@ -53,6 +53,7 @@ import SwiftUI
       }
       .environment(model).font(.sans(17)).tint(.go)
       .task {
+        Shown.connect()
         await Store.shared.open()
         Task { await arrive() }
         if ProcessInfo.processInfo.arguments.contains("-session") {
