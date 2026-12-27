@@ -196,7 +196,7 @@ export function createLive<Value extends object>(
 export function Alert(props: ParentProps) {
   return (
     <p role="alert">
-      <Icon name="triangle-alert" /> {props.children}
+      <Icon name="triangle-exclamation-point" /> {props.children}
     </p>
   );
 }

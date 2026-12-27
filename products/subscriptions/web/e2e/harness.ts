@@ -13,7 +13,15 @@ const session = {
   token_type: "bearer",
   expires_in: 3600,
   expires_at: 4_102_444_800,
-  user: { id: "00000000-0000-0000-0000-000000000000", aud: "authenticated" },
+  user: {
+    id: "00000000-0000-0000-0000-000000000000",
+    aud: "authenticated",
+    email: "someone@mail.test",
+    user_metadata: {
+      full_name: "Someone",
+      avatar_url: "https://images.test/square.svg",
+    },
+  },
 };
 
 type Join = { config: { postgres_changes: Array<{ table: string }> } };

@@ -57,7 +57,7 @@
     {
       "slug": "profiles",
       "title": "Profiles",
-      "lists": ["Sources", "Game profiles"],
+      "lists": ["Collection", "Game profiles"],
       "tables": ["books"]
     }
   ],
@@ -2164,68 +2164,51 @@
     ],
     "profiles": [
       {
-        "title": "Sources",
+        "title": "Collection",
         "picture": null,
         "shape": "list",
         "columns": [
           {
-            "name": "source",
-            "label": "Source",
+            "name": "name",
+            "label": "Name",
             "kind": "text"
           },
           {
-            "name": "brings",
-            "label": "Brings",
-            "kind": "text"
-          },
-          {
-            "name": "status",
-            "label": "Status",
-            "kind": "text"
-          },
-          {
-            "name": "last_fetched_on",
-            "label": "Last fetched",
-            "kind": "date"
-          },
-          {
-            "name": "how_often",
-            "label": "How often",
-            "kind": "text"
+            "name": "amount",
+            "label": "Amount",
+            "kind": "number"
           }
         ],
         "rows": [
           {
             "position": 1,
-            "source": "Last.fm",
-            "brings": "Music",
-            "status": "Working",
-            "last_fetched_on": "2026-12-20",
-            "how_often": "Daily"
+            "name": "Plays",
+            "amount": 150511
           },
           {
             "position": 2,
-            "source": "Steam",
-            "brings": "Games",
-            "status": "Working",
-            "last_fetched_on": "2026-12-19",
-            "how_often": "Daily"
+            "name": "Artists",
+            "amount": 6933
           },
           {
             "position": 3,
-            "source": "Letterboxd",
-            "brings": "Films",
-            "status": "Working",
-            "last_fetched_on": "2026-12-18",
-            "how_often": "Daily"
+            "name": "Games",
+            "amount": 313
           },
           {
             "position": 4,
-            "source": "YouTube",
-            "brings": "Videos",
-            "status": "Failing",
-            "last_fetched_on": "2026-12-17",
-            "how_often": "Weekly"
+            "name": "Films",
+            "amount": 555
+          },
+          {
+            "position": 5,
+            "name": "Series",
+            "amount": 16
+          },
+          {
+            "position": 6,
+            "name": "Books",
+            "amount": 26
           }
         ],
         "totals": null,

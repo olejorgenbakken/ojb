@@ -42,11 +42,11 @@ taste applying only to web, TUI and CLI, and then it would not be one taste.
 Stated. **Each platform navigates the way it is good at.** The app is called Media.
 It has three places, the same on every platform:
 
-| Place    | What is there                                                                           |
-| -------- | --------------------------------------------------------------------------------------- |
-| Home     | The latest, and then one shelf for each kind of media                                   |
-| Updates  | What has changed, and what needs a decision                                             |
-| Profiles | Where things are fetched from, the profiles they are fetched for, and the app's account |
+| Place    | What is there                                                                         |
+| -------- | ------------------------------------------------------------------------------------- |
+| Home     | The latest, and then one shelf for each kind of media                                 |
+| Updates  | What has changed, and what needs a decision                                           |
+| Profiles | His account, the services that need him, what he has, and his profiles, with settings |
 
 | Where               | How                                                                                                               |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------- |
@@ -92,8 +92,8 @@ platform keeps it.
 | List or pictures, sorting     | View options at the top | Toolbar, and the headings        | Row under the title |
 | More about one row            | Tap it                  | Inspector, double-click for more | Follow it           |
 | Open the site, share          | Top of the page         | Toolbar                          | On the page         |
-| Sign out                      | End of Profiles         | Application menu                 | End of Profiles     |
-| Turn on notifications         | None for now            | Settings window, ⌘,              | End of Profiles     |
+| Sign out                      | Beside his name         | Application menu                 | Beside his name     |
+| Settings                      | From Profiles           | Settings window, ⌘,              | Under Profiles      |
 
 **A page about one thing on a Mac is made of Mac parts.** Stated: it must not look
 like a web page. Each fact is a muted label with its value right beside it, as in

@@ -3,7 +3,7 @@ export const sections = [
   {
     slug: "profiles",
     title: "Profiles",
-    lists: ["Sources", "Game profiles"],
+    lists: ["Collection", "Game profiles"],
     tables: ["books"],
   },
   {
@@ -103,26 +103,90 @@ export const ranking = {
 export const profiles = [
   {
     ...list,
-    title: "Sources",
+    title: "Collection",
     columns: [
-      { name: "source", label: "Source", kind: "text" },
-      { name: "status", label: "Status", kind: "text" },
-      { name: "last_fetched_on", label: "Last fetched", kind: "date" },
+      { name: "name", label: "Name", kind: "text" },
+      { name: "amount", label: "Amount", kind: "number" },
     ],
     rows: [
-      {
-        position: 1,
-        source: "A source with a long name",
-        status: "Failing",
-        last_fetched_on: "2026-12-20",
-        source_link: "source/00000000-0000-0000-0000-000000000004",
-      },
-      { position: 2, source: "Another", status: "Working" },
+      { position: 1, name: "Plays", amount: 150_511 },
+      { position: 2, name: "Films", amount: 555 },
     ],
     totals: null,
     notes: [],
   },
   { ...ranking, title: "Game profiles", choice: null },
+];
+
+const service = {
+  source_id: "00000000-0000-0000-0000-000000000004",
+  brings: "Something with quite a long description of all that it brings",
+  is_on: true,
+  is_connected: true,
+  connected_as: null,
+  signs_in_with: null,
+  needs_app: false,
+  asks_for_key: false,
+  key_page: null,
+  can_switch: true,
+  can_fetch: true,
+  last_fetched_at: "2026-12-20T10:00:00Z",
+  last_error: null,
+};
+
+/** One service of each kind, in the order the database has them. */
+export const services = [
+  {
+    ...service,
+    source_key: "steam",
+    name: "Steam",
+    status: "Working",
+    signs_in_with: "steam",
+    connected_as: "Someone",
+  },
+  {
+    ...service,
+    source_key: "discogs",
+    name: "Discogs",
+    status: "Failing",
+    asks_for_key: true,
+    key_page: "https://keys.test/",
+    last_error: "The key is not valid",
+  },
+  {
+    ...service,
+    source_key: "trakt",
+    name: "Trakt",
+    status: "Not connected",
+    is_connected: false,
+    signs_in_with: "trakt",
+    needs_app: true,
+    can_fetch: false,
+    last_fetched_at: null,
+  },
+  {
+    ...service,
+    source_key: "youtube",
+    name: "YouTube",
+    status: "Not connected",
+    is_connected: false,
+    signs_in_with: "google",
+    can_fetch: false,
+    last_fetched_at: null,
+  },
+  {
+    ...service,
+    source_key: "wikidata",
+    name: "Wikidata",
+    status: "Off",
+    is_on: false,
+    can_fetch: false,
+  },
+];
+
+export const sectionChoices = [
+  { slug: "music", title: "Music" },
+  { slug: "books", title: "Books" },
 ];
 
 const IMAGE = "https://images.test/square.svg";

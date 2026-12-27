@@ -21,6 +21,8 @@ export type Section = {
 /** Where the app can be. Every other section is a kind of media. */
 export const HOME = "home";
 export const PROFILES = "profiles";
+export const SERVICES_PATH = `/${PROFILES}/services`;
+export const SETTINGS_PATH = `/${PROFILES}/settings`;
 const PLACES = [
   { slug: HOME, title: "Home", path: "/" },
   { slug: "updates", title: "Updates", path: "/updates" },
@@ -61,7 +63,11 @@ type Live = ReturnType<
 const Context = createContext<Live>();
 
 export function SectionsProvider(props: ParentProps) {
-  const live = createLive("sections", ["section_lists"], fetchSections);
+  const live = createLive(
+    "sections",
+    ["section_lists", "settings"],
+    fetchSections,
+  );
   return <Context.Provider value={live}>{props.children}</Context.Provider>;
 }
 
@@ -209,6 +215,20 @@ export function ListLinks(props: { live: Live }) {
               </li>
             )}
           </For>
+          <Show when={section().slug === PROFILES}>
+            <li>
+              <A href={SERVICES_PATH}>
+                <Icon name="plug" />
+                Services
+              </A>
+            </li>
+            <li>
+              <A href={SETTINGS_PATH}>
+                <Icon name="settings" />
+                Settings
+              </A>
+            </li>
+          </Show>
         </ul>
       )}
     </Show>

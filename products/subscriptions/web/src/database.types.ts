@@ -4842,6 +4842,37 @@ export type Database = {
         };
         Relationships: [];
       };
+      settings: {
+        Row: {
+          fetches_details: boolean;
+          hidden_sections: string[];
+          muted: string[];
+          shows_details: boolean;
+          summary_hour: number | null;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          fetches_details?: boolean;
+          hidden_sections?: string[];
+          muted?: string[];
+          shows_details?: boolean;
+          summary_hour?: number | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          fetches_details?: boolean;
+          hidden_sections?: string[];
+          muted?: string[];
+          shows_details?: boolean;
+          summary_hour?: number | null;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       subscriptions: {
         Row: {
           account: string | null;
@@ -5773,6 +5804,40 @@ export type Database = {
           },
         ];
       };
+      youtube_likes: {
+        Row: {
+          channel_title: string | null;
+          created_at: string;
+          image_url: string | null;
+          liked_at: string | null;
+          published_at: string | null;
+          title: string;
+          video_id: string;
+          youtube_channel_id: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_title?: string | null;
+          created_at?: string;
+          image_url?: string | null;
+          liked_at?: string | null;
+          published_at?: string | null;
+          title: string;
+          video_id: string;
+          youtube_channel_id?: string | null;
+        };
+        Update: {
+          channel_title?: string | null;
+          created_at?: string;
+          image_url?: string | null;
+          liked_at?: string | null;
+          published_at?: string | null;
+          title?: string;
+          video_id?: string;
+          youtube_channel_id?: string | null;
+        };
+        Relationships: [];
+      };
       youtube_videos: {
         Row: {
           channel_id: string;
@@ -6505,6 +6570,15 @@ export type Database = {
           },
         ];
       };
+      collection_list: {
+        Row: {
+          amount: number | null;
+          name: string | null;
+          position: number | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       company_games: {
         Row: {
           game: string | null;
@@ -6664,6 +6738,34 @@ export type Database = {
         };
         ComputedFields: never;
         Relationships: [];
+      };
+      game_achievement_list: {
+        Row: {
+          achievement: string | null;
+          how: string | null;
+          players_pct: number | null;
+          points: number | null;
+          position: number | null;
+          record_id: string | null;
+          square_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "achievement_definitions_game_title_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "game_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "achievement_definitions_game_title_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "game_titles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       game_achievements_list: {
         Row: {
@@ -7107,6 +7209,19 @@ export type Database = {
         ComputedFields: never;
         Relationships: [];
       };
+      liked_videos_list: {
+        Row: {
+          channel: string | null;
+          channel_link: string | null;
+          liked_on: string | null;
+          position: number | null;
+          video: string | null;
+          video_link: string | null;
+          wide_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [];
+      };
       listening_choices: {
         Row: {
           label: string | null;
@@ -7132,6 +7247,40 @@ export type Database = {
         };
         ComputedFields: never;
         Relationships: [];
+      };
+      podcast_episode_list: {
+        Row: {
+          episode: string | null;
+          minutes: number | null;
+          position: number | null;
+          published_on: string | null;
+          record_id: string | null;
+          square_image: string | null;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "podcast_episodes_podcast_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "podcast_library";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "podcast_episodes_podcast_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "podcast_pages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "podcast_episodes_podcast_id_fkey";
+            columns: ["record_id"];
+            isOneToOne: false;
+            referencedRelation: "podcasts";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       podcast_library: {
         Row: {
@@ -7341,6 +7490,15 @@ export type Database = {
           name?: string | null;
           tables?: never;
         };
+        Relationships: [];
+      };
+      section_choices: {
+        Row: {
+          position: number | null;
+          slug: string | null;
+          title: string | null;
+        };
+        ComputedFields: never;
         Relationships: [];
       };
       sections: {
@@ -8112,6 +8270,13 @@ export type Database = {
         };
         Returns: boolean;
       };
+      begin_sign_in: {
+        Args: { provider: string; return_to: string };
+        Returns: {
+          code_challenge: string;
+          state: string;
+        }[];
+      };
       claim_sync_jobs: {
         Args: { p_lease_seconds?: number; p_limit?: number };
         Returns: Json;
@@ -8166,6 +8331,7 @@ export type Database = {
           subject: string;
         }[];
       };
+      disconnect_service: { Args: { service_key: string }; Returns: undefined };
       enqueue_metadata_ingest_job: {
         Args: {
           p_idempotency_key?: string;
@@ -8203,6 +8369,16 @@ export type Database = {
           name: string;
           source_key: string;
         }[];
+      };
+      fetch_service: { Args: { service_key: string }; Returns: undefined };
+      finish_import: {
+        Args: {
+          changed: number;
+          problem?: string;
+          run_id: string;
+          seen: number;
+        };
+        Returns: undefined;
       };
       finish_sync_job: {
         Args: { p_job_id: string; p_lease_token: string; p_result?: Json };
@@ -8261,6 +8437,8 @@ export type Database = {
           source_key: string;
         }[];
       };
+      import_playtime: { Args: { items: Json }; Returns: number };
+      import_reading: { Args: { items: Json }; Returns: number };
       import_runs: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -8284,6 +8462,14 @@ export type Database = {
           source_key: string;
         }[];
       };
+      import_watched: {
+        Args: { items: Json; source_name: string };
+        Returns: number;
+      };
+      import_youtube: {
+        Args: { channels: Json; likes: Json; own_playlists: Json };
+        Returns: number;
+      };
       inventory_tables: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -8292,12 +8478,15 @@ export type Database = {
           table_name: string;
         }[];
       };
+      is_hidden: { Args: { section_slug: string }; Returns: boolean };
+      is_owner: { Args: Record<PropertyKey, never>; Returns: boolean };
       list_columns: { Args: { view_name: string }; Returns: Json };
       list_picture: { Args: { view_name: string }; Returns: string };
       persist_spotify_recent_plays: {
         Args: { p_account_id: string; p_items: Json };
         Returns: Json;
       };
+      read_connections: { Args: Record<PropertyKey, never>; Returns: Json };
       read_list: {
         Args: {
           at_most?: number;
@@ -8318,6 +8507,10 @@ export type Database = {
           p_provider: string;
           p_source_updated_at: string;
         };
+        Returns: Json;
+      };
+      record_extras: {
+        Args: { type_name: string; wanted: string };
         Returns: Json;
       };
       record_itunes_podcast_sync: {
@@ -8364,6 +8557,36 @@ export type Database = {
           total_count: number;
         }[];
       };
+      save_connection: {
+        Args: { details?: Json; secret: string; service_key: string };
+        Returns: undefined;
+      };
+      save_service_key: {
+        Args: { new_key: string; service_key: string };
+        Returns: undefined;
+      };
+      save_trakt_app: { Args: { client_id: string }; Returns: undefined };
+      services: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          asks_for_key: boolean;
+          brings: string;
+          can_fetch: boolean;
+          can_switch: boolean;
+          connected_as: string;
+          is_connected: boolean;
+          is_on: boolean;
+          key_page: string;
+          last_error: string;
+          last_fetched_at: string;
+          name: string;
+          needs_app: boolean;
+          signs_in_with: string;
+          source_id: string;
+          source_key: string;
+          status: string;
+        }[];
+      };
       set_gmail_refresh_token: {
         Args: { p_token: string };
         Returns: undefined;
@@ -8377,8 +8600,13 @@ export type Database = {
         Returns: undefined;
       };
       small_image: { Args: { address: string }; Returns: string };
+      start_import: { Args: { service_key: string }; Returns: string };
       store_spotify_refresh_token: {
         Args: { p_refresh_token: string };
+        Returns: undefined;
+      };
+      switch_service: {
+        Args: { service_key: string; turn_on: boolean };
         Returns: undefined;
       };
       sync_letterboxd_watchlist: {
@@ -8393,6 +8621,14 @@ export type Database = {
           p_table: string;
         };
         Returns: Json;
+      };
+      take_sign_in: {
+        Args: { wanted_state: string };
+        Returns: {
+          code_verifier: string;
+          provider: string;
+          return_to: string;
+        }[];
       };
       text_array_elements_clean: { Args: { arr: string[] }; Returns: boolean };
       tmdb_apply_enrichment: {

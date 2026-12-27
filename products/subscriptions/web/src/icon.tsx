@@ -3,6 +3,7 @@ import ArrowDown from "lucide-solid/icons/arrow-down";
 import ArrowUp from "lucide-solid/icons/arrow-up";
 import ArrowUpDown from "lucide-solid/icons/arrow-up-down";
 import ArrowUpRight from "lucide-solid/icons/arrow-up-right";
+import AudioLines from "lucide-solid/icons/audio-lines";
 import Ban from "lucide-solid/icons/ban";
 import Bell from "lucide-solid/icons/bell";
 import BellOff from "lucide-solid/icons/bell-off";
@@ -12,6 +13,7 @@ import ChevronDown from "lucide-solid/icons/chevron-down";
 import ChevronLeft from "lucide-solid/icons/chevron-left";
 import ChevronRight from "lucide-solid/icons/chevron-right";
 import CircleCheck from "lucide-solid/icons/circle-check";
+import CircleMinus from "lucide-solid/icons/circle-minus";
 import CircleUser from "lucide-solid/icons/circle-user";
 import Clapperboard from "lucide-solid/icons/clapperboard";
 import Clock from "lucide-solid/icons/clock";
@@ -34,15 +36,20 @@ import Menu from "lucide-solid/icons/menu";
 import Mic from "lucide-solid/icons/mic";
 import MicVocal from "lucide-solid/icons/mic-vocal";
 import EighthNotes from "lucide-solid/icons/eighth-notes";
+import Layers from "lucide-solid/icons/layers";
 import Play from "lucide-solid/icons/play";
+import Plug from "lucide-solid/icons/plug";
+import RefreshCw from "lucide-solid/icons/refresh-cw";
 import RotateCcwClock from "lucide-solid/icons/rotate-ccw-clock";
 import Search from "lucide-solid/icons/search";
+import Settings from "lucide-solid/icons/settings";
 import SquarePlay from "lucide-solid/icons/square-play";
 import Star from "lucide-solid/icons/star";
 import ThumbsDown from "lucide-solid/icons/thumbs-down";
-import TriangleAlert from "lucide-solid/icons/triangle-exclamation-point";
+import TriangleExclamationPoint from "lucide-solid/icons/triangle-exclamation-point";
 import Trophy from "lucide-solid/icons/trophy";
 import Tv from "lucide-solid/icons/tv";
+import Unplug from "lucide-solid/icons/unplug";
 import UserPlus from "lucide-solid/icons/user-plus";
 import Users from "lucide-solid/icons/users";
 import X from "lucide-solid/icons/x";
@@ -51,10 +58,12 @@ import { Dynamic } from "solid-js/web";
 
 /** What data means, by the names in the tokens. */
 const MEANINGS = {
+  "audio-lines": AudioLines,
   ban: Ban,
   book: Book,
   bookmark: Bookmark,
   "circle-check": CircleCheck,
+  "circle-minus": CircleMinus,
   "circle-user": CircleUser,
   clapperboard: Clapperboard,
   clock: Clock,
@@ -66,6 +75,7 @@ const MEANINGS = {
   gift: Gift,
   heart: Heart,
   house: House,
+  layers: Layers,
   library: Library,
   list: List,
   "list-music": ListMusic,
@@ -74,10 +84,13 @@ const MEANINGS = {
   "mic-vocal": MicVocal,
   "eighth-notes": EighthNotes,
   play: Play,
+  plug: Plug,
   "rotate-ccw-clock": RotateCcwClock,
+  settings: Settings,
   "square-play": SquarePlay,
   star: Star,
   "thumbs-down": ThumbsDown,
+  "triangle-exclamation-point": TriangleExclamationPoint,
   trophy: Trophy,
   tv: Tv,
   "user-plus": UserPlus,
@@ -99,13 +112,14 @@ const ACTIONS = {
   "list-filter": ListFilter,
   "log-out": LogOut,
   menu: Menu,
+  "refresh-cw": RefreshCw,
   search: Search,
-  "triangle-alert": TriangleAlert,
+  unplug: Unplug,
   x: X,
 };
 
 const GLYPHS = { ...MEANINGS, ...ACTIONS };
-type Name = keyof typeof GLYPHS;
+export type Name = keyof typeof GLYPHS;
 
 /** With a label where it stands instead of the word, and without beside it. */
 export function Icon(props: { name: Name; label?: string }) {

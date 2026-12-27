@@ -19,5 +19,6 @@ export function describe(
   operation: string,
   error: { code?: string | undefined; message: string },
 ) {
-  return `${operation} failed: ${error.message} (${error.code ?? "no code"})`;
+  const code = error.code === undefined ? "" : ` (${error.code})`;
+  return `${operation} failed: ${error.message}${code}`;
 }

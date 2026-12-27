@@ -14,6 +14,7 @@ import {
   record,
   recordTypes,
   sections,
+  services,
   shelves,
 } from "./lists";
 
@@ -60,8 +61,13 @@ testScreens("diary", async (page) => {
   ).toBeVisible();
 });
 testScreens("profiles", async (page) => {
-  await openSignedIn(page, "/profiles", { ...home, read_shelves: profiles });
-  await expect(page.getByRole("heading", { name: "Sources" })).toBeVisible();
+  await openSignedIn(page, "/profiles", {
+    ...home,
+    read_shelves: profiles,
+    services,
+  });
+  await expect(page.getByRole("heading", { name: "Collection" })).toBeVisible();
+  await expect(page.locator("summary").first()).toBeVisible();
 });
 
 test("every control is reached and used from the keyboard", async ({
@@ -86,11 +92,7 @@ test("every control is reached and used from the keyboard", async ({
 
 test("signs out from the keyboard", async ({ page }) => {
   await openSignedIn(page, "/profiles", { ...home, read_shelves: profiles });
-  await page.getByRole("link", { name: "An artist with" }).focus();
-  await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("button", { name: "Turn on notifications" }),
-  ).toBeFocused();
+  await page.getByRole("main").getByRole("link", { name: "Settings" }).focus();
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Sign out" })).toBeFocused();
   await page.keyboard.press("Space");

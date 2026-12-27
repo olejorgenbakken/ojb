@@ -27,6 +27,7 @@ import {
   SectionsProvider,
   useSections,
 } from "./sections";
+import { SettingsProvider } from "./settings";
 import { describe, supabase } from "./supabase";
 import { Title } from "./title";
 import { useGlide } from "./glide";
@@ -138,13 +139,15 @@ function Root(props: RouteSectionProps) {
         </main>
       </Match>
       <Match when={session()?.user.id}>
-        <SectionsProvider>
-          <Sidebar />
-          <Notifier />
-          <main>
-            <Suspense>{props.children}</Suspense>
-          </main>
-        </SectionsProvider>
+        <SettingsProvider>
+          <SectionsProvider>
+            <Sidebar />
+            <Notifier />
+            <main>
+              <Suspense>{props.children}</Suspense>
+            </main>
+          </SectionsProvider>
+        </SettingsProvider>
       </Match>
     </Switch>
   );

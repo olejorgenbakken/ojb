@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 
 import { openSignedIn } from "./harness";
-import { ranking, recordTypes, sections } from "./lists";
+import { recordTypes, sections } from "./lists";
 
 const log = {
   slug: "updates",
@@ -39,6 +39,7 @@ const said = (page: Page) =>
 async function open(
   page: Page,
   answer: () => Array<typeof old | typeof event>,
+  settings: Array<{ muted: Array<string>; summary_hour: number | null }> = [],
 ) {
   await page.clock.install({ time: new Date("2026-12-27T12:00:00+01:00") });
   await page.addInitScript(() => {
@@ -54,10 +55,10 @@ async function open(
     }
     Object.assign(globalThis, { Notification: Said });
   });
-  await openSignedIn(page, "/profiles", {
+  await openSignedIn(page, "/profiles/settings", {
     sections: [log, ...sections],
     record_pages: recordTypes,
-    read_shelves: [ranking],
+    settings,
   });
   await page.route("**/rest/v1/updates*", (route) =>
     route.fulfill({
@@ -68,7 +69,7 @@ async function open(
   const read = page.waitForResponse("**/rest/v1/updates*");
   await page
     .getByRole("main")
-    .getByRole("button", { name: "Turn on notifications" })
+    .getByRole("switch", { name: "Notify in this browser" })
     .click();
   await read;
   await expect
@@ -107,6 +108,22 @@ test("says what is urgent at once, and the rest once in the evening", async ({
   expect(await said(page), "said once").toHaveLength(4);
 });
 
+test("says nothing of what is muted, and has no summary at no hour", async ({
+  page,
+}) => {
+  let updates: Array<typeof old | typeof event> = [old];
+  const renewal = { ...event, id: "renewal/1", title: "A renewal" };
+  await open(page, () => updates, [{ muted: ["event"], summary_hour: null }]);
+
+  updates = [renewal, event, book, old];
+  await page.clock.setSystemTime(new Date("2026-12-28T00:30:00+01:00"));
+  await page.clock.runFor("20:00:00");
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem("notified")))
+    .toContain("event/1");
+  expect(await said(page)).toEqual(["A renewal", renewal.what]);
+});
+
 test("says why when notifications are not allowed", async ({ page }) => {
   await page.addInitScript(() => {
     Object.assign(globalThis, {
@@ -116,12 +133,12 @@ test("says why when notifications are not allowed", async ({ page }) => {
       },
     });
   });
-  await openSignedIn(page, "/profiles", {
+  await openSignedIn(page, "/profiles/settings", {
     sections,
     record_pages: recordTypes,
   });
   const main = page.getByRole("main");
-  await main.getByRole("button", { name: "Turn on notifications" }).click();
+  await main.getByRole("switch", { name: "Notify in this browser" }).click();
   await expect(main.getByRole("alert")).toHaveText(
     "Notifications failed: not allowed in the browser's settings for this site (denied)",
   );

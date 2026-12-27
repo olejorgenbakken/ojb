@@ -14,9 +14,10 @@ import { NotFound } from "../../not-found";
 import { HOME, pathTo, PROFILES, useSections } from "../../sections";
 import type { Section } from "../../sections";
 import { SectionShelves } from "../../shelves";
-import { Account } from "../../sign-out";
+import { ServicesShelf } from "../../services";
 import { supabase } from "../../supabase";
 import { Title } from "../../title";
+import { You } from "../../you";
 
 /** The shape is not known yet, only whether pictures were asked for. */
 function PendingList() {
@@ -115,10 +116,11 @@ export default function Page() {
             </Match>
             <Match when={params.list === undefined}>
               <Title>{found.title}</Title>
-              <SectionShelves section={found} />
               <Show when={found.slug === PROFILES}>
-                <Account />
+                <You />
+                <ServicesShelf />
               </Show>
+              <SectionShelves section={found} />
             </Match>
           </Switch>
         );

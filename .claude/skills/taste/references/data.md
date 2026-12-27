@@ -23,7 +23,8 @@ Where data lives, who owns the logic, and what reaches a client.
   GitHub and Google come first; the other three follow.
 - **The subscriptions list shows what is being paid for**: active and trial, the
   rows the total counts. Not expired or cancelled ones.
-- **Every table with content is shown in the apps, read only.** An empty table is
+- **Every table with content is shown in the apps, read only.** What can be
+  changed is his settings and his services, below. An empty table is
   hidden until it has rows, and a lookup table is shown only through the rows
   that use it.
 - **The database describes the screens.** A list is a view with the columns
@@ -43,7 +44,8 @@ Where data lives, who owns the logic, and what reaches a client.
 - **Music counts plays, not hours**: the ten most played artists and tracks, for
   the last 30 days, all time and each year, opening on the last 30 days.
 - **RLS is on for every table, with one policy: signed in means you see
-  everything.** True while there is one user; the day there is a second, the fix
+  everything.** Settings and services are the exception: they are his own user's,
+  checked by `is_owner()`. True while there is one user; the day there is a second, the fix
   is a user column, not a wider policy.
 - **Secrets live in `.env.local`**, git-ignored, with a valueless
   `.env.example` committed as the documentation.
@@ -293,6 +295,28 @@ exists to hold.
 - **A failed read keeps what is on screen** and states the error above it.
 - **A lost connection is stated as an error**, because the numbers may be old.
 
+## Services and settings
+
+Stated. **A connection to a service belongs to his user, not to a device.** He
+connects once, on any platform, and it works on all of them, also after signing
+out and in again.
+
+- **Keys and tokens are in Supabase Vault.** A client can save one and never read
+  one. Signing in to a service goes through the Edge Functions
+  `service-sign-in` and `service-callback`, so no secret reaches a client.
+- **He signs in wherever a service allows it**, and pastes a key only where it
+  does not.
+- **Off means two things**: nothing is fetched from the service, and the extra
+  details that came from it are hidden. The history and the collections stay.
+- **Fetching adds what is missing.** What he has written himself is not replaced.
+- **`services()` says how each one goes**: Working, On, Off, Failing or Not
+  connected. Those that need him are on the profile page, and all of them on
+  their own page.
+- **Settings follow him** in the table `settings`. Only what is about one device
+  stays on it: its notifications, its appearance and what it has stored.
+- **A page is filled in with what the database already has**, through
+  `record_extras`. He can turn that off, and the fetching of what is missing.
+
 ## Kept on the device
 
 Stated. **The last answer to every question is kept where it was read**, so an app
@@ -316,7 +340,8 @@ Stated. **Everything new goes in one log**, the view `updates`, on every platfor
 The database decides what is in it and what is urgent.
 
 - **Something urgent is said at once**, while it is less than a day old. The rest
-  is one summary a day, at 18:00.
+  is one summary a day, at 18:00 unless he chooses another hour or none. He can
+  turn off each urgent kind.
 - **Notifications are off until they are turned on**, on the Mac and on the web.
   What is there at that moment is old news.
 - **A notification leads to what it is about**, and a summary to the log.

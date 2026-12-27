@@ -7,11 +7,13 @@ import {
   Show,
 } from "solid-js";
 
-import { IconButton } from "./icon";
 import { Alert, createLive, failed } from "./live";
 import type { Table } from "./live";
 import { useSections } from "./sections";
+import { useSettings } from "./settings";
+import type { Settings } from "./settings";
 import { describe, supabase } from "./supabase";
+import { Toggle } from "./toggle";
 
 /** One line in the log of what is new. */
 type Update = {
@@ -29,19 +31,20 @@ type Notice = { id: string; title: string; body: string; path: string };
 type Told = { ids: Array<string>; summary: string };
 
 const HOUR = 3_600_000;
-const SUMMARY_HOUR = 18;
 const IN_SUMMARY = 3;
 
 const dayOf = (now: Date) => now.toLocaleDateString("en-CA");
 
 /**
  * What to say now. Something urgent is said at once while it is less than a day
- * old, and the rest once a day. Everything there is the first time is old news.
+ * old, and the rest once a day. Everything there is the first time is old news,
+ * and so is what he does not want to hear of.
  */
 function decide(
   updates: ReadonlyArray<Update>,
   told: Told | undefined,
   now: Date,
+  { muted, summary_hour: summaryHour }: Settings,
 ): { notices: Array<Notice>; told: Told } {
   const today = dayOf(now);
   if (!told) {
@@ -52,7 +55,9 @@ function decide(
   }
 
   const known = new Set(told.ids);
-  const fresh = updates.filter(({ id }) => !known.has(id));
+  const fresh = updates.filter(
+    ({ id }) => !known.has(id) && !muted.includes(id.split("/")[0] ?? ""),
+  );
   const isAtOnce = (update: Update) =>
     update.is_urgent &&
     now.getTime() - Date.parse(update.happened_at) < 24 * HOUR;
@@ -62,7 +67,10 @@ function decide(
     return isAtOnce(update) ? [{ id, title, body, path }] : [];
   });
   const rest = fresh.filter((update) => !isAtOnce(update));
-  const isDue = now.getHours() >= SUMMARY_HOUR && told.summary !== today;
+  const isDue =
+    summaryHour !== null &&
+    now.getHours() >= summaryHour &&
+    told.summary !== today;
 
   if (isDue && rest.length > 0) {
     notices.push({
@@ -75,7 +83,9 @@ function decide(
       path: "/updates",
     });
   }
-  const waiting = new Set(isDue ? [] : rest.map(({ id }) => id));
+  const waiting = new Set(
+    isDue || summaryHour === null ? [] : rest.map(({ id }) => id),
+  );
   return {
     notices,
     told: {
@@ -154,6 +164,7 @@ async function readUpdates() {
 function Watch(props: { tables: Array<Table> }) {
   const navigate = useNavigate();
   // Read once: other tables are a new component.
+  const settings = useSettings();
   const live = createLive("updates", props.tables, readUpdates);
 
   function show({ id, title, body, path }: Notice) {
@@ -168,13 +179,19 @@ function Watch(props: { tables: Array<Table> }) {
 
   createEffect(() => {
     // Every read has a date of its own, also when the answer is the same.
-    if (live.isLoading() || !live.date() || live.error()) {
+    if (
+      !settings.isRead() ||
+      live.isLoading() ||
+      !live.date() ||
+      live.error()
+    ) {
       return;
     }
     const { notices, told } = decide(
       live.value()?.updates ?? [],
       readTold(),
       new Date(),
+      settings.value(),
     );
     localStorage.setItem(TOLD, JSON.stringify(told));
     try {
@@ -211,14 +228,15 @@ export function NotificationChoice() {
   return (
     <Show when={isAvailable}>
       <Show when={error()}>{(message) => <Alert>{message()}</Alert>}</Show>
-      <IconButton
-        name={isOn() ? "bell-off" : "bell"}
-        label={isOn() ? "Turn off notifications" : "Turn on notifications"}
-        onClick={() => {
-          if (isOn()) {
-            turnOff();
-          } else {
+      <Toggle
+        label="Notify in this browser"
+        note="While a page is open"
+        isOn={isOn()}
+        onChange={(next) => {
+          if (next) {
             void turnOn();
+          } else {
+            turnOff();
           }
         }}
       />

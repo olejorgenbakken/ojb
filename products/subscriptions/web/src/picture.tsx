@@ -10,6 +10,8 @@ import { A } from "@solidjs/router";
 import { For, Show } from "solid-js";
 import type { ParentProps } from "solid-js";
 
+import { hasTone } from "./device";
+
 /** Four in a square, or two beside each other. Never an empty corner. */
 function several(row: Row) {
   const all = picturesOf(row);
@@ -51,7 +53,7 @@ export function Behind(props: { row: Row; shape: Shape }) {
     backdropOf(props.row) ?? pictureOf(props.row, props.shape);
   return (
     <>
-      <Show when={colour()}>
+      <Show when={hasTone() && colour()}>
         {(address) => (
           <span data-tone>
             <img src={address()} alt="" />
