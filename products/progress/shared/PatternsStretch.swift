@@ -116,7 +116,7 @@ extension Patterns {
       }
       return eased(
         pose(false), pose(true), ["gluteal"], ["lower-back"], turn: 0.7,
-        sides: [Side(turn: 0.2, tilt: 0.5), Side(turn: 1.55)], parts: [Room.mat(-10, 7)])
+        sides: [Side(turn: 1.1, tilt: 0.45), Side(turn: 1.55)], parts: [Room.mat(-10, 7)])
     },
     // One leg across the body to the floor on the other side.
     "across": { w in
