@@ -49,12 +49,6 @@
       "tables": ["books"]
     },
     {
-      "slug": "subscriptions",
-      "title": "Subscriptions",
-      "lists": ["Subscriptions"],
-      "tables": ["books"]
-    },
-    {
       "slug": "profiles",
       "title": "Profiles",
       "lists": ["Collection", "Game profiles"],
@@ -2059,105 +2053,6 @@
           }
         ],
         "totals": null,
-        "notes": [],
-        "choice": null
-      }
-    ],
-    "subscriptions": [
-      {
-        "title": "Subscriptions",
-        "picture": null,
-        "shape": "list",
-        "columns": [
-          {
-            "name": "service",
-            "label": "Service",
-            "kind": "text"
-          },
-          {
-            "name": "plan",
-            "label": "Plan",
-            "kind": "text"
-          },
-          {
-            "name": "renews_on",
-            "label": "Renews",
-            "kind": "date"
-          },
-          {
-            "name": "billed",
-            "label": "Billed",
-            "kind": "text"
-          },
-          {
-            "name": "price_nok",
-            "label": "Price",
-            "kind": "money"
-          }
-        ],
-        "rows": [
-          {
-            "position": 1,
-            "service": "Spotify",
-            "plan": "Family",
-            "renews_on": "2027-01-04",
-            "billed": "Monthly",
-            "price_nok": 279
-          },
-          {
-            "position": 2,
-            "service": "Netflix",
-            "plan": "Standard",
-            "renews_on": "2027-01-11",
-            "billed": "Monthly",
-            "price_nok": 159
-          },
-          {
-            "position": 3,
-            "service": "YouTube",
-            "plan": "Premium",
-            "renews_on": "2027-01-15",
-            "billed": "Monthly",
-            "price_nok": 149
-          },
-          {
-            "position": 4,
-            "service": "PlayStation Plus",
-            "plan": "Extra",
-            "renews_on": "2027-09-30",
-            "billed": "Yearly",
-            "price_nok": 1190
-          },
-          {
-            "position": 5,
-            "service": "iCloud+",
-            "plan": "2 TB",
-            "renews_on": null,
-            "billed": "Monthly",
-            "price_nok": 129
-          }
-        ],
-        "totals": {
-          "columns": [
-            {
-              "name": "month_nok",
-              "label": "Total per month",
-              "kind": "money"
-            },
-            {
-              "name": "year_nok",
-              "label": "Total per year",
-              "kind": "money"
-            }
-          ],
-          "rows": [
-            {
-              "position": 1,
-              "month_nok": 815,
-              "year_nok": 9782
-            }
-          ]
-        },
         "notes": [],
         "choice": null
       }

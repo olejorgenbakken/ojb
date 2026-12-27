@@ -185,7 +185,7 @@ test("a phone is told when the sections cannot be read", async ({ page }) => {
       json: { code: "57014", message: "canceling statement" },
     }),
   );
-  await page.goto("/subscriptions");
+  await page.goto("/games");
   await expect(page.getByRole("alert")).toHaveText(
     "Read sections failed: canceling statement (57014)",
   );

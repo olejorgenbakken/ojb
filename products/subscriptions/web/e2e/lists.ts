@@ -7,10 +7,10 @@ export const sections = [
     tables: ["books"],
   },
   {
-    slug: "subscriptions",
-    title: "Subscriptions",
-    lists: ["Subscriptions"],
-    tables: ["subscriptions"],
+    slug: "games",
+    title: "Games",
+    lists: ["Wishlist"],
+    tables: ["game_wishlist"],
   },
   {
     slug: "music",
@@ -23,45 +23,45 @@ export const sections = [
 export const rows = [
   {
     position: 1,
-    service: "Internet provider with a long name",
-    plan: "Fibre 500",
-    renews_on: "2027-01-14",
+    game: "A game with quite a long name",
+    store: "Steam",
+    released_on: "2027-01-14",
     price_nok: 999,
   },
   {
     position: 2,
-    service: "Music",
-    plan: "Family",
-    renews_on: "2027-09-30",
+    game: "Racing",
+    store: "PlayStation",
+    released_on: "2027-09-30",
     price_nok: 12_990,
   },
   {
     position: 3,
-    service: "Storage",
-    plan: null,
-    renews_on: null,
+    game: "Unpriced",
+    store: null,
+    released_on: null,
     price_nok: null,
   },
 ];
 
 /** An answer from `read_list` with a column of most kinds, sums and a note. */
 export const list = {
-  title: "Subscriptions",
+  title: "Wishlist",
   picture: null,
   shape: "list",
   columns: [
-    { name: "service", label: "Service", kind: "text" },
-    { name: "plan", label: "Plan", kind: "text" },
-    { name: "renews_on", label: "Renews", kind: "date" },
+    { name: "game", label: "Game", kind: "text" },
+    { name: "store", label: "Store", kind: "text" },
+    { name: "released_on", label: "Released", kind: "date" },
     { name: "price_nok", label: "Price", kind: "money" },
   ],
   rows,
   totals: {
     columns: [
-      { name: "month_nok", label: "Total per month", kind: "money" },
-      { name: "year_nok", label: "Total per year", kind: "money" },
+      { name: "sale_nok", label: "Total on sale", kind: "money" },
+      { name: "total_nok", label: "Total price", kind: "money" },
     ],
-    rows: [{ position: 1, month_nok: 1234, year_nok: 14_808 }],
+    rows: [{ position: 1, sale_nok: 1234, total_nok: 14_808 }],
   },
   notes: ["1 of 3 not in the total"],
   choice: null,

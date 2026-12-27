@@ -10,10 +10,10 @@ async function open(
 ) {
   await openSignedIn(
     page,
-    "/subscriptions",
+    "/games",
     { sections, read_list: list },
     (socket, topic, table) => {
-      if (table === "subscriptions") {
+      if (table === "game_wishlist") {
         onJoin?.(socket, topic);
       }
     },
@@ -36,11 +36,11 @@ test("shows a change in the database without a reload", async ({ page }) => {
     await answer.promise;
     await route.fulfill({
       headers: { "access-control-allow-origin": "*" },
-      json: { ...list, rows: [{ ...rows[0], service: "Changed elsewhere" }] },
+      json: { ...list, rows: [{ ...rows[0], game: "Changed elsewhere" }] },
     });
   });
   const refetch = page.waitForRequest("**/rest/v1/rpc/read_list");
-  sendChange(socket, topic, "subscriptions");
+  sendChange(socket, topic, "game_wishlist");
   await refetch;
   await expect(page.getByRole("table"), "hidden while fetching").toBeVisible();
 
@@ -69,7 +69,7 @@ test("reads twice, not once per row, when many rows change", async ({
     }
   });
   for (let row = 0; row < 20; row += 1) {
-    sendChange(socket, topic, "subscriptions");
+    sendChange(socket, topic, "game_wishlist");
   }
   await page.waitForTimeout(500);
   expect(reads, "during the import").toBe(1);
@@ -95,7 +95,7 @@ test("fetches again after the connection was lost", async ({ page }) => {
       headers: { "access-control-allow-origin": "*" },
       json: {
         ...list,
-        rows: [{ ...rows[0], service: "Changed while offline" }],
+        rows: [{ ...rows[0], game: "Changed while offline" }],
       },
     }),
   );
@@ -122,9 +122,9 @@ test("keeps the list when a later read fails", async ({ page }) => {
       json: { code: "57014", message: "canceling statement" },
     }),
   );
-  sendChange(socket, topic, "subscriptions");
+  sendChange(socket, topic, "game_wishlist");
   await expect(page.getByRole("alert")).toHaveText(
-    "Read Subscriptions failed: canceling statement (57014)",
+    "Read Wishlist failed: canceling statement (57014)",
   );
   await expect(page.getByRole("table")).toBeVisible();
 });
@@ -142,7 +142,7 @@ test("opens on what it showed last, and says when that was", async ({
     }),
   );
   await page.reload();
-  await expect(page.getByRole("alert")).toContainText("Read Subscriptions");
+  await expect(page.getByRole("alert")).toContainText("Read Wishlist");
   await expect(page.getByText(/^Fetched \d/u)).toBeVisible();
   await expect(page.getByRole("table")).toBeVisible();
 });
@@ -163,7 +163,7 @@ test("deletes what was kept at sign-out", async ({ page }) => {
 testScreens("pending", async (page) => {
   await openSignedIn(page, "/", { sections });
   await page.route("**/rest/v1/rpc/read_list", () => undefined);
-  await page.goto("/subscriptions");
+  await page.goto("/games");
   await expect(page.getByLabel("Fetched 0 rows")).toBeVisible();
 });
 
@@ -171,29 +171,29 @@ test("sorts by a column, with what is missing last", async ({ page }) => {
   await open(page);
   const names = page.getByRole("rowheader");
   await page.getByRole("link", { name: "Price" }).click();
-  await expect(page).toHaveURL("/subscriptions?sort=price_nok");
+  await expect(page).toHaveURL("/games?sort=price_nok");
   await expect(
     page.getByRole("columnheader", { name: "Price" }),
   ).toHaveAttribute("aria-sort", "ascending");
-  await expect(names).toContainText(["Internet", "Music", "Storage"]);
+  await expect(names).toContainText(["A game", "Racing", "Unpriced"]);
 
   await page.getByRole("link", { name: "Price" }).click();
-  await expect(page).toHaveURL("/subscriptions?sort=-price_nok");
-  await expect(names).toContainText(["Music", "Internet", "Storage"]);
+  await expect(page).toHaveURL("/games?sort=-price_nok");
+  await expect(names).toContainText(["Racing", "A game", "Unpriced"]);
 });
 
 test("a search leaves out the sums, which are for every row", async ({
   page,
 }) => {
   await open(page);
-  await expect(page.getByRole("row", { name: "Total per year" })).toContainText(
+  await expect(page.getByRole("row", { name: "Total price" })).toContainText(
     "14 808 kr",
   );
-  await page.getByLabel("Search").pressSequentially("family");
+  await page.getByLabel("Search").pressSequentially("playstation");
   await expect(page.getByLabel("Search")).toBeFocused();
   await expect(page.getByRole("status")).toHaveText("1 of 3 rows");
   await expect(page.getByRole("rowheader")).toHaveCount(1);
-  await expect(page).toHaveURL("/subscriptions?q=family");
+  await expect(page).toHaveURL("/games?q=playstation");
 });
 
 const names = ["Game", "Platform", "Genre", "Ownership", "Last played"];
@@ -219,7 +219,7 @@ const wideList = {
 for (const width of [700, 959, 960, 1250, 1440]) {
   test(`seven columns fit at ${String(width)}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await openSignedIn(page, "/subscriptions", {
+    await openSignedIn(page, "/games", {
       sections,
       read_list: wideList,
     });

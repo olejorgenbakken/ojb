@@ -169,7 +169,6 @@ private struct DetailSettings: View {
   private struct NotificationSettings: View {
     private static let kinds = [
       ("event", "Events coming up"),
-      ("renewal", "Subscriptions about to renew"),
       ("price", "Lower prices on the wishlist"),
       ("import", "Services that fail"),
     ]

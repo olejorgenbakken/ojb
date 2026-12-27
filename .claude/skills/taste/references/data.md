@@ -21,9 +21,10 @@ Where data lives, who owns the logic, and what reaches a client.
   or a restart, on every platform.
 - **Sign-in is Apple, Google, GitHub, passkey and magic link**, for one user.
   GitHub and Google come first; the other three follow.
-- **The subscriptions list shows what is being paid for**: active and trial, the
-  rows the total counts. Not expired or cancelled ones.
-- **Every table with content is shown in the apps, read only.** What can be
+- **Subscriptions are not in the media app**: no section, no page, nothing in the
+  log or in notifications. The tables stay, for a product of their own. A list of
+  them shows what is being paid for: active and trial, the rows the total counts.
+- **Every other table with content is shown in the apps, read only.** What can be
   changed is his settings and his services, below. An empty table is
   hidden until it has rows, and a lookup table is shown only through the rows
   that use it.

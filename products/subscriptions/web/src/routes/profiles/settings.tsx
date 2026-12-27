@@ -22,7 +22,6 @@ import { Toggle } from "../../toggle";
 /** What is said at once, by the start of an id in the log. */
 const KINDS = [
   { kind: "event", label: "Events coming up" },
-  { kind: "renewal", label: "Subscriptions about to renew" },
   { kind: "price", label: "Lower prices on the wishlist" },
   { kind: "import", label: "Services that fail" },
 ];

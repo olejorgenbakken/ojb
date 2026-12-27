@@ -112,16 +112,16 @@ test("says nothing of what is muted, and has no summary at no hour", async ({
   page,
 }) => {
   let updates: Array<typeof old | typeof event> = [old];
-  const renewal = { ...event, id: "renewal/1", title: "A renewal" };
+  const price = { ...event, id: "price/1", title: "A lower price" };
   await open(page, () => updates, [{ muted: ["event"], summary_hour: null }]);
 
-  updates = [renewal, event, book, old];
+  updates = [price, event, book, old];
   await page.clock.setSystemTime(new Date("2026-12-28T00:30:00+01:00"));
   await page.clock.runFor("20:00:00");
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem("notified")))
     .toContain("event/1");
-  expect(await said(page)).toEqual(["A renewal", renewal.what]);
+  expect(await said(page)).toEqual(["A lower price", price.what]);
 });
 
 test("says why when notifications are not allowed", async ({ page }) => {
