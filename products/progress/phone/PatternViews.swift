@@ -113,11 +113,8 @@ struct StrengthSection: View {
     return Muscle.trained.compactMap { log.mainLift(of: $0.parts) }
       .filter { seen.insert($0.id).inserted }
       .compactMap { lift in
-        let all = log.history(of: lift.id).filter {
-          !$0.isEasy && $0.date > .now - 56 * Diary.day && $0.way == lift.way
-        }
-        guard all.count > 1, let first = all.first, let last = all.last else { return nil }
-        return (lift, Int((last.best - first.best).rounded()), last.body > 0 ? "reps" : "kg")
+        let all = log.progress(of: lift, until: .now)
+        return all.gain.map { (lift, $0, all.last!.body > 0 ? "reps" : "kg") }
       }
   }
 }

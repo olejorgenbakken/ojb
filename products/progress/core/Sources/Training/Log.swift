@@ -109,6 +109,21 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
   }
 
+  /// The times an exercise can be compared by, over eight weeks. Easy ones and ones done in another
+  /// way say nothing about getting stronger.
+  func progress(of lift: Lift, until now: Date) -> [Exposure] {
+    history(of: lift.id).filter {
+      !$0.isEasy && $0.date > now - 56 * Self.day && $0.way == lift.way
+    }.comparable
+  }
+  /// The months with a session, the last one first.
+  func months(in calendar: Calendar = .current) -> [Month] {
+    let all = Dictionary(grouping: workouts) {
+      calendar.dateInterval(of: .month, for: $0.began)?.start ?? $0.began
+    }
+    return all.map { Month(start: $0.key, workouts: $0.value) }.sorted { $0.start > $1.start }
+  }
+
   /// The plan after the one done last.
   var nextPlan: Int { workouts.last.map { ($0.plan + 1) % plans.count } ?? 0 }
 
@@ -358,9 +373,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
 
   mutating func correct(
     workout id: UUID, entry: Int, set key: String, version: String,
-    value: Double, unit: WeightUnit, reps: Int, left: Int, now: Date
+    value: Double, unit: WeightUnit, reps: Int, left: Int?, now: Date
   ) -> Bool {
-    guard value.isFinite, value >= 0, reps > 0, (0...4).contains(left) else { return false }
+    guard value.isFinite, value >= 0, reps > 0, (0...4).contains(left ?? 0) else { return false }
     guard var edited = active?.id == id ? active : workouts.first(where: { $0.id == id }),
       edited.entries.indices.contains(entry),
       let index = edited.entries[entry].done.firstIndex(where: { $0.key == key }),
@@ -496,6 +511,50 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     let over = Set(workouts.map(\.id)).union(closedWorkouts ?? [])
     if let id = active?.id, over.contains(id) { active = nil }
+  }
+}
+
+nonisolated extension Collection where Element == Exposure {
+  /// The same times with strength measured in one way. When what was left is unknown for one of them,
+  /// all are measured by the repetitions done. Otherwise no answer would look like less strength.
+  var comparable: [Exposure] {
+    let isFromRepsDone = contains { $0.isFromRepsDone || $0.isLeftUnknown }
+    return map {
+      var copy = $0
+      copy.isFromRepsDone = isFromRepsDone
+      return copy
+    }
+  }
+}
+
+nonisolated extension [Exposure] {
+  /// How much stronger the last time was than the first, in whole kilos, or
+  /// repetitions without a weight. The ends are rounded first,
+  /// so that it is the difference between the two as they are shown.
+  var gain: Int? {
+    guard count > 1, let first, let last else { return nil }
+    return Int(last.best.rounded()) - Int(first.best.rounded())
+  }
+}
+
+nonisolated struct Month: Hashable, Sendable {
+  var start: Date, workouts: [Workout]
+  /// Counted as in `Log.sets(of:)`, but only from sessions that are over.
+  func sets(of group: Set<String>) -> Double {
+    workouts.flatMap(\.entries).reduce(0) {
+      $0 + Double($1.working.count) * $1.lift.share(of: group)
+    }
+  }
+}
+nonisolated extension [Month] {
+  /// The one to show first. During the first week that is the month that just ended.
+  func likely(at now: Date, in calendar: Calendar = .current) -> Month? {
+    guard count > 1, calendar.component(.day, from: now) <= 7,
+      calendar.isDate(self[0].start, equalTo: now, toGranularity: .month),
+      let before = calendar.date(byAdding: .month, value: -1, to: self[0].start),
+      calendar.isDate(self[1].start, equalTo: before, toGranularity: .month)
+    else { return first }
+    return self[1]
   }
 }
 

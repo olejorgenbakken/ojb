@@ -644,6 +644,7 @@ struct TrainingTab: View {
     .task {
       let start = UserDefaults.standard
       if start.string(forKey: "goal") != nil { choosing = true }
+      if start.string(forKey: "show") == "sessions" { path.append(Place.sessions) }
       await Library.shared.load()
       if let id = start.string(forKey: "exercise"), let exercise = Library.shared.byID[id] {
         path.append(Place.exercise(exercise))
@@ -705,7 +706,7 @@ struct MuscleFacts: View {
     // The plan gives no number for what mostly helps.
     let goal = Muscle.trained.contains { $0.name == muscle.name } ? muscle.goal(log) : nil
     let lift = log.mainLift(of: muscle.parts)
-    let best = lift.map { log.history(of: $0.id).filter { $0.date > .now - 56 * 86_400 } } ?? []
+    let best = lift.map { log.progress(of: $0, until: .now) } ?? []
     let hours = muscle.hours(log)
     Section {
       Text(muscle.name).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
@@ -721,8 +722,7 @@ struct MuscleFacts: View {
           .symbol("repeat", .brand), "\(sets)",
           goal.map { "of \($0.lowerBound)–\($0.upperBound) sets" } ?? "Sets in 7 days",
           goal.map { sets > $0.upperBound ? .more : sets < $0.lowerBound ? .less : .good })
-        if best.count > 1 {
-          let more = Int((best.last!.best - best.first!.best).rounded())
+        if let more = best.gain {
           Fact(
             .symbol("chart.line.uptrend.xyaxis", .brand),
             "\(more > 0 ? "+" : "")\(more) \(unit(best))",
@@ -847,9 +847,7 @@ struct Week: View {
         ScrollView(.horizontal) { days }.scrollIndicators(.hidden)
       }
       if !log.workouts.isEmpty {
-        NavigationLink {
-          SessionsPage()
-        } label: {
+        NavigationLink(value: Place.sessions) {
           Label("All sessions", systemImage: "calendar")
         }
       }

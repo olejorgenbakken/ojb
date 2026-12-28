@@ -6,7 +6,7 @@ Stabel has no account, no ads and no tracking. The developer receives nothing.
 
 What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, the office, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes it, but not pain, or weights, height, birth date, sex, sleep, steps, pulse or cardio read from Health. Height, birth date and sex that were typed in are in the backup. The answer about pregnancy, breastfeeding and eating disorders, asked before a plan for losing weight, is not. Pain and that answer do not follow to a new iPhone through a backup. Deleting the app deletes it.
 
-What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is left to eat today is sent from the iPhone to the Apple Watch.
+What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is left to eat today is sent from the iPhone to the Apple Watch. The weight and the repetitions counted in the set being done are sent from the Apple Watch to the iPhone.
 
 Training history, sets, pain, the training goal, and places with their equipment names,
 units and weight steps are also sent between the iPhone and the Apple Watch. A pending
@@ -40,14 +40,14 @@ The camera reads the barcode on food. No picture is kept.
 
 ## Photos
 
-The picture of a session is added to Photos when Save Image is chosen. A photo can be put behind it with
+A picture of a session, an exercise or a month is added to Photos when Save Image is chosen. A photo can be put behind it with
 Add photo. The app gets only the photo that is chosen, and does not keep it.
 
 ## What is sent
 
 - A barcode that is looked up is sent to Open Food Facts, with the name of the app and without anything about who asks. A picture of the product is fetched from there when its page is opened
 - The food table is fetched from Matvaretabellen, by the Norwegian Food Safety Authority, about once a month and only over Wi-Fi
-- A picture of a session leaves the app only when it is shared, and goes to the one it is shared with. It shows the name and length of the session, the exercises, the number of sets and, with Show body, the muscles that were trained. Weights lifted are on it only when Show weights is turned on. A photo is on it only when one was added, and where and when the photo was taken does not go along. Food, recovery, pulse, body weight, pain and place are never on it
+- A picture of a session, an exercise or a month leaves the app only when it is shared, and goes to the one it is shared with. A session shows its name and length, the exercises and the number of sets. An exercise shows its name, how much the estimate has gone up, in kilos or repetitions, a line of it and the first and last date. A month shows the number of sessions and sets, and the sets for each muscle. With Show body, the muscles that were trained are on it. The weights themselves are on it only when Show weights is turned on. A photo is on it only when one was added, and where and when the photo was taken does not go along. Food, recovery, pulse, body weight, pain and place are never on it
 
 Searching for food by name happens on the device.
 

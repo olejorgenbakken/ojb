@@ -111,7 +111,7 @@ struct SetEditor: View {
   @State private var weight = 0.0
   @State private var unit = WeightUnit.kg
   @State private var reps = 1
-  @State private var left = 2
+  @State private var left: Int?
   @State private var loaded = false
   private let store = Store.shared
   var body: some View {
@@ -129,7 +129,8 @@ struct SetEditor: View {
           .keyboardType(.decimalPad)
         TextField("Repetitions", value: $reps, format: .number).keyboardType(.numberPad)
         Picker("Reps left", selection: $left) {
-          ForEach(0...4, id: \.self) { Text($0 == 4 ? "4 or more" : "\($0)").tag($0) }
+          Text("Not recorded").tag(Int?.none)
+          ForEach(0...4, id: \.self) { Text($0 == 4 ? "4 or more" : "\($0)").tag(Int?($0)) }
         }
       } footer: {
         Text(
@@ -188,5 +189,14 @@ struct SessionsPage: View {
       }
     }
     .navigationTitle("All sessions").navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      let months = store.log.months()
+      if let likely = months.likely(at: .now) {
+        ToolbarItem(placement: .primaryAction) {
+          ShareButton(
+            title: "Share month", stories: months.map { Story($0) }, first: Story(likely).name)
+        }
+      }
+    }
   }
 }

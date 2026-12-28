@@ -137,6 +137,8 @@ Food has `-tab food -show today|week|iron|days|day|plate`, and
 or `-show dish` for a saved meal.
 
 A finished session is shared as a picture. `-sets 9 -session YES -ending YES -sharing YES` opens it.
+So are progress in an exercise, with `-tab training -exercise barbell-bench-press -sharing YES`, and a
+month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
@@ -212,6 +214,10 @@ kept or sent, and nothing is said about form.
 - The number is live, with a watch beside "reps". Turning the crown on it wins for that set
 - A pause of up to 8 seconds is within the set. That is chosen from the recordings
 - Short repetitions count like the others
+- The iPhone is told the weight and the count (`NextSet.swift`), so a set that is logged there gets
+  them too. A number that was changed on the iPhone stays
+- `Store.meet()` on the iPhone asks the watch which set it is on, for a press that logs without the
+  set being seen. Without an answer from a watch that is near, nothing should be logged
 
 Where it cannot count, the planned number stays, as before:
 
@@ -272,6 +278,12 @@ Nothing is guessed by a language model. All of it is in `core/`, and the numbers
 are chosen by us from common practice, not measured on anyone:
 
 - The weight goes up when every set reaches the top of its range with reps left
+- When it is not recorded how many repetitions were left, it stays unknown and is never guessed,
+  also not from how fast they were. Then only the repetitions done count: the weight goes up a
+  step when every set reaches the top of the range, down a step when all are under it, and
+  otherwise the next time is one repetition more. During a session it only changes when a set is
+  two or more outside the range. The change over time is then measured by repetitions done for
+  every session compared, so that a missing answer does not look like less strength
 - Without a weight the repetitions go up instead, and strength is followed in repetitions. With
   a weight added, the body counts as 70 kg for everyone, so losing weight does not look like
   losing strength
