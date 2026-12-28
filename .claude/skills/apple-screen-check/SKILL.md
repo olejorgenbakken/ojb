@@ -8,8 +8,9 @@ description: Checks how an iPhone or Apple Watch screen really looks, in light, 
 A screen that looks right at normal size in light mode says little about the rest. Most faults
 found here were at the largest text, in dark mode or below the first screenful.
 
-The turns, the shared devices and `-example YES` are explained in `CLAUDE.md`, "Simulators are
-shared". The scripts are for Stabel. Another product needs its own paths in `shots.sh`.
+Steps 1 and 3 work anywhere. Step 2 needs a Mac with simulators named `Shared iPhone` and `Shared
+Watch`. Without one, use pictures from someone who has it, or say that the screen was not seen.
+The scripts are for Stabel. Another product needs its own paths in `shots.sh`.
 
 ## 1. Read what Apple says now
 

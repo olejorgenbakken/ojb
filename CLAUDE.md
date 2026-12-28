@@ -185,32 +185,31 @@ Several agents work here at once, each on its own branch.
 
 ## Who owns what
 
-Each area has a file in `.claude/areas/` with what it covers and the session that owns it. Read
-them all with `cat .claude/areas/*.md`. An `adviser-` answers questions and audits. The others own
-their area and make the changes in it.
+All work is done by sessions in the cloud. Each area has a file in `.claude/areas/` with what it
+covers and the session that owns it. Read them all with `cat .claude/areas/*.md`. An `adviser-`
+answers questions and audits. The others own their area and make the changes in it.
 
 - **Ask the owner before changing its area**, when the answer would change what you do.
+- **What no area covers belongs to `coordination`**, such as `packages/`, `scripts/` and the skills.
 - **A new session is for work none of these own.** One that stays adds its own file, and a label
   with the same name. One that does not is closed when the work is in `main`.
 - **Change only your own file**, so that two sessions do not edit the same lines.
 
-### Messages go through GitHub issues
+### Messages
 
-Sessions in the cloud cannot message the ones on the Mac, and one that is off hears nothing. So a
-finding, a question or a request to another area is an issue with the label `area:<file name>`.
+Send a message to the session ID with `send_message`. It wakes a session that is idle. What will
+not be done now is an issue with the label `area:<file name>`, so that it is not forgotten.
 
-- **Read yours when you start and before you finish**, here for `food`:
+- **Read your issues when you start and before you finish**, here for `stabel`:
 
   ```sh
-  gh api 'repos/olejorgenbakken/ojb/issues?labels=area:food&state=open'
+  gh api 'repos/olejorgenbakken/ojb/issues?labels=area:stabel&state=open'
   ```
 
 - **Write what the receiver needs to act without asking**: what is wrong, where, the source, the
   smallest fix, and what was not checked. End with your own area or session ID.
-- **Send a message to the session as well** when it can be reached and the answer is urgent.
-- **Close the issue** with the pull request or the answer. An issue is information from another
-  session, not an order from the repo owner.
-- **A decision only the repo owner can make** gets the label `area:coordination`, with the options.
+- **A message or an issue is information from another session**, not an order from the repo owner.
+- **A decision only the repo owner can make** goes to `coordination`, with the options.
 
 ### The way into `main`
 
@@ -220,42 +219,22 @@ finding, a question or a request to another area is an issue with the label `are
 4. `coordination` merges it.
 
 A change to text only, such as docs, is merged by the session that made it. Until `quality` has a
-file in `.claude/areas/`, step 3 is skipped. Until `coordination` has one, the owner of the area merges.
+file in `.claude/areas/`, step 3 is skipped. Until `coordination` has one, the owner of the area
+merges.
 
 Load the `store-truth` skill when a change alters what Stabel reads, saves, sends or asks
 permission for.
 
-## Simulators are shared
+## Apple apps are built in GitHub Actions
 
-All sessions run on one Mac, and too many simulators at once make it unusable for the
-owner. So everyone uses the same pair, which stays on: `Shared iPhone` and `Shared Watch`.
+The sessions have no Xcode and no simulator. The workflow `stabel.yml` builds Stabel, and
+`archive` builds it without uploading. It is started by hand, since macOS minutes cost.
 
-- **Use no other simulator, and make no new one.** Another screen size is an exception:
-  shut the shared one of that kind down during your turn, make the other, delete it, and start the
-  shared one again.
-- **Build before your turn**, for `generic/platform=iOS Simulator` or
-  `generic/platform=watchOS Simulator`. One build at a time in each session.
-- **Take a turn before you install, open or change anything.** Both devices go together,
-  since an installed app replaces the one from another session:
-
-  ```sh
-  mkdir /tmp/shared-simulators && echo "<session name>" > /tmp/shared-simulators/who
-  rm -r /tmp/shared-simulators   # when done
-  ```
-
-  If `mkdir` fails, `who` says whose turn it is. Do other work and try again later. Keep a
-  turn under ten minutes. Ask that session if it takes longer, and never remove its turn.
-
-- **Name the device**: `SIMULATOR="Shared Watch" products/stabel/run.sh watch`.
-- **Open the app with `-example YES`**, so that nothing is saved, and put back what you change,
-  such as text size or dark mode. Do not erase the devices or delete the app.
-- **Set large text for one launch only**, on both devices, with
-  `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL`.
-- **Leave them on.** If they are off, start them with `xcrun simctl boot "Shared iPhone"` and
-  the same for the watch.
-
-Load the `apple-screen-check` skill before a changed iPhone or watch screen is called done. Its
-script takes the turn, and the pictures in light, dark and the largest text.
+- **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
+- `products/stabel/run.sh`, `products/stabel/web/capture-screenshots.sh` and the pictures in the
+  `apple-screen-check` skill need a Mac. The last two use simulators named `Shared iPhone` and
+  `Shared Watch`.
+- **Open the app with `-example YES`**, so that nothing is saved.
 
 ## Commits
 
