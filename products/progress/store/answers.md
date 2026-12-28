@@ -81,6 +81,8 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 > product comes from Open Food Facts and is shown before it is logged. To read a nutrition label,
 > choose Food, Add food, New food, then Read nutrition label. The values are read on the phone and
 > shown for review before they are saved; neither the image nor the recognized text is kept or sent.
+> To search using a name on a package, choose Food, Add food, Find from package and tap the name.
+> The search uses foods on the phone and does not send the name elsewhere.
 > Food can also be found by name with Add food. The watch app shows what is
 > eaten today, or what is left with a food plan. iPhone sends it, and nothing is logged there.
 > The Add Food shortcut opens food search and requires the amount to be confirmed before logging.
