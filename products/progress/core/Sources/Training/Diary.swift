@@ -84,7 +84,9 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     ) { calendar.startOfDay(for: $0.at) }
     return days.compactMap { date, bites in
       let total = bites.reduce(Nutrients()) { $0 + $1.nutrients }
-      return total.kcal >= least && Serving.all(bites).count >= 2 ? (date, total) : nil
+      // Water or another drink without energy is not a meal.
+      let meals = Serving.all(bites.filter { $0.nutrients.kcal > 0 })
+      return total.kcal >= least && meals.count >= 2 ? (date, total) : nil
     }.sorted { $0.date < $1.date }
   }
   /// A usual day in the last week. Four whole days are the least that say it.

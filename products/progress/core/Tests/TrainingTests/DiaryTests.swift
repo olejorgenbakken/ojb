@@ -223,6 +223,16 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(before != nil)
     #expect(diary.average(at: now) == before)
   }
+  @Test func aDrinkWithoutEnergyIsNotAMeal() {
+    let water = Edible(id: "water", name: "Water", per100: Nutrients())
+    let dinner = Edible(id: "dinner", name: "Dinner", per100: Nutrients(kcal: 600))
+    var diary = Diary()
+    diary.log(Bite(dinner, 200, at: now - day))
+    diary.log(Bite(water, 250, at: now - day + 7200))
+    #expect(diary.wholeDays(7, before: now).isEmpty)
+    diary.log(Bite(dinner, 50, at: now - day - 7200))
+    #expect(diary.wholeDays(7, before: now).count == 1)
+  }
   @Test func approximateMealsStaySeparateWithoutSplittingKnownMeals() {
     let food = Edible(id: "test", name: "Food", per100: Nutrients(kcal: 600))
     var diary = Diary()
