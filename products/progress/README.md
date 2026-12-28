@@ -648,6 +648,9 @@ New food can read a nutrition label with the phone's camera. The text is read on
 the image and recognized text are not kept or sent. Values are shown for review and only fill
 empty fields. Reading a label with a real camera has not yet been checked.
 
+A name selected on a package can also be used to search foods already on the phone. No image or
+text is sent for this search. The selected text can be edited, or saved as the name of a new food.
+
 What is logged keeps its own figures, so a newer table never changes an old day. Everything
 logged can be changed afterwards: the food, the amount, the time and the figures. A correction
 changes earlier meals too, unless that is turned off.

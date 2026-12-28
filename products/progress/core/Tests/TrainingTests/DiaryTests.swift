@@ -22,6 +22,61 @@ private func diary(_ person: Person, kg: Double) -> Diary {
 }
 
 @Suite struct Eating {
+  @Test func packageSearchDoesNotDropVariantWords() {
+    func food(_ name: String) -> Edible {
+      Edible(id: name, name: name, per100: Nutrients())
+    }
+    let foods = [
+      food("Cola"), food("Cola uten sukker"), food("Pasta tørr"), food("Pasta kokt"),
+      food("Tunfisk i vann"), food("Tunfisk i olje"),
+    ]
+    #expect(foods.search("Cola uten sukker", before: [], FoodKinds(), package: true).map(\.name) == [
+      "Cola uten sukker"
+    ])
+    #expect(foods.search("Pasta tørr", before: [], FoodKinds(), package: true).map(\.name)
+      == ["Pasta tørr"])
+    #expect(foods.search("Tunfisk i olje", before: [], FoodKinds(), package: true).map(\.name) == [
+      "Tunfisk i olje"
+    ])
+  }
+  @Test func packageSearchFiltersBeforeTheLimitAndAcceptsPunctuation() {
+    let foods = (0..<50).map {
+      Edible(id: "\($0)", name: "Cola uten sukkerfri \($0)", per100: Nutrients())
+    } + [Edible(id: "match", name: "Cola uten sukker original", per100: Nutrients())]
+    let found = foods.search("Cola, uten sukker!", before: [], FoodKinds(), package: true)
+    #expect(found.map(\.id) == ["match"])
+    let ordinary = foods.search("Cola uten sukker", before: [], FoodKinds())
+    #expect(ordinary.count == 40)
+    #expect(!ordinary.contains { $0.id == "match" })
+  }
+  @Test func packageSearchKeepsDecimalAndVariantPhrasesTogether() {
+    let foods = [
+      Edible(id: "milk", name: "Melk 0,5 %", per100: Nutrients()),
+      Edible(id: "other-milk", name: "Melk 5,0 %", per100: Nutrients()),
+      Edible(id: "fish", name: "Fisk uten salt", per100: Nutrients()),
+      Edible(id: "other-fish", name: "Fisk uten skinn, med salt", per100: Nutrients()),
+      Edible(id: "separate-words", name: "Fisk", words: "uten, salt", per100: Nutrients()),
+      Edible(id: "other-fish-en", name: "Fish without skin with salt", per100: Nutrients()),
+      Edible(id: "fish-en", name: "Fish without salt", per100: Nutrients()),
+    ]
+    func ids(_ query: String) -> [String] {
+      foods.search(query, before: [], FoodKinds(), package: true).map(\.id)
+    }
+    #expect(ids("Melk 0.5 %") == ["milk"])
+    #expect(ids("Melk 5,0 %") == ["other-milk"])
+    #expect(ids("Fisk uten salt") == ["fish"])
+    #expect(ids("Fish without salt") == ["fish-en"])
+    #expect(ids("Fisk med salt") == ["other-fish"])
+  }
+  @Test func packageSearchCombinesWordsOnlyWithinOneFood() {
+    let foods = [
+      Edible(id: "one", name: "Alaska pollock, rå", words: "fisk", per100: Nutrients()),
+      Edible(id: "two", name: "Alaska pollock", per100: Nutrients()),
+      Edible(id: "three", name: "Fisk, rå", per100: Nutrients()),
+    ]
+    let found = foods.search("pollock fisk rå", before: [], FoodKinds(), package: true)
+    #expect(found.map(\.id) == ["one"])
+  }
   @Test func labelUsesTheHundredGramColumn() throws {
     let label = try #require(
       FoodLabel.read([

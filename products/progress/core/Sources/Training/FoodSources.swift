@@ -129,11 +129,56 @@ nonisolated enum Products {
   }
 }
 
+private nonisolated func packageWords(_ text: String, keepingBreaks: Bool = false) -> [String] {
+  let characters = Array(text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil))
+  var words: [String] = []
+  var word = ""
+  for index in characters.indices {
+    let character = characters[index]
+    if character.isLetter || character.isNumber {
+      word.append(character)
+    } else if (character == "." || character == ","), index > 0, index + 1 < characters.count,
+      characters[index - 1].isNumber, characters[index + 1].isNumber
+    {
+      word.append(".")
+    } else {
+      if !word.isEmpty {
+        words.append(word)
+        word = ""
+      }
+      if keepingBreaks && (character == "," || character == ";") { words.append("") }
+    }
+  }
+  if !word.isEmpty { words.append(word) }
+  return words
+}
+
+nonisolated extension Edible {
+  /// Requires the selected package words, including variant names, to be present in the food.
+  func matchesPackage(_ text: String) -> Bool {
+    let query = packageWords(text)
+    let names = [
+      packageWords(name, keepingBreaks: true), packageWords(words ?? "", keepingBreaks: true),
+    ]
+    let available = Set(names.joined())
+    guard !query.isEmpty, query.allSatisfy(available.contains) else { return false }
+    return zip(query, query.dropFirst()).allSatisfy { first, second in
+      guard ["uten", "med", "without", "with"].contains(first) else { return true }
+      return names.contains { name in
+        zip(name, name.dropFirst()).contains { $0 == first && $1 == second }
+      }
+    }
+  }
+}
+
 nonisolated extension [Edible] {
   /// The foods with every word in their names or in what they are, so "fish" finds salmon. What was
   /// eaten before comes first, then what begins with it, then the shortest name, which is mostly the
   /// plainest. When few are found, those that mean nearly the same come last.
-  func search(_ text: String, before: Set<String>, _ kinds: FoodKinds, _ count: Int = 40)
+  func search(
+    _ text: String, before: Set<String>, _ kinds: FoodKinds, _ count: Int = 40,
+    package: Bool = false
+  )
     -> [Edible]
   {
     func plain(_ text: String) -> String {
@@ -142,7 +187,7 @@ nonisolated extension [Edible] {
     func begins(_ word: String, in text: String) -> Bool {
       text.split { !$0.isLetter && !$0.isNumber }.contains { $0.hasPrefix(word) }
     }
-    let words = plain(text).split(separator: " ").map(String.init)
+    let words = package ? packageWords(text) : plain(text).split(separator: " ").map(String.init)
     guard let first = words.first else { return [] }
     // The kinds that say each word, themselves or by what they are one of.
     let about = words.map { word in
@@ -156,9 +201,11 @@ nonisolated extension [Edible] {
       (before.contains(food.id) ? 0 : 1, place, food.name.count, food.name)
     }
     let found = compactMap { food -> (food: Edible, rank: (Int, Int, Int, String))? in
-      let name = plain(food.name)
+      guard !package || food.matchesPackage(text) else { return nil }
+      let name = package ? packageWords(food.name).joined(separator: " ") : plain(food.name)
       // The first of the other words is its Norwegian name.
-      let other = plain(food.words ?? "")
+      let other = package
+        ? packageWords(food.words ?? "").joined(separator: " ") : plain(food.words ?? "")
       let all = name + ", " + other
       if words.allSatisfy(all.contains) {
         let starts = words.allSatisfy { begins($0, in: all) }
@@ -172,7 +219,7 @@ nonisolated extension [Edible] {
       return (food, rank(food, 3))
     }
     .sorted { $0.rank < $1.rank }.map(\.food)
-    guard found.count < 5, let near = kinds.kind(meaning: text) else {
+    guard !package, found.count < 5, let near = kinds.kind(meaning: text) else {
       return Array(found.prefix(count))
     }
     let known = Set(found.map(\.id))
