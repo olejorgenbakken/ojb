@@ -195,6 +195,31 @@ answers questions and audits. The others own their area and make the changes in 
   with the same name. One that does not is closed when the work is in `main`.
 - **Change only your own file**, so that two sessions do not edit the same lines.
 
+### The repo owner writes to `coordination`
+
+The repo owner sends a request to `coordination`, which gets the others to find the best answer
+together and gives one answer back.
+
+1. `coordination` asks every session the request concerns, at the same time, with the whole request
+   and what it needs back. A small thing that concerns one area goes to that session alone.
+2. Each answers with a suggestion, the reason, and what it is unsure about. Where two disagree, they
+   see each other's answer and reply once more.
+3. `coordination` settles it from `CLAUDE.md`, the `taste` skill and the sources, and says who does
+   what. The work then starts without asking the repo owner.
+4. The repo owner gets what was decided and why, what is done, and what is not.
+
+**Ask the repo owner only when:**
+
+- it is a matter of taste that the `taste` skill does not answer, or the sessions still disagree
+- it reaches people or costs money: TestFlight, the App Store, prices, e-mail, a new service
+- it changes or deletes real data, or cannot be undone
+- it widens access, or concerns a secret or a password
+
+Then `coordination` asks, one question at a time, with two or three options and which one it
+recommends. **A question is always asked with `AskUserQuestion`**, so that the repo owner answers
+with a tap and does not have to write. The others go on with what does not depend on the answer. Everything else is decided
+without asking.
+
 ### Messages
 
 Send a message to the session ID with `send_message`. It wakes a session that is idle. What will
