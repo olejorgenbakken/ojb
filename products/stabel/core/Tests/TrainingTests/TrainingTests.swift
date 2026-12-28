@@ -277,6 +277,50 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(log.history(for: lift).last?.sets.count == 1)
     #expect(log.workouts[0].current.done.last?.machine == nil)
   }
+  @Test func anotherMachineIsLighterAfterABreakAndWithPain() {
+    let exercise = byID["machine-chest-press"]!
+    let machines = ["A", "B"].map {
+      Apparatus(
+        name: $0, exercise: exercise.id, unit: .kg,
+        weights: .init(from: 5, to: 200, step: 5), changed: now)
+    }
+    /// The start on one of the machines, or on none, after sets on them so many days ago.
+    func start(
+      on machine: Int?, after sets: [(machine: Int, kg: Double, days: Double)],
+      _ change: (inout Log) -> Void = { _ in }
+    ) -> Double {
+      var spot = Spot.gym
+      spot.machines = machines
+      func lift(_ machine: Int?) -> Lift {
+        spot.selectedMachines = machine.map { [exercise.id: machines[$0].id] } ?? [:]
+        return spot.lift(exercise)
+      }
+      var log = Log(places: [spot])
+      log.workouts = sets.map { set in
+        let date = now - set.days * day
+        var trained = workout(
+          Done(kg: set.kg, reps: 10, left: 2, at: date, machine: machines[set.machine]))
+        trained.id = UUID()
+        trained.began = date
+        trained.entries[0].lift = lift(set.machine)
+        return trained
+      }
+      change(&log)
+      return log.start(lift(machine), now: now).kg
+    }
+    for other in [1, nil] {
+      let kilos = [10.0, 30, 100, 400].map { start(on: other, after: [(0, 100, $0)]) }
+      #expect(kilos[0] > kilos[1] && kilos[1] > kilos[2] && kilos[2] > kilos[3])
+      #expect(kilos[0] <= 90 && kilos[3] <= 65)
+      let hurt = start(on: other, after: [(0, 100, 10)]) {
+        $0.hurts(Pain(part: "chest", level: .mild, at: now))
+      }
+      #expect(hurt < kilos[0])
+    }
+    // Kept up on the other machine, and after a long break with only a little since.
+    #expect(start(on: 0, after: [(0, 100, 30), (1, 80, 15), (1, 80, 5)]) == 100)
+    #expect(start(on: 0, after: [(0, 100, 800), (1, 40, 5)]) == 70)
+  }
   @Test func coarseImperialStepsAdjustEasyWeekRepetitions() {
     let machine = Apparatus(
       name: "Bench", exercise: bench.id, unit: .lb,
@@ -453,19 +497,28 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let target = Coach.start(bench, [did([(80, 8, 2)], daysAgo: 30)], now: now)
     #expect(target == Target(kg: 70, reps: 5, reason: .away))
   }
-  @Test(arguments: [(21.0, 80.0), (22, 70), (90, 70), (92, 62.5), (365, 62.5), (366, 20)])
+  @Test(arguments: [
+    (21.0, 80.0), (22, 70), (90, 70), (92, 62.5), (365, 62.5), (366, 55), (1_900, 20),
+  ])
   func theLongerTheBreakTheLighter(days: Double, kg: Double) {
     #expect(Coach.start(bench, [did([(80, 6, 2)], daysAgo: days)], now: now).kg == kg)
     let hurt = Coach.start(bench, [did([(80, 6, 2)], daysAgo: days)], now: now, isEasy: true)
     #expect(hurt.kg == min(kg, 70))
     // For someone who lifts little, a new exercise would start heavier.
-    #expect(Coach.start(raise, [did([(4, 12, 2)], daysAgo: 400)], now: now).kg == 2)
+    #expect(Coach.start(raise, [did([(4, 12, 2)], daysAgo: 1_900)], now: now).kg == 2)
   }
   @Test func aLightWeightIsLighterWhenItShouldBe() {
     for kg in [4.0, 6, 8, 10] {
       let easy = Coach.start(raise, [did([(kg, 12, 2)])], now: now, isEasy: true)
       #expect(easy == Target(kg: kg - 2, reps: 10, reason: .easy))
     }
+  }
+  @Test func aBreakIsNotTiredness() {
+    let before = [46.0, 42, 38].map { did([(80, 8, 2)], daysAgo: $0) }
+    let back = before + [did([(70, 5, 2)], daysAgo: 1)]
+    #expect(!Coach.needsEasyWeek(Array(repeating: back, count: 5), now: now))
+    let tired = [9.0, 5].map { did([(80, 8, 2)], daysAgo: $0) } + [did([(70, 5, 2)], daysAgo: 1)]
+    #expect(Coach.needsEasyWeek(Array(repeating: tired, count: 5), now: now))
   }
   @Test func aBreakIsNotStandingStill() {
     let before =
