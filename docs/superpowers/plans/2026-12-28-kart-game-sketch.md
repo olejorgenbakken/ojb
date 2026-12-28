@@ -21,6 +21,7 @@
 
 After Task 2 the repo owner asked for precise jumps instead of blocks, and stats at the top. The
 blocks below are gone from the sketch. A double jump is turned on and off with D.
+Then they asked for a new track each time and light from the real sun. T moves the clock an hour.
 
 ## Review Focus
 

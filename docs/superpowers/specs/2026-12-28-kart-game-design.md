@@ -17,6 +17,8 @@ repaired and rebuilt during a run, and that is what sets the game apart.
 - Everything on the kart can be upgraded.
 - The challenge is precise jumps, not things in the way. Skills bought later, such as a double jump,
   make them easier.
+- No two tracks are the same.
+- The scene follows the time of day and where the sun is.
 - The state of the kart, such as its speed, is shown at the top.
 - The feeling of Balatro in some of it, without being a copy.
 - Takes from Jak and Daxter, Sly Cooper, and Ratchet & Clank, which the repo owner loves.
@@ -52,6 +54,15 @@ Traits break rules and strengthen each other. Two examples:
 
 **Proposed:** no skill is needed to finish a track. It gives more room for error and new shortcuts.
 The top shows speed, steering, jump height, parts left and metres to the chaser.
+
+## Track and light
+
+**Proposed.** Each track is made from a number, so the same number always gives the same track. That
+is also how a run is saved. A test drives many of them, to know that all can be finished.
+
+The sun is worked out from the clock and the city of the device's time zone, so the game does not ask
+for the player's position. The light, the sky and the shadows follow it. The track runs south, so the
+sun is ahead at midday in the north. In the dark the kart and the chaser shine by themselves.
 
 ## Controls
 
