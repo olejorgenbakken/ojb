@@ -92,26 +92,32 @@ are all CC0. Whoever builds it reads the licence page of each source first.
 
 ### MusicBrainz, core data
 
-Can be used. Search, 2026-12-28: <https://musicbrainz.org/doc/MusicBrainz_Database> and
-<https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting>
+Can be used. Page, 2026-12-28: <https://musicbrainz.org/doc/MusicBrainz_Database/Download>,
+<https://musicbrainz.org/doc/About/Data_License> and <https://musicbrainz.org/doc/Replication>
 
 - **Gives:** artists, albums, recordings, who did what, and links to films and series at IMDb
-- **Licence:** CC0 for `mbdump.tar.bz2`. Tags with genres, ratings, annotations and `mbdump-derived` are
-  CC BY-NC-SA 3.0, so they stay out. That the links between things (the tables `l_*`) are in `mbdump` is to be
-  checked when the file is built
-- **Lookup from the device:** one request a second for each internet address, and a `User-Agent` with a contact
-  address. Another sentence can be read as one a second for the whole app
-- **Privacy:** its logs keep the address for 7 days, with what was asked for
+- **Licence:** for `mbdump.tar.bz2` CC0: "anyone can download and use the core data in any way they see fit. No
+  restrictions, no worries!" The links between things are in it: `l_artist_recording`,
+  `l_release_group_url`, `url`, `link` and the rest of the `l_*` tables
+- **Stays out:** `mbdump-derived` with tags and ratings, and every other file than `mbdump` and
+  `mbdump-cdstubs`. Most are CC BY-NC-SA 3.0. The names of genres are CC0, but which artist has which genre is not
+- **Lookup from the device** (search): one request a second for each internet address, and a `User-Agent` with a
+  contact address. Another sentence can be read as one a second for the whole app
+- **Privacy** (search): its logs keep the address for 7 days, with what was asked for
 
 ### Discogs, monthly files
 
-Can be used, for the catalogue only. Search, 2026-12-28: <https://www.discogs.com/developers>
+Can be used. Page, 2026-12-28: <https://data.discogs.com/> and the
+[API Terms of Use](https://support.discogs.com/hc/en-us/articles/360009334593-API-Terms-of-Use), last updated 27
+May 2025
 
 - **Gives:** who played on, sang on and produced a record
-- **Licence:** CC0 for the monthly files
-- **Restricted, by others' summaries:** pictures, data about users, and the marketplace with its prices. They
-  stay out, and so do the notes
-- **The API is not used.** Sign-in needs a secret, and its terms are not read
+- **Licence:** "This data is made available under the CC0 No Rights Reserved license". The terms count titles,
+  credits, identifiers, artist names and links as CC0
+- **Stays out:** pictures, data about users with their collections, and the marketplace. The terms call these
+  restricted, and forbid passing them on
+- **The API is not used.** What comes from it may not be shown when it is more than six hours old, and needs a
+  notice beside it. Take everything from the monthly files
 
 ### Wikidata
 
@@ -122,16 +128,15 @@ a time. The present query service is reported to close in June 2027 (search), so
 
 ### Trakt
 
-Can be used. Page, read by `adviser-security` on 2026-12-28, and search:
-<https://developer.trakt.tv/docs/api-use-policy>, <https://developer.trakt.tv/docs/create-an-app>
+Can be used. Page, 2026-12-28, except where marked: <https://developer.trakt.tv/docs/api-use-policy>,
+<https://developer.trakt.tv/docs/create-an-app> and <https://app.trakt.tv/terms>
 
 - **Gives:** what was watched, ratings, lists, and data and pictures for films and series
 - **Income:** "You can use the Trakt API in free or paid apps, including apps supported by advertising,
   subscriptions, lifetime purchases, tips, or cosmetic purchases, provided your integration follows this
   policy."
 - **Storing:** "You may cache data on users' devices or on a backend supporting your app's features."
-  "There is no fixed maximum cache duration or required refresh interval under this policy." Pictures
-  must be cached and not linked to directly (search). iCloud is not mentioned. Reading: the person's own
+  "There is no fixed maximum cache duration or required refresh interval under this policy." Pictures "must be cached". iCloud is not mentioned. Reading: the person's own
   iCloud is fine, being theirs and not passed on
 - **Recommendations:** "You may use related titles and other permitted API results to support
   recommendations within your app, including personalized recommendations based on titles a user follows or
@@ -139,24 +144,25 @@ Can be used. Page, read by `adviser-security` on 2026-12-28, and search:
 - **Trailers:** a film can have an address to one on YouTube (search). How many do is not checked
 - **Must:** show "Backrow uses Trakt but is not endorsed or certified by Trakt" in the app and in the
   App Store text. Stop reading an account when access is withdrawn, and say in the privacy text how to
-  disconnect and ask for deletion (search)
-- **When the integration ends:** stop using Trakt's catalogue data and artwork. A person's own history,
-  ratings and lists are excepted (search)
-- **Forbidden:** collecting in bulk, selling or passing on the data, being a source of data for others,
-  apps that promote piracy (search)
-- **Limits:** 500 reads in 5 minutes and 1 write a second for each person. A registered app
-  unused for 30 days is deleted. Free accounts can connect two such apps (all search)
-- **Age:** Trakt's own terms ask for 18 years (search). Backrow must work without Trakt for others
+  disconnect and ask for deletion
+- **When the integration ends:** stop using Trakt's catalogue data and artwork. This does not concern "users' own
+  watch history, ratings, or lists, or content independently obtained from another source"
+- **Forbidden:** "bulk harvesting, or mirroring Trakt data to build a reusable copy of its catalog", selling the
+  data, passing it on as a feed or dataset, and apps that promote piracy. So nothing from Trakt goes into the file
+  of connections
+- **Limits:** 500 reads in 5 minutes and 1 write a second for each person (search). A registered app
+  unused for 30 days is deleted. Free accounts have a limit on such apps, two of them by a search
+- **Age:** Trakt's own terms ask for 18 years. Backrow must work without Trakt for others
 - **Approval:** a new app is in Development: "you and up to 16 people you invite can sign in". For
   everyone, Production access is asked for in My Apps. Most of it is checked automatically, and a person
-  looks within a few business days if needed. It asks for (search):
+  looks within a few business days if needed. It asks for:
   - a description of 100 to 500 characters, expected users a month, how Trakt is used, and other
     services
   - links to the app, to a privacy policy, and to a page or picture with the sentence above
   - an `https` address to return to after sign-in, on a domain the developer controls. An address of the
     app's own kind (`backrow://`) is refused, so `backrow.media` must be registered first
-  - a verified GitHub account
-- **After approval:** Trakt can check again, and gives 14 days to correct something (search)
+  - a verified GitHub account, and that the developer follows the notifications of `trakt/trakt-api` at GitHub
+- **After approval:** Trakt can check again, and gives 14 days to correct something
 
 ### TMDB
 
@@ -213,25 +219,28 @@ left out of the first version until Valve has answered. Page, read by `adviser-s
 
 ### RetroAchievements
 
-Can be used if each person enters their own key. Search, 2026-12-28: <https://retroachievements.org/terms>
-and <https://api-docs.retroachievements.org/>
+Can be used if each person enters their own key. Page, 2026-12-28: <https://retroachievements.org/terms>. Search: <https://api-docs.retroachievements.org/>
 
 - **Gives:** old games played, and achievements
 - **Key:** each person finds their own in their control panel. Nothing was found that forbids entering it
   in an app. Another open project says that using each person's own key is what the site asks for
 - **Storing:** saving what does not change is encouraged, to spare the site
-- **Text:** titles and descriptions of achievements may be reused. The logic behind them may not
+- **Text:** titles, descriptions "and related metadata may be referenced or reused by third parties". The logic behind
+  them may not
 - **Limits:** there is one, without a number
 - **Not found:** anything on naming the source, pictures, income or apps for the public. Name
   RetroAchievements with a link anyway. Pictures of games belong to others, so leave them out
 
 ### Wikidata
 
-Can be used. Search, 2026-12-28: <https://www.wikidata.org/wiki/Wikidata:Licensing> and
+Can be used. Page, 2026-12-28: <https://www.wikidata.org/wiki/Wikidata:Licensing>. Search:
 <https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits>
 
 - **Gives:** titles, years, makers, cast, composers and platforms, for films, series, games and music
-- **Licence:** CC0, so there are no duties and it may be stored. Naming it is appreciated
+- **Licence:** "All structured data [...] is released into the public domain under Creative Commons Zero". No
+  duties, and it may be stored. Naming it is appreciated
+- **Adding to it:** what a person adds is given under CC0, so nothing is copied there in bulk from a source with
+  another licence
 - **Must:** send a `User-Agent` that says which app it is, with a contact address. Wait when it answers
   429
 - **Limits:** 200 requests a minute without sign-in. New in 2026 and may change
@@ -305,6 +314,8 @@ Cannot be used for the public. Page, read by `adviser-security` on 2026-12-28:
 - **Forbidden from 7 January 2027:** "Do not analyze the Spotify Content or the Spotify Service for any
   purpose, including [...] usage statistics", or to "ingest Spotify Content into a machine learning or AI
   model"
+- **AI tools for development:** Spotify Content may not be put into them, only the documentation and the APIs
+- **When it ends:** what was obtained through the API is deleted
 - **A file a person has ordered from Spotify** is left out, by the repo owner's decision on 2026-12-28
 
 ## Backrow: trailers
@@ -489,7 +500,12 @@ same day, except where marked.
   credit card information on any web property that is receiving Free Services", so no payment on the sites.
   The terms for [Workers](https://www.cloudflare.com/service-specific-terms-developer-platform/) have no such
   limit either
+- **Cloudflare and personal data:** the [data processing addendum](https://www.cloudflare.com/cloudflare-customer-dpa/)
+  is "incorporated by reference" in section 6.1, also for the free plan. It names internet addresses in logs, and
+  rests on the Data Privacy Framework, with standard clauses if that ends (page, 2026-12-28)
+- **Cloudflare from 15 January 2027:** the [new terms](https://www.cloudflare.com/terms-update/) keep the above
+  (page, 2026-12-28)
 - **Vercel Hobby:** cannot be relied on for stabel.app with tips. <https://vercel.com/legal/terms>, section 4:
   "You shall only use the Services under a Hobby plan for your personal or non-commercial use." Commercial is
   whatever is used for the financial gain of anyone involved (search)
-- **GitHub Pages:** does not fit, since the free plan needs a public repository (search)
+- **GitHub Pages** was not chosen
