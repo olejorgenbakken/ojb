@@ -107,7 +107,7 @@ fits Subtitle 30
 fits "Promotional text" 170
 fits Keywords 100
 fits Description 4000
-for page in "Support URL" "Privacy policy URL"; do
+for page in "Marketing URL" "Support URL" "Privacy policy URL"; do
   url=$(part "$page")
   if [ -z "$url" ]; then
     later "$page is empty in store/listing.md."
