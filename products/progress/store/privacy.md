@@ -13,7 +13,15 @@ units and weight steps are also sent between the iPhone and the Apple Watch. A p
 copy stays on the sending device, out of the backup, until delivery succeeds. This uses Apple's connection
 between the paired devices, not a server or account. Different versions of a changed set
 are kept until the correct one is chosen on iPhone. Draft numbers are shared as described
-above; they become training history when the set is logged.
+above; they become training history when the set is logged. HealthKit can also mirror a watch
+workout session to the iPhone. Its measurements are not used in the Live Activity.
+
+The iPhone widgets use a separate copy of the session name and next set, days with training,
+muscle rest times, saved place coordinates, and food logged on this iPhone. Food from Health and
+the watch, and food logged before this distinction was kept, are left out, so the widget can show
+less than the app. This copy is not included in the device backup. During a session, a Live
+Activity can show the exercise, next set and rest timer on the Lock Screen and in the Dynamic
+Island. Others may be able to see the exercise and weight there.
 
 ## Health
 
@@ -28,9 +36,12 @@ It is used to fit the training and the food, and to show it. It is never used fo
 
 ## Location
 
-The location is used to choose the place that is near, if a place is saved with one. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. It is read only while the app is open.
+The location is used to choose the place that is near, if a place is saved with one. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. The app reads it only while open.
 
 It stays on the device, unless Dress for the weather is turned on under Recovery. Then Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Shown, Recovery does not read the location.
+
+The Stabel widget can also use location, with permission, to show the next session near a saved place.
+It continues without location and does not save the current location.
 
 ## Movement
 

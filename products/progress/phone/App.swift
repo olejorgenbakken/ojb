@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 
 /// Today, and then what builds muscle: training, food and recovery.
@@ -5,13 +6,23 @@ enum Page: String { case today, training, food, recovery }
 
 @main struct ProgressSketch: App {
   @Environment(\.scenePhase) private var phase
-  @State private var model = Model()
+  @Environment(\.timeZone) private var timeZone
+  @State private var model = Model.shared
   @State private var tab =
     UserDefaults.standard.string(forKey: "tab").flatMap(Page.init) ?? .today
   /// The welcome is shown once, also when it is skipped.
   @AppStorage("welcomed") private var welcomed = false
   @State private var welcoming = false
   @State private var starts = false
+  @State private var opensSession = false
+  @State private var needsSession = false
+  @State private var showsShortcutProblem = false
+  init() {
+    _ = Surfaces.shared
+    _ = Store.shared
+    Shown.connect()
+  }
+
   /// The place that is near is chosen, when there is one that wants to be.
   private func arrive() async {
     guard Store.shared.log.spots.contains(where: { $0.point != nil }),
@@ -19,28 +30,72 @@ enum Page: String { case today, training, food, recovery }
     else { return }
     withAnimation { Store.shared.arrive(at: point) }
   }
+  private var tabs: some View {
+    TabView(selection: $tab) {
+      Tab("Today", systemImage: "sun.max", value: .today) { Today() }
+      Tab("Training", systemImage: "dumbbell", value: .training) { TrainingTab() }
+      if Shown.food.isOn {
+        Tab("Food", systemImage: "fork.knife", value: .food) {
+          NavigationStack { Food().opensPlaces() }
+        }
+      } else if Shown.weight.isOn {
+        Tab("Weight", systemImage: "scalemass", value: .food) {
+          NavigationStack { WeightPage() }
+        }
+      }
+      Tab("Recovery", systemImage: "bed.double", value: .recovery) {
+        NavigationStack { Recovery().opensPlaces() }
+      }
+    }
+  }
   var body: some Scene {
     WindowGroup {
       @Bindable var model = model
-      TabView(selection: $tab) {
-        Tab("Today", systemImage: "sun.max", value: .today) { Today() }
-        Tab("Training", systemImage: "dumbbell", value: .training) { TrainingTab() }
-        if Shown.food.isOn {
-          Tab("Food", systemImage: "fork.knife", value: .food) {
-            NavigationStack { Food().opensPlaces() }
-          }
-        } else if Shown.weight.isOn {
-          Tab("Weight", systemImage: "scalemass", value: .food) {
-            NavigationStack { WeightPage() }
-          }
-        }
-        Tab("Recovery", systemImage: "bed.double", value: .recovery) {
-          NavigationStack { Recovery().opensPlaces() }
-        }
-      }
+      tabs
       // What is turned off, here or on the watch, takes its page with it.
       .onChange(of: Shown.off, initial: true) {
         if tab == .food, !Shown.food.isOn, !Shown.weight.isOn { tab = .today }
+      }
+      .onChange(of: model.shortcut, initial: true) {
+        guard model.shortcut > 0 else { return }
+        tab = .today
+        if model.shortcutNeedsWelcome {
+          welcoming = true
+        } else if welcoming && model.training {
+          model.training = false
+          starts = false
+          opensSession = true
+          welcoming = false
+        }
+        needsSession = model.shortcutNeedsSession
+        if model.shortcutProblem != nil {
+          opensSession = false
+          if welcoming {
+            starts = false
+            welcoming = false
+          } else {
+            showsShortcutProblem = true
+          }
+        } else {
+          showsShortcutProblem = false
+        }
+      }
+      .onChange(of: showsShortcutProblem) {
+        if !showsShortcutProblem { model.shortcutProblem = nil }
+      }
+      .alert("No session available", isPresented: $needsSession) {
+        Button("Open Training") { tab = .training }
+        Button("Cancel", role: .cancel) {}
+      } message: {
+        Text("Open Training to set up a session.")
+      }
+      .alert(
+        "Training unavailable", isPresented: $showsShortcutProblem,
+        presenting: model.shortcutProblem
+      ) { _ in
+        Button("Open Training") { tab = .training }
+      } message: { problem in
+        Text(problem)
       }
       .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("-icons"))) {
         IconSheet()
@@ -54,6 +109,19 @@ enum Page: String { case today, training, food, recovery }
       }
       .fullScreenCover(isPresented: $welcoming) {
         // One cover has to be gone before the next can open.
+        if model.shortcutProblem != nil {
+          showsShortcutProblem = true
+          return
+        }
+        if opensSession {
+          opensSession = false
+          if Store.shared.active != nil {
+            model.training = true
+          } else {
+            needsSession = true
+          }
+          return
+        }
         guard starts else { return }
         starts = false
         Store.shared.start()
@@ -66,8 +134,10 @@ enum Page: String { case today, training, food, recovery }
         }.font(.sans(17)).tint(.brandText)
       }
       .environment(model).font(.sans(17)).tint(.brandText)
+      .task(id: Surfaces.Input.current) {
+        Surfaces.shared.update(.current)
+      }
       .task {
-        Shown.connect()
         await Store.shared.open()
         Task { await arrive() }
         if ProcessInfo.processInfo.arguments.contains("-session") {
@@ -98,12 +168,19 @@ enum Page: String { case today, training, food, recovery }
       }
       .onChange(of: phase) {
         guard phase == .active else { return }
+        Surfaces.shared.update(.current)
         Task { await arrive() }
         guard Kitchen.shared.isOpen else { return }
         Task {
           await Kitchen.shared.refresh()
           Kitchen.shared.review(Store.shared.log)
         }
+      }
+      .onChange(of: timeZone) { Surfaces.shared.update(.current) }
+      .onReceive(NotificationCenter.default.publisher(
+        for: UIApplication.significantTimeChangeNotification)
+      ) { _ in
+        Surfaces.shared.update(.current)
       }
       .task {
         guard let end = UserDefaults.standard.string(forKey: "end"), end != "NO" else { return }
@@ -127,5 +204,138 @@ enum Page: String { case today, training, food, recovery }
         }
       }
     }
+  }
+}
+
+struct StartToday: AppIntent {
+  static let title: LocalizedStringResource = "Start Workout"
+  static let supportedModes: IntentModes = .foreground(.immediate)
+
+  @MainActor
+  func perform() async throws -> IntentResultContainer<Never, Never, Never, IntentDialog> {
+    let store = Store.shared
+    await Library.shared.load()
+    let model = Model.shared
+    model.shortcutProblem = store.storageProblem
+    guard model.shortcutProblem == nil else {
+      model.shortcutNeedsWelcome = false
+      model.shortcutNeedsSession = false
+      model.shortcut += 1
+      return .result(dialog: "Open Stabel to review the training error.")
+    }
+    model.shortcutNeedsWelcome =
+      store.active == nil && store.log.isNew
+      && !UserDefaults.standard.bool(forKey: "welcomed")
+      && UserDefaults.standard.string(forKey: "tab") == nil
+    model.shortcutNeedsSession = false
+
+    if model.shortcutNeedsWelcome {
+      model.shortcut += 1
+      return .result(dialog: "Set up your first session in Stabel.")
+    }
+    if store.active == nil {
+      switch store.step() {
+      case .failed(let reason):
+        model.shortcutProblem = reason
+        model.shortcut += 1
+        return .result(dialog: "The session could not be saved. Open Stabel to review the error.")
+      case .ignored:
+        model.shortcutProblem = Store.Step.ignored.spoken
+        model.shortcut += 1
+        return .result(dialog: "Action ignored. Wait before trying again.")
+      default:
+        break
+      }
+    }
+    guard store.active != nil else {
+      model.shortcutNeedsSession = true
+      model.shortcut += 1
+      return .result(dialog: "No session is available. Open Training to set one up.")
+    }
+    model.training = true
+    model.shortcut += 1
+    return .result(dialog: "Opening your session.")
+  }
+}
+
+struct NextWorkoutAction: LiveActivityIntent {
+  static let title: LocalizedStringResource = "Next Workout Action"
+  static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
+
+  @MainActor
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    let store = Store.shared
+    if let problem = store.storageProblem { try await openApp(problem) }
+    await store.open()
+    try Task.checkCancellation()
+    if let problem = store.storageProblem { try await openApp(problem) }
+
+    let pressed: Pressed<Store.Step> = await store.press()
+    let result: Store.Step
+    switch pressed {
+    case .there(let did):
+      result = did
+      if did.wasSaved, let problem = store.storageProblem {
+        try await openApp("The watch completed the action, but the phone could not save it. \(problem)")
+      }
+    case .here:
+      if let problem = store.storageProblem { try await openApp(problem) }
+      try Task.checkCancellation()
+      result = store.step()
+    case .silent:
+      try await openApp("The watch cannot be confirmed. Open Stabel before logging a set.")
+    case .away:
+      try await openApp("The watch is training but cannot be reached. Open Stabel to continue.")
+    case .unsure:
+      try await openApp("The watch may have completed the action. Open Stabel before trying again.")
+    }
+
+    switch result {
+    case .nothingToStart:
+      try await openApp(result.spoken, setup: true)
+    case .failed:
+      try await openApp(result.spoken)
+    default:
+      if result.wasSaved { await Surfaces.shared.updateAndWait(.forLog(store.log)) }
+      return .result(dialog: IntentDialog(stringLiteral: result.spoken))
+    }
+  }
+
+  @MainActor
+  private func openApp(_ message: String, setup: Bool = false) async throws -> Never {
+    let model = Model.shared
+    let welcome =
+      setup && Store.shared.log.isNew && !UserDefaults.standard.bool(forKey: "welcomed")
+      && UserDefaults.standard.string(forKey: "tab") == nil
+    model.shortcutNeedsWelcome = welcome
+    model.shortcutNeedsSession = setup && !welcome
+    model.shortcutProblem = setup ? nil : message
+    model.shortcut += 1
+    if systemContext.currentMode == .background && systemContext.currentMode.canContinueInForeground {
+      try await continueInForeground(IntentDialog(stringLiteral: message), alwaysConfirm: false)
+    }
+    throw WorkoutActionError(message: message)
+  }
+}
+
+private struct WorkoutActionError: LocalizedError {
+  var message: String
+  var errorDescription: String? { message }
+}
+
+struct ProgressShortcuts: AppShortcutsProvider {
+  static var appShortcuts: [AppShortcut] {
+    AppShortcut(
+      intent: StartToday(),
+      phrases: ["Start my workout with \(.applicationName)"],
+      shortTitle: "Start Workout",
+      systemImageName: "figure.strengthtraining.traditional"
+    )
+    AppShortcut(
+      intent: NextWorkoutAction(),
+      phrases: ["Next workout action with \(.applicationName)"],
+      shortTitle: "Next Workout Action",
+      systemImageName: "figure.strengthtraining.traditional"
+    )
   }
 }

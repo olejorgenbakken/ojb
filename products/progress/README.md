@@ -25,9 +25,18 @@ failure and clears after a successful save.
 Sync keeps independent sets from both devices. Conflicting revisions count once and
 use the lower strength for the next suggestion, but not for records or trends. Choose
 the correct version under All sessions after finishing. Different running sessions are
-kept separately. Local, unlogged weight and repetition edits are not mirrored. The last
-outgoing snapshot is retained across disconnection; Sync training retries it. Example
-data is never sent. Delivery has not been verified on a real paired iPhone and watch.
+kept separately. The watch sends the current set's weight, repetitions and chosen reps left
+to the phone. A forwarded Action press sends the phone's chosen numbers to the watch. The last
+outgoing snapshot is retained across disconnection; Sync training retries it. Example data is
+never sent. Delivery has not been verified on a real paired iPhone and watch.
+
+The iPhone shortcut Next Workout Action can be assigned to the Action button. It starts the
+next session, logs a set, skips rest or advances a stretch. If the watch is running a session,
+it performs the action and returns a receipt; a paired watch that cannot be reached prevents
+the phone from logging blindly. An unanswered press is not retried. On Apple Watch Ultra the
+first Workout Action-button press starts the session, and later presses take the next step.
+Repeated Action presses within one second of an action are ignored. These controls have not
+been verified on physical devices.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
@@ -163,6 +172,8 @@ Training comes first, and food and recovery support it. They are never added up 
 - `core/`: how training is decided, without any page. `xcrun swift test` there
 - `phone/`: the app for iPhone, with everything in it
 - `watch/training/`: the app for the watch, with what is left to eat in `Food.swift`
+- `widget-data/`, `widgets/`, `widgets-place/`: the shared snapshot, widgets, control and Live
+  Activity. `xcrun swift test` in `products/progress` tests the snapshot rules
 - `reps/`: the network that counts repetitions, and how it is made
 - `shared/`: the 3D body, how it moves and the icons
 - `brand/`: the colours and the logo, written by `pnpm generate:tokens`
