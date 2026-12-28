@@ -1,6 +1,6 @@
 # Answers for App Store Connect
 
-Checked against Apple's pages on 27 December 2026. The weekly check of the requirements
+Checked against Apple's pages on 28 December 2026. The weekly check of the requirements
 updates the date and what follows from it.
 
 ## App Privacy
@@ -16,11 +16,17 @@ server.
 | ------------------------- | ------------------------------------------------------- |
 | Health or wellness topics | Yes: advice on exercise and food, and calories          |
 | Medical or treatment      | None. Pain only lowers a weight or leaves something out |
+| Social media              | None. A picture is shared only through the share sheet  |
+| Shared location           | None. The place stays on the device                     |
+| Dating and relationships  | None                                                    |
 | Everything else           | None                                                    |
 
 ## Other declarations
 
-- Regulated medical device: no
+- Regulated medical device: no. It has to be declared for Health & Fitness apps in the EU, the UK and
+  the US, and is under App Information. Advice that diagnoses or treats would change the answer
+- Accessibility labels: none declared yet. Each one is declared only when every common task has been
+  done with it, on iPhone and on Apple Watch
 - Encryption: only what the system has, so exempt. It is in the build already
 - Category: Health & Fitness
 - Content rights: yes, the app has content from others, and has the right to use it. The licences

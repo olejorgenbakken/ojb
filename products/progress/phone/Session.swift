@@ -406,17 +406,20 @@ private struct Summary: View {
     .padding(.horizontal, 20).padding(.bottom, 20)
     .onScene().background { SceneColour().ignoresSafeArea() }
     .navigationTitle(workout.name).navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      if workout.sets > 0 {
+        ToolbarItem(placement: .primaryAction) { ShareButton(workout: workout) }
+      }
+    }
     .sensoryFeedback(.success, trigger: workout.isOver, condition: { $1 })
   }
   private func facts(_ trained: Workout) -> some View {
     let gains = workout.gains(after: store.log)
-    let last = trained.entries.flatMap(\.working).map(\.at).max() ?? workout.began
-    let minutes = max(1, Int(last.timeIntervalSince(workout.began) / 60))
     return VStack(alignment: .leading, spacing: 20) {
       HStack(spacing: 20) {
         if !size.isAccessibilitySize { Stacked().frame(width: 104) }
         VStack(alignment: .leading, spacing: 10) {
-          pillar("Training", "\(trained.sets) sets in \(minutes) min")
+          pillar("Training", trained.length)
           if let food { pillar("Food", food) }
           pillar("Recovery", rest(trained))
         }.frame(maxWidth: .infinity, alignment: .leading)
