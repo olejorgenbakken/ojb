@@ -3,6 +3,18 @@ import WatchKit
 
 /// Training on the watch, and what is left to eat today.
 @main struct TrainingWatch: App {
+  init() {
+    let store = Store.shared
+    store.answerPresses {
+      let result = store.step()
+      if result == .started || result == .finished {
+        Task { await Awake.shared.follow() }
+      }
+      return result
+    }
+    Pair.shared.open()
+  }
+
   @WKApplicationDelegateAdaptor private var recovery: Recovery
   @State private var training = false
   @State private var page = UserDefaults.standard.integer(forKey: "top")

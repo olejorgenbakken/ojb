@@ -100,6 +100,18 @@ Larger Text on iPhone waits for the week page and the strength chart with a move
 > are kept for a choice on iPhone after finishing. Draft counts and chosen answers are shared;
 > they become training history when the set is logged.
 >
+> Widgets and Live Activity: add Stabel widgets from the iPhone widget gallery. Food widgets show
+> only food logged on this iPhone after local origin was recorded, not food from Health or the watch.
+> The Stabel widget can use location to prioritize a session near a saved place. Start a session
+> on iPhone and lock the screen to see its next set, including weight, and rest timer. The widgets
+> and Live Activity do not send data to a server. HealthKit can mirror a watch workout session to
+> iPhone; the session's sets reach iPhone through the paired-device training sync.
+>
+> Action buttons: on iPhone, assign the Next Workout Action shortcut to the Action button.
+> It starts a session, logs the current set or skips rest. On Apple Watch Ultra, select Stabel
+> under Workout in Action Button settings; the first press starts a workout and later presses
+> advance it. The paired-device action and hardware buttons have not been tested on devices.
+>
 > Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, and how the
 > food plan is made is in the food plan, under What it rests on. Both link to the studies. The app
 > gives no diagnosis or treatment.
