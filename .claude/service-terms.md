@@ -326,13 +326,14 @@ Can be used for names, muscles and equipment. The instructions are written anew 
 
 ## Contact information the law asks for
 
-**Decided by the repo owner on 2026-12-28, knowing the risk:** Stabel has tips from the first release, and
-shows name and help@stabel.app only. The support page has no postal address and no phone number.
+**Decided by the repo owner on 2026-12-28:** Stabel has tips from the first release. The support page shows
+full name, postal address, phone number and help@stabel.app. The privacy page shows name and e-mail only.
+The answer to Apple about being a trader in the EU is yes, with the same address and number, which the repo
+owner enters at Apple. Neither is written in this file or in an issue.
 
-**The risk:** if tips make it a business, this breaks the two acts below. Forbrukertilsynet is told to try
-to influence first (markedsføringsloven, section 36), and can order a correction. A fine needs intent or
-negligence, and a breach that is serious or repeated. Look at the choice again if Forbrukertilsynet writes,
-if the tips become a regular income, or if a business is registered.
+This gives what the two acts below ask for. If something is still missing, Forbrukertilsynet is told to try to
+influence first (markedsføringsloven, section 36), and can order a correction. A fine needs intent or
+negligence, and a breach that is serious or repeated.
 
 Pages at Lovdata, read by the session for sources on 2026-12-28:
 
@@ -342,7 +343,8 @@ Pages at Lovdata, read by the session for sources on 2026-12-28:
   section 20 a
 - **[angrerettloven](https://lovdata.no/dokument/NL/lov/2014-06-20-27), section 8 d:** "geografisk adresse og
   telefonnummer, e-postadresse", for one who sells to consumers as a business. There is no lower limit for
-  distance sales. A shop aimed at Norwegian consumers gives this in Norwegian
+  distance sales. One who aims at Norwegian consumers gives this "på norsk".
+  Reading: a name, an address, a number and an e-mail address need no translation
 - **[enhetsregisterloven](https://lovdata.no/dokument/NL/lov/2025-06-20-105):** a sole proprietorship has a
   right and not a duty to register, unless it is in a linked register, such as VAT. The address of a
   registered one is public, and its number must be on the website (7-2)
@@ -357,15 +359,18 @@ Not settled:
 Apple has its own rule for
 [traders in the EU](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)
 (page, 2026-12-28). A trader's address, phone number and e-mail are shown "in any of the 27 territories of
-the EU", so not in Norway. An individual may give "Address or P.O. Box". What Stabel answers is open.
+the EU", so not in Norway. An individual may give "Address or P.O. Box". Stabel answers yes.
 
 ## Hosting of the websites
 
-Search, 2026-12-28. Read the pages before a site is moved.
+The repo owner decided on 2026-12-28 to move both websites to Cloudflare. Pages, read by `coordination` the
+same day, except where marked.
 
-- **Vercel Hobby:** most likely fine for a site about a free app without income. Doubtful for stabel.app with
-  tips: it is for non-commercial use, and commercial is whatever is used for the financial gain of anyone
-  involved. <https://vercel.com/docs/limits/fair-use-guidelines>
-- **Cloudflare's free plan:** commercial use is most likely allowed, by what others have read in the
-  agreement. <https://www.cloudflare.com/terms/>
-- **GitHub Pages:** does not fit, since the free plan needs a public repository
+- **Cloudflare's free plan:** can be used, also with tips in the app. <https://www.cloudflare.com/terms/>,
+  section 2.2.1, has no limit to non-commercial use. It forbids to "process or collect personal or business
+  credit card information on any web property that is receiving Free Services", so no payment on the sites. Not
+  read: the terms of their own for Pages and Workers
+- **Vercel Hobby:** cannot be relied on for stabel.app with tips. <https://vercel.com/legal/terms>, section 4:
+  "You shall only use the Services under a Hobby plan for your personal or non-commercial use." Commercial is
+  whatever is used for the financial gain of anyone involved (search)
+- **GitHub Pages:** does not fit, since the free plan needs a public repository (search)

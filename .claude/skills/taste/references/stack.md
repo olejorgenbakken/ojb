@@ -11,6 +11,10 @@ modern stack available.
   against both.
 - **Framework: Solid.** Fine-grained reactivity, JSX, no virtual DOM. SolidStart
   for SSR and routing. Chosen over Qwik for maturity and predictability.
+  - **The one exception is `products/home/web`**, the repo owner's own page: plain HTML
+    and CSS, built by Vite. Stated on 2026-12-28, for a page where nothing changes. It
+    holds while the page is one route with no state and no data. The day one of those is
+    not true, it is Solid.
 - **Runtime: Node with pnpm.**
 - **Monorepo: Moon.** Language-agnostic, Rust-based, caching and a dependency
   graph across every language in the repo.
