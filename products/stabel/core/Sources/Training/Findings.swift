@@ -197,7 +197,12 @@ nonisolated extension Findings {
     for id in Set(log.workouts.flatMap { $0.entries.map(\.lift.id) }) {
       let all = log.history(of: id).filter { !$0.isEasy && $0.date > from && $0.strength > 0 }
       // A set that was quick or slow is another exercise.
-      let some = all.filter { $0.way == all.last?.way }.comparable
+      // The first weights are careful. While every set has 4 or more left, the strength is only the
+      // least it can be, and the climb from there would hide what sleep and food do.
+      let some = Array(
+        all.filter { $0.way == all.last?.way }
+          .drop { $0.sets.allSatisfy { ($0.left ?? 0) >= 4 } }
+      ).comparable
       guard some.count >= 5 else { continue }
       let days = some.map { $0.date.timeIntervalSince(some[0].date) / 86_400 }
       let x = days.reduce(0, +) / Double(days.count)

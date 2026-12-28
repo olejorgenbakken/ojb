@@ -82,4 +82,14 @@ private func sessions(
     #expect(some.known(.gap) > 0 && some.known(.sleep) == 0 && some.known(.energy) == 0)
     #expect(Findings(log, diary, sleep: Vital(), at: now).findings.isEmpty)
   }
+  @Test func theCarefulFirstWeightsDoNotHideIt() {
+    let found = (0..<10).count { seed in
+      var dice = Dice(state: UInt64(seed) &* 7919)
+      var nights = Vital.nights(until: now)
+      for at in nights.days.indices { nights.days[at].value = 6.7 + 0.8 * dice.noise() }
+      let log = Log.example(in: byID, until: now, form: nights.form)
+      return Findings(log, Diary(), sleep: nights, at: now).findings.map(\.factor) == [.sleep]
+    }
+    #expect(found >= 8)
+  }
 }

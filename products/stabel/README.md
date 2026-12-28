@@ -809,7 +809,8 @@ changes earlier meals too, unless that is turned off.
 
 `core/Sources/Training/Findings.swift` learns, on the phone, how sleep, carbohydrate the day
 before, energy the week before and hours since the last meal go together with how strong a
-session was. It is a Bayesian regression that starts at no effect. It speaks from 20 sessions,
+session was. The first times with an exercise are left out while every set has 4 or more left, since the
+weights are careful then and climb fast. It is a Bayesian regression that starts at no effect. It speaks from 20 sessions,
 when it is 99 % sure, when the direction agrees with research, and when it predicted later
 sessions better than no model. It shows what goes together, not what causes it, and never
 changes the plan.
