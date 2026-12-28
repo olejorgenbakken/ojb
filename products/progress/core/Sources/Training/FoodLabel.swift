@@ -13,7 +13,7 @@ nonisolated struct FoodLabel: Sendable {
   var servingGrams: Double?
   var converted: Bool { servingGrams != nil }
 
-  static func read(_ rows: [[String]]) -> Self? {
+  static func read(_ rows: [[String]], merged: [String] = [], around: [String] = []) -> Self? {
     func plain(_ text: String) -> String {
       text.lowercased().folding(options: .diacriticInsensitive, locale: nil)
         .replacingOccurrences(of: "æ", with: "ae")
@@ -31,7 +31,9 @@ nonisolated struct FoodLabel: Sendable {
       return result
     }
     let rows = rows.map { $0.map(plain) }
-    let prepared = rows.joined().contains {
+    let merged = merged.map(plain)
+    let context = Array(rows.joined()) + merged + around.map(plain)
+    let prepared = (Array(rows.joined()) + merged).contains {
       $0.contains("tilberedt") || $0.contains("prepared")
     }
     guard !prepared else { return nil }
@@ -130,10 +132,12 @@ nonisolated struct FoodLabel: Sendable {
     label.protein = grams(["protein", "proteiner"])
     label.sugars = grams(["sugars", "of which sugars", "hvorav sukkerarter", "sukkerarter"])
     let totalCarbs = grams(["total carbohydrate"])
-    let isUS = rows.joined().contains { $0 == "usa" || $0 == "united states" }
+    let isUS = context.contains {
+      $0.firstMatch(of: #/\b(?:usa|united states)\b/#) != nil
+    }
     if isUS, let totalCarbs, let fibre = label.fibre, fibre <= totalCarbs {
       label.carbs = totalCarbs - fibre
-    } else if totalCarbs == nil && !rows.joined().contains(where: {
+    } else if totalCarbs == nil && !context.contains(where: {
       $0.contains("nutrition facts")
     }) {
       label.carbs = grams(["carbohydrate", "carbohydrates", "karbohydrat", "karbohydrater"])

@@ -49,7 +49,9 @@ The watch counts repetitions from how the wrist moves. The movement itself is no
 
 ## Camera
 
-The camera reads the barcode on food. No picture is kept.
+The camera reads food barcodes and nutrition label text on the phone. Pictures and recognized text
+are not kept or sent. Nutrient values are shown for review; values accepted and saved with a food
+are kept with that food.
 
 ## Photos
 

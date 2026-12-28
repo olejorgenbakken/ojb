@@ -193,6 +193,26 @@ private func diary(_ person: Person, kg: Double) -> Diary {
       #expect(label.fat == nil)
     }
   }
+  @Test func labelRejectsPreparedTextInAMergedCellButNotElsewhere() throws {
+    let rows = [["", "per 100 g"], ["Fat", "2 g"]]
+    #expect(FoodLabel.read(rows, merged: ["Tilberedt"]) == nil)
+    let label = try #require(FoodLabel.read(rows, around: ["Tilberedt i ovn"]))
+    #expect(label.fat == 2)
+  }
+  @Test func labelRecognizesNutritionFactsInMergedAndSurroundingText() throws {
+    let rows = [["", "per 100 g"], ["Carbohydrate", "20 g"], ["Fibre", "3 g"]]
+    let merged = try #require(FoodLabel.read(rows, merged: ["Nutrition Facts"]))
+    let around = try #require(FoodLabel.read(rows, around: ["Nutrition Facts / Valeur nutritive"]))
+    #expect(merged.carbs == nil)
+    #expect(around.carbs == nil)
+  }
+  @Test func labelRecognizesAmericanOriginInMergedAndSurroundingText() throws {
+    let rows = [["", "per 100 g"], ["Total Carbohydrate", "20 g"], ["Dietary Fiber", "3 g"]]
+    let merged = try #require(FoodLabel.read(rows, merged: ["USA"]))
+    let around = try #require(FoodLabel.read(rows, around: ["Made in the United States"]))
+    #expect(merged.carbs == 17)
+    #expect(around.carbs == 17)
+  }
   @Test func aDayThatIsNotWrittenDownIsUnknown() throws {
     var diary = Diary.example(until: now)
     let before = diary.average(at: now)

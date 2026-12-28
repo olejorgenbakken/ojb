@@ -179,8 +179,12 @@ private struct FoodLabelCamera: View {
     }
   }
   @ViewBuilder private func figure(_ name: String, _ amount: Double?, _ unit: String) -> some View {
-    if let amount {
-      LabeledContent(name) { Text("\(amount.formatted()) \(unit)") }
+    LabeledContent(name) {
+      if let amount {
+        Text("\(amount.formatted()) \(unit)")
+      } else {
+        Text("Not read").foregroundStyle(.secondary)
+      }
     }
   }
   private func read() async {
@@ -207,16 +211,22 @@ private struct FoodLabelCamera: View {
       }
       let observations = try await RecognizeDocumentsRequest().perform(
         on: image, orientation: orientation)
-      let labels = observations.flatMap(\.document.tables).compactMap { table -> FoodLabel? in
-        let rows = (0..<table.rows.count).map { row in
-          (0..<table.columns.count).map { column in
-            guard let cell = table.cell(row: row, col: column),
-              cell.rowRange.count == 1, cell.columnRange.count == 1
-            else { return "" }
-            return cell.content.text.transcript
+      let labels = observations.flatMap { observation in
+        observation.document.tables.compactMap { table -> FoodLabel? in
+          let rows = (0..<table.rows.count).map { row in
+            (0..<table.columns.count).map { column in
+              guard let cell = table.cell(row: row, col: column),
+                cell.rowRange.count == 1, cell.columnRange.count == 1
+              else { return "" }
+              return cell.content.text.transcript
+            }
           }
+          let merged = table.rows.flatMap { row in
+            row.filter { $0.rowRange.count > 1 || $0.columnRange.count > 1 }
+              .map(\.content.text.transcript)
+          }
+          return FoodLabel.read(rows, merged: merged, around: [observation.document.text.transcript])
         }
-        return FoodLabel.read(rows)
       }
       guard labels.count == 1, let found = labels.first else {
         failure = "No single table with a clear 100 g or weighed serving column was found. Try again or enter the values."

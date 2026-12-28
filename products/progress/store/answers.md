@@ -78,8 +78,10 @@ Larger Text on iPhone waits for the week page and the strength chart with a move
 > switch. Off, which it is to begin with, the location stays on the device.
 >
 > Food: choose Food, then Scan, and point the camera at the barcode of any packed food. The
-> camera is used for nothing else. The product comes from Open Food Facts and is shown before it is
-> logged. Food can also be found by name with Add food. The watch app shows what is
+> product comes from Open Food Facts and is shown before it is logged. To read a nutrition label,
+> choose Food, Add food, New food, then Read nutrition label. The values are read on the phone and
+> shown for review before they are saved; neither the image nor the recognized text is kept or sent.
+> Food can also be found by name with Add food. The watch app shows what is
 > eaten today, or what is left with a food plan. iPhone sends it, and nothing is logged there.
 >
 > Food plan: it is only for those who are 18 or older. It gives no plan for losing weight close to
