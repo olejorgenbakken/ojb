@@ -90,6 +90,11 @@ The iPhone needs iOS 27, and the watch watchOS 27.
 
 A build works for 90 days. Repeat step 6 for a new one, and TestFlight offers the update.
 
+**Before anyone else is invited,** turn off the workflow
+[Stabel crashes](https://github.com/olejorgenbakken/ojb/actions/workflows/stabel-crashes.yml), and read
+[#191](https://github.com/olejorgenbakken/ojb/issues/191). It reads full crash reports every day, and may
+only do that while the repo owner is the only tester.
+
 ## 8. Try the widgets on a locked iPhone
 
 The simulator does not lock its files, so only a real iPhone with a passcode shows this.
