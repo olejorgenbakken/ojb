@@ -792,6 +792,34 @@ final class Gear {
     g.materials = [m]
     return SCNNode(geometry: g)
   }
+  /// Something round with soft edges. Two pieces cross each other, and a ring lies in each corner
+  /// between them, so all of it keeps inside the shape it had with sharp edges.
+  private static func rounded(
+    from inner: CGFloat, to outer: CGFloat, height: CGFloat, _ ink: Ink
+  ) -> [SCNNode] {
+    let soft = min(0.09, height * 0.24)
+    let pieces = [(outer, height - 2 * soft), (outer - soft, height)].map { radius, height in
+      let shape: SCNGeometry
+      if inner > 0 {
+        let tube = SCNTube(innerRadius: inner, outerRadius: radius, height: height)
+        tube.radialSegmentCount = 72
+        shape = tube
+      } else {
+        let rod = SCNCylinder(radius: radius, height: height)
+        rod.radialSegmentCount = 72
+        shape = rod
+      }
+      return Self.shape(shape, ink)
+    }
+    let corners = [Float(-1), 1].map { side in
+      let ring = SCNTorus(ringRadius: outer - soft, pipeRadius: soft)
+      (ring.ringSegmentCount, ring.pipeSegmentCount) = (72, 12)
+      let node = Self.shape(ring, ink)
+      node.simdPosition.y = side * Float(height / 2 - soft)
+      return node
+    }
+    return pieces + corners
+  }
   fileprivate static func lying(_ node: SCNNode, _ x: Float) -> SCNNode {
     node.simdOrientation = about(V3(0, 0, 1), 90)
     node.simdPosition.x = x
@@ -878,14 +906,13 @@ final class Gear {
         SCNCylinder(radius: CGFloat(Grip.radius), height: 1.8), Self.steel, metal: true))
     for side in [Float(-1), 1] {
       let head = SCNNode()
-      let block = SCNCylinder(radius: 1, height: 1)
-      block.radialSegmentCount = 48
-      let end = Self.opens(Self.shape(block, Self.rubber), 1)
-      end.simdPosition.y = side * 0.5
       let cap = Self.opens(
         Self.shape(SCNCylinder(radius: 0.62, height: 0.04), Self.steel, metal: true), 1)
       cap.simdPosition.y = side * 1.0
-      head.addChildNode(end)
+      for part in rounded(from: 0, to: 1, height: 1, rubber) {
+        part.simdPosition.y += side * 0.5
+        head.addChildNode(opens(part, 1))
+      }
       head.addChildNode(cap)
       head.simdPosition.y = side * 0.8
       heads.append(head)
@@ -929,12 +956,11 @@ final class Gear {
         let ring = SCNNode()
         let disc = SCNTube(innerRadius: 0.26, outerRadius: plate.radius, height: plate.thick * 0.8)
         disc.radialSegmentCount = 72
-        let rim = SCNTube(
-          innerRadius: plate.radius * 0.82, outerRadius: plate.radius, height: plate.thick)
-        rim.radialSegmentCount = 72
         let hub = SCNTube(innerRadius: 0.26, outerRadius: 0.5, height: plate.thick * 1.02)
         ring.addChildNode(Self.opens(Self.shape(disc, plate.ink), plate.radius))
-        ring.addChildNode(Self.opens(Self.shape(rim, plate.ink), plate.radius))
+        for part in Self.rounded(
+          from: plate.radius * 0.82, to: plate.radius, height: plate.thick, plate.ink)
+        { ring.addChildNode(Self.opens(part, plate.radius)) }
         ring.addChildNode(Self.opens(Self.shape(hub, Self.steel, metal: true), plate.radius))
         bar.addChildNode(Self.lying(ring, side * (seconds > 0 ? place + 3 : place)))
         if seconds > 0 { ring.opacity = 0 }
