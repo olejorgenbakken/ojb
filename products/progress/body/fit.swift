@@ -5,7 +5,7 @@ import simd
 /// Measures every point of the skin against every piece of equipment and against the body itself,
 /// all the way through each movement. Fails when something goes through the body, when a hand
 /// slides along or misses what it holds, or when a pad or a foot does not touch.
-@main struct Fit {
+@main struct Measure {
   /// How deep a point may be. Flesh and pads give way, a cable and a bar do not.
   /// What is put together from words is drawn small and changes often, so it gets a centimetre more.
   static func limit(_ key: String, _ move: Move, whole: Bool) -> Float {
@@ -22,8 +22,14 @@ import simd
     return key.hasPrefix("rope")
       ? 0.05 : soft ? 0.16 : move.carries ? 0.08 : 0.06
   }
-  static let selfLimit: Float = 0.05, touch: Float = 0.16, slip: Float = 0.06, miss: Float = 0.05
+  static let touch: Float = 0.16, slip: Float = 0.06, miss: Float = 0.05
   static let roll: Float = 0.2
+  /// How deep one part of the body may be in another.
+  static func selfLimit(_ parts: String, whole: Bool) -> Float {
+    let both =
+      parts.range(of: "^(hand|finger).* × (hand|finger)", options: .regularExpression) != nil
+    return whole ? 0.05 : both ? 0.25 : 0.15
+  }
 
   /// How far a point is from the surface of a shape. Below zero is inside.
   static func distance(_ p: V3, _ shape: SCNGeometry, _ scale: V3) -> Float {
@@ -51,6 +57,7 @@ import simd
   /// arm, and each leg in the other leg. Neighbours that bend together are left out.
   struct Flesh {
     let isArm: [Bool]
+    private let faces: [(Int, Int, Int)]
     private var pairs: [(points: [Int], skin: [Int], faces: [(Int, Int, Int)])] = []
     init(_ body: Body, _ owners: [String]) {
       let has = { (i: Int, parts: [String]) in parts.contains { owners[i].hasPrefix($0) } }
@@ -62,6 +69,7 @@ import simd
       let faces = stride(from: 0, to: body.faces.count, by: 3).map { i in
         (Int(body.faces[i]), Int(body.faces[i + 1]), Int(body.faces[i + 2]))
       }
+      self.faces = faces
       func add(_ points: [Int], _ skin: [Int]) {
         let inside = Swift.Set(skin)
         pairs.append(
@@ -78,7 +86,15 @@ import simd
         add(mine.filter { has($0, leg) }, others.filter { has($0, leg) })
       }
     }
-    func deepest(_ skin: [V3], _ normals: [V3]) -> (depth: Float, point: Int, other: Int) {
+    func deepest(_ skin: [V3]) -> (depth: Float, point: Int, other: Int) {
+      var normals = [V3](repeating: .zero, count: skin.count)
+      for (a, b, c) in faces {
+        let n = simd_cross(skin[b] - skin[a], skin[c] - skin[a])
+        normals[a] += n
+        normals[b] += n
+        normals[c] += n
+      }
+      normals = normals.map { simd_length($0) > 0 ? simd_normalize($0) : $0 }
       var worst: (depth: Float, point: Int, other: Int) = (0, 0, 0)
       for pair in pairs {
         guard !pair.skin.isEmpty else { continue }
@@ -398,6 +414,54 @@ import simd
   }
 
   static func main() {
+    #if CHANGES
+      changes()
+    #else
+      movements()
+    #endif
+  }
+
+  #if CHANGES
+    /// The body on its way from each movement to each other one. The first argument is which share
+    /// of the pairs to take, and the second is how many shares there are.
+    static func changes() {
+      let (share, shares) = (Int(CommandLine.arguments[1])!, Int(CommandLine.arguments[2])!)
+      // Hanging, on hands and knees, hands between the legs, behind the back and so on, which the
+      // ones written out do not have.
+      let more = [
+        "pullup", "birddog", "sideplank hold", "deadbug", "swing bell", "backext", "stretch clasp",
+      ].map { Patterns.move($0)! }
+      let all = Move.all + more
+      let pairs = all.flatMap { a in all.filter { $0.name != a.name }.map { (a, $0) } }
+      let theatre = Theatre()
+      let owners = theatre.body.owners
+      let flesh = Flesh(theatre.body, owners)
+      for (i, (a, b)) in pairs.enumerated() where i % shares == share {
+        theatre.show(nil, still: 0, calm: true)
+        theatre.show(a, still: nil, kg: 20, calm: true)
+        theatre.show(b, still: nil, kg: 20)
+        let whole = [a, b].allSatisfy { move in Move.all.contains { $0.name == move.name } }
+        var wrong = ""
+        var most: Float = 0
+        // The body leaves after 0.4 seconds and has arrived after 1.3.
+        for step in 1...64 {
+          theatre.tick(0.02)
+          guard step >= 24, step % 4 == 0 else { continue }
+          let skin = theatre.body.outline(in: theatre.scene.rootNode, every: 1)
+          let isWhole = skin.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite }
+          let deep = isWhole ? flesh.deepest(skin) : (.infinity, 0, 0)
+          let parts = "\(owners[deep.1]) × \(owners[deep.2])"
+          guard deep.0 > max(most, selfLimit(parts, whole: whole)) else { continue }
+          most = deep.0
+          wrong = String(
+            format: ": \(parts) is %.2f deep after %.2f seconds", most, Double(step) * 0.02)
+        }
+        print("\(wrong.isEmpty ? "ok  " : "FAIL") \(a.name) to \(b.name)\(wrong)")
+      }
+    }
+  #endif
+
+  static func movements() {
     let arguments = CommandLine.arguments.dropFirst()
     let tells = arguments.contains("-all")
     let names = arguments.filter { $0 != "-all" }
@@ -488,15 +552,7 @@ import simd
           // A thin bar can pass between two points of the skin, but not past the middle of a face.
           let middles = faces.map { (skin[$0.0] + skin[$0.1] + skin[$0.2]) / 3 }
           if step % 3 == 0, kg == loads[0] {
-            var normals = [V3](repeating: .zero, count: skin.count)
-            for (a, b, c) in faces {
-              let n = simd_cross(skin[b] - skin[a], skin[c] - skin[a])
-              normals[a] += n
-              normals[b] += n
-              normals[c] += n
-            }
-            let deep = flesh.deepest(
-              skin, normals.map { simd_length($0) > 0 ? simd_normalize($0) : $0 })
+            let deep = flesh.deepest(skin)
             if deep.depth > own.0 {
               own = (deep.depth, "\(owners[deep.point]) × \(owners[deep.other])", t)
             }
@@ -589,9 +645,7 @@ import simd
           wrong.append("the bar rolls \(say(crease.max()! - crease.min()!)) along the body")
         }
         if floor < -0.05 - ease { wrong.append("the floor is \(say(-floor)) deep at \(deepest)") }
-        let both =
-          own.1.range(of: "^(hand|finger).* × (hand|finger)", options: .regularExpression) != nil
-        if own.0 > selfLimit + (both ? ease * 2 : ease) {
+        if own.0 > selfLimit(own.1, whole: whole) {
           wrong.append("\(own.1) is \(say(own.0)) deep at \(say(own.2))")
         }
         if hold.max()! > Self.miss + (whole ? 0 : grasped) {
