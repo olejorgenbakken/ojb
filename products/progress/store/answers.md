@@ -112,6 +112,9 @@ Larger Text on iPhone waits for the week page and the strength chart with a move
 > under Workout in Action Button settings; the first press starts a workout and later presses
 > advance it. The paired-device action and hardware buttons have not been tested on devices.
 >
+> Watch face: add Today's session as a circular, corner, inline or rectangular complication.
+> It opens Training without starting a session.
+>
 > Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, and how the
 > food plan is made is in the food plan, under What it rests on. Both link to the studies. The app
 > gives no diagnosis or treatment.
