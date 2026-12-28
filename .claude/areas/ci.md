@@ -19,10 +19,10 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 | Token for Cloudflare     | Made on 2026-12-28 to last a year                  | `Websites` turns red, and the sites stay |
 | Xcode Cloud              | 25 hours a month. The repo owner is to turn it off | Checks named "OJBTokens" on `main`       |
 
-- **If the repo is made private again,** the job `app` in `swift.yml` goes first. 12 dollars a month are
-  free then, and macOS is 0.062 a minute. Tell `coordination` when half is used, and keep about 2 for two
-  uploads of Stabel. Count the minutes of the jobs in the API, each rounded up. The real number is higher,
-  since that is only this repo.
+- **If the repo is made private again,** the job `app` in `swift.yml` and the Mac in
+  `subscriptions-core.yml` go first. 12 dollars a month are free then, and macOS is 0.062 a minute. Tell
+  `coordination` when half is used, and keep about 2 for two uploads of Stabel. Count the minutes of the
+  jobs in the API, each rounded up. The real number is higher, since that is only this repo.
 - **When that amount is used up,** no job starts before the first of the next month at 00:00 UTC. The
   check is red with no steps under it, and says nothing about the code. It happened on 2026-12-28.
 - **A Mac job that ends with no steps after about 15 minutes** never got a machine, and says nothing about
