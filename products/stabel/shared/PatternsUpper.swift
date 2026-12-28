@@ -1548,7 +1548,7 @@ extension Patterns {
     case "front":
       let bar = ["barbell", "ez", "stick"].contains(tool)
       let palm = two && !bar ? V3(-1, 0, 0) : V3(0, 0, -1)
-      low.upper = V3(0.16, -1, 0.1)
+      low.upper = V3(0.16, -1, b.pose.lean > 30 ? 0.14 : 0.1)
       low.fore = V3(two && !bar ? -0.35 : 0.02, -1, 0.3)
       (low.grip, low.palm) = (V3(0, -1, 0.2), palm)
       up.upper = V3(0.1, top ? 1 : 0.06, top ? 0.25 : 1)
