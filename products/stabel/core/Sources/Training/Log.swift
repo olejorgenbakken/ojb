@@ -222,8 +222,16 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
   func start(_ lift: Lift, replacing old: Lift? = nil, now: Date) -> Workout.Start {
     var guess: Double?
-    if let old, old.id != lift.id, let kg = history(of: old.id).last?.sets.map(\.kg).max() {
-      guess = Swap.guess(lift, from: old, at: kg)
+    let isPain = effect(on: lift, at: now) == .lighter
+    let isLight = isEasy(at: now) || isPain
+    // Only from what was lifted lately, and never when it is to be light or fast.
+    if let old, old.id != lift.id, !isLight, lift.way != .fast,
+      let last = history(of: old.id).last, now.timeIntervalSince(last.date) <= 21 * Self.day,
+      let kg = last.sets.map(\.kg).max()
+    {
+      // Few repetitions with a heavy weight are not the weight for more of them.
+      let able = last.strength / (1 + Double(lift.reps.upperBound + Coach.aim) / 30)
+      guess = Swap.guess(lift, from: old, at: min(kg, able))
     }
     var history = history(for: lift)
     let all = workouts.flatMap { workout in
@@ -246,8 +254,6 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         return copy
       }
     }
-    let isPain = effect(on: lift, at: now) == .lighter
-    let isLight = isEasy(at: now) || isPain
     var target = Coach.start(lift, history, now: now, isEasy: isLight, guess: guess)
     if lift.machine != nil, lift.isHard, let lastMachine {
       let previous = lastMachine.sets.map(\.kg).max() ?? target.kg

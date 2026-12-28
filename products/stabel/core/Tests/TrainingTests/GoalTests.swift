@@ -93,6 +93,70 @@ private let areas: [Set<String>] = [
     #expect(Swap.guess(squat, from: legPress, at: 200) == nil)
     #expect(Swap.guess(legPress, from: squat, at: 100).map { $0 < 100 } == true)
   }
+  @Test(arguments: [
+    // Another movement.
+    ("barbell-deadlift", "barbell-overhead-press"),
+    ("barbell-bench-press", "barbell-overhead-press"),
+    // The same movement with far less.
+    ("barbell-romanian-deadlift", "good-morning"), ("barbell-deadlift", "good-morning"),
+    ("barbell-squat", "smith-machine-pistol-squat"), ("barbell-squat", "dumbbell-overhead-squat"),
+    ("barbell-deadlift", "kettlebell-swing"), ("machine-leg-press", "machine-hack-squat"),
+    ("barbell-deadlift", "barbell-romanian-deadlift"),
+    // How much a cable carries differs, and then the bar would be heavier than the stack.
+    ("machine-seated-cable-row", "barbell-bent-over-row"),
+    // One arm or leg after two. The library does not mark the last two.
+    ("machine-seated-cable-row", "seated-single-arm-cable-row"),
+    ("lat-pulldown", "single-arm-lat-pulldown"), ("machine-leg-press", "single-leg-press"),
+    ("machine-seated-cable-row", "kneeling-single-arm-high-pulley-row"),
+    ("barbell-bench-press", "single-arm-floor-press"),
+    // A small exercise finds its weight in a set or two.
+    ("barbell-curl", "cable-hammer-curls-rope-attachment"),
+  ])
+  func aWeightThatMayBeTooHeavyIsNotSuggested(from old: String, to new: String) throws {
+    let (old, new) = (try #require(byID[old]), try #require(byID[new]))
+    #expect(Swap.guess(Lift(new), from: Lift(old), at: 100) == nil)
+  }
+  @Test(arguments: [
+    ("barbell-bench-press", "dumbbell-bench-press", 34.0),
+    ("barbell-bench-press", "barbell-incline-bench-press", 85),
+    ("barbell-squat", "front-squat", 85), ("barbell-romanian-deadlift", "barbell-deadlift", 85),
+  ])
+  func aWeightIsSuggestedForTheSameMovement(from old: String, to new: String, kg: Double) throws {
+    let (old, new) = (try #require(byID[old]), try #require(byID[new]))
+    let guess = try #require(Swap.guess(Lift(new), from: Lift(old), at: 100))
+    #expect(abs(guess - kg) < 0.001)
+  }
+  @Test func aFirstWeightIsOnlyFromWhatWasLiftedLately() {
+    let new = Lift(byID["barbell-incline-bench-press"]!)
+    func kg(_ lift: Lift, daysAgo days: Double, _ change: (inout Log) -> Void = { _ in }) -> Double
+    {
+      var log = Log()
+      log.workouts = [
+        Workout(
+          name: "", plan: 0, began: now - days * day, changed: now - days * day,
+          entries: [
+            .init(
+              lift: press, sets: 1, together: nil,
+              start: .init(kg: 100, reps: 8, isFirst: false, warmups: 0, gain: 0),
+              done: [Done(kg: 100, reps: 8, left: 2, at: now - days * day)])
+          ])
+      ]
+      change(&log)
+      return log.start(lift, replacing: press, now: now).kg
+    }
+    #expect(kg(new, daysAgo: 5) == 85)
+    #expect(kg(new, daysAgo: 30) == new.opening)
+    var fast = new
+    fast.way = .fast
+    #expect(kg(fast, daysAgo: 5) == fast.opening)
+    // Three heavy repetitions are not the weight for eight.
+    #expect(
+      kg(new, daysAgo: 5) {
+        $0.workouts[0].entries[0].done = [Done(kg: 100, reps: 3, left: 0, at: now)]
+      } < 75)
+    #expect(
+      kg(new, daysAgo: 5) { $0.hurts(Pain(part: "chest", level: .mild, at: now)) } == new.opening)
+  }
   @Test func fastIsHalfAndStaysThere() {
     let fast = Lift(bench, .fast)
     let first = Coach.start(fast, [did(80, 8, 2, daysAgo: 5)], now: now)

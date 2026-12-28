@@ -474,6 +474,12 @@ joints, load on the back, length of the muscle and level. The method is
 not counted as different. How much each trait counts is our own judgement and is not
 measured.
 
+The first weight after a swap is 85 % of what the old exercise says, and only between
+exercises named as alike in `Swap.alike`, such as a bench press and an incline one. It is
+used when the old one was done in the last 21 days, and not with pain, in an easy week or
+for fast sets. All else starts light and climbs with the sets. The share and the list are
+our own judgement.
+
 ## The exercises
 
 `library/exercises.json` is three open sources merged to one library, where an
