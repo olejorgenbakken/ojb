@@ -208,7 +208,7 @@ import WidgetKit
       UserDefaults.standard.removeObject(forKey: "outsideActivity")
       return
     }
-    let content = ActivityContent(state: state, staleDate: .now.addingTimeInterval(120))
+    let content = ActivityContent(state: state, staleDate: state.staleDate(at: .now))
     let matchingID = Activity<WorkoutActivity>.activities.first {
       $0.attributes.workoutID == workoutID
     }?.id

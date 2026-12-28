@@ -51,8 +51,6 @@ As of 28 December 2026. Remove a line when it is done.
 - **Food log:** `shared/Kitchen.swift` sets `food.json` aside and starts empty when the file cannot
   be opened yet, such as after a restart. `care.json` then counts as unanswered. Treat both as
   `LogFiles` treats the training log.
-- **Live Activity, rest:** it counts as out of date after 120 seconds (`phone/Surfaces.swift`), but
-  heavy lifts rest 180. Set `staleDate` after the rest ends.
 - **Live Activity, margins:** `widgets/WorkoutLive.swift` sets none on the Lock Screen. Apple advises
   14 points. See it on screen first.
 - **Website:** publish it again when `store/privacy.md` is final. `stabel.app/privacy` shows an older

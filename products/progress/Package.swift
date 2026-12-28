@@ -7,7 +7,7 @@ let package = Package(
   targets: [
     .target(
       name: "WidgetSnapshot", path: "widget-data",
-      exclude: ["StartControl.swift", "WorkoutActivity.swift"]),
+      exclude: ["StartControl.swift"]),
     .testTarget(name: "WidgetSnapshotTests", dependencies: ["WidgetSnapshot"], path: "widget-tests"),
   ],
   swiftLanguageModes: [.v6]
