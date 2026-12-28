@@ -55,7 +55,7 @@ As of 28 December 2026. Remove a line when it is done.
 ### Needed before release
 
 - **Privacy:** the submitted build and the website have to show the same `store/privacy.md`. Build
-  202612281246 and the website both have the text at e75b26e. Every later change needs a new build.
+  202612281949 has the text at 01f1b24. Every later change needs a new build.
 - **App Store pictures:** there are none for iPhone or Apple Watch.
 - **Release check:** `to=store` runs it before it uploads. It said Ready at e75b26e. Run it again on
   the `main` that is submitted.
@@ -63,7 +63,7 @@ As of 28 December 2026. Remove a line when it is done.
 ### Only the owner can do
 
 - **Apple:** complete the App Store Connect fields in `store/answers.md` and `store/listing.md`.
-  Build 202612281246 was uploaded from `main`; Apple's processing has not been confirmed.
+  Build 202612281949 was uploaded from `main` at 01f1b24; Apple's processing has not been confirmed.
 - **EU:** trader status is yes. Enter the address, telephone number and e-mail in App Store Connect;
   they are shown on the product page.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does

@@ -151,8 +151,8 @@ check when it is fine and an exclamation mark when it is near the limit.
 - **Standout features may break out of the grid as full-bleed sections.**
 - **The homepage shows selected differentiators, not an exhaustive feature
   list.** Keep each card to a short heading and one brief sentence.
-- **Only advertise implemented features.** Verify claims against the app; do
-  not claim a Live Activity unless one exists.
+- **Only advertise implemented features.** Verify claims against the app. The
+  Live Activity exists.
 
 **The plates on a bar have the colours of competition plates**: red 25, blue 20, yellow
 15 and green 10 kg. They are things and not states, so red there does not mean pain.
