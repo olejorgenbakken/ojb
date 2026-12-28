@@ -19,6 +19,9 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 | Token for Cloudflare     | Made on 2026-12-28 to last a year                  | `Websites` turns red, and the sites stay |
 | Xcode Cloud              | 25 hours a month. The repo owner is to turn it off | Checks named "OJBTokens" on `main`       |
 
+- **Tell `coordination` when half of the month's 12 dollars is used,** and keep enough for two uploads of
+  Stabel, about 2 dollars. Count the minutes of the jobs in the API, each rounded up. That is only this
+  repo: on 2026-12-28 it had used about 8 when the 12 were gone, so the real number is higher.
 - **When GitHub's amount is used up,** no job starts before the first of the next month at 00:00 UTC. The
   check is red with no steps under it, and says nothing about the code. It happened on 2026-12-28.
 - **After the next upload of Stabel:** how many macOS minutes the Swift tests added, and that
