@@ -154,28 +154,11 @@ export function describe(crash, count) {
   };
 }
 
-export function describeMissing(missing, count) {
-  return {
-    title: "Crashes in Stabel that Apple gives no report for",
-    body: [
-      marker("missing", count),
-      "Apple counts more crashes for these builds than it gives readable reports for. The rest can be in the Crashes organizer in Xcode, which needs a Mac.",
-      "",
-      "| Build | Crashes | Reports read |",
-      "| --- | --- | --- |",
-      ...missing.map(
-        ({ build, crashes, reports }) =>
-          `| ${build} | ${crashes} | ${reports} |`,
-      ),
-    ].join("\n"),
-  };
-}
-
 /** The build number is the time in UTC, so a build and a closed issue can be compared. */
 const minute = (date) => date.replaceAll(/\D/g, "").slice(0, 12);
 
 /** What has to be done with the issues, so that they say what was read. */
-export function plan({ builds, crashes, missing }, issues) {
+export function plan({ builds, crashes }, issues) {
   const found = new Map();
   for (const issue of issues) {
     const [, key, count] =
@@ -184,44 +167,23 @@ export function plan({ builds, crashes, missing }, issues) {
       found.set(key, { ...issue, count: Number(count) });
     }
   }
-  const wanted = crashes
-    .toSorted(
-      (a, b) =>
-        Number(matters(b)) - Number(matters(a)) ||
-        b.count - a.count ||
-        Number(b.last.build) - Number(a.last.build),
-    )
-    .map((crash) => ({
-      key: crash.key,
-      count: crash.count,
-      last: crash.last.build,
-      // One report from an old build wakes nobody.
-      quiet: crash.count === 1 && !builds.includes(crash.last.build),
-      text: (count) => describe(crash, count),
-    }));
-  if (missing.length > 0) {
-    wanted.unshift({
-      key: "missing",
-      count: missing.reduce((sum, one) => sum + one.crashes - one.reports, 0),
-      last: missing
-        .map(({ build }) => build)
-        .toSorted()
-        .at(-1),
-      quiet: false,
-      text: (count) => describeMissing(missing, count),
-    });
-  }
+  const inOrder = crashes.toSorted(
+    (a, b) =>
+      Number(matters(b)) - Number(matters(a)) ||
+      b.count - a.count ||
+      Number(b.last.build) - Number(a.last.build),
+  );
   const create = [];
   const update = [];
-  for (const { key, count, last, quiet, text: issueText } of wanted) {
-    const issue = found.get(key);
+  for (const crash of inOrder) {
+    const issue = found.get(crash.key);
     if (issue) {
       // Apple drops old reports, and that does not make them fewer.
-      const { body } = issueText(Math.max(count, issue.count));
+      const { body } = describe(crash, Math.max(crash.count, issue.count));
       const again =
         issue.state === "closed" &&
         issue.state_reason === "completed" &&
-        last > minute(issue.closed_at);
+        crash.last.build > minute(issue.closed_at);
       if (again || body !== issue.body) {
         update.push({
           number: issue.number,
@@ -229,8 +191,12 @@ export function plan({ builds, crashes, missing }, issues) {
           ...(again && { state: "open" }),
         });
       }
-    } else if (!quiet) {
-      create.push({ ...issueText(count), labels: ["area:stabel", "bug"] });
+      // One report from an old build wakes nobody.
+    } else if (crash.count > 1 || builds.includes(crash.last.build)) {
+      create.push({
+        ...describe(crash, crash.count),
+        labels: ["area:stabel", "bug"],
+      });
     }
   }
   return {
@@ -317,40 +283,27 @@ async function read() {
       "a crash log",
       `/v1/betaFeedbackCrashSubmissions/${id}/crashLog`,
     );
-    const report = parse(log?.attributes?.logText ?? "", files);
+    const logText = log?.attributes?.logText ?? "";
+    const report = parse(logText, files);
     if (report) {
       reports.push(report);
+    } else {
+      // Enough to know what to change in `parse`, without showing any of it.
+      const kind = logText.startsWith("{") ? "JSON" : "text";
+      console.error(`Not read: ${logText.length} characters, ${kind}`);
     }
   }
+  const crashes = group(reports);
   console.error(`${reports.length}/${submitted.length} reports read`);
-
-  const missing = [];
-  for (const { id, attributes } of builds) {
-    const usage = await apple(
-      "the number of crashes",
-      `/v1/builds/${id}/metrics/betaBuildUsages`,
-    );
-    const crashes = (usage ?? [])
-      .flatMap(({ dataPoints }) => dataPoints)
-      .reduce((sum, { values }) => sum + (values.crashCount ?? 0), 0);
-    const known = reports.filter(
-      ({ build }) => build === attributes.version,
-    ).length;
-    console.error(
-      `${attributes.version}  ${crashes} crashes  ${known} reports`,
-    );
-    if (crashes > known) {
-      missing.push({ build: attributes.version, crashes, reports: known });
-    }
-  }
+  console.error(`${crashes.length} distinct crashes`);
+  console.error("Crashes on the watch can be missing from what Apple gives");
   if (submitted.length > 0 && reports.length === 0) {
     stop("No report could be read. The format is not the one in `parse`.");
   }
   console.log(
     JSON.stringify({
       builds: builds.map(({ attributes }) => attributes.version),
-      crashes: group(reports),
-      missing,
+      crashes,
     }),
   );
 }

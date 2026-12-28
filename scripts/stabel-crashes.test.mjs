@@ -111,8 +111,7 @@ test("the same crash is one, across builds and lines", () => {
 
 test("a new crash is created, and one from an old build is not", () => {
   const crashes = group([read()]);
-  const create = (builds) =>
-    plan({ builds, crashes, missing: [] }, []).create.length;
+  const create = (builds) => plan({ builds, crashes }, []).create.length;
   assert.equal(create(newest), 1);
   assert.equal(create(["202701010000"]), 0);
 });
@@ -120,7 +119,7 @@ test("a new crash is created, and one from an old build is not", () => {
 test("an issue is changed only when there is something new, and never counts down", () => {
   const crashes = group([read()]);
   const changes = (issue, now = crashes) =>
-    plan({ builds: newest, crashes: now, missing: [] }, [issue]).update;
+    plan({ builds: newest, crashes: now }, [issue]).update;
   assert.deepEqual(changes(issueOf(crashes[0])), []);
   assert.deepEqual(changes(issueOf(crashes[0], 4)), []);
   const [{ body, state }] = changes(
@@ -134,7 +133,7 @@ test("an issue is changed only when there is something new, and never counts dow
 test("a fixed crash opens again only from a build made after it was closed", () => {
   const crashes = group([read()]);
   const closed = (closed_at, state_reason = "completed") =>
-    plan({ builds: newest, crashes, missing: [] }, [
+    plan({ builds: newest, crashes }, [
       { ...issueOf(crashes[0]), state: "closed", state_reason, closed_at },
     ]).update;
   assert.equal(closed("2026-12-28T14:00:00Z")[0].state, "open");
@@ -142,25 +141,15 @@ test("a fixed crash opens again only from a build made after it was closed", () 
   assert.deepEqual(closed("2026-12-28T14:00:00Z", "not_planned"), []);
 });
 
-test("crashes without a report get one issue, first, and five are made at most", () => {
+test("what matters most comes first, and five are made at most", () => {
   const crashes = group(
-    ["a", "b", "c", "d", "e", "f"].map((name) =>
-      read({
-        process: "Stabel",
-        frames: `0   Stabel 0x10 ${name === "f" ? "save" : name}() + 1`,
-      }),
+    ["a", "b", "c", "d", "e", "f", "save"].map((name) =>
+      read({ process: "Stabel", frames: `0   Stabel 0x10 ${name}() + 1` }),
     ),
   );
-  const missing = [{ build: newest[0], crashes: 9, reports: 6 }];
-  const { create, waiting } = plan({ builds: newest, crashes, missing }, []);
+  const { create, waiting } = plan({ builds: newest, crashes }, []);
   assert.deepEqual(
-    [create.length, waiting, create[0].title, create[1].title],
-    [
-      5,
-      2,
-      "Crashes in Stabel that Apple gives no report for",
-      "Crash in save()",
-    ],
+    [create.length, waiting, create[0].title],
+    [5, 2, "Crash in save()"],
   );
-  assert.match(create[0].body, /\| 202612281430 \| 9 \| 6 \|/);
 });
