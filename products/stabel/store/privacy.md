@@ -4,7 +4,7 @@ Stabel has no account, no ads and no tracking. The app sends nothing to the deve
 
 ## Who is responsible
 
-Ole Jørgen Bakken makes Stabel and is responsible for what is received by e-mail and through the website. The address is help@stabel.app.
+Ole Jørgen Bakken makes Stabel and is responsible for what is received by e-mail, through the website and in crash reports. The address is help@stabel.app.
 
 ## What stays on the device
 
@@ -107,7 +107,7 @@ The App Store, Apple Weather, Open Food Facts and Matvaretabellen see the intern
 
 ## E-mail and the website
 
-- An e-mail to help@stabel.app is used to answer it. The text and the address it came from are deleted within a year after the last message. The e-mail is kept by the provider of the mailbox
+- An e-mail to help@stabel.app is used to answer it. The text and the address it came from are deleted within three months after the last message. The e-mail is kept by the provider of the mailbox
 - The website, stabel.app, has no account, cookies or tracking. It is hosted by Cloudflare in the US, which gets the internet address of the visitor to deliver the pages and keep them safe. The transfer rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa. Cloudflare decides how long it keeps the address, and says so in its privacy policy, cloudflare.com/privacypolicy
 
 Both rest on a legitimate interest, article 6 (1) f of the GDPR: to answer the one who writes, and to run a safe website. Anyone can ask at help@stabel.app to see, correct or delete what is kept about them, to have its use limited, or to object to it. A complaint can be sent to Datatilsynet, the Norwegian Data Protection Authority.
