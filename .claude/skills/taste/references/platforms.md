@@ -39,8 +39,13 @@ taste applying only to web, TUI and CLI, and then it would not be one taste.
 
 ## Navigation
 
-Stated. **Each platform navigates the way it is good at.** The app is called Media.
-It has three places, the same on every platform:
+Stated. **Each platform navigates the way it is good at.**
+
+**Backrow has Home, Library and Search**, in the system's own tab bar on iPhone. Its
+pages are in [its own issue](https://github.com/olejorgenbakken/ojb/issues/211).
+
+The rest of this section is about the old media app, called Media, until Backrow has
+replaced it. It has three places, the same on every platform:
 
 | Place   | What is there                                                                        |
 | ------- | ------------------------------------------------------------------------------------ |
