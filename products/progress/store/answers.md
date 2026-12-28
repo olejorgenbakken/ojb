@@ -58,8 +58,10 @@ server.
 > eaten today, or what is left with a food plan. iPhone sends it, and nothing is logged there.
 >
 > Food plan: it is only for those who are 18 or older. It gives no plan for losing weight close to
-> underweight, and never less energy than the body uses at rest. It says to ask a doctor first with
-> pregnancy, illness or an eating disorder.
+> underweight, and never less energy than the body uses at rest and in training. Before the first
+> plan for losing weight it asks about pregnancy, breastfeeding and eating disorders. With a yes
+> there is no such plan and calories are hidden. It says to ask a doctor first with illness or
+> medicine.
 >
 > Counting: open a session on the watch, choose an exercise such as a biceps curl, and curl the
 > arm with the watch. The number follows. Without movement the planned number stays.

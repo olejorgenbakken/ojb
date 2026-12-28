@@ -84,11 +84,11 @@ private func food(_ id: String, _ iron: Double? = nil, kcal: Double = 100) -> Ed
     let json = """
       {"product": {"product_name": "Milk", "nutriments": {"energy-kcal_100g": 40, "proteins_100g": 3.5,
       "carbohydrates_100g": 4.5, "fat_100g": 0.7, "saturated-fat_100g": 0.4, "salt_100g": 0.1,
-      "calcium_100g": 0.12, "vitamin-d_100g": 0.000001}}, "status": 1}
+      "calcium_100g": 0.12, "vitamin-d_100g": 0.000001, "alcohol_100g": 5}}, "status": 1}
       """
     let more = try #require(
       try Products.read(Data(json.utf8), code: "7038010000065", FoodKinds())?.food?.more)
-    #expect(more == [.saturated: 0.4, .salt: 0.1, .calcium: 120, .d: 1])
+    #expect(more == [.saturated: 0.4, .salt: 0.1, .calcium: 120, .d: 1, .alcohol: 3.9])
   }
 }
 
