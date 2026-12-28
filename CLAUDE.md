@@ -272,6 +272,10 @@ only text is changed.
 into the branch does not, when there was no conflict.
 
 **A change in Swift that Linux cannot compile waits for a green Mac build** of its newest commit.
+When GitHub has dropped that build twice on the same commit without finding a Mac, and `check` and `test`
+are green, a report from the repo owner's own Mac counts instead (the repo owner, 2026-12-28). It names
+the full commit, the Xcode version, the commands, and what passed, failed and was left out. An upload is
+always built and tested on GitHub.
 
 **A pull request is a draft until its maker is finished.** Nothing runs on a draft, so the maker runs the
 checks in the session. Marking it ready starts them on GitHub.
