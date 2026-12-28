@@ -1,0 +1,59 @@
+@import "@ojb/tokens/quiet.css";
+@import "@ojb/tokens/base.css";
+
+@scope (body) {
+  :scope {
+    margin: 0;
+  }
+
+  main {
+    display: grid;
+    gap: var(--space-xl);
+    padding: var(--space-xl) var(--space-lg);
+  }
+
+  /* The grids make the space. */
+  * {
+    margin: 0;
+  }
+
+  article {
+    display: grid;
+    gap: var(--space-sm) var(--space-md);
+
+    /* In em, so it follows the text size: large text on a phone goes under the mark. */
+    @media (min-width: 20em) {
+      grid-template-columns: auto 1fr;
+      row-gap: 0;
+    }
+  }
+
+  img {
+    --icon-size: 4em;
+
+    align-self: center;
+    inline-size: var(--icon-size);
+    block-size: var(--icon-size);
+
+    @media (min-width: 20em) {
+      grid-row: span 2;
+    }
+  }
+
+  h2 {
+    align-self: end;
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm) var(--space-lg);
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The e-mail address breaks instead of making the page scroll sideways. */
+  li {
+    overflow-wrap: anywhere;
+  }
+}

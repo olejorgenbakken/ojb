@@ -44,3 +44,6 @@ jobs:
       - name: Build the websites
         if: ${{ !cancelled() }}
         run: pnpm --filter "./products/**" build
+      - name: Try the personal website in a browser
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @ojb/home-web test:e2e
