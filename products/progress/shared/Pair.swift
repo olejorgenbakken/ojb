@@ -155,26 +155,37 @@ import WatchConnectivity
     take(WCSession.default.receivedApplicationContext.compactMapValues { $0 as? Data })
   }
 
-  func answer<Value: Codable>(_ name: String, _ act: @escaping (Value) -> Value) {
+  func answer<Question: Decodable, Answer: Encodable>(
+    _ name: String, _ act: @escaping (Question) -> Answer?
+  ) {
     answering[name] = { data in
-      guard let value = try? JSONDecoder().decode(Value.self, from: data) else { return nil }
-      return try? JSONEncoder().encode(act(value))
+      guard let question = try? JSONDecoder().decode(Question.self, from: data) else { return nil }
+      return act(question).flatMap { try? JSONEncoder().encode($0) }
     }
   }
-  /// Whether the other app is running and near. It takes a moment to know after the app has started.
-  func isNear() async -> Bool {
-    guard !Self.isPretending, let opened else { return false }
-    let session = WCSession.default
-    while true {
-      if session.activationState == .activated, session.isReachable { return true }
-      guard Date.now < opened + 1.5, (try? await Task.sleep(for: .milliseconds(50))) != nil else {
-        return false
+  #if os(iOS)
+    enum Watch { case none, away, near }
+    /// Near means that its app is running. It takes a moment to know after this app has started.
+    func watch() async -> Watch {
+      guard !Self.isPretending, WCSession.isSupported() else { return .none }
+      if opened == nil { open() }
+      let session = WCSession.default
+      while true {
+        if session.activationState == .activated {
+          if session.isReachable { return .near }
+          if !session.isPaired || !session.isWatchAppInstalled { return .none }
+        }
+        guard let opened, Date.now < opened + 1.5,
+          (try? await Task.sleep(for: .milliseconds(50))) != nil
+        else { return .away }
       }
     }
-  }
+  #endif
   /// Nothing when there is no answer within 3 seconds.
-  func ask<Value: Codable>(_ value: Value, as name: String) async -> Value? {
-    guard let data = try? JSONEncoder().encode(value) else { return nil }
+  func ask<Question: Encodable, Answer: Decodable & Sendable>(
+    _ question: Question, as name: String
+  ) async -> Answer? {
+    guard let data = try? JSONEncoder().encode(question) else { return nil }
     let (answers, first) = AsyncStream.makeStream(of: Data?.self)
     WCSession.default.sendMessage(["name": name, "data": data]) { @Sendable in
       first.yield($0["data"] as? Data)
@@ -187,7 +198,7 @@ import WatchConnectivity
     }
     defer { wait.cancel() }
     for await answer in answers {
-      return answer.flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
+      return answer.flatMap { try? JSONDecoder().decode(Answer.self, from: $0) }
     }
     return nil
   }
