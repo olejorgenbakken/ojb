@@ -5,6 +5,13 @@ import WatchConnectivity
 /// It arrives also when the other app is closed, the next time that one opens.
 @MainActor final class Pair: NSObject {
   static let shared = Pair()
+  static var isPretending: Bool {
+    #if DEBUG
+      UserDefaults.standard.bool(forKey: "example") || UserDefaults.standard.bool(forKey: "new")
+    #else
+      false
+    #endif
+  }
   private var sending: [String: Data] = [:]
   private var hearing: [String: (Data) -> Void] = [:]
   private var trainingReceiver: ((Log) -> Void)?
@@ -30,6 +37,7 @@ import WatchConnectivity
   }
 
   func sendTraining(_ log: Log) {
+    guard !Self.isPretending else { return }
     do {
       let data = try JSONEncoder().encode(log)
       let directory = try trainingDirectory
@@ -50,6 +58,7 @@ import WatchConnectivity
 
   /// Retries the latest snapshot after activation or a transfer failure.
   func retryTraining() {
+    guard !Self.isPretending else { return }
     guard WCSession.isSupported() else {
       reportTrainingError("Training transfer failed: WatchConnectivity is unsupported")
       return
@@ -87,6 +96,7 @@ import WatchConnectivity
   }
 
   private func takeTraining(_ data: Data) {
+    guard !Self.isPretending else { return }
     do {
       let log = try JSONDecoder().decode(Log.self, from: data)
       if let trainingReceiver { trainingReceiver(log) } else { receivedTraining.append(log) }
@@ -122,15 +132,17 @@ import WatchConnectivity
 
   /// Called once, after `hear`.
   func open() {
-    guard WCSession.isSupported() else { return }
+    guard !Self.isPretending, WCSession.isSupported() else { return }
     WCSession.default.delegate = self
     WCSession.default.activate()
   }
   func send(_ value: some Encodable, as name: String) {
+    guard !Self.isPretending else { return }
     sending[name] = try? JSONEncoder().encode(value)
     flush()
   }
   func hear<Value: Decodable>(_ name: String, _ act: @escaping (Value) -> Void) {
+    guard !Self.isPretending else { return }
     hearing[name] = { data in
       if let value = try? JSONDecoder().decode(Value.self, from: data) { act(value) }
     }
@@ -139,6 +151,7 @@ import WatchConnectivity
 
   /// What cannot be sent now, such as when the watch does not have the app, goes the next time.
   private func flush() {
+    guard !Self.isPretending else { return }
     let session = WCSession.default
     guard session.activationState == .activated, !sending.isEmpty else { return }
     var all = session.applicationContext.merging(sending) { $1 }
@@ -147,6 +160,7 @@ import WatchConnectivity
     try? session.updateApplicationContext(all)
   }
   private func take(_ values: [String: Data]) {
+    guard !Self.isPretending else { return }
     for (name, data) in values { hearing[name]?(data) }
   }
 }
