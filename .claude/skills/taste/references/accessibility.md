@@ -91,6 +91,41 @@ that could have been a `<button>`.
   not be sufficient; the stated accessibility requirement outranks the linter
   preference, so if a choice is forced, keep the rules and change the linter.
 
+### The person's own settings
+
+Each page is looked at once with forced colours, more contrast, reduced motion and
+double text size, because axe passes where these fail. What is chosen, on or focused must
+still be seen. A state shown only by a background needs a border or a mark in forced
+colours: on and off looked the same on the switches in Subscriptions.
+
+## On iPhone, iPad, Mac and Watch
+
+Contrast, colour alone, dark mode and motion are the same as elsewhere. This comes in
+addition.
+
+- **Headings** have the header trait where the system does not give it.
+- **When something disappears,** focus goes to what took its place.
+- **Text follows Dynamic Type** at every size on iPhone, iPad and Watch, and wraps instead
+  of being cut off. The Mac has no Dynamic Type, so the system's text styles are used
+  there. The system's tab bar does not grow, but shows a tab large when it is held. A bar
+  of our own does the same.
+- **What is drawn on a canvas** has a list that can do the same. A button to it is always
+  there, and it opens first with VoiceOver on.
+- **Never build on knowing which aid is in use.** An app cannot ask about Voice Control or
+  Full Keyboard Access. VoiceOver may decide what opens first, never what can be reached.
+- **A gesture has a button** that does the same.
+- **The name of a control** starts with the word that is seen on it, so that it can be said
+  to Voice Control. An icon alone has a name a person would guess.
+- **What is chosen** has the selected trait, and a mark that is not only a shade of grey.
+- **A touch area** is 44 x 44 points on iPhone, iPad and Watch, and 28 x 28 on the Mac. It is
+  smaller only where there is no room, and never under 28, or 24 on the Mac. Apple allows
+  20 there, but WCAG 2.5.8 asks for 24.
+- **An Accessibility Nutrition Label** in the App Store is claimed only for what has been
+  tried on every common task. VoiceOver is not tried here, so it is not claimed.
+
+The sizes are from Apple's Human Interface Guidelines, read on 2026-12-28. This section and
+the one above are not the repo owner's words. `coordination` agreed to them.
+
 ## Judgement calls this leaves open
 
 - **Zebra striping**, and the row that is pointed at, must still clear contrast for
