@@ -395,8 +395,8 @@ extension Study {
       "Nordic Nutrition Recommendations, 2023", "10.6027/nord2023-003",
       "25 to 40 % of the energy from fat, and 25 to 35 g of fibre."),
     Study(
-      "Nordic Nutrition Recommendations, 2023", "10.6027/nord2023-003",
-      "No amount of alcohol is known to be safe."),
+      "Thelle and Grønbæk, 2024", "10.29219/fnr.v68.10540",
+      "For several cancers, no amount of alcohol is known to be safe."),
     Study(
       "Wang and others, 2024", "10.3390/nu16213665",
       "Creatine with lifting gives men under 50 more strength. Few women have been studied."),

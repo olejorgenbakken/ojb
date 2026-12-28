@@ -259,6 +259,9 @@ Nothing is guessed by a language model. All of it is in `core/`, and the numbers
 are chosen by us from common practice, not measured on anyone:
 
 - The weight goes up when every set reaches the top of its range with reps left
+- Without a weight the repetitions go up instead, and strength is followed in repetitions. With
+  a weight added, the body counts as 70 kg for everyone, so losing weight does not look like
+  losing strength
 - The first weight of an exercise is a careful guess, and the first session corrects it
 - After three weeks without progress the app asks whether to swap an exercise, one at a
   time. Nothing is swapped without a yes, and after a no it waits six weeks

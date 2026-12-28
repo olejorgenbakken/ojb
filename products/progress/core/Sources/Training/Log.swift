@@ -105,7 +105,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
           date: workout.began, sets: sets, isEasy: workout.isEasy, way: entries[0].lift.way,
           limit: entries[0].lift.weights.flatMap { weights in
             sets.contains { $0.kg >= weights.to - 0.000_001 } ? weights.to : nil
-          })
+          }, body: entries[0].lift.body)
     }
   }
 
