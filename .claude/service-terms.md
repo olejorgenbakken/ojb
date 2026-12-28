@@ -21,15 +21,24 @@ to do so under the service's terms of use. Authorization must be provided upon r
 
 ## Backrow: a taste profile made on the device
 
-The repo owner's direction on 2026-12-28: Apple Music, film, TV and games, without Spotify, with a taste
-profile that a model on the device makes. What the services say about it:
+The repo owner's direction on 2026-12-28: Apple Music, film, TV and games, without Spotify. The core is one
+taste profile that a model on the device makes. It gives reasons first, and a model that learns comes later if
+it is better. Trailers are links that open YouTube.
 
-| Source        | Input to a model on the device                                                      |
-| ------------- | ----------------------------------------------------------------------------------- |
-| Trakt         | Yes. Personalised recommendations are named as allowed                              |
-| Apple Music   | To find more music: yes, as read here. For films and games: no, until Apple answers |
-| What is typed | Yes, for everything, when it is not filled in from Apple Music                      |
-| TMDB, Spotify | No. Both forbid machine learning, whether it trains or only calculates              |
+**Decided by the repo owner, knowing the risk:** everything influences everything, so what is listened to in
+Apple Music also shapes films and games. The agreement says MusicKit is not for "purposes unrelated to
+facilitating access to Your end users' Apple Music subscriptions", so Apple may reject the app, or ask for this
+to be removed. The repo owner asks Apple. Keep where each part of the profile comes from, so that Apple Music
+can be taken out of films and games without building the rest again.
+
+What the services say about it:
+
+| Source        | Input to a model on the device                                                |
+| ------------- | ----------------------------------------------------------------------------- |
+| Trakt         | Yes. Personalised recommendations are named as allowed                        |
+| Apple Music   | To find more music: yes, as read here. For films and games: a risk, see above |
+| What is typed | Yes, for everything, when it is not filled in from Apple Music                |
+| TMDB, Spotify | No. Both forbid machine learning, whether it trains or only calculates        |
 
 - **One person, one device.** A model trained on many people's data, or shipped with data from Trakt, is a new
   question
@@ -206,8 +215,8 @@ a page that only shows history, or for films and games chosen from what was list
   `adviser-apple`): only Apple's own badge or icon, unchanged. "On Apple Music", never "Apple Music's". The
   name is not translated. The line "Apple and Apple Music are trademarks of Apple Inc., registered in the U.S.
   and other countries" where legal text is shown
-- **Not settled:** whether `MPMediaItem` and iTunesLibrary count as MusicKit APIs. A question to Apple is
-  drafted and not sent
+- **Not settled:** whether `MPMediaItem` and iTunesLibrary count as MusicKit APIs. The repo owner sends
+  Apple the question
 
 ### ListenBrainz
 
