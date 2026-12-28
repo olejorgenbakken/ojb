@@ -30,6 +30,11 @@ struct ShownList: View {
       }
       Section {
         NavigationLink("Privacy") { PrivacyPage() }
+        if !isWelcome {
+          Link(destination: URL(string: "https://stabel.app/support")!) {
+            LabeledContent("Support") { Sign("arrow.up.right") }
+          }.foregroundStyle(.primary)
+        }
       } footer: {
         Text(
           "This is general advice on training and food, not medical advice. Ask a doctor before starting when ill, injured or pregnant."
