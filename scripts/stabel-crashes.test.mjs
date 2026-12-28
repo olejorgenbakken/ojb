@@ -72,6 +72,17 @@ test("a log without symbols gives the place in the binary", () => {
   assert.deepEqual(frames, [{ name: "StabelWatch + 49064" }]);
 });
 
+test("a name only the compiler can read gives way to the file in the title", () => {
+  const report = read({
+    process: "Stabel",
+    frames:
+      "0   Stabel 0x1022cbfa8 $s7SwiftUI5ColorV6StabelE5light + 88 (Workout.swift:0)",
+  });
+  const { title, body } = describe(group([report])[0], 1);
+  assert.equal(title, "Crash in Workout.swift");
+  assert.match(body, /Training\/Workout\.swift\n/);
+});
+
 test("where an exception was thrown comes before where it ended", () => {
   const { frames } = read({
     extra:

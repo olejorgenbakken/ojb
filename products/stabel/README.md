@@ -496,12 +496,21 @@ exercise is there once with its other names. `node library/build.mjs` rebuilds
 it and says how many there are. It fails on a word it does not know, so
 `library/words.mjs` is where a new muscle, equipment or spelling is added.
 
-- [MoveKit](https://movekit.com): names, muscles and equipment. CC BY 4.0
+- [MoveKit](https://github.com/movekit-dev/exercise-database): names, muscles and
+  equipment. CC BY 4.0
 - [free-exercise-db](https://github.com/yuhonas/free-exercise-db): names, muscles
   and equipment. Public domain
 - [wger](https://wger.de): more exercise names, muscles, equipment and links, and
   instructions where the source text is CC0. Other wger data remains attributed
   to its source
+
+The library is made partly from wger, so it is shared under the same licence,
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). The website has it at
+stabel.app/exercises.json, copied from here when it is built, and stabel.app/library
+says what it is made from. `credits` holds the name, author, address and licence of
+each wger exercise in it, for the licence and not for the app. `isFromHistory` marks an
+author found only in wger's history, and without `by` wger gives none.
+`library/build.mjs` stops on a wger licence that cannot be shared this way.
 
 Track instruction licences and provenance through the whole build:
 

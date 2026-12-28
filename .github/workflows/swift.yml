@@ -1,0 +1,55 @@
+# The Swift tests that need nothing from Apple, on Linux, where a minute costs a tenth. All of them
+# run on the Mac before an upload, in stabel.yml.
+name: Swift
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &paths
+      - "products/stabel/Package.swift"
+      - "products/stabel/core/**"
+      - "products/stabel/widget-data/**"
+      - "products/stabel/widget-tests/**"
+      # Read by the tests.
+      - "products/stabel/library/*.json"
+      - "products/stabel/reps/*.bin"
+      - "packages/tokens/apple/**"
+      - "packages/tokens/src/data/examples.json"
+      - "packages/tokens/android/src/main/res/font/*.ttf"
+      - ".github/workflows/swift.yml"
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: swift-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Say which Swift the machine has
+        run: swift --version
+      # Only these need Apple's language models, or a file kept out of the backup.
+      - name: Test how training is decided
+        run: >-
+          swift test --package-path products/stabel/core
+          --skip PainOutOfTheBackup
+          --skip searchFindsWhatMeansNearlyTheSame
+          --skip corruptCareIsSetAsideWithoutAnAnswer
+          --skip oldCareIsMovedIntoBackupExcludedFolder
+      # One that fails does not hide the others.
+      - name: Test the widgets
+        if: ${{ !cancelled() }}
+        run: swift test --package-path products/stabel
+      - name: Test the tokens
+        if: ${{ !cancelled() }}
+        run: swift test --package-path packages/tokens/apple

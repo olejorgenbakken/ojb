@@ -47,7 +47,9 @@ function framesOf(section, files) {
       /^(.+?)(?: \+ \d+)?(?: \((.+):(\d+)\))?$/,
     );
     const path = file && files.get(basename(file));
-    return [{ name: clean(name), ...(path && { at: `${path}:${number}` }) }];
+    // Line 0 is code the compiler made, such as a check before a closure.
+    const at = path && (number === "0" ? path : `${path}:${number}`);
+    return [{ name: clean(name), ...(at && { at }) }];
   });
 }
 
@@ -126,7 +128,10 @@ const marker = (key, count) => `<!-- crash ${key} ${count} -->`;
 
 export function describe(crash, count) {
   const { frames, process, type, first, last, systems } = crash;
-  const place = frames[0]?.name ?? process;
+  const [{ name, at } = { name: process }] = frames;
+  // Apple leaves some names as the compiler wrote them, and the file then says more.
+  const mangled = /^s\d/.test(name);
+  const place = mangled ? basename(at ?? process) : name;
   const builds =
     first.build === last.build
       ? `${last.version} (${last.build})`
@@ -145,7 +150,7 @@ export function describe(crash, count) {
       "",
       "```text",
       ...(frames.length > 0
-        ? frames.map(({ name, at }) => (at ? `${name}  ${at}` : name))
+        ? frames.map((one) => (one.at ? `${one.name}  ${one.at}` : one.name))
         : ["Nothing from our own code was running where it crashed."]),
       "```",
       "",
