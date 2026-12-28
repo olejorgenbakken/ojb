@@ -188,7 +188,7 @@ import UserNotifications
       guard !Task.isCancelled else { return .away }
       switch watch {
       case .none: return .here
-      case .away: return onWatch.map { !log.isOver($0) } == true ? .away : .here
+      case .away: return onWatch.map { !log.isOver($0) } == true ? .away : .silent
       case .near: break
       }
       let base = nextSet.map { mine in told.flatMap { $0.set == mine.set ? $0 : nil } }
@@ -198,14 +198,17 @@ import UserNotifications
       guard let answer else { return .unsure }
       receive(answer.log)
       if let set = answer.set { hear(set) }
-      return .there(answer.did)
+      return answer.did.map { .there($0) } ?? .here
     }
   #else
-    /// `step` is done at once, with nothing in between, on the set that is the newest on both.
+    /// `step` is done at once, with nothing in between, on the set that is the newest on both. It is
+    /// not done when no session was going on here, also when the iPhone has one.
     func answerPresses<Did: Codable & Sendable>(with step: @escaping () -> Did) {
       Pair.shared.answer("press") { [self] (press: Press) -> Receipt<Did>? in
         guard .now < press.until else { return nil }
+        let mine = log.active?.id
         receive(press.log)
+        guard let mine, log.active?.id == mine else { return Receipt(log: log.latest) }
         if let set = nextSet.map(press.applied) {
           (kg, reps, felt, left) = (set.kg, set.reps, set.felt, set.left)
         }

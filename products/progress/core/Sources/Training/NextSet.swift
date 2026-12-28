@@ -41,16 +41,20 @@ nonisolated struct Press: Codable, Sendable {
 }
 /// What the watch did with a press, and its session after it.
 nonisolated struct Receipt<Did: Codable & Sendable>: Codable, Sendable {
-  var did: Did, log: Log
+  /// Nothing when the watch has no session of its own, so a new one starts where it was asked for.
+  var did: Did?
+  var log: Log
   var set: NextSet?
 }
 /// What became of a press.
 nonisolated enum Pressed<Did: Codable & Sendable>: Sendable {
   /// The watch did it, once.
   case there(Did)
-  /// No watch is training, so it is to be done on the iPhone.
+  /// No watch has the app, or it has no session of its own, so it is to be done on the iPhone.
   case here
-  /// Not done. The watch may be training, but cannot be reached.
+  /// Not done. The watch cannot be reached, and has not said that it is training. It may still be.
+  case silent
+  /// Not done. The watch cannot be reached, and last said that it is training.
   case away
   /// It was sent, and no answer came, so it may be done or not.
   case unsure
