@@ -13,6 +13,7 @@ Suggestions round down to an available step; entered weights keep their exact ph
 value and original unit. Machines, cables and Smith machines have separate histories.
 On iPhone, tap the pencil beside a set or open All logged sets to correct it. Finished
 sets are editable under Training, All sessions, then the exercise.
+Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
 
 Sync keeps independent sets from both devices. Conflicting revisions count once and
 use the lower strength for the next suggestion, but not for records or trends. Choose

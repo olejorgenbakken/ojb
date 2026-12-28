@@ -92,12 +92,21 @@ private struct SetPage: View {
   private let store = Store.shared
   @Environment(\.dynamicTypeSize) private var size
   @State private var free = CGRect.zero
+  @State private var left = Double(Coach.aim)
   var body: some View {
+    if size.isAccessibilitySize {
+      ScrollView { content }
+    } else {
+      content
+    }
+  }
+  @ViewBuilder private var content: some View {
     let entry = workout.current
     let lift = entry.lift
     let target = workout.target
     VStack(spacing: 0) {
-      Color.clear.frame(minHeight: 120, maxHeight: .infinity).allowsHitTesting(false)
+      Color.clear.frame(minHeight: size.isAccessibilitySize ? 0 : 120, maxHeight: .infinity)
+        .allowsHitTesting(false)
         .onGeometryChange(for: CGRect.self) {
           $0.frame(in: .global)
         } action: {
@@ -107,6 +116,7 @@ private struct SetPage: View {
         VStack(alignment: .leading, spacing: 4) {
           Text(lift.name).font(.sans(28, .title, bold: true)).lineLimit(2)
             .minimumScaleFactor(0.5)
+            .fixedSize(horizontal: false, vertical: true)
           let row =
             size.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
@@ -171,10 +181,14 @@ private struct SetPage: View {
     }
     .padding(.horizontal, 20).padding(.bottom, 12)
     .background {
-      if lift.hasStage { lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14)) }
+      if lift.hasStage, free.height > 28 {
+        lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14))
+      }
     }
     .onScene()
     .sensoryFeedback(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
+    .onChange(of: workout.at) { left = Double(Coach.aim) }
+    .onChange(of: workout.current.done.map(\.key)) { left = Double(Coach.aim) }
   }
   private func sets(_ entry: Workout.Entry) -> some View {
     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
@@ -225,33 +239,31 @@ private struct SetPage: View {
         .frame(maxWidth: .infinity, minHeight: 44)
       }.mainButton(.glassProminent)
     } else {
-      Text("Reps left").font(.sans(20, .title3, bold: true)).frame(
-        maxWidth: .infinity, alignment: .leading)
+      LabeledContent("Reps left", value: left == 4 ? "4+" : "\(Int(left))")
+        .font(.sans(20, .title3, bold: true)).monospacedDigit()
       if store.log.hasNeverAnswered {
         Text("How many more were possible").foregroundStyle(.secondary)
           .fixedSize(horizontal: false, vertical: true)
           .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 6)
       }
-      HStack(spacing: 8) {
-        ForEach(0..<5) { left in
-          let button = Button {
-            withAnimation { store.done(left: left) }
-          } label: {
-            Text(left == 4 ? "4+" : "\(left)").font(.sans(24, .title2, bold: true)).lineLimit(1)
-              .minimumScaleFactor(0.6).frame(maxWidth: .infinity, minHeight: 56)
-          }
-          .accessibilityLabel(left == 4 ? "4 or more reps left" : "\(left) reps left")
-          .accessibilityInputLabels([Text(left == 4 ? "4+" : "\(left)")])
-          .buttonBorderShape(.roundedRectangle(radius: 20))
-          if left == Coach.aim {
-            button.mainButton(.glassProminent)
-          } else {
-            button.buttonStyle(.glass).tint(.primary)
-          }
-        }
+      Slider(value: $left, in: 0...4, step: 1) {
+        Text("Reps left")
+      } minimumValueLabel: {
+        Text("0")
+      } maximumValueLabel: {
+        Text("4+")
       }
-      // Five have to fit beside each other, and they are large already.
-      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      .tint(.brand)
+      .accessibilityValue(left == 4 ? "4 or more reps left" : "\(Int(left)) reps left")
+      Button {
+        withAnimation {
+          store.done(left: Int(left))
+          left = Double(Coach.aim)
+        }
+      } label: {
+        Label("Next", systemImage: "checkmark").font(.sans(19, .headline, bold: true))
+          .frame(maxWidth: .infinity, minHeight: 44)
+      }.mainButton(.glassProminent)
     }
   }
   private func number(

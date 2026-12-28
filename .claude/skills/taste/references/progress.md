@@ -132,6 +132,11 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **Training history is shared between phone and watch.** Keep both versions of a conflicting
   edit and ask which is right. Until it is answered, count the set once, use the lower strength
   estimate for the next suggestion, and omit it from records and trends.
+- **Reps left on iPhone uses a stepped slider, with a prominent Next button.** Approved:
+  "make reps left a slider, with next a prominent button, like on the watch".
+  The range is 0 to 4+, where 4 means four or more. Changing it does not log a set;
+  Next confirms the displayed weight, repetitions and repetitions left. The controls for
+  repetitions themselves stay unchanged.
 - **A logged set can be corrected on the phone**, including after the session is finished.
 
 ## Food
