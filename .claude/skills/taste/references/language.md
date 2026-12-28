@@ -12,7 +12,10 @@ removed — the same subtraction that governs the visual system.
   explaining them. Cuts connective filler.
 - **Error messages are technically precise.** Exact cause, error code, stack
   trace where useful. Failures are not translated into plain language.
-- **Impersonal.** No pronouns at all.
+- **Impersonal.** Labels, buttons and errors have no pronouns.
+- **"You" and "your" are allowed where they make the text clearer**: in exercise
+  instructions, on websites, in the App Store and in what Siri says. Stated. "We" is
+  never used.
 - **No middle dot between facts, and no em dash in UI text.** Each fact is its
   own element: `kr 1 200 per month` and `kr 14 400 per year` are two lines, not
   one line joined by `·`. A clause that wants an em dash is a new sentence. Both

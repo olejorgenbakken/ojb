@@ -13,6 +13,13 @@ public struct Fact: Codable, Hashable, Identifiable, Sendable {
     case wanted
     /// What the person said of a title, also one they have not seen. Not a rating.
     case answered(Answer)
+    /// An opinion from before the quick answers, kept as it was written.
+    case judged(Verdict, reason: String?)
+  }
+
+  public enum Verdict: String, Codable, Sendable {
+    case favorite, liked, neutral, disliked
+    case notRecommended = "do_not_recommend"
   }
 
   /// The answer itself, and not what it counts for in the profile.

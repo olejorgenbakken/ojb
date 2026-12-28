@@ -1077,7 +1077,8 @@ struct Changes: View {
     }
   }
   private var all: [One] {
-    (Store.shared.log.changes.filter { $0.answer != .waiting }.map(One.training)
+    (Store.shared.log.changes.filter { $0.answer != .waiting && $0.isGone != true }.map(
+      One.training)
       + (Shown.food.isOn ? Kitchen.shared.diary.shifts : []).map(One.food)).sorted {
         $0.date > $1.date
       }

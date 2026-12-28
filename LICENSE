@@ -28,11 +28,6 @@ Made by others
 - .claude/skills/: each skill with a LICENSE file in its directory has the licence in that file.
   CLAUDE.md says where each comes from.
 
-Not ours to license
-
-- The covers and pictures in products/subscriptions/examples/pictures/, and in the screens in
-  products/subscriptions/web/e2e/screens/ that show them, belong to their owners. They are there to
-  test the pages. No permission to use them is given here.
-- Names and logos of other companies and services belong to their owners.
+Names and logos of other companies and services belong to their owners.
 
 The software is provided as it is, without warranty of any kind.
