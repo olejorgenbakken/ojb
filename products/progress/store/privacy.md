@@ -31,15 +31,21 @@ The watch counts repetitions from how the wrist moves. The movement itself is no
 
 The camera reads the barcode on food. No picture is kept.
 
+## Photos
+
+The picture of a session is added to Photos when Save Image is chosen. A photo can be put behind it with
+Add photo. The app gets only the photo that is chosen, and does not keep it.
+
 ## What is sent
 
 - A barcode that is looked up is sent to Open Food Facts, with the name of the app and without anything about who asks. A picture of the product is fetched from there when its page is opened
 - The food table is fetched from Matvaretabellen, by the Norwegian Food Safety Authority, about once a month and only over Wi-Fi
+- A picture of a session leaves the app only when it is shared, and goes to the one it is shared with. It shows the name and length of the session, the exercises, the number of sets and, with Show body, the muscles that were trained. Weights lifted are on it only when Show weights is turned on. A photo is on it only when one was added, and where and when the photo was taken does not go along. Food, recovery, pulse, body weight, pain and place are never on it
 
 Searching for food by name happens on the device.
 
-Both see the internet address of the device, as every web page does.
+Open Food Facts and Matvaretabellen see the internet address of the device, as every web page does.
 
 ## Changing a choice
 
-Access to Health, location, movement and the camera is changed in Settings.
+Access to Health, location, movement, the camera and Photos is changed in Settings.

@@ -115,6 +115,8 @@ Food has `-tab food -show today|week|iron|days|day|plate`, and
 `-tab food -add YES -search salmon -show amount|servings|nutrients|nutrient|correct|picker`,
 or `-show dish` for a saved meal.
 
+A finished session is shared as a picture. `-sets 9 -session YES -ending YES -sharing YES` opens it.
+
 ## The pages
 
 - **Today**: the next session, what to eat next, the last 7 days and what goes together

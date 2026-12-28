@@ -410,10 +410,14 @@ struct DaySoFar: View {
               ) { KcalText(plate.nutrients.kcal) }
             }
           case .trained(let workout):
-            Step(
-              mark: .topic(.training), time: time(workout.began), name: workout.name, solid: true,
-              first: isFirst, last: isLast, status: .good
-            ) { Text("\(workout.sets) sets").monospacedDigit() }
+            NavigationLink {
+              SessionPage(id: workout.id)
+            } label: {
+              Step(
+                mark: .topic(.training), time: time(workout.began), name: workout.name, solid: true,
+                first: isFirst, last: isLast, status: .good
+              ) { Text("\(workout.sets) sets").monospacedDigit() }
+            }
           }
         }
       } header: {
@@ -823,6 +827,13 @@ struct Week: View {
       ViewThatFits(in: .horizontal) {
         days
         ScrollView(.horizontal) { days }.scrollIndicators(.hidden)
+      }
+      if !log.workouts.isEmpty {
+        NavigationLink {
+          SessionsPage()
+        } label: {
+          Label("All sessions", systemImage: "calendar")
+        }
       }
     } header: {
       Head("calendar", "7 days", "\(sets) of \(all) sets")

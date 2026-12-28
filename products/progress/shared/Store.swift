@@ -493,6 +493,9 @@ extension Lift {
     guard isHard, let sets = log.history(of: id).last(where: { $0.way == way })?.sets else {
       return nil
     }
+    return Self.text(sets)
+  }
+  static func text(_ sets: [Done]) -> String {
     let reps = sets.map(\.reps)
     let (low, high) = (sets.map(\.kg).min() ?? 0, sets.map(\.kg).max() ?? 0)
     let kg = high == 0 ? "" : " at \(high.formatted()) kg"
@@ -519,6 +522,22 @@ extension Workout {
   }
   /// Stretches are not counted as sets.
   var sets: Int { entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.working.count } }
+  /// Minutes until the last set, since a session can be put away much later.
+  var took: Int {
+    let last = entries.flatMap(\.working).map(\.at).max() ?? began
+    return max(1, Int(last.timeIntervalSince(began) / 60))
+  }
+  var length: String {
+    sets == 0 ? "\(took) min" : "\(sets == 1 ? "1 set" : "\(sets) sets") in \(took) min"
+  }
+}
+extension Workout.Entry {
+  /// All sets in one line.
+  func text(weights: Bool) -> String {
+    if lift.way == .stretch { return "\(working.count) × \(working.map(\.reps).max() ?? 0) s" }
+    if weights { return Lift.text(working) }
+    return working.count == 1 ? "1 set" : "\(working.count) sets"
+  }
 }
 extension Match.Why {
   var symbol: String {
