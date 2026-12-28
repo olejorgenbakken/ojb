@@ -30,7 +30,7 @@ export default function Library() {
             <li>
               <a href="https://wger.de">wger</a>, by its contributors, CC BY-SA.
               The author, licence and address of each exercise are in the file.
-              Without a "by", wger gives no author
+              Where no author is written, wger gives none
             </li>
             <li>
               Exercise data by <a href="https://movekit.com">MoveKit</a>,
