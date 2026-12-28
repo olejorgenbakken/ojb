@@ -23,7 +23,8 @@ Account Holder has to request access there.
 
 ## 3. Give the key to GitHub
 
-Add three secrets at <https://github.com/olejorgenbakken/ojb/settings/secrets/actions/new>:
+At <https://github.com/olejorgenbakken/ojb/settings/environments>, make the environment `apple`, let only
+the branch `main` use it, and add three secrets to it:
 
 | Name            | Value                                                            |
 | --------------- | ---------------------------------------------------------------- |
@@ -32,8 +33,7 @@ Add three secrets at <https://github.com/olejorgenbakken/ojb/settings/secrets/ac
 | `ASC_KEY_P8`    | All the text in the `.p8` file, with the `BEGIN` and `END` lines |
 
 Then delete the file, or keep it in a password manager. It never goes in the repo, a chat or on a work
-machine. Whoever can push a workflow to this repo can use the secrets, and that includes agents. The
-key is revoked on the page in step 2.
+machine. Only what is merged into `main` can use the secrets. The key is revoked on the page in step 2.
 
 ## 4. Register the identifiers
 

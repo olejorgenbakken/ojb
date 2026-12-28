@@ -289,8 +289,8 @@ unzip Stabel.zip
 xcrun simctl install "Shared iPhone" Stabel.app
 ```
 
-It cannot be installed on an iPhone. For that, start `testflight` with the same `--ref` and
-`-f from_branch=true`. Without it, `setup`, `testflight` and `store` stop unless they start on `main`.
+It cannot be installed on an iPhone. That takes `testflight`, which only starts on `main`, as `setup`
+and `store` do, since the keys are in the environment `apple`.
 
 - `store/testflight.md`: what has to exist before the first upload, and how it gets to the iPhone
   and the watch
