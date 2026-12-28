@@ -2,6 +2,10 @@
 
 Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. A tip is paid to Apple, as described under What is sent.
 
+## Who is responsible
+
+Ole Jørgen Bakken makes Stabel and is responsible for what is received by e-mail and through the website. The address is help@stabel.app.
+
 ## What stays on the device
 
 What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, the office, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes it, but not pain, or weights, height, birth date, sex, sleep, steps, pulse or cardio read from Health. Height, birth date and sex that were typed in are in the backup. The answer about pregnancy, breastfeeding and eating disorders, asked before a plan for losing weight, is not. Pain and that answer do not follow to a new iPhone through a backup. Deleting the app deletes it.
@@ -101,6 +105,15 @@ Searching for food by name happens on the device.
 
 The App Store, Apple Weather, Open Food Facts and Matvaretabellen see the internet address of the device, as every web page does.
 
+## E-mail and the website
+
+- An e-mail to help@stabel.app is used to answer it. The text and the address it came from are deleted when they are no longer needed for that
+- The website, stabel.app, has no account, cookies or tracking. It is hosted by Vercel in the US, which gets the internet address of the visitor to deliver the pages and keep them safe
+
+Both rest on a legitimate interest, article 6 (1) f of the GDPR: to answer the one who writes, and to run a safe website. Anyone can ask at help@stabel.app to see, correct or delete what is kept about them, or object to how it is used. A complaint can be sent to Datatilsynet, the Norwegian Data Protection Authority.
+
 ## Changing a choice
 
 Access to Health, location, movement, the camera and Photos is changed in Settings.
+
+Last changed 28 December 2026.

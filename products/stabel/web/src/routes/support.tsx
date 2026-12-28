@@ -12,13 +12,23 @@ export default function Support() {
       />
       <article>
         <h1>Support</h1>
-        <Show when={identity.supportEmail}>
-          {(email) => (
-            <p>
-              Support: <a href={`mailto:${email()}`}>{email()}</a>
-            </p>
-          )}
-        </Show>
+        <address>
+          {identity.name}
+          <Show when={identity.address}>
+            <br />
+            {identity.address}
+          </Show>
+          <Show when={identity.phone}>
+            <br />
+            <a href={`tel:${identity.phone?.replaceAll(" ", "")}`}>
+              {identity.phone}
+            </a>
+          </Show>
+          <br />
+          <a href={`mailto:${identity.supportEmail}`}>
+            {identity.supportEmail}
+          </a>
+        </address>
 
         <section aria-labelledby="plans-title">
           <h2 id="plans-title">Training plans</h2>
