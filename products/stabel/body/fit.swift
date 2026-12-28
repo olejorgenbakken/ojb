@@ -27,9 +27,8 @@ import simd
   static let touch: Float = 0.16, slip: Float = 0.06, miss: Float = 0.05
   static let roll: Float = 0.2
   /// How deep one part of the body may be in another.
-  static func selfLimit(_ parts: String, whole: Bool) -> Float {
-    let both =
-      parts.range(of: "^(hand|finger).* × (hand|finger)", options: .regularExpression) != nil
+  static func selfLimit(_ a: String, _ b: String, whole: Bool) -> Float {
+    let both = [a, b].allSatisfy { $0.hasPrefix("hand") || $0.hasPrefix("finger") }
     return whole ? 0.05 : both ? 0.25 : 0.15
   }
 
@@ -59,11 +58,13 @@ import simd
   /// arm, and each leg in the other leg. Neighbours that bend together are left out.
   struct Flesh {
     let isArm: [Bool]
+    private let owners: [String]
     private let faces: [(Int, Int, Int)]
     /// The faces that meet in each point.
     private let around: [[(Int, Int, Int)]]
     private var pairs: [(points: [Int], skin: [Int], faces: [(Int, Int, Int)])] = []
     init(_ body: Body, _ owners: [String]) {
+      self.owners = owners
       let has = { (i: Int, parts: [String]) in parts.contains { owners[i].hasPrefix($0) } }
       let hand = ["fore", "twist", "hand", "finger"]
       let leg = ["thigh", "shin", "foot", "toe"]
@@ -139,7 +140,8 @@ import simd
         return simd_length(p - from - line * max(0, min(1, t)))
       }.min()!
     }
-    func deepest(_ skin: [V3]) -> (depth: Float, point: Int, other: Int) {
+    /// The deepest place that is deeper than it may be, so one that is allowed hides no other.
+    func deepest(_ skin: [V3], whole: Bool) -> (depth: Float, point: Int, other: Int) {
       var normals = [V3](repeating: .zero, count: skin.count)
       for (a, b, c) in faces {
         let n = simd_cross(skin[b] - skin[a], skin[c] - skin[a])
@@ -148,24 +150,35 @@ import simd
         normals[c] += n
       }
       normals = normals.map { simd_length($0) > 0 ? simd_normalize($0) : $0 }
-      var worst: (depth: Float, point: Int, other: Int) = (0, 0, 0)
-      for pair in pairs {
-        guard !pair.skin.isEmpty else { continue }
+      var found: [(depth: Float, point: Int, other: Int, faces: [(Int, Int, Int)])] = []
+      for pair in pairs where !pair.skin.isEmpty {
+        // What is outside the box around the skin is not in it.
+        let hides = pair.skin.map { skin[$0] }
+        let (low, high) = hides.reduce((hides[0], hides[0])) {
+          (simd_min($0.0, $1), simd_max($0.1, $1))
+        }
         for i in pair.points {
           let p = skin[i]
+          guard simd_clamp(p, low, high) == p else { continue }
           var near = Float.infinity
           var at = 0
-          for j in pair.skin {
-            let d = simd_length_squared(skin[j] - p)
-            if d < near { (near, at) = (d, j) }
+          for j in hides.indices {
+            let d = simd_length_squared(hides[j] - p)
+            if d < near { (near, at) = (d, pair.skin[j]) }
           }
           // Straight in from the skin, so the spacing between the points is not counted.
           let depth = simd_dot(skin[at] - p, normals[at])
-          guard depth > worst.depth, depth < 2.5 else { continue }
-          if encloses(p, skin, pair.faces) { worst = (depth, i, at) }
+          guard depth < 2.5, depth > selfLimit(owners[i], owners[at], whole: whole) else {
+            continue
+          }
+          found.append((depth, i, at, pair.faces))
         }
       }
-      return worst
+      // To ask if a point is inside is slow, so the deepest is asked first.
+      let worst = found.sorted { $0.depth > $1.depth }.first {
+        encloses(skin[$0.point], skin, $0.faces)
+      }
+      return worst.map { ($0.depth, $0.point, $0.other) } ?? (0, 0, 0)
     }
   }
 
@@ -517,9 +530,9 @@ import simd
           guard step >= 24, step % 4 == 0 else { continue }
           let skin = theatre.body.outline(in: theatre.scene.rootNode, every: 1)
           let isWhole = skin.allSatisfy { $0.x.isFinite && $0.y.isFinite && $0.z.isFinite }
-          let deep = isWhole ? flesh.deepest(skin) : (.infinity, 0, 0)
+          let deep = isWhole ? flesh.deepest(skin, whole: whole) : (.infinity, 0, 0)
           let parts = "\(owners[deep.1]) × \(owners[deep.2])"
-          guard deep.0 > max(most, selfLimit(parts, whole: whole)) else { continue }
+          guard deep.0 > most else { continue }
           most = deep.0
           wrong = String(
             format: ": \(parts) is %.2f deep after %.2f seconds", most, Double(step) * 0.02)
@@ -625,7 +638,7 @@ import simd
           // A thin bar can pass between two points of the skin, but not past the middle of a face.
           let middles = faces.map { (skin[$0.0] + skin[$0.1] + skin[$0.2]) / 3 }
           if step % 3 == 0, kg == loads[0] {
-            let deep = flesh.deepest(skin)
+            let deep = flesh.deepest(skin, whole: whole)
             if deep.depth > own.0 {
               own = (deep.depth, "\(owners[deep.point]) × \(owners[deep.other])", t)
             }
@@ -738,7 +751,7 @@ import simd
           wrong.append("the bar rolls \(say(crease.max()! - crease.min()!)) along the body")
         }
         if floor < -0.05 - ease { wrong.append("the floor is \(say(-floor)) deep at \(deepest)") }
-        if own.0 > selfLimit(own.1, whole: whole) {
+        if own.0 > 0 {
           wrong.append("\(own.1) is \(say(own.0)) deep at \(say(own.2))")
         }
         if hold.max()! > Self.miss + (whole ? 0 : grasped) {
