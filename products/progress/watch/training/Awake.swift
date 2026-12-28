@@ -46,6 +46,7 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
   private func match() async -> Bool {
     // The question about Health would cover what is to be looked at.
     guard !UserDefaults.standard.bool(forKey: "quiet") else { return false }
+    defer { tell() }
     if !hasRecovered {
       hasRecovered = true
       await recover()
@@ -55,6 +56,8 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
     if running == nil { await begin(workout) }
     return running != nil
   }
+  /// The iPhone does not log blindly in a session that may be going on here.
+  private func tell() { Pair.shared.send(OnWatch(session: running?.workout.id), as: "workout") }
   private func begin(_ workout: Workout) async {
     let measured = Set([HKQuantityType(.activeEnergyBurned)])
       .union(Shown.recovery.isOn ? [HKQuantityType(.heartRate)] : [])
@@ -67,7 +70,9 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
       // A start from the Action button cannot wait for the answer, since the question is not shown
       // until the workout has started. Something new to ask about is then used from the next one.
       if store.authorizationStatus(for: .workoutType()) == .sharingAuthorized {
-        Task { try? await ask() }
+        Task {
+          do { try await ask() } catch { logger.error("Health was not asked: \(error)") }
+        }
       } else {
         try await ask()
       }
@@ -155,6 +160,7 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
       (lost, isLost) = (running.workout.id.uuidString, true)
     }
     await close(running)
+    tell()
   }
 
   nonisolated func workoutSession(
