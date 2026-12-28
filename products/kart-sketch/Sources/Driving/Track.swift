@@ -18,65 +18,80 @@ public struct Track: Equatable, Sendable {
   public var floors: [Box]
   public var length: Double
 
-  /// A piece of floor: how long it is, the gap before it, how much higher it is than the last one,
-  /// how far it is from the middle, and how wide it is.
-  private typealias Piece = (
-    length: Double, gap: Double, rise: Double, x: Double, width: Double
-  )
+  public init(floors: [Box], length: Double) {
+    self.floors = floors
+    self.length = length
+  }
 
-  /// Pieces of 40 metres or more are where the kart is put back after a fall.
-  private static let pieces: [Piece] = [
-    // Wide, to learn the jump.
-    (80, 0, 0, 0, 8),
-    (50, 7, 0, 0, 7),
-    (24, 8, 0, 1, 6),
-    (24, 8, 0, -1, 6),
-    (50, 8, 1, 0, 7),
-    // Shorter, and to the sides.
-    (18, 9, 0, 2, 5),
-    (18, 9, 0, -1, 5),
-    (18, 9, 1, -3, 5),
-    (50, 9, 0, 0, 6),
-    (16, 10, -1, 2, 4.5),
-    (16, 9, 1, 0, 4.5),
-    (16, 9, 1, -2, 4.5),
-    (50, 10, 0, 0, 6),
-    // A staircase.
-    (14, 8, 1.2, 1, 4),
-    (14, 8, 1.2, 2, 4),
-    (14, 8, 1.2, 1, 4),
-    (14, 8, 1.2, 0, 4),
-    (50, 10, -2, 0, 6),
-    // Narrow.
-    (30, 10, 0, 2, 2.5),
-    (30, 10, 0, -1, 2.5),
-    (50, 10, 0, 0, 5),
-    // Short and narrow.
-    (13, 10, 0, 1.5, 3.5),
-    (13, 10, 0, -0.5, 3.5),
-    (13, 10, 0.8, -2, 3.5),
-    (13, 10, 0, 0, 3.5),
-    (50, 11, 0, 0, 5),
-    (12, 11, 0, 1.5, 3),
-    (12, 11, 0, 0, 3),
-    (12, 11, 0, -1.5, 3),
-    (12, 11, 0, 0, 3),
-    (90, 12, 0, 0, 7),
-  ]
+  /// A track of its own for each seed, and always the same one for the same seed. It gets harder
+  /// towards the end, and can always be finished without a double jump.
+  public init(seed: UInt64) {
+    var random = SeededRandom(state: seed)
+    var maker = Maker()
+    maker.add(length: 80, gap: 0, width: 8)
 
-  public static let first: Track = {
+    while maker.z < 1050 {
+      let hard = maker.z / 1050
+      let isNarrow = hard > 0.4 && Int.random(in: 0..<4, using: &random) == 0
+      let isStaircase = !isNarrow && Int.random(in: 0..<4, using: &random) == 0
+      for _ in 0..<Int.random(in: 2...4, using: &random) {
+        let gap = 7.5 + 3.5 * hard + Double.random(in: -0.5...0.5, using: &random)
+        let x = Double.random(in: -3...3, using: &random)
+        if isNarrow {
+          maker.add(length: 30, gap: gap, x: x, width: 2.5)
+        } else {
+          maker.add(
+            length: 24 - 11 * hard + Double.random(in: -2...2, using: &random), gap: gap,
+            rise: isStaircase ? 1.2 : Double.random(in: -1...0.8, using: &random), x: x,
+            width: 6 - 3 * hard)
+        }
+      }
+      // Long and in the middle: a rest, and where the kart is put back after a fall.
+      maker.add(
+        length: Double.random(in: 45...55, using: &random), gap: 8 + 3 * hard,
+        rise: isStaircase ? -2 : 0, width: 6)
+    }
+    maker.add(length: 90, gap: 11, width: 7)
+    self.init(floors: maker.floors, length: maker.z - 40)
+  }
+
+  private struct Maker {
     var floors: [Box] = []
     var z = 0.0
     var top = 0.0
-    for piece in pieces {
-      z += piece.gap
-      top += piece.rise
+
+    /// `rise` is how much higher the floor is than the last one, and `x` how far from the middle.
+    mutating func add(
+      length: Double, gap: Double, rise: Double = 0, x: Double = 0, width: Double
+    ) {
+      // How far a jump at top speed goes before it is down on the new floor.
+      let reach =
+        Feel.topSpeed
+        * (Feel.jump + (Feel.jump * Feel.jump - 2 * Feel.gravity * rise).squareRoot())
+        / Feel.gravity
+      // Long enough to land on after a jump from the very edge, and to jump again.
+      let length = max(length, reach - gap + 1)
+      // Not more to the side than the kart can turn in the air.
+      let last = floors.last?.centre.x ?? 0
+      let x = max(last - 3.5, min(last + 3.5, x))
+      z += gap
+      top += rise
       floors.append(
-        Box(
-          centre: [piece.x, top - 0.5, z + piece.length / 2],
-          size: [piece.width, 1, piece.length]))
-      z += piece.length
+        Box(centre: [x, top - 0.5, z + length / 2], size: [width, 1, length]))
+      z += length
     }
-    return Track(floors: floors, length: z - 40)
-  }()
+  }
+}
+
+/// SplitMix64. The system's own generator cannot be given a seed.
+private struct SeededRandom: RandomNumberGenerator {
+  var state: UInt64
+
+  mutating func next() -> UInt64 {
+    state &+= 0x9E37_79B9_7F4A_7C15
+    var mixed = state
+    mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
+    mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+    return mixed ^ (mixed >> 31)
+  }
 }

@@ -1,6 +1,7 @@
 import AppKit
 import Driving
 import MetalKit
+import Sky
 
 private enum Key {
   static let left: UInt16 = 123
@@ -8,6 +9,7 @@ private enum Key {
   static let space: UInt16 = 49
   static let r: UInt16 = 15
   static let d: UInt16 = 2
+  static let t: UInt16 = 17
 }
 
 final class GameView: MTKView {
@@ -20,6 +22,7 @@ final class GameView: MTKView {
     guard !event.modifierFlags.contains(.command) else { return super.keyDown(with: event) }
     if event.keyCode == Key.r, !event.isARepeat { renderer?.restart() }
     if event.keyCode == Key.d, !event.isARepeat { renderer?.toggleDoubleJump() }
+    if event.keyCode == Key.t { renderer?.hoursAhead += 1 }
     held.insert(event.keyCode)
     send()
   }
@@ -48,6 +51,7 @@ final class GameView: MTKView {
 /// The state of the kart, at the top of the window.
 final class StatsView: NSStackView {
   private var values: [NSTextField] = []
+  private var texts: [NSTextField] = []
   private let message = NSTextField(labelWithString: "")
 
   init() {
@@ -59,7 +63,7 @@ final class StatsView: NSStackView {
       value.font = .monospacedDigitSystemFont(ofSize: 17, weight: .medium)
       let label = NSTextField(labelWithString: name)
       label.font = .systemFont(ofSize: 12)
-      for text in [value, label] { text.textColor = NSColor(white: 0.1, alpha: 1) }
+      texts += [value, label]
       let column = NSStackView(views: [value, label])
       column.orientation = .vertical
       column.spacing = 2
@@ -67,7 +71,8 @@ final class StatsView: NSStackView {
       values.append(value)
     }
     message.font = .systemFont(ofSize: 13)
-    message.textColor = NSColor(white: 0.1, alpha: 1)
+    message.alignment = .center
+    texts.append(message)
     orientation = .vertical
     spacing = 12
     addArrangedSubview(row)
@@ -77,24 +82,28 @@ final class StatsView: NSStackView {
 
   required init?(coder: NSCoder) { nil }
 
-  func show(_ game: Game) {
-    let texts = [
+  func show(_ game: Game, seed: UInt64, date: Date, light: Light) {
+    let colour = NSColor(white: light.isDark ? 1 : 0.08, alpha: 1)
+    for text in texts where text.textColor != colour { text.textColor = colour }
+    let shown = [
       "\(Int(game.speed * 3.6)) km/h",
       "\(Int((game.steering * 100).rounded()))%",
       String(format: "%.1f m", game.jumpHeight),
       "\(game.parts) of 4",
       "\(max(0, Int(game.kart.z - game.chaser))) m",
     ]
-    for (field, text) in zip(values, texts) where field.stringValue != text {
+    for (field, text) in zip(values, shown) where field.stringValue != text {
       field.stringValue = text
     }
     let line =
       switch game.status {
       case .driving: "Double jump \(game.hasDoubleJump ? "on" : "off"). Press D to change it"
-      case .finished: "Finished. Press R to start again"
-      case .over: "No parts left. Press R to start again"
+      case .finished: "Finished. Press R for a new track"
+      case .over: "No parts left. Press R for a new track"
       }
-    if message.stringValue != line { message.stringValue = line }
+    let clock = date.formatted(date: .omitted, time: .shortened)
+    let lines = "\(line)\nTrack \(seed), \(clock). Press T for an hour later"
+    if message.stringValue != lines { message.stringValue = lines }
   }
 }
 
@@ -115,7 +124,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         stats.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
         stats.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
       ])
-      renderer.show = { stats.show($0) }
+      renderer.show = { stats.show($0, seed: $1, date: $2, light: $3) }
       view.renderer = renderer
       view.delegate = renderer
     } catch {
