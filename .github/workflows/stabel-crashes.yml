@@ -1,5 +1,8 @@
 # Makes issues of the crashes in Stabel that Apple has from TestFlight. The issues say where the code
 # failed and on which system, so if this repo ever becomes public, stop this first.
+#
+# Only while the repo owner is the only tester. Stop or move this before anyone else is invited to
+# TestFlight: https://github.com/olejorgenbakken/ojb/issues/191
 name: Stabel crashes
 
 on:
