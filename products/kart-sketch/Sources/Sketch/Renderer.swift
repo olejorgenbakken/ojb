@@ -132,8 +132,10 @@ final class Renderer: NSObject, MTKViewDelegate {
 
   func draw(in view: MTKView) {
     let now = CACurrentMediaTime()
-    let time = min(now - lastTime, 0.25)
-    lastTime = now
+    if now - lastTime > 0.25 { lastTime = now - 0.25 }
+    // Whole steps, so that a small difference between frames is not seen as a stutter.
+    let time = ((now - lastTime) * 120).rounded() / 120
+    lastTime += time
     game.advance(by: time, input: input)
     view.window?.title = title
 
@@ -191,7 +193,8 @@ final class Renderer: NSObject, MTKViewDelegate {
     var kart = Box(centre: game.kart, size: size)
     kart.centre.y += size.y / 2
     let floor = game.track.floors.last { $0.start <= game.chaser } ?? game.track.floors[0]
-    let chaser = Box(centre: [0, floor.top + 3, game.chaser - 0.5], size: [8, 6, 1])
+    // Low, so that it never hides the kart from the camera behind.
+    let chaser = Box(centre: [0, floor.top + 0.5, game.chaser - 0.5], size: [8, 1, 1])
 
     var boxes = game.track.floors.map { DrawnBox($0, grey: 0.7) }
     boxes += game.track.blocks.map { DrawnBox($0, grey: 0.25) }

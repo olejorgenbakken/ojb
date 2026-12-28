@@ -107,7 +107,7 @@ public struct Game: Equatable, Sendable {
       rest(on: floor)
       lastFloor = index
     }
-    for block in track.blocks where isOver(block) && before >= block.top && kart.y <= block.top {
+    for block in track.blocks where isOver(block, reach: Self.kartSize / 2) && before >= block.top && kart.y <= block.top {
       rest(on: block)
     }
   }
@@ -147,7 +147,9 @@ public struct Game: Equatable, Sendable {
     }
   }
 
-  private func isOver(_ box: Box) -> Bool {
-    abs(box.centre.x - kart.x) <= box.size.x / 2 && kart.z >= box.start && kart.z <= box.end
+  /// The middle of the kart counts, or with `reach` any part of it.
+  private func isOver(_ box: Box, reach: SIMD3<Double> = .zero) -> Bool {
+    abs(box.centre.x - kart.x) <= box.size.x / 2 + reach.x
+      && abs(box.centre.z - kart.z) <= box.size.z / 2 + reach.z
   }
 }

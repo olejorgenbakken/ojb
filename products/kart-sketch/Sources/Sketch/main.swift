@@ -27,6 +27,11 @@ final class GameView: MTKView {
     send()
   }
 
+  // The system sends no key up while Command is held.
+  override func flagsChanged(with event: NSEvent) {
+    if event.modifierFlags.contains(.command) { releaseAll() }
+  }
+
   func releaseAll() {
     held = []
     send()

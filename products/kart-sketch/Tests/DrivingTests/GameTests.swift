@@ -149,3 +149,17 @@ private let slow = track(
   #expect(game.parts == 4)
   #expect(slowest == 24)
 }
+
+@Test func drivingOffABlockIsNotAHit() {
+  let block = Box(centre: [0, 0.5, 48], size: [2, 1, 10])
+  var game = Game(track: track([(-10, 500)], blocks: [block]))
+  while game.kart.z < 30 { game.advance(by: tick, input: Input()) }
+  var wasOnBlock = false
+  while game.kart.z < 60 {
+    game.advance(by: tick, input: Input(jump: true))
+    if game.kart.y == 1 { wasOnBlock = true }
+  }
+  #expect(wasOnBlock)
+  #expect(game.speed == 24)
+  #expect(game.track.blocks.count == 1)
+}
