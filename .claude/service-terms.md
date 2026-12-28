@@ -25,20 +25,20 @@ The repo owner's direction on 2026-12-28: Apple Music, film, TV and games, witho
 taste profile that a model on the device makes. It gives reasons first, and a model that learns comes later if
 it is better. Trailers are links that open YouTube.
 
-**Decided by the repo owner, knowing the risk:** everything influences everything, so what is listened to in
-Apple Music also shapes films and games. The agreement says MusicKit is not for "purposes unrelated to
-facilitating access to Your end users' Apple Music subscriptions", so Apple may reject the app, or ask for this
-to be removed. The repo owner asks Apple. Keep where each part of the profile comes from, so that Apple Music
-can be taken out of films and games without building the rest again.
+**Not settled with Apple:** everything influences everything, so what is listened to in Apple Music also
+shapes films and games. The agreement says MusicKit is not for "purposes unrelated to facilitating access to
+Your end users' Apple Music subscriptions", so Apple may not accept this. The repo owner asks Apple. Keep
+where each part of the profile comes from, so that Apple Music can be taken out of films and games without
+building the rest again.
 
 What the services say about it:
 
-| Source        | Input to a model on the device                                                |
-| ------------- | ----------------------------------------------------------------------------- |
-| Trakt         | Yes. Personalised recommendations are named as allowed                        |
-| Apple Music   | To find more music: yes, as read here. For films and games: a risk, see above |
-| What is typed | Yes, for everything, when it is not filled in from Apple Music                |
-| TMDB, Spotify | No. Both forbid machine learning, whether it trains or only calculates        |
+| Source        | Input to a model on the device                                                     |
+| ------------- | ---------------------------------------------------------------------------------- |
+| Trakt         | Yes. Personalised recommendations are named as allowed                             |
+| Apple Music   | To find more music: yes, as read here. For films and games: not settled, see above |
+| What is typed | Yes, for everything, when it is not filled in from Apple Music                     |
+| TMDB, Spotify | No. Both forbid machine learning, whether it trains or only calculates             |
 
 - **One person, one device.** A model trained on many people's data, or shipped with data from Trakt, is a new
   question
@@ -49,6 +49,26 @@ What the services say about it:
   who says no to Apple Music (5.1.1 iv)
 - **Privacy:** a taste can reveal faith, politics or sexuality. It never reaches the developer, and the person
   can see, reset and delete it
+
+## Backrow: data a model may be trained on
+
+Judged on 2026-12-28 from searches, except where the entry for the service has a quote. Whoever trains on a set
+reads its licence first. Backrow is free, without income.
+
+| Data                                                         | May a model made from it be in the app?                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| The person's own facts, on their device                      | Yes                                                                             |
+| Wikidata, and the core data of MusicBrainz                   | Yes, CC0. Not MusicBrainz' genres, tags and ratings, which are CC BY-NC-SA      |
+| Rentfrow and others 2011, `10.1111/j.1467-6494.2010.00662.x` | Yes, as figures worked out from table 2, with credit. The table is not copied   |
+| ListenBrainz' full files                                     | CC0, but they hold people's plays. Not before the privacy is weighed in writing |
+| MovieLens                                                    | Only with permission                                                            |
+| Trakt's catalogue, or data from many of its users            | No                                                                              |
+| TMDB, Spotify, Last.fm                                       | No                                                                              |
+
+- **The repo owner's own plays from ListenBrainz** may be moved in, also those first sent there by Spotify. Where
+  a play first came from is kept. Plays fetched from Spotify's API stay out
+- **Last.fm's API** forbids training of AI, lasting copies and more than 50 MB (search)
+- **Numbers from TMDB** are used once to find the one at Trakt, and are not saved
 
 ## Backrow: film and series
 
@@ -364,16 +384,13 @@ page answers with a check for robots.
 
 ### free-exercise-db
 
-Can be used for names, muscles and equipment. The instructions are written anew before the release, and
-#155 has how. Its page on GitHub was read on 2026-12-28: <https://github.com/yuhonas/free-exercise-db>
+Can be used for names, muscles and equipment. Its page on GitHub was read on 2026-12-28:
+<https://github.com/yuhonas/free-exercise-db>
 
 - **Licence:** The Unlicense, so it is given to the public domain. The page warns that this does not
   cover the pictures, which Stabel does not use
-- **Doubt:** other projects say the instructions were first copied from a commercial website. This
-  comes from a search result and is not confirmed. If it is true, the licence is worth nothing for
-  the text
-- **Stabel:** the instructions of 875 exercises are shortened from it. Those with `own` are written from
-  the exercise itself and are not affected
+- **Stabel:** the source does not say where its instructions come from, so none of them are used.
+  Stabel's are written from the exercise itself
 
 ### Other parts
 
@@ -385,14 +402,9 @@ Can be used for names, muscles and equipment. The instructions are written anew 
 ## Contact information the law asks for
 
 **Decided by the repo owner on 2026-12-28:** Stabel has tips from the first release. The support page shows
-full name, postal address, phone number and help@stabel.app. The privacy page shows name and e-mail only.
-The answer to Apple about being a trader in the EU is yes, with the same address and number, which the repo
-owner enters at Apple. Neither is written in this file or in an issue. Support e-mail is deleted within three months after the
-last message.
-
-This gives what the two acts below ask for. If something is still missing, Forbrukertilsynet is told to try to
-influence first (markedsføringsloven, section 36), and can order a correction. A fine needs intent or
-negligence, and a breach that is serious or repeated.
+full name, postal address, phone number and help@stabel.app. The privacy page shows name and e-mail only. The
+answer to Apple about being a trader in the EU is yes, with the same address and number. Support e-mail is
+deleted within three months after the last message.
 
 Pages at Lovdata, read by the session for sources on 2026-12-28:
 
