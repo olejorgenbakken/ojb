@@ -188,13 +188,13 @@ Provisional, chosen while he was away and not confirmed by him:
   exactly.** This is measured, and the build stops when a movement is wrong.
 - **All exercises get a movement**, and it has to be right and look natural. One without shows
   its muscles, not a movement that is nearly right, which is derived.
+- **The body moves from one exercise to the next** instead of being swapped. The old equipment draws
+  back, the body moves with its muscles changing colour on the way, and the new equipment grows
+  around it. It takes about two seconds and nothing bounces.
 
 Provisional, chosen while he was away and not confirmed by him:
 
-- The body moves from one exercise to the next instead of being swapped. The old equipment draws
-  back, the body moves with its muscles changing colour on the way, and the new equipment grows
-  around it. It takes about two seconds and nothing bounces.
-- With reduced motion it is swapped at once.
+- With reduced motion the body is swapped at once.
 
 ## Text
 

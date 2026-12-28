@@ -178,8 +178,88 @@ private func diary(_ person: Person, kg: Double) -> Diary {
   }
   @Test func someAreNotHelpedToLoseWeight() {
     #expect(diary(person(), kg: 62).draft(.lose, goal: 60, .low, at: now) == nil)
-    #expect(diary(person(), kg: 62).suggested(for: .strength) == .gain)
+    #expect(diary(person(), kg: 62).suggested(for: .strength, at: now) == .gain)
     #expect(diary(person(age: 16), kg: 80).draft(.keep, goal: nil, .low, at: now) == nil)
+  }
+  @Test func whatCameFromHealthIsToldFromWhatWasLoggedHere() throws {
+    var (here, there) = (diary(person(), kg: 90), Diary())
+    here.chosen = here.draft(.keep, goal: nil, .low, at: now)
+    let (mine, other) = (Bite(table[0], 50, at: now), Bite(table[1], 80, at: now))
+    here.put([mine], at: now)
+    there.put([other], at: now)
+    here.merge(there.bites)
+    #expect(here.apart.bites.map(\.id) == [mine.id])
+    // Changed here, it still came from Health.
+    here.put([other], at: now + 60)
+    #expect(here.apart.bites.map(\.id) == [mine.id])
+    here = try JSONDecoder().decode(Diary.self, from: JSONEncoder().encode(here.kept))
+    #expect(here.apart.bites.map(\.id) == [mine.id])
+    #expect(here.apart.plan == nil && here.apart.weighings.isEmpty)
+    // The other device changed it, and that came through Health.
+    there.merge(here.bites)
+    there.put(there.bites.filter { $0.id == mine.id }, at: now + 120)
+    here.merge(there.bites)
+    #expect(here.apart.bites.isEmpty)
+  }
+  @Test func fewWeighingsMoveThePlanLess() throws {
+    let all = Diary.example(until: now, burning: 2700)
+    var few = all
+    few.weighings = all.weighings.enumerated().filter { $0.offset % 7 == 0 }.map(\.element)
+    let (sure, unsure) = (
+      try #require(all.burned(.low, at: now)), try #require(few.burned(.low, at: now))
+    )
+    #expect(sure.isLearned && unsure.isLearned)
+    #expect(unsure.spread > sure.spread)
+  }
+  @Test func foodThatIsNotWrittenDownNeverLowersThePlan() throws {
+    var diary = Diary.example(until: now)
+    diary.shifts = []
+    let before = try #require(diary.plan)
+    for index in diary.bites.indices { diary.bites[index].grams *= 0.72 }
+    #expect(diary.burned(.low, at: now)?.isShort == true)
+    #expect(
+      diary.advice(sleep: Vital(), steps: Vital(), .low, at: now).first == .unwritten)
+    diary.decide(.low, isWeaker: false, at: now)
+    #expect(diary.plan!.kcal >= before.kcal)
+  }
+  @Test func trainingRaisesTheLeastFood() throws {
+    let diary = diary(person(.female, age: 30, height: 160), kg: 75)
+    let rests = try #require(diary.person.rests(75, at: now))
+    let without = try #require(diary.draft(.lose, goal: 70, .inactive, at: now))
+    let with = try #require(diary.draft(.lose, goal: 70, .inactive, training: 400, at: now))
+    #expect(with.kcal > without.kcal)
+    #expect(with.kcal >= min(Int(rests) + 400, with.burned) - 10)
+  }
+  @Test func fromSixtyFiveLosingStopsEarlier() {
+    // A body mass index of 23 is 77.9 kg here.
+    #expect(diary(person(age: 64), kg: 77).draft(.lose, goal: 70, .low, at: now) != nil)
+    #expect(diary(person(age: 65), kg: 77).draft(.lose, goal: 70, .low, at: now) == nil)
+    #expect(diary(person(age: 65), kg: 90).draft(.lose, goal: 70, .low, at: now)?.goal == 78)
+    #expect(diary(person(age: 65), kg: 100).suggested(for: .strength, at: now) == .keep)
+  }
+  @Test func oneWhoNeedsCareIsNotHelpedToLoseWeight() throws {
+    var diary = diary(person(), kg: 100)
+    #expect(diary.suggested(for: .strength, at: now) == .lose)
+    diary.needsCare = true
+    #expect(diary.suggested(for: .strength, at: now) == .keep)
+    #expect(diary.draft(.lose, goal: 90, .low, at: now) == nil)
+    #expect(diary.draft(.keep, goal: nil, .low, at: now) != nil)
+    // The file is backed up, and must not hold it.
+    let file = try JSONEncoder().encode(diary.kept)
+    #expect(!String(decoding: file, as: UTF8.self).contains("needsCare"))
+  }
+  @Test func energyThatDoesNotFitTheContentsIsFound() {
+    let yoghurt = Nutrients(kcal: 82, protein: 3.8, carbs: 11, fat: 2.4)
+    #expect(yoghurt.odd() == nil)
+    var wrong = yoghurt
+    wrong.kcal = 343
+    #expect(wrong.odd()?.isKJ == true)
+    wrong.kcal = 160
+    #expect(wrong.odd()?.isKJ == false)
+    let wine = Nutrients(kcal: 83, protein: 0.1, carbs: 2.6, fat: 0)
+    #expect(wine.odd() != nil)
+    #expect(wine.odd(alcohol: 10.3) == nil)
+    #expect(table.allSatisfy { $0.per100.odd(alcohol: $0.more?[.alcohol] ?? 0) == nil })
   }
   @Test func theEnergyChangesAtMostEveryTwoWeeks() {
     let diary = Diary.example(until: now)

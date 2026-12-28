@@ -17,6 +17,15 @@ nonisolated struct Nutrients: Codable, Hashable, Sendable {
       kcal: a.kcal * by, protein: a.protein * by, carbs: a.carbs * by, fat: a.fat * by,
       fibre: a.fibre.map { $0 * by })
   }
+
+  /// The energy that is said, when it is far from what the contents give. It is then mostly in kJ
+  /// or a slip. The factors are those of EU 1169/2011. Sweeteners and rounding stay inside the
+  /// limit, which is our own judgement.
+  func odd(alcohol: Double = 0) -> (kcal: Double, isKJ: Bool)? {
+    let sum = protein * 4 + carbs * 4 + fat * 9 + (fibre ?? 0) * 2 + alcohol * 7
+    guard abs(kcal - sum) > max(30, sum * 0.25) else { return nil }
+    return (sum, sum > 5 && (3.5...4.9).contains(kcal / sum))
+  }
 }
 
 /// Something that can be eaten, as its source describes it.
@@ -168,6 +177,8 @@ nonisolated struct Vital: Hashable, Sendable {
 /// Something that would help now, with figures.
 nonisolated enum Advice: Hashable, Sendable {
   case weigh(days: Int?)
+  /// Some of the food is not written down.
+  case unwritten
   case protein(average: Int, target: Int)
   case fibre(average: Int, target: Int)
   case sleep(hours: Double)
