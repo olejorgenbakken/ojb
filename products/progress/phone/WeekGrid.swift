@@ -215,7 +215,7 @@ struct CardioSection: View {
       } footer: {
         Text(
           "150 minutes a week that make breathing faster, or 75 hard ones, is what the World Health Organization advises. Any amount is better than none. Hard is from six times the energy used at rest."
-        )
+        ).foregroundStyle(.secondary)
       }.listRowSeparator(.hidden)
     }
   }

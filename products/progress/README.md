@@ -270,7 +270,8 @@ are chosen by us from common practice, not measured on anyone:
   losing strength
 - The first weight of an exercise is a careful guess, and the first session corrects it
 - After three weeks without progress the app asks whether to swap an exercise, one at a
-  time. Nothing is swapped without a yes, and after a no it waits six weeks
+  time. A new best counts when it is more than 0.5 % over the last one that counted, so small
+  steps add up. Nothing is swapped without a yes, and after a no it waits six weeks
 - A week is made easier when most exercises get weaker
 - Pain lowers the weight, or leaves the exercise out, for seven days
 
@@ -628,6 +629,10 @@ What is read from Health is not written to a file that a backup takes to iCloud,
 does not allow it. `Diary.kept` leaves out the weights, height, birth date and sex from there, and
 they are read again. What was typed in is kept. `Person.origins` tells the two apart. A file from
 before it was there does not say, so a fact that is the same in Health is counted as read from there.
+
+Pain is left out too. `LogFiles` keeps it in `NotInBackup/pain.json`, and moves what an older
+`training.json` had there. The folder the watch and the phone send from is left out as well, since
+what is sent holds pain. Pain does not follow to a new phone through a backup.
 
 It has not been tried with real health data, and neither has sending from a real phone to
 a real watch, or the barcode scanner with a real camera.
