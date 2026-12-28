@@ -77,7 +77,7 @@ private let areas: [Set<String>] = [
     let back = Coach.start(press, [did(85, 5, 2, daysAgo: 5, .heavy)], now: now)
     #expect(back == Target(kg: 77.5, reps: 8, reason: .newWay))
     let away = Coach.start(heavy, [did(80, 8, 2, daysAgo: 40)], now: now)
-    #expect(away == Target(kg: 77.5, reps: 5, reason: .away))
+    #expect(away == Target(kg: 75, reps: 5, reason: .away))
   }
   @Test func aNewExerciseStartsFromTheOneMostLikeIt() {
     let log = Log.example(in: byID, until: now)
@@ -156,6 +156,25 @@ private let areas: [Set<String>] = [
       } < 75)
     #expect(
       kg(new, daysAgo: 5) { $0.hurts(Pain(part: "chest", level: .mild, at: now)) } == new.opening)
+  }
+  @Test func setsAreHalvedAfterThreeMonthsWithoutTheMuscle() throws {
+    var log = Log(chosen: aim(.size))
+    let first = log.session(0, in: byID, now: now)
+    func sets(daysAgo days: Double, only: String? = nil) -> [Int] {
+      var old = first
+      old.began = now - days * day
+      for index in old.entries.indices where only == nil || old.entries[index].lift.id == only {
+        old.entries[index].done = [Done(kg: 20, reps: 8, left: 2, at: old.began)]
+      }
+      log.workouts = [old]
+      return log.session(0, in: byID, now: now).entries.map(\.sets)
+    }
+    let all = first.entries.map(\.sets)
+    #expect(sets(daysAgo: 60) == all)
+    #expect(sets(daysAgo: 100) == all.map { ($0 + 1) / 2 })
+    // What was never done keeps its sets.
+    let one = sets(daysAgo: 100, only: first.entries[0].lift.id)
+    #expect(one[0] == (all[0] + 1) / 2 && Array(one.dropFirst()) == Array(all.dropFirst()))
   }
   @Test func fastIsHalfAndStaysThere() {
     let fast = Lift(bench, .fast)

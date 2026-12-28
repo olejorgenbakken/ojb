@@ -402,8 +402,14 @@ are chosen by us from common practice, not measured on anyone:
   a weight added, the body counts as 70 kg for everyone, so losing weight does not look like
   losing strength
 - The first weight of an exercise is a careful guess, and the first session corrects it
+- After a break from an exercise the weight is 10 % less when it lasted over 3 weeks, 20 % less
+  over 3 months, and 30 % less over a year, or what a new exercise starts with if that is less.
+  Over 3 months the sets are halved too, unless something else has trained the same muscles.
+  [More is lost the longer the break](https://doi.org/10.1111/sms.12047), and
+  [the muscles get sore again](https://doi.org/10.1111/sms.70381), but no study gives a curve,
+  so the steps are our own judgement
 - After three weeks without progress the app asks whether to swap an exercise, one at a
-  time. A new best counts when it is more than 0.5 % over the last one that counted, so small
+  time. A break starts the three weeks over. A new best counts when it is more than 0.5 % over the last one that counted, so small
   steps add up. Nothing is swapped without a yes, and after a no it waits six weeks
 - A week is made easier when most exercises get weaker
 - Pain lowers the weight, or leaves the exercise out, for seven days

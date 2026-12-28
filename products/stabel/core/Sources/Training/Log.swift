@@ -194,8 +194,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       let start = start(
         lift, replacing: nearest(lift, id == part.id ? original.id : part.id, in: library),
         now: now)
+      let isHalf = part.way != .stretch && (easy || isUnused(lift, at: now))
       var entry = Workout.Entry(
-        lift: lift, sets: easy && part.way != .stretch ? (part.sets + 1) / 2 : part.sets,
+        lift: lift, sets: isHalf ? (part.sets + 1) / 2 : part.sets,
         together: part.together,
         start: start)
       // A muscle that has been warmed up is warm.
@@ -206,6 +207,20 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     return Workout(
       name: plans[plan].name, plan: plan, began: now, changed: now, isEasy: easy,
       entries: entries)
+  }
+  /// Done before, but neither it nor anything else for the same muscles for so long that a whole
+  /// session would leave them sore.
+  private func isUnused(_ lift: Lift, at now: Date) -> Bool {
+    func isDone(where counts: (Workout, Lift) -> Bool) -> Bool {
+      workouts.contains { workout in
+        workout.entries.contains { !$0.working.isEmpty && counts(workout, $0.lift) }
+      }
+    }
+    return isDone { $1.id == lift.id }
+      && !isDone {
+        now.timeIntervalSince($0.began) <= Coach.long * Self.day
+          && $1.isHard && !Set($1.main).isDisjoint(with: lift.main)
+      }
   }
   /// What says most about how strong someone is in an exercise they have not done: the one it
   /// replaces, or the last with the same movement.
@@ -258,8 +273,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     if lift.machine != nil, lift.isHard, let lastMachine {
       let previous = lastMachine.sets.map(\.kg).max() ?? target.kg
       if isLight || target.reason == .away {
-        let raw = previous * 0.9
-        target.kg = lift.round(raw)
+        let raw = Coach.back(
+          to: previous, lift, last: max(lastMachine.date, lastExercise ?? lastMachine.date),
+          now: now, isEasy: isLight)
+        target.kg = lift.lighter(raw)
         if !isPain, target.kg > 0 {
           target.reps = min(
             30,
