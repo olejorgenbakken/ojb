@@ -4,6 +4,28 @@ Status: approved by the repo owner on 2026-12-28. No name is chosen. Nothing is 
 
 Lines marked **Proposed** were suggested by Claude and approved with the rest of the design.
 
+## Changed on 2026-12-28: down a mountain, not a kart
+
+The repo owner changed the game from kart racing to a slalom down a mountain. Where the rest of this
+document says something else, this part wins. It is rewritten when the new sketch has been tried.
+
+What the repo owner chose:
+
+- The player rides a homemade contraption, screwed together from parts, such as a kick sled or a
+  bathtub on skis. Parts still break and are swapped.
+- The way down forks. Each way gives a power-up or takes something away.
+- Losing something can be an advantage, in combination with the power-ups chosen between tracks.
+- Wind is the first part of nature to try in the sketch.
+
+**Proposed, not approved:**
+
+- The chaser is an avalanche.
+- What each way gives or takes is seen before the fork, as a large object above it.
+- Wind is seen before it is felt, in the snow and in flags. It is steady over each jump, so a precise
+  jump can be learnt. A sail or a light contraption is carried further, and a heavy one holds its line.
+- Later: ice in the shade and wet snow in the sun, soft snow that slows but softens a landing, and
+  lake ice that cracks behind the player.
+
 ## Intent
 
 A roguelike kart racer with platforming, for short waits such as a bus ride. The kart is damaged,
