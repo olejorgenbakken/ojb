@@ -13,16 +13,18 @@ on:
           - testflight
           - store
           - archive
+          - preview
 
 permissions:
   contents: read
 
-concurrency: stabel
+# A preview uploads nothing to Apple, so it does not wait for a release or push one out of the queue.
+concurrency: ${{ inputs.to == 'preview' && format('stabel-preview-{0}', github.ref) || 'stabel' }}
 
 jobs:
   # On Linux, which costs a tenth, so that a missing step stops before the build.
   register:
-    if: inputs.to != 'archive'
+    if: inputs.to != 'archive' && inputs.to != 'preview'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -38,7 +40,7 @@ jobs:
 
   release:
     needs: register
-    if: ${{ !cancelled() && (inputs.to == 'archive' || (inputs.to != 'setup' && needs.register.result == 'success')) }}
+    if: ${{ !cancelled() && (inputs.to == 'archive' || inputs.to == 'preview' || (inputs.to != 'setup' && needs.register.result == 'success')) }}
     runs-on: xcode-27
     timeout-minutes: 30
     env:
@@ -50,8 +52,18 @@ jobs:
       - name: Build without signing
         if: inputs.to == 'archive'
         run: products/stabel/release.sh archive
+      - name: Build for the simulator
+        if: inputs.to == 'preview'
+        run: products/stabel/release.sh preview
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.to == 'preview'
+        with:
+          name: stabel-simulator
+          path: products/stabel/build/release/Stabel.zip
+          if-no-files-found: error
+          retention-days: 7
       - name: Build, sign and upload
-        if: inputs.to != 'archive'
+        if: inputs.to != 'archive' && inputs.to != 'preview'
         run: products/stabel/release.sh "$TO"
         env:
           TO: ${{ inputs.to }}

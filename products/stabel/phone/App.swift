@@ -23,6 +23,7 @@ enum Page: String { case today, training, food, recovery }
     _ = Surfaces.shared
     _ = Store.shared
     Shown.connect()
+    Task { await TipPage.finish() }
   }
 
   /// The place that is near is chosen, when there is one that wants to be.
