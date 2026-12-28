@@ -19,6 +19,8 @@ concurrency:
 
 jobs:
   check:
+    # GitHub counts a skipped job as green, and main asks for `check`. So it has another name on a draft.
+    name: ${{ github.event.pull_request.draft && 'draft' || 'check' }}
     # Nothing runs on a draft, which cannot be merged. It costs nothing until it is ready.
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
