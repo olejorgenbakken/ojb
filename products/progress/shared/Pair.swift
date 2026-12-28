@@ -5,28 +5,207 @@ import WatchConnectivity
 /// It arrives also when the other app is closed, the next time that one opens.
 @MainActor final class Pair: NSObject {
   static let shared = Pair()
+  static var isPretending: Bool {
+    #if DEBUG
+      UserDefaults.standard.bool(forKey: "example") || UserDefaults.standard.bool(forKey: "new")
+    #else
+      false
+    #endif
+  }
   private var sending: [String: Data] = [:]
   private var hearing: [String: (Data) -> Void] = [:]
+  private var answering: [String: (Data) -> Data?] = [:]
+  private var opened: Date?
+  private var trainingReceiver: ((Log) -> Void)?
+  private var receivedTraining: [Log] = []
+  private var trainingInFlight: URL?
+  private(set) var trainingError: String?
+  var onTrainingError: ((String) -> Void)? {
+    didSet {
+      if let trainingError { onTrainingError?(trainingError) }
+    }
+  }
+
+  private let trainingKind = "training-log"
+  private let trainingKey = "kind"
+
+  private var trainingDirectory: URL {
+    get throws {
+      try FileManager.default.url(
+        for: .applicationSupportDirectory, in: .userDomainMask,
+        appropriateFor: nil, create: true
+      ).appendingPathComponent("TrainingTransfer", isDirectory: true)
+    }
+  }
+
+  func sendTraining(_ log: Log) {
+    guard !Self.isPretending else { return }
+    do {
+      let data = try JSONEncoder().encode(log)
+      let directory = try trainingDirectory
+      // What is sent holds pain.
+      try LogFiles.leaveOutOfBackup(directory)
+      try data.write(to: directory.appendingPathComponent("pending.json"), options: .atomic)
+      retryTraining()
+    } catch {
+      reportTrainingError("Training snapshot write failed: \(error)")
+    }
+  }
+
+  func hearTraining(_ receive: @escaping (Log) -> Void) {
+    trainingReceiver = receive
+    let waiting = receivedTraining
+    receivedTraining.removeAll()
+    for log in waiting { receive(log) }
+  }
+
+  /// Retries the latest snapshot after activation or a transfer failure.
+  func retryTraining() {
+    guard !Self.isPretending else { return }
+    // What an earlier version left waiting holds pain too.
+    if let directory = try? trainingDirectory { try? LogFiles.leaveOutOfBackup(directory) }
+    guard WCSession.isSupported() else {
+      reportTrainingError("Training transfer failed: WatchConnectivity is unsupported")
+      return
+    }
+    let session = WCSession.default
+    guard session.activationState == .activated else { return }
+    guard trainingInFlight == nil else { return }
+    if let transfer = session.outstandingFileTransfers.first(where: {
+      $0.file.metadata?[trainingKey] as? String == trainingKind
+    }) {
+      trainingInFlight = transfer.file.fileURL
+      return
+    }
+    do {
+      let directory = try trainingDirectory
+      let pending = directory.appendingPathComponent("pending.json")
+      let data: Data
+      do {
+        data = try Data(contentsOf: pending)
+      } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+        return
+      }
+      let file = directory.appendingPathComponent("\(UUID().uuidString).json")
+      try data.write(to: file, options: .atomic)
+      trainingInFlight = file
+      session.transferFile(file, metadata: [trainingKey: trainingKind])
+    } catch {
+      reportTrainingError("Training transfer preparation failed: \(error)")
+    }
+  }
+
+  private func reportTrainingError(_ message: String) {
+    trainingError = message
+    onTrainingError?(message)
+  }
+
+  private func takeTraining(_ data: Data) {
+    guard !Self.isPretending else { return }
+    do {
+      let log = try JSONDecoder().decode(Log.self, from: data)
+      if let trainingReceiver { trainingReceiver(log) } else { receivedTraining.append(log) }
+    } catch {
+      reportTrainingError("Training snapshot decode failed: \(error)")
+    }
+  }
+
+  private func finishTraining(_ file: URL, error: String?) {
+    if trainingInFlight == file { trainingInFlight = nil }
+    do {
+      let directory = try trainingDirectory
+      guard file.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL,
+        file.lastPathComponent != "pending.json"
+      else {
+        reportTrainingError("Training transfer completion failed: unexpected file \(file.path)")
+        return
+      }
+      if let error {
+        reportTrainingError("Training transfer failed: \(error)")
+      } else {
+        let pending = directory.appendingPathComponent("pending.json")
+        if try Data(contentsOf: pending) == Data(contentsOf: file) {
+          try FileManager.default.removeItem(at: pending)
+        }
+      }
+      try FileManager.default.removeItem(at: file)
+      if error == nil { retryTraining() }
+    } catch {
+      reportTrainingError("Training transfer completion failed: \(error)")
+    }
+  }
 
   /// Called once, after `hear`.
   func open() {
-    guard WCSession.isSupported() else { return }
+    guard !Self.isPretending, WCSession.isSupported() else { return }
+    opened = .now
     WCSession.default.delegate = self
     WCSession.default.activate()
   }
   func send(_ value: some Encodable, as name: String) {
+    guard !Self.isPretending else { return }
     sending[name] = try? JSONEncoder().encode(value)
     flush()
   }
   func hear<Value: Decodable>(_ name: String, _ act: @escaping (Value) -> Void) {
+    guard !Self.isPretending else { return }
     hearing[name] = { data in
       if let value = try? JSONDecoder().decode(Value.self, from: data) { act(value) }
     }
     take(WCSession.default.receivedApplicationContext.compactMapValues { $0 as? Data })
   }
 
+  func answer<Question: Decodable, Answer: Encodable>(
+    _ name: String, _ act: @escaping (Question) -> Answer?
+  ) {
+    answering[name] = { data in
+      guard let question = try? JSONDecoder().decode(Question.self, from: data) else { return nil }
+      return act(question).flatMap { try? JSONEncoder().encode($0) }
+    }
+  }
+  #if os(iOS)
+    enum Watch { case none, away, near }
+    /// Near means that its app is running. It takes a moment to know after this app has started.
+    func watch() async -> Watch {
+      guard !Self.isPretending, WCSession.isSupported() else { return .none }
+      if opened == nil { open() }
+      let session = WCSession.default
+      while true {
+        if session.activationState == .activated {
+          if session.isReachable { return .near }
+          if !session.isPaired || !session.isWatchAppInstalled { return .none }
+        }
+        guard let opened, Date.now < opened + 1.5,
+          (try? await Task.sleep(for: .milliseconds(50))) != nil
+        else { return .away }
+      }
+    }
+  #endif
+  /// Nothing when there is no answer within 3 seconds.
+  func ask<Question: Encodable, Answer: Decodable & Sendable>(
+    _ question: Question, as name: String
+  ) async -> Answer? {
+    guard let data = try? JSONEncoder().encode(question) else { return nil }
+    let (answers, first) = AsyncStream.makeStream(of: Data?.self)
+    WCSession.default.sendMessage(["name": name, "data": data]) { @Sendable in
+      first.yield($0["data"] as? Data)
+    } errorHandler: { @Sendable _ in
+      first.yield(nil)
+    }
+    let wait = Task {
+      try await Task.sleep(for: .seconds(3))
+      first.yield(nil)
+    }
+    defer { wait.cancel() }
+    for await answer in answers {
+      return answer.flatMap { try? JSONDecoder().decode(Answer.self, from: $0) }
+    }
+    return nil
+  }
+
   /// What cannot be sent now, such as when the watch does not have the app, goes the next time.
   private func flush() {
+    guard !Self.isPretending else { return }
     let session = WCSession.default
     guard session.activationState == .activated, !sending.isEmpty else { return }
     var all = session.applicationContext.merging(sending) { $1 }
@@ -35,6 +214,7 @@ import WatchConnectivity
     try? session.updateApplicationContext(all)
   }
   private func take(_ values: [String: Data]) {
+    guard !Self.isPretending else { return }
     for (name, data) in values { hearing[name]?(data) }
   }
 }
@@ -45,9 +225,14 @@ extension Pair: WCSessionDelegate {
     error: (any Error)?
   ) {
     let values = session.receivedApplicationContext.compactMapValues { $0 as? Data }
+    let activationError = error.map { String(describing: $0) }
     Task { @MainActor in
+      if let activationError {
+        reportTrainingError("WatchConnectivity activation failed: \(activationError)")
+      }
       take(values)
       flush()
+      retryTraining()
     }
   }
   nonisolated func session(
@@ -56,9 +241,42 @@ extension Pair: WCSessionDelegate {
     let values = context.compactMapValues { $0 as? Data }
     Task { @MainActor in take(values) }
   }
+  nonisolated func session(
+    _ session: WCSession, didReceiveMessage message: [String: Any],
+    replyHandler: @escaping ([String: Any]) -> Void
+  ) {
+    let (name, data) = (message["name"] as? String, message["data"] as? Data)
+    // It can be called from any thread, and is called once.
+    nonisolated(unsafe) let reply = replyHandler
+    Task { @MainActor in
+      let answer = name.flatMap { answering[$0] }.flatMap { act in data.flatMap(act) }
+      reply(answer.map { ["data": $0] } ?? [:])
+    }
+  }
+  nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+    guard file.metadata?["kind"] as? String == "training-log" else { return }
+    do {
+      let data = try Data(contentsOf: file.fileURL)
+      Task { @MainActor in takeTraining(data) }
+    } catch {
+      let message = "Training snapshot read failed: \(error)"
+      Task { @MainActor in reportTrainingError(message) }
+    }
+  }
+  nonisolated func session(
+    _ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: (any Error)?
+  ) {
+    guard fileTransfer.file.metadata?["kind"] as? String == "training-log" else { return }
+    let file = fileTransfer.file.fileURL
+    let message = error.map { String(describing: $0) }
+    Task { @MainActor in finishTraining(file, error: message) }
+  }
   #if os(iOS)
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
-      Task { @MainActor in flush() }
+      Task { @MainActor in
+        flush()
+        retryTraining()
+      }
     }
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
     /// Another watch is worn now.

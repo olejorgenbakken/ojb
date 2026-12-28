@@ -11,41 +11,150 @@ import UserNotifications
   private(set) var log = Log()
   /// Why something was not read or saved, for the page to say.
   var problem: String?
+  private(set) var storageProblem: String?
+  private(set) var lastSaveSucceeded = false
   /// The next set, as it is until something else is chosen.
   var kg = 0.0
   var reps = 0
+  var left: Int?
+  private var lastStep: ContinuousClock.Instant?
   /// What the watch has felt of the set that is being done.
   var felt: Felt?
   /// A stretch that is being held. It is not kept, since it is over in a minute.
   private(set) var hold: (from: Date, until: Date)?
-  private let file = URL.applicationSupportDirectory.appending(path: "training.json")
+  /// What the watch last told about a set.
+  private var told: NextSet?
+  /// The session that kept the watch awake when it last told.
+  private var onWatch: UUID?
+  private let files = LogFiles(folder: .applicationSupportDirectory)
 
   init() {
-    guard FileManager.default.fileExists(atPath: file.path) else { return }
-    do {
-      log = try JSONDecoder().decode(Log.self, from: Data(contentsOf: file))
-    } catch {
-      // It is kept beside the new one, so nothing that was trained is written over.
-      let kept = file.deletingLastPathComponent().appending(
-        path: "training-unread-\(Int(Date.now.timeIntervalSince1970)).json")
-      try? FileManager.default.moveItem(at: file, to: kept)
-      problem = "Your training could not be read. The file is kept. \(error.localizedDescription)"
+    defer {
+      Pair.shared.onTrainingError = { [weak self] error in
+        self?.problem = "Training has not synced. Try Sync again. \(error)"
+      }
+      Pair.shared.hearTraining { [weak self] in self?.receive($0) }
+      #if os(iOS)
+        Pair.shared.hear("set") { [weak self] in self?.hear($0) }
+        Pair.shared.hear("workout") { [weak self] (watch: OnWatch) in self?.onWatch = watch.session
+        }
+      #endif
+      #if DEBUG
+        if !isPretending { Pair.shared.sendTraining(log) }
+      #else
+        Pair.shared.sendTraining(log)
+      #endif
+    }
+    #if DEBUG
+      guard !isPretending else { return }
+    #endif
+    let read = files.read(at: .now)
+    log = read.log
+    if let error = read.problem {
+      problem =
+        "Some of what was logged could not be read. The file is kept. \(error.localizedDescription)"
+      storageProblem = problem
     }
     prepare()
   }
-  private func save() {
+  private func save(sync: Bool = true) {
+    lastSaveSucceeded = false
     #if DEBUG
       if isPretending { return }
     #endif
     do {
-      try FileManager.default.createDirectory(
-        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try JSONEncoder().encode(log).write(to: file, options: .atomic)
+      try files.write(log)
+      lastSaveSucceeded = true
+      storageProblem = nil
+      if sync { Pair.shared.sendTraining(log) }
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
+      storageProblem = problem
     }
   }
+  private func receive(_ incoming: Log) {
+    #if DEBUG
+      guard !isPretending else { return }
+    #endif
+    let previous = log.active
+    log.merge(incoming)
+    let sameSet =
+      previous?.id == log.active?.id && previous?.at == log.active?.at
+      && previous?.current.lift.id == log.active?.current.lift.id
+      && previous?.current.lift.way == log.active?.current.lift.way
+      && previous?.current.done.map(\.key) == log.active?.current.done.map(\.key)
+    if !sameSet { prepare() }
+    if log.active == nil { hold = nil }
+    Bell.set(for: log.active?.restUntil)
+    save(sync: false)
+  }
+
+  func select(_ machine: Apparatus, linksOldSets: Bool? = nil) {
+    var spot = log.spot
+    var machine = machine
+    if let linksOldSets { machine.linksOldSets = linksOldSets }
+    machine.changed = .now
+    spot.machines = (spot.machines ?? []).filter { $0.id != machine.id } + [machine]
+    spot.selectedMachines = spot.selectedMachines ?? [:]
+    spot.selectedMachines?[machine.exercise] = machine.id
+    log.save(spot, at: .now)
+    if let index = log.active?.entries.firstIndex(where: { $0.lift.id == machine.exercise }),
+      let lift = log.active?.entries[index].lift,
+      let exercise = Library.shared.byID[lift.id]
+    {
+      let selected = spot.lift(exercise, lift.way)
+      log.active?.entries[index].lift = selected
+      log.active?.entries[index].start = log.start(selected, now: .now)
+      log.active?.changed = .now
+      prepare()
+    }
+    save()
+  }
+
+  func correct(
+    workout: UUID, entry: Int, set: Done, value: Double,
+    unit: WeightUnit, reps: Int, left: Int?
+  ) -> Bool {
+    let oldTarget = log.active?.target
+    let untouched = oldTarget.map { abs(kg - $0.kg) < 0.000_001 && self.reps == $0.reps } ?? false
+    guard
+      log.correct(
+        workout: workout, entry: entry, set: set.key, version: set.version,
+        value: value, unit: unit, reps: reps, left: left, now: .now)
+    else {
+      problem = "The set changed or a number is invalid. Reopen the set and try again."
+      return false
+    }
+    if untouched, oldTarget != log.active?.target, let target = log.active?.target {
+      (kg, self.reps) = (target.kg, target.reps)
+    }
+    save()
+    return true
+  }
+
+  func resolve(workout: UUID, entry: Int, key: String, choice: String) {
+    guard log.resolve(workout: workout, entry: entry, key: key, choice: choice, now: .now) else {
+      problem = "The conflicting set changed. Reopen All sessions and choose its current version."
+      return
+    }
+    save()
+  }
+  func acceptFinish(_ id: UUID) {
+    guard log.acceptFinish(id, now: .now) else {
+      problem = "The session is no longer available. Reopen All sessions."
+      return
+    }
+    save()
+  }
+  func syncTraining() {
+    #if DEBUG
+      guard !isPretending else { return }
+    #endif
+    problem = nil
+    Pair.shared.sendTraining(log)
+  }
   private func prepare() {
+    left = nil
     if hold != nil {
       hold = nil
       Bell.set(for: nil)
@@ -53,7 +162,61 @@ import UserNotifications
     guard let workout = log.active, !workout.isOver else { return }
     let target = workout.target
     (kg, reps) = (target.kg, target.reps)
+    // The numbers are the planned ones again, so nothing is taken as changed here.
+    if let told {
+      self.told = nil
+      hear(told)
+    }
   }
+  /// The set to do now, with what was chosen or counted.
+  var nextSet: NextSet? {
+    log.active?.planned.map { NextSet(set: $0.set, kg: kg, reps: reps, felt: felt, left: left) }
+  }
+  /// The watch counts, so a set that is logged from the phone gets that number.
+  private func hear(_ new: NextSet) {
+    let old = told
+    told = new
+    guard let nextSet, let planned = log.active?.planned else { return }
+    let next = nextSet.hearing(new, after: old?.set == nextSet.set ? old ?? planned : planned)
+    if next != nextSet { (kg, reps, felt, left) = (next.kg, next.reps, next.felt, next.left) }
+  }
+
+  #if os(iOS)
+    /// Sends a press to the watch when it is running the app. What is done there is seen here too.
+    func press<Did: Codable & Sendable>() async -> Pressed<Did> {
+      let watch = await Pair.shared.watch()
+      guard !Task.isCancelled else { return .away }
+      switch watch {
+      case .none: return .here
+      case .away: return onWatch.map { !log.isOver($0) } == true ? .away : .silent
+      case .near: break
+      }
+      let base = nextSet.map { mine in told.flatMap { $0.set == mine.set ? $0 : nil } }
+      let press = Press(
+        log: log.latest, set: nextSet, base: base ?? log.active?.planned, until: .now + 2)
+      let answer: Receipt<Did>? = await Pair.shared.ask(press, as: "press")
+      guard let answer else { return .unsure }
+      receive(answer.log)
+      if let set = answer.set { hear(set) }
+      return answer.did.map { .there($0) } ?? .here
+    }
+  #else
+    /// `step` is done at once, with nothing in between, on the set that is the newest on both. It is
+    /// not done when no session was going on here, also when the iPhone has one.
+    func answerPresses<Did: Codable & Sendable>(with step: @escaping () -> Did) {
+      Pair.shared.answer("press") { [self] (press: Press) -> Receipt<Did>? in
+        guard .now < press.until else { return nil }
+        let mine = log.active?.id
+        receive(press.log)
+        guard let mine, log.active?.id == mine else { return Receipt(log: log.latest) }
+        if let set = nextSet.map(press.applied) {
+          (kg, reps, felt, left) = (set.kg, set.reps, set.felt, set.left)
+        }
+        let did = step()
+        return Receipt(did: did, log: log.latest, set: nextSet)
+      }
+    }
+  #endif
 
   /// The session that is going on, or else the next one.
   var workout: Workout? { log.active ?? next }
@@ -71,12 +234,81 @@ import UserNotifications
   }
 
   func start() {
+    lastSaveSucceeded = false
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
     log.active = next
     prepare()
     save()
   }
-  func done(left: Int) {
+  nonisolated enum Step: Codable, Sendable, Equatable {
+    case started, logged, restSkipped, holdStarted, finished, nothingToStart, ignored
+    case failed(String)
+
+    var wasSaved: Bool {
+      switch self {
+      case .started, .logged, .restSkipped, .finished: true
+      case .holdStarted, .nothingToStart, .ignored, .failed: false
+      }
+    }
+  }
+
+  /// The caller confirms remote state first. This performs and checks the local action.
+  @discardableResult func step() -> Step {
+    if let lastStep, lastStep.duration(to: .now) < .seconds(1) { return .ignored }
+    let previous = (log, kg, reps, left, felt, hold, told)
+    let result: Step
+    if let workout = active {
+      if workout.isOver {
+        end()
+        result = .finished
+      } else if rest != nil {
+        skipRest()
+        result = .restSkipped
+      } else if workout.current.lift.way == .stretch, hold == nil {
+        startHold()
+        lastStep = .now
+        return .holdStarted
+      } else {
+        guard kg.isFinite, kg >= 0, reps > 0 else {
+          let reason = "The weight or repetitions are invalid. Correct them in Training."
+          problem = reason
+          return .failed(reason)
+        }
+        let fixed =
+          workout.target.reason == .warmup
+          || [.fast, .stretch].contains(workout.current.lift.way)
+        done(left: fixed ? 4 : Shown.repsLeft.isOn ? left : nil)
+        result = .logged
+      }
+    } else {
+      guard let next, !next.entries.isEmpty else { return .nothingToStart }
+      start()
+      result = .started
+    }
+    guard lastSaveSucceeded else {
+      (log, kg, reps, left, felt, hold, told) = previous
+      Bell.set(
+        for: hold?.until ?? active?.restUntil, saying: hold == nil ? "Rest is over" : "Hold is over"
+      )
+      let reason = storageProblem ?? "The action was not saved. Open Training and try again."
+      problem = reason
+      return .failed(reason)
+    }
+    lastStep = .now
+    return result
+  }
+  func resume(_ id: UUID) {
+    guard log.active == nil, let pending = log.otherSessions?.first(where: { $0.id == id }) else {
+      problem =
+        "A session is already running or is no longer available. Finish it, then reopen All sessions."
+      return
+    }
+    log.otherSessions?.removeAll { $0.id == id }
+    log.active = pending
+    prepare()
+    save()
+  }
+  func done(left: Int?) {
     change { $0.log(kg: kg, reps: reps, left: left, felt: felt, at: .now) }
     felt = nil
     Bell.set(for: log.active?.restUntil)
@@ -246,7 +478,7 @@ import UserNotifications
   }
 
   #if DEBUG
-    private var isPretending = false
+    private var isPretending = Pair.isPretending
     /// Shows training that never happened. It is never saved.
     func pretend() {
       isPretending = true
@@ -264,9 +496,10 @@ private enum Bell {
     let center = UNUserNotificationCenter.current()
     center.removePendingNotificationRequests(withIdentifiers: [id])
     guard let date, date > .now, !UserDefaults.standard.bool(forKey: "quiet") else { return }
-    let lift = Store.shared.active?.current.lift.name ?? ""
-    let isRest = Store.shared.active?.restUntil == date
-    Task {
+    // A queued snapshot can reach this before Store.shared finishes initializing.
+    Task { @MainActor in
+      let lift = Store.shared.active?.current.lift.name ?? ""
+      let isRest = Store.shared.active?.restUntil == date
       // The hands are busy during a stretch, so the question waits for a rest.
       if !isRest {
         guard await center.notificationSettings().authorizationStatus != .notDetermined
@@ -384,7 +617,7 @@ extension Lift {
     "upper-back", "trapezius", "lower-back", "gluteal", "hamstring", "calves", "triceps", "neck",
   ]
   /// Shoulders are seen from both sides, so what else works decides.
-  private var seenFromBehind: Bool {
+  var seenFromBehind: Bool {
     guard main[0] == "deltoids" else { return Self.behind.contains(main[0]) }
     let telling = (main + helps).first { $0 != "deltoids" } ?? ""
     return telling != "triceps" && Self.behind.contains(telling)
@@ -415,13 +648,25 @@ extension Lift {
 }
 
 extension Spot {
-  /// How high the sun is there. Where the place is not known, the time zone says enough.
-  func sun(at date: Date) -> Double {
+  /// The time of day there. Where the place is not known, the time zone says enough.
+  func daylight(at date: Date, dark: Bool) -> Daylight {
+    Daylight(at: date, point, dark: dark)
+  }
+}
+extension Daylight {
+  init(at date: Date, _ point: Spot.Point?, dark: Bool) {
     #if DEBUG
-      if let sun = UserDefaults.standard.string(forKey: "sun").flatMap(Double.init) { return sun }
+      let set = UserDefaults.standard
+      if let sun = set.string(forKey: "sun").flatMap(Double.init) {
+        self.init(sun: sun, isRising: set.bool(forKey: "morning"), isDark: dark)
+        return
+      }
     #endif
     let zone = Double(TimeZone.current.secondsFromGMT(for: date)) / 240
-    return Sun.height(at: date, point ?? Point(latitude: 45, longitude: zone))
+    let point = point ?? Spot.Point(latitude: 45, longitude: zone)
+    let sun = Sun.height(at: date, point)
+    self.init(
+      sun: sun, isRising: Sun.height(at: date + 60, point) > sun, isDark: dark)
   }
 }
 
@@ -463,7 +708,117 @@ extension Log {
   var hurting: [Pain] { pains.filter { $0.counts(at: .now) } }
 }
 
+struct EquipmentPage: View {
+  var lift: Lift
+  @Environment(\.dismiss) private var dismiss
+  private let store = Store.shared
+  var body: some View {
+    List {
+      Section {
+        ForEach((store.log.spot.machines ?? []).filter { $0.exercise == lift.id }) { machine in
+          Button {
+            store.select(machine)
+            dismiss()
+          } label: {
+            LabeledContent {
+              Text(machine.unit.rawValue).foregroundStyle(.secondary)
+            } label: {
+              Text(machine.name)
+            }
+          }
+          #if os(iOS)
+            .contextMenu {
+              NavigationLink("Edit equipment") { EquipmentForm(lift: lift, machine: machine) }
+            }
+          #endif
+        }
+        NavigationLink("Add equipment") { EquipmentForm(lift: lift) }
+      } header: {
+        Text(store.log.spot.name).foregroundStyle(.secondary)
+      }
+    }.navigationTitle("Equipment")
+  }
+}
+
+private struct EquipmentForm: View {
+  var lift: Lift
+  var machine: Apparatus?
+  @Environment(\.dismiss) private var dismiss
+  @State private var name = ""
+  @State private var unit = WeightUnit.kg
+  @State private var from = 0.0
+  @State private var to = 0.0
+  @State private var step = 0.0
+  @State private var links = false
+  @State private var loaded = false
+  private let store = Store.shared
+  var body: some View {
+    Form {
+      TextField("Name", text: $name)
+      Picker("Unit", selection: $unit) {
+        ForEach(WeightUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+      }
+      Section {
+        number("Lightest", value: $from)
+        number("Heaviest", value: $to)
+        number("Step", value: $step)
+      } header: {
+        Text("Numbers printed on the equipment").foregroundStyle(.secondary)
+      }
+      if lift.separatesMachines {
+        Section {
+          Toggle("Older unknown-equipment sets belong here", isOn: $links)
+        } footer: {
+          Text(
+            "Leave off to keep older sets separate. This can be changed without rewriting any set."
+          ).foregroundStyle(.secondary)
+        }
+      }
+      Button("Use equipment") {
+        var selected =
+          machine
+          ?? Apparatus(
+            name: name, exercise: lift.id, unit: unit,
+            weights: Weights(from: from, to: to, step: step), changed: .now)
+        selected.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        selected.unit = unit
+        selected.weights = Weights(from: from, to: to, step: step)
+        store.select(selected, linksOldSets: links)
+        dismiss()
+      }.disabled(
+        name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          || !from.isFinite || !to.isFinite || !step.isFinite || from < 0 || to < from || step <= 0)
+    }.navigationTitle(machine == nil ? "Add equipment" : "Edit equipment")
+      .onAppear {
+        guard !loaded else { return }
+        loaded = true
+        name = machine?.name ?? lift.name
+        unit = machine?.unit ?? lift.unit
+        from = machine?.weights.from ?? lift.unit.value(lift.lightest)
+        to = machine?.weights.to ?? lift.unit.value(lift.heaviest)
+        step = machine?.weights.step ?? lift.unit.value(lift.step)
+        links = machine?.linksOldSets ?? false
+      }
+  }
+  private func number(_ title: String, value: Binding<Double>) -> some View {
+    TextField(title, value: value, format: .number)
+      #if os(iOS)
+        .keyboardType(.decimalPad)
+      #endif
+  }
+}
+
 extension Target {
+  func why(for lift: Lift) -> (symbol: String, text: String, isUp: Bool)? {
+    guard var result = why else { return nil }
+    switch reason {
+    case .up(let kg): result.text = "+\(lift.weight(kg))"
+    case .down(let kg): result.text = "−\(lift.weight(kg))"
+    case .moreReps: result.text = "More reps"
+    default: break
+    }
+    return result
+  }
   /// Why it is this set, as a symbol and as few words as it takes.
   var why: (symbol: String, text: String, isUp: Bool)? {
     switch reason {
@@ -486,12 +841,22 @@ extension Lift {
   /// A set in as few words as it takes.
   func text(kg: Double, reps: Int) -> String {
     if way == .stretch { return "\(reps) s" }
-    return kg == 0 ? "\(reps) reps" : "\(kg.formatted()) kg × \(reps)"
+    return kg == 0 ? "\(reps) reps" : "\(weight(kg)) × \(reps)"
+  }
+  func weight(_ kg: Double) -> String {
+    "\(unit.value(kg).formatted(.number.precision(.fractionLength(0...2)))) \(unit.rawValue)"
   }
   /// What was done last time, all sets in one line. Nothing the first time.
   func last(_ log: Log) -> String? {
-    guard isHard, let sets = log.history(of: id).last(where: { $0.way == way })?.sets else {
+    guard isHard, let sets = log.history(for: self).last(where: { $0.way == way })?.sets else {
       return nil
+    }
+    return Self.text(sets)
+  }
+  static func text(_ sets: [Done]) -> String {
+    guard !sets.isEmpty else { return "No sets" }
+    if sets.contains(where: { ($0.unit ?? .kg) != .kg || $0.machine != nil }) {
+      return sets.map(\.text).joined(separator: ", ")
     }
     let reps = sets.map(\.reps)
     let (low, high) = (sets.map(\.kg).min() ?? 0, sets.map(\.kg).max() ?? 0)
@@ -501,7 +866,24 @@ extension Lift {
     return reps.map(String.init).joined(separator: ", ") + (kg.isEmpty ? " reps" : kg)
   }
 }
+extension Done {
+  var weightText: String {
+    let unit = unit ?? .kg
+    let weight = (enteredWeight ?? unit.value(kg)).formatted(
+      .number.precision(.fractionLength(0...2)))
+    return "\(weight) \(unit.rawValue)"
+  }
+  /// Empty when it was not answered.
+  var leftText: String {
+    Shown.repsLeft.isOn ? left.map { $0 > 3 ? "4+ left" : "\($0) left" } ?? "" : ""
+  }
+  var text: String { "\(weightText) × \(reps)" + (leftText.isEmpty ? "" : ", \(leftText)") }
+}
 extension Gain {
+  func text(for lift: Lift) -> String {
+    if case .kg(let kg) = self { return "+\(lift.weight(kg))" }
+    return text
+  }
   var text: String {
     switch self {
     case .kg(let more): "+\(more.formatted()) kg"
@@ -519,6 +901,22 @@ extension Workout {
   }
   /// Stretches are not counted as sets.
   var sets: Int { entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.working.count } }
+  /// Minutes until the last set, since a session can be put away much later.
+  var took: Int {
+    let last = entries.flatMap(\.working).map(\.at).max() ?? began
+    return max(1, Int(last.timeIntervalSince(began) / 60))
+  }
+  var length: String {
+    sets == 0 ? "\(took) min" : "\(sets == 1 ? "1 set" : "\(sets) sets") in \(took) min"
+  }
+}
+extension Workout.Entry {
+  /// All sets in one line.
+  func text(weights: Bool) -> String {
+    if lift.way == .stretch { return "\(working.count) × \(working.map(\.reps).max() ?? 0) s" }
+    if weights { return Lift.text(working) }
+    return working.count == 1 ? "1 set" : "\(working.count) sets"
+  }
 }
 extension Match.Why {
   var symbol: String {
@@ -616,11 +1014,33 @@ extension Change {
 struct SceneColour: View {
   @Environment(\.colorScheme) private var scheme
   var body: some View {
-    let spot = Store.shared.log.spot
-    Space.seen(spot.kind, Float(spot.sun(at: .now)), dark: scheme == .dark)
+    let seen = Store.shared.log.spot.daylight(at: .now, dark: scheme == .dark).look.seen
+    Color(red: Double(seen.x), green: Double(seen.y), blue: Double(seen.z))
   }
 }
+extension Color { static let grey = Color.primary.opacity(0.7) }
+extension EnvironmentValues { @Entry var grey = 0.7 }
 extension View {
   /// Grey text has to be read on the colour of the scene.
-  func onScene() -> some View { foregroundStyle(.primary, .primary.opacity(0.8)) }
+  func onScene() -> some View {
+    foregroundStyle(.primary, .primary.opacity(0.8)).environment(\.grey, 0.8)
+  }
+  /// Used instead of SwiftUI's own for `.secondary`, which is too pale to read in light mode. Set
+  /// here and not for the whole window: the bars would keep the colours of the wrong mode.
+  func foregroundStyle(_ style: HierarchicalShapeStyle) -> some View {
+    modifier(Grey(style: style))
+  }
+}
+private struct Grey: ViewModifier {
+  @Environment(\.grey) private var grey
+  let style: HierarchicalShapeStyle
+  func body(content: Content) -> some View {
+    content.foregroundStyle(AnyShapeStyle(style)).foregroundStyle(.primary, .primary.opacity(grey))
+  }
+}
+extension Text {
+  /// The same for text, which otherwise takes SwiftUI's own.
+  func foregroundStyle(_ style: HierarchicalShapeStyle) -> some View {
+    modifier(Grey(style: style))
+  }
 }

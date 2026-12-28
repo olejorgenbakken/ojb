@@ -36,7 +36,7 @@ struct PatternSection: View {
       if let most = findings.map(\.sessions).max() {
         Text(
           "Learned on this iPhone from \(most) sessions. It shows what goes together, not what causes it."
-        )
+        ).foregroundStyle(.secondary)
       }
     }
   }
@@ -69,9 +69,9 @@ extension Findings.Finding {
     switch factor {
     case .sleep: "Sleep \(good.hours) before a session"
     case .carbs:
-      "Eat \(Int(min(good * (kg ?? 0), targets?.carbs ?? 0) / 10) * 10) g carbs the day before a session"
+      "Try \(Int(min(good * (kg ?? 0), targets?.carbs ?? 0) / 10) * 10) g carbs the day before a session"
     case .energy: "Eat all of the plan"
-    case .gap: "Eat within \(good.hours) before a session"
+    case .gap: "Try eating within \(good.hours) before a session"
     }
   }
 }
@@ -91,8 +91,10 @@ struct StrengthSection: View {
           Ends {
             Text(row.lift.name)
           } end: {
-            Text("\(row.kg > 0 ? "+" : row.kg < 0 ? "\u{2212}" : "")\(abs(row.kg)) kg")
-              .font(.sans(17, .body, bold: true)).monospacedDigit().fixedSize()
+            Text(
+              "\(row.more > 0 ? "+" : row.more < 0 ? "\u{2212}" : "")\(abs(row.more)) \(row.unit)"
+            )
+            .font(.sans(17, .body, bold: true)).monospacedDigit().fixedSize()
           }
         }
         if let exercise = Library.shared.byID[row.lift.id] {
@@ -105,17 +107,14 @@ struct StrengthSection: View {
       Head("chart.line.uptrend.xyaxis", "Strength", "8 weeks")
     }
   }
-  private var lifts: [(lift: Lift, kg: Int)] {
+  private var lifts: [(lift: Lift, more: Int, unit: String)] {
     let log = store.log
     var seen: Set<String> = []
     return Muscle.trained.compactMap { log.mainLift(of: $0.parts) }
       .filter { seen.insert($0.id).inserted }
       .compactMap { lift in
-        let all = log.history(of: lift.id).filter {
-          !$0.isEasy && $0.date > .now - 56 * Diary.day && $0.way == lift.way
-        }
-        guard all.count > 1, let first = all.first, let last = all.last else { return nil }
-        return (lift, Int((last.strength - first.strength).rounded()))
+        let all = log.progress(of: lift, until: .now)
+        return all.gain.map { (lift, $0, all.last!.body > 0 ? "reps" : "kg") }
       }
   }
 }

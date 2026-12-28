@@ -113,6 +113,42 @@ check when it is fine and an exclamation mark when it is near the limit.
 15 and green 10 kg. They are things and not states, so red there does not mean pain.
 Offered and not chosen: grey plates.
 
+## Training
+
+The following were approved for logging on 2026-12-28 and are implemented.
+Delivery between real paired devices and VoiceOver on real devices remain unverified.
+
+- **A machine's weight unit is remembered for that machine at that place.** A gym can have both
+  kg and lb machines. For an exercise, the last machine used at that place is proposed and can be
+  changed.
+- **A proposed weight between available steps goes down**, with repetitions adjusted. After
+  4+ reps left, when a step up is more than 34% and the minimum repetitions with two left
+  would not be reached, the weight stays and repetitions go up. Four reps left means four or
+  more, so this is not applied to smaller steps. The 34% limit is the training agent's
+  judgement, not a research finding.
+- **Machines have separate histories.** The previous machine gives a cautious starting estimate
+  based on calculated strength, reduced by 10%, on a new one. Ask once whether older sets
+  without a known machine belong to it; the link can be undone.
+- **Training history is shared between phone and watch.** Keep both versions of a conflicting
+  edit and ask which is right. Until it is answered, count the set once, use the lower strength
+  estimate for the next suggestion, and omit it from records and trends.
+- **Reps left on iPhone uses a stepped slider, with a prominent Next button.** Approved:
+  "make reps left a slider, with next a prominent button, like on the watch".
+  The range is 0 to 4+, where 4 means four or more. Changing it does not log a set;
+  Next confirms the displayed weight, repetitions and repetitions left. The controls for
+  repetitions themselves stay unchanged.
+- **A logged set can be corrected on the phone**, including after the session is finished.
+- **The logging screen keeps the 3D figure and the current set controls.** Previous-session
+  information, logged sets, equipment, exercise switching and editing belong under More.
+  Approved: "Flytt også «Last» til «More»" and "Behold 3D-figuren synlig".
+- **Reps left can be hidden on either device.** An unanswered set stays unknown; no value
+  is selected in advance. Existing answers are kept when hidden. Approved as the alternative
+  to timing-derived RiR: "ellers la brukeren velge om RiR skal vises eller ikke".
+  The training agent rejected timing-derived RiR: the current watch counter measures neither
+  lifting velocity nor a validated relationship with RiR.
+- **Repeated Action presses within one second of a completed action are ignored.** Approved:
+  "Ignorer nye trykk i ett sekund etter en utført handling".
+
 ## Food
 
 - **Food follows the newest research**, as training does.
@@ -161,9 +197,31 @@ Provisional, chosen while he was away and not confirmed by him:
 - **It is never cut by the frame it is in.**
 - **It stands in an empty room with no decoration.** There is only the body and what it
   trains with. Detailed rooms were built and turned down: they looked uncanny and random.
-  One seamless surface for each kind of place is derived.
-- **The room is beige at home, blue-grey at a hotel and grey at a gym.**
-- **The light follows the time of day.**
+  One seamless surface is derived.
+- **The room depends on light or dark mode, and on the time of day.** This replaces a colour for
+  each kind of place. Derived: that the place no longer changes it, and the colours, which are
+  near grey by day, rose in the morning, violet in the evening and blue at night.
+- **In Recovery the body responds to state: in bed when it is night, at the office when the phone
+  is there.** The bed and the desk are the exception from no decoration. Derived: night is 22 to 7
+  by the clock and wins over the office, there is no duvet so the muscles are seen, it turns over
+  when the most tired muscle is behind, the office is saved with one switch and is not a place to
+  train, and the light on the body follows the sun.
+- **In Recovery it is never just standing there.** It has a random pose for each visit, "a bit like
+  a Mii", as funny and personal as it can be, so the app feels like it has a personality. A tap
+  makes it stand up, and all of it can be turned off. Derived: which poses there are, a new one
+  every 15 to 20 seconds, calmer ones with tired muscles or outside 9 to 20, and that a second tap
+  goes back to a pose.
+- **It has things around it in many of the poses, and Z's that move when it sleeps.** The movements
+  are natural and nothing goes through anything else in an odd way. Derived: which things, that a
+  thing belongs to what the body does, that it crouches on its way down to the floor and up again,
+  and that the way between two poses is measured too.
+- **Cute, not corny. "Too many easter eggs are no longer easter eggs."** Derived: most poses are
+  everyday ones, a striking one comes in 1 of 8 and never twice in a row, the bear is in one of the
+  two ways to sleep, and there are no notes, signs or symbols besides the Z's.
+- **It wears clothes there, by the time of day, the season, the place and the weather**, cold and
+  hot, from WeatherKit. Derived: which clothes, cold below 10 °C and hot above 20 °C as it feels,
+  the season when there is no weather, that a tap takes the clothes off so the muscles are seen,
+  and that sending the location to Apple Weather is its own switch, off to begin with.
 - **The view fills the whole screen when training**, with the controls on top of it.
 - **A page or card with the exercise at its top has the colour of the scene.** Grey text on
   it is darker than elsewhere, so it can be read, which is derived.
@@ -180,6 +238,13 @@ Provisional, chosen while he was away and not confirmed by him:
   exactly.** This is measured, and the build stops when a movement is wrong.
 - **All exercises get a movement**, and it has to be right and look natural. One without shows
   its muscles, not a movement that is nearly right, which is derived.
+- **The body moves from one exercise to the next** instead of being swapped. The old equipment draws
+  back, the body moves with its muscles changing colour on the way, and the new equipment grows
+  around it. It takes about two seconds and nothing bounces.
+
+Provisional, chosen while he was away and not confirmed by him:
+
+- With reduced motion the body is swapped at once.
 
 ## Text
 
@@ -215,7 +280,8 @@ Provisional, how it was done and not confirmed by him:
 He asked for the app to be more personal without losing what it is for, and for a way to turn
 off what is hard for someone who is sensitive about their body. He has approved these:
 
-- Six switches: food, calories, nutrients, weight, sleep and pulse, and the body. All are on to
+- Seven switches: food, calories, nutrients, weight, sleep and pulse, the body, and its poses and
+  clothes. All are on to
   begin with. They are separate, because someone may want protein without calories.
 - The page is called Shown, and has the privacy note and the note about seeing a doctor.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
@@ -233,11 +299,48 @@ How the rest works was chosen while he was away, so it is provisional:
 - The page does not ask why, and there is no "sensitive" mode, since that would name the person
   instead of the choice.
 - The switches come before the first body in the welcome, so it is never shown to someone who turns it off.
-- Training is the same whatever is off.
+- Training is unchanged by the switches except Reps left: sets without an answer use completed
+  repetitions for progression. Previously recorded answers are retained.
 - A plan for losing or gaining becomes one that keeps the weight while weight is off, and comes
   back when it is on again. The app does not change the plan in between.
 - A new food plan needs one weight. It is typed once when none is known, and then never shown.
 - Height, sex and age are only read for food. Steps have no switch and are always read.
+
+## Sharing a session
+
+He asked for sharing the session just done, like Strava, made for social media and easy before
+anything else. He has decided these:
+
+- The branding on the picture is quiet, since a picture that looks like an advert is not shared.
+- The body on the picture can be turned off.
+
+How is provisional:
+
+- One picture, 9:16, ready when the page opens. What matters keeps 15% from the top and bottom, so
+  it is not covered in a story and not cut when a feed makes it 4:5. There is no choice of format.
+- The logo is small, white and in the corner. The name of the app is not on the picture.
+- A photo of one's own can be put behind it. It is the one tap that replaces Strava's transparent
+  sticker, which has to be saved and placed by hand.
+- The choice of body is remembered. Weights are off each time, so they are never shared by habit.
+- With Body off under Shown there is no switch for it.
+- Few exercises, and "And 2 more" for the rest, since a story is seen for seconds.
+- Food, recovery, pulse, body weight, pain and place are never on it, and neither are exercise
+  pictures.
+- The system share sheet, and no direct button for one service, since Instagram's needs a Meta
+  developer account.
+- Earlier sessions are under Training, All sessions, and are shared from there too.
+
+He then chose two more pictures from a list of suggestions: progress in one exercise, and the
+month. They use the same page and the same picture. How is provisional:
+
+- Progress is shared from the page of the exercise, and only when it has gone up over eight weeks.
+- The figure is worked out and not lifted, so the picture says "Estimated one-rep max".
+- The gain is always on it, since it is the point. The weights it is between need Show weights.
+- The time is from the first session to the last, as it was, and not always "8 weeks".
+- A month is shared from All sessions. It is this month, or the one before during the first seven
+  days, and another can be chosen.
+- A month shows the muscles with the most sets. The more sets, the brighter on the body.
+- A month has no total of kilos, since it says little and invites comparison.
 
 ## The watch
 

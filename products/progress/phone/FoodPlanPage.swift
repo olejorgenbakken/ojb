@@ -41,11 +41,14 @@ struct FoodPlanForm: View {
   /// A plan for another weight has to be followed on the scale, so without weight it is kept.
   private func shown(_ diary: Diary) -> FoodPlan.Course {
     guard Shown.weight.isOn else { return .keep }
-    return course ?? diary.plan?.course ?? diary.suggested(for: Store.shared.log.aim.goal)
+    return course ?? diary.plan?.course
+      ?? diary.suggested(for: Store.shared.log.aim.goal, at: .now)
   }
   private func shownGoal(_ diary: Diary) -> Double? {
     let shown = shown(diary)
-    return goal ?? (diary.plan?.course == shown ? diary.plan?.goal : diary.suggestedGoal(shown))
+    if let goal { return goal }
+    return diary.plan?.course == shown
+      ? diary.plan?.goal : diary.suggestedGoal(shown, at: .now)
   }
   var body: some View {
     let diary = diary
@@ -54,11 +57,16 @@ struct FoodPlanForm: View {
     let isFollowed =
       kitchen.diary.plan.map { $0.course == shown && $0.goal == goal } == true
       && person == kitchen.diary.person && kg == PersonFacts.known
+    // It has to be answered before the first plan to lose weight.
+    let isAsking = shown == .lose && diary.needsCare == nil && !isFollowed
     let plan =
       isFollowed
       ? kitchen.diary.plan
-      : diary.draft(
-        shown, goal: goal, kitchen.activity(Store.shared.log, for: diary), at: .now)
+      : isAsking
+        ? nil
+        : diary.draft(
+          shown, goal: goal, kitchen.activity(Store.shared.log, for: diary),
+          training: kitchen.training(Store.shared.log), at: .now)
     List {
       PersonFacts(person: $person, kg: $kg, isTyping: $isTyping)
       if Shown.weight.isOn {
@@ -85,12 +93,14 @@ struct FoodPlanForm: View {
               }, in: range, step: 0.5
             ) {
               LabeledContent("Goal", value: "\(goal.formatted()) kg").monospacedDigit()
+                .labeledContentStyle(GreyValue())
             }
           }
         } header: {
           Head("flag.fill", "Goal")
         }
       }
+      if shown == .lose || diary.needsCare == true { care(diary) }
       if isFirst {
         Section {
           Shown.Switches([.calories, .nutrients])
@@ -100,15 +110,15 @@ struct FoodPlanForm: View {
       }
       if let plan {
         if Shown.calories.isOn || Shown.nutrients.isOn { day(plan, diary) }
-      } else {
+      } else if !isAsking {
         Section { Text(missing(diary, shown)).foregroundStyle(.secondary) }
       }
       Section {
         NavigationLink("What it rests on") { FoodStudies() }
       } footer: {
         Text(
-          "For healthy adults. With pregnancy, illness or an eating disorder, ask a doctor first."
-        )
+          "For healthy adults, and not in place of a doctor. With illness or medicine, ask one first."
+        ).foregroundStyle(.secondary)
       }
     }
     .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
@@ -123,11 +133,44 @@ struct FoodPlanForm: View {
       if let plan, !isTyping { button(plan, isFollowed: isFollowed) }
     }
     .sensoryFeedback(.success, trigger: isFollowed) { !$0 && $1 }
+    .onChange(of: kitchen.diary.person) { old, new in
+      // Health may answer after the page has opened.
+      if person == old { person = new }
+    }
+    .onChange(of: PersonFacts.known) { old, new in
+      if kg == old { kg = new }
+    }
+  }
+  /// Asked before losing weight, and it can be changed for as long as it matters.
+  private func care(_ diary: Diary) -> some View {
+    Section {
+      Picker(
+        "Pregnant, breastfeeding, or an eating disorder now or before",
+        selection: Binding {
+          diary.needsCare
+        } set: { new in
+          guard let new else { return }
+          withAnimation { kitchen.answer(needsCare: new, Store.shared.log) }
+        }
+      ) {
+        if diary.needsCare == nil { Text("Choose").tag(Bool?.none) }
+        Text("No").tag(Bool?.some(false))
+        Text("Yes").tag(Bool?.some(true))
+      }.tint(.primary)
+    } header: {
+      Head("heart.fill", "Before losing weight")
+    } footer: {
+      Text(
+        diary.needsCare == true
+          ? "There is no plan for losing weight, and calories are hidden. A doctor or midwife can help with food."
+          : "Eating less can do harm with any of these. The answer stays on this phone, out of the backup."
+      ).foregroundStyle(.secondary)
+    }
   }
   private func range(_ course: FoodPlan.Course, _ diary: Diary) -> ClosedRange<Double>? {
-    guard let kg = diary.kg.map({ ($0 * 2).rounded() / 2 }), let lowest = diary.lowest else {
-      return nil
-    }
+    guard let kg = diary.kg.map({ ($0 * 2).rounded() / 2 }),
+      let lowest = diary.lowest(course, at: .now)
+    else { return nil }
     return course == .lose
       ? min(lowest, kg - 0.5)...(kg - 0.5) : max(lowest, kg + 0.5)...max(lowest, kg) + 30
   }
@@ -138,9 +181,13 @@ struct FoodPlanForm: View {
         : "The plan needs height and date of birth."
     }
     if !person.isAdult(at: .now) { return "The plan is for those who are 18 or older." }
-    return course == .lose && !diary.canLose
-      ? "This is close to underweight, so there is no plan for losing more."
-      : "The plan could not be calculated from this."
+    guard course == .lose, !diary.canLose(at: .now) else {
+      return "The plan could not be calculated from this."
+    }
+    if diary.needsCare == true { return "Keep weight and gain weight can still be chosen." }
+    return person.isOlder(at: .now)
+      ? "From 65 years, losing more from this weight can do harm, so there is no plan for it."
+      : "This is close to underweight, so there is no plan for losing more."
   }
   private func day(_ plan: FoodPlan, _ diary: Diary) -> some View {
     Section {
@@ -155,10 +202,12 @@ struct FoodPlanForm: View {
         Balance(eaten: plan.kcal, burned: plan.burned, pace: plan.pace).listRowSeparator(.hidden)
       }
       if Shown.nutrients.isOn {
-        LabeledContent("Protein", value: "\(plan.protein) g")
-        LabeledContent("Carbohydrate", value: "\(plan.carbs) g")
-        LabeledContent("Fat", value: "\(plan.fat) g")
-        LabeledContent("Fibre", value: "\(plan.fibre) g")
+        Group {
+          LabeledContent("Protein", value: "\(plan.protein) g")
+          LabeledContent("Carbohydrate", value: "\(plan.carbs) g")
+          LabeledContent("Fat", value: "\(plan.fat) g")
+          LabeledContent("Fibre", value: "\(plan.fibre) g")
+        }.labeledContentStyle(GreyValue())
       }
     } header: {
       Head("fork.knife", "Each day")
@@ -168,7 +217,7 @@ struct FoodPlanForm: View {
           plan.isLearned
             ? "Burned is learned from the food and the weight."
             : "Burned is an estimate, and can be some hundred kcal wrong. It is corrected after two to three weeks with food and weight."
-        )
+        ).foregroundStyle(.secondary)
       }
     }
   }
@@ -187,6 +236,7 @@ struct FoodPlanForm: View {
       Button {
         withAnimation {
           old = kitchen.diary
+          person.settle()
           kitchen.follow(plan, person, kg: kg == PersonFacts.known ? nil : kg)
           kg = PersonFacts.known
         }
@@ -212,6 +262,7 @@ struct PersonFacts: View {
   @State private var isEmpty = false
   @State private var isFilling = false
   static var known: Double? { Kitchen.shared.diary.kg.map { ($0 * 10).rounded() / 10 } }
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     Section {
       if Health.isThere {
@@ -221,9 +272,9 @@ struct PersonFacts: View {
       }
       // Without the weight the plan asks for it once, as none can be made from nothing.
       if Shown.weight.isOn || Self.known == nil {
-        LabeledContent("Weight") { number("kg", $kg) }
+        LabeledContent("Weight") { number("kg", $kg) }.labeledContentStyle(GreyValue())
       }
-      LabeledContent("Height") { number("cm", $person.height) }
+      LabeledContent("Height") { number("cm", $person.height) }.labeledContentStyle(GreyValue())
       if let birth = person.birth {
         DatePicker(
           "Born",
@@ -245,12 +296,11 @@ struct PersonFacts: View {
         Text("Female").tag(Person.Sex?.some(.female))
         Text("Male").tag(Person.Sex?.some(.male))
       }
-      Picker("Activity", selection: $person.activity) {
-        Text("From steps and training").tag(Person.Activity?.none)
-        Text("Mostly sitting").tag(Person.Activity?.some(.inactive))
-        Text("Some walking").tag(Person.Activity?.some(.low))
-        Text("Active").tag(Person.Activity?.some(.active))
-        Text("Very active").tag(Person.Activity?.some(.very))
+      // A menu shows its choice on one line, and this one is long.
+      if size.isAccessibilitySize {
+        activity.pickerStyle(.navigationLink)
+      } else {
+        activity
       }
     } header: {
       Head("person.fill", "You")
@@ -258,9 +308,10 @@ struct PersonFacts: View {
       if isEmpty {
         Text(
           "Apple Health gave nothing new. What it may share is in Settings, under Privacy and Security, Health."
-        )
+        ).foregroundStyle(.secondary)
       } else if person.sex == nil {
         Text("Energy need is calculated with sex. Without it, the middle of the two is used.")
+          .foregroundStyle(.secondary)
       }
     }.tint(.primary)
   }
@@ -284,6 +335,15 @@ struct PersonFacts: View {
       isEmpty = person == before && kg == was
     }
   }
+  private var activity: some View {
+    Picker("Activity", selection: $person.activity) {
+      Text("From steps and training").tag(Person.Activity?.none)
+      Text("Mostly sitting").tag(Person.Activity?.some(.inactive))
+      Text("Some walking").tag(Person.Activity?.some(.low))
+      Text("Active").tag(Person.Activity?.some(.active))
+      Text("Very active").tag(Person.Activity?.some(.very))
+    }
+  }
 }
 
 /// How the plan is made, and the research behind each part.
@@ -295,9 +355,9 @@ struct FoodStudies: View {
       } footer: {
         Text(
           "The limits for steps, whole days and how much the plan may change at once are the app's own judgement."
-        )
+        ).foregroundStyle(.secondary)
       }
-      Section("Food") {
+      Section {
         Link(destination: URL(string: "https://www.matvaretabellen.no")!) {
           source(
             "Matvaretabellen \(String(Kitchen.shared.year))",
@@ -308,6 +368,8 @@ struct FoodStudies: View {
             "Open Food Facts",
             "Products by barcode. Open Database License, and CC BY-SA for the pictures.")
         }
+      } header: {
+        Text("Food").foregroundStyle(.secondary)
       }
     }
     .navigationTitle("What it rests on").navigationBarTitleDisplayMode(.inline)
@@ -348,16 +410,46 @@ extension Study {
       "Nordic Nutrition Recommendations, 2023", "10.6027/nord2023-003",
       "25 to 40 % of the energy from fat, and 25 to 35 g of fibre."),
     Study(
+      "Thelle and Grønbæk, 2024", "10.29219/fnr.v68.10540",
+      "For several cancers, no amount of alcohol is known to be safe."),
+    Study(
+      "Wang and others, 2024", "10.3390/nu16213665",
+      "Creatine with lifting gives men under 50 more strength. Few women have been studied."),
+    Study(
       "Ding and others, 2025", "10.1016/s2468-2667(25)00164-1",
       "Most of what steps give comes by 7 000 a day."),
     Study(
       "Craven and others, 2022", "10.1007/s40279-022-01706-y",
       "Too little sleep makes the next session worse."),
     Study(
+      "Huang and others, 2020", "10.1016/j.jacc.2019.12.054",
+      "A bedtime that moves a lot goes with more heart disease. It may not be the cause."),
+    Study(
+      "WHO, 2020", "10.1136/bjsports-2020-102955",
+      "150 to 300 easy minutes of cardio a week, or half of that hard."),
+    Study(
+      "ACSM, 2026", "10.1249/mss.0000000000003897",
+      "Two sessions a week or more for each muscle build strength."),
+    Study(
       "Mifflin and others, 1990", "10.1093/ajcn/51.2.241",
-      "How much energy the body uses at rest. No plan goes under it."),
+      "How much energy the body uses at rest. No plan goes under it and what training takes."),
     Study(
       "Prado-Nóvoa and others, 2024", "10.1038/s41598-024-66767-7",
       "Formulas for energy need can miss by several hundred kcal."),
+    Study(
+      "National Academies, 2023", "10.17226/26818",
+      "How much energy the body uses in a day, by how active one is."),
+    Study(
+      "Herrmann and others, 2024", "10.1016/j.jshs.2023.10.010",
+      "Lifting takes about 3.5 times the energy of rest."),
+    Study(
+      "Turicchi and others, 2020", "10.1371/journal.pone.0232152",
+      "Weight goes up and down through the week, so a few weighings say little."),
+    Study(
+      "Burrows and others, 2019", "10.3389/fendo.2019.00850",
+      "Most people write down less food than they eat."),
+    Study(
+      "Winter and others, 2014", "10.3945/ajcn.113.068122",
+      "From 65 years, the risk is higher with a body mass index under 23."),
   ]
 }

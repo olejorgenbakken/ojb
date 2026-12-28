@@ -44,6 +44,7 @@ RECOVERY
 - How rested each muscle is, and when an easy week is planned
 - Sleep and pulse from Health, when that is allowed
 - Pain lowers the weight or leaves the exercise out for seven days
+- A body that dresses for the season and the weather, and rarely stands still
 
 APPLE WATCH
 
@@ -51,6 +52,7 @@ APPLE WATCH
 - Counts repetitions in most exercises where the hands move
 - Shows what is left to eat today, from the food logged on iPhone
 - Each session is saved in Health as a workout
+- A session, progress in an exercise or a whole month can be shared as a picture, on a photo when wanted
 
 PRIVACY
 

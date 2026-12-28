@@ -3,15 +3,89 @@ import Foundation
 /// A set that is done.
 nonisolated struct Done: Codable, Hashable, Sendable {
   var kg: Double, reps: Int
-  /// Repetitions that were left. Four means four or more.
-  var left: Int
+  /// What `left` is in the file. An older version cannot read the log without a number, and 0 makes
+  /// it keep the weight.
+  private var fileLeft: Int
+  private var isLeftUnknown: Bool?
   var at: Date
   var isWarmup = false
   /// What the watch felt, when it counted the set.
   var felt: Felt?
+  var id: UUID?
+  var revision: UUID?
+  var ancestors: [String]?
+  var machine: Apparatus?
+  var enteredWeight: Double?
+  var unit: WeightUnit?
+  var alternatives: [Done]?
+  var isRemoved: Bool?
+
+  private enum CodingKeys: String, CodingKey {
+    case kg, reps, isLeftUnknown, at, isWarmup, felt, id, revision, ancestors, machine
+    case enteredWeight, unit, alternatives, isRemoved
+    case fileLeft = "left"
+  }
+
+  init(
+    kg: Double, reps: Int, left: Int?, at: Date, isWarmup: Bool = false, felt: Felt? = nil,
+    id: UUID? = nil, revision: UUID? = nil, machine: Apparatus? = nil,
+    enteredWeight: Double? = nil, unit: WeightUnit? = nil
+  ) {
+    (self.kg, self.reps, self.at, self.isWarmup, self.felt) = (kg, reps, at, isWarmup, felt)
+    (self.id, self.revision, self.machine) = (id, revision, machine)
+    (self.enteredWeight, self.unit) = (enteredWeight, unit)
+    (fileLeft, isLeftUnknown) = (left ?? 0, left == nil ? true : nil)
+  }
+
+  /// Repetitions that were left. Four means four or more, and nil that it was not answered.
+  var left: Int? {
+    get { isLeftUnknown == true ? nil : fileLeft }
+    set { (fileLeft, isLeftUnknown) = (newValue ?? 0, newValue == nil ? true : nil) }
+  }
+  /// The repetitions that are sure to have been possible.
+  var able: Int { reps + (left ?? 0) }
+  var key: String { id?.uuidString ?? "legacy-\(at.timeIntervalSince1970)" }
+  var version: String {
+    revision?.uuidString
+      ?? "\(kg)-\(reps)-\(left.map(String.init) ?? "unknown")-\(isWarmup)-\(machine?.id.uuidString ?? "")-\(isRemoved == true)"
+  }
+
+  /// `body` is what is lifted besides the weight, so the lighter set is found without a weight too.
+  func merged(with other: Done, body: Double = 0) -> Done {
+    func rank(_ set: Done) -> (Double, Int, String) {
+      return (set.strength + body * (1 + Double(set.able) / 30), set.able, set.version)
+    }
+    let all = (alternatives ?? [self]) + (other.alternatives ?? [other])
+    let unique = Dictionary(all.map { ($0.version, $0) }, uniquingKeysWith: { first, _ in first })
+    let kept = unique.values.filter { candidate in
+      !unique.values.contains { ($0.ancestors ?? []).contains(candidate.version) }
+    }.sorted { $0.version < $1.version }
+    guard
+      var result = kept.filter({ $0.isRemoved != true }).min(by: { rank($0) < rank($1) })
+        ?? kept.first
+    else { preconditionFailure("A set merge must retain a version") }
+    result.alternatives =
+      kept.count > 1
+      ? kept.map {
+        var version = $0
+        version.alternatives = nil
+        return version
+      } : nil
+    return result
+  }
+  mutating func revise(kg: Double, reps: Int, left: Int?, value: Double, unit: WeightUnit) {
+    ancestors = Array(
+      Set(
+        (ancestors ?? []) + [version]
+          + (alternatives ?? []).flatMap { ($0.ancestors ?? []) + [$0.version] })
+    ).sorted()
+    revision = UUID()
+    (self.kg, self.reps, self.left, enteredWeight, self.unit) = (kg, reps, left, value, unit)
+    alternatives = nil
+  }
 
   /// The most that could have been lifted once: Epley's formula, with those left counted as done.
-  var strength: Double { kg * (1 + Double(reps + left) / 30) }
+  var strength: Double { kg * (1 + Double(able) / 30) }
 }
 
 /// A set to do, and why it is that one.
@@ -35,7 +109,18 @@ nonisolated struct Exposure: Sendable {
   var way: Way?
   /// The heaviest there was, when that is what was lifted. It says little about how much is possible.
   var limit: Double?
-  var strength: Double { sets.map(\.strength).max() ?? 0 }
+  /// What is lifted besides the weight, when that is one's own body.
+  var body = 0.0
+  /// Whether strength is only from the repetitions that were done, as when what was left is unknown.
+  /// It is then the least it can be.
+  var isFromRepsDone = false
+  var isLeftUnknown: Bool { sets.contains { $0.left == nil } }
+  var strength: Double {
+    let isDone = isFromRepsDone || isLeftUnknown
+    return sets.map { ($0.kg + body) * (1 + Double(isDone ? $0.reps : $0.able) / 30) }.max() ?? 0
+  }
+  /// The strength as it is shown: kilos lifted once, or repetitions without a weight.
+  var best: Double { body > 0 ? 30 * (strength / body - 1) : strength }
 }
 
 /// Decides the next set from the ones before it. Double progression, steered by repetitions left:
@@ -45,6 +130,9 @@ nonisolated enum Coach {
   static let aim = 2
   /// The share of what can be lifted once that is lifted fast.
   static let speed = 0.5
+  /// How much over the best one that counted a new best must be. Less can come from changing pounds
+  /// to kilos, and small steps add up. The limit is our own.
+  private static let better = 1.005
   private static let day: TimeInterval = 86_400
 
   /// The first set today. `history` is oldest first, and holds only sets that were hard.
@@ -54,7 +142,9 @@ nonisolated enum Coach {
     // Light weights on a journey do not count once there are heavier ones again.
     let free = history.filter { ($0.limit ?? .infinity) >= lift.heaviest }
     var target = begin(lift, free.isEmpty ? history : free, now: now, isEasy: isEasy, guess: guess)
-    guard lift.weights != nil, target.kg != lift.round(target.kg) else { return target }
+    guard lift.way != .stretch, lift.weights != nil, target.kg != lift.round(target.kg) else {
+      return target
+    }
     let kg = lift.round(target.kg)
     // What is missing in weight is made up for in repetitions.
     let able = reps(at: kg, target.kg * (1 + Double(target.reps + aim) / 30))
@@ -88,32 +178,35 @@ nonisolated enum Coach {
       return Target(kg: lift.round(guess ?? lift.opening), reps: high, reason: .first)
     }
     let kg = last.sets.map(\.kg).max()!
-    let sets = last.sets.filter { $0.kg == kg }
+    let sets = last.sets.filter { abs($0.kg - kg) <= 0.05 }
     let isOther = last.way != lift.way || lift.way == .fast
     if isEasy, !isOther { return Target(kg: lift.round(kg * 0.9), reps: low, reason: .easy) }
     if !isOther, now.timeIntervalSince(last.date) > 21 * day {
       return Target(kg: lift.round(kg * 0.9), reps: low, reason: .away)
     }
     let reps = sets.map(\.reps).min()!
-    let left = sets.map(\.left).min()!
-    let strength = sets.map(\.strength).min()!
+    let strength = sets.map(lift.strength).min()!
     // The best set was done fresh, so it says most about what can be lifted once.
-    let most = sets.map(\.strength).max()!
+    let most = sets.map(lift.strength).max()!
     if lift.way == .fast {
-      return Target(kg: lift.round(most * speed), reps: high, reason: .fast)
+      return Target(kg: lift.round(max(0, most * speed - lift.body)), reps: high, reason: .fast)
     }
     if last.way != lift.way {
       // The same strength in other repetitions. Rounded down, since the formula is only an average.
-      let able = most / (1 + Double(high + aim) / 30)
+      let able = most / (1 + Double(high + aim) / 30) - lift.body
       let kg = max(lift.lightest, (able / lift.step + 0.001).rounded(.down) * lift.step)
       return Target(kg: kg, reps: high, reason: .newWay)
     }
+    let known = sets.compactMap(\.left)
+    guard known.count == sets.count, let left = known.min() else {
+      return settledFromRepsDone(lift, sets, at: kg)
+    }
     if left >= 4 || (reps >= high && left >= 1) {
-      let more = min(kg + lift.step, max(kg, lift.heaviest))
+      let more = lift.growsInReps(at: kg) ? kg : min(kg + lift.step, max(kg, lift.heaviest))
       guard more > kg else {
         return Target(kg: kg, reps: min(reps + 1, max(Self.most, reps)), reason: .moreReps)
       }
-      let able = self.reps(at: more, strength)
+      let able = self.reps(at: more + lift.body, strength)
       // Two kilos more is a lot on a light dumbbell, so then the repetitions go on.
       guard able >= low || kg == 0 else { return Target(kg: kg, reps: reps + 1, reason: .moreReps) }
       return Target(kg: more, reps: min(max(able, low), high), reason: .up(more - kg))
@@ -126,40 +219,99 @@ nonisolated enum Coach {
     }
     return left >= aim
       ? Target(kg: kg, reps: min(reps + 1, max(high, reps)), reason: .moreReps)
-      : Target(kg: kg, reps: min(max(reps, low), high), reason: .same)
+      : Target(
+        kg: kg, reps: min(max(reps, low), lift.growsInReps(at: kg) ? max(high, reps) : high),
+        reason: .same)
+  }
+
+  /// The next time, when it is not known how many were left. Only what was done counts, and the next
+  /// time is taken to be about as hard. The limits are our own.
+  private static func settledFromRepsDone(_ lift: Lift, _ sets: [Done], at kg: Double) -> Target {
+    let low = lift.reps.lowerBound
+    let high = lift.reps.upperBound
+    let least = sets.map(\.reps).min()!
+    if least >= high {
+      let more = lift.growsInReps(at: kg) ? kg : min(kg + lift.step, max(kg, lift.heaviest))
+      let able = repsDone(at: more + lift.body, as: least, at: kg + lift.body)
+      guard more > kg, able >= low || kg == 0 else {
+        return Target(kg: kg, reps: min(least + 1, max(most, least)), reason: .moreReps)
+      }
+      return Target(kg: more, reps: min(max(able, low), high), reason: .up(more - kg))
+    }
+    if sets.allSatisfy({ $0.reps < low }) {
+      let less = down(lift, from: kg)
+      if less < kg { return Target(kg: less, reps: low, reason: .down(kg - less)) }
+    }
+    return least < low
+      ? Target(kg: kg, reps: low, reason: .same)
+      : Target(kg: kg, reps: least + 1, reason: .moreReps)
+  }
+
+  /// The next set today, when it is not known how many were left.
+  private static func nextFromRepsDone(_ lift: Lift, after done: Done) -> Target {
+    let low = lift.reps.lowerBound
+    let high = lift.reps.upperBound
+    // So many over the range shows that the range would have left enough.
+    if done.reps >= high + aim, !lift.growsInReps(at: done.kg) {
+      let more = min(done.kg + lift.step, max(done.kg, lift.heaviest))
+      let able = repsDone(at: more + lift.body, as: done.reps, at: done.kg + lift.body)
+      if more > done.kg, able >= low || done.kg == 0 {
+        return Target(kg: more, reps: min(max(able, low), high), reason: .up(more - done.kg))
+      }
+      return Target(kg: done.kg, reps: min(done.reps, max(most, high)), reason: .same)
+    }
+    if done.reps <= low - 2 {
+      let less = down(lift, from: done.kg)
+      if less < done.kg { return Target(kg: less, reps: low, reason: .down(done.kg - less)) }
+    }
+    let top = lift.growsInReps(at: done.kg) ? max(high, done.reps) : high
+    return Target(kg: done.kg, reps: min(max(done.reps, low), top), reason: .same)
   }
 
   /// The next set today, after one that is done.
   static func next(_ lift: Lift, after done: Done, isFirst: Bool = false) -> Target {
     let low = lift.reps.lowerBound
     let high = lift.reps.upperBound
-    let able = done.reps + done.left - aim
     // Speed and stretching are not driven by how many were left.
     if lift.way == .fast { return Target(kg: done.kg, reps: high, reason: .fast) }
     if lift.way == .stretch { return Target(kg: 0, reps: high, reason: .hold) }
-    if done.left >= 4 {
+    guard let left = done.left else { return nextFromRepsDone(lift, after: done) }
+    let able = done.reps + left - aim
+    if left >= 4 {
       // Nothing is known the first time, so it goes faster towards what is right.
       let kg = lift.round(isFirst ? max(done.kg * 1.15, done.kg + lift.step) : done.kg + lift.step)
-      let more = min(kg > done.kg ? kg : done.kg + lift.step, max(done.kg, lift.heaviest))
+      let more =
+        lift.growsInReps(at: done.kg)
+        ? done.kg : min(kg > done.kg ? kg : done.kg + lift.step, max(done.kg, lift.heaviest))
       guard more > done.kg else {
         return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
       }
+      // Four left means four or more, so only a step this large is stopped.
+      if done.kg > 0, more > done.kg * 1.34, reps(at: more + lift.body, lift.strength(done)) < low {
+        return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
+      }
       return Target(
-        kg: more, reps: isFirst ? high : min(max(reps(at: more, done.strength), low), high),
+        kg: more,
+        reps: isFirst ? high : min(max(reps(at: more + lift.body, lift.strength(done)), low), high),
         reason: .up(more - done.kg))
     }
     if able < low - 1 {
-      let less = down(lift, from: done.kg, able: done.reps + done.left, done.strength)
+      let less = down(lift, from: done.kg, able: done.reps + left, lift.strength(done))
       if less < done.kg { return Target(kg: less, reps: low, reason: .down(done.kg - less)) }
     }
-    return Target(kg: done.kg, reps: min(max(able, low), high), reason: .same)
+    let top = lift.growsInReps(at: done.kg) ? max(high, done.reps) : high
+    return Target(kg: done.kg, reps: min(max(able, low), top), reason: .same)
   }
 
   /// One step when it was nearly right, and straight to the right weight when it was far off.
   private static func down(_ lift: Lift, from kg: Double, able: Int, _ strength: Double) -> Double {
     let low = lift.reps.lowerBound
-    let step = min(kg - lift.step, kg * 0.95)
-    return lift.round(able < low - 2 ? min(step, strength / (1 + Double(low + aim) / 30)) : step)
+    let step = down(lift, from: kg)
+    return able < low - 2
+      ? lift.round(min(step, strength / (1 + Double(low + aim) / 30) - lift.body)) : step
+  }
+  private static func down(_ lift: Lift, from kg: Double) -> Double {
+    lift.round(min(kg - lift.step, kg * 0.95))
   }
 
   /// Lighter sets before a heavy one. They are not counted.
@@ -181,14 +333,24 @@ nonisolated enum Coach {
     return Int((30 * (strength / kg - 1)).rounded(.down)) - aim
   }
 
+  /// Repetitions at another weight that are as hard as the ones that were done.
+  private static func repsDone(at kg: Double, as reps: Int, at old: Double) -> Int {
+    guard kg > 0 else { return 0 }
+    return Int((30 * (old * (1 + Double(reps) / 30) / kg - 1)).rounded(.down))
+  }
+
   /// No better for three weeks, and tried at least three times in them. Fewer is only chance, and
   /// while losing weight it is good to be as strong as before.
   static func standsStill(_ history: [Exposure]) -> Bool {
     let known = history.filter { !$0.isEasy }
-    guard let last = known.last, let best = known.map(\.strength).max(), best > 0,
-      let at = known.firstIndex(where: { $0.strength == best })
-    else { return false }
-    return known.count - 1 - at >= 3 && last.date.timeIntervalSince(known[at].date) >= 21 * day
+    guard let last = known.last else { return false }
+    var at = 0
+    for index in known.indices {
+      let two = [known[at], known[index]].comparable
+      if two[1].strength > two[0].strength * better { at = index }
+    }
+    return known[at].strength > 0 && known.count - 1 - at >= 3
+      && last.date.timeIntervalSince(known[at].date) >= 21 * day
   }
 
   /// Several exercises are weaker at once, which is tiredness and not one bad day.
@@ -198,7 +360,7 @@ nonisolated enum Coach {
       return false
     }
     let changes = histories.compactMap { history -> Double? in
-      let known = history.filter { !$0.isEasy }.suffix(3).map(\.strength)
+      let known = history.filter { !$0.isEasy }.suffix(3).comparable.map(\.strength)
       guard known.count == 3, now.timeIntervalSince(history.last!.date) < 10 * day else {
         return nil
       }

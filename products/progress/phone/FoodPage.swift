@@ -87,7 +87,7 @@ struct Food: View {
   /// Said only when the food takes the body another way than the training needs.
   private var fits: Label<Text, Image>? {
     guard Shown.food.isOn, Shown.weight.isOn, let plan = kitchen.diary.plan else { return nil }
-    let better = kitchen.diary.suggested(for: Store.shared.log.aim.goal)
+    let better = kitchen.diary.suggested(for: Store.shared.log.aim.goal, at: .now)
     return switch (plan.course, better) {
     case (.lose, .gain):
       Label(
@@ -280,7 +280,7 @@ private struct FoodWeek: View {
       .chartYAxis {
         if !size.isAccessibilitySize {
           AxisMarks(values: .automatic(desiredCount: 3)) {
-            AxisValueLabel().font(.sans(12, .caption))
+            AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
           }
         }
       }
@@ -291,6 +291,7 @@ private struct FoodWeek: View {
               Text(date, format: .dateTime.weekday(.narrow))
                 .font(.sans(12, .caption))
                 .fontWeight(Calendar.current.isDateInToday(date) ? .semibold : .regular)
+                .foregroundStyle(Color.grey)
             }
           }
         }

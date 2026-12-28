@@ -17,6 +17,11 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// Set while the weight is not followed. The plan then keeps it, whatever was chosen, and what
   /// was chosen comes back after.
   var isKept: Bool?
+  /// Pregnant, breastfeeding, or an eating disorder now or before. Nothing until it is answered.
+  /// It is kept apart from the file, as a backup may not hold it.
+  var needsCare: Bool?
+  /// The version of each bite that was logged on this device. The others may have come from Health.
+  private(set) var own: [UUID: Date] = [:]
   static let day: TimeInterval = 86_400
 
   /// The plan that is followed now.
@@ -39,6 +44,25 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     }
     let at = bites.lastIndex { $0.at <= bite.at }.map { $0 + 1 } ?? 0
     bites.insert(bite, at: at)
+  }
+  /// Logs or changes what was eaten, on this device. What came from Health stays from there, also
+  /// when it is changed here.
+  mutating func put(_ new: [Bite], at now: Date) {
+    let known = Set(bites.map(\.id)).subtracting(own.keys)
+    for var bite in new {
+      bite.changed = now
+      log(bite)
+      if !known.contains(bite.id) { own[bite.id] = now }
+    }
+    own = own.filter { $0.value > now - 60 * Self.day }
+  }
+  /// Only what was logged on this device, for what may not show anything from Health. The plan is
+  /// left out too, as it is made from the weight and the person.
+  var apart: Self {
+    var apart = Self()
+    apart.bites = bites.filter { own[$0.id] == $0.changed }
+    (apart.foods, apart.dishes, apart.servings, apart.own) = (foods, dishes, servings, own)
+    return apart
   }
   func eaten(on date: Date) -> [Bite] {
     bites.filter { !$0.isGone && Calendar.current.isDate($0.at, inSameDayAs: date) }
@@ -149,7 +173,7 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   }
   var kg: Double? { trend.last?.value }
   /// Kilos a day, as the straight line that fits best. Four weighings over ten days are the least.
-  func slope(from: Date, to: Date) -> Double? {
+  func slope(from: Date, to: Date) -> (perDay: Double, error: Double)? {
     let all = weighings.filter { $0.at >= from && $0.at <= to }
     guard all.count >= 4, let first = all.first?.at, let last = all.last?.at,
       last.timeIntervalSince(first) >= 10 * Self.day
@@ -162,10 +186,18 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
       up += (day - x) * (one.kg - y)
       down += (day - x) * (day - x)
     }
-    return up / down
+    let left = zip(days, all).reduce(0) { sum, one in
+      let off = one.1.kg - y - (one.0 - x) * up / down
+      return sum + off * off
+    }
+    // Few weighings can lie on a line by chance, so 0.6 kg of water and food counts as four more.
+    let noise = (left + 4 * 0.6 * 0.6) / Double(all.count + 2)
+    return (up / down, (noise / down).squareRoot())
   }
-  /// Kilos a week, over the last three weeks.
-  func pace(at now: Date) -> Double? { slope(from: now - 21 * Self.day, to: now).map { $0 * 7 } }
+  /// Kilos a week, over the last four weeks.
+  func pace(at now: Date) -> Double? {
+    slope(from: now - 28 * Self.day, to: now).map { $0.perDay * 7 }
+  }
   /// When the goal is reached if it goes on as it does, or as planned until that is known.
   func arrival(at now: Date) -> Date? {
     guard let plan, let goal = plan.goal, let kg else { return nil }
@@ -189,10 +221,12 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   }
 
   /// What goes in the file. A backup takes the file to iCloud, where Apple does not allow what was
-  /// read from Health, so those weighings are left out and read again.
+  /// read from Health, so that is left out and read again.
   var kept: Self {
     var kept = self
     kept.weighings.removeAll(where: \.isFromHealth)
+    kept.person = person.kept
+    kept.needsCare = nil
     return kept
   }
 
@@ -218,6 +252,6 @@ nonisolated extension Diary {
       weighings: try read(.weighings, []), foods: try read(.foods, []),
       dishes: try read(.dishes, []), servings: try read(.servings, [:]),
       chosen: try all.decodeIfPresent(FoodPlan.self, forKey: .chosen),
-      shifts: try read(.shifts, []))
+      shifts: try read(.shifts, []), own: try read(.own, [:]))
   }
 }

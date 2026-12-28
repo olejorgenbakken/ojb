@@ -10,6 +10,18 @@ import simd
 #endif
 
 typealias V3 = SIMD3<Float>
+extension Ink {
+  /// Red, green and blue as seen, from none to all.
+  var parts: V3 {
+    var (r, g, b, a) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
+    #if canImport(UIKit)
+      getRed(&r, green: &g, blue: &b, alpha: &a)
+    #else
+      usingColorSpace(.sRGB)!.getRed(&r, green: &g, blue: &b, alpha: &a)
+    #endif
+    return V3(Float(r), Float(g), Float(b))
+  }
+}
 typealias Turn = simd_quatf
 
 /// The one body in the app: a skin, the bones that move it, and a map of which muscle is where.
@@ -32,8 +44,10 @@ final class Body {
   var done: Move?
   private var owned: [String] = []
   private let material = SCNMaterial()
-  private var points: [V3] = [], places: [SIMD2<Float>] = [], pulls: [SIMD4<Float>] = [],
+  private var left: Float = 0
+  private(set) var points: [V3] = [], normals: [V3] = [], pulls: [SIMD4<Float>] = [],
     pullers: [SIMD4<UInt8>] = []
+  private var places: [SIMD2<Float>] = []
   private(set) var faces: [UInt32] = []
   /// How thick the left leg is all the way around, from the line between its joints: eight rings
   /// from the top of the bone to its end, sixteen directions each, the first one straight ahead.
@@ -86,6 +100,8 @@ final class Body {
       func f(_ i: Int) -> Float { raw.loadUnaligned(fromByteOffset: 8 + i * 4, as: Float.self) }
       for i in 0..<count {
         points.append(V3(f(i * 3), f(i * 3 + 1), f(i * 3 + 2)))
+        let n = count * 3 + i * 3
+        normals.append(V3(f(n), f(n + 1), f(n + 2)))
         places.append(.init(f(count * 6 + i * 2), f(count * 6 + i * 2 + 1)))
         let w = count * 8 + i * 4
         pulls.append(.init(f(w), f(w + 1), f(w + 2), f(w + 3)))
@@ -130,38 +146,49 @@ final class Body {
     material.normal.mipFilter = .linear
     material.ambientOcclusion.contents = Self.furrows
     material.diffuse.mipFilter = .linear
+    // The skin does not shine, so the place for that holds the colours it had before.
+    material.emission.mipFilter = .linear
+    material.shaderModifiers = [
+      .surface: """
+      #pragma arguments
+      float left;
+      #pragma body
+      _surface.diffuse = mix(_surface.diffuse, _surface.emission, left);
+      _surface.emission = float4(0);
+      """
+    ]
     skin.materials = [material]
     let node = SCNNode(geometry: skin)
     node.name = "skin"
-    node.skinner = SCNSkinner(
-      baseGeometry: skin, bones: order.map { bones[$0]! },
+    node.skinner = bind(skin, weights, indices)
+    root.addChildNode(node)
+    paint([:])
+    fade(0)
+  }
+
+  /// Lets the bones move something that is shaped after the body.
+  func bind(_ shape: SCNGeometry, _ weights: SCNGeometrySource, _ indices: SCNGeometrySource)
+    -> SCNSkinner
+  {
+    let skinner = SCNSkinner(
+      baseGeometry: shape, bones: order.map { bones[$0]! },
       boneInverseBindTransforms: order.map {
         let place = rest[$0]!
         return NSValue(
           scnMatrix4: SCNMatrix4MakeTranslation(.init(-place.x), .init(-place.y), .init(-place.z)))
       }, boneWeights: weights, boneIndices: indices)
-    node.skinner!.skeleton = bones["hips"]
-    root.addChildNode(node)
-    paint([:])
+    skinner.skeleton = bones["hips"]
+    return skinner
   }
 
   /// Colours the muscles on the skin itself. The colour gives way towards the edge of each muscle.
   func paint(_ colours: [String: Ink], edge: Swift.Set<String> = [], dark: Bool = true) {
-    func parts(_ ink: Ink) -> V3 {
-      var (r, g, b, a) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
-      #if canImport(UIKit)
-        ink.getRed(&r, green: &g, blue: &b, alpha: &a)
-      #else
-        ink.usingColorSpace(.sRGB)!.getRed(&r, green: &g, blue: &b, alpha: &a)
-      #endif
-      return V3(Float(r), Float(g), Float(b)) * 255
-    }
-    let skin = parts(Ink(white: dark ? 0.62 : 0.66, alpha: 1))
+    let skin = Ink(white: dark ? 0.62 : 0.66, alpha: 1).parts * 255
     // The low bits say which muscle, bit 6 says the left side.
     let table = (0..<128).map { i -> V3? in
       guard i & 63 < Self.muscles.count else { return nil }
       let name = Self.muscles[i & 63]
-      return (colours[name] ?? colours[(i & 64 > 0 ? "left " : "right ") + name]).map(parts)
+      return (colours[name] ?? colours[(i & 64 > 0 ? "left " : "right ") + name]).map { $0.parts * 255 }
     }
     let edges = (0..<128).map {
       $0 & 63 < Self.muscles.count && edge.contains(Self.muscles[$0 & 63])
@@ -178,6 +205,16 @@ final class Body {
       if edges[i], inner < 0.42 { ink = line } else { ink *= 1 - 0.34 * Self.seam(deep) }
       return ink
     }
+  }
+
+  /// Remembers the colours it has, before it gets new ones. Halfway it keeps those seen the most.
+  func keep() {
+    if left < 0.5 { material.emission.contents = material.diffuse.contents }
+  }
+  /// How much is left of the colours it had before.
+  func fade(_ left: Float) {
+    self.left = left
+    material.setValue(left, forKey: "left")
   }
 
   private static func picture(_ ink: (Int, Int, Int) -> V3) -> CGImage {

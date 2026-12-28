@@ -4,16 +4,20 @@ import HealthKit
 /// tell each other what was eaten.
 enum Health {
   /// Each is asked for when it is first needed.
-  enum Part { case facts, recovery, food, weight }
+  enum Part { case facts, recovery, cardio, food, weight }
   struct Body {
     /// Hours a night.
     var sleep = Vital()
+    /// When the nights began, in hours after six in the evening.
+    var bed = Vital()
     /// Whole days only.
     var steps = Vital()
     var pulse = Vital()
     /// In ms. One way of measuring it, never two.
     var variation = Vital()
     var isRecoveryAsked = false
+    var cardio = Cardio()
+    var isCardioAsked = false
   }
   /// Off in a build that does not say why it needs Health, since asking there ends the app.
   static let isThere =
@@ -52,6 +56,13 @@ enum Health {
     (HKQuantityType(.dietaryIodine), .iodine, 1), (HKQuantityType(.dietarySelenium), .selenium, 1),
   ]
   private static let weight = HKQuantityType(.bodyMass)
+  private static let fitness = HKQuantityType(.vo2Max)
+
+  /// What is known about the person.
+  private static let about: Set<HKObjectType> = [
+    HKQuantityType(.height), HKCharacteristicType(.biologicalSex),
+    HKCharacteristicType(.dateOfBirth),
+  ]
 
   // MARK: Access
 
@@ -63,11 +74,7 @@ enum Health {
         // What is turned off is neither asked for nor read.
         // Only the food needs the height, the sex and the age.
         Set(Shown.weight.isOn ? [weight] : []).union([HKQuantityType(.stepCount)]).union(
-          Shown.food.isOn
-            ? [
-              HKQuantityType(.height), HKCharacteristicType(.biologicalSex),
-              HKCharacteristicType(.dateOfBirth),
-            ] : [])
+          Shown.food.isOn ? about : [])
       )
     case .recovery:
       (
@@ -77,6 +84,7 @@ enum Health {
           HKQuantityType(.heartRateVariabilitySDNN), HKQuantityType(.heartRateVariabilityRMSSD),
         ]
       )
+    case .cardio: ([], [HKObjectType.workoutType(), fitness])
     case .food: (Set(eaten.map(\.0) + more.map(\.0)), Set(eaten.map(\.0)))
     case .weight: ([weight], [weight])
     }
@@ -106,6 +114,9 @@ enum Health {
 
   // MARK: The person
 
+  static func isPersonAsked() async throws -> Bool {
+    try await store.statusForAuthorizationRequest(toShare: [], read: about) == .unnecessary
+  }
   static func person() async throws -> Person {
     var person = Person()
     person.sex =
@@ -157,10 +168,12 @@ enum Health {
     if try await isAsked(.stepCount) {
       body.steps = try await days(.stepCount, .cumulativeSum, .count()) { $0.sumQuantity() }
     }
+    body.isCardioAsked = try await isAsked(.cardio)
+    if body.isCardioAsked { body.cardio = try await cardio() }
     guard Shown.recovery.isOn else { return body }
     body.isRecoveryAsked = try await isAsked(.recovery)
     guard body.isRecoveryAsked else { return body }
-    body.sleep = try await sleep()
+    (body.sleep, body.bed) = try await sleep()
     body.pulse = try await days(
       .restingHeartRate, .discreteAverage, .count().unitDivided(by: .minute())
     ) { $0.averageQuantity() }
@@ -192,9 +205,41 @@ enum Health {
         value(day).map { .init(date: day.startDate, value: $0.doubleValue(for: unit)) }
       })
   }
-  /// The hours asleep, by the day that was woken up to, for as long as patterns are looked for. Two
-  /// devices that saw the same sleep count once.
-  private static func sleep() async throws -> Vital {
+  /// Sessions that are not training for the heart and lungs. The app has the strength itself.
+  private static let still: Set<HKWorkoutActivityType> = [
+    .traditionalStrengthTraining, .functionalStrengthTraining, .coreTraining, .flexibility,
+    .preparationAndRecovery, .cooldown, .yoga, .pilates, .mindAndBody, .taiChi,
+  ]
+  private static func cardio() async throws -> Cardio {
+    let workouts = try await HKSampleQueryDescriptor(
+      predicates: [
+        .workout(HKQuery.predicateForSamples(withStart: .now - 28 * Diary.day, end: nil))
+      ], sortDescriptors: []
+    ).result(for: store)
+    let last = try await HKSampleQueryDescriptor(
+      predicates: [.quantitySample(type: fitness)],
+      sortDescriptors: [SortDescriptor(\.endDate, order: .reverse)], limit: 1
+    ).result(for: store).first
+    let perHour = HKUnit(from: "kcal/(kg*hr)")
+    return Cardio(
+      workouts.compactMap { one in
+        guard !still.contains(one.workoutActivityType),
+          !isOurs(one.sourceRevision.source.bundleIdentifier)
+        else { return nil }
+        let mets = (one.metadata?[HKMetadataKeyAverageMETs] as? HKQuantity)?
+          .doubleValue(for: perHour)
+        // No one runs at less than 6.
+        return Effort(
+          at: one.startDate, minutes: one.duration / 60,
+          mets: mets ?? (one.workoutActivityType == .running ? 6 : nil))
+      },
+      fitness: last.map {
+        .init(
+          date: $0.endDate, value: $0.quantity.doubleValue(for: HKUnit(from: "ml/(kg*min)")))
+      })
+  }
+  /// The nights for as long as patterns are looked for.
+  private static func sleep() async throws -> (Vital, Vital) {
     let today = Calendar.current.startOfDay(for: .now)
     let from = Calendar.current.date(byAdding: .day, value: -Findings.window, to: today)!
     let asleep = Set(HKCategoryValueSleepAnalysis.allAsleepValues.map(\.rawValue))
@@ -203,19 +248,17 @@ enum Health {
         .categorySample(
           type: HKCategoryType(.sleepAnalysis),
           predicate: HKQuery.predicateForSamples(withStart: from, end: nil))
-      ], sortDescriptors: [SortDescriptor(\.startDate)]
+      ], sortDescriptors: []
     ).result(for: store)
-    var hours: [Date: Double] = [:]
-    var end = Date.distantPast
-    for one in samples where asleep.contains(one.value) && one.endDate > end {
-      let start = max(end, one.startDate)
-      end = one.endDate
-      // What begins after six in the evening belongs to the next day.
-      hours[Calendar.current.startOfDay(for: one.startDate + 6 * 3600), default: 0] +=
-        start.distance(to: end) / 3600
-    }
-    return Vital(
-      days: hours.map { .init(date: $0.key, value: $0.value) }.sorted { $0.date < $1.date })
+    let nights = Vital.nights(
+      samples.filter { asleep.contains($0.value) }.map {
+        Slept(
+          from: $0.startDate, to: $0.endDate,
+          zone: ($0.metadata?[HKMetadataKeyTimeZone] as? String).flatMap {
+            TimeZone(identifier: $0)
+          })
+      })
+    return (nights.hours, nights.bed)
   }
 
   // MARK: What was eaten
@@ -317,7 +360,13 @@ enum Health {
       body.steps = days { 7600 + sin($0 * 1.7) * 2400 }
       body.pulse = days { 54 + sin($0 * 1.1) * 2 }
       body.variation = days { 62 + sin($0 * 0.9) * 8 }
+      body.bed = days { 5.2 + sin($0 * 1.3) * 0.7 }
       body.isRecoveryAsked = true
+      body.cardio = Cardio(
+        [(1, 35, 4.5), (3, 25, 8), (9, 40, 4)].compactMap {
+          Effort(at: .now - $0 * Diary.day, minutes: $1, mets: $2)
+        }, fitness: .init(date: .now - 3 * Diary.day, value: 41.2))
+      body.isCardioAsked = true
       return body
     }
   }
