@@ -100,9 +100,9 @@ nonisolated struct Findings: Hashable, Sendable {
       let high = values[values.count * 3 / 4]
       let effect = model.weights[at] / model.spreads[at] * (high - low)
       let sureness = factor.sign * model.weights[at] / model.doubt[at]
-      // 99 in 100 that it goes this way, as several are looked at over and over. One percent is
+      // Looked at after every session, so each look has to be surer than 99 in 100. One percent is
       // the least that is worth doing something about.
-      guard sureness >= 2.33, abs(effect) >= 1 else { return nil }
+      guard sureness >= 3, abs(effect) >= 1 else { return nil }
       return Finding(factor: factor, effect: abs(effect), usual: low...high, sessions: values.count)
     }.sorted { $0.effect > $1.effect }
   }

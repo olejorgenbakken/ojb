@@ -381,7 +381,13 @@ struct FoodStudies: View {
         Link(destination: URL(string: "https://world.openfoodfacts.org")!) {
           source(
             "Open Food Facts",
-            "Products by barcode. Open Database License, and CC BY-SA for the pictures.")
+            "Contains data from Open Food Facts, available under the Open Database License.")
+        }
+        Link(destination: URL(string: "https://opendatacommons.org/licenses/odbl/1-0/")!) {
+          source("Open Database License", "For Open Food Facts.")
+        }
+        Link(destination: URL(string: "https://creativecommons.org/licenses/by/4.0/")!) {
+          source("CC BY 4.0", "For Matvaretabellen.")
         }
       } header: {
         Text("Food").foregroundStyle(.secondary)
