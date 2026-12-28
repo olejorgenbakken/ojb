@@ -14,6 +14,8 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// The plan as it was accepted. The shifts after it are what the app changed.
   var chosen: FoodPlan?
   var shifts: [Shift] = []
+  /// The training goal the food follows. Nothing when it was chosen to do something else.
+  var aim: Goal?
   /// Set while the weight is not followed. The plan then keeps it, whatever was chosen, and what
   /// was chosen comes back after.
   var isKept: Bool?
@@ -82,7 +84,9 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     ) { calendar.startOfDay(for: $0.at) }
     return days.compactMap { date, bites in
       let total = bites.reduce(Nutrients()) { $0 + $1.nutrients }
-      return total.kcal >= least && Serving.all(bites).count >= 2 ? (date, total) : nil
+      // Water or another drink without energy is not a meal.
+      let meals = Serving.all(bites.filter { $0.nutrients.kcal > 0 })
+      return total.kcal >= least && meals.count >= 2 ? (date, total) : nil
     }.sorted { $0.date < $1.date }
   }
   /// A usual day in the last week. Four whole days are the least that say it.
@@ -255,6 +259,7 @@ nonisolated extension Diary {
       weighings: try read(.weighings, []), foods: try read(.foods, []),
       dishes: try read(.dishes, []), servings: try read(.servings, [:]),
       chosen: try all.decodeIfPresent(FoodPlan.self, forKey: .chosen),
-      shifts: try read(.shifts, []), own: try read(.own, [:]))
+      shifts: try read(.shifts, []), aim: try all.decodeIfPresent(Goal.self, forKey: .aim),
+      own: try read(.own, [:]))
   }
 }

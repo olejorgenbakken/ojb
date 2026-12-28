@@ -188,6 +188,9 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **A food has an icon and not a picture.** Pictures were tried and looked bad. Foods know their
   other names, and names lead to the right icon.
 - **Patterns between training and food are learned** by the app, to guide him.
+- **Targets are connected to the main training goal, and change with what the app learns.**
+  Water, macros and all other targets that make sense: "vannmål, makromål, og alle andre mål som
+  gir mening å ha er koblet til hovedmålet man setter for trening, og endrer seg dynamisk".
 - **Servings can be edited, foods can be changed after they are logged, and meals can be saved.**
 - **A food shows everything known about it**, not only the macros.
 
@@ -216,6 +219,12 @@ He was asked about these and approved them:
 
 Provisional, chosen while he was away and not confirmed by him:
 
+- Another training goal changes the food at once, without the fourteen days and the 250 kcal. The
+  goal page shows it first. It never begins or ends losing weight, and a course he chose himself
+  is kept.
+- Steps and cardio start a little over what was done the last weeks and grow to what research
+  advises. Water follows sex and today's training. These, protein and sleep are the same for
+  every goal, as research does not tie them to one, and the page says so.
 - A day counts as whole with two meals and half of what is burned.
 - Training weights never change because of heart rate variability or pulse.
 - Only a scanned product shows its pack, when its label is checked.
