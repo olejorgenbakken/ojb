@@ -492,7 +492,7 @@ extension Lift {
     "upper-back", "trapezius", "lower-back", "gluteal", "hamstring", "calves", "triceps", "neck",
   ]
   /// Shoulders are seen from both sides, so what else works decides.
-  private var seenFromBehind: Bool {
+  var seenFromBehind: Bool {
     guard main[0] == "deltoids" else { return Self.behind.contains(main[0]) }
     let telling = (main + helps).first { $0 != "deltoids" } ?? ""
     return telling != "triceps" && Self.behind.contains(telling)

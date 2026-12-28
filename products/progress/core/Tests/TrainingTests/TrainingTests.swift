@@ -661,6 +661,60 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   }
 }
 
+@Suite struct ProgressAndMonths {
+  private func workout(_ kg: Double, _ date: Date, way: Way? = nil, isEasy: Bool = false) -> Workout
+  {
+    var lift = bench
+    lift.way = way
+    let entry = Workout.Entry(
+      lift: lift, sets: 1, together: nil,
+      start: .init(kg: kg, reps: 8, isFirst: false, warmups: 0, gain: 0),
+      done: [
+        Done(kg: kg / 2, reps: 8, left: 9, at: date, isWarmup: true),
+        Done(kg: kg, reps: 8, left: 2, at: date),
+      ])
+    return Workout(
+      name: "A", plan: 0, began: date, changed: date, isEasy: isEasy, entries: [entry])
+  }
+  @Test func progressLeavesOutWhatCannotBeCompared() {
+    var log = Log()
+    log.workouts = [
+      workout(20, now - 70 * day), workout(60, now - 50 * day),
+      workout(100, now - 40 * day, way: .heavy),
+      workout(72, now - 5 * day), workout(40, now - day, isEasy: true),
+    ]
+    let times = log.progress(of: bench, until: now)
+    #expect(times.map { $0.sets.last?.kg } == [60, 72])
+    // Estimated from ten repetitions: 80 and 96.
+    #expect(times.gain == 16)
+    #expect(Array(times.prefix(1)).gain == nil)
+    // Without a weight it is repetitions, never kilos nobody lifted.
+    func pullUp(_ reps: Int, _ days: Double) -> Exposure {
+      Exposure(
+        date: now - days * day, sets: [Done(kg: 0, reps: reps, left: 2, at: now)], isEasy: false,
+        body: 70)
+    }
+    #expect([pullUp(6, 30), pullUp(9, 2)].gain == 3)
+  }
+  @Test func aMonthCountsOnlyItsOwnSets() {
+    var utc = Calendar(identifier: .gregorian)
+    utc.timeZone = .gmt
+    func at(_ month: Int, _ day: Int) -> Date {
+      utc.date(from: DateComponents(year: 2026, month: month, day: day, hour: 12))!
+    }
+    var log = Log()
+    log.workouts = [workout(60, at(8, 31)), workout(60, at(9, 1)), workout(60, at(9, 30))]
+    let months = log.months(in: utc)
+    #expect(months.map(\.workouts.count) == [2, 1])
+    #expect(months[0].sets(of: ["chest"]) == 2)
+    #expect(months[0].sets(of: ["triceps"]) == 1)
+    #expect(months.likely(at: at(9, 7), in: utc) == months[1])
+    #expect(months.likely(at: at(9, 8), in: utc) == months[0])
+    // Nothing yet this month, so the last one with a session is the one.
+    #expect(months.likely(at: at(10, 3), in: utc) == months[0])
+  }
+}
+
 @Suite struct ABest {
   private func still(_ kilos: [Double]) -> Bool {
     let last = Double(kilos.count - 1)

@@ -137,6 +137,8 @@ Food has `-tab food -show today|week|iron|days|day|plate`, and
 or `-show dish` for a saved meal.
 
 A finished session is shared as a picture. `-sets 9 -session YES -ending YES -sharing YES` opens it.
+So are progress in an exercise, with `-tab training -exercise barbell-bench-press -sharing YES`, and a
+month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
