@@ -15,7 +15,7 @@ struct TraktTests {
     token = try Trakt.Token(
       from: Data(
         #"{"access_token":"a","token_type":"bearer","expires_in":60,"refresh_token":"r","scope":"public","created_at":100}"#
-          .utf8))
+          .utf8), now: now)
   }
 
   /// Answers with one page, and then an empty one.
@@ -195,7 +195,7 @@ struct TraktTests {
   }
 
   @Test func `a token knows when it ends and asks for the next`() throws {
-    #expect(token.ends == Date(timeIntervalSince1970: 160))
+    #expect(token.ends == now + 60)
     #expect(try body(token.renewal)["refresh_token"] == "r")
   }
 
@@ -203,7 +203,7 @@ struct TraktTests {
     let secret = try Trakt.Token(
       from: Data(
         #"{"access_token":"open-sesame","expires_in":1,"refresh_token":"open-sesame","created_at":1}"#
-          .utf8))
+          .utf8), now: now)
     var dumped = ""
     dump(secret, to: &dumped)
     for text in [String(describing: secret), String(reflecting: secret), dumped] {

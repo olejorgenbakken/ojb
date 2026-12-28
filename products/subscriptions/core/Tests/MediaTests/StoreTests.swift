@@ -1,0 +1,105 @@
+#if canImport(SwiftData)
+  import Foundation
+  import Testing
+
+  @testable import Media
+
+  struct StoreTests {
+    let store: Store
+    let now = Date(timeIntervalSince1970: 1_800_000_000.25)
+    let series = Work(id: "s", kind: .series, title: "A Series", numbers: [.trakt: "3"])
+    let episode = Work(
+      id: "e", kind: .episode, episode: Work.Episode(series: "s", season: 1, number: 2))
+    let film = Work(id: "f", kind: .film, title: "A Film", year: 2001, numbers: [.imdb: "tt1"])
+
+    init() throws { store = try Store.open(nil) }
+
+    func fact(
+      _ id: String, _ work: Work, _ event: Fact.Event = .watched(),
+      _ source: Fact.Source = .service(.trakt)
+    ) -> Fact {
+      Fact(
+        id: id, work: work.id, event: event, day: Day(year: 2026, month: 3, day: 1), time: now,
+        source: source, added: now)
+    }
+
+    @Test func `what is saved comes back as it was`() async throws {
+      let events: [Fact.Event] = [
+        .watched(again: true), .played(minutes: nil), .heard(times: 3), .rated(outOfTen: 7.5),
+        .wanted, .answered(.like), .judged(.notRecommended, reason: "Too long"),
+      ]
+      let facts = events.enumerated().map { fact("\($0.offset)", film, $0.element) }
+      try await store.save([series, episode, film], facts)
+      let all = try await store.all()
+      #expect(Set(all.works) == [series, episode, film])
+      #expect(Set(all.facts) == Set(facts))
+    }
+
+    @Test func `saving again changes no fact from a service, but one from the person`() async throws
+    {
+      try await store.save([film], [fact("1", film), fact("2", film, .wanted, .person)])
+      var renamed = film
+      renamed.title = "The Film"
+      try await store.save(
+        [renamed], [fact("1", film, .wanted), fact("2", film, .answered(.pass), .person)])
+      let all = try await store.all()
+      #expect(all.works == [renamed])
+      #expect(
+        Set(all.facts) == [fact("1", film), fact("2", film, .answered(.pass), .person)])
+    }
+
+    @Test func `disconnecting deletes what only the service gave`() async throws {
+      try await store.save(
+        [series, episode, film],
+        [fact("1", film), fact("2", episode), fact("3", episode, .wanted, .person)])
+      try await store.disconnect(.trakt, deleting: true, now: now)
+      let all = try await store.all()
+      #expect(Set(all.works) == [series, episode])
+      #expect(all.facts.map(\.id) == ["3"])
+    }
+
+    @Test func `disconnecting can keep what was fetched`() async throws {
+      try await store.save([film], [fact("1", film)])
+      try await store.disconnect(.trakt, deleting: false, now: now)
+      #expect(try await store.all().facts.count == 1)
+      #expect(try await store.off() == [.trakt: now])
+    }
+
+    @Test func `an answer on its way when the person disconnects is not saved`() async throws {
+      try await store.disconnect(.trakt, deleting: true, now: now)
+      await #expect(throws: Store.Failure.off(.trakt)) {
+        try await store.save([film], [fact("1", film)])
+      }
+      #expect(try await store.all().works.isEmpty)
+      try await store.connect(.trakt)
+      try await store.save([film], [fact("1", film)])
+      #expect(try await store.all().facts.count == 1)
+    }
+
+    @Test func `the key for the names is made once, and goes with the rest`() async throws {
+      let names = try await store.names()
+      #expect(try await store.names().hidden("a") == names.hidden("a"))
+      #expect(names.hidden("a") != names.hidden("b"))
+      try await store.save([film], [fact("1", film)])
+      try await store.deleteEverything()
+      #expect(try await store.all().facts.isEmpty)
+      #expect(try await store.names().hidden("a") != names.hidden("a"))
+    }
+
+    @Test func `a name is made as the standard says`() {
+      // Test case 2 in RFC 4231.
+      #expect(
+        Names(key: Data("Jefe".utf8)).hidden("what do ya want for nothing?")
+          == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
+    }
+
+    @Test func `it is there after the app is started again`() async throws {
+      let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      defer { try? FileManager.default.removeItem(at: folder) }
+      let file = folder.appending(path: "media.store")
+      try await Store.open(file).save([film], [fact("1", film)])
+      #expect(try await Store.open(file).all().facts == [fact("1", film)])
+    }
+  }
+#endif

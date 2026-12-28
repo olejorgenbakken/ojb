@@ -1,0 +1,220 @@
+#if canImport(SwiftData)
+  import CryptoKit
+  public import Foundation
+  import SwiftData
+
+  /// What is saved on the device. Its own sync is off, since it cannot have unique names.
+  ///
+  /// Each row has its content as one piece, the same that goes encrypted to iCloud. Beside it is
+  /// only what a row is found by.
+  @ModelActor
+  public actor Store {
+    public enum Failure: Error, Equatable {
+      /// The person has disconnected the service, perhaps while it was being read.
+      case off(Service)
+    }
+
+    /// - Parameter file: where it is saved, or nothing to keep it in memory for a test.
+    public static func open(_ file: URL?) throws -> Store {
+      let configuration =
+        if let file {
+          ModelConfiguration(url: file, cloudKitDatabase: .none)
+        } else {
+          ModelConfiguration(isStoredInMemoryOnly: true, cloudKitDatabase: .none)
+        }
+      return Store(
+        modelContainer: try ModelContainer(
+          for: SavedWork.self, SavedFact.self, SavedSource.self, SavedKey.self,
+          configurations: configuration))
+    }
+
+    /// Everything, for the pages to join and count.
+    public func all() throws -> (works: [Work], facts: [Fact]) {
+      let decoder = JSONDecoder()
+      return (
+        try modelContext.fetch(FetchDescriptor<SavedWork>()).map {
+          try decoder.decode(Work.self, from: $0.content)
+        },
+        try modelContext.fetch(FetchDescriptor<SavedFact>()).map {
+          try decoder.decode(Fact.self, from: $0.content)
+        }
+      )
+    }
+
+    /// Saves all of it or nothing. A fact from a service that is there already stays as it was, and
+    /// one from the person is replaced.
+    public func save(_ works: [Work], _ facts: [Fact]) throws {
+      try change {
+        let off = Set(try modelContext.fetch(FetchDescriptor<SavedSource>()).map(\.service))
+        for case .service(let service) in Set(facts.map(\.source))
+        where off.contains(service.rawValue) {
+          throw Failure.off(service)
+        }
+        let encoder = JSONEncoder()
+        let savedWorks = Dictionary(
+          uniqueKeysWithValues: try modelContext.fetch(FetchDescriptor<SavedWork>())
+            .map { ($0.name, $0) })
+        for work in Dictionary(works.map { ($0.id, $0) }, uniquingKeysWith: { $1 }).values {
+          let content = try encoder.encode(work)
+          if let saved = savedWorks[work.id] {
+            saved.content = content
+          } else {
+            modelContext.insert(
+              SavedWork(name: work.id, series: work.episode?.series, content: content))
+          }
+        }
+        let savedFacts = Dictionary(
+          uniqueKeysWithValues: try modelContext.fetch(FetchDescriptor<SavedFact>())
+            .map { ($0.name, $0) })
+        for fact in Dictionary(facts.map { ($0.id, $0) }, uniquingKeysWith: { $1 }).values {
+          let content = try encoder.encode(fact)
+          if let saved = savedFacts[fact.id] {
+            if fact.source == .person { saved.content = content }
+          } else {
+            var service: Service?
+            if case .service(let source) = fact.source { service = source }
+            modelContext.insert(
+              SavedFact(
+                name: fact.id, work: fact.work, service: service?.rawValue, content: content))
+          }
+        }
+      }
+    }
+
+    /// The services that are off, and since when.
+    public func off() throws -> [Service: Date] {
+      Dictionary(
+        uniqueKeysWithValues: try modelContext.fetch(FetchDescriptor<SavedSource>())
+          .compactMap { source in Service(rawValue: source.service).map { ($0, source.since) } })
+    }
+
+    /// Turns a service off. What it gave is kept or deleted, as the person chose.
+    public func disconnect(_ service: Service, deleting: Bool, now: Date) throws {
+      try change {
+        let name = service.rawValue
+        for old in try modelContext.fetch(FetchDescriptor<SavedSource>()) where old.service == name
+        {
+          modelContext.delete(old)
+        }
+        modelContext.insert(SavedSource(service: name, since: now, isEmptied: deleting))
+        guard deleting else { return }
+        var used: Set<Work.ID> = []
+        for fact in try modelContext.fetch(FetchDescriptor<SavedFact>()) {
+          if fact.service == name {
+            modelContext.delete(fact)
+          } else {
+            used.insert(fact.work)
+          }
+        }
+        // A work that no fact points to is removed. A series is used by its episodes.
+        let works = try modelContext.fetch(FetchDescriptor<SavedWork>())
+        used.formUnion(works.filter { used.contains($0.name) }.compactMap(\.series))
+        for work in works where !used.contains(work.name) { modelContext.delete(work) }
+      }
+    }
+
+    /// Turns a service on again.
+    public func connect(_ service: Service) throws {
+      try change {
+        for source in try modelContext.fetch(FetchDescriptor<SavedSource>())
+        where source.service == service.rawValue {
+          modelContext.delete(source)
+        }
+      }
+    }
+
+    public func deleteEverything() throws {
+      try change {
+        for row in try modelContext.fetch(FetchDescriptor<SavedWork>()) { modelContext.delete(row) }
+        for row in try modelContext.fetch(FetchDescriptor<SavedFact>()) { modelContext.delete(row) }
+        for row in try modelContext.fetch(FetchDescriptor<SavedSource>()) {
+          modelContext.delete(row)
+        }
+        for row in try modelContext.fetch(FetchDescriptor<SavedKey>()) { modelContext.delete(row) }
+      }
+    }
+
+    /// What makes the names of records, with a key that is made the first time.
+    public func names() throws -> Names {
+      if let saved = try modelContext.fetch(FetchDescriptor<SavedKey>()).first {
+        return Names(key: saved.key)
+      }
+      let key = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
+      try change { modelContext.insert(SavedKey(key: key)) }
+      return Names(key: key)
+    }
+
+    private func change(_ body: () throws -> Void) throws {
+      do {
+        try body()
+        try modelContext.save()
+      } catch {
+        modelContext.rollback()
+        throw error
+      }
+    }
+  }
+
+  /// Makes names that say nothing of what they are made from, and are the same on every device with
+  /// the same key.
+  public struct Names: Sendable {
+    let key: Data
+
+    public func hidden(_ text: String) -> String {
+      HMAC<SHA256>.authenticationCode(for: Data(text.utf8), using: SymmetricKey(data: key))
+        .map { String(format: "%02x", $0) }.joined()
+    }
+  }
+
+  @Model
+  final class SavedWork {
+    @Attribute(.unique) var name: String
+    /// The series of an episode.
+    var series: String?
+    var content: Data
+
+    init(name: String, series: String?, content: Data) {
+      self.name = name
+      self.series = series
+      self.content = content
+    }
+  }
+
+  @Model
+  final class SavedFact {
+    @Attribute(.unique) var name: String
+    var work: String
+    /// Nothing when the person added it.
+    var service: String?
+    var content: Data
+
+    init(name: String, work: String, service: String?, content: Data) {
+      self.name = name
+      self.work = work
+      self.service = service
+      self.content = content
+    }
+  }
+
+  /// A service that is off. One that is on has no row.
+  @Model
+  final class SavedSource {
+    @Attribute(.unique) var service: String
+    var since: Date
+    /// The other devices delete what it gave too.
+    var isEmptied: Bool
+
+    init(service: String, since: Date, isEmptied: Bool) {
+      self.service = service
+      self.since = since
+      self.isEmptied = isEmptied
+    }
+  }
+
+  @Model
+  final class SavedKey {
+    var key: Data
+
+    init(key: Data) { self.key = key }
+  }
+#endif

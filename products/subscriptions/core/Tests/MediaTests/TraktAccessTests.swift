@@ -33,7 +33,7 @@ struct TraktAccessTests {
       }
       renewals += 1
       valid = "r\(renewals)"
-      let answer = TraktAccessTests.answer(renewals, created: 1_000_000)
+      let answer = TraktAccessTests.answer(renewals)
       // Long enough for others to ask in the meantime.
       try await Task.sleep(for: .milliseconds(20))
       return (answer, 200)
@@ -49,29 +49,36 @@ struct TraktAccessTests {
     func refuse(_ body: String, _ status: Int) { refusal = (Data(body.utf8), status) }
   }
 
-  static func answer(_ number: Int, created: Int) -> Data {
+  static func answer(_ number: Int) -> Data {
     Data(
       """
       {"access_token":"a\(number)","expires_in":604800,"refresh_token":"r\(number)",
-       "created_at":\(created)}
+       "created_at":0}
       """.utf8)
   }
 
   let world = World()
   let access: Trakt.Access
+  let early = Date(timeIntervalSince1970: 0)
   /// When the first token has ended.
   let late = Date(timeIntervalSince1970: 1_000_000)
 
   init() throws {
     let world = world
     access = Trakt.Access(
-      try Trakt.Token(from: Self.answer(0, created: 0)), save: { try await world.save($0) },
+      try Trakt.Token(from: Self.answer(0), now: early), save: { try await world.save($0) },
       ask: { try await world.answer($0) })
   }
 
   @Test func `a token with time left is used as it is`() async throws {
     #expect(try await access.token(now: Date(timeIntervalSince1970: 0)).access == "a0")
     #expect(await world.renewals == 0)
+  }
+
+  @Test func `a clock years ahead does not renew each time`() async throws {
+    let ahead = Date(timeIntervalSince1970: 4_000_000_000)
+    for _ in 0..<20 { _ = try await access.token(now: ahead) }
+    #expect(await world.renewals == 1)
   }
 
   @Test func `many who ask at once share one renewal`() async throws {
@@ -111,11 +118,10 @@ struct TraktAccessTests {
   }
 
   let page = URLRequest(url: URL(string: "https://api.trakt.tv/sync/history")!)
-  let early = Date(timeIntervalSince1970: 0)
 
   @Test func `a token that is refused is renewed, whatever the clock says`() async throws {
     // Renewed somewhere else, so the one here no longer works.
-    _ = try await world.answer(Trakt.Token(from: Self.answer(0, created: 0)).renewal)
+    _ = try await world.answer(Trakt.Token(from: Self.answer(0), now: early).renewal)
     await #expect(throws: Trakt.Access.Failure.ended) {
       try await access.data(for: page, now: early)
     }
@@ -126,7 +132,8 @@ struct TraktAccessTests {
     let old = Trakt.Access(
       try Trakt.Token(
         from: Data(
-          #"{"access_token":"old","expires_in":604800,"refresh_token":"r0","created_at":0}"#.utf8)),
+          #"{"access_token":"old","expires_in":604800,"refresh_token":"r0","created_at":0}"#.utf8),
+        now: early),
       save: { try await world.save($0) }, ask: { try await world.answer($0) })
     try await withThrowingTaskGroup { group in
       for _ in 0..<50 { group.addTask { try await old.data(for: page, now: early) } }
@@ -150,9 +157,9 @@ struct TraktAccessTests {
 
   @Test func `a new token that is refused too is an error`() async throws {
     let access = Trakt.Access(
-      try Trakt.Token(from: Self.answer(0, created: 0)), save: { _ in },
+      try Trakt.Token(from: Self.answer(0), now: early), save: { _ in },
       ask: { request in
-        request.httpMethod == "POST" ? (Self.answer(1, created: 0), 200) : (Data(), 401)
+        request.httpMethod == "POST" ? (Self.answer(1), 200) : (Data(), 401)
       })
     await #expect(throws: Trakt.Access.Failure.refused(status: 401)) {
       try await access.data(for: page, now: early)
@@ -163,7 +170,7 @@ struct TraktAccessTests {
     let (asked, isAsked) = AsyncStream.makeStream(of: Void.self)
     let (answer, isAnswered) = AsyncStream.makeStream(of: Void.self)
     let access = Trakt.Access(
-      try Trakt.Token(from: Self.answer(0, created: 0)), save: { _ in },
+      try Trakt.Token(from: Self.answer(0), now: early), save: { _ in },
       ask: { _ in
         isAsked.finish()
         for await _ in answer {}
