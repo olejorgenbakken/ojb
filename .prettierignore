@@ -4,6 +4,7 @@ pnpm-lock.yaml
 # Copied from other repos and kept as published, so an update is a clean diff.
 .claude/skills/*
 !.claude/skills/taste
+!.claude/skills/store-truth
 
 # Written by scripts/generate-icons.mjs.
 products/*/web/public/favicon.svg
