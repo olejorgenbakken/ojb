@@ -16,7 +16,7 @@ private struct ContextEntry: TimelineEntry {
 }
 
 private struct ContextProvider: TimelineProvider {
-  private let logger = Logger(subsystem: "ojb.stabel.widgets.place", category: "location")
+  private let logger = Logger(subsystem: "ojb.stabel.place", category: "location")
 
   func placeholder(in context: Context) -> ContextEntry {
     ContextEntry(date: .now, data: .example, nearAt: nil, locationUnavailable: false)
@@ -112,7 +112,7 @@ private struct ContextProvider: TimelineProvider {
               date: location.timestamp)
           }
         } catch {
-          Logger(subsystem: "ojb.stabel.widgets.place", category: "location")
+          Logger(subsystem: "ojb.stabel.place", category: "location")
             .error("Could not read the widget location: \(error.localizedDescription)")
         }
         return nil
@@ -123,7 +123,7 @@ private struct ContextProvider: TimelineProvider {
         } catch is CancellationError {
           return nil
         } catch {
-          Logger(subsystem: "ojb.stabel.widgets.place", category: "location")
+          Logger(subsystem: "ojb.stabel.place", category: "location")
             .error("Could not wait for the widget location: \(error.localizedDescription)")
         }
         return nil

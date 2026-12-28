@@ -84,6 +84,11 @@ while read -r one; do
   if grep -qE 'NSUserDefaults|_(f|l)?stat(fs)?$|mach_absolute_time' <<<"$(nm -u "$one/$name")"; then
     [ -f "$one/PrivacyInfo.xcprivacy" ] || say "$name has no privacy manifest."
   fi
+  # Apple takes one name after the identifier of the app around it, without a period.
+  id=$(value "$one" CFBundleIdentifier)
+  around=$(value "${one%/PlugIns/*}" CFBundleIdentifier)
+  [[ $id == "$around".* && ${id#"$around".} != *.* ]] ||
+    say "$name has the identifier $id. It has to be $around and one name more."
   for key in CFBundleShortVersionString CFBundleVersion; do
     [ "$(value "$one" "$key")" = "$(value "$app" "$key")" ] || say "$name has another $key than the app."
   done
