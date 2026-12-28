@@ -22,6 +22,14 @@ public enum Trakt {
   public struct Answer: Equatable, Sendable {
     public var works: [Work] = []
     public var facts: [Fact] = []
+    /// The title of each thing that could not be read, or nothing when it has none. The person is
+    /// told, since the rest is saved.
+    public var unread: [String?] = []
+  }
+
+  public enum Failure: Error {
+    /// The list went on after a thousand pages, which is a quarter of a million things.
+    case endless
   }
 
   /// Reads a whole list, page by page until one is empty. The counts Trakt sends are not always right.
@@ -41,19 +49,26 @@ public enum Trakt {
     // A page can repeat what was on the one before, when something was added in between.
     var facts: [Fact.ID: Fact] = [:]
     var order: (works: [Work.ID], facts: [Fact.ID]) = ([], [])
+    var unread: [String?] = []
     var last: Data?
     for page in 1... {
+      if page > 1000 { throw Failure.endless }
       let data = try await ask(request(for: list, page: page, token: token))
       // The same page again: the list does not follow the number, and would never end.
       if data == last { break }
       last = data
-      let items = try decoder.decode([Item].self, from: data)
+      let items = try decoder.decode([Line].self, from: data)
       if items.isEmpty { break }
-      for item in items {
-        guard let found = item.works(hidden: hidden), let work = found.last,
+      for line in items {
+        // A season is not a work.
+        if line.item?.type == "season" { continue }
+        guard let item = line.item, let found = item.works(hidden: hidden), let work = found.last,
           let fact = item.fact(
             in: list, of: account, about: work.id, calendar: calendar, now: now, hidden: hidden)
-        else { continue }
+        else {
+          unread.append(line.title)
+          continue
+        }
         for work in found where works.updateValue(work, forKey: work.id) == nil {
           order.works.append(work.id)
         }
@@ -61,7 +76,8 @@ public enum Trakt {
       }
     }
     return Answer(
-      works: order.works.compactMap { works[$0] }, facts: order.facts.compactMap { facts[$0] })
+      works: order.works.compactMap { works[$0] }, facts: order.facts.compactMap { facts[$0] },
+      unread: unread)
   }
 
   /// Trakt writes `watched_at` where Swift has `watchedAt`.
@@ -83,6 +99,23 @@ public enum Trakt {
 }
 
 extension Trakt {
+  /// One thing on a page. One that is wrong does not stop the others.
+  private struct Line: Decodable {
+    struct Name: Decodable {
+      struct Media: Decodable { let title: String? }
+      let movie: Media?
+      let show: Media?
+    }
+    let item: Item?
+    let title: String?
+
+    init(from decoder: any Decoder) {
+      item = try? Item(from: decoder)
+      let name = try? Name(from: decoder)
+      title = name?.movie?.title ?? name?.show?.title
+    }
+  }
+
   private struct Item: Decodable {
     struct Media: Decodable {
       // The number from TMDB is there too. It may not be saved, so it is not read.
@@ -107,7 +140,7 @@ extension Trakt {
     let listedAt: String?
     let rating: Double?
 
-    /// The film, the series, or the series and then the episode. Nothing for a season.
+    /// The film, the series, or the series and then the episode.
     func works(hidden: (String) -> String) -> [Work]? {
       func work(_ media: Media, _ kind: Work.Kind, episode: Work.Episode? = nil) -> Work {
         var numbers: [Service: String] = [.trakt: String(media.ids.trakt)]

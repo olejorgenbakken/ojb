@@ -89,6 +89,7 @@ struct TraktTests {
         "show":{"title":"A Series","year":2020,"ids":{"trakt":3}}}]
       """)
     #expect(answer.facts.map(\.event) == [.rated(outOfTen: 7)])
+    #expect(answer.unread.isEmpty)
     // The name is not encrypted in iCloud.
     #expect(answer.facts.allSatisfy { $0.id.hasPrefix("hidden(") })
   }
@@ -122,6 +123,39 @@ struct TraktTests {
     #expect(answer.facts.count == 1)
   }
 
+  @Test func `one that cannot be read does not stop the others, and is told of`() async throws {
+    let answer = try await read(
+      .history,
+      """
+      [{"id":8,"watched_at":"2026-03-01T20:00:00.000Z","type":"movie",
+        "movie":{"title":"No Number","year":2001,"ids":{}}},
+       {"id":7,"watched_at":"2026-03-01T20:00:00.000Z","type":"episode",
+        "show":{"title":"No Episode","ids":{"trakt":3}}},
+       "nothing",
+       {"id":9,"watched_at":"2026-03-01T20:00:00.000Z","type":"movie",
+        "movie":{"title":"A Film","year":2001,"ids":{"trakt":5}}}]
+      """)
+    #expect(answer.works.map(\.title) == ["A Film"])
+    #expect(answer.unread == ["No Number", "No Episode", nil])
+  }
+
+  @Test func `a page that is not a list is an error`() async {
+    await #expect(throws: DecodingError.self) { try await read(.history, #"{"error":"no"}"#) }
+  }
+
+  @Test func `a list without an end is an error`() async {
+    var asked = 0
+    await #expect(throws: Trakt.Failure.endless) {
+      try await Trakt.read(
+        .history, account: "me", token: token, calendar: .current, now: now, hidden: { $0 },
+        ask: { _ in
+          asked += 1
+          return Data(#"[{"type":"season","number":\#(asked)}]"#.utf8)
+        })
+    }
+    #expect(asked == 1000)
+  }
+
   func body(_ request: URLRequest) throws -> [String: String] {
     try JSONDecoder().decode([String: String].self, from: #require(request.httpBody))
   }
@@ -141,6 +175,14 @@ struct TraktTests {
     let signIn = Trakt.SignIn()
     #expect(throws: Trakt.SignIn.Failure.notOurs) {
       try signIn.request(from: URL(string: "ojb-media://trakt?code=c&state=other")!)
+    }
+    for address in [
+      "ojb-media://trakt?code=&state=\(signIn.state)", "https://trakt?code=c&state=\(signIn.state)",
+      "ojb-media://other?code=c&state=\(signIn.state)",
+    ] {
+      #expect(throws: Trakt.SignIn.Failure.notOurs) {
+        try signIn.request(from: URL(string: address)!)
+      }
     }
     #expect(throws: Trakt.SignIn.Failure.declined) {
       try signIn.request(
