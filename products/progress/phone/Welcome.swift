@@ -254,8 +254,6 @@ private struct FirstSession: View {
             Sign("chevron.right")
           }.contentShape(.rect)
         }.foregroundStyle(.primary)
-      } footer: {
-        Text(Study.basis).foregroundStyle(.secondary)
       }
       if let workout = result?.workout {
         Section {
@@ -268,6 +266,8 @@ private struct FirstSession: View {
               }
             }.accessibilityElement(children: .combine)
           }
+        } footer: {
+          Text(Study.basis).foregroundStyle(.secondary)
         }.listRowSeparator(.hidden)
       }
     }.listSectionSpacing(22)

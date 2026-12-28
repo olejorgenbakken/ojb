@@ -37,9 +37,8 @@ server.
   - Food, under Food, Food plan, What it rests on: Matvaretabellen (CC BY 4.0), and Open Food
     Facts, with its data under ODbL and its pictures under CC BY-SA
 - Price: free, with no in-app purchases
-- Trader in the EU: has to be answered for a free app too. An app that is free and earns nothing
-  normally means not a trader, but the answer is the developer's own. It is asked again before the
-  tip jar. A trader's address, telephone number and e-mail are shown on the product page
+- Trader in the EU: yes, answered by the owner on 28 December 2026. A trader's address, telephone
+  number and e-mail are shown on the product page
 
 ## Accessibility labels
 

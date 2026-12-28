@@ -25,8 +25,6 @@ struct GoalPage: View {
               }
             }
           }
-        } footer: {
-          Text(Study.basis).foregroundStyle(.secondary)
         }.listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
         Section {
           MuscleGrid {
@@ -113,6 +111,8 @@ struct GoalPage: View {
               }
             }
           }
+        } footer: {
+          Text(Study.basis).foregroundStyle(.secondary)
         }
       }
       .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)

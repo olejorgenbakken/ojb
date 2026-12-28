@@ -431,9 +431,8 @@ The rest was chosen while he was away, so it is provisional:
 ## What a plan rests on
 
 The owner decided that the pages where a plan is made say that it is built on mathematical models
-and research. No page may suggest that a professional has checked the plan or the movements. The
-wording and the places are not his own: under the goal, under the first session and beside "What it
-rests on" for food.
+and research, at the very bottom of the page. No page may suggest that a professional has checked
+the plan or the movements. The wording is not his own.
 
 ## Outside the app
 
