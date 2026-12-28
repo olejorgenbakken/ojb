@@ -136,6 +136,9 @@ struct FoodPlanForm: View {
       // Health may answer after the page has opened.
       if person == old { person = new }
     }
+    .onChange(of: PersonFacts.known) { old, new in
+      if kg == old { kg = new }
+    }
   }
   /// Asked before losing weight, and it can be changed for as long as it matters.
   private func care(_ diary: Diary) -> some View {
