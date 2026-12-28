@@ -259,6 +259,7 @@ struct PersonFacts: View {
   @State private var isEmpty = false
   @State private var isFilling = false
   static var known: Double? { Kitchen.shared.diary.kg.map { ($0 * 10).rounded() / 10 } }
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     Section {
       if Health.isThere {
@@ -292,12 +293,11 @@ struct PersonFacts: View {
         Text("Female").tag(Person.Sex?.some(.female))
         Text("Male").tag(Person.Sex?.some(.male))
       }
-      Picker("Activity", selection: $person.activity) {
-        Text("From steps and training").tag(Person.Activity?.none)
-        Text("Mostly sitting").tag(Person.Activity?.some(.inactive))
-        Text("Some walking").tag(Person.Activity?.some(.low))
-        Text("Active").tag(Person.Activity?.some(.active))
-        Text("Very active").tag(Person.Activity?.some(.very))
+      // A menu shows its choice on one line, and this one is long.
+      if size.isAccessibilitySize {
+        activity.pickerStyle(.navigationLink)
+      } else {
+        activity
       }
     } header: {
       Head("person.fill", "You")
@@ -329,6 +329,15 @@ struct PersonFacts: View {
       person = found
       if was == nil { kg = Self.known }
       isEmpty = person == before && kg == was
+    }
+  }
+  private var activity: some View {
+    Picker("Activity", selection: $person.activity) {
+      Text("From steps and training").tag(Person.Activity?.none)
+      Text("Mostly sitting").tag(Person.Activity?.some(.inactive))
+      Text("Some walking").tag(Person.Activity?.some(.low))
+      Text("Active").tag(Person.Activity?.some(.active))
+      Text("Very active").tag(Person.Activity?.some(.very))
     }
   }
 }

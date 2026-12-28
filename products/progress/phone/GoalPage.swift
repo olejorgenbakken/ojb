@@ -5,6 +5,7 @@ import SwiftUI
 /// is there for those who want to see it first.
 struct GoalPage: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var size
   private let store = Store.shared
   @State private var choice = Store.shared.log.aim
   @State private var done: Change?
@@ -39,7 +40,7 @@ struct GoalPage: View {
         Section {
           Toggle(isOn: $choice.stretches.animation()) {
             HStack(spacing: 14) {
-              Icon(.symbol("figure.flexibility", .brand), size: 40)
+              if !size.isAccessibilitySize { Icon(.symbol("figure.flexibility", .brand), size: 40) }
               VStack(alignment: .leading, spacing: 1) {
                 Text("Flexibility and mobility").fontWeight(.medium)
                 Text("After every session").font(.sans(15, .subheadline))
@@ -50,7 +51,7 @@ struct GoalPage: View {
           if (Kitchen.shared.diary.person.age(at: .now) ?? 65) >= 65 || choice.balance == true {
             Toggle(isOn: balance.animation()) {
               HStack(spacing: 14) {
-                Icon(.symbol("figure.stand", .brand), size: 40)
+                if !size.isAccessibilitySize { Icon(.symbol("figure.stand", .brand), size: 40) }
                 VStack(alignment: .leading, spacing: 1) {
                   Text("Balance").fontWeight(.medium)
                   Text("Fewer falls from 65").font(.sans(15, .subheadline))
@@ -61,7 +62,7 @@ struct GoalPage: View {
           }
           Stepper(value: days.animation(), in: Program.counts) {
             HStack(spacing: 14) {
-              Icon(.symbol("calendar", .brand), size: 40)
+              if !size.isAccessibilitySize { Icon(.symbol("calendar", .brand), size: 40) }
               VStack(alignment: .leading, spacing: 1) {
                 Text("\(days.wrappedValue) sessions").fontWeight(.medium).monospacedDigit()
                   .contentTransition(.numericText())
@@ -71,7 +72,7 @@ struct GoalPage: View {
           }
           Stepper(value: length.animation(), in: Fit.lengths, step: 5) {
             HStack(spacing: 14) {
-              Icon(.symbol("timer", .brand), size: 40)
+              if !size.isAccessibilitySize { Icon(.symbol("timer", .brand), size: 40) }
               VStack(alignment: .leading, spacing: 1) {
                 Text("\(minutes) min").fontWeight(.medium).monospacedDigit()
                   .contentTransition(.numericText())
