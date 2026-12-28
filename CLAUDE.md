@@ -261,6 +261,7 @@ The sessions have no Xcode and no simulator. The workflow `stabel.yml` builds St
 money, screens before and after a change are not made there, and changes are gathered in few builds.
 Ask `coordination` before a run.
 
+- **`preview` in `stabel.yml` keeps a build for the simulator**, for someone with a Mac to try.
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
 - `products/stabel/run.sh`, `products/stabel/web/capture-screenshots.sh` and the pictures in the
   `apple-screen-check` skill need a Mac. The last two use simulators named `Shared iPhone` and

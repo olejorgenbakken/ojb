@@ -1,6 +1,6 @@
 # Privacy
 
-Stabel has no account, no ads and no tracking. The developer receives nothing.
+Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. A tip is paid to Apple, as described under What is sent.
 
 ## What stays on the device
 
@@ -93,12 +93,13 @@ Add photo. The app gets only the photo that is chosen, and does not keep it.
 
 - A barcode that is looked up is sent to Open Food Facts with the name of the app, without a name or account. A picture of the product is fetched from there when its page is opened
 - When Dress for the weather is on, the location rounded to about 10 km is sent to Apple Weather when Recovery is opened
+- When Tip the developer is opened, the names and prices are fetched from the App Store. A tip is paid to Apple with the Apple Account of the device. The developer sees the amounts and the countries in Apple's sales reports, and not who paid. The app keeps no record of it
 - The food table is fetched from Matvaretabellen, by the Norwegian Food Safety Authority, about once a month and only over Wi-Fi
 - A picture of a session, an exercise or a month leaves the app only when it is shared, and goes to the one it is shared with. A session shows its name and length, the exercises and the number of sets. An exercise shows its name, how much the estimate has gone up, in kilos or repetitions, a line of it and the first and last date. A month shows the number of sessions and sets, and the sets for each muscle. With Show body, the muscles that were trained are on it. The weights themselves are on it only when Show weights is turned on. A photo is on it only when one was added, and where and when the photo was taken does not go along. Food, recovery, pulse, body weight, pain and place are never on it
 
 Searching for food by name happens on the device.
 
-Apple Weather, Open Food Facts and Matvaretabellen see the internet address of the device, as every web page does.
+The App Store, Apple Weather, Open Food Facts and Matvaretabellen see the internet address of the device, as every web page does.
 
 ## Changing a choice
 

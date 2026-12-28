@@ -1,8 +1,7 @@
-import { Title } from "@solidjs/meta";
 import { For, Show } from "solid-js";
 
 import features from "../../../features.json";
-import { identity } from "../identity";
+import { Head } from "../head";
 
 type Feature = (typeof features)[number];
 
@@ -55,10 +54,10 @@ function Note(props: { feature: Feature }) {
 export default function Home() {
   return (
     <main id="main" data-home>
-      <Title>{`${identity.appName} | Strength training`}</Title>
       <For each={at("hero")}>
         {(feature) => (
           <section data-hero aria-labelledby={`${feature.name}-title`}>
+            <Head title="Strength training" description={feature.text} />
             <article>
               <div>
                 <h1 id={`${feature.name}-title`}>{feature.title}</h1>
