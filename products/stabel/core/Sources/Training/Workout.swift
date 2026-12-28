@@ -32,8 +32,6 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   var at = 0
   var restUntil: Date?
   var restFrom: Date?
-  var finishConflict: Bool?
-  var acceptedFinish: [String]?
 
   var isOver: Bool { entries.allSatisfy(\.isDone) }
   var current: Entry { entries[at] }
@@ -140,7 +138,11 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     for index in entries.indices where isOut(entries[index].lift) && !entries[index].isDone {
       entries[index].sets = entries[index].working.count
     }
+    let removed = entries.filter { $0.sets == 0 }.flatMap { $0.removed ?? [] }
     entries.removeAll { $0.sets == 0 }
+    if !removed.isEmpty, !entries.isEmpty {
+      entries[0].removed = (entries[0].removed ?? []) + removed
+    }
     at =
       entries.firstIndex { $0.lift == doing && !$0.isDone }
       ?? entries.firstIndex { !$0.isDone } ?? 0
@@ -154,6 +156,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       lift: lift, sets: max(1, old.sets - old.working.count), together: old.together, start: start)
     new.replaced = old.lift.id
     if old.done.isEmpty {
+      new.removed = old.removed
       entries[at] = new
     } else {
       entries[at].sets = old.working.count
@@ -188,50 +191,66 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     }
   }
 
+  var hasSets: Bool { entries.contains { !$0.working.isEmpty } }
+  var undone: [Done] { entries.flatMap { $0.removed ?? [] } }
+
+  /// The order and the place in the session are from the one that was changed last. Every set from
+  /// both is in it, once.
   mutating func merge(_ other: Workout) {
     precondition(id == other.id)
-    let mine = self
-    if other.changed > changed { self = other }
-    for incoming in (other.changed > mine.changed ? mine : other).entries {
-      if ended != nil, incoming.done.isEmpty, (incoming.removed ?? []).isEmpty { continue }
-      guard
-        let index = entries.firstIndex(where: {
-          $0.lift.id == incoming.lift.id && $0.lift.way == incoming.lift.way
-            && $0.replaced == incoming.replaced
-        })
-      else {
-        if !incoming.done.isEmpty || !(incoming.removed ?? []).isEmpty { entries.append(incoming) }
-        continue
+    func rank(_ workout: Workout) -> (Date, String) {
+      (workout.changed, workout.entries.map(\.lift.id).joined(separator: " "))
+    }
+    let (new, old) = rank(other) > rank(self) ? (other, self) : (self, other)
+    let ends = [new.ended, old.ended].compactMap { $0 }
+    self = new
+    var homes: [String: Int] = [:]
+    for (index, entry) in entries.enumerated() {
+      for set in entry.done { homes[set.key] = index }
+    }
+    for entry in old.entries {
+      let more = entry.done.map(\.key).filter { homes[$0] == nil }
+      if more.isEmpty { continue }
+      let index = entries.firstIndex {
+        $0.lift.id == entry.lift.id && $0.lift.way == entry.lift.way
+          && $0.replaced == entry.replaced
       }
-      let all =
-        entries[index].done + (entries[index].removed ?? [])
-        + incoming.done + (incoming.removed ?? [])
-      var sets: [String: Done] = [:]
-      for set in all {
-        sets[set.key] = sets[set.key].map { $0.merged(with: set, body: incoming.lift.body) } ?? set
-      }
-      entries[index].done = sets.values.filter { $0.isRemoved != true || $0.alternatives != nil }
-        .sorted { $0.at == $1.at ? $0.key < $1.key : $0.at < $1.at }
-      let removed = sets.values.filter { $0.isRemoved == true && $0.alternatives == nil }
-        .sorted { $0.key < $1.key }
+      if index == nil { entries.append(entry) }
+      for key in more { homes[key] = index ?? entries.count - 1 }
+    }
+    var sets: [String: Done] = [:]
+    for set in (new.entries + old.entries).flatMap({ $0.done + ($0.removed ?? []) }) {
+      let body = entries[homes[set.key] ?? 0].lift.body
+      sets[set.key] = sets[set.key]?.merged(with: set, body: body) ?? set
+    }
+    // What was undone has no place of its own, so it is with the first exercise.
+    for index in entries.indices {
+      let all = sets.values.filter { (homes[$0.key] ?? 0) == index }
+      let isGone = { (set: Done) in set.isRemoved == true && set.alternatives == nil }
+      entries[index].done = all.filter { !isGone($0) }
+        .sorted { ($0.at, $0.key) < ($1.at, $1.key) }
+      let removed = all.filter(isGone).sorted { $0.key < $1.key }
       entries[index].removed = removed.isEmpty ? nil : removed
     }
-    if (mine.ended == nil) != (other.ended == nil) {
-      let finished = mine.ended == nil ? other : mine
-      let live = mine.ended == nil ? mine : other
-      let keys = Set(finished.entries.flatMap(\.done).map(\.key))
-      let accepted = Set((mine.acceptedFinish ?? []) + (other.acceptedFinish ?? []))
-      if live.entries.flatMap(\.done).contains(where: {
-        !keys.contains($0.key) && !accepted.contains($0.key)
-      }) {
-        finishConflict = true
-      }
+    if let end = ends.max() {
+      ended = max(end, entries.flatMap(\.done).map(\.at).max() ?? end)
+      tidy()
+    } else if isOver {
+      (restFrom, restUntil) = (nil, nil)
+    } else if current.isDone {
+      moveOn()
     }
-    ended = mine.ended ?? other.ended
-    let accepted = Array(Set((mine.acceptedFinish ?? []) + (other.acceptedFinish ?? []))).sorted()
-    acceptedFinish = accepted.isEmpty ? nil : accepted
-    changed = max(mine.changed, other.changed)
-    if !entries.indices.contains(at) { at = 0 }
+  }
+  /// Leaves out the exercises without a set. The sets that were undone are still known, so an older
+  /// copy does not bring them back.
+  mutating func tidy() {
+    guard hasSets else { return }
+    let removed = undone.sorted { $0.key < $1.key }
+    entries.removeAll { $0.working.isEmpty }
+    for index in entries.indices { entries[index].removed = nil }
+    if !removed.isEmpty { entries[0].removed = removed }
+    at = 0
+    (restFrom, restUntil) = (nil, nil)
   }
 }
 

@@ -330,13 +330,6 @@ import UserNotifications
     }
     save()
   }
-  func acceptFinish(_ id: UUID) {
-    guard log.acceptFinish(id, now: .now) else {
-      problem = "The session is no longer available. Reopen All sessions."
-      return
-    }
-    save()
-  }
   func syncTraining() {
     #if DEBUG
       guard !isPretending else { return }

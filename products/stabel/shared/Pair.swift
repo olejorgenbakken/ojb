@@ -74,6 +74,11 @@ import os
     } errorHandler: { @Sendable error in
       Logger(subsystem: "ojb.stabel", category: "pair")
         .error("The latest session was not told: \(error.localizedDescription, privacy: .public)")
+      // Still in reach, nothing else would send it again before the next change.
+      Task { @MainActor in
+        try? await Task.sleep(for: .seconds(5))
+        self.tellLatest()
+      }
     }
   }
 
