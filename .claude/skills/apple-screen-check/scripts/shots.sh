@@ -19,10 +19,11 @@ largest="-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilit
 turn=/tmp/shared-simulators
 mkdir $turn 2>/dev/null || { echo "Taken by $(cat $turn/who 2>/dev/null)" >&2; exit 1; }
 git branch --show-current > $turn/who
-parts=$(mktemp -d) before=
+before=
 restore() {
   [ -z "$before" ] || xcrun simctl ui "$device" appearance "$before" || true
-  rm -r "$parts" $turn
+  rm -f /tmp/shared-simulators/{who,1.png,2.png,3.png}
+  rmdir /tmp/shared-simulators
 }
 trap restore EXIT
 
@@ -32,7 +33,7 @@ shot() {
   local name=$1; shift
   xcrun simctl launch --terminate-running-process "$device" "$id" -example YES -quiet YES "$@" >/dev/null
   sleep "${WAIT:-$wait}"
-  xcrun simctl io "$device" screenshot "$parts/$name.png" 2>/dev/null
+  xcrun simctl io "$device" screenshot $turn/$name.png 2>/dev/null
 }
 if [ "$kind" = phone ]; then
   before=$(xcrun simctl ui "$device" appearance)
@@ -45,5 +46,5 @@ else
   shot 1 "$@"
   shot 2 "$@" $largest
 fi
-xcrun swift "$here/sheet.swift" "$sheet" "$parts"/*.png
+xcrun swift "$here/sheet.swift" "$sheet" $turn/*.png
 echo "$sheet"
