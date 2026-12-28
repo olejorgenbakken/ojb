@@ -14,6 +14,11 @@ value and original unit. Machines, cables and Smith machines have separate histo
 On iPhone, tap the pencil beside a set or open All logged sets to correct it. Finished
 sets are editable under Training, All sessions, then the exercise.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
+Debug example and new-user launches do not read or synchronize saved training,
+including previously queued training transfers, or exchange shared display choices.
+`Store.lastSaveSucceeded` reports
+the latest local save independently of sync; `storageProblem` holds a read or write
+failure and clears after a successful save.
 
 Sync keeps independent sets from both devices. Conflicting revisions count once and
 use the lower strength for the next suggestion, but not for records or trends. Choose
@@ -48,6 +53,7 @@ the goal, `-minutes 45` sets its length, and `-filter YES` with the library open
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
 `-sets 5 -rest YES` with it shows the rest after five sets,
 `-end YES` scrolls to the bottom of the page on the phone and `-end 0.5` to the middle,
+`-resting bed`, `desk` or `none` what the body does in Recovery,
 `-sun -10` the height of the sun, `-morning YES` that it is rising, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
