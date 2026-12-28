@@ -246,6 +246,30 @@ How the rest works was chosen while he was away, so it is provisional:
 - A new food plan needs one weight. It is typed once when none is known, and then never shown.
 - Height, sex and age are only read for food. Steps have no switch and are always read.
 
+## Sharing a session
+
+He asked for sharing the session just done, like Strava, made for social media and easy before
+anything else. He has decided these:
+
+- The branding on the picture is quiet, since a picture that looks like an advert is not shared.
+- The body on the picture can be turned off.
+
+How is provisional:
+
+- One picture, 9:16, ready when the page opens. What matters keeps 15% from the top and bottom, so
+  it is not covered in a story and not cut when a feed makes it 4:5. There is no choice of format.
+- The logo is small, white and in the corner. The name of the app is not on the picture.
+- A photo of one's own can be put behind it. It is the one tap that replaces Strava's transparent
+  sticker, which has to be saved and placed by hand.
+- The choice of body is remembered. Weights are off each time, so they are never shared by habit.
+- With Body off under Shown there is no switch for it.
+- Few exercises, and "And 2 more" for the rest, since a story is seen for seconds.
+- Food, recovery, pulse, body weight, pain and place are never on it, and neither are exercise
+  pictures.
+- The system share sheet, and no direct button for one service, since Instagram's needs a Meta
+  developer account.
+- Earlier sessions are under Training, All sessions, and are shared from there too.
+
 ## The watch
 
 **One app, Training.** The crown changes the number, a double tap takes the likely answer, and
