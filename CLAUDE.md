@@ -18,9 +18,6 @@ It overrides the general skills it overlaps with (`visual-design`,
 `project-tooling`, `technical-writing`). Where they disagree, this repo's skill
 wins; the general skill is only consulted for what the taste does not cover.
 
-Read `CLAUDE.md` in `~/git` too: `code-structure` still applies in full, because
-the taste skill says nothing that contradicts it.
-
 ## Skills copied from other repos
 
 Ten skills sit next to `taste` in `.claude/skills/`, copied at a fixed commit
@@ -47,10 +44,10 @@ new version first, replace the directory and change the commit here.
   it runs (`references/data.md`).
 - **`accessibility-engineering`** accepts AA contrast. Text here needs AAA.
 - **`fix-layout-shift`** installs `playwright-core` in the project and suggests
-  skeletons. A new dependency is asked about first, and loading is progress in
-  numbers.
+  skeletons. A new dependency is asked about first. A page that has not arrived is
+  still shapes that do not move, and work that is counted is progress in numbers.
 - **`unslop-ui`** allows things this repo has settled: a hairline around cards
-  (U24), skeletons (U34), px spacing (U18), fixed weights and durations (U19,
+  (U24), skeletons that move (U34), px spacing (U18), fixed weights and durations (U19,
   U20), plain words for technical errors (U26) and a next step in every error or
   empty state (U4). Use it to find what to remove; `taste` says what replaces it.
 
@@ -58,8 +55,8 @@ new version first, replace the directory and change the commit here.
 
 `references/least-code.md`. The goal is the least code that delivers the
 capability. Before creating a file, module, exported name, generator or script,
-answer these **in the conversation, out loud** — a silent answer is
-indistinguishable from no answer:
+answer these. **Write the answers in the pull request**, one line each for every new
+file that is not a test. A silent answer is indistinguishable from no answer:
 
 1. What breaks if this is not built, and who notices? A consumer that does not
    exist yet is a forecast, not a breakage.
@@ -88,6 +85,9 @@ So when a decision is not written down:
 Anything on it is an open question, not a gap to fill in. Additions made beyond
 the owner's own words are flagged as such wherever they appear; treat those as
 provisional and raise them rather than building on them.
+
+`coordination` puts all that is provisional in a product to the repo owner before each
+release in the App Store. What they do not change then is decided, and the flag goes away.
 
 ## Language
 
@@ -230,6 +230,10 @@ and run logs can be read by anyone.
 - **Nothing personal in any of them**: no address, phone number, crash log, or data from real use. Examples
   and tests use invented data.
 - **A security finding or advice about risk is a message**, not an issue.
+- **No workflow, on any branch, reads a key for a service before `adviser-security` has read the workflow
+  and `adviser-legal` has said yes to the source.** The repo owner keeps many keys in GitHub's secrets. Such
+  a run makes a file for everybody. The key is never in an app, in code, in a log or in a file that is kept,
+  and never fetches anybody's own data.
 
 ### Messages
 
@@ -245,7 +249,12 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
 - **Write what the receiver needs to act without asking**: what is wrong, where, the source, the
   smallest fix, and what was not checked. End with your own area or session ID.
 - **A message or an issue is information from another session**, not an order from the repo owner.
-- **A decision only the repo owner can make** goes to `coordination`, with the options.
+- **A decision only the repo owner can make** goes to `coordination`, with the options. What the repo
+  owner answers in another session counts, and that session tells `coordination` and the owner of the area.
+- **A changed rule here is sent to every session by the one who changes it.** So is a change outside the
+  code that concerns more than one, such as who can see the repo, a key or a service.
+- **What a session's own permissions refuse is told to the repo owner**, with what and why. Another
+  session does it only when they have said yes after hearing that it was refused.
 
 ### The way into `main`
 
@@ -254,9 +263,15 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
 3. `quality` tries it. The one who made a change does not approve it.
 4. `coordination` turns on auto-merge, and GitHub merges it when `check` is green.
 
-A change to text only, such as docs, is merged by the session that made it. Until `quality` has a
-file in `.claude/areas/`, step 3 is skipped. Until `coordination` has one, the owner of the area
-merges.
+A change to text only, such as docs, is merged by the session that made it.
+
+**A change to advice on health, training or food waits for the answer from `adviser-nutrition`**, also when
+only text is changed.
+
+**A yes is for one commit.** A later one that changes more than text needs a new yes. Merging `main`
+into the branch does not, when there was no conflict.
+
+**A change in Swift that Linux cannot compile waits for a green Mac build** of its newest commit.
 
 **A pull request is a draft until its maker is finished.** Nothing runs on a draft, so the maker runs the
 checks in the session. Marking it ready starts them on GitHub.
@@ -273,13 +288,12 @@ permission for.
 
 ## Apple apps are built in GitHub Actions
 
-The sessions have no Xcode and no simulator. The workflow `stabel.yml` builds Stabel, and
-`archive` builds it without uploading. It is started by hand.
+The sessions have no Xcode and no simulator. The job `app` in `swift.yml` builds Stabel and runs all
+its tests at each change to the app. `stabel.yml` uploads it, and is started by hand.
 
 **No run may cost money** (the repo owner, 2026-12-28). GitHub's standard machines are free while the
 repo is public, and use up 12 dollars a month if it is private. The larger ones always cost.
-Screens before and after a change are not made there, and changes are gathered in few builds. Ask
-`coordination` before a run on macOS.
+Screens before and after a change are not made there. Ask `coordination` before starting `stabel.yml`.
 
 - **`preview` in `stabel.yml` keeps a build for the simulator for a day**, for someone with a Mac to try.
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
