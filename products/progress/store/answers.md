@@ -41,6 +41,7 @@ server.
 >
 > Health: the watch app starts a strength workout for each session, so repetitions are counted
 > with the wrist down, and saves it when the session ends. Background mode: workout-processing.
+> Heart rate is left out of it when Sleep and pulse is off under Shown.
 > iPhone reads weight, height, birth date, sex, steps, sleep, resting pulse and heart rate variation
 > to fit the plan, reads and saves what was eaten, and saves weight. All of it can be refused, and
 > the app still works.
