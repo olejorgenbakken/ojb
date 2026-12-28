@@ -3,9 +3,29 @@
 Training and food for iPhone and Apple Watch.
 
 Training works: the app plans the session, chooses the weights, and keeps what is
-logged in a file on the device. Phone and watch each have their own until they are
-joined through Supabase. Training on the watch saves each session in Health as a workout.
+logged in a file on the device. Training history, equipment and places are sent between
+the phone and watch through WatchConnectivity, without a server or account. Training
+on the watch saves each session in Health as a workout.
 Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
+
+Equipment keeps the unit and weight steps printed on it, separately for each place.
+Suggestions round down to an available step; entered weights keep their exact physical
+value and original unit. Machines, cables and Smith machines have separate histories.
+On iPhone, tap the pencil beside a set or open All logged sets to correct it. Finished
+sets are editable under Training, All sessions, then the exercise.
+Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
+Debug example and new-user launches do not read or synchronize saved training,
+including previously queued training transfers, or exchange shared display choices.
+`Store.lastSaveSucceeded` reports
+the latest local save independently of sync; `storageProblem` holds a read or write
+failure and clears after a successful save.
+
+Sync keeps independent sets from both devices. Conflicting revisions count once and
+use the lower strength for the next suggestion, but not for records or trends. Choose
+the correct version under All sessions after finishing. Different running sessions are
+kept separately. Local, unlogged weight and repetition edits are not mirrored. The last
+outgoing snapshot is retained across disconnection; Sync training retries it. Example
+data is never sent. Delivery has not been verified on a real paired iPhone and watch.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
@@ -33,7 +53,7 @@ the goal, `-minutes 45` sets its length, and `-filter YES` with the library open
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
 `-sets 5 -rest YES` with it shows the rest after five sets,
 `-end YES` scrolls to the bottom of the page on the phone and `-end 0.5` to the middle,
-`-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
+`-sun -10` the height of the sun, `-morning YES` that it is rising, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
 booted.
@@ -138,7 +158,7 @@ Training comes first, and food and recovery support it. They are never added up 
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/` and `moves/`. `body/pictures.sh` takes the ones `moves/` is missing,
   a small one of each movement for the lists. `body/film.sh` films them. `shared/Theatre.swift` is its light and camera, for the apps
-  and the pictures alike, and `shared/Space.swift` is the empty room of each place
+  and the pictures alike, and `shared/Space.swift` is the empty room and its light
 
 ## Release
 
@@ -500,7 +520,8 @@ unknown trait is never said to be easy on anything.
 ## The food
 
 The plan starts at resting energy from weight, height, age and sex
-([Mifflin and others](https://doi.org/10.1093/ajcn/51.2.241)) and activity. Such a formula
+([Mifflin and others](https://doi.org/10.1093/ajcn/51.2.241)) and activity
+([National Academies](https://doi.org/10.17226/26818)). Such a formula
 [misses by a lot for one person](https://doi.org/10.1038/s41598-024-66767-7), so once there
 are enough whole days of food and enough weighings, the app works out what is really burned
 and moves the plan towards it. It changes the plan by itself, says why under Changes, and
@@ -522,8 +543,20 @@ the app, and test the limit.
 | Steps         | Advice under 7 000 a day                            | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
 | Sleep         | Advice under 7 hours                                | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
 
-The plan never goes under resting energy, never aims under a BMI of 18.5, and is for adults
-only. How many days are enough, how much may change at once and the exact limits are our own
+What the weight says counts by how sure it is, since weight
+[goes up and down through the week](https://doi.org/10.1371/journal.pone.0232152). The plan
+changes only for a difference that chance gives less than one time in twenty. When much less food
+is written down than the weight says, which is
+[common](https://doi.org/10.3389/fendo.2019.00850), the app asks for all of it and the plan
+stays as it is.
+
+A plan for losing weight never goes under resting energy and what
+[training takes](https://doi.org/10.1016/j.jshs.2023.10.010), as
+[too little energy](https://doi.org/10.1136/bjsports-2023-106994) does harm. No plan aims under a
+BMI of 18.5, or under [23 for losing from 65 years](https://doi.org/10.3945/ajcn.113.068122).
+Before the first plan for losing weight the app asks about pregnancy, breastfeeding and eating
+disorders. With a yes there is no such plan, and calories are hidden. The answer is in
+`care.json`, which is left out of the backup. Plans are for adults only. How many days are enough, how much may change at once and the exact limits are our own
 judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.swift` and
 `Diary.swift`, and is not medical advice.
 

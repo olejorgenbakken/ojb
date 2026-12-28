@@ -100,7 +100,7 @@ struct Stage: View {
   fileprivate func set(_ theatre: Theatre, _ still: Float?, dark: Bool, _ ink: (Color) -> UIColor) {
     theatre.show(
       move, still: move == nil ? 0 : still, kg: kg, calm: still != nil,
-      in: place.map { .init(kind: $0.kind, sun: $0.sun(at: .now), isDark: dark) })
+      in: place?.daylight(at: .now, dark: dark))
     theatre.paint(colours.mapValues(ink), edge: edge, dark: dark)
   }
 }

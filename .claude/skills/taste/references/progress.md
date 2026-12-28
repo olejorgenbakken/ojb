@@ -113,6 +113,32 @@ check when it is fine and an exclamation mark when it is near the limit.
 15 and green 10 kg. They are things and not states, so red there does not mean pain.
 Offered and not chosen: grey plates.
 
+## Training
+
+The following were approved for logging on 2026-12-28 and are implemented.
+Delivery between real paired devices and VoiceOver on real devices remain unverified.
+
+- **A machine's weight unit is remembered for that machine at that place.** A gym can have both
+  kg and lb machines. For an exercise, the last machine used at that place is proposed and can be
+  changed.
+- **A proposed weight between available steps goes down**, with repetitions adjusted. After
+  4+ reps left, when a step up is more than 34% and the minimum repetitions with two left
+  would not be reached, the weight stays and repetitions go up. Four reps left means four or
+  more, so this is not applied to smaller steps. The 34% limit is the training agent's
+  judgement, not a research finding.
+- **Machines have separate histories.** The previous machine gives a cautious starting estimate
+  based on calculated strength, reduced by 10%, on a new one. Ask once whether older sets
+  without a known machine belong to it; the link can be undone.
+- **Training history is shared between phone and watch.** Keep both versions of a conflicting
+  edit and ask which is right. Until it is answered, count the set once, use the lower strength
+  estimate for the next suggestion, and omit it from records and trends.
+- **Reps left on iPhone uses a stepped slider, with a prominent Next button.** Approved:
+  "make reps left a slider, with next a prominent button, like on the watch".
+  The range is 0 to 4+, where 4 means four or more. Changing it does not log a set;
+  Next confirms the displayed weight, repetitions and repetitions left. The controls for
+  repetitions themselves stay unchanged.
+- **A logged set can be corrected on the phone**, including after the session is finished.
+
 ## Food
 
 - **Food follows the newest research**, as training does.
@@ -161,9 +187,10 @@ Provisional, chosen while he was away and not confirmed by him:
 - **It is never cut by the frame it is in.**
 - **It stands in an empty room with no decoration.** There is only the body and what it
   trains with. Detailed rooms were built and turned down: they looked uncanny and random.
-  One seamless surface for each kind of place is derived.
-- **The room is beige at home, blue-grey at a hotel and grey at a gym.**
-- **The light follows the time of day.**
+  One seamless surface is derived.
+- **The room depends on light or dark mode, and on the time of day.** This replaces a colour for
+  each kind of place. Derived: that the place no longer changes it, and the colours, which are
+  near grey by day, rose in the morning, violet in the evening and blue at night.
 - **The view fills the whole screen when training**, with the controls on top of it.
 - **A page or card with the exercise at its top has the colour of the scene.** Grey text on
   it is darker than elsewhere, so it can be read, which is derived.
@@ -180,13 +207,13 @@ Provisional, chosen while he was away and not confirmed by him:
   exactly.** This is measured, and the build stops when a movement is wrong.
 - **All exercises get a movement**, and it has to be right and look natural. One without shows
   its muscles, not a movement that is nearly right, which is derived.
+- **The body moves from one exercise to the next** instead of being swapped. The old equipment draws
+  back, the body moves with its muscles changing colour on the way, and the new equipment grows
+  around it. It takes about two seconds and nothing bounces.
 
 Provisional, chosen while he was away and not confirmed by him:
 
-- The body moves from one exercise to the next instead of being swapped. The old equipment draws
-  back, the body moves with its muscles changing colour on the way, and the new equipment grows
-  around it. It takes about two seconds and nothing bounces.
-- With reduced motion it is swapped at once.
+- With reduced motion the body is swapped at once.
 
 ## Text
 
