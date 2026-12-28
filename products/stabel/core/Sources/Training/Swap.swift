@@ -29,7 +29,8 @@ nonisolated enum Swap {
     "kettlebell-spinal-jefferson-curl", "dumbbell-spinal-jefferson-curl",
     "hip-extension-test-thomas-test", "knee-to-wall-test-weight-bearing-ankle-dorsiflexion-lunge",
     "supine-shoulder-flexion-arms-overhead-to-the-floor",
-    "seated-hip-rotation-internal-external-rotation-range", "seated-knee-extension-with-overpressure",
+    "seated-hip-rotation-internal-external-rotation-range",
+    "seated-knee-extension-with-overpressure",
   ]
   /// Movements that are near each other.
   private static let near: [Set<String>] = [
