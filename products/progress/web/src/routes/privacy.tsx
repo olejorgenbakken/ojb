@@ -6,102 +6,125 @@ export default function Privacy() {
       <article>
         <h1>Privacy</h1>
         <p>
-          {identity.appName} has no account, no ads and no tracking. The
-          developer receives nothing.
+          {identity.appName} has no account, ads or tracking. The app&apos;s
+          developer receives no app data.
         </p>
 
         <section aria-labelledby="device-title">
-          <h2 id="device-title">What stays on the device</h2>
+          <h2 id="device-title">On the device</h2>
           <p>
-            What is logged is kept on the iPhone and the Apple Watch: sessions,
-            pain, the goal, places, food, body weight, and the height, birth
-            date and sex in the food plan. A backup of the device includes it,
-            but not weights, sleep, steps or pulse read from Health. Deleting
-            the app deletes it.
+            Training, food, goals, places, equipment and food-plan details are
+            stored on the device. A device backup may include these records and
+            details entered by hand. Pain and the answer about pregnancy,
+            breastfeeding and eating disorders are excluded from backups.
+            Measurements read from Apple Health, including weight, height, birth
+            date and sex, are also excluded. Details entered by hand may be
+            included.
           </p>
           <p>
-            What is chosen to be shown is sent between the iPhone and the Apple
-            Watch, so they show the same. What is left to eat today is sent from
-            the iPhone to the Apple Watch.
+            Training history, sets, pain, goals, saved places and equipment
+            details are exchanged between a paired iPhone and Apple Watch
+            through Apple&apos;s device connection, not an account or app
+            server. Food remaining for the day is sent from iPhone to Watch.
+            Pending training transfers stay outside device backups until
+            delivery succeeds.
           </p>
         </section>
 
         <section aria-labelledby="health-title">
-          <h2 id="health-title">Health</h2>
+          <h2 id="health-title">Apple Health</h2>
           <p>
-            Each kind of data is asked for when it is first needed, and each can
-            be refused. The app works without it.
-          </p>
-          <ul>
-            <li>
-              Read: weight, height, birth date, sex, steps, sleep, resting
-              pulse, heart rate variation, heart rate, energy burned in a
-              workout, and the energy, protein, carbohydrate, fat and fibre that
-              was eaten
-            </li>
-            <li>
-              Saved: finished sessions as workouts with heart rate and energy,
-              what was eaten with its vitamins and minerals, and weight
-            </li>
-          </ul>
-          <p>
-            When food, weight, or sleep and pulse is turned off under Shown, it
-            is neither asked for nor read. The watch still measures heart rate
-            during a session.
+            Access is optional and requested when first needed. The app works
+            without it. It may read weight, height, birth date, sex, steps,
+            sleep, resting pulse, heart-rate variation, other apps&apos;
+            workouts, VO₂ max, heart rate during a workout, and energy, protein,
+            carbohydrate, fat and fibre from food records.
           </p>
           <p>
-            It is used to fit the training and the food, and to show it. It is
-            never used for ads, never sold, and never sent to anyone. What is
-            saved in Health stays there when the app is deleted, and can be
-            removed in the Health app.
+            Finished sessions may be saved to Health as workouts with heart rate
+            and energy. Food may be saved with its nutrients, and weight may be
+            saved. When food, weight, or sleep and pulse is turned off under
+            Shown, that data is neither requested nor read. With sleep and pulse
+            off when a session starts, heart rate is not added to the workout;
+            Apple Watch still measures it during the session.
+          </p>
+          <p>
+            Health data is used to fit and show training and food. It is not
+            used for ads, sold or sent to the developer. Data saved in Health
+            remains there if the app is deleted and can be removed in the Health
+            app.
           </p>
         </section>
 
         <section aria-labelledby="location-title">
-          <h2 id="location-title">Location</h2>
+          <h2 id="location-title">Location and weather</h2>
           <p>
-            The location is used to choose the place that is near, if a place is
-            saved with one. It stays on the device.
+            Location helps choose a nearby saved place and show the office in
+            Recovery. It is read only while the app is open and stays on the
+            device, unless Dress for the weather is turned on. Then Apple
+            Weather receives a location rounded to about 10 km when Recovery is
+            opened. Weather is off by default. With Poses and clothes off under
+            Shown, Recovery does not read location.
           </p>
         </section>
 
         <section aria-labelledby="movement-title">
-          <h2 id="movement-title">Movement</h2>
+          <h2 id="movement-title">Movement and camera</h2>
           <p>
-            The watch counts repetitions from how the wrist moves. The movement
-            itself is not kept. The count is kept with the set.
+            Apple Watch counts repetitions from wrist movement. The movement
+            itself is not kept; the count is saved with the set.
+          </p>
+          <p>
+            The camera reads food barcodes. No camera image is kept. A barcode
+            lookup sends the code and app name to Open Food Facts; a product
+            picture is fetched when its page is opened.
           </p>
         </section>
 
-        <section aria-labelledby="camera-title">
-          <h2 id="camera-title">Camera</h2>
-          <p>The camera reads the barcode on food. No picture is kept.</p>
+        <section aria-labelledby="photos-title">
+          <h2 id="photos-title">Photos and sharing</h2>
+          <p>
+            Add photo uses only the picture selected. It is not kept by the app.
+            A session, exercise or month picture is saved to Photos only when
+            Save Image is chosen, or shared only when a recipient is chosen.
+          </p>
+          <p>
+            A shared picture can show a session, exercise or month, sets and
+            progress. It shows trained muscles when Show body is on and training
+            weights only when Show weights is on. The selected photo&apos;s
+            location and date are not included. Food, recovery, pulse, body
+            weight, pain and place are not shared.
+          </p>
         </section>
 
         <section aria-labelledby="sent-title">
-          <h2 id="sent-title">What is sent</h2>
+          <h2 id="sent-title">Other services</h2>
           <ul>
             <li>
-              A barcode that is looked up is sent to Open Food Facts, with the
-              name of the app and without anything about who asks. A picture of
-              the product is fetched from there when its page is opened
+              Matvaretabellen&apos;s food table is fetched about once a month,
+              only over Wi-Fi.
             </li>
             <li>
-              The food table is fetched from Matvaretabellen, by the Norwegian
-              Food Safety Authority, about once a month and only over Wi-Fi
+              Food-name searches happen on the device. Open Food Facts receives
+              a barcode only when that code is looked up.
+            </li>
+            <li>
+              Apple Weather receives the rounded location only when Dress for
+              the weather is enabled.
             </li>
           </ul>
-          <p>Searching for food by name happens on the device.</p>
           <p>
-            Both see the internet address of the device, as every web page does.
+            Apple Weather, Open Food Facts and Matvaretabellen see the
+            device&apos;s internet address, as websites do. The app&apos;s
+            developer receives no data from the app.
           </p>
         </section>
 
         <section aria-labelledby="choices-title">
           <h2 id="choices-title">Changing a choice</h2>
           <p>
-            Access to Health, location, movement and the camera is changed in
-            Settings.
+            Access to Health, location, movement, the camera and Photos can be
+            changed in Settings.
           </p>
         </section>
       </article>
