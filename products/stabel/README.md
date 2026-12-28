@@ -751,6 +751,19 @@ workouts, VO₂ max, sleep, pulse and heart rate variability, and writes food an
 what is left to eat from the phone, and does not read food from Health. Each kind is asked for where it is first
 used, and what is turned off under Shown is neither asked for nor read.
 
+Food writes only the nutrient types allowed in Health. With all food writes refused, the food
+log still works locally and previously allowed food reads continue. Each food correlation and
+its nutrient samples have stable sync identifiers; corrections replace the previous values,
+and removing food replaces its known nutrients with zero. An older version from this device,
+with its nutrient samples, is deleted only for a food in the local log when a newer version is
+already in Health or was saved successfully. A replacement missing nutrient types or write access
+keeps the older data and reports the cause. Samples already replaced by HealthKit, and samples shared
+with a newer correlation, are not deleted again. Loose legacy samples are not searched for or deleted;
+they need to be removed in Health itself. Finished watch workouts use the
+training session's identifier so a repeated save does not create a second workout.
+The Health sample checks run with `swift test --package-path products/stabel --filter FoodHealth`;
+they do not read or write a Health store.
+
 What is read from Health is not written to a file that a backup takes to iCloud, as Apple's rule 5.1.3
 does not allow it. `Diary.kept` leaves out the weights, height, birth date and sex from there, and
 they are read again. What was typed in is kept. `Person.origins` tells the two apart. A file from
