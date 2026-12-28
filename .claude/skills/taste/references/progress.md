@@ -270,6 +270,18 @@ How is provisional:
   developer account.
 - Earlier sessions are under Training, All sessions, and are shared from there too.
 
+He then chose two more pictures from a list of suggestions: progress in one exercise, and the
+month. They use the same page and the same picture. How is provisional:
+
+- Progress is shared from the page of the exercise, and only when it has gone up over eight weeks.
+- The figure is worked out and not lifted, so the picture says "Estimated one-rep max".
+- The gain is always on it, since it is the point. The weights it is between need Show weights.
+- The time is from the first session to the last, as it was, and not always "8 weeks".
+- A month is shared from All sessions. It is this month, or the one before during the first seven
+  days, and another can be chosen.
+- A month shows the muscles with the most sets. The more sets, the brighter on the body.
+- A month has no total of kilos, since it says little and invites comparison.
+
 ## The watch
 
 **One app, Training.** The crown changes the number, a double tap takes the likely answer, and

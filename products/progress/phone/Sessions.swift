@@ -58,5 +58,14 @@ struct SessionsPage: View {
       }
     }
     .navigationTitle("All sessions").navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      let months = store.log.months()
+      if let likely = months.likely(at: .now) {
+        ToolbarItem(placement: .primaryAction) {
+          ShareButton(
+            title: "Share month", stories: months.map { Story($0) }, first: Story(likely).name)
+        }
+      }
+    }
   }
 }

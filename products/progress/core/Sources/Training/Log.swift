@@ -90,6 +90,21 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
   }
 
+  /// The times an exercise can be compared by, over eight weeks. Easy ones and ones done in another
+  /// way say nothing about getting stronger.
+  func progress(of lift: Lift, until now: Date) -> [Exposure] {
+    history(of: lift.id).filter {
+      !$0.isEasy && $0.date > now - 56 * Self.day && $0.way == lift.way
+    }
+  }
+  /// The months with a session, the last one first.
+  func months(in calendar: Calendar = .current) -> [Month] {
+    let all = Dictionary(grouping: workouts) {
+      calendar.dateInterval(of: .month, for: $0.began)?.start ?? $0.began
+    }
+    return all.map { Month(start: $0.key, workouts: $0.value) }.sorted { $0.start > $1.start }
+  }
+
   /// The plan after the one done last.
   var nextPlan: Int { workouts.last.map { ($0.plan + 1) % plans.count } ?? 0 }
 
@@ -304,6 +319,36 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     let over = Set(workouts.map(\.id)).union([other.closed].compactMap(\.self))
     if let id = active?.id, over.contains(id) { active = nil }
+  }
+}
+
+nonisolated extension [Exposure] {
+  /// How much stronger the last time was than the first, in whole kilos. The ends are rounded first,
+  /// so that it is the difference between the two as they are shown.
+  var gain: Int? {
+    guard count > 1, let first, let last else { return nil }
+    return Int(last.strength.rounded()) - Int(first.strength.rounded())
+  }
+}
+
+nonisolated struct Month: Hashable, Sendable {
+  var start: Date, workouts: [Workout]
+  /// Counted as in `Log.sets(of:)`, but only from sessions that are over.
+  func sets(of group: Set<String>) -> Double {
+    workouts.flatMap(\.entries).reduce(0) {
+      $0 + Double($1.working.count) * $1.lift.share(of: group)
+    }
+  }
+}
+nonisolated extension [Month] {
+  /// The one to show first. During the first week that is the month that just ended.
+  func likely(at now: Date, in calendar: Calendar = .current) -> Month? {
+    guard count > 1, calendar.component(.day, from: now) <= 7,
+      calendar.isDate(self[0].start, equalTo: now, toGranularity: .month),
+      let before = calendar.date(byAdding: .month, value: -1, to: self[0].start),
+      calendar.isDate(self[1].start, equalTo: before, toGranularity: .month)
+    else { return first }
+    return self[1]
   }
 }
 
