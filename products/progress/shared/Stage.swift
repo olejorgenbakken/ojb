@@ -273,7 +273,9 @@ struct Stage: View {
           theatre.turn(by: Float(now.x - moved.x) * speed)
           if stage?.place != nil { theatre.tilt(by: Float(now.y - moved.y) * 0.006) }
           moved = now
-        default: theatre.spin(Float(pan.velocity(in: pan.view).x) * speed)
+        default:
+          // With Reduce Motion the body stops where the finger lets go.
+          theatre.spin(flip == nil ? Float(pan.velocity(in: pan.view).x) * speed : 0)
         }
         wake()
       }

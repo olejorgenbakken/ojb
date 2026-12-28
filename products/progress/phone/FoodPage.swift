@@ -280,7 +280,7 @@ private struct FoodWeek: View {
       .chartYAxis {
         if !size.isAccessibilitySize {
           AxisMarks(values: .automatic(desiredCount: 3)) {
-            AxisValueLabel().font(.sans(12, .caption))
+            AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
           }
         }
       }
@@ -291,6 +291,7 @@ private struct FoodWeek: View {
               Text(date, format: .dateTime.weekday(.narrow))
                 .font(.sans(12, .caption))
                 .fontWeight(Calendar.current.isDateInToday(date) ? .semibold : .regular)
+                .foregroundStyle(Color.grey)
             }
           }
         }

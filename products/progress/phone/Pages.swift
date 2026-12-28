@@ -155,7 +155,7 @@ struct Head: View {
         Text(name).font(.sans(20, .title3, bold: true))
       }.foregroundStyle(Color.primary)
     } end: {
-      if let note { Text(note).font(.sans(15, .subheadline)).foregroundStyle(Color.primary.opacity(0.7)) }
+      if let note { Text(note).font(.sans(15, .subheadline)).foregroundStyle(Color.grey) }
     }.textCase(nil)
   }
 }
@@ -762,13 +762,14 @@ struct MuscleFacts: View {
       .chartXAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {
           AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
+            .foregroundStyle(Color.grey)
         }
       }
       .chartYScale(domain: (values.min()! * 0.97 - 1)...(values.max()! * 1.03 + 1))
       .chartYAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 3)) {
           AxisGridLine()
-          AxisValueLabel().font(.sans(12, .caption))
+          AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
         }
       }
       .frame(height: size.isAccessibilitySize ? 220 : 140)

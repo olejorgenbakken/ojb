@@ -165,6 +165,7 @@ private struct Nights: View {
                   Text(date, format: .dateTime.weekday(.narrow))
                     .font(.sans(12, .caption))
                     .fontWeight(Calendar.current.isDateInToday(date) ? .semibold : .regular)
+                    .foregroundStyle(Color.grey)
                 }
               }
             }
@@ -175,7 +176,9 @@ private struct Nights: View {
           .chartYScale(domain: 0...max(9, sleep.map(\.value).max() ?? 9))
           .chartYAxis {
             if !size.isAccessibilitySize {
-              AxisMarks(values: [0, 4, 8]) { AxisValueLabel().font(.sans(12, .caption)) }
+              AxisMarks(values: [0, 4, 8]) {
+                AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
+              }
             }
           }.frame(height: 110)
         }
