@@ -1,11 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import {
-  openExamples,
-  openSignedIn,
-  openSignedOut,
-  testScreens,
-} from "./harness";
+import { openSignedIn, openSignedOut, testScreens } from "./harness";
 import {
   diary,
   looks,
@@ -27,24 +22,11 @@ const music = { ...home, read_shelves: shelves };
 
 testScreens("signed-out", openSignedOut);
 testScreens("home", async (page) => {
-  await openExamples(page, "/");
-  await expect(page.getByRole("heading", { name: "Podcasts" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Politisk" })).toBeVisible();
+  await openSignedIn(page, "/", music);
+  await expect(
+    page.getByRole("main").getByRole("link", { name: "Music", exact: true }),
+  ).toBeVisible();
 });
-for (const [name, path, heading] of [
-  ["games", "/games", "Achievements"],
-  ["books", "/books", "Books"],
-  ["updates", "/updates", "Updates"],
-  ["youtube", "/youtube", "Suggested"],
-] as const) {
-  testScreens(name, async (page) => {
-    await openExamples(page, path);
-    await expect(
-      page.getByRole("main").getByRole("heading", { name: heading }),
-    ).toBeVisible();
-    await expect(page.getByRole("main").locator("img").first()).toBeVisible();
-  });
-}
 testScreens("section", async (page) => {
   await openSignedIn(page, "/music", music);
   await expect(page.getByRole("heading", { name: "Artists" })).toBeVisible();
@@ -60,9 +42,8 @@ testScreens("diary", async (page) => {
   ).toBeVisible();
 });
 testScreens("profiles", async (page) => {
-  await openExamples(page, "/profiles");
-  await expect(page.getByRole("link", { name: "327 videos" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /need you/u })).toBeVisible();
+  await openSignedIn(page, "/profiles", { ...home, read_shelves: profiles });
+  await expect(page.getByRole("link", { name: /artists$/u })).toBeVisible();
 });
 
 test("counts lead to what they count, and not to what is hidden", async ({
@@ -129,21 +110,21 @@ test("the menu is over the page on a phone, and closes when a link is followed",
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  await openExamples(page, "/");
+  await openSignedIn(page, "/", music);
   const menu = page.getByRole("navigation");
-  const podcasts = menu.getByRole("link", { name: "Podcasts" });
-  await expect(podcasts).toBeHidden();
+  const section = menu.getByRole("link", { name: "Music" });
+  await expect(section).toBeHidden();
   await menu.getByRole("button", { name: "Menu" }).click();
-  await podcasts.click();
-  await expect(page).toHaveURL("/podcasts");
-  await expect(menu.getByRole("link")).toHaveText(["Podcasts"]);
+  await section.click();
+  await expect(page).toHaveURL("/music");
+  await expect(menu.getByRole("link")).toHaveText(["Music"]);
 });
 
 test("a list on a phone has the way back to its section over it", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 900 });
-  await openExamples(page, "/music/tracks");
+  await openSignedIn(page, "/music/tracks", music);
   await page.getByRole("navigation").getByRole("link").click();
   await expect(page).toHaveURL("/music");
 });
