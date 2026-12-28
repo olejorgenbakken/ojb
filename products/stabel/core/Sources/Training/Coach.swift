@@ -173,7 +173,8 @@ nonisolated enum Coach {
     if days > 5 * 365 { return min(kg * 0.7, lift.opening) }
     return kg * (days > 365 ? 0.7 : days > long ? 0.8 : isEasy || days > 21 ? 0.9 : 1)
   }
-  /// Days after which a muscle gets as sore as the first time (10.1111/sms.70381).
+  /// Days after which the front of the thigh got as sore as the first time in young men
+  /// (10.1111/sms.70381). That it holds for every muscle is our own judgement.
   static let long = 91.0
   private static func begin(
     _ lift: Lift, _ history: [Exposure], now: Date, isEasy: Bool, guess: Double?

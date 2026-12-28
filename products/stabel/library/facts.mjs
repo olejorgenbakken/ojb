@@ -301,7 +301,7 @@ function back(movement, weight, load, support, text) {
 /**
  * How long the muscle is while it works. Only where the same muscle was measured in both ways:
  * leg curls 10.1249/mss.0000000000002523, calf raises 10.3389/fphys.2023.1272106 and triceps
- * 10.1080/17461391.2022.2100279. Over all exercises the difference is close to nothing.
+ * 10.1080/17461391.2022.2100279. Over all exercises the difference is close to nothing, 10.1055/a-2615-4935.
  */
 function length(movement, family, text) {
   if (family === "Leg curl" && /seated|lying|prone|standing/.test(text)) {

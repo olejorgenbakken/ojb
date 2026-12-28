@@ -377,11 +377,11 @@ struct SessionPage: View {
         }
       }
     }
-    .alert("Workout ended", isPresented: Bindable(Awake.shared).isLost) {
+    .alert("Counting needs the screen on", isPresented: Bindable(Awake.shared).isLost) {
     } message: {
       Text(
         (Awake.shared.cause.map { "\($0.localizedDescription)\n" } ?? "")
-          + "Your sets are kept. Repetitions now count only while the screen is on.")
+          + "All sets are kept. Repetitions are counted only while the screen is on.")
     }
     .task(id: counting) {
       (count, store.felt) = (.planned, nil)
@@ -587,7 +587,7 @@ struct SetPage: View {
             .handGestureShortcut(.primaryAction)
           }
           if isAsked, store.log.hasNeverAnswered {
-            Text("Left: reps still possible").font(.sans(13, .caption)).foregroundStyle(.secondary)
+            Text("Reps left: how many more were possible").font(.sans(13, .caption)).foregroundStyle(.secondary)
           }
         }
         // What does not fit goes below, never up under the title.

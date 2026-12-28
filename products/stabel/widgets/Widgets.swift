@@ -18,10 +18,10 @@ private struct StartWorkoutControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
     StaticControlConfiguration(kind: "ojb.stabel.start-workout") {
       ControlWidgetButton(action: OpenWorkout()) {
-        Label("Start Workout", systemImage: "figure.strengthtraining.traditional")
+        Label("Start Session", systemImage: "figure.strengthtraining.traditional")
       }
     }
-    .displayName("Start Workout")
+    .displayName("Start Session")
     .description("Start or open the current session.")
   }
 }
@@ -132,11 +132,11 @@ private struct RecoveryWidget: Widget {
 
   private func recovery(_ entry: TrainingEntry) -> some View {
     VStack(alignment: .leading) {
-      AreaLabel("Recovery", "figure", .recovery)
+      if entry.data?.recoveryHidden != true { AreaLabel("Recovery", "figure", .recovery) }
       if entry.data == nil {
         Text(entry.missing("Recovery unavailable. Open Stabel to update."))
       } else if entry.data?.recoveryHidden == true {
-        Text("Recovery is hidden. Open Stabel to change Shown.")
+        Named()
       } else if let restedAt = entry.data?.restedAt {
         let recovering = restedAt.count { $0 > entry.date }
         Text(
@@ -147,6 +147,16 @@ private struct RecoveryWidget: Widget {
       } else {
         Text("No training recorded. Open Stabel to start.")
       }
+    }
+  }
+}
+
+/// What is turned off is not named, so a widget for it shows only whose it is.
+private struct Named: View {
+  var body: some View {
+    HStack {
+      Logo().fill(Color.brand).frame(width: 24, height: 24).accessibilityHidden(true)
+      Text("Stabel")
     }
   }
 }
@@ -177,11 +187,11 @@ private struct FoodWidget: Widget {
 
   private func food(_ entry: TrainingEntry) -> some View {
     VStack(alignment: .leading) {
-      AreaLabel("Food", "fork.knife", .food)
+      if entry.data?.foodHidden != true { AreaLabel("Food", "fork.knife", .food) }
       if entry.data == nil {
         Text(entry.missing("Food unavailable. Open Stabel to update."))
       } else if entry.data?.foodHidden == true {
-        Text("Food is hidden. Open Stabel to change Shown.")
+        Named()
       } else if let food = entry.data?.food {
         ViewThatFits(in: .vertical) {
           details(food, at: entry.date, full: true)

@@ -19,7 +19,7 @@ struct Food: View {
     List {
       if kitchen.isUnread {
         Label(
-          kitchen.problem ?? "Food log unavailable. Unlock the device and try again.",
+          kitchen.problem ?? "Food could not be read. Retrying.",
           systemImage: "lock.fill")
       } else {
         if let problem = kitchen.problem {
@@ -45,7 +45,7 @@ struct Food: View {
                   Text(
                     [
                       kitchen.careNeedsAnswer
-                        ? "Review food safety answer" : kitchen.plan?.name ?? "Set up food",
+                        ? "One answer is missing" : kitchen.plan?.name ?? "Set up food",
                       end?.formatted(.dateTime.day().month(.wide)),
                     ]
                     .compactMap(\.self).joined(separator: " by ")
@@ -424,7 +424,7 @@ private struct FoodWeek: View {
     let today = diary.total(on: .now).kcal
     return VStack(alignment: .leading) {
       if let kcal = kitchen.targets?.kcal {
-        Text("Today's goal: \(kcal.formatted()) kcal")
+        Text("Target today: \(kcal.formatted()) kcal")
           .font(.sans(13, .caption)).foregroundStyle(.secondary)
       }
       if !hasToday {

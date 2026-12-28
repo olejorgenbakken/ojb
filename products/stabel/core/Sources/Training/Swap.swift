@@ -77,8 +77,8 @@ nonisolated enum Swap {
       all += weight
     }
     trait(4, muscles(other, exercise))
-    // Strength is most of all better at what was trained, so then the movement and what is held
-    // count for more (10.1186/s13102-023-00713-4).
+    // Strength grows most in the kind of equipment that was trained (10.1186/s13102-023-00713-4).
+    // That the movement counts more too is our own judgement.
     let isStrength = way == .heavy || way == .fast
     trait(isStrength ? 4 : 3, movement(other, exercise))
     trait(isStrength ? 2 : 0.5, other.load == exercise.load ? 1 : 0)
@@ -192,7 +192,7 @@ nonisolated enum Swap {
     ]
     guard let to = share[lift.load], var from = share[other.load] else { return nil }
     if other.load == "dumbbell", lift.load != "dumbbell" { from = 0.5 }
-    // In a front squat 76 % of a back squat was lifted (10.1080/02640414.2014.984240), and
+    // In a front squat 74 % of a back squat was lifted (10.3389/fphys.2025.1727141), and
     // on an incline 82 % of a flat bench (10.1515/hukin-2017-0047). The margin is our own.
     let isHarder = harder.contains(lift.id) && !harder.contains(other.id)
     return kg * to / from * (isHarder ? 0.7 : 0.85)

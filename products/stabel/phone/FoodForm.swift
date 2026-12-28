@@ -74,7 +74,7 @@ struct FoodForm: View {
           }
         }
         FoodFields(draft: $draft)
-        Section { Figure("One portion", "g", $draft.portion) }
+        Section { Figure("One serving", "g", $draft.portion) }
       }
       .scrollDismissesKeyboard(.interactively)
       .navigationTitle(draft.id.hasPrefix("off:") ? "Check the label" : "New food")

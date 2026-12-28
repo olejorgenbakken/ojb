@@ -73,7 +73,7 @@ struct FoodPlanForm: View {
     List {
       if kitchen.isUnread {
         Section {
-          Text(kitchen.problem ?? "Food data unavailable. Unlock the device and try again.")
+          Text(kitchen.problem ?? "Food could not be read. Retrying.")
             .foregroundStyle(.secondary)
         }
       } else {
@@ -128,7 +128,7 @@ struct FoodPlanForm: View {
           Section { Text(missing(diary, shown)).foregroundStyle(.secondary) }
         }
         Section {
-          NavigationLink("What it rests on") { FoodStudies() }
+          NavigationLink("Sources") { FoodStudies() }
         } footer: {
           Text(
             "\(Study.basis) For healthy adults, and not in place of a doctor. With illness or medicine, ask one first."
@@ -393,7 +393,7 @@ struct FoodStudies: View {
         Text("Food").foregroundStyle(.secondary)
       }
     }
-    .navigationTitle("What it rests on").navigationBarTitleDisplayMode(.inline)
+    .navigationTitle("Sources").navigationBarTitleDisplayMode(.inline)
   }
   private func source(_ name: String, _ what: String) -> some View {
     HStack {
@@ -420,7 +420,7 @@ extension Study {
       "Young adults who lift kept their fat-free mass at about 1.9 g of protein for each kg while losing weight. It is an early finding."),
     Study(
       "Murphy and Koehler, 2022", "10.1111/sms.14075",
-      "More than 500 kcal too little a day costs muscle, even with training."),
+      "At about 500 kcal too little a day, training no longer added lean mass. The advice is not to go over."),
     Study(
       "Helms and others, 2023", "10.1186/s40798-023-00651-y",
       "Gaining faster gives more fat and little more muscle."),
@@ -441,7 +441,10 @@ extension Study {
       "Creatine with lifting gives men under 50 more strength. Few women have been studied."),
     Study(
       "Ding and others, 2025", "10.1016/s2468-2667(25)00164-1",
-      "Most of what steps give comes by 7 000 a day."),
+      "For early death and several illnesses, most of the gain comes by 7 000 steps a day."),
+    Study(
+      "Saadeddine and others, 2026", "10.3390/ijerph23040522",
+      "In weight loss programmes, about 8 500 steps a day went with keeping the weight off."),
     Study(
       "Adams and others, 2013", "10.1371/journal.pone.0082901",
       "A goal that follows what is done gave more steps than a fixed one."),
@@ -455,14 +458,17 @@ extension Study {
       "Craven and others, 2022", "10.1007/s40279-022-01706-y",
       "Too little sleep makes the next session worse."),
     Study(
+      "AASM and SRS, 2015", "10.5665/sleep.4716",
+      "Adults should sleep 7 hours or more a night for their health."),
+    Study(
       "Huang and others, 2020", "10.1016/j.jacc.2019.12.054",
       "A bedtime that moves a lot goes with more heart disease. It may not be the cause."),
     Study(
       "WHO, 2020", "10.1136/bjsports-2020-102955",
-      "150 to 300 easy minutes of cardio a week, or half of that hard."),
+      "150 to 300 moderate minutes of cardio a week, or half of that hard."),
     Study(
       "ACSM, 2026", "10.1249/mss.0000000000003897",
-      "Two sessions a week or more for each muscle build strength."),
+      "Two sessions a week or more build the most strength."),
     Study(
       "Mifflin and others, 1990", "10.1093/ajcn/51.2.241",
       "How much energy the body uses at rest. No plan goes under it and what training takes."),
@@ -480,7 +486,7 @@ extension Study {
       "Weight goes up and down through the week, so a few weighings say little."),
     Study(
       "Burrows and others, 2019", "10.3389/fendo.2019.00850",
-      "Most people write down less food than they eat."),
+      "In most studies, people wrote down less food than they ate."),
     Study(
       "Winter and others, 2014", "10.3945/ajcn.113.068122",
       "From 65 years, the risk is higher with a body mass index under 23."),

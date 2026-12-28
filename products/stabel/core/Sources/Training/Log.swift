@@ -672,7 +672,8 @@ nonisolated extension Log {
       workout.entries.flatMap { entry in entry.working.map { (entry.lift, $0) } }
     }
   }
-  /// From 0 to 1. An estimate: ten sets empty a muscle, and most of it is back after three days.
+  /// From 0 to 1. Our own judgement: ten sets empty a muscle, and most of it is back after
+  /// three days.
   func rested(at now: Date) -> [String: Double] {
     var tired: [String: Double] = [:]
     for (lift, done) in worked

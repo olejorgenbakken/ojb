@@ -154,8 +154,8 @@ struct Walk: View {
               goal < kitchen.diary.mostSteps
                 ? "Next is \(goal.formatted()), on the way to \(kitchen.diary.mostSteps.formatted())"
                 : goal > 7000
-                  ? "\(goal.formatted()) a day helps when losing weight"
-                  : "\(goal.formatted()) a day gives most of the health in walking"
+                  ? "\(goal.formatted()) a day goes with keeping lost weight off"
+                  : "\(goal.formatted()) a day goes with a much lower risk of early death"
             )
             .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
           }
@@ -193,7 +193,7 @@ struct CardioSection: View {
             ).fontWeight(.medium)
             Text(
               cardio.isKnown(at: .now)
-                ? "\(week.easy) min easy, \(week.hard) min hard. Hard counts twice"
+                ? "\(week.easy) min moderate, \(week.hard) min hard. Hard counts twice"
                 : kitchen.body.isCardioAsked
                   ? "Apple Health gave no walks, runs or rides from the last four weeks"
                   : "Walks, runs and rides from any app count"

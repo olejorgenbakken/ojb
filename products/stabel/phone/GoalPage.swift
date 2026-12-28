@@ -459,7 +459,7 @@ struct Study: Identifiable {
   static let heavy = Study(
     "ACSM, 2026", position, "Over 80 % of your best, first in the session, two days a week.")
   static let few = Study(
-    "Pelland and others, 2025", dose, "Two heavy sets a week do most. After five, more do little.")
+    "Pelland and others, 2025", dose, "The first sets in a week do most for strength. From five, more add little.")
   static let fast = Study(
     "ACSM, 2026", position, "30 to 70 % of your best, lifted fast, with few repetitions.")
   static let stretching = Study(
@@ -470,7 +470,7 @@ struct Study: Identifiable {
     "The same sets give the same growth, whatever number of days they are spread over.")
   static let balance = Study(
     "Sherrington and others, 2020", "10.1136/bjsports-2019-101512",
-    "Exercise for balance gives about a quarter fewer falls from the age of 60.")
+    "Programmes of balance exercise gave about a quarter fewer falls from the age of 60. A minute on each leg is our own judgement.")
   static let often = Study(
     "WHO, 2020", "10.1136/bjsports-2020-102955",
     "From 65, balance and strength on three days a week or more.")

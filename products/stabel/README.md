@@ -37,11 +37,11 @@ A message from the watch opens the iPhone app in the background. One from the iP
 the watch app. Example data is never sent. Delivery has not been verified on a real paired iPhone
 and watch.
 
-The iPhone shortcut Next Workout Action can be assigned to the Action button. It starts the
+The iPhone shortcut Next Set or Skip Rest can be assigned to the Action button. It starts the
 next session, logs a set, skips rest or advances a stretch. If the watch is running a session,
 it performs the action and returns a receipt; a paired watch that cannot be reached prevents
 the phone from logging blindly. An unanswered press is not retried. On Apple Watch Ultra the
-first Workout Action-button press starts the session, and later presses take the next step.
+first Action-button press starts the session, and later presses take the next step.
 Repeated Action presses within one second of an action are ignored. These controls have not
 been verified on physical devices.
 
@@ -421,13 +421,14 @@ are chosen by us from common practice, not measured on anyone:
   over 3 months, and 30 % less over a year. After five years it starts as a new exercise.
   Over 3 months the sets are halved too, unless something else has trained the same muscles.
   [More is lost the longer the break](https://doi.org/10.1111/sms.12047), and
-  [the muscles get sore again](https://doi.org/10.1111/sms.70381), but no study gives a curve,
-  so the steps are our own judgement
+  in the one study of the thigh, the muscles
+  [got as sore as the first time](https://doi.org/10.1111/sms.70381) after 12 weeks. No study gives
+  a curve, so the steps are our own judgement
 - After 16 weeks where the strength in an exercise is flat or falling, the app asks whether to swap
   it, at most once a month. A break starts the 16 weeks over, and does not lead to an easy week.
   Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
 - A week is made easier when most exercises get weaker
-- Pain lowers the weight, or leaves the exercise out, for seven days
+- Pain lowers the weight, or leaves the exercise out, for up to seven days
 
 Except for the swap and what "Optimize to goal" does, the app does this by itself. It always says why, and
 every change can be undone.
@@ -440,13 +441,13 @@ A new goal starts with the next session. One button, "Optimize to goal", makes e
 the goal, the priorities and the length need. What changes can be read before it is pressed,
 and all of it can be undone at once.
 
-| Goal        | What the plan does                                              | From                                                                                                    |
-| ----------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Size        | About ten sets or more a week for a muscle, light or heavy      | [ACSM 2026](https://doi.org/10.1249/mss.0000000000003897)                                               |
-| Strength    | 3 to 5 heavy repetitions, first in the session, two days a week | ACSM 2026 and [Pelland 2025](https://doi.org/10.1007/s40279-025-02344-w)                                |
-| Power       | 3 fast repetitions, far below the heaviest weight               | ACSM 2026                                                                                               |
-| Balance     | A minute on each leg after the session                          | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955), three days a week from 65    |
-| Flexibility | Holds of 60 seconds after the session                           | [Ingram 2024](https://doi.org/10.1007/s40279-024-02143-9), about half of the most that is known to help |
+| Goal        | What the plan does                                              | From                                                                                                                                |
+| ----------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Size        | About ten sets or more a week for a muscle, light or heavy      | [ACSM 2026](https://doi.org/10.1249/mss.0000000000003897)                                                                           |
+| Strength    | 3 to 5 heavy repetitions, first in the session, two days a week | ACSM 2026 and [Pelland 2025](https://doi.org/10.1007/s40279-025-02344-w)                                                            |
+| Power       | 3 fast repetitions, far below the heaviest weight               | ACSM 2026                                                                                                                           |
+| Balance     | A minute on each leg after the session                          | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955), three days a week from 65. How long is our own judgement |
+| Flexibility | Holds of 60 seconds after the session                           | [Ingram 2024](https://doi.org/10.1007/s40279-024-02143-9), about half of the most that is known to help                             |
 
 A muscle that helps counts as half a set, as in Pelland. There is no goal for endurance,
 because ACSM found too few comparisons to build one on.
@@ -496,7 +497,7 @@ not counted as different. How much each trait counts is our own judgement and is
 measured.
 
 The first weight after a swap is 85 % of what the old exercise says, or 70 % to a front squat
-or an incline bench press, where [less](https://doi.org/10.1080/02640414.2014.984240)
+or an incline bench press, where [less](https://doi.org/10.3389/fphys.2025.1727141)
 [is lifted](https://doi.org/10.1515/hukin-2017-0047). It is only worked out between
 exercises named as alike in `Swap.alike`, such as a bench press and an incline one. It is
 used when the old one was done in the last 21 days, and not with pain, in an easy week or
@@ -742,17 +743,17 @@ energy. Say what is our own judgement. Give no advice where the source does not 
 for someone under 18, pregnant or ill, or with an eating disorder. Put the source here and in
 the app, and test the limit.
 
-| What          | Rule                                                                 | From                                                                                                                      |
-| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Losing weight | Half a percent a week, at most 500 kcal under a day                  | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                      |
-| Protein       | 1.6 g for each kilo a day, 2.0 when losing                           | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [Refalo and others](https://doi.org/10.1519/SSC.0000000000000888) |
-| Fibre         | 25 to 35 g a day                                                     | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                       |
-| Steps         | Up to 7 000 a day, 8 500 when losing                                 | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                        |
-| Water         | 2 L a day for men, 1.6 L for women, 0.5 L more for each hour trained | [EFSA](https://doi.org/10.2903/j.efsa.2010.1459), [ACSM](https://doi.org/10.1249/mss.0b013e31802ca597)                    |
-| Sleep         | Advice under 7 hours                                                 | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                           |
-| Bedtime       | Advice when it moves more than 90 minutes                            | [Huang and others](https://doi.org/10.1016/j.jacc.2019.12.054)                                                            |
-| Cardio        | Up to 150 easy minutes a week, a hard one counts twice               | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955)                                                 |
-| Strength      | Advice under 2 sessions a week                                       | [American College of Sports Medicine](https://doi.org/10.1249/mss.0000000000003897)                                       |
+| What          | Rule                                                                 | From                                                                                                                                        |
+| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Losing weight | Half a percent a week, at most 500 kcal under a day                  | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                                        |
+| Protein       | 1.6 g for each kilo a day, 2.0 when losing                           | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [Refalo and others](https://doi.org/10.1519/SSC.0000000000000888)                   |
+| Fibre         | 25 to 35 g a day                                                     | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                                         |
+| Steps         | Up to 7 000 a day, 8 500 when losing                                 | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>), [Saadeddine and others](https://doi.org/10.3390/ijerph23040522)         |
+| Water         | 2 L a day for men, 1.6 L for women, 0.5 L more for each hour trained | [EFSA](https://doi.org/10.2903/j.efsa.2010.1459), [ACSM](https://doi.org/10.1249/mss.0b013e31802ca597). The half litre is our own judgement |
+| Sleep         | Advice under 7 hours                                                 | [AASM and SRS](https://doi.org/10.5665/sleep.4716)                                                                                          |
+| Bedtime       | Advice when it moves more than 90 minutes                            | [Huang and others](https://doi.org/10.1016/j.jacc.2019.12.054)                                                                              |
+| Cardio        | Up to 150 moderate minutes a week, a hard one counts twice           | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955)                                                                   |
+| Strength      | Advice under 2 sessions a week                                       | [American College of Sports Medicine](https://doi.org/10.1249/mss.0000000000003897)                                                         |
 
 The 2.0 when losing is 1.9 rounded up, where those who lifted on average kept their fat-free mass in
 [Refalo and others](https://doi.org/10.1519/SSC.0000000000000888). They call it exploratory, and
@@ -834,9 +835,10 @@ changes earlier meals too, unless that is turned off.
 before, energy the week before and hours since the last meal go together with how strong a
 session was. The first times with an exercise are left out while every set has 4 or more left, since the
 weights are careful then and climb fast. It is a Bayesian regression that starts at no effect. It speaks from 20 sessions,
-when it is very sure, since it looks again after every session, when the direction agrees with research, and when it predicted later
+when it is very sure, since it looks again after every session, when the direction is the one expected, and when it predicted later
 sessions better than no model. It shows what goes together, not what causes it, and never
-changes the plan.
+changes the plan. Carbohydrate is learned from but not shown, since
+[more of it over days or weeks](https://doi.org/10.3390/nu14040856) did not make people stronger in most studies.
 
 ## Apple Health
 

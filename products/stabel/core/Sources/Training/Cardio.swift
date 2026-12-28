@@ -16,7 +16,7 @@ nonisolated struct Effort: Hashable, Sendable {
 
 /// The training of heart and lungs, against what the World Health Organization advises.
 nonisolated struct Cardio: Hashable, Sendable {
-  /// Easy minutes a week. One hard minute is worth two.
+  /// Moderate minutes a week. One hard minute is worth two.
   static let most = 150
   /// The oldest first, and none over another.
   private(set) var efforts: [Effort] = []
@@ -36,7 +36,7 @@ nonisolated struct Cardio: Hashable, Sendable {
       efforts.append(one)
     }
   }
-  /// The easy and the hard minutes of the last seven days.
+  /// The moderate and the hard minutes of the last seven days.
   func week(at now: Date) -> (easy: Int, hard: Int) {
     let some = efforts.filter { $0.at > now - 7 * Diary.day && $0.at <= now }
     func sum(_ isHard: Bool) -> Int {

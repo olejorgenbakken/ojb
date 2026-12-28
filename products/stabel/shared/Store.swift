@@ -88,7 +88,7 @@ import UserNotifications
       prepare()
     } catch {
       problem =
-        "Your training cannot be opened now. Unlock the device and try again. \(error.localizedDescription)"
+        "Training could not be read. Retrying. \(error.localizedDescription)"
       storageProblem = problem
     }
   }
@@ -455,7 +455,7 @@ import UserNotifications
   /// The caller confirms remote state first. This performs and checks the local action.
   @discardableResult func step() -> Step {
     if isUnread { read() }
-    if isUnread { return .failed(storageProblem ?? "Your training cannot be opened now.") }
+    if isUnread { return .failed(storageProblem ?? "Training could not be read.") }
     if let lastStep, lastStep.duration(to: .now) < .seconds(1) { return .ignored }
     let previous = (log, kg, reps, left, felt, hold, told)
     let result: Step
@@ -986,10 +986,10 @@ private struct EquipmentForm: View {
       }
       if lift.separatesMachines {
         Section {
-          Toggle("Older unknown-equipment sets belong here", isOn: $links)
+          Toggle("Include older sets without equipment", isOn: $links)
         } footer: {
           Text(
-            "Leave off to keep older sets separate. This can be changed without rewriting any set."
+            "Off keeps them separate. It can be changed later."
           ).foregroundStyle(.secondary)
         }
       }
@@ -1148,7 +1148,7 @@ extension Match.Why {
   var text: String {
     switch self {
     case .easierOnBack: "Easier on the back"
-    case .longer: "Longer range"
+    case .longer: "Muscle more stretched"
     case .sameMovement: "Same movement"
     case .sameMuscles: "Same muscles"
     case .easier: "Easier"
@@ -1222,7 +1222,7 @@ extension Change {
     switch kind {
     case .swap: "No clear gain in 16 weeks"
     case .easyWeek: "Weaker in most exercises"
-    case .plan: "You asked for it"
+    case .plan: "Chosen by hand"
     }
   }
 }

@@ -58,7 +58,7 @@ struct TargetsPage: View {
           ).foregroundStyle(.secondary)
         }
       }
-      NavigationLink("What it rests on") { FoodStudies() }
+      NavigationLink("Sources") { FoodStudies() }
     }
     .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
     .navigationTitle("Targets").navigationBarTitleDisplayMode(.inline)

@@ -164,12 +164,15 @@ private struct RecoveryFace: View {
 
   private var text: String {
     guard let data = entry.data else { return "Recovery read failed" }
-    if data.hidden { return "Recovery hidden" }
     guard let count = data.recovering(at: entry.date) else { return "No training logged" }
     return count == 0 ? "Muscles rested" : "\(count) recovering"
   }
 
   var body: some View {
+    // What is turned off is not named.
+    if entry.data?.hidden == true { Shortcut() } else { recovery }
+  }
+  @ViewBuilder private var recovery: some View {
     switch family {
     case .accessoryCorner:
       Image(systemName: "figure")
@@ -191,8 +194,7 @@ private struct RecoveryFace: View {
           } else if let count = entry.data?.recovering(at: entry.date) {
             Text(count, format: .number)
           } else {
-            Text(entry.data?.hidden == true ? "Hidden" : "No training")
-              .minimumScaleFactor(0.5)
+            Text("No training").minimumScaleFactor(0.5)
           }
         }
       }

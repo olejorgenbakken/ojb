@@ -40,7 +40,7 @@ struct Recovery: View {
       Section {
         Button("Add pain", systemImage: "bandage") { pain = true }.tint(.primary)
       } footer: {
-        Text("Pain lowers the weight or leaves the exercise out for seven days.").foregroundStyle(
+        Text("Pain lowers the weight or leaves the exercise out for up to seven days.").foregroundStyle(
           .secondary)
       }
       if Shown.poses.isOn {
@@ -200,7 +200,7 @@ private struct Rested: View {
     } header: {
       if !Shown.body.isOn { head(ready.count, of: all.count) }
     } footer: {
-      Text("An estimate from the sets of the last ten days.").foregroundStyle(.secondary)
+      Text("Our own estimate from the sets of the last ten days. No study gives the hours.").foregroundStyle(.secondary)
     }.listRowSeparator(.hidden)
   }
   private func isSunny(_ date: Date) -> Bool {
@@ -237,7 +237,7 @@ struct Hurting: View {
               Text(pain.level.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Gone") { withAnimation { store.healed(pain) } }
+            Button("Pain is gone") { withAnimation { store.healed(pain) } }
               .buttonStyle(.bordered).tint(.primary)
           }
         }
@@ -345,7 +345,7 @@ private struct Nights: View {
               status: spread > Diary.irregular ? .near : .good)
             VStack(alignment: .leading, spacing: 1) {
               Text("Asleep at \(clock(bed))").fontWeight(.medium)
-              Text("Moves \(Int((spread * 60).rounded())) min from night to night, in 14 days")
+              Text("Varies by \(Int((spread * 60).rounded())) min from night to night, last 14 days")
                 .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             }
           }.accessibilityElement(children: .combine)

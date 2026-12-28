@@ -119,7 +119,8 @@ nonisolated extension Diary {
     let kcal =
       switch course {
       case .keep: burned.kcal
-      // Half a percent a week, and at most 500 kcal, as more costs muscle (10.1111/sms.14075).
+      // Half a percent a week, and at most 500 kcal, as more costs lean mass
+      // (10.1111/sms.14075).
       // Never under what is used at rest and in training, to stay clear of too little energy
       // (10.1136/bjsports-2023-106994). That limit is our own judgement.
       case .lose:
@@ -207,8 +208,8 @@ nonisolated extension Diary {
   func mayMove(at now: Date) -> Bool {
     needsCare != true && person.age(at: now) ?? 18 >= 18
   }
-  /// Most of the gain comes by 7 000 a day (10.1016/s2468-2667(25)00164-1), and about 8 500 helps
-  /// when losing weight (10.3390/ijerph23040522).
+  /// Most of the gain comes by 7 000 a day (10.1016/s2468-2667(25)00164-1), and about 8 500 goes
+  /// with keeping lost weight off (10.3390/ijerph23040522).
   var mostSteps: Int { plan?.course == .lose ? 8500 : 7000 }
   /// The steps to go for now. For one who walks less it is what was reached on four of ten days in
   /// the two weeks before this one, as a goal that follows what is done gave more steps than one

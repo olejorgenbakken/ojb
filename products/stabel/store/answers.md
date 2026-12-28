@@ -40,7 +40,7 @@ Apple takes the payment, and the app sends nothing about it to the developer.
   - Exercises, under Training, Exercises, Sources: MoveKit (CC BY 4.0), free-exercise-db (public
     domain) and wger (CC BY-SA). The library made from them is published under CC BY-SA 4.0 on
     stabel.app/library, with the author of each exercise from wger
-  - Food, under Food, Food plan, What it rests on: Matvaretabellen (CC BY 4.0), and Open Food
+  - Food, under Food, Food plan, Sources: Matvaretabellen (CC BY 4.0), and Open Food
     Facts, with its data under ODbL and its pictures under CC BY-SA
 - Price: free, with three consumable in-app purchases, which are tips and unlock nothing
 - Trader in the EU: yes, answered by the owner on 28 December 2026. A trader's address, telephone
@@ -124,7 +124,7 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 > and Live Activity do not send data to a server. HealthKit can mirror a watch workout session to
 > iPhone; the session's sets reach iPhone through the paired-device training sync.
 >
-> Action buttons: on iPhone, assign the Next Workout Action shortcut to the Action button.
+> Action buttons: on iPhone, assign the Next Set or Skip Rest shortcut to the Action button.
 > It starts a session, logs the current set or skips rest. On Apple Watch Ultra, select Stabel
 > under Workout in Action Button settings; the first press starts a workout and later presses
 > advance it. The paired-device action and hardware buttons have not been tested on devices.
@@ -137,14 +137,14 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 > the developer. They unlock nothing, so there is nothing to restore.
 >
 > Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, and how the
-> food plan is made is in the food plan, under What it rests on. Both link to the studies. The app
+> food plan is made is in the food plan, under Sources. Both link to the studies. The app
 > gives no diagnosis or treatment.
 
 ## Where Apple's rules are met
 
 | Rule         | What it asks                                | Where                                                                                                                        |
 | ------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 1.4.1        | Say how figures are found, and see a doctor | Sources, What it rests on, and the notes under Today, Shown and in the food plan                                             |
+| 1.4.1        | Say how figures are found, and see a doctor | Sources, in the food plan too, and the notes under Today, Shown and in the food plan                                         |
 | 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                                               |
 | 2.5.4        | Background modes only for their purpose     | `watch/stabel/Awake.swift`                                                                                                   |
 | 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, Shown, Tip the developer                                                           |
