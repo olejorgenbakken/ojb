@@ -26,6 +26,16 @@ What the repo owner chose:
 - Later: ice in the shade and wet snow in the sun, soft snow that slows but softens a landing, and
   lake ice that cracks behind the player.
 
+**In the sketch now, proposed by Claude and waiting to be tried:** one fork on each track, with two of
+these four. What is taken lasts until the run is over.
+
+| Way        | Alone                                      | Together with another         |
+| ---------- | ------------------------------------------ | ----------------------------- |
+| Feather    | One more jump in the air                   | A stronger one without a ski  |
+| Sail       | Floats down while jump is held             | Floats longer without ballast |
+| No ski     | Turns worse, jumps higher                  | See the feather               |
+| No ballast | More wind, and the speed comes back faster | See the sail                  |
+
 ## Intent
 
 A roguelike kart racer with platforming, for short waits such as a bus ride. The kart is damaged,
