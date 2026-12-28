@@ -368,7 +368,7 @@ struct ServicePage: View {
       Text("Account")
     } footer: {
       switch service.signsInWith {
-      case "google": Text("One sign-in covers YouTube, Gmail and Google Calendar.")
+      case "google": Text("One sign-in covers YouTube and Google Calendar.")
       case "spotify": Text("Spotify ends on a page of its own. Close it when it says it is done.")
       default: EmptyView()
       }

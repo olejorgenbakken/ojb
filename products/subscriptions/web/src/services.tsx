@@ -187,7 +187,7 @@ function Connect(props: { service: Service; act: Act }) {
           <>
             <Show when={provider() === "google"}>
               <p>
-                One sign-in covers YouTube, Gmail and Google Calendar.
+                One sign-in covers YouTube and Google Calendar.
                 <Show when={!props.service.is_connected}>
                   {" "}
                   Google Cloud needs this redirect address first:

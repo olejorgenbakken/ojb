@@ -67,12 +67,8 @@ export function signInAddress(signIn: SignIn): string {
   }
 }
 
-/** One sign-in with Google serves three services. */
+/** One sign-in with Google serves two services. */
 export const GOOGLE_SERVICES = [
-  {
-    key: "gmail",
-    scope: "https://www.googleapis.com/auth/gmail.readonly",
-  },
   {
     key: "google_calendar",
     scope: "https://www.googleapis.com/auth/calendar.readonly",
