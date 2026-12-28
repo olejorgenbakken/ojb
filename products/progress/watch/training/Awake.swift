@@ -136,11 +136,10 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
       logger.error("Not saved in Health: \(error.localizedDescription, privacy: .public)")
     }
   }
-  private func lose(_ session: HKWorkoutSession) async {
+  private func lose(_ session: HKWorkoutSession, hadStarted: Bool) async {
     guard let running, running.session === session else { return }
     // One that was refused in the background is started when the app is opened.
-    let isRefused = (cause as? HKError)?.code == .errorBackgroundWorkoutSessionNotAllowed
-    if !isRefused, running.workout.id == Store.shared.active?.id {
+    if hadStarted, running.workout.id == Store.shared.active?.id {
       (lost, isLost) = (running.workout.id.uuidString, true)
     }
     await close(running)
@@ -151,7 +150,9 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
     from old: HKWorkoutSessionState, date: Date
   ) {
     guard state == .ended else { return }
-    Task { @MainActor in await lose(session) }
+    // The error may come after this, so it cannot tell whether the start was refused.
+    let hadStarted = old != .notStarted && old != .prepared
+    Task { @MainActor in await lose(session, hadStarted: hadStarted) }
   }
   nonisolated func workoutSession(_ session: HKWorkoutSession, didFailWithError error: any Error) {
     logger.error("The workout ended: \(error.localizedDescription, privacy: .public)")
