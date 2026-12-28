@@ -123,7 +123,6 @@ private struct SetPage: View {
   private let store = Store.shared
   @Environment(\.dynamicTypeSize) private var size
   @State private var free = CGRect.zero
-  @State private var left = Double(Coach.aim)
   var body: some View {
     if size.isAccessibilitySize {
       ScrollView { content }
@@ -195,8 +194,6 @@ private struct SetPage: View {
     }
     .onScene()
     .sensoryFeedback(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
-    .onChange(of: workout.at) { left = Double(Coach.aim) }
-    .onChange(of: workout.current.done.map(\.key)) { left = Double(Coach.aim) }
   }
   @ViewBuilder private func numbers(_ lift: Lift, isWarmup: Bool) -> some View {
     @Bindable var store = store
@@ -223,26 +220,36 @@ private struct SetPage: View {
         .frame(maxWidth: .infinity, minHeight: 44)
       }.mainButton(.glassProminent)
     } else {
-      LabeledContent("Reps left", value: left == 4 ? "4+" : "\(Int(left))")
+      if Shown.repsLeft.isOn {
+        LabeledContent(
+          "Reps left", value: store.left.map { $0 == 4 ? "4+" : "\($0)" } ?? "Not recorded"
+        )
         .font(.sans(20, .title3, bold: true)).monospacedDigit()
-      if store.log.hasNeverAnswered {
-        Text("How many more were possible").foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 6)
+        if store.log.hasNeverAnswered {
+          Text("How many more were possible").foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 6)
+        }
+        Slider(
+          value: Binding(get: { Double(store.left ?? 0) }, set: { store.left = Int($0) }),
+          in: 0...4, step: 1,
+          onEditingChanged: { editing in
+            if !editing, store.left == nil { store.left = 0 }
+          }
+        ) {
+          Text("Reps left")
+        } minimumValueLabel: {
+          Text("0")
+        } maximumValueLabel: {
+          Text("4+")
+        }
+        .tint(.brand)
+        .accessibilityValue(
+          store.left.map { $0 == 4 ? "4 or more reps left" : "\($0) reps left" } ?? "Not recorded")
       }
-      Slider(value: $left, in: 0...4, step: 1) {
-        Text("Reps left")
-      } minimumValueLabel: {
-        Text("0")
-      } maximumValueLabel: {
-        Text("4+")
-      }
-      .tint(.brand)
-      .accessibilityValue(left == 4 ? "4 or more reps left" : "\(Int(left)) reps left")
       Button {
         withAnimation {
-          store.done(left: Int(left))
-          left = Double(Coach.aim)
+          store.done(left: Shown.repsLeft.isOn ? store.left : nil)
         }
       } label: {
         Label("Next", systemImage: "checkmark").font(.sans(19, .headline, bold: true))

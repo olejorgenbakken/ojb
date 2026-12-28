@@ -86,9 +86,10 @@ Larger Text on iPhone waits for the week page and the strength chart with a move
 > Counting: open a session on the watch, choose an exercise such as a biceps curl, and curl the
 > arm with the watch. The number follows. Without movement the planned number stays.
 >
-> Logging: Equipment on the set screen remembers kg or lb and the available weight steps for
+> Logging: More, Equipment on the set screen remembers kg or lb and the available weight steps for
 > that equipment at that place. On watch it is in the session's control page. On iPhone, the
-> pencil beside a set opens its editor; earlier sets and warm-ups are under All logged sets.
+> More, All logged sets opens earlier sets and warm-ups and their editors. Reps left can be turned
+> off in Shown. An untouched slider records no answer; existing answers are retained when hidden.
 > Finished sets are under Training, All sessions, then the exercise. Sessions and equipment
 > sync between the paired devices without an account. Different versions of a changed set
 > are kept for a choice on iPhone after finishing; unlogged edits are not mirrored.

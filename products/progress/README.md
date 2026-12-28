@@ -15,6 +15,7 @@ On iPhone, open More, All logged sets to correct a set. More also holds Last tim
 Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. Finished
 sets are editable under Training, All sessions, then the exercise.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
+An untouched slider records no answer. Reps left can be turned off in Shown on either device.
 Debug example and new-user launches do not read or synchronize saved training,
 including previously queued training transfers, or exchange shared display choices.
 `Store.lastSaveSucceeded` reports
@@ -77,8 +78,10 @@ is turned off, and what is off is gone from every page, with nothing about it le
 | Weight                 | The number, the curve, the goal and the pace                        |
 | Sleep and pulse        | Both of them, also in workouts. Recovery keeps the muscles and pain |
 | Body                   | The body, except where it does an exercise. Muscles become letters  |
+| Reps left              | The question and displayed answers; recorded answers are kept       |
 
-Training is decided in the same way whatever is off. The phone and the watch have the same
+Sets without reps left use completed repetitions for weight suggestions; no answer is guessed
+from watch timing. Reps left is not offered during welcome. The phone and the watch have the same
 switches: a choice on one is sent to the other by `shared/Pair.swift`, and the newest wins. It
 arrives also when the other app is closed, the next time that one opens. Other values can be sent
 the same way, each under its own name. Delivery has not been tried between a real phone and

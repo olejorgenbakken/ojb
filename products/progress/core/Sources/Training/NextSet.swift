@@ -2,13 +2,14 @@
 nonisolated struct NextSet: Codable, Hashable, Sendable {
   var set: String, kg: Double, reps: Int
   var felt: Felt?
+  var left: Int?
 
   /// What to use here when `new` was told. A number that was changed here since `old` stays.
   func hearing(_ new: NextSet, after old: NextSet) -> NextSet {
     guard new.set == set else { return self }
     return NextSet(
       set: set, kg: kg == old.kg ? new.kg : kg, reps: reps == old.reps ? new.reps : reps,
-      felt: new.felt)
+      felt: new.felt, left: left == old.left ? new.left : left)
   }
 }
 

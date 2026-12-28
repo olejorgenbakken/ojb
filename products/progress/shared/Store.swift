@@ -16,6 +16,8 @@ import UserNotifications
   /// The next set, as it is until something else is chosen.
   var kg = 0.0
   var reps = 0
+  var left: Int?
+  private var lastStep: ContinuousClock.Instant?
   /// What the watch has felt of the set that is being done.
   var felt: Felt?
   /// A stretch that is being held. It is not kept, since it is over in a minute.
@@ -152,6 +154,7 @@ import UserNotifications
     Pair.shared.sendTraining(log)
   }
   private func prepare() {
+    left = nil
     if hold != nil {
       hold = nil
       Bell.set(for: nil)
@@ -167,7 +170,7 @@ import UserNotifications
   }
   /// The set to do now, with what was chosen or counted.
   var nextSet: NextSet? {
-    log.active?.planned.map { NextSet(set: $0.set, kg: kg, reps: reps, felt: felt) }
+    log.active?.planned.map { NextSet(set: $0.set, kg: kg, reps: reps, felt: felt, left: left) }
   }
   /// The watch counts, so a set that is logged from the phone gets that number.
   private func hear(_ new: NextSet) {
@@ -175,7 +178,7 @@ import UserNotifications
     told = new
     guard let nextSet, let planned = log.active?.planned else { return }
     let next = nextSet.hearing(new, after: old?.set == nextSet.set ? old ?? planned : planned)
-    if next != nextSet { (kg, reps, felt) = (next.kg, next.reps, next.felt) }
+    if next != nextSet { (kg, reps, felt, left) = (next.kg, next.reps, next.felt, next.left) }
   }
 
   #if os(iOS)
@@ -219,6 +222,63 @@ import UserNotifications
     log.active = next
     prepare()
     save()
+  }
+  nonisolated enum Step: Codable, Sendable, Equatable {
+    case started, logged, restSkipped, holdStarted, finished, nothingToStart, ignored
+    case failed(String)
+
+    var wasSaved: Bool {
+      switch self {
+      case .started, .logged, .restSkipped, .finished: true
+      case .holdStarted, .nothingToStart, .ignored, .failed: false
+      }
+    }
+  }
+
+  /// The caller confirms remote state first. This performs and checks the local action.
+  @discardableResult func step() -> Step {
+    if let lastStep, lastStep.duration(to: .now) < .seconds(1) { return .ignored }
+    let previous = (log, kg, reps, left, felt, hold, told)
+    let result: Step
+    if let workout = active {
+      if workout.isOver {
+        end()
+        result = .finished
+      } else if rest != nil {
+        skipRest()
+        result = .restSkipped
+      } else if workout.current.lift.way == .stretch, hold == nil {
+        startHold()
+        lastStep = .now
+        return .holdStarted
+      } else {
+        guard kg.isFinite, kg >= 0, reps > 0 else {
+          let reason = "The weight or repetitions are invalid. Correct them in Training."
+          problem = reason
+          return .failed(reason)
+        }
+        let fixed =
+          workout.target.reason == .warmup
+          || [.fast, .stretch].contains(workout.current.lift.way)
+        done(left: fixed ? 4 : Shown.repsLeft.isOn ? left : nil)
+        result = .logged
+      }
+    } else {
+      guard let next, !next.entries.isEmpty else { return .nothingToStart }
+      start()
+      result = .started
+    }
+    guard lastSaveSucceeded else {
+      (log, kg, reps, left, felt, hold, told) = previous
+      Bell.set(
+        for: hold?.until ?? active?.restUntil, saying: hold == nil ? "Rest is over" : "Hold is over"
+      )
+      let reason = storageProblem ?? "The action was not saved. Open Training and try again."
+      problem = reason
+      return .failed(reason)
+    }
+    lastStep = .now
+    return result
   }
   func resume(_ id: UUID) {
     guard log.active == nil, let pending = log.otherSessions?.first(where: { $0.id == id }) else {
@@ -797,8 +857,10 @@ extension Done {
     return "\(weight) \(unit.rawValue)"
   }
   /// Empty when it was not answered.
-  var leftText: String { left.map { $0 > 3 ? "4+ left" : "\($0) left" } ?? "" }
-  var text: String { "\(weightText) × \(reps)" + (left == nil ? "" : ", \(leftText)") }
+  var leftText: String {
+    Shown.repsLeft.isOn ? left.map { $0 > 3 ? "4+ left" : "\($0) left" } ?? "" : ""
+  }
+  var text: String { "\(weightText) × \(reps)" + (leftText.isEmpty ? "" : ", \(leftText)") }
 }
 extension Gain {
   func text(for lift: Lift) -> String {
