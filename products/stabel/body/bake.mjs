@@ -978,8 +978,8 @@ for (let round = 0; round < 14; round++) {
 }
 // Hands that hold weights and feet that carry them: fuller on the back of the hand, where nothing
 // is held, and broader feet with round toes. The sole stays where it is.
-const pulled = (names) =>
-  V.map((_, i) => names.reduce((sum, n) => sum + (w[i][id[n]] ?? 0), 0));
+const pulled = (bones) =>
+  V.map((_, i) => bones.reduce((sum, n) => sum + (w[i][id[n]] ?? 0), 0));
 for (const s of ["L", "R"]) {
   const hand = pulled(["hand" + s]),
     toes = pulled(["toe" + s]),
@@ -987,7 +987,7 @@ for (const s of ["L", "R"]) {
   const knuckles = norm(sub(heads["finger51" + s], heads["finger21" + s])),
     reach = sub(heads["finger31" + s], heads["hand" + s]);
   const palm = mul(norm(cross(knuckles, reach)), s === "L" ? 1 : -1);
-  const middle = heads["foot" + s][0];
+  const ankle = heads["foot" + s][0];
   for (let round = 0; round < 3; round++) {
     grown = grown.map((p, i) => {
       const near = [...next[i]];
@@ -1004,7 +1004,7 @@ for (const s of ["L", "R"]) {
   grown = grown.map((p, i) => {
     const back = ramp(-dot(N[i], palm), 0.5, 0.95);
     const full = plus(p, mul(N[i], 0.03 * hand[i] * back + 0.035 * toes[i]));
-    full[0] += (full[0] - middle) * 0.07 * foot[i] * ramp(-p[1], 7.3, 7.7);
+    full[0] += (full[0] - ankle) * 0.07 * foot[i] * ramp(-p[1], 7.3, 7.7);
     // Nothing goes lower than the sole does already.
     full[1] = Math.max(full[1], foot[i] > 0.5 ? Math.min(p[1], -8.18) : -9);
     return full;
