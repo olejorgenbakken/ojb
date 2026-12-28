@@ -1,13 +1,54 @@
-# Trial: is the Swift on the runner new enough?
-name: Swift trial
+# The Swift tests that need nothing from Apple, on Linux, where a minute costs a tenth. All of them
+# run on the Mac before an upload, in stabel.yml.
+name: Swift
+
 on:
+  pull_request:
+    branches: [main]
+    paths: &paths
+      - "products/stabel/Package.swift"
+      - "products/stabel/core/**"
+      - "products/stabel/widget-data/**"
+      - "products/stabel/widget-tests/**"
+      # Read by the tests.
+      - "products/stabel/library/*.json"
+      - "products/stabel/reps/*.bin"
+      - "packages/tokens/apple/**"
+      - "packages/tokens/src/data/examples.json"
+      - ".github/workflows/swift.yml"
   push:
-    branches: [claude/swift-tests]
+    branches: [main]
+    paths: *paths
+
 permissions:
   contents: read
+
+concurrency:
+  group: swift-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  look:
+  test:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
-      - run: swift --version; time docker pull -q swift:6.4; docker image inspect swift:6.4 --format '{{index .RepoDigests 0}}'; df -h / | tail -1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Say which Swift the machine has
+        run: swift --version
+      # Only these need Apple's language models, or a file kept out of the backup.
+      - name: Test how training is decided
+        run: >-
+          swift test --package-path products/stabel/core
+          --skip PainOutOfTheBackup
+          --skip searchFindsWhatMeansNearlyTheSame
+          --skip corruptCareIsSetAsideWithoutAnAnswer
+          --skip oldCareIsMovedIntoBackupExcludedFolder
+      # One that fails does not hide the others.
+      - name: Test the widgets
+        if: ${{ !cancelled() }}
+        run: swift test --package-path products/stabel
+      - name: Test the tokens
+        if: ${{ !cancelled() }}
+        run: swift test --package-path packages/tokens/apple
