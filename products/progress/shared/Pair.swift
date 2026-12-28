@@ -145,7 +145,10 @@ import WatchConnectivity
       }
       guard !Task.isCancelled else { return }
       Store.shared.read()
-      if !Store.shared.isUnread { Store.shared.publishRecovery() }
+      if !Store.shared.isUnread {
+        Store.shared.publishRecovery()
+        Store.shared.publishTraining()
+      }
     }
   #endif
   func send(_ value: some Encodable, as name: String) {

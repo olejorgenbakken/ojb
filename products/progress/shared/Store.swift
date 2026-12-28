@@ -106,6 +106,7 @@ import UserNotifications
       Surfaces.shared.update(.forLog(log))
     #elseif os(watchOS)
       publishRecovery()
+      publishTraining()
     #endif
   }
   func whenRead() async {
@@ -128,6 +129,7 @@ import UserNotifications
       storageProblem = nil
       #if os(watchOS)
         publishRecovery()
+        publishTraining()
       #endif
       if sync { Pair.shared.sendTraining(log) }
     } catch {
@@ -135,10 +137,56 @@ import UserNotifications
       storageProblem = problem
       #if os(watchOS)
         publishRecovery()
+        publishTraining()
       #endif
     }
   }
   #if os(watchOS)
+    func publishTraining() {
+      #if DEBUG
+        guard !isPretending else { return }
+      #endif
+      guard !isUnread else { return }
+      if storageProblem != nil {
+        do {
+          try WidgetData.remove()
+        } catch {
+          problem = "Training could not be removed from the watch face. \(error.localizedDescription)"
+        }
+        WidgetCenter.shared.reloadTimelines(ofKind: "watch-training")
+        return
+      }
+      // The next workout needs the exercise library, which may not be loaded during a background wake.
+      guard log.active != nil || !Library.shared.byID.isEmpty else { return }
+      let now = Date.now
+      let session = workout
+      let training = session.map {
+        let canShowSet = !$0.isOver && $0.entries.indices.contains($0.at)
+        return WidgetData.Training(
+          name: $0.name, exercise: canShowSet ? $0.current.lift.name : nil,
+          set: canShowSet
+            ? $0.text(
+              kg: log.active == nil ? $0.target.kg : kg,
+              reps: log.active == nil ? $0.target.reps : reps)
+            : nil)
+      }
+      let data = WidgetData(
+        updated: now, timeZone: TimeZone.current.identifier, training: training,
+        active: log.active != nil, days: [], foodHidden: true, food: nil,
+        recoveryHidden: true, restedAt: nil, places: [])
+      do {
+        try data.write()
+      } catch {
+        problem = "Training could not be updated on the watch face. \(error.localizedDescription)"
+        do {
+          try WidgetData.remove()
+        } catch {
+          problem = "Training could not be removed from the watch face. \(error.localizedDescription)"
+        }
+      }
+      WidgetCenter.shared.reloadTimelines(ofKind: "watch-training")
+    }
+
     func publishRecovery() {
       #if DEBUG
         guard !isPretending else { return }
@@ -624,6 +672,7 @@ import UserNotifications
     #endif
     #if os(watchOS)
       if !isUnread { Pair.shared.sendTraining(log) }
+      publishTraining()
     #endif
   }
   /// The weight an exercise would start at.

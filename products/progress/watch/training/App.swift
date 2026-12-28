@@ -77,8 +77,11 @@ import WatchKit
           Store.shared.read()
           Task { await Awake.shared.follow() }
         }
-        .onChange(of: Store.shared.nextSet, initial: true) { _, next in
+        .onChange(of: Store.shared.nextSet, initial: true) { previous, next in
           if let next { Pair.shared.send(next, as: "set") }
+          if previous?.set != next?.set || previous?.kg != next?.kg || previous?.reps != next?.reps {
+            Store.shared.publishTraining()
+          }
         }
         .onChange(of: Store.shared.active?.id) {
           training = !wantsRecovery && Store.shared.active != nil
