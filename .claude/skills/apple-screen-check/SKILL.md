@@ -48,7 +48,8 @@ watch.
   shows the old file.
 - **A state no option reaches** needs a temporary change in the code. Check `git diff` before the
   commit. `simctl` cannot tap.
-- **Do not delete the app to see a first launch.** That deletes its data. `-new YES` shows it.
+- **Do not delete the app to see a first launch.** That deletes its data. `-new YES` shows it, and
+  `shots.sh` then leaves out `-example YES`, which would fill the log again.
 
 ## 3. Look for
 

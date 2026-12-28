@@ -16,6 +16,10 @@ esac
 id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
 largest="-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibility$text"
 
+# The example log would fill the empty one, and the first launch would never show.
+example="-example YES"
+case " $* " in *" -new YES "*) example= ;; esac
+
 turn=/tmp/shared-simulators
 mkdir $turn 2>/dev/null || { echo "Taken by $(cat $turn/who 2>/dev/null)" >&2; exit 1; }
 git branch --show-current > $turn/who
@@ -31,7 +35,7 @@ rm -f "$sheet"
 xcrun simctl install "$device" "$app"
 shot() {
   local name=$1; shift
-  xcrun simctl launch --terminate-running-process "$device" "$id" -example YES -quiet YES "$@" >/dev/null
+  xcrun simctl launch --terminate-running-process "$device" "$id" $example -quiet YES "$@" >/dev/null
   sleep "${WAIT:-$wait}"
   xcrun simctl io "$device" screenshot $turn/$name.png 2>/dev/null
 }
