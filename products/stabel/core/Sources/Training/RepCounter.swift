@@ -38,8 +38,13 @@ nonisolated struct RepCounter: Sendable {
   private var network: Network
   private var gathered = Motion(pull: .zero, turn: .zero), count = 0
   private var steps: [Motion] = []
-  /// When repetitions were done, and how many.
-  private var bursts: [(from: Int, to: Int, reps: Int)] = []
+  /// When repetitions were done, how many, and how alike they were.
+  private var bursts: [Burst] = []
+  private struct Burst { var from: Int, to: Int, reps = 0, likeness: Float = 0 }
+  /// An uneven movement is often counted wrong. Two limits, so the number does not jump back and
+  /// forth.
+  private static let sure: Float = 0.6, unsure: Float = 0.4
+  private var isSure = false
 
   /// Nothing when the file is not the network this is made for.
   init?(network data: Data) {
@@ -63,7 +68,7 @@ nonisolated struct RepCounter: Sendable {
       if let last = bursts.last, then - last.to <= Self.stop {
         bursts[bursts.count - 1].to = then
       } else {
-        bursts.append((then, then, 0))
+        bursts.append(Burst(from: then, to: then))
       }
     }
     // Twice a second is enough to look live. The last look is when the movement has ended.
@@ -71,8 +76,12 @@ nonisolated struct RepCounter: Sendable {
       return
     }
     let end = isDoing ? steps.count : last.to + 1
-    bursts[bursts.count - 1].reps = Self.tops(steps[last.from..<end]).count
-    reps = bursts[Self.set(bursts)].reduce(0) { $0 + $1.reps }
+    let (tops, likeness) = Self.tops(steps[last.from..<end])
+    (bursts[bursts.count - 1].reps, bursts[bursts.count - 1].likeness) = (tops.count, likeness)
+    let set = bursts[Self.set(bursts)]
+    reps = set.reduce(0) { $0 + $1.reps }
+    let least = set.filter { $0.reps > 1 }.map(\.likeness).min() ?? 0
+    isSure = reps > 1 && least >= (isSure ? Self.unsure : Self.sure)
   }
 
   @MainActor
@@ -84,17 +93,17 @@ nonisolated struct RepCounter: Sendable {
       guard let (at, motion) = reading else { return tell(nil) }
       if let last, at - last > 1 { return tell(nil) }
       last = at
-      let before = reps
+      let before = felt
       add(motion)
-      if reps != before { tell(felt) }
+      if felt != before { tell(felt) }
     }
   }
 
-  /// What there is to keep of the set.
-  var felt: Felt { Felt(reps: reps) }
+  /// What there is to keep of the set. Nothing while it is not sure.
+  var felt: Felt? { isSure ? Felt(reps: reps) : nil }
 
   /// The longest run of bursts with only short pauses between. The rest was something else.
-  private static func set(_ bursts: [(from: Int, to: Int, reps: Int)]) -> Range<Int> {
+  private static func set(_ bursts: [Burst]) -> Range<Int> {
     var best = 0..<0
     var most = 0
     var from = 0
@@ -110,13 +119,13 @@ nonisolated struct RepCounter: Sendable {
   }
 
   /// When the movement reached its top, along the direction it moves most.
-  private static func tops(_ steps: ArraySlice<Motion>) -> [Int] {
-    guard steps.count >= 20 else { return [] }
+  private static func tops(_ steps: ArraySlice<Motion>) -> (at: [Int], likeness: Float) {
+    guard steps.count >= 20 else { return ([], 0) }
     let pull = Wave(steps.map(\.pull))
     let turn = Wave(steps.map(\.turn))
     let wave = pull.likeness >= turn.likeness ? pull : turn
     let (high, low) = (wave.tops(1), wave.tops(-1))
-    return high.count >= low.count ? high : low
+    return (high.count >= low.count ? high : low, wave.likeness)
   }
 }
 

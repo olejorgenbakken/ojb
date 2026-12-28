@@ -217,8 +217,19 @@ together and gives one answer back.
 
 Then `coordination` asks, one question at a time, with two or three options and which one it
 recommends. **A question is always asked with `AskUserQuestion`**, so that the repo owner answers
-with a tap and does not have to write. The others go on with what does not depend on the answer. Everything else is decided
+with a tap and does not have to write. **What the choice is about is sent with it**: pictures with
+`SendUserFile`, and an artifact as a link, right before the question. It is not enough that another
+session has shown it. The others go on with what does not depend on the answer. Everything else is decided
 without asking.
+
+### The repo is public
+
+The repo owner made it public on 2026-12-28. Code, history, issues, pull requests, comments, branch names
+and run logs can be read by anyone.
+
+- **Nothing personal in any of them**: no address, phone number, crash log, or data from real use. Examples
+  and tests use invented data.
+- **A security finding or advice about risk is a message**, not an issue.
 
 ### Messages
 
@@ -241,11 +252,21 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
 1. The owner of the area builds it and opens a pull request.
 2. The adviser it concerns answers, when there is one.
 3. `quality` tries it. The one who made a change does not approve it.
-4. `coordination` merges it.
+4. `coordination` turns on auto-merge, and GitHub merges it when `check` is green.
 
 A change to text only, such as docs, is merged by the session that made it. Until `quality` has a
 file in `.claude/areas/`, step 3 is skipped. Until `coordination` has one, the owner of the area
 merges.
+
+**A pull request is a draft until its maker is finished.** Nothing runs on a draft, so the maker runs the
+checks in the session. Marking it ready starts them on GitHub.
+
+- **Skipped is not green.** Merge when the runs that started at "ready" are finished on the newest commit.
+- **Auto-merge waits for `check` only.** When `test`, `browser` or another job runs too, wait for it before
+  turning auto-merge on, with a merge commit.
+- **`main` takes no direct push,** so a change to text only is a pull request too.
+- **When GitHub starts no jobs,** the pull request says which checks were run by
+  hand, on which commit, and what they answered. `.claude/areas/ci.md` says how to see it.
 
 Load the `store-truth` skill when a change alters what Stabel reads, saves, sends or asks
 permission for.
@@ -253,9 +274,14 @@ permission for.
 ## Apple apps are built in GitHub Actions
 
 The sessions have no Xcode and no simulator. The workflow `stabel.yml` builds Stabel, and
-`archive` builds it without uploading. It is started by hand, since macOS minutes cost.
+`archive` builds it without uploading. It is started by hand.
 
-- **`preview` in `stabel.yml` keeps a build for the simulator**, for someone with a Mac to try.
+**No run may cost money** (the repo owner, 2026-12-28). GitHub's standard machines are free while the
+repo is public, and use up 12 dollars a month if it is private. The larger ones always cost.
+Screens before and after a change are not made there, and changes are gathered in few builds. Ask
+`coordination` before a run on macOS.
+
+- **`preview` in `stabel.yml` keeps a build for the simulator for a day**, for someone with a Mac to try.
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
 - `products/stabel/run.sh`, `products/stabel/web/capture-screenshots.sh` and the pictures in the
   `apple-screen-check` skill need a Mac. The last two use simulators named `Shared iPhone` and

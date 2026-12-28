@@ -147,6 +147,10 @@ other rows and the ways to check are derived from "everything".
 | Name in the app | The same on the home screen, in permission texts, in the store and on the web   |
 | Store and links | The listing, the screenshots and the picture shown when a link is shared        |
 
+- **The domain is part of the name.** He calls it a pillar of the branding he likes to
+  do. The top-level domain is one that means something for the product, and it is looked
+  for together with the name, not after. It also makes room for a name that works
+  internationally. `stabel.app` is one.
 - **A name in a typeface is not a logo.** The mark works without the name beside it.
 - **One drawing is the source of every size and format.** Nothing is redrawn by hand.
 - **The colour of the logo is the colour of the product.** Stated for Stabel: it must
@@ -178,8 +182,8 @@ Apple's icon format does not draw strokes.
 
 - **Whether an icon is understood without its word is a judgement.** If you are
   unsure, it is not. Keep the word.
-- **Empty states get no artwork** (`form-space-motion.md`): a sentence and one
-  action. The absence of illustration is not a gap to fill.
+- **Empty states get no artwork** (`form-space-motion.md`): a sentence and its
+  actions. The absence of illustration is not a gap to fill.
 - **Icon-only buttons** need an accessible name, and are for actions with a glyph
-  people know from other apps. The one action a page is about, such as signing
+  people know from other apps. The main action of a page, such as signing
   in, is a word.

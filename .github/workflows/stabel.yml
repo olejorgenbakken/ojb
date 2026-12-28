@@ -1,4 +1,4 @@
-# Builds Stabel, and signs and uploads it when asked. Only by hand, since macOS minutes cost.
+# Builds Stabel, and signs and uploads it when asked. Only by hand.
 name: Stabel release
 
 on:
@@ -14,6 +14,10 @@ on:
           - store
           - archive
           - preview
+      from_branch:
+        description: Upload from another branch than main
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -22,12 +26,18 @@ permissions:
 concurrency: ${{ inputs.to == 'preview' && format('stabel-preview-{0}', github.ref) || 'stabel' }}
 
 jobs:
-  # On Linux, which costs a tenth, so that a missing step stops before the build.
+  # On Linux, so that a missing step stops before the build.
   register:
     if: inputs.to != 'archive' && inputs.to != 'preview'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The upload needs this job, so it stops here too.
+      - name: Stop what is started on a branch by mistake
+        if: github.ref != 'refs/heads/main' && !inputs.from_branch
+        run: |
+          echo "::error::This is not main. Turn on from_branch if it is meant to come from this branch."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -61,7 +71,18 @@ jobs:
           name: stabel-simulator
           path: products/stabel/build/release/Stabel.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
+      # All of them, since some need Apple's own frameworks and are left out on Linux. A red one stops
+      # the upload.
+      - name: Test how training is decided
+        if: inputs.to == 'testflight' || inputs.to == 'store'
+        run: xcrun swift test --package-path products/stabel/core
+      - name: Test the widgets and Apple Health
+        if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
+        run: xcrun swift test --package-path products/stabel
+      - name: Test the tokens
+        if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
+        run: xcrun swift test --package-path packages/tokens/apple
       - name: Build, sign and upload
         if: inputs.to != 'archive' && inputs.to != 'preview'
         run: products/stabel/release.sh "$TO"

@@ -1,4 +1,8 @@
-import SwiftUI
+import Foundation
+
+#if canImport(SwiftUI)
+  import SwiftUI
+#endif
 
 /// What a widget reads from the shared copy, and whether iPhone was locked.
 nonisolated struct WidgetCopy: Sendable {
@@ -48,6 +52,22 @@ nonisolated extension WidgetData {
   }
 }
 
+#if canImport(SwiftUI)
+/// The heading of a widget. Only the icon has the colour of the area.
+struct AreaLabel: View {
+  var title: String, symbol: String, colour: Color
+  init(_ title: String, _ symbol: String, _ colour: Color) {
+    (self.title, self.symbol, self.colour) = (title, symbol, colour)
+  }
+  var body: some View {
+    Label {
+      Text(title)
+    } icon: {
+      Image(systemName: symbol).foregroundStyle(colour)
+    }.font(.headline)
+  }
+}
+
 /// Shown from midnight to six.
 struct NightView: View {
   var line: String
@@ -69,3 +89,4 @@ struct NightView: View {
     if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
   }
 }
+#endif

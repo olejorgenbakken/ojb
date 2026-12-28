@@ -19,6 +19,57 @@ Apple requires this too, in guideline 5.2.2 (page, 2026-12-28): "If your app use
 access to, or displays content from a third-party service, ensure that you are specifically permitted
 to do so under the service's terms of use. Authorization must be provided upon request."
 
+## Backrow: a taste profile made on the device
+
+The repo owner's direction on 2026-12-28: Apple Music, film, TV and games, without Spotify. The core is one
+taste profile that a model on the device makes. It gives reasons first, and a model that learns comes later if
+it is better. Trailers are links that open YouTube.
+
+**Not settled with Apple:** everything influences everything, so what is listened to in Apple Music also
+shapes films and games. The agreement says MusicKit is not for "purposes unrelated to facilitating access to
+Your end users' Apple Music subscriptions", so Apple may not accept this. The repo owner asks Apple. Keep
+where each part of the profile comes from, so that Apple Music can be taken out of films and games without
+building the rest again.
+
+What the services say about it:
+
+| Source        | Input to a model on the device                                                     |
+| ------------- | ---------------------------------------------------------------------------------- |
+| Trakt         | Yes. Personalised recommendations are named as allowed                             |
+| Apple Music   | To find more music: yes, as read here. For films and games: not settled, see above |
+| What is typed | Yes, for everything, when it is not filled in from Apple Music                     |
+| TMDB, Spotify | No. Both forbid machine learning, whether it trains or only calculates             |
+
+- **One person, one device.** A model trained on many people's data, or shipped with data from Trakt, is a new
+  question
+- **In iCloud:** the profile as numbers, without covers, songs or titles. The history from Apple Music is best
+  not synced
+- **Apple's rules for it** (page, `adviser-apple`, 2026-12-28): no profile is built "surreptitiously" (5.1.2 iii),
+  so it is shown and explained. The permission text mentions it from the start (5.1.2 ii). The app works for one
+  who says no to Apple Music (5.1.1 iv)
+- **Privacy:** a taste can reveal faith, politics or sexuality. It never reaches the developer, and the person
+  can see, reset and delete it
+
+## Backrow: data a model may be trained on
+
+Judged on 2026-12-28 from searches, except where the entry for the service has a quote. Whoever trains on a set
+reads its licence first. Backrow is free, without income.
+
+| Data                                                         | May a model made from it be in the app?                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| The person's own facts, on their device                      | Yes                                                                             |
+| Wikidata, and the core data of MusicBrainz                   | Yes, CC0. Not MusicBrainz' genres, tags and ratings, which are CC BY-NC-SA      |
+| Rentfrow and others 2011, `10.1111/j.1467-6494.2010.00662.x` | Yes, as figures worked out from table 2, with credit. The table is not copied   |
+| ListenBrainz' full files                                     | CC0, but they hold people's plays. Not before the privacy is weighed in writing |
+| MovieLens                                                    | Only with permission                                                            |
+| Trakt's catalogue, or data from many of its users            | No                                                                              |
+| TMDB, Spotify, Last.fm                                       | No                                                                              |
+
+- **The repo owner's own plays from ListenBrainz** may be moved in, also those first sent there by Spotify. Where
+  a play first came from is kept. Plays fetched from Spotify's API stay out
+- **Last.fm's API** forbids training of AI, lasting copies and more than 50 MB (search)
+- **Numbers from TMDB** are used once to find the one at Trakt, and are not saved
+
 ## Backrow: film and series
 
 ### Trakt
@@ -34,6 +85,10 @@ Can be used. Page, read by `adviser-security` on 2026-12-28, and search:
   "There is no fixed maximum cache duration or required refresh interval under this policy." Pictures
   must be cached and not linked to directly (search). iCloud is not mentioned. Reading: the person's own
   iCloud is fine, being theirs and not passed on
+- **Recommendations:** "You may use related titles and other permitted API results to support
+  recommendations within your app, including personalized recommendations based on titles a user follows or
+  enjoys." The policy says nothing about AI, models or training
+- **Trailers:** a film can have an address to one on YouTube (search). How many do is not checked
 - **Must:** show "Backrow uses Trakt but is not endorsed or certified by Trakt" in the app and in the
   App Store text. Stop reading an account when access is withdrawn, and say in the privacy text how to
   disconnect and ask for deletion (search)
@@ -57,7 +112,7 @@ Can be used. Page, read by `adviser-security` on 2026-12-28, and search:
 
 ### TMDB
 
-Can be used if the app has no income. Not planned for the first version. Page, read by
+Cannot be used in Backrow with a taste profile, not even for trailers. Page, read by
 `adviser-security` on 2026-12-28: <https://www.themoviedb.org/api-terms-of-use> and
 <https://developer.themoviedb.org/docs/faq>
 
@@ -67,7 +122,9 @@ Can be used if the app has no income. Not planned for the first version. Page, r
 - **Must:** show TMDB's logo, less prominent than the app's own (search), and a notice. The FAQ has "This
   product uses the TMDB API but is not endorsed or certified by TMDB." The terms have a longer one
   (search), so use the one in the terms
-- **Forbidden:** use with machine learning or AI, including training (search)
+- **Forbidden:** to "Use the TMDB APIs or TMDB Content in connection with, including for training, a machine
+  learning (ML) or artificial intelligence (AI) based Application." There is no exception for a model on the
+  device
 - **Key:** staff write in the forum, which is not the terms: "It's fine if every user is using your API
   key, I think the bigger question or issue is whether that key is public (in a GitHub repo for example)
   or not."
@@ -148,13 +205,12 @@ Can be used if the use is small, and not recommended. Search, 2026-12-28: <https
 - **Limits:** 20,000 requests a month. Reading: for the whole app, which a few thousand people use up
 - **Not found:** whether anything may be stored
 
-## Backrow: music, later
-
-Not in the first version, by the decision in #145.
+## Backrow: music
 
 ### Apple Music through MusicKit
 
-Not settled for a page that shows history. Page, 2026-12-28: guideline
+Allowed as read here for playing music and finding more of it, but Apple has not confirmed it. Not settled for
+a page that only shows history, or for films and games chosen from what was listened to. Page, 2026-12-28: guideline
 [4.5.2](https://developer.apple.com/app-store/review/guidelines/#apple-music), last updated 16 October
 2026, and
 [section 3.3.6 D of the Developer Program License Agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/).
@@ -173,8 +229,14 @@ Not settled for a page that shows history. Page, 2026-12-28: guideline
 - **Forbidden:** payment for access, or earning on it indirectly
 - **Reading:** a page with only statistics and covers is a real risk. Playing the music from each one
   makes the case better and not certain
-- **Not settled:** whether `MPMediaItem` and iTunesLibrary count as MusicKit APIs. Not read: the Apple
-  Music Identity Guidelines, which the agreement makes binding
+- **Apple's own recommendations:** can be shown, if they can be played there. Label which are from Apple Music
+  and which are Backrow's (5.2.4 a)
+- **[Apple Music Identity Guidelines](https://marketing.services.apple/apple-music-identity-guidelines)** (page,
+  `adviser-apple`): only Apple's own badge or icon, unchanged. "On Apple Music", never "Apple Music's". The
+  name is not translated. The line "Apple and Apple Music are trademarks of Apple Inc., registered in the U.S.
+  and other countries" where legal text is shown
+- **Not settled:** whether `MPMediaItem` and iTunesLibrary count as MusicKit APIs. The repo owner sends
+  Apple the question
 
 ### ListenBrainz
 
@@ -192,9 +254,25 @@ Cannot be used for the public. Page, read by `adviser-security` on 2026-12-28:
 - **Storing:** "you may not create persistent copies of, store, aggregate or create compilations or
   databases of Spotify Content"
 - **Forbidden from 7 January 2027:** "Do not analyze the Spotify Content or the Spotify Service for any
-  purpose, including [...] usage statistics"
+  purpose, including [...] usage statistics", or to "ingest Spotify Content into a machine learning or AI
+  model"
 - **Not settled:** a history file a person has exported from Spotify themselves. What the API fetched may
   not be moved into the app
+
+## Backrow: trailers
+
+- **A link that opens YouTube:** can be used, and is recommended. YouTube's rules for the player do not apply,
+  and Google gets nothing before the person taps (reading). For games, a link that searches YouTube, since no
+  safe source was found
+- **YouTube's player in the app:** can be used if all of this is met. Page, read by `adviser-security` on
+  2026-12-28: <https://developers.google.com/youtube/terms/developer-policies> and
+  <https://developers.google.com/youtube/terms/required-minimum-functionality>
+  - people agree to a privacy policy before they use the app, and it links to Google's
+  - the app links to YouTube's terms, and its own terms bind people to them
+  - the "Made For Kids" status of each video is looked up
+  - at least 200 by 200 px, nothing in front of it, and the app names itself in the `Referer` header
+  - loading it "collects and shares some basic user data with YouTube", so it loads only when the person
+    presses play. App Privacy at Apple is then judged again
 
 ## Backrow: not planned
 
@@ -212,7 +290,7 @@ All read by `adviser-security` on 2026-12-28.
 
 ### Open Food Facts
 
-Can be used if the credit and the `User-Agent` are corrected (#155). Page, read by the session for sources
+Can be used, and the credit and the `User-Agent` are in place. Page, read by the session for sources
 on 2026-12-28: <https://world.openfoodfacts.org/terms-of-use> and <https://world.openfoodfacts.org/data>.
 The terms in French prevail, and were not read. Search:
 <https://openfoodfacts.github.io/openfoodfacts-server/api/> and
@@ -240,12 +318,12 @@ Can be used. Search, 2026-12-28: <https://mattilsynet.no/mat-og-drikke/matvareta
 
 - **Licence:** CC BY 4.0, for any purpose
 - **Must:** name the table, the year, Mattilsynet and `www.matvaretabellen.no`, and say what was changed
-- **Stabel:** the credit has the name, the year, the owner, the licence and "Shortened". It lacks only a
-  link to the licence
+- **Stabel:** the credit has the name, the year, the owner, the licence and "Shortened". The link to the licence
+  is on the page of sources for food
 
 ### Apple Weather
 
-Can be used if one notice is added. Page, 2026-12-28: <https://developer.apple.com/weatherkit/> and
+Can be used, and the notice is in place. Page, 2026-12-28: <https://developer.apple.com/weatherkit/> and
 attachment 8 of the Developer Program License Agreement
 
 - **Must, when weather is shown:** "you must clearly display the Apple Weather trademark [...] as well as
@@ -255,11 +333,12 @@ attachment 8 of the Developer Program License Agreement
 - **Storing:** "may not be cached, pre-fetched, or stored [...] other than on a temporary and limited
   basis"
 - **Stabel:** the mark and the link are under the switch in Recovery, and an answer is kept for an hour.
-  Reading: clothes chosen from the weather are something made from it, and the notice is missing
+  Reading: clothes chosen from the weather are something made from it, so the notice is
+  shown too
 
 ### MoveKit
 
-Can be used if the credit is completed. Page, read by the session for sources on 2026-12-28:
+Can be used, and the credit is in place. Page, read by the session for sources on 2026-12-28:
 <https://movekit.com/open-exercise-dataset>, <https://movekit.com/licensing>
 
 - **Licence:** "Metadata license CC BY 4.0 Free for commercial apps with attribution". The films are
@@ -279,7 +358,7 @@ Can be used if the credit is completed. Page, read by the session for sources on
 ### wger
 
 Can be used if the exercise library is shared under the same licence. The repo owner chose that on
-2026-12-28, and #155 has how. Page, read by the session for sources on 2026-12-28:
+2026-12-28, and it is at stabel.app/library. Page, read by the session for sources on 2026-12-28:
 <https://wger.de/api/v2/license/>, <https://wger.de/api/v2/exerciseinfo/>,
 <https://creativecommons.org/licenses/by-sa/4.0/legalcode.en> and
 <https://creativecommons.org/licenses/by-sa/3.0/legalcode>. wger's own terms are not read, since its front
@@ -306,16 +385,13 @@ page answers with a check for robots.
 
 ### free-exercise-db
 
-Can be used for names, muscles and equipment. The instructions are written anew before the release, and
-#155 has how. Its page on GitHub was read on 2026-12-28: <https://github.com/yuhonas/free-exercise-db>
+Can be used for names, muscles and equipment. Its page on GitHub was read on 2026-12-28:
+<https://github.com/yuhonas/free-exercise-db>
 
 - **Licence:** The Unlicense, so it is given to the public domain. The page warns that this does not
   cover the pictures, which Stabel does not use
-- **Doubt:** other projects say the instructions were first copied from a commercial website. This
-  comes from a search result and is not confirmed. If it is true, the licence is worth nothing for
-  the text
-- **Stabel:** the instructions of 875 exercises are shortened from it. Those with `own` are written from
-  the exercise itself and are not affected
+- **Stabel:** the source does not say where its instructions come from, so none of them are used.
+  Stabel's are written from the exercise itself
 
 ### Other parts
 
@@ -326,20 +402,48 @@ Can be used for names, muscles and equipment. The instructions are written anew 
 
 ## Contact information the law asks for
 
-Not settled for a free app. With something for sale, such as a tip jar, treat it as required. Page, read by
-the session for sources on 2026-12-28:
-[ehandelsloven](https://lovdata.no/dokument/NL/lov/2003-05-23-35), sections 1 and 8. Page, read by
-`adviser-legal` the same day:
-[Apple on traders](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/).
+**Decided by the repo owner on 2026-12-28:** Stabel has tips from the first release. The support page shows
+full name, postal address, phone number and help@stabel.app. The privacy page shows name and e-mail only. The
+answer to Apple about being a trader in the EU is yes, with the same address and number. Support e-mail is
+deleted within three months after the last message.
 
-- **Who:** one who provides a service "som vanligvis ytes mot vederlag", normally provided for payment
-- **What:** "navn, adresse, elektronisk postadresse og øvrige opplysninger som gjør det mulig å komme i
-  direkte forbindelse", and an organisation number if there is one. Forbrukertilsynet counts a phone number
-  among the other details, and tells online shops to give a geographical address (search)
-- **Where:** "enkelt og direkte tilgjengelig". Reading: the support page, linked from the app. The App
-  Store is not enough, since Apple shows it "in any of the 27 territories of the EU", and Norway is not one
-- **App Store, for a trader:** an address, phone number and e-mail. An individual may give "Address or P.O.
-  Box", with a document that shows the link to it
-- **Who is a trader:** the developer decides. In-app purchases count towards it. A hobbyist without
-  intention to earn "may not be considered a trader"
-- **Not settled:** whether a post box is enough under the Norwegian act, which says only "adresse"
+Pages at Lovdata, read by the session for sources on 2026-12-28:
+
+- **[ehandelsloven](https://lovdata.no/dokument/NL/lov/2003-05-23-35), section 8:** "navn, adresse,
+  elektronisk postadresse og øvrige opplysninger som gjør det mulig å komme i direkte forbindelse", and an
+  organisation number if there is one. For services "som vanligvis ytes mot vederlag". The fine is in
+  section 20 a
+- **[angrerettloven](https://lovdata.no/dokument/NL/lov/2014-06-20-27), section 8 d:** "geografisk adresse og
+  telefonnummer, e-postadresse", for one who sells to consumers as a business. There is no lower limit for
+  distance sales. One who aims at Norwegian consumers gives this "på norsk".
+  Reading: a name, an address, a number and an e-mail address need no translation
+- **[enhetsregisterloven](https://lovdata.no/dokument/NL/lov/2025-06-20-105):** a sole proprietorship has a
+  right and not a duty to register, unless it is in a linked register, such as VAT. The address of a
+  registered one is public, and its number must be on the website (7-2)
+
+Not settled:
+
+- Whether tips in a hobby app are a business. No text says so. Skatteetaten and Forbrukertilsynet can be
+  asked
+- Whether part of the duty is Apple's, which sells in its own name in Norway
+- Post box: the European Commission's guidance from 2014 says it is not enough alone (search)
+
+Apple has its own rule for
+[traders in the EU](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)
+(page, 2026-12-28). A trader's address, phone number and e-mail are shown "in any of the 27 territories of
+the EU", so not in Norway. An individual may give "Address or P.O. Box". Stabel answers yes.
+
+## Hosting of the websites
+
+The repo owner decided on 2026-12-28 to move both websites to Cloudflare. Pages, read by `coordination` the
+same day, except where marked.
+
+- **Cloudflare's free plan:** can be used, also with tips in the app. <https://www.cloudflare.com/terms/>,
+  section 2.2.1, has no limit to non-commercial use. It forbids to "process or collect personal or business
+  credit card information on any web property that is receiving Free Services", so no payment on the sites.
+  The terms for [Workers](https://www.cloudflare.com/service-specific-terms-developer-platform/) have no such
+  limit either
+- **Vercel Hobby:** cannot be relied on for stabel.app with tips. <https://vercel.com/legal/terms>, section 4:
+  "You shall only use the Services under a Hobby plan for your personal or non-commercial use." Commercial is
+  whatever is used for the financial gain of anyone involved (search)
+- **GitHub Pages:** does not fit, since the free plan needs a public repository (search)

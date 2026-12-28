@@ -42,15 +42,45 @@ struct WorkoutLive: Widget {
           }
         }
       } compactLeading: {
-        Image(systemName: context.isStale ? "exclamationmark.triangle" : "dumbbell")
-          .accessibilityLabel(context.isStale ? "Training out of date" : "Training")
+        Mark(isStale: context.isStale)
       } compactTrailing: {
         if !context.isStale { RestTime(state: context.state) }
       } minimal: {
-        Image(systemName: context.isStale ? "exclamationmark.triangle" : "dumbbell")
-          .accessibilityLabel(context.isStale ? "Training out of date" : "Training")
+        if context.isStale {
+          Mark(isStale: true)
+        } else if let rest = context.state.rest {
+          Text(timerInterval: rest, countsDown: true)
+            .monospacedDigit().multilineTextAlignment(.center).minimumScaleFactor(0.5)
+            .foregroundStyle(Color.brand).accessibilityLabel("Rest remaining")
+        } else if let number = context.state.number {
+          Text(number, format: .number).foregroundStyle(Color.brand)
+            .accessibilityLabel("Set \(number)")
+        } else {
+          Mark(isStale: false)
+        }
       }
+      .keylineTint(.brand)
     }
+  }
+}
+
+private struct Mark: View {
+  var isStale: Bool
+
+  var body: some View {
+    if isStale {
+      Image(systemName: "exclamationmark.triangle").accessibilityLabel("Training out of date")
+    } else {
+      Logo().fill(Color.brand).aspectRatio(1, contentMode: .fit).padding(2)
+        .accessibilityElement().accessibilityLabel("Training")
+    }
+  }
+}
+
+extension WorkoutActivity.ContentState {
+  fileprivate var rest: ClosedRange<Date>? {
+    guard let restFrom, let restUntil, restFrom < restUntil else { return nil }
+    return restFrom...restUntil
   }
 }
 
@@ -59,8 +89,8 @@ private struct RestTime: View {
   @Environment(\.isDynamicIslandLimitedInWidth) private var isLimited
 
   var body: some View {
-    if !isLimited, let from = state.restFrom, let until = state.restUntil, from < until {
-      Text(timerInterval: from...until, countsDown: true)
+    if !isLimited, let rest = state.rest {
+      Text(timerInterval: rest, countsDown: true)
         .monospacedDigit().accessibilityLabel("Rest remaining")
     }
   }

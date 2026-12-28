@@ -314,13 +314,6 @@ export const TRAINS = {
   "free-exercise-db/Smith_Machine_Reverse_Calf_Raises": ["tibialis"],
 };
 
-/** Texts that ask for a loaded bar against or right above the neck. They are not shown. */
-export const UNSAFE = new Set([
-  "free-exercise-db/Neck_Press",
-  "free-exercise-db/Barbell_Guillotine_Bench_Press",
-  "free-exercise-db/Frankenstein_Squat",
-]);
-
 /** The exercises the body can show, by their id in the library. */
 export const MOVES = {
   "barbell-bench-press": "Bench press",

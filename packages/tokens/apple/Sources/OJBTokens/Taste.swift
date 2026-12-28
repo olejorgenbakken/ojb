@@ -1,3 +1,4 @@
+#if canImport(SwiftUI)
 import CoreText
 import SwiftUI
 
@@ -139,4 +140,5 @@ let instrumentSans = "Instrument Sans"
       }
     return .preferredFont(forTextStyle: native)
   }
+#endif
 #endif

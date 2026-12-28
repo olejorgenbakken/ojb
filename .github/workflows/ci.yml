@@ -1,12 +1,14 @@
-# The checks in package.json, for the whole repo. A change in one place can break another, so there
-# is no filter on paths.
+# The checks in package.json, for the whole repo. A change in one place can break another, so a pull
+# request has no filter on paths. A push to main with only Markdown was checked there already.
 name: CI
 
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
+    paths-ignore: ["**/*.md"]
 
 permissions:
   contents: read
@@ -17,6 +19,8 @@ concurrency:
 
 jobs:
   check:
+    # Nothing runs on a draft, which cannot be merged. It costs nothing until it is ready.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -44,3 +48,6 @@ jobs:
       - name: Build the websites
         if: ${{ !cancelled() }}
         run: pnpm --filter "./products/**" build
+      - name: Try the personal website in a browser
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @ojb/home-web test:e2e
