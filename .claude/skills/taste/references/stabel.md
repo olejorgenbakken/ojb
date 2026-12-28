@@ -73,7 +73,9 @@ The brief is his, and he approved how it is used:
 
 - **Three pillars: training, food and recovery.** Training gives the signal and comes first. Food and
   recovery support it. They are never added up to one score.
-- **The main line is "Muscle is built between sessions, too."**
+- **The main line is "Muscle is built between sessions, too."** On the website the lines under it are
+  "A strength training app for iPhone and Apple Watch." and "Free. Not yet in the App Store." Decided on
+  2026-12-28. The last one changes when the app is there.
 - **What was lifted last is shown in the set**, where the next one is decided.
 - **A finished session is the logo with one line for each pillar**: what was lifted, what to eat, and
   when the muscles are rested. No trophies and no records.

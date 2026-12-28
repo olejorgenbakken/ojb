@@ -4,8 +4,8 @@
     "place": "hero",
     "device": "iphone",
     "title": "Muscle is built between sessions, too.",
-    "text": "Training, food and recovery. One plan.",
-    "note": "Every change has a reason. Undo any.",
+    "text": "A strength training app for iPhone and Apple Watch.",
+    "note": "Free. Not yet in the App Store.",
     "alt": "Stabel Today screen with a planned workout and recovery summary.",
     "launch": ["-tab", "today"]
   },
