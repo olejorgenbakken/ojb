@@ -326,30 +326,46 @@ Can be used for names, muscles and equipment. The instructions are written anew 
 
 ## Contact information the law asks for
 
-The repo owner chose on 2026-12-28 to have tips in Stabel from the first release, with name, postal
-address and help@stabel.app on the support page from the first day. The address is not written in the
-repo before that page is made. Page, read by
-the session for sources on 2026-12-28:
-[ehandelsloven](https://lovdata.no/dokument/NL/lov/2003-05-23-35), sections 1 and 8. Page, read by
-`adviser-legal` the same day:
-[Apple on traders](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/).
+**Decided by the repo owner on 2026-12-28, knowing the risk:** Stabel has tips from the first release, and
+shows name and help@stabel.app only. The support page has no postal address and no phone number.
 
-- **Who:** one who provides a service "som vanligvis ytes mot vederlag", normally provided for payment
-- **What:** "navn, adresse, elektronisk postadresse og øvrige opplysninger som gjør det mulig å komme i
-  direkte forbindelse", and an organisation number if there is one. Forbrukertilsynet counts a phone number
-  among the other details, and tells online shops to give a geographical address (search)
-- **Where:** "enkelt og direkte tilgjengelig". Reading: the support page, linked from the app. The App
-  Store is not enough, since Apple shows it "in any of the 27 territories of the EU", and Norway is not one
-- **App Store, for a trader:** an address, phone number and e-mail. An individual may give "Address or P.O.
-  Box", with a document that shows the link to it
-- **Who is a trader:** the developer decides. In-app purchases count towards it. A hobbyist without
-  intention to earn "may not be considered a trader"
-- **Post box:** not enough, as far as can be seen. The act says "adresse", but it carries out a European
-  directive that asks for the geographic address where the provider is established (2000/31, article 5).
-  Forbrukertilsynet writes geographical address too. Fairly sure, but no decision on a post box was found
-  (search)
-- **Phone number:** not always required by this act. The EU court asks for a quick and direct way besides
-  e-mail, which can be a form that is answered quickly (C-298/07). Forbrukertilsynet asks for a number in
-  one letter and only recommends it in a guide. A number is the safest. Moderately sure (search)
-- **Not settled:** whether the act on distance sales (angrerettloven, section 8) asks the developer for a
-  phone number for tips. In Norway Apple sells in its own name on behalf of the developer
+**The risk:** if tips make it a business, this breaks the two acts below. Forbrukertilsynet is told to try
+to influence first (markedsføringsloven, section 36), and can order a correction. A fine needs intent or
+negligence, and a breach that is serious or repeated. Look at the choice again if Forbrukertilsynet writes,
+if the tips become a regular income, or if a business is registered.
+
+Pages at Lovdata, read by the session for sources on 2026-12-28:
+
+- **[ehandelsloven](https://lovdata.no/dokument/NL/lov/2003-05-23-35), section 8:** "navn, adresse,
+  elektronisk postadresse og øvrige opplysninger som gjør det mulig å komme i direkte forbindelse", and an
+  organisation number if there is one. For services "som vanligvis ytes mot vederlag". The fine is in
+  section 20 a
+- **[angrerettloven](https://lovdata.no/dokument/NL/lov/2014-06-20-27), section 8 d:** "geografisk adresse og
+  telefonnummer, e-postadresse", for one who sells to consumers as a business. There is no lower limit for
+  distance sales. A shop aimed at Norwegian consumers gives this in Norwegian
+- **[enhetsregisterloven](https://lovdata.no/dokument/NL/lov/2025-06-20-105):** a sole proprietorship has a
+  right and not a duty to register, unless it is in a linked register, such as VAT. The address of a
+  registered one is public, and its number must be on the website (7-2)
+
+Not settled:
+
+- Whether tips in a hobby app are a business. No text says so. Skatteetaten and Forbrukertilsynet can be
+  asked
+- Whether part of the duty is Apple's, which sells in its own name in Norway
+- Post box: the European Commission's guidance from 2014 says it is not enough alone (search)
+
+Apple has its own rule for
+[traders in the EU](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)
+(page, 2026-12-28). A trader's address, phone number and e-mail are shown "in any of the 27 territories of
+the EU", so not in Norway. An individual may give "Address or P.O. Box". What Stabel answers is open.
+
+## Hosting of the websites
+
+Search, 2026-12-28. Read the pages before a site is moved.
+
+- **Vercel Hobby:** most likely fine for a site about a free app without income. Doubtful for stabel.app with
+  tips: it is for non-commercial use, and commercial is whatever is used for the financial gain of anyone
+  involved. <https://vercel.com/docs/limits/fair-use-guidelines>
+- **Cloudflare's free plan:** commercial use is most likely allowed, by what others have read in the
+  agreement. <https://www.cloudflare.com/terms/>
+- **GitHub Pages:** does not fit, since the free plan needs a public repository
