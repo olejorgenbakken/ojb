@@ -7,6 +7,7 @@ private enum Key {
   static let right: UInt16 = 124
   static let space: UInt16 = 49
   static let r: UInt16 = 15
+  static let d: UInt16 = 2
 }
 
 final class GameView: MTKView {
@@ -18,6 +19,7 @@ final class GameView: MTKView {
   override func keyDown(with event: NSEvent) {
     guard !event.modifierFlags.contains(.command) else { return super.keyDown(with: event) }
     if event.keyCode == Key.r, !event.isARepeat { renderer?.restart() }
+    if event.keyCode == Key.d, !event.isARepeat { renderer?.toggleDoubleJump() }
     held.insert(event.keyCode)
     send()
   }
@@ -43,6 +45,59 @@ final class GameView: MTKView {
   }
 }
 
+/// The state of the kart, at the top of the window.
+final class StatsView: NSStackView {
+  private var values: [NSTextField] = []
+  private let message = NSTextField(labelWithString: "")
+
+  init() {
+    super.init(frame: .zero)
+    let row = NSStackView()
+    row.distribution = .fillEqually
+    for name in ["Speed", "Steering", "Jump", "Parts", "Chaser"] {
+      let value = NSTextField(labelWithString: "")
+      value.font = .monospacedDigitSystemFont(ofSize: 17, weight: .medium)
+      let label = NSTextField(labelWithString: name)
+      label.font = .systemFont(ofSize: 12)
+      for text in [value, label] { text.textColor = NSColor(white: 0.1, alpha: 1) }
+      let column = NSStackView(views: [value, label])
+      column.orientation = .vertical
+      column.spacing = 2
+      row.addArrangedSubview(column)
+      values.append(value)
+    }
+    message.font = .systemFont(ofSize: 13)
+    message.textColor = NSColor(white: 0.1, alpha: 1)
+    orientation = .vertical
+    spacing = 12
+    addArrangedSubview(row)
+    addArrangedSubview(message)
+    row.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  func show(_ game: Game) {
+    let texts = [
+      "\(Int(game.speed * 3.6)) km/h",
+      "\(Int((game.steering * 100).rounded()))%",
+      String(format: "%.1f m", game.jumpHeight),
+      "\(game.parts) of 4",
+      "\(max(0, Int(game.kart.z - game.chaser))) m",
+    ]
+    for (field, text) in zip(values, texts) where field.stringValue != text {
+      field.stringValue = text
+    }
+    let line =
+      switch game.status {
+      case .driving: "Double jump \(game.hasDoubleJump ? "on" : "off"). Press D to change it"
+      case .finished: "Finished. Press R to start again"
+      case .over: "No parts left. Press R to start again"
+      }
+    if message.stringValue != line { message.stringValue = line }
+  }
+}
+
 final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   private var window: NSWindow?
   private var view: GameView?
@@ -52,6 +107,15 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let view = GameView(frame: frame, device: MTLCreateSystemDefaultDevice())
     do {
       let renderer = try Renderer(view: view)
+      let stats = StatsView()
+      stats.translatesAutoresizingMaskIntoConstraints = false
+      view.addSubview(stats)
+      NSLayoutConstraint.activate([
+        stats.topAnchor.constraint(equalTo: view.topAnchor, constant: 16),
+        stats.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+        stats.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+      ])
+      renderer.show = { stats.show($0) }
       view.renderer = renderer
       view.delegate = renderer
     } catch {
@@ -62,6 +126,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let window = NSWindow(
       contentRect: frame, styleMask: [.titled, .closable, .resizable, .miniaturizable],
       backing: .buffered, defer: false)
+    window.title = "Kart sketch"
     window.contentView = view
     window.delegate = self
     window.center()

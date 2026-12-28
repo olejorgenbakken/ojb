@@ -16,51 +16,67 @@ public struct Box: Equatable, Sendable {
 public struct Track: Equatable, Sendable {
   /// In order, from the start and forward.
   public var floors: [Box]
-  public var blocks: [Box]
   public var length: Double
 
   /// A piece of floor: how long it is, the gap before it, how much higher it is than the last one,
-  /// and its blocks, each as (metres from the start of the piece, metres from the middle).
+  /// how far it is from the middle, and how wide it is.
   private typealias Piece = (
-    length: Double, gap: Double, rise: Double, blocks: [(z: Double, x: Double)]
+    length: Double, gap: Double, rise: Double, x: Double, width: Double
   )
 
+  /// Pieces of 40 metres or more are where the kart is put back after a fall.
   private static let pieces: [Piece] = [
-    (90, 0, 0, []),
-    (60, 8, 0, [(30, 0)]),
-    (60, 8, 0, [(25, -2.5), (40, 2.5)]),
-    (50, 0, 1.5, [(28, 0)]),
-    (60, 8, 0, [(25, -2), (40, 2)]),
-    (55, 9, 0, [(25, 2.5), (38, -1)]),
-    (50, 0, 1.5, [(25, 0)]),
-    (60, 9, 0, [(25, -2.5), (40, 0)]),
-    (55, 10, 0, [(25, 2), (38, -2.5)]),
-    (50, 0, 1.5, [(28, 0)]),
-    (60, 10, 0, [(25, -2), (42, 2)]),
-    (50, 10, 0, [(25, 1)]),
-    (50, 0, 1.5, [(25, -2.5), (25, 2.5)]),
-    (60, 11, 0, [(25, 0), (42, -2.5)]),
-    (50, 11, 0, [(25, 2)]),
-    (50, 0, 1.5, [(25, -1)]),
-    (55, 12, 0, [(28, 0)]),
-    (50, 12, 0, [(25, -2)]),
-    (107, 0, 1.5, []),
+    // Wide, to learn the jump.
+    (80, 0, 0, 0, 8),
+    (50, 7, 0, 0, 7),
+    (24, 8, 0, 1, 6),
+    (24, 8, 0, -1, 6),
+    (50, 8, 1, 0, 7),
+    // Shorter, and to the sides.
+    (18, 9, 0, 2, 5),
+    (18, 9, 0, -1, 5),
+    (18, 9, 1, -3, 5),
+    (50, 9, 0, 0, 6),
+    (16, 10, -1, 2, 4.5),
+    (16, 9, 1, 0, 4.5),
+    (16, 9, 1, -2, 4.5),
+    (50, 10, 0, 0, 6),
+    // A staircase.
+    (14, 8, 1.2, 1, 4),
+    (14, 8, 1.2, 2, 4),
+    (14, 8, 1.2, 1, 4),
+    (14, 8, 1.2, 0, 4),
+    (50, 10, -2, 0, 6),
+    // Narrow.
+    (30, 10, 0, 2, 2.5),
+    (30, 10, 0, -1, 2.5),
+    (50, 10, 0, 0, 5),
+    // Short and narrow.
+    (13, 10, 0, 1.5, 3.5),
+    (13, 10, 0, -0.5, 3.5),
+    (13, 10, 0.8, -2, 3.5),
+    (13, 10, 0, 0, 3.5),
+    (50, 11, 0, 0, 5),
+    (12, 11, 0, 1.5, 3),
+    (12, 11, 0, 0, 3),
+    (12, 11, 0, -1.5, 3),
+    (12, 11, 0, 0, 3),
+    (90, 12, 0, 0, 7),
   ]
 
   public static let first: Track = {
-    var track = Track(floors: [], blocks: [], length: 1200)
+    var floors: [Box] = []
     var z = 0.0
     var top = 0.0
     for piece in pieces {
       z += piece.gap
       top += piece.rise
-      track.floors.append(
-        Box(centre: [0, top - 0.5, z + piece.length / 2], size: [8, 1, piece.length]))
-      for block in piece.blocks {
-        track.blocks.append(Box(centre: [block.x, top + 0.5, z + block.z], size: [2, 1, 1]))
-      }
+      floors.append(
+        Box(
+          centre: [piece.x, top - 0.5, z + piece.length / 2],
+          size: [piece.width, 1, piece.length]))
       z += piece.length
     }
-    return track
+    return Track(floors: floors, length: z - 40)
   }()
 }

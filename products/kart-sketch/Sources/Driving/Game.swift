@@ -8,8 +8,12 @@ enum Feel {
   static let jump = 14.0
   /// How much faster upwards the kart jumps for each lost part.
   static let jumpGain = 1.0
+  /// The second jump, in the air.
+  static let secondJump = 12.0
   static let gravity = 40.0
-  static let speedAfterHit = 8.0
+  static let speedAfterEdge = 8.0
+  /// The kart is put back on the last floor that is at least this long, so it can get up to speed.
+  static let checkpointLength = 40.0
   static let fallDepth = 10.0
   static let chaserSpeed = 23.0
   static let lead = 30.0
@@ -44,15 +48,28 @@ public struct Game: Equatable, Sendable {
   public private(set) var chaser = -Feel.lead
   public private(set) var status = Status.driving
 
+  /// Bought in the workshop in the real game. Here it is turned on and off.
+  public var hasDoubleJump = false
+
   private var climb = 0.0
   private var isOnFloor = true
+  private var secondJumpIsLeft = false
   private var jumpWasHeld = false
   private var lastFloor = 0
+  private var checkpoint = 0
   private var unspent = 0.0
 
   public init(track: Track) {
     self.track = track
   }
+
+  private var lost: Double { Double(Feel.parts - parts) }
+  private var jumpSpeed: Double { Feel.jump + Feel.jumpGain * lost }
+
+  /// How well the kart turns, from 0 to 1.
+  public var steering: Double { 1 - Feel.sideLoss * lost }
+  /// How high one jump is, in metres.
+  public var jumpHeight: Double { jumpSpeed * jumpSpeed / (2 * Feel.gravity) }
 
   /// Runs whole steps, and keeps what is left of the time for the next call.
   public mutating func advance(by seconds: Double, input: Input) {
@@ -67,11 +84,15 @@ public struct Game: Equatable, Sendable {
 
   private mutating func step(_ input: Input) {
     let time = Self.step
-    let lost = Double(Feel.parts - parts)
 
-    if input.jump, !jumpWasHeld, isOnFloor {
-      climb = Feel.jump + Feel.jumpGain * lost
-      isOnFloor = false
+    if input.jump, !jumpWasHeld {
+      if isOnFloor {
+        climb = jumpSpeed
+        isOnFloor = false
+      } else if hasDoubleJump, secondJumpIsLeft {
+        climb = Feel.secondJump
+        secondJumpIsLeft = false
+      }
     }
     jumpWasHeld = input.jump
 
@@ -79,12 +100,11 @@ public struct Game: Equatable, Sendable {
     climb -= Feel.gravity * time
     let before = kart.y
     let steer = max(-1, min(1, input.steer))
-    kart.x += steer * Feel.sideSpeed * (1 - Feel.sideLoss * lost) * time
+    kart.x += steer * Feel.sideSpeed * steering * time
     kart.y += climb * time
     kart.z += speed * time
 
     land(from: before)
-    hitBlocks()
     if kart.y < track.floors[lastFloor].top - Feel.fallDepth { putBack() }
 
     chaser += Feel.chaserSpeed * time
@@ -100,15 +120,13 @@ public struct Game: Equatable, Sendable {
         guard climb <= 0 else { continue }
       } else if kart.y > floor.top - floor.size.y - 1 {
         // The front of a floor: the kart gets up, but loses speed.
-        speed = min(speed, Feel.speedAfterHit)
+        speed = min(speed, Feel.speedAfterEdge)
       } else {
         continue
       }
       rest(on: floor)
       lastFloor = index
-    }
-    for block in track.blocks where isOver(block, reach: Self.kartSize / 2) && before >= block.top && kart.y <= block.top {
-      rest(on: block)
+      if floor.size.z >= Feel.checkpointLength { checkpoint = index }
     }
   }
 
@@ -116,26 +134,15 @@ public struct Game: Equatable, Sendable {
     kart.y = box.top
     climb = 0
     isOnFloor = true
-  }
-
-  private mutating func hitBlocks() {
-    let reach = Self.kartSize / 2
-    let hit = track.blocks.firstIndex { block in
-      abs(block.centre.x - kart.x) < block.size.x / 2 + reach.x
-        && abs(block.centre.z - kart.z) < block.size.z / 2 + reach.z
-        && kart.y < block.top && kart.y + Self.kartSize.y > block.top - block.size.y
-    }
-    guard let hit else { return }
-    track.blocks.remove(at: hit)
-    speed = min(speed, Feel.speedAfterHit)
+    secondJumpIsLeft = true
   }
 
   private mutating func putBack() {
-    let floor = track.floors[lastFloor]
+    lastFloor = checkpoint
+    let floor = track.floors[checkpoint]
     kart = [floor.centre.x, floor.top, max(floor.start + 1, 0)]
     speed = 0
-    climb = 0
-    isOnFloor = true
+    rest(on: floor)
   }
 
   private mutating func tearOffPart() {
@@ -147,9 +154,7 @@ public struct Game: Equatable, Sendable {
     }
   }
 
-  /// The middle of the kart counts, or with `reach` any part of it.
-  private func isOver(_ box: Box, reach: SIMD3<Double> = .zero) -> Bool {
-    abs(box.centre.x - kart.x) <= box.size.x / 2 + reach.x
-      && abs(box.centre.z - kart.z) <= box.size.z / 2 + reach.z
+  private func isOver(_ box: Box) -> Bool {
+    abs(box.centre.x - kart.x) <= box.size.x / 2 && kart.z >= box.start && kart.z <= box.end
   }
 }

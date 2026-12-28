@@ -5,12 +5,12 @@ import Testing
 private let tick = 1.0 / 120
 
 /// Floors from the start and forward, each as (start, end), with the top at 0.
-private func track(_ floors: [(Double, Double)], blocks: [Box] = [], length: Double = 10_000) -> Track {
+private func track(_ floors: [(Double, Double)], length: Double = 10_000) -> Track {
   Track(
     floors: floors.map { start, end in
       Box(centre: [0, -0.5, (start + end) / 2], size: [8, 1, end - start])
     },
-    blocks: blocks, length: length)
+    length: length)
 }
 
 private let straight = track([(-10, 11_000)])
@@ -45,10 +45,10 @@ private let straight = track([(-10, 11_000)])
 }
 
 @Test func fallingPutsTheKartBack() {
-  var game = Game(track: track([(-10, 1000), (1000, 1010), (1060, 2000)]))
+  var game = Game(track: track([(-10, 1500), (1500, 1540), (1600, 2000)]))
   while game.kart.y == 0 { game.advance(by: tick, input: Input()) }
   while game.kart.y < 0 { game.advance(by: tick, input: Input()) }
-  #expect(game.kart.z < 1002)
+  #expect(game.kart.z < 1502)
   #expect(game.speed == 0)
   #expect(game.parts == 4)
 }
@@ -62,27 +62,25 @@ private let straight = track([(-10, 11_000)])
   #expect(game.speed == 8)
 }
 
-/// Blocks close together, so that the kart never gets up to speed.
-private let slow = track(
-  [(-10, 11_000)],
-  blocks: (1...400).map { Box(centre: [0, 0.5, Double($0) * 4], size: [8, 1, 1]) })
+/// The gap is too wide, so the kart falls every time.
+private let tooWide = track([(-10, 100), (160, 500)])
 
 @Test func chaserTearsOffOnePart() {
-  var game = Game(track: slow)
+  var game = Game(track: tooWide)
   while game.parts == 4 { game.advance(by: tick, input: Input()) }
   #expect(game.parts == 3)
   #expect(abs(game.kart.z - game.chaser - 30) < 1e-9)
 }
 
 @Test func caughtRightAfterAFallLosesOnePart() {
-  var game = Game(track: track([(-1, 100), (160, 500)]))
+  var game = Game(track: tooWide)
   while game.parts == 4 { game.advance(by: tick, input: Input()) }
   game.advance(by: 1, input: Input())
   #expect(game.parts == 3)
 }
 
 @Test func runIsOverWithoutParts() {
-  var game = Game(track: slow)
+  var game = Game(track: tooWide)
   game.advance(by: 60, input: Input())
   #expect(game.parts == 0)
   #expect(game.status == .over)
@@ -118,48 +116,58 @@ private let slow = track(
   #expect(one == two)
 }
 
-@Test func firstTrackHasWhatThePlanSays() {
-  let floors = Track.first.floors
-  let gaps = zip(floors, floors.dropFirst()).map { $1.start - $0.end }.filter { $0 > 0.01 }
-  let ledges = zip(floors, floors.dropFirst()).filter { $1.top - $0.top == 1.5 }
-  #expect(gaps.count == 12)
-  #expect(gaps.allSatisfy { $0 > 7.99 && $0 < 12.01 })
-  #expect(ledges.count == 6)
-  #expect(Track.first.blocks.count == 25)
+@Test func shortFloorIsNotACheckpoint() {
+  var game = Game(track: track([(-10, 1000), (1008, 1022), (1080, 2000)]))
+  while game.kart.y > -5 {
+    let jump = game.kart.z > 999 && game.kart.z < 1005
+    game.advance(by: tick, input: Input(jump: jump))
+  }
+  #expect(game.kart.z > 1022)
+  while game.kart.y < 0 { game.advance(by: tick, input: Input()) }
+  #expect(game.kart.z < 1000)
 }
 
-@Test func firstTrackCanBeFinishedWithoutAHit() {
+@Test func doubleJumpCrossesWhatOneJumpCannot() {
+  for hasDoubleJump in [false, true] {
+    var game = Game(track: track([(-10, 60), (80, 500)]))
+    game.hasDoubleJump = hasDoubleJump
+    while game.kart.z < 59.5 { game.advance(by: tick, input: Input()) }
+    game.advance(by: 0.4, input: Input(jump: true))
+    game.advance(by: tick, input: Input())
+    // Held from here, so a third jump would need another press.
+    game.advance(by: 0.9, input: Input(jump: true))
+    #expect((game.kart.z > 80) == hasDoubleJump)
+  }
+}
+
+@Test func onlyTwoJumpsInTheAir() {
+  var game = Game(track: straight)
+  game.hasDoubleJump = true
+  var highest = 0.0
+  for step in 0..<120 {
+    game.advance(by: tick, input: Input(jump: step % 2 == 0))
+    highest = max(highest, game.kart.y)
+  }
+  #expect(highest < 5)
+}
+
+@Test func firstTrackCanBeFinishedWithoutUpgrades() {
   var game = Game(track: .first)
   var slowest = 24.0
   while game.status == .driving {
     let kart = game.kart
-    let ahead = Track.first.blocks.filter { $0.end > kart.z - 2 && $0.start < kart.z + 40 }
-    // The nearest lane that is clear of the blocks ahead.
-    let lane = [0, -3.2, 3.2]
-      .filter { x in ahead.allSatisfy { abs($0.centre.x - x) > 1.9 } }
-      .min { abs($0 - kart.x) < abs($1 - kart.x) }!
-    let steer = max(-1, min(1, (lane - kart.x) * 5))
-    let onFloor = Track.first.floors.last { $0.start <= kart.z }!
-    let isLedge = Track.first.floors.contains { $0.start == onFloor.end }
-    let jump = kart.y == onFloor.top && onFloor.end - kart.z < (isLedge ? 6 : 2)
-    game.advance(by: tick, input: Input(steer: steer, jump: jump))
+    let floors = Track.first.floors
+    let here = floors.lastIndex { $0.start <= kart.z }!
+    let next = floors[min(here + 1, floors.count - 1)]
+    let isUp = kart.y != floors[here].top
+    let jump = !isUp && floors[here].end - kart.z < 1.5
+    let lane = isUp && kart.z > floors[here].end - 2 ? next.centre.x : floors[here].centre.x
+    game.advance(
+      by: tick, input: Input(steer: max(-1, min(1, (lane - kart.x) * 5)), jump: jump))
     if kart.z > 40 { slowest = min(slowest, game.speed) }
   }
   #expect(game.status == .finished)
   #expect(game.parts == 4)
   #expect(slowest == 24)
-}
-
-@Test func drivingOffABlockIsNotAHit() {
-  let block = Box(centre: [0, 0.5, 48], size: [2, 1, 10])
-  var game = Game(track: track([(-10, 500)], blocks: [block]))
-  while game.kart.z < 30 { game.advance(by: tick, input: Input()) }
-  var wasOnBlock = false
-  while game.kart.z < 60 {
-    game.advance(by: tick, input: Input(jump: true))
-    if game.kart.y == 1 { wasOnBlock = true }
-  }
-  #expect(wasOnBlock)
-  #expect(game.speed == 24)
-  #expect(game.track.blocks.count == 1)
+  #expect(Track.first.length > 1000 && Track.first.length < 1300)
 }

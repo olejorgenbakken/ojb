@@ -47,6 +47,8 @@ private struct DrawnBox {
 @MainActor
 final class Renderer: NSObject, MTKViewDelegate {
   var input = Input()
+  /// Called for every frame, to show the state of the kart.
+  var show: (Game) -> Void = { _ in }
 
   private static let framesAtOnce = 3
   private static let mostBoxes = 256
@@ -125,7 +127,13 @@ final class Renderer: NSObject, MTKViewDelegate {
   private static let boxesStart = 256
 
   func restart() {
+    let hadDoubleJump = game.hasDoubleJump
     game = Game(track: .first)
+    game.hasDoubleJump = hadDoubleJump
+  }
+
+  func toggleDoubleJump() {
+    game.hasDoubleJump.toggle()
   }
 
   func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
@@ -137,7 +145,7 @@ final class Renderer: NSObject, MTKViewDelegate {
     let time = ((now - lastTime) * 120).rounded() / 120
     lastTime += time
     game.advance(by: time, input: input)
-    view.window?.title = title
+    show(game)
 
     guard let drawable = view.currentDrawable, let pass = view.currentMTL4RenderPassDescriptor
     else { return }
@@ -171,14 +179,6 @@ final class Renderer: NSObject, MTKViewDelegate {
     drawable.present()
   }
 
-  private var title: String {
-    switch game.status {
-    case .driving: "Parts \(game.parts), chaser \(Int(game.kart.z - game.chaser)) m behind"
-    case .finished: "Finished with \(game.parts) parts. Press R to start again"
-    case .over: "No parts left. Press R to start again"
-    }
-  }
-
   private func keepDepthResident(_ texture: (any MTLTexture)?) {
     guard let texture, texture !== depthTexture else { return }
     // The old one stays in the set, because a frame may still be using it. This is a sketch.
@@ -197,7 +197,15 @@ final class Renderer: NSObject, MTKViewDelegate {
     let chaser = Box(centre: [0, floor.top + 0.5, game.chaser - 0.5], size: [8, 1, 1])
 
     var boxes = game.track.floors.map { DrawnBox($0, grey: 0.7) }
-    boxes += game.track.blocks.map { DrawnBox($0, grey: 0.25) }
+    // A shadow straight below, which shows where the kart will land.
+    let below = game.track.floors.last {
+      $0.start <= game.kart.z && $0.end >= game.kart.z && $0.top <= game.kart.y
+        && abs($0.centre.x - game.kart.x) <= $0.size.x / 2
+    }
+    if let below {
+      let centre = SIMD3(game.kart.x, below.top + 0.02, game.kart.z)
+      boxes.append(DrawnBox(Box(centre: centre, size: [size.x, 0.04, size.z]), grey: 0.3))
+    }
     boxes += [DrawnBox(kart, grey: 0.03), DrawnBox(chaser, grey: 0.1)]
     buffer.contents().advanced(by: Self.boxesStart)
       .copyMemory(from: boxes, byteCount: boxes.count * MemoryLayout<DrawnBox>.stride)
