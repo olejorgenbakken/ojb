@@ -114,5 +114,7 @@ The simulator does not show whether the watch app and the watch face share the a
 
 ## Not tried yet
 
-Without the key, none of this has been run: registering with Apple, the app group, signing on GitHub, the
-upload, and installing on an iPhone and a watch. Building on GitHub without signing has been.
+Build 202612281138 from `main` at `8f55f0e` was signed and uploaded with `to=store` on 28 December
+2026 in run 52286327560. Apple's processing has not been confirmed. Installation on a real iPhone
+and paired watch, and the locked-device and watch-face checks above, have not been confirmed.
+`privacy.md` changed after that build; the next submitted build and the website need that same text.

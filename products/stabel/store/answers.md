@@ -5,22 +5,28 @@ updates the date and what follows from it.
 
 ## App Privacy
 
-Data not collected. Nothing reaches the developer. A barcode goes to Open Food Facts only to
-answer the lookup at once, so it does not count as collected under Apple's definition as long as
-they do not keep it for the app. The location to Apple Weather is about 10 km wide, goes to Apple
-and only when the person turns it on. The app keeps nothing of it. Change the answer before anything is synchronised through a
-server.
+The answer is not confirmed. Nothing reaches the developer, but a barcode lookup sends the device's
+IP address to Open Food Facts. Its [privacy policy](https://world.openfoodfacts.org/privacy) says
+visitor IP addresses and logs are kept for three years; it does not say whether that applies to
+requests from Stabel's API. Confirm the API's retention and how Apple's definition applies before
+declaring "No, we do not collect data from this app". Apple defines collection as transmission that
+allows the developer or third-party partners access for longer than needed to service the request
+in real time. The app also sends location rounded to about 10 km to Apple Weather when enabled.
+Change the answer before anything is synchronised through a server.
 
 ## Age rating
 
-| Question                  | Answer                                                   |
-| ------------------------- | -------------------------------------------------------- |
-| Health or wellness topics | Yes: advice on exercise and food, and calories           |
-| Medical or treatment      | None. Pain only lowers a weight or leaves something out  |
-| Social media              | None. A picture is shared only through the share sheet   |
-| Shared location           | None. Nobody else sees it. Apple Weather gets it rounded |
-| Dating and relationships  | None                                                     |
-| Everything else           | None                                                     |
+| Question                        | Answer                                                  |
+| ------------------------------- | ------------------------------------------------------- |
+| Age assurance                   | Yes: birth date restricts the food plan to adults       |
+| Health or wellness topics       | Yes: advice on exercise and food, and calories          |
+| Medical or treatment            | None. Pain only lowers a weight or leaves something out |
+| Social media                    | No. A picture is shared only through the share sheet    |
+| Shared location                 | No. Nobody else sees it. Apple Weather gets it rounded  |
+| Dating and relationships        | No                                                      |
+| Other controls and capabilities | No                                                      |
+| Other content descriptors       | None                                                    |
+| Age category and override       | Not applicable. Apple calculates the rating             |
 
 ## Other declarations
 
@@ -56,8 +62,11 @@ Pages change daily, so each Yes is checked again on the build that is submitted.
 | VoiceOver                         | Not tried on a device                      | Not tried on a device                      |
 | Voice Control                     | Not tried on a device                      | Not offered by Apple                       |
 
-Only a Yes is declared. The rest is tried on a device once the app can be installed: the four tasks with
-VoiceOver, then with Voice Control on iPhone, then with Reduce Motion.
+These are candidates, not declarations: the four common tasks must be checked against Apple's
+criteria on the submitted build before a label is selected. Apple says labels are voluntary and
+can only be published for devices with a live version. The rest is tried on a device once the app
+can be installed: the four tasks with VoiceOver, then with Voice Control on iPhone, then with Reduce
+Motion.
 
 On iPhone, choosing a point in the strength chart with a finger is also tried, at the largest text size.
 

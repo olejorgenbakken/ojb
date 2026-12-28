@@ -3,8 +3,9 @@
 `release.sh` checks the lengths, and stops while something is empty. The rest of what App
 Store Connect asks for is in `answers.md`.
 
-The website is published by hand and does not follow `main`. Before sending in the app, check that
-the privacy page shows the same text as `privacy.md`.
+The website is published by hand and does not follow `main`. Before sending in the app, publish
+`privacy.md` and check that the privacy page and the copy in the submitted build show the same text.
+The support page is reachable and has a contact address, but still says the app is in development.
 
 ## Name
 

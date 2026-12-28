@@ -51,22 +51,20 @@ As of 28 December 2026. Remove a line when it is done.
 
 ### Needed before release
 
-- **Live Activity, rest:** it counts as out of date after 120 seconds (`phone/Surfaces.swift`), but
-  heavy lifts rest 180. Set `staleDate` after the rest ends.
 - **Live Activity, margins:** `widgets/WorkoutLive.swift` sets none on the Lock Screen. Apple advises
   14 points. See it on screen first.
-- **Website:** publish it again when `store/privacy.md` is final. `stabel.app/privacy` shows an older
-  text, and publishing is done by hand.
+- **Privacy:** confirm Open Food Facts API retention before answering App Privacy. Publish the changed
+  `store/privacy.md` on the website and include it in the next build. The support page still says the
+  app is in development.
 - **App Store pictures:** there are none for iPhone or Apple Watch.
 - **Release check:** run `release.sh check` on the final `main`. It said Ready at 4322d5b.
 
 ### Only the owner can do
 
-- **Apple:** the membership is bought. Add the three secrets when Apple has confirmed it, then follow
-  `store/testflight.md`. The first signed build comes after that, and only then is the name Stabel
-  known to be free.
-- **EU:** give the answer about being a trader in App Store Connect. It is yes, so an address, a
-  telephone number and an e-mail have to be entered, and are shown on the product page.
+- **Apple:** complete the App Store Connect fields in `store/answers.md` and `store/listing.md`.
+  Build 202612281138 was uploaded; Apple's processing has not been confirmed.
+- **EU:** trader status is yes. Enter the address, telephone number and e-mail in App Store Connect;
+  they are shown on the product page.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.
