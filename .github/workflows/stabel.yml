@@ -64,12 +64,27 @@ jobs:
         run: products/stabel/release.sh archive
       - name: Build for the simulator
         if: inputs.to == 'preview'
-        run: products/stabel/release.sh preview
+        working-directory: products/stabel/body
+        run: |
+          cp film.swift light.swift
+          bash film.sh "Squat" "Bench press" "Lat pulldown"
+          for kind in mp4 png; do mv "build/film.$kind" "build/light.$kind"; done
+          sed 's/isDark: false/isDark: true/; s/dark: false)/dark: true)/' light.swift >film.swift
+          bash film.sh "Squat" "Curl"
+          for kind in mp4 png; do mv "build/film.$kind" "build/dark.$kind"; done
+          mv light.swift film.swift
+          bash film.sh -wear "tee shorts shoes" "Squat"
+          bash bake.sh
+          git status --short | wc -l
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: inputs.to == 'preview'
         with:
-          name: stabel-simulator
-          path: products/stabel/build/release/Stabel.zip
+          name: stabel-body
+          path: |
+            products/stabel/body/build/*.mp4
+            products/stabel/body/build/*.png
+            products/stabel/stills
+            products/stabel/moves
           if-no-files-found: error
           retention-days: 1
       # All of them, since some need Apple's own frameworks and are left out on Linux. A red one stops
