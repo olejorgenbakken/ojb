@@ -1,12 +1,13 @@
 # Terms of the services the products use
 
-One entry for each service Stabel and the media app use or plan to use. Kept by `adviser-legal`, which
+One entry for each service Stabel and Backrow, the media app, use or plan to use. Kept by `adviser-legal`, which
 is not a lawyer. Check the entry before building on a service, and ask when it does not answer.
 
-**How sure an entry is.** Most of the pages below are blocked from the sessions' network, so each
-entry says what it rests on:
+**How sure an entry is.** Many of the pages below are blocked from the sessions' network, so each
+entry says what it rests on. A point marked (search) is weaker than the rest of its entry:
 
 - **Page**: the page itself was read, on the date given. Quotes are word for word
+- **Page, read by another session**: the quotes are the ones that session sent
 - **Search**: only what a web search said about the page, on the date given. No quotes, since the
   wording was not seen. Read the page before the product is released or an application is sent
 
@@ -17,52 +18,146 @@ Apple requires this too, in guideline 5.2.2 (page, 2026-12-28): "If your app use
 access to, or displays content from a third-party service, ensure that you are specifically permitted
 to do so under the service's terms of use. Authorization must be provided upon request."
 
-## The media app: film and series
+## Backrow: film and series
 
 ### Trakt
 
-Can be used if the four points under "must" are met. Search, 2026-12-28:
-<https://developer.trakt.tv/docs/api-use-policy>
+Can be used. Page, read by `adviser-security` on 2026-12-28, and search:
+<https://developer.trakt.tv/docs/api-use-policy>, <https://developer.trakt.tv/docs/create-an-app>
 
-- **Gives:** what was watched, ratings, lists, and data about films and series
-- **Approval:** none for each app. Free, also for apps with income
-- **Storing:** caching is encouraged, and no longest time was found. Pictures must be cached and not
-  linked to directly
-- **Must:** say that the app uses Trakt but is not endorsed or certified by it, in the app and in the
-  App Store text. Stop reading an account when access is withdrawn. Say in the privacy text how to
-  disconnect and ask for deletion. Stop using Trakt's catalogue data and artwork if the integration
-  ends. A person's own history, ratings and lists are excepted
-- **Forbidden:** collecting in bulk, selling or passing on the data, being a source of data for others
+- **Gives:** what was watched, ratings, lists, and data and pictures for films and series
+- **Income:** "You can use the Trakt API in free or paid apps, including apps supported by advertising,
+  subscriptions, lifetime purchases, tips, or cosmetic purchases, provided your integration follows this
+  policy."
+- **Storing:** "You may cache data on users' devices or on a backend supporting your app's features."
+  "There is no fixed maximum cache duration or required refresh interval under this policy." Pictures
+  must be cached and not linked to directly (search). iCloud is not mentioned. Reading: the person's own
+  iCloud is fine, being theirs and not passed on
+- **Must:** show "Backrow uses Trakt but is not endorsed or certified by Trakt" in the app and in the
+  App Store text. Stop reading an account when access is withdrawn, and say in the privacy text how to
+  disconnect and ask for deletion (search)
+- **When the integration ends:** stop using Trakt's catalogue data and artwork. A person's own history,
+  ratings and lists are excepted (search)
+- **Forbidden:** collecting in bulk, selling or passing on the data, being a source of data for others,
+  apps that promote piracy (search)
 - **Limits:** 500 reads in 5 minutes and 1 write a second for each person. A registered app
-  unused for 30 days is deleted. It counts toward a person's limit of connected apps
-- **Not found:** the exact sentence to show
+  unused for 30 days is deleted. Free accounts can connect two such apps (all search)
+- **Age:** Trakt's own terms ask for 18 years (search). Backrow must work without Trakt for others
+- **Approval:** a new app is in Development: "you and up to 16 people you invite can sign in". For
+  everyone, Production access is asked for in My Apps. Most of it is checked automatically, and a person
+  looks within a few business days if needed. It asks for (search):
+  - a description of 100 to 500 characters, expected users a month, how Trakt is used, and other
+    services
+  - links to the app, to a privacy policy, and to a page or picture with the sentence above
+  - an `https` address to return to after sign-in, on a domain the developer controls. An address of the
+    app's own kind (`backrow://`) is refused, so `backrow.media` must be registered first
+  - a verified GitHub account
+- **After approval:** Trakt can check again, and gives 14 days to correct something (search)
 
 ### TMDB
 
-Can be used if the app has no income. Search, 2026-12-28:
-<https://www.themoviedb.org/api-terms-of-use>
+Can be used if the app has no income. Not planned for the first version. Page, read by
+`adviser-security` on 2026-12-28: <https://www.themoviedb.org/api-terms-of-use> and
+<https://developer.themoviedb.org/docs/faq>
 
 - **Gives:** posters, titles and descriptions
-- **Approval:** a key for non-commercial use. Income needs a commercial agreement
-- **Storing:** six months at most, so what is cached is fetched again or deleted before that.
-  Reading: this also covers copies in iCloud
-- **Must:** show TMDB's logo, less prominent than the app's own, and the sentence that the app uses TMDB
-  and its APIs but is not endorsed, certified or otherwise approved by TMDB
-- **Forbidden:** use with machine learning or AI, including training
+- **Storing:** forbidden to "Cache, for longer than 6 months, any information obtained through or from
+  TMDB or the TMDB APIs." Reading: this also covers copies in iCloud
+- **Must:** show TMDB's logo, less prominent than the app's own (search), and a notice. The FAQ has "This
+  product uses the TMDB API but is not endorsed or certified by TMDB." The terms have a longer one
+  (search), so use the one in the terms
+- **Forbidden:** use with machine learning or AI, including training (search)
+- **Key:** staff write in the forum, which is not the terms: "It's fine if every user is using your API
+  key, I think the bigger question or issue is whether that key is public (in a GitHub repo for example)
+  or not."
 - **Reading:** a tip jar is income, so the decision in #145 of no income and no tips is what keeps
   this free
-- **Not found:** whether the key may be inside an app that anyone can download, and what is deleted when
-  access ends
 
-## The media app: music
+### Letterboxd
+
+Cannot be used. Page, read by `adviser-security` on 2026-12-28: <https://letterboxd.com/api-beta/>. "At
+this time we are not granting access for data-analysis, visualization or recommendation projects, for
+LLM or GPT-related use, for private or personal projects".
+
+## Backrow: games
+
+### Steam Web API
+
+Cannot be used with a key of the developer's. With the person's own key it is not settled, and not
+recommended before Valve has answered. Page, read by `adviser-security` on 2026-12-28:
+<https://steamcommunity.com/dev/apiterms>, last updated July 2010
+
+- **Gives:** games owned and time played
+- **Key:** "You agree to keep your Steam Web API key confidential, and not to share it with any third
+  party. This license is personal to you and specific to your Application." A key inside an app that
+  anyone can download is not confidential (reading)
+- **The person's own key:**
+  - For: it is kept on their device and sent only to Steam, so the developer never gets it
+  - Against: the licence is for the person's own "Application", and Backrow is not theirs. Getting a key
+    also means giving a domain name (search)
+  - Against: Steam Support tells people that the key should never be shared, since it is used to steal in
+    trades (search, <https://help.steampowered.com/faqs/view/7F4E-1D40-43D0-73FD>). An app that asks for
+    it teaches people to do what they are warned against
+- **Storing:** allowed, but the app must say what is stored and where (search)
+- **Must:** "You will post a privacy policy regarding the use of nonpublic end user data". Read a person's
+  data only when that person asks (search)
+- **Forbidden:** suggesting that Valve is behind the app, keeping a Steam password, unwanted marketing
+  (search)
+- **Limits:** 100,000 calls a day (search)
+
+### RetroAchievements
+
+Can be used if each person enters their own key. Search, 2026-12-28: <https://retroachievements.org/terms>
+and <https://api-docs.retroachievements.org/>
+
+- **Gives:** old games played, and achievements
+- **Key:** each person finds their own in their control panel. Nothing was found that forbids entering it
+  in an app. Another open project says that using each person's own key is what the site asks for
+- **Storing:** saving what does not change is encouraged, to spare the site
+- **Text:** titles and descriptions of achievements may be reused. The logic behind them may not
+- **Limits:** there is one, without a number
+- **Not found:** anything on naming the source, pictures, income or apps for the public. Name
+  RetroAchievements with a link anyway. Pictures of games belong to others, so leave them out
+
+### Wikidata
+
+Can be used. Search, 2026-12-28: <https://www.wikidata.org/wiki/Wikidata:Licensing> and
+<https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits>
+
+- **Gives:** titles, years, platforms and makers of games
+- **Licence:** CC0, so there are no duties and it may be stored. Naming it is appreciated
+- **Must:** send a `User-Agent` that says which app it is, with a contact address. Wait when it answers
+  429
+- **Limits:** 200 requests a minute without sign-in. New in 2026 and may change
+- **Pictures are not included.** Those on Wikimedia Commons each have their own licence and author, and
+  logos can be trademarks. Covers are mostly not there. This fits the decision that games look right
+  without a picture
+
+### IGDB
+
+Cannot be used without a server. Search, 2026-12-28, by both advisers: <https://api-docs.igdb.com/>.
+Access is made with a secret, which cannot be inside an app. Free for non-commercial use.
+
+### RAWG
+
+Can be used if the use is small, and not recommended. Search, 2026-12-28: <https://rawg.io/tos_api> and
+<https://rawg.io/apidocs>
+
+- **Must:** name RAWG as the source, with a link, on every page where its data is used
+- **Limits:** 20,000 requests a month. Reading: for the whole app, which a few thousand people use up
+- **Not found:** whether anything may be stored
+
+## Backrow: music, later
+
+Not in the first version, by the decision in #145.
 
 ### Apple Music through MusicKit
 
-Can be used if covers and song texts sit with playback or playlists. Page, 2026-12-28: guideline
+Not settled for a page that shows history. Page, 2026-12-28: guideline
 [4.5.2](https://developer.apple.com/app-store/review/guidelines/#apple-music), last updated 16 October
 2026, and
 [section 3.3.6 D of the Developer Program License Agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/).
-`adviser-apple` has the last word on Apple's rules.
+`adviser-apple` has the last word on Apple's rules, and reads it the same way.
 
 - **Purpose:** "You agree not to call the MusicKit APIs [...] for purposes unrelated to facilitating
   access to Your end users' Apple Music subscriptions."
@@ -73,58 +168,44 @@ Can be used if covers and song texts sit with playback or playlists. Page, 2026-
   provide a service or function that is clearly disclosed to end users and that is directly relevant to
   the use of Your Application"
 - **Storing:** "You may not, and You may not permit Your end users to, download, upload, or modify any
-  MusicKit Content". MusicKit Content is defined as "music, video, and/or graphical content rendered
-  through the MusicKit APIs". Reading: no covers saved in iCloud
+  MusicKit Content". Reading: no covers saved in iCloud. A play count is not mentioned
 - **Forbidden:** payment for access, or earning on it indirectly
-- **Must:** follow the Apple Music Identity Guidelines, and say in the purpose string that the data is
-  read
-- **Reading:** a page with only statistics and covers is the weak point. Each cover and title should
-  play the music, or open it in Apple Music. Whether a play count may be saved in iCloud is not stated
+- **Reading:** a page with only statistics and covers is a real risk. Playing the music from each one
+  makes the case better and not certain
+- **Not settled:** whether `MPMediaItem` and iTunesLibrary count as MusicKit APIs. Not read: the Apple
+  Music Identity Guidelines, which the agreement makes binding
+
+### ListenBrainz
+
+Not settled. "each of their client applications never make more than ONE call per second", read by
+`adviser-security` on 2026-12-28 at <https://listenbrainz.readthedocs.io/en/latest/users/api/index.html>.
+Reading: it counts for the app as a whole, which an app for the public cannot promise. Ask before
+building on it.
 
 ### Spotify
 
-Left out for now, by the decision in #145. Not read here.
+Cannot be used for the public. Page, read by `adviser-security` on 2026-12-28:
+<https://developer.spotify.com/terms>, <https://developer.spotify.com/policy>
 
-## The media app: games
+- **Approval:** without a registered business, "The app owner and up to five other Spotify users"
+- **Storing:** "you may not create persistent copies of, store, aggregate or create compilations or
+  databases of Spotify Content"
+- **Forbidden from 7 January 2027:** "Do not analyze the Spotify Content or the Spotify Service for any
+  purpose, including [...] usage statistics"
+- **Not settled:** a history file a person has exported from Spotify themselves. What the API fetched may
+  not be moved into the app
 
-None of these is clear for an app without a server. The reason is mostly the key, not the data.
+## Backrow: not planned
 
-### Steam Web API
+All read by `adviser-security` on 2026-12-28.
 
-Not settled. Search, 2026-12-28: <https://steamcommunity.com/dev/apiterms>. The copy found was old.
-
-- **Gives:** games owned and time played
-- **Storing:** allowed, but the app must say what is stored and where, in a privacy text it follows
-- **Must:** read a person's data only when that person asks
-- **Forbidden:** sharing the key with anyone, suggesting that Valve is behind the app, keeping a Steam
-  password, unwanted marketing
-- **Limits:** 100,000 calls a day for each key
-- **Reading:** a key inside an app that anyone can download is not kept secret, so the developer's own
-  key cannot be used without a server. Each person getting a key of their own, kept only in the
-  Keychain, may be allowed, but the terms do not say so
-
-### IGDB
-
-Cannot be used without a server, as far as is known. Search, 2026-12-28: <https://www.igdb.com/partners>
-and <https://api-docs.igdb.com/>
-
-- **Gives:** covers and facts about games, not what a person has played
-- **Approval:** a commercial partnership, free today, for any product with income. An app without
-  income seems to fall under the ordinary terms
-- **Storing:** storing on own servers is listed as a benefit of the partnership, so it cannot be assumed
-  without one
-- **Reading:** access goes through Twitch with a secret that cannot be inside an app
-
-### RAWG
-
-Can be used if the use is small, and not recommended. Search, 2026-12-28: <https://rawg.io/tos_api> and
-<https://rawg.io/apidocs>
-
-- **Gives:** covers and facts about games
-- **Approval:** none under 100,000 users a month
-- **Must:** name RAWG as the source, with a link, on every page where its data is used
-- **Limits:** 20,000 requests a month. Reading: for the whole app, which a few thousand people use up
-- **Not found:** whether anything may be stored. Copying without permission is forbidden in general
+- **YouTube:** not settled. 100 people until Google has verified the app. Data is kept "for no longer
+  than 30 calendar days" before it is fetched again or deleted, and no figures may be made from it.
+  <https://developers.google.com/youtube/terms/developer-policies>
+- **Hardcover:** not settled. Sign-in works without a server, but an app may "Never ask a user to paste a
+  PAT". Its policies are not read. <https://docs.hardcover.app/api/getting-started>
+- **Discogs:** not settled. Sign-in needs a secret. Its terms are not read.
+  <https://www.discogs.com/developers>
 
 ## Stabel
 
@@ -216,8 +297,3 @@ Not settled. Its page on GitHub was read on 2026-12-28: <https://github.com/yuho
 | --------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------- |
 | MakeHuman, the body                     | CC0                 | None. Credited                                                                                      |
 | Microsoft's recordings, for repetitions | CDLA Permissive 2.0 | The text follows the recordings, and is in `reps/LICENSE`. The network made from them has no duties |
-
-## Waiting
-
-`adviser-security` has read the terms of Hardcover, YouTube, Discogs and Letterboxd. They are added when
-that arrives. None is in the first version.
