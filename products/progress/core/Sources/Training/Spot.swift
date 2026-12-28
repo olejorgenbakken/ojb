@@ -185,10 +185,14 @@ nonisolated extension Log {
     if here == spot.id { here = nil }
     if seen == spot.id { seen = nil }
   }
+  /// The saved place that is close enough to be in.
+  func near(_ point: Spot.Point) -> Spot? {
+    spots.compactMap { spot in spot.point.map { (spot, $0.distance(to: point)) } }
+      .filter { $0.1 < 200 }.min { $0.1 < $1.1 }?.0
+  }
   /// Chooses the place that is near. One chosen by hand stays until somewhere else is reached.
   mutating func arrive(at point: Spot.Point) {
-    let near = spots.compactMap { spot in spot.point.map { (spot.id, $0.distance(to: point)) } }
-      .filter { $0.1 < 200 }.min { $0.1 < $1.1 }?.0
+    let near = near(point)?.id
     guard let near, near != seen else {
       if near == nil { seen = nil }
       return

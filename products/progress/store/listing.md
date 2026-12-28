@@ -44,6 +44,7 @@ RECOVERY
 - How rested each muscle is, and when an easy week is planned
 - Sleep and pulse from Health, when that is allowed
 - Pain lowers the weight or leaves the exercise out for seven days
+- A body that dresses for the season and the weather, and rarely stands still
 
 APPLE WATCH
 

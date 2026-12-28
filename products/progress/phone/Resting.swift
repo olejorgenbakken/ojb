@@ -28,12 +28,31 @@ enum Resting: CaseIterable {
   /// Every pose there is, for body/fit.sh.
   static let all = allCases.flatMap { [$0.pose(isBehind: false), $0.pose(isBehind: true)] }
 
-  private static func still(_ name: String, _ pose: Pose, _ parts: [Part], turn: Float, tilt: Float)
-    -> Move
-  {
-    var move = Move(name: name, from: pose, to: pose, main: [], helps: [], turn: turn)
-    (move.parts, move.tilt, move.isStill) = (parts, tilt, true)
+  /// Asleep, and breathing slowly.
+  private static func asleep(_ name: String, _ pose: Pose, _ parts: [Part]) -> Move {
+    var full = pose
+    (full.reach, full.head) = (0.09, pose.head - 2)
+    var move = Move(name: name, from: pose, to: full, main: [], helps: [], turn: 1.05, tilt: 0.6)
+    (move.lower, move.lift, move.stay, move.parts) = (2.2, 2.8, 0.1, parts)
+    move.sleeps = true
     return move
+  }
+  /// Soft, and beside the pillow.
+  private static func bear(_ at: V3) -> [Part] {
+    let ball = { (x: Float, y: Float, z: Float, radius: Float, look: Part.Look) in
+      Part(form: .ball(radius), at: at + V3(x, y, z), look: look)
+    }
+    return [
+      ball(0, 0.6, 0, 0.66, .band), ball(0, 1.55, 0, 0.52, .band), ball(0, 1.45, 0.42, 0.2, .white),
+      ball(0, 1.55, 0.6, 0.08, .dark), ball(0.2, 1.75, 0.45, 0.07, .dark),
+      ball(-0.2, 1.75, 0.45, 0.07, .dark),
+    ]
+      + [-1, 1].flatMap { side in
+        [
+          ball(0.4 * side, 1.98, 0, 0.2, .band), ball(0.62 * side, 0.85, 0.25, 0.26, .band),
+          ball(0.4 * side, 0.25, 0.62, 0.29, .band),
+        ]
+      }
   }
 
   // MARK: In bed
@@ -67,7 +86,8 @@ enum Resting: CaseIterable {
     p.arm = Arm(
       upper: V3(0.42, -0.14, 1), fore: V3(0.2, -0.02, 1), elbow: V3(1, -0.4, 0),
       grip: V3(0.1, 0, 1), palm: V3(-0.3, -1, 0))
-    return still("On the back in bed", p, bed(head: -9.4, pillow: 0.9), turn: 1.05, tilt: 0.6)
+    return asleep(
+      "On the back in bed", p, bed(head: -9.4, pillow: 0.9))
   }()
   private static let onFront: Move = {
     var p = Pose()
@@ -86,7 +106,7 @@ enum Resting: CaseIterable {
       part.at.z = -part.at.z
       return part
     }
-    return still("On the front in bed", p, turned, turn: 1.05, tilt: 0.6)
+    return asleep("On the front in bed", p, turned + bear(V3(3.9, soft, 7.6)))
   }()
 
   // MARK: At the office
@@ -95,11 +115,24 @@ enum Resting: CaseIterable {
     var p = Room.sitting(4)
     p.head = 8
     p.fist = 0.3
-    p.arm = Arm(
-      hand: V3(1.3, -0.7, 5), elbow: V3(0.5, -1, -0.3), grip: V3(-0.1, 0, 1), palm: V3(0, -1, 0))
+    // One hand down and the other up, a few times, and then it thinks.
+    let types = { (up: Float) in
+      Arm(
+        hand: V3(1.3, -0.72 + up, 5), elbow: V3(0.5, -1, -0.3), grip: V3(-0.1, 0, 1),
+        palm: V3(0, -1, 0))
+    }
+    p.arm = types(0)
+    p.other { $0.arm = types(0.22) }
+    var q = p
+    q.arm = types(0.22)
+    q.other { $0.arm = types(0) }
     let top: Float = -1.5
-    return still(
-      turn > 1.5 ? "At a desk, from behind" : "At a desk", p,
+    var move = Move(
+      name: turn > 1.5 ? "At a desk, from behind" : "At a desk", from: p, to: q, main: [], helps: [],
+      turn: turn, tilt: 0.3)
+    move.keys = [(0.2, q), (0.4, p), (0.6, q), (0.8, p)]
+    (move.lower, move.stay, move.lift) = (1.5, 0.9, 0.35)
+    move.parts =
       Room.chair(back: -6) + [
         Part(form: .box(V3(14, 0.4, 7)), at: V3(0, top - 0.2, 7), look: .frame),
         Part(
@@ -110,6 +143,12 @@ enum Resting: CaseIterable {
           at: V3(6.4, (top - 0.4 + Room.floor) / 2, 4.2), look: .frame, pair: true),
         Part(form: .box(V3(3.6, 0.14, 2.4)), at: V3(0, top + 0.07, 5.6), look: .steel),
         Part(form: .box(V3(3.6, 2.4, 0.12)), at: V3(0, top + 1.3, 7.1), tilt: 14, look: .steel),
-      ], turn: turn, tilt: 0.3)
+        Part(
+          form: .stick(0.45, to: .room, V3(3.6, top + 1, 6)), at: V3(3.6, top, 6), look: .yellow),
+        Part(
+          form: .stick(0.37, to: .room, V3(3.6, top + 1.02, 6)), at: V3(3.6, top + 0.9, 6),
+          look: .dark, rests: true),
+      ]
+    return move
   }
 }

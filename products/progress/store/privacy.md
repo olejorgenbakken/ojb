@@ -28,7 +28,9 @@ It is used to fit the training and the food, and to show it. It is never used fo
 
 ## Location
 
-The location is used to choose the place that is near, if a place is saved with one, and to show the body at a desk at the office, if the office is saved. It is read only while the app is open. It stays on the device.
+The location is used to choose the place that is near, if a place is saved with one. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. It is read only while the app is open.
+
+It stays on the device, unless Dress for the weather is turned on under Recovery. Then Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Shown, Recovery does not read the location.
 
 ## Movement
 
@@ -46,12 +48,13 @@ Add photo. The app gets only the photo that is chosen, and does not keep it.
 ## What is sent
 
 - A barcode that is looked up is sent to Open Food Facts, with the name of the app and without anything about who asks. A picture of the product is fetched from there when its page is opened
+- When Dress for the weather is on, the location rounded to about 10 km is sent to Apple Weather when Recovery is opened
 - The food table is fetched from Matvaretabellen, by the Norwegian Food Safety Authority, about once a month and only over Wi-Fi
 - A picture of a session, an exercise or a month leaves the app only when it is shared, and goes to the one it is shared with. A session shows its name and length, the exercises and the number of sets. An exercise shows its name, how much the estimate has gone up, in kilos or repetitions, a line of it and the first and last date. A month shows the number of sessions and sets, and the sets for each muscle. With Show body, the muscles that were trained are on it. The weights themselves are on it only when Show weights is turned on. A photo is on it only when one was added, and where and when the photo was taken does not go along. Food, recovery, pulse, body weight, pain and place are never on it
 
 Searching for food by name happens on the device.
 
-Open Food Facts and Matvaretabellen see the internet address of the device, as every web page does.
+Apple Weather, Open Food Facts and Matvaretabellen see the internet address of the device, as every web page does.
 
 ## Changing a choice
 
