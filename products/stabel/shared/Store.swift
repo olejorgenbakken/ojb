@@ -1219,7 +1219,7 @@ extension Area {
 extension Change {
   var why: String {
     switch kind {
-    case .swap: "No stronger in 16 weeks"
+    case .swap: "No clear gain in 16 weeks"
     case .easyWeek: "Weaker in most exercises"
     case .plan: "You asked for it"
     }

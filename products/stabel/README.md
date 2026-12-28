@@ -375,6 +375,11 @@ Measured with `reps/check.swift` on people the network was not trained on, 1,137
 | 1 at most | 82 % |
 | 2 at most | 87 % |
 
+Since then a set that is too uneven shows the planned number instead. That was measured with a copy
+of the counter in Python, on the same 1,137 sets and with networks trained again, and not with
+`check.swift`. Of the 89 % of the sets that were shown, 58 % were right, 88 % were within one and
+93 % within two. With all sets counted, the copy had 54, 83 and 88 %.
+
 Within one it is right in 89 to 96 % of the sets of curls, 82 % of shoulder presses and 77 % of
 chest presses. In 1,797 minutes of something else it counted fewer than 4 in 73 % of them.
 
