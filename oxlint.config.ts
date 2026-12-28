@@ -50,7 +50,7 @@ export default defineConfig({
   overrides: [
     {
       // An override, because the preset sets this rule in one too.
-      files: ["**/*.test.ts"],
+      files: ["**/*.test.{ts,mjs}"],
       rules: {
         // node:test reports a failing test itself, awaited or not.
         "typescript/no-floating-promises": [
