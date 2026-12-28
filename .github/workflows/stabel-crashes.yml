@@ -1,0 +1,54 @@
+# Makes issues of the crashes in Stabel that Apple has from TestFlight. The issues say where the code
+# failed and on which system, so if this repo ever becomes public, stop this first.
+#
+# Only while the repo owner is the only tester. Stop or move this before anyone else is invited to
+# TestFlight: https://github.com/olejorgenbakken/ojb/issues/191
+name: Stabel crashes
+
+on:
+  # Not on the hour, when GitHub starts the most and may be late.
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+    inputs:
+      write:
+        description: Write the issues, and not only show what was read
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+# Two runs at once could make the same issue twice.
+concurrency: stabel-crashes
+
+jobs:
+  crashes:
+    # A run started by hand on a branch would give the key to the code there.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      # Two steps, so that neither has both Apple's key and the right to write issues.
+      - name: Read them from Apple
+        run: node scripts/stabel-crashes.mjs read > "$RUNNER_TEMP/crashes.json"
+        env:
+          CRASH_KEY_ID: ${{ secrets.CRASH_KEY_ID }}
+          CRASH_KEY_P8: ${{ secrets.CRASH_KEY_P8 }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      # The same fields as in the issues.
+      - name: Show what was read
+        if: github.event_name != 'schedule' && !inputs.write
+        run: cat "$RUNNER_TEMP/crashes.json"
+      - name: Write the issues
+        if: github.event_name == 'schedule' || inputs.write
+        run: node scripts/stabel-crashes.mjs write < "$RUNNER_TEMP/crashes.json"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

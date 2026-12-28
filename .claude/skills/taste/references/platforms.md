@@ -214,6 +214,13 @@ is used there.
 
 _Derived from Law 3's test rather than stated. Flagged as such._
 
+## Swift tests
+
+**Stated:** Linux and Mac. What can run on Linux does so at each change in Swift,
+since macOS minutes cost ten times as much. All of it runs on a Mac only when a
+build for upload is made anyway. A test that cannot pass on Linux is named in
+the workflow that leaves it out, and still runs on the Mac.
+
 ## Open points
 
 - **Which platform a product starts on** is decided per product, and nothing
@@ -223,7 +230,7 @@ _Derived from Law 3's test rather than stated. Flagged as such._
   are generated today; the ANSI output for the TUI is not, because a terminal
   answers none of the questions the other three do — it has no appearance query
   and no alpha channel.
-- **Testing and lint per platform** are undecided. The taste check reads CSS
+- **Lint per platform, and tests in Kotlin** are undecided. The taste check reads CSS
   and TypeScript only; it has nothing to say about Swift or Kotlin.
 - **Which TUI and CLI language** — `stack.md` names Rust and Go both, without
   splitting them by use.

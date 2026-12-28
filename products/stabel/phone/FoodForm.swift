@@ -102,7 +102,6 @@ struct FoodForm: View {
 }
 
 private struct FoodLabelCamera: View {
-  private enum CameraAccess { case checking, available, unavailable }
   var use: (FoodLabel) -> Void
   @Environment(\.dismiss) private var dismiss
   @State private var scanner = DataScannerViewController(recognizedDataTypes: [.text()])
@@ -153,12 +152,8 @@ private struct FoodLabelCamera: View {
             .disabled(reading)
             .padding()
           }
-        } else if access == .unavailable {
-          ContentUnavailableView(
-            "The camera is off", systemImage: "viewfinder",
-            description: Text("Turn it on for Stabel in Settings, or enter the values."))
         } else {
-          Text("Checking camera access").foregroundStyle(.secondary)
+          NoCamera(access: access, instead: "Enter the values") { dismiss() }
         }
       }
       .navigationTitle("Nutrition label").navigationBarTitleDisplayMode(.inline)
@@ -174,8 +169,7 @@ private struct FoodLabelCamera: View {
         Button("OK") { failure = nil }
       } message: { Text(failure ?? "") }
       .task {
-        let allowed = await AVCaptureDevice.requestAccess(for: .video)
-        access = allowed && DataScannerViewController.isAvailable ? .available : .unavailable
+        access = await .asked()
       }
       .onDisappear { scanner.stopScanning() }
     }
@@ -341,8 +335,12 @@ private struct FoodFields: View {
       } else if let doubt = draft.doubt {
         Label(doubt, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
       } else if isProduct {
-        Text("From Open Food Facts, where anyone can write. Compare it with the label.")
-          .foregroundStyle(.secondary)
+        let product = "https://world.openfoodfacts.org/product/\(draft.id.dropFirst(4))"
+        Text(
+          .init(
+            "From [Open Food Facts](\(product)), where anyone can write, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Compare it with the label."
+          )
+        ).foregroundStyle(.secondary)
       }
     }
   }
@@ -430,10 +428,16 @@ struct FoodPicker: View {
   @Environment(\.dismiss) private var dismiss
   private let kitchen = Kitchen.shared
   @State private var search = ""
+  @State private var draft: Draft?
   var body: some View {
     let found = search.isEmpty ? kitchen.likely(12) : kitchen.find(search)
     List {
-      if found.isEmpty { Text("No food called \(search).").foregroundStyle(.secondary) }
+      if found.isEmpty {
+        if !search.isEmpty { Text("No food called \(search).").foregroundStyle(.secondary) }
+        Button("New food", systemImage: "square.and.pencil") {
+          draft = Draft(id: "own:" + UUID().uuidString, name: search)
+        }.tint(.primary)
+      }
       ForEach(found) { food in
         Button {
           pick(food)
@@ -447,5 +451,13 @@ struct FoodPicker: View {
       text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Food"
     )
     .navigationTitle("Choose food").navigationBarTitleDisplayMode(.inline)
+    .sheet(item: $draft) { new in
+      FoodForm(draft: new) { food in
+        kitchen.keep(food)
+        draft = nil
+        pick(food)
+        dismiss()
+      }
+    }
   }
 }

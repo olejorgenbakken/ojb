@@ -1,0 +1,52 @@
+# Sends the finished websites to Cloudflare. Both go each time, since GitHub bills a whole minute for
+# one as well, and an unchanged site stays the same.
+name: Websites
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "products/home/web/**"
+      - "products/stabel/web/**"
+      # Shown on the Stabel website.
+      - "products/stabel/features.json"
+      - "products/stabel/store/privacy.md"
+      - "products/stabel/library/exercises.json"
+      - "packages/tokens/**"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/websites.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: websites
+
+jobs:
+  deploy:
+    # A run started by hand on a branch would put that branch on the websites.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WRANGLER: wrangler@4.177.0
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Enable pnpm
+        run: corepack enable
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @ojb/home-web --filter @ojb/stabel-web build
+      # The token is only here, so that nothing in the build can read it.
+      - name: Send them to Cloudflare
+        run: |
+          pnpm dlx "$WRANGLER" deploy --config products/stabel/web/wrangler.json
+          pnpm dlx "$WRANGLER" deploy --config products/home/web/wrangler.json
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

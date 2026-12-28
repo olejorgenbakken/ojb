@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "vite build",
+    "build": "cp ../library/exercises.json public/ && vite build",
     "dev": "vite dev",
     "start": "vite preview",
     "typecheck": "tsc --noEmit"

@@ -985,7 +985,7 @@ final class Gear {
   ) {
     SCNTransaction.begin()
     SCNTransaction.animationDuration = seconds
-    if let then { SCNTransaction.completionBlock = { Task { @MainActor in then() } } }
+    if let then { SCNTransaction.completionBlock = { @Sendable in Task { @MainActor in then() } } }
     change()
     SCNTransaction.commit()
   }

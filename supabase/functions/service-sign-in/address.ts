@@ -45,7 +45,7 @@ export function signInAddress(signIn: SignIn): string {
       return address("https://accounts.spotify.com/authorize", {
         ...oauth,
         redirect_uri: `${functions}/spotify-oauth-callback`,
-        scope: "user-read-recently-played",
+        scope: "user-read-recently-played user-library-read user-follow-read",
       });
     case "trakt":
       return address("https://auth.trakt.tv/oauth/authorize", oauth);
@@ -67,16 +67,8 @@ export function signInAddress(signIn: SignIn): string {
   }
 }
 
-/** One sign-in with Google serves three services. */
+/** What a sign-in with Google connects. */
 export const GOOGLE_SERVICES = [
-  {
-    key: "gmail",
-    scope: "https://www.googleapis.com/auth/gmail.readonly",
-  },
-  {
-    key: "google_calendar",
-    scope: "https://www.googleapis.com/auth/calendar.readonly",
-  },
   {
     key: "youtube_data_api",
     scope: "https://www.googleapis.com/auth/youtube.readonly",

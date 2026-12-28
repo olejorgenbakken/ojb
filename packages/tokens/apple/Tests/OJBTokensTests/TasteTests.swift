@@ -1,3 +1,4 @@
+#if canImport(SwiftUI)
 import CoreText
 import SwiftUI
 import Testing
@@ -19,3 +20,4 @@ func bothWeightsResolveToInstrumentSans(face: String) {
   let sizes = TextStep.allCases.map { systemFont($0.style).pointSize }
   #expect(sizes == sizes.sorted())
 }
+#endif

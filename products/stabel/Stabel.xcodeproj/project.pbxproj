@@ -510,6 +510,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				0C00000000000000000000B0 /* brand */,
 				0C00000000000000000000D6 /* widgets */,
 				0C00000000000000000000D7 /* widget-data */,
 			);
@@ -531,6 +532,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				0C00000000000000000000B0 /* brand */,
 				0C00000000000000000000E5 /* widgets-place */,
 				0C00000000000000000000D7 /* widget-data */,
 			);
@@ -780,6 +782,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = watch/stabel/Stabel.entitlements;
+				EXCLUDED_SOURCE_FILE_NAMES = set.bin;
 				INFOPLIST_FILE = watch/stabel/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Puts heart rate and energy in the workout that is saved.";

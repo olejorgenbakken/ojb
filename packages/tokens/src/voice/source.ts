@@ -116,11 +116,7 @@ export const VOICES = [
     name: "stabel",
     note: "Stabel, the app for building muscle, on every surface it has. One sharp yellow on black and white. Precise and calm: things settle into place, and nothing bounces.",
     palette: STABEL_PALETTE,
-    display: {
-      source: "@fontsource-variable/hubot-sans",
-      family: '"Hubot Sans Variable", var(--font-sans)',
-      weight: "800",
-    },
+    display: NO_DISPLAY,
     radius: { surface: "var(--space-sm)", control: "var(--space-xs)" },
     motion: { duration: "150ms", easing: "cubic-bezier(0.2, 0, 0, 1)" },
     // The three plates of the mark being laid down. It slows and stops.

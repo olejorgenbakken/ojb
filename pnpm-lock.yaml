@@ -198,9 +198,6 @@ catalogs:
     '@commitlint/config-conventional':
       specifier: ^19.0.0
       version: 19.8.1
-    '@fontsource-variable/hubot-sans':
-      specifier: ^6.0.1
-      version: 6.0.1
     '@fontsource-variable/instrument-sans':
       specifier: ^5.3.1
       version: 5.3.1
@@ -293,12 +290,28 @@ importers:
 
   packages/tokens:
     dependencies:
-      '@fontsource-variable/hubot-sans':
-        specifier: 'catalog:'
-        version: 6.0.1
       '@fontsource-variable/instrument-sans':
         specifier: 'catalog:'
         version: 5.3.1
+
+  products/home/web:
+    dependencies:
+      '@ojb/tokens':
+        specifier: workspace:*
+        version: link:../../../packages/tokens
+    devDependencies:
+      '@axe-core/playwright':
+        specifier: 'catalog:'
+        version: 4.14.1(playwright-core@1.66.1)
+      '@playwright/test':
+        specifier: 'catalog:'
+        version: 1.66.1
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
+      vite:
+        specifier: 'catalog:'
+        version: 8.4.6(@types/node@24.19.5)(jiti@2.6.1)(yaml@2.9.1)
 
   products/stabel/web:
     dependencies:
@@ -602,9 +615,6 @@ packages:
 
   '@emnapi/wasi-threads@1.2.2':
     resolution: {integrity: sha512-c95qOXkHdydNKhscBTebqEC1CVAZpyqOfVfBzQ1qgzyl3gfeldUjIggDbIZgDKsHLgnsM+igH7TJ/eAasaVuMA==}
-
-  '@fontsource-variable/hubot-sans@6.0.1':
-    resolution: {integrity: sha512-hXq7V8u2hG3mCRLSvp99/hn96NP3k1WzUjbXWgu5ZB1GRphQPizpB4SgzstZalJMV47urTOYowylKGbidIvf3Q==}
 
   '@fontsource-variable/instrument-sans@5.3.1':
     resolution: {integrity: sha512-wzGCv+XcXpLmEGHols6perKNHgP9yzf4Qvrr2Q7z10wb2SxAHmYJDsVzXSGhBrabKMalfFHBC0zOIL6MiGkK9A==}
@@ -2809,8 +2819,6 @@ snapshots:
     dependencies:
       tslib: 2.9.1
     optional: true
-
-  '@fontsource-variable/hubot-sans@6.0.1': {}
 
   '@fontsource-variable/instrument-sans@5.3.1': {}
 

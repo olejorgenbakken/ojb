@@ -121,7 +121,7 @@ unavoidable, is in `references/global-first.md`.
 | Imagery         | Full colour, so things are recognised. Never illustrations          |
 | Brand           | A logo is encouraged, whole and checked                             |
 | Loading         | Still shapes where the content will be. No spinner, no motion       |
-| Empty           | One sentence, one action                                            |
+| Empty           | One sentence, a main action, and secondary ones when relevant       |
 | Language        | English, in everything written                                      |
 | Voice           | Impersonal, technical, no pronouns                                  |
 | UI punctuation  | No middle dot between facts, no em dash                             |
@@ -209,7 +209,7 @@ Known open points, each flagged in the reference that raises it:
   Apple asset catalog and the Android resources are generated; a terminal has
   no mode query and no alpha, so what a token becomes there is an open question
   (`global-first.md`, `platforms.md`)
-- **Lint and tests per platform** — the taste check reads CSS and TypeScript
+- **Lint per platform, and tests in Kotlin** — the taste check reads CSS and TypeScript
   and has nothing to say about Swift or Kotlin (`platforms.md`)
 - **Rust versus Go**, for the TUI and the CLI — both named, never split
   (`stack.md`)

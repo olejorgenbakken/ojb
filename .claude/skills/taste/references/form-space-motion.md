@@ -185,14 +185,19 @@ a count is information, a spinner is reassurance.
 When a total is genuinely unknowable, report what is known — `Fetched 42` — and
 do not invent an indeterminate indicator to fill the gap.
 
-**Empty is one plain sentence plus the single relevant action.**
+**Empty is one plain sentence, the main action, and secondary ones when they are relevant.**
 
 ```tsx
 <p>No invoices</p>
 <button command="show-modal" commandfor="create-invoice">Create</button>
 ```
 
-One action, not several. No illustration — see `icons-and-imagery.md`. No
+Any page may have secondary actions when they are relevant. This replaces the rule of one
+action only: he finds it much better to use (2026-12-28). It must still be clear which
+action is the main one, and an action nobody needs there is left out. The empty Backrow has
+"Add the first one", and "Connect Trakt" below it.
+
+No illustration — see `icons-and-imagery.md`. No
 explanatory paragraph about what invoices are. If there is no relevant action,
 the sentence stands alone.
 

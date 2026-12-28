@@ -121,19 +121,73 @@ nonisolated enum Swap {
     return Array(why.prefix(2))
   }
 
-  /// A careful first weight from the exercise it replaces.
+  /// Exercises that are so alike that a weight in one says what to start with in another. All else
+  /// starts light and climbs with the sets, since too heavy can hurt and too light costs a set. Not
+  /// for one arm or leg, where the weight is another. The choice is our own judgement.
+  private static let alike: [Set<String>] = [
+    [
+      "barbell-bench-press", "bench-press-powerlifting", "barbell-incline-bench-press",
+      "decline-barbell-bench-press", "barbell-close-grip-bench-press", "dumbbell-bench-press",
+      "dumbbell-incline-bench-press", "dumbbell-decline-bench-press",
+      "neutral-grip-dumbbell-bench-press", "smith-machine-bench-press",
+      "smith-machine-incline-bench-press", "smith-machine-decline-bench-press",
+      "machine-bench-press", "machine-chest-press", "incline-machine-chest-press",
+    ],
+    [
+      "barbell-overhead-press", "seated-barbell-military-press", "dumbbell-seated-overhead-press",
+      "seated-dumbbell-press", "standing-dumbbell-press", "smith-machine-overhead-press",
+      "smith-machine-seated-overhead-press", "machine-shoulder-military-press",
+      "selectorized-overhead-press-machine",
+    ],
+    [
+      "barbell-bent-over-row", "barbell-bent-over-row-overhand", "underhand-barbell-row",
+      "reverse-grip-bent-over-rows", "pendlay-row", "dumbbell-row-bilateral",
+      "bent-over-two-dumbbell-row-palms-in", "smith-machine-bent-over-row",
+      "machine-seated-cable-row", "wide-grip-seated-cable-row", "machine-neutral-row",
+      "machine-underhand-row",
+    ],
+    [
+      "lat-pulldown", "close-grip-front-lat-pulldown", "neutral-grip-lat-pulldown",
+      "shoulder-width-neutral-grip-bar-lat-pulldown", "underhand-cable-pulldowns",
+      "v-bar-pulldown", "machine-pulldown",
+    ],
+    [
+      "barbell-squat", "wide-stance-barbell-squat", "front-squat", "smith-machine-squat",
+      "dumbbell-squat", "machine-leg-press",
+    ],
+    ["barbell-deadlift", "sumo-deadlift", "trap-bar-deadlift", "barbell-romanian-deadlift"],
+  ]
+
+  /// Less is lifted in these than in the others they are alike.
+  private static let harder: Set<String> = [
+    "front-squat", "barbell-incline-bench-press", "smith-machine-incline-bench-press",
+    "dumbbell-incline-bench-press", "incline-machine-chest-press",
+  ]
+
+  /// A careful first weight from an exercise that is much like it, and none when it is not.
   static func guess(_ lift: Lift, from other: Lift, at kg: Double) -> Double? {
-    // One dumbbell is under half of a bar, and a cable or machine differs from gym to gym.
+    guard alike.contains(where: { $0.contains(lift.id) && $0.contains(other.id) }) else {
+      return nil
+    }
+    // Far less is lifted in a Romanian deadlift than in a deadlift, so it only says something the
+    // other way.
+    guard lift.id != "barbell-romanian-deadlift" else { return nil }
+    // A machine or a cable carries part of the weight, and how much differs from gym to gym.
+    switch other.load {
+    case "machine", "cable": guard lift.load == other.load else { return nil }
+    case "smith": guard ["smith", "machine"].contains(lift.load) else { return nil }
+    default: break
+    }
+    // One dumbbell is under half of a bar. From dumbbells it counts as half, so that the bar is
+    // never heavier than the two of them.
     let share = [
-      "barbell": 1, "smith": 1, "trap-bar": 1, "ez-bar": 0.9, "dumbbell": 0.4, "machine": 0.8,
-      "cable": 0.7, "kettlebell": 0.4,
+      "barbell": 1, "smith": 1, "trap-bar": 1, "dumbbell": 0.4, "machine": 0.8, "cable": 0.7,
     ]
-    // A machine carries part of the weight, and a leg press far more than a squat.
-    let isGuided = ["machine", "smith"].contains(other.load)
-    guard !isGuided || ["machine", "smith"].contains(lift.load) else { return nil }
-    guard lift.isCompound == other.isCompound, let to = share[lift.load],
-      let from = share[other.load]
-    else { return nil }
-    return kg * to / from * 0.85
+    guard let to = share[lift.load], var from = share[other.load] else { return nil }
+    if other.load == "dumbbell", lift.load != "dumbbell" { from = 0.5 }
+    // In a front squat 76 % of a back squat was lifted (10.1080/02640414.2014.984240), and
+    // on an incline 82 % of a flat bench (10.1515/hukin-2017-0047). The margin is our own.
+    let isHarder = harder.contains(lift.id) && !harder.contains(other.id)
+    return kg * to / from * (isHarder ? 0.7 : 0.85)
   }
 }
