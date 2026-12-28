@@ -181,3 +181,79 @@ func everyTrackCanBeFinishedWithoutUpgrades(seed: UInt64) {
   #expect(isFinishedWithoutAFall(track))
   #expect(track.length > 1000 && track.length < 1400)
 }
+
+/// A bend to the right, in the middle of a long floor.
+private let bend: Track = {
+  var track = straight
+  track.bends = [Bend(start: 100, length: 50, sharpest: 1 / 50.0)]
+  return track
+}()
+
+/// Drives to 160 metres and holds one place across the track.
+private func drive(at x: Double, on track: Track) -> Game {
+  var game = Game(track: track)
+  while game.kart.z < 160 {
+    game.advance(by: tick, input: Input(steer: max(-1, min(1, (x - game.kart.x) * 5)), jump: false))
+  }
+  return game
+}
+
+@Test func insideOfABendGivesSpeed() {
+  #expect(drive(at: 2.5, on: bend).speed > 26)
+  #expect(drive(at: 0, on: bend).speed == 24)
+  #expect(drive(at: 2.5, on: straight).speed == 24)
+}
+
+@Test func extraSpeedIsGoneAfterAWhile() {
+  var game = drive(at: 2.5, on: bend)
+  game.advance(by: 1.5, input: Input())
+  #expect(game.speed == 24)
+}
+
+@Test func outsideOfABendCostsSpeedButNotAFall() {
+  var game = Game(track: bend)
+  var slowest = 24.0
+  while game.kart.z < 200 {
+    // Outwards all the way through the bend.
+    let isInBend = game.kart.z > 100 && game.kart.z < 150
+    game.advance(by: tick, input: Input(steer: isInBend ? -1 : 0))
+    if game.kart.z > 40 { slowest = min(slowest, game.speed) }
+    #expect(game.kart.y == 0)
+  }
+  #expect(slowest == 18)
+  #expect(game.speed == 24)
+}
+
+/// Extra speed makes the next jump longer, so the floor after it must be long enough.
+@Test(arguments: 1...200)
+func extraSpeedStillLandsOnTheNextFloor(seed: UInt64) {
+  let track = Track(seed: seed)
+  for bend in track.bends {
+    let here = track.floors.firstIndex { $0.start < bend.start && bend.end < $0.end }!
+    let floor = track.floors[here]
+    let next = track.floors[here + 1]
+    var game = Game(track: track)
+    game.place(on: here)
+    // To the edge on the inside, and then towards the middle of the next floor.
+    while game.kart.z < next.start || game.kart.y > next.top {
+      let kart = game.kart
+      if kart.y < next.top - 5 { break }
+      let isInBend = track.curvature(at: kart.z) != 0
+      let lane = kart.z > floor.end - 2 ? next.centre.x : isInBend ? (bend.sharpest > 0 ? 2.5 : -2.5) : 0
+      let jump = kart.y == floor.top && kart.z < floor.end && floor.end - kart.z < 1.5
+      let steer = max(-1, min(1, (lane - kart.x) * 5))
+      game.advance(by: tick, input: Input(steer: steer, jump: jump))
+    }
+    #expect(game.kart.y == next.top && game.kart.z < next.end - 1)
+  }
+}
+
+@Test(arguments: 1...100)
+func bendsAreGentle(seed: UInt64) {
+  let track = Track(seed: seed)
+  #expect(!track.bends.isEmpty)
+  #expect(track.bends.allSatisfy { abs($0.sharpest) <= 1 / 45.0 })
+  for bend in track.bends {
+    #expect(track.floors.contains { $0.start + 10 <= bend.start && $0.end - 10 >= bend.end })
+  }
+}

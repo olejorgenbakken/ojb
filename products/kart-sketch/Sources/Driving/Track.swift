@@ -13,14 +13,36 @@ public struct Box: Equatable, Sendable {
   public var end: Double { centre.z + size.z / 2 }
 }
 
+/// A bend is softest at its ends and sharpest in the middle.
+public struct Bend: Equatable, Sendable {
+  public var start: Double
+  public var length: Double
+  /// One divided by the radius in the middle. Above 0 is to the right.
+  public var sharpest: Double
+
+  public var end: Double { start + length }
+  /// How far it turns in all, in radians.
+  var turn: Double { sharpest * length * 2 / 3 }
+}
+
+/// Places on a track are along it: `z` is how far, and `x` how far to the right of its middle. A bend
+/// changes where that is in the world, which is for the drawing to know.
 public struct Track: Equatable, Sendable {
   /// In order, from the start and forward.
   public var floors: [Box]
+  public var bends: [Bend] = []
   public var length: Double
 
   public init(floors: [Box], length: Double) {
     self.floors = floors
     self.length = length
+  }
+
+  /// How much the track turns at a place: one divided by the radius.
+  public func curvature(at z: Double) -> Double {
+    guard let bend = bends.first(where: { $0.start < z && z < $0.end }) else { return 0 }
+    let share = (z - bend.start) / bend.length
+    return bend.sharpest * 4 * share * (1 - share)
   }
 
   /// A track of its own for each seed, and always the same one for the same seed. It gets harder
@@ -47,26 +69,46 @@ public struct Track: Equatable, Sendable {
         }
       }
       // Long and in the middle: a rest, and where the kart is put back after a fall.
+      // Most of them bend, with a straight part before the next jump.
+      let bends = maker.bends.isEmpty || Int.random(in: 0..<4, using: &random) > 0
+      let bend = bends ? Double.random(in: 35...50, using: &random) : 0
       maker.add(
-        length: Double.random(in: 45...55, using: &random), gap: 8 + 3 * hard,
-        rise: isStaircase ? -2 : 0, width: 6)
+        length: bends ? bend + 32 : 50, gap: 8 + 3 * hard, rise: isStaircase ? -2 : 0, width: 7)
+      if bends {
+        // Not back towards the start.
+        var isRight = Bool.random(using: &random)
+        if abs(maker.heading) > 0.6 { isRight = maker.heading < 0 }
+        let sharpest = 1 / Double.random(in: 45...80, using: &random)
+        maker.add(
+          Bend(start: maker.z - bend - 16, length: bend, sharpest: isRight ? sharpest : -sharpest))
+      }
     }
     maker.add(length: 90, gap: 11, width: 7)
     self.init(floors: maker.floors, length: maker.z - 40)
+    bends = maker.bends
   }
 
   private struct Maker {
     var floors: [Box] = []
+    var bends: [Bend] = []
+    /// How far the track has turned from where it started, in radians.
+    var heading = 0.0
     var z = 0.0
     var top = 0.0
+
+    mutating func add(_ bend: Bend) {
+      bends.append(bend)
+      heading += bend.turn
+    }
 
     /// `rise` is how much higher the floor is than the last one, and `x` how far from the middle.
     mutating func add(
       length: Double, gap: Double, rise: Double = 0, x: Double = 0, width: Double
     ) {
       // How far a jump at top speed goes before it is down on the new floor.
+      let isAfterBend = bends.last.map { $0.end > z - 20 } ?? false
       let reach =
-        Feel.topSpeed
+        (Feel.topSpeed + (isAfterBend ? Feel.extraSpeed : 0))
         * (Feel.jump + (Feel.jump * Feel.jump - 2 * Feel.gravity * rise).squareRoot())
         / Feel.gravity
       // Long enough to land on after a jump from the very edge, and to jump again.

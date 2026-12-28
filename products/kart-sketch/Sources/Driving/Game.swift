@@ -14,6 +14,15 @@ enum Feel {
   static let speedAfterEdge = 8.0
   /// The kart is put back on the last floor that is at least this long, so it can get up to speed.
   static let checkpointLength = 40.0
+  /// How fast a bend pulls the kart outwards, for each metre a second and for how sharp it is.
+  static let pull = 5.0
+  /// The most speed the inside of a bend gives, how fast it comes, and how fast it goes again.
+  static let extraSpeed = 5.0
+  static let extraGain = 5.0
+  static let extraLoss = 4.5
+  /// What the speed falls to on the outside of a bend, and how fast.
+  static let outsideSpeed = 18.0
+  static let outsideLoss = 10.0
   static let fallDepth = 10.0
   static let chaserSpeed = 23.0
   static let lead = 30.0
@@ -96,12 +105,32 @@ public struct Game: Equatable, Sendable {
     }
     jumpWasHeld = input.jump
 
-    speed = min(Feel.topSpeed, speed + Feel.acceleration * time)
+    let side = sideInBend
+    switch side {
+    case .inside where speed >= Feel.topSpeed:
+      speed = min(Feel.topSpeed + Feel.extraSpeed, speed + Feel.extraGain * time)
+    case .outside where speed > Feel.outsideSpeed:
+      speed = max(Feel.outsideSpeed, speed - Feel.outsideLoss * time)
+    case .outside:
+      speed = min(Feel.outsideSpeed, speed + Feel.acceleration * time)
+    default:
+      speed =
+        speed > Feel.topSpeed
+        ? max(Feel.topSpeed, speed - Feel.extraLoss * time)
+        : min(Feel.topSpeed, speed + Feel.acceleration * time)
+    }
     climb -= Feel.gravity * time
     let before = kart.y
     let steer = max(-1, min(1, input.steer))
     kart.x += steer * Feel.sideSpeed * steering * time
     kart.y += climb * time
+    if side != nil {
+      // A bend has no edge to fall off.
+      let floor = track.floors[lastFloor]
+      kart.x -= Feel.pull * track.curvature(at: kart.z) * speed * time
+      let edge = floor.size.x / 2 - 0.3
+      kart.x = max(floor.centre.x - edge, min(floor.centre.x + edge, kart.x))
+    }
     kart.z += speed * time
 
     land(from: before)
@@ -111,6 +140,27 @@ public struct Game: Equatable, Sendable {
     // Not while falling, so that a fall costs one part at the most.
     if chaser >= kart.z, kart.y >= track.floors[lastFloor].top { tearOffPart() }
     if status == .driving, kart.z >= track.length { status = .finished }
+  }
+
+  private enum Side {
+    case inside, middle, outside
+  }
+
+  /// Which third of the floor the kart is on in a bend, and nothing when it is not in one.
+  private var sideInBend: Side? {
+    let curvature = track.curvature(at: kart.z)
+    guard isOnFloor, curvature != 0 else { return nil }
+    let floor = track.floors[lastFloor]
+    let inwards = (kart.x - floor.centre.x) * (curvature > 0 ? 1 : -1)
+    if inwards > floor.size.x / 6 { return .inside }
+    return inwards < -floor.size.x / 6 ? .outside : .middle
+  }
+
+  /// Puts the kart at the start of a floor, for the tests.
+  mutating func place(on floor: Int) {
+    checkpoint = floor
+    putBack()
+    chaser = kart.z - 1000
   }
 
   private mutating func land(from before: Double) {
