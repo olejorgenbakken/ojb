@@ -15,6 +15,9 @@ repaired and rebuilt during a run, and that is what sets the game apart.
 - Played in portrait on the phone.
 - Saves automatically between tracks.
 - Everything on the kart can be upgraded.
+- The challenge is precise jumps, not things in the way. Skills bought later, such as a double jump,
+  make them easier.
+- The state of the kart, such as its speed, is shown at the top.
 - The feeling of Balatro in some of it, without being a copy.
 - Takes from Jak and Daxter, Sly Cooper, and Ratchet & Clank, which the repo owner loves.
 
@@ -46,6 +49,9 @@ Traits break rules and strengthen each other. Two examples:
 
 - **Loose nut:** each part lost gives speed for the rest of the track.
 - **Three-wheeler:** with exactly three wheels, every jump counts double.
+
+**Proposed:** no skill is needed to finish a track. It gives more room for error and new shortcuts.
+The top shows speed, steering, jump height, parts left and metres to the chaser.
 
 ## Controls
 
@@ -89,8 +95,8 @@ roughly an M1, an iPhone 12 or an Apple TV 4K from 2022.
 
 ## First step
 
-**Proposed.** A throwaway on the Mac: grey blocks, one track, steering, jumping and a chaser. It
-answers one question: is driving fun for five minutes with no upgrades? If not, the driving is
+**Proposed.** A throwaway on the Mac: grey boxes, one track, steering, jumping and a chaser. A
+double jump can be turned on, to feel the difference. It answers one question: is driving fun for five minutes with no upgrades? If not, the driving is
 changed before anything else is built.
 
 ## Open

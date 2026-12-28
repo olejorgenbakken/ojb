@@ -17,6 +17,11 @@
 - `Driving` imports nothing. The same inputs always give the same result.
 - No dependencies.
 
+## Changed on 2026-12-28
+
+After Task 2 the repo owner asked for precise jumps instead of blocks, and stats at the top. The
+blocks below are gone from the sketch. A double jump is turned on and off with D.
+
 ## Review Focus
 
 - A slow frame: the kart must not pass through a block or skip a gap.
