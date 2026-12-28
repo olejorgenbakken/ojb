@@ -58,11 +58,20 @@ server.
 > eaten today, or what is left with a food plan. iPhone sends it, and nothing is logged there.
 >
 > Food plan: it is only for those who are 18 or older. It gives no plan for losing weight close to
-> underweight, and never less energy than the body uses at rest. It says to ask a doctor first with
-> pregnancy, illness or an eating disorder.
+> underweight, and never less energy than the body uses at rest and in training. Before the first
+> plan for losing weight it asks about pregnancy, breastfeeding and eating disorders. With a yes
+> there is no such plan and calories are hidden. It says to ask a doctor first with illness or
+> medicine.
 >
 > Counting: open a session on the watch, choose an exercise such as a biceps curl, and curl the
 > arm with the watch. The number follows. Without movement the planned number stays.
+>
+> Logging: Equipment on the set screen remembers kg or lb and the available weight steps for
+> that equipment at that place. On watch it is in the session's control page. On iPhone, the
+> pencil beside a set opens its editor; earlier sets and warm-ups are under All logged sets.
+> Finished sets are under Training, All sessions, then the exercise. Sessions and equipment
+> sync between the paired devices without an account. Different versions of a changed set
+> are kept for a choice on iPhone after finishing; unlogged edits are not mirrored.
 >
 > Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, and how the
 > food plan is made is in the food plan, under What it rests on. Both link to the studies. The app

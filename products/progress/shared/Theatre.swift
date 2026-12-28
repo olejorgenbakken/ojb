@@ -17,7 +17,7 @@ final class Theatre {
   private static let ground = Space.ground
   private let rim = SCNLight()
   private var shadow = SCNNode()
-  private var space: Space?, place: Place?
+  private var space: Space?, daylight: Daylight?
 
   init() {
     camera.camera = SCNCamera()
@@ -90,16 +90,12 @@ final class Theatre {
   /// From far away nothing is bent. In a room that would hide how deep it is.
   private static let narrow: Float = 16, wide: Float = 34
   private var sight = narrow
-  /// The kind of room, and how high the sun is outside.
-  struct Place: Equatable {
-    var kind: Spot.Kind, sun: Double, isDark: Bool
-  }
-  /// Puts the body in the room of a place, or back in the studio.
-  private func enter(_ place: Place?) {
-    guard place != self.place else { return }
-    if place?.kind != self.place?.kind {
+  /// Puts the body in the room, or back in the studio.
+  private func enter(_ daylight: Daylight?) {
+    guard daylight != self.daylight else { return }
+    if (daylight == nil) != (self.daylight == nil) {
       space?.root.removeFromParentNode()
-      space = place.map { Space($0.kind) }
+      space = daylight == nil ? nil : Space()
       if let space { table.addChildNode(space.root) }
       // The lamps belong to the room, and turn with it.
       (space == nil ? scene.rootNode : table).addChildNode(lamps)
@@ -108,19 +104,18 @@ final class Theatre {
       sight = space == nil ? Self.narrow : Self.wide
       measure()
     }
-    self.place = place
-    guard let place, let space else {
+    self.daylight = daylight
+    guard let daylight, let space else {
       (key.intensity, key.color, rim.intensity) = (950, Ink.white, 450)
       scene.lightingEnvironment.intensity = 1.35
       return
     }
-    let sun = Float(place.sun)
-    let day = Space.day(sun)
-    space.paint(dark: place.isDark)
-    key.color = Space.warmth(max(sun, 14))
-    key.intensity = CGFloat(700 + 250 * day)
-    key.shadowColor = Ink(white: 0, alpha: place.isDark ? 0.6 : 0.4)
-    scene.lightingEnvironment.intensity = CGFloat(0.9 + 0.3 * day)
+    let look = daylight.look
+    space.paint(look)
+    key.color = Space.ink(look.lamp)
+    key.intensity = CGFloat(look.key)
+    key.shadowColor = Ink(white: 0, alpha: daylight.isDark ? 0.6 : 0.4)
+    scene.lightingEnvironment.intensity = CGFloat(look.around)
   }
 
   // MARK: The camera
@@ -326,10 +321,10 @@ final class Theatre {
   /// one exercise is replaced by the next at once.
   func show(
     _ move: Move?, still: Float?, kg: Double? = nil, alone: Bool = false, calm: Bool = false,
-    in place: Place? = nil
+    in daylight: Daylight? = nil
   ) {
     let first = shown == nil
-    enter(place)
+    enter(daylight)
     let kg = kg ?? move?.kg ?? 0
     defer { load = kg }
     let key = "\(move?.name ?? "") \(still ?? -1)"
@@ -513,15 +508,24 @@ private struct Stance {
       bone.simdPosition = simd_mix(a.place, b.place, V3(repeating: t))
     }
     guard t > 0, t < 1 else { return }
-    // The arms swing out on the way, so the hands go around the legs and the head.
+    // The arms open on the way, so the hands go around the body. They leave and arrive forwards or
+    // backwards, whichever side of the body they are on, and are out to the sides in between.
+    let ends = (2 * t - 1) * (2 * t - 1)
+    let swing = 1 - ends * ends
+    let front = body.bones["chest"]!.simdConvertVector(V3(0, 0, 1), to: node)
     let places = ["L", "R"].map { body.bones["arm" + $0]!.simdConvertPosition(.zero, to: node) }
     for (side, out) in [("L", places[0] - places[1]), ("R", places[1] - places[0])] {
       let arm = body.bones["arm" + side]!
       let above = arm.parent!
+      let fore = body.bones["fore" + side]!
+      fore.simdOrientation = simd_slerp(
+        fore.simdOrientation, Turn(angle: 0, axis: V3(0, 1, 0)), 0.6 * swing)
       let hand = body.bones["hand" + side]!.simdConvertPosition(.zero, to: above)
-      let way = unit(above.simdConvertVector(out, from: node))
       let line = unit(hand - arm.simdPosition)
-      let angle = min(0.7 * 4 * t * (1 - t), acos(max(-1, min(1, simd_dot(line, way)))))
+      let ahead = simd_dot(line, unit(above.simdConvertVector(front, from: node)))
+      let lean = max(-1, min(1, 3 * ahead)) * (0.3 + 5 * ends)
+      let way = unit(above.simdConvertVector(unit(out) + lean * front, from: node))
+      let angle = min(1.6 * swing, acos(max(-1, min(1, simd_dot(line, way)))))
       guard angle > 0.001 else { continue }
       arm.simdOrientation =
         Turn(angle: angle, axis: unit(simd_cross(line, way))) * arm.simdOrientation

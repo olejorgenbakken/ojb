@@ -86,6 +86,9 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   var isHardOnBack: Bool?
   /// The weights there are where it is done, when they are known.
   var weights: Weights?
+  var machine: Apparatus?
+  var separatesMachines: Bool { ["machine", "cable", "smith"].contains(load) }
+  var unit: WeightUnit { machine?.unit ?? .kg }
 
   init(_ exercise: Exercise, _ way: Way? = nil) {
     self.way = way
@@ -144,6 +147,7 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   }
 
   func round(_ kg: Double) -> Double {
-    weights?.round(kg) ?? max(lightest, (kg / step).rounded() * step)
+    if machine != nil { return weights?.floor(kg) ?? kg }
+    return weights?.round(kg) ?? max(lightest, (kg / step).rounded() * step)
   }
 }
