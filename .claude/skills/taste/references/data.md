@@ -22,8 +22,8 @@ Where data lives, who owns the logic, and what reaches a client.
 - **Sign-in is Apple, Google, GitHub, passkey and magic link**, for one user.
   GitHub and Google come first; the other three follow.
 - **Subscriptions are not in the media app**: no section, no page, nothing in the
-  log or in notifications. The tables stay, for a product of their own. A list of
-  them shows what is being paid for: active and trial, the rows the total counts.
+  log or in notifications. The table and its views are deleted too, which he
+  confirmed on 2026-12-28.
 - **Every other table with content is shown in the apps, read only.** What can be
   changed is his settings and his services, below. An empty table is
   hidden until it has rows, and a lookup table is shown only through the rows
@@ -54,6 +54,8 @@ Where data lives, who owns the logic, and what reaches a client.
   one database serves every product, so Law 4 puts it at the highest level that
   can hold it. An Edge Function changed from here lives in
   `supabase/functions/`, with what can be tested in a file without Deno in it.
+- **A change to the database is shown to him first, and the session that owns the
+  database runs it after his yes.** Not by hand in the SQL editor.
 - **The prices of the wishlist are read twice a day**, from Steam and the App
   Store, in Postgres like the rates. A snapshot is written only when a price has
   changed. The App Store does not say what a game costs otherwise, so its full
@@ -64,14 +66,14 @@ Where data lives, who owns the logic, and what reaches a client.
 ## The database that already exists
 
 This is not a greenfield schema. A hosted Supabase project already holds **78
-tables** covering subscriptions, accounts, games, media, contacts, orders,
+tables** covering accounts, games, media, contacts, orders,
 clothing, health and more. Anything written here describes how to work _with_
 it, and the schema outranks this file on its own vocabulary: where the two
 disagree, the schema is right and this file is out of date.
 
 What the schema already establishes, read from it rather than chosen:
 
-- **Table names are plural** — `subscriptions`, `accounts`, `categories`.
+- **Table names are plural** — `accounts`, `categories`.
 - **Money is `numeric` with a `text` currency code beside it**, both usually
   nullable, because the data was gathered rather than entered.
 - **A closed set is a `text` column with a `check`**, not a Postgres enum —
@@ -81,10 +83,10 @@ What the schema already establishes, read from it rather than chosen:
 - **Every table carries `created_at`, most carry `updated_at`**, and many carry
   `notes`, `source`, `first_seen` and `last_seen` — a record of where a row came
   from, which is what a gathered dataset needs and an entered one does not.
-- **The original schema has no views.** The first two, `subscriptions_nok` and
-  `subscription_totals_nok`, arrive with the migrations in `supabase/`.
+- **The original schema has no views.** They arrive with the migrations in
+  `supabase/`.
 - **Only 15 of the 78 tables have a `user_id`** — the contact and profile
-  tables. `subscriptions` does not.
+  tables.
 
 _Whether each of these is a decision or an accident has not been asked. They are
 recorded as facts about the schema, not promoted to rules._
@@ -250,7 +252,7 @@ row level security` belong in one statement block, because the gap between them
   the anon key can read none of them.
 - **A policy without a grant gives nothing.** Every table gets the read policy,
   but a signed-in client also needs `grant select`, given per table when an app
-  needs it. `subscriptions` is the first.
+  needs it.
 - **Sign-up is closed.** "Signed in means you see everything" includes anyone who
   can make an account, so new sign-ups and anonymous sign-ins must be off in the
   dashboard. No migration can set or check that.
@@ -357,12 +359,8 @@ The database decides what is in it and what is urgent.
 - **Where the environment lives is decided**: `.env.local`, git-ignored, with a
   valueless `.env.example` committed beside it as the documentation. What is
   still open is where the values come from for a _deployed_ build.
-- **Migrations in CI.** There is no CI. When there is, whether migrations run
-  from it or by hand is a decision, not a default.
-- **How migrations are applied.** So far by hand, in the SQL editor in the
-  dashboard, which also means every migration is read before it runs. The CLI is
-  available too: behind a proxy that inspects TLS it fails with "Transport
-  error" until `NODE_EXTRA_CA_CERTS` points at that proxy's CA bundle.
-  Whether the editor stays the method is a decision, not a default. The database
-  already has a migration history of 54 entries from outside this repo, so
-  `supabase db push` from here needs that history reconciled first.
+- **The migration history.** The database has entries from outside this repo, and
+  lacks those in `supabase/migrations/`, so `supabase db push` from here needs
+  the history reconciled first. The CLI fails with "Transport error" behind a
+  proxy that inspects TLS until `NODE_EXTRA_CA_CERTS` points at that proxy's CA
+  bundle.

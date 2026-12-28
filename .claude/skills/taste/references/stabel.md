@@ -225,11 +225,12 @@ He was asked about these and approved them:
   when a result is swiped. A neutral iPhone widget can open food entry. Training days show food and
   training together.
 
+**Another training goal changes the food at once**, without the fourteen days and the 250 kcal. The
+goal page shows it first. It never begins or ends losing weight, and a course he chose himself is
+kept. Confirmed on 2026-12-28.
+
 Provisional, chosen while he was away and not confirmed by him:
 
-- Another training goal changes the food at once, without the fourteen days and the 250 kcal. The
-  goal page shows it first. It never begins or ends losing weight, and a course he chose himself
-  is kept.
 - Steps and cardio start a little over what was done the last weeks and grow to what research
   advises. Water follows sex and today's training. These, protein and sleep are the same for
   every goal, as research does not tie them to one, and the page says so.

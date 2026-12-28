@@ -216,7 +216,8 @@ together and gives one answer back.
 - it widens access, or concerns a secret or a password
 
 Then `coordination` asks, one question at a time, with two or three options and which one it
-recommends. The others go on with what does not depend on the answer. Everything else is decided
+recommends. **A question is always asked with `AskUserQuestion`**, so that the repo owner answers
+with a tap and does not have to write. The others go on with what does not depend on the answer. Everything else is decided
 without asking.
 
 ### Messages
