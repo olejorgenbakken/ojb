@@ -32,3 +32,16 @@ jobs:
           print("Shaders:", library.functionNames.sorted())
           SWIFT
           swift "$RUNNER_TEMP/check.swift" "$RUNNER_TEMP/shader.metal"
+      - name: Find the symbols
+        run: |
+          cat > "$RUNNER_TEMP/symbols.swift" <<'SWIFT'
+          import AppKit
+          let missing = CommandLine.arguments.dropFirst().filter {
+            NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil
+          }
+          print("Symbols missing:", missing)
+          exit(missing.isEmpty ? 0 : 1)
+          SWIFT
+          swift "$RUNNER_TEMP/symbols.swift" chevron.up.2 sailboat.fill figure.skiing.downhill \
+            scalemass.fill gauge.with.needle steeringwheel arrow.up.to.line \
+            wrench.and.screwdriver.fill mountain.2.fill wind
