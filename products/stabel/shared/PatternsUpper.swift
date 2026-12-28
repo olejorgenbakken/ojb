@@ -367,7 +367,8 @@ extension Patterns {
     let along = neutral ? nil : Arm.across
     let x: Float = bar ? (grip == "wide" || grip == "behind" ? 3.6 : 2.7) : 3
     var low = Arm.near(
-      V3(bar ? x : 3.3, bar ? 6.1 : 7.1, bar ? 1.95 : 1.1), elbow: V3(0.55, -1, bar ? 0.4 : 0.1),
+      V3(bar ? x : 3.3, bar ? 6.1 : tool == "machine" ? 6.1 : 7.1, bar ? 1.95 : 1.1),
+      elbow: V3(0.55, -1, bar ? 0.4 : 0.1),
       grip: V3(0, 1, 0), palm: palm, along: along)
     var top = Arm.near(
       V3(bar ? x : 2.3, 11.6, 0.3), elbow: V3(1, -0.1, 0.4), grip: V3(0, 1, 0), palm: palm,
