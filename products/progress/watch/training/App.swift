@@ -3,6 +3,7 @@ import WatchKit
 
 /// Training on the watch, and what is left to eat today.
 @main struct TrainingWatch: App {
+  @WKApplicationDelegateAdaptor private var recovery: Recovery
   @State private var training = false
   @State private var page = UserDefaults.standard.integer(forKey: "top")
   /// What the phone sent last.
@@ -39,10 +40,19 @@ import WatchKit
           training =
             Store.shared.active != nil || UserDefaults.standard.string(forKey: "show") == "session"
           if training { Store.shared.start() }
+          await Awake.shared.follow()
         }
         // From the watch face. A tap there may be a mistake, so it does not start anything.
         .onOpenURL { _ in page = 0 }
-        .onChange(of: phase) { if phase == .active { now = .now } }
+        .onChange(of: phase) {
+          guard phase == .active else { return }
+          now = .now
+          Task { await Awake.shared.follow() }
+        }
+        .onChange(of: Store.shared.active?.id) {
+          training = Store.shared.active != nil
+          Task { await Awake.shared.follow() }
+        }
     }
   }
 }
@@ -318,10 +328,11 @@ struct SessionPage: View {
         }
       }
     }
-    .task {
-      // The question about Health would cover what is to be looked at.
-      guard !UserDefaults.standard.bool(forKey: "quiet"), let workout = store.active else { return }
-      await Awake.stay(workout.name) { store.log.workouts.contains { $0.id == workout.id } }
+    .alert("Workout ended", isPresented: Bindable(Awake.shared).isLost) {
+    } message: {
+      Text(
+        (Awake.shared.cause.map { "\($0.localizedDescription)\n" } ?? "")
+          + "Your sets are kept. Repetitions now count only while the screen is on.")
     }
     .task(id: counting) {
       (count, store.felt) = (.planned, nil)

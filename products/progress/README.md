@@ -202,6 +202,13 @@ Where it cannot count, the planned number stays, as before:
   with heart rate and energy, unless no set was logged. With sleep and pulse off when the session
   starts, heart rate is left out, but the watch still measures it and keeps it in Health. It may end a
   workout in Apple's own app
+- Another app started a workout during the session, which ends this one. What was done until then is
+  saved in Health, the sets stay in the log, and the watch says so. It does not start a new one for
+  that session, since that would end the other app's
+
+`Awake.shared.follow()` makes the workout match the log: it starts, goes on or ends. Whatever starts a
+session calls it after `Store.shared.start()`. It answers false when no workout is running, as when
+Health was not allowed. After a crash it goes on with the workout that was running.
 
 ### What it learns
 
