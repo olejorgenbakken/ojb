@@ -47,14 +47,14 @@ open the app without them.
 goes when it is off. The second page of the welcome has the same switches. Everything is on until it
 is turned off, and what is off is gone from every page, with nothing about it left.
 
-| Off                    | What goes                                                          |
-| ---------------------- | ------------------------------------------------------------------ |
-| Food                   | Its tab, what to eat next and its part of the week                 |
-| Calories               | Every number of them, the week, and eaten against burned           |
-| Protein, carbs and fat | The bars, and the grams in each meal                               |
-| Weight                 | The number, the curve, the goal and the pace                       |
-| Sleep and pulse        | Both of them. Recovery keeps the muscles and pain                  |
-| Body                   | The body, except where it does an exercise. Muscles become letters |
+| Off                    | What goes                                                           |
+| ---------------------- | ------------------------------------------------------------------- |
+| Food                   | Its tab, what to eat next and its part of the week                  |
+| Calories               | Every number of them, the week, and eaten against burned            |
+| Protein, carbs and fat | The bars, and the grams in each meal                                |
+| Weight                 | The number, the curve, the goal and the pace                        |
+| Sleep and pulse        | Both of them, also in workouts. Recovery keeps the muscles and pain |
+| Body                   | The body, except where it does an exercise. Muscles become letters  |
 
 Training is decided in the same way whatever is off. The phone and the watch have the same
 switches: a choice on one is sent to the other by `shared/Pair.swift`, and the newest wins. It
@@ -114,6 +114,8 @@ has been seen with `-new YES` on both devices:
 Food has `-tab food -show today|week|iron|days|day|plate`, and
 `-tab food -add YES -search salmon -show amount|servings|nutrients|nutrient|correct|picker`,
 or `-show dish` for a saved meal.
+
+A finished session is shared as a picture. `-sets 9 -session YES -ending YES -sharing YES` opens it.
 
 ## The pages
 
@@ -197,7 +199,9 @@ Where it cannot count, the planned number stays, as before:
 - Lunges and one leg at a time. The number is for each side, and the watch feels both legs
 - The screen went to sleep during the set, and Health was not allowed. Only a workout may go on with
   the wrist down, so `watch/training/Awake.swift` starts one for the session. It is saved in Health
-  with heart rate and energy, unless no set was logged. It may end a workout in Apple's own app
+  with heart rate and energy, unless no set was logged. With sleep and pulse off when the session
+  starts, heart rate is left out, but the watch still measures it and keeps it in Health. It may end a
+  workout in Apple's own app
 
 ### What it learns
 
@@ -564,7 +568,9 @@ what is left to eat from the phone, and does not read food from Health. Each kin
 used, and what is turned off under Shown is neither asked for nor read.
 
 What is read from Health is not written to a file that a backup takes to iCloud, as Apple's rule 5.1.3
-does not allow it. `Diary.kept` leaves the weights out, and they are read again.
+does not allow it. `Diary.kept` leaves out the weights, height, birth date and sex from there, and
+they are read again. What was typed in is kept. `Person.origins` tells the two apart. A file from
+before it was there does not say, so a fact that is the same in Health is counted as read from there.
 
 It has not been tried with real health data, and neither has sending from a real phone to
 a real watch, or the barcode scanner with a real camera.

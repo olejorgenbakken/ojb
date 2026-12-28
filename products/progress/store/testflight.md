@@ -42,6 +42,15 @@ and `setup`. It tries the key, and registers each identifier in the Xcode projec
 such as HealthKit. It then stops and asks for the app record, which is the next step. What it says is
 in the log of the run.
 
+If an identifier shares files with another, the run stops before that and names the group. Apple only
+lets a person make a group:
+
+1. At <https://developer.apple.com/account/resources/identifiers/list/applicationGroup>, choose +, then
+   App Groups, and register the group with the name from the log.
+2. At <https://developer.apple.com/account/resources/identifiers/list>, open each identifier the log
+   names. Choose Configure beside App Groups, choose the group, and save.
+3. Run `setup` again. It cannot see which group is chosen, so a wrong one is first found when the build is signed.
+
 If another team has an identifier, all of them change, and the Xcode project with them.
 
 ## 5. Make the app record
@@ -72,5 +81,5 @@ A build works for 90 days. Repeat step 6 for a new one, and TestFlight offers th
 
 ## Not tried yet
 
-Without the key, none of this has been run: registering with Apple, signing on GitHub, the
+Without the key, none of this has been run: registering with Apple, the app group, signing on GitHub, the
 upload, and installing on an iPhone and a watch. Building on GitHub without signing has been.

@@ -4,7 +4,7 @@ Stabel has no account, no ads and no tracking. The developer receives nothing.
 
 ## What stays on the device
 
-What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes it, but not weights, sleep, steps or pulse read from Health. Deleting the app deletes it.
+What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes it, but not weights, height, birth date, sex, sleep, steps or pulse read from Health. Height, birth date and sex that were typed in are in the backup. Deleting the app deletes it.
 
 What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is left to eat today is sent from the iPhone to the Apple Watch.
 
@@ -15,7 +15,7 @@ Each kind of data is asked for when it is first needed, and each can be refused.
 - Read: weight, height, birth date, sex, steps, sleep, resting pulse, heart rate variation, heart rate, energy burned in a workout, and the energy, protein, carbohydrate, fat and fibre that was eaten
 - Saved: finished sessions as workouts with heart rate and energy, what was eaten with its vitamins and minerals, and weight
 
-When food, weight, or sleep and pulse is turned off under Shown, it is neither asked for nor read. The watch still measures heart rate during a session.
+When food, weight, or sleep and pulse is turned off under Shown, it is neither asked for nor read. With sleep and pulse off when a session starts, the app does not add heart rate to the workout. The watch itself still measures heart rate during a session and saves it in Health.
 
 It is used to fit the training and the food, and to show it. It is never used for ads, never sold, and never sent to anyone. What is saved in Health stays there when the app is deleted, and can be removed in the Health app.
 
@@ -31,15 +31,21 @@ The watch counts repetitions from how the wrist moves. The movement itself is no
 
 The camera reads the barcode on food. No picture is kept.
 
+## Photos
+
+The picture of a session is added to Photos when Save Image is chosen. A photo can be put behind it with
+Add photo. The app gets only the photo that is chosen, and does not keep it.
+
 ## What is sent
 
 - A barcode that is looked up is sent to Open Food Facts, with the name of the app and without anything about who asks. A picture of the product is fetched from there when its page is opened
 - The food table is fetched from Matvaretabellen, by the Norwegian Food Safety Authority, about once a month and only over Wi-Fi
+- A picture of a session leaves the app only when it is shared, and goes to the one it is shared with. It shows the name and length of the session, the exercises, the number of sets and, with Show body, the muscles that were trained. Weights lifted are on it only when Show weights is turned on. A photo is on it only when one was added, and where and when the photo was taken does not go along. Food, recovery, pulse, body weight, pain and place are never on it
 
 Searching for food by name happens on the device.
 
-Both see the internet address of the device, as every web page does.
+Open Food Facts and Matvaretabellen see the internet address of the device, as every web page does.
 
 ## Changing a choice
 
-Access to Health, location, movement and the camera is changed in Settings.
+Access to Health, location, movement, the camera and Photos is changed in Settings.

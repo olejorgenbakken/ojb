@@ -6,7 +6,9 @@ import { join } from "node:path";
 
 const here = join(import.meta.dirname, "../products/progress");
 const app = "party.lmfaole.progress";
+const shared = "com.apple.security.application-groups";
 const capabilities = {
+  [shared]: "APP_GROUPS",
   "com.apple.developer.healthkit": "HEALTHKIT",
   // Not in Apple's documentation, so it can be refused. fastlane uses the same name.
   "com.apple.developer.usernotifications.time-sensitive":
@@ -28,30 +30,25 @@ function wanted() {
     /buildSettings = \{(.*?)\n\t\t\t\};/gs,
   )) {
     const id = settings.match(/PRODUCT_BUNDLE_IDENTIFIER = "?([^";]+)/)?.[1];
-    // Apple takes one watch app in an iPhone app, and everything inside it starts with its identifier.
-    if (
-      id !== app &&
-      id !== `${app}.watchkitapp` &&
-      !id?.startsWith(`${app}.watchkitapp.`)
-    ) {
+    // Everything inside the app starts with its identifier.
+    if (id !== app && !id?.startsWith(`${app}.`)) {
       continue;
     }
     const file = settings.match(/CODE_SIGN_ENTITLEMENTS = "?([^";]+)/)?.[1];
-    const rights = file
-      ? [
-          ...readFileSync(join(here, file), "utf8").matchAll(
-            /<key>(.*?)<\/key>/g,
-          ),
-        ]
-      : [];
-    found.set(
-      id,
-      rights.map(
+    const text = file ? readFileSync(join(here, file), "utf8") : "";
+    const [, list = ""] =
+      text.split(`<key>${shared}</key>`)[1]?.match(/<array>(.*?)<\/array>/s) ??
+      [];
+    found.set(id, {
+      groups: [...list.matchAll(/<string>(.*?)<\/string>/g)].map(
+        ([, group]) => group,
+      ),
+      rights: [...text.matchAll(/<key>(.*?)<\/key>/g)].map(
         ([, right]) =>
           capabilities[right] ??
           stop(`${right} is not in register-progress.mjs. Add its capability.`),
       ),
-    );
+    });
   }
   if (!found.has(app)) {
     stop(`${app} is not in the Xcode project.`);
@@ -131,7 +128,8 @@ const registered = await needed(
   `bundleIds?filter[identifier]=${app}&limit=200`,
 );
 let byHand = false;
-for (const [identifier, rights] of identifiers) {
+let toGroup = false;
+for (const [identifier, { rights }] of identifiers) {
   let one = registered.find(
     ({ attributes }) => attributes.identifier === identifier,
   );
@@ -164,14 +162,29 @@ for (const [identifier, rights] of identifiers) {
         `${right} could not be turned on for ${identifier}. ${error}`,
       );
     } else {
+      toGroup ||= right === "APP_GROUPS";
       console.log(`${right} is on for ${identifier}`);
     }
   }
+}
+// Apple's API turns App Groups on, but cannot make a group, choose it or say which one is chosen.
+for (const [identifier, { groups }] of identifiers) {
+  for (const group of groups) {
+    console.log(`${identifier} has to be in ${group}, which is not checked`);
+  }
+}
+if (toGroup) {
+  console.error(
+    "Put the identifiers above in their group, as in step 4 of products/progress/store/testflight.md.",
+  );
 }
 if (byHand) {
   stop(
     "Turn on what failed at https://developer.apple.com/account/resources/identifiers/list, and run this again.",
   );
+}
+if (toGroup) {
+  stop("Run this again when it is done.");
 }
 
 const apps = await needed(

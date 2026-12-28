@@ -1,6 +1,6 @@
 # Answers for App Store Connect
 
-Checked against Apple's pages on 27 December 2026. The weekly check of the requirements
+Checked against Apple's pages on 28 December 2026. The weekly check of the requirements
 updates the date and what follows from it.
 
 ## App Privacy
@@ -16,11 +16,17 @@ server.
 | ------------------------- | ------------------------------------------------------- |
 | Health or wellness topics | Yes: advice on exercise and food, and calories          |
 | Medical or treatment      | None. Pain only lowers a weight or leaves something out |
+| Social media              | None. A picture is shared only through the share sheet  |
+| Shared location           | None. The place stays on the device                     |
+| Dating and relationships  | None                                                    |
 | Everything else           | None                                                    |
 
 ## Other declarations
 
-- Regulated medical device: no
+- Regulated medical device: no. It has to be declared for Health & Fitness apps in the EU, the UK and
+  the US, and is under App Information. Advice that diagnoses or treats would change the answer
+- Accessibility labels: none declared yet. Each one is declared only when every common task has been
+  done with it, on iPhone and on Apple Watch
 - Encryption: only what the system has, so exempt. It is in the build already
 - Category: Health & Fitness
 - Content rights: yes, the app has content from others, and has the right to use it. The licences
@@ -41,6 +47,7 @@ server.
 >
 > Health: the watch app starts a strength workout for each session, so repetitions are counted
 > with the wrist down, and saves it when the session ends. Background mode: workout-processing.
+> Heart rate is left out of it when Sleep and pulse is off under Shown.
 > iPhone reads weight, height, birth date, sex, steps, sleep, resting pulse and heart rate variation
 > to fit the plan, reads and saves what was eaten, and saves weight. All of it can be refused, and
 > the app still works.
@@ -63,13 +70,13 @@ server.
 
 ## Where Apple's rules are met
 
-| Rule         | What it asks                                | Where                                                                                             |
-| ------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| 1.4.1        | Say how figures are found, and see a doctor | Sources, What it rests on, and the notes under Today, Shown and in the food plan                  |
-| 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                    |
-| 2.5.4        | Background modes only for their purpose     | `watch/training/Awake.swift`                                                                      |
-| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, Shown, Privacy                                                   |
-| 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | No server and no advertising. Weights read from Health are left out of the file that is backed up |
+| Rule         | What it asks                                | Where                                                                                                                        |
+| ------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 1.4.1        | Say how figures are found, and see a doctor | Sources, What it rests on, and the notes under Today, Shown and in the food plan                                             |
+| 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                                               |
+| 2.5.4        | Background modes only for their purpose     | `watch/training/Awake.swift`                                                                                                 |
+| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, Shown, Privacy                                                                              |
+| 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | No server and no advertising. Weight, height, birth date and sex read from Health are left out of the file that is backed up |
 
 ## Pictures
 
