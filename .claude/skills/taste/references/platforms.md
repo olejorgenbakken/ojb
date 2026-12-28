@@ -20,6 +20,7 @@ Stated. When the taste collides with a platform convention:
 | Corners and radius                                                     | The platform |
 | Shadows and elevation                                                  | The platform |
 | The look of a native control — switch, picker, sheet, tab bar, nav bar | The platform |
+| Glass and materials in bars and buttons                                | The platform |
 | Typeface, weights, type scale, measure, leading                        | The taste    |
 | Colour, modes, the absence of an accent                                | The taste    |
 | Spacing scale and density                                              | The taste    |
@@ -164,6 +165,14 @@ reverses it.)
 appearances. Dynamic Type must keep working, so the type scale maps onto text
 styles rather than replacing them with fixed sizes. A `List` looks like a
 `List`.
+
+Glass is the system's own, and only for controls and navigation. Cards, rows and text
+never stand on it. That is
+[Apple's rule](https://developer.apple.com/design/human-interface-guidelines/materials),
+and so is a standard material where content needs a layer over a picture or the 3D body.
+Text on such a layer still has the solid plate from `accessibility.md`, and blur on the
+picture itself follows `form-space-motion.md`. This and the row on glass in the table are
+from `adviser-apple`, not the owner's own words.
 
 **Android.** Material's elevation and shape scale. The greyscale palette goes
 in as a `ColorScheme` built from the generated colour resources; the shape scale
