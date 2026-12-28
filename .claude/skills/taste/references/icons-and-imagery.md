@@ -159,8 +159,8 @@ other rows and the ways to check are derived from "everything".
 - **One drawing is the source of every size and format.** Nothing is redrawn by hand.
 - **The colour of the logo is the colour of the product.** Stated for Stabel: it must
   work everywhere, and not only on the icon and in the store. It is `--brand` in the
-  voice, and is adjusted until it is AAA as text in both modes. The icon then uses that
-  same value. A product with a grey voice keeps its colour in the logo.
+  voice, a fill with near black on it at AAA. As text the brand is `--brand-text`; see
+  `voices.md`. The icon uses `--brand`.
 - **Until its brand is approved, a product has one Lucide glyph** as favicon and app
   icon. Subscriptions has `library`, which is stated. Do not make a quick logo to fill
   the gap.
