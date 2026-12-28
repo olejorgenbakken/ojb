@@ -1,8 +1,8 @@
 import ActivityKit
 import HealthKit
-import os
 import UIKit
 import WidgetKit
+import os
 
 @MainActor final class Surfaces {
   struct Input: Hashable {
@@ -19,8 +19,8 @@ import WidgetKit
       let preserveFood: Bool
       if Shown.food.isOn {
         let kitchen = Kitchen.shared
-        food = kitchen.isOpen && kitchen.problem == nil ? kitchen.diary.apart : nil
-        preserveFood = !kitchen.isOpen && kitchen.problem == nil
+        food = kitchen.isOpen && !kitchen.isUnread ? kitchen.diary.apart : nil
+        preserveFood = kitchen.isUnread || (!kitchen.isOpen && kitchen.problem == nil)
       } else {
         food = nil
         preserveFood = false

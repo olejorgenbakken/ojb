@@ -28,8 +28,7 @@ struct TargetsPage: View {
             "\((Double(water) / 1000).formatted(.number.precision(.fractionLength(0...2)))) L to drink",
             "More on days with training, and with what is done so far today")
         }
-        if diary.mayMove(at: .now) {
-          let steps = kitchen.stepGoal
+        if let steps = kitchen.stepGoal(at: .now) {
           row(
             .symbol("figure.walk", .brand), "\(steps.formatted()) steps",
             steps < diary.mostSteps
@@ -43,7 +42,7 @@ struct TargetsPage: View {
       } header: {
         Head("sun.max.fill", "Each day")
       }
-      if diary.mayMove(at: .now) {
+      if kitchen.mayMove(at: .now) {
         let cardio = kitchen.body.cardio.goal(at: .now)
         Section {
           row(

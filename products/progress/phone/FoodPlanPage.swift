@@ -77,7 +77,7 @@ struct FoodPlanForm: View {
             .foregroundStyle(.secondary)
         }
       } else {
-        if kitchen.careNeedsAnswer, let problem = kitchen.problem {
+        if let problem = kitchen.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
         PersonFacts(person: $person, kg: $kg, isTyping: $isTyping)

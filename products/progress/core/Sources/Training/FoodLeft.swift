@@ -21,6 +21,14 @@ nonisolated struct FoodLeft: Codable, Hashable, Sendable {
     if nutrients { (protein, carbs, fat) = (part(\.protein), part(\.carbs), part(\.fat)) }
   }
 
+  func withoutTargets() -> Self {
+    var left = self
+    for part in [\Self.kcal, \.protein, \.carbs, \.fat] {
+      left[keyPath: part]?.target = nil
+    }
+    return left
+  }
+
   /// Food is only logged on the phone, so nothing has been eaten on a day it has not sent.
   /// Nothing when there is nothing to say.
   func seen(at now: Date) -> Self? {

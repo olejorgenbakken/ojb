@@ -773,7 +773,8 @@ Food follows the same rule. `Kitchen.isUnread` stays true until both `food.json`
 be read. While they are unread, food is not saved, sent to Health or the watch, or shown as an empty
 log. The care answer stays in `NotInBackup/care.json`; an existing root `care.json` is moved there
 only after it is read and saved. A corrupt answer is kept in `NotInBackup`; no answer is presumed,
-and plan advice waits until the answer is given again.
+and plan advice waits until the answer is given again. Step and cardio targets stay hidden when the
+answer says care is needed.
 
 It has not been tried with real health data, and neither has sending from a real phone to
 a real watch, or the barcode scanner with a real camera.

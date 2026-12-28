@@ -26,7 +26,9 @@ struct AdviceSection: View {
       sleep: kitchen.body.sleep, bed: kitchen.body.bed, steps: kitchen.body.steps,
       cardio: kitchen.body.cardio, Store.shared.log, kitchen.activity(Store.shared.log), at: .now
     ).first(where: {
-      $0.isShown && (!(kitchen.isUnread || kitchen.careNeedsAnswer) || !$0.isFood)
+      $0.isShown
+        && (!(kitchen.isUnread || kitchen.careNeedsAnswer) || !$0.isFood)
+        && (kitchen.mayMove(at: .now) || !$0.isMovement)
     }) {
       Section {
         IconRow {
@@ -50,6 +52,12 @@ extension Advice {
   fileprivate var isFood: Bool {
     switch self {
     case .weigh, .protein, .fibre, .unwritten: true
+    default: false
+    }
+  }
+  fileprivate var isMovement: Bool {
+    switch self {
+    case .steps, .cardio: true
     default: false
     }
   }

@@ -23,6 +23,14 @@ private let now = Calendar.current.date(
     #expect(next.kcal?.eaten == 0 && next.fat?.eaten == 0)
     #expect(next.kcal?.target == sent.kcal?.target)
   }
+  @Test func targetsCanBeWithheldWithoutLosingFood() throws {
+    let sent = FoodLeft(diary, at: now, calories: true, nutrients: true).withoutTargets()
+    let seen = try #require(sent.seen(at: now))
+    #expect((seen.kcal?.eaten ?? 0) > 0)
+    #expect(
+      seen.kcal?.target == nil && seen.protein?.target == nil && seen.carbs?.target == nil
+        && seen.fat?.target == nil)
+  }
   @Test func nothingIsSaidWithoutAPlanOrFood() {
     #expect(FoodLeft(Diary(), at: now, calories: true, nutrients: true).seen(at: now) == nil)
   }

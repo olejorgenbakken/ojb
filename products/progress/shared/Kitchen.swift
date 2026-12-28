@@ -22,7 +22,9 @@ import SwiftUI
   /// A corrupt saved answer needs to be given again before using food-plan advice.
   private(set) var careNeedsAnswer = false
   var plan: FoodPlan? {
-    guard !isUnread, !careNeedsAnswer else { return nil }
+    guard !isUnread, !careNeedsAnswer,
+      !(diary.needsCare == true && diary.plan?.course == .lose)
+    else { return nil }
     return diary.plan
   }
   var targets: Nutrients? { plan?.targets }
@@ -110,9 +112,10 @@ import SwiftUI
 
   /// What the watch is told. With food turned off it is empty, so nothing stays there.
   var left: FoodLeft? {
-    guard isOpen, !isUnread, !careNeedsAnswer, isReal else { return nil }
-    return FoodLeft(
+    guard isOpen, !isUnread, isReal else { return nil }
+    let left = FoodLeft(
       diary, at: .now, calories: Shown.calories.isOn, nutrients: Shown.nutrients.isOn)
+    return plan == nil ? left.withoutTargets() : left
   }
   /// The foods that give much protein, for one who has not eaten any here yet.
   var protein: [Bite] { diary.protein(from: starters, at: .now) }
@@ -254,8 +257,14 @@ import SwiftUI
     guard !isUnread, !careNeedsAnswer else { return nil }
     return diary.refitted(for: goal, activity(log), training: training(log), at: .now)
   }
+  func mayMove(at date: Date) -> Bool {
+    !isUnread && !careNeedsAnswer && diary.mayMove(at: date)
+  }
   /// The steps to go for in a day now.
-  var stepGoal: Int { diary.stepGoal(body.steps, at: .now) }
+  func stepGoal(at date: Date) -> Int? {
+    guard mayMove(at: date) else { return nil }
+    return diary.stepGoal(body.steps, at: date)
+  }
   /// What to drink today, with the training that is done so far.
   func water(_ log: Log) -> Int? {
     guard !isUnread, !careNeedsAnswer else { return nil }
@@ -272,26 +281,34 @@ import SwiftUI
   /// calories until they are turned on again.
   func answer(needsCare: Bool, _ log: Log) {
     guard !isUnread else { return }
+    #if DEBUG
+      if isPretending || isUnsaved {
+        applyCareAnswer(needsCare, using: log)
+        careNeedsAnswer = false
+        return
+      }
+    #endif
+    do {
+      try files.writeCare(needsCare)
+    } catch {
+      problem = "The answer was not saved. \(error.localizedDescription)"
+      return
+    }
+    applyCareAnswer(needsCare, using: log)
+    careNeedsAnswer = false
+    if problem == storageProblem {
+      problem = nil
+      storageProblem = nil
+    }
+    save()
+  }
+  private func applyCareAnswer(_ needsCare: Bool, using log: Log) {
     diary.needsCare = needsCare
     if needsCare {
       Shown.calories.isOn = false
       if diary.plan?.course == .lose {
         diary.chosen = diary.draft(.keep, goal: nil, activity(log), at: .now)
       }
-    }
-    guard save() else { return }
-    #if DEBUG
-      if isPretending || isUnsaved { return }
-    #endif
-    do {
-      try files.writeCare(needsCare)
-      careNeedsAnswer = false
-      if problem == storageProblem {
-        problem = nil
-        storageProblem = nil
-      }
-    } catch {
-      problem = "The answer was not saved. \(error.localizedDescription)"
     }
   }
   /// Goes back to how it was before a plan was chosen.
