@@ -277,6 +277,50 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(log.history(for: lift).last?.sets.count == 1)
     #expect(log.workouts[0].current.done.last?.machine == nil)
   }
+  @Test func anotherMachineIsLighterAfterABreakAndWithPain() {
+    let exercise = byID["machine-chest-press"]!
+    let machines = ["A", "B"].map {
+      Apparatus(
+        name: $0, exercise: exercise.id, unit: .kg,
+        weights: .init(from: 5, to: 200, step: 5), changed: now)
+    }
+    /// The start on one of the machines, or on none, after sets on them so many days ago.
+    func start(
+      on machine: Int?, after sets: [(machine: Int, kg: Double, days: Double)],
+      _ change: (inout Log) -> Void = { _ in }
+    ) -> Double {
+      var spot = Spot.gym
+      spot.machines = machines
+      func lift(_ machine: Int?) -> Lift {
+        spot.selectedMachines = machine.map { [exercise.id: machines[$0].id] } ?? [:]
+        return spot.lift(exercise)
+      }
+      var log = Log(places: [spot])
+      log.workouts = sets.map { set in
+        let date = now - set.days * day
+        var trained = workout(
+          Done(kg: set.kg, reps: 10, left: 2, at: date, machine: machines[set.machine]))
+        trained.id = UUID()
+        trained.began = date
+        trained.entries[0].lift = lift(set.machine)
+        return trained
+      }
+      change(&log)
+      return log.start(lift(machine), now: now).kg
+    }
+    for other in [1, nil] {
+      let kilos = [10.0, 30, 100, 400].map { start(on: other, after: [(0, 100, $0)]) }
+      #expect(kilos[0] > kilos[1] && kilos[1] > kilos[2] && kilos[2] > kilos[3])
+      #expect(kilos[0] <= 90 && kilos[3] <= 65)
+      let hurt = start(on: other, after: [(0, 100, 10)]) {
+        $0.hurts(Pain(part: "chest", level: .mild, at: now))
+      }
+      #expect(hurt < kilos[0])
+    }
+    // Kept up on the other machine, and after a long break with only a little since.
+    #expect(start(on: 0, after: [(0, 100, 30), (1, 80, 15), (1, 80, 5)]) == 100)
+    #expect(start(on: 0, after: [(0, 100, 800), (1, 40, 5)]) == 70)
+  }
   @Test func coarseImperialStepsAdjustEasyWeekRepetitions() {
     let machine = Apparatus(
       name: "Bench", exercise: bench.id, unit: .lb,

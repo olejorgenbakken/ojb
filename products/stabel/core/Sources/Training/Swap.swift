@@ -178,11 +178,13 @@ nonisolated enum Swap {
     case "smith": guard ["smith", "machine"].contains(lift.load) else { return nil }
     default: break
     }
-    // One dumbbell is under half of a bar.
+    // One dumbbell is under half of a bar. From dumbbells it counts as half, so that the bar is
+    // never heavier than the two of them.
     let share = [
       "barbell": 1, "smith": 1, "trap-bar": 1, "dumbbell": 0.4, "machine": 0.8, "cable": 0.7,
     ]
-    guard let to = share[lift.load], let from = share[other.load] else { return nil }
+    guard let to = share[lift.load], var from = share[other.load] else { return nil }
+    if other.load == "dumbbell", lift.load != "dumbbell" { from = 0.5 }
     // In a front squat 76 % of a back squat was lifted (10.1080/02640414.2014.984240), and
     // on an incline 82 % of a flat bench (10.1515/hukin-2017-0047). The margin is our own.
     let isHarder = harder.contains(lift.id) && !harder.contains(other.id)
