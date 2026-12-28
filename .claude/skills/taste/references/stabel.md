@@ -47,14 +47,14 @@ each one means. The icons are in `shared/Icons.swift`.
 - **The camera is approved for scanning barcodes on food.**
 - **Privacy and the note about seeing a doctor are on the page for what is shown.** Approved.
 - **The exercise texts from wger are rewritten in our own words.**
-- **Food on the watch is information inside Training, and nothing is logged there.** His words: "food
+- **Food on the watch is information inside Stabel, and nothing is logged there.** His words: "food
   can be reduced to info on the watch, integrated well, without options to add anything about it
   there". There is one watch app.
 - **Signing and uploading happen on GitHub, never on the Mac.** His words: "I don't have the ability to
   sign into xcode on this machine because of company policy". `store/testflight.md` has the steps.
 - **The app is called Stabel**, on iPhone and on the watch. It is Norwegian for a stack. It was
   Progress until 2026-12-28, when he asked for "all references to the app" to be Stabel, folders and
-  identifiers too. The watch target is still Training, which says what it holds.
+  identifiers too, on the watch as well. Its target is `StabelWatch`, since the phone has `Stabel`.
 - **It has a logo: three slanted slabs, in near black on yellow.** Approved. It is a stack and an S, with
   one slope and upright ends. The drawing is `STABEL_MARK` in `packages/tokens`, and the yellow of
   the icon is the yellow of the app.
@@ -398,7 +398,7 @@ month. They use the same page and the same picture. How is provisional:
 
 ## The watch
 
-**One app, Training.** The crown changes the number, a double tap takes the likely answer, and
+**One app, Stabel.** The crown changes the number, a double tap takes the likely answer, and
 the watch taps the wrist when a rest is over. There was a Food app too, and he chose to remove it.
 
 **Food is one page in it, only to look at**: what is left today of calories, protein, carbs and

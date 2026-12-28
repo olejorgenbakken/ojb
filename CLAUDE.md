@@ -217,7 +217,8 @@ All sessions run on one Mac, and too many simulators at once make it unusable fo
 owner. So everyone uses the same pair, which stays on: `Shared iPhone` and `Shared Watch`.
 
 - **Use no other simulator, and make no new one.** Another screen size is an exception:
-  shut the shared one of that kind down during your turn, and start it again after.
+  shut the shared one of that kind down during your turn, make the other, delete it, and start the
+  shared one again.
 - **Build before your turn**, for `generic/platform=iOS Simulator` or
   `generic/platform=watchOS Simulator`. One build at a time in each session.
 - **Take a turn before you install, open or change anything.** Both devices go together,
@@ -231,7 +232,7 @@ owner. So everyone uses the same pair, which stays on: `Shared iPhone` and `Shar
   If `mkdir` fails, `who` says whose turn it is. Do other work and try again later. Keep a
   turn under ten minutes. Ask that session if it takes longer, and never remove its turn.
 
-- **Name the device**: `SIMULATOR="Shared Watch" products/stabel/run.sh training`.
+- **Name the device**: `SIMULATOR="Shared Watch" products/stabel/run.sh watch`.
 - **Open the app with `-example YES`**, so that nothing is saved, and put back what you change,
   such as text size or dark mode. Do not erase the devices or delete the app.
 - **Set large text for one launch only**, on both devices, with
