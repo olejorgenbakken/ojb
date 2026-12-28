@@ -290,7 +290,7 @@ All read by `adviser-security` on 2026-12-28.
 
 ### Open Food Facts
 
-Can be used if the credit and the `User-Agent` are corrected (#155). Page, read by the session for sources
+Can be used, and the credit and the `User-Agent` are in place. Page, read by the session for sources
 on 2026-12-28: <https://world.openfoodfacts.org/terms-of-use> and <https://world.openfoodfacts.org/data>.
 The terms in French prevail, and were not read. Search:
 <https://openfoodfacts.github.io/openfoodfacts-server/api/> and
@@ -318,12 +318,12 @@ Can be used. Search, 2026-12-28: <https://mattilsynet.no/mat-og-drikke/matvareta
 
 - **Licence:** CC BY 4.0, for any purpose
 - **Must:** name the table, the year, Mattilsynet and `www.matvaretabellen.no`, and say what was changed
-- **Stabel:** the credit has the name, the year, the owner, the licence and "Shortened". It lacks only a
-  link to the licence
+- **Stabel:** the credit has the name, the year, the owner, the licence and "Shortened". The link to the licence
+  is on the page of sources for food
 
 ### Apple Weather
 
-Can be used if one notice is added. Page, 2026-12-28: <https://developer.apple.com/weatherkit/> and
+Can be used, and the notice is in place. Page, 2026-12-28: <https://developer.apple.com/weatherkit/> and
 attachment 8 of the Developer Program License Agreement
 
 - **Must, when weather is shown:** "you must clearly display the Apple Weather trademark [...] as well as
@@ -333,11 +333,12 @@ attachment 8 of the Developer Program License Agreement
 - **Storing:** "may not be cached, pre-fetched, or stored [...] other than on a temporary and limited
   basis"
 - **Stabel:** the mark and the link are under the switch in Recovery, and an answer is kept for an hour.
-  Reading: clothes chosen from the weather are something made from it, and the notice is missing
+  Reading: clothes chosen from the weather are something made from it, so the notice is
+  shown too
 
 ### MoveKit
 
-Can be used if the credit is completed. Page, read by the session for sources on 2026-12-28:
+Can be used, and the credit is in place. Page, read by the session for sources on 2026-12-28:
 <https://movekit.com/open-exercise-dataset>, <https://movekit.com/licensing>
 
 - **Licence:** "Metadata license CC BY 4.0 Free for commercial apps with attribution". The films are
@@ -357,7 +358,7 @@ Can be used if the credit is completed. Page, read by the session for sources on
 ### wger
 
 Can be used if the exercise library is shared under the same licence. The repo owner chose that on
-2026-12-28, and #155 has how. Page, read by the session for sources on 2026-12-28:
+2026-12-28, and it is at stabel.app/library. Page, read by the session for sources on 2026-12-28:
 <https://wger.de/api/v2/license/>, <https://wger.de/api/v2/exerciseinfo/>,
 <https://creativecommons.org/licenses/by-sa/4.0/legalcode.en> and
 <https://creativecommons.org/licenses/by-sa/3.0/legalcode>. wger's own terms are not read, since its front
