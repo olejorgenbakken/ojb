@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchConnectivity
+import os
 
 #if os(watchOS)
   import Synchronization
@@ -23,6 +24,8 @@ import WatchConnectivity
   private var opened: Date?
   private var onTraining: (() -> Void)?
   private var trainingInFlight: URL?
+  /// The latest session, until the other app has answered that it came.
+  private var untold: Data?
   private(set) var trainingError: String?
   var onTrainingError: ((String) -> Void)? {
     didSet {
@@ -44,7 +47,8 @@ import WatchConnectivity
 
   func sendTraining(_ log: Log) {
     guard !Self.isPretending else { return }
-    tellLatest(log)
+    untold = try? JSONEncoder().encode(log.latest)
+    tellLatest()
     do {
       let data = try JSONEncoder().encode(log)
       let directory = try trainingDirectory
@@ -57,15 +61,19 @@ import WatchConnectivity
     }
   }
 
-  /// The other app has it at once when it can be reached. A file can take minutes, but it always comes,
-  /// so an error here is no loss.
-  private func tellLatest(_ log: Log) {
+  /// The other app has it at once when it can be reached. A file can take minutes. It is what counts,
+  /// and is sent again when it fails, so an error here is no loss.
+  private func tellLatest() {
+    guard !Self.isPretending, WCSession.isSupported() else { return }
     let session = WCSession.default
-    guard session.activationState == .activated, session.isReachable,
-      let data = try? JSONEncoder().encode(log.latest)
-    else { return }
+    guard session.activationState == .activated, session.isReachable, let data = untold else {
+      return
+    }
     session.sendMessage(["name": "latest", "data": data]) { @Sendable _ in
-    } errorHandler: { @Sendable _ in
+      Task { @MainActor in if self.untold == data { self.untold = nil } }
+    } errorHandler: { @Sendable error in
+      Logger(subsystem: "ojb.stabel", category: "pair")
+        .error("The latest session was not told: \(error.localizedDescription, privacy: .public)")
     }
   }
 
@@ -254,12 +262,16 @@ extension Pair: WCSessionDelegate {
       }
       take(values)
       flush()
+      tellLatest()
       retryTraining()
     }
   }
-  /// A file that failed is sent again as soon as the other app is there.
+  /// What was logged out of reach is told as soon as the other app is there.
   nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
-    Task { @MainActor in retryTraining() }
+    Task { @MainActor in
+      tellLatest()
+      retryTraining()
+    }
   }
   nonisolated func session(
     _ session: WCSession, didReceiveApplicationContext context: [String: Any]
