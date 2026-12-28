@@ -1,32 +1,34 @@
-/// One thing in the network. A series is a work, and its episodes are not there by themselves.
+/// One thing in the network. It needs no fact, so it can be something the person has not met.
+/// An episode is not there by itself, only its series.
 public enum Node: Codable, Comparable, Hashable, Sendable {
   case work(Work.ID)
   case person(String)
   case genre(String)
 }
 
-/// One claim about a work, from one source: who made it, or what genre it has.
+/// One claim about two things, from one source. It reads from one to the other, such as "Ada
+/// composed for The Film".
 public struct Link: Codable, Hashable, Sendable {
   public enum Role: String, Codable, Sendable {
-    case director, writer, creator, actor, composer, developer, genre
+    case directed, wrote, created, acted, voiced, composed, performed, developed
+    case memberOf, basedOn, hasGenre
   }
 
-  public let work: Work.ID
+  public var from: Node
   public let role: Role
-  public let node: Node
+  public var to: Node
   /// What the person added is theirs and goes to iCloud. The rest stays on the device.
   public let source: Fact.Source
 
-  public init(work: Work.ID, role: Role, node: Node, source: Fact.Source) {
-    self.work = work
+  public init(_ from: Node, _ role: Role, _ to: Node, source: Fact.Source) {
+    self.from = from
     self.role = role
-    self.node = node
+    self.to = to
     self.source = source
   }
 }
 
-/// How works, people and genres hang together. The same from every side, and also for a work that
-/// is not seen yet.
+/// How things hang together. A link is found from both of its ends.
 public struct Network: Sendable {
   /// The links of each node, by the node at the other end.
   private let links: [Node: [Node: Set<Link>]]
@@ -36,31 +38,28 @@ public struct Network: Sendable {
   public init(_ claims: some Sequence<Link>, of works: [Work] = []) {
     let same = Work.same(in: works)
     var links: [Node: [Node: Set<Link>]] = [:]
-    for claim in claims {
-      let work = Node.work(same[claim.work] ?? claim.work)
-      links[work, default: [:]][claim.node, default: []].insert(claim)
-      links[claim.node, default: [:]][work, default: []].insert(claim)
+    for var link in claims {
+      link.from = link.from.known(as: same)
+      link.to = link.to.known(as: same)
+      guard link.from != link.to else { continue }
+      links[link.from, default: [:]][link.to, default: []].insert(link)
+      links[link.to, default: [:]][link.from, default: []].insert(link)
     }
     self.links = links
     self.same = same
-  }
-
-  private func known(_ node: Node) -> Node {
-    guard case .work(let id) = node else { return node }
-    return .work(same[id] ?? id)
   }
 
   public var nodes: Set<Node> { Set(links.keys) }
 
   /// What stands behind the line between two nodes.
   public func links(between one: Node, and other: Node) -> Set<Link> {
-    links[known(one)]?[known(other)] ?? []
+    links[one.known(as: same)]?[other.known(as: same)] ?? []
   }
 
   /// The nodes at most so many steps away, with the steps to each. The nearest are chosen first,
   /// and then those with the most lines to what is already there.
   public func around(_ start: Node, steps: Int, limit: Int) -> [Node: Int] {
-    let start = known(start)
+    let start = start.known(as: same)
     guard links[start] != nil, limit > 0 else { return [:] }
     var found = [start: 0]
     var edge = [start]
@@ -78,15 +77,34 @@ public struct Network: Sendable {
     return found
   }
 
-  /// The other works that share something with this one, and what they share.
-  public func related(to work: Work.ID) -> [Work.ID: Set<Node>] {
-    let start = known(.work(work))
-    var shared: [Work.ID: Set<Node>] = [:]
-    for between in (links[start] ?? [:]).keys {
-      for case .work(let other) in (links[between] ?? [:]).keys where .work(other) != start {
-        shared[other, default: []].insert(between)
+  /// Every way from one node to another in at most so many links, the shortest first. Each has both
+  /// ends, and no node twice.
+  public func paths(from start: Node, to end: Node, longest: Int) -> [[Node]] {
+    let start = start.known(as: same)
+    let end = end.known(as: same)
+    let near = around(end, steps: longest - 1, limit: .max)
+    var found: [[Node]] = []
+    var open = [[start]]
+    for left in stride(from: longest - 1, through: 0, by: -1) {
+      var next: [[Node]] = []
+      for path in open {
+        for node in (links[path[path.count - 1]] ?? [:]).keys.sorted() where !path.contains(node) {
+          if node == end {
+            found.append(path + [node])
+          } else if let steps = near[node], steps <= left {
+            next.append(path + [node])
+          }
+        }
       }
+      open = next
     }
-    return shared
+    return found
+  }
+}
+
+extension Node {
+  fileprivate func known(as same: [Work.ID: Work.ID]) -> Node {
+    guard case .work(let id) = self else { return self }
+    return .work(same[id] ?? id)
   }
 }
