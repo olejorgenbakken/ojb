@@ -160,6 +160,10 @@ The first three tell what the app is for, in this order, with the app's own page
 | 2       | Food gives energy and building blocks | `-tab food`                      |
 | 3       | Recovery makes room for adaptation    | `-tab recovery`                  |
 
+The first picture awaits a choice between a working set alone, the recommended option, and the set
+with More open. Since #69, Last time is in More rather than on the set itself. The alternatives are
+in `screenshots/iphone/01-training.png` and `screenshots/alternatives/iphone-01-more.png`.
+
 iPhone Duo pictures are required from April 2027 for apps built with the iOS 27.1 SDK or later.
 
 ## One watch app
