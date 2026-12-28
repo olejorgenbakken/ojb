@@ -42,6 +42,72 @@ Food and weight work too, on the phone, through [Apple Health](#apple-health). T
 what is left to eat today, on a page in Training, and nothing is logged there.
 The Add Food shortcut opens food search; the amount is reviewed before logging.
 
+## What is left
+
+As of 28 December 2026. Remove a line when it is done.
+
+### Needed before release
+
+- **Food log:** `shared/Kitchen.swift` sets `food.json` aside and starts empty when the file cannot
+  be opened yet, such as after a restart. `care.json` then counts as unanswered. Treat both as
+  `LogFiles` treats the training log.
+- **Live Activity, rest:** it counts as out of date after 120 seconds (`phone/Surfaces.swift`), but
+  heavy lifts rest 180. Set `staleDate` after the rest ends.
+- **Live Activity, margins:** `widgets/WorkoutLive.swift` sets none on the Lock Screen. Apple advises
+  14 points. See it on screen first.
+- **Website:** publish it again when `store/privacy.md` is final. `stabel.app/privacy` shows an older
+  text, and publishing is done by hand.
+- **App Store pictures:** there are none for iPhone or Apple Watch.
+- **Release check:** run `release.sh check` on the final `main`.
+
+### Only the owner can do
+
+- **Apple:** join the Developer Program, planned from 15 January, then follow `store/testflight.md`.
+  The first signed build comes after that, and only then is the name Stabel known to be free.
+- **EU:** answer whether you are a trader.
+- **Email:** send one from another address to `help@stabel.app` and see that it arrives.
+- **Movements:** find someone who teaches lifting to check them, or decide how the app says that
+  nobody has.
+- **Quick logging on the watch:** decide if water and one favourite food must be in the first
+  release. Neither is built, and the food log has to be fixed first.
+- **Today card:** decide if it can do without the exercise names, the warning about little rest, the
+  increase in weight and "finds weights".
+- **iPhone press:** decide what it does when the watch cannot be reached and has not said that it is
+  training. Now it logs nothing and explains why.
+- **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
+  now.
+- **Provisional choices:** confirm or change those in `.claude/skills/taste/references/progress.md`.
+  The main one is that a new training goal changes the food plan at once.
+
+### Only a real iPhone and Apple Watch can prove
+
+- **Installing:** through TestFlight, on the iPhone and the paired watch.
+- **Repetitions:** counting on real sets, on either wrist, and learning from corrections.
+- **Action button:** a whole session on each device, also with the other one away.
+- **Sync:** sets, presses and food figures arrive, also after one device was out of reach.
+- **Restart:** the logs survive the app starting before the first unlock.
+- **Widgets:** on a locked iPhone, after midnight and after a restart.
+- **Watch face:** Stabel, Training and Recovery in every size, and that they update by themselves.
+- **Live Activity:** the Lock Screen, the Dynamic Island and a long rest with the iPhone locked.
+- **Camera:** barcodes, nutrition labels and package text on Norwegian packs.
+- **Health:** real data with access given, refused and partly given, and no food counted twice.
+- **Accessibility:** VoiceOver and Reduce Motion on both, and Voice Control on iPhone. Do not declare
+  them in the App Store before that.
+- **Today card:** a tap on an exercise opens the right page.
+
+### Can wait
+
+- More one-tap ideas for the watch: none are chosen.
+- Tip jar and other income (`store/pricing.md`).
+- Norwegian food names in package results, and two foods with "added," in the name that do not find
+  themselves.
+- "Matvaretabellen" is split over two lines at the largest text.
+- The Today card at text sizes between normal and the accessibility sizes, and its More menu, have
+  not been seen.
+- Contrast on the watch has not been measured.
+- Widgets can be out of date when the watch logs while the iPhone is locked, until the app next runs.
+- 15 small faults in how limbs meet in the 3D movements. The worst is `stretch hamstring`, about 6 cm.
+
 ## Run it
 
 Boot an iPhone or an Apple Watch simulator, then run this. `training` is the
