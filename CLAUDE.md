@@ -55,8 +55,8 @@ new version first, replace the directory and change the commit here.
 
 `references/least-code.md`. The goal is the least code that delivers the
 capability. Before creating a file, module, exported name, generator or script,
-answer these **in the conversation, out loud** — a silent answer is
-indistinguishable from no answer:
+answer these. **Write the answers in the pull request**, one line each for every new
+file that is not a test. A silent answer is indistinguishable from no answer:
 
 1. What breaks if this is not built, and who notices? A consumer that does not
    exist yet is a forecast, not a breakage.
@@ -85,6 +85,9 @@ So when a decision is not written down:
 Anything on it is an open question, not a gap to fill in. Additions made beyond
 the owner's own words are flagged as such wherever they appear; treat those as
 provisional and raise them rather than building on them.
+
+`coordination` puts all that is provisional in a product to the repo owner before each
+release in the App Store. What they do not change then is decided, and the flag goes away.
 
 ## Language
 

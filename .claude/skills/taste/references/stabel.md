@@ -163,6 +163,8 @@ Offered and not chosen: grey plates.
 The following were approved for logging on 2026-12-28 and are implemented.
 Delivery between real paired devices and VoiceOver on real devices remain unverified.
 
+- **A short wait of unknown length uses the system's own spinner**, such as looking up a barcode.
+
 - **A machine's weight unit is remembered for that machine at that place.** A gym can have both
   kg and lb machines. For an exercise, the last machine used at that place is proposed and can be
   changed.
