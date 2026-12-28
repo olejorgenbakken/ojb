@@ -221,8 +221,6 @@ Known open points, each flagged in the reference that raises it:
 - **Where the environment lives** — a Supabase URL and anon key per
   environment, with nothing decided about how a build receives them
   (`data.md`)
-- **How migrations are applied** — a data decision nobody has been asked about
-  (`data.md`)
 
 Three additions have been made beyond his words and are marked as such where
 they appear: the tsconfig flags past the four he named
