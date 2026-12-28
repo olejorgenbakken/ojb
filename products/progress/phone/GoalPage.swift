@@ -60,8 +60,9 @@ struct GoalPage: View {
         } footer: {
           if plan.new.minutes > minutes {
             Text("\(plan.new.minutes) min is as short as it gets. Less would be too little.")
+              .foregroundStyle(.secondary)
           } else if plan.new.minutes <= minutes - 10 {
-            Text("More sets than this give little.")
+            Text("More sets than this give little.").foregroundStyle(.secondary)
           }
         }
         Section {

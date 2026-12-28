@@ -26,7 +26,8 @@ struct Recovery: View {
       Section {
         Button("Add pain", systemImage: "bandage") { pain = true }.tint(.primary)
       } footer: {
-        Text("Pain lowers the weight or leaves the exercise out for seven days.")
+        Text("Pain lowers the weight or leaves the exercise out for seven days.").foregroundStyle(
+          .secondary)
       }
     }
     .listSectionSpacing(22)
@@ -69,7 +70,7 @@ private struct Rested: View {
     } header: {
       if !Shown.body.isOn { head(ready.count, of: all.count) }
     } footer: {
-      Text("An estimate from the sets of the last ten days.")
+      Text("An estimate from the sets of the last ten days.").foregroundStyle(.secondary)
     }.listRowSeparator(.hidden)
   }
   private func head(_ rested: Int, of all: Int) -> some View {

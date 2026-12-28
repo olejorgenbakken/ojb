@@ -36,7 +36,7 @@ struct PatternSection: View {
       if let most = findings.map(\.sessions).max() {
         Text(
           "Learned on this iPhone from \(most) sessions. It shows what goes together, not what causes it."
-        )
+        ).foregroundStyle(.secondary)
       }
     }
   }

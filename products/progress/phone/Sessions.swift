@@ -53,8 +53,8 @@ struct SessionsPage: View {
           Text(workout.sets == 1 ? "1 set" : "\(workout.sets) sets")
         } label: {
           Text(workout.name)
-          Text(workout.began.day)
-        }.monospacedDigit()
+          Text(workout.began.day).foregroundStyle(.secondary)
+        }.monospacedDigit().labeledContentStyle(GreyValue())
       }
     }
     .navigationTitle("All sessions").navigationBarTitleDisplayMode(.inline)

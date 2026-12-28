@@ -86,6 +86,18 @@ struct Ends<Start: View, End: View>: View {
   }
 }
 
+/// A name and its value, with the value in the grey of the app. Set on the rows and not for the
+/// whole window: a stepper is one of these too, and its buttons would turn grey.
+struct GreyValue: LabeledContentStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    LabeledContent {
+      configuration.content.foregroundStyle(.secondary)
+    } label: {
+      configuration.label
+    }
+  }
+}
+
 /// An icon, its value, and one word for what it is.
 struct Fact: View {
   var mark: Mark, value: String, name: String
