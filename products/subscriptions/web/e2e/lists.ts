@@ -112,23 +112,23 @@ export const profiles = [
       {
         position: 1,
         name: "Plays",
-        amount: 150_511,
+        amount: 120_000,
         section_link: "music/tracks",
       },
       {
         position: 2,
         name: "Artists",
-        amount: 6938,
+        amount: 3400,
         section_link: "music/artists",
       },
       {
         position: 3,
         name: "Games",
-        amount: 555,
+        amount: 120,
         section_link: "games/library",
       },
       // Hidden, so not among the sections.
-      { position: 4, name: "Books", amount: 32, section_link: "books" },
+      { position: 4, name: "Books", amount: 40, section_link: "books" },
     ],
     totals: null,
     notes: [],
