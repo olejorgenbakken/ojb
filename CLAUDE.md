@@ -233,8 +233,13 @@ owner. So everyone uses the same pair, which stays on: `Shared iPhone` and `Shar
 - **Name the device**: `SIMULATOR="Shared Watch" products/progress/run.sh training`.
 - **Open the app with `-example YES`**, so that nothing is saved, and put back what you change,
   such as text size or dark mode. Do not erase the devices or delete the app.
+- **Set large text for one launch only**, on both devices, with
+  `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL`.
 - **Leave them on.** If they are off, start them with `xcrun simctl boot "Shared iPhone"` and
   the same for the watch.
+
+Load the `apple-screen-check` skill before a changed iPhone or watch screen is called done. Its
+script takes the turn, and the pictures in light, dark and the largest text.
 
 ## Commits
 
