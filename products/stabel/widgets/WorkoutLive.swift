@@ -17,6 +17,7 @@ struct WorkoutLive: Widget {
           RestTime(state: context.state)
         }
       }
+      .padding(14)
       .frame(maxWidth: .infinity, alignment: .leading)
     } dynamicIsland: { context in
       DynamicIsland {
