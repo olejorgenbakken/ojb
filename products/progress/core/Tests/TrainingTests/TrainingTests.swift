@@ -120,6 +120,22 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(chosen.merged(with: watch) == chosen)
     #expect(chosen.merged(with: original) == chosen)
   }
+  @Test func theLighterVersionIsShownWhenTheBodyIsLifted() {
+    let push = Lift(byID["close-grip-push-up"]!)
+    let versions = [(0.0, 12, 8), (0, 8, 12), (5, 5, 14)]
+    for (kg, fewer, more) in versions {
+      for _ in 0..<8 {
+        var phone = workout(set)
+        phone.entries[0].lift = push
+        var watch = phone
+        // With a weight on, more repetitions without it can still be the most.
+        phone.entries[0].done[0].revise(kg: kg, reps: fewer, left: 2, value: kg, unit: .kg)
+        watch.entries[0].done[0].revise(kg: 0, reps: more, left: 2, value: 0, unit: .kg)
+        phone.merge(watch)
+        #expect(phone.current.done[0].reps == min(fewer, more))
+      }
+    }
+  }
   @Test func undoDoesNotResurrectAndConcurrentCorrectionIsKept() {
     let original = set
     var phone = workout(original)
@@ -642,5 +658,98 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(session(80, daysAgo: 0).gains(after: log).isEmpty)
     #expect(session(85, daysAgo: 0).gains(after: log).map(\.gain) == [.kg(5)])
     #expect(session(85, daysAgo: 0, isEasy: true).gains(after: log).isEmpty)
+  }
+}
+
+@Suite struct ABest {
+  private func still(_ kilos: [Double]) -> Bool {
+    let last = Double(kilos.count - 1)
+    return Coach.standsStill(
+      kilos.enumerated().map { did([($1, 8, 2)], daysAgo: 3 + 8 * (last - Double($0))) })
+  }
+  @Test func lessThanHalfAPercentIsNotOne() {
+    #expect(still([100, 100.01, 100.02, 100.03]))
+    #expect(still([100, 100.4, 100.4, 100.4]))
+    #expect(!still([100, 100.6, 100.6, 100.6]))
+  }
+  @Test func smallStepsAddUp() {
+    #expect(!still([100, 100.3, 100.6, 100.9, 101.2, 101.5]))
+  }
+}
+
+@Suite struct PainOutOfTheBackup {
+  private let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+  private var files: LogFiles { LogFiles(folder: folder) }
+  private let shoulder = Pain(part: "deltoids", isLeft: true, level: .moderate, at: now)
+  private let knee = Pain(part: "knees", level: .mild, at: now)
+  /// Everything a backup would take, as text.
+  private var saved: String {
+    let all = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)!
+    var text = ""
+    for case let url as URL in all {
+      if try! url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup! {
+        all.skipDescendants()
+      } else {
+        text += (try? String(contentsOf: url, encoding: .utf8)) ?? ""
+      }
+    }
+    return text
+  }
+  private func old(_ log: Log) throws {
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    try JSONEncoder().encode(log).write(to: folder.appending(path: "training.json"))
+  }
+
+  @Test func whatWasInTheOldFileMovesAndStays() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let before = Log(changes: [Change(date: now, kind: .easyWeek(until: now))], pains: [shoulder])
+    try old(before)
+    #expect(saved.contains("deltoids"))
+    #expect(files.read(at: now).log == before)
+    #expect(!saved.contains("deltoids") && saved.contains("easyWeek"))
+    #expect(files.read(at: now).log == before)
+  }
+  /// It stopped after the pain was written and before the old file was.
+  @Test func aMoveThatStoppedIsFinished() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    var healed = shoulder
+    (healed.isGone, healed.at) = (true, now + 60)
+    try files.write(Log(pains: [healed]))
+    try old(Log(pains: [shoulder, knee]))
+    #expect(Set(files.read(at: now).log.pains) == [healed, knee])
+    #expect(!saved.contains("deltoids") && !saved.contains("knees"))
+  }
+  @Test func painFromTheOtherDeviceStaysOutToo() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    var phone = Log(pains: [shoulder])
+    let sent = try JSONEncoder().encode(Log(pains: [knee]))
+    phone.merge(try JSONDecoder().decode(Log.self, from: sent))
+    try files.write(phone)
+    #expect(!saved.contains("deltoids") && !saved.contains("knees"))
+    #expect(Set(files.read(at: now).log.pains) == [shoulder, knee])
+  }
+  @Test func aFileThatCannotBeReadIsKeptOutAndPainRemains() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try files.write(Log(pains: [knee]))
+    try Data(#"{"pains":[{"part":"deltoids""#.utf8).write(
+      to: folder.appending(path: "training.json"))
+    let read = files.read(at: now)
+    #expect(read.problem != nil && read.log.pains == [knee])
+    #expect(!saved.contains("deltoids"))
+    #expect(files.read(at: now).log.pains == [knee])
+  }
+  @Test func painThatCannotBeReadIsKeptAndDoesNotStopTheTraining() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let changes = [Change(date: now, kind: .easyWeek(until: now))]
+    try files.write(Log(changes: changes, pains: [knee]))
+    let hidden = folder.appending(path: "NotInBackup")
+    try Data("broken".utf8).write(to: hidden.appending(path: "pain.json"))
+    try Data("deltoids".utf8).write(to: folder.appending(path: "training-unread-1.json"))
+    let read = files.read(at: now)
+    #expect(read.problem != nil && read.log == Log(changes: changes))
+    try files.write(read.log)
+    let names = try FileManager.default.contentsOfDirectory(atPath: hidden.path)
+    #expect(names.contains { $0.hasPrefix("pain-unread-") })
+    #expect(names.contains("training-unread-1.json") && !saved.contains("deltoids"))
   }
 }

@@ -24,16 +24,20 @@ nonisolated struct Done: Codable, Hashable, Sendable {
       ?? "\(kg)-\(reps)-\(left)-\(isWarmup)-\(machine?.id.uuidString ?? "")-\(isRemoved == true)"
   }
 
-  func merged(with other: Done) -> Done {
+  /// `body` is what is lifted besides the weight, so the lighter set is found without a weight too.
+  func merged(with other: Done, body: Double = 0) -> Done {
+    func rank(_ set: Done) -> (Double, Int, String) {
+      let done = set.reps + set.left
+      return (set.strength + body * (1 + Double(done) / 30), done, set.version)
+    }
     let all = (alternatives ?? [self]) + (other.alternatives ?? [other])
     let unique = Dictionary(all.map { ($0.version, $0) }, uniquingKeysWith: { first, _ in first })
     let kept = unique.values.filter { candidate in
       !unique.values.contains { ($0.ancestors ?? []).contains(candidate.version) }
     }.sorted { $0.version < $1.version }
     guard
-      var result = kept.filter({ $0.isRemoved != true }).min(by: {
-        $0.strength == $1.strength ? $0.version < $1.version : $0.strength < $1.strength
-      }) ?? kept.first
+      var result = kept.filter({ $0.isRemoved != true }).min(by: { rank($0) < rank($1) })
+        ?? kept.first
     else { preconditionFailure("A set merge must retain a version") }
     result.alternatives =
       kept.count > 1
@@ -96,6 +100,9 @@ nonisolated enum Coach {
   static let aim = 2
   /// The share of what can be lifted once that is lifted fast.
   static let speed = 0.5
+  /// How much over the best one that counted a new best must be. Less can come from changing pounds
+  /// to kilos, and small steps add up. The limit is our own.
+  private static let better = 1.005
   private static let day: TimeInterval = 86_400
 
   /// The first set today. `history` is oldest first, and holds only sets that were hard.
@@ -249,10 +256,13 @@ nonisolated enum Coach {
   /// while losing weight it is good to be as strong as before.
   static func standsStill(_ history: [Exposure]) -> Bool {
     let known = history.filter { !$0.isEasy }
-    guard let last = known.last, let best = known.map(\.strength).max(), best > 0,
-      let at = known.firstIndex(where: { $0.strength == best })
-    else { return false }
-    return known.count - 1 - at >= 3 && last.date.timeIntervalSince(known[at].date) >= 21 * day
+    guard let last = known.last else { return false }
+    var at = 0
+    for index in known.indices where known[index].strength > known[at].strength * better {
+      at = index
+    }
+    return known[at].strength > 0 && known.count - 1 - at >= 3
+      && last.date.timeIntervalSince(known[at].date) >= 21 * day
   }
 
   /// Several exercises are weaker at once, which is tiredness and not one bad day.

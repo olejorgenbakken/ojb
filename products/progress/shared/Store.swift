@@ -20,7 +20,7 @@ import UserNotifications
   var felt: Felt?
   /// A stretch that is being held. It is not kept, since it is over in a minute.
   private(set) var hold: (from: Date, until: Date)?
-  private let file = URL.applicationSupportDirectory.appending(path: "training.json")
+  private let files = LogFiles(folder: .applicationSupportDirectory)
 
   init() {
     defer {
@@ -37,15 +37,11 @@ import UserNotifications
     #if DEBUG
       guard !isPretending else { return }
     #endif
-    guard FileManager.default.fileExists(atPath: file.path) else { return }
-    do {
-      log = try JSONDecoder().decode(Log.self, from: Data(contentsOf: file))
-    } catch {
-      // It is kept beside the new one, so nothing that was trained is written over.
-      let kept = file.deletingLastPathComponent().appending(
-        path: "training-unread-\(Int(Date.now.timeIntervalSince1970)).json")
-      try? FileManager.default.moveItem(at: file, to: kept)
-      problem = "Your training could not be read. The file is kept. \(error.localizedDescription)"
+    let read = files.read(at: .now)
+    log = read.log
+    if let error = read.problem {
+      problem =
+        "Some of what was logged could not be read. The file is kept. \(error.localizedDescription)"
       storageProblem = problem
     }
     prepare()
@@ -56,9 +52,7 @@ import UserNotifications
       if isPretending { return }
     #endif
     do {
-      try FileManager.default.createDirectory(
-        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try JSONEncoder().encode(log).write(to: file, options: .atomic)
+      try files.write(log)
       lastSaveSucceeded = true
       storageProblem = nil
       if sync { Pair.shared.sendTraining(log) }
