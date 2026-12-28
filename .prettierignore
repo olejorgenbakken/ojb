@@ -17,3 +17,6 @@ products/stabel/web/public/exercises.json
 products/stabel/library/foods.json
 products/stabel/library/short.json
 products/stabel/watch/icons/AppIcon.icon/icon.json
+
+# Copied by the build of the website.
+products/stabel/web/public/exercises.json
