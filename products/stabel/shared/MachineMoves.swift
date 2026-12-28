@@ -280,7 +280,7 @@ extension Move {
       upper: V3(0.05, -1, 0.16), fore: V3(-0.42, 0.35, 0.9), elbow: V3(0, 0, -1),
       grip: V3(-0.25, 0.2, 0.95), palm: V3(-1, 0, -0.2))
     m.to.arm = Arm(
-      upper: V3(0.05, -1, 0.06), fore: V3(0.02, -1, 0.14), elbow: V3(0, 0, -1),
+      upper: V3(0.05, -1, 0.06), fore: V3(0.02, -1, 0.3), elbow: V3(0, 0, -1),
       grip: V3(0.1, -0.9, 0.45), palm: V3(-1, -0.1, 0))
     m.parts = Room.high(7.6, top: 12.5, over: 5, slack: 5) + Room.rope(to: Room.above(12.5, 5))
     return m
@@ -512,7 +512,7 @@ extension Move {
     far.arm = .at(
       V3(0.65, 0.6, 5.3), elbow: V3(0.5, -1, 0), grip: V3(0, -0.05, 1), palm: V3(-1, 0, 0))
     near.arm = .at(
-      V3(0.65, -0.55, 2.0), elbow: V3(0.35, -0.4, -1), grip: V3(0, -0.05, 1), palm: V3(-1, 0, 0))
+      V3(0.65, -0.55, 2.05), elbow: V3(0.45, -0.4, -1), grip: V3(0, -0.05, 1), palm: V3(-1, 0, 0))
     var m = Move(
       name: "Seated cable row", from: far, to: near, main: ["upper-back"], helps: ["biceps"],
       turn: 2.2, lower: 1.4, lift: 2.2)
@@ -542,20 +542,21 @@ extension Move {
     up.head = 8
     down.lean = 26
     down.bend = 72
-    down.head = 10
+    down.head = 20
     let arm = Arm.at(
       V3(1.12, 7.6, 2.7), elbow: V3(0.5, -1, 0.7), grip: V3(-0.1, 1, 0.1), palm: V3(-1, 0, 0),
       onChest: true)
     up.arm = arm
     down.arm = arm
+    down.arm.hand = V3(1.12, 9.4, 2.7)
     down.arm.grip = V3(-0.1, -0.15, 1)
     var m = Move(
       name: "Kneeling cable crunch", from: up, to: down, main: ["abs"], helps: [], turn: 0.9,
       lower: 1.6, lift: 2.2)
     m.more = [Side(turn: 1.5)]
     m.parts =
-      Room.high(9.4, top: 9.5, over: 5.6, slack: 5)
-      + Room.rope(to: Room.above(9.5, 5.6), out: 0.8) + [
+      Room.high(11.8, top: 9.5, over: 8, slack: 5.97)
+      + Room.rope(to: Room.above(9.5, 8), out: 0.8) + [
         Part(form: .box(V3(5, 0.25, 6.4)), at: V3(0, -8.1, -2))
       ]
     return m
@@ -691,7 +692,7 @@ extension Move {
       Side(turn: 2.6, close: ["shinL", "shinR", "footL", "footR"]),
     ]
     m.round = V3(1.6, axle.y, axle.z)
-    let over = V3(0, 1.16, -0.7)
+    let over = V3(0, 1.2, -0.7)
     let arm = Part.Spot.arm(axle, about: .across, to: .joint("shin"), over)
     let lever = Part.Spot.arm(V3(0, axle.y, axle.z), about: .across, to: .joint("shin"), over)
     var hub = Part(form: .wheel(0.42, 0.5), at: axle, look: .steel, pair: true)
@@ -817,8 +818,8 @@ extension Move {
       return p
     }
     var m = Move(
-      name: "Hip thrust", from: pose(-46, 20, V3(3.7, 2.31, 1.51)),
-      to: pose(-90, 42, V3(3.7, 1, 1.32)), kit: .barbell,
+      name: "Hip thrust", from: pose(-46, 20, V3(3.7, 2.31, 1.53)),
+      to: pose(-90, 42, V3(3.7, 1, 1.34)), kit: .barbell,
       main: ["gluteal"], helps: ["hamstring", "abs"], turn: 0.9, lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 1.5), Side(turn: 2.4)]
     m.leans = edge

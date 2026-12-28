@@ -167,11 +167,11 @@ extension Patterns {
       Room.beam(V3(4.8, Room.low, -3), V3(4.8, Room.low, 5), pair: true),
       Room.beam(V3(-4.8, Room.low, 5), V3(4.8, Room.low, 5)),
       Part(
-        form: .stick(0.09, to: .joint("hips"), V3(0, -2.6, 1.7)), on: .joint("hips"),
-        at: V3(1.6, 0, 0.9), look: .band, pair: true),
+        form: .stick(0.09, to: .joint("hips"), V3(0, -2.6, 2.4)), on: .joint("hips"),
+        at: V3(0.35, 0, 1.5), look: .band, pair: true),
       Part(
         form: .stick(0.05, to: .room, V3(0, Room.low, 0.6)), on: .joint("hips"),
-        at: V3(0, -2.6, 1.7), look: .steel),
+        at: V3(0, -2.6, 2.4), look: .steel),
       Room.beam(V3(0, Room.low, 0.3), V3(0, Room.low, 5)),
     ]
     return m
@@ -555,7 +555,7 @@ extension Patterns {
     m.turn = 0.9
     m.more = [Side(turn: 1.55), Side(turn: 2.4)]
     m.weight = 40
-    let axle = V3(4.4, shoulder.y, shoulder.z)
+    let axle = V3(4.45, shoulder.y, shoulder.z)
     m.round = V3(1.9, axle.y, axle.z)
     let spot = Part.Spot.arm(axle, about: .across, to: .hand, .zero)
     var hub = Part(form: .wheel(0.5, 0.5), at: axle, look: .steel, pair: true)

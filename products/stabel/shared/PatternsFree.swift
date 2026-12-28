@@ -198,6 +198,7 @@ extension Patterns {
         $0.arm.wide = 4.9
         $0.arm.upper.x = 0.75
         $0.arm.fore.x = 0.75
+        $0.arm.fore.z += 0.06
       }
       return m
     default: return nil
@@ -991,10 +992,10 @@ extension Patterns {
     (m.main, m.helps, m.turn, m.lower, m.lift) = (["hamstring"], ["calves"], 1.3, 1.3, 2.4)
     m.more = [Side(turn: 2)]
     if band {
-      let post = V3(0, -7.4, -16)
+      let post = V3(2, Room.low, -16)
       m.parts += [
         Part(
-          form: .stick(0.09, to: .room, post), on: .joint("foot"), at: V3(0, 0, 0), look: .band,
+          form: .stick(0.09, to: .room, post), on: .joint("foot"), at: V3(0.75, 0, 0), look: .band,
           pair: true),
         Room.beam(V3(0, Room.low, -16), V3(0, -3, -16), 0.5),
         Room.beam(V3(-2, Room.low, -16), V3(2, Room.low, -16)),

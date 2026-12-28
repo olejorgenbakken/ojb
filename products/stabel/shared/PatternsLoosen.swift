@@ -385,7 +385,7 @@ extension Patterns {
         parts: [
           Room.mat(-4, 10),
           Part(
-            form: .stick(0.09, to: .joint("footL"), V3(0, -0.6, 0.6)), on: .hand, at: .zero,
+            form: .stick(0.09, to: .joint("footL"), V3(0.55, 0.9, 0.6)), on: .hand, at: .zero,
             look: .band, pair: true),
         ])
     },
@@ -905,7 +905,7 @@ extension Patterns {
         p.head = 4 - 14 * t
         p.hips = V3(0, -0.9 - 4.45 * t, -1.2 - 0.5 * t)
         p.foot = V3(2.1, -7.46, 0)
-        p.knee = V3(0.45, 0, 1)
+        p.knee = V3(0.6, 0, 1)
         p.out = 12
         p.fist = 0.3
         p.arm = .at(
