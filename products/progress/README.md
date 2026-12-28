@@ -496,7 +496,8 @@ unknown trait is never said to be easy on anything.
 ## The food
 
 The plan starts at resting energy from weight, height, age and sex
-([Mifflin and others](https://doi.org/10.1093/ajcn/51.2.241)) and activity. Such a formula
+([Mifflin and others](https://doi.org/10.1093/ajcn/51.2.241)) and activity
+([National Academies](https://doi.org/10.17226/26818)). Such a formula
 [misses by a lot for one person](https://doi.org/10.1038/s41598-024-66767-7), so once there
 are enough whole days of food and enough weighings, the app works out what is really burned
 and moves the plan towards it. It changes the plan by itself, says why under Changes, and
@@ -518,8 +519,20 @@ the app, and test the limit.
 | Steps         | Advice under 7 000 a day                            | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
 | Sleep         | Advice under 7 hours                                | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
 
-The plan never goes under resting energy, never aims under a BMI of 18.5, and is for adults
-only. How many days are enough, how much may change at once and the exact limits are our own
+What the weight says counts by how sure it is, since weight
+[goes up and down through the week](https://doi.org/10.1371/journal.pone.0232152). The plan
+changes only for a difference that chance gives less than one time in twenty. When much less food
+is written down than the weight says, which is
+[common](https://doi.org/10.3389/fendo.2019.00850), the app asks for all of it and the plan
+stays as it is.
+
+A plan for losing weight never goes under resting energy and what
+[training takes](https://doi.org/10.1016/j.jshs.2023.10.010), as
+[too little energy](https://doi.org/10.1136/bjsports-2023-106994) does harm. No plan aims under a
+BMI of 18.5, or under [23 for losing from 65 years](https://doi.org/10.3945/ajcn.113.068122).
+Before the first plan for losing weight the app asks about pregnancy, breastfeeding and eating
+disorders. With a yes there is no such plan, and calories are hidden. The answer is in
+`care.json`, which is left out of the backup. Plans are for adults only. How many days are enough, how much may change at once and the exact limits are our own
 judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.swift` and
 `Diary.swift`, and is not medical advice.
 

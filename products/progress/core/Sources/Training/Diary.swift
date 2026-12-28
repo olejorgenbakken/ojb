@@ -17,6 +17,9 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// Set while the weight is not followed. The plan then keeps it, whatever was chosen, and what
   /// was chosen comes back after.
   var isKept: Bool?
+  /// Pregnant, breastfeeding, or an eating disorder now or before. Nothing until it is answered.
+  /// It is kept apart from the file, as a backup may not hold it.
+  var needsCare: Bool?
   static let day: TimeInterval = 86_400
 
   /// The plan that is followed now.
@@ -149,7 +152,7 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   }
   var kg: Double? { trend.last?.value }
   /// Kilos a day, as the straight line that fits best. Four weighings over ten days are the least.
-  func slope(from: Date, to: Date) -> Double? {
+  func slope(from: Date, to: Date) -> (perDay: Double, error: Double)? {
     let all = weighings.filter { $0.at >= from && $0.at <= to }
     guard all.count >= 4, let first = all.first?.at, let last = all.last?.at,
       last.timeIntervalSince(first) >= 10 * Self.day
@@ -162,10 +165,18 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
       up += (day - x) * (one.kg - y)
       down += (day - x) * (day - x)
     }
-    return up / down
+    let left = zip(days, all).reduce(0) { sum, one in
+      let off = one.1.kg - y - (one.0 - x) * up / down
+      return sum + off * off
+    }
+    // Few weighings can lie on a line by chance, so 0.6 kg of water and food counts as four more.
+    let noise = (left + 4 * 0.6 * 0.6) / Double(all.count + 2)
+    return (up / down, (noise / down).squareRoot())
   }
-  /// Kilos a week, over the last three weeks.
-  func pace(at now: Date) -> Double? { slope(from: now - 21 * Self.day, to: now).map { $0 * 7 } }
+  /// Kilos a week, over the last four weeks.
+  func pace(at now: Date) -> Double? {
+    slope(from: now - 28 * Self.day, to: now).map { $0.perDay * 7 }
+  }
   /// When the goal is reached if it goes on as it does, or as planned until that is known.
   func arrival(at now: Date) -> Date? {
     guard let plan, let goal = plan.goal, let kg else { return nil }
@@ -194,6 +205,7 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     var kept = self
     kept.weighings.removeAll(where: \.isFromHealth)
     kept.person = person.kept
+    kept.needsCare = nil
     return kept
   }
 
