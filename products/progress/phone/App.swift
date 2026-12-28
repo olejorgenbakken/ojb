@@ -17,6 +17,8 @@ enum Page: String { case today, training, food, recovery }
   @State private var opensSession = false
   @State private var needsSession = false
   @State private var showsShortcutProblem = false
+  @State private var addsFood = false
+  @State private var waitsForFood = false
   init() {
     _ = Surfaces.shared
     _ = Store.shared
@@ -29,6 +31,24 @@ enum Page: String { case today, training, food, recovery }
       let point = try? await Here.find()
     else { return }
     withAnimation { Store.shared.arrive(at: point) }
+  }
+  private func openFood() {
+    guard Shown.food.isOn else {
+      waitsForFood = false
+      return
+    }
+    guard !welcoming, !needsSession, !showsShortcutProblem else {
+      waitsForFood = true
+      return
+    }
+    if model.training {
+      waitsForFood = true
+      model.training = false
+      return
+    }
+    waitsForFood = false
+    tab = .food
+    addsFood = true
   }
   private var tabs: some View {
     TabView(selection: $tab) {
@@ -55,6 +75,15 @@ enum Page: String { case today, training, food, recovery }
       // What is turned off, here or on the watch, takes its page with it.
       .onChange(of: Shown.off, initial: true) {
         if tab == .food, !Shown.food.isOn, !Shown.weight.isOn { tab = .today }
+        if !Shown.food.isOn {
+          addsFood = false
+          waitsForFood = false
+        }
+      }
+      .onChange(of: model.foodShortcut, initial: true) {
+        guard model.foodShortcut else { return }
+        model.foodShortcut = false
+        openFood()
       }
       .onChange(of: model.shortcut, initial: true) {
         guard model.shortcut > 0 else { return }
@@ -81,7 +110,13 @@ enum Page: String { case today, training, food, recovery }
         }
       }
       .onChange(of: showsShortcutProblem) {
-        if !showsShortcutProblem { model.shortcutProblem = nil }
+        if !showsShortcutProblem {
+          model.shortcutProblem = nil
+          if waitsForFood { openFood() }
+        }
+      }
+      .onChange(of: needsSession) {
+        if !needsSession, waitsForFood { openFood() }
       }
       .alert("No session available", isPresented: $needsSession) {
         Button("Open Training") { tab = .training }
@@ -100,11 +135,14 @@ enum Page: String { case today, training, food, recovery }
       .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("-icons"))) {
         IconSheet()
       }
+      .sheet(isPresented: $addsFood) { AddFood(confirmBeforeLogging: true) }
       .tabBarMinimizeBehavior(.onScrollDown)
       .tabViewBottomAccessory(isEnabled: Store.shared.active != nil) {
         Running().environment(model)
       }
-      .fullScreenCover(isPresented: $model.training) {
+      .fullScreenCover(isPresented: $model.training, onDismiss: {
+        if waitsForFood { openFood() }
+      }) {
         Session().environment(model).font(.sans(17)).tint(.brandText)
       }
       .fullScreenCover(isPresented: $welcoming) {
@@ -122,7 +160,10 @@ enum Page: String { case today, training, food, recovery }
           }
           return
         }
-        guard starts else { return }
+        guard starts else {
+          if waitsForFood { openFood() }
+          return
+        }
         starts = false
         Store.shared.start()
         model.training = true
@@ -143,7 +184,7 @@ enum Page: String { case today, training, food, recovery }
         if ProcessInfo.processInfo.arguments.contains("-session") {
           Store.shared.start()
           model.training = true
-        } else if Store.shared.log.isNew, !welcomed, Store.shared.active == nil,
+        } else if Store.shared.log.isNew, !welcomed, Store.shared.active == nil, !addsFood,
           UserDefaults.standard.string(forKey: "tab") == nil
         {
           var still = Transaction()
@@ -204,6 +245,18 @@ enum Page: String { case today, training, food, recovery }
         }
       }
     }
+  }
+}
+
+struct SearchFood: AppIntent {
+  static let title: LocalizedStringResource = "Add Food"
+  static let supportedModes: IntentModes = .foreground(.immediate)
+
+  @MainActor
+  func perform() async throws -> some IntentResult & ProvidesDialog {
+    guard Shown.food.isOn else { return .result(dialog: "Food is unavailable.") }
+    Model.shared.foodShortcut = true
+    return .result(dialog: "Opening food search.")
   }
 }
 
@@ -336,6 +389,12 @@ struct ProgressShortcuts: AppShortcutsProvider {
       phrases: ["Next workout action with \(.applicationName)"],
       shortTitle: "Next Workout Action",
       systemImageName: "figure.strengthtraining.traditional"
+    )
+    AppShortcut(
+      intent: SearchFood(),
+      phrases: ["Add food with \(.applicationName)"],
+      shortTitle: "Add Food",
+      systemImageName: "fork.knife"
     )
   }
 }

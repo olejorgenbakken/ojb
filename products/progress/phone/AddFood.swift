@@ -9,14 +9,14 @@ struct AddFood: View {
   }
   private enum Page: Identifiable {
     case scan
-    case amount(Edible)
+    case amount(Edible, grams: Double? = nil)
     case form(Draft)
     case dish(Dish)
     case plate(Serving)
     var id: String {
       switch self {
       case .scan: "scan"
-      case .amount(let food): food.id
+      case .amount(let food, _): food.id
       case .form(let draft): "form" + draft.id
       case .dish(let dish): dish.id.uuidString
       case .plate(let plate): plate.id.uuidString
@@ -24,6 +24,7 @@ struct AddFood: View {
     }
   }
   var start = Start.search
+  var confirmBeforeLogging = false
   /// For a meal or a day that has been.
   var at: Date?
   var approximate: Bite.Approximate?
@@ -112,8 +113,8 @@ struct AddFood: View {
             self.page = nil
             Task { await look(up: code) }
           }
-        case .amount(let food):
-          AmountSheet(food: food, at: at, approximate: approximate) { dismiss() }
+        case .amount(let food, let grams):
+          AmountSheet(food: food, grams: grams, at: at, approximate: approximate) { dismiss() }
         case .dish(let dish):
           DishSheet(dish: dish, at: at, approximate: approximate) { dismiss() }
         case .plate(let plate):
@@ -208,11 +209,15 @@ struct AddFood: View {
     .buttonStyle(.plain)
     .swipeActions(edge: .leading) {
       if at == nil, !previous.isEmpty {
-        Button("Log", systemImage: "plus") {
-          previousDish = (dish.id, dish.last)
+        Button(confirmBeforeLogging ? "Review" : "Log", systemImage: "plus") {
           var selected = dish
           selected.bites = previous
-          added = kitchen.log(selected)
+          if confirmBeforeLogging {
+            page = .dish(selected)
+          } else {
+            previousDish = (dish.id, dish.last)
+            added = kitchen.log(selected)
+          }
         }.tint(.food)
       }
     }
@@ -232,7 +237,13 @@ struct AddFood: View {
     .buttonStyle(.plain)
     .swipeActions(edge: .leading) {
       if at == nil, let previous {
-        Button("Log", systemImage: "plus") { log(food, previous.grams) }.tint(.food)
+        Button(confirmBeforeLogging ? "Review" : "Log", systemImage: "plus") {
+          if confirmBeforeLogging {
+            page = .amount(food, grams: previous.grams)
+          } else {
+            log(food, previous.grams)
+          }
+        }.tint(.food)
       }
     }
   }
@@ -369,6 +380,7 @@ extension Serving {
 /// How much, and when. It starts at what was eaten last time.
 struct AmountSheet: View {
   var food: Edible
+  var grams: Double?
   var bite: Bite?
   var at: Date?
   var approximate: Bite.Approximate?
@@ -376,7 +388,7 @@ struct AmountSheet: View {
   @Environment(\.dismiss) private var dismiss
   var body: some View {
     NavigationStack {
-      AmountPage(food: food, bite: bite, at: at, approximate: approximate, done: done)
+      AmountPage(food: food, grams: grams, bite: bite, at: at, approximate: approximate, done: done)
         .toolbar {
           ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
         }
