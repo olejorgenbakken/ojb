@@ -6,6 +6,12 @@ struct Food: View {
   @State private var adding: AddFood.Start? =
     ProcessInfo.processInfo.arguments.contains("-add") ? .search : nil
   @State private var planning = ProcessInfo.processInfo.arguments.contains("-plan-food")
+  @State private var choosingWater = false
+  @State private var waterAmount = ""
+  @State private var lastWater: Diary.Water?
+  @State private var removedWater: Diary.Water?
+  @State private var lastFavourite: Bite?
+  @State private var removedFavourite: Edible?
   var body: some View {
     let diary = kitchen.diary
     let end = Shown.weight.isOn ? kitchen.arrival(at: .now) : nil
@@ -21,6 +27,8 @@ struct Food: View {
         if Shown.calories.isOn || Shown.nutrients.isOn {
           Section { today(diary) }.listRowSeparator(.hidden)
         }
+        water(diary)
+        favourites(diary)
         ShiftSection()
         EatNext()
         Plates(day: .now, title: "Today")
@@ -79,6 +87,19 @@ struct Food: View {
     }
     .sheet(item: $adding) { AddFood(start: $0) }
     .sheet(isPresented: $planning) { FoodPlanPage() }
+    .alert("Water per tap", isPresented: $choosingWater) {
+      TextField("Millilitres", text: $waterAmount).keyboardType(.numberPad)
+      Button("Cancel", role: .cancel) {}
+      Button("Save") {
+        if let amount = Int(waterAmount), amount > 0 {
+          kitchen.chooseWaterAmount(amount)
+        } else {
+          kitchen.problem = "Water amount was not saved. Enter a number greater than zero."
+        }
+      }
+    } message: {
+      Text("Choose how much water to log each time, in millilitres.")
+    }
     #if DEBUG
       .shows("today") { NutrientsPage(name: "Today", bites: kitchen.diary.eaten(on: .now)) }
       .shows("week") {
@@ -97,6 +118,119 @@ struct Food: View {
         }
       }
     #endif
+  }
+  private func water(_ diary: Diary) -> some View {
+    let entries = diary.water(on: .now)
+    let total = entries.reduce(0.0) { $0 + Double($1.ml) }
+    let target = kitchen.water(Store.shared.log)
+    return Section {
+      if entries.isEmpty {
+        Text("No water logged today").foregroundStyle(.secondary)
+      } else {
+        LabeledContent("Water today", value: "\(total.formatted()) mL")
+        DisclosureGroup("Water history") {
+          ForEach(entries.reversed()) { entry in
+            LabeledContent(entry.at.formatted(date: .omitted, time: .shortened)) {
+              Text("\(entry.ml.formatted()) mL").monospacedDigit()
+            }.swipeActions {
+              Button("Remove", systemImage: "trash", role: .destructive) {
+                kitchen.removeWater(entry.id)
+                if !kitchen.diary.water.contains(where: { $0.id == entry.id }) {
+                  removedWater = entry
+                }
+              }
+            }
+            .accessibilityAction(named: Text("Remove")) {
+              kitchen.removeWater(entry.id)
+              if !kitchen.diary.water.contains(where: { $0.id == entry.id }) {
+                removedWater = entry
+              }
+            }
+          }
+        }
+      }
+      if let removedWater {
+        Button("Undo water removal", systemImage: "arrow.uturn.backward") {
+          kitchen.restoreWater(removedWater)
+          if kitchen.diary.water.contains(where: { $0.id == removedWater.id }) {
+            self.removedWater = nil
+          }
+        }
+      }
+      if let target {
+        LabeledContent("Drinks target", value: "\(target.formatted()) mL")
+      }
+      if let amount = diary.waterAmount, amount > 0 {
+        Button("Log \(amount.formatted()) mL water", systemImage: "drop.fill") {
+          lastWater = kitchen.logWater(amount)
+        }
+        if let lastWater, entries.contains(where: { $0.id == lastWater.id }) {
+          Button("Undo water", systemImage: "arrow.uturn.backward") {
+            kitchen.removeWater(lastWater.id)
+            if !kitchen.diary.water.contains(where: { $0.id == lastWater.id }) {
+              self.lastWater = nil
+            }
+          }
+        }
+      }
+      Button(diary.waterAmount == nil ? "Choose water amount" : "Change water amount") {
+        waterAmount = diary.waterAmount.map(String.init) ?? ""
+        choosingWater = true
+      }
+    } header: {
+      Head("drop.fill", "Water")
+    } footer: {
+      if target != nil {
+        Text("Other drinks count towards the drinks target too.")
+      }
+    }
+  }
+  @ViewBuilder private func favourites(_ diary: Diary) -> some View {
+    let foods = kitchen.favourites
+    if !foods.isEmpty || removedFavourite != nil {
+      Section {
+        ForEach(foods) { food in
+          if let portion = diary.favouritePortion(of: food) {
+            Button {
+              lastFavourite = kitchen.logFavourite(food)
+            } label: {
+              FoodRow(food: food, grams: portion.grams)
+            }
+            .accessibilityHint("Log one serving")
+            .swipeActions {
+              Button("Remove favourite", systemImage: "star.slash") {
+                kitchen.unfavourite(food)
+                if !kitchen.diary.favourites.contains(food.id) { removedFavourite = food }
+              }
+            }
+            .accessibilityAction(named: Text("Remove favourite")) {
+              kitchen.unfavourite(food)
+              if !kitchen.diary.favourites.contains(food.id) { removedFavourite = food }
+            }
+          } else {
+            Text("\(food.name): set a serving in Add food.").foregroundStyle(.secondary)
+          }
+        }
+        if let removedFavourite {
+          Button("Undo favourite removal", systemImage: "arrow.uturn.backward") {
+            kitchen.favourite(removedFavourite)
+            if kitchen.diary.favourites.contains(removedFavourite.id) {
+              self.removedFavourite = nil
+            }
+          }
+        }
+        if let lastFavourite,
+          diary.bites.contains(where: { $0.id == lastFavourite.id && !$0.isGone })
+        {
+          Button("Undo favourite", systemImage: "arrow.uturn.backward") {
+            kitchen.remove([lastFavourite])
+            self.lastFavourite = nil
+          }
+        }
+      } header: {
+        Head("star.fill", "Favourites")
+      }
+    }
   }
   /// Said only when the food takes the body another way than the training needs.
   private var fits: Label<Text, Image>? {

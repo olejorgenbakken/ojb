@@ -126,6 +126,76 @@ import SwiftUI
     let old = diary.bites.reversed().filter { !$0.isGone }.map(\.food)
     return Array((mine + old + starters).filter { seen.insert($0.id).inserted }.prefix(count))
   }
+  var favourites: [Edible] {
+    let foods = diary.foods + table + diary.bites.reversed().map(\.food)
+    let byID = Dictionary(foods.map { ($0.id, $0) }) { first, _ in first }
+    return diary.favourites.compactMap { byID[$0] }
+  }
+  func favourite(_ food: Edible, portion: Edible.Portion? = nil) {
+    guard !isUnread else { return }
+    guard food.kind != "water" else {
+      problem = "Water is logged under Water on the Food page."
+      return
+    }
+    let before = diary
+    if let portion {
+      let others = diary.portions(of: food).filter { $0 != portion }
+      diary.set([portion] + others, for: food)
+    }
+    if !diary.favourites.contains(food.id) { diary.favourites.append(food.id) }
+    if !save() { diary = before }
+  }
+  func unfavourite(_ food: Edible) {
+    guard !isUnread else { return }
+    let before = diary
+    diary.favourites.removeAll { $0 == food.id }
+    if !save() { diary = before }
+  }
+  func logFavourite(_ food: Edible) -> Bite? {
+    guard !isUnread, let portion = diary.favouritePortion(of: food) else { return nil }
+    guard food.kind != "water" else {
+      problem = "Water is logged under Water on the Food page."
+      return nil
+    }
+    let before = diary
+    let bite = Bite(food, portion.grams, at: .now)
+    diary.put([bite], at: bite.at)
+    guard save() else {
+      diary = before
+      return nil
+    }
+    Task { await share(asks: true) }
+    return bite
+  }
+  func chooseWaterAmount(_ ml: Int) {
+    guard !isUnread, ml > 0 else { return }
+    let before = diary
+    diary.waterAmount = ml
+    if !save() { diary = before }
+  }
+  @discardableResult func logWater(_ ml: Int, at: Date = .now) -> Diary.Water? {
+    guard !isUnread, ml > 0 else { return nil }
+    let before = diary
+    let water = Diary.Water(at: at, ml: ml)
+    diary.water.append(water)
+    guard save() else {
+      diary = before
+      return nil
+    }
+    return water
+  }
+  func removeWater(_ id: UUID) {
+    guard !isUnread else { return }
+    let before = diary
+    diary.water.removeAll { $0.id == id }
+    if !save() { diary = before }
+  }
+  func restoreWater(_ water: Diary.Water) {
+    guard !isUnread, !diary.water.contains(where: { $0.id == water.id }) else { return }
+    let before = diary
+    diary.water.append(water)
+    if !save() { diary = before }
+  }
   func find(_ text: String, package: Bool = false) -> [Edible] {
     let mine = Set(diary.bites.map(\.food.id))
     let kept = Set(diary.foods.map(\.id))
@@ -217,6 +287,7 @@ import SwiftUI
   func forget(_ food: Edible) {
     diary.foods.removeAll { $0.id == food.id }
     diary.servings[food.id] = nil
+    diary.favourites.removeAll { $0 == food.id }
     save()
   }
   func set(_ portions: [Edible.Portion], for food: Edible) {
@@ -267,13 +338,13 @@ import SwiftUI
   }
   /// What to drink today, with the training that is done so far.
   func water(_ log: Log) -> Int? {
-    guard !isUnread, !careNeedsAnswer else { return nil }
+    guard !isUnread, !careNeedsAnswer, let needsCare = diary.needsCare else { return nil }
     let cardio = body.cardio.efforts.filter { Calendar.current.isDateInToday($0.at) }
       .reduce(0) { $0 + $1.minutes }
     let lifting = log.workouts.filter { Calendar.current.isDateInToday($0.began) }
       .reduce(0) { $0 + $1.seconds / 60 }
     return diary.person.water(
-      trained: cardio + lifting, needsCare: diary.needsCare == true, at: .now)
+      trained: cardio + lifting, needsCare: needsCare, at: .now)
   }
   /// The energy that goes to training in a day.
   func training(_ log: Log) -> Double { diary.kg.map { log.energy(kg: $0, at: .now) } ?? 0 }
@@ -438,6 +509,15 @@ import SwiftUI
     if table.isEmpty, let bundled = Bundle.main.url(forResource: "foods", withExtension: "json") {
       await load(bundled)
     }
+    #if DEBUG
+      if isPretending, diary.favourites.isEmpty,
+        let food = table.first(where: {
+          $0.kind != "water" && diary.favouritePortion(of: $0) != nil
+        })
+      {
+        diary.favourites = [food.id]
+      }
+    #endif
     isOpen = true
     await refresh()
     #if os(iOS)
@@ -508,6 +588,13 @@ import SwiftUI
     private func pretend() {
       isPretending = true
       diary = .example(until: .now)
+      diary.waterAmount = 250
+      diary.water = [.init(at: .now, ml: 250)]
+      if let food = diary.bites.map(\.food).first(where: {
+        diary.favouritePortion(of: $0) != nil
+      }) {
+        diary.favourites = [food.id]
+      }
       body = .example
     }
   #endif

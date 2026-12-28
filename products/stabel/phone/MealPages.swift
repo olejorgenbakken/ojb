@@ -12,6 +12,9 @@ struct PlatePage: View {
   @State private var name = ""
   @State private var dish: Dish?
   @State private var repeating: Dish?
+  @State private var favouriteFood: Edible?
+  @State private var favouriteGrams = ""
+  @State private var favouriteChange: (food: Edible, wasFavourite: Bool)?
   init(_ plate: Serving) {
     (ids, at, originalTime) = (Set(plate.bites.map(\.id)), plate.at, plate.timeLabel)
   }
@@ -26,7 +29,26 @@ struct PlatePage: View {
       $0.isGone && $0.changed >= opened && Calendar.current.isDate($0.at, inSameDayAs: at)
     }
     List {
+      if let problem = kitchen.problem {
+        Label(problem, systemImage: "exclamationmark.triangle.fill")
+      }
       if !gone.isEmpty { Removed { kitchen.restore(gone) } }
+      if let change = favouriteChange {
+        Section {
+          LabeledContent(change.wasFavourite ? "Favourite removed" : "Favourite added") {
+            Button("Undo") {
+              if change.wasFavourite {
+                kitchen.favourite(change.food)
+              } else {
+                kitchen.unfavourite(change.food)
+              }
+              if kitchen.diary.favourites.contains(change.food.id) == change.wasFavourite {
+                favouriteChange = nil
+              }
+            }
+          }
+        }
+      }
       if let plate {
         Section {
           Balances(nutrients: plate.nutrients)
@@ -47,6 +69,19 @@ struct PlatePage: View {
                   withAnimation { kitchen.remove([bite]) }
                 }
               }
+              .swipeActions(edge: .leading) {
+                Button(
+                  kitchen.diary.favourites.contains(bite.food.id)
+                    ? "Remove favourite" : "Favourite",
+                  systemImage: kitchen.diary.favourites.contains(bite.food.id)
+                    ? "star.slash" : "star"
+                ) { toggleFavourite(bite.food) }.tint(.food)
+              }
+              .accessibilityAction(
+                named: Text(
+                  kitchen.diary.favourites.contains(bite.food.id) ? "Remove favourite" : "Favourite"
+                )
+              ) { toggleFavourite(bite.food) }
           }
           Button("Add food", systemImage: "plus") { adding = true }.tint(.primary)
         }
@@ -77,6 +112,29 @@ struct PlatePage: View {
     }
     .sheet(item: $dish) { DishSheet(dish: $0) {} }
     .sheet(item: $repeating) { DishSheet(dish: $0, saveNew: false) {} }
+    .alert(
+      "Serving for favourite",
+      isPresented: Binding(
+        get: { favouriteFood != nil },
+        set: { if !$0 { favouriteFood = nil } }
+      ),
+      presenting: favouriteFood
+    ) { food in
+      TextField("Grams", text: $favouriteGrams).keyboardType(.decimalPad)
+      Button("Cancel", role: .cancel) {}
+      Button("Save") {
+        if let grams = Double(favouriteGrams.replacingOccurrences(of: ",", with: ".")),
+          grams.isFinite, grams > 0
+        {
+          kitchen.favourite(food, portion: .init(name: "portion", grams: grams))
+          if kitchen.diary.favourites.contains(food.id) { favouriteChange = (food, false) }
+        } else {
+          kitchen.problem = "Serving was not saved. Enter a weight greater than zero."
+        }
+      }
+    } message: { food in
+      Text("Enter the weight of one serving of \(food.name) in grams.")
+    }
     .alert("Save meal", isPresented: $naming) {
       TextField("Name", text: $name)
       Button("Cancel", role: .cancel) {}
@@ -87,6 +145,20 @@ struct PlatePage: View {
       }
     } message: {
       Text("It can be logged again with one tap.")
+    }
+  }
+  private func toggleFavourite(_ food: Edible) {
+    if kitchen.diary.favourites.contains(food.id) {
+      kitchen.unfavourite(food)
+      if !kitchen.diary.favourites.contains(food.id) { favouriteChange = (food, true) }
+    } else if food.kind == "water" {
+      kitchen.favourite(food)
+    } else if kitchen.diary.favouritePortion(of: food) != nil {
+      kitchen.favourite(food)
+      if kitchen.diary.favourites.contains(food.id) { favouriteChange = (food, false) }
+    } else {
+      favouriteGrams = ""
+      favouriteFood = food
     }
   }
 }
@@ -328,7 +400,8 @@ struct DishSheet: View {
         Button {
           guard
             let chosen = FoodTime.resolve(
-              time, choice: timeChoice, previous: previousTime, previousDate: previousDate, now: .now
+              time, choice: timeChoice, previous: previousTime, previousDate: previousDate,
+              now: .now
             )
           else {
             timeProblem = "That time is no longer available. Choose a time again."

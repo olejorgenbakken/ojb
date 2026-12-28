@@ -84,6 +84,8 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 > The search uses foods on the phone and does not send the name elsewhere.
 > Food can also be found by name with Add food. The watch app shows what is
 > eaten today, or what is left with a food plan. iPhone sends it, and nothing is logged there.
+> On Food, choose a water amount to log water with one tap. Swipe a food in Add food to make it a
+> favourite; it can then be logged from Food in one tap. Water logged under Water stays on iPhone.
 > The Add Food shortcut opens food search and requires the amount to be confirmed before logging.
 >
 > Food plan: it is only for those who are 18 or older. It gives no plan for losing weight close to
