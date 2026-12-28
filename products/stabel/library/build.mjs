@@ -201,8 +201,15 @@ const [free, kit, cross, wger] = await Promise.all([
   ),
 ]);
 
-/** The licence with this id in wger. */
+/** The licences of wger that can be shared under CC BY-SA 4.0, by their id there. */
+const LICENCES = {
+  1: "https://creativecommons.org/licenses/by-sa/3.0/",
+  2: "https://creativecommons.org/licenses/by-sa/4.0/",
+  3: "https://creativecommons.org/publicdomain/zero/1.0/",
+};
 const CC0 = 3;
+/** Credit names people, not their addresses. */
+const credited = (by) => by.replaceAll(/<?([\w.+-]+)@[\w.-]+>?/g, "$1").trim();
 
 const KINDS = {
   strength: "strength",
@@ -262,6 +269,13 @@ const records = [
     if (!english || NOT_ONE.test(english.name.toLowerCase())) {
       return [];
     }
+    // The text has a licence of its own, which is not always that of the exercise.
+    const licence = e.license.id === CC0 ? english.license : e.license.id;
+    if (!(licence in LICENCES && english.license in LICENCES)) {
+      throw new Error(`wger/${e.id} has a licence that is not in LICENCES`);
+    }
+    const writer = credited(english.license_author || e.license_author);
+    const by = writer || credited(english.author_history.join(", "));
     return record("wger", e.id, english.name, {
       aliases: (english.aliases ?? []).map((a) => a.alias),
       equipment: e.equipment.map((item) => item.name),
@@ -272,9 +286,18 @@ const records = [
         : e.category.name === "Cardio"
           ? "cardio"
           : "strength",
-      // The text has a licence of its own, which is not always that of the exercise.
       licence: english.license === CC0 ? "CC0" : undefined,
-      by: english.license_author || e.license_author || undefined,
+      by: by || undefined,
+      credit: {
+        name: english.name.trim(),
+        by: by || undefined,
+        url: `https://wger.de/en/exercise/${e.id}/view/`,
+        licence: LICENCES[licence],
+        // The name comes from the text, which has a licence of its own.
+        nameLicence:
+          english.license === licence ? undefined : LICENCES[english.license],
+        isFromHistory: (by && !writer) || undefined,
+      },
     });
   }),
 ];
@@ -403,8 +426,6 @@ function title(name) {
   );
   return lower.charAt(0).toUpperCase() + lower.slice(1);
 }
-/** Credit names people, not their addresses. */
-const credited = (by) => by.replaceAll(/<?([\w.+-]+)@[\w.-]+>?/g, "$1").trim();
 const slug = (name) =>
   name
     .toLowerCase()
@@ -531,9 +552,12 @@ const exercises = [...new Set(group.values())]
         id: told.id,
         own: own ? true : undefined,
         licence: own ? undefined : told.licence,
-        by: !own && told.by ? credited(told.by) : undefined,
+        by: own ? undefined : told.by,
       },
       sources: list.map((r) => `${r.from}/${r.id}`),
+      credits: list.some((r) => r.credit)
+        ? list.flatMap((r) => r.credit ?? [])
+        : undefined,
     };
   })
   .toSorted((a, b) => a.name.localeCompare(b.name, "en"));

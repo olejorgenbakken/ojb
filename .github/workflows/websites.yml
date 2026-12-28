@@ -11,6 +11,7 @@ on:
       # Shown on the Stabel website.
       - "products/stabel/features.json"
       - "products/stabel/store/privacy.md"
+      - "products/stabel/library/exercises.json"
       - "packages/tokens/**"
       - "pnpm-lock.yaml"
       - ".github/workflows/websites.yml"

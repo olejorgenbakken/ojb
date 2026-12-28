@@ -4464,7 +4464,7 @@
  "own/free-exercise-db/Barbell_Bench_Press_-_Medium_Grip": [
   "Lie on the bench and grip the bar just wider than the shoulders",
   "Lower the bar to the middle of the chest, elbows slightly tucked",
-  "Press up until the arms are straight"
+  "Press up until the arms are straight, with a spotter or safety bars for heavy sets"
  ],
  "own/free-exercise-db/Barbell_Curl": [
   "Stand with an underhand, shoulder-width grip on the barbell, arms straight",
@@ -4482,9 +4482,9 @@
   "Push the hips back to lower it"
  ],
  "own/free-exercise-db/Barbell_Full_Squat": [
-  "Rest the barbell across the upper back, below the neck, feet shoulder-width apart",
+  "Set the safety pins, then rest the bar across the upper back, below the neck, feet shoulder-width",
   "Sit down as deep as the back stays flat",
-  "Drive up, using safety pins for heavy lifts"
+  "Drive up through the whole foot"
  ],
  "own/free-exercise-db/Barbell_Glute_Bridge": [
   "Lie on the floor with the knees bent and a padded barbell across the hips",
@@ -4588,7 +4588,7 @@
  ],
  "own/free-exercise-db/Bench_Dips": [
   "Place the hands on a bench behind the hips, legs out in front",
-  "Bend the elbows straight back and lower the hips close to the bench",
+  "Bend the elbows straight back and lower until the upper arms are about level with the floor",
   "Press up without locking the elbows"
  ],
  "own/free-exercise-db/Bench_Jump": [
@@ -5025,7 +5025,7 @@
   "Hold the stretch and breathe into the back"
  ],
  "own/free-exercise-db/Chin-Up": [
-  "Hang from the bar with palms facing in, hands at shoulder width",
+  "Hang from the bar with palms facing you, hands at shoulder width",
   "Pull up until the chin is above the bar, elbows close to the body",
   "Lower slowly to a full hang"
  ],
@@ -5273,7 +5273,7 @@
  ],
  "own/free-exercise-db/Dips_-_Triceps_Version": [
   "Hold the dip bars with almost straight arms and keep the body upright",
-  "Lower with the elbows close to the sides, pointing back",
+  "Lower until the upper arms are about level with the floor, elbows close and pointing back",
   "Press up without swinging the legs"
  ],
  "own/free-exercise-db/Donkey_Calf_Raises": [
@@ -5720,7 +5720,7 @@
  ],
  "own/free-exercise-db/Good_Morning": [
   "Rest the barbell on the upper back, below the neck, feet hip-width apart",
-  "Push the hips back and lean forward, back flat and knees soft",
+  "Push the hips back and lean forward, back flat and knees soft, until the hamstrings are tight",
   "Drive the hips forward to stand"
  ],
  "own/free-exercise-db/Good_Morning_off_Pins": [
@@ -6541,7 +6541,7 @@
   "Pause and breathe, then turn the other way"
  ],
  "own/free-exercise-db/Mixed_Grip_Chin": [
-  "Hang from the bar with one palm facing in and the other facing out",
+  "Hang from the bar with one palm facing you and the other facing away",
   "Pull straight up until the chin clears the bar, resisting any twist",
   "Lower slowly, and swap the grip halfway through"
  ],
@@ -6734,7 +6734,7 @@
   "Hold the stretch and breathe, then change sides"
  ],
  "own/free-exercise-db/One_Arm_Chin-Up": [
-  "Hang from the bar by one hand, palm facing in, shoulder pulled down",
+  "Hang from the bar by one hand, palm facing you, shoulder pulled down",
   "Pull the elbow to the ribs until the chin clears the bar",
   "Lower slowly with control, then change arms"
  ],
@@ -6810,7 +6810,7 @@
   "Hold the stretch and breathe, then change sides"
  ],
  "own/free-exercise-db/Overhead_Slam": [
-  "Stand with feet shoulder-width apart and lift the ball overhead with both hands",
+  "Stand with feet shoulder-width apart and lift a non-bouncing ball overhead with both hands",
   "Throw it hard to the floor in front, bending the hips and knees",
   "Squat down with a flat back to pick it up"
  ],
@@ -6936,7 +6936,7 @@
  ],
  "own/free-exercise-db/Power_Clean": [
   "Grip the barbell just outside the shins, hips down and back flat",
-  "Lift past the knees, then jump the hips forward and shrug",
+  "Lift past the knees, then extend the hips, knees and ankles fast and shrug",
   "Catch the bar on the shoulders with slightly bent knees"
  ],
  "own/free-exercise-db/Power_Clean_from_Blocks": [
@@ -7188,7 +7188,7 @@
  ],
  "own/free-exercise-db/Ring_Dips": [
   "Support the body above the rings, arms almost straight and hands by the sides",
-  "Lower with control, rings steady and elbows back",
+  "Lower until the upper arms are about level with the floor, rings steady and elbows back",
   "Press up and turn the rings slightly out"
  ],
  "own/free-exercise-db/Rocket_Jump": [
@@ -8099,7 +8099,7 @@
  ],
  "own/free-exercise-db/Stiff-Legged_Barbell_Deadlift": [
   "Stand hip-width with the barbell at arm's length, legs almost straight",
-  "Hinge at the hips and lower the bar towards the feet, back flat",
+  "Hinge at the hips and lower the bar as far as the back stays flat",
   "Rise without changing the knee angle"
  ],
  "own/free-exercise-db/Stiff-Legged_Dumbbell_Deadlift": [
@@ -8338,7 +8338,7 @@
   "Lower them together until the arms are straight"
  ],
  "own/free-exercise-db/Underhand_Cable_Pulldowns": [
-  "Sit under the high cable and take the bar with palms facing in, at shoulder width",
+  "Sit under the high cable and take the bar with palms facing you, at shoulder width",
   "Pull it to the upper chest with the elbows brushing the sides",
   "Return slowly to straight arms"
  ],
@@ -8409,7 +8409,7 @@
  ],
  "own/free-exercise-db/Weighted_Bench_Dip": [
   "Place the hands on one bench behind the hips, heels on another and a plate on the thighs",
-  "Lower the hips by bending the elbows",
+  "Bend the elbows and lower until the upper arms are about level with the floor",
   "Press up close to the bench"
  ],
  "own/free-exercise-db/Weighted_Crunches": [
@@ -8450,7 +8450,7 @@
  "own/free-exercise-db/Wide-Grip_Decline_Barbell_Bench_Press": [
   "Secure the legs on a decline bench and take a wide grip on the barbell",
   "Bring the bar down to the lower chest with forearms upright",
-  "Press it up over the same point"
+  "Press it up until the arms are straight and the bar is over the shoulders"
  ],
  "own/free-exercise-db/Wide-Grip_Decline_Barbell_Pullover": [
   "Secure the legs on a decline bench and hold the bar wide above the chest",
