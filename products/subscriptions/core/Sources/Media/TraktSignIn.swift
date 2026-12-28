@@ -30,6 +30,12 @@ extension Trakt {
     public var description: String { "Token" }
     public var customMirror: Mirror { Mirror(self, children: []) }
 
+    func signing(_ request: URLRequest) -> URLRequest {
+      var request = request
+      request.setValue("Bearer \(access)", forHTTPHeaderField: "Authorization")
+      return request
+    }
+
     /// Asks for the next token.
     public var renewal: URLRequest {
       Trakt.post(

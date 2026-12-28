@@ -39,9 +39,10 @@ public enum Trakt {
   ///   - calendar: decides which day something was watched, where the person is.
   ///   - hidden: makes a name that does not say what it is made from. The names of records are not
   ///     encrypted in iCloud, and they must be the same on every device.
-  ///   - ask: sends the request, and throws when the answer is not a good one.
+  ///   - ask: sends the request as the person, with ``Access/data(for:now:)``. It throws when the
+  ///     answer is not a good one.
   public static func read(
-    _ list: List, account: String, token: Token, calendar: Calendar, now: Date,
+    _ list: List, account: String, calendar: Calendar, now: Date,
     hidden: (String) -> String,
     ask: (URLRequest) async throws -> Data
   ) async throws -> Answer {
@@ -53,7 +54,7 @@ public enum Trakt {
     var last: Data?
     for page in 1... {
       if page > 1000 { throw Failure.endless }
-      let data = try await ask(request(for: list, page: page, token: token))
+      let data = try await ask(request(for: list, page: page))
       // The same page again: the list does not follow the number, and would never end.
       if data == last { break }
       last = data
@@ -87,13 +88,12 @@ public enum Trakt {
     return decoder
   }
 
-  static func request(for list: List, page: Int, token: Token) -> URLRequest {
+  static func request(for list: List, page: Int) -> URLRequest {
     var request = URLRequest(
       url: URL(string: "https://api.trakt.tv/sync/\(list.rawValue)?page=\(page)&limit=250")!)
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("2", forHTTPHeaderField: "trakt-api-version")
     request.setValue(clientID, forHTTPHeaderField: "trakt-api-key")
-    request.setValue("Bearer \(token.access)", forHTTPHeaderField: "Authorization")
     return request
   }
 }
