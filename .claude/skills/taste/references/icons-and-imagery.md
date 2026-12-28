@@ -147,6 +147,10 @@ other rows and the ways to check are derived from "everything".
 | Name in the app | The same on the home screen, in permission texts, in the store and on the web   |
 | Store and links | The listing, the screenshots and the picture shown when a link is shared        |
 
+- **The domain is part of the name.** He calls it a pillar of the branding he likes to
+  do. The top-level domain is one that means something for the product, and it is looked
+  for together with the name, not after. It also makes room for a name that works
+  internationally. `stabel.app` is one.
 - **A name in a typeface is not a logo.** The mark works without the name beside it.
 - **One drawing is the source of every size and format.** Nothing is redrawn by hand.
 - **The colour of the logo is the colour of the product.** Stated for Stabel: it must
