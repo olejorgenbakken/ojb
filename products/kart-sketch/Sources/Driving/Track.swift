@@ -25,12 +25,39 @@ public struct Bend: Equatable, Sendable {
   var turn: Double { sharpest * length * 2 / 3 }
 }
 
+/// What a way down can give or take. It lasts for the rest of the run.
+public enum Change: CaseIterable, Sendable {
+  /// One more jump in the air. A stronger one without a ski.
+  case feather
+  /// Floats on the way down while jump is held. Slower without ballast.
+  case sail
+  /// Turns worse and jumps higher.
+  case noSki
+  /// The wind pushes twice as hard, and the speed comes back twice as fast.
+  case noBallast
+
+  public var isLoss: Bool { self == .noSki || self == .noBallast }
+}
+
+/// Two floors beside each other. The one that is taken decides what changes.
+public struct Fork: Equatable, Sendable {
+  public var left: Change
+  public var right: Change
+  public var leftFloor: Int
+  public var rightFloor: Int
+  /// Where the change happens.
+  public var z: Double
+}
+
 /// Places on a track are along it: `z` is how far, and `x` how far to the right of its middle. A bend
 /// changes where that is in the world, which is for the drawing to know.
 public struct Track: Equatable, Sendable {
   /// In order, from the start and forward.
   public var floors: [Box]
   public var bends: [Bend] = []
+  public var fork: Fork?
+  /// For each floor, the wind in the jump from it: metres a second to the right.
+  public var winds: [Double] = []
   public var length: Double
 
   public init(floors: [Box], length: Double) {
@@ -46,13 +73,18 @@ public struct Track: Equatable, Sendable {
   }
 
   /// A track of its own for each seed, and always the same one for the same seed. It gets harder
-  /// towards the end, and can always be finished without a double jump.
-  public init(seed: UInt64) {
+  /// towards the end, and can always be finished without what a way down can give. `taken` is not
+  /// offered again.
+  public init(seed: UInt64, without taken: Set<Change> = []) {
     var random = SeededRandom(state: seed)
     var maker = Maker()
     maker.add(length: 80, gap: 0, width: 8)
 
+    let offers = Change.allCases.filter { !taken.contains($0) }.shuffled(using: &random)
     while maker.z < 1050 {
+      if maker.fork == nil, maker.z > 350, offers.count > 1 {
+        maker.addFork(left: offers[0], right: offers[1])
+      }
       let hard = maker.z / 1050
       let isNarrow = hard > 0.4 && Int.random(in: 0..<4, using: &random) == 0
       let isStaircase = !isNarrow && Int.random(in: 0..<4, using: &random) == 0
@@ -68,7 +100,7 @@ public struct Track: Equatable, Sendable {
             width: 6 - 3 * hard)
         }
       }
-      // Long and in the middle: a rest, and where the kart is put back after a fall.
+      // Long and in the middle: a rest, and where the sled is put back after a fall.
       // Most of them bend, with a straight part before the next jump.
       let bends = maker.bends.isEmpty || Int.random(in: 0..<4, using: &random) > 0
       let bend = bends ? Double.random(in: 35...50, using: &random) : 0
@@ -86,15 +118,38 @@ public struct Track: Equatable, Sendable {
     maker.add(length: 90, gap: 11, width: 7)
     self.init(floors: maker.floors, length: maker.z - 40)
     bends = maker.bends
+    fork = maker.fork
+    winds = floors.map { floor in
+      let hard = min(1, floor.end / 1050)
+      let isCalm = floor.end < 150 || Int.random(in: 0..<3, using: &random) == 0
+      let strength = isCalm ? 0 : Double.random(in: 1...(2 + 2 * hard), using: &random)
+      return Bool.random(using: &random) ? strength : -strength
+    }
   }
 
   private struct Maker {
     var floors: [Box] = []
     var bends: [Bend] = []
+    var fork: Fork?
     /// How far the track has turned from where it started, in radians.
     var heading = 0.0
     var z = 0.0
     var top = 0.0
+
+    /// A wide floor to choose from, the two ways, and a wide floor where they meet.
+    mutating func addFork(left: Change, right: Change) {
+      add(length: 55, gap: 9, width: 8)
+      let start = z + 9
+      for x in [-3.5, 3.5] {
+        floors.append(Box(centre: [x, top - 0.5, start + 15], size: [5, 1, 30]))
+      }
+      z = start + 30
+      fork = Fork(
+        left: left, right: right, leftFloor: floors.count - 2, rightFloor: floors.count - 1,
+        z: start + 15)
+      floors.append(Box(centre: [0, top - 0.5, z + 9 + 25], size: [9, 1, 50]))
+      z += 59
+    }
 
     mutating func add(_ bend: Bend) {
       bends.append(bend)
@@ -113,7 +168,7 @@ public struct Track: Equatable, Sendable {
         / Feel.gravity
       // Long enough to land on after a jump from the very edge, and to jump again.
       let length = max(length, reach - gap + 1)
-      // Not more to the side than the kart can turn in the air.
+      // Not more to the side than the sled can turn in the air.
       let last = floors.last?.centre.x ?? 0
       let x = max(last - 3.5, min(last + 3.5, x))
       z += gap

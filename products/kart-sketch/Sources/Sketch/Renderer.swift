@@ -19,6 +19,7 @@ private let shader = """
     float4 ambient;
     float4 zenith;
     float4 horizon;
+    float4 worldUp;  // The mountain is drawn flat, and the sky is tilted instead
   };
   // centre.w: grey, size.w: light of its own, turn: cosine and sine of how far it is turned
   struct Box { float4 centre; float4 size; float4 turn; };
@@ -31,10 +32,12 @@ private let shader = """
   }
 
   static float3 sky(float3 ray, constant Scene &scene) {
-    float3 colour = mix(scene.horizon.rgb, scene.zenith.rgb, sqrt(saturate(ray.y)));
-    colour *= mix(1.0, 0.45, saturate(-ray.y * 3));
+    float height = dot(ray, scene.worldUp.xyz);
+    float3 colour = mix(scene.horizon.rgb, scene.zenith.rgb, sqrt(saturate(height)));
+    // The valley below, in haze.
+    colour *= mix(1.0, 0.6, saturate(-height * 1.5));
     float near = saturate(dot(ray, scene.sun.xyz));
-    float above = smoothstep(-0.01, 0.01, ray.y);
+    float above = smoothstep(-0.01, 0.01, height);
     colour += scene.light.rgb * pow(near, 60.0) * 0.4;
     colour += scene.light.rgb * smoothstep(0.9990, 0.9994, near) * 4 * above;
     return colour;
@@ -134,6 +137,7 @@ private struct Scene {
   var ambient: SIMD4<Float>
   var zenith: SIMD4<Float>
   var horizon: SIMD4<Float>
+  var worldUp: SIMD4<Float>
 }
 
 /// The same layout as `Box` in the shader.
@@ -148,6 +152,16 @@ private struct DrawnBox {
     turn = [cos(heading), sin(heading), 0, 0]
     size = SIMD4(SIMD3<Float>(box.size), glow)
   }
+}
+
+/// A number from 0 to 1 that is always the same for the same place.
+private func scatter(_ index: Int, _ salt: Int) -> Double {
+  wrap(sin(Double(index) * 12.9898 + Double(salt) * 78.233) * 43758.5453, 1)
+}
+
+/// Like the remainder, but never below 0.
+private func wrap(_ value: Double, _ size: Double) -> Double {
+  value - (value / size).rounded(.down) * size
 }
 
 /// Where the track goes in the world, with a point for each metre.
@@ -212,13 +226,15 @@ private func part(of floor: Box, from start: Double, to end: Double) -> Box {
 @MainActor
 final class Renderer: NSObject, MTKViewDelegate {
   var input = Input()
-  /// Called for every frame, to show the state of the kart.
+  /// Called for every frame, to show the state of the sled.
   var show: (Game, UInt64, Date, Light) -> Void = { _, _, _, _ in }
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
 
   private static let framesAtOnce = 3
-  private static let mostBoxes = 256
+  private static let mostBoxes = 512
+  /// How steep the mountain is, in radians.
+  private static let slope: Float = 0.2
 
   /// Shown on the screen, so that a track can be talked about.
   private(set) var seed: UInt64
@@ -228,6 +244,9 @@ final class Renderer: NSObject, MTKViewDelegate {
   private var lastTime = CACurrentMediaTime()
   /// Where the camera is on the track: across and up.
   private var eye = SIMD2<Double>(0, 5)
+  /// Seconds since the start, and how far the wind has moved the snow in the air.
+  private var clock = 0.0
+  private var drift = 0.0
 
   private let place: Place = {
     let zone = TimeZone.current
@@ -318,16 +337,12 @@ final class Renderer: NSObject, MTKViewDelegate {
   private static let boxesStart = 256
 
   func restart() {
-    let hadDoubleJump = game.hasDoubleJump
+    // What was given and taken lasts until a run is over.
+    let changes = game.status == .finished ? game.changes : []
     seed = .random(in: 1...9999)
-    game = Game(track: Track(seed: seed))
+    game = Game(track: Track(seed: seed, without: changes), changes: changes)
     path = Path(game.track)
     floors = pieces(of: game.track)
-    game.hasDoubleJump = hadDoubleJump
-  }
-
-  func toggleDoubleJump() {
-    game.hasDoubleJump.toggle()
   }
 
   func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
@@ -386,44 +401,120 @@ final class Renderer: NSObject, MTKViewDelegate {
     depthTexture = texture
   }
 
+  /// The bathtub on skis, without what has been lost.
+  private func contraption() -> [(box: Box, grey: Float)] {
+    let changes = game.changes
+    var parts: [(at: SIMD3<Double>, size: SIMD3<Double>, grey: Float)] = [
+      ([0, 0.55, 0], [1.2, 0.7, 1.8], 0.04), ([0, 1.15, -0.1], [0.5, 0.6, 0.5], 0.3),
+      ([0.55, 0.06, 0.1], [0.2, 0.12, 2.6], 0.1),
+    ]
+    if !changes.contains(.noSki) { parts.append(([-0.55, 0.06, 0.1], [0.2, 0.12, 2.6], 0.1)) }
+    if !changes.contains(.noBallast) { parts.append(([0, 0.6, -1.15], [0.9, 0.6, 0.5], 0.15)) }
+    if changes.contains(.feather) { parts.append(([0.3, 1.8, -0.2], [0.08, 0.8, 0.25], 0.9)) }
+    if changes.contains(.sail) { parts.append(([0, 1.9, 0.6], [1.5, 1, 0.06], 0.6)) }
+    return parts.map { (Box(centre: game.sled + $0.at, size: $0.size), $0.grey) }
+  }
+
+  /// Points the way the wind blows, and is longer in more wind.
+  private func flag(on floor: Box, wind: Double) -> [Box] {
+    let x = floor.centre.x + floor.size.x / 2 - 0.1
+    let length = abs(wind) * 0.4
+    let flutter = sin(clock * 9 + floor.end) * 0.06
+    let z = floor.end - 0.2
+    return [
+      Box(centre: [x, floor.top + 1.1, z], size: [0.08, 2.2, 0.08]),
+      Box(
+        centre: [x + (wind > 0 ? 1 : -1) * length / 2, floor.top + 1.9 + flutter, z],
+        size: [length, 0.5, 0.05]),
+    ]
+  }
+
+  /// Lumps of snow that roll. Low, so that they never hide the sled from the camera behind.
+  private func avalanche() -> [Box] {
+    let floor = game.track.floors.last { $0.start <= game.avalanche } ?? game.track.floors[0]
+    return (0..<40).map { index in
+      let one = scatter(index, 1)
+      let two = scatter(index, 2)
+      let size = 0.8 + 1.4 * scatter(index, 3)
+      let roll = abs(sin(clock * (4 + 3 * one) + two * 6))
+      return Box(
+        centre: [(one - 0.5) * 12, floor.top + 0.2 + roll * 0.7, game.avalanche - size / 2 - two * 9],
+        size: [size, size, size])
+    }
+  }
+
+  /// Snow in the air around the camera. It stays in place along the track, and drifts with the wind.
+  private func snow() -> [Box] {
+    let area = SIMD3(26.0, 11.0, 45.0)
+    return (0..<220).map { index in
+      let x = wrap(scatter(index, 4) * area.x + drift, area.x) - area.x / 2
+      let y = wrap(scatter(index, 5) * area.y - clock * 1.2, area.y)
+      let z = game.sled.z - 6 + wrap(scatter(index, 6) * area.z - game.sled.z, area.z)
+      let size = 0.04 + 0.04 * scatter(index, 7)
+      return Box(centre: [x, eye.y - 6 + y, z], size: [size, size, size])
+    }
+  }
+
   /// Writes the scene and the boxes, and returns how many boxes there are.
   private func fill(
     _ buffer: any MTLBuffer, view: MTKView, time: Float, sun: Sun, light: Light
   ) -> Int {
-    let size = Game.kartSize
-    var kart = Box(centre: game.kart, size: size)
-    kart.centre.y += size.y / 2
-    let floor = game.track.floors.last { $0.start <= game.chaser } ?? game.track.floors[0]
-    // Low, so that it never hides the kart from the camera behind.
-    let chaser = Box(centre: [floor.centre.x, floor.top + 0.5, game.chaser - 0.5], size: [8, 1, 1])
+    let size = Game.sledSize
+    clock += Double(time)
+    drift += game.wind * Double(time) * 2
+    let isNear = { (z: Double) in z > self.game.sled.z - 30 && z < self.game.sled.z + 250 }
+    // Both shine by themselves in the dark, so that they are never lost against the snow.
+    let dark = Float(max(0, min(1, (4 - sun.altitude) / 10)))
 
-    // Only what is near, since each pixel looks through all of them for its shadow.
+    // Only what is near casts a shadow, since each pixel looks through all of it.
     var boxes =
       floors
-      .filter { $0.end > game.kart.z - 30 && $0.start < game.kart.z + 250 }
-      .map { DrawnBox($0, on: path, grey: 0.7) }
-    // A shadow straight below, which shows where the kart will land.
+      .filter { $0.end > game.sled.z - 30 && $0.start < game.sled.z + 250 }
+      .map { floor in
+        // Drawn deep, as a cliff.
+        var cliff = floor
+        cliff.size.y = 7
+        cliff.centre.y = floor.top - 3.5
+        return DrawnBox(cliff, on: path, grey: 0.88)
+      }
+    boxes += contraption().map { DrawnBox($0.box, on: path, grey: $0.grey, glow: 0.5 * dark) }
+    let shading = boxes.count
+
+    // A shadow straight below, which shows where the sled will land.
     let below = game.track.floors.last {
-      $0.start <= game.kart.z && $0.end >= game.kart.z && $0.top <= game.kart.y
-        && abs($0.centre.x - game.kart.x) <= $0.size.x / 2
+      $0.start <= game.sled.z && $0.end >= game.sled.z && $0.top <= game.sled.y
+        && abs($0.centre.x - game.sled.x) <= $0.size.x / 2
     }
     if let below {
-      let centre = SIMD3(game.kart.x, below.top + 0.02, game.kart.z)
-      boxes.append(DrawnBox(Box(centre: centre, size: [size.x, 0.04, size.z]), on: path, grey: 0.3))
+      let centre = SIMD3(game.sled.x, below.top + 0.02, game.sled.z)
+      boxes.append(
+        DrawnBox(Box(centre: centre, size: [size.x, 0.04, size.z]), on: path, grey: 0.3))
     }
-    // Both shine by themselves in the dark, so that they are never lost against the sky.
-    let dark = Float(max(0, min(1, (4 - sun.altitude) / 10)))
-    boxes += [
-      DrawnBox(kart, on: path, grey: 0.03, glow: 0.6 * dark), DrawnBox(chaser, on: path, grey: 0.1, glow: 0.3 * dark),
-    ]
+    for (floor, wind) in zip(game.track.floors, game.track.winds) where wind != 0 && isNear(floor.end) {
+      boxes += flag(on: floor, wind: wind).map { DrawnBox($0, on: path, grey: 0.08) }
+    }
+    if let fork = game.nextFork {
+      for (index, change) in [(fork.leftFloor, fork.left), (fork.rightFloor, fork.right)] {
+        let floor = game.track.floors[index]
+        let centre = SIMD3(floor.centre.x * 1.9, floor.top + 2, floor.start + 1)
+        // White gives, and black takes.
+        boxes.append(
+          DrawnBox(
+            Box(centre: centre, size: [1.6, 1.6, 0.3]), on: path, grey: change.isLoss ? 0.02 : 1,
+            glow: change.isLoss ? 0 : 0.4))
+      }
+    }
+    boxes += avalanche().map { DrawnBox($0, on: path, grey: 0.95, glow: 0.12 * dark) }
+    boxes += snow().map { DrawnBox($0, on: path, grey: 1, glow: 0.25) }
+    boxes = Array(boxes.prefix(Self.mostBoxes))
     buffer.contents().advanced(by: Self.boxesStart)
       .copyMemory(from: boxes, byteCount: boxes.count * MemoryLayout<DrawnBox>.stride)
 
-    let at = game.kart
+    let at = game.sled
     let follow = Double(1 - exp(-8 * time))
     self.eye.x += (at.x * 0.7 - self.eye.x) * follow
     self.eye.y += (at.y + 5 - self.eye.y) * follow
-    // Both follow the track, so the camera turns into a bend ahead of the kart.
+    // Both follow the track, so the camera turns into a bend ahead of the sled.
     let eye = path.place([self.eye.x, self.eye.y, at.z - 7])
     let target = path.place([self.eye.x, self.eye.y - 4, at.z + 12])
     let shape = Float(view.drawableSize.width / max(view.drawableSize.height, 1))
@@ -433,14 +524,18 @@ final class Renderer: NSObject, MTKViewDelegate {
     // The track starts to the south, so the sun rises on the left and is ahead in the middle of the day.
     let altitude = Float(sun.altitude) * .pi / 180
     let azimuth = Float(sun.azimuth) * .pi / 180
-    let towards = SIMD3(
+    let level = SIMD3(
       -sin(azimuth) * cos(altitude), sin(altitude), -cos(azimuth) * cos(altitude))
+    let towards = SIMD3(
+      level.x, level.y * cos(Self.slope) + level.z * sin(Self.slope),
+      level.z * cos(Self.slope) - level.y * sin(Self.slope))
     var scene = Scene(
       camera: perspective(shape: shape) * look(from: eye, to: target),
-      eye: SIMD4(eye, Float(boxes.count)), right: SIMD4(right, half * shape),
+      eye: SIMD4(eye, Float(shading)), right: SIMD4(right, half * shape),
       up: SIMD4(cross(forward, right), half), forward: SIMD4(forward, 0), sun: SIMD4(towards, 0),
       light: SIMD4(light.sun, 0), ambient: SIMD4(light.ambient, 0),
-      zenith: SIMD4(light.zenith, 0), horizon: SIMD4(light.horizon, 0))
+      zenith: SIMD4(light.zenith, 0), horizon: SIMD4(light.horizon, 0),
+      worldUp: [0, cos(Self.slope), -sin(Self.slope), 0])
     buffer.contents().copyMemory(from: &scene, byteCount: MemoryLayout<Scene>.size)
     return boxes.count
   }

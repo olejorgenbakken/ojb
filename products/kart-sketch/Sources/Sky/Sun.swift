@@ -111,9 +111,8 @@ public struct Light: Equatable, Sendable {
     self.sun = sun
   }
 
-  /// Whether text on the sky has to be light. The text is about halfway up the visible sky.
+  /// Whether text on the sky has to be light. The text is about where the sky meets the mountain.
   public var isDark: Bool {
-    let sky = (zenith + horizon) / 2
-    return (sky * [0.2126, 0.7152, 0.0722]).sum() < 0.18
+    (horizon * [0.2126, 0.7152, 0.0722]).sum() < 0.2
   }
 }

@@ -5,16 +5,25 @@ enum Feel {
   static let sideSpeed = 10.0
   /// How much of the sideways speed each lost part takes.
   static let sideLoss = 0.15
+  /// The sled always turns faster than the wind can push it.
+  static let leastSteering = 0.6
+  static let strongestWind = 5.0
   static let jump = 14.0
-  /// How much faster upwards the kart jumps for each lost part.
+  /// How much faster upwards the sled jumps for each lost part.
   static let jumpGain = 1.0
-  /// The second jump, in the air.
+  /// The second jump, in the air, and the same without a ski.
   static let secondJump = 12.0
+  static let secondJumpWithoutSki = 15.0
+  static let steeringWithoutSki = 0.75
+  static let jumpWithoutSki = 2.0
+  /// What is left of gravity on the way down with a sail, and the same without ballast.
+  static let sailGravity = 0.6
+  static let sailGravityWithoutBallast = 0.4
   static let gravity = 40.0
   static let speedAfterEdge = 8.0
-  /// The kart is put back on the last floor that is at least this long, so it can get up to speed.
+  /// The sled is put back on the last floor that is at least this long, so it can get up to speed.
   static let checkpointLength = 40.0
-  /// How fast a bend pulls the kart outwards, for each metre a second and for how sharp it is.
+  /// How fast a bend pulls the sled outwards, for each metre a second and for how sharp it is.
   static let pull = 5.0
   /// The most speed the inside of a bend gives, how fast it comes, and how fast it goes again.
   static let extraSpeed = 5.0
@@ -24,7 +33,7 @@ enum Feel {
   static let outsideSpeed = 18.0
   static let outsideLoss = 10.0
   static let fallDepth = 10.0
-  static let chaserSpeed = 23.0
+  static let avalancheSpeed = 23.0
   static let lead = 30.0
   static let parts = 4
 }
@@ -45,20 +54,20 @@ public enum Status: Sendable {
 }
 
 public struct Game: Equatable, Sendable {
-  public static let kartSize: SIMD3<Double> = [1.6, 1, 2.4]
+  public static let sledSize: SIMD3<Double> = [1.6, 1, 2.4]
   private static let step = 1.0 / 120
 
   public private(set) var track: Track
-  /// The middle of the kart's underside.
-  public private(set) var kart: SIMD3<Double> = [0, 0, 0]
+  /// The middle of the sled's underside.
+  public private(set) var sled: SIMD3<Double> = [0, 0, 0]
   public private(set) var speed = 0.0
   public private(set) var parts = Feel.parts
-  /// How far along the track the chaser is.
-  public private(set) var chaser = -Feel.lead
+  /// How far along the track the avalanche is.
+  public private(set) var avalanche = -Feel.lead
   public private(set) var status = Status.driving
 
-  /// Bought in the workshop in the real game. Here it is turned on and off.
-  public var hasDoubleJump = false
+  /// What the ways down have given and taken so far in the run.
+  public internal(set) var changes: Set<Change>
 
   private var climb = 0.0
   private var isOnFloor = true
@@ -67,16 +76,34 @@ public struct Game: Equatable, Sendable {
   private var lastFloor = 0
   private var checkpoint = 0
   private var unspent = 0.0
+  private var hasPassedFork = false
 
-  public init(track: Track) {
+  public init(track: Track, changes: Set<Change> = []) {
     self.track = track
+    self.changes = changes
   }
 
   private var lost: Double { Double(Feel.parts - parts) }
-  private var jumpSpeed: Double { Feel.jump + Feel.jumpGain * lost }
+  private var jumpSpeed: Double {
+    Feel.jump + Feel.jumpGain * lost + (changes.contains(.noSki) ? Feel.jumpWithoutSki : 0)
+  }
+  private var acceleration: Double {
+    Feel.acceleration * (changes.contains(.noBallast) ? 2 : 1)
+  }
 
-  /// How well the kart turns, from 0 to 1.
-  public var steering: Double { 1 - Feel.sideLoss * lost }
+  /// How the wind pushes in the next jump, or in this one: metres a second to the right.
+  public var wind: Double {
+    guard track.winds.indices.contains(lastFloor) else { return 0 }
+    let wind = track.winds[lastFloor] * (changes.contains(.noBallast) ? 2 : 1)
+    return max(-Feel.strongestWind, min(Feel.strongestWind, wind))
+  }
+
+  /// How well the sled turns, from 0 to 1.
+  public var steering: Double {
+    max(
+      Feel.leastSteering,
+      (1 - Feel.sideLoss * lost) * (changes.contains(.noSki) ? Feel.steeringWithoutSki : 1))
+  }
   /// How high one jump is, in metres.
   public var jumpHeight: Double { jumpSpeed * jumpSpeed / (2 * Feel.gravity) }
 
@@ -98,8 +125,8 @@ public struct Game: Equatable, Sendable {
       if isOnFloor {
         climb = jumpSpeed
         isOnFloor = false
-      } else if hasDoubleJump, secondJumpIsLeft {
-        climb = Feel.secondJump
+      } else if changes.contains(.feather), secondJumpIsLeft {
+        climb = changes.contains(.noSki) ? Feel.secondJumpWithoutSki : Feel.secondJump
         secondJumpIsLeft = false
       }
     }
@@ -112,64 +139,77 @@ public struct Game: Equatable, Sendable {
     case .outside where speed > Feel.outsideSpeed:
       speed = max(Feel.outsideSpeed, speed - Feel.outsideLoss * time)
     case .outside:
-      speed = min(Feel.outsideSpeed, speed + Feel.acceleration * time)
+      speed = min(Feel.outsideSpeed, speed + acceleration * time)
     default:
       speed =
         speed > Feel.topSpeed
         ? max(Feel.topSpeed, speed - Feel.extraLoss * time)
-        : min(Feel.topSpeed, speed + Feel.acceleration * time)
+        : min(Feel.topSpeed, speed + acceleration * time)
     }
-    climb -= Feel.gravity * time
-    let before = kart.y
+    var gravity = Feel.gravity
+    if input.jump, climb < 0, !isOnFloor, changes.contains(.sail) {
+      gravity *=
+        changes.contains(.noBallast) ? Feel.sailGravityWithoutBallast : Feel.sailGravity
+    }
+    climb -= gravity * time
+    if !isOnFloor { sled.x += wind * time }
+    let before = sled.y
     let steer = max(-1, min(1, input.steer))
-    kart.x += steer * Feel.sideSpeed * steering * time
-    kart.y += climb * time
+    sled.x += steer * Feel.sideSpeed * steering * time
+    sled.y += climb * time
     if side != nil {
       // A bend has no edge to fall off.
       let floor = track.floors[lastFloor]
-      kart.x -= Feel.pull * track.curvature(at: kart.z) * speed * time
+      sled.x -= Feel.pull * track.curvature(at: sled.z) * speed * time
       let edge = floor.size.x / 2 - 0.3
-      kart.x = max(floor.centre.x - edge, min(floor.centre.x + edge, kart.x))
+      sled.x = max(floor.centre.x - edge, min(floor.centre.x + edge, sled.x))
     }
-    kart.z += speed * time
+    sled.z += speed * time
 
     land(from: before)
-    if kart.y < track.floors[lastFloor].top - Feel.fallDepth { putBack() }
+    if sled.y < track.floors[lastFloor].top - Feel.fallDepth { putBack() }
 
-    chaser += Feel.chaserSpeed * time
+    avalanche += Feel.avalancheSpeed * time
     // Not while falling, so that a fall costs one part at the most.
-    if chaser >= kart.z, kart.y >= track.floors[lastFloor].top { tearOffPart() }
-    if status == .driving, kart.z >= track.length { status = .finished }
+    if avalanche >= sled.z, sled.y >= track.floors[lastFloor].top { tearOffPart() }
+    if let fork = track.fork, !hasPassedFork, isOnFloor, sled.z >= fork.z {
+      hasPassedFork = true
+      changes.insert(sled.x < 0 ? fork.left : fork.right)
+    }
+    if status == .driving, sled.z >= track.length { status = .finished }
   }
+
+  /// The fork that is still ahead, if there is one.
+  public var nextFork: Fork? { hasPassedFork ? nil : track.fork }
 
   private enum Side {
     case inside, middle, outside
   }
 
-  /// Which third of the floor the kart is on in a bend, and nothing when it is not in one.
+  /// Which third of the floor the sled is on in a bend, and nothing when it is not in one.
   private var sideInBend: Side? {
-    let curvature = track.curvature(at: kart.z)
+    let curvature = track.curvature(at: sled.z)
     guard isOnFloor, curvature != 0 else { return nil }
     let floor = track.floors[lastFloor]
-    let inwards = (kart.x - floor.centre.x) * (curvature > 0 ? 1 : -1)
+    let inwards = (sled.x - floor.centre.x) * (curvature > 0 ? 1 : -1)
     if inwards > floor.size.x / 6 { return .inside }
     return inwards < -floor.size.x / 6 ? .outside : .middle
   }
 
-  /// Puts the kart at the start of a floor, for the tests.
+  /// Puts the sled at the start of a floor, for the tests.
   mutating func place(on floor: Int) {
     checkpoint = floor
     putBack()
-    chaser = kart.z - 1000
+    avalanche = sled.z - 1000
   }
 
   private mutating func land(from before: Double) {
     isOnFloor = false
-    for (index, floor) in track.floors.enumerated() where isOver(floor) && kart.y <= floor.top {
+    for (index, floor) in track.floors.enumerated() where isOver(floor) && sled.y <= floor.top {
       if before >= floor.top {
         guard climb <= 0 else { continue }
-      } else if kart.y > floor.top - floor.size.y - 1 {
-        // The front of a floor: the kart gets up, but loses speed.
+      } else if sled.y > floor.top - floor.size.y - 1 {
+        // The front of a floor: the sled gets up, but loses speed.
         speed = min(speed, Feel.speedAfterEdge)
       } else {
         continue
@@ -181,7 +221,7 @@ public struct Game: Equatable, Sendable {
   }
 
   private mutating func rest(on box: Box) {
-    kart.y = box.top
+    sled.y = box.top
     climb = 0
     isOnFloor = true
     secondJumpIsLeft = true
@@ -190,7 +230,7 @@ public struct Game: Equatable, Sendable {
   private mutating func putBack() {
     lastFloor = checkpoint
     let floor = track.floors[checkpoint]
-    kart = [floor.centre.x, floor.top, max(floor.start + 1, 0)]
+    sled = [floor.centre.x, floor.top, max(floor.start + 1, 0)]
     speed = 0
     rest(on: floor)
   }
@@ -200,11 +240,11 @@ public struct Game: Equatable, Sendable {
     if parts == 0 {
       status = .over
     } else {
-      chaser = kart.z - Feel.lead
+      avalanche = sled.z - Feel.lead
     }
   }
 
   private func isOver(_ box: Box) -> Bool {
-    abs(box.centre.x - kart.x) <= box.size.x / 2 && kart.z >= box.start && kart.z <= box.end
+    abs(box.centre.x - sled.x) <= box.size.x / 2 && sled.z >= box.start && sled.z <= box.end
   }
 }
