@@ -113,11 +113,37 @@ private func food(_ id: String, _ iron: Double? = nil, kcal: Double = 100) -> Ed
     diary.set(bread.portions, for: bread)
     #expect(diary.servings.isEmpty)
   }
+  @Test func favouriteUsesAnExplicitServing() {
+    var diary = Diary()
+    #expect(diary.favouritePortion(of: bread)?.grams == 80)
+    var noPortion = bread
+    noPortion.portions = [.init(name: "package", grams: 400)]
+    #expect(diary.favouritePortion(of: noPortion) == nil)
+    diary.set([.init(name: "slice", grams: 55)], for: noPortion)
+    #expect(diary.favouritePortion(of: noPortion)?.grams == 55)
+    diary.set(noPortion.portions + [.init(name: "my bowl", grams: 120)], for: noPortion)
+    #expect(diary.favouritePortion(of: noPortion)?.grams == 120)
+    diary.set([.init(name: "package", grams: 400)], for: noPortion)
+    #expect(diary.favouritePortion(of: noPortion) == nil)
+    diary.set(
+      [.init(name: "portion", grams: 90), .init(name: "my bowl", grams: 120)], for: bread)
+    #expect(diary.favouritePortion(of: bread)?.grams == 90)
+  }
+  @Test func waterWithEnergyIsNotPlainWater() {
+    var water = Edible(id: "water", name: "Water", per100: Nutrients(), kind: "water")
+    #expect(water.isPlainWater)
+    water.per100.kcal = 20
+    #expect(!water.isPlainWater)
+    water.kind = nil
+    water.per100.kcal = 0
+    #expect(!water.isPlainWater)
+  }
   @Test func aCorrectionReachesSavedMealsAndGivesTheOldBites() {
     var diary = Diary()
     diary.log(Bite(bread, 40, at: now))
     diary.log(Bite(food("b"), 40, at: now))
     diary.set([.init(name: "thick slice", grams: 55)], for: bread)
+    diary.favourites = [bread.id]
     diary.save(Dish(name: "Toast", bites: [Bite(bread, 40, at: now)]))
     var new = bread
     new.id = "own:1"
@@ -127,6 +153,20 @@ private func food(_ id: String, _ iron: Double? = nil, kcal: Double = 100) -> Ed
     #expect(diary.bites.allSatisfy { $0.food.per100.kcal != 230 })
     #expect(diary.dishes[0].bites[0].food == new)
     #expect(diary.portions(of: new).map(\.name) == ["thick slice"])
+    #expect(diary.favourites == [new.id])
+  }
+  @Test func waterAndFavouritesSurviveSavingWithoutEnteringMeals() throws {
+    var diary = Diary()
+    diary.water = [.init(at: now, ml: 250)]
+    diary.waterAmount = 250
+    diary.favourites = [bread.id]
+    let restored = try JSONDecoder().decode(Diary.self, from: JSONEncoder().encode(diary.kept))
+    #expect(restored.water == diary.water)
+    #expect(restored.waterAmount == 250 && restored.favourites == [bread.id])
+    #expect(restored.water(on: now).map(\.ml) == [250])
+    #expect(restored.water(on: now - 2 * Diary.day).isEmpty)
+    #expect(!restored.isBegun && restored.bites.isEmpty)
+    #expect(restored.apart.water.isEmpty && restored.apart.favourites.isEmpty)
   }
   @Test func aSavedMealIsKnownByItsFoodsAndServedInParts() {
     var diary = Diary()
@@ -202,6 +242,7 @@ private func food(_ id: String, _ iron: Double? = nil, kcal: Double = 100) -> Ed
     let old = #"{"person":{},"bites":[],"weighings":[],"foods":[],"shifts":[]}"#
     let diary = try JSONDecoder().decode(Diary.self, from: Data(old.utf8))
     #expect(diary.dishes.isEmpty && diary.servings.isEmpty)
+    #expect(diary.water.isEmpty && diary.waterAmount == nil && diary.favourites.isEmpty)
     #expect(try JSONDecoder().decode(Diary.self, from: JSONEncoder().encode(diary)) == diary)
   }
 }

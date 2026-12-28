@@ -41,6 +41,9 @@ struct AddFood: View {
   @State private var packageSearch = false
   @State private var added: [Bite] = []
   @State private var previousDish: (id: UUID, last: [UUID]?)?
+  @State private var favouriteFood: Edible?
+  @State private var favouriteGrams = ""
+  @State private var favouriteChange: (food: Edible, wasFavourite: Bool)?
   var body: some View {
     let found = kitchen.find(search, package: packageSearch)
     let code = search.filter { !$0.isWhitespace }
@@ -53,6 +56,25 @@ struct AddFood: View {
         } else {
           if looking { ProgressView("Looking it up").frame(maxWidth: .infinity) }
           if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill") }
+          if let problem = kitchen.problem {
+            Label(problem, systemImage: "exclamationmark.triangle.fill")
+          }
+          if let change = favouriteChange {
+            Section {
+              LabeledContent(change.wasFavourite ? "Favourite removed" : "Favourite added") {
+                Button("Undo") {
+                  if change.wasFavourite {
+                    kitchen.favourite(change.food)
+                  } else {
+                    kitchen.unfavourite(change.food)
+                  }
+                  if kitchen.diary.favourites.contains(change.food.id) == change.wasFavourite {
+                    favouriteChange = nil
+                  }
+                }
+              }
+            }
+          }
           if !added.isEmpty {
             Section {
               HStack {
@@ -91,15 +113,7 @@ struct AddFood: View {
                   .foregroundStyle(.secondary)
               }
               ForEach(found) { food in
-                row(food, kitchen.diary.grams(of: food)).swipeActions {
-                  if food.source != .table,
-                    kitchen.diary.foods.contains(where: { $0.id == food.id })
-                  {
-                    Button("Remove", systemImage: "trash", role: .destructive) {
-                      withAnimation { kitchen.forget(food) }
-                    }
-                  }
-                }
+                row(food, kitchen.diary.grams(of: food))
               }
             }
           }
@@ -165,6 +179,31 @@ struct AddFood: View {
             self.page = .amount(food)
           }
         }
+      }
+      .alert(
+        "Serving for favourite",
+        isPresented: Binding(
+          get: { favouriteFood != nil },
+          set: { if !$0 { favouriteFood = nil } }
+        ),
+        presenting: favouriteFood
+      ) { food in
+        TextField("Grams", text: $favouriteGrams).keyboardType(.decimalPad)
+        Button("Cancel", role: .cancel) {}
+        Button("Save") {
+          if let grams = Double(favouriteGrams.replacingOccurrences(of: ",", with: ".")),
+            grams.isFinite, grams > 0
+          {
+            kitchen.favourite(food, portion: .init(name: "portion", grams: grams))
+            if kitchen.diary.favourites.contains(food.id) {
+              favouriteChange = (food, false)
+            }
+          } else {
+            problem = "Serving was not saved. Enter a weight greater than zero."
+          }
+        }
+      } message: { food in
+        Text("Enter the weight of one serving of \(food.name) in grams.")
       }
       .onAppear {
         if start == .scan { page = .scan }
@@ -260,6 +299,20 @@ struct AddFood: View {
       }
     }
   }
+  private func toggleFavourite(_ food: Edible) {
+    if kitchen.diary.favourites.contains(food.id) {
+      kitchen.unfavourite(food)
+      if !kitchen.diary.favourites.contains(food.id) { favouriteChange = (food, true) }
+    } else if food.isPlainWater {
+      kitchen.favourite(food)
+    } else if kitchen.diary.favouritePortion(of: food) != nil {
+      kitchen.favourite(food)
+      if kitchen.diary.favourites.contains(food.id) { favouriteChange = (food, false) }
+    } else {
+      favouriteGrams = ""
+      favouriteFood = food
+    }
+  }
   private func row(_ food: Edible, _ grams: Double) -> some View {
     let previous = kitchen.diary.bites.last {
       $0.food.id == food.id && !$0.isGone && $0.at <= .now
@@ -301,6 +354,24 @@ struct AddFood: View {
           }
         }.tint(.food)
       }
+    }
+    .swipeActions {
+      Button(
+        kitchen.diary.favourites.contains(food.id) ? "Remove favourite" : "Favourite",
+        systemImage: kitchen.diary.favourites.contains(food.id) ? "star.slash" : "star"
+      ) {
+        toggleFavourite(food)
+      }.tint(.food)
+      if food.source != .table, kitchen.diary.foods.contains(where: { $0.id == food.id }) {
+        Button("Remove", systemImage: "trash", role: .destructive) {
+          withAnimation { kitchen.forget(food) }
+        }
+      }
+    }
+    .accessibilityAction(
+      named: Text(kitchen.diary.favourites.contains(food.id) ? "Remove favourite" : "Favourite")
+    ) {
+      toggleFavourite(food)
     }
   }
   private func meal(_ plate: Serving, name: String, lastTime: Bool = false) -> some View {

@@ -40,6 +40,9 @@ been verified on physical devices.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
+On Food, water is logged with one tap after choosing an amount. Foods can be made favourites by
+swiping them in Add food, then logged in one tap using their serving. Water logged under Water is
+kept on the phone and in its backup, not sent to Health or the watch.
 The Add Food shortcut opens food search; the amount is reviewed before logging.
 
 ## What is left
@@ -64,8 +67,6 @@ As of 28 December 2026. Remove a line when it is done.
   known to be free.
 - **EU:** give the answer about being a trader in App Store Connect. It is yes, so an address, a
   telephone number and an e-mail have to be entered, and are shown on the product page.
-- **Quick logging on the watch:** decide if water and one favourite food must be in the first
-  release. Neither is built, and the food log has to be fixed first.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.

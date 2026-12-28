@@ -2,8 +2,15 @@ import Foundation
 
 /// Everything that was eaten and weighed, and the plan for it.
 nonisolated struct Diary: Codable, Hashable, Sendable {
+  struct Water: Codable, Hashable, Identifiable, Sendable {
+    var id = UUID()
+    var at: Date
+    var ml: Int
+  }
   var person = Person()
   var bites: [Bite] = []
+  var water: [Water] = []
+  var waterAmount: Int?
   var weighings: [Weighing] = []
   /// Products that were scanned and foods that were typed in.
   var foods: [Edible] = []
@@ -11,6 +18,7 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   var dishes: [Dish] = []
   /// One's own serving sizes, by the food's id.
   var servings: [String: [Edible.Portion]] = [:]
+  var favourites: [String] = []
   /// The plan as it was accepted. The shifts after it are what the app changed.
   var chosen: FoodPlan?
   var shifts: [Shift] = []
@@ -71,6 +79,9 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   }
   func total(on date: Date) -> Nutrients {
     eaten(on: date).reduce(Nutrients()) { $0 + $1.nutrients }
+  }
+  func water(on date: Date) -> [Water] {
+    water.filter { Calendar.current.isDate($0.at, inSameDayAs: date) }
   }
   /// The days before today that seem to be written down whole. The others are unknown and are left
   /// out, never counted as little food. Two meals and half the energy that is needed: our judgement.
@@ -256,8 +267,11 @@ nonisolated extension Diary {
     }
     self.init(
       person: try read(.person, Person()), bites: try read(.bites, []),
+      water: try read(.water, []),
+      waterAmount: try all.decodeIfPresent(Int.self, forKey: .waterAmount),
       weighings: try read(.weighings, []), foods: try read(.foods, []),
       dishes: try read(.dishes, []), servings: try read(.servings, [:]),
+      favourites: try read(.favourites, []),
       chosen: try all.decodeIfPresent(FoodPlan.self, forKey: .chosen),
       shifts: try read(.shifts, []), aim: try all.decodeIfPresent(Goal.self, forKey: .aim),
       own: try read(.own, [:]))

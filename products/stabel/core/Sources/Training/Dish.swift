@@ -53,6 +53,11 @@ nonisolated extension Diary {
 
   /// The sizes one serving can have: one's own when there are any, or else what the source says.
   func portions(of food: Edible) -> [Edible.Portion] { servings[food.id] ?? food.portions }
+  func favouritePortion(of food: Edible) -> Edible.Portion? {
+    servings[food.id]?.first { $0.name == "portion" && $0.grams > 0 }
+      ?? servings[food.id]?.first { $0.grams > 0 && !food.portions.contains($0) }
+      ?? food.portions.first { $0.name == "portion" && $0.grams > 0 }
+  }
   mutating func set(_ portions: [Edible.Portion], for food: Edible) {
     let good = portions.filter { !$0.name.isEmpty && $0.grams > 0 }
     servings[food.id] = good == food.portions ? nil : good
@@ -79,6 +84,11 @@ nonisolated extension Diary {
     foods.removeAll { $0.id == new.id }
     foods.append(new)
     if new.id != old, let own = servings[old] { servings[new.id] = own }
+    if new.id != old, favourites.contains(old) {
+      favourites = favourites.map { $0 == old ? new.id : $0 }
+      var seen: Set<String> = []
+      favourites = favourites.filter { seen.insert($0).inserted }
+    }
     for (at, dish) in dishes.enumerated() {
       for (place, bite) in dish.bites.enumerated() where bite.food.id == old {
         dishes[at].bites[place].food = new
