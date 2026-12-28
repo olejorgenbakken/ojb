@@ -1,8 +1,11 @@
+import { Title } from "@solidjs/meta";
+
 import { identity } from "../identity";
 
 export default function Home() {
   return (
     <main data-direction-preview>
+      <Title>{`${identity.appName} | Strength training`}</Title>
       <template
         data-direction-contract
         innerHTML={`<!--
