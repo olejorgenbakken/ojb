@@ -232,16 +232,15 @@ private struct SetPage: View {
         }
         Slider(
           value: Binding(get: { Double(store.left ?? 0) }, set: { store.left = Int($0) }),
-          in: 0...4, step: 1,
-          onEditingChanged: { editing in
-            if !editing, store.left == nil { store.left = 0 }
-          }
+          in: 0...4, step: 1
         ) {
           Text("Reps left")
         } minimumValueLabel: {
           Text("0")
         } maximumValueLabel: {
           Text("4+")
+        } onEditingChanged: { editing in
+          if !editing, store.left == nil { store.left = 0 }
         }
         .tint(.brand)
         .accessibilityValue(
