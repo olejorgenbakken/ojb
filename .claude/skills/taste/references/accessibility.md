@@ -26,7 +26,7 @@ and the overlap is worth knowing so it is not accidentally undone:
 | Greyscale only                           | Contrast is a single lightness subtraction — trivially verifiable |
 | Pattern and shape in charts              | Satisfies 1.4.1 Use of Colour outright                            |
 | Red on text and icons only               | Colour is never the sole carrier of meaning                       |
-| `currentColor` focus outline             | 2.4.7 and 2.4.11 satisfied in both modes by construction          |
+| `currentColor` focus outline             | 2.4.7, 1.4.11 and 2.4.13 met, except on a fill with inverted text |
 | No animation                             | 2.3.3 and 2.2.2 satisfied; nothing to pause or disable            |
 | Native popover, dialog, invoker commands | Focus trapping and `Esc` handled by the platform, correctly       |
 | Airy density, 65–70ch measure            | 1.4.12 text spacing passes without adjustment                     |

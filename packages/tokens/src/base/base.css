@@ -170,11 +170,12 @@
   /* --------------------------------------------------------------- focus */
 
   /* The browser does draw a focus ring, and draws it well — but in its own
-     accent colour, which the greyscale palette does not have. currentColor is
-     correct in every context without a per-context value. */
+     accent colour, which the greyscale palette does not have. The ring stands on
+     the page, so a control with a fill and inverted text sets outline-color to
+     --fg. 2px is what WCAG 2.4.13 asks for. */
   :focus-visible {
-    outline: var(--hairline) solid currentColor;
-    outline-offset: var(--hairline);
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
   }
 
   /* --------------------------------------------------- accent removal
