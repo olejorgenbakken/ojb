@@ -55,8 +55,8 @@ new version first, replace the directory and change the commit here.
 
 `references/least-code.md`. The goal is the least code that delivers the
 capability. Before creating a file, module, exported name, generator or script,
-answer these **in the conversation, out loud** — a silent answer is
-indistinguishable from no answer:
+answer these. **Write the answers in the pull request**, one line each for every new
+file that is not a test. A silent answer is indistinguishable from no answer:
 
 1. What breaks if this is not built, and who notices? A consumer that does not
    exist yet is a forecast, not a breakage.
@@ -85,6 +85,9 @@ So when a decision is not written down:
 Anything on it is an open question, not a gap to fill in. Additions made beyond
 the owner's own words are flagged as such wherever they appear; treat those as
 provisional and raise them rather than building on them.
+
+`coordination` puts all that is provisional in a product to the repo owner before each
+release in the App Store. What they do not change then is decided, and the flag goes away.
 
 ## Language
 
@@ -227,6 +230,10 @@ and run logs can be read by anyone.
 - **Nothing personal in any of them**: no address, phone number, crash log, or data from real use. Examples
   and tests use invented data.
 - **A security finding or advice about risk is a message**, not an issue.
+- **No workflow, on any branch, reads a key for a service before `adviser-security` has read the workflow
+  and `adviser-legal` has said yes to the source.** The repo owner keeps many keys in GitHub's secrets. Such
+  a run makes a file for everybody. The key is never in an app, in code, in a log or in a file that is kept,
+  and never fetches anybody's own data.
 
 ### Messages
 
@@ -257,6 +264,9 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
 4. `coordination` turns on auto-merge, and GitHub merges it when `check` is green.
 
 A change to text only, such as docs, is merged by the session that made it.
+
+**A change to advice on health, training or food waits for the answer from `adviser-nutrition`**, also when
+only text is changed.
 
 **A yes is for one commit.** A later one that changes more than text needs a new yes. Merging `main`
 into the branch does not, when there was no conflict.

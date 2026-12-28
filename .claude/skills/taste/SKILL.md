@@ -171,7 +171,7 @@ reasoning.
 - `references/language.md` — English, impersonal voice, error message form, docs and commits
 - `references/stack.md` — modernity policy, Solid, Moon, pnpm, the native-API list
 - `references/code.md` — feature folders, TypeScript flags, typed errors, testing
-- `references/accessibility.md` — AA floor, AAA text contrast, the four verification gates
+- `references/accessibility.md` — AA floor, AAA text contrast, the three verification gates
 - `references/icons-and-imagery.md` — Lucide, pictures in colour, and what a brand needs before it ships
 - `references/cli.md` — text-by-default output, dense help, semantic colour, exit codes
 - `references/api.md` — named subpath exports, strict semver, TSDoc and TypeDoc

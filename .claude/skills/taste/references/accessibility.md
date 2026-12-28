@@ -5,16 +5,18 @@
 - **WCAG 2.2 AA is the floor in every project**, including private ones.
 - **AAA contrast on text**, because the greyscale palette makes AAA cheap to
   reach — so there is no excuse not to.
-- **Four verification gates, all of them:**
+- **Three verification gates, all of them:**
   1. **axe in CI** on every commit
   2. **Keyboard walkthrough** — no flow counts as done until it completes
      without a mouse
-  3. **Screen reader** — real VoiceOver testing on the primary flows
-  4. **Lint rules**, so failures surface while typing rather than in CI
+  3. **Lint rules**, so failures surface while typing rather than in CI
+
+  Trying the primary flows with VoiceOver was a fourth. The repo owner removed it on
+  2026-12-28, since no session has a device and it was never done. What a screen reader
+  needs in the code still applies. Say that it was not tried, and never that it was.
 
 He was offered a pragmatic option and a semantics-only option, and chose the
-formal level with every verification method. This is the strictest answer
-available, and it is not negotiable against delivery speed.
+formal level. It is not negotiable against delivery speed.
 
 ## What the rest of the taste already buys
 
@@ -55,7 +57,8 @@ one pair that changed.
 is not text, such as a line, has 3:1 against the worst that can lie behind it: black in
 light mode, white in dark. With less transparency, more contrast or forced colours there
 is no blur, and an outline says the same. On Apple's platforms bars and buttons use the
-system's own material.
+system's own material, with the contrast Apple gives them, also where it is below 7:1.
+Stated. Text of our own keeps 7:1.
 
 Borders have a separate target: WCAG **1.4.11** asks 3:1 of any boundary that is
 the only thing identifying a control. `--line` is 1.20:1 in light mode and is
@@ -84,8 +87,6 @@ that could have been a `<button>`.
 - **Keyboard walkthrough** — part of the e2e suite, driven by `Tab`, `Enter`,
   `Space` and `Esc` only. A flow that cannot be scripted without a mouse is the
   finding.
-- **Screen reader** — manual, VoiceOver, on primary flows. Cannot be automated;
-  must be scheduled and recorded rather than assumed.
 - **Lint rules** — see the open risk in `stack.md`. oxlint's a11y coverage may
   not be sufficient; the stated accessibility requirement outranks the linter
   preference, so if a choice is forced, keep the rules and change the linter.
