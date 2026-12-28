@@ -93,8 +93,7 @@ private struct TrainingWidget: Widget {
 
   private func training(_ entry: TrainingEntry) -> some View {
     VStack(alignment: .leading) {
-      Label(entry.data?.active == true ? "Training" : "Next session", systemImage: "dumbbell")
-        .font(.headline)
+      AreaLabel(entry.data?.active == true ? "Training" : "Next session", "dumbbell", .brandText)
       if let data = entry.data, let training = data.training {
         Text(training.name)
         if let exercise = training.exercise { Text(exercise) }
@@ -133,7 +132,7 @@ private struct RecoveryWidget: Widget {
 
   private func recovery(_ entry: TrainingEntry) -> some View {
     VStack(alignment: .leading) {
-      Label("Recovery", systemImage: "figure").font(.headline)
+      AreaLabel("Recovery", "figure", .recovery)
       if entry.data == nil {
         Text(entry.missing("Recovery unavailable. Open Stabel to update."))
       } else if entry.data?.recoveryHidden == true {
@@ -178,7 +177,7 @@ private struct FoodWidget: Widget {
 
   private func food(_ entry: TrainingEntry) -> some View {
     VStack(alignment: .leading) {
-      Label("Food", systemImage: "fork.knife").font(.headline)
+      AreaLabel("Food", "fork.knife", .food)
       if entry.data == nil {
         Text(entry.missing("Food unavailable. Open Stabel to update."))
       } else if entry.data?.foodHidden == true {

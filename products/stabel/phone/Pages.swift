@@ -529,10 +529,6 @@ struct UpNext: View {
           Stage(
             workout.colours, turn: workout.seenFromBehind ? 2.75 : 0.45, above: hasLegs ? nil : 0
           ).frame(width: 170, height: 200)
-            .background {
-              Logo().fill(.primary.opacity(0.08)).frame(width: 200, height: 200)
-                .accessibilityHidden(true)
-            }
             .frame(maxWidth: size.isAccessibilitySize ? .infinity : nil)
         }
       }.listRowSeparator(.hidden)

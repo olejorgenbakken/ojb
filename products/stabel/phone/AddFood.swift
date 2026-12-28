@@ -814,7 +814,6 @@ extension Edible.Source {
 /// Reads a barcode or a chosen name on a package.
 struct Scanner: View {
   enum Mode { case barcode, package }
-  private enum CameraAccess { case checking, available, unavailable }
   /// A build that does not say why it needs the camera may not open it.
   static let isSupported =
     DataScannerViewController.isSupported
@@ -836,13 +835,8 @@ struct Scanner: View {
                   .padding().frame(maxWidth: .infinity).background(.bar)
               }
             }
-        } else if access == .unavailable {
-          ContentUnavailableView(
-            "The camera is off", systemImage: "viewfinder",
-            description: Text(
-              "Turn it on for Stabel in Settings, or search by typing."))
         } else {
-          Text("Checking camera access").foregroundStyle(.secondary)
+          NoCamera(access: access, instead: "Search by typing") { dismiss() }
         }
       }
       .navigationTitle(mode == .package ? "Find from package" : "Scan")
@@ -851,8 +845,7 @@ struct Scanner: View {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
       }
       .task {
-        let allowed = await AVCaptureDevice.requestAccess(for: .video)
-        access = allowed && DataScannerViewController.isAvailable ? .available : .unavailable
+        access = await .asked()
       }
       .alert(
         "Could not scan",
@@ -863,6 +856,38 @@ struct Scanner: View {
         Button("OK") { failure = nil }
       } message: {
         Text(failure ?? "")
+      }
+    }
+  }
+}
+enum CameraAccess {
+  case checking, available, refused, unavailable
+  static func asked() async -> Self {
+    guard await AVCaptureDevice.requestAccess(for: .video) else { return .refused }
+    return DataScannerViewController.isAvailable ? .available : .unavailable
+  }
+}
+/// In place of the camera, with the way on.
+struct NoCamera: View {
+  var access: CameraAccess, instead: String
+  var close: () -> Void
+  @Environment(\.openURL) private var open
+  var body: some View {
+    if access == .checking {
+      Text("Checking camera access").foregroundStyle(.secondary)
+    } else {
+      ContentUnavailableView {
+        Label(
+          access == .refused ? "The camera is off" : "The camera cannot be used now",
+          systemImage: "viewfinder")
+      } description: {
+        if access == .refused { Text("Turn it on for Stabel in Settings.") }
+      } actions: {
+        if access == .refused {
+          Button("Open Settings") { open(URL(string: UIApplication.openSettingsURLString)!) }
+            .mainButton(.borderedProminent)
+        }
+        Button(instead, action: close).buttonStyle(.bordered).tint(.primary)
       }
     }
   }

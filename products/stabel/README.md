@@ -848,8 +848,15 @@ they do not read or write a Health store.
 Weight, height, birth date and sex read from Health are not written to a file that a backup takes to
 iCloud, as Apple's rule 5.1.3 does not allow health information there. Food that Stabel saved in
 Health itself is read back and kept with the log, so it is in the backup. `Diary.kept` leaves out the
-weights, height, birth date and sex from there, and they are read again. What was typed in is kept. `Person.origins` tells the two apart. A file from
-before it was there does not say, so a fact that is the same in Health is counted as read from there.
+weights, height, birth date and sex from there, and they are read again. `Person.origins` tells what
+was typed in from what was read. A file from before it was there does not say, so a fact that is the
+same in Health is counted as read from there.
+
+What was typed in about the body is left out of the backup too: weighings, height, birth date and sex,
+and the food plan with its history, since it holds the weight. `FoodFiles` keeps them in
+`NotInBackup/body.json`, and moves what an older `food.json` had there. A file that cannot be read is
+put aside in the same folder. They do not follow to a new phone through a backup. A weight that was
+saved to Health is read from there again.
 
 Pain is left out too. `LogFiles` keeps it in `NotInBackup/pain.json`, and moves what an older
 `training.json` had there. The folder the watch and the phone send from is left out as well, since

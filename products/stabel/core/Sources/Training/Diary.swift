@@ -238,14 +238,27 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     weighings = (own + others.filter { !known.contains($0.id) }).sorted { $0.at < $1.at }
   }
 
-  /// What goes in the file. A backup takes the file to iCloud, where Apple does not allow what was
-  /// read from Health, so that is left out and read again.
+  /// What goes in the files. What was read from Health is left out and read again.
   var kept: Self {
     var kept = self
     kept.weighings.removeAll(where: \.isFromHealth)
     kept.person = person.kept
     kept.needsCare = nil
     return kept
+  }
+  /// The person, the weight, and the plan made from them, and nothing of what was eaten. A backup
+  /// takes a file to iCloud, where Apple does not allow health information, so they have their own.
+  var body: Self {
+    get {
+      var body = Self()
+      body.takeBody(from: self)
+      return body
+    }
+    set { takeBody(from: newValue) }
+  }
+  private mutating func takeBody(from other: Self) {
+    (person, weighings) = (other.person, other.weighings)
+    (chosen, shifts, aim, isKept) = (other.chosen, other.shifts, other.aim, other.isKept)
   }
 
   // MARK: Two devices

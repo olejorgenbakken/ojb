@@ -100,7 +100,6 @@ Derived, and not confirmed by him:
 - Food becomes Weight when food is off, and Today is shown when a chosen tab goes away.
 - Steps stand under Training. They are for health, and never a way to eat more.
 - What was lifted last is not on the watch, which has no room for it.
-- On that card the logo stands quietly behind the body.
 
 ## Where it differs from the rest of the repo
 
