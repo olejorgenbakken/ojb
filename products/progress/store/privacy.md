@@ -16,12 +16,19 @@ are kept until the correct one is chosen on iPhone. Draft numbers are shared as 
 above; they become training history when the set is logged. HealthKit can also mirror a watch
 workout session to the iPhone. Its measurements are not used in the Live Activity.
 
-The iPhone widgets use a separate copy of the session name and next set, days with training,
-muscle rest times, saved place coordinates, and food logged on this iPhone. Food from Health and
-the watch, and food logged before this distinction was kept, are left out, so the widget can show
-less than the app. This copy is not included in the device backup. During a session, a Live
-Activity can show the exercise, next set and rest timer on the Lock Screen and in the Dynamic
-Island. Others may be able to see the exercise and weight there.
+The iPhone widgets use a separate copy of what they show: the session name, exercise and next set,
+the last seven days with training or logged food, muscle rest times, and saved place coordinates.
+For food, it has today's calories, protein, carbs and fat, and the names of meals to suggest, taken
+from what is usually eaten. Food from Health and the watch, and food logged before this distinction
+was kept, are left out, so the widget can show less than the app.
+
+The settings under Shown also apply to this copy. With Food off, it has no food. With Calories off,
+it has no calories. With Protein, carbs and fat off, it has none of those amounts. With Sleep and
+pulse off, it has no muscle rest times.
+
+This copy is not included in the device backup. During a session, a Live Activity can show the
+exercise, next set and rest timer on the Lock Screen and in the Dynamic Island. Others may be able
+to see the exercise and weight there.
 
 ## Health
 

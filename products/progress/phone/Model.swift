@@ -7,4 +7,5 @@ import SwiftUI
   var shortcutNeedsWelcome = false
   var shortcutNeedsSession = false
   var shortcutProblem: String?
+  var foodShortcut = false
 }

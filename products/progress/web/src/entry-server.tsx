@@ -3,7 +3,7 @@ import stabelIcon from "@ojb/tokens/stabel-icon.svg?url";
 
 import { identity } from "./identity";
 
-export default createHandler(() => (
+export default createHandler(({ request }) => (
   <StartServer
     document={({ assets, children, scripts }) => (
       <html lang="en">
@@ -19,7 +19,10 @@ export default createHandler(() => (
           />
           <title>{identity.appName} | Strength training</title>
           {identity.domain && (
-            <link rel="canonical" href={`https://${identity.domain}`} />
+            <link
+              rel="canonical"
+              href={`https://${identity.domain}${new URL(request.url).pathname}`}
+            />
           )}
           <link rel="icon" href={stabelIcon} type="image/svg+xml" />
           {assets}
