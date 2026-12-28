@@ -221,10 +221,10 @@ _Derived from Law 3's test rather than stated. Flagged as such._
 
 ## Swift tests
 
-**Stated:** Linux and Mac. What can run on Linux does so at each change in Swift,
-since macOS minutes cost ten times as much. All of it runs on a Mac only when a
-build for upload is made anyway. A test that cannot pass on Linux is named in
-the workflow that leaves it out, and still runs on the Mac.
+**Stated:** Linux and Mac, at each change in the app, since Macs are free while
+the repo is public. If it is made private again, all of it runs on a Mac only
+before an upload. A test that cannot pass on Linux is named in the workflow that
+leaves it out, and still runs on the Mac.
 
 ## Open points
 
