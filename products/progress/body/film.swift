@@ -54,7 +54,7 @@ import SwiftUI
     let sheet = canvas(nil, w * across, h * moves.count, 0)
 
     for (row, move) in moves.enumerated() {
-      theatre.show(move, still: nil, in: .init(kind: .gym, sun: 30, isDark: false))
+      theatre.show(move, still: nil, in: .init(sun: 30, isRising: false, isDark: false))
       theatre.paint(
         Dictionary(
           uniqueKeysWithValues: move.main.map { ($0, brand) } + move.helps.map { ($0, helps) }),

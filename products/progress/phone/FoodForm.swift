@@ -45,6 +45,15 @@ struct Draft: Identifiable {
     if more[.sugars] ?? 0 > (carbs ?? 100) + 0.5 { return "Sugar is more than all carbohydrate." }
     return nil
   }
+  /// What looks wrong and can still be true, so it is said without stopping anything.
+  var doubt: String? {
+    guard let kcal, let protein, let carbs, let fat,
+      let odd = Nutrients(kcal: kcal, protein: protein, carbs: carbs, fat: fat, fibre: fibre)
+        .odd(alcohol: more[.alcohol] ?? 0)
+    else { return nil }
+    return "Protein, carbs and fat give about \(Int(odd.kcal.rounded())) kcal. "
+      + (odd.isKJ ? "The energy looks to be in kJ." : "Compare the figures with the label.")
+  }
 }
 
 /// The figures on the label, for a product that was scanned or a food that is not in the table.
@@ -146,6 +155,8 @@ private struct FoodFields: View {
     } footer: {
       if let problem = draft.problem {
         Text(problem)
+      } else if let doubt = draft.doubt {
+        Label(doubt, systemImage: "exclamationmark.triangle")
       } else if isProduct {
         Text("From Open Food Facts, where anyone can write. Compare it with the label.")
       }

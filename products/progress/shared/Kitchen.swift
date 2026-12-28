@@ -20,6 +20,8 @@ import SwiftUI
   private var starters: [Edible] = []
   private var known: [String: Edible] = [:]
   private let file = URL.applicationSupportDirectory.appending(path: "food.json")
+  /// Kept out of the backup, as Apple does not allow health information in iCloud.
+  private let care = URL.applicationSupportDirectory.appending(path: "care.json")
 
   init() {
     #if DEBUG
@@ -29,6 +31,11 @@ import SwiftUI
         return
       }
     #endif
+    defer {
+      diary.needsCare = (try? Data(contentsOf: care)).flatMap {
+        try? JSONDecoder().decode(Bool.self, from: $0)
+      }
+    }
     guard FileManager.default.fileExists(atPath: file.path) else { return }
     do {
       diary = try JSONDecoder().decode(Diary.self, from: Data(contentsOf: file))
@@ -98,10 +105,7 @@ import SwiftUI
   }
   /// Changes what was logged, or takes it away or back.
   func put(_ bites: [Bite]) {
-    for var bite in bites {
-      bite.changed = .now
-      diary.log(bite)
-    }
+    diary.put(bites, at: .now)
     save()
     Task { await share(asks: true) }
   }
@@ -177,6 +181,31 @@ import SwiftUI
     if let kg { diary.weigh(weighing(kg)) }
     save()
   }
+  /// The energy that goes to training in a day.
+  func training(_ log: Log) -> Double { diary.kg.map { log.energy(kg: $0, at: .now) } ?? 0 }
+  /// The answer to what is asked before losing weight. A yes ends a plan for it at once, and hides
+  /// calories until they are turned on again.
+  func answer(needsCare: Bool, _ log: Log) {
+    diary.needsCare = needsCare
+    if needsCare {
+      Shown.calories.isOn = false
+      if diary.plan?.course == .lose {
+        diary.chosen = diary.draft(.keep, goal: nil, activity(log), at: .now)
+      }
+    }
+    save()
+    #if DEBUG
+      if isPretending || isUnsaved { return }
+    #endif
+    do {
+      try JSONEncoder().encode(needsCare).write(to: care, options: .atomic)
+      var (url, values) = (care, URLResourceValues())
+      values.isExcludedFromBackup = true
+      try url.setResourceValues(values)
+    } catch {
+      problem = "The answer was not saved. \(error.localizedDescription)"
+    }
+  }
   /// Goes back to how it was before a plan was chosen.
   func restore(_ old: Diary) {
     (diary.person, diary.chosen) = (old.person, old.chosen)
@@ -190,7 +219,10 @@ import SwiftUI
   /// Lets the plan follow what has happened. The app does it itself, says it and can undo it.
   func review(_ log: Log) {
     let before = diary.shifts.count
-    if Shown.food.isOn { diary.decide(activity(log), isWeaker: log.isEasy(at: .now), at: .now) }
+    if Shown.food.isOn {
+      diary.decide(
+        activity(log), training: training(log), isWeaker: log.isEasy(at: .now), at: .now)
+    }
     if diary.shifts.count != before { save() }
     patterns = Findings(log, diary, sleep: body.sleep, among: Findings.Factor.shown, at: .now)
   }

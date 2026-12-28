@@ -108,17 +108,19 @@ nonisolated enum Products {
     let categories = (product.categories_tags ?? []).reversed().compactMap { tag in
       tag.hasPrefix("en:") ? tag.dropFirst(3).replacing("-", with: " ") : nil
     }
+    var more = Dictionary(
+      uniqueKeysWithValues: Nutrient.allCases.compactMap { one in
+        one.key.flatMap(amount).map { (one, ($0 * one.perGram * 1000).rounded() / 1000) }
+      })
+    // It is given in per cent of the volume, and a millilitre is 0.789 g.
+    more[.alcohol] = amount("alcohol").map { ($0 * 7.89).rounded() / 10 }
     return (
       name,
       Edible(
         id: "off:" + code, name: name,
         per100: Nutrients(
           kcal: kcal, protein: protein, carbs: carbs, fat: fat, fibre: amount("fiber")),
-        more: Dictionary(
-          uniqueKeysWithValues: Nutrient.allCases.compactMap { one in
-            one.key.flatMap(amount).map { (one, ($0 * one.perGram * 1000).rounded() / 1000) }
-          }),
-        portions: portions,
+        more: more, portions: portions,
         picture: product.image_front_small_url.flatMap { URL(string: $0) }
           .flatMap { $0.scheme == "https" ? $0 : nil },
         kind: categories.lazy.compactMap { kinds.kind(named: String($0)) }.first

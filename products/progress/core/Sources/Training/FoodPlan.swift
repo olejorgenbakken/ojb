@@ -25,6 +25,8 @@ nonisolated struct Person: Codable, Hashable, Sendable {
   }
   /// The formulas and the limits are for adults.
   func isAdult(at now: Date) -> Bool { age(at: now).map { $0 >= 18 } ?? false }
+  /// Old enough for the advice to be another.
+  func isOlder(at now: Date) -> Bool { age(at: now).map { $0 >= 65 } ?? false }
 
   /// The energy used in a day: the equations of the National Academies, 2023, for adults.
   /// One person can be several hundred kcal away from it (10.1038/s41598-024-66767-7).
