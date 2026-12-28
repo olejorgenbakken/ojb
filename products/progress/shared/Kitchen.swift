@@ -77,11 +77,11 @@ import SwiftUI
     let old = diary.bites.reversed().filter { !$0.isGone }.map(\.food)
     return Array((mine + old + starters).filter { seen.insert($0.id).inserted }.prefix(count))
   }
-  func find(_ text: String) -> [Edible] {
+  func find(_ text: String, package: Bool = false) -> [Edible] {
     let mine = Set(diary.bites.map(\.food.id))
     let kept = Set(diary.foods.map(\.id))
     return (diary.foods + table.filter { !kept.contains($0.id) }).search(
-      text, before: mine, kinds)
+      text, before: mine, kinds, package: package)
   }
   /// The icon for what it is, or else what stands for food.
   func mark(_ food: Edible) -> Mark {
