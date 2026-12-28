@@ -265,7 +265,8 @@ Can be used if the credit is completed. Page, read by the session for sources on
 - **Licence:** "Metadata license CC BY 4.0 Free for commercial apps with attribution". The films are
   "Evaluation only (excluded from CC BY 4.0)", and Stabel does not use them
 - **The file Stabel reads:** "You can also query the live mirror at movekit.com/catalog.json." Reading: a
-  mirror of the open dataset is covered by the same licence, though the file does not say so itself
+  mirror of the open dataset is covered by the same licence, though the file does not say so itself. The
+  crosswalk says "CC BY 4.0" in the file
 - **Must:** "Exercise data by MoveKit, movekit.com". CC BY also asks for a link to the licence and that
   changes are stated (search)
 - **Doubt:** another page says "Do not train models on the metadata or redistribute it as a standalone
@@ -295,8 +296,8 @@ page answers with a check for robots.
   and that it is changed. Version 3.0 also asks for the title. "It may be reasonable to satisfy the
   conditions by providing a URI or hyperlink to a resource that includes the required information", so a
   link from the app to the published file is enough (reading)
-- **Authors:** 51 of the 832 have none in the licence field, and 28 have none anywhere. Reading: "author
-  not given" and the link is enough for those
+- **Authors:** 51 of the 832 have none in the licence field, and 28 have none anywhere. The name in `author_history` is used for the
+  other 23, marked as coming from there. Reading: "author not given" and the link is enough for the 28
 - **Not settled:** nobody may "apply any Effective Technological Measures" that restrict the licence. If
   Apple's copy protection does that is disputed. The openly published file is the usual answer
 - **Reading of Stabel:** `library/exercises.json` has 759 of its 1,850 exercises from wger in whole or
@@ -322,3 +323,23 @@ Can be used for names, muscles and equipment. The instructions are written anew 
 | --------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | MakeHuman, the body                     | CC0                 | None. Credited                                                                                                                                                |
 | Microsoft's recordings, for repetitions | CDLA Permissive 2.0 | The licence text must follow the recordings, also the short one in `reps/set.bin`, which is left out of the release. The network made from them has no duties |
+
+## Contact information the law asks for
+
+Not settled for a free app. With something for sale, such as a tip jar, treat it as required. Page, read by
+the session for sources on 2026-12-28:
+[ehandelsloven](https://lovdata.no/dokument/NL/lov/2003-05-23-35), sections 1 and 8. Page, read by
+`adviser-legal` the same day:
+[Apple on traders](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/).
+
+- **Who:** one who provides a service "som vanligvis ytes mot vederlag", normally provided for payment
+- **What:** "navn, adresse, elektronisk postadresse og øvrige opplysninger som gjør det mulig å komme i
+  direkte forbindelse", and an organisation number if there is one. Forbrukertilsynet counts a phone number
+  among the other details, and tells online shops to give a geographical address (search)
+- **Where:** "enkelt og direkte tilgjengelig". Reading: the support page, linked from the app. The App
+  Store is not enough, since Apple shows it "in any of the 27 territories of the EU", and Norway is not one
+- **App Store, for a trader:** an address, phone number and e-mail. An individual may give "Address or P.O.
+  Box", with a document that shows the link to it
+- **Who is a trader:** the developer decides. In-app purchases count towards it. A hobbyist without
+  intention to earn "may not be considered a trader"
+- **Not settled:** whether a post box is enough under the Norwegian act, which says only "adresse"
