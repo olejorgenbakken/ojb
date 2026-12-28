@@ -306,14 +306,22 @@ it and says how many there are. It fails on a word it does not know, so
   instructions where the source text is CC0. Other wger data remains attributed
   to its source
 
-The instructions are two to four points in `library/short.json`, by the source's
-own id. Entries prefixed `own/` are written from the exercise itself, not from its
-source text; the source link identifies the exercise, not the author of the
-instructions. Other entries were shortened from the source by a language model
-and checked against it for length and figures, not by anyone who teaches lifting.
-Only CC0 wger instructions are used; the build excludes other wger instruction
-licences. `null` is a text that says nothing of use. `UNSAFE` holds back texts that ask for a loaded bar
-against the neck, and `TRAINS` corrects a source that names the wrong muscle.
+Track instruction licences and provenance through the whole build:
+
+- `library/short.json` stores instructions by source id. `own/` marks text
+  written from the exercise itself; the source link still identifies the exercise.
+- `library/build.mjs` admits only CC0 wger instructions. Keep the licence gate
+  in the builder so fresh-source rebuilds cannot restore excluded text, and keep
+  source and licence metadata in `howFrom` for included source text.
+- Keep wger credited on the Sources page for its names, muscles, equipment and
+  links, even when its non-CC0 instructions are excluded. Keep Store statements
+  aligned with the instruction text actually included.
+
+Instructions are two to four short points. Other source texts were shortened
+from their source by a language model and checked for length and figures, not by
+anyone who teaches lifting. `null` marks an instruction withheld; `UNSAFE` holds
+back texts that ask for a loaded bar against the neck, and `TRAINS` corrects a
+source that names the wrong muscle.
 
 An `own/` entry set to `null` holds back instructions. The following names do
 not identify a single technique clearly enough:
