@@ -7,19 +7,20 @@ updates the date and what follows from it.
 
 Data not collected. Nothing reaches the developer. A barcode goes to Open Food Facts only to
 answer the lookup at once, so it does not count as collected under Apple's definition as long as
-they do not keep it for the app. Change the answer before anything is synchronised through a
+they do not keep it for the app. The location to Apple Weather is about 10 km wide, goes to Apple
+and only when the person turns it on. The app keeps nothing of it. Change the answer before anything is synchronised through a
 server.
 
 ## Age rating
 
-| Question                  | Answer                                                  |
-| ------------------------- | ------------------------------------------------------- |
-| Health or wellness topics | Yes: advice on exercise and food, and calories          |
-| Medical or treatment      | None. Pain only lowers a weight or leaves something out |
-| Social media              | None. A picture is shared only through the share sheet  |
-| Shared location           | None. A place and the office stay on the device         |
-| Dating and relationships  | None                                                    |
-| Everything else           | None                                                    |
+| Question                  | Answer                                                   |
+| ------------------------- | -------------------------------------------------------- |
+| Health or wellness topics | Yes: advice on exercise and food, and calories           |
+| Medical or treatment      | None. Pain only lowers a weight or leaves something out  |
+| Social media              | None. A picture is shared only through the share sheet   |
+| Shared location           | None. Nobody else sees it. Apple Weather gets it rounded |
+| Dating and relationships  | None                                                     |
+| Everything else           | None                                                     |
 
 ## Other declarations
 
@@ -51,6 +52,10 @@ server.
 > iPhone reads weight, height, birth date, sex, steps, sleep, resting pulse and heart rate variation
 > to fit the plan, workouts from other apps and VO₂ max to count cardio, reads and saves what was eaten, and saves weight. All of it can be refused, and
 > the app still works.
+>
+> Location and WeatherKit: choose Recovery, then turn on Dress for the weather below the pain. The
+> body is dressed for the weather, and Apple Weather with its data sources is shown under the
+> switch. Off, which it is to begin with, the location stays on the device.
 >
 > Food: choose Food, then Scan, and point the camera at the barcode of any packed food. The
 > camera is used for nothing else. The product comes from Open Food Facts and is shown before it is

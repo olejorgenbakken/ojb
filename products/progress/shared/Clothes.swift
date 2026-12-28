@@ -10,7 +10,7 @@ enum Wear: String, CaseIterable {
 }
 
 /// One point of the skin at rest, and how far along the arm it is.
-private struct Place {
+private struct Patch {
   var at: V3, out: V3, along: Float
   /// One on the arm and zero on the body.
   var arm: Float
@@ -26,8 +26,8 @@ private struct Cloth {
   var isLoose: Bool { smooth >= 200 }
   /// How far out it is where it lies closest.
   var close: Float = 0.09
-  var out: (Place) -> Float = { _ in 0.12 }
-  var cut: (Place) -> Float
+  var out: (Patch) -> Float = { _ in 0.12 }
+  var cut: (Patch) -> Float
 }
 
 private let (white, light, grey, dark) = (
@@ -42,18 +42,18 @@ extension Wear {
     return t * t * (3 - 2 * t)
   }
   /// The neck is how wide the opening around it is.
-  private static func top(sleeve: Float, hem: Float, neck: Float = 1.25) -> (Place) -> Float {
+  private static func top(sleeve: Float, hem: Float, neck: Float = 1.25) -> (Patch) -> Float {
     { p in
       let body = min(
         p.at.y - hem, simd_distance(p.at, V3(0, 7, 0.2)) - neck, 4 * (6.95 - p.at.y - 0.3 * max(0, p.at.z - 0.5)))
       return simd_mix(body, min(body + 3, sleeve - p.along), p.arm)
     }
   }
-  private static func legs(to end: Float, waist: Float) -> (Place) -> Float {
+  private static func legs(to end: Float, waist: Float) -> (Patch) -> Float {
     { p in min(waist - p.at.y, p.at.y - end) - p.arm * 9 }
   }
   /// Falls from the chest instead of following the stomach.
-  private static func loose(_ out: Float) -> (Place) -> Float {
+  private static func loose(_ out: Float) -> (Patch) -> Float {
     { p in
       let from = V3(p.at.x / 2.05, 0, (p.at.z - 0.15) / 1.55)
       let isOutside = simd_dot(simd_normalize(V3(p.at.x, 0, p.at.z - 0.15)), p.out) > 0.4
@@ -62,10 +62,10 @@ extension Wear {
     }
   }
   /// Wider towards the end of the leg.
-  private static func hang(_ end: Float, by more: Float) -> (Place) -> Float {
+  private static func hang(_ end: Float, by more: Float) -> (Patch) -> Float {
     { p in 0.1 + more * (1 - ramp(p.at.y, end, 0.6)) }
   }
-  private static func hat(_ low: Float) -> (Place) -> Float {
+  private static func hat(_ low: Float) -> (Patch) -> Float {
     { p in p.at.y - low - 0.12 * (p.at.z - 0.5) }
   }
 
@@ -248,7 +248,7 @@ private struct Skin {
   let body: Body
   /// The outside of what is on so far, which the next one lies over.
   var top: [V3]
-  var places: [Place] = [], same: [Int] = [], near: [[Int]] = []
+  var places: [Patch] = [], same: [Int] = [], near: [[Int]] = []
 
   init(_ body: Body) {
     self.body = body
@@ -265,7 +265,7 @@ private struct Skin {
       let arm = (0..<4).reduce(Float(0)) {
         $0 + (arms[Int(body.pullers[i][$1])] ? body.pulls[i][$1] : 0)
       }
-      places.append(Place(at: at, out: body.normals[i], along: along(at), arm: arm))
+      places.append(Patch(at: at, out: body.normals[i], along: along(at), arm: arm))
     }
     var near = [Swift.Set<Int>](repeating: [], count: places.count)
     for f in stride(from: 0, to: body.faces.count, by: 3) {
@@ -371,14 +371,9 @@ private struct Skin {
       """,
     ]
     let ink = { (ink: Ink) -> SCNVector4 in
-      #if canImport(UIKit)
-        let c = CIColor(color: ink)
-      #else
-        let c = CIColor(color: ink)!
-      #endif
       // The shader counts in light, and the colours are given as seen.
-      let line = { (x: CGFloat) in pow(Float(x), 2.2) }
-      return SCNVector4(line(c.red), line(c.green), line(c.blue), 1)
+      let c = ink.parts
+      return SCNVector4(pow(c.x, 2.2), pow(c.y, 2.2), pow(c.z, 2.2), 1)
     }
     material.setValue(Float(0), forKey: "gone")
     material.setValue(cloth.trim == nil ? 0 : cloth.wide, forKey: "wide")

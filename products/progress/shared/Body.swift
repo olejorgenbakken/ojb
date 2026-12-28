@@ -10,6 +10,18 @@ import simd
 #endif
 
 typealias V3 = SIMD3<Float>
+extension Ink {
+  /// Red, green and blue as seen, from none to all.
+  var parts: V3 {
+    var (r, g, b, a) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
+    #if canImport(UIKit)
+      getRed(&r, green: &g, blue: &b, alpha: &a)
+    #else
+      usingColorSpace(.sRGB)!.getRed(&r, green: &g, blue: &b, alpha: &a)
+    #endif
+    return V3(Float(r), Float(g), Float(b))
+  }
+}
 typealias Turn = simd_quatf
 
 /// The one body in the app: a skin, the bones that move it, and a map of which muscle is where.
@@ -171,21 +183,12 @@ final class Body {
 
   /// Colours the muscles on the skin itself. The colour gives way towards the edge of each muscle.
   func paint(_ colours: [String: Ink], edge: Swift.Set<String> = [], dark: Bool = true) {
-    func parts(_ ink: Ink) -> V3 {
-      var (r, g, b, a) = (CGFloat(0), CGFloat(0), CGFloat(0), CGFloat(0))
-      #if canImport(UIKit)
-        ink.getRed(&r, green: &g, blue: &b, alpha: &a)
-      #else
-        ink.usingColorSpace(.sRGB)!.getRed(&r, green: &g, blue: &b, alpha: &a)
-      #endif
-      return V3(Float(r), Float(g), Float(b)) * 255
-    }
-    let skin = parts(Ink(white: dark ? 0.62 : 0.66, alpha: 1))
+    let skin = Ink(white: dark ? 0.62 : 0.66, alpha: 1).parts * 255
     // The low bits say which muscle, bit 6 says the left side.
     let table = (0..<128).map { i -> V3? in
       guard i & 63 < Self.muscles.count else { return nil }
       let name = Self.muscles[i & 63]
-      return (colours[name] ?? colours[(i & 64 > 0 ? "left " : "right ") + name]).map(parts)
+      return (colours[name] ?? colours[(i & 64 > 0 ? "left " : "right ") + name]).map { $0.parts * 255 }
     }
     let edges = (0..<128).map {
       $0 & 63 < Self.muscles.count && edge.contains(Self.muscles[$0 & 63])

@@ -14,6 +14,10 @@ struct Stage: View {
   var above: Float?
   /// The room it is done in. Without one it is a studio.
   var place: Spot?
+  /// What it has on.
+  var wear: [Wear] = []
+  /// Takes every tap, wherever on the body it is.
+  var rouse: (() -> Void)?
   /// The time of day that lights the studio. A room has its own.
   var hour: Daylight?
   /// The part of the picture that nothing lies on top of, where the picture fills all it is given.
@@ -37,11 +41,14 @@ struct Stage: View {
   init(
     _ colours: [String: Color] = [:], edge: Swift.Set<String> = [], turn: Float = 0.35,
     above: Float? = nil, idle: Move? = nil,
-    hour: Daylight? = nil, in place: Spot? = nil, tap: ((String, Bool) -> Void)? = nil
+    wear: [Wear] = [], hour: Daylight? = nil, in place: Spot? = nil,
+    tap: ((String, Bool) -> Void)? = nil, rouse: (() -> Void)? = nil
   ) {
     self.place = place
     self.colours = colours
     self.idle = idle
+    self.wear = wear
+    self.rouse = rouse
     self.hour = hour
     self.edge = edge
     self.turn = turn
@@ -106,7 +113,7 @@ struct Stage: View {
   fileprivate func set(_ theatre: Theatre, _ still: Float?, dark: Bool, _ ink: (Color) -> UIColor) {
     theatre.show(
       move ?? idle, still: move == nil && idle == nil ? 0 : still, kg: kg, calm: still != nil,
-      in: place?.daylight(at: .now, dark: dark), hour: hour)
+      wear: wear, in: place?.daylight(at: .now, dark: dark), hour: hour)
     theatre.paint(colours.mapValues(ink), edge: edge, dark: dark)
   }
 }
@@ -285,6 +292,7 @@ struct Stage: View {
       }
       @objc func tap(_ tap: UITapGestureRecognizer) {
         guard let view = tap.view as? SCNView, let stage else { return }
+        if let rouse = stage.rouse { return rouse() }
         if stage.move != nil {
           if let flip { flip() } else { theatre.isPaused.toggle() }
           wake()
