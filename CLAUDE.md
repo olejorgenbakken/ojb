@@ -257,6 +257,10 @@ permission for.
 The sessions have no Xcode and no simulator. The workflow `stabel.yml` builds Stabel, and
 `archive` builds it without uploading. It is started by hand, since macOS minutes cost.
 
+**Only GitHub's free minutes are used** (the repo owner, 2026-12-28). No run may cost
+money, screens before and after a change are not made there, and changes are gathered in few builds.
+Ask `coordination` before a run.
+
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
 - `products/stabel/run.sh`, `products/stabel/web/capture-screenshots.sh` and the pictures in the
   `apple-screen-check` skill need a Mac. The last two use simulators named `Shared iPhone` and

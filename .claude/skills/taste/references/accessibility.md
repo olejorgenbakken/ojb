@@ -93,4 +93,5 @@ that could have been a `<button>`.
   pure whitespace — otherwise the relationship exists for sighted users only.
 - **Airy layouts increase scroll distance**, which costs screen-reader and
   switch users more than it costs mouse users. Landmarks and skip links are
-  therefore mandatory, not optional polish.
+  therefore mandatory, not optional polish. A page with no link or control before
+  `<main>` needs no skip link, since there is nothing to skip (2026-12-28).
