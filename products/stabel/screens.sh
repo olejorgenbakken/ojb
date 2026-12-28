@@ -6,7 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 [ "${GITHUB_ACTIONS:-}" = true ] ||
   { echo "It makes simulators, so it only runs on GitHub. shots.sh is for the shared ones." >&2; exit 1; }
-before=$1 after=$2
+# HEAD is another commit in the folder they are built in.
+before=$(git rev-parse --verify "$1^{commit}")
+after=$(git rev-parse --verify "$2^{commit}")
 mkdir -p "$3"
 out=$(cd "$3" && pwd)
 work=$(mktemp -d)
