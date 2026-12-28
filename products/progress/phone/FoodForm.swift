@@ -1,4 +1,7 @@
+import AVFoundation
 import SwiftUI
+import Vision
+import VisionKit
 
 /// The figures of a food, as its label has them.
 struct Draft: Identifiable {
@@ -59,17 +62,35 @@ struct Draft: Identifiable {
 /// The figures on the label, for a product that was scanned or a food that is not in the table.
 struct FoodForm: View {
   @State var draft: Draft
+  @State private var scanning = false
   var save: (Edible) -> Void
   @Environment(\.dismiss) private var dismiss
   var body: some View {
     NavigationStack {
       Form {
+        if Scanner.isSupported {
+          Section {
+            Button("Read nutrition label", systemImage: "viewfinder") { scanning = true }
+          }
+        }
         FoodFields(draft: $draft)
         Section { Figure("One portion", "g", $draft.portion) }
       }
       .scrollDismissesKeyboard(.interactively)
       .navigationTitle(draft.id.hasPrefix("off:") ? "Check the label" : "New food")
       .navigationBarTitleDisplayMode(.inline)
+      .sheet(isPresented: $scanning) {
+        FoodLabelCamera { label in
+          if draft.kcal == nil { draft.kcal = label.kcal }
+          if draft.fat == nil { draft.fat = label.fat }
+          if draft.carbs == nil { draft.carbs = label.carbs }
+          if draft.fibre == nil { draft.fibre = label.fibre }
+          if draft.protein == nil { draft.protein = label.protein }
+          if draft.more[.saturated] == nil { draft.more[.saturated] = label.saturated }
+          if draft.more[.sugars] == nil { draft.more[.sugars] = label.sugars }
+          if draft.more[.salt] == nil { draft.more[.salt] = label.salt }
+        }
+      }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
@@ -78,6 +99,167 @@ struct FoodForm: View {
       }
     }
   }
+}
+
+private struct FoodLabelCamera: View {
+  private enum CameraAccess { case checking, available, unavailable }
+  var use: (FoodLabel) -> Void
+  @Environment(\.dismiss) private var dismiss
+  @State private var scanner = DataScannerViewController(recognizedDataTypes: [.text()])
+  @State private var label: FoodLabel?
+  @State private var failure: String?
+  @State private var reading = false
+  @State private var access = CameraAccess.checking
+
+  var body: some View {
+    NavigationStack {
+      Group {
+        if let label {
+          List {
+            Section {
+              figure("Energy", label.kcal, "kcal")
+              figure("Fat", label.fat, "g")
+              figure("Saturated fat", label.saturated, "g")
+              figure("Carbohydrate", label.carbs, "g")
+              figure("Sugars", label.sugars, "g")
+              figure("Fibre", label.fibre, "g")
+              figure("Protein", label.protein, "g")
+              figure("Salt", label.salt, "g")
+            } header: {
+              if let grams = label.servingGrams {
+                Text("Per 100 g, converted from a \(grams.formatted()) g serving")
+                  .foregroundStyle(.secondary)
+              } else {
+                Text("Per 100 g").foregroundStyle(.secondary)
+              }
+            } footer: {
+              Text("Compare each value with the label. Existing values will not be replaced.")
+                .foregroundStyle(.secondary)
+            }
+            Button("Add to empty fields") {
+              use(label)
+              dismiss()
+            }
+          }
+        } else if access == .available {
+          ZStack(alignment: .bottom) {
+            LabelCameraView(scanner: scanner) { failure = $0 }
+              .ignoresSafeArea(edges: .bottom)
+            Button("Read label") {
+              reading = true
+              Task { await read() }
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(reading)
+            .padding()
+          }
+        } else if access == .unavailable {
+          ContentUnavailableView(
+            "The camera is off", systemImage: "viewfinder",
+            description: Text("Turn it on for Stabel in Settings, or enter the values."))
+        } else {
+          Text("Checking camera access").foregroundStyle(.secondary)
+        }
+      }
+      .navigationTitle("Nutrition label").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+        if label != nil {
+          ToolbarItem(placement: .primaryAction) { Button("Scan again") { label = nil } }
+        }
+      }
+      .alert("Could not read the label", isPresented: Binding(
+        get: { failure != nil }, set: { if !$0 { failure = nil } }
+      )) {
+        Button("OK") { failure = nil }
+      } message: { Text(failure ?? "") }
+      .task {
+        let allowed = await AVCaptureDevice.requestAccess(for: .video)
+        access = allowed && DataScannerViewController.isAvailable ? .available : .unavailable
+      }
+      .onDisappear { scanner.stopScanning() }
+    }
+  }
+  @ViewBuilder private func figure(_ name: String, _ amount: Double?, _ unit: String) -> some View {
+    LabeledContent(name) {
+      if let amount {
+        Text("\(amount.formatted()) \(unit)")
+      } else {
+        Text("Not read").foregroundStyle(.secondary)
+      }
+    }.labeledContentStyle(GreyValue())
+  }
+  private func read() async {
+    defer { reading = false }
+    do {
+      let photo = try await scanner.capturePhoto()
+      guard let image = photo.cgImage else {
+        failure = "The camera did not return an image. Try again."
+        return
+      }
+      let orientation: CGImagePropertyOrientation
+      switch photo.imageOrientation {
+      case .up: orientation = .up
+      case .down: orientation = .down
+      case .left: orientation = .left
+      case .right: orientation = .right
+      case .upMirrored: orientation = .upMirrored
+      case .downMirrored: orientation = .downMirrored
+      case .leftMirrored: orientation = .leftMirrored
+      case .rightMirrored: orientation = .rightMirrored
+      @unknown default:
+        failure = "The camera returned an unknown image orientation. Try again."
+        return
+      }
+      let observations = try await RecognizeDocumentsRequest().perform(
+        on: image, orientation: orientation)
+      let labels = observations.flatMap { observation in
+        observation.document.tables.compactMap { table -> FoodLabel? in
+          let rows = (0..<table.rows.count).map { row in
+            (0..<table.columns.count).map { column in
+              guard let cell = table.cell(row: row, col: column),
+                cell.rowRange.count == 1, cell.columnRange.count == 1
+              else { return "" }
+              return cell.content.text.transcript
+            }
+          }
+          let merged = table.rows.flatMap { row in
+            row.filter { $0.rowRange.count > 1 || $0.columnRange.count > 1 }
+              .map(\.content.text.transcript)
+          }
+          return FoodLabel.read(rows, merged: merged, around: [observation.document.text.transcript])
+        }
+      }
+      guard labels.count == 1, let found = labels.first else {
+        failure = "No single table with a clear 100 g or weighed serving column was found. Values per 100 ml need density before they can be entered per 100 g. Try again or enter the values."
+        return
+      }
+      guard [found.kcal, found.fat, found.saturated, found.carbs, found.sugars, found.fibre,
+        found.protein, found.salt].contains(where: { $0 != nil })
+      else {
+        failure = "No values could be read from the table. Try again or enter the values."
+        return
+      }
+      scanner.stopScanning()
+      label = found
+    } catch {
+      failure = "\(error.localizedDescription) Try again or enter the values."
+    }
+  }
+}
+
+private struct LabelCameraView: UIViewControllerRepresentable {
+  var scanner: DataScannerViewController
+  var failed: (String) -> Void
+  func makeUIViewController(context: Context) -> DataScannerViewController {
+    do {
+      try scanner.startScanning()
+    } catch {
+      DispatchQueue.main.async { failed("\(error.localizedDescription) Try again or enter the values.") }
+    }
+    return scanner
+  }
+  func updateUIViewController(_ controller: DataScannerViewController, context: Context) {}
 }
 
 /// New figures for a food that is known. One from the table becomes one's own, as the table is

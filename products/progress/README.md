@@ -644,6 +644,10 @@ judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.sw
 - [Open Food Facts](https://world.openfoodfacts.org): products by barcode, shown for
   correction before they are used. Open Database License.
 
+New food can read a nutrition label with the phone's camera. The text is read on the device;
+the image and recognized text are not kept or sent. Values are shown for review and only fill
+empty fields. Reading a label with a real camera has not yet been checked.
+
 What is logged keeps its own figures, so a newer table never changes an old day. Everything
 logged can be changed afterwards: the food, the amount, the time and the figures. A correction
 changes earlier meals too, unless that is turned off.
