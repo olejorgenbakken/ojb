@@ -1,5 +1,6 @@
 import { A, Router } from "@solidjs/router";
 import type { RouteSectionProps } from "@solidjs/router";
+import { Suspense } from "solid-js";
 import { MetaProvider } from "@solidjs/meta";
 import { FileRoutes } from "@solidjs/start/router";
 import stabelIcon from "@ojb/tokens/stabel-icon.svg?url";
@@ -22,7 +23,7 @@ function Site(props: RouteSectionProps) {
           <A href="/support">Support</A>
         </nav>
       </header>
-      {props.children}
+      <Suspense>{props.children}</Suspense>
       <footer>
         <nav aria-label="Legal and support">
           <A href="/privacy">Privacy</A>
