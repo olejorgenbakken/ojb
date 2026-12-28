@@ -25,6 +25,9 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
   since that is only this repo.
 - **When that amount is used up,** no job starts before the first of the next month at 00:00 UTC. The
   check is red with no steps under it, and says nothing about the code. It happened on 2026-12-28.
+- **A Mac job that ends with no steps after about 15 minutes** never got a machine, and says nothing about
+  the code. Start it again. Others have seen it since 22 December 2026:
+  <https://github.com/Spoken-Margins/spoken-margins-native/issues/7074>. So `app` is not a required check.
 - **Anyone can download what a run keeps** while the repo is public. `stabel-simulator` is the only one,
   for a day.
 - **After the next upload of Stabel:** how many minutes the Swift tests added. Tell `quality` and
