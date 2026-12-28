@@ -1,4 +1,4 @@
-# ole-jorgen
+# ojb
 
 A monorepo for everything, across web, iOS, macOS, Android, TUI and CLI.
 Products in `products/<product>/<platform>/`, shared libraries in `packages/` published

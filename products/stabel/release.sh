@@ -28,7 +28,7 @@ case $to in
 check | archive) ;;
 testflight | store)
   [ "${GITHUB_ACTIONS:-}" = true ] || stop "Signing is only done on GitHub. Start it at" \
-    "https://github.com/olejorgenbakken/ole-jorgen/actions/workflows/stabel.yml"
+    "https://github.com/olejorgenbakken/ojb/actions/workflows/stabel.yml"
   for one in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
     [ -n "${!one:-}" ] || stop "$one is empty. products/stabel/store/testflight.md says where it comes from."
   done
