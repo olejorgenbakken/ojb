@@ -50,10 +50,57 @@ nonisolated struct Edible: Codable, Hashable, Identifiable, Sendable {
 
 /// Something that was eaten. It keeps its own copy of the food, so the past never changes.
 nonisolated struct Bite: Codable, Hashable, Identifiable, Sendable {
+  struct Approximate: Codable, Hashable, Sendable {
+    enum Period: String, Codable, CaseIterable, Sendable {
+      case morning, midday, evening, unknown
+
+      var begins: Int {
+        switch self {
+        case .morning: 4
+        case .midday: 10
+        case .evening: 16
+        case .unknown: 0
+        }
+      }
+      var hour: Int {
+        switch self {
+        case .morning: 8
+        case .midday, .unknown: 12
+        case .evening: 18
+        }
+      }
+      func date(on day: Date, now: Date, calendar: Calendar = .current) -> Date? {
+        let today = calendar.startOfDay(for: now)
+        let selected = calendar.startOfDay(for: day)
+        guard selected <= today else { return nil }
+        if selected == today && calendar.component(.hour, from: now) < begins { return nil }
+        guard let time = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: day) else {
+          return nil
+        }
+        return selected == today ? min(time, now) : time
+      }
+    }
+    var group: UUID
+    var period: Period
+
+    static func resolve(
+      _ period: Period, on day: Date, previous: Self?, previousDate: Date?, now: Date,
+      calendar: Calendar = .current
+    ) -> (date: Date, approximate: Self)? {
+      guard let time = period.date(on: day, now: now, calendar: calendar) else { return nil }
+      if let previous, previous.period == period, let previousDate, previousDate <= now,
+        calendar.isDate(previousDate, inSameDayAs: day)
+      {
+        return (previousDate, previous)
+      }
+      return (time, .init(group: UUID(), period: period))
+    }
+  }
   var id = UUID()
   var at: Date, food: Edible, grams: Double
   var changed: Date
   var isGone = false
+  var approximate: Approximate?
   init(_ food: Edible, _ grams: Double, at: Date) {
     (self.food, self.grams, self.at, changed) = (food, grams, at, at)
   }
@@ -70,12 +117,18 @@ nonisolated struct Serving: Hashable, Identifiable, Sendable {
 
   /// What was eaten within half an hour of each other is one meal.
   static func all(_ bites: [Bite]) -> [Serving] {
-    bites.reduce(into: []) { plates, bite in
+    let known = bites.filter { $0.approximate == nil }.reduce(into: [Serving]()) { plates, bite in
       if let last = plates.last?.bites.last, bite.at.timeIntervalSince(last.at) <= 1800 {
         plates[plates.count - 1].bites.append(bite)
       } else {
         plates.append(Serving(bites: [bite]))
       }
+    }
+    let uncertain = Dictionary(grouping: bites.filter { $0.approximate != nil }) {
+      $0.approximate!.group
+    }.values.map { Serving(bites: $0) }
+    return (known + uncertain).sorted {
+      ($0.at, $0.id.uuidString) < ($1.at, $1.id.uuidString)
     }
   }
 }

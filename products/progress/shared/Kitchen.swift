@@ -84,20 +84,29 @@ import SwiftUI
   func mark(_ plate: Serving) -> Mark {
     plate.bites.sorted { $0.nutrients.kcal > $1.nutrients.kcal }.lazy
       .compactMap { self.kinds.kind(of: $0.food) }.first.map { .food($0.icon) }
-      ?? .meal(Meals(at: plate.at))
+      ?? (plate.bites[0].approximate == nil ? .meal(Meals(at: plate.at)) : .topic(.food))
   }
   /// What a meal is called: what it was saved as, or else what is in it.
   func name(_ plate: Serving) -> String { diary.dish(plate)?.name ?? plate.name }
-  @discardableResult func log(_ food: Edible, _ grams: Double, at date: Date = .now) -> Bite {
-    let bite = Bite(food, grams, at: date)
+  @discardableResult func log(
+    _ food: Edible, _ grams: Double, at date: Date = .now, approximate: Bite.Approximate? = nil
+  ) -> Bite {
+    var bite = Bite(food, grams, at: date)
+    bite.approximate = approximate
     put([bite])
     return bite
   }
   func log(_ plate: Serving, at date: Date = .now) {
     put(plate.bites.map { Bite($0.food, $0.grams, at: date) })
   }
-  @discardableResult func log(_ dish: Dish, share: Double = 1, at date: Date = .now) -> [Bite] {
-    let bites = dish.served(share, at: date)
+  @discardableResult func log(
+    _ dish: Dish, share: Double = 1, at date: Date = .now, approximate: Bite.Approximate? = nil
+  ) -> [Bite] {
+    let bites = dish.served(share, at: date).map { bite in
+      var bite = bite
+      bite.approximate = approximate
+      return bite
+    }
     put(bites, for: dish.id)
     return bites
   }
