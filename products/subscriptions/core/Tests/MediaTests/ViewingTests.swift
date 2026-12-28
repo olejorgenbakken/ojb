@@ -5,7 +5,7 @@ import Testing
 
 struct ViewingTests {
   let friday = Day(year: 2026, month: 12, day: 25)
-  let film = Work(id: "a", kind: .film, title: "The Mask", numbers: [.imdb: "tt0110475"])
+  let film = Work(id: "a", kind: .film, title: "A Film", numbers: [.imdb: "tt0000001"])
 
   func fact(
     _ id: String, _ work: String = "a", again: Bool = false, from source: Fact.Source = .person,
@@ -21,7 +21,7 @@ struct ViewingTests {
   }
 
   @Test func `one that Trakt brings later joins the one added by hand, which is first`() {
-    let trakt = Work(id: "b", kind: .film, numbers: [.trakt: "7", .imdb: "tt0110475"])
+    let trakt = Work(id: "b", kind: .film, numbers: [.trakt: "7", .imdb: "tt0000001"])
     let found = ids([fact("t", "b", from: .service(.trakt)), fact("p", added: 9)], [film, trakt])
     #expect(found == [["p", "t"]])
   }
@@ -51,7 +51,7 @@ struct ViewingTests {
   }
 
   @Test func `without a number nothing is joined, and the last added is first`() {
-    let typed = Work(id: "c", kind: .film, title: "The Mask")
+    let typed = Work(id: "c", kind: .film, title: "A Film")
     #expect(ids([fact("1"), fact("2", "c", added: 5)], [film, typed]) == [["2"], ["1"]])
   }
 
