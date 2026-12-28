@@ -1,6 +1,6 @@
 # Measures how well open data ties films, series, games and artists together, for the network in
-# Backrow. Asks Wikidata and MusicBrainz about the best known public titles, and nothing about
-# anybody. Keeps no file.
+# Backrow. Asks Wikidata and MusicBrainz about public titles, and ListenBrainz which artists are
+# played most by everybody. Asks nothing about anybody. Keeps no file.
 name: Open data
 
 on:
@@ -15,7 +15,7 @@ concurrency:
 jobs:
   measure:
     runs-on: ubuntu-latest
-    # Some ten minutes, but hours on a day when Wikidata only answers once a minute.
+    # Some half an hour, but hours on a day when Wikidata only answers once a minute.
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
