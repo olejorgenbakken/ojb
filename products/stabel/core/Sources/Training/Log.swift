@@ -491,17 +491,11 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     changes.sort { $0.date < $1.date }
     if let theirs = other.chosen, theirs.since > aim.since { chosen = theirs }
     for spot in other.places ?? [] {
-      let mine = places?.first { $0.id == spot.id }
-      var merged = spot.changed > mine?.changed ?? .distantPast ? spot : mine ?? spot
-      let all = (mine?.machines ?? []) + (spot.machines ?? [])
-      let machines = Dictionary(
-        all.map { ($0.id, $0) },
-        uniquingKeysWith: {
-          $0.changed >= $1.changed ? $0 : $1
-        }
-      ).values.sorted { $0.id.uuidString < $1.id.uuidString }
-      merged.machines = machines.isEmpty ? nil : machines
-      save(merged, at: merged.changed)
+      if let at = places?.firstIndex(where: { $0.id == spot.id }) {
+        places?[at].merge(spot)
+      } else {
+        places = (places ?? []) + [spot]
+      }
     }
     for pain in other.pains {
       let mine = pains.firstIndex { $0.part == pain.part && $0.isLeft == pain.isLeft }

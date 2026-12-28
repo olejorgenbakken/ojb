@@ -131,6 +131,25 @@ private struct TwoDevices {
       if running(phone).count == 1 { #expect(phone.active == watch.active, "seed \(seed)") }
     }
   }
+  @Test func aPlaceKeepsWhatWasChangedOnEach() {
+    var phone = Log()
+    phone.save(.gym, at: now)
+    var watch = phone
+    var place = Spot.gym
+    place.name = "Work"
+    place.has = ["dumbbell"]
+    phone.save(place, at: now + 5)
+    place = .gym
+    place.selectedMachines = ["leg-press": UUID()]
+    watch.save(place, at: now + 9)
+    let sent = phone
+    phone.merge(watch)
+    watch.merge(sent)
+    #expect(phone.places == watch.places)
+    let both = phone.places?.first
+    #expect(both?.name == "Work" && both?.has == ["dumbbell"])
+    #expect(both?.selectedMachines == place.selectedMachines)
+  }
   @Test func aSessionEndedOnBothAsksOnce() {
     let id = UUID()
     let kind = Change.Kind.easyWeek(until: now)
