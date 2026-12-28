@@ -158,6 +158,12 @@ nonisolated enum Swap {
     ["barbell-deadlift", "sumo-deadlift", "trap-bar-deadlift", "barbell-romanian-deadlift"],
   ]
 
+  /// Less is lifted in these than in the others they are alike.
+  private static let harder: Set<String> = [
+    "front-squat", "barbell-incline-bench-press", "smith-machine-incline-bench-press",
+    "dumbbell-incline-bench-press", "incline-machine-chest-press",
+  ]
+
   /// A careful first weight from an exercise that is much like it, and none when it is not.
   static func guess(_ lift: Lift, from other: Lift, at kg: Double) -> Double? {
     guard alike.contains(where: { $0.contains(lift.id) && $0.contains(other.id) }) else {
@@ -177,6 +183,9 @@ nonisolated enum Swap {
       "barbell": 1, "smith": 1, "trap-bar": 1, "dumbbell": 0.4, "machine": 0.8, "cable": 0.7,
     ]
     guard let to = share[lift.load], let from = share[other.load] else { return nil }
-    return kg * to / from * 0.85
+    // In a front squat 76 % of a back squat was lifted (10.1080/02640414.2014.984240), and
+    // on an incline 82 % of a flat bench (10.1515/hukin-2017-0047). The margin is our own.
+    let isHarder = harder.contains(lift.id) && !harder.contains(other.id)
+    return kg * to / from * (isHarder ? 0.7 : 0.85)
   }
 }

@@ -118,8 +118,11 @@ private let areas: [Set<String>] = [
   }
   @Test(arguments: [
     ("barbell-bench-press", "dumbbell-bench-press", 34.0),
-    ("barbell-bench-press", "barbell-incline-bench-press", 85),
-    ("barbell-squat", "front-squat", 85), ("barbell-romanian-deadlift", "barbell-deadlift", 85),
+    ("barbell-bench-press", "barbell-incline-bench-press", 70),
+    ("barbell-incline-bench-press", "barbell-bench-press", 85),
+    ("barbell-incline-bench-press", "dumbbell-incline-bench-press", 34),
+    ("barbell-squat", "front-squat", 70), ("front-squat", "barbell-squat", 85),
+    ("barbell-romanian-deadlift", "barbell-deadlift", 85),
   ])
   func aWeightIsSuggestedForTheSameMovement(from old: String, to new: String, kg: Double) throws {
     let (old, new) = (try #require(byID[old]), try #require(byID[new]))
@@ -144,7 +147,7 @@ private let areas: [Set<String>] = [
       change(&log)
       return log.start(lift, replacing: press, now: now).kg
     }
-    #expect(kg(new, daysAgo: 5) == 85)
+    #expect(kg(new, daysAgo: 5) == 70)
     #expect(kg(new, daysAgo: 30) == new.opening)
     var fast = new
     fast.way = .fast
@@ -153,7 +156,7 @@ private let areas: [Set<String>] = [
     #expect(
       kg(new, daysAgo: 5) {
         $0.workouts[0].entries[0].done = [Done(kg: 100, reps: 3, left: 0, at: now)]
-      } < 75)
+      } < 60)
     #expect(
       kg(new, daysAgo: 5) { $0.hurts(Pain(part: "chest", level: .mild, at: now)) } == new.opening)
   }
