@@ -114,7 +114,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   func progress(of lift: Lift, until now: Date) -> [Exposure] {
     history(of: lift.id).filter {
       !$0.isEasy && $0.date > now - 56 * Self.day && $0.way == lift.way
-    }
+    }.comparable
   }
   /// The months with a session, the last one first.
   func months(in calendar: Calendar = .current) -> [Month] {
@@ -373,9 +373,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
 
   mutating func correct(
     workout id: UUID, entry: Int, set key: String, version: String,
-    value: Double, unit: WeightUnit, reps: Int, left: Int, now: Date
+    value: Double, unit: WeightUnit, reps: Int, left: Int?, now: Date
   ) -> Bool {
-    guard value.isFinite, value >= 0, reps > 0, (0...4).contains(left) else { return false }
+    guard value.isFinite, value >= 0, reps > 0, (0...4).contains(left ?? 0) else { return false }
     guard var edited = active?.id == id ? active : workouts.first(where: { $0.id == id }),
       edited.entries.indices.contains(entry),
       let index = edited.entries[entry].done.firstIndex(where: { $0.key == key }),
@@ -511,6 +511,19 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     let over = Set(workouts.map(\.id)).union(closedWorkouts ?? [])
     if let id = active?.id, over.contains(id) { active = nil }
+  }
+}
+
+nonisolated extension Collection where Element == Exposure {
+  /// The same times with strength measured in one way. When what was left is unknown for one of them,
+  /// all are measured by the repetitions done. Otherwise no answer would look like less strength.
+  var comparable: [Exposure] {
+    let isFromRepsDone = contains { $0.isFromRepsDone || $0.isLeftUnknown }
+    return map {
+      var copy = $0
+      copy.isFromRepsDone = isFromRepsDone
+      return copy
+    }
   }
 }
 

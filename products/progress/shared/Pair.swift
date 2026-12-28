@@ -14,6 +14,8 @@ import WatchConnectivity
   }
   private var sending: [String: Data] = [:]
   private var hearing: [String: (Data) -> Void] = [:]
+  private var answering: [String: (Data) -> Data?] = [:]
+  private var opened: Date?
   private var trainingReceiver: ((Log) -> Void)?
   private var receivedTraining: [Log] = []
   private var trainingInFlight: URL?
@@ -136,6 +138,7 @@ import WatchConnectivity
   /// Called once, after `hear`.
   func open() {
     guard !Self.isPretending, WCSession.isSupported() else { return }
+    opened = .now
     WCSession.default.delegate = self
     WCSession.default.activate()
   }
@@ -150,6 +153,54 @@ import WatchConnectivity
       if let value = try? JSONDecoder().decode(Value.self, from: data) { act(value) }
     }
     take(WCSession.default.receivedApplicationContext.compactMapValues { $0 as? Data })
+  }
+
+  func answer<Question: Decodable, Answer: Encodable>(
+    _ name: String, _ act: @escaping (Question) -> Answer?
+  ) {
+    answering[name] = { data in
+      guard let question = try? JSONDecoder().decode(Question.self, from: data) else { return nil }
+      return act(question).flatMap { try? JSONEncoder().encode($0) }
+    }
+  }
+  #if os(iOS)
+    enum Watch { case none, away, near }
+    /// Near means that its app is running. It takes a moment to know after this app has started.
+    func watch() async -> Watch {
+      guard !Self.isPretending, WCSession.isSupported() else { return .none }
+      if opened == nil { open() }
+      let session = WCSession.default
+      while true {
+        if session.activationState == .activated {
+          if session.isReachable { return .near }
+          if !session.isPaired || !session.isWatchAppInstalled { return .none }
+        }
+        guard let opened, Date.now < opened + 1.5,
+          (try? await Task.sleep(for: .milliseconds(50))) != nil
+        else { return .away }
+      }
+    }
+  #endif
+  /// Nothing when there is no answer within 3 seconds.
+  func ask<Question: Encodable, Answer: Decodable & Sendable>(
+    _ question: Question, as name: String
+  ) async -> Answer? {
+    guard let data = try? JSONEncoder().encode(question) else { return nil }
+    let (answers, first) = AsyncStream.makeStream(of: Data?.self)
+    WCSession.default.sendMessage(["name": name, "data": data]) { @Sendable in
+      first.yield($0["data"] as? Data)
+    } errorHandler: { @Sendable _ in
+      first.yield(nil)
+    }
+    let wait = Task {
+      try await Task.sleep(for: .seconds(3))
+      first.yield(nil)
+    }
+    defer { wait.cancel() }
+    for await answer in answers {
+      return answer.flatMap { try? JSONDecoder().decode(Answer.self, from: $0) }
+    }
+    return nil
   }
 
   /// What cannot be sent now, such as when the watch does not have the app, goes the next time.
@@ -189,6 +240,18 @@ extension Pair: WCSessionDelegate {
   ) {
     let values = context.compactMapValues { $0 as? Data }
     Task { @MainActor in take(values) }
+  }
+  nonisolated func session(
+    _ session: WCSession, didReceiveMessage message: [String: Any],
+    replyHandler: @escaping ([String: Any]) -> Void
+  ) {
+    let (name, data) = (message["name"] as? String, message["data"] as? Data)
+    // It can be called from any thread, and is called once.
+    nonisolated(unsafe) let reply = replyHandler
+    Task { @MainActor in
+      let answer = name.flatMap { answering[$0] }.flatMap { act in data.flatMap(act) }
+      reply(answer.map { ["data": $0] } ?? [:])
+    }
   }
   nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
     guard file.metadata?["kind"] as? String == "training-log" else { return }

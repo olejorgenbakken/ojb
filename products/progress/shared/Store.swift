@@ -22,6 +22,8 @@ import UserNotifications
   private(set) var hold: (from: Date, until: Date)?
   /// What the watch last told about a set.
   private var told: NextSet?
+  /// The session that kept the watch awake when it last told.
+  private var onWatch: UUID?
   private let files = LogFiles(folder: .applicationSupportDirectory)
 
   init() {
@@ -32,6 +34,8 @@ import UserNotifications
       Pair.shared.hearTraining { [weak self] in self?.receive($0) }
       #if os(iOS)
         Pair.shared.hear("set") { [weak self] in self?.hear($0) }
+        Pair.shared.hear("workout") { [weak self] (watch: OnWatch) in self?.onWatch = watch.session
+        }
       #endif
       #if DEBUG
         if !isPretending { Pair.shared.sendTraining(log) }
@@ -105,7 +109,7 @@ import UserNotifications
 
   func correct(
     workout: UUID, entry: Int, set: Done, value: Double,
-    unit: WeightUnit, reps: Int, left: Int
+    unit: WeightUnit, reps: Int, left: Int?
   ) -> Bool {
     let oldTarget = log.active?.target
     let untouched = oldTarget.map { abs(kg - $0.kg) < 0.000_001 && self.reps == $0.reps } ?? false
@@ -172,6 +176,38 @@ import UserNotifications
     if next != nextSet { (kg, reps, felt) = (next.kg, next.reps, next.felt) }
   }
 
+  #if os(iOS)
+    /// Sends a press to the watch when it is running the app. What is done there is seen here too.
+    func press<Did: Codable & Sendable>() async -> Pressed<Did> {
+      let watch = await Pair.shared.watch()
+      guard !Task.isCancelled else { return .away }
+      switch watch {
+      case .none: return .here
+      case .away: return onWatch.map { !log.isOver($0) } == true ? .away : .here
+      case .near: break
+      }
+      let base = nextSet.map { mine in told.flatMap { $0.set == mine.set ? $0 : nil } }
+      let press = Press(
+        log: log.latest, set: nextSet, base: base ?? log.active?.planned, until: .now + 2)
+      let answer: Receipt<Did>? = await Pair.shared.ask(press, as: "press")
+      guard let answer else { return .unsure }
+      receive(answer.log)
+      if let set = answer.set { hear(set) }
+      return .there(answer.did)
+    }
+  #else
+    /// `step` is done at once, with nothing in between, on the set that is the newest on both.
+    func answerPresses<Did: Codable & Sendable>(with step: @escaping () -> Did) {
+      Pair.shared.answer("press") { [self] (press: Press) -> Receipt<Did>? in
+        guard .now < press.until else { return nil }
+        receive(press.log)
+        if let set = nextSet.map(press.applied) { (kg, reps, felt) = (set.kg, set.reps, set.felt) }
+        let did = step()
+        return Receipt(did: did, log: log.latest, set: nextSet)
+      }
+    }
+  #endif
+
   /// The session that is going on, or else the next one.
   var workout: Workout? { log.active ?? next }
   var next: Workout? {
@@ -205,7 +241,7 @@ import UserNotifications
     prepare()
     save()
   }
-  func done(left: Int) {
+  func done(left: Int?) {
     change { $0.log(kg: kg, reps: reps, left: left, felt: felt, at: .now) }
     felt = nil
     Bell.set(for: log.active?.restUntil)
@@ -770,7 +806,9 @@ extension Done {
       .number.precision(.fractionLength(0...2)))
     return "\(weight) \(unit.rawValue)"
   }
-  var text: String { "\(weightText) × \(reps), \(left == 4 ? "4+" : "\(left)") left" }
+  /// Empty when it was not answered.
+  var leftText: String { left.map { $0 > 3 ? "4+ left" : "\($0) left" } ?? "" }
+  var text: String { "\(weightText) × \(reps)" + (left == nil ? "" : ", \(leftText)") }
 }
 extension Gain {
   func text(for lift: Lift) -> String {
