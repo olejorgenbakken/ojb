@@ -174,7 +174,9 @@ Training comes first, and food and recovery support it. They are never added up 
 - `phone/`: the app for iPhone, with everything in it
 - `watch/training/`: the app for the watch, with what is left to eat in `Food.swift`
 - `widget-data/`, `widgets/`, `widgets-place/`: the shared snapshot, widgets, control and Live
-  Activity. `xcrun swift test` in `products/progress` tests the snapshot rules
+  Activity. `xcrun swift test` in `products/progress` tests the snapshot rules. The snapshot cannot
+  be read while iPhone is locked, so a widget plans a week ahead each time it reads. A later day
+  drops what belonged to the day it was saved
 - `reps/`: the network that counts repetitions, and how it is made
 - `shared/`: the 3D body, how it moves and the icons
 - `brand/`: the colours and the logo, written by `pnpm generate:tokens`

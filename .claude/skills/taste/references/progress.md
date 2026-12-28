@@ -434,6 +434,8 @@ The owner chose these for Siri, widgets and the Lock Screen:
 - The dynamic widget shows an active session first and prioritizes the next session near a saved
   training place. Time, usual meals and the last session also inform relevance. Otherwise food
   comes first when there is an Eat next suggestion, then recovery, then the next session.
+- Widgets are never empty after midnight. They show something relevant, or something pleasant
+  about night or sleep. The hours (00:00 to 06:00) and the wording are not the owner's own.
 - A Live Activity shows the rest time and next set, including the load. The load is marked for
   the system to hide when its privacy setting requires it.
 - On Apple Watch Ultra, a subsequent Action-button press finishes the set with its current

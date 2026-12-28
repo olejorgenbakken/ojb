@@ -103,6 +103,8 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 >
 > Widgets and Live Activity: add Stabel widgets from the iPhone widget gallery. Food widgets show
 > only food logged on this iPhone after local origin was recorded, not food from Health or the watch.
+> From midnight to 06:00 the widgets say good night and show what is next, unless a session is active.
+> When iPhone is locked and nothing could be read, they ask to unlock it.
 > The Stabel widget can use location to prioritize a session near a saved place. Start a session
 > on iPhone and lock the screen to see its next set, including weight, and rest timer. The widgets
 > and Live Activity do not send data to a server. HealthKit can mirror a watch workout session to
