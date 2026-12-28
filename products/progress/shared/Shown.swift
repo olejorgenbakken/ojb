@@ -75,6 +75,7 @@ enum Shown: String, CaseIterable, Identifiable {
   /// One switch for each.
   struct Switches: View {
     var of: [Shown]
+    @Environment(\.dynamicTypeSize) private var textSize
     init(_ of: [Shown] = Shown.allCases) { self.of = of }
     var body: some View {
       ForEach(of.filter { !$0.isInFood || Shown.food.isOn }) { one in
@@ -86,13 +87,15 @@ enum Shown: String, CaseIterable, Identifiable {
           }
         ) {
           HStack(spacing: 14) {
-            Icon(one.mark)
             #if os(iOS)
+              Icon(one.mark)
               VStack(alignment: .leading, spacing: 1) {
                 Text(one.name).fontWeight(.medium)
                 Text(one.without).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               }
             #else
+              // It grows with the text, and would leave too little width for the name.
+              Icon(one.mark, size: textSize.isAccessibilitySize ? 22 : 40)
               Text(one.name).fontWeight(.medium)
             #endif
           }

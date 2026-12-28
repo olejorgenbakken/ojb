@@ -189,10 +189,11 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   }
 
   /// What goes in the file. A backup takes the file to iCloud, where Apple does not allow what was
-  /// read from Health, so those weighings are left out and read again.
+  /// read from Health, so that is left out and read again.
   var kept: Self {
     var kept = self
     kept.weighings.removeAll(where: \.isFromHealth)
+    kept.person = person.kept
     return kept
   }
 

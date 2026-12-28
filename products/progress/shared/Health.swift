@@ -53,6 +53,12 @@ enum Health {
   ]
   private static let weight = HKQuantityType(.bodyMass)
 
+  /// What is known about the person.
+  private static let about: Set<HKObjectType> = [
+    HKQuantityType(.height), HKCharacteristicType(.biologicalSex),
+    HKCharacteristicType(.dateOfBirth),
+  ]
+
   // MARK: Access
 
   private static func types(_ part: Part) -> (write: Set<HKSampleType>, read: Set<HKObjectType>) {
@@ -63,11 +69,7 @@ enum Health {
         // What is turned off is neither asked for nor read.
         // Only the food needs the height, the sex and the age.
         Set(Shown.weight.isOn ? [weight] : []).union([HKQuantityType(.stepCount)]).union(
-          Shown.food.isOn
-            ? [
-              HKQuantityType(.height), HKCharacteristicType(.biologicalSex),
-              HKCharacteristicType(.dateOfBirth),
-            ] : [])
+          Shown.food.isOn ? about : [])
       )
     case .recovery:
       (
@@ -106,6 +108,9 @@ enum Health {
 
   // MARK: The person
 
+  static func isPersonAsked() async throws -> Bool {
+    try await store.statusForAuthorizationRequest(toShare: [], read: about) == .unnecessary
+  }
   static func person() async throws -> Person {
     var person = Person()
     person.sex =

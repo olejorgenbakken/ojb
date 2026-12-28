@@ -42,9 +42,9 @@ Search them for the old words as well as the new. A text about something that wa
 ## 3. Rules that are easy to break unnoticed
 
 - **5.1.3:** health data is not kept in iCloud. What was read from Health therefore never goes in
-  a file that is backed up. Read it again each time. `Diary.kept` leaves such weights out.
-  The one exception is the height, birth date and sex a person accepts in the food plan, which
-  `store/privacy.md` says are in the backup. Ask the owner before adding to it.
+  a file that is backed up. Read it again each time. `Diary.kept` leaves such weights out,
+  and `Person.kept` such height, birth date and sex. What was typed in is kept, so a value carries
+  where it came from.
 - **5.1.1:** permission is asked for when it is needed, and the text says what it is used for.
 - **5.1.2:** nothing is sent to others without the privacy text saying so.
 - **2.5.4:** a background mode is used only for its purpose.
