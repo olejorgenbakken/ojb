@@ -23,6 +23,7 @@ struct WeekGrid: View {
       uniqueKeysWithValues: kitchen.diary.wholeDays(7, before: .now).map { ($0.date, $0.eaten) })
     let slept = byDay(kitchen.body.sleep)
     let walked = byDay(kitchen.body.steps)
+    let stepGoal = kitchen.stepGoal
     let sessions = store.log.workouts.count { $0.began >= days[0] }
     // What nothing is known about yet has no row.
     let isKnown = { (readings: [Date: Double]) in readings.keys.contains { $0 >= days[0] } }
@@ -51,7 +52,7 @@ struct WeekGrid: View {
         ? []
         : [
           row(.symbol("figure.walk", .brand), "Walk", days) { day in
-            let isEnough = walked[day].map { $0 >= Double(kitchen.diary.stepGoal) }
+            let isEnough = walked[day].map { $0 >= Double(stepGoal) }
             // Today is not over.
             return isEnough == true ? .met : isEnough == nil || day == today ? .unknown : .missed
           }
@@ -135,7 +136,7 @@ extension View {
 struct Walk: View {
   private let kitchen = Kitchen.shared
   var body: some View {
-    let goal = kitchen.diary.stepGoal
+    let goal = kitchen.stepGoal
     let average = kitchen.body.steps.average(7, at: .now)
     Section {
       IconRow {
@@ -146,7 +147,9 @@ struct Walk: View {
           Text(average.map { "\(Int($0).formatted()) steps a day" } ?? "Steps are not known")
             .fontWeight(.medium)
           Text(
-            goal > 7000
+            goal < kitchen.diary.mostSteps
+              ? "Next is \(goal.formatted()), on the way to \(kitchen.diary.mostSteps.formatted())"
+              : goal > 7000
               ? "\(goal.formatted()) a day helps when losing weight"
               : "\(goal.formatted()) a day gives most of the health in walking"
           )
@@ -171,16 +174,17 @@ struct CardioSection: View {
     let cardio = kitchen.body.cardio
     let week = cardio.week(at: .now)
     let counted = cardio.counted(at: .now)
+    let goal = cardio.goal(at: .now)
     if Health.isThere || kitchen.body.isCardioAsked {
       Section {
         IconRow {
           Icon(
             .topic(.heart), size: 44,
-            status: !cardio.isKnown(at: .now) ? nil : counted >= Cardio.goal ? .good : .near)
+            status: !cardio.isKnown(at: .now) ? nil : counted >= goal ? .good : .near)
           VStack(alignment: .leading, spacing: 1) {
             Text(
               cardio.isKnown(at: .now)
-                ? "\(counted) of \(Cardio.goal) min" : "Cardio is not known"
+                ? "\(counted) of \(goal) min" : "Cardio is not known"
             ).fontWeight(.medium)
             Text(
               cardio.isKnown(at: .now)

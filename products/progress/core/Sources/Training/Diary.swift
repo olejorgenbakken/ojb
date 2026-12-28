@@ -14,6 +14,8 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// The plan as it was accepted. The shifts after it are what the app changed.
   var chosen: FoodPlan?
   var shifts: [Shift] = []
+  /// The training goal the food follows. Nothing when it was chosen to do something else.
+  var aim: Goal?
   /// Set while the weight is not followed. The plan then keeps it, whatever was chosen, and what
   /// was chosen comes back after.
   var isKept: Bool?
@@ -255,6 +257,7 @@ nonisolated extension Diary {
       weighings: try read(.weighings, []), foods: try read(.foods, []),
       dishes: try read(.dishes, []), servings: try read(.servings, [:]),
       chosen: try all.decodeIfPresent(FoodPlan.self, forKey: .chosen),
-      shifts: try read(.shifts, []), own: try read(.own, [:]))
+      shifts: try read(.shifts, []), aim: try all.decodeIfPresent(Goal.self, forKey: .aim),
+      own: try read(.own, [:]))
   }
 }

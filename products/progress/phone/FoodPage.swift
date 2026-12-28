@@ -398,12 +398,14 @@ struct ShiftRow: View {
 }
 extension Shift.Reason {
   var name: String {
+    if case .goal(let goal) = self { return "Fits the goal \(goal.name.lowercased())" }
     if !Shown.weight.isOn, self != .weaker { return "Fits what is burned" }
     return switch self {
     case .pace(let was, let wanted):
       "\(was.signed) kg a week, not \(wanted.signed)"
     case .reached(let kg): "Reached \(kg.formatted()) kg"
     case .weaker: "Weaker in most exercises"
+    case .goal(let goal): "Fits the goal \(goal.name.lowercased())"
     }
   }
 }

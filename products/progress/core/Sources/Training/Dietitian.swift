@@ -86,6 +86,25 @@ nonisolated extension Diary {
     case .gain: max(lowest ?? 0, (kg * 1.03 * 2).rounded() / 2)
     }
   }
+  /// The food plan another training goal gives. Nothing when the food stays as it is, as it does
+  /// for one who chose another course than the one that was suggested. It never begins or ends
+  /// losing weight, which is about health and not about the training.
+  func refitted(
+    for goal: Goal, _ activity: Person.Activity, training: Double = 0, at now: Date
+  ) -> FoodPlan? {
+    guard isKept != true, needsCare != true, !person.isWaiting, let plan, let aim, aim != goal,
+      plan.course != .lose
+    else { return nil }
+    let course = suggested(for: goal, at: now)
+    guard course != .lose, course != plan.course else { return nil }
+    return draft(
+      course, goal: suggestedGoal(course, at: now), activity, training: training, at: now)
+  }
+  /// Lets the food follow a training goal, unless it was chosen to do something else.
+  mutating func follow(_ goal: Goal, at now: Date) {
+    if aim == nil, plan?.course != suggested(for: goal, at: now) { return }
+    aim = goal
+  }
   /// A plan for the food. Nothing when something it needs is unknown. `training` is the energy
   /// that goes to it in a day.
   func draft(
@@ -115,11 +134,28 @@ nonisolated extension Diary {
 
   /// Changes the plan when the figures ask for it. The energy changes at most every two weeks, so
   /// that it can be seen what a change did. `isWeaker` is when the training has gone back. Nothing
-  /// changes while a fact about the person has not been read again from Health.
+  /// changes while a fact about the person has not been read again from Health. Another training
+  /// goal does not wait for the two weeks.
   mutating func decide(
-    _ activity: Person.Activity, training: Double = 0, isWeaker: Bool, at now: Date
+    _ activity: Person.Activity, training: Double = 0, isWeaker: Bool, for goal: Goal? = nil,
+    at now: Date
   ) {
     guard isKept != true, !person.isWaiting, let plan, let kg else { return }
+    if let goal {
+      let to = refitted(for: goal, activity, training: training, at: now)
+      follow(goal, at: now)
+      if let to {
+        // A goal that was changed back at once gives the old plan back.
+        if let last = shifts.last, case .goal = last.reason, last.from.course == to.course,
+          last.date > now - Self.day, canUndo(last), !last.isOff
+        {
+          set(last, isOff: true, at: now)
+          aim = goal
+          return
+        }
+        return shift(to, .goal(goal), at: now)
+      }
+    }
     if let goal = plan.goal, plan.course == .lose ? kg <= goal : kg >= goal,
       // One that was taken back is not made again.
       !shifts.contains(where: { $0.isOff && $0.reason == .reached(goal) }),
@@ -163,11 +199,27 @@ nonisolated extension Diary {
     guard canUndo(shift) else { return }
     shifts[shifts.count - 1].isOff = isOff
     shifts[shifts.count - 1].changed = now
+    if case .goal(let goal) = shift.reason { aim = isOff ? nil : goal }
   }
 
+  /// More movement is not for the app to advise when a doctor should.
+  func mayMove(at now: Date) -> Bool {
+    needsCare != true && person.age(at: now) ?? 18 >= 18
+  }
   /// Most of the gain comes by 7 000 a day (10.1016/s2468-2667(25)00164-1), and about 8 500 helps
   /// when losing weight (10.3390/ijerph23040522).
-  var stepGoal: Int { plan?.course == .lose ? 8500 : 7000 }
+  var mostSteps: Int { plan?.course == .lose ? 8500 : 7000 }
+  /// The steps to go for now. For one who walks less it is what was reached on four of ten days in
+  /// the two weeks before this one, as a goal that follows what is done gave more steps than one
+  /// that stands still (10.1371/journal.pone.0082901).
+  func stepGoal(_ steps: Vital, at now: Date) -> Int {
+    let old = steps.days.filter {
+      $0.date > now - 21 * Self.day && $0.date <= now - 7 * Self.day
+    }.map(\.value).sorted()
+    guard old.count >= 7 else { return mostSteps }
+    let reached = old[Int((Double(old.count) * 0.6).rounded(.up)) - 1]
+    return min(mostSteps, max(1000, (Int(reached / 500) + 1) * 500))
+  }
 
   /// Hours. Those whose bedtime moved more had about twice the heart disease of those it moved up
   /// to half an hour for (10.1016/j.jacc.2019.12.054). It goes with it, and may not be the cause.
@@ -182,8 +234,7 @@ nonisolated extension Diary {
   ) -> [Advice] {
     // The sources are for adults.
     guard person.age(at: now) ?? 18 >= 18 else { return [] }
-    // More movement is not for the app to advise when a doctor should.
-    let mayMove = needsCare != true
+    let mayMove = mayMove(at: now)
     var all: [Advice] = []
     if plan != nil {
       if burned(activity, at: now)?.isShort == true { all.append(.unwritten) }
@@ -207,9 +258,11 @@ nonisolated extension Diary {
     } else if let spread = bed.spread(at: now), spread > Self.irregular {
       all.append(.bedtime(minutes: Int((spread * 60).rounded())))
     }
-    if mayMove, cardio.isKnown(at: now), cardio.counted(at: now) < Cardio.goal {
-      all.append(.cardio(minutes: cardio.counted(at: now)))
+    if mayMove, cardio.isKnown(at: now), cardio.counted(at: now) < cardio.goal(at: now) {
+      all.append(
+        .cardio(minutes: cardio.counted(at: now), target: cardio.goal(at: now)))
     }
+    let stepGoal = stepGoal(steps, at: now)
     if mayMove, let average = steps.average(7, at: now), average < Double(stepGoal) {
       all.append(.steps(average: Int(average), target: stepGoal))
     }

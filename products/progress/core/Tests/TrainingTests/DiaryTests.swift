@@ -215,8 +215,32 @@ private func diary(_ person: Person, kg: Double) -> Diary {
   @Test func hardCardioCountsTwiceAndLightNotAtAll() {
     let cardio = Cardio([effort(1, 40, 4), effort(2, 30, 9), effort(3, 60, 2)].compactMap(\.self))
     #expect(cardio.counted(at: now) == 100)
-    #expect(advice(cardio: cardio) == [.cardio(minutes: 100)])
+    #expect(advice(cardio: cardio) == [.cardio(minutes: 100, target: 150)])
     #expect(advice(cardio: Cardio([effort(1, 75, 6)!])).isEmpty)
+  }
+  @Test func cardioAndStepsGrowFromWhatIsDone() {
+    func cardio(_ minutes: Double) -> Int {
+      Cardio([8, 15, 22].map { effort($0, minutes, 4)! }).goal(at: now)
+    }
+    #expect(Cardio().goal(at: now) == 150)
+    #expect(cardio(60) == 80)
+    #expect(cardio(140) == 150)
+    func steps(_ count: Double, days: ClosedRange<Int> = 8...20) -> Int {
+      Diary().stepGoal(
+        Vital(days: days.map { Vital.Day(date: now - Double($0) * day, value: count) }), at: now)
+    }
+    #expect(steps(4000) == 4500)
+    #expect(steps(12_000) == 7000)
+    #expect(steps(4000, days: 8...12) == 7000)
+    // This week does not move its own goal.
+    #expect(steps(4000, days: 0...6) == 7000)
+  }
+  @Test func waterFollowsTheBodyAndTheTraining() {
+    #expect(person().water(trained: 0, needsCare: false, at: now) == 2000)
+    #expect(person(.female).water(trained: 60, needsCare: false, at: now) == 2100)
+    #expect(person(nil).water(trained: 600, needsCare: false, at: now) == 2600)
+    #expect(person().water(trained: 0, needsCare: true, at: now) == nil)
+    #expect(person(age: 17).water(trained: 0, needsCare: false, at: now) == nil)
   }
   @Test func theSameCardioFromTwoAppsCountsOnce() {
     let run = effort(1, 60, 4)!
@@ -227,7 +251,7 @@ private func diary(_ person: Person, kg: Double) -> Diary {
   @Test func nothingFoundIsNotToldAsNothingDone() {
     #expect(advice().isEmpty)
     #expect(advice(cardio: Cardio([effort(40, 60, 4)!])).isEmpty)
-    #expect(advice(cardio: Cardio([effort(20, 60, 4)!])) == [.cardio(minutes: 0)])
+    #expect(advice(cardio: Cardio([effort(20, 60, 4)!])) == [.cardio(minutes: 0, target: 30)])
   }
   @Test func moreMovementIsNotAdvisedWhereADoctorShould() {
     let cardio = Cardio([effort(1, 60, 4)!])
@@ -502,5 +526,54 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(whole?.food?.picture?.lastPathComponent == "front.200.jpg")
     #expect(try read(#"{"product":{"product_name":"Yoghurt"},"status":1}"#)?.food == nil)
     #expect(try read(#"{"status":0}"#) == nil)
+  }
+}
+
+@Suite struct FoodForAGoal {
+  private func fed(_ kg: Double, _ course: FoodPlan.Course, for goal: Goal) -> Diary {
+    var diary = diary(person(), kg: kg)
+    diary.chosen = diary.draft(
+      course, goal: diary.suggestedGoal(course, at: now), .low, at: now - 3 * day)
+    diary.follow(goal, at: now)
+    return diary
+  }
+  private func decide(_ diary: inout Diary, _ goal: Goal, after days: Double = 0) {
+    diary.decide(.low, isWeaker: false, for: goal, at: now + days * day)
+  }
+  @Test func followsTheTrainingGoalAndBack() throws {
+    var diary = fed(70, .keep, for: .strength)
+    let old = try #require(diary.plan)
+    decide(&diary, .strength)
+    #expect(diary.shifts.isEmpty)
+    decide(&diary, .size)
+    #expect(diary.plan?.course == .gain)
+    #expect(diary.shifts.map(\.reason) == [.goal(.size)])
+    decide(&diary, .strength)
+    #expect(diary.plan == old)
+    decide(&diary, .size, after: 2)
+    decide(&diary, .strength, after: 5)
+    #expect(diary.plan?.course == .keep)
+  }
+  @Test func aChangeTakenBackStaysBack() throws {
+    var diary = fed(70, .keep, for: .strength)
+    decide(&diary, .size)
+    diary.set(try #require(diary.shifts.last), isOff: true, at: now)
+    decide(&diary, .size, after: 1)
+    #expect(diary.plan?.course == .keep)
+    #expect(diary.shifts.count == 1)
+  }
+  @Test func anotherChoiceIsKept() {
+    var diary = fed(70, .gain, for: .strength)
+    decide(&diary, .power)
+    #expect(diary.shifts.isEmpty)
+  }
+  @Test func neverBeginsOrEndsLosingWeight() {
+    var losing = fed(100, .lose, for: .strength)
+    decide(&losing, .size)
+    #expect(losing.shifts.isEmpty)
+    var keeping = fed(100, .keep, for: .strength)
+    keeping.aim = .strength
+    decide(&keeping, .size)
+    #expect(keeping.shifts.isEmpty)
   }
 }
