@@ -395,11 +395,26 @@ extension Study {
       "Nordic Nutrition Recommendations, 2023", "10.6027/nord2023-003",
       "25 to 40 % of the energy from fat, and 25 to 35 g of fibre."),
     Study(
+      "Nordic Nutrition Recommendations, 2023", "10.6027/nord2023-003",
+      "No amount of alcohol is known to be safe."),
+    Study(
+      "Wang and others, 2024", "10.3390/nu16213665",
+      "Creatine with lifting gives men under 50 more strength. Few women have been studied."),
+    Study(
       "Ding and others, 2025", "10.1016/s2468-2667(25)00164-1",
       "Most of what steps give comes by 7 000 a day."),
     Study(
       "Craven and others, 2022", "10.1007/s40279-022-01706-y",
       "Too little sleep makes the next session worse."),
+    Study(
+      "Huang and others, 2020", "10.1016/j.jacc.2019.12.054",
+      "A bedtime that moves a lot goes with more heart disease. It may not be the cause."),
+    Study(
+      "WHO, 2020", "10.1136/bjsports-2020-102955",
+      "150 to 300 easy minutes of cardio a week, or half of that hard."),
+    Study(
+      "ACSM, 2026", "10.1249/mss.0000000000003897",
+      "Two sessions a week or more for each muscle build strength."),
     Study(
       "Mifflin and others, 1990", "10.1093/ajcn/51.2.241",
       "How much energy the body uses at rest. No plan goes under it and what training takes."),

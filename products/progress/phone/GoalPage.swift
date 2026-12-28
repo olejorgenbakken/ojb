@@ -47,6 +47,28 @@ struct GoalPage: View {
               }
             }
           }.tint(.brandText)
+          if (Kitchen.shared.diary.person.age(at: .now) ?? 65) >= 65 || choice.balance == true {
+            Toggle(isOn: balance.animation()) {
+              HStack(spacing: 14) {
+                Icon(.symbol("figure.stand", .brand), size: 40)
+                VStack(alignment: .leading, spacing: 1) {
+                  Text("Balance").fontWeight(.medium)
+                  Text("Fewer falls from 65").font(.sans(15, .subheadline))
+                    .foregroundStyle(.secondary)
+                }
+              }
+            }.tint(.brandText)
+          }
+          Stepper(value: days.animation(), in: Program.counts) {
+            HStack(spacing: 14) {
+              Icon(.symbol("calendar", .brand), size: 40)
+              VStack(alignment: .leading, spacing: 1) {
+                Text("\(days.wrappedValue) sessions").fontWeight(.medium).monospacedDigit()
+                  .contentTransition(.numericText())
+                Text("A week").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              }
+            }
+          }
           Stepper(value: length.animation(), in: Fit.lengths, step: 5) {
             HStack(spacing: 14) {
               Icon(.symbol("timer", .brand), size: 40)
@@ -62,6 +84,9 @@ struct GoalPage: View {
             Text("\(plan.new.minutes) min is as short as it gets. Less would be too little.")
           } else if plan.new.minutes <= minutes - 10 {
             Text("More sets than this give little.")
+          }
+          if choice.balance == true, days.wrappedValue < 3 {
+            Text("Balance needs three days a week, so practise it once more on another day.")
           }
         }
         Section {
@@ -95,6 +120,20 @@ struct GoalPage: View {
       minutes
     } set: {
       choice.minutes = $0
+    }
+  }
+  private var days: Binding<Int> {
+    Binding {
+      choice.days ?? Program.usual
+    } set: {
+      choice.days = $0
+    }
+  }
+  private var balance: Binding<Bool> {
+    Binding {
+      choice.balance ?? false
+    } set: {
+      choice.balance = $0
     }
   }
   private func button(_ aim: Aim, isDone: Bool) -> some View {
@@ -131,6 +170,9 @@ struct GoalPage: View {
       }
       let length = start.integer(forKey: "minutes")
       if length > 0 { choice.minutes = length }
+      let days = start.integer(forKey: "days")
+      if Program.counts.contains(days) { choice.days = days }
+      if start.bool(forKey: "balance") { choice.balance = true }
       if start.bool(forKey: "optimize") { done = store.optimize(to: store.fitted(choice)) }
       if start.bool(forKey: "plan") { path.append("plan") }
     #endif
@@ -351,7 +393,8 @@ extension Aim {
       case .strength: [.heavy, .few]
       case .power: [.fast]
       }
-    return own + (stretches ? [.stretching] : [])
+    return own + (days ?? Program.usual < Program.usual ? [.spread] : [])
+      + (stretches ? [.stretching] : []) + (balance == true ? [.balance, .often] : [])
   }
 }
 
@@ -396,8 +439,17 @@ struct Study: Identifiable {
   static let stretching = Study(
     "Ingram and others, 2024", "10.1007/s40279-024-02143-9",
     "Up to ten minutes a week for each muscle helps. This is about half of it.")
+  static let spread = Study(
+    "Schoenfeld and others, 2019", "10.1080/02640414.2018.1555906",
+    "The same sets give the same growth, whatever number of days they are spread over.")
+  static let balance = Study(
+    "Sherrington and others, 2020", "10.1136/bjsports-2019-101512",
+    "Exercise for balance gives about a quarter fewer falls from the age of 60.")
+  static let often = Study(
+    "WHO, 2020", "10.1136/bjsports-2020-102955",
+    "From 65, balance and strength on three days a week or more.")
   private static let range = Study(
     "Alizadeh and others, 2023", "10.1007/s40279-022-01804-x",
     "Lifting weights makes you about as flexible as stretching.")
-  static let all = [volume, less, heavy, few, fast, stretching, range]
+  static let all = [volume, less, heavy, few, fast, spread, stretching, balance, often, range]
 }

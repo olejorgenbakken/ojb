@@ -11,25 +11,32 @@ nonisolated struct Plan: Codable, Hashable, Sendable {
   var name: String, parts: [Part]
 }
 
-/// Five sessions of about an hour, chest and arms most, everything else enough to keep.
+/// Sessions of about an hour, chest and arms most, everything else enough to keep.
 /// They follow each other and not the calendar, so one that is missed is simply the next.
 ///
-/// Every goal has five, so the next is the same number whichever is chosen.
+/// Five of them, or two to four when that is chosen. How the sets are spread over the week matters
+/// little when there are as many (10.1080/02640414.2018.1555906), so fewer sessions train more of
+/// the body each time, and each muscle still gets its two days.
 nonisolated enum Program {
+  static let usual = 5
+  static let counts = 2...usual
+
   static func plans(for aim: Aim) -> [Plan] {
+    let few = fewer[aim.days ?? usual]
     let plans =
       switch aim.goal {
-      case .size: size
-      case .strength: strength
-      case .power: power
+      case .size: few?.size ?? size
+      case .strength: few?.strength ?? strength
+      case .power: few?.power ?? power
       }
-    return aim.stretches ? stretched(plans) : plans
+    return ended(plans, aim)
   }
 
   /// The usual week, and the others there are to choose from when something else comes first. The
   /// first two sessions and the last hold what the goal is about, so they are always there.
   static func weeks(for aim: Aim) -> [[Plan]] {
-    if aim.areas == Aim.usual { return [plans(for: aim)] }
+    // With fewer than five, every session has something for whatever comes first.
+    if aim.areas == Aim.usual || fewer[aim.days ?? usual] != nil { return [plans(for: aim)] }
     // Another session is there for the muscles it is about, and only when one of them comes first.
     func open(_ others: KeyValuePairs<Plan, Set<Area>>) -> [Plan] {
       others.filter { aim.areas.isEmpty || !aim.areas.isDisjoint(with: $0.value) }.map(\.key)
@@ -53,10 +60,25 @@ nonisolated enum Program {
             return [usual[0], usual[1], $0, usual[3], usual[4]]
           }
       }
-    return aim.stretches ? weeks.map(stretched) : weeks
+    return weeks.map { ended($0, aim) }
   }
+  /// The plans with what comes after the lifting.
+  private static func ended(_ plans: [Plan], _ aim: Aim) -> [Plan] {
+    var plans = plans
+    if aim.balance == true {
+      for index in plans.indices {
+        plans[index].parts.append(.init(id: balance, sets: 2, way: .stretch))
+      }
+    }
+    return aim.stretches ? stretched(plans) : plans
+  }
+  /// A minute on each leg. WHO asks for balance on three days a week or more from 65
+  /// (10.1136/bjsports-2020-102955). How long is a choice.
+  static let balance = "single-leg-balance-ankle-proprioception"
   private static func stretched(_ plans: [Plan]) -> [Plan] {
-    return zip(plans, stretches).map { plan, ids in
+    let all = Set(stretches.joined()).sorted()
+    // With two sessions, each of them has all four.
+    return zip(plans, plans.count == 2 ? [all, all] : stretches).map { plan, ids in
       var plan = plan
       // Two minutes for each side, in turn.
       plan.parts += ids.map { .init(id: $0, sets: 4, way: .stretch) }
@@ -323,6 +345,244 @@ nonisolated enum Program {
         .init(id: "barbell-hip-thrust", sets: 3),
         .init(id: "lying-leg-curl", sets: 3, together: "A"),
         .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "A"),
+      ]),
+  ]
+
+  /// The weeks with fewer sessions. In the ones for power, no lift is both fast and heavy on a day.
+  private static let fewer: [Int: (size: [Plan], strength: [Plan], power: [Plan])] = [
+    2: (sizeInTwo, strengthInTwo, powerInTwo),
+    3: (sizeInThree, strengthInThree, powerInThree),
+    4: (sizeInFour, strengthInFour, powerInFour),
+  ]
+  private static let sizeInTwo = [
+    Plan(
+      name: "Whole body",
+      parts: [
+        .init(id: "barbell-squat", sets: 4),
+        .init(id: "barbell-bench-press", sets: 4),
+        .init(id: "lat-pulldown", sets: 4),
+        .init(id: "dumbbell-curl", sets: 3, together: "A"),
+        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
+        .init(id: "machine-seated-calf-raise", sets: 3, together: "B"),
+        .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+      ]),
+    Plan(
+      name: "Whole body",
+      parts: [
+        .init(id: "machine-leg-press", sets: 3),
+        .init(id: "barbell-romanian-deadlift", sets: 3),
+        .init(id: "dumbbell-incline-bench-press", sets: 4),
+        .init(id: "machine-seated-cable-row", sets: 3),
+        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
+        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "B"),
+        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
+      ]),
+  ]
+  private static let sizeInThree = [
+    sizeInTwo[0],
+    Plan(
+      name: "Whole body",
+      parts: [
+        .init(id: "barbell-romanian-deadlift", sets: 3),
+        .init(id: "dumbbell-bench-press", sets: 4),
+        .init(id: "machine-seated-cable-row", sets: 4),
+        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
+        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "B"),
+        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
+      ]),
+    Plan(
+      name: "Whole body",
+      parts: [
+        .init(id: "machine-leg-press", sets: 4),
+        .init(id: "incline-machine-chest-press", sets: 3),
+        .init(id: "neutral-grip-lat-pulldown", sets: 4),
+        .init(id: "lying-leg-curl", sets: 3, together: "C"),
+        .init(id: "kneeling-cable-crunch", sets: 3, together: "C"),
+        .init(id: "dumbbell-hammer-curl", sets: 3, together: "A"),
+        .init(id: "cable-rope-overhead-triceps-extension", sets: 3, together: "A"),
+      ]),
+  ]
+  private static let sizeInFour = [
+    Plan(
+      name: "Upper body",
+      parts: [
+        .init(id: "barbell-bench-press", sets: 4),
+        .init(id: "lat-pulldown", sets: 4),
+        .init(id: "dumbbell-incline-bench-press", sets: 3),
+        .init(id: "dumbbell-curl", sets: 3, together: "A"),
+        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
+        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
+        .init(id: "butterfly-reverse", sets: 3, together: "B"),
+      ]),
+    Plan(
+      name: "Legs and core",
+      parts: [
+        .init(id: "barbell-squat", sets: 4),
+        .init(id: "barbell-romanian-deadlift", sets: 3),
+        .init(id: "machine-leg-extension", sets: 3, together: "A"),
+        .init(id: "seated-leg-curl", sets: 3, together: "A"),
+        .init(id: "machine-seated-calf-raise", sets: 3, together: "B"),
+        .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+      ]),
+    Plan(
+      name: "Upper body",
+      parts: [
+        .init(id: "dumbbell-bench-press", sets: 4),
+        .init(id: "machine-seated-cable-row", sets: 4),
+        .init(id: "machine-pec-fly", sets: 3),
+        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
+        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+      ]),
+    Plan(
+      name: "Legs and core",
+      parts: [
+        .init(id: "machine-leg-press", sets: 4),
+        .init(id: "barbell-hip-thrust", sets: 3),
+        .init(id: "lying-leg-curl", sets: 3, together: "A"),
+        .init(id: "kneeling-cable-crunch", sets: 3, together: "A"),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
+      ]),
+  ]
+  private static let strengthInTwo = [
+    Plan(
+      name: "Squat and bench",
+      parts: [
+        .init(id: "barbell-squat", sets: 3, way: .heavy),
+        .init(id: "barbell-bench-press", sets: 3, way: .heavy),
+        .init(id: "lat-pulldown", sets: 4),
+        .init(id: "dumbbell-curl", sets: 3, together: "A"),
+        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
+        .init(id: "machine-seated-calf-raise", sets: 3, together: "B"),
+        .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+      ]),
+    Plan(
+      name: "Squat and bench",
+      parts: [
+        .init(id: "barbell-squat", sets: 3, way: .heavy),
+        .init(id: "barbell-bench-press", sets: 3, way: .heavy),
+        .init(id: "barbell-romanian-deadlift", sets: 3),
+        .init(id: "machine-seated-cable-row", sets: 3),
+        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
+        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "B"),
+        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
+      ]),
+  ]
+  private static let strengthInThree = [
+    strengthInTwo[0],
+    Plan(
+      name: "Bench and deadlift",
+      parts: [
+        .init(id: "barbell-bench-press", sets: 3, way: .heavy),
+        .init(id: "barbell-deadlift", sets: 2, way: .heavy),
+        .init(id: "machine-seated-cable-row", sets: 4),
+        .init(id: "machine-pec-fly", sets: 3),
+        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
+        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+      ]),
+    Plan(
+      name: "Squat and deadlift",
+      parts: [
+        .init(id: "barbell-squat", sets: 3, way: .heavy),
+        .init(id: "barbell-deadlift", sets: 2, way: .heavy),
+        .init(id: "incline-machine-chest-press", sets: 3),
+        .init(id: "dumbbell-hammer-curl", sets: 3, together: "A"),
+        .init(id: "cable-rope-overhead-triceps-extension", sets: 3, together: "A"),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "B"),
+        .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+      ]),
+  ]
+  private static let strengthInFour = [
+    Plan(
+      name: "Bench and back",
+      parts: [
+        .init(id: "barbell-bench-press", sets: 4, way: .heavy),
+        .init(id: "lat-pulldown", sets: 4),
+        .init(id: "dumbbell-incline-bench-press", sets: 3),
+        .init(id: "dumbbell-curl", sets: 3, together: "A"),
+        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+      ]),
+    strength[1],
+    Plan(
+      name: "Bench and back",
+      parts: [
+        .init(id: "barbell-bench-press", sets: 4, way: .heavy),
+        .init(id: "machine-seated-cable-row", sets: 4),
+        .init(id: "machine-pec-fly", sets: 3),
+        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
+        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
+        .init(id: "butterfly-reverse", sets: 3, together: "B"),
+      ]),
+    strength[4],
+  ]
+  private static let powerInTwo = [
+    Plan(
+      name: "Fast squat, heavy bench",
+      parts: [
+        .init(id: "barbell-squat", sets: 5, way: .fast),
+        .init(id: "barbell-bench-press", sets: 4, way: .heavy),
+        .init(id: "lat-pulldown", sets: 3),
+        .init(id: "machine-leg-press", sets: 3),
+        .init(id: "dumbbell-curl", sets: 3, together: "A"),
+        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
+        .init(id: "machine-seated-calf-raise", sets: 3, together: "B"),
+        .init(id: "kneeling-cable-crunch", sets: 3, together: "B"),
+      ]),
+    Plan(
+      name: "Fast bench, heavy squat",
+      parts: [
+        .init(id: "barbell-bench-press", sets: 5, way: .fast),
+        .init(id: "barbell-squat", sets: 3, way: .heavy),
+        .init(id: "machine-seated-cable-row", sets: 3),
+        .init(id: "barbell-romanian-deadlift", sets: 3),
+        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
+        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3, together: "B"),
+        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
+      ]),
+  ]
+  private static let powerInThree = [
+    powerInTwo[0],
+    sizeInThree[1],
+    powerInTwo[1],
+  ]
+  private static let powerInFour = [
+    Plan(
+      name: "Fast bench and back",
+      parts: [
+        .init(id: "barbell-bench-press", sets: 5, way: .fast),
+        .init(id: "lat-pulldown", sets: 4),
+        .init(id: "dumbbell-incline-bench-press", sets: 3),
+        .init(id: "dumbbell-curl", sets: 3, together: "A"),
+        .init(id: "cable-rope-pushdown", sets: 3, together: "A"),
+        .init(id: "dumbbell-lateral-raise", sets: 3, together: "B"),
+        .init(id: "cable-pec-fly", sets: 3, together: "B"),
+      ]),
+    power[1],
+    Plan(
+      name: "Heavy bench and back",
+      parts: [
+        .init(id: "barbell-bench-press", sets: 4, way: .heavy),
+        .init(id: "machine-seated-cable-row", sets: 4),
+        .init(id: "incline-machine-chest-press", sets: 3),
+        .init(id: "ez-bar-preacher-curl", sets: 3, together: "A"),
+        .init(id: "ez-bar-skullcrusher", sets: 3, together: "A"),
+        .init(id: "dumbbell-lateral-raise", sets: 3),
+      ]),
+    Plan(
+      name: "Heavy squat",
+      parts: [
+        .init(id: "barbell-squat", sets: 3, way: .heavy),
+        .init(id: "barbell-hip-thrust", sets: 3),
+        .init(id: "lying-leg-curl", sets: 3, together: "A"),
+        .init(id: "kneeling-cable-crunch", sets: 3, together: "A"),
+        .init(id: "calf-press-on-the-leg-press-machine", sets: 3),
       ]),
   ]
 }

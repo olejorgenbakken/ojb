@@ -255,7 +255,8 @@ every change can be undone.
 
 ### The goal
 
-One main goal, size, strength or power, and flexibility as an addition to any of them.
+One main goal, size, strength or power, with flexibility and balance as additions to any of them.
+Balance is offered from 65, and to those whose age is not known.
 A new goal starts with the next session. One button, "Optimize to goal", makes every change
 the goal, the priorities and the length need. What changes can be read before it is pressed,
 and all of it can be undone at once.
@@ -265,6 +266,7 @@ and all of it can be undone at once.
 | Size        | About ten sets or more a week for a muscle, light or heavy      | [ACSM 2026](https://doi.org/10.1249/mss.0000000000003897)                                               |
 | Strength    | 3 to 5 heavy repetitions, first in the session, two days a week | ACSM 2026 and [Pelland 2025](https://doi.org/10.1007/s40279-025-02344-w)                                |
 | Power       | 3 fast repetitions, far below the heaviest weight               | ACSM 2026                                                                                               |
+| Balance     | A minute on each leg after the session                          | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955), three days a week from 65    |
 | Flexibility | Holds of 60 seconds after the session                           | [Ingram 2024](https://doi.org/10.1007/s40279-024-02143-9), about half of the most that is known to help |
 
 A muscle that helps counts as half a set, as in Pelland. There is no goal for endurance,
@@ -281,6 +283,14 @@ forearms, traps, lower back, obliques and inner thighs.
   within a session. Heavy sets, fast sets and stretches are never moved
 - What comes first never gets fewer sets than the usual week gives it in the same time
 - A muscle that already gets about what helps changes little, as chest and arms do for size
+
+### The number of sessions
+
+Two to five sessions a week are chosen with the goal, and five are there to begin with. Growth
+follows the sets in a week and not how many days they are spread over
+([Schoenfeld 2019](https://doi.org/10.1080/02640414.2018.1555906)), so with fewer sessions each
+of them trains the whole body or half of it. Every muscle is trained twice a week and gets four
+sets or more. Two sessions give fewer sets in all than five, and "Your week" shows how many.
 
 ### The length of a session
 

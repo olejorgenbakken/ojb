@@ -103,10 +103,14 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
   /// The exercises of a plan after the swaps that still stand. Each goal has its own.
   func parts(of plan: Int) -> [Plan.Part] {
-    plans[plan].parts.map { part in
+    // A swap or a session can be from a week that had more of them.
+    guard plans.indices.contains(plan) else { return [] }
+    let ids = plans[plan].parts.map(\.id)
+    return plans[plan].parts.map { part in
+      let others = ids.filter { $0 != part.id }
       var part = part
       for change in changes where change.answer == .yes && (change.goal ?? .size) == aim.goal {
-        if case .swap(plan, part.id, let to) = change.kind { part.id = to }
+        if case .swap(plan, part.id, let to) = change.kind, !others.contains(to) { part.id = to }
       }
       return part
     }
