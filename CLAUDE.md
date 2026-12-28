@@ -99,7 +99,7 @@ commit messages, skill files. Conversation with the owner is in Norwegian.
 ```
 products/    one directory per product, one subdirectory per platform
 packages/    shared libraries, published under @ojb
-.claude/     the taste skill, and the hook that enforces it
+.claude/     the skills, and the hook that enforces taste
 .githooks/   tracked git hooks (see setup)
 scripts/     repo tooling; scripts/taste/ is the checker's engine
 ```
@@ -206,6 +206,9 @@ session ID, since names change.
 | Graphs                                               | `21e1a1f5-dc13-49af-927f-4a34644bbbbd` |
 
 A new session is for work none of these own. It is closed when the work is in `main`.
+
+Load the `store-truth` skill when a change alters what Progress reads, saves, sends or asks
+permission for.
 
 ## Simulators are shared
 

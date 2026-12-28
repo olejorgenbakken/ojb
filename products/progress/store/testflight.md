@@ -47,8 +47,8 @@ If another team has an identifier, all of them change, and the Xcode project wit
 ## 5. Make the app record
 
 At <https://appstoreconnect.apple.com/apps>, choose +, then New App. Platform is iOS, the bundle ID is
-`party.lmfaole.progress`, and the SKU can be `progress`. The name has to be free on the App Store. A
-working name will do, since it can be changed before the first release.
+`party.lmfaole.progress`, and the SKU can be `progress`. The name is the one in `listing.md`. If the App
+Store says it is taken, a working name will do, since it can be changed before the first release.
 
 Run `setup` again. It says "Ready for the first upload" when nothing is missing.
 
