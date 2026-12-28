@@ -327,6 +327,11 @@ struct Credits: View {
         Text("Goals and swaps").foregroundStyle(.secondary)
       }
       Section {
+        ForEach(Study.food) { StudyRow(study: $0) }
+      } header: {
+        Text("Food and health").foregroundStyle(.secondary)
+      }
+      Section {
         Link(
           "MakeHuman, CC0",
           destination: URL(string: "https://github.com/makehumancommunity/makehuman")!)

@@ -531,16 +531,22 @@ extension Lift {
 extension Spot {
   /// The time of day there. Where the place is not known, the time zone says enough.
   func daylight(at date: Date, dark: Bool) -> Daylight {
+    Daylight(at: date, point, dark: dark)
+  }
+}
+extension Daylight {
+  init(at date: Date, _ point: Spot.Point?, dark: Bool) {
     #if DEBUG
       let set = UserDefaults.standard
       if let sun = set.string(forKey: "sun").flatMap(Double.init) {
-        return Daylight(sun: sun, isRising: set.bool(forKey: "morning"), isDark: dark)
+        self.init(sun: sun, isRising: set.bool(forKey: "morning"), isDark: dark)
+        return
       }
     #endif
     let zone = Double(TimeZone.current.secondsFromGMT(for: date)) / 240
-    let point = point ?? Point(latitude: 45, longitude: zone)
+    let point = point ?? Spot.Point(latitude: 45, longitude: zone)
     let sun = Sun.height(at: date, point)
-    return Daylight(
+    self.init(
       sun: sun, isRising: Sun.height(at: date + 60, point) > sun, isDark: dark)
   }
 }

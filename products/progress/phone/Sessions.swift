@@ -75,7 +75,7 @@ struct LoggedSets: View {
       List {
         ForEach(session.entries[entry].done, id: \.key) { set in
           if let versions = set.alternatives, session.ended != nil {
-            Section("Choose the correct set") {
+            Section {
               Text("Both devices changed this set. It counts once until a version is chosen.")
               ForEach(versions, id: \.version) { version in
                 Button(version.isRemoved == true ? "Remove set" : version.text) {
@@ -83,6 +83,8 @@ struct LoggedSets: View {
                     workout: workout, entry: entry, key: set.key, choice: version.version)
                 }
               }
+            } header: {
+              Text("Choose the correct set").foregroundStyle(.secondary)
             }
           } else {
             NavigationLink {
