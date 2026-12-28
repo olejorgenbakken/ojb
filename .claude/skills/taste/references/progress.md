@@ -77,6 +77,9 @@ The brief is his, and he approved how it is used:
   when the muscles are rested. No trophies and no records.
 - **Words are exact, down to earth and calm.** "Off target" and never "missed", "eaten" and never
   "over". Nothing promises a body, or that one thing led to another.
+- **The card of the next session shows only what is needed before it starts**: the body, the name,
+  the minutes, and the exercises in a grid right above Start. Every exercise has a yellow frame with
+  its text on the picture. No arrows on the card.
 
 Derived, and not confirmed by him:
 
@@ -85,6 +88,8 @@ Derived, and not confirmed by him:
 - Food becomes Weight when food is off, and Today is shown when a chosen tab goes away.
 - Steps stand under Training. They are for health, and never a way to eat more.
 - What was lifted last is not on the watch, which has no room for it.
+- On that card the logo stands quietly behind the body, and the text of an exercise is on a plate
+  with the slope of the logo. The name of the exercise is on its page and in VoiceOver.
 
 ## Where it differs from the rest of the repo
 
