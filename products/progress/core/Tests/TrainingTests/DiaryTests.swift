@@ -77,6 +77,22 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(restored.id == original.id)
     #expect(restored.approximate == bite.approximate)
   }
+  @Test func repeatedMealIsIndependentAndChoosesANewTime() throws {
+    var original = Bite(table[0], 50, at: now - day)
+    original.approximate = .init(group: UUID(), period: .unknown)
+    let copy = try #require(Dish(name: "Meal", bites: [original]).served(at: now).first)
+    #expect(copy.id != original.id)
+    #expect(copy.at == now)
+    #expect(copy.approximate == nil)
+    #expect(copy.grams == original.grams)
+    var diary = Diary()
+    diary.log(original)
+    diary.log(copy)
+    var changed = copy
+    changed.grams = 100
+    diary.log(changed)
+    #expect(diary.bites.first { $0.id == original.id } == original)
+  }
   @Test func approximatePeriodsAreValidatedWhenSaved() throws {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = try #require(TimeZone(identifier: "Europe/Oslo"))

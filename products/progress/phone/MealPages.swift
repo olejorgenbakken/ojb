@@ -11,6 +11,7 @@ struct PlatePage: View {
   @State private var naming = false
   @State private var name = ""
   @State private var dish: Dish?
+  @State private var repeating: Dish?
   init(_ plate: Serving) {
     (ids, at, originalTime) = (Set(plate.bites.map(\.id)), plate.at, plate.timeLabel)
   }
@@ -50,6 +51,9 @@ struct PlatePage: View {
           Button("Add food", systemImage: "plus") { adding = true }.tint(.primary)
         }
         Section {
+          Button("Log again", systemImage: "plus") {
+            repeating = Dish(name: kitchen.name(plate), bites: plate.bites)
+          }
           if let saved = kitchen.diary.dish(plate) {
             Button("Saved as \(saved.name)", systemImage: "bookmark.fill") { dish = saved }
           } else {
@@ -72,6 +76,7 @@ struct PlatePage: View {
       AddFood(at: plate?.at ?? at, approximate: plate?.bites.first?.approximate)
     }
     .sheet(item: $dish) { DishSheet(dish: $0) {} }
+    .sheet(item: $repeating) { DishSheet(dish: $0, saveNew: false) {} }
     .alert("Save meal", isPresented: $naming) {
       TextField("Name", text: $name)
       Button("Cancel", role: .cancel) {}
