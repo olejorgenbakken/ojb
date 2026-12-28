@@ -89,12 +89,11 @@ private struct TwoDevices {
     logs[me].merge(inbox[me][index])
     if Bool.random(using: &dice) { inbox[me].remove(at: index) }
   }
+  /// Once is enough, since nothing is sent back only because something came.
   mutating func meet() {
-    for _ in 0..<2 {
-      let sent = logs[0]
-      logs[0].merge(logs[1])
-      logs[1].merge(sent)
-    }
+    let sent = logs[0]
+    logs[0].merge(logs[1])
+    logs[1].merge(sent)
   }
   /// They find each other, and then old copies come.
   mutating func settle() {
@@ -122,13 +121,9 @@ private struct TwoDevices {
       }
       let (phone, watch) = (pair.logs[0], pair.logs[1])
       #expect(phone.workouts == watch.workouts, "Finished sessions differ, seed \(seed)")
-      // Two that were started apart both go on, each where it was started.
-      func running(_ log: Log) -> [Workout] {
-        ([log.active].compactMap { $0 } + (log.otherSessions ?? []))
-          .sorted { $0.id.uuidString < $1.id.uuidString }
-      }
-      #expect(running(phone) == running(watch), "Running sessions differ, seed \(seed)")
-      if running(phone).count == 1 { #expect(phone.active == watch.active, "seed \(seed)") }
+      // Of two that were started apart, the same one goes on and the same one waits.
+      #expect(phone.active == watch.active, "The session going on differs, seed \(seed)")
+      #expect(phone.otherSessions == watch.otherSessions, "Waiting sessions differ, seed \(seed)")
     }
   }
   @Test func aPlaceKeepsWhatWasChangedOnEach() {

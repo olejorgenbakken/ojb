@@ -166,7 +166,9 @@ nonisolated private let logger = Logger(subsystem: "ojb.stabel", category: "awak
     running = nil
     defer { old.session.end() }
     let log = Store.shared.log
-    let now = log.active.flatMap { $0.id == old.workout.id ? $0 : nil }
+    // It waits when one with more sets came from the iPhone.
+    let now = ([log.active].compactMap(\.self) + (log.otherSessions ?? []))
+      .first { $0.id == old.workout.id }
     guard
       now?.entries.contains(where: { !$0.working.isEmpty })
         ?? log.workouts.contains(where: { $0.id == old.workout.id })

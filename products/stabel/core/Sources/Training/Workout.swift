@@ -194,6 +194,17 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   var hasSets: Bool { entries.contains { !$0.working.isEmpty } }
   var undone: [Done] { entries.flatMap { $0.removed ?? [] } }
 
+  /// Stretches are not counted as sets.
+  var sets: Int { entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.working.count } }
+  /// Whether this is the one to go on with, of two that were started apart.
+  func isAhead(of other: Workout) -> Bool {
+    func rank(_ workout: Workout) -> (Int, Date, String) {
+      let last = workout.entries.flatMap(\.working).map(\.at).max()
+      return (workout.sets, last ?? workout.began, workout.id.uuidString)
+    }
+    return rank(self) > rank(other)
+  }
+
   /// The order and the place in the session are from the one that was changed last. Every set from
   /// both is in it, once.
   mutating func merge(_ other: Workout) {

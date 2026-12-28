@@ -536,6 +536,14 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         keep(closed: incoming)
       }
     }
+    // One was started on each. The one with the most sets goes on, on both, and the other waits.
+    if let mine = active, let id = other.active?.id, let theirs = waiting[id],
+      theirs.isAhead(of: mine)
+    {
+      waiting[id] = nil
+      waiting[mine.id] = mine
+      active = theirs
+    }
     let retained = waiting.values.sorted { $0.id.uuidString < $1.id.uuidString }
     otherSessions = retained.isEmpty ? nil : retained
     if let current = active {
