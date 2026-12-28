@@ -6,7 +6,7 @@ struct TargetsPage: View {
   var goal: Goal
   private let kitchen = Kitchen.shared
   private var log: Log { Store.shared.log }
-  private var plan: FoodPlan? { Shown.food.isOn ? kitchen.diary.plan : nil }
+  private var plan: FoodPlan? { Shown.food.isOn ? kitchen.plan : nil }
   private var next: FoodPlan? { Shown.food.isOn ? kitchen.refitted(for: goal, log) : nil }
   /// What the goal does to the food, before anything is changed.
   var summary: String {
@@ -28,13 +28,12 @@ struct TargetsPage: View {
             "\((Double(water) / 1000).formatted(.number.precision(.fractionLength(0...2)))) L to drink",
             "More on days with training, and with what is done so far today")
         }
-        if diary.mayMove(at: .now) {
-          let steps = kitchen.stepGoal
+        if let steps = kitchen.stepGoal(at: .now) {
           row(
             .symbol("figure.walk", .brand), "\(steps.formatted()) steps",
             steps < diary.mostSteps
               ? "A little more than usual, on the way to \(diary.mostSteps.formatted())"
-              : diary.plan?.course == .lose
+              : kitchen.plan?.course == .lose
                 ? "Helps when losing weight" : "Gives most of the health in walking")
         }
         if Shown.recovery.isOn {
@@ -43,7 +42,7 @@ struct TargetsPage: View {
       } header: {
         Head("sun.max.fill", "Each day")
       }
-      if diary.mayMove(at: .now) {
+      if kitchen.mayMove(at: .now) {
         let cardio = kitchen.body.cardio.goal(at: .now)
         Section {
           row(
@@ -74,7 +73,8 @@ struct TargetsPage: View {
         isNew
           ? "Changes with the goal \(goal.name.lowercased())"
           : plan.isLearned
-            ? "Learned from the food and the weight" : "An estimate until food and weight are logged")
+            ? "Learned from the food and the weight"
+            : "An estimate until food and weight are logged")
       if Shown.nutrients.isOn {
         Group {
           LabeledContent("Protein", value: "\(plan.protein) g")

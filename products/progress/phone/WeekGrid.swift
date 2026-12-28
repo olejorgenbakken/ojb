@@ -18,15 +18,27 @@ struct WeekGrid: View {
       calendar.date(byAdding: .day, value: -$0, to: today)
     }
     let trained = Set(store.log.workouts.map { calendar.startOfDay(for: $0.began) })
-    let plan = kitchen.diary.plan
+    let plan = kitchen.plan
     let eaten = Dictionary(
       uniqueKeysWithValues: kitchen.diary.wholeDays(7, before: .now).map { ($0.date, $0.eaten) })
     let slept = byDay(kitchen.body.sleep)
     let walked = byDay(kitchen.body.steps)
-    let stepGoal = kitchen.stepGoal
+    let stepGoal = kitchen.stepGoal(at: .now)
     let sessions = store.log.workouts.count { $0.began >= days[0] }
     // What nothing is known about yet has no row.
     let isKnown = { (readings: [Date: Double]) in readings.keys.contains { $0 >= days[0] } }
+    let walking =
+      stepGoal.map { stepGoal in
+        isKnown(walked)
+          ? [
+            row(.symbol("figure.walk", .brand), "Walk", days) { day in
+              let isEnough = walked[day].map { $0 >= Double(stepGoal) }
+              // Today is not over.
+              return isEnough == true ? .met : isEnough == nil || day == today ? .unknown : .missed
+            }
+          ]
+          : []
+      } ?? []
     let rows =
       // A day without a session is a day of rest, and not a day that was missed.
       [
@@ -48,15 +60,7 @@ struct WeekGrid: View {
             slept[$0].map { $0 >= 7 ? .met : .missed } ?? .unknown
           }
         ] : [])
-      + (!isKnown(walked)
-        ? []
-        : [
-          row(.symbol("figure.walk", .brand), "Walk", days) { day in
-            let isEnough = walked[day].map { $0 >= Double(stepGoal) }
-            // Today is not over.
-            return isEnough == true ? .met : isEnough == nil || day == today ? .unknown : .missed
-          }
-        ])
+      + walking
     Section {
       if size.isAccessibilitySize {
         // Eight columns have no room for letters this large.
@@ -136,33 +140,34 @@ extension View {
 struct Walk: View {
   private let kitchen = Kitchen.shared
   var body: some View {
-    let goal = kitchen.stepGoal
-    let average = kitchen.body.steps.average(7, at: .now)
-    Section {
-      IconRow {
-        Icon(
-          .symbol("figure.walk", .brand), size: 44,
-          status: average.map { $0 >= Double(goal) ? .good : .near })
-        VStack(alignment: .leading, spacing: 1) {
-          Text(average.map { "\(Int($0).formatted()) steps a day" } ?? "Steps are not known")
-            .fontWeight(.medium)
-          Text(
-            goal < kitchen.diary.mostSteps
-              ? "Next is \(goal.formatted()), on the way to \(kitchen.diary.mostSteps.formatted())"
-              : goal > 7000
-              ? "\(goal.formatted()) a day helps when losing weight"
-              : "\(goal.formatted()) a day gives most of the health in walking"
-          )
-          .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+    if let goal = kitchen.stepGoal(at: .now) {
+      let average = kitchen.body.steps.average(7, at: .now)
+      Section {
+        IconRow {
+          Icon(
+            .symbol("figure.walk", .brand), size: 44,
+            status: average.map { $0 >= Double(goal) ? .good : .near })
+          VStack(alignment: .leading, spacing: 1) {
+            Text(average.map { "\(Int($0).formatted()) steps a day" } ?? "Steps are not known")
+              .fontWeight(.medium)
+            Text(
+              goal < kitchen.diary.mostSteps
+                ? "Next is \(goal.formatted()), on the way to \(kitchen.diary.mostSteps.formatted())"
+                : goal > 7000
+                  ? "\(goal.formatted()) a day helps when losing weight"
+                  : "\(goal.formatted()) a day gives most of the health in walking"
+            )
+            .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          }
+          if average == nil, Health.isThere {
+            Spacer(minLength: 4)
+            Button("Read") { Task { await kitchen.connect(.facts) } }.buttonStyle(.bordered)
+              .tint(.primary).accessibilityLabel("Read steps from Apple Health")
+          }
         }
-        if average == nil, Health.isThere {
-          Spacer(minLength: 4)
-          Button("Read") { Task { await kitchen.connect(.facts) } }.buttonStyle(.bordered)
-            .tint(.primary).accessibilityLabel("Read steps from Apple Health")
-        }
+      } header: {
+        Head("figure.walk", "Walk", average == nil ? nil : "7 days")
       }
-    } header: {
-      Head("figure.walk", "Walk", average == nil ? nil : "7 days")
     }
   }
 }

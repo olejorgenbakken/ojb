@@ -6,6 +6,7 @@ import Testing
 @Suite struct Locked {
   let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
   var files: LogFiles { LogFiles(folder: folder) }
+  var foodFiles: FoodFiles { FoodFiles(folder: folder) }
   let now = Date(timeIntervalSince1970: 1_800_000_000)
   func lock(_ url: URL, _ on: Bool) throws {
     try FileManager.default.setAttributes(
@@ -28,6 +29,106 @@ import Testing
     #expect(throws: (any Error).self) { try files.read(at: now) }
     try lock(url, false)
     #expect(try files.read(at: now).log == log)
+  }
+  @Test(arguments: ["food.json", "NotInBackup/care.json"])
+  func lockedFoodFileSurvives(name: String) throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try foodFiles.write(Diary())
+    try foodFiles.writeCare(true)
+    let url = folder.appending(path: name)
+    let original = try Data(contentsOf: url)
+    try lock(url, true)
+    #expect(throws: (any Error).self) { try foodFiles.read(at: now) }
+    try lock(url, false)
+    #expect(try Data(contentsOf: url) == original)
+    #expect(try foodFiles.read(at: now).diary.needsCare == true)
+  }
+  @Test func missingFoodFilesAreAFirstRun() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let read = try foodFiles.read(at: now)
+    #expect(read.diary == Diary())
+    #expect(read.problem == nil)
+    #expect(!read.careNeedsAnswer)
+  }
+  @Test func missingCareWithWeightLossPlanNeedsAnAnswer() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let plan = FoodPlan(
+      .lose, goal: 65, kcal: 1_800, burned: 2_000, isLearned: false, kg: 70,
+      person: Person(), since: now)
+    var diary = Diary()
+    diary.chosen = plan
+    try foodFiles.write(diary)
+    #expect(try foodFiles.read(at: now).careNeedsAnswer)
+  }
+  @Test func corruptFoodWaitsUntilCareCanBeRead() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let food = folder.appending(path: "food.json")
+    try Data("invalid".utf8).write(to: food)
+    let care = folder.appending(path: "care.json")
+    try JSONEncoder().encode(false).write(to: care)
+    let original = try Data(contentsOf: food)
+    try lock(care, true)
+    #expect(throws: (any Error).self) { try foodFiles.read(at: now) }
+    #expect(try Data(contentsOf: food) == original)
+    try lock(care, false)
+    let read = try foodFiles.read(at: now)
+    #expect(read.diary.needsCare == false)
+    #expect(read.problem != nil)
+    #expect(!FileManager.default.fileExists(atPath: food.path))
+    #expect(
+      try FileManager.default.contentsOfDirectory(atPath: folder.path)
+        .contains { $0.hasPrefix("food-unread-") })
+  }
+  @Test func corruptFoodStaysWhenCareCannotBeSetAside() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let food = folder.appending(path: "food.json")
+    let care = folder.appending(path: "care.json")
+    let hidden = folder.appending(path: "NotInBackup")
+    let contents = Data("invalid".utf8)
+    try contents.write(to: food)
+    try contents.write(to: care)
+    try contents.write(to: hidden)
+    #expect(throws: (any Error).self) { try foodFiles.read(at: now) }
+    #expect(try Data(contentsOf: food) == contents)
+  }
+  @Test func corruptCareIsSetAsideWithoutAnAnswer() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let care = folder.appending(path: "care.json")
+    try Data("invalid".utf8).write(to: care)
+    let read = try foodFiles.read(at: now)
+    #expect(read.diary.needsCare == nil)
+    #expect(read.careNeedsAnswer)
+    #expect(read.problem != nil)
+    #expect(!FileManager.default.fileExists(atPath: care.path))
+    let hidden = folder.appending(path: "NotInBackup", directoryHint: .isDirectory)
+    #expect(
+      try FileManager.default.contentsOfDirectory(atPath: hidden.path)
+        .contains { $0.hasPrefix("care-unread-") })
+    #expect(
+      try hidden.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
+    #expect(try foodFiles.read(at: now).careNeedsAnswer)
+    try foodFiles.writeCare(false)
+    let answered = try foodFiles.read(at: now)
+    #expect(answered.diary.needsCare == false)
+    #expect(!answered.careNeedsAnswer)
+  }
+  @Test func oldCareIsMovedIntoBackupExcludedFolder() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let oldCare = folder.appending(path: "care.json")
+    try JSONEncoder().encode(true).write(to: oldCare)
+    let read = try foodFiles.read(at: now)
+    let care = folder.appending(path: "NotInBackup/care.json")
+    #expect(read.diary.needsCare == true)
+    #expect(!read.careNeedsAnswer)
+    #expect(!FileManager.default.fileExists(atPath: oldCare.path))
+    #expect(FileManager.default.fileExists(atPath: care.path))
+    #expect(
+      try care.deletingLastPathComponent()
+        .resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
   }
   @Test func receivedWhileLockedKeepsPainAndConflict() throws {
     defer { try? FileManager.default.removeItem(at: folder) }

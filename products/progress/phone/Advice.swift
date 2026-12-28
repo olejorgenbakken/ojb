@@ -7,12 +7,14 @@ struct AdviceSection: View {
   @State private var weighing = false
   var body: some View {
     let diary = kitchen.diary
-    if let tip = kitchen.patterns.tip(diary.targets, kg: diary.kg, among: Findings.Factor.shown) {
+    if !kitchen.isUnread, !kitchen.careNeedsAnswer,
+      let tip = kitchen.patterns.tip(kitchen.targets, kg: diary.kg, among: Findings.Factor.shown)
+    {
       Section {
         IconRow {
           Icon(tip.factor.mark, size: 44)
           VStack(alignment: .leading, spacing: 1) {
-            Text(tip.action(diary.targets, kg: diary.kg)).fontWeight(.medium)
+            Text(tip.action(kitchen.targets, kg: diary.kg)).fontWeight(.medium)
             Text("Goes with lifting about \(tip.percent) more, in \(tip.sessions) sessions")
               .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
           }
@@ -23,7 +25,11 @@ struct AdviceSection: View {
     } else if let first = kitchen.diary.advice(
       sleep: kitchen.body.sleep, bed: kitchen.body.bed, steps: kitchen.body.steps,
       cardio: kitchen.body.cardio, Store.shared.log, kitchen.activity(Store.shared.log), at: .now
-    ).first(where: \.isShown) {
+    ).first(where: {
+      $0.isShown
+        && (!(kitchen.isUnread || kitchen.careNeedsAnswer) || !$0.isFood)
+        && (kitchen.mayMove(at: .now) || !$0.isMovement)
+    }) {
       Section {
         IconRow {
           Icon(first.mark, size: 44, status: .near)
@@ -43,6 +49,18 @@ struct AdviceSection: View {
   }
 }
 extension Advice {
+  fileprivate var isFood: Bool {
+    switch self {
+    case .weigh, .protein, .fibre, .unwritten: true
+    default: false
+    }
+  }
+  fileprivate var isMovement: Bool {
+    switch self {
+    case .steps, .cardio: true
+    default: false
+    }
+  }
   fileprivate var isShown: Bool {
     switch self {
     case .weigh, .unwritten: Shown.weight.isOn

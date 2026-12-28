@@ -7,8 +7,7 @@ struct NutrientsPage: View {
   var days = 1
   private let kitchen = Kitchen.shared
   var body: some View {
-    let diary = kitchen.diary
-    let targets = diary.targets
+    let targets = kitchen.targets
     let all = bites.reduce(Nutrients()) { $0 + $1.nutrients } * (1 / Double(days))
     List {
       Section {
@@ -57,11 +56,11 @@ struct NutrientRow: View {
     (self.name, self.unit, self.amount, self.goal) = (name, unit, amount, goal)
   }
   init(_ nutrient: Nutrient, _ content: Intake, days: Int) {
-    let diary = Kitchen.shared.diary
+    let kitchen = Kitchen.shared
     (name, unit) = (nutrient.name, nutrient.unit)
     amount = content.known > 0 ? content.amount / Double(days) : nil
     isLeast = content.isLeast
-    goal = nutrient.goal(for: diary.person, kcal: diary.targets?.kcal, at: .now)
+    goal = nutrient.goal(for: kitchen.diary.person, kcal: kitchen.targets?.kcal, at: .now)
   }
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
@@ -170,7 +169,7 @@ struct NutrientPage: View {
   private var isWanted: Bool {
     guard
       let goal = nutrient.goal(
-        for: kitchen.diary.person, kcal: kitchen.diary.targets?.kcal, at: .now)
+        for: kitchen.diary.person, kcal: kitchen.targets?.kcal, at: .now)
     else { return [.vitamins, .minerals].contains(nutrient.group) && nutrient != .salt }
     return !goal.parts.isMost
   }

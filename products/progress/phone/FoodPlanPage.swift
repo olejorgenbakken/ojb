@@ -40,7 +40,7 @@ struct FoodPlanForm: View {
   }
   /// A plan for another weight has to be followed on the scale, so without weight it is kept.
   private func shown(_ diary: Diary) -> FoodPlan.Course {
-    guard Shown.weight.isOn else { return .keep }
+    guard Shown.weight.isOn, !kitchen.careNeedsAnswer else { return .keep }
     return course ?? diary.plan?.course
       ?? diary.suggested(for: Store.shared.log.aim.goal, at: .now)
   }
@@ -58,67 +58,82 @@ struct FoodPlanForm: View {
       kitchen.diary.plan.map { $0.course == shown && $0.goal == goal } == true
       && person == kitchen.diary.person && kg == PersonFacts.known
     // It has to be answered before the first plan to lose weight.
-    let isAsking = shown == .lose && diary.needsCare == nil && !isFollowed
+    let isAsking =
+      kitchen.careNeedsAnswer || (shown == .lose && diary.needsCare == nil && !isFollowed)
     let plan =
-      isFollowed
-      ? kitchen.diary.plan
-      : isAsking
-        ? nil
-        : diary.draft(
-          shown, goal: goal, kitchen.activity(Store.shared.log, for: diary),
-          training: kitchen.training(Store.shared.log), at: .now)
+      kitchen.careNeedsAnswer
+      ? nil
+      : isFollowed
+        ? kitchen.diary.plan
+        : isAsking
+          ? nil
+          : diary.draft(
+            shown, goal: goal, kitchen.activity(Store.shared.log, for: diary),
+            training: kitchen.training(Store.shared.log), at: .now)
     List {
-      PersonFacts(person: $person, kg: $kg, isTyping: $isTyping)
-      if Shown.weight.isOn {
+      if kitchen.isUnread {
         Section {
-          ForEach(Self.courses, id: \.0) { one, name, symbol in
-            Button {
-              withAnimation { (course, self.goal) = (one, nil) }
-            } label: {
-              HStack(spacing: 14) {
-                Icon(.symbol(symbol, .weight), size: 40, solid: one == shown)
-                Text(name).fontWeight(.medium)
-                Spacer()
-                if one == shown { Image(systemName: "checkmark").foregroundStyle(Color.brandText) }
-              }
-            }.foregroundStyle(.primary)
-              .accessibilityAddTraits(one == shown ? .isSelected : [])
-          }
-          if shown != .keep, let goal, let range = range(shown, diary) {
-            Stepper(
-              value: Binding {
-                goal
-              } set: {
-                self.goal = $0
-              }, in: range, step: 0.5
-            ) {
-              LabeledContent("Goal", value: "\(goal.formatted()) kg").monospacedDigit()
-                .labeledContentStyle(GreyValue())
+          Text(kitchen.problem ?? "Food data unavailable. Unlock the device and try again.")
+            .foregroundStyle(.secondary)
+        }
+      } else {
+        if let problem = kitchen.problem {
+          Label(problem, systemImage: "exclamationmark.triangle.fill")
+        }
+        PersonFacts(person: $person, kg: $kg, isTyping: $isTyping)
+        if Shown.weight.isOn, !kitchen.careNeedsAnswer {
+          Section {
+            ForEach(Self.courses, id: \.0) { one, name, symbol in
+              Button {
+                withAnimation { (course, self.goal) = (one, nil) }
+              } label: {
+                HStack(spacing: 14) {
+                  Icon(.symbol(symbol, .weight), size: 40, solid: one == shown)
+                  Text(name).fontWeight(.medium)
+                  Spacer()
+                  if one == shown {
+                    Image(systemName: "checkmark").foregroundStyle(Color.brandText)
+                  }
+                }
+              }.foregroundStyle(.primary)
+                .accessibilityAddTraits(one == shown ? .isSelected : [])
             }
+            if shown != .keep, let goal, let range = range(shown, diary) {
+              Stepper(
+                value: Binding {
+                  goal
+                } set: {
+                  self.goal = $0
+                }, in: range, step: 0.5
+              ) {
+                LabeledContent("Goal", value: "\(goal.formatted()) kg").monospacedDigit()
+                  .labeledContentStyle(GreyValue())
+              }
+            }
+          } header: {
+            Head("flag.fill", "Goal")
           }
-        } header: {
-          Head("flag.fill", "Goal")
         }
-      }
-      if shown == .lose || diary.needsCare == true { care(diary) }
-      if isFirst {
+        if shown == .lose || diary.needsCare == true || kitchen.careNeedsAnswer { care(diary) }
+        if isFirst {
+          Section {
+            Shown.Switches([.calories, .nutrients])
+          } header: {
+            Head("eye", "Shown")
+          }
+        }
+        if let plan {
+          if Shown.calories.isOn || Shown.nutrients.isOn { day(plan, diary) }
+        } else if !isAsking {
+          Section { Text(missing(diary, shown)).foregroundStyle(.secondary) }
+        }
         Section {
-          Shown.Switches([.calories, .nutrients])
-        } header: {
-          Head("eye", "Shown")
+          NavigationLink("What it rests on") { FoodStudies() }
+        } footer: {
+          Text(
+            "\(Study.basis) For healthy adults, and not in place of a doctor. With illness or medicine, ask one first."
+          ).foregroundStyle(.secondary)
         }
-      }
-      if let plan {
-        if Shown.calories.isOn || Shown.nutrients.isOn { day(plan, diary) }
-      } else if !isAsking {
-        Section { Text(missing(diary, shown)).foregroundStyle(.secondary) }
-      }
-      Section {
-        NavigationLink("What it rests on") { FoodStudies() }
-      } footer: {
-        Text(
-          "\(Study.basis) For healthy adults, and not in place of a doctor. With illness or medicine, ask one first."
-        ).foregroundStyle(.secondary)
       }
     }
     .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
