@@ -51,23 +51,21 @@ As of 28 December 2026. Remove a line when it is done.
 
 ### Needed before release
 
-- **Live Activity, margins:** `widgets/WorkoutLive.swift` sets none on the Lock Screen. Apple advises
-  14 points. See it on screen first.
-- **Privacy:** include the changed `store/privacy.md` in the next build and check that the website,
-  which deploys from `main`, shows the same text.
+- **Privacy:** the submitted build and the website have to show the same `store/privacy.md`. Build
+  202612281246 and the website both have the text at e75b26e. Every later change needs a new build.
 - **App Store pictures:** there are none for iPhone or Apple Watch.
-- **Release check:** run `release.sh check` on the final `main`. It said Ready at 4322d5b.
+- **Release check:** `to=store` runs it before it uploads. It said Ready at e75b26e. Run it again on
+  the `main` that is submitted.
 
 ### Only the owner can do
 
 - **Apple:** complete the App Store Connect fields in `store/answers.md` and `store/listing.md`.
-  Build 202612281138 was uploaded; Apple's processing has not been confirmed.
+  Build 202612281246 was uploaded from `main`; Apple's processing has not been confirmed.
 - **EU:** trader status is yes. Enter the address, telephone number and e-mail in App Store Connect;
   they are shown on the product page.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.
-  The main one is that a new training goal changes the food plan at once.
 
 ### Only a real iPhone and Apple Watch can prove
 
@@ -78,7 +76,8 @@ As of 28 December 2026. Remove a line when it is done.
 - **Restart:** the logs survive the app starting before the first unlock.
 - **Widgets:** on a locked iPhone, after midnight and after a restart.
 - **Watch face:** Stabel, Training and Recovery in every size, and that they update by themselves.
-- **Live Activity:** the Lock Screen, the Dynamic Island and a long rest with the iPhone locked.
+- **Live Activity:** the Lock Screen and its margins, the Dynamic Island, and a long rest with the
+  iPhone locked.
 - **Camera:** barcodes, nutrition labels and package text on Norwegian packs.
 - **Health:** real data with access given, refused and partly given, and no food counted twice.
 - **Accessibility:** VoiceOver and Reduce Motion on both, and Voice Control on iPhone. Do not declare

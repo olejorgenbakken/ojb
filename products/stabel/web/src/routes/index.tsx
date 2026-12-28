@@ -54,7 +54,7 @@ function Note(props: { feature: Feature }) {
 
 export default function Home() {
   return (
-    <main data-home>
+    <main id="main" data-home>
       <Title>{`${identity.appName} | Strength training`}</Title>
       <For each={at("hero")}>
         {(feature) => (
