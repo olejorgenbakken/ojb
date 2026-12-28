@@ -1,5 +1,7 @@
 import Foundation
-import NaturalLanguage
+#if canImport(NaturalLanguage)
+  import NaturalLanguage
+#endif
 
 /// A kind of food: its icon, what it is called and what it is one of, as salmon is a fatty fish.
 nonisolated struct FoodKind: Decodable, Hashable, Identifiable, Sendable {
@@ -97,16 +99,20 @@ nonisolated struct FoodKinds: Sendable {
   /// The kind whose name means nearly the same, by the word meanings that come with the system. They
   /// are for English only.
   func kind(meaning text: String) -> String? {
-    guard let meanings = NLEmbedding.wordEmbedding(for: .english),
-      let word = text.lowercased().prefix(while: { $0 != "," }).split(separator: " ").last
-        .map(String.init), word.count > 2, meanings.contains(word)
-    else { return nil }
-    let near = all.flatMap { one in
-      one.names.filter { meanings.contains($0) }
-        .map { (id: one.id, far: meanings.distance(between: word, and: $0)) }
-    }.min { $0.far < $1.far }
-    // Food words are within this of each other. "Keyboard" is 1.2 from the nearest food.
-    return near.flatMap { $0.far < 0.9 ? $0.id : nil }
+    #if canImport(NaturalLanguage)
+      guard let meanings = NLEmbedding.wordEmbedding(for: .english),
+        let word = text.lowercased().prefix(while: { $0 != "," }).split(separator: " ").last
+          .map(String.init), word.count > 2, meanings.contains(word)
+      else { return nil }
+      let near = all.flatMap { one in
+        one.names.filter { meanings.contains($0) }
+          .map { (id: one.id, far: meanings.distance(between: word, and: $0)) }
+      }.min { $0.far < $1.far }
+      // Food words are within this of each other. "Keyboard" is 1.2 from the nearest food.
+      return near.flatMap { $0.far < 0.9 ? $0.id : nil }
+    #else
+      return nil
+    #endif
   }
   /// What a food is that says so itself, or else what its name says.
   func kind(of food: Edible) -> FoodKind? {

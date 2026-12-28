@@ -13,6 +13,7 @@ products/*/ios/Sources/AppIcon.icon/Assets/icon.svg
 
 # Written by products/stabel/library/build.mjs.
 products/stabel/library/exercises.json
+products/stabel/web/public/exercises.json
 products/stabel/library/foods.json
 products/stabel/library/short.json
 products/stabel/watch/icons/AppIcon.icon/icon.json

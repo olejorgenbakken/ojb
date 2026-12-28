@@ -130,9 +130,6 @@ nonisolated enum Coach {
   static let aim = 2
   /// The share of what can be lifted once that is lifted fast.
   static let speed = 0.5
-  /// How much over the best one that counted a new best must be. Less can come from changing pounds
-  /// to kilos, and small steps add up. The limit is our own.
-  private static let better = 1.005
   private static let day: TimeInterval = 86_400
 
   /// The first set today. `history` is oldest first, and holds only sets that were hard.
@@ -351,19 +348,19 @@ nonisolated enum Coach {
     return Int((30 * (old * (1 + Double(reps) / 30) / kg - 1)).rounded(.down))
   }
 
-  /// No better for three weeks, and tried at least three times in them. Fewer is only chance, and
-  /// while losing weight it is good to be as strong as before. A break starts it over, since being
-  /// weaker after one is not standing still.
+  /// No stronger over 16 weeks: the line through the strength is flat or falling. Fewer sessions are
+  /// only chance. A break starts it over, since being weaker after one is not standing still.
   static func standsStill(_ history: [Exposure]) -> Bool {
-    let known = sinceBreak(history).filter { !$0.isEasy }
-    guard let last = known.last else { return false }
-    var at = 0
-    for index in known.indices {
-      let two = [known[at], known[index]].comparable
-      if two[1].strength > two[0].strength * better { at = index }
-    }
-    return known[at].strength > 0 && known.count - 1 - at >= 3
-      && last.date.timeIntervalSince(known[at].date) >= 21 * day
+    let all = sinceBreak(history).filter { !$0.isEasy }
+    guard let last = all.last, last.strength > 0 else { return false }
+    let known = all.filter { last.date.timeIntervalSince($0.date) <= 119 * day }
+    guard known.count >= 10, last.date.timeIntervalSince(known[0].date) >= 111 * day
+    else { return false }
+    let days = known.map { $0.date.timeIntervalSince(known[0].date) / day }
+    let middle = days.reduce(0, +) / Double(days.count)
+    let strengths = known.comparable.map(\.strength)
+    // From the first strength, so that what never changed gives exactly nothing.
+    return zip(days, strengths).reduce(0) { $0 + ($1.0 - middle) * ($1.1 - strengths[0]) } <= 0
   }
 
   private static func sinceBreak(_ history: [Exposure]) -> ArraySlice<Exposure> {

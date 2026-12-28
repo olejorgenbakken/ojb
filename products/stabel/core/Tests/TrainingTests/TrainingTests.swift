@@ -14,6 +14,8 @@ private let byID = Dictionary(uniqueKeysWithValues: library.map { ($0.id, $0) })
 private let bench = Lift(byID["barbell-bench-press"]!)
 private let raise = Lift(byID["dumbbell-lateral-raise"]!)
 
+/// Once a week for 16 weeks and a day, the last three days ago.
+private let weekly = (0...16).map { 115 - 7 * Double($0) }
 private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure {
   let date = now - daysAgo * day
   return Exposure(date: date, sets: sets.map { Done(kg: $0.0, reps: $0.1, left: $0.2, at: date) })
@@ -36,9 +38,9 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(Coach.start(push, [did(high, kg: 10, daysAgo: 3)], now: now).kg > 10)
   }
   @Test func standingStillAndTirednessAreSeen() {
-    #expect(Coach.standsStill([30, 22, 15, 3].map { did(15, daysAgo: $0) }))
+    #expect(Coach.standsStill(weekly.map { did(15, daysAgo: $0) }))
     #expect(
-      !Coach.standsStill([(12, 30), (13, 22), (14, 15), (15, 3)].map { did($0, daysAgo: $1) }))
+      !Coach.standsStill(weekly.enumerated().map { did(8 + $0 / 3, daysAgo: $1) }))
     let tired = [did(15, daysAgo: 10), did(15, daysAgo: 6), did(12, daysAgo: 2)]
     #expect(Coach.needsEasyWeek(Array(repeating: tired, count: 4), now: now))
   }
@@ -103,9 +105,15 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let weaker = times([10, 10, 8], left: [3, 3, nil], daysAgo: [10, 6, 2])
     #expect(Coach.needsEasyWeek(Array(repeating: weaker, count: 4), now: now))
     #expect(tired.comparable.gain == 0)
-    let days: [Double] = [30, 22, 15, 3]
-    #expect(!Coach.standsStill(times([8, 9, 10, 11], left: [4, nil, nil, nil], daysAgo: days)))
-    #expect(Coach.standsStill(times([8, 8, 8, 8], left: [nil, 3, 3, 3], daysAgo: days)))
+    let count = weekly.count
+    let one = times(
+      (0..<count).map { 8 + $0 / 4 }, left: [4] + Array(repeating: nil, count: count - 1),
+      daysAgo: weekly)
+    #expect(!Coach.standsStill(one))
+    let two = times(
+      Array(repeating: 8, count: count), left: [nil] + Array(repeating: 3, count: count - 1),
+      daysAgo: weekly)
+    #expect(Coach.standsStill(two))
   }
   @Test func itIsKeptInTheFileAndAnOlderVersionStillReadsIt() throws {
     struct Older: Decodable { var left: Int }
@@ -521,13 +529,12 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(Coach.needsEasyWeek(Array(repeating: tired, count: 5), now: now))
   }
   @Test func aBreakIsNotStandingStill() {
-    let before =
-      [did([(80, 8, 2)], daysAgo: 50), did([(80, 8, 2)], daysAgo: 45)]
-      + [did([(80, 8, 2)], daysAgo: 40)]
-    #expect(!Coach.standsStill(before + [did([(70, 8, 2)], daysAgo: 8)]))
-    #expect(!Coach.standsStill(before + [17.0, 10, 4].map { did([(70, 8, 2)], daysAgo: $0) }))
-    let after = [28.0, 20, 12, 4].map { did([(70, 8, 2)], daysAgo: $0) }
-    #expect(Coach.standsStill([did([(80, 8, 2)], daysAgo: 60)] + after))
+    let flat = weekly.map { did([(80, 8, 2)], daysAgo: $0) }
+    #expect(Coach.standsStill(flat))
+    // Four weeks away in the middle.
+    #expect(
+      !Coach.standsStill(flat.filter { !(40...62).contains(now.timeIntervalSince($0.date) / day) }))
+    #expect(Coach.standsStill([did([(90, 8, 2)], daysAgo: 160)] + flat))
   }
   @Test func anEasyWeekIsNotWhatTheNextOneIsBuiltOn() {
     var easy = did([(72.5, 5, 4)], daysAgo: 2)
@@ -728,7 +735,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(next.isEasy && next.entries[0].sets == 2)
   }
   @Test func swapsWhatStandsStillAndCanBeUndone() throws {
-    var log = trained([80, 80, 80, 80, 80, 80])
+    var log = trained(Array(repeating: 80, count: 18))
     let index = try #require(
       log.changes.firstIndex { if case .swap = $0.kind { true } else { false } })
     guard case .swap(let plan, let from, let to) = log.changes[index].kind else { return }
@@ -741,27 +748,28 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     }
   }
   @Test func asksOnceAndSwapsNothingBeforeTheAnswer() {
-    let log = trained([80, 80, 80, 80, 80, 80], says: .waiting)
+    let log = trained(Array(repeating: 80, count: 18), says: .waiting)
     #expect(log.changes.map(\.answer) == [.waiting])
     for plan in Program.plans(for: Aim()).indices {
       #expect(log.parts(of: plan) == Program.plans(for: Aim())[plan].parts)
     }
-    let kept = trained([80, 80, 80, 80, 80, 80], says: .no).changes.map(\.kind)
+    let kept = trained(Array(repeating: 80, count: 30), says: .no).changes.map(\.kind)
     #expect(Set(kept).count == kept.count)
   }
   @Test func aQuestionGoesAwayWhenItGoesUpAgain() {
-    #expect(trained([80, 80, 80, 80, 90, 95], says: .waiting).changes.isEmpty)
+    #expect(
+      trained(Array(repeating: 80, count: 17) + [90, 95, 100], says: .waiting).changes.isEmpty)
   }
   @Test func nothingChangesWhileItGoesUp() {
-    #expect(trained([70, 72.5, 75, 77.5, 80, 82.5]).changes.isEmpty)
+    #expect(trained((0..<20).map { 70 + 2.5 * Double($0) }).changes.isEmpty)
     let log = Log.example(in: byID, until: now)
     #expect(log.changes.isEmpty && log.workouts.count > 35)
   }
   @Test func someoneWhoOnlyKeepsTheirStrengthIsNotMovedAround() {
-    let swaps = trained(Array(repeating: 80, count: 10)).changes
-    #expect(swaps.count > 1 && swaps.count <= 7)
+    let swaps = trained(Array(repeating: 80, count: 40)).changes
+    #expect(swaps.count > 1 && swaps.count <= 6)
     for (one, next) in zip(swaps, swaps.dropFirst()) {
-      #expect(next.date.timeIntervalSince(one.date) >= 7 * day)
+      #expect(next.date.timeIntervalSince(one.date) >= 30 * day)
     }
   }
   @Test func bothDevicesEndWithTheSame() {
@@ -935,19 +943,24 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   }
 }
 
-@Suite struct ABest {
-  private func still(_ kilos: [Double]) -> Bool {
+@Suite struct StandingStill {
+  private func still(_ kilos: [Double], every days: Double = 7) -> Bool {
     let last = Double(kilos.count - 1)
     return Coach.standsStill(
-      kilos.enumerated().map { did([($1, 8, 2)], daysAgo: 3 + 8 * (last - Double($0))) })
+      kilos.enumerated().map { did([($1, 8, 2)], daysAgo: 3 + days * (last - Double($0))) })
   }
-  @Test func lessThanHalfAPercentIsNotOne() {
-    #expect(still([100, 100.01, 100.02, 100.03]))
-    #expect(still([100, 100.4, 100.4, 100.4]))
-    #expect(!still([100, 100.6, 100.6, 100.6]))
+  @Test func itTakesSixteenWeeksAndTenSessions() {
+    #expect(still(Array(repeating: 100, count: 17)))
+    #expect(!still(Array(repeating: 100, count: 16)))
+    #expect(still(Array(repeating: 100, count: 10), every: 12.5))
+    #expect(!still(Array(repeating: 100, count: 9), every: 14))
   }
-  @Test func smallStepsAddUp() {
-    #expect(!still([100, 100.3, 100.6, 100.9, 101.2, 101.5]))
+  @Test func theLineDecidesAndNotOneSession() {
+    #expect(!still((0..<17).map { 100 * pow(1.01, Double($0)) }))
+    #expect(still((0..<17).map { 100 * pow(0.995, Double($0)) }))
+    #expect(still((0..<17).map { $0 == 8 ? 110 : 100 }))
+    // What was won before the last 16 weeks does not count.
+    #expect(still((0..<10).map { 80 + 2 * Double($0) } + Array(repeating: 100, count: 18)))
   }
 }
 

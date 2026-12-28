@@ -100,9 +100,9 @@ nonisolated struct Findings: Hashable, Sendable {
       let high = values[values.count * 3 / 4]
       let effect = model.weights[at] / model.spreads[at] * (high - low)
       let sureness = factor.sign * model.weights[at] / model.doubt[at]
-      // 99 in 100 that it goes this way, as several are looked at over and over. One percent is
+      // Looked at after every session, so each look has to be surer than 99 in 100. One percent is
       // the least that is worth doing something about.
-      guard sureness >= 2.33, abs(effect) >= 1 else { return nil }
+      guard sureness >= 3, abs(effect) >= 1 else { return nil }
       return Finding(factor: factor, effect: abs(effect), usual: low...high, sessions: values.count)
     }.sorted { $0.effect > $1.effect }
   }
@@ -197,7 +197,12 @@ nonisolated extension Findings {
     for id in Set(log.workouts.flatMap { $0.entries.map(\.lift.id) }) {
       let all = log.history(of: id).filter { !$0.isEasy && $0.date > from && $0.strength > 0 }
       // A set that was quick or slow is another exercise.
-      let some = all.filter { $0.way == all.last?.way }.comparable
+      // The first weights are careful. While every set has 4 or more left, the strength is only the
+      // least it can be, and the climb from there would hide what sleep and food do.
+      let some = Array(
+        all.filter { $0.way == all.last?.way }
+          .drop { $0.sets.allSatisfy { ($0.left ?? 0) >= 4 } }
+      ).comparable
       guard some.count >= 5 else { continue }
       let days = some.map { $0.date.timeIntervalSince(some[0].date) / 86_400 }
       let x = days.reduce(0, +) / Double(days.count)

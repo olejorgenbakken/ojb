@@ -249,7 +249,7 @@ struct Question: View {
             }
           }.accessibilityElement(children: .ignore)
             .accessibilityLabel("Swap \(Library.name(from)) for \(Library.name(to))")
-          Label(change.why, systemImage: "equal").labelIconToTitleSpacing(6).font(.footnote)
+          Text(change.why).font(.footnote)
             .foregroundStyle(.secondary)
           HStack {
             Button("Keep") { withAnimation { store.answer(change, .no) } }.tint(.gray)
@@ -389,8 +389,7 @@ struct SessionPage: View {
       let learned = store.log.learned(lift.id)
       await Wrist.count { felt in
         guard set == counting else { return }
-        // One repetition may be the weight being picked up.
-        store.felt = felt.flatMap { $0.reps > 1 ? $0 : nil }
+        store.felt = felt
         // It is still felt after the crown was turned, since the difference is what is learned from.
         if let felt = store.felt, count != .turned {
           (store.reps, count) = (max(1, felt.reps + learned), .counted)

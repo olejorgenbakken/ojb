@@ -74,7 +74,8 @@ import SwiftUI
 extension Color {
 ${colours.join("\n")}
 
-  private init(light: UInt32, dark: UInt32) {
+  // The system asks for a colour on any thread, and stops the app if the closure is the main actor's.
+  nonisolated private init(light: UInt32, dark: UInt32) {
     func channel(_ colour: UInt32, _ shift: UInt32) -> Double {
       Double((colour >> shift) & 255) / 255
     }
