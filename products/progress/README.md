@@ -61,14 +61,14 @@ open the app without them.
 goes when it is off. The second page of the welcome has the same switches. Everything is on until it
 is turned off, and what is off is gone from every page, with nothing about it left.
 
-| Off                    | What goes                                                          |
-| ---------------------- | ------------------------------------------------------------------ |
-| Food                   | Its tab, what to eat next and its part of the week                 |
-| Calories               | Every number of them, the week, and eaten against burned           |
-| Protein, carbs and fat | The bars, and the grams in each meal                               |
-| Weight                 | The number, the curve, the goal and the pace                       |
-| Sleep and pulse        | Both of them. Recovery keeps the muscles and pain                  |
-| Body                   | The body, except where it does an exercise. Muscles become letters |
+| Off                    | What goes                                                           |
+| ---------------------- | ------------------------------------------------------------------- |
+| Food                   | Its tab, what to eat next and its part of the week                  |
+| Calories               | Every number of them, the week, and eaten against burned            |
+| Protein, carbs and fat | The bars, and the grams in each meal                                |
+| Weight                 | The number, the curve, the goal and the pace                        |
+| Sleep and pulse        | Both of them, also in workouts. Recovery keeps the muscles and pain |
+| Body                   | The body, except where it does an exercise. Muscles become letters  |
 
 Training is decided in the same way whatever is off. The phone and the watch have the same
 switches: a choice on one is sent to the other by `shared/Pair.swift`, and the newest wins. It
@@ -213,7 +213,9 @@ Where it cannot count, the planned number stays, as before:
 - Lunges and one leg at a time. The number is for each side, and the watch feels both legs
 - The screen went to sleep during the set, and Health was not allowed. Only a workout may go on with
   the wrist down, so `watch/training/Awake.swift` starts one for the session. It is saved in Health
-  with heart rate and energy, unless no set was logged. It may end a workout in Apple's own app
+  with heart rate and energy, unless no set was logged. With sleep and pulse off when the session
+  starts, heart rate is left out, but the watch still measures it and keeps it in Health. It may end a
+  workout in Apple's own app
 
 ### What it learns
 
