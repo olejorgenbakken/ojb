@@ -380,13 +380,15 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     return true
   }
 
-  mutating func resolve(workout id: UUID, entry: Int, key: String, choice: String, now: Date) {
+  mutating func resolve(workout id: UUID, entry: Int, key: String, choice: String, now: Date)
+    -> Bool
+  {
     guard let index = workouts.firstIndex(where: { $0.id == id }),
       workouts[index].entries.indices.contains(entry),
       let at = workouts[index].entries[entry].done.firstIndex(where: { $0.key == key }),
       let alternatives = workouts[index].entries[entry].done[at].alternatives,
       var chosen = alternatives.first(where: { $0.version == choice })
-    else { return }
+    else { return false }
     chosen.alternatives = alternatives
     chosen.revise(
       kg: chosen.kg, reps: chosen.reps, left: chosen.left,
@@ -400,14 +402,16 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       workouts[index].entries[entry].done[at] = chosen
     }
     workouts[index].changed = now
+    return true
   }
 
-  mutating func acceptFinish(_ id: UUID, now: Date) {
-    guard let index = workouts.firstIndex(where: { $0.id == id }) else { return }
+  mutating func acceptFinish(_ id: UUID, now: Date) -> Bool {
+    guard let index = workouts.firstIndex(where: { $0.id == id }) else { return false }
     workouts[index].finishConflict = false
     workouts[index].acceptedFinish = workouts[index].entries.flatMap(\.done).map(\.key)
     workouts[index].ended = workouts[index].ended ?? now
     workouts[index].changed = now
+    return true
   }
 
   /// Joins independent sets and retains concurrent revisions for a later choice.

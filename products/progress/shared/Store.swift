@@ -116,11 +116,17 @@ import UserNotifications
   }
 
   func resolve(workout: UUID, entry: Int, key: String, choice: String) {
-    log.resolve(workout: workout, entry: entry, key: key, choice: choice, now: .now)
+    guard log.resolve(workout: workout, entry: entry, key: key, choice: choice, now: .now) else {
+      problem = "The conflicting set changed. Reopen All sessions and choose its current version."
+      return
+    }
     save()
   }
   func acceptFinish(_ id: UUID) {
-    log.acceptFinish(id, now: .now)
+    guard log.acceptFinish(id, now: .now) else {
+      problem = "The session is no longer available. Reopen All sessions."
+      return
+    }
     save()
   }
   func syncTraining() {

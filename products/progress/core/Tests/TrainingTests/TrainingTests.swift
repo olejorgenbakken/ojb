@@ -70,9 +70,10 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(merged == watch.merged(with: phone))
     var log = Log(workouts: [workout(merged)])
     log.workouts[0].ended = now + 120
-    log.resolve(
+    let resolved = log.resolve(
       workout: log.workouts[0].id, entry: 0, key: merged.key,
       choice: phone.version, now: now + 121)
+    #expect(resolved)
     let chosen = log.workouts[0].current.done[0]
     #expect(chosen.kg == 85 && chosen.alternatives == nil)
     #expect(chosen.merged(with: watch) == chosen)
@@ -171,7 +172,8 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     log.merge(Log(active: live))
     #expect(log.active == nil && log.workouts[0].finishConflict == true)
     #expect(log.workouts[0].current.done.count == 2)
-    log.acceptFinish(finished.id, now: now + 12)
+    let accepted = log.acceptFinish(finished.id, now: now + 12)
+    #expect(accepted)
     log.merge(Log(active: live))
     #expect(log.workouts[0].finishConflict == false && log.workouts[0].current.done.count == 2)
   }
