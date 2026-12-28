@@ -2,6 +2,12 @@
 
 Where data lives, who owns the logic, and what reaches a client.
 
+**Two kinds of product.** Stated on 2026-12-28: Backrow has no server. Its data is on
+the device and in the person's own iCloud, and its logic is in one Swift package
+without UI, so that iPhone and Mac never disagree. See
+[the plan](https://github.com/olejorgenbakken/ojb/issues/145). The rest of this file is
+for a product with a database: today the old media app, until Backrow has replaced it.
+
 ## Stated
 
 - **The logic lives in Postgres.** Views, row-level security and RPC. A total is
@@ -146,8 +152,7 @@ picture and say its proportions. `description` is the text on a page.
 
 ### Naming rules for columns
 
-The same rules `code-structure` states for identifiers, because these names
-_are_ the identifiers:
+These names _are_ the identifiers in the code:
 
 - **The unit is in the name.** `price_nok`, not `price`, when the number has
   already been converted. `rate_nok`, not `rate`. The bug this prevents — a
@@ -191,7 +196,7 @@ the truth of what is charged; it does not reach the screen.
 
 Formatting is `Intl.NumberFormat` on the client — not a column, not a view, and
 not a dependency. A formatted string in a row is presentation in the data layer,
-which `code-structure` forbids for exactly the reason this repo will hit: three
+which is wrong for exactly the reason this repo will hit: three
 front ends.
 
 ### The rate, and its age

@@ -10,7 +10,7 @@ fewer weights, no accent, no shadows. This is about the implementation: fewer
 files, fewer abstractions, fewer lines standing between the problem and its
 answer.
 
-## The gate: three questions, answered out loud, before the first file
+## The gate: three questions, answered before the first file
 
 Stated. The mechanism is a question, not a check — offered and not chosen were
 a measured code-to-capability ratio and a dead-code gate, both of which only
@@ -18,8 +18,9 @@ report after the code exists. The cost of over-building is paid at the moment of
 deciding to build, so that is where the gate sits.
 
 Before creating a new file, module, exported name, generator or script, answer
-these **in the conversation, where he can read them** — not in a comment
-afterwards, and not silently:
+these, and **write the answers in the pull request**, one line each for every new file
+that is not a test. Stated on 2026-12-28: `quality` reads them there. It replaces
+answering in the conversation:
 
 1. **What breaks if this is not built, and who notices?** If the answer is "a
    future consumer that does not exist yet", that is not a breakage. It is a
@@ -31,7 +32,7 @@ afterwards, and not silently:
    thing that is architecturally complete. If the answer is smaller than what is
    about to be written, write the smaller thing.
 
-Answering out loud is the whole mechanism. A silent answer is indistinguishable
+Answering where others read it is the whole mechanism. A silent answer is indistinguishable
 from no answer, and the failure this prevents is not bad judgement — it is
 plausible judgement nobody got to see.
 
@@ -77,7 +78,7 @@ row that cost nothing is the one that matters most.
   the generator is a slower way to write the file.
 - **The architecturally complete version.** Four emitters when one platform
   exists; an interface with one implementation; a plugin registry for two
-  plugins. `code-structure`'s rule of three already covers abstractions — this
+  plugins. The rule of three already covers abstractions — this
   extends it to files, scripts, and generated artefacts.
 - **Code that compensates for a platform default.** Covered by Law 3, and it is
   also the largest single source of lines: `base.css` lost more than half its
@@ -85,7 +86,7 @@ row that cost nothing is the one that matters most.
 
 ## The rule of three still holds, and this does not weaken it
 
-For logic and abstractions, wait for the third occurrence (`code-structure`).
+For logic and abstractions, wait for the third occurrence.
 For values, names and rules, go up immediately (Law 4, `global-first.md`). This
 file adds a third axis and does not touch either: **for the artefact itself —
 the file, the module, the generator — ask whether the problem is real before
@@ -100,5 +101,3 @@ code in the repo, because it looks like it belongs.
   after the code exists. That makes it the only rule in the skill with no layer
   behind it, which Law 2 would normally forbid. The exception is deliberate and
   is named here rather than hidden.
-- **"Out loud" has no definition** beyond "in the conversation". What that means
-  for a commit made without a conversation is undecided.

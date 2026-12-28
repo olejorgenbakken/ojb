@@ -8,8 +8,8 @@ rather than what it says, so it cuts across every other reference.
 - **A value, a name or a rule goes up immediately** — the first time it is
   needed, not the third. These cannot be wrong the way an abstraction can be
   wrong: a colour in one place instead of six is not a bet about the future.
-- **Logic and abstractions still follow the rule of three.** `code-structure`
-  wins there: two similar pieces of code are a coincidence, and a wrong
+- **Logic and abstractions still follow the rule of three.** Two
+  similar pieces of code are a coincidence, and a wrong
   abstraction is more expensive than duplication because it is global and
   load-bearing.
 - **The scope is everything, not just style:**
@@ -95,7 +95,7 @@ is drift:
 // which ships the fix.
 ```
 
-A marker with no condition is the thing `code-structure` calls an aspirational
+A marker with no condition is an aspirational
 TODO: it will never be done, so it is a lie. Write the condition or solve it
 properly.
 
@@ -115,8 +115,7 @@ share a diff. The reviewer — including you, in six months — cannot tell whic
 3. Change the value, if it needed changing. Small, separate, with its own test.
 ```
 
-This is the sequencing `code-structure` requires of any refactor, applied to
-this law specifically. Step 3 is revertible on its own, which is the whole
+Any refactor goes in this order. Step 3 is revertible on its own, which is the whole
 point: a global value change that turns out wrong should cost one revert, not an
 archaeology session.
 

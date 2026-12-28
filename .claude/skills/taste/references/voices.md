@@ -35,7 +35,9 @@ Four axes, and he named all four:
 
 A voice without a hue is grey, and its `--brand` is the text colour. A component
 can therefore ask for `--brand`, `--on-brand` and `--font-display` in every
-voice. Only `stabel` has colours of its own, and none has a display font.
+voice. Today only `stabel` has colours of its own, and none has a display font. A product
+with a brand gets a voice with its colours, made here and tested like the others.
+Stated. Backrow's is `soft` with coral, and is not made yet.
 
 ## What a voice never owns
 

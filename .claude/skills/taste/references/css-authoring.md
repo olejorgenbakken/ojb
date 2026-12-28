@@ -154,7 +154,7 @@ Nearly every historical reason to reach for `style=` is now a platform feature:
 | Sizing a textarea to its content     | `field-sizing: content`                                                     |
 | Theme switching                      | `light-dark()` and `color-scheme`                                           |
 | A computed colour                    | relative colour syntax, `oklch(from …)`                                     |
-| Staggering a list                    | nothing to stagger — `form-space-motion.md` forbids animation               |
+| Staggering a list                    | nothing to stagger — no voice builds a list up piece by piece               |
 
 So the question "how do I get this runtime value into CSS without `style`?" is
 usually the wrong question. Ask first which native feature now owns the problem;
