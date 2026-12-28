@@ -11,6 +11,8 @@ import UserNotifications
   private(set) var log = Log()
   /// Why something was not read or saved, for the page to say.
   var problem: String?
+  private(set) var storageProblem: String?
+  private(set) var lastSaveSucceeded = false
   /// The next set, as it is until something else is chosen.
   var kg = 0.0
   var reps = 0
@@ -32,6 +34,9 @@ import UserNotifications
         Pair.shared.sendTraining(log)
       #endif
     }
+    #if DEBUG
+      guard !isPretending else { return }
+    #endif
     guard FileManager.default.fileExists(atPath: file.path) else { return }
     do {
       log = try JSONDecoder().decode(Log.self, from: Data(contentsOf: file))
@@ -41,10 +46,12 @@ import UserNotifications
         path: "training-unread-\(Int(Date.now.timeIntervalSince1970)).json")
       try? FileManager.default.moveItem(at: file, to: kept)
       problem = "Your training could not be read. The file is kept. \(error.localizedDescription)"
+      storageProblem = problem
     }
     prepare()
   }
   private func save(sync: Bool = true) {
+    lastSaveSucceeded = false
     #if DEBUG
       if isPretending { return }
     #endif
@@ -52,9 +59,12 @@ import UserNotifications
       try FileManager.default.createDirectory(
         at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
       try JSONEncoder().encode(log).write(to: file, options: .atomic)
+      lastSaveSucceeded = true
+      storageProblem = nil
       if sync { Pair.shared.sendTraining(log) }
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
+      storageProblem = problem
     }
   }
   private func receive(_ incoming: Log) {
@@ -162,6 +172,7 @@ import UserNotifications
   }
 
   func start() {
+    lastSaveSucceeded = false
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
     log.active = next
     prepare()
@@ -348,7 +359,7 @@ import UserNotifications
   }
 
   #if DEBUG
-    private var isPretending = false
+    private var isPretending = Pair.isPretending
     /// Shows training that never happened. It is never saved.
     func pretend() {
       isPretending = true
@@ -366,9 +377,10 @@ private enum Bell {
     let center = UNUserNotificationCenter.current()
     center.removePendingNotificationRequests(withIdentifiers: [id])
     guard let date, date > .now, !UserDefaults.standard.bool(forKey: "quiet") else { return }
-    let lift = Store.shared.active?.current.lift.name ?? ""
-    let isRest = Store.shared.active?.restUntil == date
-    Task {
+    // A queued snapshot can reach this before Store.shared finishes initializing.
+    Task { @MainActor in
+      let lift = Store.shared.active?.current.lift.name ?? ""
+      let isRest = Store.shared.active?.restUntil == date
       // The hands are busy during a stretch, so the question waits for a rest.
       if !isRest {
         guard await center.notificationSettings().authorizationStatus != .notDetermined
