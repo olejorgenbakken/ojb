@@ -36,7 +36,8 @@ struct Recovery: View {
       Section {
         Button("Add pain", systemImage: "bandage") { pain = true }.tint(.primary)
       } footer: {
-        Text("Pain lowers the weight or leaves the exercise out for seven days.")
+        Text("Pain lowers the weight or leaves the exercise out for seven days.").foregroundStyle(
+          .secondary)
       }
       if Shown.body.isOn { OfficeRow(office: $office, here: $here) }
     }
@@ -129,7 +130,7 @@ private struct Rested: View {
     } header: {
       if !Shown.body.isOn { head(ready.count, of: all.count) }
     } footer: {
-      Text("An estimate from the sets of the last ten days.")
+      Text("An estimate from the sets of the last ten days.").foregroundStyle(.secondary)
     }.listRowSeparator(.hidden)
   }
   private func head(_ rested: Int, of all: Int) -> some View {
@@ -230,6 +231,7 @@ private struct Nights: View {
                   Text(date, format: .dateTime.weekday(.narrow))
                     .font(.sans(12, .caption))
                     .fontWeight(Calendar.current.isDateInToday(date) ? .semibold : .regular)
+                    .foregroundStyle(Color.grey)
                 }
               }
             }
@@ -240,7 +242,9 @@ private struct Nights: View {
           .chartYScale(domain: 0...max(9, sleep.map(\.value).max() ?? 9))
           .chartYAxis {
             if !size.isAccessibilitySize {
-              AxisMarks(values: [0, 4, 8]) { AxisValueLabel().font(.sans(12, .caption)) }
+              AxisMarks(values: [0, 4, 8]) {
+                AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
+              }
             }
           }.frame(height: 110)
         }
