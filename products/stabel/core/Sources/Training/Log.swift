@@ -194,8 +194,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       let start = start(
         lift, replacing: nearest(lift, id == part.id ? original.id : part.id, in: library),
         now: now)
+      let isHalf = part.way != .stretch && (easy || isUnused(lift, at: now))
       var entry = Workout.Entry(
-        lift: lift, sets: easy && part.way != .stretch ? (part.sets + 1) / 2 : part.sets,
+        lift: lift, sets: isHalf ? (part.sets + 1) / 2 : part.sets,
         together: part.together,
         start: start)
       // A muscle that has been warmed up is warm.
@@ -206,6 +207,20 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     return Workout(
       name: plans[plan].name, plan: plan, began: now, changed: now, isEasy: easy,
       entries: entries)
+  }
+  /// Done before, but neither it nor anything else for the same muscles for so long that a whole
+  /// session would leave them sore.
+  private func isUnused(_ lift: Lift, at now: Date) -> Bool {
+    func isDone(where counts: (Workout, Lift) -> Bool) -> Bool {
+      workouts.contains { workout in
+        workout.entries.contains { !$0.working.isEmpty && counts(workout, $0.lift) }
+      }
+    }
+    return isDone { $1.id == lift.id }
+      && !isDone {
+        now.timeIntervalSince($0.began) <= Coach.long * Self.day
+          && $1.isHard && !Set($1.main).isDisjoint(with: lift.main)
+      }
   }
   /// What says most about how strong someone is in an exercise they have not done: the one it
   /// replaces, or the last with the same movement.
@@ -222,38 +237,54 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
   func start(_ lift: Lift, replacing old: Lift? = nil, now: Date) -> Workout.Start {
     var guess: Double?
-    if let old, old.id != lift.id, let kg = history(of: old.id).last?.sets.map(\.kg).max() {
-      guess = Swap.guess(lift, from: old, at: kg)
+    let isPain = effect(on: lift, at: now) == .lighter
+    let isLight = isEasy(at: now) || isPain
+    // Only from what was lifted lately, and never when it is to be light or fast.
+    if let old, old.id != lift.id, !isLight, lift.way != .fast,
+      let last = history(of: old.id).last, now.timeIntervalSince(last.date) <= 21 * Self.day,
+      let kg = last.sets.map(\.kg).max()
+    {
+      // Few repetitions with a heavy weight are not the weight for more of them.
+      let able = last.strength / (1 + Double(lift.reps.upperBound + Coach.aim) / 30)
+      guess = Swap.guess(lift, from: old, at: min(kg, able))
     }
     var history = history(for: lift)
     let all = workouts.flatMap { workout in
       workout.entries.filter { $0.lift.id == lift.id && $0.lift.isHard }
         .flatMap(\.working).map { (workout, $0) }
     }
-    let lastExercise = workouts.filter {
+    let times = workouts.filter {
       $0.entries.contains { $0.lift.id == lift.id && !$0.done.isEmpty }
-    }.map(\.began).max()
+    }.map(\.began).sorted()
+    // The exercise is kept up on other machines, so what counts since a set is the longest break
+    // from the exercise and not from the machine.
+    func rested(since date: Date) -> Date {
+      let after = [date] + times.filter { $0 > date } + [now]
+      return now - zip(after, after.dropFirst()).map { $1.timeIntervalSince($0) }.max()!
+    }
     let lastMachine = history.last(where: { !$0.isEasy && $0.way == lift.way })
     if history.isEmpty, lift.separatesMachines, lift.isHard,
       let last = all.last(where: { !$0.0.isEasy && $0.1.alternatives == nil })
     {
-      guess = last.1.strength / (1 + Double(lift.reps.upperBound + Coach.aim) / 30) * 0.9
+      let able = last.1.strength / (1 + Double(lift.reps.upperBound + Coach.aim) / 30) * 0.9
+      let kg = Coach.back(
+        to: able, lift, last: rested(since: last.0.began), now: now, isEasy: isLight)
+      guess = isLight ? lift.lighter(kg) : kg
     }
-    if lift.machine != nil, let lastExercise, now.timeIntervalSince(lastExercise) <= 21 * Self.day {
+    if lift.machine != nil {
       history = history.map { exposure in
         var copy = exposure
-        copy.date = max(copy.date, lastExercise)
+        copy.date = rested(since: exposure.date)
         return copy
       }
     }
-    let isPain = effect(on: lift, at: now) == .lighter
-    let isLight = isEasy(at: now) || isPain
     var target = Coach.start(lift, history, now: now, isEasy: isLight, guess: guess)
     if lift.machine != nil, lift.isHard, let lastMachine {
       let previous = lastMachine.sets.map(\.kg).max() ?? target.kg
       if isLight || target.reason == .away {
-        let raw = previous * 0.9
-        target.kg = lift.round(raw)
+        let raw = Coach.back(
+          to: previous, lift, last: rested(since: lastMachine.date), now: now, isEasy: isLight)
+        target.kg = lift.lighter(raw)
         if !isPain, target.kg > 0 {
           target.reps = min(
             30,
@@ -264,7 +295,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
                   .rounded(.down)) - Coach.aim))
         }
       } else if now.timeIntervalSince(lastMachine.date) > 21 * Self.day,
-        let lastExercise, now.timeIntervalSince(lastExercise) <= 21 * Self.day
+        now.timeIntervalSince(rested(since: lastMachine.date)) <= 21 * Self.day
       {
         target.kg = lift.round(previous)
         target.reason = .same

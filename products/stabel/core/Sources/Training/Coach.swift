@@ -154,6 +154,16 @@ nonisolated enum Coach {
   }
   /// More repetitions than this train something else.
   private static let most = 30
+  /// The weight to come back to, before it is rounded. The longer the break, the more is lost
+  /// (10.1111/sms.12047). No study gives a curve, so the steps are our own.
+  static func back(to kg: Double, _ lift: Lift, last: Date, now: Date, isEasy: Bool) -> Double {
+    let days = now.timeIntervalSince(last) / day
+    // After so long it is a new exercise.
+    if days > 5 * 365 { return min(kg * 0.7, lift.opening) }
+    return kg * (days > 365 ? 0.7 : days > long ? 0.8 : isEasy || days > 21 ? 0.9 : 1)
+  }
+  /// Days after which a muscle gets as sore as the first time (10.1111/sms.70381).
+  static let long = 91.0
   private static func begin(
     _ lift: Lift, _ history: [Exposure], now: Date, isEasy: Bool, guess: Double?
   ) -> Target {
@@ -163,7 +173,8 @@ nonisolated enum Coach {
     else { return target }
     let isAway = now.timeIntervalSince(last.date) > 21 * day
     if isEasy || isAway {
-      target.kg = lift.round(target.kg * 0.9)
+      target.kg = lift.lighter(
+        back(to: target.kg, lift, last: last.date, now: now, isEasy: isEasy))
       target.reason = isEasy ? .easy : .away
     }
     return target
@@ -180,9 +191,10 @@ nonisolated enum Coach {
     let kg = last.sets.map(\.kg).max()!
     let sets = last.sets.filter { abs($0.kg - kg) <= 0.05 }
     let isOther = last.way != lift.way || lift.way == .fast
-    if isEasy, !isOther { return Target(kg: lift.round(kg * 0.9), reps: low, reason: .easy) }
-    if !isOther, now.timeIntervalSince(last.date) > 21 * day {
-      return Target(kg: lift.round(kg * 0.9), reps: low, reason: .away)
+    if !isOther, isEasy || now.timeIntervalSince(last.date) > 21 * day {
+      return Target(
+        kg: lift.lighter(back(to: kg, lift, last: last.date, now: now, isEasy: isEasy)),
+        reps: low, reason: isEasy ? .easy : .away)
     }
     let reps = sets.map(\.reps).min()!
     let strength = sets.map(lift.strength).min()!
@@ -340,9 +352,10 @@ nonisolated enum Coach {
   }
 
   /// No better for three weeks, and tried at least three times in them. Fewer is only chance, and
-  /// while losing weight it is good to be as strong as before.
+  /// while losing weight it is good to be as strong as before. A break starts it over, since being
+  /// weaker after one is not standing still.
   static func standsStill(_ history: [Exposure]) -> Bool {
-    let known = history.filter { !$0.isEasy }
+    let known = sinceBreak(history).filter { !$0.isEasy }
     guard let last = known.last else { return false }
     var at = 0
     for index in known.indices {
@@ -353,14 +366,22 @@ nonisolated enum Coach {
       && last.date.timeIntervalSince(known[at].date) >= 21 * day
   }
 
-  /// Several exercises are weaker at once, which is tiredness and not one bad day.
+  private static func sinceBreak(_ history: [Exposure]) -> ArraySlice<Exposure> {
+    let first = history.indices.dropFirst().last {
+      history[$0].date.timeIntervalSince(history[$0 - 1].date) > 21 * day
+    }
+    return history[(first ?? 0)...]
+  }
+
+  /// Several exercises are weaker at once, which is tiredness and not one bad day. Being
+  /// weaker after a break is neither.
   static func needsEasyWeek(_ histories: [[Exposure]], now: Date) -> Bool {
     if histories.joined().contains(where: { $0.isEasy && now.timeIntervalSince($0.date) < 21 * day }
     ) {
       return false
     }
     let changes = histories.compactMap { history -> Double? in
-      let known = history.filter { !$0.isEasy }.suffix(3).comparable.map(\.strength)
+      let known = sinceBreak(history).filter { !$0.isEasy }.suffix(3).comparable.map(\.strength)
       guard known.count == 3, now.timeIntervalSince(history.last!.date) < 10 * day else {
         return nil
       }
