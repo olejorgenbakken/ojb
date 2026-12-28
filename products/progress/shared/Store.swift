@@ -26,42 +26,96 @@ import UserNotifications
   private var told: NextSet?
   /// The session that kept the watch awake when it last told.
   private var onWatch: UUID?
-  private let files = LogFiles(folder: .applicationSupportDirectory)
+  private let files = LogFiles.own
+  /// The log is there but cannot be opened now, such as before the device is unlocked the first time
+  /// after a restart. Nothing is saved, sent or merged until it is read, and no session is taken as
+  /// over.
+  private(set) var isUnread = false
+  private var reading: Task<Void, Never>?
 
   init() {
     defer {
       Pair.shared.onTrainingError = { [weak self] error in
         self?.problem = "Training has not synced. Try Sync again. \(error)"
       }
-      Pair.shared.hearTraining { [weak self] in self?.receive($0) }
+      Pair.shared.hearTraining { [weak self] in self?.read() }
       #if os(iOS)
         Pair.shared.hear("set") { [weak self] in self?.hear($0) }
         Pair.shared.hear("workout") { [weak self] (watch: OnWatch) in self?.onWatch = watch.session
         }
       #endif
       #if DEBUG
-        if !isPretending { Pair.shared.sendTraining(log) }
+        if !isPretending, !isUnread { Pair.shared.sendTraining(log) }
       #else
-        Pair.shared.sendTraining(log)
+        if !isUnread { Pair.shared.sendTraining(log) }
       #endif
     }
     #if DEBUG
       guard !isPretending else { return }
     #endif
-    let read = files.read(at: .now)
-    log = read.log
-    if let error = read.problem {
+    isUnread = true
+    load()
+    guard isUnread else {
+      mergeReceived()
+      return
+    }
+    reading = Task { [weak self] in
+      while self?.isUnread == true {
+        try? await Task.sleep(for: .seconds(1))
+        self?.read()
+      }
+    }
+  }
+  private func load() {
+    do {
+      let read = try files.read(at: .now)
+      (log, isUnread) = (read.log, false)
+      if problem == storageProblem { problem = nil }
+      storageProblem = nil
+      if let error = read.problem {
+        problem =
+          "Some of what was logged could not be read. The file is kept. \(error.localizedDescription)"
+        storageProblem = problem
+      }
+      prepare()
+    } catch {
       problem =
-        "Some of what was logged could not be read. The file is kept. \(error.localizedDescription)"
+        "Your training cannot be opened now. Unlock the device and try again. \(error.localizedDescription)"
       storageProblem = problem
     }
-    prepare()
+  }
+  /// Tries again to read what could not be opened, and takes in what has come from the other device.
+  func read() {
+    #if DEBUG
+      guard !isPretending else { return }
+    #endif
+    let wasUnread = isUnread
+    if wasUnread { load() }
+    guard !isUnread else { return }
+    let hasMore = mergeReceived()
+    guard wasUnread || hasMore else { return }
+    if wasUnread {
+      Bell.set(for: log.active?.restUntil)
+      Pair.shared.sendTraining(log)
+    }
+    #if os(iOS)
+      Surfaces.shared.update(.forLog(log))
+    #endif
+  }
+  func whenRead() async {
+    if isUnread { await reading?.value }
   }
   private func save(sync: Bool = true) {
     lastSaveSucceeded = false
     #if DEBUG
       if isPretending { return }
     #endif
+    guard !isUnread else {
+      // What was changed is not on top of what is in the file.
+      log = Log()
+      problem = storageProblem
+      return
+    }
     do {
       try files.write(log)
       lastSaveSucceeded = true
@@ -76,8 +130,33 @@ import UserNotifications
     #if DEBUG
       guard !isPretending else { return }
     #endif
+    guard !isUnread else { return }
+    var merged = log
+    merged.merge(incoming)
+    take(merged)
+    save(sync: false)
+    #if os(iOS)
+      Surfaces.shared.update(.forLog(log))
+    #endif
+  }
+  /// Whether anything new came.
+  @discardableResult private func mergeReceived() -> Bool {
+    var merged = log
+    do {
+      let damaged = try files.mergeReceived(at: .now, into: &merged, save: files.write)
+      if let damaged {
+        problem = "Some training from the other device could not be read. The file is kept. \(damaged.localizedDescription)"
+      }
+    } catch {
+      problem = "Training from the other device was not saved. \(error.localizedDescription)"
+    }
+    guard merged != log else { return false }
+    take(merged)
+    return true
+  }
+  private func take(_ merged: Log) {
     let previous = log.active
-    log.merge(incoming)
+    log = merged
     let sameSet =
       previous?.id == log.active?.id && previous?.at == log.active?.at
       && previous?.current.lift.id == log.active?.current.lift.id
@@ -86,10 +165,6 @@ import UserNotifications
     if !sameSet { prepare() }
     if log.active == nil { hold = nil }
     Bell.set(for: log.active?.restUntil)
-    save(sync: false)
-    #if os(iOS)
-      Surfaces.shared.update(.forLog(log))
-    #endif
   }
 
   func select(_ machine: Apparatus, linksOldSets: Bool? = nil) {
@@ -154,6 +229,7 @@ import UserNotifications
       guard !isPretending else { return }
     #endif
     problem = nil
+    guard !isUnread else { return read() }
     Pair.shared.sendTraining(log)
   }
   private func prepare() {
@@ -187,6 +263,7 @@ import UserNotifications
   #if os(iOS)
     /// Sends a press to the watch when it is running the app. What is done there is seen here too.
     func press<Did: Codable & Sendable>() async -> Pressed<Did> {
+      guard !isUnread else { return .silent }
       let watch = await Pair.shared.watch()
       guard !Task.isCancelled else { return .away }
       switch watch {
@@ -208,7 +285,8 @@ import UserNotifications
     /// not done when no session was going on here, also when the iPhone has one.
     func answerPresses<Did: Codable & Sendable>(with step: @escaping () -> Did) {
       Pair.shared.answer("press") { [self] (press: Press) -> Receipt<Did>? in
-        guard .now < press.until else { return nil }
+        read()
+        guard !isUnread, .now < press.until else { return nil }
         let mine = log.active?.id
         receive(press.log)
         guard let mine, log.active?.id == mine else { return Receipt(log: log.latest) }
@@ -225,7 +303,7 @@ import UserNotifications
   var workout: Workout? { log.active ?? next }
   var next: Workout? {
     let library = Library.shared.byID
-    return library.isEmpty ? nil : log.next(in: library, now: .now)
+    return library.isEmpty || isUnread ? nil : log.next(in: library, now: .now)
   }
   var active: Workout? { log.active }
   /// The rest that is going on. One that is over is no rest.
@@ -270,6 +348,8 @@ import UserNotifications
 
   /// The caller confirms remote state first. This performs and checks the local action.
   @discardableResult func step() -> Step {
+    if isUnread { read() }
+    if isUnread { return .failed(storageProblem ?? "Your training cannot be opened now.") }
     if let lastStep, lastStep.duration(to: .now) < .seconds(1) { return .ignored }
     let previous = (log, kg, reps, left, felt, hold, told)
     let result: Step
@@ -459,6 +539,7 @@ import UserNotifications
   }
   /// Opens the pages as if something had been done, from what the app was started with.
   func open() async {
+    read()
     await Library.shared.load()
     #if DEBUG
       let start = UserDefaults.standard

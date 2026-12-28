@@ -698,6 +698,12 @@ Pain is left out too. `LogFiles` keeps it in `NotInBackup/pain.json`, and moves 
 `training.json` had there. The folder the watch and the phone send from is left out as well, since
 what is sent holds pain. Pain does not follow to a new phone through a backup.
 
+A log that cannot be opened is not a broken one. iPhone and Apple Watch lock the files from a restart
+until the first unlock, and the app may be started before that. `Store.isUnread` is then true: nothing
+is saved, sent or merged, and no session is ended, until the log is read. What comes from the other
+device waits in `NotInBackup/Inbox`, and is removed only after it is merged and saved. Only a file that
+opens but holds something else is put aside.
+
 It has not been tried with real health data, and neither has sending from a real phone to
 a real watch, or the barcode scanner with a real camera.
 

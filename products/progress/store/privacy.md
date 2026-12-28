@@ -10,7 +10,8 @@ What is chosen to be shown is sent between the iPhone and the Apple Watch, so th
 
 Training history, sets, pain, the training goal, and places with their equipment names,
 units and weight steps are also sent between the iPhone and the Apple Watch. A pending
-copy stays on the sending device, out of the backup, until delivery succeeds. This uses Apple's connection
+copy stays on the sending device, out of the backup, until delivery succeeds. What is received
+waits the same way on the other device until it is saved. This uses Apple's connection
 between the paired devices, not a server or account. Different versions of a changed set
 are kept until the correct one is chosen on iPhone. Draft numbers are shared as described
 above; they become training history when the set is logged. HealthKit can also mirror a watch

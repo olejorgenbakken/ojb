@@ -310,28 +310,29 @@ struct Stage: View {
 
 /// The movement when there is a picture of it, or else the muscle.
 struct ExercisePicture: View {
-  var lift: Lift, width: CGFloat
-  init(_ lift: Lift, _ width: CGFloat) {
+  var lift: Lift, width: CGFloat, isFilled: Bool
+  init(_ lift: Lift, _ width: CGFloat, isFilled: Bool = true) {
     self.lift = lift
     self.width = width
+    self.isFilled = isFilled
   }
   var body: some View {
     if let move = lift.move {
-      Still(name: move, width: width)
+      Still(name: move, width: width, isFilled: isFilled)
     } else {
       Icon(.muscle(lift.group), size: width * 0.8).frame(width: width, height: width)
-        .background(.primary.opacity(0.07), in: .rect(cornerRadius: width * 0.24))
+        .background(.primary.opacity(isFilled ? 0.07 : 0), in: .rect(cornerRadius: width * 0.24))
     }
   }
 }
 
 /// A still of an exercise, taken from the same body.
 struct Still: View {
-  var name: String, width: CGFloat = 92
+  var name: String, width: CGFloat = 92, isFilled = true
   var body: some View {
     Image(uiImage: Picture.named("move-" + name.lowercased().replacing(" ", with: "-"))).resizable()
       .scaledToFit().frame(width: width, height: width)
-      .background(.primary.opacity(0.07), in: .rect(cornerRadius: width * 0.24))
+      .background(.primary.opacity(isFilled ? 0.07 : 0), in: .rect(cornerRadius: width * 0.24))
       .accessibilityHidden(true)
   }
 }

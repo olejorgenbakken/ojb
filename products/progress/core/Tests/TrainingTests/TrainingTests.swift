@@ -903,9 +903,9 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let before = Log(changes: [Change(date: now, kind: .easyWeek(until: now))], pains: [shoulder])
     try old(before)
     #expect(saved.contains("deltoids"))
-    #expect(files.read(at: now).log == before)
+    #expect(try files.read(at: now).log == before)
     #expect(!saved.contains("deltoids") && saved.contains("easyWeek"))
-    #expect(files.read(at: now).log == before)
+    #expect(try files.read(at: now).log == before)
   }
   /// It stopped after the pain was written and before the old file was.
   @Test func aMoveThatStoppedIsFinished() throws {
@@ -914,7 +914,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     (healed.isGone, healed.at) = (true, now + 60)
     try files.write(Log(pains: [healed]))
     try old(Log(pains: [shoulder, knee]))
-    #expect(Set(files.read(at: now).log.pains) == [healed, knee])
+    #expect(try Set(files.read(at: now).log.pains) == [healed, knee])
     #expect(!saved.contains("deltoids") && !saved.contains("knees"))
   }
   @Test func painFromTheOtherDeviceStaysOutToo() throws {
@@ -924,17 +924,17 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     phone.merge(try JSONDecoder().decode(Log.self, from: sent))
     try files.write(phone)
     #expect(!saved.contains("deltoids") && !saved.contains("knees"))
-    #expect(Set(files.read(at: now).log.pains) == [shoulder, knee])
+    #expect(try Set(files.read(at: now).log.pains) == [shoulder, knee])
   }
   @Test func aFileThatCannotBeReadIsKeptOutAndPainRemains() throws {
     defer { try? FileManager.default.removeItem(at: folder) }
     try files.write(Log(pains: [knee]))
     try Data(#"{"pains":[{"part":"deltoids""#.utf8).write(
       to: folder.appending(path: "training.json"))
-    let read = files.read(at: now)
+    let read = try files.read(at: now)
     #expect(read.problem != nil && read.log.pains == [knee])
     #expect(!saved.contains("deltoids"))
-    #expect(files.read(at: now).log.pains == [knee])
+    #expect(try files.read(at: now).log.pains == [knee])
   }
   @Test func painThatCannotBeReadIsKeptAndDoesNotStopTheTraining() throws {
     defer { try? FileManager.default.removeItem(at: folder) }
@@ -943,7 +943,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let hidden = folder.appending(path: "NotInBackup")
     try Data("broken".utf8).write(to: hidden.appending(path: "pain.json"))
     try Data("deltoids".utf8).write(to: folder.appending(path: "training-unread-1.json"))
-    let read = files.read(at: now)
+    let read = try files.read(at: now)
     #expect(read.problem != nil && read.log == Log(changes: changes))
     try files.write(read.log)
     let names = try FileManager.default.contentsOfDirectory(atPath: hidden.path)

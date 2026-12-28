@@ -179,6 +179,7 @@ enum Page: String { case today, training, food, recovery }
         Surfaces.shared.update(.current)
       }
       .task {
+        await Store.shared.whenRead()
         await Store.shared.open()
         Task { await arrive() }
         if ProcessInfo.processInfo.arguments.contains("-session") {
@@ -209,6 +210,7 @@ enum Page: String { case today, training, food, recovery }
       }
       .onChange(of: phase) {
         guard phase == .active else { return }
+        Store.shared.read()
         Surfaces.shared.update(.current)
         Task { await arrive() }
         guard Kitchen.shared.isOpen else { return }
@@ -267,6 +269,7 @@ struct StartToday: AppIntent {
   @MainActor
   func perform() async throws -> IntentResultContainer<Never, Never, Never, IntentDialog> {
     let store = Store.shared
+    store.read()
     await Library.shared.load()
     let model = Model.shared
     model.shortcutProblem = store.storageProblem
@@ -318,6 +321,7 @@ struct NextWorkoutAction: LiveActivityIntent {
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
     let store = Store.shared
+    store.read()
     if let problem = store.storageProblem { try await openApp(problem) }
     await store.open()
     try Task.checkCancellation()

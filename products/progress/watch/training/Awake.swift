@@ -58,6 +58,8 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
   private func match() async -> Bool {
     // The question about Health would cover what is to be looked at.
     guard !UserDefaults.standard.bool(forKey: "quiet") else { return false }
+    // A log that is not read has no session, and the workout would be taken as over.
+    await Store.shared.whenRead()
     defer { tell() }
     if !hasRecovered {
       hasRecovered = true
