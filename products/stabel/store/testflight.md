@@ -54,9 +54,9 @@ lets a person make a group:
 Two things are not in Apple's interface for this, so they are turned on by hand at
 <https://developer.apple.com/account/resources/identifiers/list>:
 
-1. Open `party.lmfaole.stabel`. Choose Time Sensitive Notifications and WeatherKit under Capabilities,
+1. Open `ojb.stabel`. Choose Time Sensitive Notifications and WeatherKit under Capabilities,
    choose WeatherKit again under App Services, and save.
-2. Open `party.lmfaole.stabel.watchkitapp`. Choose Time Sensitive Notifications, and save.
+2. Open `ojb.stabel.watchkitapp`. Choose Time Sensitive Notifications, and save.
 
 A build cannot be signed without the capabilities. Without WeatherKit under App Services there is no
 weather, and the app dresses the body for the season. It can take half an hour before the weather
@@ -67,7 +67,7 @@ If another team has an identifier, all of them change, and the Xcode project wit
 ## 5. Make the app record
 
 At <https://appstoreconnect.apple.com/apps>, choose +, then New App. Platform is iOS, the bundle ID is
-`party.lmfaole.stabel`, and the SKU can be `stabel`. The name is the one in `listing.md`. If the App
+`ojb.stabel`, and the SKU can be `stabel`. The name is the one in `listing.md`. If the App
 Store says it is taken, a working name will do, since it can be changed before the first release.
 
 Run `setup` again. It says "Ready for the first upload" when nothing is missing.
@@ -106,7 +106,7 @@ The simulator does not show whether the watch app and the watch face share the a
 1. Add the Stabel, Training and Recovery complications, and open the app on the watch once.
 2. Log a set, and look at the watch face. Training shows the next set with its weight, and Recovery counts
    the muscles that are recovering. "Read failed" while the watch is unlocked means that the app group is
-   wrong for `party.lmfaole.stabel.watchkitapp` or `party.lmfaole.stabel.watchkitapp.face`. Go back to
+   wrong for `ojb.stabel.watchkitapp` or `ojb.stabel.watchkitapp.face`. Go back to
    step 4, and upload a new build.
 3. Turn off Sleep and pulse under Shown. Recovery says that it is hidden, and Training stays.
 4. Take off the watch so that it locks, and look again. Restart it, and look before and after the passcode.

@@ -16,7 +16,7 @@ import WidgetKit
 
 private struct StartWorkoutControl: ControlWidget {
   var body: some ControlWidgetConfiguration {
-    StaticControlConfiguration(kind: "party.lmfaole.stabel.start-workout") {
+    StaticControlConfiguration(kind: "ojb.stabel.start-workout") {
       ControlWidgetButton(action: OpenWorkout()) {
         Label("Start Workout", systemImage: "figure.strengthtraining.traditional")
       }
@@ -36,7 +36,7 @@ private struct TrainingEntry: TimelineEntry {
 }
 
 private struct TrainingProvider: TimelineProvider {
-  private let logger = Logger(subsystem: "party.lmfaole.stabel.widgets", category: "snapshot")
+  private let logger = Logger(subsystem: "ojb.stabel.widgets", category: "snapshot")
 
   func placeholder(in context: Context) -> TrainingEntry {
     TrainingEntry(date: .now, data: .example)

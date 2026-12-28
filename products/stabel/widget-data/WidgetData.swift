@@ -166,7 +166,7 @@ nonisolated struct WidgetData: Codable, Sendable {
       .filter { $0 > date && $0 < end }.sorted()
   }
 
-  private static let group = "group.party.lmfaole.stabel"
+  private static let group = "group.ojb.stabel"
   private static var file: URL {
     get throws {
       guard let container = FileManager.default.containerURL(

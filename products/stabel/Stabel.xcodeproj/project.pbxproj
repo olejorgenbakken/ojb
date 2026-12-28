@@ -733,7 +733,7 @@
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -752,7 +752,7 @@
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -767,9 +767,9 @@
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Puts heart rate and energy in the workout that is saved.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each session as a workout, and keeps counting with the wrist down.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. It stays on the watch.";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = party.lmfaole.stabel;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = ojb.stabel;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.watchkitapp;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
@@ -785,9 +785,9 @@
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Puts heart rate and energy in the workout that is saved.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each session as a workout, and keeps counting with the wrist down.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. It stays on the watch.";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = party.lmfaole.stabel;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = ojb.stabel;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.watchkitapp;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
@@ -801,7 +801,7 @@
 				CODE_SIGN_ENTITLEMENTS = watch/face/Face.entitlements;
 				INFOPLIST_FILE = watch/face/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.watchkitapp.face;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.watchkitapp.face;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
@@ -815,7 +815,7 @@
 				CODE_SIGN_ENTITLEMENTS = watch/face/Face.entitlements;
 				INFOPLIST_FILE = watch/face/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.watchkitapp.face;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.watchkitapp.face;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
@@ -831,7 +831,7 @@
 				INFOPLIST_FILE = widgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D WIDGET_EXTENSION";
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.widgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -847,7 +847,7 @@
 				INFOPLIST_FILE = widgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D WIDGET_EXTENSION";
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.widgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -862,7 +862,7 @@
 				CODE_SIGN_ENTITLEMENTS = "widgets-place/Place.entitlements";
 				INFOPLIST_FILE = "widgets-place/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.widgets.place;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.widgets.place;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -877,7 +877,7 @@
 				CODE_SIGN_ENTITLEMENTS = "widgets-place/Place.entitlements";
 				INFOPLIST_FILE = "widgets-place/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.widgets.place;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.widgets.place;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 1;

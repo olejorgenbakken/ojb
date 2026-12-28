@@ -55,6 +55,8 @@ each one means. The icons are in `shared/Icons.swift`.
 - **The app is called Stabel**, on iPhone and on the watch. It is Norwegian for a stack. It was
   Progress until 2026-12-28, when he asked for "all references to the app" to be Stabel, folders and
   identifiers too, on the watch as well. Its target is `StabelWatch`, since the phone has `Stabel`.
+- **The identifier is `ojb.stabel`**, and everything inside the app starts with it. His words: "identifikatoren
+  skal ikke være party.lmfaole.stabel, men ojb.stabel". It cannot change after the first upload.
 - **It has a logo: three slanted slabs, in near black on yellow.** Approved. It is a stack and an S, with
   one slope and upright ends. The drawing is `STABEL_MARK` in `packages/tokens`, and the yellow of
   the icon is the yellow of the app.

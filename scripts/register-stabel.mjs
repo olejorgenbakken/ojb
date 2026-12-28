@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const here = join(import.meta.dirname, "../products/stabel");
-const app = "party.lmfaole.stabel";
+const app = "ojb.stabel";
 const shared = "com.apple.security.application-groups";
 const capabilities = {
   [shared]: "APP_GROUPS",
