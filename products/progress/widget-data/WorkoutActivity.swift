@@ -9,5 +9,9 @@ nonisolated struct WorkoutActivity: ActivityAttributes {
     var set: String
     var restFrom: Date?
     var restUntil: Date?
+
+    func staleDate(at now: Date) -> Date {
+      max(now, restUntil ?? now).addingTimeInterval(120)
+    }
   }
 }

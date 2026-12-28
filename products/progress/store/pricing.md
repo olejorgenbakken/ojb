@@ -19,7 +19,6 @@ What is free in the first release stays free. Which feature could cost something
 - Consumable products in App Store Connect, one for each amount. The amounts are not decided
 - The Paid Apps agreement, with bank and tax
 - The Small Business Program, applied for before the first tip, so Apple takes 15 % and not 30 %
-- A new answer about being a trader in the EU, in `answers.md`
 
 The first release needs none of it.
 

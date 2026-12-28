@@ -131,7 +131,7 @@ struct FoodPlanForm: View {
           NavigationLink("What it rests on") { FoodStudies() }
         } footer: {
           Text(
-            "For healthy adults, and not in place of a doctor. With illness or medicine, ask one first."
+            "\(Study.basis) For healthy adults, and not in place of a doctor. With illness or medicine, ask one first."
           ).foregroundStyle(.secondary)
         }
       }
