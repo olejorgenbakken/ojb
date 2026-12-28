@@ -12,24 +12,29 @@ struct AddFood: View {
     case amount(Edible)
     case form(Draft)
     case dish(Dish)
+    case plate(Serving)
     var id: String {
       switch self {
       case .scan: "scan"
       case .amount(let food): food.id
       case .form(let draft): "form" + draft.id
       case .dish(let dish): dish.id.uuidString
+      case .plate(let plate): plate.id.uuidString
       }
     }
   }
   var start = Start.search
   /// For a meal or a day that has been.
   var at: Date?
+  var approximate: Bite.Approximate?
   @Environment(\.dismiss) private var dismiss
   private let kitchen = Kitchen.shared
   @State private var search = UserDefaults.standard.string(forKey: "search") ?? ""
   @State private var page: Page?
   @State private var looking = false
   @State private var problem: String?
+  @State private var added: [Bite] = []
+  @State private var previousDish: (id: UUID, last: [UUID]?)?
   var body: some View {
     let found = kitchen.find(search)
     let code = search.filter { !$0.isWhitespace }
@@ -37,6 +42,25 @@ struct AddFood: View {
       List {
         if looking { ProgressView("Looking it up").frame(maxWidth: .infinity) }
         if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill") }
+        if !added.isEmpty {
+          Section {
+            HStack {
+              Text("Logged").foregroundStyle(.secondary)
+              Spacer()
+              Button("Undo", systemImage: "arrow.uturn.backward") {
+                kitchen.remove(added)
+                if let previousDish,
+                  kitchen.diary.dishes.first(where: { $0.id == previousDish.id })?.last
+                    == added.map(\.id)
+                {
+                  kitchen.remember(previousDish.last, for: previousDish.id)
+                }
+                added = []
+                previousDish = nil
+              }
+            }
+          }
+        }
         if Products.url(code) != nil {
           Button("Look up \(code)", systemImage: "barcode") { Task { await look(up: code) } }
             .disabled(looking)
@@ -89,8 +113,16 @@ struct AddFood: View {
             Task { await look(up: code) }
           }
         case .amount(let food):
-          AmountSheet(food: food, at: at) { dismiss() }
-        case .dish(let dish): DishSheet(dish: dish, at: at) { dismiss() }
+          AmountSheet(food: food, at: at, approximate: approximate) { dismiss() }
+        case .dish(let dish):
+          DishSheet(dish: dish, at: at, approximate: approximate) { dismiss() }
+        case .plate(let plate):
+          DishSheet(
+            dish: Dish(name: kitchen.name(plate), bites: plate.bites), at: at,
+            approximate: approximate, saveNew: false
+          ) {
+            dismiss()
+          }
         case .form(let draft):
           FoodForm(draft: draft) { food in
             kitchen.keep(food)
@@ -117,6 +149,7 @@ struct AddFood: View {
   }
   private var title: String {
     guard let at else { return "Add food" }
+    if approximate != nil { return "Add to meal" }
     return Calendar.current.isDateInToday(at)
       ? "Add at \(at.formatted(date: .omitted, time: .shortened))" : "Add to \(at.day)"
   }
@@ -138,15 +171,12 @@ struct AddFood: View {
     if !plates.isEmpty {
       Section {
         ForEach(plates, id: \.foods) { plate in
-          HStack(spacing: 12) {
-            Icon(kitchen.mark(plate), size: 52)
-            row(plate.name, plate.nutrients)
-            Spacer()
-            LogButton {
-              kitchen.log(plate, at: at ?? .now)
-              dismiss()
-            }
+          Button {
+            page = .plate(plate)
+          } label: {
+            meal(plate, name: kitchen.name(plate))
           }
+          .buttonStyle(.plain)
         }
       } header: {
         Head("clock.arrow.circlepath", at == nil ? "Usual now" : "Usual then")
@@ -168,43 +198,68 @@ struct AddFood: View {
     }
   }
   private func row(_ dish: Dish) -> some View {
-    HStack(spacing: 12) {
-      Button {
-        page = .dish(dish)
-      } label: {
-        HStack(spacing: 12) {
-          Icon(kitchen.mark(Serving(bites: dish.bites)), size: 52)
-          row(dish.name, dish.nutrients)
-        }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
-      }.buttonStyle(.plain)
-      LogButton {
-        kitchen.put(dish.served(at: at ?? .now))
-        dismiss()
+    let previous = kitchen.diary.lastBites(of: dish)
+    let shown = previous.isEmpty ? dish.bites : previous
+    return Button {
+      page = .dish(dish)
+    } label: {
+      meal(Serving(bites: shown), name: dish.name, lastTime: !previous.isEmpty)
+    }
+    .buttonStyle(.plain)
+    .swipeActions(edge: .leading) {
+      if at == nil, !previous.isEmpty {
+        Button("Log", systemImage: "plus") {
+          previousDish = (dish.id, dish.last)
+          var selected = dish
+          selected.bites = previous
+          added = kitchen.log(selected)
+        }.tint(.food)
       }
     }
   }
   private func row(_ food: Edible, _ grams: Double) -> some View {
-    HStack(spacing: 12) {
-      Button {
-        page = .amount(food)
-      } label: {
-        FoodRow(food: food, grams: grams).frame(maxWidth: .infinity, alignment: .leading)
-          .contentShape(.rect)
-      }.buttonStyle(.plain)
-      LogButton { log(food, grams) }
+    let previous = kitchen.diary.bites.last {
+      $0.food.id == food.id && !$0.isGone && $0.at <= .now
     }
-  }
-  private func row(_ name: String, _ nutrients: Nutrients) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(name).fontWeight(.medium)
-      if let figures = nutrients.figures {
-        Text(figures).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+    return Button {
+      page = .amount(food)
+    } label: {
+      FoodRow(food: food, grams: previous?.grams ?? grams).frame(
+        maxWidth: .infinity, alignment: .leading
+      )
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .swipeActions(edge: .leading) {
+      if at == nil, let previous {
+        Button("Log", systemImage: "plus") { log(food, previous.grams) }.tint(.food)
       }
     }
   }
+  private func meal(_ plate: Serving, name: String, lastTime: Bool = false) -> some View {
+    HStack(alignment: .top, spacing: 12) {
+      Icon(kitchen.mark(plate), size: 52)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(name).fontWeight(.medium)
+        if lastTime {
+          Text("Last time").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+        }
+        ForEach(plate.bites) { bite in
+          Text(
+            "\(bite.food.name), \(bite.grams.formatted(.number.precision(.fractionLength(0...2)))) g"
+          )
+          .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+        }
+        if Shown.calories.isOn {
+          Text("\(Int(plate.nutrients.kcal.rounded())) kcal")
+            .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+        }
+      }
+    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+  }
   private func log(_ food: Edible, _ grams: Double) {
-    kitchen.log(food, grams, at: at ?? .now)
-    dismiss()
+    added = [kitchen.log(food, grams)]
+    previousDish = nil
   }
   /// What is known here already is not looked up again.
   private func look(up code: String) async {
@@ -242,16 +297,86 @@ extension String {
   fileprivate var isNumber: Bool { !isEmpty && allSatisfy(\.isNumber) }
 }
 
+struct FoodTime: View {
+  enum Choice: Hashable {
+    case exact
+    case period(Bite.Approximate.Period)
+  }
+  @Binding var date: Date
+  @Binding var choice: Choice?
+  var problem: String?
+
+  var body: some View {
+    Section {
+      DatePicker("Day", selection: $date, in: ...Date.now, displayedComponents: .date)
+      Picker("Time", selection: $choice) {
+        Text("Choose a time").tag(Choice?.none)
+        Text("Exact time").tag(Choice?.some(.exact))
+        ForEach(Bite.Approximate.Period.allCases, id: \.self) { period in
+          Text(period.label).tag(Choice?.some(.period(period)))
+            .disabled(period.date(on: date, now: .now) == nil)
+        }
+      }
+      if choice == .exact {
+        DatePicker("Eaten", selection: $date, in: ...Date.now, displayedComponents: .hourAndMinute)
+      }
+      if let problem { Label(problem, systemImage: "exclamationmark.triangle") }
+    } footer: {
+      if case .some(.period) = choice {
+        Text("Health and other apps show an exact time, even when the time is unknown.")
+      }
+    }
+  }
+  static func initial(
+    date: Date, previous: Bite.Approximate?, at: Date?, bite: Bite?
+  ) -> Choice? {
+    if let previous { return .period(previous.period) }
+    if bite == nil, at != nil, !Calendar.current.isDateInToday(date) { return nil }
+    return .exact
+  }
+  static func resolve(
+    _ date: Date, choice: Choice?, previous: Bite.Approximate?, previousDate: Date?, now: Date
+  ) -> (date: Date, approximate: Bite.Approximate?)? {
+    switch choice {
+    case .exact:
+      guard date <= now else { return nil }
+      return (date, nil)
+    case .period(let period):
+      return Bite.Approximate.resolve(
+        period, on: date, previous: previous, previousDate: previousDate, now: now)
+    case nil:
+      return nil
+    }
+  }
+}
+extension Bite.Approximate.Period {
+  var label: String {
+    switch self {
+    case .morning: "Morning"
+    case .midday: "Midday"
+    case .evening: "Evening"
+    case .unknown: "Time unknown"
+    }
+  }
+}
+extension Serving {
+  var timeLabel: String {
+    bites[0].approximate.map { $0.period.label }
+      ?? at.formatted(date: .omitted, time: .shortened)
+  }
+}
+
 /// How much, and when. It starts at what was eaten last time.
 struct AmountSheet: View {
   var food: Edible
   var bite: Bite?
   var at: Date?
+  var approximate: Bite.Approximate?
   var done: () -> Void
   @Environment(\.dismiss) private var dismiss
   var body: some View {
     NavigationStack {
-      AmountPage(food: food, bite: bite, at: at, done: done)
+      AmountPage(food: food, bite: bite, at: at, approximate: approximate, done: done)
         .toolbar {
           ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
         }
@@ -272,9 +397,14 @@ struct AmountPage: View {
   /// Nothing is grams.
   @State private var unit: Edible.Portion?
   @State private var at: Date
+  @State private var timeChoice: FoodTime.Choice?
+  @State private var timeProblem: String?
+  private var previousTime: Bite.Approximate?
+  private var previousDate: Date?
   @FocusState private var isTyping: Bool
   init(
     food: Edible, grams: Double? = nil, bite: Bite? = nil, at: Date? = nil,
+    approximate: Bite.Approximate? = nil,
     done: @escaping () -> Void = {}, commit: ((Edible, Double) -> Void)? = nil
   ) {
     let diary = Kitchen.shared.diary
@@ -283,7 +413,13 @@ struct AmountPage: View {
     _food = State(initialValue: food)
     _grams = State(initialValue: grams)
     _unit = State(initialValue: diary.count(grams, of: food)?.portion)
-    _at = State(initialValue: bite?.at ?? at ?? .now)
+    let date = bite?.at ?? at ?? .now
+    let previous = bite?.approximate ?? approximate
+    _at = State(initialValue: date)
+    _timeChoice = State(
+      initialValue: FoodTime.initial(date: date, previous: previous, at: at, bite: bite))
+    previousTime = previous
+    previousDate = bite?.at ?? at
   }
   var body: some View {
     let nutrients = food.per100 * (grams / 100)
@@ -360,7 +496,7 @@ struct AmountPage: View {
         Text(food.source.name).foregroundStyle(.secondary)
       }.monospacedDigit()
       if commit == nil {
-        Section { DatePicker("Eaten", selection: $at, in: ...max(.now, at)) }
+        FoodTime(date: $at, choice: $timeChoice, problem: timeProblem)
       }
       if bite != nil || commit != nil {
         Section {
@@ -398,14 +534,16 @@ struct AmountPage: View {
     .safeAreaBar(edge: .bottom) {
       if !isTyping {
         Button {
-          save()
+          guard save() else { return }
           dismiss()
           done()
         } label: {
           Label(bite == nil && commit == nil ? "Log" : "Save", systemImage: "checkmark")
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-        }.mainButton(.borderedProminent).disabled(grams <= 0)
-          .padding(.horizontal, 20).padding(.bottom, 8)
+        }.mainButton(.borderedProminent).disabled(
+          grams <= 0 || (commit == nil && timeChoice == nil)
+        )
+        .padding(.horizontal, 20).padding(.bottom, 8)
       }
     }
     #if DEBUG
@@ -430,15 +568,28 @@ struct AmountPage: View {
       grams = min(5000, max(0, $0 * (unit?.grams ?? 1)))
     }
   }
-  private func save() {
+  private func save() -> Bool {
     if let commit {
       commit(food, grams)
-    } else if var bite = current {
-      (bite.food, bite.grams, bite.at) = (food, grams, at)
-      kitchen.put([bite])
     } else {
-      kitchen.log(food, grams, at: at)
+      guard
+        let time = FoodTime.resolve(
+          at, choice: timeChoice, previous: previousTime, previousDate: previousDate, now: .now
+        )
+      else {
+        timeProblem = "That time is no longer available. Choose a time again."
+        return false
+      }
+      if var bite = current {
+        (bite.food, bite.grams, bite.at, bite.approximate) = (
+          food, grams, time.date, time.approximate
+        )
+        kitchen.put([bite])
+      } else {
+        kitchen.log(food, grams, at: time.date, approximate: time.approximate)
+      }
     }
+    return true
   }
   /// As many servings as before when the new food has the same one, or else what is usual of it.
   private func change(to new: Edible) {
