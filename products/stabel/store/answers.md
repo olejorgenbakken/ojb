@@ -5,14 +5,13 @@ updates the date and what follows from it.
 
 ## App Privacy
 
-The answer is not confirmed. Nothing reaches the developer, but a barcode lookup sends the device's
-IP address to Open Food Facts. Its [privacy policy](https://world.openfoodfacts.org/privacy) says
-visitor IP addresses and logs are kept for three years; it does not say whether that applies to
-requests from Stabel's API. Confirm the API's retention and how Apple's definition applies before
-declaring "No, we do not collect data from this app". Apple defines collection as transmission that
-allows the developer or third-party partners access for longer than needed to service the request
-in real time. The app also sends location rounded to about 10 km to Apple Weather when enabled.
-Change the answer before anything is synchronised through a server.
+**No, we do not collect data from this app.** Apple defines collection as transmission that allows
+the developer or third-party partners access for longer than needed to service the request in real
+time. It defines third-party partners as analytics tools, advertising networks, SDKs or other vendors
+whose code is in the app. A barcode lookup is a direct web request to Open Food Facts, whose code is
+not in the app. Open Food Facts sees the device's IP address and may log it. The app also sends
+location rounded to about 10 km to Apple Weather when enabled. Revisit this answer if Open Food
+Facts code is added or data goes through a server operated by the developer.
 
 ## Age rating
 
