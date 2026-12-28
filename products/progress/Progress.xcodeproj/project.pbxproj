@@ -167,6 +167,7 @@
 		0C00000000000000000000A6 /* watch/face in Face */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
+				Face.entitlements,
 				Info.plist,
 			);
 			target = 0C00000000000000000000A4 /* Face */;
@@ -193,6 +194,26 @@
 				StartControl.swift,
 			);
 			target = 0C00000000000000000000E3 /* Place */;
+		};
+		0C00000000000000000000F2 /* widget-data in Training */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Night.swift,
+				StartControl.swift,
+				WidgetData.swift,
+				WorkoutActivity.swift,
+			);
+			target = 0C0000000000000000000005 /* Training */;
+		};
+		0C00000000000000000000F3 /* widget-data in Face */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Night.swift,
+				StartControl.swift,
+				WidgetData.swift,
+				WorkoutActivity.swift,
+			);
+			target = 0C00000000000000000000A4 /* Face */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -304,6 +325,8 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0C00000000000000000000ED /* widget-data in Place */,
+				0C00000000000000000000F2 /* widget-data in Training */,
+				0C00000000000000000000F3 /* widget-data in Face */,
 			);
 			path = "widget-data";
 			sourceTree = "<group>";
@@ -445,6 +468,7 @@
 				0C0000000000000000000017 /* core */,
 				0C0000000000000000000018 /* shared */,
 				0C000000000000000000001A /* watch/training */,
+				0C00000000000000000000D7 /* widget-data */,
 				0C000000000000000000001D /* stills */,
 				0C00000000000000000000F1 /* moves */,
 			);
@@ -468,6 +492,7 @@
 			fileSystemSynchronizedGroups = (
 				0C00000000000000000000B0 /* brand */,
 				0C00000000000000000000A7 /* watch/face */,
+				0C00000000000000000000D7 /* widget-data */,
 			);
 			name = Face;
 			productName = Face;
@@ -775,6 +800,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = watch/face/Face.entitlements;
 				INFOPLIST_FILE = watch/face/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.watchkitapp.face;
@@ -788,6 +814,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = watch/face/Face.entitlements;
 				INFOPLIST_FILE = watch/face/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.watchkitapp.face;

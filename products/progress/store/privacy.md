@@ -31,6 +31,11 @@ This copy is not included in the device backup. During a session, a Live Activit
 exercise, next set and rest timer on the Lock Screen and in the Dynamic Island. Others may be able
 to see the exercise and weight there.
 
+The Apple Watch keeps its own copy of muscle rest times for the Recovery complication. The times
+are estimated from logged sets, not Health data. The copy contains no sets, weights or pain, is
+excluded from backup, and has no rest times when Sleep and pulse is off. Others may see the
+estimate on the watch face.
+
 ## Health
 
 Each kind of data is asked for when it is first needed, and each can be refused. The app works without it.

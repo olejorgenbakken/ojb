@@ -3,6 +3,8 @@ import UserNotifications
 
 #if os(watchOS)
   import WatchKit
+  import WidgetKit
+  import os
 #endif
 
 /// What has been trained, kept in a file on the device. Everything the pages show comes from here.
@@ -44,10 +46,12 @@ import UserNotifications
         Pair.shared.hear("workout") { [weak self] (watch: OnWatch) in self?.onWatch = watch.session
         }
       #endif
-      #if DEBUG
-        if !isPretending, !isUnread { Pair.shared.sendTraining(log) }
-      #else
-        if !isUnread { Pair.shared.sendTraining(log) }
+      #if os(iOS)
+        #if DEBUG
+          if !isPretending, !isUnread { Pair.shared.sendTraining(log) }
+        #else
+          if !isUnread { Pair.shared.sendTraining(log) }
+        #endif
       #endif
     }
     #if DEBUG
@@ -100,6 +104,8 @@ import UserNotifications
     }
     #if os(iOS)
       Surfaces.shared.update(.forLog(log))
+    #elseif os(watchOS)
+      publishRecovery()
     #endif
   }
   func whenRead() async {
@@ -120,12 +126,61 @@ import UserNotifications
       try files.write(log)
       lastSaveSucceeded = true
       storageProblem = nil
+      #if os(watchOS)
+        publishRecovery()
+      #endif
       if sync { Pair.shared.sendTraining(log) }
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
       storageProblem = problem
+      #if os(watchOS)
+        publishRecovery()
+      #endif
     }
   }
+  #if os(watchOS)
+    func publishRecovery() {
+      #if DEBUG
+        guard !isPretending else { return }
+      #endif
+      guard !isUnread else { return }
+      if storageProblem != nil {
+        do {
+          try WatchRecovery.remove()
+        } catch {
+          Logger(subsystem: "party.lmfaole.progress", category: "watch-recovery")
+            .error("Could not remove the recovery snapshot: \(error.localizedDescription)")
+          problem = "Recovery could not be removed from the watch face. \(error.localizedDescription)"
+        }
+        WidgetCenter.shared.reloadTimelines(ofKind: "muscle-recovery")
+        return
+      }
+      let hasSets = (log.workouts + [log.active].compactMap { $0 }).contains { workout in
+        workout.entries.contains { !$0.working.isEmpty }
+      }
+      let now = Date.now
+      let hidden = !Shown.recovery.isOn
+      let times =
+        !hidden && hasSets
+        ? Muscle.trained.map { now.addingTimeInterval(Double($0.hours(log)) * 3600) }
+        : nil
+      do {
+        try WatchRecovery(hidden: hidden, restedAt: times).write()
+      } catch {
+        Logger(subsystem: "party.lmfaole.progress", category: "watch-recovery")
+          .error("Could not write the recovery snapshot: \(error.localizedDescription)")
+        problem = "Recovery could not be updated on the watch face. \(error.localizedDescription)"
+        do {
+          try WatchRecovery.remove()
+        } catch {
+          Logger(subsystem: "party.lmfaole.progress", category: "watch-recovery")
+            .error("Could not remove the recovery snapshot: \(error.localizedDescription)")
+          problem = "Recovery could not be removed from the watch face. \(error.localizedDescription)"
+        }
+      }
+      WidgetCenter.shared.reloadTimelines(ofKind: "muscle-recovery")
+    }
+  #endif
   private func receive(_ incoming: Log) {
     #if DEBUG
       guard !isPretending else { return }
@@ -566,6 +621,9 @@ import UserNotifications
         if !start.bool(forKey: "rest") { skipRest() }
       }
       if start.bool(forKey: "hurt") { hurts("deltoids", isLeft: true, .moderate) }
+    #endif
+    #if os(watchOS)
+      if !isUnread { Pair.shared.sendTraining(log) }
     #endif
   }
   /// The weight an exercise would start at.

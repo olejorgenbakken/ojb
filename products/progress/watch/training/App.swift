@@ -17,6 +17,7 @@ import WatchKit
 
   @WKApplicationDelegateAdaptor private var recovery: Recovery
   @State private var training = false
+  @State private var wantsRecovery = false
   @State private var page = UserDefaults.standard.integer(forKey: "top")
   /// What the phone sent last.
   @State private var food: FoodLeft?
@@ -50,14 +51,26 @@ import WatchKit
           #endif
           await Store.shared.whenRead()
           await Store.shared.open()
+          Store.shared.publishRecovery()
           // A session that is going on is what the app is opened for.
-          training =
-            Store.shared.active != nil || UserDefaults.standard.string(forKey: "show") == "session"
-          if training { Store.shared.start() }
+          if !wantsRecovery {
+            training =
+              Store.shared.active != nil || UserDefaults.standard.string(forKey: "show") == "session"
+            if training { Store.shared.start() }
+          }
           await Awake.shared.follow()
         }
         // From the watch face. A tap there may be a mistake, so it does not start anything.
-        .onOpenURL { _ in page = 0 }
+        .onOpenURL { url in
+          if url.host == "recovery" {
+            wantsRecovery = true
+            training = false
+            page = 1
+          } else {
+            wantsRecovery = false
+            page = 0
+          }
+        }
         .onChange(of: phase) {
           guard phase == .active else { return }
           now = .now
@@ -68,9 +81,12 @@ import WatchKit
           if let next { Pair.shared.send(next, as: "set") }
         }
         .onChange(of: Store.shared.active?.id) {
-          training = Store.shared.active != nil
+          training = !wantsRecovery && Store.shared.active != nil
           Task { await Awake.shared.follow() }
         }
+    }
+    .backgroundTask(.watchConnectivity) {
+      await Pair.shared.settleTraining()
     }
   }
 }
