@@ -14,6 +14,11 @@ value and original unit. Machines, cables and Smith machines have separate histo
 On iPhone, tap the pencil beside a set or open All logged sets to correct it. Finished
 sets are editable under Training, All sessions, then the exercise.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
+Debug example and new-user launches do not read or synchronize saved training,
+including previously queued training transfers, or exchange shared display choices.
+`Store.lastSaveSucceeded` reports
+the latest local save independently of sync; `storageProblem` holds a read or write
+failure and clears after a successful save.
 
 Sync keeps independent sets from both devices. Conflicting revisions count once and
 use the lower strength for the next suggestion, but not for records or trends. Choose
