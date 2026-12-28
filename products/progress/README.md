@@ -3,9 +3,31 @@
 Training and food for iPhone and Apple Watch.
 
 Training works: the app plans the session, chooses the weights, and keeps what is
-logged in a file on the device. Phone and watch each have their own until they are
-joined through Supabase. Training on the watch saves each session in Health as a workout.
+logged in a file on the device. Training history, equipment and places are sent between
+the phone and watch through WatchConnectivity, without a server or account. Training
+on the watch saves each session in Health as a workout.
 Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
+
+Equipment keeps the unit and weight steps printed on it, separately for each place.
+Suggestions round down to an available step; entered weights keep their exact physical
+value and original unit. Machines, cables and Smith machines have separate histories.
+On iPhone, open More, All logged sets to correct a set. More also holds Last time,
+Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. Finished
+sets are editable under Training, All sessions, then the exercise.
+Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
+An untouched slider records no answer. Reps left can be turned off in Shown on either device.
+Debug example and new-user launches do not read or synchronize saved training,
+including previously queued training transfers, or exchange shared display choices.
+`Store.lastSaveSucceeded` reports
+the latest local save independently of sync; `storageProblem` holds a read or write
+failure and clears after a successful save.
+
+Sync keeps independent sets from both devices. Conflicting revisions count once and
+use the lower strength for the next suggestion, but not for records or trends. Choose
+the correct version under All sessions after finishing. Different running sessions are
+kept separately. Local, unlogged weight and repetition edits are not mirrored. The last
+outgoing snapshot is retained across disconnection; Sync training retries it. Example
+data is never sent. Delivery has not been verified on a real paired iPhone and watch.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
@@ -33,12 +55,14 @@ the goal, `-minutes 45` sets its length, and `-filter YES` with the library open
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
 `-sets 5 -rest YES` with it shows the rest after five sets,
 `-end YES` scrolls to the bottom of the page on the phone and `-end 0.5` to the middle,
-`-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
+`-resting bed`, `desk` or `none` what the body does in Recovery, `-pose "Disco dancing"` how it
+stands there, `-outfit cold` what it is dressed for, by the names in `core/Sources/Training/Outfit.swift`,
+`-sun -10` the height of the sun, `-morning YES` that it is rising, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
 booted.
 
-`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO` and `-body NO`
+`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO`, `-body NO` and `-poses NO`
 open the app without them.
 
 ## What can be left out
@@ -55,8 +79,11 @@ is turned off, and what is off is gone from every page, with nothing about it le
 | Weight                 | The number, the curve, the goal and the pace                        |
 | Sleep and pulse        | Both of them, also in workouts. Recovery keeps the muscles and pain |
 | Body                   | The body, except where it does an exercise. Muscles become letters  |
+| Reps left              | The question and displayed answers; recorded answers are kept       |
+| Poses and clothes      | What the body does and wears under Recovery, and its two switches   |
 
-Training is decided in the same way whatever is off. The phone and the watch have the same
+Sets without reps left use completed repetitions for weight suggestions; no answer is guessed
+from watch timing. Reps left is not offered during welcome. The phone and the watch have the same
 switches: a choice on one is sent to the other by `shared/Pair.swift`, and the newest wins. It
 arrives also when the other app is closed, the next time that one opens. Other values can be sent
 the same way, each under its own name. Delivery has not been tried between a real phone and
@@ -116,13 +143,18 @@ Food has `-tab food -show today|week|iron|days|day|plate`, and
 or `-show dish` for a saved meal.
 
 A finished session is shared as a picture. `-sets 9 -session YES -ending YES -sharing YES` opens it.
+So are progress in an exercise, with `-tab training -exercise barbell-bench-press -sharing YES`, and a
+month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
 - **Today**: the next session, what to eat next, the last 7 days and what goes together
-- **Training**: the goal, the sessions, strength and steps
+- **Training**: the goal, the sessions, strength, steps and cardio
 - **Food**: what was eaten, the food plan and weight
-- **Recovery**: how rested each muscle is, easy weeks, sleep, pulse and pain
+- **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
+  does something new for each visit, dressed for the place, the time, the season and the weather.
+  Most of it is calm, a few things are rare, and Z's rise only when it sleeps. A tap stands it up
+  without clothes
 
 Training comes first, and food and recovery support it. They are never added up to one score.
 
@@ -138,7 +170,7 @@ Training comes first, and food and recovery support it. They are never added up 
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/` and `moves/`. `body/pictures.sh` takes the ones `moves/` is missing,
   a small one of each movement for the lists. `body/film.sh` films them. `shared/Theatre.swift` is its light and camera, for the apps
-  and the pictures alike, and `shared/Space.swift` is the empty room of each place
+  and the pictures alike, and `shared/Space.swift` is the empty room and its light
 
 ## Release
 
@@ -191,6 +223,12 @@ kept or sent, and nothing is said about form.
 - The number is live, with a watch beside "reps". Turning the crown on it wins for that set
 - A pause of up to 8 seconds is within the set. That is chosen from the recordings
 - Short repetitions count like the others
+- The iPhone is told the weight and the count (`NextSet.swift`), so a set that is logged there gets
+  them too. A number that was changed on the iPhone stays
+- A press that logs without the set being seen goes through `Store.press()` on the iPhone. When
+  the watch app is running with a session, the watch carries it out and answers with what it did,
+  so it is done once. When it has no session, the iPhone does it. When a watch with the app cannot
+  be reached, nothing is logged, and the answer says whether it last said that it is training
 
 Where it cannot count, the planned number stays, as before:
 
@@ -202,6 +240,13 @@ Where it cannot count, the planned number stays, as before:
   with heart rate and energy, unless no set was logged. With sleep and pulse off when the session
   starts, heart rate is left out, but the watch still measures it and keeps it in Health. It may end a
   workout in Apple's own app
+- Another app started a workout during the session, which ends this one. What was done until then is
+  saved in Health, the sets stay in the log, and the watch says so. It does not start a new one for
+  that session, since that would end the other app's
+
+`Awake.shared.follow()` makes the workout match the log: it starts, goes on or ends. Whatever starts a
+session calls it after `Store.shared.start()`. It answers false when no workout is running, as when
+Health was not allowed. After a crash it goes on with the workout that was running.
 
 ### What it learns
 
@@ -244,9 +289,19 @@ Nothing is guessed by a language model. All of it is in `core/`, and the numbers
 are chosen by us from common practice, not measured on anyone:
 
 - The weight goes up when every set reaches the top of its range with reps left
+- When it is not recorded how many repetitions were left, it stays unknown and is never guessed,
+  also not from how fast they were. Then only the repetitions done count: the weight goes up a
+  step when every set reaches the top of the range, down a step when all are under it, and
+  otherwise the next time is one repetition more. During a session it only changes when a set is
+  two or more outside the range. The change over time is then measured by repetitions done for
+  every session compared, so that a missing answer does not look like less strength
+- Without a weight the repetitions go up instead, and strength is followed in repetitions. With
+  a weight added, the body counts as 70 kg for everyone, so losing weight does not look like
+  losing strength
 - The first weight of an exercise is a careful guess, and the first session corrects it
 - After three weeks without progress the app asks whether to swap an exercise, one at a
-  time. Nothing is swapped without a yes, and after a no it waits six weeks
+  time. A new best counts when it is more than 0.5 % over the last one that counted, so small
+  steps add up. Nothing is swapped without a yes, and after a no it waits six weeks
 - A week is made easier when most exercises get weaker
 - Pain lowers the weight, or leaves the exercise out, for seven days
 
@@ -255,7 +310,8 @@ every change can be undone.
 
 ### The goal
 
-One main goal, size, strength or power, and flexibility as an addition to any of them.
+One main goal, size, strength or power, with flexibility and balance as additions to any of them.
+Balance is offered from 65, and to those whose age is not known.
 A new goal starts with the next session. One button, "Optimize to goal", makes every change
 the goal, the priorities and the length need. What changes can be read before it is pressed,
 and all of it can be undone at once.
@@ -265,6 +321,7 @@ and all of it can be undone at once.
 | Size        | About ten sets or more a week for a muscle, light or heavy      | [ACSM 2026](https://doi.org/10.1249/mss.0000000000003897)                                               |
 | Strength    | 3 to 5 heavy repetitions, first in the session, two days a week | ACSM 2026 and [Pelland 2025](https://doi.org/10.1007/s40279-025-02344-w)                                |
 | Power       | 3 fast repetitions, far below the heaviest weight               | ACSM 2026                                                                                               |
+| Balance     | A minute on each leg after the session                          | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955), three days a week from 65    |
 | Flexibility | Holds of 60 seconds after the session                           | [Ingram 2024](https://doi.org/10.1007/s40279-024-02143-9), about half of the most that is known to help |
 
 A muscle that helps counts as half a set, as in Pelland. There is no goal for endurance,
@@ -281,6 +338,14 @@ forearms, traps, lower back, obliques and inner thighs.
   within a session. Heavy sets, fast sets and stretches are never moved
 - What comes first never gets fewer sets than the usual week gives it in the same time
 - A muscle that already gets about what helps changes little, as chest and arms do for size
+
+### The number of sessions
+
+Two to five sessions a week are chosen with the goal, and five are there to begin with. Growth
+follows the sets in a week and not how many days they are spread over
+([Schoenfeld 2019](https://doi.org/10.1080/02640414.2018.1555906)), so with fewer sessions each
+of them trains the whole body or half of it. Every muscle is trained twice a week and gets four
+sets or more. Two sessions give fewer sets in all than five, and "Your week" shows how many.
 
 ### The length of a session
 
@@ -515,13 +580,23 @@ energy. Say what is our own judgement. Give no advice where the source does not 
 for someone under 18, pregnant or ill, or with an eating disorder. Put the source here and in
 the app, and test the limit.
 
-| What          | Rule                                                | From                                                                                                                       |
-| ------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Losing weight | Half a percent a week, at most 500 kcal under a day | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                       |
-| Protein       | 1.6 g for each kilo a day, 2.0 when losing          | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [a review from 2026](https://doi.org/10.1016/j.ajcnut.2026.101542) |
-| Fibre         | 25 to 35 g a day                                    | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                        |
-| Steps         | Advice under 7 000 a day                            | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
-| Sleep         | Advice under 7 hours                                | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
+| What          | Rule                                                          | From                                                                                                                       |
+| ------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Losing weight | Half a percent a week, at most 500 kcal under a day           | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                       |
+| Protein       | 1.6 g for each kilo a day, 2.0 when losing                    | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [a review from 2026](https://doi.org/10.1016/j.ajcnut.2026.101542) |
+| Fibre         | 25 to 35 g a day                                              | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                        |
+| Steps         | Advice under 7 000 a day                                      | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
+| Sleep         | Advice under 7 hours                                          | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
+| Bedtime       | Advice when it moves more than 90 minutes                     | [Huang and others](https://doi.org/10.1016/j.jacc.2019.12.054)                                                             |
+| Cardio        | Advice under 150 easy minutes a week, a hard one counts twice | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955)                                                  |
+| Strength      | Advice under 2 sessions a week                                | [American College of Sports Medicine](https://doi.org/10.1249/mss.0000000000003897)                                        |
+
+Bedtime is a standard deviation over 14 days, and the study shows what goes together, not a cause.
+Cardio is what was recorded as a workout in any app, apart from strength and calm sessions. A
+brisk walk that was not recorded is unknown, so the app advises on cardio only when some was
+recorded in the last four weeks. Hard is 6 METs or more. Without METs a run is hard and the rest
+is easy. Someone under 18, or who answered yes about pregnancy, breastfeeding or eating disorders,
+gets no advice to move more.
 
 What the weight says counts by how sure it is, since weight
 [goes up and down through the week](https://doi.org/10.1371/journal.pone.0232152). The plan
@@ -581,7 +656,7 @@ changes the plan.
 ## Apple Health
 
 The code is in `shared/Health.swift`. It reads weight, height, birth date, sex, steps,
-sleep, pulse and heart rate variability, and writes food and weight. The watch gets
+workouts, VO₂ max, sleep, pulse and heart rate variability, and writes food and weight. The watch gets
 what is left to eat from the phone, and does not read food from Health. Each kind is asked for where it is first
 used, and what is turned off under Shown is neither asked for nor read.
 
@@ -589,6 +664,10 @@ What is read from Health is not written to a file that a backup takes to iCloud,
 does not allow it. `Diary.kept` leaves out the weights, height, birth date and sex from there, and
 they are read again. What was typed in is kept. `Person.origins` tells the two apart. A file from
 before it was there does not say, so a fact that is the same in Health is counted as read from there.
+
+Pain is left out too. `LogFiles` keeps it in `NotInBackup/pain.json`, and moves what an older
+`training.json` had there. The folder the watch and the phone send from is left out as well, since
+what is sent holds pain. Pain does not follow to a new phone through a backup.
 
 It has not been tried with real health data, and neither has sending from a real phone to
 a real watch, or the barcode scanner with a real camera.

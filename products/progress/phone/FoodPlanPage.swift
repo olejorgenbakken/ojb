@@ -93,6 +93,7 @@ struct FoodPlanForm: View {
               }, in: range, step: 0.5
             ) {
               LabeledContent("Goal", value: "\(goal.formatted()) kg").monospacedDigit()
+                .labeledContentStyle(GreyValue())
             }
           }
         } header: {
@@ -117,7 +118,7 @@ struct FoodPlanForm: View {
       } footer: {
         Text(
           "For healthy adults, and not in place of a doctor. With illness or medicine, ask one first."
-        )
+        ).foregroundStyle(.secondary)
       }
     }
     .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
@@ -163,7 +164,7 @@ struct FoodPlanForm: View {
         diary.needsCare == true
           ? "There is no plan for losing weight, and calories are hidden. A doctor or midwife can help with food."
           : "Eating less can do harm with any of these. The answer stays on this phone, out of the backup."
-      )
+      ).foregroundStyle(.secondary)
     }
   }
   private func range(_ course: FoodPlan.Course, _ diary: Diary) -> ClosedRange<Double>? {
@@ -201,10 +202,12 @@ struct FoodPlanForm: View {
         Balance(eaten: plan.kcal, burned: plan.burned, pace: plan.pace).listRowSeparator(.hidden)
       }
       if Shown.nutrients.isOn {
-        LabeledContent("Protein", value: "\(plan.protein) g")
-        LabeledContent("Carbohydrate", value: "\(plan.carbs) g")
-        LabeledContent("Fat", value: "\(plan.fat) g")
-        LabeledContent("Fibre", value: "\(plan.fibre) g")
+        Group {
+          LabeledContent("Protein", value: "\(plan.protein) g")
+          LabeledContent("Carbohydrate", value: "\(plan.carbs) g")
+          LabeledContent("Fat", value: "\(plan.fat) g")
+          LabeledContent("Fibre", value: "\(plan.fibre) g")
+        }.labeledContentStyle(GreyValue())
       }
     } header: {
       Head("fork.knife", "Each day")
@@ -214,7 +217,7 @@ struct FoodPlanForm: View {
           plan.isLearned
             ? "Burned is learned from the food and the weight."
             : "Burned is an estimate, and can be some hundred kcal wrong. It is corrected after two to three weeks with food and weight."
-        )
+        ).foregroundStyle(.secondary)
       }
     }
   }
@@ -259,6 +262,7 @@ struct PersonFacts: View {
   @State private var isEmpty = false
   @State private var isFilling = false
   static var known: Double? { Kitchen.shared.diary.kg.map { ($0 * 10).rounded() / 10 } }
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     Section {
       if Health.isThere {
@@ -268,9 +272,9 @@ struct PersonFacts: View {
       }
       // Without the weight the plan asks for it once, as none can be made from nothing.
       if Shown.weight.isOn || Self.known == nil {
-        LabeledContent("Weight") { number("kg", $kg) }
+        LabeledContent("Weight") { number("kg", $kg) }.labeledContentStyle(GreyValue())
       }
-      LabeledContent("Height") { number("cm", $person.height) }
+      LabeledContent("Height") { number("cm", $person.height) }.labeledContentStyle(GreyValue())
       if let birth = person.birth {
         DatePicker(
           "Born",
@@ -292,12 +296,11 @@ struct PersonFacts: View {
         Text("Female").tag(Person.Sex?.some(.female))
         Text("Male").tag(Person.Sex?.some(.male))
       }
-      Picker("Activity", selection: $person.activity) {
-        Text("From steps and training").tag(Person.Activity?.none)
-        Text("Mostly sitting").tag(Person.Activity?.some(.inactive))
-        Text("Some walking").tag(Person.Activity?.some(.low))
-        Text("Active").tag(Person.Activity?.some(.active))
-        Text("Very active").tag(Person.Activity?.some(.very))
+      // A menu shows its choice on one line, and this one is long.
+      if size.isAccessibilitySize {
+        activity.pickerStyle(.navigationLink)
+      } else {
+        activity
       }
     } header: {
       Head("person.fill", "You")
@@ -305,9 +308,10 @@ struct PersonFacts: View {
       if isEmpty {
         Text(
           "Apple Health gave nothing new. What it may share is in Settings, under Privacy and Security, Health."
-        )
+        ).foregroundStyle(.secondary)
       } else if person.sex == nil {
         Text("Energy need is calculated with sex. Without it, the middle of the two is used.")
+          .foregroundStyle(.secondary)
       }
     }.tint(.primary)
   }
@@ -331,6 +335,15 @@ struct PersonFacts: View {
       isEmpty = person == before && kg == was
     }
   }
+  private var activity: some View {
+    Picker("Activity", selection: $person.activity) {
+      Text("From steps and training").tag(Person.Activity?.none)
+      Text("Mostly sitting").tag(Person.Activity?.some(.inactive))
+      Text("Some walking").tag(Person.Activity?.some(.low))
+      Text("Active").tag(Person.Activity?.some(.active))
+      Text("Very active").tag(Person.Activity?.some(.very))
+    }
+  }
 }
 
 /// How the plan is made, and the research behind each part.
@@ -342,9 +355,9 @@ struct FoodStudies: View {
       } footer: {
         Text(
           "The limits for steps, whole days and how much the plan may change at once are the app's own judgement."
-        )
+        ).foregroundStyle(.secondary)
       }
-      Section("Food") {
+      Section {
         Link(destination: URL(string: "https://www.matvaretabellen.no")!) {
           source(
             "Matvaretabellen \(String(Kitchen.shared.year))",
@@ -355,6 +368,8 @@ struct FoodStudies: View {
             "Open Food Facts",
             "Products by barcode. Open Database License, and CC BY-SA for the pictures.")
         }
+      } header: {
+        Text("Food").foregroundStyle(.secondary)
       }
     }
     .navigationTitle("What it rests on").navigationBarTitleDisplayMode(.inline)
@@ -395,11 +410,26 @@ extension Study {
       "Nordic Nutrition Recommendations, 2023", "10.6027/nord2023-003",
       "25 to 40 % of the energy from fat, and 25 to 35 g of fibre."),
     Study(
+      "Thelle and Grønbæk, 2024", "10.29219/fnr.v68.10540",
+      "For several cancers, no amount of alcohol is known to be safe."),
+    Study(
+      "Wang and others, 2024", "10.3390/nu16213665",
+      "Creatine with lifting gives men under 50 more strength. Few women have been studied."),
+    Study(
       "Ding and others, 2025", "10.1016/s2468-2667(25)00164-1",
       "Most of what steps give comes by 7 000 a day."),
     Study(
       "Craven and others, 2022", "10.1007/s40279-022-01706-y",
       "Too little sleep makes the next session worse."),
+    Study(
+      "Huang and others, 2020", "10.1016/j.jacc.2019.12.054",
+      "A bedtime that moves a lot goes with more heart disease. It may not be the cause."),
+    Study(
+      "WHO, 2020", "10.1136/bjsports-2020-102955",
+      "150 to 300 easy minutes of cardio a week, or half of that hard."),
+    Study(
+      "ACSM, 2026", "10.1249/mss.0000000000003897",
+      "Two sessions a week or more for each muscle build strength."),
     Study(
       "Mifflin and others, 1990", "10.1093/ajcn/51.2.241",
       "How much energy the body uses at rest. No plan goes under it and what training takes."),

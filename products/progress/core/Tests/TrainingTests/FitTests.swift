@@ -195,3 +195,87 @@ private let firsts: [Set<Area>] = Area.allCases.indices.flatMap { at in
 extension Array {
   fileprivate var pair: (Element, Element) { (self[0], self[1]) }
 }
+
+@Suite struct Days {
+  private static let few = Array(2...4)
+  private func sets(_ aim: Aim) -> [Double] {
+    let week = log.outlook(aim, in: byID, now: now)
+    return Area.allCases.map { week.sets(of: [$0.rawValue]) }
+  }
+  @Test(arguments: Goal.allCases, few)
+  func fewerSessionsAreWholeWeeksInAnHour(goal: Goal, days: Int) {
+    let aim = fit(Aim(goal: goal, days: days), 60)
+    let week = log.outlook(aim, in: byID, now: now)
+    #expect(week.sessions.count == days && week.minutes <= 60)
+    #expect(week.sessions.map(\.entries.count) == log.settled(aim).plans.map(\.parts.count))
+    for (area, sets) in zip(Area.allCases, sets(aim)) { #expect(sets >= 4, "\(area)") }
+    for (_, days) in week.lifts(.heavy) { #expect(days == (goal == .strength ? 2 : 1)) }
+    for session in week.sessions {
+      #expect(Set(session.entries.map(\.lift.id)).count == session.entries.count)
+      let fast = session.entries.filter { $0.lift.way == .fast }
+      #expect(fast.reduce(0) { $0 + $1.sets * $1.lift.reps.upperBound } <= 24)
+    }
+  }
+  /// Two hard days a week for each muscle, whichever number is chosen.
+  @Test(arguments: few) func eachMuscleIsTrainedTwice(days: Int) {
+    let week = Log().outlook(Aim(days: days), in: byID, now: now)
+    for area in Area.allCases {
+      #expect(
+        week.sessions.count { session in
+          session.entries.contains { $0.lift.share(of: [area.rawValue]) > 0 }
+        } >= 2, "\(area)")
+    }
+  }
+  @Test(arguments: few, Area.allCases)
+  func whatComesFirstGetsMore(days: Int, area: Area) {
+    let at = Area.allCases.firstIndex(of: area)!
+    let usual = sets(fit(Aim(days: days), 60))[at]
+    #expect(sets(fit(Aim(focus: [area], days: days), 60))[at] >= usual)
+  }
+  @Test func theStretchesFollowTheNumberOfSessions() {
+    for days in Program.counts {
+      let week = Log().outlook(Aim(stretches: true, days: days), in: byID, now: now)
+      #expect(week.sessions.count == days)
+      for (entry, times) in week.lifts(.stretch) {
+        #expect((2...6).contains(entry.sets * times / 2), "\(entry.lift.id)")
+      }
+    }
+  }
+  @Test func balanceEndsEverySessionAndIsNeverCut() {
+    let week = log.outlook(
+      fit(Aim(balance: true, days: 3), 45), in: byID, now: now)
+    for session in week.sessions {
+      #expect(session.entries.last?.lift.id == Program.balance && session.entries.last?.sets == 2)
+    }
+  }
+  @Test func goingFromFiveToThreeAndBackShowsWhatHappens() {
+    var log = log
+    log.changes = [
+      Change(
+        date: now, kind: .swap(plan: 4, from: "machine-leg-press", to: "barbell-squat"),
+        goal: .size)
+    ]
+    let aim = fit(Aim(days: 3), 60)
+    #expect(!log.aim.asks(aim) && log.aim.asks(Aim(days: 5)))
+    let shown = log.fittings(aim, in: byID, now: now)
+    #expect(shown.map(\.id) == Array(0..<5))
+    #expect(shown[3].name == nil && shown[3].to == 0 && shown[0].was != nil)
+    log.follow(aim, at: now)
+    #expect(log.plans.count == 3 && log.nextPlan < 3)
+    #expect(log.pending.isEmpty)
+    _ = log.next(in: byID, now: now)
+    let back = log.fittings(fit(Aim(), 60), in: byID, now: now)
+    #expect(back[4].was == nil && back[4].from == 0)
+  }
+  @Test func aSwapNeverGivesTheSameExerciseTwice() {
+    var log = log
+    log.chosen = Aim(days: 3)
+    log.changes = [
+      Change(
+        date: now, kind: .swap(plan: 0, from: "barbell-squat", to: "lat-pulldown"),
+        answer: .yes, goal: .size)
+    ]
+    let ids = log.parts(of: 0).map(\.id)
+    #expect(Set(ids).count == ids.count)
+  }
+}

@@ -200,7 +200,7 @@ struct DaysPage: View {
           }
         } label: {
           Text(day.day)
-        }.monospacedDigit()
+        }.monospacedDigit().labeledContentStyle(GreyValue())
       }
     }
     .navigationTitle("All days").navigationBarTitleDisplayMode(.inline)

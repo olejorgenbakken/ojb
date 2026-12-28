@@ -182,5 +182,10 @@ nonisolated enum Advice: Hashable, Sendable {
   case protein(average: Int, target: Int)
   case fibre(average: Int, target: Int)
   case sleep(hours: Double)
+  /// The time of falling asleep moves this many minutes from night to night.
+  case bedtime(minutes: Int)
+  /// Sessions with strength in the last week.
+  case train(sessions: Int)
+  case cardio(minutes: Int)
   case steps(average: Int, target: Int)
 }

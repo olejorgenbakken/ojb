@@ -127,7 +127,7 @@ struct Move {
   var name: String, from: Pose, to: Pose, kit: Kit = .none
   var bench: Float?  // the slope of the back rest
   var main: [String], helps: [String]
-  var turn: Float = 0.7
+  var turn: Float = 0.7, tilt = Side.tilt
   var lower = 2.2, lift = 1.2  // seconds
   /// Where else to look from to see good technique, one for each repetition after the first.
   var more: [Side] = []
@@ -155,9 +155,11 @@ struct Move {
   var back: [(Float, Pose)] = []
   /// The places follow a clock of their own, as in a lift with a slow and a quick part.
   var timed = false
+  /// Z rises from the head.
+  var sleeps = false
   /// Times go to 1 at the turn, and on to 2 when the way back is another.
   var last: Float { back.isEmpty ? 1 : 2 }
-  var sides: [Side] { [Side(turn: turn)] + more }
+  var sides: [Side] { [Side(turn: turn, tilt: tilt)] + more }
   /// The camera moves while the body rests between two repetitions.
   static let hold = 0.35
   var rest: Double { more.isEmpty ? Self.hold : 1.2 }
@@ -1093,7 +1095,7 @@ extension Move {
   static let today: [Move] = [bench, incline, curl, pushdown, raise, hammer]
   /// The movement with this name, or put together from the words in it.
   static func named(_ name: String) -> Move {
-    all.first { $0.name == name } ?? Patterns.move(name) ?? standing
+    (all + idle).first { $0.name == name } ?? Patterns.move(name) ?? standing
   }
   /// At ease, so the arms do not take the width.
   static let standing: Move = {
@@ -1103,6 +1105,15 @@ extension Move {
       upper: V3(0.3, -1, -0.04), fore: V3(0.17, -1, 0.2), elbow: V3(0.3, 0, -1),
       grip: V3(0.04, -1, 0.14), palm: V3(-1, -0.1, -0.1))
     return Move(name: "Body", from: p, to: p, main: [], helps: [])
+  }()
+  /// What the body goes through on its way down to the floor and up from it.
+  static let crouching: Move = {
+    var p = Pose()
+    (p.foot, p.hips, p.knee) = (V3(2.4, -7.46, 0.2), V3(0, -4.3, -1.7), V3(0.9, 0, 1))
+    (p.lean, p.head, p.fist) = (32, -14, 0.2)
+    p.arm = .near(
+      V3(4.4, 2.6, 5), elbow: V3(1, -0.4, 0), grip: V3(-0.1, 0.1, 1), palm: V3(-0.5, -1, 0))
+    return Move(name: "Crouching", from: p, to: p, main: [], helps: [])
   }()
   static let dumbbells: Move = {
     var m = bench

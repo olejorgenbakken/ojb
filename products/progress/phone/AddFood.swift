@@ -493,7 +493,7 @@ struct AmountPage: View {
           Label("Correct the figures", systemImage: "square.and.pencil")
         }
       } footer: {
-        Text(food.source.name)
+        Text(food.source.name).foregroundStyle(.secondary)
       }.monospacedDigit()
       if commit == nil {
         FoodTime(date: $at, choice: $timeChoice, problem: timeProblem)

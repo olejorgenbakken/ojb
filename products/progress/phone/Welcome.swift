@@ -215,6 +215,7 @@ private struct FirstSession: View {
   var openAreas: () -> Void
   var body: some View {
     let minutes = choice.minutes ?? Fit.usual
+    let days = choice.days ?? Program.usual
     let first = Area.allCases.filter(choice.areas.contains).map(\.name)
     List {
       Section {
@@ -224,6 +225,15 @@ private struct FirstSession: View {
             Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(6)
               .foregroundStyle(.secondary).contentTransition(.numericText())
           }
+        }
+        Stepper(
+          value: Binding {
+            days
+          } set: {
+            choice.days = $0
+          }, in: Program.counts
+        ) {
+          row("Sessions a week", "\(days)").monospacedDigit()
         }
         Stepper(
           value: Binding {

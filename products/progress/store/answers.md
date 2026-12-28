@@ -7,26 +7,26 @@ updates the date and what follows from it.
 
 Data not collected. Nothing reaches the developer. A barcode goes to Open Food Facts only to
 answer the lookup at once, so it does not count as collected under Apple's definition as long as
-they do not keep it for the app. Change the answer before anything is synchronised through a
+they do not keep it for the app. The location to Apple Weather is about 10 km wide, goes to Apple
+and only when the person turns it on. The app keeps nothing of it. Change the answer before anything is synchronised through a
 server.
 
 ## Age rating
 
-| Question                  | Answer                                                  |
-| ------------------------- | ------------------------------------------------------- |
-| Health or wellness topics | Yes: advice on exercise and food, and calories          |
-| Medical or treatment      | None. Pain only lowers a weight or leaves something out |
-| Social media              | None. A picture is shared only through the share sheet  |
-| Shared location           | None. The place stays on the device                     |
-| Dating and relationships  | None                                                    |
-| Everything else           | None                                                    |
+| Question                  | Answer                                                   |
+| ------------------------- | -------------------------------------------------------- |
+| Health or wellness topics | Yes: advice on exercise and food, and calories           |
+| Medical or treatment      | None. Pain only lowers a weight or leaves something out  |
+| Social media              | None. A picture is shared only through the share sheet   |
+| Shared location           | None. Nobody else sees it. Apple Weather gets it rounded |
+| Dating and relationships  | None                                                     |
+| Everything else           | None                                                     |
 
 ## Other declarations
 
 - Regulated medical device: no. It has to be declared for Health & Fitness apps in the EU, the UK and
   the US, and is under App Information. Advice that diagnoses or treats would change the answer
-- Accessibility labels: none declared yet. Each one is declared only when every common task has been
-  done with it, on iPhone and on Apple Watch
+- Accessibility labels: as in the table under Accessibility labels. None is declared yet
 - Encryption: only what the system has, so exempt. It is in the build already
 - Category: Health & Fitness
 - Content rights: yes, the app has content from others, and has the right to use it. The licences
@@ -41,6 +41,27 @@ server.
   normally means not a trader, but the answer is the developer's own. It is asked again before the
   tip jar. A trader's address, telephone number and e-mail are shown on the product page
 
+## Accessibility labels
+
+Declared for each device, and only when every common task can be done with it: plan, log a session, add
+food and read recovery. What is known is from the simulator with example data, on 28 December 2026.
+Pages change daily, so each Yes is checked again on the build that is submitted.
+
+| Label                             | iPhone                                     | Apple Watch                                |
+| --------------------------------- | ------------------------------------------ | ------------------------------------------ |
+| Dark Interface                    | Yes                                        | Yes, always dark                           |
+| Differentiate Without Color Alone | Yes                                        | Yes                                        |
+| Sufficient Contrast               | Yes, calculated                            | Not measured                               |
+| Larger Text                       | Not yet. Two pages are unchecked           | Yes, seen on one size of watch             |
+| Reduced Motion                    | In the code. Not tried with the setting on | In the code. Not tried with the setting on |
+| VoiceOver                         | Not tried on a device                      | Not tried on a device                      |
+| Voice Control                     | Not tried on a device                      | Not offered by Apple                       |
+
+Only a Yes is declared. The rest is tried on a device once the app can be installed: the four tasks with
+VoiceOver, then with Voice Control on iPhone, then with Reduce Motion.
+
+Larger Text on iPhone waits for the week page and the strength chart with a moved point, at the largest size.
+
 ## Notes for review
 
 > No account is needed. Everything opens after the welcome, which can be skipped.
@@ -49,8 +70,12 @@ server.
 > with the wrist down, and saves it when the session ends. Background mode: workout-processing.
 > Heart rate is left out of it when Sleep and pulse is off under Shown.
 > iPhone reads weight, height, birth date, sex, steps, sleep, resting pulse and heart rate variation
-> to fit the plan, reads and saves what was eaten, and saves weight. All of it can be refused, and
+> to fit the plan, workouts from other apps and VO₂ max to count cardio, reads and saves what was eaten, and saves weight. All of it can be refused, and
 > the app still works.
+>
+> Location and WeatherKit: choose Recovery, then turn on Dress for the weather below the pain. The
+> body is dressed for the weather, and Apple Weather with its data sources is shown under the
+> switch. Off, which it is to begin with, the location stays on the device.
 >
 > Food: choose Food, then Scan, and point the camera at the barcode of any packed food. The
 > camera is used for nothing else. The product comes from Open Food Facts and is shown before it is
@@ -65,6 +90,15 @@ server.
 >
 > Counting: open a session on the watch, choose an exercise such as a biceps curl, and curl the
 > arm with the watch. The number follows. Without movement the planned number stays.
+>
+> Logging: More, Equipment on the set screen remembers kg or lb and the available weight steps for
+> that equipment at that place. On watch it is in the session's control page. On iPhone,
+> More, All logged sets opens earlier sets and warm-ups and their editors. Reps left can be turned
+> off in Shown. An untouched slider records no answer; existing answers are retained when hidden.
+> Finished sets are under Training, All sessions, then the exercise. Sessions and equipment
+> sync between the paired devices without an account. Different versions of a changed set
+> are kept for a choice on iPhone after finishing. Draft counts and chosen answers are shared;
+> they become training history when the set is logged.
 >
 > Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, and how the
 > food plan is made is in the food plan, under What it rests on. Both link to the studies. The app

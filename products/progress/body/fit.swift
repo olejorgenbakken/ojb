@@ -280,7 +280,10 @@ import simd
         }
         let wide = feet.map(\.x).max()! - feet.map(\.x).min()!
         let deep = feet.map(\.z).max()! - feet.map(\.z).min()!
-        if wide < 2 || deep < 2 {
+        // What is low stands on less, and nothing as low as a dumbbell falls over.
+        let high = group.flatMap { points[$0] }.map { $0.y - floor }.max()!
+        let least = high < 1.5 ? 0 : min(2, high / 3)
+        if wide < least || deep < least {
           fault("what stands on \(name(first)) has a foot of only \(wide) by \(deep)", 0)
         }
         left.subtract(group)
@@ -432,7 +435,10 @@ import simd
         "pullup", "birddog", "sideplank hold", "deadbug", "swing bell", "backext", "stretch clasp",
       ].map { Patterns.move($0)! }
       let all = Move.all + more
-      let pairs = all.flatMap { a in all.filter { $0.name != a.name }.map { (a, $0) } }
+      let rest = Move.idle + Resting.all + [.standing]
+      let pairs = [all, rest].flatMap { all in
+        all.flatMap { a in all.filter { $0.name != a.name }.map { (a, $0) } }
+      }
       let theatre = Theatre()
       let owners = theatre.body.owners
       let flesh = Flesh(theatre.body, owners)
@@ -443,8 +449,8 @@ import simd
         let whole = [a, b].allSatisfy { move in Move.all.contains { $0.name == move.name } }
         var wrong = ""
         var most: Float = 0
-        // The body leaves after 0.4 seconds and has arrived after 1.3.
-        for step in 1...64 {
+        // The body leaves after 0.4 seconds and has arrived after 1.3, or 2.2 if it gets down.
+        for step in 1...(b.main.isEmpty ? 110 : 64) {
           theatre.tick(0.02)
           guard step >= 24, step % 4 == 0 else { continue }
           let skin = theatre.body.outline(in: theatre.scene.rootNode, every: 1)
@@ -480,9 +486,9 @@ import simd
     func say(_ number: Float) -> String { String(format: "%.2f", number) }
     let moves =
       names.isEmpty
-      ? Move.all
+      ? Move.all + Move.idle + Resting.all
       : names.compactMap { name in
-        let move = Move.all.first { $0.name == name } ?? Patterns.move(name)
+        let move = (Move.all + Move.idle + Resting.all).first { $0.name == name } ?? Patterns.move(name)
         if move == nil {
           print("FAIL \(name)\n       there is no such movement")
           faults += 1

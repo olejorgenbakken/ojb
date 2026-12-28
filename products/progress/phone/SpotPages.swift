@@ -104,7 +104,7 @@ private struct SpotPage: View {
               }
             }
           } header: {
-            Text(group.name)
+            Text(group.name).foregroundStyle(.secondary)
           }
         }
       }
@@ -127,7 +127,7 @@ private struct SpotPage: View {
               for swap in rows.map({ swaps[$0] }) { spot.swaps[swap.plan]?[swap.from] = nil }
             }
           } header: {
-            Text("Swapped here")
+            Text("Swapped here").foregroundStyle(.secondary)
           }
         }
         Section {

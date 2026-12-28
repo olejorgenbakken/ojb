@@ -86,6 +86,9 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   var isHardOnBack: Bool?
   /// The weights there are where it is done, when they are known.
   var weights: Weights?
+  var machine: Apparatus?
+  var separatesMachines: Bool { ["machine", "cable", "smith"].contains(load) }
+  var unit: WeightUnit { machine?.unit ?? .kg }
 
   init(_ exercise: Exercise, _ way: Way? = nil) {
     self.way = way
@@ -125,8 +128,17 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   /// The smallest change there is weights for.
   var step: Double { weights?.step ?? (load == "machine" ? 5 : load == "dumbbell" ? 2 : 2.5) }
   var lightest: Double {
-    weights?.from ?? (isBar ? 20 : load == "ez-bar" ? 10 : load == "body" ? 0 : step)
+    weights?.from ?? (isBar ? 20 : load == "ez-bar" ? 10 : body > 0 ? 0 : step)
   }
+  /// What a body counts for. It is only compared with itself, so the number matters just when a
+  /// weight is added, and it stays the same so that losing weight does not look like losing strength.
+  var body: Double { ["body", "suspension"].contains(load) ? 70 : 0 }
+  func strength(_ set: Done) -> Double {
+    set.strength + body * (1 + Double(set.able) / 30)
+  }
+  /// Without a weight there are more repetitions, not a weight that may be impossible to hold.
+  /// Light and heavy give the same growth near failure (10.1249/mss.0000000000003897).
+  func growsInReps(at kg: Double) -> Bool { body > 0 && kg == 0 }
   var heaviest: Double { weights?.to ?? .infinity }
 
   /// What one set is worth to a group of muscles.
@@ -144,6 +156,7 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   }
 
   func round(_ kg: Double) -> Double {
-    weights?.round(kg) ?? max(lightest, (kg / step).rounded() * step)
+    if machine != nil { return weights?.floor(kg) ?? kg }
+    return weights?.round(kg) ?? max(lightest, (kg / step).rounded() * step)
   }
 }

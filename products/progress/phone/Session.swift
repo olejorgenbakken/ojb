@@ -15,7 +15,7 @@ struct Session: View {
           if workout.isOver || ending {
             Summary(workout: workout) { model.training = false }
           } else {
-            SetPage(workout: workout, swap: { swapping = true })
+            SetPage(workout: workout)
           }
         }
       }
@@ -47,6 +47,37 @@ struct Session: View {
   }
   private var menu: some View {
     Menu("More", systemImage: "ellipsis") {
+      if let workout = store.active, workout.entries.indices.contains(workout.at) {
+        let lift = workout.current.lift
+        Section {
+          if let last = lift.last(store.log) {
+            NavigationLink {
+              List {
+                Text(last).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+              }.navigationTitle("Last time").navigationBarTitleDisplayMode(.inline)
+            } label: {
+              Label("Last time", systemImage: "clock.arrow.circlepath")
+            }
+          }
+          if !workout.current.done.isEmpty {
+            NavigationLink {
+              LoggedSets(workout: workout.id, entry: workout.at)
+            } label: {
+              Label("All logged sets", systemImage: "list.bullet")
+            }
+          }
+          if !workout.isOver {
+            if !lift.isPlain {
+              NavigationLink {
+                EquipmentPage(lift: lift)
+              } label: {
+                Label("Equipment", systemImage: "dumbbell")
+              }
+            }
+            Button("Swap exercise", systemImage: "arrow.left.arrow.right") { swapping = true }
+          }
+        }
+      }
       Button("Undo last set", systemImage: "arrow.uturn.backward") {
         withAnimation { store.undo() }
       }.disabled(store.active?.entries.allSatisfy(\.done.isEmpty) ?? true)
@@ -88,59 +119,62 @@ private struct Order: View {
 
 /// One set: what to lift, and how many repetitions were left.
 private struct SetPage: View {
-  var workout: Workout, swap: () -> Void
+  var workout: Workout
   private let store = Store.shared
   @Environment(\.dynamicTypeSize) private var size
   @State private var free = CGRect.zero
   var body: some View {
+    if size.isAccessibilitySize {
+      ScrollView { content }
+    } else {
+      content
+    }
+  }
+  @ViewBuilder private var content: some View {
     let entry = workout.current
     let lift = entry.lift
     let target = workout.target
     VStack(spacing: 0) {
-      Color.clear.frame(minHeight: 120, maxHeight: .infinity).allowsHitTesting(false)
+      Color.clear.frame(minHeight: size.isAccessibilitySize ? 0 : 120, maxHeight: .infinity)
+        .allowsHitTesting(false)
         .onGeometryChange(for: CGRect.self) {
           $0.frame(in: .global)
         } action: {
           free = $0
         }
-      HStack(spacing: 12) {
-        VStack(alignment: .leading, spacing: 4) {
-          Text(lift.name).font(.sans(28, .title, bold: true)).lineLimit(2)
-            .minimumScaleFactor(0.5)
-          let row =
-            size.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 14))
-          row {
-            HStack(spacing: 5) {
-              ForEach(0..<entry.sets, id: \.self) { set in
-                Capsule().fill(set < entry.working.count ? Color.brandText : .primary.opacity(0.22))
-                  .frame(width: 20, height: 7)
-              }
+      VStack(alignment: .leading, spacing: 4) {
+        Text(lift.name).font(.sans(28, .title, bold: true)).lineLimit(2)
+          .minimumScaleFactor(0.5)
+          .fixedSize(horizontal: false, vertical: true)
+        let row =
+          size.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+          : AnyLayout(HStackLayout(spacing: 14))
+        row {
+          HStack(spacing: 5) {
+            ForEach(0..<entry.sets, id: \.self) { set in
+              Capsule().fill(set < entry.working.count ? Color.brandText : .primary.opacity(0.22))
+                .frame(width: 20, height: 7)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(entry.working.count) of \(entry.sets) sets done")
-            if let why = target.why {
-              Label {
-                Text(why.text).foregroundStyle(why.isUp ? .primary : .secondary)
-              } icon: {
-                Image(systemName: why.symbol)
-                  .foregroundStyle(
-                    why.isUp ? AnyShapeStyle(Color.brandText) : AnyShapeStyle(.secondary))
-              }
-            }
-          }.labelIconToTitleSpacing(6)
-          if target.reason != .warmup, let last = lift.last(store.log) {
-            Text("Last: \(last)").lineLimit(2).minimumScaleFactor(0.5).monospacedDigit()
-              .foregroundStyle(.primary.opacity(0.8))
           }
-        }
-        Spacer(minLength: 0)
-        Button("Swap", systemImage: "arrow.left.arrow.right", action: swap)
-          .labelStyle(.iconOnly).font(.body.weight(.medium)).controlSize(.large)
-          .buttonStyle(.glass).buttonBorderShape(.circle).tint(.primary)
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel("\(entry.working.count) of \(entry.sets) sets done")
+          if let why = target.why(for: lift) {
+            Label {
+              Text(why.text).foregroundStyle(why.isUp ? .primary : .secondary)
+            } icon: {
+              Image(systemName: why.symbol)
+                .foregroundStyle(
+                  why.isUp ? AnyShapeStyle(Color.brandText) : AnyShapeStyle(.secondary))
+            }
+            .fixedSize(horizontal: true, vertical: false)
+          }
+        }.labelIconToTitleSpacing(6)
+      }.frame(maxWidth: .infinity, alignment: .leading)
+      if entry.start.tooHeavy == true {
+        Text("The lightest weight exceeds the estimate. Choose different equipment.")
+          .foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
       }
-      sets(entry).padding(.top, 8)
       Spacer().frame(height: 12)
       if let rest = store.rest {
         Rest(
@@ -154,38 +188,25 @@ private struct SetPage: View {
     }
     .padding(.horizontal, 20).padding(.bottom, 12)
     .background {
-      if lift.hasStage { lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14)) }
+      if lift.hasStage, free.height > 28 {
+        lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14))
+      }
     }
     .onScene()
     .sensoryFeedback(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
-  }
-  private func sets(_ entry: Workout.Entry) -> some View {
-    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
-      ForEach(Array(entry.working.enumerated().suffix(3)), id: \.offset) { index, set in
-        GridRow {
-          Image(systemName: "checkmark").foregroundStyle(Color.brandText)
-            .accessibilityLabel("Set \(index + 1) done")
-          if entry.lift.way == .stretch {
-            Text(Workout.side(index))
-          } else if !entry.lift.isPlain {
-            Text("\(set.kg.formatted()) kg")
-          }
-          Text(entry.lift.way == .stretch ? "\(set.reps) s" : "\(set.reps) reps")
-          Text(entry.lift.isHard ? set.left > 3 ? "4+ left" : "\(set.left) left" : "")
-            .foregroundStyle(.primary.opacity(0.8)).frame(maxWidth: .infinity, alignment: .trailing)
-        }
-      }
-    }.lineLimit(1).minimumScaleFactor(0.5).monospacedDigit()
   }
   @ViewBuilder private func numbers(_ lift: Lift, isWarmup: Bool) -> some View {
     @Bindable var store = store
     if !lift.isPlain {
       number(
-        store.kg.formatted(), lift.load == "body" ? "kg added" : "kg",
+        lift.unit.value(store.kg).formatted(.number.precision(.fractionLength(0...2))),
+        lift.load == "body" ? "\(lift.unit.rawValue) added" : lift.unit.rawValue,
+        less: "Less weight", more: "More weight",
         down: { store.kg = lift.next(store.kg, -1) }, up: { store.kg = lift.next(store.kg, 1) })
     }
     number(
-      "\(store.reps)", "reps", down: { store.reps = max(1, store.reps - 1) },
+      "\(store.reps)", "reps", less: "Fewer reps", more: "More reps",
+      down: { store.reps = max(1, store.reps - 1) },
       up: { store.reps += 1 })
     Spacer().frame(height: 12)
     if isWarmup || lift.way == .fast {
@@ -195,46 +216,68 @@ private struct SetPage: View {
         Label(isWarmup ? "Warm-up done" : "Done", systemImage: "checkmark").font(
           .sans(19, .headline, bold: true)
         )
+        .lineLimit(1).minimumScaleFactor(0.6)
         .frame(maxWidth: .infinity, minHeight: 44)
       }.mainButton(.glassProminent)
     } else {
-      Text("Reps left").font(.sans(20, .title3, bold: true)).frame(
-        maxWidth: .infinity, alignment: .leading)
-      if store.log.hasNeverAnswered {
-        Text("How many more were possible").foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
-          .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 6)
-      }
-      HStack(spacing: 8) {
-        ForEach(0..<5) { left in
-          let button = Button {
-            withAnimation { store.done(left: left) }
-          } label: {
-            Text(left == 4 ? "4+" : "\(left)").font(.sans(24, .title2, bold: true)).lineLimit(1)
-              .minimumScaleFactor(0.6).frame(maxWidth: .infinity, minHeight: 56)
-          }.buttonBorderShape(.roundedRectangle(radius: 20))
-          if left == Coach.aim {
-            button.mainButton(.glassProminent)
+      if Shown.repsLeft.isOn {
+        let value = store.left.map { $0 == 4 ? "4+" : "\($0)" } ?? "Not recorded"
+        Group {
+          if size.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+              Text("Reps left")
+              Text(value).foregroundStyle(.secondary)
+            }.frame(maxWidth: .infinity, alignment: .leading)
           } else {
-            button.buttonStyle(.glass).tint(.primary)
+            LabeledContent("Reps left", value: value)
           }
         }
+        .font(.sans(20, .title3, bold: true)).monospacedDigit()
+        if store.log.hasNeverAnswered {
+          Text("How many more were possible").foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 6)
+        }
+        Slider(
+          value: Binding(get: { Double(store.left ?? 0) }, set: { store.left = Int($0) }),
+          in: 0...4, step: 1
+        ) {
+          Text("Reps left")
+        } minimumValueLabel: {
+          Text("0")
+        } maximumValueLabel: {
+          Text("4+")
+        } onEditingChanged: { editing in
+          if !editing, store.left == nil { store.left = 0 }
+        }
+        .tint(.brand)
+        .accessibilityValue(
+          store.left.map { $0 == 4 ? "4 or more reps left" : "\($0) reps left" } ?? "Not recorded")
       }
-      // Five have to fit beside each other, and they are large already.
-      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      Button {
+        withAnimation {
+          store.done(left: Shown.repsLeft.isOn ? store.left : nil)
+        }
+      } label: {
+        Label("Next", systemImage: "checkmark").font(.sans(19, .headline, bold: true))
+          .frame(maxWidth: .infinity, minHeight: 44)
+      }.mainButton(.glassProminent)
     }
   }
   private func number(
-    _ value: String, _ unit: String, down: @escaping () -> Void, up: @escaping () -> Void
+    _ value: String, _ unit: String, less: String, more: String,
+    down: @escaping () -> Void, up: @escaping () -> Void
   ) -> some View {
     HStack {
-      Button("Less", systemImage: "minus", action: down).buttonStyle(Round())
+      Button(less, systemImage: "minus", action: down).buttonStyle(Round())
+        .accessibilityValue("\(value) \(unit)")
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(value).font(.sans(60, .largeTitle, bold: true)).monospacedDigit().contentTransition(
           .numericText())
         Text(unit).foregroundStyle(.primary.opacity(0.8))
-      }.frame(maxWidth: .infinity)
-      Button("More", systemImage: "plus", action: up).buttonStyle(Round())
+      }.frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+      Button(more, systemImage: "plus", action: up).buttonStyle(Round())
+        .accessibilityValue("\(value) \(unit)")
     }.buttonRepeatBehavior(.enabled)
   }
 }
@@ -336,7 +379,8 @@ private struct SwapSheet: View {
               ExerciseRow(exercise: match.exercise, why: match.why.first)
               let kg = store.opening(match.exercise)
               if kg > 0 {
-                Text("\(kg.formatted()) kg").foregroundStyle(.secondary).monospacedDigit()
+                Text(store.log.spot.lift(match.exercise).weight(kg)).foregroundStyle(.secondary)
+                  .monospacedDigit()
               }
             }
           }.foregroundStyle(.primary)
@@ -428,7 +472,8 @@ private struct Summary: View {
               if !size.isAccessibilitySize { ExercisePicture(one.lift, 36) }
               Text(one.lift.name).fontWeight(.medium).lineLimit(size.isAccessibilitySize ? nil : 1)
                 .frame(maxWidth: .infinity, alignment: .leading)
-              Text(one.gain.text.whole).fontWeight(.medium).monospacedDigit().fixedSize()
+              Text(one.gain.text(for: one.lift).whole).fontWeight(.medium).monospacedDigit()
+                .fixedSize()
             }.accessibilityElement(children: .combine)
           }
           if gains.count > 3 {
@@ -493,6 +538,8 @@ struct Running: View {
           }
         }.padding(.horizontal, 18).contentShape(.rect)
       }.buttonStyle(.plain)
+        // The bar does not grow, so what is in it is shown large when it is held.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityShowsLargeContentViewer()
     }
   }
 }

@@ -201,6 +201,69 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     here.merge(there.bites)
     #expect(here.apart.bites.isEmpty)
   }
+  private func advice(
+    _ diary: Diary = Diary(), sleep: Vital = Vital(), bed: Vital = Vital(),
+    cardio: Cardio = Cardio(),
+    _ log: Log = Log()
+  ) -> [Advice] {
+    diary.advice(
+      sleep: sleep, bed: bed, steps: Vital(), cardio: cardio, log, .low, at: now)
+  }
+  private func effort(_ daysAgo: Double, _ minutes: Double, _ mets: Double?) -> Effort? {
+    Effort(at: now - daysAgo * 86_400, minutes: minutes, mets: mets)
+  }
+  @Test func hardCardioCountsTwiceAndLightNotAtAll() {
+    let cardio = Cardio([effort(1, 40, 4), effort(2, 30, 9), effort(3, 60, 2)].compactMap(\.self))
+    #expect(cardio.counted(at: now) == 100)
+    #expect(advice(cardio: cardio) == [.cardio(minutes: 100)])
+    #expect(advice(cardio: Cardio([effort(1, 75, 6)!])).isEmpty)
+  }
+  @Test func theSameCardioFromTwoAppsCountsOnce() {
+    let run = effort(1, 60, 4)!
+    var copy = run
+    copy.at += 600
+    #expect(Cardio([copy, run]).counted(at: now) == 70)
+  }
+  @Test func nothingFoundIsNotToldAsNothingDone() {
+    #expect(advice().isEmpty)
+    #expect(advice(cardio: Cardio([effort(40, 60, 4)!])).isEmpty)
+    #expect(advice(cardio: Cardio([effort(20, 60, 4)!])) == [.cardio(minutes: 0)])
+  }
+  @Test func moreMovementIsNotAdvisedWhereADoctorShould() {
+    let cardio = Cardio([effort(1, 60, 4)!])
+    var careful = Diary()
+    careful.needsCare = true
+    #expect(advice(careful, cardio: cardio).isEmpty)
+    #expect(advice(diary(person(age: 17), kg: 70), cardio: cardio).isEmpty)
+  }
+  @Test func bedtimeIsWhenTheLongestSleepBegan() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let day = calendar.startOfDay(for: now)
+    func slept(_ from: Double, _ to: Double, _ zone: Int = 0) -> Slept {
+      Slept(
+        from: day + from * 3600, to: day + to * 3600, zone: TimeZone(secondsFromGMT: zone * 3600))
+    }
+    // A nap, a night in three parts that two devices saw, and one two hours further east.
+    let nights = Vital.nights(
+      [
+        slept(-5, -4.5), slept(-1, 2), slept(-0.5, 2), slept(2.2, 4), slept(4.5, 7),
+        slept(21, 29, 2),
+      ], in: calendar)
+    #expect(nights.bed.days.map(\.value) == [5, 5])
+    #expect(abs(nights.hours.days[0].value - 7.8) < 0.01)
+  }
+  @Test func onlyABedtimeThatMovesALotIsAdvisedOn() {
+    func bed(_ swing: Double, _ count: Int = 14) -> Vital {
+      Vital(
+        days: (0..<count).map {
+          .init(date: now - Double($0) * 86_400, value: 5 + ($0.isMultiple(of: 2) ? swing : -swing))
+        })
+    }
+    #expect(advice(bed: bed(1)).isEmpty)
+    #expect(advice(bed: bed(2, 6)).isEmpty)
+    #expect(advice(bed: bed(2)) == [.bedtime(minutes: 125)])
+  }
   @Test func fewWeighingsMoveThePlanLess() throws {
     let all = Diary.example(until: now, burning: 2700)
     var few = all
@@ -218,7 +281,7 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     for index in diary.bites.indices { diary.bites[index].grams *= 0.72 }
     #expect(diary.burned(.low, at: now)?.isShort == true)
     #expect(
-      diary.advice(sleep: Vital(), steps: Vital(), .low, at: now).first == .unwritten)
+      advice(diary).first == .unwritten)
     diary.decide(.low, isWeaker: false, at: now)
     #expect(diary.plan!.kcal >= before.kcal)
   }

@@ -1,5 +1,23 @@
 import Foundation
 
+nonisolated enum WeightUnit: String, Codable, CaseIterable, Sendable {
+  case kg, lb
+
+  func kilograms(_ value: Double) -> Double { self == .kg ? value : value * 0.45359237 }
+  func value(_ kilograms: Double) -> Double { self == .kg ? kilograms : kilograms / 0.45359237 }
+}
+
+/// A physical piece of equipment, with the numbers printed on its weights.
+nonisolated struct Apparatus: Codable, Identifiable, Hashable, Sendable {
+  var id = UUID()
+  var name: String
+  var exercise: String
+  var unit: WeightUnit
+  var weights: Weights
+  var changed: Date
+  var linksOldSets = false
+}
+
 /// The weights there are of one kind, such as dumbbells from 2 to 30 kg.
 nonisolated struct Weights: Codable, Hashable, Sendable {
   var from: Double, to: Double, step: Double
@@ -7,6 +25,9 @@ nonisolated struct Weights: Codable, Hashable, Sendable {
   static let none = Weights(from: 0, to: 0, step: 2.5)
   func round(_ kg: Double) -> Double {
     min(to, max(from, from + ((kg - from) / step).rounded() * step))
+  }
+  func floor(_ kg: Double) -> Double {
+    min(to, max(from, from + Foundation.floor((kg - from) / step + 0.000_000_1) * step))
   }
 }
 
@@ -29,6 +50,8 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
   var has: Set<String>
   /// Only where they are known. Without them any weight is there.
   var weights: [String: Weights] = [:]
+  var machines: [Apparatus]?
+  var selectedMachines: [String: UUID]?
   /// Where it is, so it can be chosen by itself.
   var point: Point?
   /// What is done here in place of what there is no equipment for, by session.
@@ -129,6 +152,15 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
     let isPlain = ["band", "suspension"].contains(exercise.load)
     lift.weights =
       isPlain || kind != .gym && exercise.load == "body" ? Weights.none : weights[exercise.load]
+    if let machine = machines?.first(where: {
+      $0.id == selectedMachines?[exercise.id] && $0.exercise == exercise.id
+    }) {
+      lift.machine = machine
+      lift.weights = Weights(
+        from: machine.unit.kilograms(machine.weights.from),
+        to: machine.unit.kilograms(machine.weights.to),
+        step: machine.unit.kilograms(machine.weights.step))
+    }
     return lift
   }
 }
@@ -153,10 +185,14 @@ nonisolated extension Log {
     if here == spot.id { here = nil }
     if seen == spot.id { seen = nil }
   }
+  /// The saved place that is close enough to be in.
+  func near(_ point: Spot.Point) -> Spot? {
+    spots.compactMap { spot in spot.point.map { (spot, $0.distance(to: point)) } }
+      .filter { $0.1 < 200 }.min { $0.1 < $1.1 }?.0
+  }
   /// Chooses the place that is near. One chosen by hand stays until somewhere else is reached.
   mutating func arrive(at point: Spot.Point) {
-    let near = spots.compactMap { spot in spot.point.map { (spot.id, $0.distance(to: point)) } }
-      .filter { $0.1 < 200 }.min { $0.1 < $1.1 }?.0
+    let near = near(point)?.id
     guard let near, near != seen else {
       if near == nil { seen = nil }
       return
