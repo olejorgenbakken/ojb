@@ -3,6 +3,33 @@ import Testing
 @testable import WidgetSnapshot
 
 struct WidgetDataTests {
+  @Test func watchRecoverySchedulesChangesAndDistinguishesUnavailableFromRested() {
+    let now = Date(timeIntervalSinceReferenceDate: 1_000)
+    let first = now.addingTimeInterval(60)
+    let second = now.addingTimeInterval(120)
+    let recovery = WatchRecovery(hidden: false, restedAt: [now, first, first, second])
+
+    #expect(recovery.recovering(at: now) == 3)
+    #expect(recovery.recovering(at: first) == 1)
+    #expect(recovery.recovering(at: second) == 0)
+    #expect(recovery.changes(after: now) == [first, second])
+    #expect(WatchRecovery(hidden: false, restedAt: nil).recovering(at: now) == nil)
+    #expect(WatchRecovery(hidden: true, restedAt: [first]).recovering(at: now) == nil)
+    #expect(WatchRecovery(hidden: true, restedAt: [first]).changes(after: now).isEmpty)
+  }
+
+  @Test func watchRecoveryKeepsChangesAfterMidnight() throws {
+    let calendar = try osloCalendar()
+    let beforeMidnight = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 12, day: 28, hour: 23, minute: 55)))
+    let afterMidnight = beforeMidnight.addingTimeInterval(10 * 60)
+    let recovery = WatchRecovery(hidden: false, restedAt: [afterMidnight])
+
+    #expect(recovery.changes(after: beforeMidnight) == [afterMidnight])
+    #expect(recovery.recovering(at: beforeMidnight) == 1)
+    #expect(recovery.recovering(at: afterMidnight) == 0)
+  }
+
   private func osloCalendar() throws -> Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = try #require(TimeZone(identifier: "Europe/Oslo"))

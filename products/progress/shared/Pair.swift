@@ -1,6 +1,11 @@
 import SwiftUI
 import WatchConnectivity
 
+#if os(watchOS)
+  import Synchronization
+  private nonisolated let receivingTraining = Mutex(0)
+#endif
+
 /// What the phone and the watch tell each other. Each value has a name, and only the newest is kept.
 /// It arrives also when the other app is closed, the next time that one opens.
 @MainActor final class Pair: NSObject {
@@ -127,6 +132,22 @@ import WatchConnectivity
     WCSession.default.delegate = self
     WCSession.default.activate()
   }
+  #if os(watchOS)
+    func settleTraining() async {
+      guard !Self.isPretending, WCSession.isSupported() else { return }
+      let session = WCSession.default
+      var quiet = 0
+      while quiet < 2, !Task.isCancelled {
+        let settled = session.activationState == .activated && !session.hasContentPending
+          && receivingTraining.withLock { $0 == 0 }
+        quiet = settled ? quiet + 1 : 0
+        if quiet < 2 { try? await Task.sleep(for: .milliseconds(100)) }
+      }
+      guard !Task.isCancelled else { return }
+      Store.shared.read()
+      if !Store.shared.isUnread { Store.shared.publishRecovery() }
+    }
+  #endif
   func send(_ value: some Encodable, as name: String) {
     guard !Self.isPretending else { return }
     sending[name] = try? JSONEncoder().encode(value)
@@ -240,6 +261,10 @@ extension Pair: WCSessionDelegate {
   }
   nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
     guard file.metadata?["kind"] as? String == "training-log" else { return }
+    #if os(watchOS)
+      receivingTraining.withLock { $0 += 1 }
+      defer { receivingTraining.withLock { $0 -= 1 } }
+    #endif
     // The file is gone when this returns, so it is moved here. It is read when the log can be.
     do {
       try LogFiles.own.receive(file.fileURL, at: .now)
@@ -282,6 +307,8 @@ extension Shown {
       chosen = told.chosen
       #if os(iOS)
         Surfaces.shared.update(.current)
+      #elseif os(watchOS)
+        Store.shared.publishRecovery()
       #endif
     }
     onChoice = {
@@ -289,6 +316,8 @@ extension Shown {
       Pair.shared.send(Told(off: off.map(\.rawValue), chosen: chosen), as: "shown")
       #if os(iOS)
         Surfaces.shared.update(.current)
+      #elseif os(watchOS)
+        Store.shared.publishRecovery()
       #endif
     }
     onChoice()
