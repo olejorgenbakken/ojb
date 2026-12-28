@@ -53,6 +53,7 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     let foods = [
       Edible(id: "milk", name: "Melk 0,5 %", per100: Nutrients()),
       Edible(id: "other-milk", name: "Melk 5,0 %", per100: Nutrients()),
+      Edible(id: "one-milk", name: "Milk 1,0 %", per100: Nutrients()),
       Edible(id: "fish", name: "Fisk uten salt", per100: Nutrients()),
       Edible(id: "other-fish", name: "Fisk uten skinn, med salt", per100: Nutrients()),
       Edible(id: "separate-words", name: "Fisk", words: "uten, salt", per100: Nutrients()),
@@ -64,9 +65,33 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     }
     #expect(ids("Melk 0.5 %") == ["milk"])
     #expect(ids("Melk 5,0 %") == ["other-milk"])
+    #expect(ids("Milk 1 %") == ["one-milk"])
+    #expect(ids("Milk 1.00 %") == ["one-milk"])
     #expect(ids("Fisk uten salt") == ["fish"])
     #expect(ids("Fish without salt") == ["fish-en"])
     #expect(ids("Fisk med salt") == ["other-fish"])
+  }
+  @Test func packageSearchKeepsFreeAndAddedPhrasesTogether() {
+    let foods = [
+      Edible(id: "fat-free", name: "Milk, fat free", per100: Nutrients()),
+      Edible(id: "lactose-free", name: "Milk, 3.5 % fat, lactose free", per100: Nutrients()),
+      Edible(id: "sugar-free", name: "Milk, sugar free", per100: Nutrients()),
+      Edible(
+        id: "gluten-free", name: "Milk, gluten-free, without added sugar", per100: Nutrients()),
+      Edible(id: "salt", name: "Iskrem, uten tilsatt salt", per100: Nutrients()),
+      Edible(
+        id: "sugar", name: "Iskrem, salt karamell, uten tilsatt sukker", per100: Nutrients()),
+      Edible(id: "salt-en", name: "Cream, without added salt", per100: Nutrients()),
+      Edible(
+        id: "sugar-en", name: "Cream, salted caramel, without added sugar", per100: Nutrients()),
+    ]
+    func ids(_ query: String) -> [String] {
+      foods.search(query, before: [], FoodKinds(), package: true).map(\.id)
+    }
+    #expect(ids("Milk fat free") == ["fat-free"])
+    #expect(ids("Milk sugar free") == ["sugar-free"])
+    #expect(ids("Iskrem uten tilsatt salt") == ["salt"])
+    #expect(ids("Cream without added salt") == ["salt-en"])
   }
   @Test func packageSearchCombinesWordsOnlyWithinOneFood() {
     let foods = [

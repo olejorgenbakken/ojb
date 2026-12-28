@@ -133,6 +133,15 @@ private nonisolated func packageWords(_ text: String, keepingBreaks: Bool = fals
   let characters = Array(text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil))
   var words: [String] = []
   var word = ""
+  func appendWord() {
+    guard !word.isEmpty else { return }
+    if word.contains("."), word.allSatisfy({ $0.isNumber || $0 == "." }) {
+      while word.last == "0" { word.removeLast() }
+      if word.last == "." { word.removeLast() }
+    }
+    words.append(word)
+    word = ""
+  }
   for index in characters.indices {
     let character = characters[index]
     if character.isLetter || character.isNumber {
@@ -142,14 +151,11 @@ private nonisolated func packageWords(_ text: String, keepingBreaks: Bool = fals
     {
       word.append(".")
     } else {
-      if !word.isEmpty {
-        words.append(word)
-        word = ""
-      }
+      appendWord()
       if keepingBreaks && (character == "," || character == ";") { words.append("") }
     }
   }
-  if !word.isEmpty { words.append(word) }
+  appendWord()
   return words
 }
 
@@ -163,7 +169,9 @@ nonisolated extension Edible {
     let available = Set(names.joined())
     guard !query.isEmpty, query.allSatisfy(available.contains) else { return false }
     return zip(query, query.dropFirst()).allSatisfy { first, second in
-      guard ["uten", "med", "without", "with"].contains(first) else { return true }
+      guard ["uten", "med", "without", "with", "tilsatt", "added"].contains(first)
+        || second == "free"
+      else { return true }
       return names.contains { name in
         zip(name, name.dropFirst()).contains { $0 == first && $1 == second }
       }

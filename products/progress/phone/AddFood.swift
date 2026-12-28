@@ -255,11 +255,15 @@ struct AddFood: View {
       page = .amount(food)
     } label: {
       if packageSearch {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(food.name).fontWeight(.medium)
-          Text(food.source.name).foregroundStyle(.secondary)
-          if Shown.calories.isOn {
-            Text("\(food.per100.kcal.formatted()) kcal per 100 g").foregroundStyle(.secondary)
+        HStack(alignment: .top, spacing: 12) {
+          Icon(kitchen.mark(food), size: 52)
+          VStack(alignment: .leading, spacing: 2) {
+            Text(food.name).fontWeight(.medium)
+            Text(food.source.name).foregroundStyle(.secondary)
+            if Shown.calories.isOn {
+              Text("\(Int(food.per100.kcal.rounded()).formatted()) kcal per 100 g")
+                .foregroundStyle(.secondary)
+            }
           }
         }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
       } else {
