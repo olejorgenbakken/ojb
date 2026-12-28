@@ -4,7 +4,7 @@ enum Place: Hashable {
   case library(String?)
   case family(Family)
   case exercise(Exercise)
-  case weight
+  case weight, sessions
 }
 
 extension View {
@@ -12,6 +12,7 @@ extension View {
     navigationDestination(for: Place.self) { place in
       switch place {
       case .weight: WeightPage()
+      case .sessions: SessionsPage()
       case .library(let muscle): LibraryPage(muscle: muscle)
       case .family(let family): FamilyPage(family: family)
       case .exercise(let exercise): ExercisePage(exercise: exercise)
@@ -152,7 +153,7 @@ struct FamilyPage: View {
   var body: some View {
     List {
       ForEach(loads, id: \.0) { load, all in
-        Section(Exercise.equipment(load)) {
+        Section {
           ForEach(all) { exercise in
             NavigationLink(value: Place.exercise(exercise)) {
               HStack(spacing: 14) {
@@ -165,6 +166,8 @@ struct FamilyPage: View {
               }
             }
           }
+        } header: {
+          Text(Exercise.equipment(load)).foregroundStyle(.secondary)
         }
       }
     }.navigationTitle(family.name)
@@ -267,10 +270,10 @@ struct ExercisePage: View {
           } header: {
             Head("list.number", "How")
           } footer: {
-            if let credit { Text(.init(credit)) }
+            if let credit { Text(.init(credit)).foregroundStyle(.secondary) }
           }
         }
-      }.listRowBackground(Color.lit)
+      }.listRowBackground(Color.lit).labeledContentStyle(GreyValue())
     }
     .onScene().scrollContentBackground(.hidden).background { SceneColour().ignoresSafeArea() }
     .contentMargins(.top, 0).ignoresSafeArea(edges: Lift(exercise).hasStage ? .top : [])
@@ -281,6 +284,13 @@ struct ExercisePage: View {
       page = $0
     }
     .navigationTitle(exercise.name).navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      if let story = Story(strength: exercise, in: Store.shared.log) {
+        ToolbarItem(placement: .primaryAction) {
+          ShareButton(title: "Share progress", stories: [story])
+        }
+      }
+    }
     .task {
       let found = Swap.others(for: exercise, in: Library.shared.all, at: Store.shared.log.spot)
       others = Array(found.prefix(3))
@@ -312,19 +322,31 @@ struct ExercisePage: View {
 struct Credits: View {
   var body: some View {
     List {
-      Section("Exercises") {
+      Section {
         Link("MoveKit, CC BY 4.0", destination: URL(string: "https://movekit.com")!)
         Link("wger, CC BY-SA", destination: URL(string: "https://wger.de")!)
         Link(
           "free-exercise-db, public domain",
           destination: URL(string: "https://github.com/yuhonas/free-exercise-db")!)
+      } header: {
+        Text("Exercises").foregroundStyle(.secondary)
       }
-      Section("Goals and swaps") { ForEach(Study.all) { StudyRow(study: $0) } }
-      Section("Food and health") { ForEach(Study.food) { StudyRow(study: $0) } }
-      Section("Body") {
+      Section {
+        ForEach(Study.all) { StudyRow(study: $0) }
+      } header: {
+        Text("Goals and swaps").foregroundStyle(.secondary)
+      }
+      Section {
+        ForEach(Study.food) { StudyRow(study: $0) }
+      } header: {
+        Text("Food and health").foregroundStyle(.secondary)
+      }
+      Section {
         Link(
           "MakeHuman, CC0",
           destination: URL(string: "https://github.com/makehumancommunity/makehuman")!)
+      } header: {
+        Text("Body").foregroundStyle(.secondary)
       }
     }.navigationTitle("Sources").navigationBarTitleDisplayMode(.inline)
   }

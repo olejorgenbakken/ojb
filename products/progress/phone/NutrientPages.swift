@@ -36,7 +36,7 @@ struct NutrientsPage: View {
         } header: {
           Head(group.icon, group.rawValue)
         } footer: {
-          if group == .other { Reference() }
+          if group == .other { Reference().foregroundStyle(.secondary) }
         }
       }
     }
@@ -114,6 +114,7 @@ struct NutrientPage: View {
       } footer: {
         if content.known > 0, content.isLeast {
           Text("Some of the foods do not say how much they have, so there can be more.")
+            .foregroundStyle(.secondary)
         }
       }
       if !from.isEmpty {
@@ -158,7 +159,7 @@ struct NutrientPage: View {
         } header: {
           Head("sparkles", "Much of it")
         } footer: {
-          Reference()
+          Reference().foregroundStyle(.secondary)
         }
       }
     }

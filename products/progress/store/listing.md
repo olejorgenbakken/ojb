@@ -52,7 +52,7 @@ APPLE WATCH
 - Counts repetitions in most exercises where the hands move
 - Shows what is left to eat today, from the food logged on iPhone
 - Each session is saved in Health as a workout
-- A finished session can be shared as a picture, on a photo and with weights when wanted
+- A session, progress in an exercise or a whole month can be shared as a picture, on a photo when wanted
 
 PRIVACY
 

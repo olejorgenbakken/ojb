@@ -75,7 +75,7 @@ struct LoggedSets: View {
       List {
         ForEach(session.entries[entry].done, id: \.key) { set in
           if let versions = set.alternatives, session.ended != nil {
-            Section("Choose the correct set") {
+            Section {
               Text("Both devices changed this set. It counts once until a version is chosen.")
               ForEach(versions, id: \.version) { version in
                 Button(version.isRemoved == true ? "Remove set" : version.text) {
@@ -83,6 +83,8 @@ struct LoggedSets: View {
                     workout: workout, entry: entry, key: set.key, choice: version.version)
                 }
               }
+            } header: {
+              Text("Choose the correct set").foregroundStyle(.secondary)
             }
           } else {
             NavigationLink {
@@ -132,7 +134,7 @@ struct SetEditor: View {
       } footer: {
         Text(
           "Changing the recorded unit reinterprets the entered number. The time and warm-up status stay unchanged."
-        )
+        ).foregroundStyle(.secondary)
       }
       if let problem = store.problem {
         Section { Text(problem).foregroundStyle(.red) }
@@ -163,11 +165,13 @@ struct SessionsPage: View {
   var body: some View {
     List {
       if !(store.log.otherSessions ?? []).isEmpty {
-        Section("Other running sessions") {
+        Section {
           ForEach(store.log.otherSessions ?? []) { workout in
             Button("Continue \(workout.name)") { store.resume(workout.id) }
               .disabled(store.active != nil)
           }
+        } header: {
+          Text("Other running sessions").foregroundStyle(.secondary)
         }
       }
       ForEach(store.log.workouts.reversed(), id: \.id) { workout in
@@ -178,11 +182,20 @@ struct SessionsPage: View {
             Text(workout.sets == 1 ? "1 set" : "\(workout.sets) sets")
           } label: {
             Text(workout.name)
-            Text(workout.began.day)
-          }.monospacedDigit()
+            Text(workout.began.day).foregroundStyle(.secondary)
+          }.monospacedDigit().labeledContentStyle(GreyValue())
         }
       }
     }
     .navigationTitle("All sessions").navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      let months = store.log.months()
+      if let likely = months.likely(at: .now) {
+        ToolbarItem(placement: .primaryAction) {
+          ShareButton(
+            title: "Share month", stories: months.map { Story($0) }, first: Story(likely).name)
+        }
+      }
+    }
   }
 }

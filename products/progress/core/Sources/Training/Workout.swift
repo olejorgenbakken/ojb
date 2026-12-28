@@ -208,7 +208,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
         + incoming.done + (incoming.removed ?? [])
       var sets: [String: Done] = [:]
       for set in all {
-        sets[set.key] = sets[set.key].map { $0.merged(with: set) } ?? set
+        sets[set.key] = sets[set.key].map { $0.merged(with: set, body: incoming.lift.body) } ?? set
       }
       entries[index].done = sets.values.filter { $0.isRemoved != true || $0.alternatives != nil }
         .sorted { $0.at == $1.at ? $0.key < $1.key : $0.at < $1.at }

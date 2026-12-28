@@ -155,7 +155,12 @@ private struct SetPage: View {
         NavigationLink {
           EquipmentPage(lift: lift)
         } label: {
-          Text(lift.machine?.name ?? "Equipment").frame(maxWidth: .infinity, alignment: .leading)
+          HStack {
+            Text(lift.machine?.name ?? "Equipment")
+              .fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            Sign("chevron.right")
+          }.frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
         }.padding(.top, 8)
       }
       if entry.start.tooHeavy == true {
@@ -164,9 +169,15 @@ private struct SetPage: View {
       }
       sets(entry).padding(.top, 8)
       if entry.done.count > 3 || entry.done.contains(where: \.isWarmup) {
-        NavigationLink("All logged sets") {
+        NavigationLink {
           LoggedSets(workout: workout.id, entry: workout.at)
-        }.frame(maxWidth: .infinity, alignment: .leading)
+        } label: {
+          HStack {
+            Text("All logged sets").fixedSize(horizontal: false, vertical: true)
+            Spacer()
+            Sign("chevron.right")
+          }.frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
+        }
       }
       Spacer().frame(height: 12)
       if let rest = store.rest {
@@ -540,6 +551,8 @@ struct Running: View {
           }
         }.padding(.horizontal, 18).contentShape(.rect)
       }.buttonStyle(.plain)
+        // The bar does not grow, so what is in it is shown large when it is held.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityShowsLargeContentViewer()
     }
   }
 }

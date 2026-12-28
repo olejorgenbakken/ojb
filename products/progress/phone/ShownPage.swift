@@ -25,14 +25,14 @@ struct ShownList: View {
           isWelcome
             ? "What is on is set up where it is first used. Training is the same with all of it off, and the choice can be changed later."
             : "What is off is gone from every page and not read from Apple Health. Nothing is deleted, and training is the same."
-        )
+        ).foregroundStyle(.secondary)
       }
       Section {
         NavigationLink("Privacy") { PrivacyPage() }
       } footer: {
         Text(
           "This is general advice on training and food, not medical advice. Ask a doctor before starting when ill, injured or pregnant."
-        )
+        ).foregroundStyle(.secondary)
       }
     }
   }

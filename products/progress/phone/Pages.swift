@@ -86,6 +86,18 @@ struct Ends<Start: View, End: View>: View {
   }
 }
 
+/// A name and its value, with the value in the grey of the app. Set on the rows and not for the
+/// whole window: a stepper is one of these too, and its buttons would turn grey.
+struct GreyValue: LabeledContentStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    LabeledContent {
+      configuration.content.foregroundStyle(.secondary)
+    } label: {
+      configuration.label
+    }
+  }
+}
+
 /// An icon, its value, and one word for what it is.
 struct Fact: View {
   var mark: Mark, value: String, name: String
@@ -155,7 +167,7 @@ struct Head: View {
         Text(name).font(.sans(20, .title3, bold: true))
       }.foregroundStyle(Color.primary)
     } end: {
-      if let note { Text(note).font(.sans(15, .subheadline)).foregroundStyle(Color.secondary) }
+      if let note { Text(note).font(.sans(15, .subheadline)).foregroundStyle(Color.grey) }
     }.textCase(nil)
   }
 }
@@ -236,8 +248,9 @@ struct LogButton: View {
     } label: {
       Label("Log", systemImage: done ? "checkmark" : "plus").labelStyle(.iconOnly).fontWeight(
         .semibold
-      ).contentTransition(.symbolEffect(.replace)).frame(width: 20, height: 22)
+      ).contentTransition(.symbolEffect(.replace)).frame(minWidth: 20, minHeight: 22)
     }
+    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     .mainButton(.borderedProminent).buttonBorderShape(.circle)
     .sensoryFeedback(.success, trigger: done) { !$0 && $1 }
   }
@@ -631,6 +644,7 @@ struct TrainingTab: View {
     .task {
       let start = UserDefaults.standard
       if start.string(forKey: "goal") != nil { choosing = true }
+      if start.string(forKey: "show") == "sessions" { path.append(Place.sessions) }
       await Library.shared.load()
       if let id = start.string(forKey: "exercise"), let exercise = Library.shared.byID[id] {
         path.append(Place.exercise(exercise))
@@ -692,7 +706,7 @@ struct MuscleFacts: View {
     // The plan gives no number for what mostly helps.
     let goal = Muscle.trained.contains { $0.name == muscle.name } ? muscle.goal(log) : nil
     let lift = log.mainLift(of: muscle.parts)
-    let best = lift.map { log.history(of: $0.id).filter { $0.date > .now - 56 * 86_400 } } ?? []
+    let best = lift.map { log.progress(of: $0, until: .now) } ?? []
     let hours = muscle.hours(log)
     Section {
       Text(muscle.name).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
@@ -708,8 +722,7 @@ struct MuscleFacts: View {
           .symbol("repeat", .brand), "\(sets)",
           goal.map { "of \($0.lowerBound)–\($0.upperBound) sets" } ?? "Sets in 7 days",
           goal.map { sets > $0.upperBound ? .more : sets < $0.lowerBound ? .less : .good })
-        if best.count > 1 {
-          let more = Int((best.last!.best - best.first!.best).rounded())
+        if let more = best.gain {
           Fact(
             .symbol("chart.line.uptrend.xyaxis", .brand),
             "\(more > 0 ? "+" : "")\(more) \(unit(best))",
@@ -765,13 +778,14 @@ struct MuscleFacts: View {
       .chartXAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {
           AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
+            .foregroundStyle(Color.grey)
         }
       }
       .chartYScale(domain: (values.min()! * 0.97 - 1)...(values.max()! * 1.03 + 1))
       .chartYAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 3)) {
           AxisGridLine()
-          AxisValueLabel().font(.sans(12, .caption))
+          AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
         }
       }
       .frame(height: size.isAccessibilitySize ? 220 : 140)
@@ -833,9 +847,7 @@ struct Week: View {
         ScrollView(.horizontal) { days }.scrollIndicators(.hidden)
       }
       if !log.workouts.isEmpty {
-        NavigationLink {
-          SessionsPage()
-        } label: {
+        NavigationLink(value: Place.sessions) {
           Label("All sessions", systemImage: "calendar")
         }
       }

@@ -95,6 +95,7 @@ struct GoalChart: View {
       if !size.isAccessibilitySize {
         AxisMarks(values: .automatic(desiredCount: 4)) {
           AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
+            .foregroundStyle(Color.grey)
         }
       }
     }
@@ -209,12 +210,13 @@ struct WeightPage: View {
           .chartYAxis {
             AxisMarks(values: .automatic(desiredCount: 4)) {
               AxisGridLine()
-              AxisValueLabel().font(.sans(12, .caption))
+              AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
             }
           }
           .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 4)) {
               AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
+                .foregroundStyle(Color.grey)
             }
           }
           .frame(height: 190)
