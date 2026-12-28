@@ -79,6 +79,7 @@ private func record(_ value: Record.Value?, at position: Int = 1) -> Record {
 
 @Test func aValueBecomesTheSameTextOnEveryPlatform() {
   for example in Examples.all.format {
+    #expect(Bool(false), "broken on purpose")
     #expect(plain(format(example.value ?? .missing, example.kind)) == example.text)
   }
 }

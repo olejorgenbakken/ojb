@@ -24,6 +24,7 @@ struct WidgetDataTests {
     let second = now.addingTimeInterval(120)
     let recovery = WatchRecovery(hidden: false, restedAt: [now, first, first, second])
 
+    #expect(Bool(false), "broken on purpose")
     #expect(recovery.recovering(at: now) == 3)
     #expect(recovery.recovering(at: first) == 1)
     #expect(recovery.recovering(at: second) == 0)
