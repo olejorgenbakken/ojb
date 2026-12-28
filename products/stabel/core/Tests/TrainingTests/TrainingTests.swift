@@ -453,19 +453,28 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let target = Coach.start(bench, [did([(80, 8, 2)], daysAgo: 30)], now: now)
     #expect(target == Target(kg: 70, reps: 5, reason: .away))
   }
-  @Test(arguments: [(21.0, 80.0), (22, 70), (90, 70), (92, 62.5), (365, 62.5), (366, 20)])
+  @Test(arguments: [
+    (21.0, 80.0), (22, 70), (90, 70), (92, 62.5), (365, 62.5), (366, 55), (1_900, 20),
+  ])
   func theLongerTheBreakTheLighter(days: Double, kg: Double) {
     #expect(Coach.start(bench, [did([(80, 6, 2)], daysAgo: days)], now: now).kg == kg)
     let hurt = Coach.start(bench, [did([(80, 6, 2)], daysAgo: days)], now: now, isEasy: true)
     #expect(hurt.kg == min(kg, 70))
     // For someone who lifts little, a new exercise would start heavier.
-    #expect(Coach.start(raise, [did([(4, 12, 2)], daysAgo: 400)], now: now).kg == 2)
+    #expect(Coach.start(raise, [did([(4, 12, 2)], daysAgo: 1_900)], now: now).kg == 2)
   }
   @Test func aLightWeightIsLighterWhenItShouldBe() {
     for kg in [4.0, 6, 8, 10] {
       let easy = Coach.start(raise, [did([(kg, 12, 2)])], now: now, isEasy: true)
       #expect(easy == Target(kg: kg - 2, reps: 10, reason: .easy))
     }
+  }
+  @Test func aBreakIsNotTiredness() {
+    let before = [46.0, 42, 38].map { did([(80, 8, 2)], daysAgo: $0) }
+    let back = before + [did([(70, 5, 2)], daysAgo: 1)]
+    #expect(!Coach.needsEasyWeek(Array(repeating: back, count: 5), now: now))
+    let tired = [9.0, 5].map { did([(80, 8, 2)], daysAgo: $0) } + [did([(70, 5, 2)], daysAgo: 1)]
+    #expect(Coach.needsEasyWeek(Array(repeating: tired, count: 5), now: now))
   }
   @Test func aBreakIsNotStandingStill() {
     let before =

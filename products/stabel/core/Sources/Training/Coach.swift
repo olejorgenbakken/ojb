@@ -158,8 +158,9 @@ nonisolated enum Coach {
   /// (10.1111/sms.12047). No study gives a curve, so the steps are our own.
   static func back(to kg: Double, _ lift: Lift, last: Date, now: Date, isEasy: Bool) -> Double {
     let days = now.timeIntervalSince(last) / day
-    if days > 365 { return min(kg * 0.7, lift.opening) }
-    return kg * (days > long ? 0.8 : isEasy || days > 21 ? 0.9 : 1)
+    // After so long it is a new exercise.
+    if days > 5 * 365 { return min(kg * 0.7, lift.opening) }
+    return kg * (days > 365 ? 0.7 : days > long ? 0.8 : isEasy || days > 21 ? 0.9 : 1)
   }
   /// Days after which a muscle gets as sore as the first time (10.1111/sms.70381).
   static let long = 91.0
@@ -354,11 +355,7 @@ nonisolated enum Coach {
   /// while losing weight it is good to be as strong as before. A break starts it over, since being
   /// weaker after one is not standing still.
   static func standsStill(_ history: [Exposure]) -> Bool {
-    let first =
-      history.indices.dropFirst().last {
-        history[$0].date.timeIntervalSince(history[$0 - 1].date) > 21 * day
-      } ?? 0
-    let known = history.dropFirst(first).filter { !$0.isEasy }
+    let known = sinceBreak(history).filter { !$0.isEasy }
     guard let last = known.last else { return false }
     var at = 0
     for index in known.indices {
@@ -369,14 +366,22 @@ nonisolated enum Coach {
       && last.date.timeIntervalSince(known[at].date) >= 21 * day
   }
 
-  /// Several exercises are weaker at once, which is tiredness and not one bad day.
+  private static func sinceBreak(_ history: [Exposure]) -> ArraySlice<Exposure> {
+    let first = history.indices.dropFirst().last {
+      history[$0].date.timeIntervalSince(history[$0 - 1].date) > 21 * day
+    }
+    return history[(first ?? 0)...]
+  }
+
+  /// Several exercises are weaker at once, which is tiredness and not one bad day. Being
+  /// weaker after a break is neither.
   static func needsEasyWeek(_ histories: [[Exposure]], now: Date) -> Bool {
     if histories.joined().contains(where: { $0.isEasy && now.timeIntervalSince($0.date) < 21 * day }
     ) {
       return false
     }
     let changes = histories.compactMap { history -> Double? in
-      let known = history.filter { !$0.isEasy }.suffix(3).comparable.map(\.strength)
+      let known = sinceBreak(history).filter { !$0.isEasy }.suffix(3).comparable.map(\.strength)
       guard known.count == 3, now.timeIntervalSince(history.last!.date) < 10 * day else {
         return nil
       }
