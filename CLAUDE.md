@@ -183,9 +183,9 @@ Several agents work here at once, each on its own branch.
 - **Leave other sessions' worktrees and uncommitted work alone**, and never
   force-push or rewrite commits that are pushed.
 
-## Who to ask about Progress
+## Who to ask about Stabel
 
-Each area of `products/progress` has a session that owns it. Ask that session before
+Each area of `products/stabel` has a session that owns it. Ask that session before
 changing its area, when the answer would change what you do. Send the message to the
 session ID, since names change.
 
@@ -208,7 +208,7 @@ session ID, since names change.
 
 A new session is for work none of these own. It is closed when the work is in `main`.
 
-Load the `store-truth` skill when a change alters what Progress reads, saves, sends or asks
+Load the `store-truth` skill when a change alters what Stabel reads, saves, sends or asks
 permission for.
 
 ## Simulators are shared
@@ -231,7 +231,7 @@ owner. So everyone uses the same pair, which stays on: `Shared iPhone` and `Shar
   If `mkdir` fails, `who` says whose turn it is. Do other work and try again later. Keep a
   turn under ten minutes. Ask that session if it takes longer, and never remove its turn.
 
-- **Name the device**: `SIMULATOR="Shared Watch" products/progress/run.sh training`.
+- **Name the device**: `SIMULATOR="Shared Watch" products/stabel/run.sh training`.
 - **Open the app with `-example YES`**, so that nothing is saved, and put back what you change,
   such as text size or dark mode. Do not erase the devices or delete the app.
 - **Set large text for one launch only**, on both devices, with

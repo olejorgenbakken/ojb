@@ -4,11 +4,11 @@
 # Watch: normal and largest text. Takes the turn on the shared simulators and gives it back.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-products=$(git rev-parse --show-toplevel)/products/progress/build/xcode/Build/Products
+products=$(git rev-parse --show-toplevel)/products/stabel/build/xcode/Build/Products
 [ $# -ge 2 ] || { sed -n 2,4p "$0"; exit 2; }
 kind=$1 sheet=$2; shift 2
 case $kind in
-  phone) device="Shared iPhone" app=$products/Debug-iphonesimulator/Progress.app wait=8 text=XXXL ;;
+  phone) device="Shared iPhone" app=$products/Debug-iphonesimulator/Stabel.app wait=8 text=XXXL ;;
   watch) device="Shared Watch" app=$products/Debug-watchsimulator/Training.app wait=12 text=XL ;; # the largest watchOS offers
   *) echo "First word is phone or watch, not $kind" >&2; exit 2 ;;
 esac

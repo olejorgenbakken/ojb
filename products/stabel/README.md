@@ -1,0 +1,832 @@
+# Stabel
+
+Training and food for iPhone and Apple Watch.
+
+Training works: the app plans the session, chooses the weights, and keeps what is
+logged in a file on the device. Training history, equipment and places are sent between
+the phone and watch through WatchConnectivity, without a server or account. Training
+on the watch saves each session in Health as a workout.
+Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
+
+Equipment keeps the unit and weight steps printed on it, separately for each place.
+Suggestions round down to an available step; entered weights keep their exact physical
+value and original unit. Machines, cables and Smith machines have separate histories.
+On iPhone, open More, All logged sets to correct a set. More also holds Last time,
+Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. Finished
+sets are editable under Training, All sessions, then the exercise.
+Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
+An untouched slider records no answer. Reps left can be turned off in Shown on either device.
+Debug example and new-user launches do not read or synchronize saved training,
+including previously queued training transfers, or exchange shared display choices.
+`Store.lastSaveSucceeded` reports
+the latest local save independently of sync; `storageProblem` holds a read or write
+failure and clears after a successful save.
+
+Sync keeps independent sets from both devices. Conflicting revisions count once and
+use the lower strength for the next suggestion, but not for records or trends. Choose
+the correct version under All sessions after finishing. Different running sessions are
+kept separately. The watch sends the current set's weight, repetitions and chosen reps left
+to the phone. A forwarded Action press sends the phone's chosen numbers to the watch. The last
+outgoing snapshot is retained across disconnection; Sync training retries it. Example data is
+never sent. Delivery has not been verified on a real paired iPhone and watch.
+
+The iPhone shortcut Next Workout Action can be assigned to the Action button. It starts the
+next session, logs a set, skips rest or advances a stretch. If the watch is running a session,
+it performs the action and returns a receipt; a paired watch that cannot be reached prevents
+the phone from logging blindly. An unanswered press is not retried. On Apple Watch Ultra the
+first Workout Action-button press starts the session, and later presses take the next step.
+Repeated Action presses within one second of an action are ignored. These controls have not
+been verified on physical devices.
+
+Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
+what is left to eat today, on a page in Training, and nothing is logged there.
+The Add Food shortcut opens food search; the amount is reviewed before logging.
+
+## What is left
+
+As of 28 December 2026. Remove a line when it is done.
+
+### Needed before release
+
+- **Food log:** `shared/Kitchen.swift` sets `food.json` aside and starts empty when the file cannot
+  be opened yet, such as after a restart. `care.json` then counts as unanswered. Treat both as
+  `LogFiles` treats the training log.
+- **Live Activity, margins:** `widgets/WorkoutLive.swift` sets none on the Lock Screen. Apple advises
+  14 points. See it on screen first.
+- **Website:** publish it again when `store/privacy.md` is final. `stabel.app/privacy` shows an older
+  text, and publishing is done by hand.
+- **App Store pictures:** there are none for iPhone or Apple Watch.
+- **Release check:** run `release.sh check` on the final `main`. It said Ready at 4322d5b.
+
+### Only the owner can do
+
+- **Apple:** the membership is bought. Add the three secrets when Apple has confirmed it, then follow
+  `store/testflight.md`. The first signed build comes after that, and only then is the name Stabel
+  known to be free.
+- **EU:** give the answer about being a trader in App Store Connect. It is yes, so an address, a
+  telephone number and an e-mail have to be entered, and are shown on the product page.
+- **Quick logging on the watch:** decide if water and one favourite food must be in the first
+  release. Neither is built, and the food log has to be fixed first.
+- **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
+  now.
+- **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.
+  The main one is that a new training goal changes the food plan at once.
+
+### Only a real iPhone and Apple Watch can prove
+
+- **Installing:** through TestFlight, on the iPhone and the paired watch.
+- **Repetitions:** counting on real sets, on either wrist, and learning from corrections.
+- **Action button:** a whole session on each device, also with the other one away.
+- **Sync:** sets, presses and food figures arrive, also after one device was out of reach.
+- **Restart:** the logs survive the app starting before the first unlock.
+- **Widgets:** on a locked iPhone, after midnight and after a restart.
+- **Watch face:** Stabel, Training and Recovery in every size, and that they update by themselves.
+- **Live Activity:** the Lock Screen, the Dynamic Island and a long rest with the iPhone locked.
+- **Camera:** barcodes, nutrition labels and package text on Norwegian packs.
+- **Health:** real data with access given, refused and partly given, and no food counted twice.
+- **Accessibility:** VoiceOver and Reduce Motion on both, and Voice Control on iPhone. Do not declare
+  them in the App Store before that.
+- **Today card:** a tap on an exercise opens the right page.
+
+### Can wait
+
+- More one-tap ideas for the watch: none are chosen.
+- Tip jar and other income (`store/pricing.md`).
+- Norwegian food names in package results, and two foods with "added," in the name that do not find
+  themselves.
+- "Matvaretabellen" is split over two lines at the largest text.
+- The More menu of the Today card has not been seen.
+- Contrast on the watch has not been measured.
+- Widgets can be out of date when the watch logs while the iPhone is locked, until the app next runs.
+- 15 small faults in how limbs meet in the 3D movements. The worst is `stretch hamstring`, about 6 cm.
+
+## Run it
+
+Boot an iPhone or an Apple Watch simulator, then run this. `training` is the
+app for the watch:
+
+```sh
+products/stabel/run.sh phone
+products/stabel/run.sh training
+```
+
+`-example YES` shows eight weeks of made-up training and food that is never saved. Use it with
+the rest, since `-session` and `-sets` write to the real file without it. `-sets 4`
+logs four sets, and `-quiet YES` asks for no permission.
+
+Pages open directly: `-tab today|training|food|recovery`, `-session`, `-pain`,
+`-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
+`-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
+Training on the watch, where `-top 5` is food. `-tab training -goal strength` opens
+the goal, `-targets YES` with it opens the targets, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
+`-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
+the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
+`-sets 5 -rest YES` with it shows the rest after five sets,
+`-end YES` scrolls to the bottom of the page on the phone and `-end 0.5` to the middle,
+`-resting bed`, `desk` or `none` what the body does in Recovery, `-pose "Disco dancing"` how it
+stands there, `-outfit cold` what it is dressed for, by the names in `core/Sources/Training/Outfit.swift`,
+`-sun -10` the height of the sun, `-morning YES` that it is rising, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
+
+`SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
+booted.
+
+`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO`, `-body NO` and `-poses NO`
+open the app without them.
+
+## What can be left out
+
+**Shown**, in the More menu on Today, opens a switch for each thing in `shared/Shown.swift`, with what
+goes when it is off. The second page of the welcome has four of them. Everything is on until it
+is turned off, and what is off is gone from every page, with nothing about it left.
+
+| Off                    | What goes                                                           |
+| ---------------------- | ------------------------------------------------------------------- |
+| Food                   | Its tab, what to eat next and its part of the week                  |
+| Calories               | Every number of them, the week, and eaten against burned            |
+| Protein, carbs and fat | The bars, and the grams in each meal                                |
+| Weight                 | The number, the curve, the goal and the pace                        |
+| Sleep and pulse        | Both of them, also in workouts. Recovery keeps the muscles and pain |
+| Body                   | The body, except where it does an exercise. Muscles become letters  |
+| Reps left              | The question and displayed answers; recorded answers are kept       |
+| Poses and clothes      | What the body does and wears under Recovery, and its two switches   |
+
+Sets without reps left use completed repetitions for weight suggestions; no answer is guessed
+from watch timing. Reps left is not offered during welcome. The phone and the watch have the same
+switches: a choice on one is sent to the other by `shared/Pair.swift`, and the newest wins. It
+arrives also when the other app is closed, the next time that one opens. Other values can be sent
+the same way, each under its own name. Delivery has not been tried between a real phone and
+watch: the simulators said that the watch app was not installed.
+
+What is new or moved in the app is checked against these:
+
+- **Its own switch**: each part asks for its own, such as `Shown.weight.isOn`, and not the whole
+  page for one. That includes what VoiceOver says and a reason that names it.
+- **Not used either**: what is off is not asked for, not read from Health, not learned from, not
+  part of any advice and not sent to the watch.
+- **While it is open**: a switch can be turned on the other device, so a page or tab that goes
+  leaves the person somewhere that is still there.
+- **On again**: what was chosen comes back, and is read again.
+- **Look at it off**: open it with `-weight NO` and so on, not only with everything on.
+
+Without weight the food plan can only keep the weight, since losing or gaining
+has to be followed on the scale. Without food, the tab for food becomes Weight. A plan that was made for losing or gaining does the same until
+weight is on again, and then it comes back as it was.
+
+## The first launch
+
+The phone opens on what the app is for, in its own colour. It asks for nothing, so it is not counted.
+Three pages follow. The first asks for the goal and the place. The second has a switch for food, weight,
+sleep and pulse, and the body, each with what goes when it is off. The third is the session, which
+changes at once with sessions a week, the longest session and what comes first. Everything is chosen
+already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The watch opens
+at a session that is ready to start. The rest is explained where it is first used. What is on but not
+begun takes no room: "Eat next" waits for a food plan or the first logged food, and the 7 days on Today
+have a row for food, sleep and steps once something is known about them.
+
+`-new YES` shows it again, and saves no training or food. `-step 0` opens the goal, `-step 1` what is shown, `-step 2` the
+session and `-step 3` what comes first, with `-goal strength` or `-place home` chosen, and
+`-press start`, `later` or `skip` leaves it from there. `-tab today`, `-session`, `-sets 1` and
+`-rest YES` go past it, to the app, the first set and the first rest.
+
+| Where             | What only a new person sees                 | Until                               |
+| ----------------- | ------------------------------------------- | ----------------------------------- |
+| Today, phone      | The assumed goal, if the welcome is skipped | A goal is chosen or training begins |
+| Today, watch      | The assumed goal, in place of how rested    | The same                            |
+| Food plan, phone  | Calories and nutrients, on or off           | The first food plan                 |
+| Reps left, both   | What the number means                       | The first answer                    |
+| First set, watch  | Health and motion, asked for by the system  | The permissions are answered        |
+| First rest, phone | What the notification is for                | The permission is answered          |
+
+A change to one of these places, a new permission or a new default is not done before it
+has been seen with `-new YES` on both devices:
+
+- Start works without choosing anything first, and Skip leads to a session that is ready
+- Something new that changes the plan has its page in the welcome, or a default that needs none
+- A permission is asked for where it is used, never at launch
+- No made-up figure looks like the person's own
+- Nothing is explained twice, or after it has been used
+
+Food has `-tab food -show today|week|iron|days|day|plate`, and
+`-tab food -add YES -search salmon -show amount|servings|nutrients|nutrient|correct|picker`,
+or `-show dish` for a saved meal.
+
+A finished session is shared as a picture. `-sets 9 -session YES -ending YES -sharing YES` opens it.
+So are progress in an exercise, with `-tab training -exercise barbell-bench-press -sharing YES`, and a
+month, with `-tab training -show sessions -sharing YES`.
+
+## The pages
+
+- **Today**: the next session, what to eat next, the last 7 days and what goes together
+- **Training**: the goal, the sessions, strength, steps and cardio
+- **Food**: what was eaten, the food plan and weight
+- **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
+  does something new for each visit, dressed for the place, the time, the season and the weather.
+  Most of it is calm, a few things are rare, and Z's rise only when it sleeps. A tap stands it up
+  without clothes
+
+Training comes first, and food and recovery support it. They are never added up to one score.
+
+## What is where
+
+- `core/`: how training is decided, without any page. `xcrun swift test` there
+- `phone/`: the app for iPhone, with everything in it
+- `watch/training/`: the app for the watch, with what is left to eat in `Food.swift`
+- `widget-data/`, `widgets/`, `widgets-place/`: the shared snapshot, widgets, control and Live
+  Activity. `xcrun swift test` in `products/stabel` tests the snapshot rules. The snapshot cannot
+  be read while iPhone is locked, so a widget plans a week ahead each time it reads. A later day
+  drops what belonged to the day it was saved
+- `reps/`: the network that counts repetitions, and how it is made
+- `shared/`: the 3D body, how it moves and the icons
+- `brand/`: the colours and the logo, written by `pnpm generate:tokens`
+- `library/`: the exercises, and how they are merged
+- `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
+  pictures in `stills/` and `moves/`. `body/pictures.sh` takes the ones `moves/` is missing,
+  a small one of each movement for the lists. `body/film.sh` films them. `shared/Theatre.swift` is its light and camera, for the apps
+  and the pictures alike, and `shared/Space.swift` is the empty room and its light
+
+## Release
+
+`Stabel.xcodeproj` builds everything. A folder is a part of the app, so a new Swift file needs no
+change there. The project goes to
+the App Store as one app: Stabel, for iPhone with the watch app inside it. Its icon is
+`watch/icons/AppIcon.icon`, for both.
+
+```sh
+products/stabel/release.sh check
+```
+
+It builds without signing and says what App Store review would stop. Signing and uploading happen
+only on GitHub, in `.github/workflows/stabel.yml`, because the key is in the secrets there:
+
+```sh
+gh workflow run stabel.yml -f to=testflight
+```
+
+`testflight` sends a build that only the team can install, also while the listing is unfinished.
+`store` sends one that can be submitted, and stops at whatever `check` finds. `setup` tries the key
+and registers the identifiers in the Xcode project with Apple, which the uploads do too, so a new
+extension needs nothing by hand. `archive` builds
+without uploading, to test the workflow. A run costs macOS minutes, so it is only started by hand.
+
+- `store/testflight.md`: what has to exist before the first upload, and how it gets to the iPhone
+  and the watch
+- `store/listing.md`: the texts on the product page
+- `store/answers.md`: privacy, age rating, notes for review, and where each of Apple's rules is met
+- `store/privacy.md`: the privacy policy. The app shows the same file
+- `store/pricing.md`: how the app earns, and what a tip jar needs
+
+Change `privacy.md` and `answers.md` together with anything that reads new data or sends
+something.
+
+## The watch face
+
+`watch/face` has three complications, each as a circle, in a corner, as a line or in a rectangle:
+
+- Stabel shows the logo, and opens the session for today or the one that is going on.
+- Training shows the next set with its weight, and opens the same.
+- Recovery counts the muscles that are recovering, and opens the muscle list.
+
+None of them starts a session, since a tap there may be a mistake. The watch app writes what Training and
+Recovery show to the app group, and the watch face only reads it there.
+
+## How repetitions are counted
+
+The watch counts from how the wrist moves. `core/Sources/Training/RepCounter.swift` does it on
+the watch. Of the movement, a set keeps only the count (`Felt.swift`). The movement itself is not
+kept or sent, and nothing is said about form.
+
+- A small network says when repetitions are being done, since walking and picking up a weight
+  look like repetitions too. Within that time the tops of the movement are counted
+- The number is live, with a watch beside "reps". Turning the crown on it wins for that set
+- A pause of up to 8 seconds is within the set. That is chosen from the recordings
+- Short repetitions count like the others
+- The iPhone is told the weight and the count (`NextSet.swift`), so a set that is logged there gets
+  them too. A number that was changed on the iPhone stays
+- A press that logs without the set being seen goes through `Store.press()` on the iPhone. When
+  the watch app is running with a session, the watch carries it out and answers with what it did,
+  so it is done once. When it has no session, the iPhone does it. When a watch with the app cannot
+  be reached, nothing is logged, and the answer says whether it last said that it is training
+
+Where it cannot count, the planned number stays, as before:
+
+- The hands are still or on the frame, as in pull-ups, leg press and leg curls.
+  `Exercise.movesWrist` has the list
+- Lunges and one leg at a time. The number is for each side, and the watch feels both legs
+- The screen went to sleep during the set, and Health was not allowed. Only a workout may go on with
+  the wrist down, so `watch/training/Awake.swift` starts one for the session. It is saved in Health
+  with heart rate and energy, unless no set was logged. With sleep and pulse off when the session
+  starts, heart rate is left out, but the watch still measures it and keeps it in Health. It may end a
+  workout in Apple's own app
+- Another app started a workout during the session, which ends this one. What was done until then is
+  saved in Health, the sets stay in the log, and the watch says so. It does not start a new one for
+  that session, since that would end the other app's
+
+`Awake.shared.follow()` makes the workout match the log: it starts, goes on or ends. Whatever starts a
+session calls it after `Store.shared.start()`. It answers false when no workout is running, as when
+Health was not allowed. After a crash it goes on with the workout that was running.
+
+### What it learns
+
+When the number is changed, the difference from the count is kept with the set. When the last three
+counted sets of an exercise were wrong in the same direction, the smallest of those differences is
+added to the next count. More than 3 is not used, since that set was not felt well.
+
+The network itself does not change. Training its last layer on a person's own sets was tried on the
+recordings, and made it worse: from 83 % within one to between 72 and 78 %. The rule above has
+only been tried in a simulation. A watch that is always 2 off went from 19 to 57 % within one there,
+and one with nothing to learn stayed at 82 %.
+
+### How good it is
+
+Measured with `reps/check.swift` on people the network was not trained on, 1,137 sets:
+
+| Off by    | Sets |
+| --------- | ---- |
+| Nothing   | 50 % |
+| 1 at most | 82 % |
+| 2 at most | 87 % |
+
+Within one it is right in 89 to 96 % of the sets of curls, 82 % of shoulder presses and 77 % of
+chest presses. In 1,797 minutes of something else it counted fewer than 4 in 73 % of them.
+
+The recordings were made with a sensor on the right arm. It has not been tried on a watch, or on
+the left wrist, so the figures there are not known.
+
+### Making the network again
+
+The recordings are `exercise_data.50.0000_multionly.mat` from
+[Microsoft's Exercise Recognition from Wearable Sensors](https://github.com/microsoft/Exercise-Recognition-from-Wearable-Sensors),
+94 people, under the licence in `reps/LICENSE`. `reps/set.bin` is a set from them, for the tests.
+`steps.py` reads them, `train.swift` makes `network.bin` in about a minute on the GPU of a Mac,
+and `check.swift` measures. Each says at the top how it is run.
+
+## How training is decided
+
+Nothing is guessed by a language model. All of it is in `core/`, and the numbers there
+are chosen by us from common practice, not measured on anyone:
+
+- The weight goes up when every set reaches the top of its range with reps left
+- When it is not recorded how many repetitions were left, it stays unknown and is never guessed,
+  also not from how fast they were. Then only the repetitions done count: the weight goes up a
+  step when every set reaches the top of the range, down a step when all are under it, and
+  otherwise the next time is one repetition more. During a session it only changes when a set is
+  two or more outside the range. The change over time is then measured by repetitions done for
+  every session compared, so that a missing answer does not look like less strength
+- Without a weight the repetitions go up instead, and strength is followed in repetitions. With
+  a weight added, the body counts as 70 kg for everyone, so losing weight does not look like
+  losing strength
+- The first weight of an exercise is a careful guess, and the first session corrects it
+- After three weeks without progress the app asks whether to swap an exercise, one at a
+  time. A new best counts when it is more than 0.5 % over the last one that counted, so small
+  steps add up. Nothing is swapped without a yes, and after a no it waits six weeks
+- A week is made easier when most exercises get weaker
+- Pain lowers the weight, or leaves the exercise out, for seven days
+
+Except for the swap and what "Optimize to goal" does, the app does this by itself. It always says why, and
+every change can be undone.
+
+### The goal
+
+One main goal, size, strength or power, with flexibility and balance as additions to any of them.
+Balance is offered from 65, and to those whose age is not known.
+A new goal starts with the next session. One button, "Optimize to goal", makes every change
+the goal, the priorities and the length need. What changes can be read before it is pressed,
+and all of it can be undone at once.
+
+| Goal        | What the plan does                                              | From                                                                                                    |
+| ----------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Size        | About ten sets or more a week for a muscle, light or heavy      | [ACSM 2026](https://doi.org/10.1249/mss.0000000000003897)                                               |
+| Strength    | 3 to 5 heavy repetitions, first in the session, two days a week | ACSM 2026 and [Pelland 2025](https://doi.org/10.1007/s40279-025-02344-w)                                |
+| Power       | 3 fast repetitions, far below the heaviest weight               | ACSM 2026                                                                                               |
+| Balance     | A minute on each leg after the session                          | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955), three days a week from 65    |
+| Flexibility | Holds of 60 seconds after the session                           | [Ingram 2024](https://doi.org/10.1007/s40279-024-02143-9), about half of the most that is known to help |
+
+A muscle that helps counts as half a set, as in Pelland. There is no goal for endurance,
+because ACSM found too few comparisons to build one on.
+
+### The muscles that come first
+
+Any of ten muscles can come before the others: chest, shoulders, biceps, triceps, back, abs,
+quads, hamstrings, glutes and calves. Chest, biceps and triceps do until something else is
+chosen. These ten are the ones the plans train directly. The library can also be opened for
+forearms, traps, lower back, obliques and inner thighs.
+
+- `Fit.swift` tries other sessions for the muscles that were chosen, and moves sets to them
+  within a session. Heavy sets, fast sets and stretches are never moved
+- What comes first never gets fewer sets than the usual week gives it in the same time
+- A muscle that already gets about what helps changes little, as chest and arms do for size
+
+### The number of sessions
+
+Two to five sessions a week are chosen with the goal, and five are there to begin with. Growth
+follows the sets in a week and not how many days they are spread over
+([Schoenfeld 2019](https://doi.org/10.1080/02640414.2018.1555906)), so with fewer sessions each
+of them trains the whole body or half of it. Every muscle is trained twice a week and gets four
+sets or more. Two sessions give fewer sets in all than five, and "Your week" shows how many.
+
+### The length of a session
+
+The wanted length is chosen with the goal, from 30 to 90 minutes and 60 to begin with.
+`Fit.swift` finds what to change, the page shows it, and nothing changes before it is
+accepted. What was accepted is stored, so a plan never changes by itself later.
+
+- Growth follows the square root of the sets in a week (Pelland 2025), so what is lost for
+  each minute saved can be calculated. The least costly change is made first
+- No muscle goes below four sets a week, or gets more than 18 because there is time left
+- The first exercise in a session, all fast sets and three heavy sets always stay. When that
+  takes longer than wanted, the page says how short it gets
+
+That what comes first counts three times, that a lost set for another muscle has a small price
+of its own, and that a stretch weighs the same as a set, are our own judgement and are not
+measured. How long a session takes is an estimate too.
+
+### Which exercise can stand in for another
+
+`Swap.swift` compares what is known of two exercises: muscles, movement, equipment,
+joints, load on the back, length of the muscle and level. The method is
+[Gower's similarity](https://doi.org/10.2307/2528823), where an unknown is left out and
+not counted as different. How much each trait counts is our own judgement and is not
+measured.
+
+## The exercises
+
+`library/exercises.json` is three open sources merged to one library, where an
+exercise is there once with its other names. `node library/build.mjs` rebuilds
+it and says how many there are. It fails on a word it does not know, so
+`library/words.mjs` is where a new muscle, equipment or spelling is added.
+
+- [MoveKit](https://movekit.com): names, muscles and equipment. CC BY 4.0
+- [free-exercise-db](https://github.com/yuhonas/free-exercise-db): instructions.
+  Public domain
+- [wger](https://wger.de): more exercise names, muscles, equipment and links, and
+  instructions where the source text is CC0. Other wger data remains attributed
+  to its source
+
+Track instruction licences and provenance through the whole build:
+
+- `library/short.json` stores instructions by source id. `own/` marks text
+  written from the exercise itself; the source link still identifies the exercise.
+- `library/build.mjs` admits only CC0 wger instructions. Keep the licence gate
+  in the builder so fresh-source rebuilds cannot restore excluded text, and keep
+  source and licence metadata in `howFrom` for included source text.
+- Keep wger credited on the Sources page for its names, muscles, equipment and
+  links, even when its non-CC0 instructions are excluded. Keep Store statements
+  aligned with the instruction text actually included.
+
+Instructions are two to four short points. Other source texts were shortened
+from their source by a language model and checked for length and figures, not by
+anyone who teaches lifting. `null` marks an instruction withheld; `UNSAFE` holds
+back texts that ask for a loaded bar against the neck, and `TRAINS` corrects a
+source that names the wrong muscle.
+
+An `own/` entry set to `null` holds back instructions. The following names do
+not identify a single technique clearly enough:
+
+- Abdominal stabilization
+- Abdominals stretch variation four
+- Abdominals stretch variation one
+- Abdominals stretch variation three
+- Abdominals stretch variation two
+- Adductor / groin stretch
+- Adductor slide (slider adduction test)
+- Alternate walking
+- Anti-gravity press
+- Approach jump
+- Arm and neck stretch
+- Arm raises (T/Y/i)
+- Band d2 flexion
+- Banded shoulder drills
+- Barbell silverback shrug
+- Barbell triceps extension
+- Bear walk 2
+- Bench dips on floor
+- Bent high pulls
+- Bizeps curls trifecta
+- Black widow knee slides
+- Blaze
+- Bodyweight biceps curl
+- Braced squat
+- Butterfly narrow grip
+- Butterfly Superman
+- Cable back pressure
+- Cable kickback
+- Cable press around
+- Cable side pressure
+- Cable tri extension, internal rotation
+- Cable triceps press
+- Cat plank
+- Core rotation
+- Crossbody hamstring stretch
+- Curl, with shoulder elevated
+- Decline push-up depth jump
+- Delt stretch
+- Drag pushdown
+- Dragon squat
+- Drop curl
+- Dumbbell frog press
+- Dumbbell shoulder rotations
+- Dumbbell Superman
+- Dumbbell upper chest variation
+- Dynamic planche
+- Dynamic side hold
+- Elephant walks
+- External rotation stretch
+- Front pull narrow
+- Front pull wide
+- Front raise and pullover
+- Full sit outs
+- Glute drive
+- Hamstring chokes
+- Hamstring kicks
+- Hercules pillars
+- High row
+- High-cable lateral raise
+- Hip hinge
+- Horizontal shoulder flexion stretch
+- Horizontal traction isometry
+- Incline bench pulldown
+- Incline shoulder press up
+- Incline static hold
+- Inverted lat pulldown
+- Iron cross
+- Kettlebell assisted Bulgarian split squat
+- Kong curl
+- Kreis press dumbbell
+- Lat pull dumbbell
+- Lateral push off
+- Lateral walk
+- Leg and hip stretch
+- Leg raise
+- Leg raises, standing
+- Leg swings
+- Leg wheel
+- Levitation crunch
+- Lunge sprint
+- Lying dumbbell curls
+- Machine goblet sissy squat
+- Mb throw
+- Medicine ball booklet crunch
+- Mentzer pulldown
+- Modified pulldown
+- Negative crunches
+- Omni cable cross-over
+- Overhead press isometric
+- Preacher curl, externally rotated
+- Preacher curl, internally rotated
+- Pullback
+- Quadratus lumborum stretch
+- Reach ups
+- Rocking triceps pushdown
+- Rope pullover/row
+- Rotator cuff endurance test (internal rotation, resistance band)
+- Row
+- Scissors
+- Seated corkscrew
+- Seated W curl
+- Shoulder raise (dumbbell)
+- Shoulder width three-point push-up
+- Side straight-arm pulldown (cable)
+- Single-arm cable fly
+- Single-leg side glute press
+- Sit-up elbow thrust
+- Skipping, standard
+- Splinter sit-ups
+- Standing wall shoulder opening stretch
+- Supine press
+- Suspended crossess
+- Suspension clock press
+- Suspension inverted biceps curl
+- Suspension inverted shoulder press
+- Suspension power pull
+- Suspension resisted rotation
+- Suspension shoulder scarecrow
+- Suspension split fly
+- Suspension sprinter start
+- Toe taps
+- Toe touch
+- Towel Superman
+- Trap press
+- Triceps extensions on cable
+- Triceps extensions on cable with bar
+- TRX gorilla biceps curl
+- TRX obliques
+- Tyson push-ups
+- Upper back
+- Upper external oblique
+- W-raise
+- Walking bridge
+- Wall drills
+- Wall-hold rotation
+
+Barbell guillotine bench press and Neck press are also withheld because their
+source instructions put a loaded bar at the neck.
+
+Exercises are the same when their names are, when a source says so, or when
+`JOINED` does. Different resistance is always another exercise. One where no
+source names a muscle is left out. A rebuild reads the checked-in
+`exercises.json` to retain existing IDs and source order. It stops if an existing
+exercise disappears, splits or joins another, rather than changing the IDs used
+by workout logs.
+
+`library/moves.mjs` ties an exercise to its movement, 1,390 of 1,850. Rules read the name and
+the equipment, `EXACT` and `SHOWS` name the ones the rules cannot. Exercises that are done the
+same way share one. A movement that `body/fit.sh` stops is not used, and `library/checked.json`
+has the result. An exercise without a movement shows its muscles, never one that is nearly right.
+
+`library/facts.mjs` adds what the sources do not say: the movement, the joints that
+bend, how much is asked of the back, how well the body is supported, and whether the
+muscle works long or short. These are rules written by hand from the name and the
+equipment, not measured. Filters and swaps are built on them. An exercise with an
+unknown trait is never said to be easy on anything.
+
+## The food
+
+The plan starts at resting energy from weight, height, age and sex
+([Mifflin and others](https://doi.org/10.1093/ajcn/51.2.241)) and activity
+([National Academies](https://doi.org/10.17226/26818)). Such a formula
+[misses by a lot for one person](https://doi.org/10.1038/s41598-024-66767-7), so once there
+are enough whole days of food and enough weighings, the app works out what is really burned
+and moves the plan towards it. It changes the plan by itself, says why under Changes, and
+each change can be undone.
+
+Before a target, a limit or a piece of advice about training, food, sleep, steps or weight is
+added, changed, moved or reworded: find the newest systematic review or guideline, and check
+that it has not been corrected or withdrawn. Note who it studied and how sure it is, and use it
+only for what it measured. The source for steps is about health, so steps are not advice about
+energy. Say what is our own judgement. Give no advice where the source does not hold, such as
+for someone under 18, pregnant or ill, or with an eating disorder. Put the source here and in
+the app, and test the limit.
+
+| What          | Rule                                                                 | From                                                                                                                       |
+| ------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Losing weight | Half a percent a week, at most 500 kcal under a day                  | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                       |
+| Protein       | 1.6 g for each kilo a day, 2.0 when losing                           | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [a review from 2026](https://doi.org/10.1016/j.ajcnut.2026.101542) |
+| Fibre         | 25 to 35 g a day                                                     | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                        |
+| Steps         | Up to 7 000 a day, 8 500 when losing                                 | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
+| Water         | 2 L a day for men, 1.6 L for women, 0.5 L more for each hour trained | [EFSA](https://doi.org/10.2903/j.efsa.2010.1459), [ACSM](https://doi.org/10.1249/mss.0b013e31802ca597)                     |
+| Sleep         | Advice under 7 hours                                                 | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
+| Bedtime       | Advice when it moves more than 90 minutes                            | [Huang and others](https://doi.org/10.1016/j.jacc.2019.12.054)                                                             |
+| Cardio        | Up to 150 easy minutes a week, a hard one counts twice               | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955)                                                  |
+| Strength      | Advice under 2 sessions a week                                       | [American College of Sports Medicine](https://doi.org/10.1249/mss.0000000000003897)                                        |
+
+The targets are under Goal, Targets. Another training goal moves the food between keeping and
+gaining weight, shown first and possible to undo, and never begins or ends losing weight. Energy is
+learned from the food and the weight. Steps start a little over what was walked in the two weeks
+before this one, as in [Adams and others](https://doi.org/10.1371/journal.pone.0082901), and cardio
+20 % over the three weeks before. How fast they grow is a judgement, not a finding. Protein, water,
+steps, cardio and sleep do not depend on the training goal, since no study here ties them to one.
+
+Bedtime is a standard deviation over 14 days, and the study shows what goes together, not a cause.
+Cardio is what was recorded as a workout in any app, apart from strength and calm sessions. A
+brisk walk that was not recorded is unknown, so the app advises on cardio only when some was
+recorded in the last four weeks. Hard is 6 METs or more. Without METs a run is hard and the rest
+is easy. Someone under 18, or who answered yes about pregnancy, breastfeeding or eating disorders,
+gets no advice to move more.
+
+What the weight says counts by how sure it is, since weight
+[goes up and down through the week](https://doi.org/10.1371/journal.pone.0232152). The plan
+changes only for a difference that chance gives less than one time in twenty. When much less food
+is written down than the weight says, which is
+[common](https://doi.org/10.3389/fendo.2019.00850), the app asks for all of it and the plan
+stays as it is.
+
+A plan for losing weight never goes under resting energy and what
+[training takes](https://doi.org/10.1016/j.jshs.2023.10.010), as
+[too little energy](https://doi.org/10.1136/bjsports-2023-106994) does harm. No plan aims under a
+BMI of 18.5, or under [23 for losing from 65 years](https://doi.org/10.3945/ajcn.113.068122).
+Before the first plan for losing weight the app asks about pregnancy, breastfeeding and eating
+disorders. With a yes there is no such plan, and calories are hidden. The answer is in
+`care.json`, which is left out of the backup. Plans are for adults only. How many days are enough, how much may change at once and the exact limits are our own
+judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.swift` and
+`Diary.swift`, and is not medical advice.
+
+- [Matvaretabellen](https://www.matvaretabellen.no), Norwegian Food Safety Authority:
+  2 118 foods in `library/foods.json`. CC BY 4.0, shortened. The phone asks for a newer
+  table once a month, on Wi-Fi, and downloads it only when it has changed.
+  `library/foods/main.swift` makes the copy in the app.
+- [Open Food Facts](https://world.openfoodfacts.org): products by barcode, shown for
+  correction before they are used. Open Database License.
+
+New food can read a nutrition label with the phone's camera. The text is read on the device;
+the image and recognized text are not kept or sent. Values are shown for review and only fill
+empty fields. Reading a label with a real camera has not yet been checked.
+
+A name selected on a package can also be used to search foods already on the phone. No image or
+text is sent for this search. The selected text can be edited, or saved as the name of a new food.
+
+What is logged keeps its own figures, so a newer table never changes an old day. Everything
+logged can be changed afterwards: the food, the amount, the time and the figures. A correction
+changes earlier meals too, unless that is turned off.
+
+- **Unknown time**: choose morning, midday, evening or unknown. The meal still counts for its day,
+  but not as a known time in suggestions or the time since eating before training. Health and other
+  apps show an approximate time as though it were exact.
+- **Servings**: each food can have its own, such as a bowl. Its amount is then counted in it.
+- **Saved meals**: found under Add food, logged with one tap, and opened to change what is in
+  them or how much to log. They are on the phone only, not on the watch.
+- **Log again**: open an earlier meal to review its foods, amounts and a new time before logging it
+  again. The earlier meal stays unchanged.
+- **Nutrients**: 29 besides energy and macros, for a food, a meal, a day or a week, against the
+  [Norwegian reference values](https://www.helsedirektoratet.no/rapporter/referanseverdier-for-energi-og-naeringsstoffer).
+  A sum says "at least" when a food says nothing about it. What there was least of is
+  only named from four whole days, with 90 % of the food known and under 90 % of the
+  recommended. Those limits are our own judgement.
+- **Much of it**: foods with most of a nutrient in one helping. Never raw meat or fish, and never
+  liver, which has more vitamin A in a helping than is safe in a day.
+- **Icons and names**: `library/kinds.json` gives each food a kind, with other names for it and
+  an icon. Search uses it, in English and Norwegian.
+
+## Patterns
+
+`core/Sources/Training/Findings.swift` learns, on the phone, how sleep, carbohydrate the day
+before, energy the week before and hours since the last meal go together with how strong a
+session was. It is a Bayesian regression that starts at no effect. It speaks from 20 sessions,
+when it is 99 % sure, when the direction agrees with research, and when it predicted later
+sessions better than no model. It shows what goes together, not what causes it, and never
+changes the plan.
+
+## Apple Health
+
+The code is in `shared/Health.swift`. It reads weight, height, birth date, sex, steps,
+workouts, VO₂ max, sleep, pulse and heart rate variability, and writes food and weight. The watch gets
+what is left to eat from the phone, and does not read food from Health. Each kind is asked for where it is first
+used, and what is turned off under Shown is neither asked for nor read.
+
+What is read from Health is not written to a file that a backup takes to iCloud, as Apple's rule 5.1.3
+does not allow it. `Diary.kept` leaves out the weights, height, birth date and sex from there, and
+they are read again. What was typed in is kept. `Person.origins` tells the two apart. A file from
+before it was there does not say, so a fact that is the same in Health is counted as read from there.
+
+Pain is left out too. `LogFiles` keeps it in `NotInBackup/pain.json`, and moves what an older
+`training.json` had there. The folder the watch and the phone send from is left out as well, since
+what is sent holds pain. Pain does not follow to a new phone through a backup.
+
+A log that cannot be opened is not a broken one. iPhone and Apple Watch lock the files from a restart
+until the first unlock, and the app may be started before that. `Store.isUnread` is then true: nothing
+is saved, sent or merged, and no session is ended, until the log is read. What comes from the other
+device waits in `NotInBackup/Inbox`, and is removed only after it is merged and saved. Only a file that
+opens but holds something else is put aside.
+
+It has not been tried with real health data, and neither has sending from a real phone to
+a real watch, or the barcode scanner with a real camera.
+
+## The body
+
+The mesh, skeleton and weights in `body/source/` come from
+[MakeHuman](https://github.com/makehumancommunity/makehuman) and are CC0.
+`bake.mjs` makes every muscle larger than in the source. The
+muscle map and the movements are made here. The
+head has no face on purpose: the body shows a movement, not a person. The bar is
+loaded with the plates the chosen weight needs, and a machine lifts that much of its
+stack. Free weights are in `shared/Moves.swift`, machines and cables in
+`shared/MachineMoves.swift`, built from the parts in `shared/Machine.swift`. The rest are made
+from patterns in `shared/Patterns*.swift`, where a few words such as `row bent dumbbells` say
+the position, the equipment and the path. Each movement
+names the sides that show good technique, and the camera moves to the next one while
+the body rests between two repetitions.
+
+`bash body/fit.sh` measures every point of the skin against every piece of equipment, all
+the way through each movement. It fails when something goes through the body, when a hand
+misses or slides along what it holds, or when a pad, a foot or a carried bar does not
+touch. It also fails when a hand or a forearm goes into the trunk, a leg or the other
+arm, when one leg goes into the other, when what is held meets the machine, and when a
+carried bar rolls along the body. `run.sh` and `bake.sh` stop when it fails. Skin may
+give way by a few millimetres, and by more under a pad or a heavy bar; the limits are at
+the top of `body/fit.swift`, and are wider for a movement made from a pattern.
+`bash body/fit.sh -library` measures every movement the library asks for. It cannot say whether
+a position is the right one for the exercise, so look at a new movement before it is used. It does not measure an upper arm against the trunk, or
+parts that fold against each other, such as a thigh and the belly. Fingers close around `Grip.radius`, so everything held has that
+thickness.
+
+Plates and dumbbell heads that are in the way of the camera open from the middle until
+only the edge is left, on both sides, and close again when the camera moves on.
+
+The movements have not been checked
+by anyone who teaches lifting, so do not learn technique from them yet.
+
+`bash body/film.sh "Squat" "Bench press"` films movements and the change between them, without
+a simulator. It writes `body/build/film.mp4`, and `body/build/film.png` with a row of frames for
+each. Look at the first frame of a row too: a colour that disappears at once is only seen there.
+
+`bash body/fit.sh -changes` measures the way between two movements, and fails when an arm or a leg
+goes through the body. Run it after a change to how the body moves in `shared/Theatre.swift`. It
+takes about four minutes on every core, so `run.sh` does not. It then measures again without the
+arms opening, and fails if that finds nothing, since the check itself is broken then.
+It covers every pair of the movements written out and seven made from patterns, not the whole
+library. Going between a squat and every movement in the library, 15 of 1698 changes still
+fail, the worst by about six centimetres (`stretch hamstring`). It does not measure the equipment on
+the way, an upper arm against the trunk, or feet that slide.
+
+### Adding a movement
+
+1. Write the pattern in `shared/Patterns*.swift`, and tie exercises to it in `library/moves.mjs`.
+   A key written twice there drops the first one without a word; `pnpm lint` finds it.
+2. Run `bash body/fit.sh -library`. When a movement fails, fix it or drop it. Do not widen the
+   limits to let it through.
+3. Run `node library/build.mjs`, which gives the exercises the movements that passed.
+4. Run `bash body/pictures.sh`. It takes only missing pictures, so delete the old one in `moves/`
+   first when a movement has changed.
+5. Look at every new picture beside the exercise's text. The check has passed a stair climber
+   on pedals and a long jump that was a small hop. Leave an exercise without a movement when it
+   is only nearly right.
+6. Update the count under "The exercises".

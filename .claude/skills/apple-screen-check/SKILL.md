@@ -9,7 +9,7 @@ A screen that looks right at normal size in light mode says little about the res
 found here were at the largest text, in dark mode or below the first screenful.
 
 The turns, the shared devices and `-example YES` are explained in `CLAUDE.md`, "Simulators are
-shared". The scripts are for Progress. Another product needs its own paths in `shots.sh`.
+shared". The scripts are for Stabel. Another product needs its own paths in `shots.sh`.
 
 ## 1. Read what Apple says now
 
@@ -19,14 +19,14 @@ python3 .claude/skills/apple-screen-check/scripts/hig.py charts typography
 
 The names are those in the address of each HIG page. The pages are drawn by JavaScript, so
 fetching them the usual way gives nothing. Quote the page, and say so when an answer is your own
-judgement. In Progress the owner's exceptions in `taste/references/progress.md` win over the HIG.
+judgement. In Stabel the owner's exceptions in `taste/references/stabel.md` win over the HIG.
 
 ## 2. Take the pictures
 
-Build first, from `products/progress`:
+Build first, from `products/stabel`:
 
 ```sh
-xcodebuild -project Progress.xcodeproj -scheme Progress -configuration Debug \
+xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build/xcode -quiet build
 ```
 
@@ -39,7 +39,7 @@ For the watch: `-scheme Training` and `generic/platform=watchOS Simulator`. Then
 
 It takes the turn, installs, takes the pictures, joins them in one sheet, puts light or dark back
 and gives up the turn, also when it fails. The options after the file are those in the README of
-Progress. `WAIT=15` before the command waits longer than 8 seconds on the phone and 12 on the
+Stabel. `WAIT=15` before the command waits longer than 8 seconds on the phone and 12 on the
 watch.
 
 - **See the whole page.** `-end YES` shows the bottom and `-end 0.5` the middle, in a `List` or

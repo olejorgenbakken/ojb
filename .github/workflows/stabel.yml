@@ -1,0 +1,61 @@
+# Builds Stabel, and signs and uploads it when asked. Only by hand, since macOS minutes cost.
+name: Stabel release
+
+on:
+  workflow_dispatch:
+    inputs:
+      to:
+        description: Where the build goes
+        type: choice
+        default: testflight
+        options:
+          - setup
+          - testflight
+          - store
+          - archive
+
+permissions:
+  contents: read
+
+concurrency: stabel
+
+jobs:
+  # On Linux, which costs a tenth, so that a missing step stops before the build.
+  register:
+    if: inputs.to != 'archive'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Register the identifiers
+        run: node scripts/register-stabel.mjs
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+
+  release:
+    needs: register
+    if: ${{ !cancelled() && (inputs.to == 'archive' || (inputs.to != 'setup' && needs.register.result == 'success')) }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build without signing
+        if: inputs.to == 'archive'
+        run: products/stabel/release.sh archive
+      - name: Build, sign and upload
+        if: inputs.to != 'archive'
+        run: products/stabel/release.sh "$TO"
+        env:
+          TO: ${{ inputs.to }}
+          APPLE_TEAM_ID: 23JFSYA236
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}

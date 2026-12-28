@@ -1,6 +1,6 @@
 ---
 name: store-truth
-description: Keeps what Progress (Stabel on the App Store) says about data true. Use when a change in products/progress adds, removes or moves anything the app reads, saves, shares or asks permission for - Health, HealthKit types, camera, location, motion, notifications, a new file or saved field, a network request, what iPhone and Apple Watch send each other - or adds content from others, a target, an entitlement or a background mode, or renames a tab or page that the notes for review name. Load it while building the feature, not only when editing store/.
+description: Keeps what Stabel says about data true. Use when a change in products/stabel adds, removes or moves anything the app reads, saves, shares or asks permission for - Health, HealthKit types, camera, location, motion, notifications, a new file or saved field, a network request, what iPhone and Apple Watch send each other - or adds content from others, a target, an entitlement or a background mode, or renames a tab or page that the notes for review name. Load it while building the feature, not only when editing store/.
 ---
 
 # Store truth
@@ -25,11 +25,11 @@ the change touches, answer:
 
 ## 2. Compare with each place that makes a claim
 
-All are in `products/progress`.
+All are in `products/stabel`.
 
 | Place                                                      | Claims                                                                          |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `UsageDescription` in `Progress.xcodeproj`                 | Why each permission is asked for, for each target, in Debug and Release         |
+| `UsageDescription` in `Stabel.xcodeproj`                   | Why each permission is asked for, for each target, in Debug and Release         |
 | `PrivacyInfo.xcprivacy`, one for each target that needs it | What is collected, and why some system APIs are used                            |
 | `store/privacy.md`, which the app shows                    | What is kept, read, saved and sent                                              |
 | `store/answers.md`                                         | App Privacy, age rating, content rights, notes for review with paths in the app |
@@ -56,7 +56,7 @@ The rules change. Read the current text at
 
 ## 4. Check
 
-`products/progress/release.sh check` builds without signing and finds empty fields, missing
+`products/stabel/release.sh check` builds without signing and finds empty fields, missing
 purpose strings and texts that are too long. It cannot tell that a text is false, so it does not
 replace steps 1 and 2.
 
