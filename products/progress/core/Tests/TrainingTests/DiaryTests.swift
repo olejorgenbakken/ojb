@@ -170,6 +170,29 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(label.protein == nil)
     #expect(label.sugars == nil)
   }
+  @Test func labelDoesNotAssumeATitledColumnOverridesAnotherBasis() {
+    for basis in ["per porsjon 30 g", "per 100 ml"] {
+      #expect(
+        FoodLabel.read([
+          ["Næringsinnhold per 100 g", basis], ["Fett", "3,8 g"],
+        ]) == nil)
+    }
+  }
+  @Test func labelRecognizesBilingualNutritionFacts() throws {
+    let label = try #require(
+      FoodLabel.read([
+        ["Nutrition Facts / Valeur nutritive", ""], ["", "per serving (30 g)"],
+        ["Carbohydrate", "20 g"], ["Fibre", "3 g"],
+      ]))
+    #expect(label.carbs == nil)
+  }
+  @Test func labelRejectsUnknownSublinesInMultilingualRows() throws {
+    for title in ["Fett / trans fat", "Fett / hvorav mettet"] {
+      let label = try #require(
+        FoodLabel.read([["", "per 100 g"], [title, "2 g"]]))
+      #expect(label.fat == nil)
+    }
+  }
   @Test func aDayThatIsNotWrittenDownIsUnknown() throws {
     var diary = Diary.example(until: now)
     let before = diary.average(at: now)

@@ -41,7 +41,8 @@ nonisolated struct FoodLabel: Sendable {
           "naeringsinnhold", "naeringsinformasjon", "naeringsdeklarasjon",
           "naeringsinnhold per 100 g"].contains(first)
       else { return [(Int, Int, Double, Bool)]() }
-      if first == "naeringsinnhold per 100 g", cells.count == 2 {
+      if first == "naeringsinnhold per 100 g" {
+        guard cells.count == 2, cells[1].isEmpty else { return [] }
         return [(row, 1, 1, false)]
       }
       return cells.enumerated().compactMap { column, cell -> (Int, Int, Double, Bool)? in
@@ -95,11 +96,15 @@ nonisolated struct FoodLabel: Sendable {
       group.map { ($0, group[0]) }
     })
     for row in rows.dropFirst(headerRow + 1) where row.count == rows[headerRow].count {
-      let found = Set(
-        row[0].split(separator: "/").compactMap {
-          aliases[String($0).trimmingCharacters(in: .whitespacesAndNewlines.union(
-            CharacterSet(charactersIn: "-–")))]
-        })
+      let parts = row[0].split(separator: "/").map {
+        String($0).trimmingCharacters(
+          in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "-–")))
+      }
+      let sublines = ["hvorav", "of which", "trans", "mettet", "mettede", "saturat"]
+      guard !parts.contains(where: { part in
+        aliases[part] == nil && sublines.contains(where: part.contains)
+      }) else { continue }
+      let found = Set(parts.compactMap { aliases[$0] })
       guard found.count == 1, let label = found.first else { continue }
       if values[label] != nil { duplicates.insert(label) }
       values[label] = row[column]
@@ -128,7 +133,9 @@ nonisolated struct FoodLabel: Sendable {
     let isUS = rows.joined().contains { $0 == "usa" || $0 == "united states" }
     if isUS, let totalCarbs, let fibre = label.fibre, fibre <= totalCarbs {
       label.carbs = totalCarbs - fibre
-    } else if totalCarbs == nil && !rows.joined().contains("nutrition facts") {
+    } else if totalCarbs == nil && !rows.joined().contains(where: {
+      $0.contains("nutrition facts")
+    }) {
       label.carbs = grams(["carbohydrate", "carbohydrates", "karbohydrat", "karbohydrater"])
     }
     label.salt = grams(["salt"])
