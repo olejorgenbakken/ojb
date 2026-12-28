@@ -469,8 +469,8 @@ it and says how many there are. It fails on a word it does not know, so
 `library/words.mjs` is where a new muscle, equipment or spelling is added.
 
 - [MoveKit](https://movekit.com): names, muscles and equipment. CC BY 4.0
-- [free-exercise-db](https://github.com/yuhonas/free-exercise-db): instructions.
-  Public domain
+- [free-exercise-db](https://github.com/yuhonas/free-exercise-db): names, muscles
+  and equipment. Public domain
 - [wger](https://wger.de): more exercise names, muscles, equipment and links, and
   instructions where the source text is CC0. Other wger data remains attributed
   to its source
@@ -479,18 +479,21 @@ Track instruction licences and provenance through the whole build:
 
 - `library/short.json` stores instructions by source id. `own/` marks text
   written from the exercise itself; the source link still identifies the exercise.
-- `library/build.mjs` admits only CC0 wger instructions. Keep the licence gate
-  in the builder so fresh-source rebuilds cannot restore excluded text, and keep
-  source and licence metadata in `howFrom` for included source text.
+- `library/build.mjs` admits only text marked `own/` and CC0 wger instructions, so
+  a rebuild cannot restore excluded text. The licence is that of the text, which in
+  wger is not always that of the exercise. Keep source and licence metadata in
+  `howFrom` for included source text.
+- free-exercise-db does not say where its instructions come from, so none of them
+  are used. The ones here were written by a language model from the name, muscles
+  and equipment alone, without seeing the old text.
 - Keep wger credited on the Sources page for its names, muscles, equipment and
   links, even when its non-CC0 instructions are excluded. Keep Store statements
   aligned with the instruction text actually included.
 
-Instructions are two to four short points. Other source texts were shortened
-from their source by a language model and checked for length and figures, not by
-anyone who teaches lifting. `null` marks an instruction withheld; `UNSAFE` holds
-back texts that ask for a loaded bar against the neck, and `TRAINS` corrects a
-source that names the wrong muscle.
+Instructions are two to four short points. The CC0 texts were shortened from their
+source by a language model. All were checked for length and figures, not by anyone
+who teaches lifting. `null` marks an instruction withheld, and `TRAINS`
+corrects a source that names the wrong muscle.
 
 An `own/` entry set to `null` holds back instructions. The following names do
 not identify a single technique clearly enough:
@@ -517,6 +520,7 @@ not identify a single technique clearly enough:
 - Bizeps curls trifecta
 - Black widow knee slides
 - Blaze
+- Body-up
 - Bodyweight biceps curl
 - Braced squat
 - Butterfly narrow grip
@@ -528,11 +532,13 @@ not identify a single technique clearly enough:
 - Cable tri extension, internal rotation
 - Cable triceps press
 - Cat plank
+- Chain handle extension
 - Core rotation
 - Crossbody hamstring stretch
 - Curl, with shoulder elevated
 - Decline push-up depth jump
 - Delt stretch
+- Depth jump leap
 - Drag pushdown
 - Dragon squat
 - Drop curl
@@ -543,7 +549,9 @@ not identify a single technique clearly enough:
 - Dynamic planche
 - Dynamic side hold
 - Elephant walks
+- Extended range single-arm kettlebell floor press
 - External rotation stretch
+- Flexor incline dumbbell curls
 - Front pull narrow
 - Front pull wide
 - Front raise and pullover
@@ -562,6 +570,7 @@ not identify a single technique clearly enough:
 - Incline static hold
 - Inverted lat pulldown
 - Iron cross
+- Iron crosses (stretch)
 - Kettlebell assisted Bulgarian split squat
 - Kong curl
 - Kreis press dumbbell
@@ -574,6 +583,8 @@ not identify a single technique clearly enough:
 - Leg swings
 - Leg wheel
 - Levitation crunch
+- Linear 3-part start technique
+- London bridges
 - Lunge sprint
 - Lying dumbbell curls
 - Machine goblet sissy squat
@@ -588,10 +599,13 @@ not identify a single technique clearly enough:
 - Preacher curl, internally rotated
 - Pullback
 - Quadratus lumborum stretch
+- Quick leap
 - Reach ups
 - Rocking triceps pushdown
+- Rocky pull-ups/pulldowns
 - Rope pullover/row
 - Rotator cuff endurance test (internal rotation, resistance band)
+- Round the world shoulder stretch
 - Row
 - Scissors
 - Seated corkscrew
@@ -599,11 +613,15 @@ not identify a single technique clearly enough:
 - Shoulder raise (dumbbell)
 - Shoulder width three-point push-up
 - Side straight-arm pulldown (cable)
+- Single dumbbell raise
 - Single-arm cable fly
+- Single-arm kettlebell para press
+- Single-cone sprint drill
 - Single-leg side glute press
 - Sit-up elbow thrust
 - Skipping, standard
 - Splinter sit-ups
+- Squat with plate movers
 - Standing wall shoulder opening stretch
 - Supine press
 - Suspended crossess
@@ -630,9 +648,12 @@ not identify a single technique clearly enough:
 - Walking bridge
 - Wall drills
 - Wall-hold rotation
+- Wrist rotations with straight bar
 
-Barbell guillotine bench press and Neck press are also withheld because their
-source instructions put a loaded bar at the neck.
+These are also withheld, because they put a loaded bar at or behind the neck:
+Barbell guillotine bench press, Behind-the-neck press, Bradford/rocky presses, Lying
+close-grip barbell triceps press to chin, Neck press, Push press behind the neck,
+Wide-grip pulldown behind the neck and Wide-grip rear pull-up.
 
 Exercises are the same when their names are, when a source says so, or when
 `JOINED` does. Different resistance is always another exercise. One where no

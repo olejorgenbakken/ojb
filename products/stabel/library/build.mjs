@@ -14,7 +14,6 @@ import {
   SAME,
   TOLD_LOADS,
   TRAINS,
-  UNSAFE,
   USUAL,
   namedNeeds,
 } from "./words.mjs";
@@ -188,16 +187,22 @@ const [free, kit, cross, wger] = await Promise.all([
     "free-exercise-db.json",
     "https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json",
   ),
-  source("movekit.json", "https://movekit.com/catalog.json"),
+  source(
+    "movekit.json",
+    "https://raw.githubusercontent.com/movekit-dev/exercise-database/main/data/exercises.json",
+  ),
   source(
     "movekit-crosswalk.json",
-    "https://cdn.jsdelivr.net/gh/movekit-dev/exercise-database@main/data/crosswalk-free-exercise-db.json",
+    "https://raw.githubusercontent.com/movekit-dev/exercise-database/main/data/crosswalk-free-exercise-db.json",
   ),
   source(
     "wger.json",
     "https://wger.de/api/v2/exerciseinfo/?limit=2000&format=json",
   ),
 ]);
+
+/** The licence with this id in wger. */
+const CC0 = 3;
 
 const KINDS = {
   strength: "strength",
@@ -208,19 +213,6 @@ const KINDS = {
   cardio: "cardio",
   stretching: "stretch",
 };
-const text = (html) =>
-  html
-    .replaceAll(/<\/(p|li|h\d)>|<br\s*\/?>/gi, "\n")
-    .replaceAll(/<[^>]+>/g, "")
-    .replaceAll("&nbsp;", " ")
-    .replaceAll("&amp;", "&")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replaceAll(/&#39;|&rsquo;/g, "'")
-    .replaceAll("&quot;", '"')
-    .split("\n")
-    .map((line) => line.replaceAll(/\s+/g, " ").trim())
-    .filter(Boolean);
 
 const records = [
   ...kit.exercises.map((e) =>
@@ -263,7 +255,6 @@ const records = [
       kind: word(KINDS, e.category, "Category"),
       joints: e.mechanic ?? undefined,
       level: e.level && word(LEVELS, e.level, "Level"),
-      how: e.instructions,
     }),
   ),
   ...(wger.results ?? wger).flatMap((e) => {
@@ -281,9 +272,9 @@ const records = [
         : e.category.name === "Cardio"
           ? "cardio"
           : "strength",
-      how: text(english.description),
-      licence: e.license.short_name,
-      by: (english.license_author ?? e.license_author) || undefined,
+      // The text has a licence of its own, which is not always that of the exercise.
+      licence: english.license === CC0 ? "CC0" : undefined,
+      by: english.license_author || e.license_author || undefined,
     });
   }),
 ];
@@ -476,14 +467,7 @@ const exercises = [...new Set(group.values())]
       own ??
       (withheld
         ? undefined
-        : list.find((r) => {
-            const key = `${r.from}/${r.id}`;
-            return (
-              short[key] &&
-              !UNSAFE.has(key) &&
-              (r.from !== "wger" || r.licence === "CC0")
-            );
-          }));
+        : list.find((r) => short[`${r.from}/${r.id}`] && r.licence === "CC0"));
     const kind =
       family === "Stretch"
         ? "stretch"
