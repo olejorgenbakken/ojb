@@ -629,7 +629,7 @@ extension Patterns {
         p.hips = V3(0, -0.12 - 0.45 * t, -0.95 * t)
         p.fist = kit == .none ? 0 : 1
         let x: Float =
-          kit == .bell ? -0.42 : (kit == .dumbbells ? 0.24 : kit == .none ? 0.16 - 0.14 * t : 0.1)
+          kit == .bell ? -0.36 : (kit == .dumbbells ? 0.24 : kit == .none ? 0.16 - 0.14 * t : 0.1)
         let ahead = kit == .bell ? 0.75 - 0.5 * t : 0.42 - 0.34 * t
         p.arm = Arm(
           upper: V3(x, -1, ahead), fore: V3(x, -1, ahead), elbow: V3(0.6, 0, -1),
@@ -835,11 +835,11 @@ extension Patterns {
         p.leg = leg
         p.fist = 0.3
         p.reach = 1
-        p.arm = holding(leg, shin: 0.7, x: 0.75)
+        p.arm = holding(leg, shin: 1.2, x: 0.9)
         p.other {
           $0.leg = nil
           $0.foot = V3(1.2, -7.46, 0.1)
-          $0.arm = holding(leg, shin: 0.7, x: -1.3)
+          $0.arm = holding(leg, shin: 0.4, x: -1.45)
         }
         return p
       }
