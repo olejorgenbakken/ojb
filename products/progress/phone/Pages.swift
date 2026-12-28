@@ -764,8 +764,12 @@ struct MuscleFacts: View {
       Ends {
         VStack(alignment: .leading, spacing: 1) {
           Text(lift.name)
-          Text(near.body > 0 ? "Estimated repetitions, without a weight" : "Estimated best, once")
-            .font(.sans(13, .caption)).foregroundStyle(.secondary)
+          Text(
+            near.isFromRepsDone
+              ? "At least, from reps done"
+              : near.body > 0 ? "Estimated repetitions, without a weight" : "Estimated best, once"
+          )
+          .font(.sans(13, .caption)).foregroundStyle(.secondary)
         }
       } end: {
         VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
@@ -779,14 +783,17 @@ struct MuscleFacts: View {
         LineMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
           .foregroundStyle(Color.brandText).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
           .accessibilityLabel(one.date.formatted(.dateTime.day().month(.wide).year()))
-          .accessibilityValue("\(Int(one.best.rounded())) \(unit(best))")
+          .accessibilityValue(
+            "\(one.isFromRepsDone ? "At least " : "")\(Int(one.best.rounded())) \(unit(best))")
         if one.date == near.date {
           PointMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
             .foregroundStyle(Color.brandText).symbolSize(110)
             .accessibilityHidden(true)
         }
       }
-      .accessibilityLabel("Estimated best for \(lift.name)")
+      .accessibilityLabel(
+        "\(near.isFromRepsDone ? "Strength from reps done" : "Estimated best") for \(lift.name)"
+      )
       .chartXSelection(value: $at)
       .chartXAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {

@@ -6,14 +6,14 @@ Stabel has no account, no ads and no tracking. The developer receives nothing.
 
 What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, the office, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes it, but not pain, or weights, height, birth date, sex, sleep, steps, pulse or cardio read from Health. Height, birth date and sex that were typed in are in the backup. The answer about pregnancy, breastfeeding and eating disorders, asked before a plan for losing weight, is not. Pain and that answer do not follow to a new iPhone through a backup. Deleting the app deletes it.
 
-What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is left to eat today is sent from the iPhone to the Apple Watch. The weight and the repetitions counted in the set being done are sent from the Apple Watch to the iPhone, and so is which session is running on the watch.
+What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is left to eat today is sent from the iPhone to the Apple Watch. The weight, counted repetitions and chosen reps left in the set being done are sent from the Apple Watch to the iPhone, and so is which session is running on the watch. A press from the iPhone sends its chosen numbers to the watch and receives a receipt of the action performed there. Reps left can be hidden; unanswered sets stay unknown, and old answers are retained.
 
 Training history, sets, pain, the training goal, and places with their equipment names,
 units and weight steps are also sent between the iPhone and the Apple Watch. A pending
 copy stays on the sending device, out of the backup, until delivery succeeds. This uses Apple's connection
 between the paired devices, not a server or account. Different versions of a changed set
-are kept until the correct one is chosen on iPhone. Unlogged weight and repetition edits
-are not sent.
+are kept until the correct one is chosen on iPhone. Draft numbers are shared as described
+above; they become training history when the set is logged.
 
 ## Health
 

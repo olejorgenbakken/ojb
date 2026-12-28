@@ -89,7 +89,7 @@ enum Page: String { case today, training, food, recovery }
       .onChange(of: Store.shared.log.workouts.count) {
         if Kitchen.shared.isOpen { Kitchen.shared.review(Store.shared.log) }
       }
-      .onChange(of: Shown.off) {
+      .onChange(of: Shown.off.subtracting([.repsLeft])) {
         guard Kitchen.shared.isOpen else { return }
         Task {
           await Kitchen.shared.refresh()

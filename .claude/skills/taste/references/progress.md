@@ -138,6 +138,16 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   Next confirms the displayed weight, repetitions and repetitions left. The controls for
   repetitions themselves stay unchanged.
 - **A logged set can be corrected on the phone**, including after the session is finished.
+- **The logging screen keeps the 3D figure and the current set controls.** Previous-session
+  information, logged sets, equipment, exercise switching and editing belong under More.
+  Approved: "Flytt også «Last» til «More»" and "Behold 3D-figuren synlig".
+- **Reps left can be hidden on either device.** An unanswered set stays unknown; no value
+  is selected in advance. Existing answers are kept when hidden. Approved as the alternative
+  to timing-derived RiR: "ellers la brukeren velge om RiR skal vises eller ikke".
+  The training agent rejected timing-derived RiR: the current watch counter measures neither
+  lifting velocity nor a validated relationship with RiR.
+- **Repeated Action presses within one second of a completed action are ignored.** Approved:
+  "Ignorer nye trykk i ett sekund etter en utført handling".
 
 ## Food
 
@@ -289,7 +299,8 @@ How the rest works was chosen while he was away, so it is provisional:
 - The page does not ask why, and there is no "sensitive" mode, since that would name the person
   instead of the choice.
 - The switches come before the first body in the welcome, so it is never shown to someone who turns it off.
-- Training is the same whatever is off.
+- Training is unchanged by the switches except Reps left: sets without an answer use completed
+  repetitions for progression. Previously recorded answers are retained.
 - A plan for losing or gaining becomes one that keeps the weight while weight is off, and comes
   back when it is on again. The app does not change the plan in between.
 - A new food plan needs one weight. It is typed once when none is known, and then never shown.
