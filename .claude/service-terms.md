@@ -25,23 +25,28 @@ The repo owner's direction on 2026-12-28: Apple Music, film, TV and games, witho
 taste profile that a model on the device makes. It gives reasons first, and a model that learns comes later if
 it is better. Trailers are links that open YouTube.
 
-**Not settled with Apple:** everything influences everything, so what is listened to in Apple Music also
-shapes films and games. The agreement says MusicKit is not for "purposes unrelated to facilitating access to
-Your end users' Apple Music subscriptions", so Apple may not accept this. The repo owner asks Apple. Keep
-where each part of the profile comes from, so that Apple Music can be taken out of films and games without
-building the rest again.
+**Decided by the repo owner on 2026-12-28, in #145:** taste in music is the artists a person taps in a grid,
+with names only. Only they shape films, series and games. Apple Music plays and suggests music, and nothing
+else. Reading: this keeps to the agreement, which says MusicKit is not for "purposes unrelated to facilitating
+access to Your end users' Apple Music subscriptions".
 
 What the services say about it:
 
-| Source        | Input to a model on the device                                                     |
-| ------------- | ---------------------------------------------------------------------------------- |
-| Trakt         | Yes. Personalised recommendations are named as allowed                             |
-| Apple Music   | To find more music: yes, as read here. For films and games: not settled, see above |
-| What is typed | Yes, for everything, when it is not filled in from Apple Music                     |
-| TMDB, Spotify | No. Both forbid machine learning, whether it trains or only calculates             |
+| Source        | Input to a model on the device                                               |
+| ------------- | ---------------------------------------------------------------------------- |
+| Trakt         | Yes. Personalised recommendations are named as allowed                       |
+| Apple Music   | To find more music: yes, as read here. For films, series and games: not used |
+| Typed, tapped | Yes, for everything, when it is not filled in from Apple Music               |
+| TMDB, Spotify | No. Both forbid machine learning, whether it trains or only calculates       |
 
 - **One person, one device.** A model trained on many people's data, or shipped with data from Trakt, is a new
   question
+- **Apple's own file, later:** people can order their history at privacy.apple.com. It may be opened in the app
+  and suggest artists to tick, which the person confirms. Count each artist with plain rules and train nothing
+  on it, since Apple's terms for its services forbid training on "outputs" (page, `adviser-apple`, US version).
+  Read only the music file, on the device, and do not keep the original. Reading: the agreement for MusicKit
+  does not reach it, and `adviser-apple` agrees
+- **Spotify's own file** is left out
 - **In iCloud:** the profile as numbers, without covers, songs or titles. The history from Apple Music is best
   not synced
 - **Apple's rules for it** (page, `adviser-apple`, 2026-12-28): no profile is built "surreptitiously" (5.1.2 iii),
@@ -253,7 +258,7 @@ Can be used if the use is small, and not recommended. Search, 2026-12-28: <https
 ### Apple Music through MusicKit
 
 Allowed as read here for playing music and finding more of it, but Apple has not confirmed it. Not settled for
-a page that only shows history, or for films and games chosen from what was listened to. Page, 2026-12-28: guideline
+a page that only shows history. Not used to choose films, series or games. Page, 2026-12-28: guideline
 [4.5.2](https://developer.apple.com/app-store/review/guidelines/#apple-music), last updated 16 October
 2026, and
 [section 3.3.6 D of the Developer Program License Agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/).
@@ -300,8 +305,7 @@ Cannot be used for the public. Page, read by `adviser-security` on 2026-12-28:
 - **Forbidden from 7 January 2027:** "Do not analyze the Spotify Content or the Spotify Service for any
   purpose, including [...] usage statistics", or to "ingest Spotify Content into a machine learning or AI
   model"
-- **Not settled:** a history file a person has exported from Spotify themselves. What the API fetched may
-  not be moved into the app
+- **A file a person has ordered from Spotify** is left out, by the repo owner's decision on 2026-12-28
 
 ## Backrow: trailers
 
