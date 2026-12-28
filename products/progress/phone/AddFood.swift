@@ -12,12 +12,14 @@ struct AddFood: View {
     case amount(Edible)
     case form(Draft)
     case dish(Dish)
+    case plate(Serving)
     var id: String {
       switch self {
       case .scan: "scan"
       case .amount(let food): food.id
       case .form(let draft): "form" + draft.id
       case .dish(let dish): dish.id.uuidString
+      case .plate(let plate): plate.id.uuidString
       }
     }
   }
@@ -30,6 +32,8 @@ struct AddFood: View {
   @State private var page: Page?
   @State private var looking = false
   @State private var problem: String?
+  @State private var added: [Bite] = []
+  @State private var previousDish: (id: UUID, last: [UUID]?)?
   var body: some View {
     let found = kitchen.find(search)
     let code = search.filter { !$0.isWhitespace }
@@ -37,6 +41,25 @@ struct AddFood: View {
       List {
         if looking { ProgressView("Looking it up").frame(maxWidth: .infinity) }
         if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill") }
+        if !added.isEmpty {
+          Section {
+            HStack {
+              Text("Logged").foregroundStyle(.secondary)
+              Spacer()
+              Button("Undo", systemImage: "arrow.uturn.backward") {
+                kitchen.remove(added)
+                if let previousDish,
+                  kitchen.diary.dishes.first(where: { $0.id == previousDish.id })?.last
+                    == added.map(\.id)
+                {
+                  kitchen.remember(previousDish.last, for: previousDish.id)
+                }
+                added = []
+                previousDish = nil
+              }
+            }
+          }
+        }
         if Products.url(code) != nil {
           Button("Look up \(code)", systemImage: "barcode") { Task { await look(up: code) } }
             .disabled(looking)
@@ -91,6 +114,12 @@ struct AddFood: View {
         case .amount(let food):
           AmountSheet(food: food, at: at) { dismiss() }
         case .dish(let dish): DishSheet(dish: dish, at: at) { dismiss() }
+        case .plate(let plate):
+          DishSheet(
+            dish: Dish(name: kitchen.name(plate), bites: plate.bites), at: at, saveNew: false
+          ) {
+            dismiss()
+          }
         case .form(let draft):
           FoodForm(draft: draft) { food in
             kitchen.keep(food)
@@ -138,15 +167,12 @@ struct AddFood: View {
     if !plates.isEmpty {
       Section {
         ForEach(plates, id: \.foods) { plate in
-          HStack(spacing: 12) {
-            Icon(kitchen.mark(plate), size: 52)
-            row(plate.name, plate.nutrients)
-            Spacer()
-            LogButton {
-              kitchen.log(plate, at: at ?? .now)
-              dismiss()
-            }
+          Button {
+            page = .plate(plate)
+          } label: {
+            meal(plate, name: kitchen.name(plate))
           }
+          .buttonStyle(.plain)
         }
       } header: {
         Head("clock.arrow.circlepath", at == nil ? "Usual now" : "Usual then")
@@ -168,43 +194,68 @@ struct AddFood: View {
     }
   }
   private func row(_ dish: Dish) -> some View {
-    HStack(spacing: 12) {
-      Button {
-        page = .dish(dish)
-      } label: {
-        HStack(spacing: 12) {
-          Icon(kitchen.mark(Serving(bites: dish.bites)), size: 52)
-          row(dish.name, dish.nutrients)
-        }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
-      }.buttonStyle(.plain)
-      LogButton {
-        kitchen.put(dish.served(at: at ?? .now))
-        dismiss()
+    let previous = kitchen.diary.lastBites(of: dish)
+    let shown = previous.isEmpty ? dish.bites : previous
+    return Button {
+      page = .dish(dish)
+    } label: {
+      meal(Serving(bites: shown), name: dish.name, lastTime: !previous.isEmpty)
+    }
+    .buttonStyle(.plain)
+    .swipeActions(edge: .leading) {
+      if at == nil, !previous.isEmpty {
+        Button("Log", systemImage: "plus") {
+          previousDish = (dish.id, dish.last)
+          var selected = dish
+          selected.bites = previous
+          added = kitchen.log(selected)
+        }.tint(.food)
       }
     }
   }
   private func row(_ food: Edible, _ grams: Double) -> some View {
-    HStack(spacing: 12) {
-      Button {
-        page = .amount(food)
-      } label: {
-        FoodRow(food: food, grams: grams).frame(maxWidth: .infinity, alignment: .leading)
-          .contentShape(.rect)
-      }.buttonStyle(.plain)
-      LogButton { log(food, grams) }
+    let previous = kitchen.diary.bites.last {
+      $0.food.id == food.id && !$0.isGone && $0.at <= .now
     }
-  }
-  private func row(_ name: String, _ nutrients: Nutrients) -> some View {
-    VStack(alignment: .leading, spacing: 2) {
-      Text(name).fontWeight(.medium)
-      if let figures = nutrients.figures {
-        Text(figures).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+    return Button {
+      page = .amount(food)
+    } label: {
+      FoodRow(food: food, grams: previous?.grams ?? grams).frame(
+        maxWidth: .infinity, alignment: .leading
+      )
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .swipeActions(edge: .leading) {
+      if at == nil, let previous {
+        Button("Log", systemImage: "plus") { log(food, previous.grams) }.tint(.food)
       }
     }
   }
+  private func meal(_ plate: Serving, name: String, lastTime: Bool = false) -> some View {
+    HStack(alignment: .top, spacing: 12) {
+      Icon(kitchen.mark(plate), size: 52)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(name).fontWeight(.medium)
+        if lastTime {
+          Text("Last time").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+        }
+        ForEach(plate.bites) { bite in
+          Text(
+            "\(bite.food.name), \(bite.grams.formatted(.number.precision(.fractionLength(0...2)))) g"
+          )
+          .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+        }
+        if Shown.calories.isOn {
+          Text("\(Int(plate.nutrients.kcal.rounded())) kcal")
+            .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+        }
+      }
+    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+  }
   private func log(_ food: Edible, _ grams: Double) {
-    kitchen.log(food, grams, at: at ?? .now)
-    dismiss()
+    added = [kitchen.log(food, grams)]
+    previousDish = nil
   }
   /// What is known here already is not looked up again.
   private func look(up code: String) async {

@@ -5,20 +5,45 @@ nonisolated struct Dish: Codable, Hashable, Identifiable, Sendable {
   var id = UUID()
   var name: String
   var bites: [Bite]
+  var last: [UUID]?
   var nutrients: Nutrients { bites.reduce(Nutrients()) { $0 + $1.nutrients } }
   var foods: Set<String> { Set(bites.map(\.food.id)) }
   /// The same again, or a part of it.
   func served(_ share: Double = 1, at date: Date) -> [Bite] {
-    bites.map { Bite($0.food, ($0.grams * share).rounded(), at: date) }
+    bites.map {
+      let grams = $0.grams * share
+      let amount: Double
+      if share == 1 {
+        amount = grams
+      } else if grams < 10 {
+        amount = (grams * 10).rounded() / 10
+      } else {
+        amount = grams.rounded()
+      }
+      return Bite($0.food, amount, at: date)
+    }
   }
 }
 
 nonisolated extension Diary {
   mutating func save(_ dish: Dish) {
     if let at = dishes.firstIndex(where: { $0.id == dish.id }) {
-      dishes[at] = dish
+      var updated = dish
+      updated.last = dishes[at].bites == dish.bites ? dishes[at].last : nil
+      dishes[at] = updated
     } else {
       dishes.append(dish)
+    }
+  }
+  func lastBites(of dish: Dish) -> [Bite] {
+    guard let ids = dish.last, ids.allSatisfy({ id in bites.contains { $0.id == id } }) else {
+      return []
+    }
+    return ids.compactMap { id in bites.first { $0.id == id && !$0.isGone } }
+  }
+  mutating func remember(_ ids: [UUID]?, for id: UUID) {
+    if let at = dishes.firstIndex(where: { $0.id == id }) {
+      dishes[at].last = ids
     }
   }
   /// The saved meal with the same foods.
@@ -57,6 +82,7 @@ nonisolated extension Diary {
     for (at, dish) in dishes.enumerated() {
       for (place, bite) in dish.bites.enumerated() where bite.food.id == old {
         dishes[at].bites[place].food = new
+        dishes[at].last = nil
       }
     }
     return bites.filter { $0.food.id == old && !$0.isGone }.map {

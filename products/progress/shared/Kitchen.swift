@@ -96,12 +96,22 @@ import SwiftUI
   func log(_ plate: Serving, at date: Date = .now) {
     put(plate.bites.map { Bite($0.food, $0.grams, at: date) })
   }
+  @discardableResult func log(_ dish: Dish, share: Double = 1, at date: Date = .now) -> [Bite] {
+    let bites = dish.served(share, at: date)
+    put(bites, for: dish.id)
+    return bites
+  }
+  func remember(_ ids: [UUID]?, for dish: UUID) {
+    diary.remember(ids, for: dish)
+    save()
+  }
   /// Changes what was logged, or takes it away or back.
-  func put(_ bites: [Bite]) {
+  func put(_ bites: [Bite], for dish: UUID? = nil) {
     for var bite in bites {
       bite.changed = .now
       diary.log(bite)
     }
+    if let dish { diary.remember(bites.map(\.id), for: dish) }
     save()
     Task { await share(asks: true) }
   }

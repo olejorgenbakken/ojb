@@ -228,24 +228,30 @@ extension Date {
   var day: String { formatted(.dateTime.weekday(.wide).day().month(.wide)) }
 }
 
-/// A saved meal: what is in it, and how much of it to log. What is changed is kept at once.
+/// A saved meal: what is in it, and how much of it to log.
 struct DishSheet: View {
   @State var dish: Dish
   var at: Date?
   var done: () -> Void
+  private let isNew: Bool
+  private let saveNew: Bool
   @Environment(\.dismiss) private var dismiss
   private let kitchen = Kitchen.shared
   @State private var share = 1.0
   @State private var time = Date.now
   @State private var asking = false
   @State private var isGone = false
-  init(dish: Dish, at: Date? = nil, done: @escaping () -> Void) {
+  @State private var lastSaved: Dish?
+  init(dish: Dish, at: Date? = nil, saveNew: Bool = true, done: @escaping () -> Void) {
     _dish = State(initialValue: dish)
     _time = State(initialValue: at ?? .now)
+    let saved = Kitchen.shared.diary.dishes.first { $0.id == dish.id }
+    _lastSaved = State(initialValue: saved)
+    isNew = saved == nil
+    self.saveNew = saveNew
     self.done = done
   }
   var body: some View {
-    let isNew = !kitchen.diary.dishes.contains { $0.id == dish.id }
     NavigationStack {
       List {
         Section {
@@ -255,6 +261,13 @@ struct DishSheet: View {
         foods
         if !dish.bites.isEmpty { amount }
         if !isNew {
+          Button("Update saved meal", systemImage: "square.and.arrow.down") {
+            keep()
+          }.disabled(
+            dish.bites.isEmpty
+              || kitchen.diary.dishes.contains {
+                $0.id == dish.id && $0.name == dish.name && $0.bites == dish.bites
+              })
           Button("Delete saved meal", systemImage: "trash", role: .destructive) { asking = true }
             .confirmationDialog(
               "Delete \(dish.name)?", isPresented: $asking, titleVisibility: .visible
@@ -277,7 +290,7 @@ struct DishSheet: View {
       }
       .safeAreaBar(edge: .bottom) {
         Button {
-          kitchen.put(dish.served(share, at: time))
+          kitchen.log(dish, share: share, at: time)
           dismiss()
           done()
         } label: {
@@ -286,14 +299,21 @@ struct DishSheet: View {
         }.mainButton(.borderedProminent).disabled(dish.bites.isEmpty)
           .padding(.horizontal, 20).padding(.bottom, 8)
       }
-      .onChange(of: dish.bites) { keep() }
-      // A food in it can get new figures while it is open.
+      .onChange(of: dish.bites) { if isNew && saveNew { keep() } }
       .onChange(of: kitchen.diary.dishes) {
-        if let new = kitchen.diary.dishes.first(where: { $0.id == dish.id }) {
-          dish.bites = new.bites
+        guard let saved = kitchen.diary.dishes.first(where: { $0.id == dish.id }) else { return }
+        if let old = lastSaved {
+          for index in dish.bites.indices {
+            guard let before = old.bites.first(where: { $0.id == dish.bites[index].id }),
+              let after = saved.bites.first(where: { $0.id == dish.bites[index].id }),
+              dish.bites[index].food == before.food, before.food != after.food
+            else { continue }
+            dish.bites[index].food = after.food
+          }
         }
+        lastSaved = saved
       }
-    }.onDisappear { keep() }
+    }.onDisappear { if isNew && saveNew { keep() } }
   }
   private var foods: some View {
     Section {

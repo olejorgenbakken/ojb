@@ -139,6 +139,88 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(watch.bites == [new])
     #expect(phone.bites == [new])
   }
+  @Test func savedMealAmountsStaySeparateFromNearbyFood() throws {
+    var diary = Diary()
+    let first = Bite(table[0], 7.5, at: now)
+    let second = Bite(table[1], 0.4, at: now)
+    let meal = Dish(name: "Breakfast", bites: [first, second])
+    let other = Dish(name: "Larger breakfast", bites: [first, second])
+    diary.save(meal)
+    diary.save(other)
+    let logged = meal.served(at: now)
+    logged.forEach { diary.log($0) }
+    diary.remember(logged.map(\.id), for: meal.id)
+    diary.log(Bite(table[0], 200, at: now + 60))
+    var saved = try #require(diary.dishes.first { $0.id == meal.id })
+    #expect(diary.lastBites(of: saved).map(\.grams) == [7.5, 0.4])
+    #expect(diary.lastBites(of: other).isEmpty)
+
+    for offset in 1...3 {
+      let copy = Dish(name: saved.name, bites: diary.lastBites(of: saved))
+        .served(at: now + Double(offset) * 60)
+      copy.forEach { diary.log($0) }
+      diary.remember(copy.map(\.id), for: meal.id)
+      saved = try #require(diary.dishes.first { $0.id == meal.id })
+      #expect(diary.lastBites(of: saved).map(\.grams) == [7.5, 0.4])
+    }
+
+    var corrected = try #require(diary.lastBites(of: saved).first)
+    corrected.grams = 75
+    corrected.changed = now + 1000
+    diary.log(corrected)
+    #expect(diary.lastBites(of: saved).map(\.grams) == [75, 0.4])
+    corrected.isGone = true
+    corrected.changed = now + 1001
+    diary.log(corrected)
+    #expect(diary.lastBites(of: saved).map(\.grams) == [0.4])
+    diary.bites.removeAll { $0.id == corrected.id }
+    #expect(diary.lastBites(of: saved).isEmpty)
+  }
+  @Test func changingASavedMealForgetsItsPreviousAmounts() throws {
+    var diary = Diary()
+    let bite = Bite(table[0], 50, at: now)
+    var meal = Dish(name: "Breakfast", bites: [bite])
+    diary.save(meal)
+    diary.log(bite)
+    diary.remember([bite.id], for: meal.id)
+    meal = try #require(diary.dishes.first)
+    meal.name = "Morning"
+    diary.save(meal)
+    #expect(diary.lastBites(of: try #require(diary.dishes.first)).count == 1)
+    meal.bites[0].grams = 100
+    diary.save(meal)
+    #expect(diary.lastBites(of: try #require(diary.dishes.first)).isEmpty)
+  }
+  @Test func oldSavedMealsHaveNoPreviousAmounts() throws {
+    let meal = Dish(name: "Breakfast", bites: [Bite(table[0], 50, at: now)])
+    let data = try JSONEncoder().encode(meal)
+    let decoded = try JSONDecoder().decode(Dish.self, from: data)
+    #expect(decoded.last == nil)
+    #expect(decoded.bites == meal.bites)
+  }
+  @Test func aSmallPartOfAMealKeepsItsAmount() {
+    let meal = Dish(name: "Seasoning", bites: [Bite(table[0], 0.4, at: now)])
+    #expect(meal.served(0.5, at: now)[0].grams == 0.2)
+  }
+  @Test func undoingAMealRestoresItsPreviousAmounts() throws {
+    var diary = Diary()
+    let meal = Dish(name: "Breakfast", bites: [Bite(table[0], 50, at: now)])
+    diary.save(meal)
+    let first = meal.served(at: now)
+    first.forEach { diary.log($0) }
+    diary.remember(first.map(\.id), for: meal.id)
+    let previous = try #require(diary.dishes.first).last
+    let second = meal.served(at: now + 60)
+    second.forEach { diary.log($0) }
+    diary.remember(second.map(\.id), for: meal.id)
+    for var bite in second {
+      bite.isGone = true
+      bite.changed = now + 120
+      diary.log(bite)
+    }
+    diary.remember(previous, for: meal.id)
+    #expect(diary.lastBites(of: try #require(diary.dishes.first)) == first)
+  }
   @Test func searchFindsThePlainestFirst() {
     #expect(table.search("banana", before: [], FoodKinds())[0].id == "06.525")
     #expect(table.search("RAW banan", before: [], FoodKinds())[0].id == "06.525")

@@ -139,6 +139,14 @@ He was asked about these and approved them:
 - The icons are Apple's food emoji, in full colour on a neutral disc. Names are in English, and a
   search in Norwegian finds them too.
 - The camera reads the barcodes of foods.
+- A swipe logs the last amount actually eaten; tapping opens a review. The amount is shown before
+  the swipe, and the log can be undone.
+- For an unknown meal time, the person may choose morning, midday, evening or unknown. Morning
+  starts at 04:00, midday at 10:00 and evening at 16:00. Apple Health receives 08:00, 12:00 or
+  18:00 respectively, or the current time if earlier; unknown uses 12:00 or the current time if
+  earlier. The food name in Health stays unchanged.
+- Siri and Shortcuts and a neutral iPhone widget can open food entry. Training days show food and
+  training together.
 
 Provisional, chosen while he was away and not confirmed by him:
 
