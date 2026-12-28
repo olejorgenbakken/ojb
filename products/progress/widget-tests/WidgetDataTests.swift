@@ -3,6 +3,19 @@ import Testing
 @testable import WidgetSnapshot
 
 struct WidgetDataTests {
+  @Test func activityStaysCurrentThroughLongOrExtendedRest() {
+    let now = Date(timeIntervalSinceReferenceDate: 1_000)
+    var state = WorkoutActivity.ContentState(
+      exercise: "Squat", set: "50 kg", restFrom: now, restUntil: nil)
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(120))
+    state.restUntil = now.addingTimeInterval(180)
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(300))
+    state.restUntil = now.addingTimeInterval(300)
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(420))
+    state.restUntil = now.addingTimeInterval(-30)
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(120))
+  }
+
   @Test func watchRecoverySchedulesChangesAndDistinguishesUnavailableFromRested() {
     let now = Date(timeIntervalSinceReferenceDate: 1_000)
     let first = now.addingTimeInterval(60)
