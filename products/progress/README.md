@@ -501,6 +501,14 @@ are enough whole days of food and enough weighings, the app works out what is re
 and moves the plan towards it. It changes the plan by itself, says why under Changes, and
 each change can be undone.
 
+Before a target, a limit or a piece of advice about training, food, sleep, steps or weight is
+added, changed, moved or reworded: find the newest systematic review or guideline, and check
+that it has not been corrected or withdrawn. Note who it studied and how sure it is, and use it
+only for what it measured. The source for steps is about health, so steps are not advice about
+energy. Say what is our own judgement. Give no advice where the source does not hold, such as
+for someone under 18, pregnant or ill, or with an eating disorder. Put the source here and in
+the app, and test the limit.
+
 | What          | Rule                                                | From                                                                                                                       |
 | ------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Losing weight | Half a percent a week, at most 500 kcal under a day | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                       |
