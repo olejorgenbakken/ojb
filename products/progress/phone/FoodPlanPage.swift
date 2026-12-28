@@ -93,6 +93,7 @@ struct FoodPlanForm: View {
               }, in: range, step: 0.5
             ) {
               LabeledContent("Goal", value: "\(goal.formatted()) kg").monospacedDigit()
+                .labeledContentStyle(GreyValue())
             }
           }
         } header: {
@@ -117,7 +118,7 @@ struct FoodPlanForm: View {
       } footer: {
         Text(
           "For healthy adults, and not in place of a doctor. With illness or medicine, ask one first."
-        )
+        ).foregroundStyle(.secondary)
       }
     }
     .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
@@ -201,10 +202,12 @@ struct FoodPlanForm: View {
         Balance(eaten: plan.kcal, burned: plan.burned, pace: plan.pace).listRowSeparator(.hidden)
       }
       if Shown.nutrients.isOn {
-        LabeledContent("Protein", value: "\(plan.protein) g")
-        LabeledContent("Carbohydrate", value: "\(plan.carbs) g")
-        LabeledContent("Fat", value: "\(plan.fat) g")
-        LabeledContent("Fibre", value: "\(plan.fibre) g")
+        Group {
+          LabeledContent("Protein", value: "\(plan.protein) g")
+          LabeledContent("Carbohydrate", value: "\(plan.carbs) g")
+          LabeledContent("Fat", value: "\(plan.fat) g")
+          LabeledContent("Fibre", value: "\(plan.fibre) g")
+        }.labeledContentStyle(GreyValue())
       }
     } header: {
       Head("fork.knife", "Each day")
@@ -214,7 +217,7 @@ struct FoodPlanForm: View {
           plan.isLearned
             ? "Burned is learned from the food and the weight."
             : "Burned is an estimate, and can be some hundred kcal wrong. It is corrected after two to three weeks with food and weight."
-        )
+        ).foregroundStyle(.secondary)
       }
     }
   }
@@ -269,9 +272,9 @@ struct PersonFacts: View {
       }
       // Without the weight the plan asks for it once, as none can be made from nothing.
       if Shown.weight.isOn || Self.known == nil {
-        LabeledContent("Weight") { number("kg", $kg) }
+        LabeledContent("Weight") { number("kg", $kg) }.labeledContentStyle(GreyValue())
       }
-      LabeledContent("Height") { number("cm", $person.height) }
+      LabeledContent("Height") { number("cm", $person.height) }.labeledContentStyle(GreyValue())
       if let birth = person.birth {
         DatePicker(
           "Born",
@@ -305,9 +308,10 @@ struct PersonFacts: View {
       if isEmpty {
         Text(
           "Apple Health gave nothing new. What it may share is in Settings, under Privacy and Security, Health."
-        )
+        ).foregroundStyle(.secondary)
       } else if person.sex == nil {
         Text("Energy need is calculated with sex. Without it, the middle of the two is used.")
+          .foregroundStyle(.secondary)
       }
     }.tint(.primary)
   }
@@ -351,9 +355,9 @@ struct FoodStudies: View {
       } footer: {
         Text(
           "The limits for steps, whole days and how much the plan may change at once are the app's own judgement."
-        )
+        ).foregroundStyle(.secondary)
       }
-      Section("Food") {
+      Section {
         Link(destination: URL(string: "https://www.matvaretabellen.no")!) {
           source(
             "Matvaretabellen \(String(Kitchen.shared.year))",
@@ -364,6 +368,8 @@ struct FoodStudies: View {
             "Open Food Facts",
             "Products by barcode. Open Database License, and CC BY-SA for the pictures.")
         }
+      } header: {
+        Text("Food").foregroundStyle(.secondary)
       }
     }
     .navigationTitle("What it rests on").navigationBarTitleDisplayMode(.inline)
