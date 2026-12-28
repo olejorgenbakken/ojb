@@ -15,6 +15,7 @@ on:
       - "products/stabel/reps/*.bin"
       - "packages/tokens/apple/**"
       - "packages/tokens/src/data/examples.json"
+      - "packages/tokens/android/src/main/res/font/*.ttf"
       - ".github/workflows/swift.yml"
   push:
     branches: [main]
