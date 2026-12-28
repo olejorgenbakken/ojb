@@ -128,11 +128,13 @@ private struct FoodLabelCamera: View {
             } header: {
               if let grams = label.servingGrams {
                 Text("Per 100 g, converted from a \(grams.formatted()) g serving")
+                  .foregroundStyle(.secondary)
               } else {
-                Text("Per 100 g")
+                Text("Per 100 g").foregroundStyle(.secondary)
               }
             } footer: {
               Text("Compare each value with the label. Existing values will not be replaced.")
+                .foregroundStyle(.secondary)
             }
             Button("Add to empty fields") {
               use(label)
@@ -185,7 +187,7 @@ private struct FoodLabelCamera: View {
       } else {
         Text("Not read").foregroundStyle(.secondary)
       }
-    }
+    }.labeledContentStyle(GreyValue())
   }
   private func read() async {
     defer { reading = false }
