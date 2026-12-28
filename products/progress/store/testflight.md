@@ -96,6 +96,17 @@ The simulator does not lock its files, so only a real iPhone with a passcode sho
 3. Look again after midnight. They say good night, and 7 days has moved on by one day.
 4. Restart the iPhone, and look before the first unlock and after it.
 
+## 9. Try Recovery on the watch face
+
+The simulator does not show whether the watch app and the watch face share the app group once signed.
+
+1. Add the Stabel and Recovery complications, and open the app on the watch once.
+2. Log a set, and look at the watch face. Recovery counts the muscles that are recovering. "Recovery read
+   failed" means that the app group is wrong for `party.lmfaole.progress.watchkitapp` or
+   `party.lmfaole.progress.watchkitapp.face`. Go back to step 4, and upload a new build.
+3. Turn off Sleep and pulse under Shown. Recovery says that it is hidden.
+4. Take off the watch so that it locks, and look again. Restart it, and look before and after the passcode.
+
 ## Not tried yet
 
 Without the key, none of this has been run: registering with Apple, the app group, signing on GitHub, the

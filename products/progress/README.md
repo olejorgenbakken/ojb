@@ -226,6 +226,9 @@ something.
 It opens the session for today, or the one that is going on. It does not start one, since a tap
 there may be a mistake.
 
+Recovery is a second one, in the same shapes. It counts the muscles that are recovering, and opens the
+muscle list. The watch app writes the times to the app group, and the watch face only reads them there.
+
 ## How repetitions are counted
 
 The watch counts from how the wrist moves. `core/Sources/Training/RepCounter.swift` does it on
