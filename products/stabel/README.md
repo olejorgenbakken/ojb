@@ -64,9 +64,9 @@ As of 28 December 2026. Remove a line when it is done.
 - **EU:** trader status is yes. Enter the address, telephone number and e-mail in App Store Connect;
   they are shown on the product page.
 - **Contact on stabel.app/support:** the law asks for address and telephone number there when tips
-  are sold. In the Vercel project `stabel`, under Settings, Environment Variables, add
-  `VITE_ADDRESS` on one line and `VITE_PHONE` with +47, for Production, and redeploy. Until then
-  the page shows only name and e-mail. They are kept out of git on purpose.
+  are sold. Set `VITE_ADDRESS`, on one line, and `VITE_PHONE`, with +47, where the website is built,
+  and build it again. Until then the page shows only name and e-mail. They are kept out of git on
+  purpose.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.

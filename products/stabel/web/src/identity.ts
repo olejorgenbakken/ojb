@@ -6,8 +6,8 @@ declare global {
 }
 
 /**
- * The address and the telephone number are set on Vercel and not here, since what is in git stays
- * there after it is changed.
+ * The address and the telephone number are set where the site is built and not here, since what
+ * is in git stays there after it is changed.
  */
 export const identity = {
   appName: "Stabel",
