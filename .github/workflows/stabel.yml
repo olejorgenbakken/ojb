@@ -14,6 +14,10 @@ on:
           - store
           - archive
           - preview
+      from_branch:
+        description: Upload from another branch than main
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,6 +32,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # The upload needs this job, so it stops here too.
+      - name: Stop what is started on a branch by mistake
+        if: github.ref != 'refs/heads/main' && !inputs.from_branch
+        run: |
+          echo "::error::This is not main. Turn on from_branch if it is meant to come from this branch."
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
