@@ -17,7 +17,7 @@ server.
 | Health or wellness topics | Yes: advice on exercise and food, and calories          |
 | Medical or treatment      | None. Pain only lowers a weight or leaves something out |
 | Social media              | None. A picture is shared only through the share sheet  |
-| Shared location           | None. The place stays on the device                     |
+| Shared location           | None. A place and the office stay on the device         |
 | Dating and relationships  | None                                                    |
 | Everything else           | None                                                    |
 

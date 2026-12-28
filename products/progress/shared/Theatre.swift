@@ -18,6 +18,8 @@ final class Theatre {
   private let rim = SCNLight()
   private var shadow = SCNNode()
   private var space: Space?, daylight: Daylight?
+  /// The light in the studio, where it follows the time of day.
+  private var hour: Daylight?
 
   init() {
     camera.camera = SCNCamera()
@@ -91,8 +93,9 @@ final class Theatre {
   private static let narrow: Float = 16, wide: Float = 34
   private var sight = narrow
   /// Puts the body in the room, or back in the studio.
-  private func enter(_ daylight: Daylight?) {
-    guard daylight != self.daylight else { return }
+  private func enter(_ daylight: Daylight?, _ hour: Daylight?) {
+    guard daylight != self.daylight || hour != self.hour else { return }
+    self.hour = hour
     if (daylight == nil) != (self.daylight == nil) {
       space?.root.removeFromParentNode()
       space = daylight == nil ? nil : Space()
@@ -106,8 +109,11 @@ final class Theatre {
     }
     self.daylight = daylight
     guard let daylight, let space else {
-      (key.intensity, key.color, rim.intensity) = (950, Ink.white, 450)
-      scene.lightingEnvironment.intensity = 1.35
+      let look = hour?.look
+      key.intensity = CGFloat(look?.key ?? 950)
+      key.color = look.map { Space.ink($0.lamp) } ?? Ink.white
+      rim.intensity = 450
+      scene.lightingEnvironment.intensity = CGFloat((look?.around ?? 1.2) * 1.125)
       return
     }
     let look = daylight.look
@@ -321,10 +327,10 @@ final class Theatre {
   /// one exercise is replaced by the next at once.
   func show(
     _ move: Move?, still: Float?, kg: Double? = nil, alone: Bool = false, calm: Bool = false,
-    in daylight: Daylight? = nil
+    in daylight: Daylight? = nil, hour: Daylight? = nil
   ) {
     let first = shown == nil
-    enter(daylight)
+    enter(daylight, hour)
     let kg = kg ?? move?.kg ?? 0
     defer { load = kg }
     let key = "\(move?.name ?? "") \(still ?? -1)"
@@ -377,7 +383,7 @@ final class Theatre {
       )
     }
     body.stand(next, at: still ?? 0, gear: tools)
-    (playing, clock, isPaused) = (still == nil ? move : nil, 0, false)
+    (playing, clock, isPaused) = (still == nil ? move : nil, 0, next.isStill)
     release()
     if !cuts {
       body.keep()

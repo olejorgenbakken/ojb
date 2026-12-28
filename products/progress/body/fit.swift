@@ -480,9 +480,9 @@ import simd
     func say(_ number: Float) -> String { String(format: "%.2f", number) }
     let moves =
       names.isEmpty
-      ? Move.all
+      ? Move.all + Resting.all
       : names.compactMap { name in
-        let move = Move.all.first { $0.name == name } ?? Patterns.move(name)
+        let move = (Move.all + Resting.all).first { $0.name == name } ?? Patterns.move(name)
         if move == nil {
           print("FAIL \(name)\n       there is no such movement")
           faults += 1

@@ -523,7 +523,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads the barcode on food. No picture is kept.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, counts cardio from any app, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses the place that is near. It stays on the device.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses the place that is near, and shows the body at a desk at the office. It stays on the device.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves the picture of a session when Save Image is chosen.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -541,7 +541,7 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads the barcode on food. No picture is kept.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, counts cardio from any app, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses the place that is near. It stays on the device.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses the place that is near, and shows the body at a desk at the office. It stays on the device.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves the picture of a session when Save Image is chosen.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
