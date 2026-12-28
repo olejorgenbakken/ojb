@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@ojb/tokens": "workspace:*",
+    "@solidjs/meta": "catalog:",
     "@solidjs/router": "catalog:",
     "@solidjs/start": "catalog:",
     "solid-js": "catalog:"

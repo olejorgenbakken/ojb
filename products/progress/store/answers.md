@@ -78,8 +78,10 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 > switch. Off, which it is to begin with, the location stays on the device.
 >
 > Food: choose Food, then Scan, and point the camera at the barcode of any packed food. The
-> camera is used for nothing else. The product comes from Open Food Facts and is shown before it is
-> logged. Food can also be found by name with Add food. The watch app shows what is
+> product comes from Open Food Facts and is shown before it is logged. To read a nutrition label,
+> choose Food, Add food, New food, then Read nutrition label. The values are read on the phone and
+> shown for review before they are saved; neither the image nor the recognized text is kept or sent.
+> Food can also be found by name with Add food. The watch app shows what is
 > eaten today, or what is left with a food plan. iPhone sends it, and nothing is logged there.
 > The Add Food shortcut opens food search and requires the amount to be confirmed before logging.
 >
@@ -103,6 +105,8 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 >
 > Widgets and Live Activity: add Stabel widgets from the iPhone widget gallery. Food widgets show
 > only food logged on this iPhone after local origin was recorded, not food from Health or the watch.
+> From midnight to 06:00 the widgets say good night and show what is next, unless a session is active.
+> When iPhone is locked and nothing could be read, they ask to unlock it.
 > The Stabel widget can use location to prioritize a session near a saved place. Start a session
 > on iPhone and lock the screen to see its next set, including weight, and rest timer. The widgets
 > and Live Activity do not send data to a server. HealthKit can mirror a watch workout session to
@@ -113,7 +117,7 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 > under Workout in Action Button settings; the first press starts a workout and later presses
 > advance it. The paired-device action and hardware buttons have not been tested on devices.
 >
-> Watch face: add Today's session as a circular, corner, inline or rectangular complication.
+> Watch face: add Stabel as a circular, corner, inline or rectangular complication.
 > It opens Training without starting a session.
 >
 > Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, and how the

@@ -29,6 +29,10 @@ private struct StartWorkoutControl: ControlWidget {
 private struct TrainingEntry: TimelineEntry {
   var date: Date
   var data: WidgetData?
+  var isLocked = false
+
+  var isNight: Bool { WidgetData.isNight(at: date) }
+  func missing(_ text: String) -> String { isLocked ? "Unlock iPhone to update." : text }
 }
 
 private struct TrainingProvider: TimelineProvider {
@@ -39,36 +43,30 @@ private struct TrainingProvider: TimelineProvider {
   }
 
   func getSnapshot(in context: Context, completion: @escaping (TrainingEntry) -> Void) {
-    completion(context.isPreview ? TrainingEntry(date: .now, data: .example) : entry())
+    completion(context.isPreview ? TrainingEntry(date: .now, data: .example) : entry(read(), at: .now))
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<TrainingEntry>) -> Void) {
-    let first = entry()
-    let calendar = Calendar.current
-    guard let tomorrow = calendar.date(
-      byAdding: .day, value: 1, to: calendar.startOfDay(for: first.date))
-    else {
-      logger.error("Could not calculate the next day for the widget timeline.")
-      completion(Timeline(entries: [first], policy: .after(first.date.addingTimeInterval(3600))))
-      return
-    }
-    let dates = first.data?.changes(after: first.date, before: tomorrow) ?? []
-    let entries = [first] + dates.map { TrainingEntry(date: $0, data: first.data) }
-      + [TrainingEntry(date: tomorrow, data: nil)]
-    completion(Timeline(entries: entries, policy: .after(tomorrow)))
+    let copy = read()
+    let now = Date.now
+    let end = WidgetData.timeline(from: now)
+    let nights = WidgetData.nights(after: now, before: end)
+    let dates = copy.data?.changes(after: now, before: end, including: nights) ?? nights
+    completion(Timeline(
+      entries: ([now] + dates).map { entry(copy, at: $0) },
+      policy: .after(copy.nextRead(after: now))))
   }
 
-  private func entry() -> TrainingEntry {
+  private func entry(_ copy: WidgetCopy, at date: Date) -> TrainingEntry {
+    TrainingEntry(date: date, data: copy.data?.carried(to: date), isLocked: copy.isLocked)
+  }
+
+  private func read() -> WidgetCopy {
     do {
-      let data = try WidgetData.read()
-      let now = Date.now
-      guard data.isCurrent(at: now) else {
-        return TrainingEntry(date: now, data: nil)
-      }
-      return TrainingEntry(date: now, data: data)
+      return try .read()
     } catch {
       logger.error("Could not read the training snapshot: \(error.localizedDescription)")
-      return TrainingEntry(date: .now, data: nil)
+      return WidgetCopy()
     }
   }
 }
@@ -76,19 +74,13 @@ private struct TrainingProvider: TimelineProvider {
 private struct TrainingWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "training", provider: TrainingProvider()) { entry in
-      VStack(alignment: .leading) {
-        Label(entry.data?.active == true ? "Training" : "Next session", systemImage: "dumbbell")
-          .font(.headline)
-        if let data = entry.data, let training = data.training {
-          Text(training.name)
-          if let exercise = training.exercise { Text(exercise) }
-          if let set = training.set { Text(set).privacySensitive() }
-          HStack(spacing: 4) {
-            Text("Updated")
-            Text(data.updated, format: .dateTime.day().month().hour().minute())
-          }.font(.caption).foregroundStyle(.secondary)
+      Group {
+        if entry.isNight, entry.data?.active != true {
+          NightView(
+            line: "The weights are resting too.",
+            detail: entry.data?.training.map { "Next session: \($0.name)" })
         } else {
-          Text("Open Stabel to update training.")
+          training(entry)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -98,26 +90,37 @@ private struct TrainingWidget: Widget {
     .description("The next session or current set.")
     .supportedFamilies([.systemSmall, .systemMedium])
   }
+
+  private func training(_ entry: TrainingEntry) -> some View {
+    VStack(alignment: .leading) {
+      Label(entry.data?.active == true ? "Training" : "Next session", systemImage: "dumbbell")
+        .font(.headline)
+      if let data = entry.data, let training = data.training {
+        Text(training.name)
+        if let exercise = training.exercise { Text(exercise) }
+        if let set = training.set { Text(set).privacySensitive() }
+        HStack(spacing: 4) {
+          Text("Updated")
+          Text(data.updated, format: .dateTime.day().month().hour().minute())
+        }.font(.caption).foregroundStyle(.secondary)
+      } else {
+        Text(entry.missing("Open Stabel to update training."))
+      }
+    }
+  }
 }
 
 private struct RecoveryWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "recovery", provider: TrainingProvider()) { entry in
-      VStack(alignment: .leading) {
-        Label("Recovery", systemImage: "figure").font(.headline)
-        if entry.data == nil {
-          Text("Recovery unavailable. Open Stabel to update.")
-        } else if entry.data?.recoveryHidden == true {
-          Text("Recovery is hidden. Open Stabel to change Shown.")
-        } else if let restedAt = entry.data?.restedAt {
-          let recovering = restedAt.count { $0 > entry.date }
-          Text(
-            recovering == 0 ? "All muscles rested" :
-              "\(recovering) \(recovering == 1 ? "muscle" : "muscles") recovering"
-          )
-          Text("An estimate from logged sets.").font(.caption).foregroundStyle(.secondary)
+      Group {
+        if entry.isNight, entry.data?.recoveryHidden != true {
+          let tonight = entry.data?.recoveryTonight(at: entry.date)
+          NightView(
+            line: tonight ?? "Rest is part of training.",
+            detail: tonight == nil ? nil : "An estimate from logged sets.")
         } else {
-          Text("No training recorded. Open Stabel to start.")
+          recovery(entry)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -127,25 +130,42 @@ private struct RecoveryWidget: Widget {
     .description("Muscle rest estimated from training.")
     .supportedFamilies([.systemSmall, .systemMedium])
   }
+
+  private func recovery(_ entry: TrainingEntry) -> some View {
+    VStack(alignment: .leading) {
+      Label("Recovery", systemImage: "figure").font(.headline)
+      if entry.data == nil {
+        Text(entry.missing("Recovery unavailable. Open Stabel to update."))
+      } else if entry.data?.recoveryHidden == true {
+        Text("Recovery is hidden. Open Stabel to change Shown.")
+      } else if let restedAt = entry.data?.restedAt {
+        let recovering = restedAt.count { $0 > entry.date }
+        Text(
+          recovering == 0 ? "All muscles rested" :
+            "\(recovering) \(recovering == 1 ? "muscle" : "muscles") recovering"
+        )
+        Text("An estimate from logged sets.").font(.caption).foregroundStyle(.secondary)
+      } else {
+        Text("No training recorded. Open Stabel to start.")
+      }
+    }
+  }
 }
 
 private struct FoodWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "food", provider: TrainingProvider()) { entry in
-      VStack(alignment: .leading) {
-        Label("Food", systemImage: "fork.knife").font(.headline)
-        if entry.data == nil {
-          Text("Food unavailable. Open Stabel to update.")
-        } else if entry.data?.foodHidden == true {
-          Text("Food is hidden. Open Stabel to change Shown.")
-        } else if let food = entry.data?.food {
-          ViewThatFits(in: .vertical) {
-            details(food, at: entry.date, full: true)
-            details(food, at: entry.date, full: false)
-          }
+      Group {
+        if entry.isNight, entry.data?.foodHidden != true,
+          entry.data?.food?.isQuiet(at: entry.date) != false
+        {
+          NightView(
+            line: "The kitchen is quiet.",
+            detail: entry.data?.mealInTheMorning(after: entry.date).map { "In the morning: \($0)" }
+          )
           .privacySensitive()
         } else {
-          Text("Food unavailable. Open Stabel to update.")
+          food(entry)
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -154,6 +174,25 @@ private struct FoodWidget: Widget {
     .configurationDisplayName("Food")
     .description("Food logged on this iPhone and a usual meal.")
     .supportedFamilies([.systemSmall, .systemMedium])
+  }
+
+  private func food(_ entry: TrainingEntry) -> some View {
+    VStack(alignment: .leading) {
+      Label("Food", systemImage: "fork.knife").font(.headline)
+      if entry.data == nil {
+        Text(entry.missing("Food unavailable. Open Stabel to update."))
+      } else if entry.data?.foodHidden == true {
+        Text("Food is hidden. Open Stabel to change Shown.")
+      } else if let food = entry.data?.food {
+        ViewThatFits(in: .vertical) {
+          details(food, at: entry.date, full: true)
+          details(food, at: entry.date, full: false)
+        }
+        .privacySensitive()
+      } else {
+        Text("Food unavailable. Open Stabel to update.")
+      }
+    }
   }
 
   private func details(_ food: WidgetData.Food, at date: Date, full: Bool) -> some View {
@@ -189,8 +228,10 @@ private struct WeekWidget: Widget {
             WeekRow(title: "Food logged on this iPhone", days: data.days) { $0.foodLogged }
               .privacySensitive()
           }
+        } else if entry.isNight {
+          NightView(line: "Rest is part of the week.")
         } else {
-          Text("7 days unavailable. Open Stabel to update.")
+          Text(entry.missing("7 days unavailable. Open Stabel to update."))
         }
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)

@@ -1,10 +1,12 @@
 import { Show } from "solid-js";
+import { Title } from "@solidjs/meta";
 
 import { identity } from "../identity";
 
 export default function Support() {
   return (
     <main>
+      <Title>{`${identity.appName} | Support`}</Title>
       <article>
         <h1>Support</h1>
         <p>{identity.appName} is in development.</p>

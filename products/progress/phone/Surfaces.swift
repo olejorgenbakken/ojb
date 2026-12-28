@@ -1,6 +1,7 @@
 import ActivityKit
 import HealthKit
 import os
+import UIKit
 import WidgetKit
 
 @MainActor final class Surfaces {
@@ -33,6 +34,8 @@ import WidgetKit
   private var mirroredSession: HKWorkoutSession?
   private var pending: Input?
   private var worker: Task<Void, Never>?
+  /// The widgets cannot read their copy while iPhone is locked, and would go empty.
+  private var waitsForUnlock = false
 
   private init() {
     #if DEBUG
@@ -41,6 +44,14 @@ import WidgetKit
     health.workoutSessionMirroringStartHandler = { [weak self] session in
       Task { @MainActor in
         self?.mirroredSession = session
+      }
+    }
+    Task { [weak self] in
+      let unlocks = NotificationCenter.default.notifications(
+        named: UIApplication.protectedDataDidBecomeAvailableNotification)
+      for await _ in unlocks.map({ _ in () }) {
+        guard let self, waitsForUnlock else { continue }
+        update(.current)
       }
     }
   }
@@ -67,7 +78,29 @@ import WidgetKit
     await worker?.value
   }
 
+  private func reloadWidgets() {
+    waitsForUnlock = !UIApplication.shared.isProtectedDataAvailable
+    if !waitsForUnlock { WidgetCenter.shared.reloadAllTimelines() }
+  }
+
   private func publish(_ input: Input) async {
+    if input.preserveFood, !UIApplication.shared.isProtectedDataAvailable {
+      waitsForUnlock = true
+    } else {
+      save(input)
+    }
+    let current = input.log.active.flatMap { $0.isOver ? nil : $0 }
+    let state = current.map { workout in
+      WorkoutActivity.ContentState(
+        exercise: workout.current.lift.name,
+        set: workout.current.lift.text(kg: workout.target.kg, reps: workout.target.reps),
+        restFrom: workout.restFrom,
+        restUntil: workout.restUntil)
+    }
+    await Self.activity(workoutID: current?.id, state: state)
+  }
+
+  private func save(_ input: Input) {
     let log = input.log
     let now = Date.now
     let active = log.active
@@ -110,7 +143,8 @@ import WidgetKit
       let total = diary.total(on: now)
       var suggestions: [WidgetData.Food.Suggestion] = []
       var date = now
-      while calendar.isDate(date, inSameDayAs: now) {
+      let end = calendar.date(byAdding: .day, value: 2, to: today) ?? now
+      while date < end {
         let plate = diary.usual(at: date, 1).first
         let name = plate.map { diary.dish($0)?.name ?? $0.name }
         if suggestions.isEmpty || suggestions.last?.name != name {
@@ -120,6 +154,7 @@ import WidgetKit
         else { break }
         date = next
       }
+      suggestions.append(.init(date: end, name: nil))
       let showCalories = !input.hidden.contains(.calories) && !eaten.isEmpty
       let showNutrients = !input.hidden.contains(.nutrients) && !eaten.isEmpty
       return WidgetData.Food(
@@ -149,7 +184,7 @@ import WidgetKit
       restedAt: restedAt, places: places)
     do {
       try data.write()
-      WidgetCenter.shared.reloadAllTimelines()
+      reloadWidgets()
     } catch {
       logger.error("Could not write the widget snapshot: \(error.localizedDescription)")
       do {
@@ -157,16 +192,8 @@ import WidgetKit
       } catch {
         logger.fault("Could not remove the stale widget snapshot: \(error.localizedDescription)")
       }
-      WidgetCenter.shared.reloadAllTimelines()
+      reloadWidgets()
     }
-    let state = current.map { workout in
-      WorkoutActivity.ContentState(
-        exercise: workout.current.lift.name,
-        set: workout.current.lift.text(kg: workout.target.kg, reps: workout.target.reps),
-        restFrom: workout.restFrom,
-        restUntil: workout.restUntil)
-    }
-    await Self.activity(workoutID: current?.id, state: state)
   }
 
   @concurrent private nonisolated static func activity(

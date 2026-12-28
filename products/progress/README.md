@@ -174,7 +174,9 @@ Training comes first, and food and recovery support it. They are never added up 
 - `phone/`: the app for iPhone, with everything in it
 - `watch/training/`: the app for the watch, with what is left to eat in `Food.swift`
 - `widget-data/`, `widgets/`, `widgets-place/`: the shared snapshot, widgets, control and Live
-  Activity. `xcrun swift test` in `products/progress` tests the snapshot rules
+  Activity. `xcrun swift test` in `products/progress` tests the snapshot rules. The snapshot cannot
+  be read while iPhone is locked, so a widget plans a week ahead each time it reads. A later day
+  drops what belonged to the day it was saved
 - `reps/`: the network that counts repetitions, and how it is made
 - `shared/`: the 3D body, how it moves and the icons
 - `brand/`: the colours and the logo, written by `pnpm generate:tokens`
@@ -641,6 +643,10 @@ judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.sw
   `library/foods/main.swift` makes the copy in the app.
 - [Open Food Facts](https://world.openfoodfacts.org): products by barcode, shown for
   correction before they are used. Open Database License.
+
+New food can read a nutrition label with the phone's camera. The text is read on the device;
+the image and recognized text are not kept or sent. Values are shown for review and only fill
+empty fields. Reading a label with a real camera has not yet been checked.
 
 What is logged keeps its own figures, so a newer table never changes an old day. Everything
 logged can be changed afterwards: the food, the amount, the time and the figures. A correction

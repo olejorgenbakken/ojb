@@ -87,6 +87,15 @@ The iPhone needs iOS 27, and the watch watchOS 27.
 
 A build works for 90 days. Repeat step 6 for a new one, and TestFlight offers the update.
 
+## 8. Try the widgets on a locked iPhone
+
+The simulator does not lock its files, so only a real iPhone with a passcode shows this.
+
+1. Add the Stabel, Training, Recovery, Food and 7 days widgets, and open the app once.
+2. Lock the iPhone for an hour, then look at them before unlocking. They keep their content.
+3. Look again after midnight. They say good night, and 7 days has moved on by one day.
+4. Restart the iPhone, and look before the first unlock and after it.
+
 ## Not tried yet
 
 Without the key, none of this has been run: registering with Apple, the app group, signing on GitHub, the
