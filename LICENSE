@@ -30,9 +30,9 @@ Made by others
 
 Not ours to license
 
-- products/subscriptions/examples/pictures/ and products/subscriptions/web/e2e/screens/ show covers
-  and pictures that belong to their owners. They are there to test the pages. No permission to use
-  them is given here.
+- The covers and pictures in products/subscriptions/examples/pictures/, and in the screens in
+  products/subscriptions/web/e2e/screens/ that show them, belong to their owners. They are there to
+  test the pages. No permission to use them is given here.
 - Names and logos of other companies and services belong to their owners.
 
 The software is provided as it is, without warranty of any kind.
