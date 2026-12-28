@@ -88,7 +88,7 @@ As of 28 December 2026. Remove a line when it is done.
 ### Can wait
 
 - More one-tap ideas for the watch: none are chosen.
-- Tip jar and other income (`store/pricing.md`).
+- Other income than tips (`store/pricing.md`).
 - Norwegian food names in package results, and two foods with "added," in the name that do not find
   themselves.
 - "Matvaretabellen" is split over two lines at the largest text.
@@ -285,7 +285,8 @@ without uploading, to test the workflow. A run costs macOS minutes, so it is onl
 - `store/listing.md`: the texts on the product page
 - `store/answers.md`: privacy, age rating, notes for review, and where each of Apple's rules is met
 - `store/privacy.md`: the privacy policy. The app shows the same file
-- `store/pricing.md`: how the app earns, and what a tip jar needs
+- `store/pricing.md`: how the app earns, and what the tip jar needs in App Store Connect
+- `store/Tips.storekit`: the tips, for trying them in Xcode without paying
 
 Change `privacy.md` and `answers.md` together with anything that reads new data or sends
 something.

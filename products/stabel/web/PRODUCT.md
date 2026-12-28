@@ -34,7 +34,7 @@ publishes every push to `main`. Mail delivery is not yet verified.
 
 ## Capabilities and Constraints
 
-- The app is free, with no subscription. A tip jar is planned after first release.
+- The app is free, with no subscription. A tip jar unlocks nothing.
 - There is no account, advertising or tracking.
 - Apple Health access is optional.
 - The website highlights capabilities rather than listing every food or exercise.

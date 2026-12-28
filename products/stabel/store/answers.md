@@ -11,7 +11,8 @@ time. It defines third-party partners as analytics tools, advertising networks, 
 whose code is in the app. A barcode lookup is a direct web request to Open Food Facts, whose code is
 not in the app. Open Food Facts sees the device's IP address and may log it. The app also sends
 location rounded to about 10 km to Apple Weather when enabled. Revisit this answer if Open Food
-Facts code is added or data goes through a server operated by the developer.
+Facts code is added or data goes through a server operated by the developer. Tips do not change it:
+Apple takes the payment, and the app sends nothing about it to the developer.
 
 ## Age rating
 
@@ -41,7 +42,7 @@ Facts code is added or data goes through a server operated by the developer.
     and equipment are used with credit
   - Food, under Food, Food plan, What it rests on: Matvaretabellen (CC BY 4.0), and Open Food
     Facts, with its data under ODbL and its pictures under CC BY-SA
-- Price: free, with no in-app purchases
+- Price: free, with three consumable in-app purchases, which are tips and unlock nothing
 - Trader in the EU: yes, answered by the owner on 28 December 2026. A trader's address, telephone
   number and e-mail are shown on the product page
 
@@ -132,6 +133,9 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 > complication. Stabel opens Training without starting a session. Training shows the next set,
 > including weight. Recovery shows muscle rest estimated from logged sets and opens the muscle list.
 >
+> Tips: choose Today, More, Shown, then Tip at the bottom. The three in-app purchases are tips to
+> the developer. They unlock nothing, so there is nothing to restore.
+>
 > Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, and how the
 > food plan is made is in the food plan, under What it rests on. Both link to the studies. The app
 > gives no diagnosis or treatment.
@@ -143,6 +147,7 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 | 1.4.1        | Say how figures are found, and see a doctor | Sources, What it rests on, and the notes under Today, Shown and in the food plan                                             |
 | 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                                               |
 | 2.5.4        | Background modes only for their purpose     | `watch/stabel/Awake.swift`                                                                                                   |
+| 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, Shown, Tip                                                                         |
 | 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, Shown, Privacy                                                                              |
 | 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | No server and no advertising. Weight, height, birth date and sex read from Health are left out of the file that is backed up |
 

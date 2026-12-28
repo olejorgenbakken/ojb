@@ -34,6 +34,13 @@ struct ShownList: View {
           "This is general advice on training and food, not medical advice. Ask a doctor before starting when ill, injured or pregnant."
         ).foregroundStyle(.secondary)
       }
+      if !isWelcome {
+        Section {
+          NavigationLink("Tip") { TipPage() }
+        } footer: {
+          Text("Everything in the app is free. A tip unlocks nothing.").foregroundStyle(.secondary)
+        }
+      }
     }
   }
 }

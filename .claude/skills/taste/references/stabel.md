@@ -42,7 +42,8 @@ each one means. The icons are in `shared/Icons.swift`.
   `products/stabel/release.sh check` says what is missing.
 - **The app is free, with nothing locked and no subscription.** His words: "theres no db to support,
   so no reason to ask for money. I would rather have a tip jar, or/and a one time payment for a
-  feature that takes a lot of time or effort". The tip jar comes after the first release.
+  feature that takes a lot of time or effort". He asked for the tip jar on 2026-12-28.
+  Provisional: three amounts, last under Shown and mentioned nowhere else.
   `store/pricing.md` has the rest.
 - **The camera is approved for scanning barcodes on food.**
 - **Privacy and the note about seeing a doctor are on the page for what is shown.** Approved.
