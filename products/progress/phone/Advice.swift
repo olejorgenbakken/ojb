@@ -9,7 +9,7 @@ struct AdviceSection: View {
     let diary = kitchen.diary
     if let tip = kitchen.patterns.tip(diary.targets, kg: diary.kg, among: Findings.Factor.shown) {
       Section {
-        HStack(spacing: 14) {
+        IconRow {
           Icon(tip.factor.mark, size: 44)
           VStack(alignment: .leading, spacing: 1) {
             Text(tip.action(diary.targets, kg: diary.kg)).fontWeight(.medium)
@@ -25,7 +25,7 @@ struct AdviceSection: View {
       cardio: kitchen.body.cardio, Store.shared.log, kitchen.activity(Store.shared.log), at: .now
     ).first(where: \.isShown) {
       Section {
-        HStack(spacing: 14) {
+        IconRow {
           Icon(first.mark, size: 44, status: .near)
           VStack(alignment: .leading, spacing: 1) {
             Text(first.name).fontWeight(.medium)
