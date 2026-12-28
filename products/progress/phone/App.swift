@@ -106,20 +106,21 @@ enum Page: String { case today, training, food, recovery }
         }
       }
       .task {
-        guard UserDefaults.standard.bool(forKey: "end") else { return }
+        guard let end = UserDefaults.standard.string(forKey: "end"), end != "NO" else { return }
+        let part = Double(end) ?? 1
         try? await Task.sleep(for: .seconds(2))
         @MainActor func lists(_ view: UIView) -> [UICollectionView] {
           ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(lists)
         }
-        for _ in 0..<3 {
+        for _ in 0..<8 {
           for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
             for list in scene.windows.flatMap(lists)
             where list.contentSize.height > list.bounds.height {
+              let top = -list.adjustedContentInset.top
+              let bottom =
+                list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom
               list.setContentOffset(
-                .init(
-                  x: 0,
-                  y: list.contentSize.height - list.bounds.height + list.adjustedContentInset.bottom
-                ), animated: false)
+                .init(x: 0, y: top + (bottom - top) * part), animated: false)
             }
           }
           try? await Task.sleep(for: .seconds(0.4))
