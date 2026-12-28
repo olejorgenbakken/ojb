@@ -112,7 +112,7 @@ enum Page: String { case today, training, food, recovery }
         @MainActor func lists(_ view: UIView) -> [UICollectionView] {
           ((view as? UICollectionView).map { [$0] } ?? []) + view.subviews.flatMap(lists)
         }
-        for _ in 0..<3 {
+        for _ in 0..<8 {
           for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
             for list in scene.windows.flatMap(lists)
             where list.contentSize.height > list.bounds.height {
