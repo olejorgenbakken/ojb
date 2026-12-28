@@ -66,7 +66,6 @@ As of 28 December 2026. Remove a line when it is done.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.
-  The main one is that a new training goal changes the food plan at once.
 
 ### Only a real iPhone and Apple Watch can prove
 
