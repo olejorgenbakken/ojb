@@ -14,7 +14,8 @@ extension Patterns {
     case "abduction", "adduction": return thighs(out: name == "abduction")
     case "extension", "curl", "lyingcurl": return oneLeg(name)
     case "standcurl": return standingCurl()
-    case "back", "crunch": return trunk(back: name == "back")
+    case "back": return trunk()
+    case "crunch": return crunchMachine()
     case "thrust": return hipThrust()
     case "kickback": return kickback()
     case "reversehyper": return reverseHyper()
@@ -335,30 +336,23 @@ extension Patterns {
 
   // MARK: The trunk
 
-  private static func trunk(back: Bool) -> Move? {
+  private static func trunk() -> Move? {
     let pose = { (lean: Float) -> Pose in
       var p = Room.sitting(lean)
       p.foot = V3(1.8, -7.2, 4)
-      p.head = back ? -lean * 0.2 : 6
-      if back {
-        p.arm = crossed
-        p.fist = 0.2
-      } else {
-        p.arm = .near(
-          V3(2.3, 5.9, 2.9), elbow: V3(0.4, -1, 0.3), grip: V3(-0.2, 1, 0.1), palm: V3(0, 0, -1),
-          along: Arm.across)
-      }
+      p.head = -lean * 0.2
+      p.arm = crossed
+      p.fist = 0.2
       return p
     }
     var m = Move(
-      name: "", from: pose(back ? 34 : -8), to: pose(back ? -16 : 36),
-      main: back ? ["lower-back"] : ["abs"], helps: back ? ["gluteal"] : ["obliques"], turn: 1.2,
+      name: "", from: pose(34), to: pose(-16), main: ["lower-back"], helps: ["gluteal"], turn: 1.2,
       lower: 1.5, lift: 2.2)
     m.more = [Side(turn: 1.55), Side(turn: 2.4)]
     m.weight = 40
     // Everything on the chest turns about the hips, so the axle is beside them.
     let hub = point(m.from, V3(0, 1.31, 0.07))
-    let (x, pad): (Float, V3) = (4.3, back ? V3(0, 2, -1.35) : V3(0, 2.7, 2.85))
+    let (x, pad): (Float, V3) = (4.3, V3(0, 2, -1.35))
     let root = V3(0, -2.09, 0.31)
     let arm = pad - root
     var wheel = Part(form: .wheel(0.45, 0.4), at: V3(x, hub.y, hub.z), look: .steel, pair: true)
@@ -366,25 +360,59 @@ extension Patterns {
     m.parts =
       Room.chair(long: 3) + [
         Part(
-          form: .roll(back ? 0.6 : Grip.radius, back ? 5 : 8.6), on: .limb("chest"), at: pad,
-          look: back ? .pad : .frame),
+          form: .roll(0.6, 5), on: .limb("chest"), at: pad),
         Part(
           form: .box(V3(0.34, simd_length(arm), 0.4)), on: .limb("chest"),
           at: V3(x, 0, 0) + (root + pad) / 2, tilt: atan2(arm.z, arm.y) * 180 / .pi, look: .frame,
           pair: true),
-        Part(form: .roll(back ? 0.2 : Grip.radius, 8.8), on: .limb("chest"), at: pad, look: .frame),
+        Part(form: .roll(0.2, 8.8), on: .limb("chest"), at: pad, look: .frame),
         wheel,
         Room.beam(
           V3(x + 0.35, hub.y, hub.z), V3(x + 0.35, Room.low, hub.z), pair: true, axle: true),
         Room.beam(V3(-x - 0.35, Room.low, hub.z), V3(x + 0.35, Room.low, hub.z)),
         Part(form: .box(V3(5, 0.3, 2.6)), at: V3(0, -8.09, 4.6), look: .frame), Room.rail(1, 5),
       ]
-    if !back {
-      m.parts.append(
-        Part(form: .box(V3(2.6, 2.2, 0.5)), on: .limb("chest"), at: V3(0, 1.6, 1.98)))
-      m.parts.append(
-        Part(form: .box(V3(0.4, 1.2, 0.9)), on: .limb("chest"), at: V3(0, 2.4, 2.5), look: .frame))
+    return m
+  }
+  /// The back rounds while the hips stay on the seat. The handles turn about an axle beside the waist.
+  private static func crunchMachine() -> Move? {
+    let hub = V3(4.1, 1.6, 0.4)
+    let start = V3(2.3, 5.6, 3.2)
+    let pose = { (lean: Float, bend: Float, turned: Float) -> Pose in
+      var p = Room.sitting(lean)
+      p.foot = V3(1.8, -7.2, 4)
+      (p.bend, p.head) = (bend, 6 + bend * 0.2)
+      let turn = about(V3(1, 0, 0), turned)
+      p.arm = .at(
+        V3(start.x, hub.y, hub.z) + turn.act(start - V3(start.x, hub.y, hub.z)),
+        elbow: turn.act(V3(0.4, -1, 0.3)), grip: turn.act(V3(-0.2, 1, 0.1)),
+        palm: turn.act(V3(0, 0, -1)), along: Arm.across)
+      return p
     }
+    var m = Move(
+      name: "", from: pose(-6, 0, 0), to: pose(-2, 52, 46), main: ["abs"],
+      helps: ["obliques"], turn: 1.2, lower: 1.5, lift: 2.2)
+    m.more = [Side(turn: 1.55), Side(turn: 2.4)]
+    m.weight = 40
+    m.round = V3(start.x, hub.y, hub.z)
+    let reach = simd_length(start - V3(start.x, hub.y, hub.z))
+    let arm = Part.Spot.arm(hub, about: .across, to: .hand, .zero)
+    var wheel = Part(form: .wheel(0.45, 0.4), at: hub, look: .steel, pair: true)
+    wheel.axle = true
+    m.parts =
+      Room.chair(long: 3) + [
+        Part(
+          form: .stick(Grip.radius, to: arm, V3(0, 0, reach)), on: .fist, at: V3(0.8, 0, 0),
+          look: .frame, pair: true),
+        Part(
+          form: .box(V3(0.34, 0.34, reach + 0.17)), on: arm, at: V3(0, 0, reach / 2), look: .frame,
+          pair: true),
+        wheel,
+        Room.beam(
+          V3(hub.x + 0.35, hub.y, hub.z), V3(hub.x + 0.35, Room.low, hub.z), pair: true, axle: true),
+        Room.beam(V3(-hub.x - 0.35, Room.low, hub.z), V3(hub.x + 0.35, Room.low, hub.z)),
+        Part(form: .box(V3(5, 0.3, 2.6)), at: V3(0, -8.09, 4.6), look: .frame), Room.rail(1, 5),
+      ]
     return m
   }
   private static func hipThrust() -> Move? {
