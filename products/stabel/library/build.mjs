@@ -274,8 +274,8 @@ const records = [
     if (!(licence in LICENCES && english.license in LICENCES)) {
       throw new Error(`wger/${e.id} has a licence that is not in LICENCES`);
     }
-    const named = credited(english.license_author || e.license_author);
-    const by = named || credited(english.author_history.join(", "));
+    const writer = credited(english.license_author || e.license_author);
+    const by = writer || credited(english.author_history.join(", "));
     return record("wger", e.id, english.name, {
       aliases: (english.aliases ?? []).map((a) => a.alias),
       equipment: e.equipment.map((item) => item.name),
@@ -296,7 +296,7 @@ const records = [
         // The name comes from the text, which has a licence of its own.
         nameLicence:
           english.license === licence ? undefined : LICENCES[english.license],
-        isFromHistory: (by && !named) || undefined,
+        isFromHistory: (by && !writer) || undefined,
       },
     });
   }),
