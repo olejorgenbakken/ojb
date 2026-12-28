@@ -155,4 +155,23 @@ private struct TwoDevices {
     watch.merge(sent)
     #expect(phone.changes.count == 1 && phone.changes == watch.changes)
   }
+  @Test func aSessionPainEmptiedMeetsASetThatWasUndone() throws {
+    var workout = Log().next(in: byID, now: now)
+    workout.entries = [try #require(workout.entries.first { $0.lift.way != .stretch })]
+    let part = try #require(workout.current.lift.main.first)
+    var phone = Log(active: workout)
+    phone.active?.log(kg: 20, reps: 8, left: 2, at: now + 1)
+    phone.active?.undo(at: now + 2)
+    var watch = phone
+    phone.hurts(Pain(part: part, level: .strong, at: now + 3))
+    #expect(phone.active?.entries.isEmpty == true)
+    let sent = phone
+    phone.merge(watch)
+    watch.merge(sent)
+    #expect(phone.active == watch.active)
+    #expect(phone.active?.isOver == true && phone.active?.undone.count == 1)
+    // It is read again each time the app opens.
+    phone.merge(watch)
+    #expect(phone.active == watch.active)
+  }
 }

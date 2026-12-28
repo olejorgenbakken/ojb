@@ -229,6 +229,12 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       if index == nil { entries.append(entry) }
       for key in more { homes[key] = index ?? entries.count - 1 }
     }
+    // Pain can leave every exercise out. What was undone still needs one to be with, with nothing
+    // left to do.
+    if entries.isEmpty, var home = old.entries.first(where: { $0.removed != nil }) {
+      home.sets = 0
+      entries = [home]
+    }
     var sets: [String: Done] = [:]
     for set in (new.entries + old.entries).flatMap({ $0.done + ($0.removed ?? []) }) {
       let body = entries[homes[set.key] ?? 0].lift.body
