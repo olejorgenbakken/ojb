@@ -5,7 +5,7 @@ import { identity } from "../identity";
 
 export default function Support() {
   return (
-    <main>
+    <main id="main">
       <Title>{`${identity.appName} | Support`}</Title>
       <article>
         <h1>Support</h1>
@@ -21,8 +21,8 @@ export default function Support() {
           <h2 id="plans-title">Training plans</h2>
           <p>
             A plan is built around the selected goal, available equipment and
-            session length. Changes are shown before they are accepted and can
-            be undone.
+            session length. The app changes it when the figures ask for it, says
+            why, and every change can be undone.
           </p>
         </section>
 

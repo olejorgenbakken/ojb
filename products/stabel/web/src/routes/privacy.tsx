@@ -45,7 +45,7 @@ export default function Privacy() {
     .map((block) => block.trim());
 
   return (
-    <main>
+    <main id="main">
       <Title>{`${identity.appName} | Privacy`}</Title>
       <article>{blocks.map((block) => renderBlock(block))}</article>
     </main>

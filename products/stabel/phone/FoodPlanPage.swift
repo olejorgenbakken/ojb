@@ -369,7 +369,7 @@ struct FoodStudies: View {
         ForEach(Study.food) { StudyRow(study: $0) }
       } footer: {
         Text(
-          "The limits for steps, whole days and how much the plan may change at once are the app's own judgement."
+          "How much protein to eat while losing weight, except for young adults who lift, and the limits for steps, whole days and how much the plan may change at once are the app's own judgement."
         ).foregroundStyle(.secondary)
       }
       Section {
@@ -408,7 +408,10 @@ extension Study {
       "About 1.6 g of protein for each kg gives most of what it can for muscle."),
     Study(
       "Belfield and others, 2026", "10.1016/j.ajcnut.2026.101542",
-      "More protein keeps muscle while losing weight."),
+      "With overweight, more protein keeps a little more fat-free mass while losing weight."),
+    Study(
+      "Refalo and others, 2026", "10.1519/SSC.0000000000000888",
+      "Young adults who lift kept their fat-free mass at about 1.9 g of protein for each kg while losing weight. It is an early finding."),
     Study(
       "Murphy and Koehler, 2022", "10.1111/sms.14075",
       "More than 500 kcal too little a day costs muscle, even with training."),

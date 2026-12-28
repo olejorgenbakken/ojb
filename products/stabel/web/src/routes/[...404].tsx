@@ -1,4 +1,3 @@
-import { A } from "@solidjs/router";
 import { Title } from "@solidjs/meta";
 import { getRequestEvent, isServer } from "solid-js/web";
 
@@ -15,11 +14,13 @@ export default function NotFound() {
   }
 
   return (
-    <main>
+    <main id="main">
       <Title>{`${identity.appName} | Page not found`}</Title>
       <article>
         <h1>404: Page not found</h1>
-        <A href="/">Return to {identity.appName}</A>
+        <p>
+          <a href="/">Return to {identity.appName}</a>
+        </p>
       </article>
     </main>
   );
