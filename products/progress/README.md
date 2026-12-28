@@ -288,12 +288,14 @@ something.
 
 ## The watch face
 
-`watch/face` puts Training on the watch face, as a circle, in a corner, as a line or in a rectangle.
-It opens the session for today, or the one that is going on. It does not start one, since a tap
-there may be a mistake.
+`watch/face` has three complications, each as a circle, in a corner, as a line or in a rectangle:
 
-Recovery is a second one, in the same shapes. It counts the muscles that are recovering, and opens the
-muscle list. The watch app writes the times to the app group, and the watch face only reads them there.
+- Stabel shows the logo, and opens the session for today or the one that is going on.
+- Training shows the next set with its weight, and opens the same.
+- Recovery counts the muscles that are recovering, and opens the muscle list.
+
+None of them starts a session, since a tap there may be a mistake. The watch app writes what Training and
+Recovery show to the app group, and the watch face only reads it there.
 
 ## How repetitions are counted
 
