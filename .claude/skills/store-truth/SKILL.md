@@ -35,7 +35,7 @@ All are in `products/progress`.
 | `store/answers.md`                                         | App Privacy, age rating, content rights, notes for review with paths in the app |
 | `store/listing.md`                                         | What the app does                                                               |
 | `README.md`                                                | How it works                                                                    |
-| `web/src/routes/`, the public website                      | What the app does, and the privacy page that App Store links to                 |
+| `web/src/routes/`, the public website                      | What the app does. Its privacy page shows `store/privacy.md`, so edit only that |
 
 Search them for the old words as well as the new. A text about something that was removed, or that
 "is to be" built, is as wrong as one that is missing.

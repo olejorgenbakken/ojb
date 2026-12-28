@@ -1,5 +1,5 @@
 export const identity = {
   appName: "Stabel",
-  domain: null as string | null,
-  supportEmail: null as string | null,
+  domain: "stabel.app",
+  supportEmail: "help@stabel.app",
 };

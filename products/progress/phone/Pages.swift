@@ -676,7 +676,7 @@ struct Training: View {
       Walk()
       CardioSection()
     }
-    .listSectionSpacing(22)
+    .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle("Training")
     .sheet(isPresented: $choosing) { GoalPage() }
     .sheet(isPresented: $placing) { SpotList() }
@@ -853,38 +853,35 @@ struct MuscleFacts: View {
 struct Week: View {
   private let store = Store.shared
   @ScaledMetric(relativeTo: .subheadline) private var line = 22
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     let log = store.log
     let done = log.workouts.filter { $0.began > .now - 7 * 86_400 }
     let sets = done.reduce(0) { $0 + $1.sets }
     let all = log.plans.flatMap(\.parts).filter { $0.way != .stretch }.reduce(0) { $0 + $1.sets }
     Section {
-      HStack(spacing: 10) {
-        VStack(alignment: .leading, spacing: 0) {
+      if size.isAccessibilitySize {
+        let upper = max(
+          1, Muscle.trained.map { max($0.sets(log), Double($0.goal(log).upperBound)) }.max() ?? 1)
+        VStack(alignment: .leading, spacing: 12) {
           ForEach(Muscle.trained) { muscle in
-            Text(muscle.name).font(.sans(15, .subheadline)).lineLimit(1)
-              .frame(maxHeight: .infinity)
+            VStack(alignment: .leading, spacing: 4) {
+              Text(muscle.name).font(.sans(15, .subheadline)).accessibilityHidden(true)
+              chart([muscle], log).chartXScale(domain: 0...upper).frame(height: 32)
+            }
           }
-        }.fixedSize(horizontal: true, vertical: false).accessibilityHidden(true)
-        Chart(Muscle.trained) { muscle in
-          let goal = muscle.goal(log)
-          let sets = muscle.sets(log)
-          BarMark(
-            xStart: .value("From", goal.lowerBound), xEnd: .value("To", goal.upperBound),
-            y: .value("Muscle", muscle.name), height: 24
-          ).foregroundStyle(.primary.opacity(0.13)).cornerRadius(6)
-            .accessibilityHidden(true)
-          BarMark(
-            xStart: .value("Zero", 0), xEnd: .value("Sets", sets),
-            y: .value("Muscle", muscle.name), height: 10
-          ).foregroundStyle(Int(sets) >= goal.lowerBound ? Color.brandText : Color.secondary)
-            .cornerRadius(5)
-            .accessibilityLabel(muscle.name)
-            .accessibilityValue("\(Int(sets)) sets, goal \(goal.lowerBound) to \(goal.upperBound)")
-        }
-        .chartYAxis(.hidden).chartXAxis(.hidden)
-        .chartYScale(domain: Muscle.trained.map(\.name))
-      }.frame(height: max(330, line * Double(Muscle.trained.count))).listRowSeparator(.hidden)
+        }.listRowSeparator(.hidden)
+      } else {
+        HStack(spacing: 10) {
+          VStack(alignment: .leading, spacing: 0) {
+            ForEach(Muscle.trained) { muscle in
+              Text(muscle.name).font(.sans(15, .subheadline)).lineLimit(1)
+                .frame(maxHeight: .infinity)
+            }
+          }.fixedSize(horizontal: true, vertical: false).accessibilityHidden(true)
+          chart(Muscle.trained, log)
+        }.frame(height: max(330, line * Double(Muscle.trained.count))).listRowSeparator(.hidden)
+      }
       let days = HStack(alignment: .top) {
         ForEach(done.suffix(3)) { workout in
           session(
@@ -911,6 +908,26 @@ struct Week: View {
     } header: {
       Head("calendar", "7 days", "\(sets) of \(all) sets")
     }
+  }
+  private func chart(_ muscles: [Muscle], _ log: Log) -> some View {
+    Chart(muscles) { muscle in
+      let goal = muscle.goal(log)
+      let sets = muscle.sets(log)
+      BarMark(
+        xStart: .value("From", goal.lowerBound), xEnd: .value("To", goal.upperBound),
+        y: .value("Muscle", muscle.name), height: 24
+      ).foregroundStyle(.primary.opacity(0.13)).cornerRadius(6)
+        .accessibilityHidden(true)
+      BarMark(
+        xStart: .value("Zero", 0), xEnd: .value("Sets", sets),
+        y: .value("Muscle", muscle.name), height: 10
+      ).foregroundStyle(Int(sets) >= goal.lowerBound ? Color.brandText : Color.secondary)
+        .cornerRadius(5)
+        .accessibilityLabel(muscle.name)
+        .accessibilityValue("\(Int(sets)) sets, goal \(goal.lowerBound) to \(goal.upperBound)")
+    }
+    .chartYAxis(.hidden).chartXAxis(.hidden)
+    .chartYScale(domain: muscles.map(\.name))
   }
   private func session(_ group: String, _ day: String, isDone: Bool) -> some View {
     VStack(spacing: 6) {

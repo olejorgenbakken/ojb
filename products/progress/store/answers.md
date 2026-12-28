@@ -52,7 +52,7 @@ Pages change daily, so each Yes is checked again on the build that is submitted.
 | Dark Interface                    | Yes                                        | Yes, always dark                           |
 | Differentiate Without Color Alone | Yes                                        | Yes                                        |
 | Sufficient Contrast               | Yes, calculated                            | Not measured                               |
-| Larger Text                       | Not yet. Two pages are unchecked           | Yes, seen on one size of watch             |
+| Larger Text                       | Not yet. One chart is unchecked            | Yes, seen on one size of watch             |
 | Reduced Motion                    | In the code. Not tried with the setting on | In the code. Not tried with the setting on |
 | VoiceOver                         | Not tried on a device                      | Not tried on a device                      |
 | Voice Control                     | Not tried on a device                      | Not offered by Apple                       |
@@ -60,7 +60,7 @@ Pages change daily, so each Yes is checked again on the build that is submitted.
 Only a Yes is declared. The rest is tried on a device once the app can be installed: the four tasks with
 VoiceOver, then with Voice Control on iPhone, then with Reduce Motion.
 
-Larger Text on iPhone waits for the week page and the strength chart with a moved point, at the largest size.
+Larger Text on iPhone waits for the strength chart with a moved point, at the largest size.
 
 ## Notes for review
 
@@ -83,6 +83,7 @@ Larger Text on iPhone waits for the week page and the strength chart with a move
 > shown for review before they are saved; neither the image nor the recognized text is kept or sent.
 > Food can also be found by name with Add food. The watch app shows what is
 > eaten today, or what is left with a food plan. iPhone sends it, and nothing is logged there.
+> The Add Food shortcut opens food search and requires the amount to be confirmed before logging.
 >
 > Food plan: it is only for those who are 18 or older. It gives no plan for losing weight close to
 > underweight, and never less energy than the body uses at rest and in training. Before the first
