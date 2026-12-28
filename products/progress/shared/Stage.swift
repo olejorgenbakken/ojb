@@ -4,6 +4,8 @@ import SwiftUI
 /// The body in a page. A drag turns it, a tap picks a muscle, or pauses the exercise.
 struct Stage: View {
   var move: Move?
+  /// What it does when no exercise is shown. It stands without one.
+  var idle: Move?
   var kg: Double?
   var colours: [String: Color] = [:]
   var edge: Swift.Set<String> = []
@@ -12,6 +14,8 @@ struct Stage: View {
   var above: Float?
   /// The room it is done in. Without one it is a studio.
   var place: Spot?
+  /// The time of day that lights the studio. A room has its own.
+  var hour: Daylight?
   /// The part of the picture that nothing lies on top of, where the picture fills all it is given.
   /// Without it the picture has no edge, and light fades out around the body.
   var free: CGRect?
@@ -32,11 +36,13 @@ struct Stage: View {
   }
   init(
     _ colours: [String: Color] = [:], edge: Swift.Set<String> = [], turn: Float = 0.35,
-    above: Float? = nil,
-    in place: Spot? = nil, tap: ((String, Bool) -> Void)? = nil
+    above: Float? = nil, idle: Move? = nil,
+    hour: Daylight? = nil, in place: Spot? = nil, tap: ((String, Bool) -> Void)? = nil
   ) {
     self.place = place
     self.colours = colours
+    self.idle = idle
+    self.hour = hour
     self.edge = edge
     self.turn = turn
     self.above = above
@@ -99,8 +105,8 @@ struct Stage: View {
   }
   fileprivate func set(_ theatre: Theatre, _ still: Float?, dark: Bool, _ ink: (Color) -> UIColor) {
     theatre.show(
-      move, still: move == nil ? 0 : still, kg: kg, calm: still != nil,
-      in: place?.daylight(at: .now, dark: dark))
+      move ?? idle, still: move == nil && idle == nil ? 0 : still, kg: kg, calm: still != nil,
+      in: place?.daylight(at: .now, dark: dark), hour: hour)
     theatre.paint(colours.mapValues(ink), edge: edge, dark: dark)
   }
 }
@@ -141,7 +147,7 @@ struct Stage: View {
       .onAppear {
         theatre.face(stage.turn)
         set()
-      }.onChange(of: still) { set() }.onChange(of: stage.move?.name) { set() }
+      }.onChange(of: still) { set() }.onChange(of: (stage.move ?? stage.idle)?.name) { set() }
       .onChange(of: stage.kg) { set() }.onChange(of: stage.place) { set() }
     }
     private func set() { stage.set(theatre, still, dark: true) { UIColor($0) } }
@@ -273,7 +279,9 @@ struct Stage: View {
           theatre.turn(by: Float(now.x - moved.x) * speed)
           if stage?.place != nil { theatre.tilt(by: Float(now.y - moved.y) * 0.006) }
           moved = now
-        default: theatre.spin(Float(pan.velocity(in: pan.view).x) * speed)
+        default:
+          // With Reduce Motion the body stops where the finger lets go.
+          theatre.spin(flip == nil ? Float(pan.velocity(in: pan.view).x) * speed : 0)
         }
         wake()
       }

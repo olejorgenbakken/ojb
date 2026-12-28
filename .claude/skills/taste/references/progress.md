@@ -191,6 +191,11 @@ Provisional, chosen while he was away and not confirmed by him:
 - **The room depends on light or dark mode, and on the time of day.** This replaces a colour for
   each kind of place. Derived: that the place no longer changes it, and the colours, which are
   near grey by day, rose in the morning, violet in the evening and blue at night.
+- **In Recovery the body responds to state: in bed when it is night, at the office when the phone
+  is there.** The bed and the desk are the exception from no decoration. Derived: night is 22 to 7
+  by the clock and wins over the office, there is no duvet so the muscles are seen, it turns over
+  when the most tired muscle is behind, the office is saved with one switch and is not a place to
+  train, and the light on the body follows the sun.
 - **The view fills the whole screen when training**, with the controls on top of it.
 - **A page or card with the exercise at its top has the colour of the scene.** Grey text on
   it is darker than elsewhere, so it can be read, which is derived.

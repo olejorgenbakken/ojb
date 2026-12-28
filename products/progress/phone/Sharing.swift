@@ -19,12 +19,13 @@ struct Story {
   var colours: [String: Color], isBehind: Bool
 
   /// The way from the first time to the last, by the dates it really was.
-  var gain: (kg: String, time: String)? {
+  var gain: (more: String, time: String)? {
     guard let gain = times.gain, let first = times.first, let last = times.last else { return nil }
     let days = max(1, Int((last.date.timeIntervalSince(first.date) / 86_400).rounded()))
     let weeks = Int((Double(days) / 7).rounded())
     return (
-      "+\(gain) kg", days < 14 ? (days == 1 ? "in 1 day" : "in \(days) days") : "in \(weeks) weeks"
+      "+\(gain) \(last.body == 0 ? "kg" : gain == 1 ? "rep" : "reps")",
+      days < 14 ? (days == 1 ? "in 1 day" : "in \(days) days") : "in \(weeks) weeks"
     )
   }
 }
@@ -47,8 +48,9 @@ extension Story {
     times = log.progress(of: lift, until: .now)
     guard let gain = times.gain, gain > 0 else { return nil }
     name = lift.name
-    note = "Estimated one-rep max"
-    hasWeights = true
+    let isBody = times.contains { $0.body > 0 }
+    note = isBody ? "Estimated repetitions, without a weight" : "Estimated one-rep max"
+    hasWeights = !isBody
     colours = Dictionary(
       lift.main.map { ($0, .brand) } + lift.helps.map { ($0, .brand.mix(with: .gray, by: 0.6)) },
       uniquingKeysWith: { main, _ in main })
@@ -191,7 +193,7 @@ private struct ShareSheet: View {
     let poster = poster
     return
       ([story.name, story.note]
-      + (story.gain.map { ["\($0.kg) \($0.time)"] } ?? [])
+      + (story.gain.map { ["\($0.more) \($0.time)"] } ?? [])
       + (weights ? poster.ends.map { "\($0.kg), \($0.day)" } : [])
       + poster.rows.map { "\($0.name), \(poster.text($0))" }
       + (poster.rest > 0 ? ["And \(poster.rest) more"] : [])
@@ -288,24 +290,24 @@ private struct Poster: View {
   @ViewBuilder private func figure(_ height: CGFloat) -> some View {
     if let trained { Image(uiImage: trained).resizable().scaledToFit().frame(height: height) }
   }
-  private func change(_ gain: (kg: String, time: String)) -> some View {
+  private func change(_ gain: (more: String, time: String)) -> some View {
     VStack(spacing: photo == nil ? 20 : 10) {
       HStack(alignment: photo == nil ? .top : .bottom, spacing: 8) {
         VStack(alignment: .leading, spacing: 0) {
-          Text(gain.kg).font(.system(size: 56, weight: .semibold)).lineLimit(1)
+          Text(gain.more).font(.system(size: 56, weight: .semibold)).lineLimit(1)
             .minimumScaleFactor(0.6)
           Text(gain.time).font(.system(size: 20))
         }.frame(maxWidth: .infinity, alignment: .leading)
         figure(photo == nil ? 210 : 130)
       }
       VStack(spacing: 6) {
-        let all = story.times.map(\.strength)
+        let all = story.times.map(\.best)
         Chart {
           ForEach(story.times, id: \.date) {
-            LineMark(x: .value("Day", $0.date), y: .value("Strength", $0.strength))
+            LineMark(x: .value("Day", $0.date), y: .value("Strength", $0.best))
           }.lineStyle(.init(lineWidth: 4, lineCap: .round, lineJoin: .round))
           if let last = story.times.last {
-            PointMark(x: .value("Day", last.date), y: .value("Strength", last.strength))
+            PointMark(x: .value("Day", last.date), y: .value("Strength", last.best))
               .symbolSize(130)
           }
         }
@@ -333,7 +335,7 @@ private struct Poster: View {
   var ends: [(kg: String, day: String)] {
     [story.times.first, story.times.last].compactMap(\.self).map {
       (
-        "\(Int($0.strength.rounded())) kg",
+        "\(Int($0.best.rounded())) kg",
         $0.date.formatted(.dateTime.day().month(.abbreviated))
       )
     }
