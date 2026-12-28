@@ -326,7 +326,9 @@ Can be used for names, muscles and equipment. The instructions are written anew 
 
 ## Contact information the law asks for
 
-Not settled for a free app. With something for sale, such as a tip jar, treat it as required. Page, read by
+The repo owner chose on 2026-12-28 to have tips in Stabel from the first release, with name, postal
+address and help@stabel.app on the support page from the first day. The address is not written in the
+repo before that page is made. Page, read by
 the session for sources on 2026-12-28:
 [ehandelsloven](https://lovdata.no/dokument/NL/lov/2003-05-23-35), sections 1 and 8. Page, read by
 `adviser-legal` the same day:
@@ -342,4 +344,12 @@ the session for sources on 2026-12-28:
   Box", with a document that shows the link to it
 - **Who is a trader:** the developer decides. In-app purchases count towards it. A hobbyist without
   intention to earn "may not be considered a trader"
-- **Not settled:** whether a post box is enough under the Norwegian act, which says only "adresse"
+- **Post box:** not enough, as far as can be seen. The act says "adresse", but it carries out a European
+  directive that asks for the geographic address where the provider is established (2000/31, article 5).
+  Forbrukertilsynet writes geographical address too. Fairly sure, but no decision on a post box was found
+  (search)
+- **Phone number:** not always required by this act. The EU court asks for a quick and direct way besides
+  e-mail, which can be a form that is answered quickly (C-298/07). Forbrukertilsynet asks for a number in
+  one letter and only recommends it in a guide. A number is the safest. Moderately sure (search)
+- **Not settled:** whether the act on distance sales (angrerettloven, section 8) asks the developer for a
+  phone number for tips. In Norway Apple sells in its own name on behalf of the developer
