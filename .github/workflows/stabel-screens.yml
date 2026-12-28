@@ -1,0 +1,64 @@
+# Shows which screens of Stabel a pull request changes, before and after, in one comment on it.
+# Only with the label "screens", since macOS minutes cost. With it, every push takes them again.
+name: Stabel screens
+
+on:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+    paths:
+      - "products/stabel/**"
+      - "!products/stabel/web/**"
+      - "packages/tokens/**"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  # Another label must not stop a run that is going on.
+  group: stabel-screens-${{ github.event.number }}-${{ github.event.label.name || 'screens' }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    if: contains(github.event.pull_request.labels.*.name, 'screens') && (github.event.action != 'labeled' || github.event.label.name == 'screens')
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      # The pull request as it would be merged. Its first parent is main without it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Take the screens before and after
+        run: products/stabel/screens.sh HEAD^1 HEAD "$RUNNER_TEMP/screens"
+      - name: Show them on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          cd "$RUNNER_TEMP/screens"
+          # The pictures have a ref of their own, so they are in no branch and no clone.
+          git init --quiet
+          git add before after
+          git -c user.name=github-actions -c user.email=github-actions@github.com \
+            commit --quiet --allow-empty -m "Screens of #$NUMBER at $HEAD"
+          git push --quiet --force \
+            "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY" \
+            "HEAD:refs/stabel/screens/$NUMBER"
+          mark="<!-- stabel-screens -->"
+          {
+            echo "$mark"
+            sed "s|IMAGES|https://github.com/$GITHUB_REPOSITORY/blob/$(git rev-parse HEAD)|g" comment.md
+            printf '\nTaken at %s.\n' "$HEAD"
+          } >body.md
+          comments="repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments"
+          old=$(gh api "$comments?per_page=100" --jq "[.[] | select(.body | startswith(\"$mark\"))][0].id // empty")
+          if [ -n "$old" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$old" -F body=@body.md --silent
+          else
+            gh api "$comments" -F body=@body.md --silent
+          fi
