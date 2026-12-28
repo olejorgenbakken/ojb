@@ -912,6 +912,9 @@ the top of `body/fit.swift`, and are wider for a movement made from a pattern.
 It runs on Linux too, with Docker: `body/linux/` has the small part of Apple's frameworks that the
 check needs. It places and measures, and draws nothing, so pictures and films still need a Mac. The
 whole library gave the same 891 answers there as on a Mac.
+A bar and a cable are also looked for inside the body, since no point of the skin is ever deep in
+something that thin. A cable keeps a centimetre away from the head, and nothing but a pad goes into it.
+
 `bash body/fit.sh -library` measures every movement the library asks for. It cannot say whether
 a position is the right one for the exercise, so look at a new movement before it is used. It does not measure an upper arm against the trunk, or
 parts that fold against each other, such as a thigh and the belly. Fingers close around `Grip.radius`, so everything held has that

@@ -104,7 +104,8 @@ struct Pose {
   var over: Float = 2 / 3
   /// The hips go to the height where the lowest of these bones rests on this.
   var rests: (Float, on: [String])?
-  /// What is held, and how thick it is. It goes around the legs, never through them.
+  /// What is held, and how thick it is. It goes around the legs and the head, never through
+  /// them.
   var clear: (kit: Kit, size: Float)?
 }
 /// A side the exercise is shown from. Close names the bones that have to be seen well.
@@ -479,7 +480,7 @@ extension Body {
       hips: place["hips"]!, turns: turns, grips: grips, bars: bars, ends: ends, hands: hands,
       palms: palms, place: place, world: world, miss: miss)
   }
-  /// How far what is held has to move to lie beside the legs.
+  /// How far what is held has to move to lie beside the legs, and a bar to pass the head.
   private func push(
     _ held: (kit: Kit, size: Float), _ grip: V3, _ along: V3, _ world: [String: Turn],
     _ place: [String: V3]
@@ -531,7 +532,23 @@ extension Body {
         }
       }
     }
-    return most
+    return held.kit.isBar
+      ? most + past(V3(0, grip.y, grip.z), world["head"]!, place["head"]!) : most
+  }
+  /// How far a bar has to move to pass in front of the face or behind the head.
+  private func past(_ bar: V3, _ turn: Turn, _ head: V3) -> V3 {
+    let at = turn.inverse.act(bar - head)
+    let room = Grip.radius + 0.08
+    var (front, back) = (-Float.infinity, Float.infinity)
+    for (i, row) in face.enumerated() where row.front >= row.back {
+      // It leaves its way before it is level with the chin, so it goes around in a curve.
+      let off = max(0, abs(at.y - Self.chin - Float(i) * Self.row) - room)
+      front = max(front, row.front + room - off)
+      back = min(back, row.back - room + off)
+    }
+    guard at.z < front, at.z > back else { return .zero }
+    let away = turn.act(V3(0, 0, at.z > (front + back) / 2 ? front - at.z : back - at.z))
+    return V3(0, away.y, away.z)
   }
   private func wrap(_ a: Float) -> Float { a > .pi ? a - 2 * .pi : a < -.pi ? a + 2 * .pi : a }
 
