@@ -100,7 +100,8 @@ def main():
     print("   by relation:", collections.Counter("-".join(sorted((p, q))) for _, _, p, _, q in everything).most_common(14))
     print("   without the limit on works:", len(found(set(known), 10**9)))
     print("# 5. Made-up diaries from the sample, 30 of each size")
-    for size in ((130, 70, 40, 160), (20, 10, 6, 24)):
+    # The artists are the 10 to 40 a person taps in a grid, and not a history of what was played.
+    for size in ((195, 105, 60, 40), (28, 14, 8, 10)):
         print("  ", sum(size), "titles and artists")
         rows, extra = [], []
         for s in range(30):
