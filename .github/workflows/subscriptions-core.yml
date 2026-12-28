@@ -1,0 +1,41 @@
+# The Swift tests of Backrow, by themselves, so that a change there does not build Stabel. On a Mac too,
+# since the sign-in needs something Linux does not have. If the repo is made private, the Mac goes first.
+name: Subscriptions core
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: &paths
+      - "products/subscriptions/core/**"
+      - ".github/workflows/subscriptions-core.yml"
+  push:
+    branches: [main]
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: subscriptions-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Nothing runs on a draft, which cannot be merged.
+    if: ${{ !github.event.pull_request.draft }}
+    strategy:
+      # One that fails does not hide the other.
+      fail-fast: false
+      matrix:
+        machine: [ubuntu-latest, xcode-27]
+    runs-on: ${{ matrix.machine }}
+    timeout-minutes: 15
+    env:
+      # Only the Mac reads it.
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift test --package-path products/subscriptions/core
