@@ -1,6 +1,6 @@
 # Privacy
 
-Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. From these reports, the version, the system version and the place in the app that failed are kept with the app's code at GitHub, without anything that says whose device it was. This is kept as long as the app is developed. The reports themselves are not kept there. A tip is paid to Apple, as described under What is sent.
+Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. A tip is paid to Apple, as described under What is sent.
 
 ## Who is responsible
 
