@@ -229,7 +229,7 @@ private struct FoodLabelCamera: View {
         }
       }
       guard labels.count == 1, let found = labels.first else {
-        failure = "No single table with a clear 100 g or weighed serving column was found. Try again or enter the values."
+        failure = "No single table with a clear 100 g or weighed serving column was found. Values per 100 ml need density before they can be entered per 100 g. Try again or enter the values."
         return
       }
       guard [found.kcal, found.fat, found.saturated, found.carbs, found.sugars, found.fibre,
