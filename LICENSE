@@ -1,0 +1,38 @@
+Copyright (c) 2026 olejorgenbakken. All rights reserved.
+
+This repository can be read by anyone, but it is not open source. No permission is given to use,
+copy, change, distribute or sell the code, texts, designs, names, logos, pictures or films in it,
+beyond what the law and GitHub's terms of service allow.
+
+The parts below are the exceptions. Each has its own licence, which applies instead of the text
+above.
+
+Made here, and shared
+
+- products/stabel/library/exercises.json: CC BY-SA 4.0,
+  https://creativecommons.org/licenses/by-sa/4.0/. It is made partly from wger (CC BY-SA and CC0),
+  MoveKit (CC BY 4.0) and free-exercise-db (Unlicense), and is changed. The authors from wger are in
+  the file, under "credits".
+
+Made by others
+
+- products/stabel/library/foods.json: from Matvaretabellen, Norwegian Food Safety Authority,
+  www.matvaretabellen.no. CC BY 4.0, https://creativecommons.org/licenses/by/4.0/. Shortened.
+- products/stabel/body/source/: from MakeHuman. CC0 1.0,
+  https://creativecommons.org/publicdomain/zero/1.0/. The copyright notes are in the files.
+- products/stabel/reps/set.bin: from Microsoft's Exercise Recognition from Wearable Sensors.
+  CDLA Permissive 2.0, in products/stabel/reps/LICENSE.
+- Instrument Sans, in packages/tokens/apple/Sources/OJBTokens/InstrumentSans.ttf and
+  packages/tokens/android/src/main/res/font/instrument_sans.ttf: SIL Open Font License 1.1, in
+  packages/tokens/INSTRUMENT-SANS-LICENSE.txt.
+- .claude/skills/: each skill with a LICENSE file in its directory has the licence in that file.
+  CLAUDE.md says where each comes from.
+
+Not ours to license
+
+- products/subscriptions/examples/pictures/ and products/subscriptions/web/e2e/screens/ show covers
+  and pictures that belong to their owners. They are there to test the pages. No permission to use
+  them is given here.
+- Names and logos of other companies and services belong to their owners.
+
+The software is provided as it is, without warranty of any kind.
