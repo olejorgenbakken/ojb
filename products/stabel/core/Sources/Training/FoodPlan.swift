@@ -164,7 +164,9 @@ nonisolated struct FoodPlan: Codable, Hashable, Sendable {
   }
 
   /// - Protein: 1.6 g for each kg gives most of what it can for muscle
-  ///   (10.1136/bjsports-2017-097608), and more keeps muscle when losing weight
+  ///   (10.1136/bjsports-2017-097608). When losing weight it is 2 g, as those who lift kept their
+  ///   fat-free mass at about 1.9 g (10.1519/SSC.0000000000000888). That is exploratory, and for
+  ///   others it is our own judgement, though more protein helps a little with overweight too
   ///   (10.1016/j.ajcnut.2026.101542).
   /// - Fat: 30 % of the energy, inside the Nordic range of 25 to 40 (10.6027/nord2023-003).
   /// - Fibre: 25 g for women and 35 g for men (10.6027/nord2023-003).
