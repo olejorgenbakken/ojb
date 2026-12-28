@@ -1,0 +1,300 @@
+# Terms of the services the products use
+
+One entry for each service Stabel and Backrow, the media app, use or plan to use. Kept by `adviser-legal`, which
+is not a lawyer. Check the entry before building on a service, and ask when it does not answer.
+
+**How sure an entry is.** Many of the pages below are blocked from the sessions' network, so each
+entry says what it rests on. A point marked (search) is weaker than the rest of its entry:
+
+- **Page**: the page itself was read, on the date given. Quotes are word for word
+- **Page, read by another session**: the quotes are the ones that session sent
+- **Search**: only what a web search said about the page, on the date given. No quotes, since the
+  wording was not seen. Read the page before the product is released or an application is sent
+
+**Verdicts:** can be used, can be used if, cannot be used, or not settled. "Reading" marks what
+`adviser-legal` takes a term to mean, as opposed to what it says.
+
+Apple requires this too, in guideline 5.2.2 (page, 2026-12-28): "If your app uses, accesses, monetizes
+access to, or displays content from a third-party service, ensure that you are specifically permitted
+to do so under the service's terms of use. Authorization must be provided upon request."
+
+## Backrow: film and series
+
+### Trakt
+
+Can be used. Page, read by `adviser-security` on 2026-12-28, and search:
+<https://developer.trakt.tv/docs/api-use-policy>, <https://developer.trakt.tv/docs/create-an-app>
+
+- **Gives:** what was watched, ratings, lists, and data and pictures for films and series
+- **Income:** "You can use the Trakt API in free or paid apps, including apps supported by advertising,
+  subscriptions, lifetime purchases, tips, or cosmetic purchases, provided your integration follows this
+  policy."
+- **Storing:** "You may cache data on users' devices or on a backend supporting your app's features."
+  "There is no fixed maximum cache duration or required refresh interval under this policy." Pictures
+  must be cached and not linked to directly (search). iCloud is not mentioned. Reading: the person's own
+  iCloud is fine, being theirs and not passed on
+- **Must:** show "Backrow uses Trakt but is not endorsed or certified by Trakt" in the app and in the
+  App Store text. Stop reading an account when access is withdrawn, and say in the privacy text how to
+  disconnect and ask for deletion (search)
+- **When the integration ends:** stop using Trakt's catalogue data and artwork. A person's own history,
+  ratings and lists are excepted (search)
+- **Forbidden:** collecting in bulk, selling or passing on the data, being a source of data for others,
+  apps that promote piracy (search)
+- **Limits:** 500 reads in 5 minutes and 1 write a second for each person. A registered app
+  unused for 30 days is deleted. Free accounts can connect two such apps (all search)
+- **Age:** Trakt's own terms ask for 18 years (search). Backrow must work without Trakt for others
+- **Approval:** a new app is in Development: "you and up to 16 people you invite can sign in". For
+  everyone, Production access is asked for in My Apps. Most of it is checked automatically, and a person
+  looks within a few business days if needed. It asks for (search):
+  - a description of 100 to 500 characters, expected users a month, how Trakt is used, and other
+    services
+  - links to the app, to a privacy policy, and to a page or picture with the sentence above
+  - an `https` address to return to after sign-in, on a domain the developer controls. An address of the
+    app's own kind (`backrow://`) is refused, so `backrow.media` must be registered first
+  - a verified GitHub account
+- **After approval:** Trakt can check again, and gives 14 days to correct something (search)
+
+### TMDB
+
+Can be used if the app has no income. Not planned for the first version. Page, read by
+`adviser-security` on 2026-12-28: <https://www.themoviedb.org/api-terms-of-use> and
+<https://developer.themoviedb.org/docs/faq>
+
+- **Gives:** posters, titles and descriptions
+- **Storing:** forbidden to "Cache, for longer than 6 months, any information obtained through or from
+  TMDB or the TMDB APIs." Reading: this also covers copies in iCloud
+- **Must:** show TMDB's logo, less prominent than the app's own (search), and a notice. The FAQ has "This
+  product uses the TMDB API but is not endorsed or certified by TMDB." The terms have a longer one
+  (search), so use the one in the terms
+- **Forbidden:** use with machine learning or AI, including training (search)
+- **Key:** staff write in the forum, which is not the terms: "It's fine if every user is using your API
+  key, I think the bigger question or issue is whether that key is public (in a GitHub repo for example)
+  or not."
+- **Reading:** a tip jar is income, so the decision in #145 of no income and no tips is what keeps
+  this free
+
+### Letterboxd
+
+Cannot be used. Page, read by `adviser-security` on 2026-12-28: <https://letterboxd.com/api-beta/>. "At
+this time we are not granting access for data-analysis, visualization or recommendation projects, for
+LLM or GPT-related use, for private or personal projects".
+
+## Backrow: games
+
+### Steam Web API
+
+Cannot be used with a key of the developer's. With the person's own key it is not settled, so it is
+left out of the first version until Valve has answered. Page, read by `adviser-security` on 2026-12-28:
+<https://steamcommunity.com/dev/apiterms>, last updated July 2010
+
+- **Gives:** games owned and time played
+- **Key:** "You agree to keep your Steam Web API key confidential, and not to share it with any third
+  party. This license is personal to you and specific to your Application." A key inside an app that
+  anyone can download is not confidential (reading)
+- **The person's own key:**
+  - For: it is kept on their device and sent only to Steam, so the developer never gets it
+  - Against: the licence is for the person's own "Application", and Backrow is not theirs. Getting a key
+    also means giving a domain name (search)
+  - Against: Steam Support tells people that the key should never be shared, since it is used to steal in
+    trades (search, <https://help.steampowered.com/faqs/view/7F4E-1D40-43D0-73FD>). An app that asks for
+    it teaches people to do what they are warned against
+- **Storing:** allowed, but the app must say what is stored and where (search)
+- **Must:** "You will post a privacy policy regarding the use of nonpublic end user data". Read a person's
+  data only when that person asks (search)
+- **Forbidden:** suggesting that Valve is behind the app, keeping a Steam password, unwanted marketing
+  (search)
+- **Limits:** 100,000 calls a day (search)
+
+### RetroAchievements
+
+Can be used if each person enters their own key. Search, 2026-12-28: <https://retroachievements.org/terms>
+and <https://api-docs.retroachievements.org/>
+
+- **Gives:** old games played, and achievements
+- **Key:** each person finds their own in their control panel. Nothing was found that forbids entering it
+  in an app. Another open project says that using each person's own key is what the site asks for
+- **Storing:** saving what does not change is encouraged, to spare the site
+- **Text:** titles and descriptions of achievements may be reused. The logic behind them may not
+- **Limits:** there is one, without a number
+- **Not found:** anything on naming the source, pictures, income or apps for the public. Name
+  RetroAchievements with a link anyway. Pictures of games belong to others, so leave them out
+
+### Wikidata
+
+Can be used. Search, 2026-12-28: <https://www.wikidata.org/wiki/Wikidata:Licensing> and
+<https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits>
+
+- **Gives:** titles, years, platforms and makers of games
+- **Licence:** CC0, so there are no duties and it may be stored. Naming it is appreciated
+- **Must:** send a `User-Agent` that says which app it is, with a contact address. Wait when it answers
+  429
+- **Limits:** 200 requests a minute without sign-in. New in 2026 and may change
+- **Pictures are not included.** Those on Wikimedia Commons each have their own licence and author, and
+  logos can be trademarks. Covers are mostly not there. This fits the decision that games look right
+  without a picture
+
+### IGDB
+
+Cannot be used without a server. Search, 2026-12-28, by both advisers: <https://api-docs.igdb.com/>.
+Access is made with a secret, which cannot be inside an app. Free for non-commercial use.
+
+### RAWG
+
+Can be used if the use is small, and not recommended. Search, 2026-12-28: <https://rawg.io/tos_api> and
+<https://rawg.io/apidocs>
+
+- **Must:** name RAWG as the source, with a link, on every page where its data is used
+- **Limits:** 20,000 requests a month. Reading: for the whole app, which a few thousand people use up
+- **Not found:** whether anything may be stored
+
+## Backrow: music, later
+
+Not in the first version, by the decision in #145.
+
+### Apple Music through MusicKit
+
+Not settled for a page that shows history. Page, 2026-12-28: guideline
+[4.5.2](https://developer.apple.com/app-store/review/guidelines/#apple-music), last updated 16 October
+2026, and
+[section 3.3.6 D of the Developer Program License Agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/).
+`adviser-apple` has the last word on Apple's rules, and reads it the same way.
+
+- **Purpose:** "You agree not to call the MusicKit APIs [...] for purposes unrelated to facilitating
+  access to Your end users' Apple Music subscriptions."
+- **Covers and titles:** "album art and music-related text from the MusicKit API may not be used
+  separately from music playback or managing playlists". Not in marketing without permission from the
+  rights holders
+- **The person's data:** "Metadata from users (such as playlists and favorites) may be used only to
+  provide a service or function that is clearly disclosed to end users and that is directly relevant to
+  the use of Your Application"
+- **Storing:** "You may not, and You may not permit Your end users to, download, upload, or modify any
+  MusicKit Content". Reading: no covers saved in iCloud. A play count is not mentioned
+- **Forbidden:** payment for access, or earning on it indirectly
+- **Reading:** a page with only statistics and covers is a real risk. Playing the music from each one
+  makes the case better and not certain
+- **Not settled:** whether `MPMediaItem` and iTunesLibrary count as MusicKit APIs. Not read: the Apple
+  Music Identity Guidelines, which the agreement makes binding
+
+### ListenBrainz
+
+Not settled. "each of their client applications never make more than ONE call per second", read by
+`adviser-security` on 2026-12-28 at <https://listenbrainz.readthedocs.io/en/latest/users/api/index.html>.
+Reading: it counts for the app as a whole, which an app for the public cannot promise. Ask before
+building on it.
+
+### Spotify
+
+Cannot be used for the public. Page, read by `adviser-security` on 2026-12-28:
+<https://developer.spotify.com/terms>, <https://developer.spotify.com/policy>
+
+- **Approval:** without a registered business, "The app owner and up to five other Spotify users"
+- **Storing:** "you may not create persistent copies of, store, aggregate or create compilations or
+  databases of Spotify Content"
+- **Forbidden from 7 January 2027:** "Do not analyze the Spotify Content or the Spotify Service for any
+  purpose, including [...] usage statistics"
+- **Not settled:** a history file a person has exported from Spotify themselves. What the API fetched may
+  not be moved into the app
+
+## Backrow: not planned
+
+All read by `adviser-security` on 2026-12-28.
+
+- **YouTube:** not settled. 100 people until Google has verified the app. Data is kept "for no longer
+  than 30 calendar days" before it is fetched again or deleted, and no figures may be made from it.
+  <https://developers.google.com/youtube/terms/developer-policies>
+- **Hardcover:** not settled. Sign-in works without a server, but an app may "Never ask a user to paste a
+  PAT". Its policies are not read. <https://docs.hardcover.app/api/getting-started>
+- **Discogs:** not settled. Sign-in needs a secret. Its terms are not read.
+  <https://www.discogs.com/developers>
+
+## Stabel
+
+### Open Food Facts
+
+Can be used if the two gaps are closed. Search, 2026-12-28:
+<https://world.openfoodfacts.org/terms-of-use>, <https://world.openfoodfacts.org/data>,
+<https://openfoodfacts.github.io/openfoodfacts-server/api/> and
+<https://opendatacommons.org/licenses/odbl/1-0/>
+
+- **Licence:** ODbL for the database, Database Contents License for what is in it, CC BY-SA for the
+  pictures
+- **Must:** name Open Food Facts and the licence, with a link to the site, or to the product when one
+  product is shown. Send a `User-Agent` in the form `Name/Version (e-mail)`
+- **Limits:** 15 product lookups a minute for each person. No search while typing
+- **Share-alike:** a changed copy of the database that is used publicly must be shared under the same
+  licence
+- **Asked for:** corrections people make are sent back. Reading: a wish and not a duty here, since
+  Stabel publishes no database
+- **Reading of Stabel:** a food saved in a person's own diary is not public use, so nothing has to be
+  shared. Never merge its data into `library/foods.json`, which would change that
+- **Gaps:**
+  - `phone/AddFood.swift` sends `Stabel/1 (ojb.stabel)`, without an e-mail address
+  - Neither the credit nor the page of a product links to the licence or to the product
+
+### Matvaretabellen
+
+Can be used. Search, 2026-12-28: <https://mattilsynet.no/mat-og-drikke/matvaretabellen/opphavsrett>
+
+- **Licence:** CC BY 4.0, for any purpose
+- **Must:** name the table, the year, Mattilsynet and `www.matvaretabellen.no`, and say what was changed
+- **Stabel:** the credit has the name, the year, the owner, the licence and "Shortened". It lacks only a
+  link to the licence
+
+### Apple Weather
+
+Can be used if one notice is added. Page, 2026-12-28: <https://developer.apple.com/weatherkit/> and
+attachment 8 of the Developer Program License Agreement
+
+- **Must, when weather is shown:** "you must clearly display the Apple Weather trademark [...] as well as
+  the legal link to other data sources"
+- **Must, when something is made from it:** "attribute the source of the data to 'Weather', along with a
+  notice that the data provided by Apple has been modified"
+- **Storing:** "may not be cached, pre-fetched, or stored [...] other than on a temporary and limited
+  basis"
+- **Stabel:** the mark and the link are under the switch in Recovery, and an answer is kept for an hour.
+  Reading: clothes chosen from the weather are something made from it, and the notice is missing
+
+### MoveKit
+
+Can be used if the credit is completed. Search, 2026-12-28:
+<https://movekit.com/open-exercise-dataset>
+
+- **Licence:** CC BY 4.0 for the data. Its films and coaching texts are not included, and may not be used
+- **Must:** "Exercise data by MoveKit, licensed under CC BY 4.0", or the like, with a link to
+  movekit.com. CC BY also asks for a link to the licence and that changes are stated
+- **Stabel:** the credit names MoveKit and the licence. It has no link to the licence, and does not say
+  that the data was changed
+
+### wger
+
+Can be used if the exercise library is shared under the same licence. The repo owner chose that on
+2026-12-28, and #155 has how. Search, 2026-12-28:
+<https://wger.de> and <https://creativecommons.org/licenses/by-sa/4.0/legalcode.en>
+
+- **Licence:** CC BY-SA for most exercises, version 3.0 or 4.0, with an author for each
+- **Must:** name the author, link to the licence, and say what was changed
+- **Share-alike:** by section 4 of CC BY-SA 4.0, a database with a substantial part of the licensed one
+  in it falls under the same licence when it is shared
+- **Reading of Stabel:** `library/exercises.json` has 759 of its 1,850 exercises from wger in whole or
+  in part, and is in the app. Leaving out wger's instructions does not change that, since names, muscles
+  and equipment are what the database is
+
+### free-exercise-db
+
+Can be used for names, muscles and equipment. The instructions are written anew before the release, and
+#155 has how. Its page on GitHub was read on 2026-12-28: <https://github.com/yuhonas/free-exercise-db>
+
+- **Licence:** The Unlicense, so it is given to the public domain. The page warns that this does not
+  cover the pictures, which Stabel does not use
+- **Doubt:** other projects say the instructions were first copied from a commercial website. This
+  comes from a search result and is not confirmed. If it is true, the licence is worth nothing for
+  the text
+- **Stabel:** the instructions of 875 exercises are shortened from it. Those with `own` are written from
+  the exercise itself and are not affected
+
+### Other parts
+
+| Part                                    | Licence             | Duty                                                                                                |
+| --------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------- |
+| MakeHuman, the body                     | CC0                 | None. Credited                                                                                      |
+| Microsoft's recordings, for repetitions | CDLA Permissive 2.0 | The text follows the recordings, and is in `reps/LICENSE`. The network made from them has no duties |
