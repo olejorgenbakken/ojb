@@ -16,8 +16,7 @@ import WatchConnectivity
   private var hearing: [String: (Data) -> Void] = [:]
   private var answering: [String: (Data) -> Data?] = [:]
   private var opened: Date?
-  private var trainingReceiver: ((Log) -> Void)?
-  private var receivedTraining: [Log] = []
+  private var onTraining: (() -> Void)?
   private var trainingInFlight: URL?
   private(set) var trainingError: String?
   var onTrainingError: ((String) -> Void)? {
@@ -52,12 +51,8 @@ import WatchConnectivity
     }
   }
 
-  func hearTraining(_ receive: @escaping (Log) -> Void) {
-    trainingReceiver = receive
-    let waiting = receivedTraining
-    receivedTraining.removeAll()
-    for log in waiting { receive(log) }
-  }
+  /// Called when a log has been put in the inbox. One that came earlier is there already.
+  func hearTraining(_ act: @escaping () -> Void) { onTraining = act }
 
   /// Retries the latest snapshot after activation or a transfer failure.
   func retryTraining() {
@@ -98,16 +93,6 @@ import WatchConnectivity
   private func reportTrainingError(_ message: String) {
     trainingError = message
     onTrainingError?(message)
-  }
-
-  private func takeTraining(_ data: Data) {
-    guard !Self.isPretending else { return }
-    do {
-      let log = try JSONDecoder().decode(Log.self, from: data)
-      if let trainingReceiver { trainingReceiver(log) } else { receivedTraining.append(log) }
-    } catch {
-      reportTrainingError("Training snapshot decode failed: \(error)")
-    }
   }
 
   private func finishTraining(_ file: URL, error: String?) {
@@ -255,11 +240,12 @@ extension Pair: WCSessionDelegate {
   }
   nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
     guard file.metadata?["kind"] as? String == "training-log" else { return }
+    // The file is gone when this returns, so it is moved here. It is read when the log can be.
     do {
-      let data = try Data(contentsOf: file.fileURL)
-      Task { @MainActor in takeTraining(data) }
+      try LogFiles.own.receive(file.fileURL, at: .now)
+      Task { @MainActor in onTraining?() }
     } catch {
-      let message = "Training snapshot read failed: \(error)"
+      let message = "Training snapshot was not kept: \(error)"
       Task { @MainActor in reportTrainingError(message) }
     }
   }

@@ -11,7 +11,8 @@ import WidgetKit
     var food: Diary?
     var preserveFood: Bool
 
-    static var current: Self { forLog(Store.shared.log) }
+    /// Nothing while the log cannot be read, so what is shown outside the app stays.
+    static var current: Self? { Store.shared.isUnread ? nil : forLog(Store.shared.log) }
 
     static func forLog(_ log: Log) -> Self {
       let food: Diary?
@@ -56,7 +57,8 @@ import WidgetKit
     }
   }
 
-  func update(_ input: Input) {
+  func update(_ input: Input?) {
+    guard let input else { return }
     #if DEBUG
       guard !UserDefaults.standard.bool(forKey: "example"),
         !UserDefaults.standard.bool(forKey: "new")
