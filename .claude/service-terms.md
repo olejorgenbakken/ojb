@@ -50,6 +50,26 @@ What the services say about it:
 - **Privacy:** a taste can reveal faith, politics or sexuality. It never reaches the developer, and the person
   can see, reset and delete it
 
+## Backrow: data a model may be trained on
+
+Judged on 2026-12-28 from searches, except where the entry for the service has a quote. Whoever trains on a set
+reads its licence first. Backrow is free, without income.
+
+| Data                                                         | May a model made from it be in the app?                                         |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| The person's own facts, on their device                      | Yes                                                                             |
+| Wikidata, and the core data of MusicBrainz                   | Yes, CC0. Not MusicBrainz' genres, tags and ratings, which are CC BY-NC-SA      |
+| Rentfrow and others 2011, `10.1111/j.1467-6494.2010.00662.x` | Yes, as figures worked out from table 2, with credit. The table is not copied   |
+| ListenBrainz' full files                                     | CC0, but they hold people's plays. Not before the privacy is weighed in writing |
+| MovieLens                                                    | Only with permission                                                            |
+| Trakt's catalogue, or data from many of its users            | No                                                                              |
+| TMDB, Spotify, Last.fm                                       | No                                                                              |
+
+- **The repo owner's own plays from ListenBrainz** may be moved in, also those first sent there by Spotify. Where
+  a play first came from is kept. Plays fetched from Spotify's API stay out
+- **Last.fm's API** forbids training of AI, lasting copies and more than 50 MB (search)
+- **Numbers from TMDB** are used once to find the one at Trakt, and are not saved
+
 ## Backrow: film and series
 
 ### Trakt
@@ -390,9 +410,13 @@ The answer to Apple about being a trader in the EU is yes, with the same address
 owner enters at Apple. Neither is written in this file or in an issue. Support e-mail is deleted within three months after the
 last message.
 
-This gives what the two acts below ask for. If something is still missing, Forbrukertilsynet is told to try to
+The address and number give what the two acts below ask for. If something is still missing, Forbrukertilsynet is told to try to
 influence first (markedsføringsloven, section 36), and can order a correction. A fine needs intent or
 negligence, and a breach that is serious or repeated.
+
+Support e-mail is forwarded by Cloudflare to a private Gmail account. The repo owner chose this on 2026-12-28,
+knowing that Google offers no data processing agreement for private accounts (search), and that answers can
+come from another address. A Google Workspace account repairs both, for about 69 to 83 kr a month (search).
 
 Pages at Lovdata, read by the session for sources on 2026-12-28:
 
