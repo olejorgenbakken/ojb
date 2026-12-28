@@ -138,6 +138,16 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   Next confirms the displayed weight, repetitions and repetitions left. The controls for
   repetitions themselves stay unchanged.
 - **A logged set can be corrected on the phone**, including after the session is finished.
+- **The logging screen keeps the 3D figure and the current set controls.** Previous-session
+  information, logged sets, equipment, exercise switching and editing belong under More.
+  Approved: "Flytt også «Last» til «More»" and "Behold 3D-figuren synlig".
+- **Reps left can be hidden on either device.** An unanswered set stays unknown; no value
+  is selected in advance. Existing answers are kept when hidden. Approved as the alternative
+  to timing-derived RiR: "ellers la brukeren velge om RiR skal vises eller ikke".
+  The training agent rejected timing-derived RiR: the current watch counter measures neither
+  lifting velocity nor a validated relationship with RiR.
+- **Repeated Action presses within one second of a completed action are ignored.** Approved:
+  "Ignorer nye trykk i ett sekund etter en utført handling".
 
 ## Food
 
@@ -196,6 +206,22 @@ Provisional, chosen while he was away and not confirmed by him:
   by the clock and wins over the office, there is no duvet so the muscles are seen, it turns over
   when the most tired muscle is behind, the office is saved with one switch and is not a place to
   train, and the light on the body follows the sun.
+- **In Recovery it is never just standing there.** It has a random pose for each visit, "a bit like
+  a Mii", as funny and personal as it can be, so the app feels like it has a personality. A tap
+  makes it stand up, and all of it can be turned off. Derived: which poses there are, a new one
+  every 15 to 20 seconds, calmer ones with tired muscles or outside 9 to 20, and that a second tap
+  goes back to a pose.
+- **It has things around it in many of the poses, and Z's that move when it sleeps.** The movements
+  are natural and nothing goes through anything else in an odd way. Derived: which things, that a
+  thing belongs to what the body does, that it crouches on its way down to the floor and up again,
+  and that the way between two poses is measured too.
+- **Cute, not corny. "Too many easter eggs are no longer easter eggs."** Derived: most poses are
+  everyday ones, a striking one comes in 1 of 8 and never twice in a row, the bear is in one of the
+  two ways to sleep, and there are no notes, signs or symbols besides the Z's.
+- **It wears clothes there, by the time of day, the season, the place and the weather**, cold and
+  hot, from WeatherKit. Derived: which clothes, cold below 10 °C and hot above 20 °C as it feels,
+  the season when there is no weather, that a tap takes the clothes off so the muscles are seen,
+  and that sending the location to Apple Weather is its own switch, off to begin with.
 - **The view fills the whole screen when training**, with the controls on top of it.
 - **A page or card with the exercise at its top has the colour of the scene.** Grey text on
   it is darker than elsewhere, so it can be read, which is derived.
@@ -254,7 +280,8 @@ Provisional, how it was done and not confirmed by him:
 He asked for the app to be more personal without losing what it is for, and for a way to turn
 off what is hard for someone who is sensitive about their body. He has approved these:
 
-- Six switches: food, calories, nutrients, weight, sleep and pulse, and the body. All are on to
+- Seven switches: food, calories, nutrients, weight, sleep and pulse, the body, and its poses and
+  clothes. All are on to
   begin with. They are separate, because someone may want protein without calories.
 - The page is called Shown, and has the privacy note and the note about seeing a doctor.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
@@ -272,7 +299,8 @@ How the rest works was chosen while he was away, so it is provisional:
 - The page does not ask why, and there is no "sensitive" mode, since that would name the person
   instead of the choice.
 - The switches come before the first body in the welcome, so it is never shown to someone who turns it off.
-- Training is the same whatever is off.
+- Training is unchanged by the switches except Reps left: sets without an answer use completed
+  repetitions for progression. Previously recorded answers are retained.
 - A plan for losing or gaining becomes one that keeps the weight while weight is off, and comes
   back when it is on again. The app does not change the plan in between.
 - A new food plan needs one weight. It is typed once when none is known, and then never shown.

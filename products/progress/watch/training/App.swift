@@ -20,9 +20,10 @@ import WatchKit
           Rested().tag(1)
           if Shown.food.isOn, let left = food?.seen(at: now) { Food(left: left).tag(5) }
           Places().tag(3)
-          List { Shown.Switches([.food, .calories, .nutrients, .body]) }.tag(4).navigationTitle(
-            "Shown"
-          )
+          List { Shown.Switches([.food, .calories, .nutrients, .body, .repsLeft]) }.tag(4)
+            .navigationTitle(
+              "Shown"
+            )
         }.tabViewStyle(.verticalPage)
           .defaultScrollAnchor(.top)
           .navigationDestination(isPresented: $training) { SessionPage { training = false } }
@@ -495,7 +496,6 @@ struct SetPage: View {
   @Binding var count: Count
   private let store = Store.shared
   @FocusState private var field: String?
-  @State private var left = Coach.aim
   @Environment(\.isLuminanceReduced) private var asleep
   var body: some View {
     let entry = workout.current
@@ -535,7 +535,7 @@ struct SetPage: View {
       } else if entry.lift.way == .stretch {
         stretch
       } else {
-        let isAsked = !isWarmup && entry.lift.way != .fast
+        let isAsked = !isWarmup && entry.lift.way != .fast && Shown.repsLeft.isOn
         VStack(spacing: 6) {
           if entry.start.tooHeavy == true {
             Text("Lightest exceeds estimate. Choose other equipment.")
@@ -548,7 +548,7 @@ struct SetPage: View {
           HStack(spacing: 6) {
             if isAsked { leftOver }
             Button(isWarmup ? "Warm-up done" : "Done", systemImage: "checkmark") {
-              log(isAsked ? left : 4)
+              log(isWarmup || entry.lift.way == .fast ? 4 : isAsked ? store.left : nil)
             }
             .labelStyle(.iconOnly).font(.title3.weight(.semibold))
             .mainButton(.borderedProminent)
@@ -584,10 +584,9 @@ struct SetPage: View {
         .handGestureShortcut(.primaryAction).opacity(asleep ? 0 : 1)
     }
   }
-  private func log(_ left: Int) {
+  private func log(_ left: Int?) {
     WKInterfaceDevice.current().play(.success)
     store.done(left: left)
-    self.left = Coach.aim
   }
   private func kg(_ lift: Lift) -> some View {
     Dial(
@@ -616,11 +615,11 @@ struct SetPage: View {
   /// How many more there was strength for.
   private var leftOver: some View {
     Dial(
-      unit: "left", text: left == 4 ? "4+" : "\(left)",
+      unit: "left", text: store.left.map { $0 == 4 ? "4+" : "\($0)" } ?? "?",
       value: Binding {
-        Double(left)
+        Double(store.left ?? 0)
       } set: {
-        left = Int($0.rounded())
+        store.left = Int($0.rounded())
       },
       range: 0...4, step: 1, field: $field)
   }
@@ -657,7 +656,10 @@ private struct Dial: View {
     .onTapGesture { field = unit }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(unit == "left" ? "Reps left" : unit)
-    .accessibilityValue(isCounted ? "\(text), counted by the watch" : text)
+    .accessibilityValue(
+      unit == "left" && text == "?"
+        ? "Not recorded" : isCounted ? "\(text), counted by the watch" : text
+    )
     .accessibilityAdjustableAction { way in
       let next = way == .increment ? value + step : value - step
       value = min(max(next, range.lowerBound), range.upperBound)

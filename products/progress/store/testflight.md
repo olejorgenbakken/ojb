@@ -51,6 +51,14 @@ lets a person make a group:
    names. Choose Configure beside App Groups, choose the group, and save.
 3. Run `setup` again. It cannot see which group is chosen, so a wrong one is first found when the build is signed.
 
+WeatherKit is not in Apple's interface for this, so it is turned on by hand:
+
+1. At <https://developer.apple.com/account/resources/identifiers/list>, open `party.lmfaole.progress`.
+2. Choose WeatherKit under Capabilities, and again under App Services, and save.
+
+A build cannot be signed without the first, and gets no weather without the second. The app then
+dresses the body for the season. It can take half an hour before the weather answers.
+
 If another team has an identifier, all of them change, and the Xcode project with them.
 
 ## 5. Make the app record

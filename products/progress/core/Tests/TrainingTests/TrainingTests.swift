@@ -745,6 +745,22 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
 @Suite struct ASetFromTheWatch {
   private let planned = NextSet(set: "1", kg: 20, reps: 10)
   private let counted = NextSet(set: "1", kg: 22, reps: 12, felt: Felt(reps: 11))
+  @Test func sharesAnAnswerWithoutOverwritingALocalChoice() {
+    var answered = counted
+    answered.left = 3
+    #expect(planned.hearing(answered, after: planned) == answered)
+    var mine = planned
+    mine.left = 1
+    let heard = mine.hearing(answered, after: planned)
+    #expect(heard.left == 1 && heard.reps == counted.reps && heard.kg == counted.kg)
+    var cleared = answered
+    cleared.left = nil
+    #expect(answered.hearing(cleared, after: answered).left == nil)
+  }
+  @Test func readsAnOlderDraftWithoutAnAnswer() throws {
+    let old = Data(#"{"set":"1","kg":20,"reps":10}"#.utf8)
+    #expect(try JSONDecoder().decode(NextSet.self, from: old) == planned)
+  }
   @Test func isUsedForTheSameSetOnly() {
     #expect(planned.hearing(counted, after: planned) == counted)
     let next = NextSet(set: "2", kg: 20, reps: 10)

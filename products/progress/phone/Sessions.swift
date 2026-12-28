@@ -128,9 +128,11 @@ struct SetEditor: View {
         TextField("Weight (\(unit.rawValue))", value: $weight, format: .number)
           .keyboardType(.decimalPad)
         TextField("Repetitions", value: $reps, format: .number).keyboardType(.numberPad)
-        Picker("Reps left", selection: $left) {
-          Text("Not recorded").tag(Int?.none)
-          ForEach(0...4, id: \.self) { Text($0 == 4 ? "4 or more" : "\($0)").tag(Int?($0)) }
+        if Shown.repsLeft.isOn {
+          Picker("Reps left", selection: $left) {
+            Text("Not recorded").tag(Int?.none)
+            ForEach(0...4, id: \.self) { Text($0 == 4 ? "4 or more" : "\($0)").tag(Int?($0)) }
+          }
         }
       } footer: {
         Text(

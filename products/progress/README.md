@@ -11,9 +11,11 @@ Reps for an exercise done with one arm or one leg are per side, and the weaker s
 Equipment keeps the unit and weight steps printed on it, separately for each place.
 Suggestions round down to an available step; entered weights keep their exact physical
 value and original unit. Machines, cables and Smith machines have separate histories.
-On iPhone, tap the pencil beside a set or open All logged sets to correct it. Finished
+On iPhone, open More, All logged sets to correct a set. More also holds Last time,
+Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. Finished
 sets are editable under Training, All sessions, then the exercise.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
+An untouched slider records no answer. Reps left can be turned off in Shown on either device.
 Debug example and new-user launches do not read or synchronize saved training,
 including previously queued training transfers, or exchange shared display choices.
 `Store.lastSaveSucceeded` reports
@@ -53,13 +55,14 @@ the goal, `-minutes 45` sets its length, and `-filter YES` with the library open
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
 `-sets 5 -rest YES` with it shows the rest after five sets,
 `-end YES` scrolls to the bottom of the page on the phone and `-end 0.5` to the middle,
-`-resting bed`, `desk` or `none` what the body does in Recovery,
+`-resting bed`, `desk` or `none` what the body does in Recovery, `-pose "Disco dancing"` how it
+stands there, `-outfit cold` what it is dressed for, by the names in `core/Sources/Training/Outfit.swift`,
 `-sun -10` the height of the sun, `-morning YES` that it is rising, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
 booted.
 
-`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO` and `-body NO`
+`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO`, `-body NO` and `-poses NO`
 open the app without them.
 
 ## What can be left out
@@ -76,8 +79,11 @@ is turned off, and what is off is gone from every page, with nothing about it le
 | Weight                 | The number, the curve, the goal and the pace                        |
 | Sleep and pulse        | Both of them, also in workouts. Recovery keeps the muscles and pain |
 | Body                   | The body, except where it does an exercise. Muscles become letters  |
+| Reps left              | The question and displayed answers; recorded answers are kept       |
+| Poses and clothes      | What the body does and wears under Recovery, and its two switches   |
 
-Training is decided in the same way whatever is off. The phone and the watch have the same
+Sets without reps left use completed repetitions for weight suggestions; no answer is guessed
+from watch timing. Reps left is not offered during welcome. The phone and the watch have the same
 switches: a choice on one is sent to the other by `shared/Pair.swift`, and the newest wins. It
 arrives also when the other app is closed, the next time that one opens. Other values can be sent
 the same way, each under its own name. Delivery has not been tried between a real phone and
@@ -145,7 +151,10 @@ month, with `-tab training -show sessions -sharing YES`.
 - **Today**: the next session, what to eat next, the last 7 days and what goes together
 - **Training**: the goal, the sessions, strength, steps and cardio
 - **Food**: what was eaten, the food plan and weight
-- **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain
+- **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
+  does something new for each visit, dressed for the place, the time, the season and the weather.
+  Most of it is calm, a few things are rare, and Z's rise only when it sleeps. A tap stands it up
+  without clothes
 
 Training comes first, and food and recovery support it. They are never added up to one score.
 
