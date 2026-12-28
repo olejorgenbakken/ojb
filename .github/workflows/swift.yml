@@ -71,12 +71,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Debug on a pull request, and on main what is uploaded, since code can be there in Debug only.
-      - name: Build the app
-        run: products/stabel/release.sh ${{ github.event_name == 'push' && 'archive' || 'preview' }}
-      # All of them, also those left out on Linux.
+      # All of them, also those left out on Linux. Before the build, since the package for Apple Health
+      # reads the whole folder, and finds the files in a finished app twice.
       - name: Test how training is decided
-        if: ${{ !cancelled() }}
         run: xcrun swift test --package-path products/stabel/core
       - name: Test the widgets and Apple Health
         if: ${{ !cancelled() }}
@@ -84,3 +81,7 @@ jobs:
       - name: Test the tokens
         if: ${{ !cancelled() }}
         run: xcrun swift test --package-path packages/tokens/apple
+      # Debug on a pull request, and on main what is uploaded, since code can be there in Debug only.
+      - name: Build the app
+        if: ${{ !cancelled() }}
+        run: products/stabel/release.sh ${{ github.event_name == 'push' && 'archive' || 'preview' }}
