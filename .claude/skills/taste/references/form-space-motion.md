@@ -9,7 +9,13 @@ spacing is wrong, and there is nothing else to blame.
 - **Spacing is relative to text** — `em`, `ch` and `lh`, never px. Air tracks
   font size automatically.
 - **No borders and no shadows by default.** Air alone separates content.
-- **No gradients and no blur.** A surface is one flat colour from the token
+- **Blur has a job**: to hold back what is not chosen, or to carry the mood of a
+  picture. Never decoration. Stated. Text over it stands on a solid plate; see
+  `accessibility.md`. A whole layer has one blur, not each thing its own.
+- **A gradient has a job**: a picture or a scene fades out at its edge, or text
+  on a picture is kept readable. Never decoration. Stated. On the web `check:taste`
+  still stops it, so a line with that job says `taste-allow` and which job it is.
+- **A surface is one flat colour** from the token
   set, floating layers included. The one exception is `[data-tone]` in
   `@ojb/tokens/tone.css`, the colour of a picture behind the page about it, in
   `soft`. The text stands on one even tone and not on the picture.
@@ -151,8 +157,8 @@ summary {
 
 **A picture that can be opened lifts a little when it is pointed at**, in `soft`.
 On iPhone, which has no pointer, pictures shrink slightly at the edge of a shelf,
-and the large one on top follows the finger. They never fade, because a name that
-fades loses its contrast. None of it with reduced motion.
+and the large one on top follows the finger. A name never fades, because it would
+lose its contrast. None of it with reduced motion.
 
 The generated voice stylesheet sets both tokens to `0s linear` under
 `prefers-reduced-motion`, so a component never asks and never forgets.
@@ -208,8 +214,7 @@ the sentence stands alone.
   grouping; keep it at least 2:1 or the groups stop reading as groups.
 - **Airy plus dense data** is a real tension in dashboards. Resolve it by
   showing fewer columns, not by tightening padding below `--space-sm`.
-- **Cards are padded whitespace by default.** They have no border, shadow or
-  background unless they are floating layers. The Stabel homepage bento cards
-  are the named exception: they use a flat `--surface` fill and the Stabel
-  `--radius`, still with no border or shadow. An Apple product image in them is
+- **A group is padded whitespace in `quiet`.** In Backrow and Stabel it may lie on
+  a flat `--surface` with the voice's corners. Stated. It has no border and no
+  shadow. The bento cards on the Stabel homepage are such groups. An Apple product image in them is
   always complete and uncropped. See `stabel.md`.

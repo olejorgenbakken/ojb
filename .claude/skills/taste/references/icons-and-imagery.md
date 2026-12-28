@@ -35,6 +35,10 @@ why each is tightly fenced.
   icon button has a `title`, because nothing else explains it to a pointer.
 - **A picture of a thing is in full colour**, on every platform. It is there so
   the thing is recognised, and a cover without its colours is a worse cover.
+- **In the network of Backrow, only the chosen node and its connection are in
+  colour and in focus.** Stated. All the rest is in black and white and blurred,
+  covers too, and has no names. With Increase Contrast or Reduce Transparency it
+  has an outline and no blur.
 - **Greyscale at rest and colour on hover is for editorial pages only**, where a
   picture sets a mood. No product here has one yet, so it is not in `base.css`.
 - **Lists are rows with a small picture. Home and the page of a section are made
@@ -155,8 +159,8 @@ other rows and the ways to check are derived from "everything".
 - **One drawing is the source of every size and format.** Nothing is redrawn by hand.
 - **The colour of the logo is the colour of the product.** Stated for Stabel: it must
   work everywhere, and not only on the icon and in the store. It is `--brand` in the
-  voice, and is adjusted until it is AAA as text in both modes. The icon then uses that
-  same value. A product with a grey voice keeps its colour in the logo.
+  voice, a fill with near black on it at AAA. As text the brand is `--brand-text`; see
+  `voices.md`. The icon uses `--brand`.
 - **Until its brand is approved, a product has one Lucide glyph** as favicon and app
   icon. Subscriptions has `library`, which is stated. Do not make a quick logo to fill
   the gap.
