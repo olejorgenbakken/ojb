@@ -10,7 +10,8 @@ nonisolated struct FoodLabel: Sendable {
   var fibre: Double?
   var protein: Double?
   var salt: Double?
-  var converted: Bool
+  var servingGrams: Double?
+  var converted: Bool { servingGrams != nil }
 
   static func read(_ rows: [[String]]) -> Self? {
     func plain(_ text: String) -> String {
@@ -18,12 +19,31 @@ nonisolated struct FoodLabel: Sendable {
         .replacingOccurrences(of: "æ", with: "ae")
         .trimmingCharacters(in: .whitespacesAndNewlines)
     }
+    func number(_ text: String) -> Double? {
+      let parts = text.split(whereSeparator: { $0 == "." || $0 == "," })
+      if parts.count == 2, parts[1].count == 3, parts[0].contains(where: { $0 != "0" }) {
+        return nil
+      }
+      guard let result = Double(
+        text.replacingOccurrences(of: " ", with: "").replacingOccurrences(of: ",", with: ".")),
+        result.isFinite
+      else { return nil }
+      return result
+    }
     let rows = rows.map { $0.map(plain) }
+    let prepared = rows.joined().contains {
+      $0.contains("tilberedt") || $0.contains("prepared")
+    }
+    guard !prepared else { return nil }
     let headers = rows.enumerated().flatMap { row, cells in
       guard let first = cells.first,
         ["", "nutrition facts", "nutrition information", "nutritional information",
-          "naeringsinnhold", "naeringsinformasjon"].contains(first)
+          "naeringsinnhold", "naeringsinformasjon", "naeringsdeklarasjon",
+          "naeringsinnhold per 100 g"].contains(first)
       else { return [(Int, Int, Double, Bool)]() }
+      if first == "naeringsinnhold per 100 g", cells.count == 2 {
+        return [(row, 1, 1, false)]
+      }
       return cells.enumerated().compactMap { column, cell -> (Int, Int, Double, Bool)? in
         let text = cell.replacingOccurrences(of: " ", with: "")
         guard !text.contains("ml"), !text.contains("%"),
@@ -35,7 +55,7 @@ nonisolated struct FoodLabel: Sendable {
         guard
           let match = text.wholeMatch(
             of: #/(?:per|pr\.?)?(?:portion|serving|porsjon)\(?([0-9]+(?:[.,][0-9]+)?)g\)?/#),
-          let grams = Double(match.1.replacingOccurrences(of: ",", with: ".")),
+          let grams = number(String(match.1)),
           grams > 0, grams.isFinite, (100 / grams).isFinite
         else { return nil }
         return (row, column, 100 / grams, true)
@@ -48,8 +68,10 @@ nonisolated struct FoodLabel: Sendable {
     guard column > 0 else { return nil }
 
     func amount(_ text: String, units: Set<String>) -> Double? {
-      guard let match = text.wholeMatch(of: #/\s*([0-9]+(?:[.,][0-9]+)?)\s*([a-z]+)\s*/#),
-        let value = Double(match.1.replacingOccurrences(of: ",", with: ".")), value.isFinite,
+      guard let match = text.wholeMatch(
+        of: #/\s*([0-9]{1,3}(?: [0-9]{3})+|[0-9]+(?:[.,][0-9]+)?)\s*([a-z]+)\s*/#)
+      else { return nil }
+      guard let value = number(String(match.1)), !(converted && value == 0),
         units.contains(String(match.2))
       else { return nil }
       let grams = String(match.2) == "mg" ? value / 1000 : value
@@ -57,7 +79,7 @@ nonisolated struct FoodLabel: Sendable {
     }
     var values: [String: String] = [:]
     var duplicates: Set<String> = []
-    for row in rows.dropFirst(headerRow + 1) where row.count > column {
+    for row in rows.dropFirst(headerRow + 1) where row.count == rows[headerRow].count {
       let label = row[0].trimmingCharacters(in: .whitespacesAndNewlines)
       guard !label.isEmpty else { continue }
       if values[label] != nil { duplicates.insert(label) }
@@ -69,9 +91,13 @@ nonisolated struct FoodLabel: Sendable {
       return values[name]
     }
     func grams(_ names: [String]) -> Double? {
-      value(names).flatMap { amount($0, units: ["g", "mg"]) }.map { $0 * factor }
+      guard let amount = value(names).flatMap({ amount($0, units: ["g", "mg"]) }) else {
+        return nil
+      }
+      let result = amount * factor
+      return result <= 100 ? result : nil
     }
-    var label = Self(converted: converted)
+    var label = Self(servingGrams: converted ? 100 / factor : nil)
     label.fat = grams(["fat", "fett", "total fat"])
     label.saturated = grams(["saturated fat", "of which saturates", "hvorav mettede fettsyrer"])
     label.fibre = grams(["fiber", "fibre", "dietary fiber", "dietary fibre", "kostfiber"])
@@ -81,12 +107,13 @@ nonisolated struct FoodLabel: Sendable {
     let isUS = rows.joined().contains { $0 == "usa" || $0 == "united states" }
     if isUS, let totalCarbs, let fibre = label.fibre, fibre <= totalCarbs {
       label.carbs = totalCarbs - fibre
-    } else if totalCarbs == nil {
+    } else if totalCarbs == nil && !rows.joined().contains("nutrition facts") {
       label.carbs = grams(["carbohydrate", "carbohydrates", "karbohydrat", "karbohydrater"])
     }
     label.salt = grams(["salt"])
     if values["salt"] == nil, let sodium = grams(["sodium", "natrium"]) {
-      label.salt = sodium * 2.5
+      let salt = sodium * 2.5
+      if salt <= 100 { label.salt = salt }
     }
     if let energy = value(["energy", "energi"]) {
       let parts = energy.split(separator: "/").map {
@@ -96,7 +123,9 @@ nonisolated struct FoodLabel: Sendable {
       let kj = parts.compactMap { amount($0, units: ["kj"]) }
       if kcal.count <= 1, kj.count <= 1, kcal.count + kj.count == parts.count {
         if let one = kcal.first, let other = kj.first {
-          if abs(one - other / 4.184) <= 1 { label.kcal = one * factor }
+          if (other / 4.25 - 1 ... other / 4 + 1).contains(one) {
+            label.kcal = one * factor
+          }
         } else if let one = kcal.first {
           label.kcal = one * factor
         } else if let one = kj.first {

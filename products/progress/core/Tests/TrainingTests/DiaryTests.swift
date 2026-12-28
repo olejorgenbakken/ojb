@@ -100,6 +100,65 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     let american = try #require(FoodLabel.read([["USA", ""]] + rows))
     #expect(american.carbs == 17)
   }
+  @Test func labelDoesNotMoveAServingIntoAMissingHundredGramCell() throws {
+    let label = try #require(
+      FoodLabel.read([
+        ["", "per 100 g", "per porsjon 30 g"], ["Fett", "3,8 g"],
+      ]))
+    #expect(label.fat == nil)
+  }
+  @Test func labelDoesNotGuessWhetherASeparatorMeansThousands() throws {
+    let label = try #require(
+      FoodLabel.read([
+        ["", "per 100 g"], ["Energy", "1.200 kJ"],
+        ["Sodium", "1,200 mg"], ["Fat", "0,125 g"],
+      ]))
+    #expect(label.kcal == nil)
+    #expect(label.salt == nil)
+    #expect(label.fat == 0.125)
+    let spaced = try #require(
+      FoodLabel.read([["", "per 100 g"], ["Energy", "1 200 kJ"]]))
+    #expect(abs(try #require(spaced.kcal) - 1200 / 4.184) < 0.0001)
+    #expect(FoodLabel.read([["", "per serving 1,200 g"], ["Fat", "1 g"]]) == nil)
+  }
+  @Test func labelDoesNotUsePreparedValues() {
+    #expect(
+      FoodLabel.read([
+        ["", "Tilberedt"], ["", "per 100 g"], ["Fett", "2 g"],
+      ]) == nil)
+  }
+  @Test func labelAcceptsDifferentEnergyConversionFactors() throws {
+    for (kj, kcal) in [(3700, 900), (1540, 366), (1700, 400)] {
+      let label = try #require(
+        FoodLabel.read([["", "per 100 g"], ["Energy", "\(kj) kJ / \(kcal) kcal"]]))
+      #expect(label.kcal == Double(kcal))
+    }
+    let mismatch = try #require(
+      FoodLabel.read([["", "per 100 g"], ["Energy", "400 kJ / 200 kcal"]]))
+    #expect(mismatch.kcal == nil)
+  }
+  @Test func labelDoesNotScaleRoundedServingZeros() throws {
+    let label = try #require(
+      FoodLabel.read([["", "per serving (5 g)"], ["Fat", "0 g"]]))
+    #expect(label.fat == nil)
+    #expect(label.servingGrams == 5)
+  }
+  @Test func labelDoesNotAssumeNutritionFactsCarbohydrateExcludesFibre() throws {
+    let label = try #require(
+      FoodLabel.read([
+        ["Nutrition facts", "per 100 g"], ["Carbohydrate", "20 g"],
+        ["Dietary Fiber", "3 g"],
+      ]))
+    #expect(label.carbs == nil)
+  }
+  @Test func labelRejectsMoreThanHundredGrams() throws {
+    let label = try #require(
+      FoodLabel.read([["Næringsdeklarasjon", "per 100 g"], ["Fiber", "125 g"]]))
+    #expect(label.fibre == nil)
+    let titled = try #require(
+      FoodLabel.read([["Næringsinnhold per 100 g", ""], ["Protein", "2 g"]]))
+    #expect(titled.protein == 2)
+  }
   @Test func aDayThatIsNotWrittenDownIsUnknown() throws {
     var diary = Diary.example(until: now)
     let before = diary.average(at: now)
