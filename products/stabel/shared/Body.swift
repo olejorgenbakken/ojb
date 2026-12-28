@@ -70,6 +70,21 @@ final class Body {
     }
     return all
   }()
+  /// How far the head reaches forward and back from its joint, in rows this far apart from below
+  /// the chin and up.
+  static let row: Float = 0.1, chin: Float = -1.5
+  private(set) lazy var face: [(front: Float, back: Float)] = {
+    var rows = [(front: Float, back: Float)](repeating: (-.infinity, .infinity), count: 50)
+    let mine = UInt8(order.firstIndex(of: "head")!)
+    for (i, point) in points.enumerated() {
+      let most = (0..<4).max { pulls[i][$0] < pulls[i][$1] }!
+      let at = point - rest["head"]!
+      let row = Int(((at.y - Self.chin) / Self.row).rounded())
+      guard pullers[i][most] == mine, rows.indices.contains(row) else { continue }
+      rows[row] = (max(rows[row].front, at.z), min(rows[row].back, at.z))
+    }
+    return rows
+  }()
 
   static func data(_ name: String) -> Data {
     try! Data(contentsOf: Bundle.main.url(forResource: name, withExtension: "bin")!)
@@ -188,7 +203,9 @@ final class Body {
     let table = (0..<128).map { i -> V3? in
       guard i & 63 < Self.muscles.count else { return nil }
       let name = Self.muscles[i & 63]
-      return (colours[name] ?? colours[(i & 64 > 0 ? "left " : "right ") + name]).map { $0.parts * 255 }
+      return (colours[name] ?? colours[(i & 64 > 0 ? "left " : "right ") + name]).map {
+        $0.parts * 255
+      }
     }
     let edges = (0..<128).map {
       $0 & 63 < Self.muscles.count && edge.contains(Self.muscles[$0 & 63])
