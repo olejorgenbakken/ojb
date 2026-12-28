@@ -31,3 +31,7 @@ let package = Package(
   ],
   swiftLanguageModes: [.v6]
 )
+
+#if os(Linux)
+  package.targets.removeAll { $0.name == "HealthTests" }
+#endif
