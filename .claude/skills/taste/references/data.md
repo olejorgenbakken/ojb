@@ -40,14 +40,10 @@ Where data lives, who owns the logic, and what reaches a client.
 - **Every picture a table has is shown.** `read_shelves` answers with the first
   rows of each list in a section, for the overview. How a picture is drawn is in
   `icons-and-imagery.md`.
-- **Contacts, accounts and health are locked to his own user**, not to anyone
-  who is signed in.
 - **Music counts plays, not hours**: the ten most played artists and tracks, for
   the last 30 days, all time and each year, opening on the last 30 days.
-- **RLS is on for every table, with one policy: signed in means you see
-  everything.** Settings and services are the exception: they are his own user's,
-  checked by `is_owner()`. True while there is one user; the day there is a second, the fix
-  is a user column, not a wider policy.
+- **RLS is on for every table, and only he can read.** Being signed in is not
+  enough: the policy asks `is_owner()`. Until the data has moved out of Supabase.
 - **Secrets live in `.env.local`**, git-ignored, with a valueless
   `.env.example` committed as the documentation.
 - **The migrations live in `supabase/` at the repo root**, not under a product:
@@ -65,7 +61,7 @@ Where data lives, who owns the logic, and what reaches a client.
 
 ## The database that already exists
 
-This is not a greenfield schema. A hosted Supabase project already holds **72
+This is not a greenfield schema. A hosted Supabase project already holds **74
 tables** covering accounts, games, media, orders,
 clothing, health and more, counted on 2026-12-28. Anything written here describes how to work _with_
 it, and the schema outranks this file on its own vocabulary: where the two
@@ -85,7 +81,7 @@ What the schema already establishes, read from it rather than chosen:
   from, which is what a gathered dataset needs and an entered one does not.
 - **The original schema has no views.** They arrive with the migrations in
   `supabase/`.
-- **Only six of the 72 tables have a `user_id`** — the five profile tables and
+- **Only six of the 74 tables have a `user_id`** — the five profile tables and
   `settings`.
 - **The contacts are gone.** `contacts`, `gift_givers` and the 11 tables around
   them were deleted on 2026-12-27, which he confirmed on 2026-12-28.
@@ -200,9 +196,8 @@ front ends.
 
 ### The rate, and its age
 
-**The rates are deleted**, with their two jobs and two functions, on his yes on
-2026-12-28. Only the total of the subscriptions used them. What follows is how
-they worked, and how a rate is read if one is needed again.
+**Nothing reads the rates now.** Only the total of the subscriptions did. The job
+that asks for them reads a deleted table, so no new rate arrives.
 
 `pg_cron` calls Norges Bank with `pg_net` and writes a row per currency per
 quoted date. Nothing is overwritten, so a total can always be recomputed as it
@@ -259,8 +254,7 @@ row level security` belong in one statement block, because the gap between them
 - **A policy without a grant gives nothing.** Every table gets the read policy,
   but a signed-in client also needs `grant select`, given per table when an app
   needs it.
-- **Sign-up is closed.** "Signed in means you see everything" includes anyone who
-  can make an account, so new sign-ups and anonymous sign-ins must be off in the
+- **Sign-up is closed.** New sign-ups and anonymous sign-ins must be off in the
   dashboard. No migration can set or check that.
 - **Grants are written out.** Supabase no longer exposes new tables to the API by
   default, so a migration that creates a table or view also grants `select` to
@@ -318,8 +312,8 @@ out and in again.
 - **Off means two things**: nothing is fetched from the service, and the extra
   details that came from it are hidden. The history and the collections stay.
 - **Fetching adds what is missing.** What he has written himself is not replaced.
-- **Gmail is not a service.** Its import was retired on 2026-12-27, which he
-  confirmed on 2026-12-28.
+- **Gmail is retired**, on 2026-12-27, which he confirmed on 2026-12-28. Signing
+  in with Google asks for YouTube only.
 - **`services()` says how each one goes**: Working, On, Off, Failing or Not
   connected. Working is never written on a page, only what differs from it.
 - **The profile page says only how many need him**, and nothing when none do.

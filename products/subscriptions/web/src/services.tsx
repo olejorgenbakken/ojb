@@ -185,19 +185,11 @@ function Connect(props: { service: Service; act: Act }) {
       <Match when={props.service.signs_in_with}>
         {(provider) => (
           <>
-            <Show when={provider() === "google"}>
+            <Show when={provider() === "google" && !props.service.is_connected}>
+              <p>Google Cloud needs this redirect address first:</p>
               <p>
-                One sign-in covers YouTube and Google Calendar.
-                <Show when={!props.service.is_connected}>
-                  {" "}
-                  Google Cloud needs this redirect address first:
-                </Show>
+                <code>{CALLBACK}</code>
               </p>
-              <Show when={!props.service.is_connected}>
-                <p>
-                  <code>{CALLBACK}</code>
-                </p>
-              </Show>
             </Show>
             <p>
               <button
