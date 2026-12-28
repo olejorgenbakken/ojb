@@ -457,7 +457,7 @@ struct DaySoFar: View {
           }
         }
       } header: {
-        Head("clock", "Approximate times")
+        Head("clock", "Time not exact")
       }
     }
   }

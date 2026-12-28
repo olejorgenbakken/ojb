@@ -142,23 +142,25 @@ struct Plates: View {
     let plates = Array(Serving.all(kitchen.diary.eaten(on: day)).reversed())
     let known = plates.filter { $0.bites[0].approximate == nil }
     let approximate = plates.filter { $0.bites[0].approximate != nil }
-    Section {
-      if !removed.isEmpty {
-        Removed {
-          kitchen.restore(removed)
-          removed = []
+    if !known.isEmpty || !removed.isEmpty || plates.isEmpty {
+      Section {
+        if !removed.isEmpty {
+          Removed {
+            kitchen.restore(removed)
+            removed = []
+          }
         }
+        rows(known)
+        if plates.isEmpty { Text("Nothing logged").foregroundStyle(.secondary) }
+      } header: {
+        Head("clock", title)
       }
-      rows(known)
-      if plates.isEmpty { Text("Nothing logged").foregroundStyle(.secondary) }
-    } header: {
-      Head("clock", title)
     }
     if !approximate.isEmpty {
       Section {
         rows(approximate)
       } header: {
-        Head("clock", "Approximate times")
+        Head("clock", "Time not exact")
       }
     }
   }
