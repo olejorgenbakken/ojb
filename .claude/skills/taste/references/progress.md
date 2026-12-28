@@ -53,9 +53,9 @@ each one means. The icons are in `shared/Icons.swift`.
   sign into xcode on this machine because of company policy". `store/testflight.md` has the steps.
 - **The app is called Stabel**, on iPhone and on the watch. It is Norwegian for a stack. Folders,
   targets and identifiers still say Progress and Training, since nobody sees them.
-- **It has a logo: three slanted slabs, in sand on copper.** Approved. It is a stack and an S, with
-  one slope and upright ends. The drawing is `STABEL_MARK` in `packages/tokens`, and the copper of
-  the icon is the copper of the app.
+- **It has a logo: three slanted slabs, in near black on yellow.** Approved. It is a stack and an S, with
+  one slope and upright ends. The drawing is `STABEL_MARK` in `packages/tokens`, and the yellow of
+  the icon is the yellow of the app.
 - **The brand is not finished.** By the list in `icons-and-imagery.md`:
   - Done 2026-12-28: no app called Stabel in the App Store in seven countries, the app icon seen on
     an iPhone and drawn in every variant, and the name in the app and the listing.
@@ -64,12 +64,33 @@ each one means. The icons are in `shared/Icons.swift`.
     shared links. `stabel.app` and `stabel.fit` were free, and neither is registered. `stabel.no`
     and `stabel.com` are taken.
 
+## The brand in the app
+
+The brief is his, and he approved how it is used:
+
+- **Three pillars: training, food and recovery.** Training gives the signal and comes first. Food and
+  recovery support it. They are never added up to one score.
+- **The main line is "Muscle is built between sessions, too."**
+- **What was lifted last is shown in the set**, where the next one is decided.
+- **A finished session is the logo with one line for each pillar**: what was lifted, what to eat, and
+  when the muscles are rested. No trophies and no records.
+- **Words are exact, down to earth and calm.** "Off target" and never "missed", "eaten" and never
+  "over". Nothing promises a body, or that one thing led to another.
+
+Derived, and not confirmed by him:
+
+- More than last time is said by one thing: weight, then sets, then repetitions at the same weight.
+  An easy session is not compared.
+- Food becomes Weight when food is off, and Today is shown when a chosen tab goes away.
+- Steps stand under Training. They are for health, and never a way to eat more.
+- What was lifted last is not on the watch, which has no room for it.
+
 ## Where it differs from the rest of the repo
 
 | Subject       | Here                                                                                   |
 | ------------- | -------------------------------------------------------------------------------------- |
 | Who wins      | Apple's Human Interface Guidelines, at their newest, over this skill                   |
-| Accent        | Copper, for what is active, for progress and for muscles that are worked               |
+| Accent        | Yellow, for what is active, for progress and for muscles that are worked               |
 | Other colours | One fixed colour for each area, always with its icon                                   |
 | Illustration  | The 3D body, and nothing else. No mascots and no drawings                              |
 | Icons         | Everywhere, and as little text as possible. A word stays where an icon is not obvious  |
@@ -78,7 +99,7 @@ each one means. The icons are in `shared/Icons.swift`.
 
 | Area     | Colour |
 | -------- | ------ |
-| Training | Copper |
+| Training | Yellow |
 | Food     | Green  |
 | Sleep    | Violet |
 | Heart    | Rose   |
@@ -109,7 +130,8 @@ He was asked about these and approved them:
 
 - The food plan is set up the first time it is wanted. It changes at most every fourteen days, by
   at most 250 kcal.
-- Three pages: Today, Plan and Progress. Training and Food open from them.
+- Four tabs: Today, Training, Food and Recovery. The last three are the pillars of the brand, and he
+  asked for the tabs to follow them.
 - Correcting a food changes earlier meals too, unless he turns that off.
 - Foods to eat more of are never raw meat, fish or beans, and never liver. What is lowest in a week
   is named from four whole days.
@@ -187,7 +209,8 @@ Provisional, chosen while he was away and not confirmed by him:
 
 Provisional, how it was done and not confirmed by him:
 
-- Three pages: goal and place, what is shown, and the first session.
+- It opens on what the app is for, in yellow, with the logo. It asks for nothing and is not counted.
+- Three pages follow: goal and place, what is shown, and the first session.
 - The longest session and what comes first are changed on the session itself, which follows at once.
 - Weight, height, age and sex moved from the welcome to the food plan, the only place that uses them.
 - Everything is still on to begin with. Calories and nutrients are chosen with the first food plan.
@@ -248,7 +271,7 @@ fat. What is off under Shown is not there. How is provisional:
 
 **Training can be on the watch face**, and opens the session for today. How is provisional:
 
-- A dumbbell and no figures. A tap does not start the session, since it may be a mistake.
+- The logo and no figures. A tap does not start the session, since it may be a mistake.
 
 The rest was chosen while he was away, so it is provisional:
 

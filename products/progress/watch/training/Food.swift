@@ -47,9 +47,8 @@ struct Food: View {
   }
 }
 extension FoodLeft.Part {
-  fileprivate var number: Int { Int(abs((target ?? 0) - eaten).rounded()) }
-  fileprivate var word: String {
-    guard let target else { return "eaten" }
-    return eaten.rounded() > target.rounded() ? "over" : "left"
-  }
+  /// Nothing is left once the target is passed, so then it is what has been eaten.
+  private var left: Double? { target.map { $0 - eaten }.flatMap { $0.rounded() < 0 ? nil : $0 } }
+  fileprivate var number: Int { Int((left ?? eaten).rounded()) }
+  fileprivate var word: String { left == nil ? "eaten" : "left" }
 }

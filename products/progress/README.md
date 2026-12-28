@@ -24,7 +24,7 @@ products/progress/run.sh training
 the rest, since `-session` and `-sets` write to the real file without it. `-sets 4`
 logs four sets, and `-quiet YES` asks for no permission.
 
-Pages open directly: `-tab plan|training|food|body`, `-session`, `-pain`,
+Pages open directly: `-tab today|training|food|recovery`, `-session`, `-pain`,
 `-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Training on the watch, where `-top 5` is food. `-tab training -goal strength` opens
@@ -48,11 +48,11 @@ is turned off, and what is off is gone from every page, with nothing about it le
 
 | Off                    | What goes                                                          |
 | ---------------------- | ------------------------------------------------------------------ |
-| Food                   | Its page, what to eat next and its part of the plan                |
+| Food                   | Its tab, what to eat next and its part of the week                 |
 | Calories               | Every number of them, the week, and eaten against burned           |
 | Protein, carbs and fat | The bars, and the grams in each meal                               |
 | Weight                 | The number, the curve, the goal and the pace                       |
-| Sleep and pulse        | Recovery                                                           |
+| Sleep and pulse        | Both of them. Recovery keeps the muscles and pain                  |
 | Body                   | The body, except where it does an exercise. Muscles become letters |
 
 Training is decided in the same way whatever is off. The phone and the watch have the same
@@ -61,23 +61,33 @@ arrives also when the other app is closed, the next time that one opens. Other v
 the same way, each under its own name. Delivery has not been tried between a real phone and
 watch: the simulators said that the watch app was not installed.
 
-A page that shows one of these asks `Shown.weight.isOn` and so on, also for what VoiceOver
-says and for a reason that names it. What is off is not read from Health either, and nothing is
-learned from it. Without weight the food plan can only keep the weight, since losing or gaining
-has to be followed on the scale. A plan that was made for losing or gaining does the same until
+What is new or moved in the app is checked against these:
+
+- **Its own switch**: each part asks for its own, such as `Shown.weight.isOn`, and not the whole
+  page for one. That includes what VoiceOver says and a reason that names it.
+- **Not used either**: what is off is not asked for, not read from Health, not learned from, not
+  part of any advice and not sent to the watch.
+- **While it is open**: a switch can be turned on the other device, so a page or tab that goes
+  leaves the person somewhere that is still there.
+- **On again**: what was chosen comes back, and is read again.
+- **Look at it off**: open it with `-weight NO` and so on, not only with everything on.
+
+Without weight the food plan can only keep the weight, since losing or gaining
+has to be followed on the scale. Without food, the tab for food becomes Weight. A plan that was made for losing or gaining does the same until
 weight is on again, and then it comes back as it was.
 
 ## The first launch
 
-The phone has three pages. The first asks for the goal and the place. The second has a switch for
+The phone opens on what the app is for, in its own colour. It asks for nothing, so it is not
+counted. Three pages follow. The first asks for the goal and the place. The second has a switch for
 food, weight, sleep and pulse, and the body, each with what goes when it is off. The third is the
 session, which changes at once with the longest session and what comes first. Everything is chosen
 already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The
 watch opens at a session that is ready to start. The rest is explained where it is first used. What is
 on but not begun takes no room: "Eat next" waits for a food plan or the first logged food, and the 7
-days on Plan have a row for food, sleep and steps once something is known about them.
+days on Today have a row for food, sleep and steps once something is known about them.
 
-`-new YES` shows it again, and saves no training or food. `-step 1` opens what is shown, `-step 2` the
+`-new YES` shows it again, and saves no training or food. `-step 0` opens the goal, `-step 1` what is shown, `-step 2` the
 session and `-step 3` what comes first, with `-goal strength` or `-place home` chosen, and
 `-press start`, `later` or `skip` leaves it from there. `-tab today`, `-session`, `-sets 1` and
 `-rest YES` go past it, to the app, the first set and the first rest.
@@ -106,11 +116,12 @@ or `-show dish` for a saved meal.
 
 ## The pages
 
-- **Today**: the next session, what has been eaten and what comes next
-- **Plan**: one goal, and what it takes in training, food, sleep and steps
-- **Progress**: the body, weight, strength and patterns
+- **Today**: the next session, what to eat next, the last 7 days and what goes together
+- **Training**: the goal, the sessions, strength and steps
+- **Food**: what was eaten, the food plan and weight
+- **Recovery**: how rested each muscle is, easy weeks, sleep, pulse and pain
 
-Training and Food open from the first two, and have no tab of their own.
+Training comes first, and food and recovery support it. They are never added up to one score.
 
 ## What is where
 
@@ -304,14 +315,22 @@ it and says how many there are. It fails on a word it does not know, so
   instructions where the source text is CC0. Other wger data remains attributed
   to its source
 
-The instructions are two to four points in `library/short.json`, by the source's
-own id. Entries prefixed `own/` are written from the exercise itself, not from its
-source text; the source link identifies the exercise, not the author of the
-instructions. Other entries were shortened from the source by a language model
-and checked against it for length and figures, not by anyone who teaches lifting.
-Only CC0 wger instructions are used; the build excludes other wger instruction
-licences. `null` is a text that says nothing of use. `UNSAFE` holds back texts that ask for a loaded bar
-against the neck, and `TRAINS` corrects a source that names the wrong muscle.
+Track instruction licences and provenance through the whole build:
+
+- `library/short.json` stores instructions by source id. `own/` marks text
+  written from the exercise itself; the source link still identifies the exercise.
+- `library/build.mjs` admits only CC0 wger instructions. Keep the licence gate
+  in the builder so fresh-source rebuilds cannot restore excluded text, and keep
+  source and licence metadata in `howFrom` for included source text.
+- Keep wger credited on the Sources page for its names, muscles, equipment and
+  links, even when its non-CC0 instructions are excluded. Keep Store statements
+  aligned with the instruction text actually included.
+
+Instructions are two to four short points. Other source texts were shortened
+from their source by a language model and checked for length and figures, not by
+anyone who teaches lifting. `null` marks an instruction withheld; `UNSAFE` holds
+back texts that ask for a loaded bar against the neck, and `TRAINS` corrects a
+source that names the wrong muscle.
 
 An `own/` entry set to `null` holds back instructions. The following names do
 not identify a single technique clearly enough:
@@ -482,6 +501,14 @@ are enough whole days of food and enough weighings, the app works out what is re
 and moves the plan towards it. It changes the plan by itself, says why under Changes, and
 each change can be undone.
 
+Before a target, a limit or a piece of advice about training, food, sleep, steps or weight is
+added, changed, moved or reworded: find the newest systematic review or guideline, and check
+that it has not been corrected or withdrawn. Note who it studied and how sure it is, and use it
+only for what it measured. The source for steps is about health, so steps are not advice about
+energy. Say what is our own judgement. Give no advice where the source does not hold, such as
+for someone under 18, pregnant or ill, or with an eating disorder. Put the source here and in
+the app, and test the limit.
+
 | What          | Rule                                                | From                                                                                                                       |
 | ------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Losing weight | Half a percent a week, at most 500 kcal under a day | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                       |
@@ -574,3 +601,17 @@ only the edge is left, on both sides, and close again when the camera moves on.
 
 The movements have not been checked
 by anyone who teaches lifting, so do not learn technique from them yet.
+
+### Adding a movement
+
+1. Write the pattern in `shared/Patterns*.swift`, and tie exercises to it in `library/moves.mjs`.
+   A key written twice there drops the first one without a word; `pnpm lint` finds it.
+2. Run `bash body/fit.sh -library`. When a movement fails, fix it or drop it. Do not widen the
+   limits to let it through.
+3. Run `node library/build.mjs`, which gives the exercises the movements that passed.
+4. Run `bash body/pictures.sh`. It takes only missing pictures, so delete the old one in `moves/`
+   first when a movement has changed.
+5. Look at every new picture beside the exercise's text. The check has passed a stair climber
+   on pedals and a long jump that was a small hop. Leave an exercise without a movement when it
+   is only nearly right.
+6. Update the count under "The exercises".

@@ -269,3 +269,40 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(phone.active == nil)
   }
 }
+
+@Suite struct MoreThanLastTime {
+  private func gain(_ last: [(Double, Int)], _ now: [(Double, Int)]) -> Gain? {
+    func sets(_ all: [(Double, Int)]) -> [Done] {
+      all.map { Done(kg: $0.0, reps: $0.1, left: 2, at: Date(timeIntervalSince1970: 0)) }
+    }
+    return Gain(from: sets(last), to: sets(now))
+  }
+
+  @Test func weightIsSaidBeforeSetsAndSetsBeforeRepetitions() {
+    #expect(gain([(80, 8), (80, 8)], [(82.5, 5), (82.5, 5)]) == .kg(2.5))
+    #expect(gain([(80, 8), (80, 8)], [(80, 8), (80, 8), (80, 8)]) == .sets(1))
+    #expect(gain([(80, 8), (80, 7)], [(80, 8), (80, 8)]) == .reps(1))
+  }
+
+  @Test func lessOrTheSameIsNotMore() {
+    #expect(gain([(80, 8)], [(80, 8)]) == nil)
+    #expect(gain([(80, 8)], [(75, 12)]) == nil)
+    #expect(gain([(80, 8)], []) == nil)
+  }
+
+  @Test func anEasySessionIsNeitherComparedNorComparedWith() {
+    func session(_ kg: Double, daysAgo: Double, isEasy: Bool = false) -> Workout {
+      let date = now - daysAgo * day
+      var workout = Log().next(in: byID, now: date)
+      workout.entries = Array(workout.entries.filter(\.lift.isHard).prefix(1))
+      workout.entries[0].done = [Done(kg: kg, reps: 5, left: 2, at: date)]
+      workout.isEasy = isEasy
+      return workout
+    }
+    var log = Log()
+    log.workouts = [session(80, daysAgo: 9), session(70, daysAgo: 4, isEasy: true)]
+    #expect(session(80, daysAgo: 0).gains(after: log).isEmpty)
+    #expect(session(85, daysAgo: 0).gains(after: log).map(\.gain) == [.kg(5)])
+    #expect(session(85, daysAgo: 0, isEasy: true).gains(after: log).isEmpty)
+  }
+}

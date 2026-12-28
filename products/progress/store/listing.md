@@ -9,17 +9,19 @@ Stabel
 
 ## Subtitle
 
-Strength plan that adapts
+Strength, food and recovery
 
 ## Promotional text
 
-The plan chooses the exercises, the weights and the sets, and says why. Apple Watch counts the repetitions.
+Muscle is built between sessions, too. Stabel plans the lifts, shows what was lifted last, and where food and rest fit in. Apple Watch counts the repetitions.
 
 ## Keywords
 
 workout,gym,lifting,weights,muscle,sets,reps,counter,planner,hypertrophy,dumbbell,barbell,watch,log
 
 ## Description
+
+Muscle is built between sessions, too. Training gives the signal, food gives the energy and the building blocks, and recovery makes room for adaptation.
 
 Stabel plans each strength session, chooses the weights, and changes the plan when the figures ask for it. It always says why, and every change can be undone.
 
@@ -29,6 +31,18 @@ TRAINING
 - The muscles that come first, and how long a session takes
 - Each exercise shown on a body in 3D, from the sides that matter
 - Exercises that fit the equipment at home, at a hotel or at the gym
+- What was lifted last, in every set, and what was more than last time
+
+FOOD
+
+- What was eaten, by search or by barcode, with vitamins and minerals
+- A food plan for losing, keeping or gaining weight, with the research behind it
+- Weight from Health, when that is allowed
+
+RECOVERY
+
+- How rested each muscle is, and when an easy week is planned
+- Sleep and pulse from Health, when that is allowed
 - Pain lowers the weight or leaves the exercise out for seven days
 
 APPLE WATCH
@@ -38,17 +52,11 @@ APPLE WATCH
 - Shows what is left to eat today, from the food logged on iPhone
 - Each session is saved in Health as a workout
 
-FOOD AND BODY
-
-- What was eaten, by search or by barcode, with vitamins and minerals
-- A food plan for losing, keeping or gaining weight, with the research behind it
-- Weight, sleep and pulse from Health, when that is allowed
-- Whatever is not wanted can be left out: food, calories, weight, body
-
 PRIVACY
 
 - No account, no ads and no tracking
 - Free, with nothing locked
+- Whatever is not wanted can be left out: food, calories, weight, sleep, body
 - What is logged stays on the device and in Health
 
 The method and its sources are in the app. It gives general advice on training and food, not medical advice. Ask a doctor before starting when ill, injured or pregnant.

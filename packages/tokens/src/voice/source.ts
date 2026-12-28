@@ -114,7 +114,7 @@ export const VOICES = [
   },
   {
     name: "stabel",
-    note: "Stabel, the app for building muscle, on every surface it has. Copper, sand and dark earth. Precise and calm: things settle into place, and nothing bounces.",
+    note: "Stabel, the app for building muscle, on every surface it has. One sharp yellow on black and white. Precise and calm: things settle into place, and nothing bounces.",
     palette: STABEL_PALETTE,
     display: {
       source: "@fontsource-variable/hubot-sans",

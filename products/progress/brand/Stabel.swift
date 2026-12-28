@@ -2,13 +2,15 @@
 import SwiftUI
 
 extension Color {
-  static let brand = Color(light: 0x7c3b0e, dark: 0xf69a65)
-  static let onBrand = Color(light: 0xfaf4eb, dark: 0x211209)
+  static let brand = Color(light: 0xfaee19, dark: 0xfaee19)
+  static let onBrand = Color(light: 0x10100a, dark: 0x10100a)
+  static let brandText = Color(light: 0x10100a, dark: 0xfaee19)
+  static let onArea = Color(light: 0xf8f9f6, dark: 0x10100a)
   static let food = Color(light: 0x175900, dark: 0x76c365)
   static let recovery = Color(light: 0x4c3ca3, dark: 0xaba7fe)
   static let heart = Color(light: 0x931157, dark: 0xff8abb)
   static let weight = Color(light: 0x025366, dark: 0x0ebfe6)
-  static let near = Color(light: 0x6a4603, dark: 0xe2b42c)
+  static let near = Color(light: 0xfe9647, dark: 0xfe9647)
   static let danger = Color(light: 0x930416, dark: 0xff958e)
 
   private init(light: UInt32, dark: UInt32) {

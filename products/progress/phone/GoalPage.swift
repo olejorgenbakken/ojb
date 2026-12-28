@@ -46,7 +46,7 @@ struct GoalPage: View {
                   .foregroundStyle(.secondary)
               }
             }
-          }.tint(.brand)
+          }.tint(.brandText)
           Stepper(value: length.animation(), in: Fit.lengths, step: 5) {
             HStack(spacing: 14) {
               Icon(.symbol("timer", .brand), size: 40)
@@ -114,8 +114,10 @@ struct GoalPage: View {
         Label(
           isDone ? "Optimized" : "Optimize to goal", systemImage: isDone ? "checkmark" : "target"
         ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-      }.buttonStyle(.borderedProminent).foregroundStyle(isDone ? Color.secondary : .onBrand)
-        .disabled(isDone)
+      }.buttonStyle(.borderedProminent).tint(.brand).foregroundStyle(
+        isDone ? Color.secondary : .onBrand
+      )
+      .disabled(isDone)
     }.padding(.horizontal, 20).padding(.bottom, 8)
   }
   /// Opens the page as if something had been chosen, from what the app was started with.
@@ -173,7 +175,8 @@ private struct GoalPlan: View {
   private func facts(_ new: Outlook, _ now: Outlook) -> some View {
     Facts {
       Fact(.symbol("calendar", .brand), "\(new.sessions.count)", "Sessions")
-      Fact(.symbol("timer", .brand), "\(new.minutes) min", "Longest", change(new.minutes, now.minutes))
+      Fact(
+        .symbol("timer", .brand), "\(new.minutes) min", "Longest", change(new.minutes, now.minutes))
       Fact(.symbol("repeat", .brand), "\(new.sets)", "Sets", change(new.sets, now.sets))
     }
   }
@@ -318,7 +321,7 @@ private struct SetsChart: View {
     BarMark(
       xStart: .value("Zero", 0), xEnd: .value("Sets", sets), y: .value("Muscle", name),
       height: 12
-    ).foregroundStyle(Color.brand).cornerRadius(6)
+    ).foregroundStyle(Color.brandText).cornerRadius(6)
       .accessibilityLabel(name)
       .accessibilityValue("\(sets.formatted(.number.precision(.fractionLength(0)))) sets a week")
   }

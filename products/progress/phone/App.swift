@@ -1,12 +1,13 @@
 import SwiftUI
 
+/// Today, and then what builds muscle: training, food and recovery.
+enum Page: String { case today, training, food, recovery }
+
 @main struct ProgressSketch: App {
   @Environment(\.scenePhase) private var phase
   @State private var model = Model()
-  /// Training and food are pages in these, and a sketch can still be started at them.
   @State private var tab =
-    ["training": "plan", "plan": "plan", "body": "body"][
-      UserDefaults.standard.string(forKey: "tab") ?? ""] ?? "today"
+    UserDefaults.standard.string(forKey: "tab").flatMap(Page.init) ?? .today
   /// The welcome is shown once, also when it is skipped.
   @AppStorage("welcomed") private var welcomed = false
   @State private var welcoming = false
@@ -22,11 +23,24 @@ import SwiftUI
     WindowGroup {
       @Bindable var model = model
       TabView(selection: $tab) {
-        Tab("Today", systemImage: "sun.max", value: "today") { Today() }
-        Tab("Plan", systemImage: "list.bullet.clipboard", value: "plan") { PlanPage() }
-        Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: "body") {
-          NavigationStack { BodyPage().opensPlaces() }
+        Tab("Today", systemImage: "sun.max", value: .today) { Today() }
+        Tab("Training", systemImage: "dumbbell", value: .training) { TrainingTab() }
+        if Shown.food.isOn {
+          Tab("Food", systemImage: "fork.knife", value: .food) {
+            NavigationStack { Food().opensPlaces() }
+          }
+        } else if Shown.weight.isOn {
+          Tab("Weight", systemImage: "scalemass", value: .food) {
+            NavigationStack { WeightPage() }
+          }
         }
+        Tab("Recovery", systemImage: "bed.double", value: .recovery) {
+          NavigationStack { Recovery().opensPlaces() }
+        }
+      }
+      // What is turned off, here or on the watch, takes its page with it.
+      .onChange(of: Shown.off, initial: true) {
+        if tab == .food, !Shown.food.isOn, !Shown.weight.isOn { tab = .today }
       }
       .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("-icons"))) {
         IconSheet()
@@ -36,7 +50,7 @@ import SwiftUI
         Running().environment(model)
       }
       .fullScreenCover(isPresented: $model.training) {
-        Session().environment(model).font(.sans(17)).tint(.brand)
+        Session().environment(model).font(.sans(17)).tint(.brandText)
       }
       .fullScreenCover(isPresented: $welcoming) {
         // One cover has to be gone before the next can open.
@@ -49,9 +63,9 @@ import SwiftUI
           starts = $0
           welcomed = true
           welcoming = false
-        }.font(.sans(17)).tint(.brand)
+        }.font(.sans(17)).tint(.brandText)
       }
-      .environment(model).font(.sans(17)).tint(.brand)
+      .environment(model).font(.sans(17)).tint(.brandText)
       .task {
         Shown.connect()
         await Store.shared.open()

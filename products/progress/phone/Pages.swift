@@ -238,7 +238,7 @@ struct LogButton: View {
         .semibold
       ).contentTransition(.symbolEffect(.replace)).frame(width: 20, height: 22)
     }
-    .buttonStyle(.borderedProminent).buttonBorderShape(.circle).foregroundStyle(Color.onBrand)
+    .mainButton(.borderedProminent).buttonBorderShape(.circle)
     .sensoryFeedback(.success, trigger: done) { !$0 && $1 }
   }
 }
@@ -251,12 +251,9 @@ struct Today: View {
   @State private var pain = false
   @State private var log = false
   @State private var adding: AddFood.Start?
-  @State private var path =
-    UserDefaults.standard.string(forKey: "tab") == "food" && Shown.food.isOn
-    ? NavigationPath([Place.food]) : NavigationPath()
   @State private var choosing = false
   var body: some View {
-    NavigationStack(path: $path) {
+    NavigationStack {
       List {
         if let problem = store.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
@@ -284,7 +281,7 @@ struct Today: View {
                 planning = true
               } label: {
                 Text("Set up").frame(maxWidth: .infinity)
-              }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+              }.mainButton(.borderedProminent)
             }.buttonBorderShape(.capsule).controlSize(.large).fontWeight(.medium)
           }
         }
@@ -304,29 +301,14 @@ struct Today: View {
             Head("arrow.triangle.2.circlepath", "Changed", change.why)
           }
         }
-        if !store.log.hurting.isEmpty {
-          Section {
-            ForEach(store.log.hurting, id: \.key) { pain in
-              HStack(spacing: 12) {
-                Icon(pain.mark, size: 44, status: .near)
-                VStack(alignment: .leading, spacing: 1) {
-                  Text(pain.name).fontWeight(.medium)
-                  Text(pain.level.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button("Gone") { withAnimation { store.healed(pain) } }
-                  .buttonStyle(.bordered).tint(.primary)
-              }
-            }
-          } header: {
-            Head("bandage.fill", "Take care")
-          }
-        }
+        Hurting()
         ShiftSection()
         AdviceSection()
         if kitchen.isOpen {
           DaySoFar()
           if Shown.food.isOn, kitchen.diary.isBegun { EatNext() }
+          WeekGrid()
+          if !Findings.Factor.shown.isEmpty { PatternSection().listRowSeparator(.hidden) }
         }
       }
       .listSectionSpacing(22)
@@ -399,12 +381,13 @@ struct DaySoFar: View {
         if left != nil || night != nil {
           Facts {
             if let night {
-              Fact(.topic(.sleep), night.hours, "Slept", night < 7 ? .near : .good)
+              Fact(.topic(.sleep), night.hours, "Slept")
             }
             if let left, Shown.calories.isOn {
               Fact(
-                .topic(.food), Int(abs(left.kcal).rounded()).formatted(),
-                left.kcal < 0 ? "kcal over" : "kcal left")
+                .topic(.food),
+                Int((left.kcal < 0 ? diary.total(on: .now).kcal : left.kcal).rounded())
+                  .formatted(), left.kcal < 0 ? "kcal eaten" : "kcal left")
             }
             if let left, Shown.nutrients.isOn {
               Fact(
@@ -432,9 +415,6 @@ struct DaySoFar: View {
               first: isFirst, last: isLast, status: .good
             ) { Text("\(workout.sets) sets").monospacedDigit() }
           }
-        }
-        if Shown.food.isOn {
-          NavigationLink(value: Place.food) { Label("Food", systemImage: "fork.knife") }
         }
       } header: {
         Head("clock", "So far")
@@ -513,7 +493,7 @@ struct UpNext: View {
           Label(store.active == nil ? "Start" : "Continue", systemImage: "play.fill")
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
             .padding(.vertical, 6)
-        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+        }.mainButton(.borderedProminent)
       }
     }
     .onScene().listRowBackground(SceneColour())
@@ -542,7 +522,7 @@ struct UpNext: View {
             missing.count == 1 ? "Swap" : "Swap \(missing.count)",
             systemImage: "arrow.left.arrow.right"
           ).fontWeight(.medium).frame(maxWidth: .infinity)
-        }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(.brand)
+        }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(.brandText)
       } header: {
         Head(store.log.spot.kind.symbol, "Not at \(store.log.spot.name)")
       }
@@ -620,12 +600,39 @@ struct Training: View {
           }.contentShape(.rect)
         }.buttonStyle(.plain)
       }
+      Section {
+        NavigationLink(value: Place.library(nil)) {
+          Label("All exercises", systemImage: "list.bullet")
+        }
+      }
       Week()
+      StrengthSection()
+      Walk()
     }
     .listSectionSpacing(22)
     .navigationTitle("Training")
     .sheet(isPresented: $choosing) { GoalPage() }
     .sheet(isPresented: $placing) { SpotList() }
+  }
+}
+/// Training, and the page in it a sketch was started at.
+struct TrainingTab: View {
+  @State private var path = NavigationPath()
+  @State private var choosing = false
+  var body: some View {
+    NavigationStack(path: $path) {
+      Training().opensPlaces().sheet(isPresented: $choosing) { GoalPage() }
+    }
+    .task {
+      let start = UserDefaults.standard
+      if start.string(forKey: "goal") != nil { choosing = true }
+      await Library.shared.load()
+      if let id = start.string(forKey: "exercise"), let exercise = Library.shared.byID[id] {
+        path.append(Place.exercise(exercise))
+      } else if let muscle = start.string(forKey: "library") {
+        path.append(Place.library(muscle == "all" ? nil : muscle))
+      }
+    }
   }
 }
 /// What the training is for, and the way to change it.
@@ -660,7 +667,7 @@ struct GoalRow: View {
         Text("Optimize").fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.5)
       } icon: {
         if !size.isAccessibilitySize {
-          Image(systemName: "target").foregroundStyle(Color.brand)
+          Image(systemName: "target").foregroundStyle(Color.brandText)
         }
       }.labelIconToTitleSpacing(6).padding(.horizontal, 12).padding(.vertical, 6)
         .background(.primary.opacity(0.08), in: .capsule)
@@ -681,8 +688,7 @@ struct MuscleFacts: View {
     let goal = Muscle.trained.contains { $0.name == muscle.name } ? muscle.goal(log) : nil
     let lift = log.mainLift(of: muscle.parts)
     let best = lift.map { log.history(of: $0.id).filter { $0.date > .now - 56 * 86_400 } } ?? []
-    // Rest comes back at the same pace it is counted with.
-    let hours = ready >= 0.8 ? 0 : 36 * log2((1 - ready) / 0.2) * 0.693
+    let hours = muscle.hours(log)
     Section {
       Text(muscle.name).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
         .listRowSeparator(.hidden)
@@ -691,7 +697,7 @@ struct MuscleFacts: View {
           .symbol(
             ready >= 0.8
               ? "battery.100percent" : ready > 0.4 ? "battery.50percent" : "battery.25percent",
-            ready >= 0.8 ? .brand : .near), hours == 0 ? "Now" : "In \(Int(hours.rounded(.up))) h",
+            ready >= 0.8 ? .brand : .near), hours == 0 ? "Now" : "In \(hours) h",
           "Rested")
         Fact(
           .symbol("repeat", .brand), "\(sets)",
@@ -722,23 +728,31 @@ struct MuscleFacts: View {
       } ?? best.last!
     let values = best.map(\.strength)
     return VStack(alignment: .leading, spacing: 10) {
-      HStack {
+      Ends {
         VStack(alignment: .leading, spacing: 1) {
           Text(lift.name)
           Text("Estimated best, once").font(.sans(13, .caption)).foregroundStyle(.secondary)
         }
-        Spacer()
-        Text("\(Int(near.strength.rounded())) kg").font(.sans(17, .body, bold: true))
-          .contentTransition(.numericText())
+      } end: {
+        VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
+          Text("\(Int(near.strength.rounded())) kg").font(.sans(17, .body, bold: true))
+            .contentTransition(.numericText())
+          Text(near.date, format: .dateTime.day().month(.abbreviated))
+            .font(.sans(13, .caption)).foregroundStyle(.secondary)
+        }
       }
       Chart(best, id: \.date) { one in
         LineMark(x: .value("Date", one.date), y: .value("kg", one.strength))
-          .foregroundStyle(Color.brand).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
+          .foregroundStyle(Color.brandText).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
+          .accessibilityLabel(one.date.formatted(.dateTime.day().month(.wide).year()))
+          .accessibilityValue("\(Int(one.strength.rounded())) kg")
         if one.date == near.date {
           PointMark(x: .value("Date", one.date), y: .value("kg", one.strength))
-            .foregroundStyle(Color.brand).symbolSize(110)
+            .foregroundStyle(Color.brandText).symbolSize(110)
+            .accessibilityHidden(true)
         }
       }
+      .accessibilityLabel("Estimated best for \(lift.name)")
       .chartXSelection(value: $at)
       .chartXAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {
@@ -780,11 +794,14 @@ struct Week: View {
             xStart: .value("From", goal.lowerBound), xEnd: .value("To", goal.upperBound),
             y: .value("Muscle", muscle.name), height: 24
           ).foregroundStyle(.primary.opacity(0.13)).cornerRadius(6)
+            .accessibilityHidden(true)
           BarMark(
             xStart: .value("Zero", 0), xEnd: .value("Sets", sets),
             y: .value("Muscle", muscle.name), height: 10
-          ).foregroundStyle(Int(sets) >= goal.lowerBound ? Color.brand : Color.secondary)
+          ).foregroundStyle(Int(sets) >= goal.lowerBound ? Color.brandText : Color.secondary)
             .cornerRadius(5)
+            .accessibilityLabel(muscle.name)
+            .accessibilityValue("\(Int(sets)) sets, goal \(goal.lowerBound) to \(goal.upperBound)")
         }
         .chartYAxis(.hidden).chartXAxis(.hidden)
         .chartYScale(domain: Muscle.trained.map(\.name))
@@ -842,7 +859,7 @@ struct Question: View {
           withAnimation { store.answer(change, .yes) }
         } label: {
           Label("Swap", systemImage: "arrow.left.arrow.right").frame(maxWidth: .infinity)
-        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+        }.mainButton(.borderedProminent)
       }.buttonBorderShape(.capsule).controlSize(.large).fontWeight(.medium)
     }
   }

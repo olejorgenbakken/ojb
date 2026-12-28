@@ -30,11 +30,12 @@ final class Space {
   func paint(dark: Bool) {
     paint.diffuse.contents = Self.ink(Self.tone(kind) * (dark ? 0.2 : 1))
   }
+  /// A little cold, since the light is warm: together they are grey, and the yellow stands alone.
   private static func tone(_ kind: Spot.Kind) -> V3 {
     switch kind {
-    case .home: V3(0.79, 0.74, 0.69)
-    case .hotel: V3(0.66, 0.71, 0.74)
-    case .gym: V3(0.72, 0.72, 0.73)
+    case .home: V3(0.72, 0.76, 0.81)
+    case .hotel: V3(0.63, 0.7, 0.77)
+    case .gym: V3(0.68, 0.72, 0.765)
     }
   }
   /// What the floor looks like when the light has fallen on it, for the page around the scene.
