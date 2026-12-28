@@ -280,7 +280,7 @@ extension Move {
       upper: V3(0.05, -1, 0.16), fore: V3(-0.42, 0.35, 0.9), elbow: V3(0, 0, -1),
       grip: V3(-0.25, 0.2, 0.95), palm: V3(-1, 0, -0.2))
     m.to.arm = Arm(
-      upper: V3(0.05, -1, 0.06), fore: V3(0.02, -1, 0.14), elbow: V3(0, 0, -1),
+      upper: V3(0.05, -1, 0.06), fore: V3(0.02, -1, 0.3), elbow: V3(0, 0, -1),
       grip: V3(0.1, -0.9, 0.45), palm: V3(-1, -0.1, 0))
     m.parts = Room.high(7.6, top: 12.5, over: 5, slack: 5) + Room.rope(to: Room.above(12.5, 5))
     return m
@@ -542,20 +542,21 @@ extension Move {
     up.head = 8
     down.lean = 26
     down.bend = 72
-    down.head = 10
+    down.head = 20
     let arm = Arm.at(
       V3(1.12, 7.6, 2.7), elbow: V3(0.5, -1, 0.7), grip: V3(-0.1, 1, 0.1), palm: V3(-1, 0, 0),
       onChest: true)
     up.arm = arm
     down.arm = arm
+    down.arm.hand = V3(1.12, 9.4, 2.7)
     down.arm.grip = V3(-0.1, -0.15, 1)
     var m = Move(
       name: "Kneeling cable crunch", from: up, to: down, main: ["abs"], helps: [], turn: 0.9,
       lower: 1.6, lift: 2.2)
     m.more = [Side(turn: 1.5)]
     m.parts =
-      Room.high(9.4, top: 9.5, over: 5.6, slack: 5)
-      + Room.rope(to: Room.above(9.5, 5.6), out: 0.8) + [
+      Room.high(11.8, top: 9.5, over: 8, slack: 5)
+      + Room.rope(to: Room.above(9.5, 8), out: 0.8) + [
         Part(form: .box(V3(5, 0.25, 6.4)), at: V3(0, -8.1, -2))
       ]
     return m

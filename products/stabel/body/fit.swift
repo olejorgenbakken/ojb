@@ -8,16 +8,18 @@ import simd
 @main struct Measure {
   /// How deep a point may be. Flesh and pads give way, a cable and a bar do not.
   /// What is put together from words is drawn small and changes often, so it gets a centimetre more.
+  /// Nothing hard goes into the head, however the movement is made.
   static func limit(_ key: String, _ move: Move, whole: Bool) -> Float {
+    let soft = move.pieces.indices.contains {
+      move.pieces[$0].look == .pad && key.hasPrefix("part \($0) ")
+    }
+    if !soft, key.hasSuffix(" head") { return 0.03 }
     guard whole else {
       // Fingers close around what they hold up in both hands, and these have no handle to close on.
       let grasped =
         key.hasPrefix("gear")
         && key.range(of: "× (finger|hand|twist)", options: .regularExpression) != nil
       return grasped && [.goblet, .ball, .plate, .bell].contains(move.kit) ? 0.45 : 0.16
-    }
-    let soft = move.pieces.indices.contains {
-      move.pieces[$0].look == .pad && key.hasPrefix("part \($0) ")
     }
     return key.hasPrefix("rope")
       ? 0.05 : soft ? 0.16 : move.carries ? 0.08 : 0.06
@@ -58,6 +60,8 @@ import simd
   struct Flesh {
     let isArm: [Bool]
     private let faces: [(Int, Int, Int)]
+    /// The faces that meet in each point.
+    private let around: [[(Int, Int, Int)]]
     private var pairs: [(points: [Int], skin: [Int], faces: [(Int, Int, Int)])] = []
     init(_ body: Body, _ owners: [String]) {
       let has = { (i: Int, parts: [String]) in parts.contains { owners[i].hasPrefix($0) } }
@@ -70,6 +74,9 @@ import simd
         (Int(body.faces[i]), Int(body.faces[i + 1]), Int(body.faces[i + 2]))
       }
       self.faces = faces
+      around = faces.reduce(into: Array(repeating: [], count: owners.count)) { all, face in
+        for i in [face.0, face.1, face.2] { all[i].append(face) }
+      }
       func add(_ points: [Int], _ skin: [Int]) {
         let inside = Swift.Set(skin)
         pairs.append(
@@ -85,6 +92,52 @@ import simd
         add(mine.filter { has($0, hand) }, others.filter { has($0, hand + ["arm"]) })
         add(mine.filter { has($0, leg) }, others.filter { has($0, leg) })
       }
+    }
+    /// True when most of the view all around is skin seen from the inside.
+    private func encloses(_ p: V3, _ skin: [V3], _ faces: [(Int, Int, Int)]) -> Bool {
+      var angle: Float = 0
+      for (a, b, c) in faces {
+        let (u, v, w) = (skin[a] - p, skin[b] - p, skin[c] - p)
+        let (l, m, n) = (simd_length(u), simd_length(v), simd_length(w))
+        angle +=
+          2
+          * atan2(
+            simd_dot(u, simd_cross(v, w)),
+            l * m * n + simd_dot(u, v) * n + simd_dot(v, w) * l + simd_dot(w, u) * m)
+      }
+      return abs(angle) > 2 * .pi
+    }
+    /// How far the middle of something thin is inside the body, and where. Below zero is outside.
+    /// No point of the skin is ever deep in a cable, so the cable is looked for in the body.
+    func depth(of p: V3, _ skin: [V3]) -> (depth: Float, point: Int) {
+      var near = Float.infinity
+      var at = 0
+      for i in skin.indices where !around[i].isEmpty {
+        let d = simd_length_squared(skin[i] - p)
+        if d < near { (near, at) = (d, i) }
+      }
+      let far = around[at].map { Self.distance(p, skin[$0.0], skin[$0.1], skin[$0.2]) }.min()!
+      // Well in front of every face that meets there it is outside, and the rest is looked at.
+      let isOut = around[at].allSatisfy { a, b, c in
+        let n = unit(simd_cross(skin[b] - skin[a], skin[c] - skin[a]))
+        return simd_dot(p - skin[at], n) > 0.5 * near.squareRoot()
+      }
+      return (isOut || !encloses(p, skin, faces) ? -far : far, at)
+    }
+    /// From a point to the nearest place on a triangle.
+    private static func distance(_ p: V3, _ a: V3, _ b: V3, _ c: V3) -> Float {
+      let n = simd_cross(b - a, c - a)
+      let sides = [(a, b), (b, c), (c, a)]
+      if simd_length_squared(n) > 0,
+        sides.allSatisfy({ simd_dot(simd_cross($0.1 - $0.0, p - $0.0), n) >= 0 })
+      {
+        return abs(simd_dot(p - a, simd_normalize(n)))
+      }
+      return sides.map { from, to in
+        let line = to - from
+        let t = simd_dot(p - from, line) / max(1e-9, simd_length_squared(line))
+        return simd_length(p - from - line * max(0, min(1, t)))
+      }.min()!
     }
     func deepest(_ skin: [V3]) -> (depth: Float, point: Int, other: Int) {
       var normals = [V3](repeating: .zero, count: skin.count)
@@ -109,18 +162,7 @@ import simd
           // Straight in from the skin, so the spacing between the points is not counted.
           let depth = simd_dot(skin[at] - p, normals[at])
           guard depth > worst.depth, depth < 2.5 else { continue }
-          // How much of the view all around is skin seen from the inside.
-          var angle: Float = 0
-          for (a, b, c) in pair.faces {
-            let (u, v, w) = (skin[a] - p, skin[b] - p, skin[c] - p)
-            let (l, m, n) = (simd_length(u), simd_length(v), simd_length(w))
-            angle +=
-              2
-              * atan2(
-                simd_dot(u, simd_cross(v, w)),
-                l * m * n + simd_dot(u, v) * n + simd_dot(v, w) * l + simd_dot(w, u) * m)
-          }
-          if abs(angle) > 2 * .pi { worst = (depth, i, at) }
+          if encloses(p, skin, pair.faces) { worst = (depth, i, at) }
         }
       }
       return worst
@@ -166,6 +208,26 @@ import simd
         return ("\(mine.node.title) × \(other.node.title)", -least)
       }
     }
+  }
+
+  /// Points along the middle of a bar or a cable, and how thick it is. Nothing for what is wide.
+  static func core(_ node: SCNNode) -> (points: [V3], radius: Float) {
+    let (radius, high): (Float, Float)
+    switch node.geometry {
+    case let rod as SCNCylinder: (radius, high) = (Float(rod.radius), Float(rod.height))
+    case let capsule as SCNCapsule:
+      (radius, high) = (Float(capsule.capRadius), Float(capsule.height))
+    default: return ([], 0)
+    }
+    let turn = node.simdWorldTransform
+    let long = high * simd_length(turn.columns.1)
+    guard radius < 0.3, long > radius * 4 else { return ([], 0) }
+    let count = max(2, Int(long / 0.1))
+    return (
+      (0...count).map {
+        node.simdConvertPosition(V3(0, high * (Float($0) / Float(count) - 0.5), 0), to: nil)
+      }, radius * simd_length(turn.columns.0)
+    )
   }
 
   /// Points all over a piece, close enough together that nothing thin gets between them.
@@ -488,7 +550,8 @@ import simd
       names.isEmpty
       ? Move.all + Move.idle + Resting.all
       : names.compactMap { name in
-        let move = (Move.all + Move.idle + Resting.all).first { $0.name == name } ?? Patterns.move(name)
+        let move =
+          (Move.all + Move.idle + Resting.all).first { $0.name == name } ?? Patterns.move(name)
         if move == nil {
           print("FAIL \(name)\n       there is no such movement")
           faults += 1
@@ -512,6 +575,7 @@ import simd
         let gear = Gear(move, kg: kg)
         var worst: [String: (Float, Float)] = [:]
         var near: [String: (Float, Float)] = [:]
+        var through: [String: (Float, Float)] = [:]
         var floor: Float = 0
         var deepest = ""
         var hold: [Float] = [0, 0]
@@ -539,6 +603,9 @@ import simd
           let apart = simd_length(set.grips[0] - set.grips[1]) / 2
           wide = (min(wide.0, apart), max(wide.1, apart))
           let skin = body.outline(in: scene, every: 1)
+          let (low3, high3) = skin.reduce((skin[0], skin[0])) {
+            (simd_min($0.0, $1), simd_max($0.1, $1))
+          }
           let hip = set.grips[0] - set.place["thighL"]!
           let front = set.world["chest"]!.act(V3(0, 0, 1))
           let thigh = set.place["shinL"]! - set.place["thighL"]!
@@ -613,6 +680,23 @@ import simd
                 if d < worst[key]?.0 ?? 0 { worst[key] = (d, t) }
               }
             }
+            let (core, radius) = core(node)
+            // A strap closes around the ankle or the wrist it pulls.
+            let straps = [core.first, core.last].compactMap { $0 }.filter { end in
+              node.title == "rope" && set.place.values.contains { simd_length($0 - end) < 0.8 }
+            }
+            for p in core where simd_clamp(p, low3, high3) == p {
+              if straps.contains(where: { simd_length($0 - p) < 1 }) { continue }
+              let (deep, i) = flesh.depth(of: p, skin)
+              // Hands and what they close around are measured above.
+              guard owners[i].range(of: "^(hand|finger|twist)", options: .regularExpression) == nil
+              else { continue }
+              let key = "\(label) through \(owners[i])"
+              // A cable keeps a centimetre away from the face, and does not only miss it.
+              let room: Float = node.title == "rope" && owners[i] == "head" ? 0.1 : 0
+              let far = -(deep + radius + room)
+              if far < through[key]?.0 ?? 0 { through[key] = (far, t) }
+            }
             if node.title == "gear" {
               low = min(low, Self.skin(node).map(\.y).min()! + 8.2)
             }
@@ -638,6 +722,9 @@ import simd
         let grasped: Float = [.goblet, .ball, .plate, .landmine].contains(move.kit) ? 0.42 : 0.05
         let load = kg == loads[0] ? "" : " with \(Int(kg)) kg"
         for (key, value) in worst where value.0 < -limit(key, move, whole: whole) {
+          wrong.append("\(key) is \(say(-value.0)) deep at \(say(value.1))\(load)")
+        }
+        for (key, value) in through where value.0 < -limit(key, move, whole: whole) {
           wrong.append("\(key) is \(say(-value.0)) deep at \(say(value.1))\(load)")
         }
         for (key, value) in crossed where value.0 > 0.05 + ease {

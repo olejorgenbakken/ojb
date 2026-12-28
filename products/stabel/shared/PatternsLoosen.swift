@@ -385,7 +385,7 @@ extension Patterns {
         parts: [
           Room.mat(-4, 10),
           Part(
-            form: .stick(0.09, to: .joint("footL"), V3(0, -0.6, 0.6)), on: .hand, at: .zero,
+            form: .stick(0.09, to: .joint("footL"), V3(0.55, 0.9, 0.6)), on: .hand, at: .zero,
             look: .band, pair: true),
         ])
     },
