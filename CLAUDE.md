@@ -217,7 +217,9 @@ together and gives one answer back.
 
 Then `coordination` asks, one question at a time, with two or three options and which one it
 recommends. **A question is always asked with `AskUserQuestion`**, so that the repo owner answers
-with a tap and does not have to write. The others go on with what does not depend on the answer. Everything else is decided
+with a tap and does not have to write. **What the choice is about is sent with it**: pictures with
+`SendUserFile`, and an artifact as a link, right before the question. It is not enough that another
+session has shown it. The others go on with what does not depend on the answer. Everything else is decided
 without asking.
 
 ### Messages
