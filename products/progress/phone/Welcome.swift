@@ -53,7 +53,7 @@ struct Welcome: View {
             step == .session ? "Start" : "Continue",
             systemImage: step == .session ? "play.fill" : "arrow.right"
           ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+        }.mainButton(.borderedProminent)
           .padding(.horizontal, 20).padding(.bottom, 8)
       }
     }

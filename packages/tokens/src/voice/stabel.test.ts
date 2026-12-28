@@ -17,6 +17,7 @@ import { STABEL_PALETTE } from "./index.ts";
 const MODES: ReadonlyArray<Mode> = ["light", "dark"];
 const PAGES: ReadonlyArray<string> = ["bg", "surface", "surface-2"];
 const TEXT: ReadonlySet<string> = new Set(["fg", "fg-muted"]);
+const FILLS: ReadonlyArray<string> = ["brand", "near"];
 
 /** The page and the card of a grouped list in iOS. */
 const IOS: Readonly<Record<Mode, ReadonlyArray<Rgb8>>> = {
@@ -42,7 +43,9 @@ function colour(name: string, mode: Mode): Rgb8 {
 }
 
 const inks = tokens.flatMap(({ name }) =>
-  PAGES.includes(name) || name === "on-brand" ? [] : [name],
+  PAGES.includes(name) || FILLS.includes(name) || name.startsWith("on-")
+    ? []
+    : [name],
 );
 
 for (const mode of MODES) {
@@ -66,12 +69,17 @@ for (const mode of MODES) {
       });
     }
 
-    for (const name of inks.filter((ink) => !TEXT.has(ink))) {
-      it(`on-brand is AAA text on ${name}`, () => {
-        const measured = contrastRatio(
-          colour("on-brand", mode),
-          colour(name, mode),
-        );
+    const stands = [
+      ...FILLS.map((name) => ["on-brand", name] as const),
+      ...inks.flatMap((ink) =>
+        TEXT.has(ink) || ink === "brand-text"
+          ? []
+          : [["on-area", ink] as const],
+      ),
+    ];
+    for (const [ink, name] of stands) {
+      it(`${ink} is AAA text on ${name}`, () => {
+        const measured = contrastRatio(colour(ink, mode), colour(name, mode));
         assert.ok(measured >= AAA_TEXT, `${measured.toFixed(2)}:1`);
       });
     }

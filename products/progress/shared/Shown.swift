@@ -96,7 +96,7 @@ enum Shown: String, CaseIterable, Identifiable {
               Text(one.name).fontWeight(.medium)
             #endif
           }
-        }.tint(.brand)
+        }.tint(.brandText)
       }
     }
   }

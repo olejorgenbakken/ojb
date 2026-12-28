@@ -87,7 +87,9 @@ four is one sentence to change._
 ## Stabel, the whole system
 
 Stated: a complete design system from the brief and its colour, used on every
-surface. The brief gave sand, dark earth and burnt copper. The source is
+surface. The brief gave copper and sand, and he turned them down on
+2026-12-28: "The brown doesn't work well. It should be yellow or yellow ish maybe?
+Kinda like Apple Fitness+? Change every aspect of the brand to that". The source is
 `packages/tokens/src/voice/stabel.ts`, and nothing below is written by hand
 anywhere else.
 
@@ -98,25 +100,29 @@ anywhere else.
 | iPhone, watch | `products/progress/brand/Stabel.swift`: the colours and `Logo`  |
 | App icon      | `icon.json` and `icon.svg` in `products/progress/watch/icons`   |
 
-| Colour                    | Means                                       | In Swift    |
-| ------------------------- | ------------------------------------------- | ----------- |
-| Copper, `--brand`         | Training, progress, and what can be pressed | `.brand`    |
-| Green, `--area-food`      | Food                                        | `.food`     |
-| Violet, `--area-recovery` | Sleep and rest                              | `.recovery` |
-| Rose, `--area-heart`      | Pulse and what is burned                    | `.heart`    |
-| Blue, `--area-weight`     | Body weight                                 | `.weight`   |
-| Yellow, `--near`          | Not there yet, with a symbol as well        | `.near`     |
-| Red, `--danger`           | Pain, and what deletes                      | `.danger`   |
-| `--on-brand`              | What stands on any of the seven             | `.onBrand`  |
+| Colour                    | Means                                               | In Swift     |
+| ------------------------- | --------------------------------------------------- | ------------ |
+| Yellow, `--brand`         | Training, progress, and what can be pressed. A fill | `.brand`     |
+| `--brand-text`            | The brand as text, a symbol or a line               | `.brandText` |
+| Green, `--area-food`      | Food                                                | `.food`      |
+| Violet, `--area-recovery` | Sleep and rest                                      | `.recovery`  |
+| Rose, `--area-heart`      | Pulse and what is burned                            | `.heart`     |
+| Blue, `--area-weight`     | Body weight                                         | `.weight`    |
+| Orange, `--near`          | Not there yet, with a symbol as well. A fill        | `.near`      |
+| Red, `--danger`           | Pain, and what deletes                              | `.danger`    |
+| `--on-brand`              | What stands on yellow and orange                    | `.onBrand`   |
+| `--on-area`               | What stands on the other five                       | `.onArea`    |
 
-- **One copper, and not one for the icon and one for the app.** Stated: the colour
-  must work everywhere. The copper of the brief, `#8B4C23`, is 5.96:1 on the grey
-  page of an iPhone. The one here has the same hue and is AAA as text in both
-  modes. It is brighter in the dark, and tests measure every pair.
-- **The website has sand and dark earth as its pages. The apps have the pages of
-  the system**, since Apple's guidelines win there.
-- **The 3D body is always lit with the bright copper**, by day too. It is a thing
-  under a lamp and not text.
+- **One yellow, the same in light and dark, for the icon, the app and the website.**
+  Stated: the colour must work everywhere.
+- **Yellow is a fill and never text on a light page.** It cannot be read on white,
+  and darkened until it can, it is brown again. Text, symbols and lines use
+  `--brand-text`: near black by day, and the yellow by night. What stands on the
+  yellow is near black in both modes. Tests measure every pair.
+- **Everything around it is plain.** The website has near white and near black
+  pages, the apps have the pages of the system, and the rooms around the 3D body
+  are grey. A warm grey beside the yellow is seen as brown.
+- **The 3D body is always lit with the yellow itself**, by day too.
 - **The mark is three plates: training on top, food in the middle, recovery
   below.** It is never turned, outlined, shaded or filled with a gradient, and
   its gaps stay open. Room around it is at least one gap. Offset shapes are for
@@ -125,8 +131,9 @@ anywhere else.
 - **Copy is precise and never a verdict**: "Not logged today" and not "Missed".
   There is no score that adds the three together.
 
-Derived, and not confirmed by him: food is green so that it is not taken for
-copper, the exact hues of the other areas, Hubot Sans for the name and for
+Derived, and not confirmed by him: the exact yellow, `--brand-text`,
+orange for not there yet so that it is not taken for the brand, the grey rooms,
+food in green, the exact hues of the other areas, Hubot Sans for the name and for
 headings on the website, corners as in `soft`, and the two durations. He turned
 down Bricolage Grotesque.
 

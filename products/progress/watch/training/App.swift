@@ -22,11 +22,10 @@ import WatchKit
           List { Shown.Switches([.food, .calories, .nutrients, .body]) }.tag(4).navigationTitle(
             "Shown"
           )
-          .containerBackground(Color.brand.gradient.opacity(0.35), for: .tabView)
         }.tabViewStyle(.verticalPage)
           .defaultScrollAnchor(.top)
           .navigationDestination(isPresented: $training) { SessionPage { training = false } }
-      }.tint(.brand)
+      }.tint(.brandText)
         .task {
           Pair.shared.hear("food") { (left: FoodLeft) in food = left }
           Shown.connect()
@@ -83,7 +82,6 @@ struct Ready: View {
       }
     }
     .padding(.horizontal, 8).frame(maxHeight: .infinity, alignment: .top)
-    .containerBackground(Color.brand.gradient.opacity(0.35), for: .tabView)
     .toolbar {
       ToolbarItemGroup(placement: .bottomBar) {
         // Everything is rested before the first session, so the goal it was made for is shown.
@@ -106,7 +104,7 @@ struct Ready: View {
           store.start()
           start()
         }.labelStyle(.iconOnly)
-          .controlSize(.large).buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+          .controlSize(.large).mainButton(.borderedProminent)
           .handGestureShortcut(.primaryAction)
           .disabled(workout?.entries.isEmpty ?? true)
       }
@@ -165,13 +163,12 @@ struct Places: View {
         }
         if !missing.isEmpty {
           Button("Swap \(missing.count)") { withAnimation { store.agree(to: missing) } }
-            .buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+            .mainButton(.borderedProminent)
             .accessibilityLabel(
               "Swap \(missing.count) \(missing.count == 1 ? "exercise" : "exercises")")
         }
       }
     }
-    .containerBackground(Color.brand.gradient.opacity(0.35), for: .tabView)
     .navigationTitle("Place")
   }
 }
@@ -203,11 +200,10 @@ struct Question: View {
             Button("Keep") { withAnimation { store.answer(change, .no) } }.tint(.gray)
               .foregroundStyle(.white)
             Button("Swap") { withAnimation { store.answer(change, .yes) } }
-              .buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+              .mainButton(.borderedProminent)
           }
         }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 6)
       }.scrollBounceBehavior(.basedOnSize)
-        .containerBackground(Color.brand.gradient.opacity(0.35), for: .tabView)
         .navigationTitle("Swap?")
     }
   }
@@ -231,7 +227,6 @@ struct Rested: View {
         }
       }
     }
-    .containerBackground(Color.brand.gradient.opacity(0.35), for: .tabView)
     .navigationTitle("Rested")
   }
 }
@@ -442,9 +437,9 @@ struct Finished: View {
           fact(workout.sets, "Sets")
           if gains > 0 { fact(gains, "Up from last") }
         }.fixedSize()
-      }.padding(.top, 8)
-      Button("Done", systemImage: "checkmark", action: end).buttonStyle(.borderedProminent)
-        .foregroundStyle(Color.onBrand).handGestureShortcut(.primaryAction)
+      }.padding(.top, 8).scenePadding(.horizontal)
+      Button("Done", systemImage: "checkmark", action: end).mainButton(.borderedProminent)
+        .handGestureShortcut(.primaryAction)
     }.navigationTitle(workout.name)
   }
   private func fact(_ value: Int, _ name: String) -> some View {
@@ -491,7 +486,7 @@ struct SetPage: View {
             }
             Button("Skip", systemImage: "forward.fill") { store.skipRest() }
               .labelStyle(.iconOnly)
-              .buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+              .mainButton(.borderedProminent)
               .handGestureShortcut(.primaryAction)
           }.opacity(asleep ? 0 : 1)
         }
@@ -511,7 +506,7 @@ struct SetPage: View {
               log(isAsked ? left : 4)
             }
             .labelStyle(.iconOnly).font(.title3.weight(.semibold))
-            .buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+            .mainButton(.borderedProminent)
             .handGestureShortcut(.primaryAction)
           }
           if isAsked, store.log.hasNeverAnswered {
@@ -540,7 +535,7 @@ struct SetPage: View {
         systemImage: store.hold == nil ? "play.fill" : "checkmark"
       ) {
         if store.hold == nil { store.startHold() } else { log(4) }
-      }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+      }.mainButton(.borderedProminent)
         .handGestureShortcut(.primaryAction).opacity(asleep ? 0 : 1)
     }
   }

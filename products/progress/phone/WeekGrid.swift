@@ -104,7 +104,9 @@ struct WeekGrid: View {
   private func sign(_ answer: Answer) -> some View {
     Group {
       switch answer {
-      case .met: Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.brand)
+      case .met:
+        Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette)
+          .foregroundStyle(Color.onBrand, Color.brand)
       case .missed: Image(systemName: "circle").foregroundStyle(.secondary)
       case .unknown:
         Image(systemName: "circle.fill").imageScale(.small).scaleEffect(0.4)
@@ -143,8 +145,12 @@ struct Walk: View {
         VStack(alignment: .leading, spacing: 1) {
           Text(average.map { "\(Int($0).formatted()) steps a day" } ?? "Steps are not known")
             .fontWeight(.medium)
-          Text("\(goal.formatted()) a day gives most of the health in walking")
-            .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          Text(
+            goal > 7000
+              ? "\(goal.formatted()) a day helps when losing weight"
+              : "\(goal.formatted()) a day gives most of the health in walking"
+          )
+          .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
         }
         if average == nil, Health.isThere {
           Spacer(minLength: 4)

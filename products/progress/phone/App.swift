@@ -50,7 +50,7 @@ enum Page: String { case today, training, food, recovery }
         Running().environment(model)
       }
       .fullScreenCover(isPresented: $model.training) {
-        Session().environment(model).font(.sans(17)).tint(.brand)
+        Session().environment(model).font(.sans(17)).tint(.brandText)
       }
       .fullScreenCover(isPresented: $welcoming) {
         // One cover has to be gone before the next can open.
@@ -63,9 +63,9 @@ enum Page: String { case today, training, food, recovery }
           starts = $0
           welcomed = true
           welcoming = false
-        }.font(.sans(17)).tint(.brand)
+        }.font(.sans(17)).tint(.brandText)
       }
-      .environment(model).font(.sans(17)).tint(.brand)
+      .environment(model).font(.sans(17)).tint(.brandText)
       .task {
         Shown.connect()
         await Store.shared.open()

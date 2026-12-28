@@ -238,7 +238,7 @@ struct LogButton: View {
         .semibold
       ).contentTransition(.symbolEffect(.replace)).frame(width: 20, height: 22)
     }
-    .buttonStyle(.borderedProminent).buttonBorderShape(.circle).foregroundStyle(Color.onBrand)
+    .mainButton(.borderedProminent).buttonBorderShape(.circle)
     .sensoryFeedback(.success, trigger: done) { !$0 && $1 }
   }
 }
@@ -281,7 +281,7 @@ struct Today: View {
                 planning = true
               } label: {
                 Text("Set up").frame(maxWidth: .infinity)
-              }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+              }.mainButton(.borderedProminent)
             }.buttonBorderShape(.capsule).controlSize(.large).fontWeight(.medium)
           }
         }
@@ -493,7 +493,7 @@ struct UpNext: View {
           Label(store.active == nil ? "Start" : "Continue", systemImage: "play.fill")
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
             .padding(.vertical, 6)
-        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+        }.mainButton(.borderedProminent)
       }
     }
     .onScene().listRowBackground(SceneColour())
@@ -522,7 +522,7 @@ struct UpNext: View {
             missing.count == 1 ? "Swap" : "Swap \(missing.count)",
             systemImage: "arrow.left.arrow.right"
           ).fontWeight(.medium).frame(maxWidth: .infinity)
-        }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(.brand)
+        }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(.brandText)
       } header: {
         Head(store.log.spot.kind.symbol, "Not at \(store.log.spot.name)")
       }
@@ -667,7 +667,7 @@ struct GoalRow: View {
         Text("Optimize").fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.5)
       } icon: {
         if !size.isAccessibilitySize {
-          Image(systemName: "target").foregroundStyle(Color.brand)
+          Image(systemName: "target").foregroundStyle(Color.brandText)
         }
       }.labelIconToTitleSpacing(6).padding(.horizontal, 12).padding(.vertical, 6)
         .background(.primary.opacity(0.08), in: .capsule)
@@ -743,12 +743,12 @@ struct MuscleFacts: View {
       }
       Chart(best, id: \.date) { one in
         LineMark(x: .value("Date", one.date), y: .value("kg", one.strength))
-          .foregroundStyle(Color.brand).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
+          .foregroundStyle(Color.brandText).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
           .accessibilityLabel(one.date.formatted(.dateTime.day().month(.wide).year()))
           .accessibilityValue("\(Int(one.strength.rounded())) kg")
         if one.date == near.date {
           PointMark(x: .value("Date", one.date), y: .value("kg", one.strength))
-            .foregroundStyle(Color.brand).symbolSize(110)
+            .foregroundStyle(Color.brandText).symbolSize(110)
             .accessibilityHidden(true)
         }
       }
@@ -798,7 +798,7 @@ struct Week: View {
           BarMark(
             xStart: .value("Zero", 0), xEnd: .value("Sets", sets),
             y: .value("Muscle", muscle.name), height: 10
-          ).foregroundStyle(Int(sets) >= goal.lowerBound ? Color.brand : Color.secondary)
+          ).foregroundStyle(Int(sets) >= goal.lowerBound ? Color.brandText : Color.secondary)
             .cornerRadius(5)
             .accessibilityLabel(muscle.name)
             .accessibilityValue("\(Int(sets)) sets, goal \(goal.lowerBound) to \(goal.upperBound)")
@@ -859,7 +859,7 @@ struct Question: View {
           withAnimation { store.answer(change, .yes) }
         } label: {
           Label("Swap", systemImage: "arrow.left.arrow.right").frame(maxWidth: .infinity)
-        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand)
+        }.mainButton(.borderedProminent)
       }.buttonBorderShape(.capsule).controlSize(.large).fontWeight(.medium)
     }
   }

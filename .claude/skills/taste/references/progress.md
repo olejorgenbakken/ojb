@@ -53,9 +53,9 @@ each one means. The icons are in `shared/Icons.swift`.
   sign into xcode on this machine because of company policy". `store/testflight.md` has the steps.
 - **The app is called Stabel**, on iPhone and on the watch. It is Norwegian for a stack. Folders,
   targets and identifiers still say Progress and Training, since nobody sees them.
-- **It has a logo: three slanted slabs, in sand on copper.** Approved. It is a stack and an S, with
-  one slope and upright ends. The drawing is `STABEL_MARK` in `packages/tokens`, and the copper of
-  the icon is the copper of the app.
+- **It has a logo: three slanted slabs, in near black on yellow.** Approved. It is a stack and an S, with
+  one slope and upright ends. The drawing is `STABEL_MARK` in `packages/tokens`, and the yellow of
+  the icon is the yellow of the app.
 - **The brand is not finished.** By the list in `icons-and-imagery.md`:
   - Done 2026-12-28: no app called Stabel in the App Store in seven countries, the app icon seen on
     an iPhone and drawn in every variant, and the name in the app and the listing.
@@ -90,7 +90,7 @@ Derived, and not confirmed by him:
 | Subject       | Here                                                                                   |
 | ------------- | -------------------------------------------------------------------------------------- |
 | Who wins      | Apple's Human Interface Guidelines, at their newest, over this skill                   |
-| Accent        | Copper, for what is active, for progress and for muscles that are worked               |
+| Accent        | Yellow, for what is active, for progress and for muscles that are worked               |
 | Other colours | One fixed colour for each area, always with its icon                                   |
 | Illustration  | The 3D body, and nothing else. No mascots and no drawings                              |
 | Icons         | Everywhere, and as little text as possible. A word stays where an icon is not obvious  |
@@ -99,7 +99,7 @@ Derived, and not confirmed by him:
 
 | Area     | Colour |
 | -------- | ------ |
-| Training | Copper |
+| Training | Yellow |
 | Food     | Green  |
 | Sleep    | Violet |
 | Heart    | Rose   |
@@ -202,7 +202,7 @@ Provisional, chosen while he was away and not confirmed by him:
 
 Provisional, how it was done and not confirmed by him:
 
-- It opens on what the app is for, in copper, with the logo. It asks for nothing and is not counted.
+- It opens on what the app is for, in yellow, with the logo. It asks for nothing and is not counted.
 - Three pages follow: goal and place, what is shown, and the first session.
 - The longest session and what comes first are changed on the session itself, which follows at once.
 - Weight, height, age and sex moved from the welcome to the food plan, the only place that uses them.
