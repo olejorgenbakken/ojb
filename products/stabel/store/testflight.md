@@ -51,13 +51,16 @@ lets a person make a group:
    names. Choose Configure beside App Groups, choose the group, and save.
 3. Run `setup` again. It cannot see which group is chosen, so a wrong one is first found when the build is signed.
 
-WeatherKit is not in Apple's interface for this, so it is turned on by hand:
+Two things are not in Apple's interface for this, so they are turned on by hand at
+<https://developer.apple.com/account/resources/identifiers/list>:
 
-1. At <https://developer.apple.com/account/resources/identifiers/list>, open `party.lmfaole.stabel`.
-2. Choose WeatherKit under Capabilities, and again under App Services, and save.
+1. Open `party.lmfaole.stabel`. Choose Time Sensitive Notifications and WeatherKit under Capabilities,
+   choose WeatherKit again under App Services, and save.
+2. Open `party.lmfaole.stabel.watchkitapp`. Choose Time Sensitive Notifications, and save.
 
-A build cannot be signed without the first, and gets no weather without the second. The app then
-dresses the body for the season. It can take half an hour before the weather answers.
+A build cannot be signed without the capabilities. Without WeatherKit under App Services there is no
+weather, and the app dresses the body for the season. It can take half an hour before the weather
+answers.
 
 If another team has an identifier, all of them change, and the Xcode project with them.
 

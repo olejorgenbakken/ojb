@@ -10,12 +10,13 @@ const shared = "com.apple.security.application-groups";
 const capabilities = {
   [shared]: "APP_GROUPS",
   "com.apple.developer.healthkit": "HEALTHKIT",
-  // Not in Apple's documentation, so it can be refused. fastlane uses the same name.
-  "com.apple.developer.usernotifications.time-sensitive":
-    "USERNOTIFICATIONS_TIMESENSITIVE",
 };
-// Not in Apple's API, so a person turns it on.
-const weather = "com.apple.developer.weatherkit";
+// Not in Apple's API, so a person turns them on.
+const byPerson = {
+  "com.apple.developer.usernotifications.time-sensitive":
+    "Time Sensitive Notifications",
+  "com.apple.developer.weatherkit": "WeatherKit",
+};
 
 function stop(...lines) {
   console.error(lines.join("\n"));
@@ -45,9 +46,11 @@ function wanted() {
       groups: [...list.matchAll(/<string>(.*?)<\/string>/g)].map(
         ([, group]) => group,
       ),
-      isWeathered: text.includes(`<key>${weather}</key>`),
+      manual: Object.entries(byPerson).flatMap(([right, name]) =>
+        text.includes(`<key>${right}</key>`) ? [name] : [],
+      ),
       rights: [...text.matchAll(/<key>(.*?)<\/key>/g)].flatMap(([, right]) =>
-        right === weather
+        right in byPerson
           ? []
           : (capabilities[right] ??
             stop(
@@ -174,10 +177,10 @@ for (const [identifier, { rights }] of identifiers) {
   }
 }
 // Apple's API turns App Groups on, but cannot make a group, choose it or say which one is chosen.
-for (const [identifier, { groups, isWeathered }] of identifiers) {
-  if (isWeathered) {
+for (const [identifier, { groups, manual }] of identifiers) {
+  for (const name of manual) {
     console.log(
-      `${identifier} has to have WeatherKit, which is not checked. See step 4 of products/stabel/store/testflight.md.`,
+      `${identifier} has to have ${name}, which is not checked. See step 4 of products/stabel/store/testflight.md.`,
     );
   }
   for (const group of groups) {
