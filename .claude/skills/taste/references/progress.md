@@ -161,9 +161,10 @@ Provisional, chosen while he was away and not confirmed by him:
 - **It is never cut by the frame it is in.**
 - **It stands in an empty room with no decoration.** There is only the body and what it
   trains with. Detailed rooms were built and turned down: they looked uncanny and random.
-  One seamless surface for each kind of place is derived.
-- **The room is beige at home, blue-grey at a hotel and grey at a gym.**
-- **The light follows the time of day.**
+  One seamless surface is derived.
+- **The room depends on light or dark mode, and on the time of day.** This replaces a colour for
+  each kind of place. Derived: that the place no longer changes it, and the colours, which are
+  near grey by day, rose in the morning, violet in the evening and blue at night.
 - **The view fills the whole screen when training**, with the controls on top of it.
 - **A page or card with the exercise at its top has the colour of the scene.** Grey text on
   it is darker than elsewhere, so it can be read, which is derived.

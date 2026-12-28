@@ -120,8 +120,8 @@ anywhere else.
   `--brand-text`: near black by day, and the yellow by night. What stands on the
   yellow is near black in both modes. Tests measure every pair.
 - **Everything around it is plain.** The website has near white and near black
-  pages, the apps have the pages of the system, and the rooms around the 3D body
-  are grey. A warm grey beside the yellow is seen as brown.
+  pages, the apps have the pages of the system, and the room around the 3D body
+  follows the mode and the time of day (`progress.md`). A warm grey beside the yellow is seen as brown.
 - **The 3D body is always lit with the yellow itself**, by day too.
 - **The mark is three plates: training on top, food in the middle, recovery
   below.** It is never turned, outlined, shaded or filled with a gradient, and
@@ -132,7 +132,7 @@ anywhere else.
   There is no score that adds the three together.
 
 Derived, and not confirmed by him: the exact yellow, `--brand-text`,
-orange for not there yet so that it is not taken for the brand, the grey rooms,
+orange for not there yet so that it is not taken for the brand,
 food in green, the exact hues of the other areas, Hubot Sans for the name and for
 headings on the website, corners as in `soft`, and the two durations. He turned
 down Bricolage Grotesque.

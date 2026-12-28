@@ -415,13 +415,19 @@ extension Lift {
 }
 
 extension Spot {
-  /// How high the sun is there. Where the place is not known, the time zone says enough.
-  func sun(at date: Date) -> Double {
+  /// The time of day there. Where the place is not known, the time zone says enough.
+  func daylight(at date: Date, dark: Bool) -> Daylight {
     #if DEBUG
-      if let sun = UserDefaults.standard.string(forKey: "sun").flatMap(Double.init) { return sun }
+      let set = UserDefaults.standard
+      if let sun = set.string(forKey: "sun").flatMap(Double.init) {
+        return Daylight(sun: sun, isRising: set.bool(forKey: "morning"), isDark: dark)
+      }
     #endif
     let zone = Double(TimeZone.current.secondsFromGMT(for: date)) / 240
-    return Sun.height(at: date, point ?? Point(latitude: 45, longitude: zone))
+    let point = point ?? Point(latitude: 45, longitude: zone)
+    let sun = Sun.height(at: date, point)
+    return Daylight(
+      sun: sun, isRising: Sun.height(at: date + 60, point) > sun, isDark: dark)
   }
 }
 
@@ -635,11 +641,21 @@ extension Change {
 struct SceneColour: View {
   @Environment(\.colorScheme) private var scheme
   var body: some View {
-    let spot = Store.shared.log.spot
-    Space.seen(spot.kind, Float(spot.sun(at: .now)), dark: scheme == .dark)
+    let seen = Store.shared.log.spot.daylight(at: .now, dark: scheme == .dark).look.seen
+    Color(red: Double(seen.x), green: Double(seen.y), blue: Double(seen.z))
   }
 }
 extension View {
   /// Grey text has to be read on the colour of the scene.
   func onScene() -> some View { foregroundStyle(.primary, .primary.opacity(0.8)) }
+}
+extension Text {
+  /// Set on the text itself, the system's grey is used and not the one from `onScene`.
+  func foregroundStyle(_ style: HierarchicalShapeStyle) -> some View {
+    modifier(Grey(style: style))
+  }
+}
+private struct Grey: ViewModifier {
+  var style: HierarchicalShapeStyle
+  func body(content: Content) -> some View { content.foregroundStyle(style) }
 }
