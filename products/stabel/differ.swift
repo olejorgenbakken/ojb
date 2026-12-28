@@ -21,9 +21,15 @@ func pixels(_ path: String) -> (width: Int, bytes: [UInt8]) {
 let before = pixels(CommandLine.arguments[1])
 let after = pixels(CommandLine.arguments[2])
 guard before.width == after.width, before.bytes.count == after.bytes.count else { exit(1) }
-// Light on the body can differ by a shade. One new digit is some hundred pixels.
-let differing = stride(from: 0, to: before.bytes.count, by: 4).count { at in
-  (at..<at + 3).contains { abs(Int(before.bytes[$0]) - Int(after.bytes[$0])) > 12 }
+// The status bar belongs to the system: the top 62 points, at three pixels each.
+let row = before.width * 4
+var (differing, top, bottom) = (0, 0, 0)
+for at in stride(from: 186 * row, to: before.bytes.count, by: 4) {
+  // Light on the body can differ by a shade. One new digit is some hundred pixels.
+  guard (0..<3).contains(where: { abs(Int(before.bytes[at + $0]) - Int(after.bytes[at + $0])) > 12 })
+  else { continue }
+  if differing == 0 { top = at / row }
+  (differing, bottom) = (differing + 1, at / row)
 }
-print("\(differing) pixels differ")
+print("\(differing) pixels differ, from row \(top) to \(bottom)")
 exit(differing > 100 ? 1 : 0)

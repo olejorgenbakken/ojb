@@ -23,7 +23,7 @@ jobs:
   screens:
     if: contains(github.event.pull_request.labels.*.name, 'screens') && (github.event.action != 'labeled' || github.event.label.name == 'screens')
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 20
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:

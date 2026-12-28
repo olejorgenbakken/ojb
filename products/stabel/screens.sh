@@ -21,7 +21,7 @@ screens() {
   printf '%s\t' changes -tab today -changes YES; echo
   printf '%s\t' today-end -tab today -end YES; echo
   printf '%s\t' food-end -tab food -end YES; echo
-  printf '%s\t' recovery-end -tab recovery -resting none -pose Waving -outfit gym -end YES; echo
+  printf '%s\t' recovery-end -tab recovery -resting none -end YES; echo
   printf '%s\t' shown-end -tab today -shown YES -end YES; echo
 }
 
@@ -35,6 +35,25 @@ build() {
     { grep -E 'error:' "$work/build.txt" | sort -u | head -10 >&2; echo "$2 does not build." >&2; exit 1; }
   ditto "$work/build/Build/Products/Debug-iphonesimulator/Stabel.app" "$work/$2.app"
 }
+# The simulators start while the app is built, one at a time so that the machine keeps up.
+boot() {
+  local id preferences
+  id=$(xcrun simctl create "Stabel $1" "iPhone 18 Pro")
+  # The body stands still with Reduce Motion, which is read when the simulator starts.
+  preferences=$HOME/Library/Developer/CoreSimulator/Devices/$id/data/Library/Preferences
+  mkdir -p "$preferences"
+  plutil -create xml1 "$preferences/com.apple.Accessibility.plist"
+  plutil -insert ReduceMotionEnabled -bool true "$preferences/com.apple.Accessibility.plist"
+  xcrun simctl bootstatus "$id" -b >/dev/null
+  [ "$(xcrun simctl spawn "$id" defaults read com.apple.Accessibility ReduceMotionEnabled)" = 1 ] ||
+    { echo "Reduce Motion is not on." >&2; exit 1; }
+  xcrun simctl status_bar "$id" override --time 9:41 --dataNetwork wifi --wifiMode active \
+    --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+  echo "$id" >"$work/$1.id"
+}
+(boot before; boot after) &
+boots=$!
+
 echo "Building before"
 build "$before" before
 echo "Building after"
@@ -46,38 +65,31 @@ hours=$(((9 - 10#$(date -u +%H) + 36) % 24 - 12))
 export SIMCTL_CHILD_TZ
 SIMCTL_CHILD_TZ="Etc/GMT$(printf '%+d' $((-hours)))"
 app=$(plutil -extract CFBundleIdentifier raw "$work/after.app/Info.plist")
-start() {
-  # Bash turns this off inside $( ).
-  set -e
-  local id
-  id=$(xcrun simctl create "Stabel $1" "iPhone 18 Pro")
-  xcrun simctl bootstatus "$id" -b >/dev/null
-  # The body stands still with Reduce Motion. It is read when the simulator starts.
-  xcrun simctl spawn "$id" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
-  xcrun simctl shutdown "$id"
-  xcrun simctl bootstatus "$id" -b >/dev/null
-  xcrun simctl status_bar "$id" override --time 9:41 --batteryState charged --batteryLevel 100
-  xcrun simctl install "$id" "$work/$1.app"
-  echo "$id"
-}
-echo "Starting the simulators"
-old=$(start before)
-new=$(start after)
+echo "Installing"
+wait "$boots"
+old=$(cat "$work/before.id")
+new=$(cat "$work/after.id")
+xcrun simctl install "$old" "$work/before.app"
+xcrun simctl install "$new" "$work/after.app"
 
 shoot() {
-  xcrun simctl io "$old" screenshot "$work/before.png" 2>/dev/null
-  xcrun simctl io "$new" screenshot "$work/after.png" 2>/dev/null
+  xcrun simctl io "$old" screenshot "$work/before.png" 2>/dev/null &
+  xcrun simctl io "$new" screenshot "$work/after.png" 2>/dev/null &
+  wait
 }
-# Opens a page in both, and waits until neither changes.
+# Opens a page in both, and waits until neither changes. The clothes in Recovery are chosen at random,
+# so they are off.
 take() {
-  local id tries
+  local id tries opens=()
   for id in "$old" "$new"; do
     xcrun simctl launch --terminate-running-process "$id" "$app" -example YES -quiet YES \
-      -AppleLanguages "(en)" -AppleLocale en_GB "$@" >/dev/null || exit 1
+      -poses NO -AppleLanguages "(en)" -AppleLocale en_GB "$@" >/dev/null &
+    opens+=($!)
   done
-  sleep 6
+  for id in "${opens[@]}"; do wait "$id" || exit 1; done
+  sleep 5
   shoot
-  for ((tries = 0; tries < 12; tries++)); do
+  for ((tries = 0; tries < 6; tries++)); do
     mv "$work/before.png" "$work/before-last.png"
     mv "$work/after.png" "$work/after-last.png"
     sleep 1
@@ -127,6 +139,6 @@ done 3< <(screens)
     done
   fi
   [ ${#moving[@]} = 0 ] || printf '\nNot compared, since they did not stand still: %s\n' "${moving[*]}"
-  printf '\nLight mode on iPhone, with example data and Reduce Motion. The watch, dark mode, large text and motion are not checked.\n'
+  printf '\nLight mode on iPhone, with example data, Reduce Motion, and Poses and clothes off. The watch, dark mode, large text and motion are not checked.\n'
 } >"$out/comment.md"
 cat "$out/comment.md"
