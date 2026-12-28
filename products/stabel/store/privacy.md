@@ -95,7 +95,7 @@ Add photo. The app gets only the photo that is chosen, and does not keep it.
 
 ## What is sent
 
-- A barcode that is looked up is sent to Open Food Facts with the name and e-mail address of the app, without a name or account. A picture of the product is fetched from there when its page is opened
+- A barcode that is looked up is sent to Open Food Facts with the name and e-mail address of the app, and nothing about the person. A picture of the product is fetched from there when its page is opened
 - When Dress for the weather is on, the location rounded to about 10 km is sent to Apple Weather when Recovery is opened
 - When Tip the developer is opened, the names and prices are fetched from the App Store. A tip is paid to Apple with the Apple Account of the device. The developer sees the amounts and the countries in Apple's sales reports, and not who paid. The app keeps no record of it
 - The food table is fetched from Matvaretabellen, by the Norwegian Food Safety Authority, about once a month and only over Wi-Fi
@@ -108,7 +108,7 @@ The App Store, Apple Weather, Open Food Facts and Matvaretabellen see the intern
 ## E-mail and the website
 
 - An e-mail to help@stabel.app is used to answer it. Cloudflare in the US receives it and passes it on to a private Gmail account, where Google keeps it under its own privacy policy, policies.google.com/privacy. The answer can come from another address than help@stabel.app. The text and the address it came from are deleted within three months after the last message. Leave out information about health that is not needed for the answer
-- The website, stabel.app, has no account, cookies or tracking. It is hosted by Cloudflare in the US, which gets the internet address of the visitor to deliver the pages and keep them safe. When a page cannot be loaded, the browser can report the fault to Cloudflare, with the address of the page. Cloudflare decides how long it keeps the address, and says so in its privacy policy, cloudflare.com/privacypolicy
+- The website, stabel.app, has no account, cookies or tracking. It is hosted by Cloudflare in the US, which gets the internet address of the visitor to deliver the pages and keep them safe. Cloudflare decides how long it keeps the address, and says so in its privacy policy, cloudflare.com/privacypolicy
 
 What Cloudflare handles in the US, for e-mail and the website, rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa. Google can also handle the e-mail in the US. It takes part in the same framework, policies.google.com/privacy/frameworks.
 
