@@ -3,9 +3,24 @@
 Training and food for iPhone and Apple Watch.
 
 Training works: the app plans the session, chooses the weights, and keeps what is
-logged in a file on the device. Phone and watch each have their own until they are
-joined through Supabase. Training on the watch saves each session in Health as a workout.
+logged in a file on the device. Training history, equipment and places are sent between
+the phone and watch through WatchConnectivity, without a server or account. Training
+on the watch saves each session in Health as a workout.
 Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
+
+Equipment keeps the unit and weight steps printed on it, separately for each place.
+Suggestions round down to an available step; entered weights keep their exact physical
+value and original unit. Machines, cables and Smith machines have separate histories.
+On iPhone, tap the pencil beside a set or open All logged sets to correct it. Finished
+sets are editable under Training, All sessions, then the exercise.
+Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
+
+Sync keeps independent sets from both devices. Conflicting revisions count once and
+use the lower strength for the next suggestion, but not for records or trends. Choose
+the correct version under All sessions after finishing. Different running sessions are
+kept separately. Local, unlogged weight and repetition edits are not mirrored. The last
+outgoing snapshot is retained across disconnection; Sync training retries it. Example
+data is never sent. Delivery has not been verified on a real paired iPhone and watch.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.

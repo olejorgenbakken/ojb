@@ -9,6 +9,51 @@ nonisolated struct Done: Codable, Hashable, Sendable {
   var isWarmup = false
   /// What the watch felt, when it counted the set.
   var felt: Felt?
+  var id: UUID?
+  var revision: UUID?
+  var ancestors: [String]?
+  var machine: Apparatus?
+  var enteredWeight: Double?
+  var unit: WeightUnit?
+  var alternatives: [Done]?
+  var isRemoved: Bool?
+
+  var key: String { id?.uuidString ?? "legacy-\(at.timeIntervalSince1970)" }
+  var version: String {
+    revision?.uuidString
+      ?? "\(kg)-\(reps)-\(left)-\(isWarmup)-\(machine?.id.uuidString ?? "")-\(isRemoved == true)"
+  }
+
+  func merged(with other: Done) -> Done {
+    let all = (alternatives ?? [self]) + (other.alternatives ?? [other])
+    let unique = Dictionary(all.map { ($0.version, $0) }, uniquingKeysWith: { first, _ in first })
+    let kept = unique.values.filter { candidate in
+      !unique.values.contains { ($0.ancestors ?? []).contains(candidate.version) }
+    }.sorted { $0.version < $1.version }
+    guard
+      var result = kept.filter({ $0.isRemoved != true }).min(by: {
+        $0.strength == $1.strength ? $0.version < $1.version : $0.strength < $1.strength
+      }) ?? kept.first
+    else { preconditionFailure("A set merge must retain a version") }
+    result.alternatives =
+      kept.count > 1
+      ? kept.map {
+        var version = $0
+        version.alternatives = nil
+        return version
+      } : nil
+    return result
+  }
+  mutating func revise(kg: Double, reps: Int, left: Int, value: Double, unit: WeightUnit) {
+    ancestors = Array(
+      Set(
+        (ancestors ?? []) + [version]
+          + (alternatives ?? []).flatMap { ($0.ancestors ?? []) + [$0.version] })
+    ).sorted()
+    revision = UUID()
+    (self.kg, self.reps, self.left, enteredWeight, self.unit) = (kg, reps, left, value, unit)
+    alternatives = nil
+  }
 
   /// The most that could have been lifted once: Epley's formula, with those left counted as done.
   var strength: Double { kg * (1 + Double(reps + left) / 30) }
@@ -54,7 +99,9 @@ nonisolated enum Coach {
     // Light weights on a journey do not count once there are heavier ones again.
     let free = history.filter { ($0.limit ?? .infinity) >= lift.heaviest }
     var target = begin(lift, free.isEmpty ? history : free, now: now, isEasy: isEasy, guess: guess)
-    guard lift.weights != nil, target.kg != lift.round(target.kg) else { return target }
+    guard lift.way != .stretch, lift.weights != nil, target.kg != lift.round(target.kg) else {
+      return target
+    }
     let kg = lift.round(target.kg)
     // What is missing in weight is made up for in repetitions.
     let able = reps(at: kg, target.kg * (1 + Double(target.reps + aim) / 30))
@@ -88,7 +135,7 @@ nonisolated enum Coach {
       return Target(kg: lift.round(guess ?? lift.opening), reps: high, reason: .first)
     }
     let kg = last.sets.map(\.kg).max()!
-    let sets = last.sets.filter { $0.kg == kg }
+    let sets = last.sets.filter { abs($0.kg - kg) <= 0.05 }
     let isOther = last.way != lift.way || lift.way == .fast
     if isEasy, !isOther { return Target(kg: lift.round(kg * 0.9), reps: low, reason: .easy) }
     if !isOther, now.timeIntervalSince(last.date) > 21 * day {
@@ -142,6 +189,10 @@ nonisolated enum Coach {
       let kg = lift.round(isFirst ? max(done.kg * 1.15, done.kg + lift.step) : done.kg + lift.step)
       let more = min(kg > done.kg ? kg : done.kg + lift.step, max(done.kg, lift.heaviest))
       guard more > done.kg else {
+        return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
+      }
+      // Four left means four or more, so only a step this large is stopped.
+      if done.kg > 0, more > done.kg * 1.34, reps(at: more, done.strength) < low {
         return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
       }
       return Target(
