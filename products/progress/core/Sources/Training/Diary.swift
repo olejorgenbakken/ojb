@@ -20,6 +20,8 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   /// Pregnant, breastfeeding, or an eating disorder now or before. Nothing until it is answered.
   /// It is kept apart from the file, as a backup may not hold it.
   var needsCare: Bool?
+  /// The version of each bite that was logged on this device. The others may have come from Health.
+  private(set) var own: [UUID: Date] = [:]
   static let day: TimeInterval = 86_400
 
   /// The plan that is followed now.
@@ -42,6 +44,25 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
     }
     let at = bites.lastIndex { $0.at <= bite.at }.map { $0 + 1 } ?? 0
     bites.insert(bite, at: at)
+  }
+  /// Logs or changes what was eaten, on this device. What came from Health stays from there, also
+  /// when it is changed here.
+  mutating func put(_ new: [Bite], at now: Date) {
+    let known = Set(bites.map(\.id)).subtracting(own.keys)
+    for var bite in new {
+      bite.changed = now
+      log(bite)
+      if !known.contains(bite.id) { own[bite.id] = now }
+    }
+    own = own.filter { $0.value > now - 60 * Self.day }
+  }
+  /// Only what was logged on this device, for what may not show anything from Health. The plan is
+  /// left out too, as it is made from the weight and the person.
+  var apart: Self {
+    var apart = Self()
+    apart.bites = bites.filter { own[$0.id] == $0.changed }
+    (apart.foods, apart.dishes, apart.servings, apart.own) = (foods, dishes, servings, own)
+    return apart
   }
   func eaten(on date: Date) -> [Bite] {
     bites.filter { !$0.isGone && Calendar.current.isDate($0.at, inSameDayAs: date) }
@@ -231,6 +252,6 @@ nonisolated extension Diary {
       weighings: try read(.weighings, []), foods: try read(.foods, []),
       dishes: try read(.dishes, []), servings: try read(.servings, [:]),
       chosen: try all.decodeIfPresent(FoodPlan.self, forKey: .chosen),
-      shifts: try read(.shifts, []))
+      shifts: try read(.shifts, []), own: try read(.own, [:]))
   }
 }

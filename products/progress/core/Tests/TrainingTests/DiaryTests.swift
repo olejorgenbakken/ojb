@@ -67,6 +67,26 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(diary(person(), kg: 62).suggested(for: .strength, at: now) == .gain)
     #expect(diary(person(age: 16), kg: 80).draft(.keep, goal: nil, .low, at: now) == nil)
   }
+  @Test func whatCameFromHealthIsToldFromWhatWasLoggedHere() throws {
+    var (here, there) = (diary(person(), kg: 90), Diary())
+    here.chosen = here.draft(.keep, goal: nil, .low, at: now)
+    let (mine, other) = (Bite(table[0], 50, at: now), Bite(table[1], 80, at: now))
+    here.put([mine], at: now)
+    there.put([other], at: now)
+    here.merge(there.bites)
+    #expect(here.apart.bites.map(\.id) == [mine.id])
+    // Changed here, it still came from Health.
+    here.put([other], at: now + 60)
+    #expect(here.apart.bites.map(\.id) == [mine.id])
+    here = try JSONDecoder().decode(Diary.self, from: JSONEncoder().encode(here.kept))
+    #expect(here.apart.bites.map(\.id) == [mine.id])
+    #expect(here.apart.plan == nil && here.apart.weighings.isEmpty)
+    // The other device changed it, and that came through Health.
+    there.merge(here.bites)
+    there.put(there.bites.filter { $0.id == mine.id }, at: now + 120)
+    here.merge(there.bites)
+    #expect(here.apart.bites.isEmpty)
+  }
   @Test func fewWeighingsMoveThePlanLess() throws {
     let all = Diary.example(until: now, burning: 2700)
     var few = all

@@ -105,10 +105,7 @@ import SwiftUI
   }
   /// Changes what was logged, or takes it away or back.
   func put(_ bites: [Bite]) {
-    for var bite in bites {
-      bite.changed = .now
-      diary.log(bite)
-    }
+    diary.put(bites, at: .now)
     save()
     Task { await share(asks: true) }
   }
