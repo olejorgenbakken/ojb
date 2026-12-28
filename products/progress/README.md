@@ -58,7 +58,7 @@ As of 28 December 2026. Remove a line when it is done.
 - **Website:** publish it again when `store/privacy.md` is final. `stabel.app/privacy` shows an older
   text, and publishing is done by hand.
 - **App Store pictures:** there are none for iPhone or Apple Watch.
-- **Release check:** run `release.sh check` on the final `main`.
+- **Release check:** run `release.sh check` on the final `main`. It said Ready at 4322d5b.
 
 ### Only the owner can do
 
