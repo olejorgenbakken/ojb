@@ -1649,6 +1649,7 @@ const SHOWS = {
   "stretch calfwall": [
     "Standing calf stretch",
     "Calf stretch hands against wall",
+    "Standing gastrocnemius calf stretch",
   ],
   "stretch calfwall elbows": ["Calf stretch elbows against wall"],
   "stretch camel": ["Looking at ceiling"],

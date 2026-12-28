@@ -358,14 +358,26 @@ extension Move {
   private static let cableFly: Move = {
     var open = Pose()
     open.lean = 12
+    open.hips.y = -0.5
+    open.foot = V3(1.3, -7.46, 1.7)
+    open.other {
+      $0.foot = V3(1.3, -6.95, -2)
+      $0.toe = 24
+      $0.ball = -22
+    }
     var shut = open
     open.arm = wide
+    // Down in front of the lower ribs.
     shut.arm = met
+    shut.arm.upper = V3(0.2, -0.75, 0.7)
+    shut.arm.fore = V3(-0.5, -0.35, 0.8)
+    shut.arm.grip = V3(-0.4, -0.35, 0.85)
+    (open.right[0].arm, shut.right[0].arm) = (open.arm, shut.arm)
     var m = Move(
       name: "Cable fly", from: open, to: shut, main: ["chest"], helps: ["deltoids"], turn: 0.5,
       lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 0, tilt: 0.7, close: Side.arms), Side(turn: 1.4)]
-    m.parts = [Room.handles] + Room.sides(x: 11.5, z: -1, top: 11, slack: 8.28)
+    m.parts = [Room.handles] + Room.sides(x: 11.5, z: -1, top: 11, slack: 8.65)
     return m
   }()
   /// The hand on an arm that swings about the shoulder, this many degrees out from straight ahead.
@@ -453,19 +465,21 @@ extension Move {
 
   // MARK: Back and core
 
-  private static func pull(_ name: String, x: Float, bottom: V3, palm: V3, elbow: V3) -> Move {
+  private static func pull(
+    _ name: String, x: Float, high: Float = 7.9, bottom: V3, palm: V3, elbow: V3
+  ) -> Move {
     var top = Room.sitting(-6)
     var low = Room.sitting(-16)
     top.head = -8
     low.head = -4
-    top.arm = .at(V3(x, 7.9, 0.7), elbow: elbow, grip: V3(0, 1, 0.05), palm: palm)
+    top.arm = .at(V3(x, high, 0.7), elbow: elbow, grip: V3(0, 1, 0.05), palm: palm)
     low.arm = .at(bottom, elbow: elbow, grip: V3(0, 1, -0.05), palm: palm)
     var m = Move(
       name: name, from: top, to: low, main: ["upper-back"],
       helps: ["biceps", "trapezius", "deltoids"], turn: 2.5, lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 1.45), Side(turn: .pi, tilt: 0.05, close: Side.arms)]
     m.parts =
-      Room.chair(rise: 0.12) + Room.high(6.8, top: 13.5, over: 0.9, slack: 4.4) + [
+      Room.chair(rise: 0.12) + Room.high(6.8, top: 13.5, over: 0.9, slack: 12.3 - high) + [
         Room.cable(to: Room.above(13.5, 0.9), from: V3(0, 0.7, 0)),
         Part(form: .roll(0.45, 4.6), at: V3(0, -1.55, 2.9)),
         Room.beam(V3(0, Room.low, 4), V3(0, -1.55, 2.9)), Room.rail(1.2, 6.8),
@@ -490,7 +504,7 @@ extension Move {
   }()
   private static let closePulldown: Move = {
     var m = pull(
-      "Neutral-grip pulldown", x: 0.75, bottom: V3(0.75, 2.5, 2.1), palm: V3(-1, 0, 0),
+      "Neutral-grip pulldown", x: 0.75, high: 8.8, bottom: V3(0.75, 2.5, 2.1), palm: V3(-1, 0, 0),
       elbow: V3(0.45, -1, 0.1))
     m.parts += [
       Room.handles,
@@ -509,15 +523,16 @@ extension Move {
     far.knee = V3(0.2, 1, 0)
     var near = far
     near.lean = -4
+    far.lean = 14
     far.arm = .at(
-      V3(0.65, 0.6, 5.3), elbow: V3(0.5, -1, 0), grip: V3(0, -0.05, 1), palm: V3(-1, 0, 0))
+      V3(0.65, 0.6, 6.6), elbow: V3(0.5, -1, 0), grip: V3(0, -0.05, 1), palm: V3(-1, 0, 0))
     near.arm = .at(
       V3(0.65, -0.55, 2.05), elbow: V3(0.45, -0.4, -1), grip: V3(0, -0.05, 1), palm: V3(-1, 0, 0))
     var m = Move(
       name: "Seated cable row", from: far, to: near, main: ["upper-back"], helps: ["biceps"],
       turn: 2.2, lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 1.5), Side(turn: 2.8, close: Side.arms)]
-    let (weights, pulley) = Room.under(11.4, top: 1.6, y: -0.3, out: -1, steep: false, slack: 4.1)
+    let (weights, pulley) = Room.under(11.4, top: 1.6, y: -0.3, out: -1, steep: false, slack: 2.8)
     m.parts =
       Room.chair(long: 4, rise: 0.18) + weights + [
         Room.handles,
@@ -540,15 +555,15 @@ extension Move {
     down.hips.z = -0.8
     up.bend = 4
     up.head = 8
-    down.lean = 26
-    down.bend = 72
+    down.lean = 10
+    down.bend = 88
     down.head = 20
     let arm = Arm.at(
       V3(1.12, 7.6, 2.7), elbow: V3(0.5, -1, 0.7), grip: V3(-0.1, 1, 0.1), palm: V3(-1, 0, 0),
       onChest: true)
     up.arm = arm
     down.arm = arm
-    down.arm.hand = V3(1.12, 9.4, 2.7)
+    down.arm.hand = V3(1.12, 9.4, 2.4)
     down.arm.grip = V3(-0.1, -0.15, 1)
     var m = Move(
       name: "Kneeling cable crunch", from: up, to: down, main: ["abs"], helps: [], turn: 0.9,
@@ -819,7 +834,7 @@ extension Move {
     }
     var m = Move(
       name: "Hip thrust", from: pose(-46, 20, V3(3.7, 2.31, 1.53)),
-      to: pose(-90, 42, V3(3.7, 1, 1.34)), kit: .barbell,
+      to: pose(-90, 58, V3(3.7, 1, 1.34)), kit: .barbell,
       main: ["gluteal"], helps: ["hamstring", "abs"], turn: 0.9, lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 1.5), Side(turn: 2.4)]
     m.leans = edge
