@@ -5,7 +5,10 @@ import SwiftUI
 struct SpotList: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var textSize
-  @State private var path: [Spot] = []
+  /// `-place edit` opens the first place at once.
+  @State private var path =
+    UserDefaults.standard.string(forKey: "place") == "edit"
+    ? Array(Store.shared.log.spots.prefix(1)) : []
   private let store = Store.shared
   var body: some View {
     NavigationStack(path: $path) {
@@ -56,11 +59,6 @@ struct SpotList: View {
       }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
-      }
-      .onAppear {
-        if UserDefaults.standard.string(forKey: "place") == "edit", path.isEmpty {
-          path = Array(store.log.spots.prefix(1))
-        }
       }
     }
   }
