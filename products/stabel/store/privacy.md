@@ -107,7 +107,7 @@ The App Store, Apple Weather, Open Food Facts and Matvaretabellen see the intern
 
 ## E-mail and the website
 
-- An e-mail to help@stabel.app is used to answer it. Cloudflare in the US receives it and passes it on to a mailbox at PROVIDER in COUNTRY. The text and the address it came from are deleted within three months after the last message
+- An e-mail to help@stabel.app is used to answer it. Cloudflare in the US receives it and passes it on to a private Gmail account. Google keeps it there under its own privacy policy, policies.google.com/privacy. The text and the address it came from are deleted within three months after the last message
 - The website, stabel.app, has no account, cookies or tracking. It is hosted by Cloudflare in the US, which gets the internet address of the visitor to deliver the pages and keep them safe. Cloudflare decides how long it keeps the address, and says so in its privacy policy, cloudflare.com/privacypolicy
 
 What Cloudflare handles in the US, for e-mail and the website, rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa.
