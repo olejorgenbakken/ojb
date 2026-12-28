@@ -14,6 +14,7 @@ on:
       # Read by the tests.
       - "products/stabel/library/*.json"
       - "products/stabel/reps/*.bin"
+      - "products/subscriptions/core/**"
       - "packages/tokens/apple/**"
       - "packages/tokens/src/data/examples.json"
       - "packages/tokens/android/src/main/res/font/*.ttf"
@@ -53,6 +54,9 @@ jobs:
       - name: Test the widgets
         if: ${{ !cancelled() }}
         run: swift test --package-path products/stabel
+      - name: Test films, series and games
+        if: ${{ !cancelled() }}
+        run: swift test --package-path products/subscriptions/core
       - name: Test the tokens
         if: ${{ !cancelled() }}
         run: swift test --package-path packages/tokens/apple
