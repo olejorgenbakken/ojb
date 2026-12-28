@@ -64,9 +64,8 @@ each one means. The icons are in `shared/Icons.swift`.
   - Done 2026-12-28: no app called Stabel in the App Store in seven countries, the app icon seen on
     an iPhone and drawn in every variant, and the name in the app and the listing.
   - Open: names outside the App Store, trademark for name and logo, the nearest logos in the same
-    field, 16px, the icon on a watch, the domain, the favicon in a tab, the screenshots, and the picture for
-    shared links. `stabel.app` and `stabel.fit` were free, and neither is registered. `stabel.no`
-    and `stabel.com` are taken.
+    field, 16px, the icon on a watch, the favicon in a tab, the screenshots, and the picture for
+    shared links. The website is at `stabel.app`. `stabel.no` and `stabel.com` are taken.
 
 ## The brand in the app
 
