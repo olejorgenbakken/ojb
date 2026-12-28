@@ -363,11 +363,14 @@ the EU", so not in Norway. An individual may give "Address or P.O. Box". Stabel 
 
 ## Hosting of the websites
 
-Search, 2026-12-28. Read the pages before a site is moved.
+The repo owner decided on 2026-12-28 to move both websites to Cloudflare. Pages, read by `coordination` the
+same day, except where marked.
 
-- **Vercel Hobby:** most likely fine for a site about a free app without income. Doubtful for stabel.app with
-  tips: it is for non-commercial use, and commercial is whatever is used for the financial gain of anyone
-  involved. <https://vercel.com/docs/limits/fair-use-guidelines>
-- **Cloudflare's free plan:** commercial use is most likely allowed, by what others have read in the
-  agreement. <https://www.cloudflare.com/terms/>
-- **GitHub Pages:** does not fit, since the free plan needs a public repository
+- **Cloudflare's free plan:** can be used, also with tips in the app. <https://www.cloudflare.com/terms/>,
+  section 2.2.1, has no limit to non-commercial use. It forbids to "process or collect personal or business
+  credit card information on any web property that is receiving Free Services", so no payment on the sites. Not
+  read: the terms of their own for Pages and Workers
+- **Vercel Hobby:** cannot be relied on for stabel.app with tips. <https://vercel.com/legal/terms>, section 4:
+  "You shall only use the Services under a Hobby plan for your personal or non-commercial use." Commercial is
+  whatever is used for the financial gain of anyone involved (search)
+- **GitHub Pages:** does not fit, since the free plan needs a public repository (search)
