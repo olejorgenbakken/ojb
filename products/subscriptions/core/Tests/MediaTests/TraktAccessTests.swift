@@ -159,6 +159,23 @@ struct TraktAccessTests {
     }
   }
 
+  @Test func `an answer that comes after disconnecting is thrown away`() async throws {
+    let (asked, isAsked) = AsyncStream.makeStream(of: Void.self)
+    let (answer, isAnswered) = AsyncStream.makeStream(of: Void.self)
+    let access = Trakt.Access(
+      try Trakt.Token(from: Self.answer(0, created: 0)), save: { _ in },
+      ask: { _ in
+        isAsked.finish()
+        for await _ in answer {}
+        return (Data("list".utf8), 200)
+      })
+    let reading = Task { try await access.data(for: page, now: early) }
+    for await _ in asked {}
+    _ = await access.end()
+    isAnswered.finish()
+    await #expect(throws: Trakt.Access.Failure.ended) { try await reading.value }
+  }
+
   @Test func `disconnecting during a renewal saves nothing and gives the newest`() async throws {
     let reading = Task { try await access.token(now: late) }
     while await world.renewals == 0 { await Task.yield() }

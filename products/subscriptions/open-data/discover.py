@@ -72,7 +72,7 @@ def main():
         best[kind] = sorted(all_of[:500]); drawn[kind] = sorted(random.Random(2).sample(all_of[500:], min(500, len(all_of[500:]))))
         known |= {i: kind for i in best[kind] + drawn[kind]}; print("  ", kind, "with 15 languages or more:", len(all_of), " best known:", len(best[kind]), " drawn:", len(drawn[kind]))
     heard = listened(); at = {}
-    for some in batches(heard, 200):
+    for some in batches(heard, 80):
         for r in ask("SELECT ?i ?m WHERE { VALUES ?m { %s } ?i wdt:P434 ?m }" % " ".join(f'"{m}"' for m in some)): at.setdefault(r["m"], r["i"])
     artists = sorted(dict.fromkeys(at[m] for m in [m for m in heard if m in at][:500])); known |= {i: "artist" for i in artists if i not in known}
     print("   artists asked for:", len(heard), " not in Wikidata:", len(heard) - len(at), " used:", len(artists))
@@ -103,7 +103,7 @@ def main():
         for m in middle:
             if works.get(m, 0) > most: continue
             here = [(i, p) for i, p in ends[m] if i in own]
-            for (a, p), (b, q) in itertools.combinations(sorted(here), 2):
+            for (a, p), (b, q) in itertools.combinations(sorted(here, key=lambda x: (x[0], x[1] in ("P161", "P725"), x[1])), 2):
                 ka, kb = known[a], known[b]; screen = {"film", "series"}
                 if a == b or ka == kb or {ka, kb} == screen: continue                         # it must cross kinds
                 if words(N.get(a, "")) & words(N.get(b, "")): continue                        # the same name is no surprise

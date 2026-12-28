@@ -40,6 +40,7 @@ extension Trakt {
     /// Asks Trakt as the person. A token that Trakt refuses is renewed once, since the person can end
     /// the access there, and the clock here can be wrong.
     public func data(for request: URLRequest, now: Date) async throws -> Data {
+      precondition(request.url?.host() == "api.trakt.tv", "The token is for Trakt only")
       let token = try await token(now: now)
       var answer = try await ask(token.signing(request))
       if answer.status == 401 {
@@ -47,6 +48,8 @@ extension Trakt {
         answer = try await ask(next.signing(request))
       }
       guard answer.status == 200 else { throw Failure.refused(status: answer.status) }
+      // The person can have disconnected while Trakt answered.
+      if hasEnded { throw Failure.ended }
       return answer.body
     }
 
@@ -86,7 +89,6 @@ extension Trakt {
         current = try Token(from: answer.body)
         isSaved = false
       }
-      // The person can have disconnected while Trakt answered.
       if hasEnded { throw Failure.ended }
       try await save(current)
       isSaved = true
