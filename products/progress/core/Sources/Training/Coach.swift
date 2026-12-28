@@ -144,6 +144,10 @@ nonisolated enum Coach {
       guard more > done.kg else {
         return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
       }
+      // Four left means four or more, so only a step this large is stopped.
+      if done.kg > 0, more > done.kg * 1.34, reps(at: more, done.strength) < low {
+        return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
+      }
       return Target(
         kg: more, reps: isFirst ? high : min(max(reps(at: more, done.strength), low), high),
         reason: .up(more - done.kg))

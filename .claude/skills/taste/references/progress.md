@@ -113,6 +113,27 @@ check when it is fine and an exclamation mark when it is near the limit.
 15 and green 10 kg. They are things and not states, so red there does not mean pain.
 Offered and not chosen: grey plates.
 
+## Training
+
+The following were approved for logging on 2026-12-28. The large-step rule is implemented;
+the other choices are not yet implemented.
+
+- **A machine's weight unit is remembered for that machine at that place.** A gym can have both
+  kg and lb machines. For an exercise, the last machine used at that place is proposed and can be
+  changed.
+- **A proposed weight between available steps goes down**, with repetitions adjusted. After
+  4+ reps left, when a step up is more than 34% and the minimum repetitions with two left
+  would not be reached, the weight stays and repetitions go up. Four reps left means four or
+  more, so this is not applied to smaller steps. The 34% limit is the training agent's
+  judgement, not a research finding.
+- **Machines have separate histories.** The previous machine gives a cautious starting estimate
+  based on calculated strength, reduced by 10%, on a new one. Ask once whether older sets
+  without a known machine belong to it; the link can be undone.
+- **Training history is shared between phone and watch.** Keep both versions of a conflicting
+  edit and ask which is right. Until it is answered, count the set once, use the lower strength
+  estimate for the next suggestion, and omit it from records and trends.
+- **A logged set can be corrected on the phone**, including after the session is finished.
+
 ## Food
 
 - **Food follows the newest research**, as training does.

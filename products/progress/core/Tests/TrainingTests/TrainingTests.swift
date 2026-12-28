@@ -62,6 +62,36 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(after(8, 4).kg == 82.5)
     #expect(after(4, 0) == Target(kg: 75, reps: 5, reason: .down(5)))
   }
+  @Test(arguments: [false, true])
+  func keepsWeightWhenTheNextStepIsTooHeavy(isFirst: Bool) {
+    let pound = 0.45359237
+    var lift = raise
+    lift.weights = Weights(from: 10 * pound, to: 100 * pound, step: 10 * pound)
+    let done = Done(kg: 20 * pound, reps: 12, left: 4, at: now)
+
+    let target = Coach.next(lift, after: done, isFirst: isFirst)
+
+    #expect(target.kg == done.kg)
+    #expect(target.reps == 14)
+    #expect(target.reason == .moreReps)
+  }
+  @Test(arguments: [false, true])
+  func permitsAOneThirdIncrease(isFirst: Bool) {
+    let pound = 0.45359237
+    var lift = raise
+    lift.weights = Weights(from: 10 * pound, to: 100 * pound, step: 10 * pound)
+    let done = Done(kg: 30 * pound, reps: 12, left: 4, at: now)
+
+    let target = Coach.next(lift, after: done, isFirst: isFirst)
+
+    #expect(abs(target.kg - 40 * pound) < 0.000_001)
+  }
+  @Test(arguments: [(100.0, 115.0), (40.0, 45.0)])
+  func increasesWeightOnTheFirstExercise(kg: Double, expected: Double) {
+    let done = Done(kg: kg, reps: 8, left: 4, at: now)
+
+    #expect(Coach.next(bench, after: done, isFirst: true).kg == expected)
+  }
   @Test func warmupsClimbAndStayBelow() {
     #expect(Coach.warmup(bench, to: 80).map(\.kg) == [40, 55, 67.5])
     #expect(Coach.warmup(bench, to: 25).isEmpty)
