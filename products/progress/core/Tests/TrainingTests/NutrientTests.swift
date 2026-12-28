@@ -148,6 +148,56 @@ private func food(_ id: String, _ iron: Double? = nil, kcal: Double = 100) -> Ed
     #expect(diary.weighings.map(\.kg) == [81, 80])
     #expect(diary.kept.weighings.map(\.kg) == [80])
   }
+  @Test func factsFromHealthAreNotKeptAndThoseTypedInAre() throws {
+    let birth = now - 38 * 365 * 86_400
+    let health = Person(sex: .male, birth: birth, height: 184)
+    var diary = Diary()
+    diary.person.sex = .male
+    diary.person.height = 180
+    diary.person.fill(from: health)
+    #expect(diary.person == health)
+
+    var read = try JSONDecoder().decode(Diary.self, from: JSONEncoder().encode(diary.kept))
+    #expect(read.person == Person(sex: .male))
+    #expect(read.person.isWaiting)
+    read.person.reread(Person(sex: .female, birth: birth, height: 185))
+    #expect(read.person == Person(sex: .male, birth: birth, height: 185))
+    #expect(!read.person.isWaiting)
+
+    read.person.height = 183
+    read.person.birth = nil
+    read.person.reread(health)
+    #expect(read.person == Person(sex: .male, height: 183))
+    #expect(read.kept.person == read.person)
+  }
+  @Test func factsOfUnknownOriginAreFromHealthWhenTheyAreTheSameThere() throws {
+    let birth = Calendar.current.startOfDay(for: now)
+    let time = (birth + 3600).timeIntervalSinceReferenceDate
+    let old = #"{"sex":"female","birth":\#(time),"height":170}"#
+    var person = try JSONDecoder().decode(Person.self, from: Data(old.utf8))
+    #expect(person.kept == person)
+    person.reread(Person(birth: birth, height: 171))
+    #expect(person.kept == Person(sex: .female, height: 170))
+    person.reread(Person(sex: .female))
+    #expect(person.kept == Person(height: 170))
+  }
+  @Test func thePlanIsNotChangedWhileAFactIsMissing() throws {
+    let start = now - 49 * Diary.day
+    var diary = Diary.example(until: now)
+    diary.shifts = []
+    diary.chosen = try #require(diary.draft(.lose, goal: 95, .low, at: start))
+    var waiting = diary
+    waiting.person.sex = nil
+    waiting.person.fill(from: Person(sex: .male))
+    waiting.person = waiting.person.kept
+    diary.decide(.low, isWeaker: false, at: now)
+    waiting.decide(.low, isWeaker: false, at: now)
+    #expect(diary.shifts.count == 1)
+    #expect(waiting.shifts.isEmpty)
+    waiting.person.settle()
+    waiting.decide(.low, isWeaker: false, at: now)
+    #expect(waiting.shifts.count == 1)
+  }
   @Test func aDiaryFromAnOlderVersionIsRead() throws {
     let old = #"{"person":{},"bites":[],"weighings":[],"foods":[],"shifts":[]}"#
     let diary = try JSONDecoder().decode(Diary.self, from: Data(old.utf8))

@@ -5,13 +5,20 @@ nonisolated struct Person: Codable, Hashable, Sendable {
   enum Sex: String, Codable, CaseIterable, Sendable { case female, male }
   /// As the National Academies divide it.
   enum Activity: Int, Codable, CaseIterable, Sendable { case inactive, low, active, very }
+  /// What Health may know too.
+  enum Fact: String, Codable, CodingKeyRepresentable, Sendable {
+    case sex, birth, height
+  }
+  enum Origin: String, Codable, Sendable { case typed, health }
   /// Nothing gives the middle of the two formulas.
-  var sex: Sex?
-  var birth: Date?
+  var sex: Sex? { didSet { if sex != oldValue { origins[.sex] = .typed } } }
+  var birth: Date? { didSet { if birth != oldValue { origins[.birth] = .typed } } }
   /// In cm.
-  var height: Double?
+  var height: Double? { didSet { if height != oldValue { origins[.height] = .typed } } }
   /// Only when it was chosen. Otherwise steps and training decide.
   var activity: Activity?
+  /// Where each fact came from. Files from before this was kept do not say.
+  private(set) var origins: [Fact: Origin] = [:]
 
   func age(at now: Date) -> Int? {
     birth.flatMap { Calendar.current.dateComponents([.year], from: $0, to: now).year }
@@ -46,6 +53,75 @@ nonisolated struct Person: Codable, Hashable, Sendable {
   }
   /// The weight at a body mass index.
   func kg(index: Double) -> Double? { height.map { index * $0 * $0 / 10_000 } }
+}
+
+nonisolated extension Person {
+  init(from decoder: any Decoder) throws {
+    let all = try decoder.container(keyedBy: CodingKeys.self)
+    self.init(
+      sex: try all.decodeIfPresent(Sex.self, forKey: .sex),
+      birth: try all.decodeIfPresent(Date.self, forKey: .birth),
+      height: try all.decodeIfPresent(Double.self, forKey: .height),
+      activity: try all.decodeIfPresent(Activity.self, forKey: .activity),
+      origins: try all.decodeIfPresent([Fact: Origin].self, forKey: .origins) ?? [:])
+  }
+  /// The same facts are the same person, wherever they came from.
+  static func == (a: Self, b: Self) -> Bool {
+    a.sex == b.sex && a.birth == b.birth && a.height == b.height && a.activity == b.activity
+  }
+  func hash(into hasher: inout Hasher) {
+    hasher.combine(sex)
+    hasher.combine(birth)
+    hasher.combine(height)
+    hasher.combine(activity)
+  }
+
+  /// Takes what came from Health before as it is there now. What was typed in stays. A fact of
+  /// unknown origin that is the same in Health is counted as read from there.
+  mutating func reread(_ found: Person) { take(found, isFilling: false) }
+  /// Takes all that Health knows. What was typed in and is the same there is still typed in.
+  mutating func fill(from found: Person) { take(found, isFilling: true) }
+
+  private mutating func take(_ found: Person, isFilling: Bool) {
+    take(found.sex, .sex, \.sex, isFilling, ==)
+    take(found.height, .height, \.height, isFilling, ==)
+    // The date picker keeps a time of day too.
+    take(found.birth, .birth, \.birth, isFilling) {
+      Calendar.current.isDate($0, inSameDayAs: $1)
+    }
+  }
+  private mutating func take<Value>(
+    _ new: Value?, _ fact: Fact, _ path: WritableKeyPath<Self, Value?>, _ isFilling: Bool,
+    _ isSame: (Value, Value) -> Bool
+  ) {
+    guard let new else { return }
+    let isKnown = self[keyPath: path].map { isSame($0, new) } ?? false
+    switch origins[fact] {
+    case .health: break
+    case .typed: guard isFilling, !isKnown else { return }
+    case nil: guard isFilling || isKnown else { return }
+    }
+    self[keyPath: path] = new
+    origins[fact] = .health
+  }
+
+  /// What goes in the file: what was read from Health is left out, but not that it came from there.
+  var kept: Self {
+    var kept = self
+    if origins[.sex] == .health { kept.sex = nil }
+    if origins[.birth] == .health { kept.birth = nil }
+    if origins[.height] == .health { kept.height = nil }
+    kept.origins = origins
+    return kept
+  }
+  private var missing: [Fact] {
+    [(Fact.sex, sex == nil), (.birth, birth == nil), (.height, height == nil)]
+      .filter { $0.1 && origins[$0.0] == .health }.map(\.0)
+  }
+  /// Something that came from Health has not been read again.
+  var isWaiting: Bool { !missing.isEmpty }
+  /// Goes on without what is missing.
+  mutating func settle() { for fact in missing { origins[fact] = nil } }
 }
 
 /// What the food is for, and what it comes to in a day.

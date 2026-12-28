@@ -564,7 +564,9 @@ what is left to eat from the phone, and does not read food from Health. Each kin
 used, and what is turned off under Shown is neither asked for nor read.
 
 What is read from Health is not written to a file that a backup takes to iCloud, as Apple's rule 5.1.3
-does not allow it. `Diary.kept` leaves the weights out, and they are read again.
+does not allow it. `Diary.kept` leaves out the weights, height, birth date and sex from there, and
+they are read again. What was typed in is kept. `Person.origins` tells the two apart. A file from
+before it was there does not say, so a fact that is the same in Health is counted as read from there.
 
 It has not been tried with real health data, and neither has sending from a real phone to
 a real watch, or the barcode scanner with a real camera.
