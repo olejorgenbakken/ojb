@@ -1,0 +1,22 @@
+# Compiles the kart sketch on a Mac. Only on the sketch's own branch, and never merged.
+name: Kart sketch
+
+on:
+  push:
+    branches: [claude/kart-sketch]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 15
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift build --package-path products/kart-sketch
+      - run: swift test --package-path products/kart-sketch
