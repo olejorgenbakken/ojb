@@ -4,6 +4,11 @@ name: Stabel crashes
 
 on:
   workflow_dispatch:
+    inputs:
+      write:
+        description: Write the issues, and not only show what was read
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -32,7 +37,12 @@ jobs:
           CRASH_KEY_ID: ${{ secrets.CRASH_KEY_ID }}
           CRASH_KEY_P8: ${{ secrets.CRASH_KEY_P8 }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      # The same fields as in the issues.
+      - name: Show what was read
+        if: ${{ !inputs.write }}
+        run: cat "$RUNNER_TEMP/crashes.json"
       - name: Write the issues
+        if: inputs.write
         run: node scripts/stabel-crashes.mjs write < "$RUNNER_TEMP/crashes.json"
         env:
           GITHUB_TOKEN: ${{ github.token }}
