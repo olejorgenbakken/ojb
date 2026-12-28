@@ -222,6 +222,15 @@ with a tap and does not have to write. **What the choice is about is sent with i
 session has shown it. The others go on with what does not depend on the answer. Everything else is decided
 without asking.
 
+### The repo is public
+
+The repo owner made it public on 2026-12-28. Code, history, issues, pull requests, comments, branch names
+and run logs can be read by anyone.
+
+- **Nothing personal in any of them**: no address, phone number, crash log, or data from real use. Examples
+  and tests use invented data.
+- **A security finding or advice about risk is a message**, not an issue.
+
 ### Messages
 
 Send a message to the session ID with `send_message`. It wakes a session that is idle. What will
@@ -243,7 +252,7 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
 1. The owner of the area builds it and opens a pull request.
 2. The adviser it concerns answers, when there is one.
 3. `quality` tries it. The one who made a change does not approve it.
-4. `coordination` merges it.
+4. `coordination` turns on auto-merge, and GitHub merges it when `check` is green.
 
 A change to text only, such as docs, is merged by the session that made it. Until `quality` has a
 file in `.claude/areas/`, step 3 is skipped. Until `coordination` has one, the owner of the area
@@ -253,6 +262,9 @@ merges.
 checks in the session. Marking it ready starts them on GitHub.
 
 - **Skipped is not green.** Merge when the runs that started at "ready" are finished on the newest commit.
+- **Auto-merge waits for `check` only.** When `test`, `browser` or another job runs too, wait for it before
+  turning auto-merge on, with a merge commit.
+- **`main` takes no direct push,** so a change to text only is a pull request too.
 - **When GitHub starts no jobs,** the pull request says which checks were run by
   hand, on which commit, and what they answered. `.claude/areas/ci.md` says how to see it.
 
