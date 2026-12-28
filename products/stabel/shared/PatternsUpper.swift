@@ -879,6 +879,7 @@ extension Patterns {
     var b = Base()
     if kneel.isEmpty {
       b.pose = Room.sitting(-6)
+      b.pose.foot.x = 2.1
       b.parts =
         Room.chair(rise: 0.12) + [
           Part(form: .roll(0.45, 4.6), at: V3(0, -1.55, 2.9)),
@@ -1547,7 +1548,7 @@ extension Patterns {
     case "front":
       let bar = ["barbell", "ez", "stick"].contains(tool)
       let palm = two && !bar ? V3(-1, 0, 0) : V3(0, 0, -1)
-      low.upper = V3(0.16, -1, 0.14)
+      low.upper = V3(0.16, -1, 0.1)
       low.fore = V3(two && !bar ? -0.35 : 0.02, -1, 0.3)
       (low.grip, low.palm) = (V3(0, -1, 0.2), palm)
       up.upper = V3(0.1, top ? 1 : 0.06, top ? 0.25 : 1)

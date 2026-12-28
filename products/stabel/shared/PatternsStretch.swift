@@ -215,7 +215,7 @@ extension Patterns {
         p.leg = Leg(flex: -24 * up, out: 4, knee: 3, ankle: 42)
         p.fist = -1
         p.arm = .at(
-          V3(2.5, Room.floor + 0.36, 5 - 0.1 * up), elbow: V3(0.5, 0.6, -1), grip: V3(0, 0, 1),
+          V3(2.5, Room.floor + 0.36, 5.2 - 0.3 * up), elbow: V3(0.5, 0.6, -1), grip: V3(0, 0, 1),
           palm: V3(0, -1, 0))
         return p
       }

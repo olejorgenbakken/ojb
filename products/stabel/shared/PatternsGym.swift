@@ -555,7 +555,7 @@ extension Patterns {
     m.turn = 0.9
     m.more = [Side(turn: 1.55), Side(turn: 2.4)]
     m.weight = 40
-    let axle = V3(4.4, shoulder.y, shoulder.z)
+    let axle = V3(4.45, shoulder.y, shoulder.z)
     m.round = V3(1.9, axle.y, axle.z)
     let spot = Part.Spot.arm(axle, about: .across, to: .hand, .zero)
     var hub = Part(form: .wheel(0.5, 0.5), at: axle, look: .steel, pair: true)
