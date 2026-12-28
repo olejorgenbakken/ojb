@@ -1,37 +1,35 @@
-name: Web CI
+name: Stabel CI
 
 on:
   pull_request:
     branches: [main]
     paths:
-      - "products/subscriptions/web/**"
+      - "products/progress/**"
       - "packages/tokens/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
-      - "moon.yml"
-      - ".github/workflows/web-ci.yml"
+      - ".github/workflows/stabel-ci.yml"
   push:
     branches: [main]
     paths:
-      - "products/subscriptions/web/**"
+      - "products/progress/**"
       - "packages/tokens/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
-      - "moon.yml"
-      - ".github/workflows/web-ci.yml"
+      - ".github/workflows/stabel-ci.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: web-ci-${{ github.workflow }}-${{ github.ref }}
+  group: stabel-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   quality:
-    name: Web quality and build
+    name: Stabel web quality and build
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -39,15 +37,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
-        with:
-          node-version: 24
-          cache: pnpm
-
       - name: Enable pnpm
         run: |
           corepack enable
           corepack prepare pnpm@12.30.1 --activate
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
@@ -55,11 +52,11 @@ jobs:
       - name: Lint
         run: pnpm exec oxlint
 
-      - name: Test
+      - name: Test shared and application logic
         run: pnpm test
 
-      - name: Typecheck web app
-        run: pnpm --filter @ojb/subscriptions-web typecheck
+      - name: Typecheck Stabel website
+        run: pnpm --filter @ojb/progress-web typecheck
 
-      - name: Build web app
-        run: pnpm --filter @ojb/subscriptions-web build
+      - name: Build Stabel website
+        run: pnpm --filter @ojb/progress-web build
