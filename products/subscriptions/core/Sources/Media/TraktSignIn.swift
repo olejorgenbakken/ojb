@@ -9,7 +9,7 @@ public import Foundation
 
 extension Trakt {
   /// Lets one device read one account. It lies in the Keychain of that device only.
-  public struct Token: Codable, Equatable, Sendable {
+  public struct Token: Codable, CustomReflectable, CustomStringConvertible, Equatable, Sendable {
     let access: String
     /// Works once. The answer has the next one, which is saved before anything else is asked.
     let refresh: String
@@ -25,6 +25,10 @@ extension Trakt {
       refresh = answer.refreshToken
       ends = Date(timeIntervalSince1970: answer.createdAt + answer.expiresIn)
     }
+
+    /// So that it never ends up in a log.
+    public var description: String { "Token" }
+    public var customMirror: Mirror { Mirror(self, children: []) }
 
     /// Asks for the next token.
     public var renewal: URLRequest {
@@ -48,6 +52,8 @@ extension Trakt {
     public enum Failure: Error, Equatable {
       /// The person said no at Trakt.
       case declined
+      /// Something went wrong at Trakt.
+      case failed
       /// The answer belongs to another sign-in, or has no code.
       case notOurs
     }
@@ -89,7 +95,7 @@ extension Trakt {
       let items = URLComponents(url: answer, resolvingAgainstBaseURL: false)?.queryItems ?? []
       func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
       guard value("state") == state else { throw .notOurs }
-      if value("error") != nil { throw .declined }
+      if let error = value("error") { throw error == "access_denied" ? .declined : .failed }
       guard let code = value("code") else { throw .notOurs }
       return Trakt.post(
         "token",

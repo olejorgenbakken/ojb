@@ -27,26 +27,32 @@ public enum Trakt {
   /// Reads a whole list, page by page until one is empty. The counts Trakt sends are not always right.
   ///
   /// - Parameters:
+  ///   - account: the `uuid` Trakt has for the person, so that two accounts never share a record.
   ///   - calendar: decides which day something was watched, where the person is.
   ///   - hidden: makes a name that does not say what it is made from. The names of records are not
   ///     encrypted in iCloud, and they must be the same on every device.
   ///   - ask: sends the request, and throws when the answer is not a good one.
   public static func read(
-    _ list: List, token: Token, calendar: Calendar, now: Date, hidden: (String) -> String,
+    _ list: List, account: String, token: Token, calendar: Calendar, now: Date,
+    hidden: (String) -> String,
     ask: (URLRequest) async throws -> Data
   ) async throws -> Answer {
     var works: [Work.ID: Work] = [:]
     // A page can repeat what was on the one before, when something was added in between.
     var facts: [Fact.ID: Fact] = [:]
     var order: (works: [Work.ID], facts: [Fact.ID]) = ([], [])
+    var last: Data?
     for page in 1... {
-      let items = try decoder.decode(
-        [Item].self, from: await ask(request(for: list, page: page, token: token)))
+      let data = try await ask(request(for: list, page: page, token: token))
+      // The same page again: the list does not follow the number, and would never end.
+      if data == last { break }
+      last = data
+      let items = try decoder.decode([Item].self, from: data)
       if items.isEmpty { break }
       for item in items {
         guard let found = item.works(hidden: hidden), let work = found.last,
           let fact = item.fact(
-            in: list, about: work.id, calendar: calendar, now: now, hidden: hidden)
+            in: list, of: account, about: work.id, calendar: calendar, now: now, hidden: hidden)
         else { continue }
         for work in found where works.updateValue(work, forKey: work.id) == nil {
           order.works.append(work.id)
@@ -131,7 +137,8 @@ extension Trakt {
     }
 
     func fact(
-      in list: List, about work: Work.ID, calendar: Calendar, now: Date, hidden: (String) -> String
+      in list: List, of account: String, about work: Work.ID, calendar: Calendar, now: Date,
+      hidden: (String) -> String
     ) -> Fact? {
       let event: Fact.Event
       let name: String
@@ -139,14 +146,14 @@ extension Trakt {
       switch list {
       case .history:
         guard let id else { return nil }
-        (event, name, moment) = (.watched(), "trakt \(id)", watchedAt)
+        (event, name, moment) = (.watched(), hidden("trakt \(account) \(id)"), watchedAt)
       case .ratings:
         guard let rating else { return nil }
         // A new rating is a new fact, so two devices never disagree about one.
-        name = hidden("trakt rating \(work) \(ratedAt ?? "") \(rating)")
+        name = hidden("trakt \(account) rating \(work) \(ratedAt ?? "") \(rating)")
         (event, moment) = (.rated(outOfTen: rating), ratedAt)
       case .watchlist:
-        (event, name, moment) = (.wanted, hidden("trakt wanted \(work)"), listedAt)
+        (event, name, moment) = (.wanted, hidden("trakt \(account) wanted \(work)"), listedAt)
       }
       // Trakt says the first day of 1970 when the person did not know when.
       let time = moment.flatMap(Self.date).flatMap { $0.timeIntervalSince1970 < 86_400 ? nil : $0 }
