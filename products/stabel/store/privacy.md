@@ -52,6 +52,13 @@ Each kind of data is asked for when it is first needed, and each can be refused.
 - Read: weight, height, birth date, sex, steps, sleep, workouts from other apps, VO₂ max, resting pulse, heart rate variation, heart rate, energy burned in a workout, and the energy, protein, carbohydrate, fat and fibre that was eaten
 - Saved: finished sessions as workouts with heart rate and energy, what was eaten with its vitamins and minerals, and weight
 
+Food corrections replace nutrient samples with the same sync identifiers. Removing food replaces
+its known nutrient values with zero. An older food version and its nutrient samples saved by this
+device are removed only for food in its log, after a newer version is in Health or is saved
+successfully. A replacement missing nutrient types or write access keeps the older data and shows
+the cause. Loose legacy samples are not searched for or automatically removed; they can be removed
+in Health.
+
 When food, weight, or sleep and pulse is turned off under Shown, it is neither asked for nor read. With sleep and pulse off when a session starts, the app does not add heart rate to the workout. The watch itself still measures heart rate during a session and saves it in Health.
 
 It is used to fit the training and the food, and to show it. It is never used for ads, never sold, and never sent to anyone. What is saved in Health stays there when the app is deleted, and can be removed in the Health app.

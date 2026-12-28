@@ -104,9 +104,9 @@ enum Health {
   }
   static func mayWrite(_ part: Part, asks: Bool) async throws -> Bool {
     if asks, try await !isAsked(part) { try await ask(part) }
-    // The vitamins and minerals can be left out without stopping the rest.
-    let needed = part == .food ? Set(eaten.map(\.0)) : types(part).write
-    return needed.allSatisfy(isAllowed)
+    // Food permissions are independent, including fibre.
+    if part == .food { return eaten.contains { isAllowed($0.0) } }
+    return types(part).write.allSatisfy(isAllowed)
   }
   private static func isAllowed(_ type: HKSampleType) -> Bool {
     store.authorizationStatus(for: type) == .sharingAuthorized
@@ -263,8 +263,7 @@ enum Health {
 
   // MARK: What was eaten
 
-  /// Saves what Health lacks and gives back what the other device has put there. An app can only
-  /// change its own samples. When the other device has a newer version, this one removes its own.
+  /// Saves what Health lacks and gives back what the other device has put there.
   static func trade(_ bites: [Bite]) async throws -> [Bite] {
     let found = try await HKSampleQueryDescriptor(
       predicates: [
@@ -273,6 +272,27 @@ enum Health {
           predicate: HKQuery.predicateForSamples(withStart: .now - 31 * Diary.day, end: nil))
       ], sortDescriptors: []
     ).result(for: store)
+    return try await trade(
+      bites, found: found.filter { isOurs($0.sourceRevision.source.bundleIdentifier) },
+      access: FoodAccess(
+        owns: { $0.sourceRevision.source == .default() }, allows: isAllowed,
+        save: { try await store.save($0) }, delete: { try await store.delete($0) }))
+  }
+  struct FoodAccess {
+    var owns: @MainActor (HKSample) -> Bool
+    var allows: @MainActor (HKSampleType) -> Bool
+    var save: @MainActor ([HKCorrelation]) async throws -> Void
+    var delete: @MainActor ([HKObject]) async throws -> Void
+  }
+  enum FoodError: LocalizedError {
+    case incompleteReplacement
+    var errorDescription: String? {
+      "Older food data remains in Health because the replacement lacks nutrients or write access. Allow the same nutrient types in Health and correct the entry again."
+    }
+  }
+  static func trade(
+    _ bites: [Bite], found: [HKCorrelation], access: FoodAccess
+  ) async throws -> [Bite] {
     let known = found.compactMap { sample in
       read(Bite.self, sample, "bite").map { (sample: sample, bite: $0) }
     }
@@ -286,21 +306,69 @@ enum Health {
       $0.changed == newest[$0.id] && !there.contains(Version(id: $0.id, changed: $0.changed))
         && (!$0.food.isPlainWater || knownIDs.contains($0.id))
     }
-    if !new.isEmpty { try await store.save(new.map(sample)) }
-    let sent = Set(new.map(\.id))
-    let old = known.filter {
-      $0.sample.sourceRevision.source == .default() && !sent.contains($0.bite.id)
-        && $0.bite.changed < newest[$0.bite.id]!
+    let saved = new.compactMap { bite in
+      sample(bite, allows: access.allows).map { (sample: $0, bite: bite) }
     }
-    if !old.isEmpty { try await store.delete(old.map(\.sample)) }
+    if !saved.isEmpty { try await access.save(saved.map(\.sample)) }
+    try Task.checkCancellation()
+    let confirmed = known + saved.filter { new in
+      known.filter { $0.bite.id == new.bite.id && access.owns($0.sample) }.allSatisfy { old in
+        (new.sample.metadata?[HKMetadataKeySyncVersion] as? Int ?? 0)
+          > (old.sample.metadata?[HKMetadataKeySyncVersion] as? Int ?? 0)
+      }
+    }
+    let logIDs = Set(bites.map(\.id))
+    var obsolete: [HKObject] = []
+    var incomplete = false
+    func wasReplaced(_ old: HKSample) -> Bool {
+      guard let id = old.metadata?[HKMetadataKeySyncIdentifier] as? String,
+        let version = old.metadata?[HKMetadataKeySyncVersion] as? Int
+      else { return false }
+      return saved.flatMap { [$0.sample] + Array($0.sample.objects) }.contains {
+        $0.metadata?[HKMetadataKeySyncIdentifier] as? String == id
+          && ($0.metadata?[HKMetadataKeySyncVersion] as? Int ?? 0) > version
+      }
+    }
+    for old in known where logIDs.contains(old.bite.id) && access.owns(old.sample) {
+      guard let newer = confirmed.filter({
+        $0.bite.id == old.bite.id && $0.bite.changed > old.bite.changed
+      }).max(by: { $0.bite.changed < $1.bite.changed }) else { continue }
+      let types = Set(newer.sample.objects.map(\.sampleType))
+      guard old.sample.objects.allSatisfy({
+        types.contains($0.sampleType) && access.owns($0) && access.allows($0.sampleType)
+      }) else {
+        incomplete = true
+        continue
+      }
+      // A replaced nutrient can also belong to the newer correlation. Keep that exact sample.
+      let protected = Set(confirmed.filter {
+        $0.bite.id == old.bite.id && $0.bite.changed > old.bite.changed
+      }.flatMap { $0.sample.objects.map(\.uuid) })
+      // HealthKit has already removed same-source samples replaced by sync identifiers.
+      if !wasReplaced(old.sample) { obsolete.append(old.sample) }
+      obsolete.append(contentsOf: old.sample.objects.filter {
+        !protected.contains($0.uuid) && !wasReplaced($0)
+      })
+    }
+    if !obsolete.isEmpty {
+      try Task.checkCancellation()
+      try await access.delete(Array(Set(obsolete)))
+    }
+    if incomplete { throw FoodError.incompleteReplacement }
     return known.map(\.bite)
   }
   private struct Version: Hashable { var id: UUID, changed: Date }
 
   /// One that was removed stays as nothing eaten, so the other device removes it too.
-  private static func sample(_ bite: Bite) -> HKCorrelation {
+  static func sample(
+    _ bite: Bite, allows: @MainActor (HKSampleType) -> Bool = isAllowed
+  ) -> HKCorrelation? {
     var bite = bite
-    if bite.isGone { bite.food = Edible(id: "", name: "Removed", per100: Nutrients()) }
+    if bite.isGone {
+      bite.food.name = "Removed"
+      bite.food.per100 = Nutrients(fibre: bite.food.per100.fibre.map { _ in 0 })
+      bite.food.more = bite.food.more?.mapValues { _ in 0 }
+    }
     var metadata = mark(bite.id, changed: bite.changed)
     metadata[HKMetadataKeyFoodType] = bite.food.name
     // The rest of what is in it is found again by its id.
@@ -310,14 +378,22 @@ enum Health {
     func part(_ type: HKQuantityType, _ unit: HKUnit, _ value: Double) -> HKSample {
       HKQuantitySample(
         type: type, quantity: HKQuantity(unit: unit, doubleValue: value), start: bite.at,
-        end: bite.at)
+        end: bite.at,
+        metadata: [
+          HKMetadataKeySyncIdentifier: "\(bite.id.uuidString).\(type.identifier)",
+          HKMetadataKeySyncVersion: Int(bite.changed.timeIntervalSince1970 * 1000),
+        ])
     }
     let parts: [HKSample] =
-      eaten.compactMap { type, unit, value in value(bite.nutrients).map { part(type, unit, $0) } }
+      eaten.compactMap { type, unit, value in
+        guard allows(type) else { return nil }
+        return value(bite.nutrients).map { part(type, unit, $0) }
+      }
       + more.compactMap { type, nutrient, share in
-        guard isAllowed(type), let one = bite.food.more?[nutrient] else { return nil }
+        guard allows(type), let one = bite.food.more?[nutrient] else { return nil }
         return part(type, .gram(), one * bite.grams / 100 / nutrient.perGram * share)
       }
+    guard !parts.isEmpty else { return nil }
     return HKCorrelation(
       type: HKCorrelationType(.food), start: bite.at, end: bite.at, objects: Set(parts),
       metadata: metadata)
@@ -326,7 +402,7 @@ enum Health {
   // MARK: Marks
 
   /// Health replaces what this app saved before with the same mark.
-  private static func mark(_ id: UUID, changed: Date) -> [String: Any] {
+  static func mark(_ id: UUID, changed: Date) -> [String: Any] {
     [
       HKMetadataKeySyncIdentifier: id.uuidString,
       HKMetadataKeySyncVersion: Int(changed.timeIntervalSince1970 * 1000),

@@ -175,7 +175,9 @@ nonisolated private let logger = Logger(subsystem: "ojb.stabel", category: "awak
       let end = old.session.endDate ?? .now
       if old.session.state != .ended { old.session.stopActivity(with: end) }
       try await old.builder.endCollection(at: end)
-      try await old.builder.addMetadata([HKMetadataKeyWorkoutBrandName: old.workout.name])
+      var metadata = Health.mark(old.workout.id, changed: old.workout.began)
+      metadata[HKMetadataKeyWorkoutBrandName] = old.workout.name
+      try await old.builder.addMetadata(metadata)
       _ = try await old.builder.finishWorkout()
       logger.notice("Saved the session in Health")
     } catch {
