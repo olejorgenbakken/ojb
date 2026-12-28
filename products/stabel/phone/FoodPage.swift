@@ -8,60 +8,74 @@ struct Food: View {
   @State private var planning = ProcessInfo.processInfo.arguments.contains("-plan-food")
   var body: some View {
     let diary = kitchen.diary
-    let end = Shown.weight.isOn ? diary.arrival(at: .now) : nil
+    let end = Shown.weight.isOn ? kitchen.arrival(at: .now) : nil
     List {
-      if let problem = kitchen.problem {
-        Label(problem, systemImage: "exclamationmark.triangle.fill")
-      }
-      if Shown.calories.isOn || Shown.nutrients.isOn {
-        Section { today(diary) }.listRowSeparator(.hidden)
-      }
-      ShiftSection()
-      EatNext()
-      Plates(day: .now, title: "Today")
-      FoodWeek()
-      Section {
-        Button {
-          planning = true
-        } label: {
-          HStack {
-            IconRow {
-              Icon(.symbol("target", .food), size: 40)
-              VStack(alignment: .leading, spacing: 1) {
-                Text(
-                  [diary.plan?.name ?? "Set up food", end?.formatted(.dateTime.day().month(.wide))]
+      if kitchen.isUnread {
+        Label(
+          kitchen.problem ?? "Food log unavailable. Unlock the device and try again.",
+          systemImage: "lock.fill")
+      } else {
+        if let problem = kitchen.problem {
+          Label(problem, systemImage: "exclamationmark.triangle.fill")
+        }
+        if Shown.calories.isOn || Shown.nutrients.isOn {
+          Section { today(diary) }.listRowSeparator(.hidden)
+        }
+        ShiftSection()
+        EatNext()
+        Plates(day: .now, title: "Today")
+        FoodWeek()
+        Section {
+          Button {
+            planning = true
+          } label: {
+            HStack {
+              IconRow {
+                Icon(.symbol("target", .food), size: 40)
+                VStack(alignment: .leading, spacing: 1) {
+                  Text(
+                    [
+                      kitchen.careNeedsAnswer
+                        ? "Review food safety answer" : kitchen.plan?.name ?? "Set up food",
+                      end?.formatted(.dateTime.day().month(.wide)),
+                    ]
                     .compactMap(\.self).joined(separator: " by ")
-                ).fontWeight(.medium)
-                if let text = diary.plan.map(\.targets.figures) ?? "How much to eat, and why" {
-                  Text(text).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+                  ).fontWeight(.medium)
+                  if !kitchen.careNeedsAnswer,
+                    let text = kitchen.plan.map(\.targets.figures) ?? "How much to eat, and why"
+                  {
+                    Text(text).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+                  }
                 }
               }
+              Spacer()
+              Sign("chevron.right")
             }
-            Spacer()
-            Sign("chevron.right")
+          }.foregroundStyle(.primary)
+          fits
+          if Shown.weight.isOn {
+            if !diary.trend.isEmpty { GoalChart().listRowSeparator(.hidden) }
+            NavigationLink(value: Place.weight) { Label("Weight", systemImage: "scalemass") }
           }
-        }.foregroundStyle(.primary)
-        fits
-        if Shown.weight.isOn {
-          if !diary.trend.isEmpty { GoalChart().listRowSeparator(.hidden) }
-          NavigationLink(value: Place.weight) { Label("Weight", systemImage: "scalemass") }
+        } header: {
+          Head("flag.fill", "Plan")
+        } footer: {
+          Link(
+            "Matvaretabellen \(String(kitchen.year)), Norwegian Food Safety Authority, CC BY 4.0. Shortened.",
+            destination: URL(string: "https://www.matvaretabellen.no")!
+          ).multilineTextAlignment(.leading).foregroundStyle(.secondary)
         }
-      } header: {
-        Head("flag.fill", "Plan")
-      } footer: {
-        Link(
-          "Matvaretabellen \(String(kitchen.year)), Norwegian Food Safety Authority, CC BY 4.0. Shortened.",
-          destination: URL(string: "https://www.matvaretabellen.no")!
-        ).multilineTextAlignment(.leading).foregroundStyle(.secondary)
       }
     }
     .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle("Food")
     .toolbar {
-      if Scanner.isSupported {
-        Button("Scan", systemImage: "barcode.viewfinder") { adding = .scan }.tint(.primary)
+      if !kitchen.isUnread {
+        if Scanner.isSupported {
+          Button("Scan", systemImage: "barcode.viewfinder") { adding = .scan }.tint(.primary)
+        }
+        Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
       }
-      Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
     }
     .sheet(item: $adding) { AddFood(start: $0) }
     .sheet(isPresented: $planning) { FoodPlanPage() }
@@ -86,7 +100,9 @@ struct Food: View {
   }
   /// Said only when the food takes the body another way than the training needs.
   private var fits: Label<Text, Image>? {
-    guard Shown.food.isOn, Shown.weight.isOn, let plan = kitchen.diary.plan else { return nil }
+    guard !kitchen.careNeedsAnswer, Shown.food.isOn, Shown.weight.isOn,
+      let plan = kitchen.plan
+    else { return nil }
     let better = kitchen.diary.suggested(for: Store.shared.log.aim.goal, at: .now)
     return switch (plan.course, better) {
     case (.lose, .gain):
@@ -102,7 +118,7 @@ struct Food: View {
   }
   @ViewBuilder private func today(_ diary: Diary) -> some View {
     let eaten = diary.total(on: .now)
-    if let targets = diary.targets, let left = diary.left(at: .now) {
+    if let targets = kitchen.targets, let left = kitchen.remaining(at: .now) {
       VStack(alignment: .leading, spacing: 16) {
         if Shown.calories.isOn {
           amount(left.kcal < 0 ? eaten.kcal : left.kcal, left.kcal < 0 ? "kcal eaten" : "kcal left")
@@ -186,7 +202,7 @@ struct EatNext: View {
   private func why(_ plate: Serving, isUsual: Bool) -> [(String, String)] {
     let usual = isUsual ? [("repeat", "Usual now")] : []
     guard Shown.nutrients.isOn else { return usual }
-    let left = kitchen.diary.left(at: .now)?.protein ?? 0
+    let left = kitchen.remaining(at: .now)?.protein ?? 0
     let protein = Int(plate.nutrients.protein.rounded())
     let share =
       left >= 1 ? "\(protein) of \(Int(left.rounded())) g protein" : "\(protein) g protein"
@@ -267,7 +283,7 @@ private struct FoodWeek: View {
     let hasToday = !diary.eaten(on: .now).isEmpty
     let today = diary.total(on: .now).kcal
     return VStack(alignment: .leading) {
-      if let kcal = diary.targets?.kcal {
+      if let kcal = kitchen.targets?.kcal {
         Text("Today's goal: \(kcal.formatted()) kcal")
           .font(.sans(13, .caption)).foregroundStyle(.secondary)
       }
@@ -290,7 +306,7 @@ private struct FoodWeek: View {
             .accessibilityLabel("Today so far")
             .accessibilityValue("\(Int(today.rounded())) kcal")
         }
-        if let kcal = diary.targets?.kcal {
+        if let kcal = kitchen.targets?.kcal {
           RuleMark(y: .value("Target", kcal)).foregroundStyle(.primary)
             .lineStyle(.init(lineWidth: 1.5, dash: [3, 4]))
         }
@@ -361,7 +377,8 @@ struct FoodRow: View {
 struct ShiftSection: View {
   private let kitchen = Kitchen.shared
   var body: some View {
-    if Shown.food.isOn, let shift = kitchen.diary.shifts.last, shift.date > .now - 3 * Diary.day,
+    if Shown.food.isOn, kitchen.plan != nil, let shift = kitchen.diary.shifts.last,
+      shift.date > .now - 3 * Diary.day,
       kitchen.diary.canUndo(shift)
     {
       Section {

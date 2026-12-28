@@ -17,11 +17,30 @@ import SwiftUI
   private(set) var kinds = FoodKinds()
   /// What was kept has been read, so a plan that is missing is missing.
   private(set) var isOpen = false
+  /// The food files exist but cannot be opened yet, such as before the first unlock after a restart.
+  private(set) var isUnread = false
+  /// A corrupt saved answer needs to be given again before using food-plan advice.
+  private(set) var careNeedsAnswer = false
+  var plan: FoodPlan? {
+    guard !isUnread, !careNeedsAnswer,
+      !(diary.needsCare == true && diary.plan?.course == .lose)
+    else { return nil }
+    return diary.plan
+  }
+  var targets: Nutrients? { plan?.targets }
+  func remaining(at date: Date) -> Nutrients? {
+    guard plan != nil else { return nil }
+    return diary.left(at: date)
+  }
+  func arrival(at date: Date) -> Date? {
+    guard plan != nil else { return nil }
+    return diary.arrival(at: date)
+  }
   private var starters: [Edible] = []
   private var known: [String: Edible] = [:]
-  private let file = URL.applicationSupportDirectory.appending(path: "food.json")
-  /// Kept out of the backup, as Apple does not allow health information in iCloud.
-  private let care = URL.applicationSupportDirectory.appending(path: "care.json")
+  private let files = FoodFiles.own
+  private var reading: Task<Void, Never>?
+  private var storageProblem: String?
 
   init() {
     #if DEBUG
@@ -31,32 +50,61 @@ import SwiftUI
         return
       }
     #endif
-    defer {
-      diary.needsCare = (try? Data(contentsOf: care)).flatMap {
-        try? JSONDecoder().decode(Bool.self, from: $0)
+    isUnread = true
+    load()
+    guard isUnread else { return }
+    reading = Task { [weak self] in
+      while self?.isUnread == true {
+        try? await Task.sleep(for: .seconds(1))
+        self?.read()
       }
     }
-    guard FileManager.default.fileExists(atPath: file.path) else { return }
+  }
+  private func load() {
     do {
-      diary = try JSONDecoder().decode(Diary.self, from: Data(contentsOf: file))
+      let loaded = try files.read(at: .now)
+      diary = loaded.diary
+      careNeedsAnswer = loaded.careNeedsAnswer
+      isUnread = false
+      if problem == storageProblem { problem = nil }
+      storageProblem = nil
+      if let error = loaded.problem {
+        problem =
+          "Some food data could not be read. The file is kept. \(error.localizedDescription)"
+        storageProblem = problem
+      }
     } catch {
-      // It is kept beside the new one, so nothing that was eaten is written over.
-      let kept = file.deletingLastPathComponent().appending(
-        path: "food-unread-\(Int(Date.now.timeIntervalSince1970)).json")
-      try? FileManager.default.moveItem(at: file, to: kept)
-      problem = "Your food could not be read. The file is kept. \(error.localizedDescription)"
+      problem =
+        "Your food cannot be opened now. Unlock the device and try again. \(error.localizedDescription)"
+      storageProblem = problem
     }
   }
-  private func save() {
+  /// Tries again to read files that were unavailable, without moving or replacing them.
+  func read() {
     #if DEBUG
-      if isPretending || isUnsaved { return }
+      guard !isPretending else { return }
     #endif
+    guard isUnread else { return }
+    load()
+  }
+  func whenRead() async {
+    if isUnread { await reading?.value }
+  }
+  @discardableResult private func save() -> Bool {
+    #if DEBUG
+      if isPretending || isUnsaved { return true }
+    #endif
+    guard !isUnread else {
+      diary = Diary()
+      problem = storageProblem
+      return false
+    }
     do {
-      try FileManager.default.createDirectory(
-        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try JSONEncoder().encode(diary.kept).write(to: file, options: .atomic)
+      try files.write(diary)
+      return true
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
+      return false
     }
   }
 
@@ -64,9 +112,10 @@ import SwiftUI
 
   /// What the watch is told. With food turned off it is empty, so nothing stays there.
   var left: FoodLeft? {
-    guard isOpen, isReal else { return nil }
-    return FoodLeft(
+    guard isOpen, !isUnread, isReal else { return nil }
+    let left = FoodLeft(
       diary, at: .now, calories: Shown.calories.isOn, nutrients: Shown.nutrients.isOn)
+    return plan == nil ? left.withoutTargets() : left
   }
   /// The foods that give much protein, for one who has not eaten any here yet.
   var protein: [Bite] { diary.protein(from: starters, at: .now) }
@@ -119,7 +168,7 @@ import SwiftUI
   }
   func remember(_ ids: [UUID]?, for dish: UUID) {
     diary.remember(ids, for: dish)
-    save()
+    guard save() else { return }
   }
   /// Changes what was logged, or takes it away or back.
   func put(_ bites: [Bite], for dish: UUID? = nil) {
@@ -195,6 +244,7 @@ import SwiftUI
       sessions: Int((Double(done.count) / weeks).rounded()))
   }
   func follow(_ plan: FoodPlan, _ person: Person, kg: Double?) {
+    guard !isUnread, !careNeedsAnswer else { return }
     diary.chosen = plan
     diary.person = person
     if let kg { diary.weigh(weighing(kg)) }
@@ -204,12 +254,20 @@ import SwiftUI
   }
   /// The food plan another training goal would give, when it changes the food.
   func refitted(for goal: Goal, _ log: Log) -> FoodPlan? {
-    diary.refitted(for: goal, activity(log), training: training(log), at: .now)
+    guard !isUnread, !careNeedsAnswer else { return nil }
+    return diary.refitted(for: goal, activity(log), training: training(log), at: .now)
+  }
+  func mayMove(at date: Date) -> Bool {
+    !isUnread && !careNeedsAnswer && diary.mayMove(at: date)
   }
   /// The steps to go for in a day now.
-  var stepGoal: Int { diary.stepGoal(body.steps, at: .now) }
+  func stepGoal(at date: Date) -> Int? {
+    guard mayMove(at: date) else { return nil }
+    return diary.stepGoal(body.steps, at: date)
+  }
   /// What to drink today, with the training that is done so far.
   func water(_ log: Log) -> Int? {
+    guard !isUnread, !careNeedsAnswer else { return nil }
     let cardio = body.cardio.efforts.filter { Calendar.current.isDateInToday($0.at) }
       .reduce(0) { $0 + $1.minutes }
     let lifting = log.workouts.filter { Calendar.current.isDateInToday($0.began) }
@@ -222,24 +280,35 @@ import SwiftUI
   /// The answer to what is asked before losing weight. A yes ends a plan for it at once, and hides
   /// calories until they are turned on again.
   func answer(needsCare: Bool, _ log: Log) {
+    guard !isUnread else { return }
+    #if DEBUG
+      if isPretending || isUnsaved {
+        applyCareAnswer(needsCare, using: log)
+        careNeedsAnswer = false
+        return
+      }
+    #endif
+    do {
+      try files.writeCare(needsCare)
+    } catch {
+      problem = "The answer was not saved. \(error.localizedDescription)"
+      return
+    }
+    applyCareAnswer(needsCare, using: log)
+    careNeedsAnswer = false
+    if problem == storageProblem {
+      problem = nil
+      storageProblem = nil
+    }
+    save()
+  }
+  private func applyCareAnswer(_ needsCare: Bool, using log: Log) {
     diary.needsCare = needsCare
     if needsCare {
       Shown.calories.isOn = false
       if diary.plan?.course == .lose {
         diary.chosen = diary.draft(.keep, goal: nil, activity(log), at: .now)
       }
-    }
-    save()
-    #if DEBUG
-      if isPretending || isUnsaved { return }
-    #endif
-    do {
-      try JSONEncoder().encode(needsCare).write(to: care, options: .atomic)
-      var (url, values) = (care, URLResourceValues())
-      values.isExcludedFromBackup = true
-      try url.setResourceValues(values)
-    } catch {
-      problem = "The answer was not saved. \(error.localizedDescription)"
     }
   }
   /// Goes back to how it was before a plan was chosen.
@@ -254,6 +323,7 @@ import SwiftUI
   }
   /// Lets the plan follow what has happened. The app does it itself, says it and can undo it.
   func review(_ log: Log) {
+    guard !isUnread, !careNeedsAnswer else { return }
     let before = (diary.shifts, diary.aim)
     if Shown.food.isOn {
       diary.decide(
@@ -274,6 +344,7 @@ import SwiftUI
     return Weighing(id: old?.id ?? UUID(), at: .now, kg: kg)
   }
   func weigh(_ kg: Double) {
+    guard !isUnread else { return }
     let new = weighing(kg)
     diary.weigh(new)
     save()
@@ -289,6 +360,7 @@ import SwiftUI
 
   /// Reads what has been allowed. It never asks.
   func refresh() async {
+    guard !isUnread else { return }
     // A plan for another weight is only safe while the weight is followed.
     if (diary.isKept ?? false) == Shown.weight.isOn {
       diary.isKept = !Shown.weight.isOn
@@ -317,7 +389,7 @@ import SwiftUI
   }
   /// Fills in what Health knows and leaves the rest.
   func facts(filling person: Person) async -> Person {
-    guard isReal, Shown.food.isOn else { return person }
+    guard !isUnread, isReal, Shown.food.isOn else { return person }
     var new = person
     await health("Apple Health could not be read.") {
       new.fill(from: try await Health.person())
@@ -326,7 +398,7 @@ import SwiftUI
   }
   /// Sends what was eaten here to the other device through Health, and takes what it has.
   private func share(asks: Bool) async {
-    guard isReal, Shown.food.isOn else { return }
+    guard !isUnread, isReal, Shown.food.isOn else { return }
     await health("What you ate was not saved in Apple Health.") {
       guard try await Health.mayWrite(.food, asks: asks) else { return }
       diary.merge(try await Health.trade(diary.bites.filter { $0.at > .now - 30 * Diary.day }))
@@ -353,6 +425,7 @@ import SwiftUI
 
   nonisolated private static let copy = URL.cachesDirectory.appending(path: "foods.json")
   func open() async {
+    await whenRead()
     #if DEBUG
       if UserDefaults.standard.bool(forKey: "example") { pretend() }
     #endif

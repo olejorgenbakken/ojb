@@ -288,14 +288,19 @@ struct Today: View {
         if let workout = store.workout {
           UpNext(workout: workout) { path.append(Place.exercise($0)) }
         }
-        if Shown.food.isOn, kitchen.isOpen, kitchen.diary.plan == nil, !isFoodLater {
+        if Shown.food.isOn, kitchen.isOpen, kitchen.plan == nil, !isFoodLater {
           Section {
             IconRow {
               Icon(.topic(.food), size: 44)
               VStack(alignment: .leading, spacing: 1) {
-                Text("Set up food").fontWeight(.medium)
-                Text("How much to eat for what you train for")
-                  .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+                Text(kitchen.careNeedsAnswer ? "Review food safety answer" : "Set up food")
+                  .fontWeight(.medium)
+                Text(
+                  kitchen.careNeedsAnswer
+                    ? "Answer before food-plan advice resumes"
+                    : "How much to eat for what you train for"
+                )
+                .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               }
             }.listRowSeparator(.hidden)
             Answers {
@@ -307,7 +312,7 @@ struct Today: View {
               Button {
                 planning = true
               } label: {
-                Text("Set up").frame(maxWidth: .infinity)
+                Text(kitchen.careNeedsAnswer ? "Review" : "Set up").frame(maxWidth: .infinity)
               }.mainButton(.borderedProminent)
             }
           }
@@ -399,7 +404,8 @@ struct DaySoFar: View {
   var body: some View {
     let diary = kitchen.diary
     let calendar = Calendar.current
-    let left = Shown.calories.isOn || Shown.nutrients.isOn ? diary.left(at: .now) : nil
+    let left =
+      Shown.calories.isOn || Shown.nutrients.isOn ? kitchen.remaining(at: .now) : nil
     let night =
       Shown.recovery.isOn
       ? kitchen.body.sleep.days.last { calendar.isDateInToday($0.date) }?.value : nil
