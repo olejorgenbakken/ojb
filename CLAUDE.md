@@ -261,13 +261,12 @@ permission for.
 
 ## Apple apps are built in GitHub Actions
 
-The sessions have no Xcode and no simulator. The workflow `stabel.yml` builds Stabel, and
-`archive` builds it without uploading. It is started by hand.
+The sessions have no Xcode and no simulator. The job `app` in `swift.yml` builds Stabel and runs all
+its tests at each change to the app. `stabel.yml` uploads it, and is started by hand.
 
 **No run may cost money** (the repo owner, 2026-12-28). GitHub's standard machines are free while the
 repo is public, and use up 12 dollars a month if it is private. The larger ones always cost.
-Screens before and after a change are not made there, and changes are gathered in few builds. Ask
-`coordination` before a run on macOS.
+Screens before and after a change are not made there. Ask `coordination` before starting `stabel.yml`.
 
 - **`preview` in `stabel.yml` keeps a build for the simulator for a day**, for someone with a Mac to try.
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.

@@ -1,5 +1,5 @@
-# The Swift tests that need nothing from Apple, on Linux. All of them run on the Mac before an
-# upload, in stabel.yml.
+# Builds Stabel and runs the Swift tests, at each change to the app. Macs are free while the repo is
+# public. If it is made private, the job `app` goes first, and stabel.yml still tests before an upload.
 name: Swift
 
 on:
@@ -7,15 +7,15 @@ on:
     branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
     paths: &paths
-      - "products/stabel/Package.swift"
-      - "products/stabel/core/**"
-      - "products/stabel/widget-data/**"
-      - "products/stabel/widget-tests/**"
+      - "products/stabel/**"
+      - "!products/stabel/web/**"
+      - "!products/stabel/README.md"
+      - "!products/stabel/store/**"
+      # This one is in the app.
+      - "products/stabel/store/privacy.md"
       - "products/subscriptions/core/**"
-      # Read by the tests.
-      - "products/stabel/library/*.json"
-      - "products/stabel/reps/*.bin"
       - "packages/tokens/apple/**"
+      # Read by the tests.
       - "packages/tokens/src/data/examples.json"
       - "packages/tokens/android/src/main/res/font/*.ttf"
       - ".github/workflows/swift.yml"
@@ -60,3 +60,27 @@ jobs:
       - name: Test the tokens
         if: ${{ !cancelled() }}
         run: swift test --package-path packages/tokens/apple
+
+  app:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Debug on a pull request, and on main what is uploaded, since code can be there in Debug only.
+      - name: Build the app
+        run: products/stabel/release.sh ${{ github.event_name == 'push' && 'archive' || 'preview' }}
+      # All of them, also those left out on Linux.
+      - name: Test how training is decided
+        if: ${{ !cancelled() }}
+        run: xcrun swift test --package-path products/stabel/core
+      - name: Test the widgets and Apple Health
+        if: ${{ !cancelled() }}
+        run: xcrun swift test --package-path products/stabel
+      - name: Test the tokens
+        if: ${{ !cancelled() }}
+        run: xcrun swift test --package-path packages/tokens/apple
