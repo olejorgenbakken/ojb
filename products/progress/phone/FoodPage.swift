@@ -152,6 +152,7 @@ struct Food: View {
 struct EatNext: View {
   var count = 2
   private let kitchen = Kitchen.shared
+  @State private var selected: Serving?
   var body: some View {
     let usual = kitchen.diary.usual(at: .now, count)
     let next =
@@ -166,10 +167,19 @@ struct EatNext: View {
             name: kitchen.name(plate),
             why: why(plate, isUsual: !usual.isEmpty), first: plate.foods == next.first?.foods,
             last: plate.foods == next.last?.foods
-          ) { LogButton { kitchen.log(plate) } }
+          ) {
+            Button("Review", systemImage: "chevron.right") { selected = plate }
+              .labelStyle(.iconOnly)
+              .accessibilityLabel("Review \(kitchen.name(plate))")
+          }
         }
       } header: {
         Head("fork.knife", "Eat next")
+      }
+      .sheet(item: $selected) { plate in
+        DishSheet(dish: Dish(name: kitchen.name(plate), bites: plate.bites), saveNew: false) {
+          selected = nil
+        }
       }
     }
   }
@@ -318,7 +328,7 @@ struct FoodRow: View {
             (size.map {
               ($0.count == 1 ? "1 " : "\($0.count.formatted()) × ") + "\($0.portion.name), "
             }
-              ?? "") + "\(Int(grams.rounded())) g"
+              ?? "") + "\(grams.formatted(.number.precision(.fractionLength(0...2)))) g"
               + (Shown.calories.isOn ? ", \(Int(nutrients.kcal.rounded())) kcal" : "")
           ).font(.sans(15, .subheadline))
           if Shown.nutrients.isOn {

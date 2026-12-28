@@ -203,6 +203,10 @@ the sentence stands alone.
   grouping; keep it at least 2:1 or the groups stop reading as groups.
 - **Airy plus dense data** is a real tension in dashboards. Resolve it by
   showing fewer columns, not by tightening padding below `--space-sm`.
-- **A card is just padded whitespace.** There is no card border, card shadow or
-  card background unless it is a floating layer. If a card needs an edge to be
-  comprehensible, it should be a section with a heading.
+- **Cards are padded whitespace by default.** They have no border, shadow or
+  background unless they are floating layers. The Stabel homepage bento cards
+  are the named exception: they use a flat `--surface` fill and the Stabel
+  `--radius`, still with no border or shadow. Their app screenshots may bleed
+  to the card edge and are clipped with `overflow: clip`. The set story uses
+  the approved generic, unbranded phone frame. An Apple product image, when
+  licensed, remains complete and uncropped. See `progress.md`.

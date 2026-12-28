@@ -3,6 +3,7 @@ import SwiftUI
 /// What was eaten together. Everything in it can be changed afterwards.
 struct PlatePage: View {
   var ids: Set<UUID>, at: Date
+  private var originalTime: String
   private let kitchen = Kitchen.shared
   @State private var opened = Date.now
   @State private var changing: Bite?
@@ -10,7 +11,10 @@ struct PlatePage: View {
   @State private var naming = false
   @State private var name = ""
   @State private var dish: Dish?
-  init(_ plate: Serving) { (ids, at) = (Set(plate.bites.map(\.id)), plate.at) }
+  @State private var repeating: Dish?
+  init(_ plate: Serving) {
+    (ids, at, originalTime) = (Set(plate.bites.map(\.id)), plate.at, plate.timeLabel)
+  }
   var body: some View {
     let bites = kitchen.diary.bites
     // One that is moved to another time takes the page with it.
@@ -47,6 +51,9 @@ struct PlatePage: View {
           Button("Add food", systemImage: "plus") { adding = true }.tint(.primary)
         }
         Section {
+          Button("Log again", systemImage: "plus") {
+            repeating = Dish(name: kitchen.name(plate), bites: plate.bites)
+          }
           if let saved = kitchen.diary.dish(plate) {
             Button("Saved as \(saved.name)", systemImage: "bookmark.fill") { dish = saved }
           } else {
@@ -62,11 +69,14 @@ struct PlatePage: View {
     }
     .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle(plate.map(kitchen.name) ?? "Meal")
-    .navigationSubtitle((plate?.at ?? at).formatted(date: .omitted, time: .shortened))
+    .navigationSubtitle(plate?.timeLabel ?? originalTime)
     .navigationBarTitleDisplayMode(.inline)
     .sheet(item: $changing) { AmountSheet(food: $0.food, bite: $0) {} }
-    .sheet(isPresented: $adding) { AddFood(at: plate?.bites.last?.at ?? at) }
+    .sheet(isPresented: $adding) {
+      AddFood(at: plate?.at ?? at, approximate: plate?.bites.first?.approximate)
+    }
     .sheet(item: $dish) { DishSheet(dish: $0) {} }
+    .sheet(item: $repeating) { DishSheet(dish: $0, saveNew: false) {} }
     .alert("Save meal", isPresented: $naming) {
       TextField("Name", text: $name)
       Button("Cancel", role: .cancel) {}
@@ -130,38 +140,52 @@ struct Plates: View {
   @State private var removed: [Bite] = []
   var body: some View {
     let plates = Array(Serving.all(kitchen.diary.eaten(on: day)).reversed())
-    Section {
-      if !removed.isEmpty {
-        Removed {
-          kitchen.restore(removed)
-          removed = []
+    let known = plates.filter { $0.bites[0].approximate == nil }
+    let approximate = plates.filter { $0.bites[0].approximate != nil }
+    if !known.isEmpty || !removed.isEmpty || plates.isEmpty {
+      Section {
+        if !removed.isEmpty {
+          Removed {
+            kitchen.restore(removed)
+            removed = []
+          }
         }
+        rows(known)
+        if plates.isEmpty { Text("Nothing logged").foregroundStyle(.secondary) }
+      } header: {
+        Head("clock", title)
       }
-      ForEach(plates) { plate in
-        NavigationLink {
-          PlatePage(plate)
-        } label: {
-          Step(
-            mark: kitchen.mark(plate),
-            time: plate.at.formatted(date: .omitted, time: .shortened), name: kitchen.name(plate),
-            solid: true, first: plate.id == plates.first?.id, last: plate.id == plates.last?.id,
-            status: .good
-          ) { KcalText(plate.nutrients.kcal) }
-        }
-        .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16))
-        .listRowSeparator(.hidden)
-        .swipeActions {
-          Button("Remove", systemImage: "trash", role: .destructive) {
-            withAnimation {
-              removed = plate.bites
-              kitchen.remove(plate.bites)
-            }
+    }
+    if !approximate.isEmpty {
+      Section {
+        rows(approximate)
+      } header: {
+        Head("clock", "Time not exact")
+      }
+    }
+  }
+  private func rows(_ plates: [Serving]) -> some View {
+    ForEach(plates) { plate in
+      NavigationLink {
+        PlatePage(plate)
+      } label: {
+        Step(
+          mark: kitchen.mark(plate),
+          time: plate.timeLabel, name: kitchen.name(plate),
+          solid: true, first: plate.id == plates.first?.id, last: plate.id == plates.last?.id,
+          status: .good
+        ) { KcalText(plate.nutrients.kcal) }
+      }
+      .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16))
+      .listRowSeparator(.hidden)
+      .swipeActions {
+        Button("Remove", systemImage: "trash", role: .destructive) {
+          withAnimation {
+            removed = plate.bites
+            kitchen.remove(plate.bites)
           }
         }
       }
-      if plates.isEmpty { Text("Nothing logged").foregroundStyle(.secondary) }
-    } header: {
-      Head("clock", title)
     }
   }
 }
@@ -228,24 +252,41 @@ extension Date {
   var day: String { formatted(.dateTime.weekday(.wide).day().month(.wide)) }
 }
 
-/// A saved meal: what is in it, and how much of it to log. What is changed is kept at once.
+/// A saved meal: what is in it, and how much of it to log.
 struct DishSheet: View {
   @State var dish: Dish
   var at: Date?
   var done: () -> Void
+  private let isNew: Bool
+  private let saveNew: Bool
   @Environment(\.dismiss) private var dismiss
   private let kitchen = Kitchen.shared
   @State private var share = 1.0
   @State private var time = Date.now
+  @State private var timeChoice: FoodTime.Choice?
+  @State private var timeProblem: String?
   @State private var asking = false
   @State private var isGone = false
-  init(dish: Dish, at: Date? = nil, done: @escaping () -> Void) {
+  @State private var lastSaved: Dish?
+  private var previousTime: Bite.Approximate?
+  private var previousDate: Date?
+  init(
+    dish: Dish, at: Date? = nil, approximate: Bite.Approximate? = nil, saveNew: Bool = true,
+    done: @escaping () -> Void
+  ) {
     _dish = State(initialValue: dish)
     _time = State(initialValue: at ?? .now)
+    _timeChoice = State(
+      initialValue: FoodTime.initial(date: at ?? .now, previous: approximate, at: at, bite: nil))
+    previousTime = approximate
+    previousDate = at
+    let saved = Kitchen.shared.diary.dishes.first { $0.id == dish.id }
+    _lastSaved = State(initialValue: saved)
+    isNew = saved == nil
+    self.saveNew = saveNew
     self.done = done
   }
   var body: some View {
-    let isNew = !kitchen.diary.dishes.contains { $0.id == dish.id }
     NavigationStack {
       List {
         Section {
@@ -254,7 +295,15 @@ struct DishSheet: View {
         }
         foods
         if !dish.bites.isEmpty { amount }
+        FoodTime(date: $time, choice: $timeChoice, problem: timeProblem)
         if !isNew {
+          Button("Update saved meal", systemImage: "square.and.arrow.down") {
+            keep()
+          }.disabled(
+            dish.bites.isEmpty
+              || kitchen.diary.dishes.contains {
+                $0.id == dish.id && $0.name == dish.name && $0.bites == dish.bites
+              })
           Button("Delete saved meal", systemImage: "trash", role: .destructive) { asking = true }
             .confirmationDialog(
               "Delete \(dish.name)?", isPresented: $asking, titleVisibility: .visible
@@ -277,23 +326,38 @@ struct DishSheet: View {
       }
       .safeAreaBar(edge: .bottom) {
         Button {
-          kitchen.put(dish.served(share, at: time))
+          guard
+            let chosen = FoodTime.resolve(
+              time, choice: timeChoice, previous: previousTime, previousDate: previousDate, now: .now
+            )
+          else {
+            timeProblem = "That time is no longer available. Choose a time again."
+            return
+          }
+          kitchen.log(dish, share: share, at: chosen.date, approximate: chosen.approximate)
           dismiss()
           done()
         } label: {
           Label("Log", systemImage: "checkmark")
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-        }.mainButton(.borderedProminent).disabled(dish.bites.isEmpty)
+        }.mainButton(.borderedProminent).disabled(dish.bites.isEmpty || timeChoice == nil)
           .padding(.horizontal, 20).padding(.bottom, 8)
       }
-      .onChange(of: dish.bites) { keep() }
-      // A food in it can get new figures while it is open.
+      .onChange(of: dish.bites) { if isNew && saveNew { keep() } }
       .onChange(of: kitchen.diary.dishes) {
-        if let new = kitchen.diary.dishes.first(where: { $0.id == dish.id }) {
-          dish.bites = new.bites
+        guard let saved = kitchen.diary.dishes.first(where: { $0.id == dish.id }) else { return }
+        if let old = lastSaved {
+          for index in dish.bites.indices {
+            guard let before = old.bites.first(where: { $0.id == dish.bites[index].id }),
+              let after = saved.bites.first(where: { $0.id == dish.bites[index].id }),
+              dish.bites[index].food == before.food, before.food != after.food
+            else { continue }
+            dish.bites[index].food = after.food
+          }
         }
+        lastSaved = saved
       }
-    }.onDisappear { keep() }
+    }.onDisappear { if isNew && saveNew { keep() } }
   }
   private var foods: some View {
     Section {
@@ -326,7 +390,6 @@ struct DishSheet: View {
       Stepper(value: $share, in: 0.25...10, step: 0.25) {
         Text("\(share.formatted()) × the meal").monospacedDigit()
       }
-      DatePicker("Eaten", selection: $time, in: ...max(.now, time))
     }
   }
   private func keep() {

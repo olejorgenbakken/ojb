@@ -373,7 +373,12 @@ struct DaySoFar: View {
       case .trained(let workout): workout.began
       }
     }
-    var id: Date { date }
+    var id: UUID {
+      switch self {
+      case .ate(let plate): plate.id
+      case .trained(let workout): workout.id
+      }
+    }
   }
   private let store = Store.shared
   private let kitchen = Kitchen.shared
@@ -385,8 +390,9 @@ struct DaySoFar: View {
       Shown.recovery.isOn
       ? kitchen.body.sleep.days.last { calendar.isDateInToday($0.date) }?.value : nil
     let plates = Shown.food.isOn ? Serving.all(diary.eaten(on: .now)) : []
+    let approximate = plates.filter { $0.bites[0].approximate != nil }
     let events =
-      (plates.map(Event.ate)
+      (plates.filter { $0.bites[0].approximate == nil }.map(Event.ate)
       + store.log.workouts.filter { calendar.isDateInToday($0.began) }.map(Event.trained))
       .sorted { $0.date < $1.date }
     if left != nil || night != nil || !events.isEmpty {
@@ -418,7 +424,7 @@ struct DaySoFar: View {
               PlatePage(plate)
             } label: {
               Step(
-                mark: kitchen.mark(plate), time: time(plate.at), name: kitchen.name(plate),
+                mark: kitchen.mark(plate), time: plate.timeLabel, name: kitchen.name(plate),
                 solid: true, first: isFirst, last: isLast, status: .good
               ) { KcalText(plate.nutrients.kcal) }
             }
@@ -435,6 +441,23 @@ struct DaySoFar: View {
         }
       } header: {
         Head("clock", "So far")
+      }
+    }
+    if !approximate.isEmpty {
+      Section {
+        ForEach(approximate) { plate in
+          NavigationLink {
+            PlatePage(plate)
+          } label: {
+            Step(
+              mark: kitchen.mark(plate), time: plate.timeLabel, name: kitchen.name(plate),
+              solid: true, first: plate.id == approximate.first?.id,
+              last: plate.id == approximate.last?.id, status: .good
+            ) { KcalText(plate.nutrients.kcal) }
+          }
+        }
+      } header: {
+        Head("clock", "Time not exact")
       }
     }
   }
@@ -795,6 +818,7 @@ struct MuscleFacts: View {
         "\(near.isFromRepsDone ? "Strength from reps done" : "Estimated best") for \(lift.name)"
       )
       .chartXSelection(value: $at)
+      .chartXScale(range: .plotDimension(startPadding: 8, endPadding: 8))
       .chartXAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {
           AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
