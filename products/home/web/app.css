@@ -52,7 +52,7 @@
     list-style: none;
   }
 
-  /* The e-mail address breaks instead of making the page scroll sideways. */
+  /* Text larger than the e-mail address has places to break for. */
   li {
     overflow-wrap: anywhere;
   }
