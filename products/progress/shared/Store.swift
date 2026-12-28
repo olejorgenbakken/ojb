@@ -886,17 +886,29 @@ struct SceneColour: View {
     Color(red: Double(seen.x), green: Double(seen.y), blue: Double(seen.z))
   }
 }
+extension Color { static let grey = Color.primary.opacity(0.7) }
+extension EnvironmentValues { @Entry var grey = 0.7 }
 extension View {
   /// Grey text has to be read on the colour of the scene.
-  func onScene() -> some View { foregroundStyle(.primary, .primary.opacity(0.8)) }
-}
-extension Text {
-  /// Set on the text itself, the system's grey is used and not the one from `onScene`.
+  func onScene() -> some View {
+    foregroundStyle(.primary, .primary.opacity(0.8)).environment(\.grey, 0.8)
+  }
+  /// Used instead of SwiftUI's own for `.secondary`, which is too pale to read in light mode. Set
+  /// here and not for the whole window: the bars would keep the colours of the wrong mode.
   func foregroundStyle(_ style: HierarchicalShapeStyle) -> some View {
     modifier(Grey(style: style))
   }
 }
 private struct Grey: ViewModifier {
-  var style: HierarchicalShapeStyle
-  func body(content: Content) -> some View { content.foregroundStyle(style) }
+  @Environment(\.grey) private var grey
+  let style: HierarchicalShapeStyle
+  func body(content: Content) -> some View {
+    content.foregroundStyle(AnyShapeStyle(style)).foregroundStyle(.primary, .primary.opacity(grey))
+  }
+}
+extension Text {
+  /// The same for text, which otherwise takes SwiftUI's own.
+  func foregroundStyle(_ style: HierarchicalShapeStyle) -> some View {
+    modifier(Grey(style: style))
+  }
 }

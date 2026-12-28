@@ -36,7 +36,7 @@ struct PatternSection: View {
       if let most = findings.map(\.sessions).max() {
         Text(
           "Learned on this iPhone from \(most) sessions. It shows what goes together, not what causes it."
-        )
+        ).foregroundStyle(.secondary)
       }
     }
   }
@@ -91,8 +91,10 @@ struct StrengthSection: View {
           Ends {
             Text(row.lift.name)
           } end: {
-            Text("\(row.kg > 0 ? "+" : row.kg < 0 ? "\u{2212}" : "")\(abs(row.kg)) kg")
-              .font(.sans(17, .body, bold: true)).monospacedDigit().fixedSize()
+            Text(
+              "\(row.more > 0 ? "+" : row.more < 0 ? "\u{2212}" : "")\(abs(row.more)) \(row.unit)"
+            )
+            .font(.sans(17, .body, bold: true)).monospacedDigit().fixedSize()
           }
         }
         if let exercise = Library.shared.byID[row.lift.id] {
@@ -105,7 +107,7 @@ struct StrengthSection: View {
       Head("chart.line.uptrend.xyaxis", "Strength", "8 weeks")
     }
   }
-  private var lifts: [(lift: Lift, kg: Int)] {
+  private var lifts: [(lift: Lift, more: Int, unit: String)] {
     let log = store.log
     var seen: Set<String> = []
     return Muscle.trained.compactMap { log.mainLift(of: $0.parts) }
@@ -115,7 +117,7 @@ struct StrengthSection: View {
           !$0.isEasy && $0.date > .now - 56 * Diary.day && $0.way == lift.way
         }
         guard all.count > 1, let first = all.first, let last = all.last else { return nil }
-        return (lift, Int((last.strength - first.strength).rounded()))
+        return (lift, Int((last.best - first.best).rounded()), last.body > 0 ? "reps" : "kg")
       }
   }
 }

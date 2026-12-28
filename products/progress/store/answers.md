@@ -25,8 +25,7 @@ server.
 
 - Regulated medical device: no. It has to be declared for Health & Fitness apps in the EU, the UK and
   the US, and is under App Information. Advice that diagnoses or treats would change the answer
-- Accessibility labels: none declared yet. Each one is declared only when every common task has been
-  done with it, on iPhone and on Apple Watch
+- Accessibility labels: as in the table under Accessibility labels. None is declared yet
 - Encryption: only what the system has, so exempt. It is in the build already
 - Category: Health & Fitness
 - Content rights: yes, the app has content from others, and has the right to use it. The licences
@@ -41,6 +40,25 @@ server.
   normally means not a trader, but the answer is the developer's own. It is asked again before the
   tip jar. A trader's address, telephone number and e-mail are shown on the product page
 
+## Accessibility labels
+
+Declared for each device, and only when every common task can be done with it: plan, log a session, add
+food and read recovery. What is known is from the simulator with example data, on 28 December 2026.
+Pages change daily, so each Yes is checked again on the build that is submitted.
+
+| Label                             | iPhone                                     | Apple Watch                                |
+| --------------------------------- | ------------------------------------------ | ------------------------------------------ |
+| Dark Interface                    | Yes                                        | Yes, always dark                           |
+| Differentiate Without Color Alone | Yes                                        | Yes                                        |
+| Sufficient Contrast               | Yes, calculated                            | Not measured                               |
+| Larger Text                       | No. Warm-up is cut in a session            | Yes, seen on one size of watch             |
+| Reduced Motion                    | In the code. Not tried with the setting on | In the code. Not tried with the setting on |
+| VoiceOver                         | Not tried on a device                      | Not tried on a device                      |
+| Voice Control                     | Not tried on a device                      | Not offered by Apple                       |
+
+Only a Yes is declared. The rest is tried on a device once the app can be installed: the four tasks with
+VoiceOver, then with Voice Control on iPhone, then with Reduce Motion.
+
 ## Notes for review
 
 > No account is needed. Everything opens after the welcome, which can be skipped.
@@ -49,7 +67,7 @@ server.
 > with the wrist down, and saves it when the session ends. Background mode: workout-processing.
 > Heart rate is left out of it when Sleep and pulse is off under Shown.
 > iPhone reads weight, height, birth date, sex, steps, sleep, resting pulse and heart rate variation
-> to fit the plan, reads and saves what was eaten, and saves weight. All of it can be refused, and
+> to fit the plan, workouts from other apps and VO₂ max to count cardio, reads and saves what was eaten, and saves weight. All of it can be refused, and
 > the app still works.
 >
 > Food: choose Food, then Scan, and point the camera at the barcode of any packed food. The

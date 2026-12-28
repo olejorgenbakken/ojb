@@ -20,19 +20,26 @@ private struct FittingRow: View {
     VStack(alignment: .leading, spacing: 10) {
       HStack {
         VStack(alignment: .leading, spacing: 1) {
-          if fitting.was != fitting.name {
-            Text(fitting.was).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          if let was = fitting.was, was != fitting.name {
+            Text(was).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               .strikethrough()
           }
-          Text(fitting.name).fontWeight(.medium)
+          if let name = fitting.name { Text(name).fontWeight(.medium) }
         }
         Spacer()
-        Step(from: "\(fitting.from)", to: "\(fitting.to) min").fontWeight(.medium)
+        if fitting.name == nil {
+          Text("Left out").foregroundStyle(.secondary)
+        } else if fitting.was == nil {
+          Text("\(fitting.to) min").fontWeight(.medium).monospacedDigit()
+        } else {
+          Step(from: "\(fitting.from)", to: "\(fitting.to) min").fontWeight(.medium)
+        }
       }
-      ForEach(fitting.parts) { part in
+      // A session that goes takes all of it along, so there is nothing to list.
+      ForEach(fitting.name == nil ? [] : fitting.parts) { part in
         HStack(spacing: 10) {
           Image(systemName: symbol(part)).foregroundStyle(
-            part.to > part.from ? Color.brandText : .secondary)
+            part.to > part.from ? Color.brandText : .grey)
           Text(Library.name(part.id)).foregroundStyle(part.to == 0 ? .secondary : .primary)
             .strikethrough(part.to == 0)
           Spacer()

@@ -141,9 +141,9 @@ A finished session is shared as a picture. `-sets 9 -session YES -ending YES -sh
 ## The pages
 
 - **Today**: the next session, what to eat next, the last 7 days and what goes together
-- **Training**: the goal, the sessions, strength and steps
+- **Training**: the goal, the sessions, strength, steps and cardio
 - **Food**: what was eaten, the food plan and weight
-- **Recovery**: how rested each muscle is, easy weeks, sleep, pulse and pain
+- **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain
 
 Training comes first, and food and recovery support it. They are never added up to one score.
 
@@ -272,6 +272,9 @@ Nothing is guessed by a language model. All of it is in `core/`, and the numbers
 are chosen by us from common practice, not measured on anyone:
 
 - The weight goes up when every set reaches the top of its range with reps left
+- Without a weight the repetitions go up instead, and strength is followed in repetitions. With
+  a weight added, the body counts as 70 kg for everyone, so losing weight does not look like
+  losing strength
 - The first weight of an exercise is a careful guess, and the first session corrects it
 - After three weeks without progress the app asks whether to swap an exercise, one at a
   time. Nothing is swapped without a yes, and after a no it waits six weeks
@@ -283,7 +286,8 @@ every change can be undone.
 
 ### The goal
 
-One main goal, size, strength or power, and flexibility as an addition to any of them.
+One main goal, size, strength or power, with flexibility and balance as additions to any of them.
+Balance is offered from 65, and to those whose age is not known.
 A new goal starts with the next session. One button, "Optimize to goal", makes every change
 the goal, the priorities and the length need. What changes can be read before it is pressed,
 and all of it can be undone at once.
@@ -293,6 +297,7 @@ and all of it can be undone at once.
 | Size        | About ten sets or more a week for a muscle, light or heavy      | [ACSM 2026](https://doi.org/10.1249/mss.0000000000003897)                                               |
 | Strength    | 3 to 5 heavy repetitions, first in the session, two days a week | ACSM 2026 and [Pelland 2025](https://doi.org/10.1007/s40279-025-02344-w)                                |
 | Power       | 3 fast repetitions, far below the heaviest weight               | ACSM 2026                                                                                               |
+| Balance     | A minute on each leg after the session                          | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955), three days a week from 65    |
 | Flexibility | Holds of 60 seconds after the session                           | [Ingram 2024](https://doi.org/10.1007/s40279-024-02143-9), about half of the most that is known to help |
 
 A muscle that helps counts as half a set, as in Pelland. There is no goal for endurance,
@@ -309,6 +314,14 @@ forearms, traps, lower back, obliques and inner thighs.
   within a session. Heavy sets, fast sets and stretches are never moved
 - What comes first never gets fewer sets than the usual week gives it in the same time
 - A muscle that already gets about what helps changes little, as chest and arms do for size
+
+### The number of sessions
+
+Two to five sessions a week are chosen with the goal, and five are there to begin with. Growth
+follows the sets in a week and not how many days they are spread over
+([Schoenfeld 2019](https://doi.org/10.1080/02640414.2018.1555906)), so with fewer sessions each
+of them trains the whole body or half of it. Every muscle is trained twice a week and gets four
+sets or more. Two sessions give fewer sets in all than five, and "Your week" shows how many.
 
 ### The length of a session
 
@@ -543,13 +556,23 @@ energy. Say what is our own judgement. Give no advice where the source does not 
 for someone under 18, pregnant or ill, or with an eating disorder. Put the source here and in
 the app, and test the limit.
 
-| What          | Rule                                                | From                                                                                                                       |
-| ------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Losing weight | Half a percent a week, at most 500 kcal under a day | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                       |
-| Protein       | 1.6 g for each kilo a day, 2.0 when losing          | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [a review from 2026](https://doi.org/10.1016/j.ajcnut.2026.101542) |
-| Fibre         | 25 to 35 g a day                                    | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                        |
-| Steps         | Advice under 7 000 a day                            | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
-| Sleep         | Advice under 7 hours                                | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
+| What          | Rule                                                          | From                                                                                                                       |
+| ------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Losing weight | Half a percent a week, at most 500 kcal under a day           | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                       |
+| Protein       | 1.6 g for each kilo a day, 2.0 when losing                    | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [a review from 2026](https://doi.org/10.1016/j.ajcnut.2026.101542) |
+| Fibre         | 25 to 35 g a day                                              | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                        |
+| Steps         | Advice under 7 000 a day                                      | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
+| Sleep         | Advice under 7 hours                                          | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
+| Bedtime       | Advice when it moves more than 90 minutes                     | [Huang and others](https://doi.org/10.1016/j.jacc.2019.12.054)                                                             |
+| Cardio        | Advice under 150 easy minutes a week, a hard one counts twice | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955)                                                  |
+| Strength      | Advice under 2 sessions a week                                | [American College of Sports Medicine](https://doi.org/10.1249/mss.0000000000003897)                                        |
+
+Bedtime is a standard deviation over 14 days, and the study shows what goes together, not a cause.
+Cardio is what was recorded as a workout in any app, apart from strength and calm sessions. A
+brisk walk that was not recorded is unknown, so the app advises on cardio only when some was
+recorded in the last four weeks. Hard is 6 METs or more. Without METs a run is hard and the rest
+is easy. Someone under 18, or who answered yes about pregnancy, breastfeeding or eating disorders,
+gets no advice to move more.
 
 What the weight says counts by how sure it is, since weight
 [goes up and down through the week](https://doi.org/10.1371/journal.pone.0232152). The plan
@@ -604,7 +627,7 @@ changes the plan.
 ## Apple Health
 
 The code is in `shared/Health.swift`. It reads weight, height, birth date, sex, steps,
-sleep, pulse and heart rate variability, and writes food and weight. The watch gets
+workouts, VO₂ max, sleep, pulse and heart rate variability, and writes food and weight. The watch gets
 what is left to eat from the phone, and does not read food from Health. Each kind is asked for where it is first
 used, and what is turned off under Shown is neither asked for nor read.
 

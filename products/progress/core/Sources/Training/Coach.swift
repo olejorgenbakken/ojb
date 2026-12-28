@@ -80,7 +80,13 @@ nonisolated struct Exposure: Sendable {
   var way: Way?
   /// The heaviest there was, when that is what was lifted. It says little about how much is possible.
   var limit: Double?
-  var strength: Double { sets.map(\.strength).max() ?? 0 }
+  /// What is lifted besides the weight, when that is one's own body.
+  var body = 0.0
+  var strength: Double {
+    (sets.map { $0.strength + body * (1 + Double($0.reps + $0.left) / 30) }.max()) ?? 0
+  }
+  /// The strength as it is shown: kilos lifted once, or repetitions without a weight.
+  var best: Double { body > 0 ? 30 * (strength / body - 1) : strength }
 }
 
 /// Decides the next set from the ones before it. Double progression, steered by repetitions left:
@@ -143,24 +149,24 @@ nonisolated enum Coach {
     }
     let reps = sets.map(\.reps).min()!
     let left = sets.map(\.left).min()!
-    let strength = sets.map(\.strength).min()!
+    let strength = sets.map(lift.strength).min()!
     // The best set was done fresh, so it says most about what can be lifted once.
-    let most = sets.map(\.strength).max()!
+    let most = sets.map(lift.strength).max()!
     if lift.way == .fast {
-      return Target(kg: lift.round(most * speed), reps: high, reason: .fast)
+      return Target(kg: lift.round(max(0, most * speed - lift.body)), reps: high, reason: .fast)
     }
     if last.way != lift.way {
       // The same strength in other repetitions. Rounded down, since the formula is only an average.
-      let able = most / (1 + Double(high + aim) / 30)
+      let able = most / (1 + Double(high + aim) / 30) - lift.body
       let kg = max(lift.lightest, (able / lift.step + 0.001).rounded(.down) * lift.step)
       return Target(kg: kg, reps: high, reason: .newWay)
     }
     if left >= 4 || (reps >= high && left >= 1) {
-      let more = min(kg + lift.step, max(kg, lift.heaviest))
+      let more = lift.growsInReps(at: kg) ? kg : min(kg + lift.step, max(kg, lift.heaviest))
       guard more > kg else {
         return Target(kg: kg, reps: min(reps + 1, max(Self.most, reps)), reason: .moreReps)
       }
-      let able = self.reps(at: more, strength)
+      let able = self.reps(at: more + lift.body, strength)
       // Two kilos more is a lot on a light dumbbell, so then the repetitions go on.
       guard able >= low || kg == 0 else { return Target(kg: kg, reps: reps + 1, reason: .moreReps) }
       return Target(kg: more, reps: min(max(able, low), high), reason: .up(more - kg))
@@ -173,7 +179,9 @@ nonisolated enum Coach {
     }
     return left >= aim
       ? Target(kg: kg, reps: min(reps + 1, max(high, reps)), reason: .moreReps)
-      : Target(kg: kg, reps: min(max(reps, low), high), reason: .same)
+      : Target(
+        kg: kg, reps: min(max(reps, low), lift.growsInReps(at: kg) ? max(high, reps) : high),
+        reason: .same)
   }
 
   /// The next set today, after one that is done.
@@ -187,30 +195,35 @@ nonisolated enum Coach {
     if done.left >= 4 {
       // Nothing is known the first time, so it goes faster towards what is right.
       let kg = lift.round(isFirst ? max(done.kg * 1.15, done.kg + lift.step) : done.kg + lift.step)
-      let more = min(kg > done.kg ? kg : done.kg + lift.step, max(done.kg, lift.heaviest))
+      let more =
+        lift.growsInReps(at: done.kg)
+        ? done.kg : min(kg > done.kg ? kg : done.kg + lift.step, max(done.kg, lift.heaviest))
       guard more > done.kg else {
         return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
       }
       // Four left means four or more, so only a step this large is stopped.
-      if done.kg > 0, more > done.kg * 1.34, reps(at: more, done.strength) < low {
+      if done.kg > 0, more > done.kg * 1.34, reps(at: more + lift.body, lift.strength(done)) < low {
         return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
       }
       return Target(
-        kg: more, reps: isFirst ? high : min(max(reps(at: more, done.strength), low), high),
+        kg: more,
+        reps: isFirst ? high : min(max(reps(at: more + lift.body, lift.strength(done)), low), high),
         reason: .up(more - done.kg))
     }
     if able < low - 1 {
-      let less = down(lift, from: done.kg, able: done.reps + done.left, done.strength)
+      let less = down(lift, from: done.kg, able: done.reps + done.left, lift.strength(done))
       if less < done.kg { return Target(kg: less, reps: low, reason: .down(done.kg - less)) }
     }
-    return Target(kg: done.kg, reps: min(max(able, low), high), reason: .same)
+    let top = lift.growsInReps(at: done.kg) ? max(high, done.reps) : high
+    return Target(kg: done.kg, reps: min(max(able, low), top), reason: .same)
   }
 
   /// One step when it was nearly right, and straight to the right weight when it was far off.
   private static func down(_ lift: Lift, from kg: Double, able: Int, _ strength: Double) -> Double {
     let low = lift.reps.lowerBound
     let step = min(kg - lift.step, kg * 0.95)
-    return lift.round(able < low - 2 ? min(step, strength / (1 + Double(low + aim) / 30)) : step)
+    return lift.round(
+      able < low - 2 ? min(step, strength / (1 + Double(low + aim) / 30) - lift.body) : step)
   }
 
   /// Lighter sets before a heavy one. They are not counted.

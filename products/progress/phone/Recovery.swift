@@ -36,7 +36,8 @@ struct Recovery: View {
       Section {
         Button("Add pain", systemImage: "bandage") { pain = true }.tint(.primary)
       } footer: {
-        Text("Pain lowers the weight or leaves the exercise out for seven days.")
+        Text("Pain lowers the weight or leaves the exercise out for seven days.").foregroundStyle(
+          .secondary)
       }
       if Shown.body.isOn { OfficeRow(office: $office, here: $here) }
     }
@@ -129,7 +130,7 @@ private struct Rested: View {
     } header: {
       if !Shown.body.isOn { head(ready.count, of: all.count) }
     } footer: {
-      Text("An estimate from the sets of the last ten days.")
+      Text("An estimate from the sets of the last ten days.").foregroundStyle(.secondary)
     }.listRowSeparator(.hidden)
   }
   private func head(_ rested: Int, of all: Int) -> some View {
@@ -177,6 +178,11 @@ struct Hurting: View {
 private struct Nights: View {
   @Environment(\.dynamicTypeSize) private var size
   private let kitchen = Kitchen.shared
+  /// The time of day, from the hours after six in the evening.
+  private func clock(_ hours: Double) -> String {
+    (Calendar.current.startOfDay(for: .now) + (hours + 18) * 3600)
+      .formatted(date: .omitted, time: .shortened)
+  }
   var body: some View {
     let vitals = kitchen.body
     let calendar = Calendar.current
@@ -225,6 +231,7 @@ private struct Nights: View {
                   Text(date, format: .dateTime.weekday(.narrow))
                     .font(.sans(12, .caption))
                     .fontWeight(Calendar.current.isDateInToday(date) ? .semibold : .regular)
+                    .foregroundStyle(Color.grey)
                 }
               }
             }
@@ -235,7 +242,9 @@ private struct Nights: View {
           .chartYScale(domain: 0...max(9, sleep.map(\.value).max() ?? 9))
           .chartYAxis {
             if !size.isAccessibilitySize {
-              AxisMarks(values: [0, 4, 8]) { AxisValueLabel().font(.sans(12, .caption)) }
+              AxisMarks(values: [0, 4, 8]) {
+                AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
+              }
             }
           }.frame(height: 110)
         }
@@ -254,6 +263,18 @@ private struct Nights: View {
               variation.formatted(.number.precision(.fractionLength(0))) + " ms", "Variation",
               vitals.variation.usual(at: .now).map { variation < $0.lowerBound ? .near : .good })
           }
+        }
+        if let spread = vitals.bed.spread(at: .now), let bed = vitals.bed.average(14, at: .now) {
+          IconRow {
+            Icon(
+              .symbol("moon.fill", .recovery), size: 44,
+              status: spread > Diary.irregular ? .near : .good)
+            VStack(alignment: .leading, spacing: 1) {
+              Text("Asleep at \(clock(bed))").fontWeight(.medium)
+              Text("Moves \(Int((spread * 60).rounded())) min from night to night, in 14 days")
+                .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            }
+          }.accessibilityElement(children: .combine)
         }
       }
     } header: {

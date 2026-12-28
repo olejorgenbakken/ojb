@@ -86,6 +86,18 @@ struct Ends<Start: View, End: View>: View {
   }
 }
 
+/// A name and its value, with the value in the grey of the app. Set on the rows and not for the
+/// whole window: a stepper is one of these too, and its buttons would turn grey.
+struct GreyValue: LabeledContentStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    LabeledContent {
+      configuration.content.foregroundStyle(.secondary)
+    } label: {
+      configuration.label
+    }
+  }
+}
+
 /// An icon, its value, and one word for what it is.
 struct Fact: View {
   var mark: Mark, value: String, name: String
@@ -155,7 +167,7 @@ struct Head: View {
         Text(name).font(.sans(20, .title3, bold: true))
       }.foregroundStyle(Color.primary)
     } end: {
-      if let note { Text(note).font(.sans(15, .subheadline)).foregroundStyle(Color.secondary) }
+      if let note { Text(note).font(.sans(15, .subheadline)).foregroundStyle(Color.grey) }
     }.textCase(nil)
   }
 }
@@ -236,8 +248,9 @@ struct LogButton: View {
     } label: {
       Label("Log", systemImage: done ? "checkmark" : "plus").labelStyle(.iconOnly).fontWeight(
         .semibold
-      ).contentTransition(.symbolEffect(.replace)).frame(width: 20, height: 22)
+      ).contentTransition(.symbolEffect(.replace)).frame(minWidth: 20, minHeight: 22)
     }
+    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     .mainButton(.borderedProminent).buttonBorderShape(.circle)
     .sensoryFeedback(.success, trigger: done) { !$0 && $1 }
   }
@@ -612,6 +625,7 @@ struct Training: View {
       Week()
       StrengthSection()
       Walk()
+      CardioSection()
     }
     .listSectionSpacing(22)
     .navigationTitle("Training")
@@ -708,9 +722,10 @@ struct MuscleFacts: View {
           goal.map { "of \($0.lowerBound)–\($0.upperBound) sets" } ?? "Sets in 7 days",
           goal.map { sets > $0.upperBound ? .more : sets < $0.lowerBound ? .less : .good })
         if best.count > 1 {
-          let more = Int((best.last!.strength - best.first!.strength).rounded())
+          let more = Int((best.last!.best - best.first!.best).rounded())
           Fact(
-            .symbol("chart.line.uptrend.xyaxis", .brand), "\(more > 0 ? "+" : "")\(more) kg",
+            .symbol("chart.line.uptrend.xyaxis", .brand),
+            "\(more > 0 ? "+" : "")\(more) \(unit(best))",
             "8 weeks")
         }
       }.listRowSeparator(.hidden)
@@ -725,33 +740,35 @@ struct MuscleFacts: View {
     }
     .onChange(of: muscle.name) { at = nil }
   }
+  private func unit(_ best: [Exposure]) -> String { best.contains { $0.body > 0 } ? "reps" : "kg" }
   private func chart(_ lift: Lift, _ best: [Exposure]) -> some View {
     let near =
       at.flatMap { at in
         best.min { abs($0.date.distance(to: at)) < abs($1.date.distance(to: at)) }
       } ?? best.last!
-    let values = best.map(\.strength)
+    let values = best.map(\.best)
     return VStack(alignment: .leading, spacing: 10) {
       Ends {
         VStack(alignment: .leading, spacing: 1) {
           Text(lift.name)
-          Text("Estimated best, once").font(.sans(13, .caption)).foregroundStyle(.secondary)
+          Text(near.body > 0 ? "Estimated repetitions, without a weight" : "Estimated best, once")
+            .font(.sans(13, .caption)).foregroundStyle(.secondary)
         }
       } end: {
         VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
-          Text("\(Int(near.strength.rounded())) kg").font(.sans(17, .body, bold: true))
+          Text("\(Int(near.best.rounded())) \(unit(best))").font(.sans(17, .body, bold: true))
             .contentTransition(.numericText())
           Text(near.date, format: .dateTime.day().month(.abbreviated))
             .font(.sans(13, .caption)).foregroundStyle(.secondary)
         }
       }
       Chart(best, id: \.date) { one in
-        LineMark(x: .value("Date", one.date), y: .value("kg", one.strength))
+        LineMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
           .foregroundStyle(Color.brandText).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
           .accessibilityLabel(one.date.formatted(.dateTime.day().month(.wide).year()))
-          .accessibilityValue("\(Int(one.strength.rounded())) kg")
+          .accessibilityValue("\(Int(one.best.rounded())) \(unit(best))")
         if one.date == near.date {
-          PointMark(x: .value("Date", one.date), y: .value("kg", one.strength))
+          PointMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
             .foregroundStyle(Color.brandText).symbolSize(110)
             .accessibilityHidden(true)
         }
@@ -761,13 +778,14 @@ struct MuscleFacts: View {
       .chartXAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {
           AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
+            .foregroundStyle(Color.grey)
         }
       }
       .chartYScale(domain: (values.min()! * 0.97 - 1)...(values.max()! * 1.03 + 1))
       .chartYAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 3)) {
           AxisGridLine()
-          AxisValueLabel().font(.sans(12, .caption))
+          AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
         }
       }
       .frame(height: size.isAccessibilitySize ? 220 : 140)

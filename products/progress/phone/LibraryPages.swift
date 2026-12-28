@@ -267,10 +267,10 @@ struct ExercisePage: View {
           } header: {
             Head("list.number", "How")
           } footer: {
-            if let credit { Text(.init(credit)) }
+            if let credit { Text(.init(credit)).foregroundStyle(.secondary) }
           }
         }
-      }.listRowBackground(Color.lit)
+      }.listRowBackground(Color.lit).labeledContentStyle(GreyValue())
     }
     .onScene().scrollContentBackground(.hidden).background { SceneColour().ignoresSafeArea() }
     .contentMargins(.top, 0).ignoresSafeArea(edges: Lift(exercise).hasStage ? .top : [])
@@ -312,18 +312,31 @@ struct ExercisePage: View {
 struct Credits: View {
   var body: some View {
     List {
-      Section("Exercises") {
+      Section {
         Link("MoveKit, CC BY 4.0", destination: URL(string: "https://movekit.com")!)
         Link("wger, CC BY-SA", destination: URL(string: "https://wger.de")!)
         Link(
           "free-exercise-db, public domain",
           destination: URL(string: "https://github.com/yuhonas/free-exercise-db")!)
+      } header: {
+        Text("Exercises").foregroundStyle(.secondary)
       }
-      Section("Goals and swaps") { ForEach(Study.all) { StudyRow(study: $0) } }
-      Section("Body") {
+      Section {
+        ForEach(Study.all) { StudyRow(study: $0) }
+      } header: {
+        Text("Goals and swaps").foregroundStyle(.secondary)
+      }
+      Section {
+        ForEach(Study.food) { StudyRow(study: $0) }
+      } header: {
+        Text("Food and health").foregroundStyle(.secondary)
+      }
+      Section {
         Link(
           "MakeHuman, CC0",
           destination: URL(string: "https://github.com/makehumancommunity/makehuman")!)
+      } header: {
+        Text("Body").foregroundStyle(.secondary)
       }
     }.navigationTitle("Sources").navigationBarTitleDisplayMode(.inline)
   }

@@ -107,7 +107,8 @@ struct CorrectPage: View {
         Section {
           Toggle("Change earlier meals too", isOn: $earlier)
         } footer: {
-          Text("Eaten \(times) \(times == 1 ? "other time" : "other times").")
+          Text("Eaten \(times) \(times == 1 ? "other time" : "other times").").foregroundStyle(
+            .secondary)
         }
       }
     }
@@ -151,14 +152,15 @@ private struct FoodFields: View {
         ForEach(Nutrient.allCases.filter { !Self.label.contains($0) }, id: \.self) { figure($0) }
       }
     } header: {
-      Text("In 100 g")
+      Text("In 100 g").foregroundStyle(.secondary)
     } footer: {
       if let problem = draft.problem {
-        Text(problem)
+        Text(problem).foregroundStyle(.secondary)
       } else if let doubt = draft.doubt {
-        Label(doubt, systemImage: "exclamationmark.triangle")
+        Label(doubt, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
       } else if isProduct {
         Text("From Open Food Facts, where anyone can write. Compare it with the label.")
+          .foregroundStyle(.secondary)
       }
     }
   }
@@ -181,7 +183,7 @@ private struct Figure: View {
           .multilineTextAlignment(.trailing).monospacedDigit().accessibilityLabel(name)
         if value != nil { Text(unit) }
       }
-    }
+    }.labeledContentStyle(GreyValue())
   }
 }
 
@@ -218,7 +220,8 @@ struct ServingsPage: View {
           focus = row.id
         }.tint(.primary)
       } footer: {
-        Text("The weight of one, such as a slice, a glass or your own bowl.")
+        Text("The weight of one, such as a slice, a glass or your own bowl.").foregroundStyle(
+          .secondary)
       }
       if portions != food.portions, !food.portions.isEmpty {
         Button("Use the ones it came with", systemImage: "arrow.uturn.backward") {
