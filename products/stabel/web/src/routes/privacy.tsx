@@ -1,8 +1,7 @@
 import { For } from "solid-js";
-import { Title } from "@solidjs/meta";
 
 import privacy from "../../../store/privacy.md?raw";
-import { identity } from "../identity";
+import { Head } from "../head";
 
 function listItems(block: string): Array<string> | null {
   const items: Array<string> = [];
@@ -46,7 +45,10 @@ export default function Privacy() {
 
   return (
     <main id="main">
-      <Title>{`${identity.appName} | Privacy`}</Title>
+      <Head
+        title="Privacy"
+        description="What Stabel keeps, where it is kept, and what it reads from Health."
+      />
       <article>{blocks.map((block) => renderBlock(block))}</article>
     </main>
   );

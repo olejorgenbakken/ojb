@@ -4,11 +4,19 @@
 @scope (body) {
   :scope {
     --site-width: 104ch;
+    --inset: var(--space-lg);
 
     display: grid;
     grid-template-rows: auto 1fr auto;
     margin: 0;
     min-block-size: 100dvb;
+  }
+
+  /* Large text on a small screen, where the words need the room. */
+  @media (width < 20em) {
+    :scope {
+      --inset: var(--space-xs);
+    }
   }
 }
 
@@ -32,7 +40,7 @@
     gap: var(--space-sm);
     max-inline-size: var(--site-width);
     margin-inline: auto;
-    padding: var(--space-md) var(--space-lg);
+    padding: var(--space-md) var(--inset);
   }
 
   nav > a[aria-label] {
@@ -48,7 +56,9 @@
     block-size: 2em;
     border-radius: 0;
   }
+}
 
+@scope (header, footer) {
   nav > a {
     padding-block: var(--space-sm);
     white-space: nowrap;
@@ -61,7 +71,8 @@
     gap: var(--space-xl);
     max-inline-size: var(--site-width);
     margin-inline: auto;
-    padding: var(--space-xl) var(--space-lg);
+    padding: var(--space-xl) var(--inset);
+    overflow-wrap: anywhere;
   }
 
   article {
@@ -104,7 +115,7 @@
   section {
     display: grid;
     gap: var(--space-lg);
-    padding-inline: max(var(--space-lg), calc((100% - var(--site-width)) / 2));
+    padding-inline: max(var(--inset), calc((100% - var(--site-width)) / 2));
     padding-block: var(--space-xl);
     border-radius: 0;
   }
@@ -255,7 +266,7 @@
     gap: var(--space-sm);
     max-inline-size: var(--site-width);
     margin-inline: auto;
-    padding: var(--space-md) var(--space-lg);
+    padding: var(--space-md) var(--inset);
   }
 
   nav {
