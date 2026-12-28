@@ -82,7 +82,8 @@ changes, and a 420ms overshoot for a correct answer.
 watch, icon, website and App Store. See the next section.
 
 **`backrow`** — `soft` with coral, `#FF8A6B`, stated. Coral is a fill, the same in light
-and dark, with near black on it. The app reads it as `Color("backrow/brand", bundle: .tokens)`.
+and dark, with near black on it. `--brand-text` is the text colour, day and night, stated:
+coral that can be read is too close to the red of `--danger`. The app reads it as `Color("backrow/brand", bundle: .tokens)`.
 
 _The radius-from-space-scale reading and the two durations are derived from his
 answers rather than stated as numbers: he chose "one step", "two steps", "short
