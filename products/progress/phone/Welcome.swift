@@ -254,6 +254,8 @@ private struct FirstSession: View {
             Sign("chevron.right")
           }.contentShape(.rect)
         }.foregroundStyle(.primary)
+      } footer: {
+        Text(Study.basis).foregroundStyle(.secondary)
       }
       if let workout = result?.workout {
         Section {

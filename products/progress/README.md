@@ -66,8 +66,6 @@ As of 28 December 2026. Remove a line when it is done.
   The first signed build comes after that, and only then is the name Stabel known to be free.
 - **EU:** answer whether you are a trader.
 - **Email:** send one from another address to `help@stabel.app` and see that it arrives.
-- **Movements:** find someone who teaches lifting to check them, or decide how the app says that
-  nobody has.
 - **Quick logging on the watch:** decide if water and one favourite food must be in the first
   release. Neither is built, and the food log has to be fixed first.
 - **Today card:** decide if it can do without the exercise names, the warning about little rest, the
