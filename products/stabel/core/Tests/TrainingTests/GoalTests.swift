@@ -119,6 +119,7 @@ private let areas: [Set<String>] = [
   @Test(arguments: [
     ("barbell-bench-press", "dumbbell-bench-press", 34.0),
     ("barbell-bench-press", "barbell-incline-bench-press", 70),
+    ("dumbbell-bench-press", "barbell-bench-press", 170),
     ("barbell-incline-bench-press", "barbell-bench-press", 85),
     ("barbell-incline-bench-press", "dumbbell-incline-bench-press", 34),
     ("barbell-squat", "front-squat", 70), ("front-squat", "barbell-squat", 85),

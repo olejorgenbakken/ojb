@@ -253,19 +253,28 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       workout.entries.filter { $0.lift.id == lift.id && $0.lift.isHard }
         .flatMap(\.working).map { (workout, $0) }
     }
-    let lastExercise = workouts.filter {
+    let times = workouts.filter {
       $0.entries.contains { $0.lift.id == lift.id && !$0.done.isEmpty }
-    }.map(\.began).max()
+    }.map(\.began).sorted()
+    // The exercise is kept up on other machines, so what counts since a set is the longest break
+    // from the exercise and not from the machine.
+    func rested(since date: Date) -> Date {
+      let after = [date] + times.filter { $0 > date } + [now]
+      return now - zip(after, after.dropFirst()).map { $1.timeIntervalSince($0) }.max()!
+    }
     let lastMachine = history.last(where: { !$0.isEasy && $0.way == lift.way })
     if history.isEmpty, lift.separatesMachines, lift.isHard,
       let last = all.last(where: { !$0.0.isEasy && $0.1.alternatives == nil })
     {
-      guess = last.1.strength / (1 + Double(lift.reps.upperBound + Coach.aim) / 30) * 0.9
+      let able = last.1.strength / (1 + Double(lift.reps.upperBound + Coach.aim) / 30) * 0.9
+      let kg = Coach.back(
+        to: able, lift, last: rested(since: last.0.began), now: now, isEasy: isLight)
+      guess = isLight ? lift.lighter(kg) : kg
     }
-    if lift.machine != nil, let lastExercise, now.timeIntervalSince(lastExercise) <= 21 * Self.day {
+    if lift.machine != nil {
       history = history.map { exposure in
         var copy = exposure
-        copy.date = max(copy.date, lastExercise)
+        copy.date = rested(since: exposure.date)
         return copy
       }
     }
@@ -274,8 +283,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       let previous = lastMachine.sets.map(\.kg).max() ?? target.kg
       if isLight || target.reason == .away {
         let raw = Coach.back(
-          to: previous, lift, last: max(lastMachine.date, lastExercise ?? lastMachine.date),
-          now: now, isEasy: isLight)
+          to: previous, lift, last: rested(since: lastMachine.date), now: now, isEasy: isLight)
         target.kg = lift.lighter(raw)
         if !isPain, target.kg > 0 {
           target.reps = min(
@@ -287,7 +295,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
                   .rounded(.down)) - Coach.aim))
         }
       } else if now.timeIntervalSince(lastMachine.date) > 21 * Self.day,
-        let lastExercise, now.timeIntervalSince(lastExercise) <= 21 * Self.day
+        now.timeIntervalSince(rested(since: lastMachine.date)) <= 21 * Self.day
       {
         target.kg = lift.round(previous)
         target.reason = .same
