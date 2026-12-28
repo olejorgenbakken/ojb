@@ -51,13 +51,15 @@ Pages change daily, so each Yes is checked again on the build that is submitted.
 | Dark Interface                    | Yes                                        | Yes, always dark                           |
 | Differentiate Without Color Alone | Yes                                        | Yes                                        |
 | Sufficient Contrast               | Yes, calculated                            | Not measured                               |
-| Larger Text                       | No. Warm-up is cut in a session            | Yes, seen on one size of watch             |
+| Larger Text                       | Not yet. Two pages are unchecked           | Yes, seen on one size of watch             |
 | Reduced Motion                    | In the code. Not tried with the setting on | In the code. Not tried with the setting on |
 | VoiceOver                         | Not tried on a device                      | Not tried on a device                      |
 | Voice Control                     | Not tried on a device                      | Not offered by Apple                       |
 
 Only a Yes is declared. The rest is tried on a device once the app can be installed: the four tasks with
 VoiceOver, then with Voice Control on iPhone, then with Reduce Motion.
+
+Larger Text on iPhone waits for the week page and the strength chart with a moved point, at the largest size.
 
 ## Notes for review
 
