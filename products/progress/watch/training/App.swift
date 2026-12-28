@@ -48,68 +48,76 @@ import WatchKit
 }
 struct Ready: View {
   var start: () -> Void
+  @Environment(\.dynamicTypeSize) private var textSize
   private let store = Store.shared
   var body: some View {
     let workout = store.workout
     let rested = workout?.rested(store.log) ?? 1
-    HStack(spacing: 4) {
-      if let workout {
-        VStack(alignment: .leading, spacing: 6) {
-          Text(workout.name).font(.title3.weight(.semibold)).fixedSize(
-            horizontal: false, vertical: true)
-          Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(4)
-            .foregroundStyle(.secondary).fixedSize()
-          if workout.isEasy {
-            Label("Easy", systemImage: "leaf.fill").labelIconToTitleSpacing(4)
-              .foregroundStyle(.secondary)
-          }
-        }.layoutPriority(1)
-        Spacer(minLength: 0)
-        if workout.plan == 0, Shown.body.isOn {
-          Image(uiImage: Picture.named("ready")).resizable().scaledToFit()
-            .frame(minWidth: 84, maxWidth: 100)
-            .mask {
-              LinearGradient(
-                stops: [.init(color: .black, location: 0.65), .init(color: .clear, location: 1)],
-                startPoint: .top, endPoint: .bottom)
+    ScrollView {
+      HStack(spacing: 4) {
+        if let workout {
+          VStack(alignment: .leading, spacing: 6) {
+            Text(workout.name).font(.title3.weight(.semibold)).fixedSize(
+              horizontal: false, vertical: true)
+            Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(4)
+              .foregroundStyle(.secondary).fixedSize()
+            if workout.isEasy {
+              Label("Easy", systemImage: "leaf.fill").labelIconToTitleSpacing(4)
+                .foregroundStyle(.secondary)
             }
-            .accessibilityHidden(true)
-        } else {
-          VStack(spacing: 4) {
-            ForEach(workout.groups.prefix(2), id: \.self) { Icon(.muscle($0), size: 54) }
-          }.accessibilityHidden(true)
+          }.layoutPriority(1)
+          Spacer(minLength: 0)
+          // Large text needs the whole width.
+          if textSize.isAccessibilitySize {
+            EmptyView()
+          } else if workout.plan == 0, Shown.body.isOn {
+            Image(uiImage: Picture.named("ready")).resizable().scaledToFit()
+              .frame(minWidth: 84, maxWidth: 100)
+              .mask {
+                LinearGradient(
+                  stops: [.init(color: .black, location: 0.65), .init(color: .clear, location: 1)],
+                  startPoint: .top, endPoint: .bottom)
+              }
+              .accessibilityHidden(true)
+          } else {
+            VStack(spacing: 4) {
+              ForEach(workout.groups.prefix(2), id: \.self) { Icon(.muscle($0), size: 54) }
+            }.accessibilityHidden(true)
+          }
         }
       }
-    }
-    .padding(.horizontal, 8).frame(maxHeight: .infinity, alignment: .top)
-    .toolbar {
-      ToolbarItemGroup(placement: .bottomBar) {
-        // Everything is rested before the first session, so the goal it was made for is shown.
-        if store.log.isNew {
-          Label(store.log.aim.goal.name, systemImage: "target").labelIconToTitleSpacing(5)
-            .font(.body.weight(.semibold)).fixedSize()
-            .accessibilityLabel("Goal, \(store.log.aim.goal.name)")
-        } else {
-          HStack(spacing: 5) {
-            Icon(
-              .muscle(workout?.leastRested(store.log) ?? "Chest"), size: 34,
-              status: rested > 0.8 ? .good : .near)
-            Text(rested, format: .percent.precision(.fractionLength(0)))
+      .padding(.horizontal, 8)
+    }.scrollBounceBehavior(.basedOnSize)
+      .toolbar {
+        ToolbarItemGroup(placement: .bottomBar) {
+          // Everything is rested before the first session, so the goal it was made for is shown.
+          if store.log.isNew {
+            Label(store.log.aim.goal.name, systemImage: "target").labelIconToTitleSpacing(5)
               .font(.body.weight(.semibold)).fixedSize()
-          }.accessibilityElement(children: .ignore)
-            .accessibilityLabel("Muscles \(Int(rested * 100))% rested")
+              .accessibilityLabel("Goal, \(store.log.aim.goal.name)")
+          } else {
+            HStack(spacing: 5) {
+              Icon(
+                .muscle(workout?.leastRested(store.log) ?? "Chest"),
+                // It grows with the text, and would squeeze the button.
+                size: textSize.isAccessibilitySize ? 22 : 34,
+                status: rested > 0.8 ? .good : .near)
+              Text(rested, format: .percent.precision(.fractionLength(0)))
+                .font(.body.weight(.semibold)).fixedSize()
+            }.accessibilityElement(children: .ignore)
+              .accessibilityLabel("Muscles \(Int(rested * 100))% rested")
+          }
+          Spacer()
+          Button("Start", systemImage: "play.fill") {
+            store.start()
+            start()
+          }.labelStyle(.iconOnly)
+            .controlSize(.large).mainButton(.borderedProminent)
+            .handGestureShortcut(.primaryAction)
+            .disabled(workout?.entries.isEmpty ?? true)
         }
-        Spacer()
-        Button("Start", systemImage: "play.fill") {
-          store.start()
-          start()
-        }.labelStyle(.iconOnly)
-          .controlSize(.large).mainButton(.borderedProminent)
-          .handGestureShortcut(.primaryAction)
-          .disabled(workout?.entries.isEmpty ?? true)
       }
-    }
-    .navigationTitle("Today")
+      .navigationTitle("Today")
   }
 }
 /// Where it is done. What a place has is chosen on the phone, and here it is what most have.
@@ -210,12 +218,17 @@ struct Question: View {
 }
 /// Which muscles can be trained now, and which have to wait.
 struct Rested: View {
+  @Environment(\.dynamicTypeSize) private var textSize
   private let store = Store.shared
   var body: some View {
     let muscles = Muscle.trained.map { ($0.name, Int($0.rested(store.log) * 100)) }
       .sorted { $0.1 > $1.1 }
     ScrollView {
-      LazyVGrid(columns: Array(repeating: GridItem(spacing: 4), count: 3), spacing: 10) {
+      LazyVGrid(
+        columns: Array(
+          repeating: GridItem(spacing: 4), count: textSize.isAccessibilitySize ? 2 : 3),
+        spacing: 10
+      ) {
         ForEach(muscles, id: \.0) { name, rested in
           VStack(spacing: 2) {
             Icon(.muscle(name), size: 46, status: rested >= 80 ? .good : .near)
