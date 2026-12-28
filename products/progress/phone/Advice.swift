@@ -21,8 +21,8 @@ struct AdviceSection: View {
         Head("lightbulb.fill", "Helps most now")
       }
     } else if let first = kitchen.diary.advice(
-      sleep: kitchen.body.sleep, steps: kitchen.body.steps, kitchen.activity(Store.shared.log),
-      at: .now
+      sleep: kitchen.body.sleep, bed: kitchen.body.bed, steps: kitchen.body.steps,
+      cardio: kitchen.body.cardio, Store.shared.log, kitchen.activity(Store.shared.log), at: .now
     ).first(where: \.isShown) {
       Section {
         HStack(spacing: 14) {
@@ -47,15 +47,17 @@ extension Advice {
     switch self {
     case .weigh, .unwritten: Shown.weight.isOn
     case .protein, .fibre: Shown.nutrients.isOn
-    case .sleep: Shown.recovery.isOn
-    case .steps: true
+    case .sleep, .bedtime: Shown.recovery.isOn
+    case .train, .cardio, .steps: true
     }
   }
   fileprivate var mark: Mark {
     switch self {
     case .weigh: .topic(.weight)
     case .protein, .fibre, .unwritten: .topic(.food)
-    case .sleep: .topic(.sleep)
+    case .sleep, .bedtime: .topic(.sleep)
+    case .train: .topic(.training)
+    case .cardio: .topic(.heart)
     case .steps: .symbol("figure.walk", .brand)
     }
   }
@@ -65,6 +67,9 @@ extension Advice {
     case .unwritten: "Write down all food and drink"
     case .protein: "Eat more protein"
     case .sleep: "Sleep longer"
+    case .bedtime: "Go to bed at the same time"
+    case .train: "Train twice a week"
+    case .cardio: "Do more cardio"
     case .steps: "Walk more"
     case .fibre: "Eat more fibre"
     }
@@ -77,6 +82,12 @@ extension Advice {
     case .protein(let average, let target), .fibre(let average, let target):
       "\(average) of \(target) g a day this week"
     case .sleep(let hours): "\(hours.hours) a night this week, 7:00 is the least for most adults"
+    case .bedtime(let minutes):
+      "It moves \(minutes) min from night to night. Up to 30 goes with a healthier heart"
+    case .train(let sessions):
+      "\(sessions == 0 ? "None" : "\(sessions)") in 7 days. Two keep building strength"
+    case .cardio(let minutes):
+      "\(minutes) of \(Cardio.goal) min in 7 days. Hard minutes count twice"
     case .steps(let average, let target):
       "\(average.formatted()) of \(target.formatted()) steps a day this week"
     }

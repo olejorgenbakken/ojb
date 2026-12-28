@@ -19,6 +19,47 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   return Exposure(date: date, sets: sets.map { Done(kg: $0.0, reps: $0.1, left: $0.2, at: date) })
 }
 
+@Suite struct WithoutAWeight {
+  private let push = Lift(byID["close-grip-push-up"]!)
+  private func did(_ reps: Int, kg: Double = 0, daysAgo: Double) -> Exposure {
+    let date = now - daysAgo * day
+    return Exposure(
+      date: date, sets: [Done(kg: kg, reps: reps, left: 2, at: date)], body: push.body)
+  }
+  @Test func theRepetitionsGoOnPastTheRange() {
+    let high = push.reps.upperBound
+    let start = Coach.start(push, [did(high + 3, daysAgo: 3)], now: now)
+    #expect(start.kg == 0 && start.reps == high + 4 && start.reason == .moreReps)
+    let next = Coach.next(push, after: Done(kg: 0, reps: high + 3, left: 2, at: now))
+    #expect(next.kg == 0 && next.reps == high + 3)
+    // A weight that has been chosen is still added to.
+    #expect(Coach.start(push, [did(high, kg: 10, daysAgo: 3)], now: now).kg > 10)
+  }
+  @Test func standingStillAndTirednessAreSeen() {
+    #expect(Coach.standsStill([30, 22, 15, 3].map { did(15, daysAgo: $0) }))
+    #expect(
+      !Coach.standsStill([(12, 30), (13, 22), (14, 15), (15, 3)].map { did($0, daysAgo: $1) }))
+    let tired = [did(15, daysAgo: 10), did(15, daysAgo: 6), did(12, daysAgo: 2)]
+    #expect(Coach.needsEasyWeek(Array(repeating: tired, count: 4), now: now))
+  }
+  @Test func aWeightCountsOnTopOfTheBody() {
+    #expect(did(10, kg: 10, daysAgo: 1).strength > did(10, daysAgo: 1).strength)
+    #expect(abs(did(10, daysAgo: 1).best - 12) < 0.001)
+    var log = Log()
+    log.workouts = [
+      Workout(
+        name: "Test", plan: 0, began: now, changed: now,
+        entries: [
+          .init(
+            lift: push, sets: 1, together: nil,
+            start: .init(kg: 0, reps: 10, isFirst: false, warmups: 0, gain: 0),
+            done: [Done(kg: 0, reps: 10, left: 2, at: now)])
+        ])
+    ]
+    #expect(log.history(of: push.id).last!.strength > 0)
+  }
+}
+
 @Suite struct LoggingEditsAndSync {
   private func workout(_ set: Done) -> Workout {
     Workout(

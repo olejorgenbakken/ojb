@@ -169,25 +169,51 @@ nonisolated extension Diary {
   /// when losing weight (10.3390/ijerph23040522).
   var stepGoal: Int { plan?.course == .lose ? 8500 : 7000 }
 
+  /// Hours. Those whose bedtime moved more had about twice the heart disease of those it moved up
+  /// to half an hour for (10.1016/j.jacc.2019.12.054). It goes with it, and may not be the cause.
+  static let irregular = 1.5
+
   /// What would help, the most important first. Pulse and variation are never a reason, as too
-  /// little is known about training by them.
+  /// little is known about training by them. What is not known gives no advice, and what is known
+  /// gives it with no plan for food too.
   func advice(
-    sleep: Vital, steps: Vital, _ activity: Person.Activity, at now: Date
+    sleep: Vital, bed: Vital, steps: Vital, cardio: Cardio, _ log: Log,
+    _ activity: Person.Activity, at now: Date
   ) -> [Advice] {
-    guard let plan else { return [] }
+    // The sources are for adults.
+    guard person.age(at: now) ?? 18 >= 18 else { return [] }
+    // More movement is not for the app to advise when a doctor should.
+    let mayMove = needsCare != true
     var all: [Advice] = []
-    if burned(activity, at: now)?.isShort == true { all.append(.unwritten) }
-    let weighed = weighings.last.map { Int(now.timeIntervalSince($0.at) / Self.day) }
-    if weighed ?? 7 >= 7 { all.append(.weigh(days: weighed)) }
+    if plan != nil {
+      if burned(activity, at: now)?.isShort == true { all.append(.unwritten) }
+      let weighed = weighings.last.map { Int(now.timeIntervalSince($0.at) / Self.day) }
+      if weighed ?? 7 >= 7 { all.append(.weigh(days: weighed)) }
+    }
+    // Strength takes two days a week (10.1249/mss.0000000000003897). One who has just begun, or
+    // hurts, is not told to do more.
+    let sessions = log.workouts.count { $0.began > now - 7 * Self.day }
+    if mayMove, sessions < 2, !log.pains.contains(where: { $0.counts(at: now) }),
+      log.workouts.contains(where: { $0.began < now - 14 * Self.day })
+    {
+      all.append(.train(sessions: sessions))
+    }
     let eaten = average(at: now)
-    if let eaten, eaten.protein < Double(plan.protein) * 0.85 {
+    if let plan, let eaten, eaten.protein < Double(plan.protein) * 0.85 {
       all.append(.protein(average: Int(eaten.protein), target: plan.protein))
     }
-    if let hours = sleep.average(7, at: now), hours < 7 { all.append(.sleep(hours: hours)) }
-    if let average = steps.average(7, at: now), average < Double(stepGoal) {
+    if let hours = sleep.average(7, at: now), hours < 7 {
+      all.append(.sleep(hours: hours))
+    } else if let spread = bed.spread(at: now), spread > Self.irregular {
+      all.append(.bedtime(minutes: Int((spread * 60).rounded())))
+    }
+    if mayMove, cardio.isKnown(at: now), cardio.counted(at: now) < Cardio.goal {
+      all.append(.cardio(minutes: cardio.counted(at: now)))
+    }
+    if mayMove, let average = steps.average(7, at: now), average < Double(stepGoal) {
       all.append(.steps(average: Int(average), target: stepGoal))
     }
-    if let fibre = eaten?.fibre, fibre < Double(plan.fibre) * 0.75 {
+    if let plan, let fibre = eaten?.fibre, fibre < Double(plan.fibre) * 0.75 {
       all.append(.fibre(average: Int(fibre), target: plan.fibre))
     }
     return all
