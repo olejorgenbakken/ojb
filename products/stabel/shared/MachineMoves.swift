@@ -691,7 +691,7 @@ extension Move {
       Side(turn: 2.6, close: ["shinL", "shinR", "footL", "footR"]),
     ]
     m.round = V3(1.6, axle.y, axle.z)
-    let over = V3(0, 1.16, -0.7)
+    let over = V3(0, 1.2, -0.7)
     let arm = Part.Spot.arm(axle, about: .across, to: .joint("shin"), over)
     let lever = Part.Spot.arm(V3(0, axle.y, axle.z), about: .across, to: .joint("shin"), over)
     var hub = Part(form: .wheel(0.42, 0.5), at: axle, look: .steel, pair: true)

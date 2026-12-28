@@ -896,16 +896,16 @@ const growth = {
   obliques: 0.05,
   deltoids: 0.4,
   biceps: 0.26,
-  triceps: 0.28,
-  forearm: 0.1,
+  triceps: 0.2,
+  forearm: 0.07,
   trapezius: 0.14,
   "upper-back": 0.2,
   "lower-back": 0.05,
-  gluteal: 0.06,
-  quadriceps: 0.23,
-  hamstring: 0.17,
-  adductors: 0.08,
-  calves: 0.2,
+  gluteal: 0.03,
+  quadriceps: 0.13,
+  hamstring: 0.06,
+  adductors: 0.03,
+  calves: 0.17,
   tibialis: 0.06,
 };
 const amount = V.map(() => [0, 0]);
@@ -1003,8 +1003,8 @@ for (const s of ["L", "R"]) {
   }
   grown = grown.map((p, i) => {
     const back = ramp(-dot(N[i], palm), 0.5, 0.95);
-    const full = plus(p, mul(N[i], 0.03 * hand[i] * back + 0.035 * toes[i]));
-    full[0] += (full[0] - ankle) * 0.07 * foot[i] * ramp(-p[1], 7.3, 7.7);
+    const full = plus(p, mul(N[i], 0.03 * hand[i] * back));
+    full[0] += (full[0] - ankle) * 0.05 * foot[i] * ramp(-p[1], 7.3, 7.7);
     // Nothing goes lower than the sole does already.
     full[1] = Math.max(full[1], foot[i] > 0.5 ? Math.min(p[1], -8.18) : -9);
     return full;
