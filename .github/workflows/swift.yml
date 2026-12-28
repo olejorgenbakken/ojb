@@ -1,5 +1,5 @@
-# The Swift tests that need nothing from Apple, on Linux, where a minute costs a tenth. All of them
-# run on the Mac before an upload, in stabel.yml.
+# The Swift tests that need nothing from Apple, on Linux. All of them run on the Mac before an
+# upload, in stabel.yml.
 name: Swift
 
 on:
