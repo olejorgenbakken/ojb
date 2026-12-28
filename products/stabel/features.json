@@ -106,7 +106,7 @@
     "device": "iphone",
     "title": "Use the kit you have",
     "text": "Plans fit home, hotel or gym equipment.",
-    "alt": "Equipment options for a training place in Stabel.",
-    "launch": ["-tab", "training", "-at", "gym", "-place", "edit"]
+    "alt": "The places to train in Stabel: a gym, with home, hotel and gym to add.",
+    "launch": ["-tab", "training", "-at", "gym", "-place", "YES"]
   }
 ]

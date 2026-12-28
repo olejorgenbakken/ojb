@@ -89,10 +89,10 @@ xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
 xcodebuild -project Stabel.xcodeproj -scheme StabelWatch -configuration Debug \
   -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/xcode -quiet build
 
-for ((minutes = 0; ; minutes++)); do
+for ((tries = 0; ; tries++)); do
   ! mkdir "$turn" 2>/dev/null || break
-  [ "$minutes" -lt 60 ] || fail "The simulators were busy for an hour: $(cat "$turn/who")"
-  sleep 60
+  [ "$tries" -lt 720 ] || fail "The simulators were busy for an hour: $(cat "$turn/who")"
+  sleep 5
 done
 has_turn=yes
 echo "$turn_name" >"$turn/who"
