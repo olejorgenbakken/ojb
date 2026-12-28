@@ -36,6 +36,10 @@ are estimated from logged sets, not Health data. The copy contains no sets, weig
 excluded from backup, and has no rest times when Sleep and pulse is off. Others may see the
 estimate on the watch face.
 
+For the Training complication, the watch also keeps a separate copy of the session name, exercise
+and next set, including weight. This copy is excluded from backup. Others may see it on the watch
+face. Shown has no switch for this training information.
+
 ## Health
 
 Each kind of data is asked for when it is first needed, and each can be refused. The app works without it.

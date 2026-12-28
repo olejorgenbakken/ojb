@@ -5,6 +5,7 @@ import os
 @main struct Face: WidgetBundle {
   var body: some Widget {
     TrainingShortcut()
+    WorkoutWidget()
     RecoveryWidget()
   }
 }
@@ -50,6 +51,96 @@ nonisolated private struct Today: TimelineProvider {
   }
   func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
     completion(Timeline(entries: [Entry(date: .now)], policy: .never))
+  }
+}
+
+private struct WorkoutWidget: Widget {
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: "watch-training", provider: WorkoutTimeline()) { entry in
+      WorkoutFace(entry: entry)
+        .privacySensitive()
+        .containerBackground(.clear, for: .widget)
+        .widgetURL(URL(string: "training:today"))
+    }
+    .configurationDisplayName("Training")
+    .description("The next session or current set.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular])
+  }
+}
+
+private struct WorkoutFace: View {
+  let entry: WorkoutTimeline.Entry
+  @Environment(\.widgetFamily) private var family
+
+  private var training: WidgetData.Training? { entry.data?.training }
+  private var text: String {
+    guard let data = entry.data else { return "Training read failed" }
+    guard let training = data.training else { return "Open Stabel to plan training" }
+    return [training.set, training.exercise ?? training.name].compactMap { $0 }
+      .joined(separator: " ")
+  }
+
+  var body: some View {
+    switch family {
+    case .accessoryCorner:
+      Image(systemName: "dumbbell").widgetLabel { Text(text) }
+    case .accessoryInline:
+      Text(training?.set ?? training?.name ?? text)
+        .accessibilityLabel("Training, \(text)")
+    case .accessoryRectangular:
+      VStack(alignment: .leading) {
+        if let training {
+          Text(training.exercise ?? training.name)
+          if let set = training.set { Text(set) }
+        } else {
+          Text("Training")
+          Text(entry.data == nil ? "Read failed" : "Open Stabel to plan training")
+        }
+      }
+    default:
+      ZStack {
+        AccessoryWidgetBackground()
+        VStack {
+          Image(systemName: "dumbbell")
+          Text(training?.set ?? training?.name ?? (entry.data == nil ? "Read failed" : "Training"))
+            .lineLimit(1).minimumScaleFactor(0.5)
+        }
+      }
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("Training, \(text)")
+    }
+  }
+}
+
+nonisolated private struct WorkoutTimeline: TimelineProvider {
+  struct Entry: TimelineEntry {
+    let date: Date
+    let data: WidgetData?
+  }
+  private let logger = Logger(subsystem: "party.lmfaole.progress", category: "watch-training")
+
+  func placeholder(in context: Context) -> Entry { Entry(date: .now, data: .example) }
+
+  func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
+    completion(context.isPreview ? placeholder(in: context) : entry())
+  }
+
+  func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
+    let current = entry()
+    let calendar = Calendar.current
+    let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: current.date))
+    let later = tomorrow.map { Entry(date: $0, data: current.data?.carried(to: $0)) }
+    completion(Timeline(entries: [current] + [later].compactMap { $0 }, policy: .never))
+  }
+
+  private func entry() -> Entry {
+    do {
+      let now = Date.now
+      return Entry(date: now, data: try WidgetData.read().carried(to: now))
+    } catch {
+      logger.error("Could not read the training snapshot: \(error.localizedDescription)")
+      return Entry(date: .now, data: nil)
+    }
   }
 }
 

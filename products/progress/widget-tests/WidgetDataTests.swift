@@ -30,6 +30,23 @@ struct WidgetDataTests {
     #expect(recovery.recovering(at: afterMidnight) == 0)
   }
 
+  @Test func watchTrainingKeepsSessionButNotYesterdaySetAfterMidnight() throws {
+    let calendar = try osloCalendar()
+    let beforeMidnight = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 12, day: 28, hour: 23, minute: 55)))
+    let training = WidgetData.Training(name: "Push", exercise: "Bench press", set: "60 kg × 8")
+    let snapshot = WidgetData(
+      updated: beforeMidnight, timeZone: calendar.timeZone.identifier, training: training,
+      active: true, days: [], foodHidden: true, food: nil,
+      recoveryHidden: true, restedAt: nil, places: [])
+
+    #expect(snapshot.carried(to: beforeMidnight, calendar: calendar)?.training == training)
+    let midnight = beforeMidnight.addingTimeInterval(5 * 60)
+    let later = try #require(snapshot.carried(to: midnight, calendar: calendar))
+    #expect(later.training == .init(name: "Push", exercise: nil, set: nil))
+    #expect(!later.active)
+  }
+
   private func osloCalendar() throws -> Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = try #require(TimeZone(identifier: "Europe/Oslo"))
