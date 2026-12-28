@@ -29,8 +29,8 @@ The website introduces the app before its App Store release. Its approved
 pre-launch action is to explore the product story and highlighted features.
 There is no approved signup or download action.
 
-The owner selected `stabel.app`, Vercel hosting, and `help@stabel.app`. Domain
-registration, mail delivery and the production deployment are not yet verified.
+The owner selected `stabel.app`, Vercel hosting, and `help@stabel.app`. Vercel
+publishes every push to `main`. Mail delivery is not yet verified.
 
 ## Capabilities and Constraints
 
@@ -56,9 +56,9 @@ registration, mail delivery and the production deployment are not yet verified.
   `products/stabel/store/answers.md`.
 - Existing three-dimensional movement stills are under
   `products/stabel/stills`.
-- Screenshots of the current iPhone and Apple Watch app are captured under
-  `public/screenshots/` with example data. Use the capture script to refresh them
-  after app changes.
+- The features on the homepage, and their words, are in `products/stabel/features.json`.
+- Screenshots of the current iPhone and Apple Watch app are in `src/screenshots/`,
+  with example data and in Apple's product bezels. `nightly.sh` keeps them current.
 - There is no App Store listing, customer quote, or outcome evidence to show.
 
 ## Product Principles

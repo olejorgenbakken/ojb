@@ -126,21 +126,22 @@ check when it is fine and an exclamation mark when it is near the limit.
 - **Bento means visibly distinct cards, not open cells separated by whitespace.**
   Each card uses a flat `--surface` fill and the Stabel `--radius`, with no
   border, shadow or gradient. Every card contains a real simulator screenshot,
-  not generated artwork. Rerun `products/stabel/web/capture-screenshots.sh`
-  when the app screens or example data change; card spans and image proportions
-  vary.
-- **The layout takes its image-led bento direction from Apple's iPhone
-  highlights.** App screenshots can run to the card edges and be clipped with
-  `overflow: clip`; only screen captures may be cropped. The set story uses a
-  generic, unbranded device frame around a real simulator capture. Do not add
-  Apple-specific hardware details. Never draw an Apple device in CSS. Apple
-  product bezels require an accepted Marketing Artwork License; keep the whole
-  product image unmodified and uncropped. References:
-  https://www.apple.com/no/iphone-18-pro/#highlights
+  not generated artwork. Card spans vary.
+- **The app decides what the homepage shows.** `products/stabel/features.json`
+  lists each feature, its words, its place and how the app opens on it. The page
+  and `products/stabel/web/capture-screenshots.sh` both read it, so a feature is
+  added there and nowhere else.
+- **Every screenshot is in Apple's own product bezel, whole.** That goes for the
+  cards too. The owner has accepted Apple's licence. The iPhone is black, and
+  the watch is silver with a light band. Never crop, tilt, cover, recolour or
+  add a shadow to the device, never draw one in CSS, and never commit the bezel
+  files themselves. References:
   https://developer.apple.com/design/resources/#product-bezels
   https://developer.apple.com/app-store/marketing/guidelines/#section-products
-- **Standout features may break out of the grid as full-bleed sections.** Their
-  real app screenshots can extend to the viewport edge and be clipped there.
+- **The pictures update themselves.** `products/stabel/web/nightly.sh` takes
+  them again at night when the app has changed in `main`, and publishes straight
+  to `main` without review.
+- **Standout features may break out of the grid as full-bleed sections.**
 - **The homepage shows selected differentiators, not an exhaustive feature
   list.** Keep each card to a short heading and one brief sentence.
 - **Only advertise implemented features.** Verify claims against the app; do

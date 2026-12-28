@@ -78,7 +78,7 @@
   }
 }
 
-@scope (main[data-direction-preview]) {
+@scope (main[data-home]) {
   :scope {
     gap: 0;
     max-inline-size: none;
@@ -86,335 +86,134 @@
     padding: 0;
   }
 
-  section[data-hero],
-  section[data-feature-story],
-  section[data-close] {
-    --section-gutter: max(
-      var(--space-lg),
-      calc((100% - var(--site-width)) / 2)
-    );
-
+  section {
     display: grid;
-    place-items: center;
-    padding-inline: var(--section-gutter);
+    gap: var(--space-lg);
+    padding-inline: max(var(--space-lg), calc((100% - var(--site-width)) / 2));
     padding-block: var(--space-xl);
-    border-radius: 0;
-    overflow: clip;
   }
 
-  section[data-hero] {
+  section[data-hero],
+  section[data-story]:nth-child(odd),
+  section[data-close] {
     background: var(--brand);
     color: var(--on-brand);
   }
 
-  section[data-hero] article {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-xl);
-    align-items: center;
-    inline-size: 100%;
-    max-inline-size: var(--site-width);
-  }
-
-  section[data-hero] article > div {
-    display: grid;
-    gap: var(--space-md);
-    max-inline-size: 42ch;
-  }
-
-  section[data-hero] h1 {
-    max-inline-size: 11ch;
-    font-size: var(--text-xl);
-    line-height: var(--leading-tight);
-  }
-
-  section[data-hero] picture {
-    display: block;
-    inline-size: 100%;
-    aspect-ratio: 4 / 3;
-    overflow: clip;
-    border-radius: var(--radius);
-  }
-
-  section[data-hero] img {
-    inline-size: 100%;
-    block-size: 100%;
-    max-inline-size: none;
-    max-block-size: none;
-    object-fit: cover;
-    object-position: center 34%;
-  }
-
-  section[data-set-story] {
+  section[data-story]:nth-child(even) {
     background: var(--surface);
   }
 
-  section[data-watch-story] {
-    background: var(--brand);
-    color: var(--on-brand);
-  }
-
-  section[data-feature-story] article {
-    display: grid;
+  article {
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-xl);
     align-items: center;
     inline-size: 100%;
-    max-inline-size: var(--site-width);
+    max-inline-size: none;
+    margin: 0;
   }
 
-  section[data-feature-story] h2 {
-    max-inline-size: 12ch;
+  article > div {
+    display: grid;
+    gap: var(--space-sm);
+    max-inline-size: 42ch;
+  }
+
+  h1,
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+
+  h1,
+  h2 {
+    max-inline-size: 14ch;
     font-size: var(--text-xl);
     line-height: var(--leading-tight);
   }
 
-  section[data-set-story] [data-device-frame] {
-    display: grid;
-    place-items: start center;
-    grid-column: 1;
-    inline-size: calc(100% + 2 * var(--section-gutter));
-    aspect-ratio: 4 / 5;
-    margin-inline: calc(-1 * var(--section-gutter));
-    overflow: clip;
+  h3 {
+    font-size: var(--text-lg);
+    line-height: var(--leading-tight);
   }
 
-  section[data-set-story] [data-device-frame] picture {
-    display: block;
-    inline-size: min(86%, 26em);
-    padding: var(--space-sm);
-    background: var(--surface-2);
-    border-radius: var(--radius);
-  }
-
-  section[data-set-story] [data-device-frame] img {
-    inline-size: 100%;
-    max-inline-size: none;
-    block-size: auto;
-    border-radius: var(--radius);
-  }
-
-  section[data-watch-story] article > div {
-    max-inline-size: 38ch;
-  }
-
-  section[data-watch-story] img {
-    inline-size: min(100%, 13em);
-    max-inline-size: 13em;
-    justify-self: center;
-    object-fit: contain;
-  }
-
-  section[data-watch-story] p[data-note] {
-    color: var(--on-brand);
+  p[data-note] {
     font-size: var(--text-sm);
   }
 
+  picture {
+    display: grid;
+    justify-items: center;
+  }
+
+  /* Apple's product image, always whole. The frame is never cropped or covered. */
+  img {
+    inline-size: auto;
+    max-inline-size: 100%;
+    block-size: auto;
+    max-block-size: 38em;
+  }
+
   section[data-close] article {
-    max-inline-size: 60ch;
     justify-items: center;
     text-align: center;
   }
 
   section[data-close] h2 {
-    font-size: var(--text-xl);
-    line-height: var(--leading-tight);
-  }
-
-  section[data-close] {
-    background: var(--brand);
-    color: var(--on-brand);
-  }
-
-  section[data-highlights] {
-    display: grid;
-    gap: var(--space-lg);
     max-inline-size: none;
-    margin-inline: auto;
-    padding: var(--space-xl) var(--space-lg);
-  }
-
-  section[data-highlights] > h2 {
-    inline-size: 100%;
-    max-inline-size: var(--site-width);
-    margin-inline: auto;
-    font-size: var(--text-xl);
-    line-height: var(--leading-tight);
   }
 
   div[data-bento] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "machine"
-      "movement"
-      "recovery"
-      "food"
-      "pain"
-      "focus"
-      "health"
-      "equipment";
     gap: var(--space-md);
-    inline-size: 100%;
-    max-inline-size: var(--site-width);
-    margin-inline: auto;
   }
 
   div[data-bento] > article {
-    --card-padding: var(--space-lg);
-
-    display: grid;
-    align-content: stretch;
-    gap: var(--space-md);
-    max-inline-size: none;
-    margin: 0;
-    padding: var(--card-padding);
+    box-sizing: border-box;
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    padding: var(--space-lg);
     background: var(--surface);
     border-radius: var(--radius);
-    overflow: clip;
-  }
-
-  div[data-bento] > article {
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-
-  div[data-bento] > article[data-machine] {
-    grid-area: machine;
-  }
-
-  div[data-bento] > article[data-movement] {
-    grid-area: movement;
-  }
-
-  div[data-bento] > article[data-recovery] {
-    grid-area: recovery;
-  }
-
-  div[data-bento] > article[data-food] {
-    grid-area: food;
-  }
-
-  div[data-bento] > article[data-pain] {
-    grid-area: pain;
-  }
-
-  div[data-bento] > article[data-focus] {
-    grid-area: focus;
-  }
-
-  div[data-bento] > article[data-equipment] {
-    grid-area: equipment;
-  }
-
-  div[data-bento] > article[data-health] {
-    grid-area: health;
-  }
-
-  div[data-bento] h3 {
-    max-inline-size: 22ch;
-    font-size: var(--text-lg);
-    line-height: var(--leading-tight);
   }
 
   div[data-bento] picture {
-    display: block;
-    grid-column: 1 / -1;
     align-self: end;
-    inline-size: calc(100% + 2 * var(--card-padding));
-    aspect-ratio: 4 / 3;
-    margin-inline: calc(-1 * var(--card-padding));
-    margin-block-end: calc(-1 * var(--card-padding));
-    overflow: clip;
   }
 
-  div[data-bento] picture img {
-    inline-size: 100%;
-    block-size: 100%;
-    max-inline-size: none;
-    max-block-size: none;
-    object-fit: cover;
-    object-position: center 48%;
-  }
-
-  div[data-bento] > article[data-machine] picture,
-  div[data-bento] > article[data-movement] picture,
-  div[data-bento] > article[data-pain] picture,
-  div[data-bento] > article[data-equipment] picture {
-    aspect-ratio: 1;
-  }
-
-  div[data-bento] > article[data-focus] picture {
-    aspect-ratio: 4 / 3;
-  }
-
-  div[data-bento] > article[data-health] picture {
-    aspect-ratio: 4 / 3;
-  }
-
-  div[data-bento] > article[data-movement] picture {
-    aspect-ratio: 1;
-  }
-
-  div[data-bento] > article[data-movement] picture img {
-    object-fit: contain;
+  div[data-bento] img {
+    max-block-size: 32em;
   }
 
   @media (min-width: 50em) {
-    section[data-hero] article {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-
-    section[data-hero] article > div {
-      grid-column: 1;
-    }
-
-    section[data-hero] picture {
-      grid-column: 2;
-      aspect-ratio: 4 / 5;
-    }
-
-    section[data-feature-story] article {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    }
-
-    section[data-set-story] [data-device-frame] {
-      grid-column: 2;
-      inline-size: calc(100% + var(--section-gutter));
-      margin-inline-end: calc(-1 * var(--section-gutter));
-      margin-inline-start: 0;
-    }
-
-    section[data-watch-story] img {
-      justify-self: end;
+    section[data-hero] article,
+    section[data-story] article {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     div[data-bento] {
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-areas:
-        "machine movement"
-        "machine recovery"
-        "food food"
-        "pain focus"
-        "health equipment";
     }
+  }
 
-    div[data-bento] > article[data-food] picture {
-      aspect-ratio: 3 / 2;
+  @media (min-width: 50em) and (max-width: 74.99em) {
+    div[data-bento] > article:is(:first-child, :last-child) {
+      grid-column: span 2;
+      grid-template: auto / repeat(2, minmax(0, 1fr));
+      align-items: center;
     }
   }
 
   @media (min-width: 75em) {
     div[data-bento] {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      grid-template-areas:
-        "machine movement recovery"
-        "machine food food"
-        "pain focus health"
-        "equipment equipment health";
     }
 
-    div[data-bento] > article[data-food] picture {
-      aspect-ratio: 4 / 3;
+    div[data-bento] > article:nth-child(4) {
+      grid-column: span 2;
+      grid-template: auto / repeat(2, minmax(0, 1fr));
+      align-items: center;
     }
   }
 }
