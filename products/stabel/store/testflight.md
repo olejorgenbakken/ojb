@@ -23,7 +23,7 @@ Account Holder has to request access there.
 
 ## 3. Give the key to GitHub
 
-Add three secrets at <https://github.com/olejorgenbakken/ole-jorgen/settings/secrets/actions/new>:
+Add three secrets at <https://github.com/olejorgenbakken/ojb/settings/secrets/actions/new>:
 
 | Name            | Value                                                            |
 | --------------- | ---------------------------------------------------------------- |
@@ -37,7 +37,7 @@ key is revoked on the page in step 2.
 
 ## 4. Register the identifiers
 
-At <https://github.com/olejorgenbakken/ole-jorgen/actions/workflows/stabel.yml>, choose Run workflow
+At <https://github.com/olejorgenbakken/ojb/actions/workflows/stabel.yml>, choose Run workflow
 and `setup`. It tries the key, and registers each identifier in the Xcode project with what it needs,
 such as HealthKit. It then stops and asks for the app record, which is the next step. What it says is
 in the log of the run.
@@ -74,7 +74,7 @@ Run `setup` again. It says "Ready for the first upload" when nothing is missing.
 
 ## 6. Upload a build
 
-At <https://github.com/olejorgenbakken/ole-jorgen/actions/workflows/stabel.yml>, choose Run workflow
+At <https://github.com/olejorgenbakken/ojb/actions/workflows/stabel.yml>, choose Run workflow
 and `testflight`. Apple needs some minutes after it is done before the build can be installed.
 
 ## 7. Install it
