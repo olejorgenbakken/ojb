@@ -278,14 +278,15 @@ struct Today: View {
   @State private var log = false
   @State private var adding: AddFood.Start?
   @State private var choosing = false
+  @State private var path = NavigationPath()
   var body: some View {
-    NavigationStack {
+    NavigationStack(path: $path) {
       List {
         if let problem = store.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
         if let workout = store.workout {
-          UpNext(workout: workout)
+          UpNext(workout: workout) { path.append(Place.exercise($0)) }
         }
         if Shown.food.isOn, kitchen.isOpen, kitchen.diary.plan == nil, !isFoodLater {
           Section {
@@ -479,79 +480,65 @@ struct DaySoFar: View {
 /// The session to do now, with everything decided.
 struct UpNext: View {
   var workout: Workout
+  var open: (Exercise) -> Void
   @Environment(Model.self) private var model
   private let store = Store.shared
   @State private var choosing = false
   @Environment(\.dynamicTypeSize) private var size
   @State private var placing = false
   @State private var missing: [(from: Exercise, to: Exercise)] = []
-  @State private var all = false
-  private var shown: Int { size.isAccessibilitySize ? 2 : 4 }
+  private var hasLegs: Bool { workout.groups.first.map(Muscle.legs.contains) ?? false }
   var body: some View {
     Section {
-      let rested = workout.rested(store.log)
-      let percent = "\(Int((rested * 100).rounded())) %".whole
-      VStack(alignment: .leading, spacing: 8) {
-        Text(workout.name).font(.sans(30, .title, bold: true)).fixedSize(
-          horizontal: false, vertical: true)
-        Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(6)
-          .foregroundStyle(.secondary)
-        if workout.isEasy {
-          Label("Easy week", systemImage: "leaf.fill").labelIconToTitleSpacing(6)
-            .foregroundStyle(.secondary)
-        }
-        if rested <= 0.8, !store.log.isNew {
-          Label {
-            Text("\(workout.groups.first ?? "Chest") \(percent) rested")
-          } icon: {
-            Image(systemName: "exclamationmark.circle.fill")
-              .foregroundStyle(.black, Color.near)
-          }.labelIconToTitleSpacing(6)
+      let hero =
+        size.isAccessibilitySize
+        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+        : AnyLayout(HStackLayout(spacing: 8))
+      hero {
+        VStack(alignment: .leading, spacing: 8) {
+          Text(workout.name).font(.sans(30, .title, bold: true)).fixedSize(
+            horizontal: false, vertical: true)
+          Text("\(workout.minutes) min".whole).foregroundStyle(.secondary)
+          if workout.isEasy { Text("Easy week").foregroundStyle(.secondary) }
+          if store.log.isNew {
+            // Everything is rested the first time, so what the session rests on is said instead.
+            Button(store.log.aim.name, systemImage: store.log.aim.goal.symbol) { choosing = true }
+              .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary)
+              .accessibilityLabel("Goal, \(store.log.aim.name)")
+              .sheet(isPresented: $choosing) { GoalPage() }
+          }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+        if Shown.body.isOn {
+          Stage(
+            workout.colours, turn: workout.seenFromBehind ? 2.75 : 0.45, above: hasLegs ? nil : 0
+          ).frame(width: 170, height: 200)
+            .background {
+              Logo().fill(.primary.opacity(0.08)).frame(width: 200, height: 200)
+                .accessibilityHidden(true)
+            }
+            .frame(maxWidth: size.isAccessibilitySize ? .infinity : nil)
         }
       }.listRowSeparator(.hidden)
-      let planned = all ? workout.entries : Array(workout.entries.prefix(shown))
-      ForEach(planned, id: \.lift.id) { entry in
-        if let exercise = Library.shared.byID[entry.lift.id] {
-          NavigationLink(value: Place.exercise(exercise)) {
-            Ends {
-              IconRow(spacing: 12) {
-                ExercisePicture(entry.lift, 48)
-                VStack(alignment: .leading, spacing: 1) {
-                  Text(entry.lift.name).fontWeight(.medium)
-                  Text(
-                    "\(entry.sets) \(entry.sets == 1 ? "set" : "sets")"
-                      + (entry.start.isFirst ? ", finds weights" : "")
-                  ).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-                }
-              }
-            } end: {
-              VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
-                Text(entry.lift.text(kg: entry.start.kg, reps: entry.start.reps).whole)
-                  .monospacedDigit()
-                if entry.start.gain > 0 {
-                  Text("+\(entry.lift.weight(entry.start.gain))".whole).monospacedDigit()
-                    .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-                }
-              }
-            }
-          }.listRowSeparator(.hidden)
-        }
-      }
-      if !all, workout.entries.count > shown {
-        Button {
-          withAnimation { all = true }
-        } label: {
-          Label("\(workout.entries.count - shown) more", systemImage: "chevron.down")
-            .frame(minHeight: 44)
-        }.buttonStyle(.plain).listRowSeparator(.hidden)
-      }
-      if store.log.isNew {
-        // Everything is rested the first time, so what the session rests on is said instead.
-        GoalRow { choosing = true }.listRowSeparator(.hidden)
-          .sheet(isPresented: $choosing) { GoalPage() }
-      }
+        .listRowInsets(.vertical, size.isAccessibilitySize || !Shown.body.isOn ? 16 : 0)
       if workout.entries.isEmpty {
         Text("Nothing can be trained without pain now.").foregroundStyle(.secondary)
+      } else {
+        LazyVGrid(
+          columns: Array(
+            repeating: GridItem(spacing: 8, alignment: .top),
+            count: size.isAccessibilitySize ? 1 : 3), spacing: 8
+        ) {
+          ForEach(workout.entries, id: \.lift.id) { entry in
+            if let exercise = Library.shared.byID[entry.lift.id] {
+              // Links in the same row share a tap, so a button opens the page.
+              Button {
+                open(exercise)
+              } label: {
+                Planned(lift: entry.lift, sets: entry.sets, start: entry.start)
+              }.buttonStyle(.plain)
+            }
+          }
+        }.listRowSeparator(.hidden)
       }
       let actions =
         size.isAccessibilitySize
@@ -611,6 +598,65 @@ struct UpNext: View {
       } header: {
         Head(store.log.spot.kind.symbol, "Not at \(store.log.spot.name)")
       }
+    }
+  }
+}
+
+/// An exercise in the grid of the next session. The picture says which it is, and VoiceOver says
+/// the name.
+private struct Planned: View {
+  var lift: Lift, sets: Int, start: Workout.Start
+  @Environment(\.dynamicTypeSize) private var size
+  var body: some View {
+    let hasWeight = start.kg > 0 && lift.way != .stretch
+    let load = lift.text(kg: start.kg, reps: start.reps)
+    let count = "\(sets) \(sets == 1 ? "set" : "sets")"
+    let first = Text((hasWeight ? lift.weight(start.kg) : load).whole).fontWeight(.semibold)
+    let second = Text((hasWeight ? "\(sets) × \(start.reps)" : count).whole)
+    Group {
+      if size.isAccessibilitySize {
+        HStack(spacing: 12) {
+          ExercisePicture(lift, 88, isFilled: false)
+          VStack(alignment: .leading, spacing: 2) {
+            first
+            second.foregroundStyle(.secondary)
+          }
+        }.padding(8).frame(maxWidth: .infinity, alignment: .leading)
+      } else {
+        VStack(spacing: -22) {
+          GeometryReader { ExercisePicture(lift, $0.size.width, isFilled: false) }
+            .aspectRatio(1, contentMode: .fit)
+          // The same for all of them, so that the grid stays even.
+          let line =
+            size > .large
+            ? AnyLayout(VStackLayout(spacing: 0)) : AnyLayout(HStackLayout(spacing: 4))
+          line {
+            first
+            if size <= .large { Spacer(minLength: 0) }
+            second
+          }.lineLimit(1).minimumScaleFactor(0.75).frame(maxWidth: .infinity)
+            .foregroundStyle(Color.onBrand).padding(.horizontal, 8).padding(.top, 22)
+            .padding(.bottom, 8).background(Color.brand, in: Slab())
+        }
+      }
+    }.font(.sans(13, .caption)).monospacedDigit()
+      .background(.primary.opacity(0.07)).clipShape(.rect(cornerRadius: 20))
+      .overlay { RoundedRectangle(cornerRadius: 20).strokeBorder(Color.brand, lineWidth: 2) }
+      .contentShape(.rect).accessibilityElement(children: .ignore)
+      .accessibilityLabel(lift.name).accessibilityValue("\(count), \(load)")
+  }
+}
+
+/// A plate with the slope of the ones in the logo.
+nonisolated private struct Slab: Shape {
+  func path(in rect: CGRect) -> Path {
+    Path {
+      $0.addLines([
+        CGPoint(x: rect.minX, y: rect.minY + rect.width * 0.2),
+        CGPoint(x: rect.maxX, y: rect.minY), CGPoint(x: rect.maxX, y: rect.maxY),
+        CGPoint(x: rect.minX, y: rect.maxY),
+      ])
+      $0.closeSubpath()
     }
   }
 }
