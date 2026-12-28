@@ -1,0 +1,103 @@
+# Kart game design
+
+Status: draft, waiting for the repo owner's approval. No name is chosen. Nothing is built.
+
+Lines marked **Proposed** come from Claude and are not approved. The rest is what the repo owner said.
+
+## Intent
+
+A roguelike kart racer with platforming, for short waits such as a bus ride. The kart is damaged,
+repaired and rebuilt during a run, and that is what sets the game apart.
+
+## Goals
+
+- Runs on iOS, macOS and tvOS, on the newest Metal.
+- Played in portrait on the phone.
+- Saves automatically between tracks.
+- Everything on the kart can be upgraded.
+- The feeling of Balatro in some of it, without being a copy.
+- Takes from Jak and Daxter, Sly Cooper, and Ratchet & Clank, which the repo owner loves.
+
+## Not goals
+
+- Other karts to race against. The opponent is the track and something that chases.
+- **Proposed:** multiplayer, an open world, and a track editor.
+- **Proposed:** cards, poker terms or an old-screen effect, which would read as a Balatro copy.
+
+## A run
+
+**Proposed**, except that damage carries over and a chaser is the threat.
+
+1. Pick a route on a map of 8 to 10 tracks.
+2. Drive a track of 45 to 60 seconds, with jumps, ledges, gaps and shortcuts.
+3. In the workshop, repair a part, swap it, or build on the damage.
+4. Repeat. The chaser is faster on each track. A whole run takes about 10 minutes.
+
+When the chaser catches the kart, it tears off a part and the kart gets a short lead. The run ends
+when there is nothing left to tear off.
+
+## The kart
+
+**Proposed.** Wheels, engine, springs, frame, horn and driver each have a level and may have one
+trait. Every part is visible on the kart. Losing one has a cost and a benefit: without a wheel the
+kart turns worse, but is lighter and jumps higher.
+
+Traits break rules and strengthen each other. Two examples:
+
+- **Loose nut:** each part lost gives speed for the rest of the track.
+- **Three-wheeler:** with exactly three wheels, every jump counts double.
+
+## Controls
+
+**Proposed.** The kart accelerates by itself.
+
+| Device   | Steer               | Jump              |
+| -------- | ------------------- | ----------------- |
+| Phone    | Drag with one thumb | Lift the thumb    |
+| Mac      | Arrow keys          | Space             |
+| Apple TV | Swipe on the remote | Click             |
+| Gamepad  | Left stick          | The bottom button |
+
+Mac and TV show the same track in landscape, with the kart and its parts beside it.
+
+## What to take from the games
+
+**Proposed.** Feeling, never characters, names or looks.
+
+- **Ratchet & Clank:** screws burst out of what is smashed and are pulled into the kart. Parts
+  improve with use.
+- **Jak and Daxter:** movement without stops, and a world with personality.
+- **Sly Cooper:** the rhythm of landing jumps cleanly, and a chaser with a villain's charm.
+- **All three:** clear silhouettes, exaggerated movement, and humour in the workshop.
+
+## Saving
+
+Saved between tracks. **Proposed:** also saved in the middle of a track when the app is left, and
+resumed after a short countdown. iCloud carries a run to another device.
+
+## Approaches
+
+1. **A small engine of our own in Swift and Metal 4. Chosen by the repo owner.** Full control of feel
+   and style, and exact saving. More work before it looks good, and we make our own tools.
+2. **RealityKit with Metal effects.** Models, light and particles from Apple. Harder to give its own
+   style.
+3. **Godot or Unity.** The best tools for tracks, but no longer a Metal project.
+
+**Proposed** structure: rules and driving are plain Swift with a fixed time step and a seed, apart
+from the graphics. That makes exact saving possible, and tests can run without a Mac. Metal 4 needs
+roughly an M1, an iPhone 12 or an Apple TV 4K from 2022.
+
+## First step
+
+**Proposed.** A throwaway on the Mac: grey blocks, one track, steering, jumping and a chaser. It
+answers one question: is driving fun for five minutes with no upgrades? If not, the driving is
+changed before anything else is built.
+
+## Open
+
+- The name.
+- What the chaser is.
+- The look. The `taste` skill sets greyscale, little motion and no illustrations, which does not fit
+  this game. It needs an exception from the repo owner before the graphics are made.
+- What is kept between runs, if anything.
+- Price, and how it is sold.
