@@ -53,7 +53,8 @@ As of 28 December 2026. Remove a line when it is done.
 
 - **Live Activity, margins:** `widgets/WorkoutLive.swift` sets none on the Lock Screen. Apple advises
   14 points. See it on screen first.
-- **Privacy:** publish the changed `store/privacy.md` on the website and include it in the next build.
+- **Privacy:** include the changed `store/privacy.md` in the next build and check that the website,
+  which deploys from `main`, shows the same text.
 - **App Store pictures:** there are none for iPhone or Apple Watch.
 - **Release check:** run `release.sh check` on the final `main`. It said Ready at 4322d5b.
 
