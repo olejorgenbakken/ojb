@@ -40,6 +40,7 @@ been verified on physical devices.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
+The Add Food shortcut opens food search; the amount is reviewed before logging.
 
 ## Run it
 

@@ -81,6 +81,7 @@ Larger Text on iPhone waits for the week page and the strength chart with a move
 > camera is used for nothing else. The product comes from Open Food Facts and is shown before it is
 > logged. Food can also be found by name with Add food. The watch app shows what is
 > eaten today, or what is left with a food plan. iPhone sends it, and nothing is logged there.
+> The Add Food shortcut opens food search and requires the amount to be confirmed before logging.
 >
 > Food plan: it is only for those who are 18 or older. It gives no plan for losing weight close to
 > underweight, and never less energy than the body uses at rest and in training. Before the first

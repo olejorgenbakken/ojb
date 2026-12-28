@@ -210,7 +210,8 @@ He was asked about these and approved them:
   starts at 04:00, midday at 10:00 and evening at 16:00. Apple Health receives 08:00, 12:00 or
   18:00 respectively, or the current time if earlier; unknown uses 12:00 or the current time if
   earlier. The food name in Health stays unchanged.
-- Siri and Shortcuts and a neutral iPhone widget can open food entry. Training days show food and
+- Siri and Shortcuts open food search. Amounts are reviewed and confirmed before logging, including
+  when a result is swiped. A neutral iPhone widget can open food entry. Training days show food and
   training together.
 
 Provisional, chosen while he was away and not confirmed by him:
