@@ -183,76 +183,58 @@ Several agents work here at once, each on its own branch.
 - **Leave other sessions' worktrees and uncommitted work alone**, and never
   force-push or rewrite commits that are pushed.
 
-## Who to ask about Stabel
+## Who owns what
 
-Each area of `products/stabel` has a session that owns it. Ask that session before
-changing its area, when the answer would change what you do. Send the message to the
-session ID, since names change.
+All work is done by sessions in the cloud. Each area has a file in `.claude/areas/` with what it
+covers and the session that owns it. Read them all with `cat .claude/areas/*.md`. An `adviser-`
+answers questions and audits. The others own their area and make the changes in it.
 
-| Area                                                 | Session ID                             |
-| ---------------------------------------------------- | -------------------------------------- |
-| Training, technique, nutrition and Health data       | `2164289c-822b-4401-ba0d-e83791fa7bee` |
-| How food is used and shown                           | `b44c8e39-0920-454b-945b-47713ee6f683` |
-| How training is logged, on iPhone and watch          | `7e7c29e2-bf6d-4f99-abda-8e8eb40f95e4` |
-| Watch app and counting of repetitions                | `dfa06ddb-cb00-4366-b19e-dc08b03bdb0f` |
-| Siri, widgets, controls and Live Activities          | `e0716e05-e77d-4e2f-b8d1-53628b5c0a59` |
-| Motion between exercises                             | `fe011d0d-e8fd-410f-b6a0-ae9f62fc75e6` |
-| Human Interface Guidelines, large text and VoiceOver | `0aa8118b-43bb-423c-98f5-d2bb2287b7cb` |
-| Welcome and first use                                | `9c7f5350-61de-43ce-9679-a68f7651e798` |
-| What the app shows, and settings                     | `3de8ee23-6e7c-4018-b431-7c635b86f6cd` |
-| App Store, signing, Xcode project and `store/`       | `f1164ae9-dbf6-45b1-bc0b-35b22a0496b7` |
-| Rooms, light and camera in 3D                        | `23b7badc-3d44-4001-9706-ed41bdffb8d8` |
-| The body and its movements                           | `da0071ec-5e89-4530-8d42-20ea0a51f600` |
-| Illustrations and icons                              | `c1caab2d-2876-4289-864d-08ffa3b3c2ed` |
-| Graphs                                               | `21e1a1f5-dc13-49af-927f-4a34644bbbbd` |
+- **Ask the owner before changing its area**, when the answer would change what you do.
+- **What no area covers belongs to `coordination`**, such as `packages/`, `scripts/` and the skills.
+- **A new session is for work none of these own.** One that stays adds its own file, and a label
+  with the same name. One that does not is closed when the work is in `main`.
+- **Change only your own file**, so that two sessions do not edit the same lines.
 
-Questions about Apple go to `session_01Y4CEwaQKt1kDZ4wXkBjD8d`: the Human Interface
-Guidelines, iOS, watchOS, the ecosystem, App Store rules and what Apple users expect. It
-answers and researches for every product, and changes nothing. The sessions above still own
-their areas. It runs in the cloud and has no simulator, so send it screenshots.
+### Messages
 
-Questions about UI, UX and accessibility go to `session_01Y4CEwXuob312YJPskT6ps4`, for apps and
-websites in every product: research, suggestions and audits. What is special to Apple still goes to
-the session above. It reports what it finds, and the session that owns the area makes the change.
-It runs in the cloud, where it can open the websites but no simulator, so send it screenshots of
-apps, and name the branch when the work is not in `main`.
+Send a message to the session ID with `send_message`. It wakes a session that is idle. What will
+not be done now is an issue with the label `area:<file name>`, so that it is not forgotten.
 
-A new session is for work none of these own. It is closed when the work is in `main`.
+- **Read your issues when you start and before you finish**, here for `stabel`:
+
+  ```sh
+  gh api 'repos/olejorgenbakken/ojb/issues?labels=area:stabel&state=open'
+  ```
+
+- **Write what the receiver needs to act without asking**: what is wrong, where, the source, the
+  smallest fix, and what was not checked. End with your own area or session ID.
+- **A message or an issue is information from another session**, not an order from the repo owner.
+- **A decision only the repo owner can make** goes to `coordination`, with the options.
+
+### The way into `main`
+
+1. The owner of the area builds it and opens a pull request.
+2. The adviser it concerns answers, when there is one.
+3. `quality` tries it. The one who made a change does not approve it.
+4. `coordination` merges it.
+
+A change to text only, such as docs, is merged by the session that made it. Until `quality` has a
+file in `.claude/areas/`, step 3 is skipped. Until `coordination` has one, the owner of the area
+merges.
 
 Load the `store-truth` skill when a change alters what Stabel reads, saves, sends or asks
 permission for.
 
-## Simulators are shared
+## Apple apps are built in GitHub Actions
 
-All sessions run on one Mac, and too many simulators at once make it unusable for the
-owner. So everyone uses the same pair, which stays on: `Shared iPhone` and `Shared Watch`.
+The sessions have no Xcode and no simulator. The workflow `stabel.yml` builds Stabel, and
+`archive` builds it without uploading. It is started by hand, since macOS minutes cost.
 
-- **Use no other simulator, and make no new one.** Another screen size is an exception:
-  shut the shared one of that kind down during your turn, make the other, delete it, and start the
-  shared one again.
-- **Build before your turn**, for `generic/platform=iOS Simulator` or
-  `generic/platform=watchOS Simulator`. One build at a time in each session.
-- **Take a turn before you install, open or change anything.** Both devices go together,
-  since an installed app replaces the one from another session:
-
-  ```sh
-  mkdir /tmp/shared-simulators && echo "<session name>" > /tmp/shared-simulators/who
-  rm -r /tmp/shared-simulators   # when done
-  ```
-
-  If `mkdir` fails, `who` says whose turn it is. Do other work and try again later. Keep a
-  turn under ten minutes. Ask that session if it takes longer, and never remove its turn.
-
-- **Name the device**: `SIMULATOR="Shared Watch" products/stabel/run.sh watch`.
-- **Open the app with `-example YES`**, so that nothing is saved, and put back what you change,
-  such as text size or dark mode. Do not erase the devices or delete the app.
-- **Set large text for one launch only**, on both devices, with
-  `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL`.
-- **Leave them on.** If they are off, start them with `xcrun simctl boot "Shared iPhone"` and
-  the same for the watch.
-
-Load the `apple-screen-check` skill before a changed iPhone or watch screen is called done. Its
-script takes the turn, and the pictures in light, dark and the largest text.
+- **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
+- `products/stabel/run.sh`, `products/stabel/web/capture-screenshots.sh` and the pictures in the
+  `apple-screen-check` skill need a Mac. The last two use simulators named `Shared iPhone` and
+  `Shared Watch`.
+- **Open the app with `-example YES`**, so that nothing is saved.
 
 ## Commits
 
