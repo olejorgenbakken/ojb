@@ -70,6 +70,49 @@ reads its licence first. Backrow is free, without income.
 - **Last.fm's API** forbids training of AI, lasting copies and more than 50 MB (search)
 - **Numbers from TMDB** are used once to find the one at Trakt, and are not saved
 
+## Backrow: the file of connections
+
+A file made by us from open data, fetched by the app and matched on the device, so that nobody is told which
+titles a person has. Decided by `coordination` on 2026-12-28. The first file has only the three below, which
+are all CC0. Whoever builds it reads the licence page of each source first.
+
+- **Must:** nothing is required. Name them anyway: "Made from Wikidata, MusicBrainz and Discogs"
+- **Another licence:** a source that is not CC0 gets a file of its own, and is joined with the others only on the
+  device. Nothing in the CC0 file is filled in or corrected from it (reading)
+- **People:** only names and public roles in published works. Not what Wikidata says about faith, health,
+  sexuality or politics. The file is made again each month, so that what a source removes is removed here too
+- **IMDb's numbers:** can be used as keys when they come from Wikidata or MusicBrainz. IMDb's own files cannot.
+  Reading: a number is a fact, and no text from IMDb was found that says so
+- **The host** of the file sees the internet address of the device, which the privacy page says
+
+### MusicBrainz, core data
+
+Can be used. Search, 2026-12-28: <https://musicbrainz.org/doc/MusicBrainz_Database> and
+<https://musicbrainz.org/doc/MusicBrainz_API/Rate_Limiting>
+
+- **Gives:** artists, albums, recordings, who did what, and links to films and series at IMDb
+- **Licence:** CC0 for `mbdump.tar.bz2`. Tags with genres, ratings, annotations and `mbdump-derived` are
+  CC BY-NC-SA 3.0, so they stay out. That the links between things (the tables `l_*`) are in `mbdump` is to be
+  checked when the file is built
+- **Lookup from the device:** one request a second for each internet address, and a `User-Agent` with a contact
+  address. Another sentence can be read as one a second for the whole app
+- **Privacy:** its logs keep the address for 7 days, with what was asked for
+
+### Discogs, monthly files
+
+Can be used, for the catalogue only. Search, 2026-12-28: <https://www.discogs.com/developers>
+
+- **Gives:** who played on, sang on and produced a record
+- **Licence:** CC0 for the monthly files
+- **Restricted, by others' summaries:** pictures, data about users, and the marketplace with its prices. They
+  stay out, and so do the notes
+- **The API is not used.** Sign-in needs a secret, and its terms are not read
+
+### Wikidata
+
+The entry is under games below. For the file it is taken from the full copies, and not by asking one title at
+a time. The present query service is reported to close in June 2027 (search), so the app does not use it.
+
 ## Backrow: film and series
 
 ### Trakt
@@ -182,7 +225,7 @@ and <https://api-docs.retroachievements.org/>
 Can be used. Search, 2026-12-28: <https://www.wikidata.org/wiki/Wikidata:Licensing> and
 <https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits>
 
-- **Gives:** titles, years, platforms and makers of games
+- **Gives:** titles, years, makers, cast, composers and platforms, for films, series, games and music
 - **Licence:** CC0, so there are no duties and it may be stored. Naming it is appreciated
 - **Must:** send a `User-Agent` that says which app it is, with a contact address. Wait when it answers
   429
@@ -284,8 +327,6 @@ All read by `adviser-security` on 2026-12-28.
   <https://developers.google.com/youtube/terms/developer-policies>
 - **Hardcover:** not settled. Sign-in works without a server, but an app must "Never ask a user to paste a
   PAT". Its policies are not read. <https://docs.hardcover.app/api/getting-started>
-- **Discogs:** not settled. Sign-in needs a secret. Its terms are not read.
-  <https://www.discogs.com/developers>
 
 ## Stabel
 
