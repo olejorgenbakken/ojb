@@ -92,8 +92,8 @@ describe("a brand can be read", () => {
     for (const mode of MODES) {
       assert.deepEqual(toRgb8(resolve(BACKROW_PALETTE[0], mode)), {
         r: 255,
-        g: 138,
-        b: 107,
+        g: 121,
+        b: 85,
       });
     }
   });

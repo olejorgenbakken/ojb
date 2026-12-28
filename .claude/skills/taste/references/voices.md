@@ -81,7 +81,7 @@ changes, and a 420ms overshoot for a correct answer.
 **`stabel`** — Stabel, the app for building muscle, everywhere it is seen: iPhone,
 watch, icon, website and App Store. See the next section.
 
-**`backrow`** — `soft` with coral, `#FF8A6B`, stated. Coral is a fill, the same in light
+**`backrow`** — `soft` with coral, `#FF7955`, stated, and final when it is checked on a real screen. Coral is a fill, the same in light
 and dark, with near black on it. `--brand-text` is the text colour, day and night, stated:
 coral that can be read is too close to the red of `--danger`. The app reads it as `Color("backrow/brand", bundle: .tokens)`.
 

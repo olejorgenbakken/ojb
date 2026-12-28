@@ -16,7 +16,7 @@
 @layer tokens {
   :root {
     /* Coral, the same in both modes. A fill, never text. */
-    --brand: light-dark(oklch(0.755 0.149 35.7), oklch(0.755 0.149 35.7));
+    --brand: light-dark(oklch(0.727 0.171 36), oklch(0.727 0.171 36));
     /* What stands on --brand. */
     --on-brand: light-dark(oklch(0.18 0 0), oklch(0.18 0 0));
     /* The text colour, since coral that can be read by night is almost the red of --danger. */

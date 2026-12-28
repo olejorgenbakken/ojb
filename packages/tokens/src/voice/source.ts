@@ -69,15 +69,15 @@ export const STILL: Motion = { duration: "0s", easing: "linear" };
 
 /**
  * What only Backrow has: its coral, and what is read on it and beside it. The
- * greys are the shared ones. Coral is 2.3:1 on white, so it is a fill and never
+ * greys are the shared ones. Coral is 2.6:1 on white, so it is a fill and never
  * text, and white never stands on it.
  */
 export const BACKROW_PALETTE = [
   {
     kind: "literal",
     name: "brand",
-    light: { l: 0.755, c: 0.149, h: 35.7 },
-    dark: { l: 0.755, c: 0.149, h: 35.7 },
+    light: { l: 0.727, c: 0.171, h: 36 },
+    dark: { l: 0.727, c: 0.171, h: 36 },
     note: "Coral, the same in both modes. A fill, never text.",
   },
   {

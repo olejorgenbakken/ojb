@@ -3,7 +3,7 @@
 There is no palette. There is a lightness axis, and the colours of a brand.
 
 **Colour can always be used where the brand makes it make sense.** Stated on
-2026-12-28. Stabel has its colours in `stabel.md`, and Backrow has coral, `#FF8A6B`,
+2026-12-28. Stabel has its colours in `stabel.md`, and Backrow has coral, `#FF7955`,
 which is a fill and never text.
 A brand's colours are tokens in a voice, never written by hand in an app. What
 follows is for a product without a brand.
