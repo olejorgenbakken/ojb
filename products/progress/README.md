@@ -3,9 +3,24 @@
 Training and food for iPhone and Apple Watch.
 
 Training works: the app plans the session, chooses the weights, and keeps what is
-logged in a file on the device. Phone and watch each have their own until they are
-joined through Supabase. Training on the watch saves each session in Health as a workout.
+logged in a file on the device. Training history, equipment and places are sent between
+the phone and watch through WatchConnectivity, without a server or account. Training
+on the watch saves each session in Health as a workout.
 Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
+
+Equipment keeps the unit and weight steps printed on it, separately for each place.
+Suggestions round down to an available step; entered weights keep their exact physical
+value and original unit. Machines, cables and Smith machines have separate histories.
+On iPhone, tap the pencil beside a set or open All logged sets to correct it. Finished
+sets are editable under Training, All sessions, then the exercise.
+Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
+
+Sync keeps independent sets from both devices. Conflicting revisions count once and
+use the lower strength for the next suggestion, but not for records or trends. Choose
+the correct version under All sessions after finishing. Different running sessions are
+kept separately. Local, unlogged weight and repetition edits are not mirrored. The last
+outgoing snapshot is retained across disconnection; Sync training retries it. Example
+data is never sent. Delivery has not been verified on a real paired iPhone and watch.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
@@ -33,7 +48,7 @@ the goal, `-minutes 45` sets its length, and `-filter YES` with the library open
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
 `-sets 5 -rest YES` with it shows the rest after five sets,
 `-end YES` scrolls to the bottom of the page on the phone and `-end 0.5` to the middle,
-`-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
+`-sun -10` the height of the sun, `-morning YES` that it is rising, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
 booted.
@@ -138,7 +153,7 @@ Training comes first, and food and recovery support it. They are never added up 
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/` and `moves/`. `body/pictures.sh` takes the ones `moves/` is missing,
   a small one of each movement for the lists. `body/film.sh` films them. `shared/Theatre.swift` is its light and camera, for the apps
-  and the pictures alike, and `shared/Space.swift` is the empty room of each place
+  and the pictures alike, and `shared/Space.swift` is the empty room and its light
 
 ## Release
 
