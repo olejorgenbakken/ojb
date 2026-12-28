@@ -1,5 +1,4 @@
 #if canImport(SwiftData)
-  import CryptoKit
   public import Foundation
   import SwiftData
 
@@ -24,7 +23,7 @@
         }
       return Store(
         modelContainer: try ModelContainer(
-          for: SavedWork.self, SavedFact.self, SavedSource.self, SavedKey.self,
+          for: SavedWork.self, SavedFact.self, SavedSource.self,
           configurations: configuration))
     }
 
@@ -88,15 +87,18 @@
           .compactMap { source in Service(rawValue: source.service).map { ($0, source.since) } })
     }
 
+    /// The services whose facts every device deletes.
+    func emptied() throws -> Set<Service> {
+      Set(
+        try modelContext.fetch(FetchDescriptor<SavedSource>()).filter(\.isEmptied)
+          .compactMap { Service(rawValue: $0.service) })
+    }
+
     /// Turns a service off. What it gave is kept or deleted, as the person chose.
     public func disconnect(_ service: Service, deleting: Bool, now: Date) throws {
       try change {
         let name = service.rawValue
-        for old in try modelContext.fetch(FetchDescriptor<SavedSource>()) where old.service == name
-        {
-          modelContext.delete(old)
-        }
-        modelContext.insert(SavedSource(service: name, since: now, isEmptied: deleting))
+        try turnOff(service, isEmptied: deleting, now: now)
         guard deleting else { return }
         var used: Set<Work.ID> = []
         for fact in try modelContext.fetch(FetchDescriptor<SavedFact>()) {
@@ -123,25 +125,25 @@
       }
     }
 
-    public func deleteEverything() throws {
+    /// Deletes everything, and turns every service off so that an answer on its way is not saved.
+    public func deleteEverything(now: Date) throws {
       try change {
         for row in try modelContext.fetch(FetchDescriptor<SavedWork>()) { modelContext.delete(row) }
         for row in try modelContext.fetch(FetchDescriptor<SavedFact>()) { modelContext.delete(row) }
-        for row in try modelContext.fetch(FetchDescriptor<SavedSource>()) {
-          modelContext.delete(row)
-        }
-        for row in try modelContext.fetch(FetchDescriptor<SavedKey>()) { modelContext.delete(row) }
+        for service in Service.allCases { try turnOff(service, isEmptied: true, now: now) }
       }
     }
 
-    /// What makes the names of records, with a key that is made the first time.
-    public func names() throws -> Names {
-      if let saved = try modelContext.fetch(FetchDescriptor<SavedKey>()).first {
-        return Names(key: saved.key)
+    private func turnOff(_ service: Service, isEmptied: Bool, now: Date) throws {
+      let sources = try modelContext.fetch(FetchDescriptor<SavedSource>())
+      guard let known = sources.first(where: { $0.service == service.rawValue }) else {
+        modelContext.insert(
+          SavedSource(service: service.rawValue, since: now, isEmptied: isEmptied))
+        return
       }
-      let key = SymmetricKey(size: .bits256).withUnsafeBytes { Data($0) }
-      try change { modelContext.insert(SavedKey(key: key)) }
-      return Names(key: key)
+      known.since = now
+      // Another device can have been away since the person chose to delete.
+      known.isEmptied = known.isEmptied || isEmptied
     }
 
     private func change(_ body: () throws -> Void) throws {
@@ -152,17 +154,6 @@
         modelContext.rollback()
         throw error
       }
-    }
-  }
-
-  /// Makes names that say nothing of what they are made from, and are the same on every device with
-  /// the same key.
-  public struct Names: Sendable {
-    let key: Data
-
-    public func hidden(_ text: String) -> String {
-      HMAC<SHA256>.authenticationCode(for: Data(text.utf8), using: SymmetricKey(data: key))
-        .map { String(format: "%02x", $0) }.joined()
     }
   }
 
@@ -209,12 +200,5 @@
       self.since = since
       self.isEmptied = isEmptied
     }
-  }
-
-  @Model
-  final class SavedKey {
-    var key: Data
-
-    init(key: Data) { self.key = key }
   }
 #endif

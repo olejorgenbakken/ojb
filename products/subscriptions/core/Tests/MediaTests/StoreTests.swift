@@ -76,21 +76,24 @@
       #expect(try await store.all().facts.count == 1)
     }
 
-    @Test func `the key for the names is made once, and goes with the rest`() async throws {
-      let names = try await store.names()
-      #expect(try await store.names().hidden("a") == names.hidden("a"))
-      #expect(names.hidden("a") != names.hidden("b"))
-      try await store.save([film], [fact("1", film)])
-      try await store.deleteEverything()
-      #expect(try await store.all().facts.isEmpty)
-      #expect(try await store.names().hidden("a") != names.hidden("a"))
+    @Test func `nothing comes back after everything is deleted`() async throws {
+      try await store.save([film], [fact("1", film), fact("2", film, .wanted, .person)])
+      try await store.deleteEverything(now: now)
+      await #expect(throws: Store.Failure.off(.trakt)) {
+        try await store.save([film], [fact("1", film)])
+      }
+      let all = try await store.all()
+      #expect(all.works.isEmpty && all.facts.isEmpty)
+      // Every service alike, so it does not tell which was used.
+      #expect(try await store.off().count == Service.allCases.count)
     }
 
-    @Test func `a name is made as the standard says`() {
-      // Test case 2 in RFC 4231.
-      #expect(
-        Names(key: Data("Jefe".utf8)).hidden("what do ya want for nothing?")
-          == "5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
+    @Test func `a choice to delete stands until the service is connected`() async throws {
+      try await store.disconnect(.trakt, deleting: true, now: now)
+      try await store.disconnect(.trakt, deleting: false, now: now)
+      #expect(try await store.emptied() == [.trakt])
+      try await store.connect(.trakt)
+      #expect(try await store.emptied().isEmpty)
     }
 
     @Test func `it is there after the app is started again`() async throws {
