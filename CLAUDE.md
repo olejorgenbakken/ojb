@@ -261,6 +261,9 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
 
 A change to text only, such as docs, is merged by the session that made it.
 
+**A change to advice on health, training or food waits for the answer from `adviser-nutrition`**, also when
+only text is changed.
+
 **A yes is for one commit.** A later one that changes more than text needs a new yes. Merging `main`
 into the branch does not, when there was no conflict.
 
