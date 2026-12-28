@@ -58,10 +58,19 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
   private func begin(_ workout: Workout) async {
     let measured = Set([HKQuantityType(.activeEnergyBurned)])
       .union(Shown.recovery.isOn ? [HKQuantityType(.heartRate)] : [])
-    cause = nil
-    do {
+    func ask() async throws {
       try await store.requestAuthorization(
         toShare: Set<HKSampleType>(measured).union([.workoutType()]), read: measured)
+    }
+    cause = nil
+    do {
+      // A start from the Action button cannot wait for the answer, since the question is not shown
+      // until the workout has started. Something new to ask about is then used from the next one.
+      if store.authorizationStatus(for: .workoutType()) == .sharingAuthorized {
+        Task { try? await ask() }
+      } else {
+        try await ask()
+      }
       guard store.authorizationStatus(for: .workoutType()) == .sharingAuthorized else {
         return logger.notice("Sleeps with the screen, since Health was not allowed")
       }
@@ -111,7 +120,10 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
     let builder = session.associatedWorkoutBuilder()
     let source = HKLiveWorkoutDataSource(
       healthStore: store, workoutConfiguration: session.workoutConfiguration)
-    if !Shown.recovery.isOn { source.disableCollection(for: HKQuantityType(.heartRate)) }
+    let pulse = HKQuantityType(.heartRate)
+    if !Shown.recovery.isOn || store.authorizationStatus(for: pulse) == .notDetermined {
+      source.disableCollection(for: pulse)
+    }
     builder.dataSource = source
     return builder
   }
