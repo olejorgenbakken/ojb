@@ -21,3 +21,15 @@ nonisolated extension Workout {
     return NextSet(set: "\(id) \(current.lift.id) \(done)", kg: target.kg, reps: target.reps)
   }
 }
+
+/// What the two devices have to agree on before a set is logged without looking at the other one.
+nonisolated struct Meeting: Codable, Sendable {
+  var log: Log, set: NextSet?
+}
+
+nonisolated extension Log {
+  /// Small enough for a message. The rest is sent as a file.
+  var latest: Log {
+    Log(workouts: Array(workouts.suffix(1)), active: active, closed: closed)
+  }
+}
