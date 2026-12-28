@@ -555,7 +555,7 @@ extension Move {
       lower: 1.6, lift: 2.2)
     m.more = [Side(turn: 1.5)]
     m.parts =
-      Room.high(11.8, top: 9.5, over: 8, slack: 5)
+      Room.high(11.8, top: 9.5, over: 8, slack: 5.97)
       + Room.rope(to: Room.above(9.5, 8), out: 0.8) + [
         Part(form: .box(V3(5, 0.25, 6.4)), at: V3(0, -8.1, -2))
       ]
