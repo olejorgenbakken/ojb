@@ -230,6 +230,10 @@ and run logs can be read by anyone.
 - **Nothing personal in any of them**: no address, phone number, crash log, or data from real use. Examples
   and tests use invented data.
 - **A security finding or advice about risk is a message**, not an issue.
+- **No workflow, on any branch, reads a key for a service before `adviser-security` has read the workflow
+  and `adviser-legal` has said yes to the source.** The repo owner keeps many keys in GitHub's secrets. Such
+  a run makes a file for everybody. The key is never in an app, in code, in a log or in a file that is kept,
+  and never fetches anybody's own data.
 
 ### Messages
 
