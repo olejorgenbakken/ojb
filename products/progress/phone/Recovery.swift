@@ -181,7 +181,7 @@ private struct Rested: View {
       } footer: {
         if Shown.poses.isOn, !figure.isUp {
           Text("Tap the body to see the muscles.").foregroundStyle(.secondary)
-         }
+        }
       }
     }
     Section {
