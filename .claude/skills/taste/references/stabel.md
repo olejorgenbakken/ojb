@@ -29,6 +29,9 @@ each one means. The icons are in `shared/Icons.swift`.
   accepts the changes himself.
 - **Exercises can be filtered by what he wants from them**, and swaps are chosen by the
   same knowledge. The models are calculated, and built on good published research.
+- **A source is cited only for what it says itself.** A figure we chose is called our own judgement, in
+  the code and wherever the app gives the reason. Decided by `coordination` on 2026-12-28, not stated by
+  him.
 - **It always shows the next step** towards the goal, and avoiding injury is one of
   the goals.
 - **A figure is calculated, never guessed by a language model.** A day without a log
@@ -162,6 +165,8 @@ Offered and not chosen: grey plates.
 
 The following were approved for logging on 2026-12-28 and are implemented.
 Delivery between real paired devices and VoiceOver on real devices remain unverified.
+
+- **A short wait of unknown length uses the system's own spinner**, such as looking up a barcode.
 
 - **A machine's weight unit is remembered for that machine at that place.** A gym can have both
   kg and lb machines. For an exercise, the last machine used at that place is proposed and can be

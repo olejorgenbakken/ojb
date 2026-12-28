@@ -3,8 +3,8 @@
 What decides when something is built, tested and deployed, how fast and how cheaply: `.github/`, the
 `vercel.json` files, and what is used of the free plans at GitHub, Vercel, Cloudflare and Supabase.
 The tests themselves, and whether a change is good enough, belong to `quality`, and merging to
-`coordination`. It changes no settings at a service without a yes from the repo owner, and starts no
-macOS run. It cannot read a bill or a budget. It also runs the daily crash job, `stabel-crashes.yml`, and owns its
+`coordination`. It changes no settings at a service without a yes from the repo owner, and starts
+`stabel.yml` only when asked. It cannot read a bill or a budget. It also runs the daily crash job, `stabel-crashes.yml`, and owns its
 script, `scripts/stabel-crashes.mjs`.
 
 Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
@@ -19,11 +19,15 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 | Token for Cloudflare     | Made on 2026-12-28 to last a year                  | `Websites` turns red, and the sites stay |
 | Xcode Cloud              | 25 hours a month. The repo owner is to turn it off | Checks named "OJBTokens" on `main`       |
 
-- **If the repo is made private again,** 12 dollars a month are free, and macOS is 0.062 a minute. Tell
-  `coordination` when half is used, and keep about 2 for two uploads of Stabel. Count the minutes of the
-  jobs in the API, each rounded up. The real number is higher, since that is only this repo.
+- **If the repo is made private again,** the job `app` in `swift.yml` goes first. 12 dollars a month are
+  free then, and macOS is 0.062 a minute. Tell `coordination` when half is used, and keep about 2 for two
+  uploads of Stabel. Count the minutes of the jobs in the API, each rounded up. The real number is higher,
+  since that is only this repo.
 - **When that amount is used up,** no job starts before the first of the next month at 00:00 UTC. The
   check is red with no steps under it, and says nothing about the code. It happened on 2026-12-28.
+- **A Mac job that ends with no steps after about 15 minutes** never got a machine, and says nothing about
+  the code. Start it again. Others have seen it since 22 December 2026:
+  <https://github.com/Spoken-Margins/spoken-margins-native/issues/7074>. So `app` is not a required check.
 - **Anyone can download what a run keeps** while the repo is public. `stabel-simulator` is the only one,
   for a day.
 - **After the next upload of Stabel:** how many minutes the Swift tests added. Tell `quality` and

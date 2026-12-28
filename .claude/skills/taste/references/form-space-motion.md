@@ -4,6 +4,9 @@ Whitespace is the only separator. Removing borders and shadows means spacing
 stops being adjustment and becomes structure — if a layout is unclear, the
 spacing is wrong, and there is nothing else to blame.
 
+The units here, `em`, `ch`, `lh` and never px, are for the web. Apple's platforms
+measure in points.
+
 ## Stated
 
 - **Spacing is relative to text** — `em`, `ch` and `lh`, never px. Air tracks
@@ -171,7 +174,8 @@ the screen.
 
 ## States
 
-There is no spinner, in any voice. Both states below were answered
+There is no spinner, in any voice, with one exception in Stabel: a short wait of
+unknown length, such as looking up a barcode, uses the system's own. Stated. Both states below were answered
 directly and are closed.
 
 **A page that has not arrived is still shapes** in `--surface`, the size and place
