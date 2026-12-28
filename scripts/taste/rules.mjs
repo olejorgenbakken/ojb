@@ -53,12 +53,10 @@ export const RULES = [
   },
   {
     id: "no-gradient",
-    // Tokens write the one blur there is.
     files:
       /^(?!.*packages\/tokens\/src\/(?:data\/tone\.css|emit\/)).*\.(css|tsx?)$/u,
-    pattern: /\b(?:linear|radial|conic)-gradient\(|(?<![\w.-])blur\(/gu,
-    reason:
-      "surfaces are flat, and the one blur is tone.css from tokens — form-space-motion.md",
+    pattern: /\b(?:linear|radial|conic)-gradient\(/gu,
+    reason: "surfaces are flat — form-space-motion.md",
   },
   {
     id: "no-caps",

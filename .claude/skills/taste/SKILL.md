@@ -111,7 +111,7 @@ unavoidable, is in `references/global-first.md`.
 | Focus           | `currentColor` outline with offset                                  |
 | Radius          | The voice decides. `0` in `quiet`                                   |
 | Shadows         | None                                                                |
-| Surfaces        | Flat. No web gradients; Stabel homepage bento tiles use `--surface` |
+| Surfaces        | Flat, blur allowed. No web gradients; bento tiles use `--surface`   |
 | Borders         | Floating layers, form fields, tables — nowhere else                 |
 | Spacing         | `em`, `ch`, `lh` — never px                                         |
 | Density         | Airy, everywhere                                                    |
