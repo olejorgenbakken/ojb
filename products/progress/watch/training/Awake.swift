@@ -9,11 +9,16 @@ enum Awake {
   ///
   /// Only a workout may run with the wrist down on a watch. Without permission the counting works
   /// while the screen is on, and nothing is saved.
+  ///
+  /// The watch measures heart rate in every workout, and no setting stops that. When sleep and pulse
+  /// are off under Shown, the app neither asks for it nor puts it in the workout.
   static func stay(_ name: String, isTrained: @escaping () -> Bool) async {
     let kind = HKWorkoutConfiguration()
     (kind.activityType, kind.locationType) = (.traditionalStrengthTraining, .indoor)
     let store = HKHealthStore()
-    let measured: Set = [HKQuantityType(.heartRate), HKQuantityType(.activeEnergyBurned)]
+    let hasPulse = Shown.recovery.isOn
+    let measured = Set([HKQuantityType(.activeEnergyBurned)])
+      .union(hasPulse ? [HKQuantityType(.heartRate)] : [])
     do {
       try await store.requestAuthorization(
         toShare: Set<HKSampleType>(measured).union([.workoutType()]), read: measured)
@@ -23,7 +28,9 @@ enum Awake {
       }
       let session = try HKWorkoutSession(healthStore: store, configuration: kind)
       let builder = session.associatedWorkoutBuilder()
-      builder.dataSource = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: kind)
+      let source = HKLiveWorkoutDataSource(healthStore: store, workoutConfiguration: kind)
+      if !hasPulse { source.disableCollection(for: HKQuantityType(.heartRate)) }
+      builder.dataSource = source
       session.startActivity(with: .now)
       // A task of its own, since this one is already cancelled when there is something to save.
       defer { Task { await close(session, builder, named: name, saves: isTrained()) } }
