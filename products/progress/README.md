@@ -48,9 +48,6 @@ As of 28 December 2026. Remove a line when it is done.
 
 ### Needed before release
 
-- **Food log:** `shared/Kitchen.swift` sets `food.json` aside and starts empty when the file cannot
-  be opened yet, such as after a restart. `care.json` then counts as unanswered. Treat both as
-  `LogFiles` treats the training log.
 - **Live Activity, rest:** it counts as out of date after 120 seconds (`phone/Surfaces.swift`), but
   heavy lifts rest 180. Set `staleDate` after the rest ends.
 - **Live Activity, margins:** `widgets/WorkoutLive.swift` sets none on the Lock Screen. Apple advises
@@ -774,6 +771,12 @@ until the first unlock, and the app may be started before that. `Store.isUnread`
 is saved, sent or merged, and no session is ended, until the log is read. What comes from the other
 device waits in `NotInBackup/Inbox`, and is removed only after it is merged and saved. Only a file that
 opens but holds something else is put aside.
+
+Food follows the same rule. `Kitchen.isUnread` stays true until both `food.json` and `care.json` can
+be read. While they are unread, food is not saved, sent to Health or the watch, or shown as an empty
+log. The care answer stays in `NotInBackup/care.json`; an existing root `care.json` is moved there
+only after it is read and saved. A corrupt answer is kept in `NotInBackup`; no answer is presumed,
+and plan advice waits until the answer is given again.
 
 It has not been tried with real health data, and neither has sending from a real phone to
 a real watch, or the barcode scanner with a real camera.

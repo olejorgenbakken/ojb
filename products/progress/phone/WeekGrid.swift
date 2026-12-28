@@ -18,7 +18,7 @@ struct WeekGrid: View {
       calendar.date(byAdding: .day, value: -$0, to: today)
     }
     let trained = Set(store.log.workouts.map { calendar.startOfDay(for: $0.began) })
-    let plan = kitchen.diary.plan
+    let plan = kitchen.plan
     let eaten = Dictionary(
       uniqueKeysWithValues: kitchen.diary.wholeDays(7, before: .now).map { ($0.date, $0.eaten) })
     let slept = byDay(kitchen.body.sleep)
@@ -150,8 +150,8 @@ struct Walk: View {
             goal < kitchen.diary.mostSteps
               ? "Next is \(goal.formatted()), on the way to \(kitchen.diary.mostSteps.formatted())"
               : goal > 7000
-              ? "\(goal.formatted()) a day helps when losing weight"
-              : "\(goal.formatted()) a day gives most of the health in walking"
+                ? "\(goal.formatted()) a day helps when losing weight"
+                : "\(goal.formatted()) a day gives most of the health in walking"
           )
           .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
         }

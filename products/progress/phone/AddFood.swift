@@ -46,68 +46,75 @@ struct AddFood: View {
     let code = search.filter { !$0.isWhitespace }
     NavigationStack {
       List {
-        if looking { ProgressView("Looking it up").frame(maxWidth: .infinity) }
-        if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill") }
-        if !added.isEmpty {
-          Section {
-            HStack {
-              Text("Logged").foregroundStyle(.secondary)
-              Spacer()
-              Button("Undo", systemImage: "arrow.uturn.backward") {
-                kitchen.remove(added)
-                if let previousDish,
-                  kitchen.diary.dishes.first(where: { $0.id == previousDish.id })?.last
-                    == added.map(\.id)
-                {
-                  kitchen.remember(previousDish.last, for: previousDish.id)
+        if kitchen.isUnread {
+          Label(
+            kitchen.problem ?? "Food data is unavailable until the stored files can be read.",
+            systemImage: "lock.fill")
+        } else {
+          if looking { ProgressView("Looking it up").frame(maxWidth: .infinity) }
+          if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill") }
+          if !added.isEmpty {
+            Section {
+              HStack {
+                Text("Logged").foregroundStyle(.secondary)
+                Spacer()
+                Button("Undo", systemImage: "arrow.uturn.backward") {
+                  kitchen.remove(added)
+                  if let previousDish,
+                    kitchen.diary.dishes.first(where: { $0.id == previousDish.id })?.last
+                      == added.map(\.id)
+                  {
+                    kitchen.remember(previousDish.last, for: previousDish.id)
+                  }
+                  added = []
+                  previousDish = nil
                 }
-                added = []
-                previousDish = nil
               }
             }
           }
-        }
-        if !packageSearch, Products.url(code) != nil {
-          Button("Look up \(code)", systemImage: "barcode") { Task { await look(up: code) } }
-            .disabled(looking)
-        } else if search.isEmpty {
-          usual
-        } else {
-          Section {
-            if packageSearch {
-              Text("Compare the name and nutrition label with the package.")
-                .foregroundStyle(.secondary)
-              Button("Search all foods") { packageSearch = false }
-            } else {
-              ForEach(dishes, content: row)
-            }
-            if found.isEmpty, packageSearch || dishes.isEmpty {
-              Text("No food found on this phone. Change the search or add a new food.")
-                .foregroundStyle(.secondary)
-            }
-            ForEach(found) { food in
-              row(food, kitchen.diary.grams(of: food)).swipeActions {
-                if food.source != .table, kitchen.diary.foods.contains(where: { $0.id == food.id })
-                {
-                  Button("Remove", systemImage: "trash", role: .destructive) {
-                    withAnimation { kitchen.forget(food) }
+          if !packageSearch, Products.url(code) != nil {
+            Button("Look up \(code)", systemImage: "barcode") { Task { await look(up: code) } }
+              .disabled(looking)
+          } else if search.isEmpty {
+            usual
+          } else {
+            Section {
+              if packageSearch {
+                Text("Compare the name and nutrition label with the package.")
+                  .foregroundStyle(.secondary)
+                Button("Search all foods") { packageSearch = false }
+              } else {
+                ForEach(dishes, content: row)
+              }
+              if found.isEmpty, packageSearch || dishes.isEmpty {
+                Text("No food found on this phone. Change the search or add a new food.")
+                  .foregroundStyle(.secondary)
+              }
+              ForEach(found) { food in
+                row(food, kitchen.diary.grams(of: food)).swipeActions {
+                  if food.source != .table,
+                    kitchen.diary.foods.contains(where: { $0.id == food.id })
+                  {
+                    Button("Remove", systemImage: "trash", role: .destructive) {
+                      withAnimation { kitchen.forget(food) }
+                    }
                   }
                 }
               }
             }
           }
-        }
-        Section {
-          if Scanner.isSupported {
-            Button("Find from package", systemImage: "text.viewfinder") {
-              page = .package
+          Section {
+            if Scanner.isSupported {
+              Button("Find from package", systemImage: "text.viewfinder") {
+                page = .package
+              }
             }
-          }
-          Button("New food", systemImage: "square.and.pencil") {
-            page = .form(.init(id: "own:" + UUID().uuidString, name: code.isNumber ? "" : search))
-          }
-          Button("New meal", systemImage: "bookmark") { page = .dish(Dish(name: "", bites: [])) }
-        }.tint(.primary)
+            Button("New food", systemImage: "square.and.pencil") {
+              page = .form(.init(id: "own:" + UUID().uuidString, name: code.isNumber ? "" : search))
+            }
+            Button("New meal", systemImage: "bookmark") { page = .dish(Dish(name: "", bites: [])) }
+          }.tint(.primary)
+        }
       }
       .listSectionSpacing(22)
       .searchable(
@@ -117,13 +124,18 @@ struct AddFood: View {
       .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
-        if Scanner.isSupported {
+        if Scanner.isSupported, !kitchen.isUnread {
           ToolbarItem(placement: .primaryAction) {
             Button("Scan", systemImage: "barcode.viewfinder") { page = .scan }.tint(.primary)
           }
         }
       }
-      .sheet(item: $page) { page in
+      .sheet(
+        item: Binding(
+          get: { kitchen.isUnread ? nil : page },
+          set: { page = $0 }
+        )
+      ) { page in
         switch page {
         case .scan:
           Scanner { code in
@@ -256,7 +268,8 @@ struct AddFood: View {
       page = .amount(food)
     } label: {
       if packageSearch {
-        let layout = dynamicTypeSize.isAccessibilitySize
+        let layout =
+          dynamicTypeSize.isAccessibilitySize
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
           : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
         layout {
@@ -770,11 +783,16 @@ struct Scanner: View {
         let allowed = await AVCaptureDevice.requestAccess(for: .video)
         access = allowed && DataScannerViewController.isAvailable ? .available : .unavailable
       }
-      .alert("Could not scan", isPresented: Binding(
-        get: { failure != nil }, set: { if !$0 { failure = nil } }
-      )) {
+      .alert(
+        "Could not scan",
+        isPresented: Binding(
+          get: { failure != nil }, set: { if !$0 { failure = nil } }
+        )
+      ) {
         Button("OK") { failure = nil }
-      } message: { Text(failure ?? "") }
+      } message: {
+        Text(failure ?? "")
+      }
     }
   }
 }
@@ -793,7 +811,9 @@ private struct Camera: UIViewControllerRepresentable {
     do {
       try scanner.startScanning()
     } catch {
-      DispatchQueue.main.async { failed("\(error.localizedDescription) Try again or search by typing.") }
+      DispatchQueue.main.async {
+        failed("\(error.localizedDescription) Try again or search by typing.")
+      }
     }
     return scanner
   }

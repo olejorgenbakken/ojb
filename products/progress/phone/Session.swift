@@ -490,7 +490,7 @@ private struct Summary: View {
     }.accessibilityElement(children: .combine)
   }
   private var food: String? {
-    guard Shown.nutrients.isOn, let left = kitchen.diary.left(at: .now)?.protein else { return nil }
+    guard Shown.nutrients.isOn, let left = kitchen.remaining(at: .now)?.protein else { return nil }
     let grams = Int(left.rounded())
     return grams > 0 ? "\(grams) g protein left today" : "Protein for today is eaten"
   }

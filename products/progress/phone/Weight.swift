@@ -23,7 +23,7 @@ struct Balance: View {
 struct KnownBalance: View {
   private let kitchen = Kitchen.shared
   var body: some View {
-    if Shown.calories.isOn, let plan = kitchen.diary.plan,
+    if Shown.calories.isOn, let plan = kitchen.plan,
       let eaten = kitchen.diary.average(at: .now)?.kcal
     {
       Balance(
@@ -40,8 +40,8 @@ struct GoalChart: View {
   var body: some View {
     let diary = kitchen.diary
     let trend = diary.trend.filter { $0.date > .now - 90 * Diary.day }
-    let goal = diary.plan?.goal
-    let end = diary.arrival(at: .now)
+    let goal = kitchen.plan?.goal
+    let end = kitchen.arrival(at: .now)
     let all = trend.map(\.value) + (end == nil ? [] : [goal].compactMap(\.self))
     let summary: String =
       if let last = trend.last, let goal, let end {
@@ -134,13 +134,13 @@ struct WeighSheet: View {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
         ToolbarItem(placement: .confirmationAction) {
           Button("Save") {
-            guard let kg else { return }
+            guard !kitchen.isUnread, let kg else { return }
             withAnimation {
               kitchen.weigh(kg)
               kitchen.review(Store.shared.log)
             }
             dismiss()
-          }.disabled(!isPossible)
+          }.disabled(!isPossible || kitchen.isUnread)
         }
       }
       .onAppear { isTyping = kg == nil }
@@ -157,7 +157,11 @@ struct WeightPage: View {
   @State private var weighing = false
   var body: some View {
     List {
-      if let problem = kitchen.problem {
+      if kitchen.isUnread {
+        Label(
+          kitchen.problem ?? "Food data is unavailable until the stored files can be read.",
+          systemImage: "lock.fill")
+      } else if let problem = kitchen.problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
       weight.listRowSeparator(.hidden)
@@ -165,7 +169,8 @@ struct WeightPage: View {
     .listSectionSpacing(22)
     .navigationTitle("Weight")
     .toolbar {
-      Button("Add weight", systemImage: "plus") { weighing = true }.tint(.primary)
+      Button("Add weight", systemImage: "plus") { weighing = true }
+        .tint(.primary).disabled(kitchen.isUnread)
     }
     .sheet(isPresented: $weighing) { WeighSheet() }
   }
@@ -184,7 +189,7 @@ struct WeightPage: View {
         } end: {
           if let near {
             Text(near.date, format: .dateTime.day().month(.wide)).foregroundStyle(.secondary)
-          } else if let goal = kitchen.diary.plan?.goal {
+          } else if let goal = kitchen.plan?.goal {
             Label("\(goal.formatted()) kg", systemImage: "flag.fill").labelIconToTitleSpacing(6)
               .foregroundStyle(.secondary)
           }
