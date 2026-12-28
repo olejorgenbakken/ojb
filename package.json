@@ -8,6 +8,7 @@
   },
   "scripts": {
     "check": "moon run :check",
+    "check:addresses": "scripts/check-addresses.sh",
     "check:taste": "node scripts/check-taste.mjs",
     "dev:ios": "node scripts/watch-apple.mjs products/subscriptions/ios",
     "dev:mac": "node scripts/watch-apple.mjs products/subscriptions/ios --mac",
