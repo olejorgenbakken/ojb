@@ -1,5 +1,6 @@
 // The part of SceneKit that the body's shapes and bones use, for Linux. It places and measures, and
 // draws nothing.
+@_exported import AppKit
 @_exported import Foundation
 import simd
 
@@ -28,14 +29,25 @@ public struct SCNVector3 {
 extension SIMD3<Float> {
   public init(_ v: SCNVector3) { self.init(v.x, v.y, v.z) }
 }
-public struct SCNMatrix4 {}
+public struct SCNVector4 {
+  public init(_ x: Float, _ y: Float, _ z: Float, _ w: Float) {}
+}
+public struct SCNMatrix4 {
+  init() {}
+  public init(_ m: simd_float4x4) {}
+}
 public func SCNMatrix4MakeTranslation(_ x: CGFloat, _ y: CGFloat, _ z: CGFloat) -> SCNMatrix4 {
   SCNMatrix4()
 }
-extension NSValue { public convenience init(scnMatrix4: SCNMatrix4) { self.init() } }
+extension NSValue {
+  public convenience init(scnMatrix4: SCNMatrix4) { self.init() }
+  public convenience init(scnVector4: SCNVector4) { self.init() }
+}
 
 public struct SCNGeometrySource {
   public enum Semantic { case vertex, normal, texcoord, boneWeights, boneIndices }
+  public init(vertices: [SCNVector3]) {}
+  public init(normals: [SCNVector3]) {}
   public init(
     data: Data, semantic: Semantic, vectorCount: Int, usesFloatComponents: Bool,
     componentsPerVector: Int, bytesPerComponent: Int, dataOffset: Int, dataStride: Int
@@ -44,6 +56,7 @@ public struct SCNGeometrySource {
 public struct SCNGeometryElement {
   public enum Primitive { case triangles }
   public init(data: Data?, primitiveType: Primitive, primitiveCount: Int, bytesPerIndex: Int) {}
+  public init<I: FixedWidthInteger>(indices: [I], primitiveType: Primitive) {}
 }
 open class SCNGeometry {
   public var materials: [SCNMaterial] = []
@@ -102,6 +115,45 @@ public final class SCNBox: SCNGeometry {
   override var reach: SIMD3<Float> { SIMD3(Float(width), Float(height), Float(length)) / 2 }
 }
 
+public final class SCNPlane: SCNGeometry {
+  public var width: CGFloat, height: CGFloat
+  public init(width: CGFloat, height: CGFloat) {
+    (self.width, self.height) = (width, height)
+    super.init()
+  }
+}
+/// Only clothes and the Z's are made of these, and they are not measured.
+public final class SCNCone: SCNGeometry {
+  public init(topRadius: CGFloat, bottomRadius: CGFloat, height: CGFloat) { super.init() }
+}
+public final class SCNTorus: SCNGeometry {
+  public init(ringRadius: CGFloat, pipeRadius: CGFloat) { super.init() }
+}
+public final class SCNText: SCNGeometry {
+  public var font: NSFont?, flatness: CGFloat = 0.6, chamferRadius: CGFloat = 0
+  public init(string: Any?, extrusionDepth: CGFloat) { super.init() }
+}
+public final class SCNBillboardConstraint { public init() {} }
+
+public final class SCNCamera {
+  public var projectionTransform = SCNMatrix4()
+  public init() {}
+}
+public final class SCNLight {
+  public enum LightType { case directional }
+  public var type = LightType.directional, intensity: CGFloat = 1000, color: Any = 0
+  public var castsShadow = false, shadowMapSize = CGSize.zero, shadowRadius: CGFloat = 0
+  public var shadowSampleCount = 0, shadowColor: Any = 0, shadowBias: CGFloat = 0
+  public var automaticallyAdjustsShadowProjection = true, orthographicScale: CGFloat = 1
+  public var zNear: CGFloat = 1, zFar: CGFloat = 100, categoryBitMask = 1
+  public init() {}
+}
+public final class SCNScene {
+  public let rootNode = SCNNode()
+  public let background = SCNMaterialProperty(), lightingEnvironment = SCNMaterialProperty()
+  public init() {}
+}
+
 public final class SCNSkinner {
   public var skeleton: SCNNode?
   public init(
@@ -116,8 +168,12 @@ public final class SCNNode: Hashable {
   public var simdOrientation = simd_quatf(ix: 0, iy: 0, iz: 0, r: 1)
   public var isHidden = false, opacity: CGFloat = 1, renderingOrder = 0
   public var categoryBitMask = 1, castsShadow = true
+  public var light: SCNLight?, camera: SCNCamera?, constraints: [SCNBillboardConstraint]?
+  /// The point of the node that its place and turn are about.
+  public var simdPivot = matrix_identity_float4x4
   public private(set) weak var parent: SCNNode?
   public private(set) var childNodes: [SCNNode] = []
+  private var turned = SIMD3<Float>.zero
   public init() {}
   public init(geometry: SCNGeometry?) { self.geometry = geometry }
   public static func == (a: SCNNode, b: SCNNode) -> Bool { a === b }
@@ -151,12 +207,25 @@ public final class SCNNode: Hashable {
 
   private var local: simd_float4x4 {
     let turn = simdOrientation
-    return simd_float4x4(
+    let own = simd_float4x4(
       columns: (
         SIMD4(turn.act(SIMD3(simdScale.x, 0, 0)), 0), SIMD4(turn.act(SIMD3(0, simdScale.y, 0)), 0),
         SIMD4(turn.act(SIMD3(0, 0, simdScale.z)), 0), SIMD4(simdPosition, 1)
       ))
+    return simdPivot == matrix_identity_float4x4 ? own : own * simdPivot.inverse
   }
+  /// Radians about each axis, x first.
+  public var simdEulerAngles: SIMD3<Float> {
+    get { turned }
+    set {
+      turned = newValue
+      let (x, y, z) = (SIMD3<Float>(1, 0, 0), SIMD3<Float>(0, 1, 0), SIMD3<Float>(0, 0, 1))
+      simdOrientation =
+        simd_quatf(angle: newValue.z, axis: z) * simd_quatf(angle: newValue.y, axis: y)
+        * simd_quatf(angle: newValue.x, axis: x)
+    }
+  }
+  public func simdLook(at point: SIMD3<Float>) {}
   public var simdWorldTransform: simd_float4x4 { parent.map { $0.simdWorldTransform * local } ?? local }
   public var simdWorldPosition: SIMD3<Float> {
     let place = simdWorldTransform.columns.3

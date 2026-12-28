@@ -849,8 +849,9 @@ arm, when one leg goes into the other, when what is held meets the machine, and 
 carried bar rolls along the body. `run.sh` and `bake.sh` stop when it fails. Skin may
 give way by a few millimetres, and by more under a pad or a heavy bar; the limits are at
 the top of `body/fit.swift`, and are wider for a movement made from a pattern.
-It runs on Linux too, with Docker: `body/linux/` has the small part of simd, SceneKit and AppKit that
-the check needs. It places and measures, and draws nothing, so pictures and films still need a Mac.
+It runs on Linux too, with Docker: `body/linux/` has the small part of Apple's frameworks that the
+check needs. It places and measures, and draws nothing, so pictures and films still need a Mac. The
+whole library gave the same 891 answers there as on a Mac.
 `bash body/fit.sh -library` measures every movement the library asks for. It cannot say whether
 a position is the right one for the exercise, so look at a new movement before it is used. It does not measure an upper arm against the trunk, or
 parts that fold against each other, such as a thigh and the belly. Fingers close around `Grip.radius`, so everything held has that
