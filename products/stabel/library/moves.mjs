@@ -1786,7 +1786,16 @@ const SHOWS = {
 /** What the rules cannot see from the name. */
 const EXACT = {
   "45° roman chair side bend (oblique hyperextension)": null,
+  "Alternating hang clean": null,
+  "Butt-ups": null,
   "Butterfly Superman": null,
+  "External rotation": null,
+  "Glute kickback": "legback bent",
+  "Kneeling kickbacks": "legback fours",
+  "Oblique crunches, on the floor": null,
+  "Prone leg kickback": null,
+  "Rubber band glute kickback": "legback band",
+  "Shoulder external rotation with dumbbell": null,
   "Crossbody leg swings": "stretch legswing side",
   "Mb throw": "toss chest",
   "Supine press": "press flat barbell narrow",

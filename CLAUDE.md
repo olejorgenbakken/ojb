@@ -217,7 +217,9 @@ together and gives one answer back.
 
 Then `coordination` asks, one question at a time, with two or three options and which one it
 recommends. **A question is always asked with `AskUserQuestion`**, so that the repo owner answers
-with a tap and does not have to write. The others go on with what does not depend on the answer. Everything else is decided
+with a tap and does not have to write. **What the choice is about is sent with it**: pictures with
+`SendUserFile`, and an artifact as a link, right before the question. It is not enough that another
+session has shown it. The others go on with what does not depend on the answer. Everything else is decided
 without asking.
 
 ### Messages
@@ -254,6 +256,10 @@ permission for.
 
 The sessions have no Xcode and no simulator. The workflow `stabel.yml` builds Stabel, and
 `archive` builds it without uploading. It is started by hand, since macOS minutes cost.
+
+**Only GitHub's free minutes are used** (the repo owner, 2026-12-28). No run may cost
+money, screens before and after a change are not made there, and changes are gathered in few builds.
+Ask `coordination` before a run.
 
 - **`preview` in `stabel.yml` keeps a build for the simulator**, for someone with a Mac to try.
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.

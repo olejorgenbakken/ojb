@@ -121,7 +121,7 @@ unavoidable, is in `references/global-first.md`.
 | Imagery         | Full colour, so things are recognised. Never illustrations          |
 | Brand           | A logo is encouraged, whole and checked                             |
 | Loading         | Still shapes where the content will be. No spinner, no motion       |
-| Empty           | One sentence, one action                                            |
+| Empty           | One sentence, a main action, and secondary ones when relevant       |
 | Language        | English, in everything written                                      |
 | Voice           | Impersonal, technical, no pronouns                                  |
 | UI punctuation  | No middle dot between facts, no em dash                             |

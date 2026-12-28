@@ -89,7 +89,7 @@ input {
   border: var(--hairline) solid var(--line-field);
 
   &:focus-visible {
-    outline: var(--hairline) solid currentColor;
+    outline: 2px solid currentColor;
   }
 
   &[aria-invalid="true"] {
