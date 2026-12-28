@@ -64,6 +64,24 @@ The sun is worked out from the clock and the city of the device's time zone, so 
 for the player's position. The light, the sky and the shadows follow it. The track runs south, so the
 sun is ahead at midday in the north. In the dark the kart and the chaser shine by themselves.
 
+## Bends
+
+The track bends gently and the camera follows. The repo owner chose what a bend does:
+
+- The inside gives extra speed for a short while, and so a lead on the chaser. It also makes the next
+  jump longer.
+- The outside costs speed. The kart cannot fall off in a bend.
+
+**Proposed:** bends are on the long floors only, with a straight part before the next jump. The floor
+after a bend is long enough for the longer jump.
+
+## Nuts
+
+Nuts are what is spent in the workshop, and are given for how the kart is driven. What gives them is
+**not decided**. Suggested so far: a landing in the middle of a floor, a jump from the very edge, clean
+landings in a row that multiply the sum, a whole bend on the inside, a narrow escape from the chaser,
+and finishing with few parts left.
+
 ## Controls
 
 **Proposed.** The kart accelerates by itself.
