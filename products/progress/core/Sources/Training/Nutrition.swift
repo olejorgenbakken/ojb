@@ -186,6 +186,6 @@ nonisolated enum Advice: Hashable, Sendable {
   case bedtime(minutes: Int)
   /// Sessions with strength in the last week.
   case train(sessions: Int)
-  case cardio(minutes: Int)
+  case cardio(minutes: Int, target: Int)
   case steps(average: Int, target: Int)
 }

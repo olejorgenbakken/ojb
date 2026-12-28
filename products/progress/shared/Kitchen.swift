@@ -198,7 +198,24 @@ import SwiftUI
     diary.chosen = plan
     diary.person = person
     if let kg { diary.weigh(weighing(kg)) }
+    diary.aim = nil
+    diary.follow(Store.shared.log.aim.goal, at: .now)
     save()
+  }
+  /// The food plan another training goal would give, when it changes the food.
+  func refitted(for goal: Goal, _ log: Log) -> FoodPlan? {
+    diary.refitted(for: goal, activity(log), training: training(log), at: .now)
+  }
+  /// The steps to go for in a day now.
+  var stepGoal: Int { diary.stepGoal(body.steps, at: .now) }
+  /// What to drink today, with the training that is done so far.
+  func water(_ log: Log) -> Int? {
+    let cardio = body.cardio.efforts.filter { Calendar.current.isDateInToday($0.at) }
+      .reduce(0) { $0 + $1.minutes }
+    let lifting = log.workouts.filter { Calendar.current.isDateInToday($0.began) }
+      .reduce(0) { $0 + $1.seconds / 60 }
+    return diary.person.water(
+      trained: cardio + lifting, needsCare: diary.needsCare == true, at: .now)
   }
   /// The energy that goes to training in a day.
   func training(_ log: Log) -> Double { diary.kg.map { log.energy(kg: $0, at: .now) } ?? 0 }
@@ -227,7 +244,7 @@ import SwiftUI
   }
   /// Goes back to how it was before a plan was chosen.
   func restore(_ old: Diary) {
-    (diary.person, diary.chosen) = (old.person, old.chosen)
+    (diary.person, diary.chosen, diary.aim) = (old.person, old.chosen, old.aim)
     diary.weighings = old.weighings
     save()
   }
@@ -237,12 +254,13 @@ import SwiftUI
   }
   /// Lets the plan follow what has happened. The app does it itself, says it and can undo it.
   func review(_ log: Log) {
-    let before = diary.shifts.count
+    let before = (diary.shifts, diary.aim)
     if Shown.food.isOn {
       diary.decide(
-        activity(log), training: training(log), isWeaker: log.isEasy(at: .now), at: .now)
+        activity(log), training: training(log), isWeaker: log.isEasy(at: .now),
+        for: log.aim.goal, at: .now)
     }
-    if diary.shifts.count != before { save() }
+    if (diary.shifts, diary.aim) != before { save() }
     patterns = Findings(log, diary, sleep: body.sleep, among: Findings.Factor.shown, at: .now)
   }
 
