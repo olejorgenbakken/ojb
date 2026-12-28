@@ -12,7 +12,7 @@
       id: "e", kind: .episode, episode: Work.Episode(series: "s", season: 1, number: 2))
     let film = Work(id: "f", kind: .film, title: "A Film", year: 2001, numbers: [.imdb: "tt1"])
 
-    init() throws { store = try Store.open(nil) }
+    init() async throws { store = try await Store.open(nil) }
 
     func fact(
       _ id: String, _ work: Work, _ event: Fact.Event = .watched(),
@@ -103,6 +103,25 @@
       let file = folder.appending(path: "media.store")
       try await Store.open(file).save([film], [fact("1", film)])
       #expect(try await Store.open(file).all().facts == [fact("1", film)])
+    }
+
+    @Test func `keeping first and deleting afterwards deletes`() async throws {
+      try await store.save([film], [fact("1", film)])
+      try await store.disconnect(.trakt, deleting: false, now: now)
+      try await store.disconnect(.trakt, deleting: true, now: now)
+      #expect(try await store.all().facts.isEmpty)
+      #expect(try await store.off().count == 1)
+    }
+
+    @Test(.timeLimit(.minutes(1))) func `a long diary is saved and read`() async throws {
+      let works = (0..<5_000).map { Work(id: "f\($0)", kind: .film, title: "Film \($0)") }
+      let facts = (0..<50_000).map { fact("\($0)", works[$0 % works.count]) }
+      let clock = ContinuousClock()
+      let all = try await clock.measure { try await store.save(works, facts) }
+      let one = try await clock.measure { try await store.save([film], [fact("new", film)]) }
+      let read = try await clock.measure { _ = try await store.all() }
+      print("50,000 facts: saved in \(all), one more in \(one), read in \(read)")
+      #expect(try await store.all().facts.count == 50_001)
     }
   }
 #endif

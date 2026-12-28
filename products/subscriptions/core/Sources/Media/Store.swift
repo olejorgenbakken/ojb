@@ -14,7 +14,10 @@
     }
 
     /// - Parameter file: where it is saved, or nothing to keep it in memory for a test.
-    public static func open(_ file: URL?) throws -> Store {
+    ///   The folder must be there.
+    ///
+    /// Made away from the main thread, since a store works on the thread it was made on.
+    @concurrent public static func open(_ file: URL?) async throws -> Store {
       let configuration =
         if let file {
           ModelConfiguration(url: file, cloudKitDatabase: .none)
@@ -50,20 +53,27 @@
           throw Failure.off(service)
         }
         let encoder = JSONEncoder()
+        let decoder = JSONDecoder()
         let savedWorks = Dictionary(
           uniqueKeysWithValues: try modelContext.fetch(FetchDescriptor<SavedWork>())
             .map { ($0.name, $0) })
         for work in Dictionary(works.map { ($0.id, $0) }, uniquingKeysWith: { $1 }).values {
           let content = try encoder.encode(work)
           if let saved = savedWorks[work.id] {
-            saved.content = content
+            // Each change goes to iCloud, so one that is the same is not written.
+            if try decoder.decode(Work.self, from: saved.content) != work {
+              saved.content = content
+            }
           } else {
             modelContext.insert(
               SavedWork(name: work.id, series: work.episode?.series, content: content))
           }
         }
+        // Only the name is needed of those that are there.
+        var names = FetchDescriptor<SavedFact>()
+        names.propertiesToFetch = [\.name]
         let savedFacts = Dictionary(
-          uniqueKeysWithValues: try modelContext.fetch(FetchDescriptor<SavedFact>())
+          uniqueKeysWithValues: try modelContext.fetch(names)
             .map { ($0.name, $0) })
         for fact in Dictionary(facts.map { ($0.id, $0) }, uniquingKeysWith: { $1 }).values {
           let content = try encoder.encode(fact)
