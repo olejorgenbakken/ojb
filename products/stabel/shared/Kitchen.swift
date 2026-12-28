@@ -1,4 +1,3 @@
-import HealthKit
 import SwiftUI
 
 /// What has been eaten and weighed, kept in a file on the device, and the foods there are.
@@ -475,10 +474,11 @@ import SwiftUI
       let writes = try await Health.mayWrite(.food, asks: asks)
       guard try await Health.isAsked(.food) else { return }
       let bites = writes ? diary.bites.filter { $0.at > .now - 30 * Diary.day } : []
-      diary.merge(try await Health.trade(bites))
+      let result = try await Health.trade(bites)
+      diary.merge(result.bites)
       diary.fill(from: known)
-      save()
-      if !writes && asks { throw HKError(.errorAuthorizationDenied) }
+      guard save() else { return }
+      if result.isIncomplete { throw Health.FoodError.incompleteReplacement }
     }
   }
   private func health(_ failed: String, _ work: () async throws -> Void) async {
