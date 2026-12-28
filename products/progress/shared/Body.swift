@@ -131,16 +131,15 @@ final class Body {
     material.normal.mipFilter = .linear
     material.ambientOcclusion.contents = Self.furrows
     material.diffuse.mipFilter = .linear
+    // The skin does not shine, so the place for that holds the colours it had before.
+    material.emission.mipFilter = .linear
     material.shaderModifiers = [
       .surface: """
       #pragma arguments
-      texture2d<float> before;
       float left;
       #pragma body
-      constexpr sampler all(filter::linear, mip_filter::linear);
-      if (left > 0) {
-        _surface.diffuse = mix(_surface.diffuse, before.sample(all, _surface.diffuseTexcoord), left);
-      }
+      _surface.diffuse = mix(_surface.diffuse, _surface.emission, left);
+      _surface.emission = float4(0);
       """
     ]
     skin.materials = [material]
@@ -181,7 +180,6 @@ final class Body {
       $0 & 63 < Self.muscles.count && edge.contains(Self.muscles[$0 & 63])
     }
     let line = V3(repeating: dark ? 255 : 20)
-    if left < 0.5 { keep() }
     material.diffuse.contents = Self.picture { at, x, y in
       let i = Int(Self.map[(y * Self.side + x) * 2])
       let deep = Float(Self.swell[at]) / 255
@@ -195,11 +193,9 @@ final class Body {
     }
   }
 
-  /// Remembers the colours it has. A property that is changed later is not noticed, so it is new.
-  private func keep() {
-    let before = SCNMaterialProperty(contents: material.diffuse.contents ?? Ink.gray)
-    before.mipFilter = .linear
-    material.setValue(before, forKey: "before")
+  /// Remembers the colours it has, before it gets new ones. Halfway it keeps those seen the most.
+  func keep() {
+    if left < 0.5 { material.emission.contents = material.diffuse.contents }
   }
   /// How much is left of the colours it had before.
   func fade(_ left: Float) {

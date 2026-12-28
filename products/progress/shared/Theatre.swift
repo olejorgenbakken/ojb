@@ -385,6 +385,7 @@ final class Theatre {
     (playing, clock, isPaused) = (still == nil ? move : nil, 0, false)
     release()
     if !cuts {
+      body.keep()
       let comes = Growth(tools.root)
       comes.grow(0)
       change = Change(
