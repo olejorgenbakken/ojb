@@ -249,6 +249,13 @@ A change to text only, such as docs, is merged by the session that made it. Unti
 file in `.claude/areas/`, step 3 is skipped. Until `coordination` has one, the owner of the area
 merges.
 
+**A pull request is a draft until its maker is finished.** Nothing runs on a draft, so the maker runs the
+checks in the session. Marking it ready starts them on GitHub.
+
+- **Skipped is not green.** Merge when the runs that started at "ready" are finished on the newest commit.
+- **When GitHub starts no jobs,** as until 1 January 2027, the pull request says which checks were run by
+  hand, on which commit, and what they answered. `.claude/areas/ci.md` says how to see it.
+
 Load the `store-truth` skill when a change alters what Stabel reads, saves, sends or asks
 permission for.
 
