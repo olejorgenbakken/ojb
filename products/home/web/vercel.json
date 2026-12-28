@@ -18,15 +18,14 @@
       "permanent": false
     },
     {
+      "source": "/inventory(/.*)?",
+      "destination": "https://inventory.lmfaole.party/",
+      "permanent": false
+    },
+    {
       "source": "/(alle-apper|design|festivaler|film|kilder|media|medier|musikk|ordliste|presentasjoner|start)(/.*)?",
       "destination": "/",
       "permanent": false
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/inventory(/.*)?",
-      "destination": "https://lmfaole-inventory.vercel.app/inventory$1"
     }
   ]
 }
