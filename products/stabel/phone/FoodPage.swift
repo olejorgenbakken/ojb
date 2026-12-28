@@ -3,6 +3,7 @@ import SwiftUI
 
 struct Food: View {
   private let kitchen = Kitchen.shared
+  @Environment(\.dynamicTypeSize) private var size
   @State private var adding: AddFood.Start? =
     ProcessInfo.processInfo.arguments.contains("-add") ? .search : nil
   @State private var planning = ProcessInfo.processInfo.arguments.contains("-plan-food")
@@ -228,7 +229,12 @@ struct Food: View {
           }
         }
       } header: {
-        Head("star.fill", "Favourites")
+        if size.isAccessibilitySize {
+          Text("Favourites").font(.sans(20, .title3, bold: true))
+            .foregroundStyle(Color.primary).textCase(nil)
+        } else {
+          Head("star.fill", "Favourites")
+        }
       }
     }
   }
