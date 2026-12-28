@@ -17,17 +17,17 @@ private struct Shortcut: View {
   @Environment(\.widgetFamily) private var family
   var body: some View {
     switch family {
-    case .accessoryInline: Label("Training", systemImage: "dumbbell.fill")
-    case .accessoryCorner: icon.font(.title2).widgetLabel("Training")
+    case .accessoryInline: Text("Stabel")
+    case .accessoryCorner: mark.padding(6).widgetLabel("Stabel")
     default:
       ZStack {
         AccessoryWidgetBackground()
-        icon.font(.title2)
+        mark.padding(11)
       }
     }
   }
-  private var icon: some View {
-    Image(systemName: "dumbbell.fill").widgetAccentable().accessibilityLabel("Training")
+  private var mark: some View {
+    Logo().fill(Color.brand).widgetAccentable().accessibilityElement().accessibilityLabel("Stabel")
   }
 }
 nonisolated private struct Today: TimelineProvider {

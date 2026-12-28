@@ -283,7 +283,7 @@ struct DishSheet: View {
         } label: {
           Label("Log", systemImage: "checkmark")
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-        }.buttonStyle(.borderedProminent).foregroundStyle(Color.onBrand).disabled(dish.bites.isEmpty)
+        }.mainButton(.borderedProminent).disabled(dish.bites.isEmpty)
           .padding(.horizontal, 20).padding(.bottom, 8)
       }
       .onChange(of: dish.bites) { keep() }

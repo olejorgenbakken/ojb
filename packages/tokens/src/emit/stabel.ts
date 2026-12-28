@@ -126,19 +126,18 @@ function srgb(name: string, mode: Mode): string {
 }
 
 function icon() {
-  const sand = solid(srgb("on-brand", "light"));
   return {
     "fill-specializations": [
       { value: solid(srgb("brand", "light")) },
-      // The copper turned down, since a lighter one would shine on a dark page.
-      { appearance: "dark", value: solid(srgb("surface-2", "dark")) },
+      // The other way round, since a yellow square would shine on a dark page.
+      { appearance: "dark", value: solid(srgb("on-brand", "dark")) },
     ],
     groups: [
       {
         layers: [
           {
             "fill-specializations": [
-              { value: sand },
+              { value: solid(srgb("on-brand", "light")) },
               { appearance: "dark", value: solid(srgb("brand", "dark")) },
               {
                 appearance: "tinted",

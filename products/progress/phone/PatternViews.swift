@@ -13,7 +13,7 @@ struct PatternSection: View {
           HStack(spacing: 14) {
             Icon(one.factor.mark, size: 44)
             VStack(alignment: .leading, spacing: 1) {
-              Text("About \(one.percent) stronger").fontWeight(.medium)
+              Text("Lifted about \(one.percent) more").fontWeight(.medium)
               Text(one.compared).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             }
           }.accessibilityElement(children: .combine)

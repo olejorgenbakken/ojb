@@ -24,7 +24,7 @@ products/progress/run.sh training
 the rest, since `-session` and `-sets` write to the real file without it. `-sets 4`
 logs four sets, and `-quiet YES` asks for no permission.
 
-Pages open directly: `-tab plan|training|food|body`, `-session`, `-pain`,
+Pages open directly: `-tab today|training|food|recovery`, `-session`, `-pain`,
 `-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Training on the watch, where `-top 5` is food. `-tab training -goal strength` opens
@@ -48,11 +48,11 @@ is turned off, and what is off is gone from every page, with nothing about it le
 
 | Off                    | What goes                                                          |
 | ---------------------- | ------------------------------------------------------------------ |
-| Food                   | Its page, what to eat next and its part of the plan                |
+| Food                   | Its tab, what to eat next and its part of the week                 |
 | Calories               | Every number of them, the week, and eaten against burned           |
 | Protein, carbs and fat | The bars, and the grams in each meal                               |
 | Weight                 | The number, the curve, the goal and the pace                       |
-| Sleep and pulse        | Recovery                                                           |
+| Sleep and pulse        | Both of them. Recovery keeps the muscles and pain                  |
 | Body                   | The body, except where it does an exercise. Muscles become letters |
 
 Training is decided in the same way whatever is off. The phone and the watch have the same
@@ -64,20 +64,21 @@ watch: the simulators said that the watch app was not installed.
 A page that shows one of these asks `Shown.weight.isOn` and so on, also for what VoiceOver
 says and for a reason that names it. What is off is not read from Health either, and nothing is
 learned from it. Without weight the food plan can only keep the weight, since losing or gaining
-has to be followed on the scale. A plan that was made for losing or gaining does the same until
+has to be followed on the scale. Without food, the tab for food becomes Weight. A plan that was made for losing or gaining does the same until
 weight is on again, and then it comes back as it was.
 
 ## The first launch
 
-The phone has three pages. The first asks for the goal and the place. The second has a switch for
+The phone opens on what the app is for, in its own colour. It asks for nothing, so it is not
+counted. Three pages follow. The first asks for the goal and the place. The second has a switch for
 food, weight, sleep and pulse, and the body, each with what goes when it is off. The third is the
 session, which changes at once with the longest session and what comes first. Everything is chosen
 already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The
 watch opens at a session that is ready to start. The rest is explained where it is first used. What is
 on but not begun takes no room: "Eat next" waits for a food plan or the first logged food, and the 7
-days on Plan have a row for food, sleep and steps once something is known about them.
+days on Today have a row for food, sleep and steps once something is known about them.
 
-`-new YES` shows it again, and saves no training or food. `-step 1` opens what is shown, `-step 2` the
+`-new YES` shows it again, and saves no training or food. `-step 0` opens the goal, `-step 1` what is shown, `-step 2` the
 session and `-step 3` what comes first, with `-goal strength` or `-place home` chosen, and
 `-press start`, `later` or `skip` leaves it from there. `-tab today`, `-session`, `-sets 1` and
 `-rest YES` go past it, to the app, the first set and the first rest.
@@ -106,11 +107,12 @@ or `-show dish` for a saved meal.
 
 ## The pages
 
-- **Today**: the next session, what has been eaten and what comes next
-- **Plan**: one goal, and what it takes in training, food, sleep and steps
-- **Progress**: the body, weight, strength and patterns
+- **Today**: the next session, what to eat next, the last 7 days and what goes together
+- **Training**: the goal, the sessions, strength and steps
+- **Food**: what was eaten, the food plan and weight
+- **Recovery**: how rested each muscle is, easy weeks, sleep, pulse and pain
 
-Training and Food open from the first two, and have no tab of their own.
+Training comes first, and food and recovery support it. They are never added up to one score.
 
 ## What is where
 

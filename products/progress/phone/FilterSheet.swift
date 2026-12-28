@@ -40,7 +40,7 @@ struct FilterSheet: View {
               Text($0.rawValue.capitalized).tag(Exercise.Level?.some($0))
             }
           }
-          Toggle("One side at a time", isOn: $filter.isOneSided).tint(.brand)
+          Toggle("One side at a time", isOn: $filter.isOneSided).tint(.brandText)
         }
       }
       .navigationTitle("Filter").navigationBarTitleDisplayMode(.inline)
@@ -85,7 +85,9 @@ struct MuscleGrid<Content: View>: View {
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     LazyVGrid(
-      columns: Array(repeating: GridItem(spacing: 0, alignment: .top), count: size.isAccessibilitySize ? 2 : columns),
+      columns: Array(
+        repeating: GridItem(spacing: 0, alignment: .top),
+        count: size.isAccessibilitySize ? 2 : columns),
       spacing: 12
     ) { content }
   }

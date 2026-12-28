@@ -1,11 +1,11 @@
 /**
  * What only Stabel has: its colours and its mark.
  *
- * The app, the watch, the icon and the website all read these. The hues are
- * from the brand brief: sand, dark earth and burnt copper. The lightness is
- * measured, not picked. The copper in the brief is 5.96:1 on the grey page of an
- * iPhone, so it could fill an icon but not be read as text. This one is the
- * lightest that can do both, in both modes.
+ * The app, the watch, the icon and the website all read these. It is one sharp
+ * yellow on black, white and plain greys. Yellow cannot be read as text on a
+ * white page, and darkened until it can, it is brown. So --brand is the same in
+ * both modes and only ever a fill, with --on-brand on it. What has to be read
+ * or drawn as a line is --brand-text: dark by day, the yellow itself by night.
  */
 
 import type { ColourToken } from "../colour/index.ts";
@@ -14,51 +14,65 @@ export const STABEL_PALETTE = [
   {
     kind: "literal",
     name: "bg",
-    light: { l: 0.98, c: 0.01, h: 80 },
-    dark: { l: 0.18, c: 0.014, h: 50 },
-    note: "Sand by day, dark earth by night.",
+    light: { l: 0.99, c: 0.002, h: 110 },
+    dark: { l: 0.15, c: 0.004, h: 110 },
+    note: "Plain, so that the yellow is the only colour of the brand.",
   },
   {
     kind: "literal",
     name: "fg",
-    light: { l: 0.29, c: 0.032, h: 50 },
-    dark: { l: 0.93, c: 0.028, h: 80 },
+    light: { l: 0.2, c: 0.008, h: 110 },
+    dark: { l: 0.96, c: 0.004, h: 110 },
     note: "",
   },
   {
     kind: "literal",
     name: "surface",
-    light: { l: 0.96, c: 0.016, h: 80 },
-    dark: { l: 0.225, c: 0.018, h: 50 },
+    light: { l: 0.965, c: 0.003, h: 110 },
+    dark: { l: 0.205, c: 0.005, h: 110 },
     note: "",
   },
   {
     kind: "literal",
     name: "surface-2",
-    light: { l: 0.94, c: 0.022, h: 80 },
-    dark: { l: 0.265, c: 0.022, h: 50 },
+    light: { l: 0.94, c: 0.004, h: 110 },
+    dark: { l: 0.25, c: 0.006, h: 110 },
     note: "",
   },
   {
     kind: "literal",
     name: "fg-muted",
-    light: { l: 0.41, c: 0.035, h: 50 },
-    dark: { l: 0.78, c: 0.03, h: 70 },
+    light: { l: 0.4, c: 0.008, h: 110 },
+    dark: { l: 0.78, c: 0.006, h: 110 },
     note: "",
   },
   {
     kind: "literal",
     name: "brand",
-    light: { l: 0.43, c: 0.105, h: 50 },
-    dark: { l: 0.77, c: 0.13, h: 50 },
-    note: "Copper. Training, and whatever can be pressed. Text, icons and fills.",
+    light: { l: 0.93, c: 0.195, h: 106 },
+    dark: { l: 0.93, c: 0.195, h: 106 },
+    note: "Yellow. Training, and whatever can be pressed. A fill, never text.",
   },
   {
     kind: "literal",
     name: "on-brand",
-    light: { l: 0.97, c: 0.014, h: 80 },
-    dark: { l: 0.2, c: 0.03, h: 50 },
-    note: "What stands on --brand, on any area colour and on --near.",
+    light: { l: 0.17, c: 0.012, h: 110 },
+    dark: { l: 0.17, c: 0.012, h: 110 },
+    note: "What stands on --brand and on --near.",
+  },
+  {
+    kind: "literal",
+    name: "brand-text",
+    light: { l: 0.17, c: 0.012, h: 110 },
+    dark: { l: 0.93, c: 0.195, h: 106 },
+    note: "The brand as text, a symbol or a line on a page.",
+  },
+  {
+    kind: "literal",
+    name: "on-area",
+    light: { l: 0.98, c: 0.004, h: 110 },
+    dark: { l: 0.17, c: 0.012, h: 110 },
+    note: "What stands on an area colour and on --danger.",
   },
   {
     kind: "literal",
@@ -91,9 +105,9 @@ export const STABEL_PALETTE = [
   {
     kind: "literal",
     name: "near",
-    light: { l: 0.425, c: 0.088, h: 75 },
-    dark: { l: 0.79, c: 0.15, h: 88 },
-    note: "Not there yet. Always with a shape or a word as well.",
+    light: { l: 0.77, c: 0.155, h: 55 },
+    dark: { l: 0.77, c: 0.155, h: 55 },
+    note: "Orange. Not there yet. A fill, with a shape or a word as well.",
   },
 ] as const satisfies ReadonlyArray<ColourToken>;
 

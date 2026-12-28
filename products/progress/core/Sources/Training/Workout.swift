@@ -146,14 +146,15 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     skipRest(at: now)
   }
 
-  /// The exercises that went better than ever before.
-  func records(before log: Log) -> [Lift] {
-    entries.filter(\.lift.isHard).compactMap { entry in
-      let best = log.workouts.filter { $0.began < began }.flatMap(\.entries)
-        .filter { $0.lift.id == entry.lift.id && $0.lift.isHard }.flatMap(\.working).map(\.strength)
-        .max()
-      guard let best, let now = entry.working.map(\.strength).max(), now > best else { return nil }
-      return entry.lift
+  /// The exercises with more than last time, and how much. An easy session is meant to be less, so
+  /// it is neither compared nor compared with.
+  func gains(after log: Log) -> [(lift: Lift, gain: Gain)] {
+    guard !isEasy else { return [] }
+    return entries.filter(\.lift.isHard).compactMap { entry in
+      let last = log.history(of: entry.lift.id).last {
+        $0.date < began && !$0.isEasy && $0.way == entry.lift.way
+      }
+      return last.flatMap { Gain(from: $0.sets, to: entry.working) }.map { (entry.lift, $0) }
     }
   }
 
@@ -167,5 +168,27 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       return sum + Double(entry.sets) * (entry.lift.work + rest) + Double(entry.start.warmups) * 85
         + 60
     }
+  }
+}
+
+/// More than last time, by the one thing that says it best: weight, then sets, then repetitions.
+nonisolated enum Gain: Equatable, Sendable {
+  case kg(Double)
+  case sets(Int)
+  case reps(Int)
+
+  /// Sets and repetitions are only compared at the heaviest weight, when it is the same.
+  init?(from last: [Done], to now: [Done]) {
+    guard let before = last.map(\.kg).max(), let top = now.map(\.kg).max(), top >= before else {
+      return nil
+    }
+    guard top == before else {
+      self = .kg(top - before)
+      return
+    }
+    let (old, new) = (last.filter { $0.kg == top }, now.filter { $0.kg == top })
+    let reps = new.reduce(0) { $0 + $1.reps } - old.reduce(0) { $0 + $1.reps }
+    guard reps > 0 else { return nil }
+    self = new.count > old.count ? .sets(new.count - old.count) : .reps(reps)
   }
 }

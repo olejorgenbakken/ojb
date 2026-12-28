@@ -71,7 +71,7 @@ struct FoodPlanForm: View {
                 Icon(.symbol(symbol, .weight), size: 40, solid: one == shown)
                 Text(name).fontWeight(.medium)
                 Spacer()
-                if one == shown { Image(systemName: "checkmark").foregroundStyle(Color.brand) }
+                if one == shown { Image(systemName: "checkmark").foregroundStyle(Color.brandText) }
               }
             }.foregroundStyle(.primary)
               .accessibilityAddTraits(one == shown ? .isSelected : [])
@@ -195,8 +195,10 @@ struct FoodPlanForm: View {
           isFollowed ? "Following" : "Follow this plan",
           systemImage: isFollowed ? "checkmark" : "target"
         ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-      }.buttonStyle(.borderedProminent).foregroundStyle(isFollowed ? Color.secondary : .onBrand)
-        .disabled(isFollowed)
+      }.buttonStyle(.borderedProminent).tint(.brand).foregroundStyle(
+        isFollowed ? Color.secondary : .onBrand
+      )
+      .disabled(isFollowed)
     }.padding(.horizontal, 20).padding(.bottom, 8)
   }
 }

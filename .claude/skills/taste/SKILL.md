@@ -170,7 +170,7 @@ reasoning.
 - `references/icons-and-imagery.md` — Lucide, pictures in colour, and what a brand needs before it ships
 - `references/cli.md` — text-by-default output, dense help, semantic colour, exit codes
 - `references/api.md` — named subpath exports, strict semver, TSDoc and TypeDoc
-- `references/progress.md` — the training and food app: HIG first, copper, area colours, the 3D body, one watch app
+- `references/progress.md` — the training and food app: HIG first, yellow, area colours, the 3D body, one watch app
 - `references/docs-site.md` — one site, `@since` and stability tags, typechecked examples, the theme
 
 ## Enforcement

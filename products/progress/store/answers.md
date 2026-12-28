@@ -25,10 +25,10 @@ server.
 - Category: Health & Fitness
 - Content rights: yes, the app has content from others, and has the right to use it. The licences
   are shown in the app
-  - Exercises, under Plan, Exercises, Sources: MoveKit (CC BY 4.0), free-exercise-db (public
+  - Exercises, under Training, Exercises, Sources: MoveKit (CC BY 4.0), free-exercise-db (public
     domain) and wger. Instructions from wger are used only where they are CC0. Its names, muscles
     and equipment are used with credit
-  - Food, under Plan, Food, the plan, What it rests on: Matvaretabellen (CC BY 4.0), and Open Food
+  - Food, under Food, Food plan, What it rests on: Matvaretabellen (CC BY 4.0), and Open Food
     Facts, with its data under ODbL and its pictures under CC BY-SA
 - Price: free, with no in-app purchases
 - Trader in the EU: has to be answered for a free app too. An app that is free and earns nothing
@@ -45,7 +45,7 @@ server.
 > to fit the plan, reads and saves what was eaten, and saves weight. All of it can be refused, and
 > the app still works.
 >
-> Food: choose Plan, Food, then Scan, and point the camera at the barcode of any packed food. The
+> Food: choose Food, then Scan, and point the camera at the barcode of any packed food. The
 > camera is used for nothing else. The product comes from Open Food Facts and is shown before it is
 > logged. Food can also be found by name with Add food. The watch app shows what is
 > eaten today, or what is left with a food plan. iPhone sends it, and nothing is logged there.
@@ -57,7 +57,7 @@ server.
 > Counting: open a session on the watch, choose an exercise such as a biceps curl, and curl the
 > arm with the watch. The number follows. Without movement the planned number stays.
 >
-> Method: how weights, sets and swaps are decided is under Plan, Exercises, Sources, and how the
+> Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, and how the
 > food plan is made is in the food plan, under What it rests on. Both link to the studies. The app
 > gives no diagnosis or treatment.
 
@@ -76,6 +76,14 @@ server.
 iPhone, and one size of Apple Watch for all: 422 x 514 from Ultra 4, or 416 x 496 from Series 12.
 iPhone is 1320 x 2868, from Pro Max. `run.sh phone -example YES` opens the app with eight weeks of
 training in it.
+
+The first three tell what the app is for, in this order, with the app's own pages and colours:
+
+| Picture | Says                                  | Page                             |
+| ------- | ------------------------------------- | -------------------------------- |
+| 1       | Training gives the signal             | A set, with what was lifted last |
+| 2       | Food gives energy and building blocks | `-tab food`                      |
+| 3       | Recovery makes room for adaptation    | `-tab recovery`                  |
 
 iPhone Duo pictures are required from April 2027 for apps built with the iOS 27.1 SDK or later.
 

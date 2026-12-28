@@ -85,7 +85,7 @@ private struct SpotPage: View {
               Text("Choose when near")
               if finding { Text("Finding").foregroundStyle(.secondary) }
             }
-          }.tint(.brand).disabled(finding)
+          }.tint(.brandText).disabled(finding)
           if let problem {
             Button(problem) { open(URL(string: UIApplication.openSettingsURLString)!) }
           }
@@ -159,7 +159,7 @@ private struct SpotPage: View {
         Text(Exercise.equipment(kit)).foregroundStyle(isOn ? .primary : .secondary)
         Spacer()
         Image(systemName: isOn ? "checkmark.circle.fill" : "circle").font(.title3)
-          .foregroundStyle(isOn ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.tertiary))
+          .foregroundStyle(isOn ? AnyShapeStyle(Color.brandText) : AnyShapeStyle(.tertiary))
           .contentTransition(.symbolEffect(.replace))
       }.contentShape(.rect)
     }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])

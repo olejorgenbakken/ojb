@@ -25,6 +25,19 @@ enum Topic: String, CaseIterable {
     }
   }
 }
+extension Color {
+  /// Yellow and orange are too bright to be read on a white page, so what is drawn beside them is
+  /// dark there. The rest are read as they are.
+  var isFill: Bool { self == .brand || self == .near }
+  /// What stands on this colour.
+  var ink: Color { isFill ? .onBrand : .onArea }
+}
+extension View {
+  /// The one thing to press on a page.
+  func mainButton(_ style: some PrimitiveButtonStyle) -> some View {
+    buttonStyle(style).tint(.brand).foregroundStyle(Color.onBrand)
+  }
+}
 /// Said with a shape as well as a colour.
 enum Status {
   case good, near, less, more
@@ -85,9 +98,9 @@ struct Icon: View {
     ZStack {
       switch mark {
       case .topic(let topic):
-        glyph(topic.symbol, solid ? .onBrand : topic.color, on: topic.color, side)
-      case .symbol(let name, let color): glyph(name, solid ? .onBrand : color, on: color, side)
-      case .meal(let meal): glyph(meal.symbol, solid ? .onBrand : .food, on: .food, side)
+        glyph(topic.symbol, on: topic.color, side)
+      case .symbol(let name, let color): glyph(name, on: color, side)
+      case .meal(let meal): glyph(meal.symbol, on: .food, side)
       case .muscle(let name):
         Circle().fill(.primary.opacity(0.1))
         if Shown.body.isOn {
@@ -105,7 +118,7 @@ struct Icon: View {
           image.resizable().scaledToFit().padding(side * 0.1)
             .frame(width: side, height: side).background(.white, in: .circle)
         } placeholder: {
-          glyph(Topic.food.symbol, .food, on: .food, side)
+          glyph(Topic.food.symbol, on: .food, side)
         }
       }
     }
@@ -113,19 +126,39 @@ struct Icon: View {
     .overlay(alignment: .bottomTrailing) {
       if let status {
         Image(systemName: status.symbol).font(.system(size: side * 0.22, weight: .heavy))
-          .foregroundStyle(Color.onBrand)
+          .foregroundStyle(status.color.ink)
           .frame(width: side * 0.4, height: side * 0.4).background(status.color, in: .circle)
           .offset(x: side * 0.08, y: side * 0.08)
       }
     }
     .accessibilityHidden(true)
   }
-  private func glyph(_ name: String, _ ink: Color, on color: Color, _ side: CGFloat) -> some View {
-    ZStack {
-      Circle().fill(color.opacity(solid ? 1 : 0.2))
+  private func glyph(_ name: String, on color: Color, _ side: CGFloat) -> some View {
+    let ink = solid ? color.ink : color.isFill ? .brandText : color
+    return ZStack {
+      Circle().fill(color.opacity(solid ? 1 : color.isFill ? 0.45 : 0.2))
       Image(systemName: name).font(.system(size: side * 0.42, weight: .semibold)).foregroundStyle(
         ink
       ).contentTransition(.symbolEffect(.replace))
     }
+  }
+}
+
+/// The mark being stacked, from the plate at the bottom. It says that something is finished.
+struct Stacked: View {
+  @Environment(\.accessibilityReduceMotion) private var isStill
+  @State private var isDown = false
+  var body: some View {
+    ZStack {
+      ForEach(0..<3) { plate in
+        let isThere = isDown || isStill
+        Logo(which: plate..<plate + 1).fill(Color.brandText)
+          .offset(y: isThere ? 0 : -24).opacity(isThere ? 1 : 0)
+          .animation(
+            .timingCurve(0.2, 0, 0, 1, duration: 0.42).delay(Double(2 - plate) * 0.14),
+            value: isDown)
+      }
+    }
+    .aspectRatio(1, contentMode: .fit).onAppear { isDown = true }.accessibilityHidden(true)
   }
 }

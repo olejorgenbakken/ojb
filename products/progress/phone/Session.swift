@@ -35,7 +35,7 @@ struct Session: View {
         }
       }
       .sheet(isPresented: $swapping) { SwapSheet() }
-      .sheet(isPresented: $pain) { PainSheet().tint(.brand) }
+      .sheet(isPresented: $pain) { PainSheet().tint(.brandText) }
       .onAppear {
         if ProcessInfo.processInfo.arguments.contains("-taken") { swapping = true }
         if ProcessInfo.processInfo.arguments.contains("-ending") { ending = true }
@@ -106,7 +106,7 @@ private struct SetPage: View {
       HStack(spacing: 12) {
         VStack(alignment: .leading, spacing: 4) {
           Text(lift.name).font(.sans(28, .title, bold: true)).lineLimit(2)
-            .minimumScaleFactor(0.75)
+            .minimumScaleFactor(0.5)
           let row =
             size.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
@@ -114,7 +114,7 @@ private struct SetPage: View {
           row {
             HStack(spacing: 5) {
               ForEach(0..<entry.sets, id: \.self) { set in
-                Capsule().fill(set < entry.working.count ? Color.brand : .primary.opacity(0.22))
+                Capsule().fill(set < entry.working.count ? Color.brandText : .primary.opacity(0.22))
                   .frame(width: 20, height: 7)
               }
             }
@@ -125,10 +125,15 @@ private struct SetPage: View {
                 Text(why.text).foregroundStyle(why.isUp ? .primary : .secondary)
               } icon: {
                 Image(systemName: why.symbol)
-                  .foregroundStyle(why.isUp ? AnyShapeStyle(Color.brand) : AnyShapeStyle(.secondary))
+                  .foregroundStyle(
+                    why.isUp ? AnyShapeStyle(Color.brandText) : AnyShapeStyle(.secondary))
               }
             }
           }.labelIconToTitleSpacing(6)
+          if target.reason != .warmup, let last = lift.last(store.log) {
+            Text("Last: \(last)").lineLimit(2).minimumScaleFactor(0.5).monospacedDigit()
+              .foregroundStyle(.primary.opacity(0.8))
+          }
         }
         Spacer(minLength: 0)
         Button("Swap", systemImage: "arrow.left.arrow.right", action: swap)
@@ -158,7 +163,7 @@ private struct SetPage: View {
     Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
       ForEach(Array(entry.working.enumerated().suffix(3)), id: \.offset) { index, set in
         GridRow {
-          Image(systemName: "checkmark").foregroundStyle(Color.brand)
+          Image(systemName: "checkmark").foregroundStyle(Color.brandText)
             .accessibilityLabel("Set \(index + 1) done")
           if entry.lift.way == .stretch {
             Text(Workout.side(index))
@@ -167,10 +172,10 @@ private struct SetPage: View {
           }
           Text(entry.lift.way == .stretch ? "\(set.reps) s" : "\(set.reps) reps")
           Text(entry.lift.isHard ? set.left > 3 ? "4+ left" : "\(set.left) left" : "")
-            .foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .trailing)
+            .foregroundStyle(.primary.opacity(0.8)).frame(maxWidth: .infinity, alignment: .trailing)
         }
       }
-    }.monospacedDigit()
+    }.lineLimit(1).minimumScaleFactor(0.5).monospacedDigit()
   }
   @ViewBuilder private func numbers(_ lift: Lift, isWarmup: Bool) -> some View {
     @Bindable var store = store
@@ -191,7 +196,7 @@ private struct SetPage: View {
           .sans(19, .headline, bold: true)
         )
         .frame(maxWidth: .infinity, minHeight: 44)
-      }.buttonStyle(.glassProminent).foregroundStyle(Color.onBrand)
+      }.mainButton(.glassProminent)
     } else {
       Text("Reps left").font(.sans(20, .title3, bold: true)).frame(
         maxWidth: .infinity, alignment: .leading)
@@ -209,7 +214,7 @@ private struct SetPage: View {
               .minimumScaleFactor(0.6).frame(maxWidth: .infinity, minHeight: 56)
           }.buttonBorderShape(.roundedRectangle(radius: 20))
           if left == Coach.aim {
-            button.buttonStyle(.glassProminent).foregroundStyle(Color.onBrand)
+            button.mainButton(.glassProminent)
           } else {
             button.buttonStyle(.glass).tint(.primary)
           }
@@ -258,7 +263,7 @@ private struct Rest: View {
         } label: {
           Label("Skip", systemImage: "forward.fill").fontWeight(.medium)
             .frame(maxWidth: .infinity).padding(.vertical, 8)
-        }.buttonStyle(.glassProminent).foregroundStyle(Color.onBrand)
+        }.mainButton(.glassProminent)
       }
       if permission == .notDetermined {
         Text("A notification says when the rest is over").font(.sans(15, .subheadline))
@@ -298,7 +303,7 @@ private struct Hold: View {
           store.hold == nil ? "Start" : "Done",
           systemImage: store.hold == nil ? "play.fill" : "checkmark"
         ).font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
-      }.buttonStyle(.glassProminent).foregroundStyle(Color.onBrand)
+      }.mainButton(.glassProminent)
     }
     // Nobody touches the phone in a stretch, so it would go dark in the middle of it.
     .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -358,12 +363,15 @@ private struct SwapSheet: View {
 private struct Summary: View {
   var workout: Workout, close: () -> Void
   private let store = Store.shared
+  private let kitchen = Kitchen.shared
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     let trained = workout.trained
-    let records = workout.records(before: store.log)
-    let last = trained.entries.flatMap(\.working).map(\.at).max() ?? workout.began
+    let facts = facts(trained)
     VStack(spacing: 20) {
-      if Shown.body.isOn {
+      if size.isAccessibilitySize {
+        ScrollView { facts }.scrollBounceBehavior(.basedOnSize)
+      } else if Shown.body.isOn {
         Stage(trained.colours, turn: trained.seenFromBehind ? 2.75 : 0.35).frame(
           maxHeight: .infinity)
       } else {
@@ -378,39 +386,74 @@ private struct Summary: View {
           }.frame(maxWidth: .infinity, alignment: .leading)
         }.scrollBounceBehavior(.basedOnSize)
       }
-      Facts {
-        Fact(
-          .symbol("square.stack.3d.up.fill", .brand),
-          "\(trained.sets)", "Sets")
-        Fact(
-          .symbol("timer", .brand), "\(max(1, Int(last.timeIntervalSince(workout.began) / 60))) min",
-          "Time")
-        Fact(.symbol("trophy.fill", .brand), "\(records.count)", "Records")
-      }
-      if let first = records.first {
-        HStack(spacing: 12) {
-          ExercisePicture(first, 44)
-          Text(first.name).fontWeight(.medium)
-          Spacer()
-          Label {
-            Text("Best yet")
-          } icon: {
-            Image(systemName: "arrow.up.right").foregroundStyle(Color.brand)
-          }.labelIconToTitleSpacing(6)
-        }
-      }
+      if !size.isAccessibilitySize { facts }
       Button {
         close()
         store.end()
       } label: {
         Label("Done", systemImage: "checkmark").font(.sans(19, .headline, bold: true))
           .frame(maxWidth: .infinity).padding(.vertical, 6)
-      }.buttonStyle(.glassProminent).foregroundStyle(Color.onBrand)
+      }.mainButton(.glassProminent)
     }
     .padding(.horizontal, 20).padding(.bottom, 20)
     .onScene().background { SceneColour().ignoresSafeArea() }
     .navigationTitle(workout.name).navigationBarTitleDisplayMode(.inline)
     .sensoryFeedback(.success, trigger: workout.isOver, condition: { $1 })
+  }
+  private func facts(_ trained: Workout) -> some View {
+    let gains = workout.gains(after: store.log)
+    let last = trained.entries.flatMap(\.working).map(\.at).max() ?? workout.began
+    let minutes = max(1, Int(last.timeIntervalSince(workout.began) / 60))
+    return VStack(alignment: .leading, spacing: 20) {
+      HStack(spacing: 20) {
+        if !size.isAccessibilitySize { Stacked().frame(width: 104) }
+        VStack(alignment: .leading, spacing: 10) {
+          pillar("Training", "\(trained.sets) sets in \(minutes) min")
+          if let food { pillar("Food", food) }
+          pillar("Recovery", rest(trained))
+        }.frame(maxWidth: .infinity, alignment: .leading)
+      }
+      if !gains.isEmpty {
+        VStack(alignment: .leading, spacing: 10) {
+          Text("More than last time").font(.sans(15, .subheadline)).foregroundStyle(
+            .primary.opacity(0.8))
+          ForEach(gains.prefix(3), id: \.lift.id) { one in
+            let row =
+              size.isAccessibilitySize
+              ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout(spacing: 12))
+            row {
+              if !size.isAccessibilitySize { ExercisePicture(one.lift, 36) }
+              Text(one.lift.name).fontWeight(.medium).lineLimit(size.isAccessibilitySize ? nil : 1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+              Text(one.gain.text.whole).fontWeight(.medium).monospacedDigit().fixedSize()
+            }.accessibilityElement(children: .combine)
+          }
+          if gains.count > 3 {
+            Text("And \(gains.count - 3) more").foregroundStyle(.primary.opacity(0.8))
+          }
+        }
+      }
+    }
+  }
+  private func pillar(_ name: String, _ text: String) -> some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Text(name).font(.sans(15, .subheadline)).foregroundStyle(.primary.opacity(0.8))
+      Text(text).fontWeight(.medium).fixedSize(horizontal: false, vertical: true)
+    }.accessibilityElement(children: .combine)
+  }
+  private var food: String? {
+    guard Shown.nutrients.isOn, let left = kitchen.diary.left(at: .now)?.protein else { return nil }
+    let grams = Int(left.rounded())
+    return grams > 0 ? "\(grams) g protein left today" : "Protein for today is eaten"
+  }
+  /// The muscle that takes longest decides.
+  private func rest(_ trained: Workout) -> String {
+    let hours =
+      Muscle.trained.filter {
+        !Set(trained.entries.flatMap(\.lift.main)).isDisjoint(with: $0.parts)
+      }
+      .map { $0.hours(store.log) }.max() ?? 0
+    return hours == 0 ? "Muscles are rested" : "Muscles rested in about \(hours) h"
   }
 }
 
