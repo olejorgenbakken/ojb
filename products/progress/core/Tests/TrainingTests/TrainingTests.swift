@@ -757,6 +757,24 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let heard = mine.hearing(more, after: counted)
     #expect(heard == NextSet(set: "1", kg: 24, reps: 9, felt: Felt(reps: 12)))
   }
+  @Test func aMeetingBringsTheSetsAndTheEndOfASession() throws {
+    let lift = Workout.Entry(
+      lift: bench, sets: 3, together: nil,
+      start: .init(kg: 20, reps: 8, isFirst: false, warmups: 0, gain: 0), done: [])
+    var phone = Log()
+    phone.active = Workout(name: "A", plan: 0, began: now, changed: now, entries: [lift])
+    var watch = phone
+    watch.active?.entries[0].done = [Done(kg: 20, reps: 8, left: 2, at: now + 60)]
+    watch.active?.changed = now + 60
+    let sent = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(watch.latest))
+    phone.merge(sent)
+    #expect(phone.active?.planned?.set == watch.active?.planned?.set)
+    watch.active?.ended = now + 90
+    watch.workouts = [try #require(watch.active)]
+    watch.active = nil
+    phone.merge(watch.latest)
+    #expect(phone.active == nil && phone.workouts == watch.workouts)
+  }
 }
 
 @Suite struct ProgressAndMonths {

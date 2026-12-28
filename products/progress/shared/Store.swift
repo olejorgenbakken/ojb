@@ -32,6 +32,12 @@ import UserNotifications
       Pair.shared.hearTraining { [weak self] in self?.receive($0) }
       #if os(iOS)
         Pair.shared.hear("set") { [weak self] in self?.hear($0) }
+      #else
+        Pair.shared.answer("meeting") { [weak self] (phone: Meeting) in
+          guard let self else { return phone }
+          receive(phone.log)
+          return Meeting(log: log.latest, set: nextSet)
+        }
       #endif
       #if DEBUG
         if !isPretending { Pair.shared.sendTraining(log) }
@@ -171,6 +177,26 @@ import UserNotifications
     let next = nextSet.hearing(new, after: old?.set == nextSet.set ? old ?? planned : planned)
     if next != nextSet { (kg, reps, felt) = (next.kg, next.reps, next.felt) }
   }
+
+  #if os(iOS)
+    enum Agreement {
+      /// Both have the same sets, and the weight and count are those of the watch.
+      case agreed
+      /// The watch app is not running or not near, so only what the phone has is known.
+      case alone
+      /// The watch app is running but did not answer, so the set may be another one there.
+      case unsure
+    }
+    /// Called before something is logged where the set is not seen, as from the Action button.
+    func meet() async -> Agreement {
+      guard await Pair.shared.isNear() else { return .alone }
+      let mine = Meeting(log: log.latest, set: nil)
+      guard let watch = await Pair.shared.ask(mine, as: "meeting") else { return .unsure }
+      receive(watch.log)
+      if let set = watch.set { hear(set) }
+      return .agreed
+    }
+  #endif
 
   /// The session that is going on, or else the next one.
   var workout: Workout? { log.active ?? next }
