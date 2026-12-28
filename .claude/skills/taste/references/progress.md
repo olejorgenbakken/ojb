@@ -196,6 +196,22 @@ Provisional, chosen while he was away and not confirmed by him:
   by the clock and wins over the office, there is no duvet so the muscles are seen, it turns over
   when the most tired muscle is behind, the office is saved with one switch and is not a place to
   train, and the light on the body follows the sun.
+- **In Recovery it is never just standing there.** It has a random pose for each visit, "a bit like
+  a Mii", as funny and personal as it can be, so the app feels like it has a personality. A tap
+  makes it stand up, and all of it can be turned off. Derived: which poses there are, a new one
+  every 15 to 20 seconds, calmer ones with tired muscles or outside 9 to 20, and that a second tap
+  goes back to a pose.
+- **It has things around it in many of the poses, and Z's that move when it sleeps.** The movements
+  are natural and nothing goes through anything else in an odd way. Derived: which things, that a
+  thing belongs to what the body does, that it crouches on its way down to the floor and up again,
+  and that the way between two poses is measured too.
+- **Cute, not corny. "Too many easter eggs are no longer easter eggs."** Derived: most poses are
+  everyday ones, a striking one comes in 1 of 8 and never twice in a row, the bear is in one of the
+  two ways to sleep, and there are no notes, signs or symbols besides the Z's.
+- **It wears clothes there, by the time of day, the season, the place and the weather**, cold and
+  hot, from WeatherKit. Derived: which clothes, cold below 10 °C and hot above 20 °C as it feels,
+  the season when there is no weather, that a tap takes the clothes off so the muscles are seen,
+  and that sending the location to Apple Weather is its own switch, off to begin with.
 - **The view fills the whole screen when training**, with the controls on top of it.
 - **A page or card with the exercise at its top has the colour of the scene.** Grey text on
   it is darker than elsewhere, so it can be read, which is derived.
@@ -254,7 +270,8 @@ Provisional, how it was done and not confirmed by him:
 He asked for the app to be more personal without losing what it is for, and for a way to turn
 off what is hard for someone who is sensitive about their body. He has approved these:
 
-- Six switches: food, calories, nutrients, weight, sleep and pulse, and the body. All are on to
+- Seven switches: food, calories, nutrients, weight, sleep and pulse, the body, and its poses and
+  clothes. All are on to
   begin with. They are separate, because someone may want protein without calories.
 - The page is called Shown, and has the privacy note and the note about seeing a doctor.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
