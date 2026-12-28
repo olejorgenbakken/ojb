@@ -1,5 +1,7 @@
 -- Being signed in was enough to read every table. Now it has to be him.
 -- The jobs and the imports are not signed in, and are not affected.
+set local lock_timeout = '5s';
+
 do $$
 declare
   policy record;
