@@ -90,6 +90,7 @@ struct LoggedSets: View {
             } label: {
               VStack(alignment: .leading) {
                 Text(set.text)
+                if let machine = set.machine { Text(machine.name).foregroundStyle(.secondary) }
                 if set.isWarmup { Text("Warm-up").foregroundStyle(.secondary) }
               }
             }

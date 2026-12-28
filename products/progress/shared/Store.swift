@@ -715,12 +715,13 @@ extension Lift {
   }
 }
 extension Done {
-  var text: String {
+  var weightText: String {
     let unit = unit ?? .kg
     let weight = (enteredWeight ?? unit.value(kg)).formatted(
       .number.precision(.fractionLength(0...2)))
-    return "\(weight) \(unit.rawValue) × \(reps), \(left == 4 ? "4+" : "\(left)") left"
+    return "\(weight) \(unit.rawValue)"
   }
+  var text: String { "\(weightText) × \(reps), \(left == 4 ? "4+" : "\(left)") left" }
 }
 extension Gain {
   func text(for lift: Lift) -> String {

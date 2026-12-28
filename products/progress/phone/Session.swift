@@ -191,7 +191,7 @@ private struct SetPage: View {
           if entry.lift.way == .stretch {
             Text(Workout.side(index))
           } else if !entry.lift.isPlain {
-            Text(entry.lift.weight(set.kg))
+            Text(set.weightText)
           }
           Text(entry.lift.way == .stretch ? "\(set.reps) s" : "\(set.reps) reps")
           Text(entry.lift.isHard ? set.left > 3 ? "4+ left" : "\(set.left) left" : "")
