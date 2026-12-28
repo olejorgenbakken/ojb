@@ -264,7 +264,7 @@ enum Health {
   // MARK: What was eaten
 
   /// Saves what Health lacks and gives back what the other device has put there.
-  static func trade(_ bites: [Bite]) async throws -> [Bite] {
+  static func trade(_ bites: [Bite]) async throws -> (bites: [Bite], isIncomplete: Bool) {
     let found = try await HKSampleQueryDescriptor(
       predicates: [
         .correlation(
@@ -292,7 +292,7 @@ enum Health {
   }
   static func trade(
     _ bites: [Bite], found: [HKCorrelation], access: FoodAccess
-  ) async throws -> [Bite] {
+  ) async throws -> (bites: [Bite], isIncomplete: Bool) {
     let known = found.compactMap { sample in
       read(Bite.self, sample, "bite").map { (sample: sample, bite: $0) }
     }
@@ -354,8 +354,7 @@ enum Health {
       try Task.checkCancellation()
       try await access.delete(Array(Set(obsolete)))
     }
-    if incomplete { throw FoodError.incompleteReplacement }
-    return known.map(\.bite)
+    return (known.map(\.bite), incomplete)
   }
   private struct Version: Hashable { var id: UUID, changed: Date }
 

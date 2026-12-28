@@ -767,12 +767,14 @@ what is left to eat from the phone, and does not read food from Health. Each kin
 used, and what is turned off under Shown is neither asked for nor read.
 
 Food writes only the nutrient types allowed in Health. With all food writes refused, the food
-log still works locally and previously allowed food reads continue. Each food correlation and
+log still works locally without repeated errors, and previously allowed food reads continue.
+Actual read and save failures still report their cause. Each food correlation and
 its nutrient samples have stable sync identifiers; corrections replace the previous values,
 and removing food replaces its known nutrients with zero. An older version from this device,
 with its nutrient samples, is deleted only for a food in the local log when a newer version is
 already in Health or was saved successfully. A replacement missing nutrient types or write access
-keeps the older data and reports the cause. Samples already replaced by HealthKit, and samples shared
+keeps the older Health data and reports the cause after the found food is merged and saved locally.
+Samples already replaced by HealthKit, and samples shared
 with a newer correlation, are not deleted again. Loose legacy samples are not searched for or deleted;
 they need to be removed in Health itself. Finished watch workouts use the
 training session's identifier so a repeated save does not create a second workout.

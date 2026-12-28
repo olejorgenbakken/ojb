@@ -159,7 +159,8 @@ enum Shown {
     let refused = Exchange()
     refused.own(old)
     refused.allows = { _ in false }
-    _ = try await Health.trade([updated], found: [old], access: refused.access)
+    let result = try await Health.trade([updated], found: [old], access: refused.access)
+    #expect(!result.isIncomplete)
     #expect(refused.saved.isEmpty)
     #expect(refused.deleted.isEmpty)
   }
@@ -172,14 +173,32 @@ enum Shown {
     let exchange = Exchange()
     exchange.own(old)
     exchange.allows = { $0 == HKQuantityType(.dietaryEnergyConsumed) }
-    do {
-      _ = try await Health.trade([updated], found: [old], access: exchange.access)
-      Issue.record("Expected the incomplete replacement error")
-    } catch {
-      #expect(error is Health.FoodError)
-      #expect(error.localizedDescription.contains("Older food data remains"))
-    }
+    let result = try await Health.trade([updated], found: [old], access: exchange.access)
+    #expect(result.isIncomplete)
     #expect(exchange.saved.count == 1)
+    #expect(exchange.deleted.isEmpty)
+  }
+
+  @Test func incompleteCompanionReplacementStillReturnsTheNewerBite() async throws {
+    let original = bite
+    var updated = original
+    updated.grams = 50
+    updated.changed = date + 1
+    let old = try correlation(original)
+    let companion = try correlation(
+      updated, allows: { $0 == HKQuantityType(.dietaryEnergyConsumed) })
+    let exchange = Exchange()
+    exchange.own(old)
+    let result = try await Health.trade(
+      [original], found: [old, companion], access: exchange.access)
+    #expect(result.isIncomplete)
+    #expect(result.bites.contains { $0.id == updated.id && $0.changed == updated.changed })
+    var diary = Diary()
+    diary.put([original], at: original.changed)
+    diary.merge(result.bites)
+    #expect(diary.bites.count == 1)
+    #expect(diary.bites.first?.grams == updated.grams)
+    #expect(exchange.saved.isEmpty)
     #expect(exchange.deleted.isEmpty)
   }
 
