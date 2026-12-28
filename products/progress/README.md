@@ -542,6 +542,8 @@ changes earlier meals too, unless that is turned off.
 - **Servings**: each food can have its own, such as a bowl. Its amount is then counted in it.
 - **Saved meals**: found under Add food, logged with one tap, and opened to change what is in
   them or how much to log. They are on the phone only, not on the watch.
+- **Log again**: open an earlier meal to review its foods, amounts and a new time before logging it
+  again. The earlier meal stays unchanged.
 - **Nutrients**: 29 besides energy and macros, for a food, a meal, a day or a week, against the
   [Norwegian reference values](https://www.helsedirektoratet.no/rapporter/referanseverdier-for-energi-og-naeringsstoffer).
   A sum says "at least" when a food says nothing about it. What there was least of is
