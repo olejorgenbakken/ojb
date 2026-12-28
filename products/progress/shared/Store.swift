@@ -589,13 +589,17 @@ struct EquipmentPage: View {
   private let store = Store.shared
   var body: some View {
     List {
-      Section(store.log.spot.name) {
+      Section {
         ForEach((store.log.spot.machines ?? []).filter { $0.exercise == lift.id }) { machine in
           Button {
             store.select(machine)
             dismiss()
           } label: {
-            LabeledContent(machine.name, value: machine.unit.rawValue)
+            LabeledContent {
+              Text(machine.unit.rawValue).foregroundStyle(.secondary)
+            } label: {
+              Text(machine.name)
+            }
           }
           #if os(iOS)
             .contextMenu {
@@ -604,6 +608,8 @@ struct EquipmentPage: View {
           #endif
         }
         NavigationLink("Add equipment") { EquipmentForm(lift: lift) }
+      } header: {
+        Text(store.log.spot.name).foregroundStyle(.secondary)
       }
     }.navigationTitle("Equipment")
   }
@@ -627,17 +633,20 @@ private struct EquipmentForm: View {
       Picker("Unit", selection: $unit) {
         ForEach(WeightUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) }
       }
-      Section("Numbers printed on the equipment") {
+      Section {
         number("Lightest", value: $from)
         number("Heaviest", value: $to)
         number("Step", value: $step)
+      } header: {
+        Text("Numbers printed on the equipment").foregroundStyle(.secondary)
       }
       if lift.separatesMachines {
         Section {
           Toggle("Older unknown-equipment sets belong here", isOn: $links)
         } footer: {
           Text(
-            "Leave off to keep older sets separate. This can be changed without rewriting any set.")
+            "Leave off to keep older sets separate. This can be changed without rewriting any set."
+          ).foregroundStyle(.secondary)
         }
       }
       Button("Use equipment") {
