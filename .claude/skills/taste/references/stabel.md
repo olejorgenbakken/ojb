@@ -65,9 +65,8 @@ each one means. The icons are in `shared/Icons.swift`.
   - Done 2026-12-28: no app called Stabel in the App Store in seven countries, the app icon seen on
     an iPhone and drawn in every variant, and the name in the app and the listing.
   - Open: names outside the App Store, trademark for name and logo, the nearest logos in the same
-    field, 16px, the icon on a watch, the domain, the favicon in a tab, the screenshots, and the picture for
-    shared links. `stabel.app` and `stabel.fit` were free, and neither is registered. `stabel.no`
-    and `stabel.com` are taken.
+    field, 16px, the icon on a watch, the favicon in a tab, the screenshots, and the picture for
+    shared links. The website is at `stabel.app`. `stabel.no` and `stabel.com` are taken.
 
 ## The brand in the app
 
@@ -75,7 +74,9 @@ The brief is his, and he approved how it is used:
 
 - **Three pillars: training, food and recovery.** Training gives the signal and comes first. Food and
   recovery support it. They are never added up to one score.
-- **The main line is "Muscle is built between sessions, too."**
+- **The main line is "Muscle is built between sessions, too."** On the website the lines under it are
+  "A strength training app for iPhone and Apple Watch." and "Free. Not yet in the App Store." Decided on
+  2026-12-28. The last one changes when the app is there.
 - **What was lifted last is shown in the set**, where the next one is decided.
 - **A finished session is the logo with one line for each pillar**: what was lifted, what to eat, and
   when the muscles are rested. No trophies and no records.
