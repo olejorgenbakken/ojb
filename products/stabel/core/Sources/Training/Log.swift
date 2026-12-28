@@ -13,6 +13,9 @@ nonisolated struct Change: Codable, Identifiable, Hashable, Sendable {
   /// An exercise is only swapped when the one who trains says yes.
   var answer = Answer.waiting
   enum Answer: String, Codable, Sendable { case waiting, yes, no }
+  /// It had no reason any more before anyone answered. Its date still counts for when to ask again.
+  /// The answer is then no, so that an older app on the other device can read it.
+  var isGone: Bool?
   /// The goal it was made for. Nothing means size, which was the only one at first.
   var goal: Goal?
 }
@@ -350,6 +353,14 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     lift.machine = last.working.last?.machine
     return history(for: lift, includeConflicts: false).filter { $0.limit == nil }
   }
+  /// A question that no longer has a reason is not asked.
+  private mutating func dropQuestions() {
+    for at in changes.indices where changes[at].answer == .waiting {
+      if case .swap(_, let from, _) = changes[at].kind, !Coach.standsStill(free(of: from)) {
+        (changes[at].answer, changes[at].isGone) = (.no, true)
+      }
+    }
+  }
   /// Changes the program when the figures ask for it.
   private mutating func decide(after workout: Workout, now: Date, in library: [Exercise]) {
     guard !workout.isEasy else { return }
@@ -358,11 +369,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       changes.append(Change(date: now, kind: .easyWeek(until: now + 7 * Self.day), answer: .yes))
       return
     }
-    // A question that no longer has a reason is not asked.
-    changes = changes.filter {
-      guard case .swap(_, let from, _) = $0.kind, $0.answer == .waiting else { return true }
-      return Coach.standsStill(free(of: from))
-    }
+    dropQuestions()
     // One at a time, so it can be seen what helped.
     let recent = changes.contains {
       if case .swap = $0.kind {
@@ -374,7 +381,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     // What has been asked about before stays out: a swap may be undone, and each needs its own place.
     let used = Set(
       (Program.plans(for: aim) + plans).flatMap { $0.parts.map(\.id) }
-        + changes.flatMap { change -> [String] in
+        + changes.filter { $0.isGone != true }.flatMap { change -> [String] in
           if case .swap(_, let from, let to) = change.kind { [from, to] } else { [] }
         })
     // The plan is made for where there is most to train with, and a journey does not change it.
@@ -420,12 +427,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       active = edited
     } else if let index = workouts.firstIndex(where: { $0.id == id }) {
       workouts[index] = edited
-      changes = changes.filter {
-        if case .swap(_, let from, _) = $0.kind {
-          return $0.answer != .waiting || Coach.standsStill(free(of: from))
-        }
-        return true
-      }
+      dropQuestions()
     }
     return true
   }
@@ -476,8 +478,12 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     workouts.sort { $0.began < $1.began }
     for change in other.changes {
       if let at = changes.firstIndex(where: { $0.id == change.id }) {
-        if change.answer == .no || changes[at].answer == .waiting {
-          changes[at].answer = change.answer
+        // An answer from a person counts more than that the question went away.
+        let mine = changes[at]
+        if mine.answer == .waiting || mine.isGone == true && change.answer != .waiting
+          || change.answer == .no && change.isGone != true
+        {
+          (changes[at].answer, changes[at].isGone) = (change.answer, change.isGone)
         }
       } else {
         changes.append(change)

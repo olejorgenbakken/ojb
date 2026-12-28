@@ -1,8 +1,12 @@
 # Typography
 
-One typeface carries the entire design. With no accent colour, no radius and no
-motion, type and space are the only instruments left — so every typographic
-decision is load-bearing in a way it would not be in a more decorated system.
+One typeface carries the entire design. Colour, corners and motion are the
+voice's (`voices.md`), and `quiet` has none of them. Type and space are the only
+instruments every voice has, so every typographic decision is load-bearing.
+
+The sizes in `rem`, `clamp()` and `ch` are for the web. On Apple's platforms the
+scale follows Dynamic Type (`platforms.md`). The app Stabel has San Francisco
+instead of Instrument Sans (`stabel.md`).
 
 ## Stated
 
