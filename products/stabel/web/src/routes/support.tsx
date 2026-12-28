@@ -29,6 +29,9 @@ export default function Support() {
             {identity.supportEmail}
           </a>
         </address>
+        <p>
+          Leave out information about health that is not needed for the answer.
+        </p>
 
         <section aria-labelledby="plans-title">
           <h2 id="plans-title">Training plans</h2>
