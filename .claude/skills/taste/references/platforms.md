@@ -209,7 +209,7 @@ why a seed change needs `pnpm generate:tokens` in the same commit.
 
 ## Platform-provided motion is not authored animation
 
-"Nothing animates" forbids animation **you write**. A navigation push on iOS, a
+The voice decides about animation **you write**, and `quiet` has none. A navigation push on iOS, a
 Material ripple, a `<dialog>` opening — those are how the platform behaves, not
 styles anyone chose, and Law 3 says leave them. Do not disable them, and do not
 add to them.
