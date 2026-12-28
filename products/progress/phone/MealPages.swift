@@ -140,6 +140,8 @@ struct Plates: View {
   @State private var removed: [Bite] = []
   var body: some View {
     let plates = Array(Serving.all(kitchen.diary.eaten(on: day)).reversed())
+    let known = plates.filter { $0.bites[0].approximate == nil }
+    let approximate = plates.filter { $0.bites[0].approximate != nil }
     Section {
       if !removed.isEmpty {
         Removed {
@@ -147,31 +149,41 @@ struct Plates: View {
           removed = []
         }
       }
-      ForEach(plates) { plate in
-        NavigationLink {
-          PlatePage(plate)
-        } label: {
-          Step(
-            mark: kitchen.mark(plate),
-            time: plate.timeLabel, name: kitchen.name(plate),
-            solid: true, first: plate.id == plates.first?.id, last: plate.id == plates.last?.id,
-            status: .good
-          ) { KcalText(plate.nutrients.kcal) }
-        }
-        .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16))
-        .listRowSeparator(.hidden)
-        .swipeActions {
-          Button("Remove", systemImage: "trash", role: .destructive) {
-            withAnimation {
-              removed = plate.bites
-              kitchen.remove(plate.bites)
-            }
-          }
-        }
-      }
+      rows(known)
       if plates.isEmpty { Text("Nothing logged").foregroundStyle(.secondary) }
     } header: {
       Head("clock", title)
+    }
+    if !approximate.isEmpty {
+      Section {
+        rows(approximate)
+      } header: {
+        Head("clock", "Approximate times")
+      }
+    }
+  }
+  private func rows(_ plates: [Serving]) -> some View {
+    ForEach(plates) { plate in
+      NavigationLink {
+        PlatePage(plate)
+      } label: {
+        Step(
+          mark: kitchen.mark(plate),
+          time: plate.timeLabel, name: kitchen.name(plate),
+          solid: true, first: plate.id == plates.first?.id, last: plate.id == plates.last?.id,
+          status: .good
+        ) { KcalText(plate.nutrients.kcal) }
+      }
+      .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16))
+      .listRowSeparator(.hidden)
+      .swipeActions {
+        Button("Remove", systemImage: "trash", role: .destructive) {
+          withAnimation {
+            removed = plate.bites
+            kitchen.remove(plate.bites)
+          }
+        }
+      }
     }
   }
 }

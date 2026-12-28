@@ -438,26 +438,26 @@ struct DaySoFar: View {
               ) { Text("\(workout.sets) sets").monospacedDigit() }
             }
           }
-          if !approximate.isEmpty {
-            Section {
-              ForEach(approximate) { plate in
-                NavigationLink {
-                  PlatePage(plate)
-                } label: {
-                  Step(
-                    mark: kitchen.mark(plate), time: plate.timeLabel, name: kitchen.name(plate),
-                    solid: true, first: plate.id == approximate.first?.id,
-                    last: plate.id == approximate.last?.id, status: .good
-                  ) { KcalText(plate.nutrients.kcal) }
-                }
-              }
-            } header: {
-              Head("clock", "Approximate times")
-            }
-          }
         }
       } header: {
         Head("clock", "So far")
+      }
+    }
+    if !approximate.isEmpty {
+      Section {
+        ForEach(approximate) { plate in
+          NavigationLink {
+            PlatePage(plate)
+          } label: {
+            Step(
+              mark: kitchen.mark(plate), time: plate.timeLabel, name: kitchen.name(plate),
+              solid: true, first: plate.id == approximate.first?.id,
+              last: plate.id == approximate.last?.id, status: .good
+            ) { KcalText(plate.nutrients.kcal) }
+          }
+        }
+      } header: {
+        Head("clock", "Approximate times")
       }
     }
   }
