@@ -155,7 +155,7 @@ struct Head: View {
         Text(name).font(.sans(20, .title3, bold: true))
       }.foregroundStyle(Color.primary)
     } end: {
-      if let note { Text(note).font(.sans(15, .subheadline)).foregroundStyle(Color.secondary) }
+      if let note { Text(note).font(.sans(15, .subheadline)).foregroundStyle(Color.primary.opacity(0.7)) }
     }.textCase(nil)
   }
 }
@@ -236,8 +236,9 @@ struct LogButton: View {
     } label: {
       Label("Log", systemImage: done ? "checkmark" : "plus").labelStyle(.iconOnly).fontWeight(
         .semibold
-      ).contentTransition(.symbolEffect(.replace)).frame(width: 20, height: 22)
+      ).contentTransition(.symbolEffect(.replace)).frame(minWidth: 20, minHeight: 22)
     }
+    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     .mainButton(.borderedProminent).buttonBorderShape(.circle)
     .sensoryFeedback(.success, trigger: done) { !$0 && $1 }
   }

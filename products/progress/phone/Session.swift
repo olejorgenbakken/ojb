@@ -493,6 +493,8 @@ struct Running: View {
           }
         }.padding(.horizontal, 18).contentShape(.rect)
       }.buttonStyle(.plain)
+        // The bar does not grow, so what is in it is shown large when it is held.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityShowsLargeContentViewer()
     }
   }
 }
