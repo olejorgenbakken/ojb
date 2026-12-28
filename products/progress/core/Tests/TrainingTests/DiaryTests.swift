@@ -102,6 +102,11 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     let found = foods.search("pollock fisk rå", before: [], FoodKinds(), package: true)
     #expect(found.map(\.id) == ["one"])
   }
+  @Test func packageSearchKeepsPhraseBreaksInTheQuery() {
+    let name = "Fish, lean, minced, milk added, raw"
+    let food = Edible(id: "fish", name: name, per100: Nutrients())
+    #expect([food].search(name, before: [], FoodKinds(), package: true).map(\.id) == ["fish"])
+  }
   @Test func labelUsesTheHundredGramColumn() throws {
     let label = try #require(
       FoodLabel.read([

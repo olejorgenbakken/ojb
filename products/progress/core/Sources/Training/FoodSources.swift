@@ -168,7 +168,9 @@ nonisolated extension Edible {
     ]
     let available = Set(names.joined())
     guard !query.isEmpty, query.allSatisfy(available.contains) else { return false }
-    return zip(query, query.dropFirst()).allSatisfy { first, second in
+    let phrases = packageWords(text, keepingBreaks: true)
+    return zip(phrases, phrases.dropFirst()).allSatisfy { first, second in
+      guard !first.isEmpty, !second.isEmpty else { return true }
       guard ["uten", "med", "without", "with", "tilsatt", "added"].contains(first)
         || second == "free"
       else { return true }

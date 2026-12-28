@@ -32,6 +32,7 @@ struct AddFood: View {
   var at: Date?
   var approximate: Bite.Approximate?
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   private let kitchen = Kitchen.shared
   @State private var search = UserDefaults.standard.string(forKey: "search") ?? ""
   @State private var page: Page?
@@ -81,7 +82,7 @@ struct AddFood: View {
               ForEach(dishes, content: row)
             }
             if found.isEmpty, packageSearch || dishes.isEmpty {
-              Text("No food called \(search) on this phone. Change the search or add a new food.")
+              Text("No food found on this phone. Change the search or add a new food.")
                 .foregroundStyle(.secondary)
             }
             ForEach(found) { food in
@@ -255,11 +256,15 @@ struct AddFood: View {
       page = .amount(food)
     } label: {
       if packageSearch {
-        HStack(alignment: .top, spacing: 12) {
+        let layout = dynamicTypeSize.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+          : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        layout {
           Icon(kitchen.mark(food), size: 52)
           VStack(alignment: .leading, spacing: 2) {
             Text(food.name).fontWeight(.medium)
-            Text(food.source.name).foregroundStyle(.secondary)
+            Text(food.source == .table ? "Norwegian food table" : food.source.name)
+              .foregroundStyle(.secondary)
             if Shown.calories.isOn {
               Text("\(Int(food.per100.kcal.rounded()).formatted()) kcal per 100 g")
                 .foregroundStyle(.secondary)
