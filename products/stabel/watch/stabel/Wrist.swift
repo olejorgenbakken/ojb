@@ -3,15 +3,6 @@ import os
 
 private let logger = Logger(subsystem: "ojb.stabel", category: "wrist")
 
-/// Where the number of repetitions comes from.
-enum Count {
-  /// What the plan says, until the watch has felt something.
-  case planned
-  case counted
-  /// The hand has the last word for the rest of the set.
-  case turned
-}
-
 enum Wrist {
   /// Tells what is felt of the set, each time there are more repetitions. Goes on until cancelled.
   ///
@@ -30,10 +21,15 @@ enum Wrist {
     #endif
     let manager = CMMotionManager()
     guard manager.isDeviceMotionAvailable else { return }
-    let (motions, feed) = AsyncStream.makeStream(of: (TimeInterval, RepCounter.Motion).self)
+    let (motions, feed) = AsyncStream.makeStream(of: (TimeInterval, RepCounter.Motion)?.self)
     manager.deviceMotionUpdateInterval = 1 / RepCounter.rate
     manager.startDeviceMotionUpdates(to: .main) { motion, error in
-      if let error { logger.error("No motion: \(error.localizedDescription, privacy: .public)") }
+      if let error {
+        logger.error("No motion: \(error.localizedDescription, privacy: .public)")
+        feed.yield(nil)
+        feed.finish()
+        return
+      }
       guard let motion else { return }
       let (still, moved, turn) = (motion.gravity, motion.userAcceleration, motion.rotationRate)
       feed.yield(
@@ -46,12 +42,7 @@ enum Wrist {
         ))
     }
     defer { manager.stopDeviceMotionUpdates() }
-    var last: TimeInterval?
-    for await (at, motion) in motions {
-      if let last, at - last > 1 { return tell(nil) }
-      last = at
-      add(motion)
-    }
+    await counter.follow(motions, tell: tell)
   }
 
   #if DEBUG

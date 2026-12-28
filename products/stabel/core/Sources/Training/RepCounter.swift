@@ -75,6 +75,21 @@ nonisolated struct RepCounter: Sendable {
     reps = bursts[Self.set(bursts)].reduce(0) { $0 + $1.reps }
   }
 
+  @MainActor
+  mutating func follow(
+    _ motions: AsyncStream<(TimeInterval, Motion)?>, tell: (Felt?) -> Void
+  ) async {
+    var last: TimeInterval?
+    for await reading in motions {
+      guard let (at, motion) = reading else { return tell(nil) }
+      if let last, at - last > 1 { return tell(nil) }
+      last = at
+      let before = reps
+      add(motion)
+      if reps != before { tell(felt) }
+    }
+  }
+
   /// What there is to keep of the set.
   var felt: Felt { Felt(reps: reps) }
 

@@ -28,6 +28,38 @@ private let root = URL(filePath: #filePath).appending(path: "../../../..").stand
     for _ in 0..<3000 { counter.add(.init(pull: [0, 0, -1], turn: .zero)) }
     #expect(counter.reps == 0)
   }
+  @Test @MainActor func sensorFailureDiscardsThePartialCountAndStops() async throws {
+    var counter = try #require(RepCounter(network: network))
+    let (motions, feed) = AsyncStream<(TimeInterval, RepCounter.Motion)?>.makeStream()
+    for (index, motion) in press.enumerated() {
+      feed.yield((Double(index) / RepCounter.rate, motion))
+    }
+    feed.yield(nil)
+    for (index, motion) in press.enumerated() {
+      feed.yield((Double(index + press.count) / RepCounter.rate, motion))
+    }
+    feed.finish()
+    var counts: [Int?] = []
+    await counter.follow(motions) { counts.append($0?.reps) }
+    #expect(counts.contains { $0 == 10 })
+    #expect(counts.last.map { $0 == nil } == true)
+    #expect(counts.filter { $0 == nil }.count == 1)
+  }
+  @Test @MainActor func sensorFailureBeforeAnyMotionIsReported() async throws {
+    var counter = try #require(RepCounter(network: network))
+    let (motions, feed) = AsyncStream<(TimeInterval, RepCounter.Motion)?>.makeStream()
+    feed.yield(nil)
+    feed.finish()
+    var counts: [Int?] = []
+    await counter.follow(motions) { counts.append($0?.reps) }
+    #expect(counts.count == 1 && counts[0] == nil)
+  }
+  @Test func interruptedCountingKeepsOnlyManualCorrections() {
+    let automatic = Count.counted.withoutFelt(reps: 8, target: 10)
+    #expect(automatic.count == .planned && automatic.reps == 10)
+    let manual = Count.turned.withoutFelt(reps: 9, target: 10)
+    #expect(manual.count == .turned && manual.reps == 9)
+  }
   @Test func anotherFileIsNoNetwork() {
     #expect(RepCounter(network: network.dropLast(2)) == nil)
   }
