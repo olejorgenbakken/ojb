@@ -35,7 +35,7 @@ Four axes, and he named all four:
 
 A voice without a hue is grey, and its `--brand` is the text colour. A component
 can therefore ask for `--brand`, `--on-brand` and `--font-display` in every
-voice. Only `stabel` has colours and a display font of its own.
+voice. Only `stabel` has colours of its own, and none has a display font.
 
 ## What a voice never owns
 
@@ -133,9 +133,8 @@ anywhere else.
 
 Derived, and not confirmed by him: the exact yellow, `--brand-text`,
 orange for not there yet so that it is not taken for the brand,
-food in green, the exact hues of the other areas, Hubot Sans for the name and for
-headings on the website, corners as in `soft`, and the two durations. He turned
-down Bricolage Grotesque.
+food in green, the exact hues of the other areas, corners as in `soft`, and the two durations. He turned
+down Bricolage Grotesque, and the website's headings are Instrument Sans like the rest.
 
 ## Why a closed set, and not a range
 
