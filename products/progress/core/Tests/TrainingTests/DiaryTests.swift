@@ -22,6 +22,84 @@ private func diary(_ person: Person, kg: Double) -> Diary {
 }
 
 @Suite struct Eating {
+  @Test func labelUsesTheHundredGramColumn() throws {
+    let label = try #require(
+      FoodLabel.read([
+        ["Næringsinnhold", "Per 100 g", "Per porsjon 30 g"],
+        ["Energi", "1200 kJ / 287 kcal", "360 kJ / 86 kcal"],
+        ["Fett", "12,5 g", "3,8 g"],
+        ["hvorav mettede fettsyrer", "2,5 g", "0,8 g"],
+        ["Karbohydrater", "30 g", "9 g"],
+        ["hvorav sukkerarter", "5 g", "1,5 g"],
+        ["Protein", "8 g", "2,4 g"],
+        ["Salt", "0 g", "0 g"],
+      ]))
+    #expect(label.kcal == 287)
+    #expect(label.fat == 12.5)
+    #expect(label.saturated == 2.5)
+    #expect(label.carbs == 30)
+    #expect(label.sugars == 5)
+    #expect(label.salt == 0)
+    #expect(!label.converted)
+  }
+  @Test func labelConvertsOnlyAWeighedServing() throws {
+    let converted = try #require(
+      FoodLabel.read([
+        ["", "per serving (30 g)"], ["Energy", "418.4 kJ"], ["Protein", "3 g"],
+      ]))
+    #expect(converted.converted)
+    #expect(abs(try #require(converted.kcal) - 1000 / 3) < 0.0001)
+    #expect(converted.protein == 10)
+    #expect(FoodLabel.read([["", "per serving"], ["Protein", "3 g"]]) == nil)
+    #expect(FoodLabel.read([["", "per 100 ml"], ["Protein", "3 g"]]) == nil)
+    #expect(FoodLabel.read([["Protein", "100 g"], ["Fat", "3 g"]]) == nil)
+  }
+  @Test func labelLeavesUncertainValuesEmpty() throws {
+    let label = try #require(
+      FoodLabel.read([
+        ["", "per 100 g"],
+        ["Energy", "400 kJ / 200 kcal"],
+        ["Fat", "<0,5 g"],
+        ["Sodium", "250 mg"],
+        ["of which sugars", "5 g"],
+        ["Protein"],
+      ]))
+    #expect(label.kcal == nil)
+    #expect(label.fat == nil)
+    #expect(label.salt == 0.625)
+    #expect(label.carbs == nil)
+    #expect(label.sugars == 5)
+    #expect(label.protein == nil)
+    let duplicate = try #require(
+      FoodLabel.read([
+        ["", "per 100 g"], ["Salt", "<0.5 g"], ["Salt", "0 g"], ["Sodium", "250 mg"],
+      ]))
+    #expect(duplicate.salt == nil)
+  }
+  @Test func labelDoesNotShiftPartialRowsOrTreatTracesAsZero() throws {
+    let label = try #require(
+      FoodLabel.read([
+        ["", "per 100 g", "per portion 50 g"],
+        ["Fat", "spor", "1 g"],
+        ["Carbohydrate"],
+        ["Protein", "0 g", "0 g"],
+      ]))
+    #expect(label.fat == nil)
+    #expect(label.carbs == nil)
+    #expect(label.protein == 0)
+    #expect(
+      FoodLabel.read([["", "per 100 g", "per 100 g"], ["Fat", "1 g", "2 g"]]) == nil)
+  }
+  @Test func labelDoesNotAssumeWhereTotalCarbohydrateIsFrom() throws {
+    let rows = [
+      ["Nutrition facts", "per 100 g"], ["Total Carbohydrate", "20 g"],
+      ["Dietary Fiber", "3 g"],
+    ]
+    let label = try #require(FoodLabel.read(rows))
+    #expect(label.carbs == nil)
+    let american = try #require(FoodLabel.read([["USA", ""]] + rows))
+    #expect(american.carbs == 17)
+  }
   @Test func aDayThatIsNotWrittenDownIsUnknown() throws {
     var diary = Diary.example(until: now)
     let before = diary.average(at: now)
