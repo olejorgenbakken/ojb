@@ -1,5 +1,5 @@
-# The checks in package.json, for the whole repo. A change in one place can break another, so there
-# is no filter on paths.
+# The checks in package.json, for the whole repo. A change in one place can break another, so a pull
+# request has no filter on paths. A push to main with only Markdown was checked there already.
 name: CI
 
 on:
@@ -7,6 +7,7 @@ on:
     branches: [main]
   push:
     branches: [main]
+    paths-ignore: ["**/*.md"]
 
 permissions:
   contents: read
