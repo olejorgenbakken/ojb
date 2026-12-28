@@ -67,7 +67,7 @@ jobs:
         working-directory: products/stabel/body
         run: |
           cp film.swift light.swift
-          bash film.sh "Squat" "Bench press" "Lat pulldown"
+          bash film.sh "Squat" "Bench press" "Lat pulldown" "Kneeling cable crunch" "overhead barbell"
           for kind in mp4 png; do mv "build/film.$kind" "build/light.$kind"; done
           sed 's/isDark: false/isDark: true/; s/dark: false)/dark: true)/' light.swift >film.swift
           bash film.sh "Squat" "Curl"
@@ -77,7 +77,7 @@ jobs:
           bash bake.sh
           git status --short | wc -l
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: inputs.to == 'preview'
+        if: ${{ !cancelled() && inputs.to == 'preview' }}
         with:
           name: stabel-body
           path: |
