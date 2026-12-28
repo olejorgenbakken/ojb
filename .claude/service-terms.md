@@ -7,7 +7,8 @@ is not a lawyer. Check the entry before building on a service, and ask when it d
 entry says what it rests on. A point marked (search) is weaker than the rest of its entry:
 
 - **Page**: the page itself was read, on the date given. Quotes are word for word
-- **Page, read by another session**: the quotes are the ones that session sent
+- **Page, read by another session**: the quotes are the ones that session sent. The session for sources is
+  temporary
 - **Search**: only what a web search said about the page, on the date given. No quotes, since the
   wording was not seen. Read the page before the product is released or an application is sent
 
@@ -202,7 +203,7 @@ All read by `adviser-security` on 2026-12-28.
 - **YouTube:** not settled. 100 people until Google has verified the app. Data is kept "for no longer
   than 30 calendar days" before it is fetched again or deleted, and no figures may be made from it.
   <https://developers.google.com/youtube/terms/developer-policies>
-- **Hardcover:** not settled. Sign-in works without a server, but an app may "Never ask a user to paste a
+- **Hardcover:** not settled. Sign-in works without a server, but an app must "Never ask a user to paste a
   PAT". Its policies are not read. <https://docs.hardcover.app/api/getting-started>
 - **Discogs:** not settled. Sign-in needs a secret. Its terms are not read.
   <https://www.discogs.com/developers>
@@ -211,25 +212,27 @@ All read by `adviser-security` on 2026-12-28.
 
 ### Open Food Facts
 
-Can be used if the two gaps are closed. Search, 2026-12-28:
-<https://world.openfoodfacts.org/terms-of-use>, <https://world.openfoodfacts.org/data>,
+Can be used if the credit and the `User-Agent` are corrected (#155). Page, read by the session for sources
+on 2026-12-28: <https://world.openfoodfacts.org/terms-of-use> and <https://world.openfoodfacts.org/data>.
+The terms in French prevail, and were not read. Search:
 <https://openfoodfacts.github.io/openfoodfacts-server/api/> and
 <https://opendatacommons.org/licenses/odbl/1-0/>
 
-- **Licence:** ODbL for the database, Database Contents License for what is in it, CC BY-SA for the
-  pictures
-- **Must:** name Open Food Facts and the licence, with a link to the site, or to the product when one
-  product is shown. Send a `User-Agent` in the form `Name/Version (e-mail)`
-- **Limits:** 15 product lookups a minute for each person. No search while typing
+- **Licence:** ODbL for the database, CC BY-SA for the pictures, without a version
+- **Must:** "mention the licence and [...] attribute the authorship to Open Food Facts with a link to
+  https://openfoodfacts.org, the appropriate local version [...] or the product page, when the information
+  and data reproduced or re-used pertain to a specific product"
+- **Where, for apps:** "for example, on product pages, search screens, and in the 'About' or 'Settings'
+  sections [...] with clickable links back to Open Food Facts and the ODbL license"
+- **Wording:** "Contains data from Open Food Facts, available under the Open Database License"
+- **Use of the API:** welcome in released apps "as long as 1 API call = 1 real scan by a user". Stabel does
+  that. A `User-Agent` in the form `Name/Version (e-mail)`, and 15 lookups a minute (search)
+- **Forbidden:** medical use. Pictures can show things others own, and the one who uses them answers for it
+- **Asked for, not required:** "please send those contributions back", and tell them about the app
 - **Share-alike:** a changed copy of the database that is used publicly must be shared under the same
-  licence
-- **Asked for:** corrections people make are sent back. Reading: a wish and not a duty here, since
-  Stabel publishes no database
+  licence (search)
 - **Reading of Stabel:** a food saved in a person's own diary is not public use, so nothing has to be
   shared. Never merge its data into `library/foods.json`, which would change that
-- **Gaps:**
-  - `phone/AddFood.swift` sends `Stabel/1 (ojb.stabel)`, without an e-mail address
-  - Neither the credit nor the page of a product links to the licence or to the product
 
 ### Matvaretabellen
 
@@ -256,28 +259,49 @@ attachment 8 of the Developer Program License Agreement
 
 ### MoveKit
 
-Can be used if the credit is completed. Search, 2026-12-28:
-<https://movekit.com/open-exercise-dataset>
+Can be used if the credit is completed. Page, read by the session for sources on 2026-12-28:
+<https://movekit.com/open-exercise-dataset>, <https://movekit.com/licensing>
 
-- **Licence:** CC BY 4.0 for the data. Its films and coaching texts are not included, and may not be used
-- **Must:** "Exercise data by MoveKit, licensed under CC BY 4.0", or the like, with a link to
-  movekit.com. CC BY also asks for a link to the licence and that changes are stated
-- **Stabel:** the credit names MoveKit and the licence. It has no link to the licence, and does not say
-  that the data was changed
+- **Licence:** "Metadata license CC BY 4.0 Free for commercial apps with attribution". The films are
+  "Evaluation only (excluded from CC BY 4.0)", and Stabel does not use them
+- **The file Stabel reads:** "You can also query the live mirror at movekit.com/catalog.json." Reading: a
+  mirror of the open dataset is covered by the same licence, though the file does not say so itself
+- **Must:** "Exercise data by MoveKit, movekit.com". CC BY also asks for a link to the licence and that
+  changes are stated (search)
+- **Doubt:** another page says "Do not train models on the metadata or redistribute it as a standalone
+  dataset either." Reading: it is about what is bought, and Stabel has bought nothing. What is under CC BY
+  may be shared on
+- **Changed:** the file no longer has `mechanic` and `isUnilateral`, which `library/build.mjs` reads. A
+  Creative Commons licence cannot be taken back, but that these two were ever in the open dataset is not
+  confirmed
 
 ### wger
 
 Can be used if the exercise library is shared under the same licence. The repo owner chose that on
-2026-12-28, and #155 has how. Search, 2026-12-28:
-<https://wger.de> and <https://creativecommons.org/licenses/by-sa/4.0/legalcode.en>
+2026-12-28, and #155 has how. Page, read by the session for sources on 2026-12-28:
+<https://wger.de/api/v2/license/>, <https://wger.de/api/v2/exerciseinfo/>,
+<https://creativecommons.org/licenses/by-sa/4.0/legalcode.en> and
+<https://creativecommons.org/licenses/by-sa/3.0/legalcode>. wger's own terms are not read, since its front
+page answers with a check for robots.
 
-- **Licence:** CC BY-SA for most exercises, version 3.0 or 4.0, with an author for each
-- **Must:** name the author, link to the licence, and say what was changed
-- **Share-alike:** by section 4 of CC BY-SA 4.0, a database with a substantial part of the licensed one
-  in it falls under the same licence when it is shared
+- **Licences:** the exercise and each translation have their own. Of the 832 exercises Stabel uses, 682 are
+  CC BY-SA 4.0, 125 are CC BY-SA 3.0 and 25 are CC0
+- **Version 3.0 fits in 4.0:** an adaptation may be shared under "a later version of this License with the
+  same License Elements"
+- **Share-alike:** "if You include all or a substantial portion of the database contents in a database in
+  which You have Sui Generis Database Rights, then the database [...] (but not its individual contents) is
+  Adapted Material"
+- **Must:** the author "if it is supplied by the Licensor", a link to the exercise, the licence with a link,
+  and that it is changed. Version 3.0 also asks for the title. "It may be reasonable to satisfy the
+  conditions by providing a URI or hyperlink to a resource that includes the required information", so a
+  link from the app to the published file is enough (reading)
+- **Authors:** 51 of the 832 have none in the licence field, and 28 have none anywhere. Reading: "author
+  not given" and the link is enough for those
+- **Not settled:** nobody may "apply any Effective Technological Measures" that restrict the licence. If
+  Apple's copy protection does that is disputed. The openly published file is the usual answer
 - **Reading of Stabel:** `library/exercises.json` has 759 of its 1,850 exercises from wger in whole or
-  in part, and is in the app. Leaving out wger's instructions does not change that, since names, muscles
-  and equipment are what the database is
+  in part, and is in the app. Names, muscles and equipment are what the database is, so leaving out wger's
+  instructions does not change this
 
 ### free-exercise-db
 
@@ -294,7 +318,7 @@ Can be used for names, muscles and equipment. The instructions are written anew 
 
 ### Other parts
 
-| Part                                    | Licence             | Duty                                                                                                |
-| --------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------- |
-| MakeHuman, the body                     | CC0                 | None. Credited                                                                                      |
-| Microsoft's recordings, for repetitions | CDLA Permissive 2.0 | The text follows the recordings, and is in `reps/LICENSE`. The network made from them has no duties |
+| Part                                    | Licence             | Duty                                                                                                                                                          |
+| --------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MakeHuman, the body                     | CC0                 | None. Credited                                                                                                                                                |
+| Microsoft's recordings, for repetitions | CDLA Permissive 2.0 | The licence text must follow the recordings, also the short one in `reps/set.bin`, which is left out of the release. The network made from them has no duties |
