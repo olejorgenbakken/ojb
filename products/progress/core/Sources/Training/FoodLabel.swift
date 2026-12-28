@@ -79,14 +79,33 @@ nonisolated struct FoodLabel: Sendable {
     }
     var values: [String: String] = [:]
     var duplicates: Set<String> = []
+    let names: [[String]] = [
+      ["energy", "energi"],
+      ["fat", "fett", "fedt", "rasva", "total fat"],
+      ["saturated fat", "of which saturates", "hvorav mettede fettsyrer", "hvorav mettet fett"],
+      ["carbohydrate", "carbohydrates", "karbohydrat", "karbohydrater"],
+      ["total carbohydrate"],
+      ["sugars", "of which sugars", "hvorav sukkerarter", "sukkerarter"],
+      ["fiber", "fibre", "dietary fiber", "dietary fibre", "kostfiber"],
+      ["protein", "proteiner"],
+      ["salt"],
+      ["sodium", "natrium"],
+    ]
+    let aliases = Dictionary(uniqueKeysWithValues: names.flatMap { group in
+      group.map { ($0, group[0]) }
+    })
     for row in rows.dropFirst(headerRow + 1) where row.count == rows[headerRow].count {
-      let label = row[0].trimmingCharacters(in: .whitespacesAndNewlines)
-      guard !label.isEmpty else { continue }
+      let found = Set(
+        row[0].split(separator: "/").compactMap {
+          aliases[String($0).trimmingCharacters(in: .whitespacesAndNewlines.union(
+            CharacterSet(charactersIn: "-–")))]
+        })
+      guard found.count == 1, let label = found.first else { continue }
       if values[label] != nil { duplicates.insert(label) }
       values[label] = row[column]
     }
     func value(_ names: [String]) -> String? {
-      let names = names.filter { values[$0] != nil }
+      let names = Set(names.compactMap { aliases[$0] }).filter { values[$0] != nil }
       guard names.count == 1, let name = names.first, !duplicates.contains(name) else { return nil }
       return values[name]
     }
@@ -99,7 +118,9 @@ nonisolated struct FoodLabel: Sendable {
     }
     var label = Self(servingGrams: converted ? 100 / factor : nil)
     label.fat = grams(["fat", "fett", "total fat"])
-    label.saturated = grams(["saturated fat", "of which saturates", "hvorav mettede fettsyrer"])
+    label.saturated = grams([
+      "saturated fat", "of which saturates", "hvorav mettede fettsyrer", "hvorav mettet fett",
+    ])
     label.fibre = grams(["fiber", "fibre", "dietary fiber", "dietary fibre", "kostfiber"])
     label.protein = grams(["protein", "proteiner"])
     label.sugars = grams(["sugars", "of which sugars", "hvorav sukkerarter", "sukkerarter"])

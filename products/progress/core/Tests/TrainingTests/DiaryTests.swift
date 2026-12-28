@@ -159,6 +159,17 @@ private func diary(_ person: Person, kg: Double) -> Diary {
       FoodLabel.read([["Næringsinnhold per 100 g", ""], ["Protein", "2 g"]]))
     #expect(titled.protein == 2)
   }
+  @Test func labelRecognizesMultilingualNamesWithoutMixingNutrients() throws {
+    let label = try #require(
+      FoodLabel.read([
+        ["", "per 100 g"], ["Fett/Fedt/Rasva", "12 g"],
+        ["- hvorav mettet fett", "2 g"], ["Protein/Sugars", "3 g"],
+      ]))
+    #expect(label.fat == 12)
+    #expect(label.saturated == 2)
+    #expect(label.protein == nil)
+    #expect(label.sugars == nil)
+  }
   @Test func aDayThatIsNotWrittenDownIsUnknown() throws {
     var diary = Diary.example(until: now)
     let before = diary.average(at: now)
