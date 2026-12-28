@@ -11,7 +11,7 @@ if [ "$1" = -changes ]; then
   cores=$(sysctl -n hw.ncpu)
   # Every pair, with this Theatre.swift: changes <file>
   changes() {
-    swiftc -O -wmo -swift-version 5 -default-isolation MainActor -parse-as-library -D CHANGES core/Sources/Training/*.swift brand/Stabel.swift shared/{Body,Kits,Machine,MachineMoves,Moves,Patterns*,Space}.swift "$1" body/fit.swift -o $app/MacOS/Changes &&
+    swiftc -O -wmo -swift-version 5 -default-isolation MainActor -parse-as-library -D CHANGES core/Sources/Training/*.swift brand/Stabel.swift shared/{Body,Clothes,Kits,Machine,MachineMoves,Moves,Patterns*,Space}.swift "$1" body/fit.swift -o $app/MacOS/Changes &&
       seq 0 $((cores - 1)) | xargs -I @ -P "$cores" $app/MacOS/Changes @ "$cores"
   }
   found=$(changes shared/Theatre.swift)

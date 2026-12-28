@@ -7,7 +7,11 @@ import SwiftUI
 /// same film as a fast one.
 @main struct Film {
   static func main() async throws {
-    let names = CommandLine.arguments.dropFirst()
+    // -wear "tee shorts" dresses the body.
+    let wear = (UserDefaults.standard.string(forKey: "wear") ?? "").split(separator: " ")
+      .compactMap { Wear(rawValue: String($0)) }
+    let isDressed = CommandLine.arguments.dropFirst().first == "-wear"
+    let names = CommandLine.arguments.dropFirst(isDressed ? 3 : 1)
     let moves = names.map(Move.named)
     guard !moves.isEmpty else {
       print("Name at least one movement: film.sh \"Squat\" \"Bench press\"")
@@ -54,7 +58,7 @@ import SwiftUI
     let sheet = canvas(nil, w * across, h * moves.count, 0)
 
     for (row, move) in moves.enumerated() {
-      theatre.show(move, still: nil, in: .init(sun: 30, isRising: false, isDark: false))
+      theatre.show(move, still: nil, wear: wear, in: .init(sun: 30, isRising: false, isDark: false))
       theatre.paint(
         Dictionary(
           uniqueKeysWithValues: move.main.map { ($0, brand) } + move.helps.map { ($0, helps) }),

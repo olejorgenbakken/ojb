@@ -18,6 +18,7 @@ final class Theatre {
   private let rim = SCNLight()
   private var shadow = SCNNode()
   private var space: Space?, daylight: Daylight?
+  private var wear: [Wear] = [], clothes: Clothes?
 
   init() {
     camera.camera = SCNCamera()
@@ -321,14 +322,20 @@ final class Theatre {
   /// one exercise is replaced by the next at once.
   func show(
     _ move: Move?, still: Float?, kg: Double? = nil, alone: Bool = false, calm: Bool = false,
-    in daylight: Daylight? = nil
+    wear: [Wear] = [], in daylight: Daylight? = nil
   ) {
     let first = shown == nil
     enter(daylight)
     let kg = kg ?? move?.kg ?? 0
     defer { load = kg }
     let key = "\(move?.name ?? "") \(still ?? -1)"
+    let isDressed = wear == self.wear
+    self.wear = wear
     guard key != shown else {
+      if !isDressed {
+        clothes?.remove()
+        clothes = Clothes(wear, on: body)
+      }
       if kg != load {
         change?.comes.grow(1)
         gear?.load(kg, over: 0.45)
@@ -342,7 +349,13 @@ final class Theatre {
     var leaves = change?.leaves ?? []
     if let comes = change?.comes ?? gear.map({ Growth($0.root) }) { leaves.append(comes) }
     if cuts { leaves.forEach { $0.root.removeFromParentNode() } }
+    change?.off?.remove()
     change = nil
+    let worn = clothes
+    if !isDressed {
+      clothes = Clothes(wear, on: body)
+      if cuts { worn?.remove() }
+    }
     let next = move ?? .standing
     let tools = Gear(next, kg: kg)
     gear = tools
@@ -381,11 +394,12 @@ final class Theatre {
     release()
     if !cuts {
       body.keep()
+      if !isDressed { clothes?.put(on: 0) }
       let comes = Growth(tools.root)
       comes.grow(0)
       change = Change(
         leaves: leaves, comes: comes, from: stood, to: Stance(body, in: holder), pivot: from,
-        middle: holder.simdPivot.columns.3, sides: sides)
+        middle: holder.simdPivot.columns.3, sides: sides, off: isDressed ? nil : worn)
       // Both exercises fit until the body has arrived.
       let before = V3(from.x, from.y, from.z)
       sides = [(sides[0].side, left.map { $0 - before } + whole.map { $0 - middle })]
@@ -404,6 +418,8 @@ final class Theatre {
     var pivot: SIMD4<Float>, middle: SIMD4<Float>
     /// Where the camera goes when the body has arrived.
     var sides: [(side: Side, room: [V3])]?
+    /// What is taken off on the way.
+    var off: Clothes?
     var clock: Float = 0
     static let leave: Float = 0.5, travel: Float = 0.9, come: Float = 0.7
   }
@@ -425,6 +441,12 @@ final class Theatre {
     now.from.mix(now.to, t, on: body, in: holder)
     holder.simdPivot.columns.3 = simd_mix(now.pivot, now.middle, SIMD4(repeating: t))
     body.fade(1 - t)
+    if let off = now.off { off.put(on: min(off.on, 1 - t)) }
+    if let clothes, clothes.on < 1 { clothes.put(on: max(clothes.on, t)) }
+    if t == 1 {
+      now.off?.remove()
+      now.off = nil
+    }
     if t > 0.7, let sides = now.sides {
       (self.sides, now.sides) = (sides, nil)
       measure()

@@ -1093,7 +1093,7 @@ extension Move {
   static let today: [Move] = [bench, incline, curl, pushdown, raise, hammer]
   /// The movement with this name, or put together from the words in it.
   static func named(_ name: String) -> Move {
-    all.first { $0.name == name } ?? Patterns.move(name) ?? standing
+    (all + idle).first { $0.name == name } ?? Patterns.move(name) ?? standing
   }
   /// At ease, so the arms do not take the width.
   static let standing: Move = {
