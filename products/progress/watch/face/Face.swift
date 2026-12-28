@@ -10,14 +10,14 @@ import WidgetKit
     }
     .configurationDisplayName("Today's session")
     .description("Opens the session for today.")
-    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline])
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular])
   }
 }
 private struct Shortcut: View {
   @Environment(\.widgetFamily) private var family
   var body: some View {
     switch family {
-    case .accessoryInline: Text("Stabel")
+    case .accessoryInline, .accessoryRectangular: Text("Stabel")
     case .accessoryCorner: mark.padding(6).widgetLabel("Stabel")
     default:
       ZStack {

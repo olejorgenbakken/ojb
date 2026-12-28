@@ -219,9 +219,9 @@ something.
 
 ## The watch face
 
-`watch/face` puts Training on the watch face, as a circle, in a corner or as a line. It opens the
-session for today, or the one that is going on. It does not start one, since a tap there may be a
-mistake.
+`watch/face` puts Training on the watch face, as a circle, in a corner, as a line or in a rectangle.
+It opens the session for today, or the one that is going on. It does not start one, since a tap
+there may be a mistake.
 
 ## How repetitions are counted
 
