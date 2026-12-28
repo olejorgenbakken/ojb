@@ -27,7 +27,6 @@ jobs:
   crashes:
     # A run started by hand on a branch would give the key to the code there.
     if: github.ref == 'refs/heads/main'
-    environment: crashes
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
