@@ -612,6 +612,7 @@ struct Training: View {
       Week()
       StrengthSection()
       Walk()
+      CardioSection()
     }
     .listSectionSpacing(22)
     .navigationTitle("Training")

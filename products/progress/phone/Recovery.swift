@@ -117,6 +117,11 @@ struct Hurting: View {
 private struct Nights: View {
   @Environment(\.dynamicTypeSize) private var size
   private let kitchen = Kitchen.shared
+  /// The time of day, from the hours after six in the evening.
+  private func clock(_ hours: Double) -> String {
+    (Calendar.current.startOfDay(for: .now) + (hours + 18) * 3600)
+      .formatted(date: .omitted, time: .shortened)
+  }
   var body: some View {
     let vitals = kitchen.body
     let calendar = Calendar.current
@@ -194,6 +199,18 @@ private struct Nights: View {
               variation.formatted(.number.precision(.fractionLength(0))) + " ms", "Variation",
               vitals.variation.usual(at: .now).map { variation < $0.lowerBound ? .near : .good })
           }
+        }
+        if let spread = vitals.bed.spread(at: .now), let bed = vitals.bed.average(14, at: .now) {
+          IconRow {
+            Icon(
+              .symbol("moon.fill", .recovery), size: 44,
+              status: spread > Diary.irregular ? .near : .good)
+            VStack(alignment: .leading, spacing: 1) {
+              Text("Asleep at \(clock(bed))").fontWeight(.medium)
+              Text("Moves \(Int((spread * 60).rounded())) min from night to night, in 14 days")
+                .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            }
+          }.accessibilityElement(children: .combine)
         }
       }
     } header: {
