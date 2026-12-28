@@ -13,11 +13,22 @@
 }
 
 @scope (header) {
+  /* Skips the menu. Seen only with the keyboard. */
+  a[href="#main"] {
+    position: absolute;
+    margin: var(--space-xs);
+    padding: var(--space-sm);
+    background: var(--bg);
+
+    &:not(:focus) {
+      clip-path: inset(50%);
+    }
+  }
+
   nav {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
     gap: var(--space-sm);
     max-inline-size: var(--site-width);
     margin-inline: auto;
@@ -28,6 +39,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-xs);
+    margin-inline-end: auto;
     color: var(--brand-text);
   }
 
@@ -37,7 +49,8 @@
     border-radius: 0;
   }
 
-  a {
+  nav > a {
+    padding-block: var(--space-sm);
     white-space: nowrap;
   }
 }
@@ -52,10 +65,12 @@
   }
 
   article {
-    display: grid;
-    gap: var(--space-lg);
     max-inline-size: var(--measure);
     margin-inline: auto;
+  }
+
+  h2 {
+    margin-block-start: var(--space-xl);
   }
 
   figure {
@@ -91,6 +106,7 @@
     gap: var(--space-lg);
     padding-inline: max(var(--space-lg), calc((100% - var(--site-width)) / 2));
     padding-block: var(--space-xl);
+    border-radius: 0;
   }
 
   section[data-hero],
@@ -105,7 +121,9 @@
   }
 
   article {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
     align-items: center;
     inline-size: 100%;
     max-inline-size: none;
@@ -116,6 +134,10 @@
     display: grid;
     gap: var(--space-sm);
     max-inline-size: 42ch;
+  }
+
+  article > div > a {
+    justify-self: start;
   }
 
   h1,
@@ -146,12 +168,18 @@
     justify-items: center;
   }
 
-  /* Apple's product image, always whole. The frame is never cropped or covered. */
+  /* Apple's product image, always whole. The frame is never cropped or covered. Its size is known
+     before it has loaded, so nothing moves. */
   img {
-    inline-size: auto;
-    max-inline-size: 100%;
-    block-size: auto;
-    max-block-size: 38em;
+    --height: 38em;
+    --proportions: calc(900 / 1840);
+
+    inline-size: min(100%, var(--height) * var(--proportions));
+    max-inline-size: none;
+  }
+
+  img[width="560"] {
+    --proportions: calc(560 / 880);
   }
 
   section[data-close] article {
@@ -183,7 +211,7 @@
   }
 
   div[data-bento] img {
-    max-block-size: 32em;
+    --height: 32em;
   }
 
   @media (min-width: 50em) {

@@ -51,23 +51,21 @@ As of 28 December 2026. Remove a line when it is done.
 
 ### Needed before release
 
-- **Live Activity, margins:** `widgets/WorkoutLive.swift` sets none on the Lock Screen. Apple advises
-  14 points. See it on screen first.
-- **Privacy:** include the changed `store/privacy.md` in the next build and check that the website,
-  which deploys from `main`, shows the same text.
+- **Privacy:** the submitted build and the website have to show the same `store/privacy.md`. Build
+  202612281246 and the website both have the text at e75b26e. Every later change needs a new build.
 - **App Store pictures:** there are none for iPhone or Apple Watch.
-- **Release check:** run `release.sh check` on the final `main`. It said Ready at 4322d5b.
+- **Release check:** `to=store` runs it before it uploads. It said Ready at e75b26e. Run it again on
+  the `main` that is submitted.
 
 ### Only the owner can do
 
 - **Apple:** complete the App Store Connect fields in `store/answers.md` and `store/listing.md`.
-  Build 202612281138 was uploaded; Apple's processing has not been confirmed.
+  Build 202612281246 was uploaded from `main`; Apple's processing has not been confirmed.
 - **EU:** trader status is yes. Enter the address, telephone number and e-mail in App Store Connect;
   they are shown on the product page.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.
-  The main one is that a new training goal changes the food plan at once.
 
 ### Only a real iPhone and Apple Watch can prove
 
@@ -78,7 +76,8 @@ As of 28 December 2026. Remove a line when it is done.
 - **Restart:** the logs survive the app starting before the first unlock.
 - **Widgets:** on a locked iPhone, after midnight and after a restart.
 - **Watch face:** Stabel, Training and Recovery in every size, and that they update by themselves.
-- **Live Activity:** the Lock Screen, the Dynamic Island and a long rest with the iPhone locked.
+- **Live Activity:** the Lock Screen and its margins, the Dynamic Island, and a long rest with the
+  iPhone locked.
 - **Camera:** barcodes, nutrition labels and package text on Norwegian packs.
 - **Health:** real data with access given, refused and partly given, and no food counted twice.
 - **Accessibility:** VoiceOver and Reduce Motion on both, and Voice Control on iPhone. Do not declare
@@ -671,17 +670,24 @@ energy. Say what is our own judgement. Give no advice where the source does not 
 for someone under 18, pregnant or ill, or with an eating disorder. Put the source here and in
 the app, and test the limit.
 
-| What          | Rule                                                                 | From                                                                                                                       |
-| ------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Losing weight | Half a percent a week, at most 500 kcal under a day                  | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                       |
-| Protein       | 1.6 g for each kilo a day, 2.0 when losing                           | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [a review from 2026](https://doi.org/10.1016/j.ajcnut.2026.101542) |
-| Fibre         | 25 to 35 g a day                                                     | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                        |
-| Steps         | Up to 7 000 a day, 8 500 when losing                                 | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
-| Water         | 2 L a day for men, 1.6 L for women, 0.5 L more for each hour trained | [EFSA](https://doi.org/10.2903/j.efsa.2010.1459), [ACSM](https://doi.org/10.1249/mss.0b013e31802ca597)                     |
-| Sleep         | Advice under 7 hours                                                 | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
-| Bedtime       | Advice when it moves more than 90 minutes                            | [Huang and others](https://doi.org/10.1016/j.jacc.2019.12.054)                                                             |
-| Cardio        | Up to 150 easy minutes a week, a hard one counts twice               | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955)                                                  |
-| Strength      | Advice under 2 sessions a week                                       | [American College of Sports Medicine](https://doi.org/10.1249/mss.0000000000003897)                                        |
+| What          | Rule                                                                 | From                                                                                                                      |
+| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Losing weight | Half a percent a week, at most 500 kcal under a day                  | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                      |
+| Protein       | 1.6 g for each kilo a day, 2.0 when losing                           | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [Refalo and others](https://doi.org/10.1519/SSC.0000000000000888) |
+| Fibre         | 25 to 35 g a day                                                     | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                       |
+| Steps         | Up to 7 000 a day, 8 500 when losing                                 | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                        |
+| Water         | 2 L a day for men, 1.6 L for women, 0.5 L more for each hour trained | [EFSA](https://doi.org/10.2903/j.efsa.2010.1459), [ACSM](https://doi.org/10.1249/mss.0b013e31802ca597)                    |
+| Sleep         | Advice under 7 hours                                                 | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                           |
+| Bedtime       | Advice when it moves more than 90 minutes                            | [Huang and others](https://doi.org/10.1016/j.jacc.2019.12.054)                                                            |
+| Cardio        | Up to 150 easy minutes a week, a hard one counts twice               | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955)                                                 |
+| Strength      | Advice under 2 sessions a week                                       | [American College of Sports Medicine](https://doi.org/10.1249/mss.0000000000003897)                                       |
+
+The 2.0 when losing is 1.9 rounded up, where those who lifted on average kept their fat-free mass in
+[Refalo and others](https://doi.org/10.1519/SSC.0000000000000888). They call it exploratory, and
+studied people who were about 19 to 32, had lifted and did not have obesity. For others the figure
+is our own judgement. That more protein helps with overweight too is from
+[Belfield and others](https://doi.org/10.1016/j.ajcnut.2026.101542), who compared about 0.8 with
+1.25 g and found a small difference.
 
 The targets are under Goal, Targets. Another training goal moves the food between keeping and
 gaining weight, shown first and possible to undo, and never begins or ends losing weight. Energy is
