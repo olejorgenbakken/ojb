@@ -1,0 +1,115 @@
+# To the iPhone and the watch
+
+GitHub builds, signs and uploads. Everything here is done in a browser, on a private device. Steps 1
+to 5 are done once.
+
+## 1. Check the membership
+
+<https://developer.apple.com/account> has to show an active Apple Developer Program membership and the
+team ID `23JFSYA236`. A team ID alone does not prove a membership, which costs 99 USD a year. Join at
+<https://developer.apple.com/programs/enroll/>. There is no key to make before the membership is active.
+If the page shows another team ID, change it in `.github/workflows/stabel.yml`. Accept any
+agreement that <https://appstoreconnect.apple.com/business> asks for.
+
+## 2. Make the key
+
+At <https://appstoreconnect.apple.com/access/integrations/api>, under Team Keys. The first time, the
+Account Holder has to request access there.
+
+- Choose a **Team Key**. An individual key cannot make the profiles.
+- Choose the role **Admin**. A lower role cannot use Apple's distribution certificate through a team
+  key.
+- Download the `.p8` file. Apple gives it out once.
+
+## 3. Give the key to GitHub
+
+Add three secrets at <https://github.com/olejorgenbakken/ole-jorgen/settings/secrets/actions/new>:
+
+| Name            | Value                                                            |
+| --------------- | ---------------------------------------------------------------- |
+| `ASC_KEY_ID`    | Key ID, from the row of the key                                  |
+| `ASC_ISSUER_ID` | Issuer ID, from the top of the same page                         |
+| `ASC_KEY_P8`    | All the text in the `.p8` file, with the `BEGIN` and `END` lines |
+
+Then delete the file, or keep it in a password manager. It never goes in the repo, a chat or on a work
+machine. Whoever can push a workflow to this repo can use the secrets, and that includes agents. The
+key is revoked on the page in step 2.
+
+## 4. Register the identifiers
+
+At <https://github.com/olejorgenbakken/ole-jorgen/actions/workflows/stabel.yml>, choose Run workflow
+and `setup`. It tries the key, and registers each identifier in the Xcode project with what it needs,
+such as HealthKit. It then stops and asks for the app record, which is the next step. What it says is
+in the log of the run.
+
+If an identifier shares files with another, the run stops before that and names the group. Apple only
+lets a person make a group:
+
+1. At <https://developer.apple.com/account/resources/identifiers/list/applicationGroup>, choose +, then
+   App Groups, and register the group with the name from the log.
+2. At <https://developer.apple.com/account/resources/identifiers/list>, open each identifier the log
+   names. Choose Configure beside App Groups, choose the group, and save.
+3. Run `setup` again. It cannot see which group is chosen, so a wrong one is first found when the build is signed.
+
+WeatherKit is not in Apple's interface for this, so it is turned on by hand:
+
+1. At <https://developer.apple.com/account/resources/identifiers/list>, open `party.lmfaole.stabel`.
+2. Choose WeatherKit under Capabilities, and again under App Services, and save.
+
+A build cannot be signed without the first, and gets no weather without the second. The app then
+dresses the body for the season. It can take half an hour before the weather answers.
+
+If another team has an identifier, all of them change, and the Xcode project with them.
+
+## 5. Make the app record
+
+At <https://appstoreconnect.apple.com/apps>, choose +, then New App. Platform is iOS, the bundle ID is
+`party.lmfaole.stabel`, and the SKU can be `stabel`. The name is the one in `listing.md`. If the App
+Store says it is taken, a working name will do, since it can be changed before the first release.
+
+Run `setup` again. It says "Ready for the first upload" when nothing is missing.
+
+## 6. Upload a build
+
+At <https://github.com/olejorgenbakken/ole-jorgen/actions/workflows/stabel.yml>, choose Run workflow
+and `testflight`. Apple needs some minutes after it is done before the build can be installed.
+
+## 7. Install it
+
+The iPhone needs iOS 27, and the watch watchOS 27.
+
+1. In App Store Connect, open the app, then TestFlight. Make a group under Internal Testing with
+   automatic distribution, and add your own user. Builds for the team need no review.
+2. Install TestFlight from the App Store on the iPhone. Accept the invitation from the email with the
+   Apple Account that got it. A work account from an employer may not be allowed to test.
+3. Install the app from TestFlight.
+4. Install the watch app from the app's page in TestFlight on the iPhone, with the watch paired.
+
+A build works for 90 days. Repeat step 6 for a new one, and TestFlight offers the update.
+
+## 8. Try the widgets on a locked iPhone
+
+The simulator does not lock its files, so only a real iPhone with a passcode shows this.
+
+1. Add the Stabel, Training, Recovery, Food and 7 days widgets, and open the app once.
+2. Lock the iPhone for an hour, then look at them before unlocking. They keep their content.
+3. Look again after midnight. They say good night, and 7 days has moved on by one day.
+4. Restart the iPhone, and look before the first unlock and after it.
+
+## 9. Try the watch face
+
+The simulator does not show whether the watch app and the watch face share the app group once signed.
+
+1. Add the Stabel, Training and Recovery complications, and open the app on the watch once.
+2. Log a set, and look at the watch face. Training shows the next set with its weight, and Recovery counts
+   the muscles that are recovering. "Read failed" while the watch is unlocked means that the app group is
+   wrong for `party.lmfaole.stabel.watchkitapp` or `party.lmfaole.stabel.watchkitapp.face`. Go back to
+   step 4, and upload a new build.
+3. Turn off Sleep and pulse under Shown. Recovery says that it is hidden, and Training stays.
+4. Take off the watch so that it locks, and look again. Restart it, and look before and after the passcode.
+5. Look the next morning, before the app is opened. Training shows only the name of the session.
+
+## Not tried yet
+
+Without the key, none of this has been run: registering with Apple, the app group, signing on GitHub, the
+upload, and installing on an iPhone and a watch. Building on GitHub without signing has been.

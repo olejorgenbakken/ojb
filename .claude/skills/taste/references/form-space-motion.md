@@ -209,4 +209,4 @@ the sentence stands alone.
   `--radius`, still with no border or shadow. Their app screenshots may bleed
   to the card edge and are clipped with `overflow: clip`. The set story uses
   the approved generic, unbranded phone frame. An Apple product image, when
-  licensed, remains complete and uncropped. See `progress.md`.
+  licensed, remains complete and uncropped. See `stabel.md`.

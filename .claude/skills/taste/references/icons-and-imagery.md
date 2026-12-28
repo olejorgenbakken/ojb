@@ -27,8 +27,8 @@ why each is tightly fenced.
 - **SF Symbols on iPhone and Mac.** Stated. The system draws them to
   match its own buttons, and people know them. Lucide stays on the web, and in the
   app icon of a product without a logo. A symbol in a toolbar always has a label, which is its name to
-  VoiceOver and its help text on a Mac. Progress uses Apple's food emoji for
-  food items, as stated in `progress.md`.
+  VoiceOver and its help text on a Mac. Stabel uses Apple's food emoji for
+  food items, as stated in `stabel.md`.
 - **Each platform puts icons where its own apps do.** On Apple's, menus have a
   symbol beside every action, in the menu bar too, and that is an exception
   to never beside a label. An iPhone row is swiped for its actions. On the web an
@@ -40,8 +40,8 @@ why each is tightly fenced.
 - **Lists are rows with a small picture. Home and the page of a section are made
   of pictures**, in shelves to go through sideways.
 - **Never illustrations.** No mascots, no spot illustrations, no decorative
-  graphics, no empty-state artwork. The 3D body in Progress is the one exception,
-  in `progress.md`.
+  graphics, no empty-state artwork. The 3D body in Stabel is the one exception,
+  in `stabel.md`.
 - **A product is encouraged to have a logo and a brand.** It is whole and checked
   before it ships, never only a wordmark. See [Brand](#brand).
 

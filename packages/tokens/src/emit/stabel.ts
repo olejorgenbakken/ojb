@@ -12,20 +12,20 @@ import { STABEL_ICON, STABEL_MARK, STABEL_PALETTE } from "../voice/index.ts";
 import type { GeneratedFile } from "./file.ts";
 import { resolveColour } from "./resolved.ts";
 
-const PROGRESS = "products/progress";
+const STABEL = "products/stabel";
 const WEB = "packages/tokens/src/voice";
 /** iOS has its own page and its own text colour, so the app takes none of these. */
 const PLATFORM = new Set(["bg", "fg", "surface", "surface-2", "fg-muted"]);
 
 export function emitStabel(): ReadonlyArray<GeneratedFile> {
   return [
-    { path: `${PROGRESS}/brand/Stabel.swift`, text: swift() },
+    { path: `${STABEL}/brand/Stabel.swift`, text: swift() },
     {
-      path: `${PROGRESS}/watch/icons/AppIcon.icon/icon.json`,
+      path: `${STABEL}/watch/icons/AppIcon.icon/icon.json`,
       text: `${JSON.stringify(icon(), undefined, 2)}\n`,
     },
     {
-      path: `${PROGRESS}/watch/icons/AppIcon.icon/Assets/icon.svg`,
+      path: `${STABEL}/watch/icons/AppIcon.icon/Assets/icon.svg`,
       text: svg(true, `fill="black"`, paths()),
     },
     {

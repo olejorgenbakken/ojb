@@ -11,8 +11,8 @@ pnpm-lock.yaml
 products/*/web/public/favicon.svg
 products/*/ios/Sources/AppIcon.icon/Assets/icon.svg
 
-# Written by products/progress/library/build.mjs.
-products/progress/library/exercises.json
-products/progress/library/foods.json
-products/progress/library/short.json
-products/progress/watch/icons/AppIcon.icon/icon.json
+# Written by products/stabel/library/build.mjs.
+products/stabel/library/exercises.json
+products/stabel/library/foods.json
+products/stabel/library/short.json
+products/stabel/watch/icons/AppIcon.icon/icon.json
