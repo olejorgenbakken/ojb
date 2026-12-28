@@ -235,8 +235,9 @@ a page that only shows history, or for films and games chosen from what was list
   `adviser-apple`): only Apple's own badge or icon, unchanged. "On Apple Music", never "Apple Music's". The
   name is not translated. The line "Apple and Apple Music are trademarks of Apple Inc., registered in the U.S.
   and other countries" where legal text is shown
-- **Not settled:** whether `MPMediaItem` and iTunesLibrary count as MusicKit APIs. The repo owner sends
-  Apple the question
+- **The media library:** `MPMediaQuery` and `MPMediaItem` count too, since Apple writes that the Media Player
+  framework ["is part of MusicKit"](https://developer.apple.com/documentation/mediaplayer) (page,
+  `adviser-apple`). iTunesLibrary on the Mac is not checked
 
 ### ListenBrainz
 
