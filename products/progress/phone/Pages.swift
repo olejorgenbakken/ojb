@@ -772,6 +772,7 @@ struct MuscleFacts: View {
       }
       NavigationLink(value: Place.library(muscle.name)) {
         Label("Exercises", systemImage: "list.bullet")
+          .lineLimit(1).minimumScaleFactor(0.7)
       }
     }
     .onChange(of: muscle.name) { at = nil }
