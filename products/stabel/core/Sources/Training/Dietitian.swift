@@ -41,8 +41,9 @@ nonisolated extension Diary {
     let unknown = guess * 0.2 * (max(0, 1 / Double(days.count) - 1 / Double(count))).squareRoot()
     let noise = hypot(slope.error * FoodPlan.perKg, unknown)
     // Food that is not written down is far more usual than using this little
-    // (10.3389/fendo.2019.00850), and a plan made from it would be too low.
-    if guess - seen > Self.sure * hypot(doubt, noise) {
+    // (10.3389/fendo.2019.00850), and a plan made from it would be too low. Half within a tenth is
+    // a standard deviation of 15 %, and one who only uses less is not told to write down more.
+    if guess - seen > Self.sure * hypot(guess * 0.15, noise) {
       var short = before
       short.isShort = true
       return short

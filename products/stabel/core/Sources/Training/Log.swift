@@ -366,7 +366,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     // One at a time, so it can be seen what helped.
     let recent = changes.contains {
       if case .swap = $0.kind {
-        return $0.answer == .waiting || now.timeIntervalSince($0.date) < 7 * Self.day
+        return $0.answer == .waiting || now.timeIntervalSince($0.date) < 30 * Self.day
       }
       return false
     }
@@ -384,7 +384,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     where part.way == nil && Coach.standsStill(free(of: part.id)) {
       let kept = changes.contains {
         if case .swap(workout.plan, part.id, _) = $0.kind {
-          return now.timeIntervalSince($0.date) < 42 * Self.day
+          return now.timeIntervalSince($0.date) < 112 * Self.day
         }
         return false
       }

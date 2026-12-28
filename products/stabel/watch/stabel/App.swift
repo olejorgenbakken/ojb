@@ -389,8 +389,7 @@ struct SessionPage: View {
       let learned = store.log.learned(lift.id)
       await Wrist.count { felt in
         guard set == counting else { return }
-        // One repetition may be the weight being picked up.
-        store.felt = felt.flatMap { $0.reps > 1 ? $0 : nil }
+        store.felt = felt
         // It is still felt after the crown was turned, since the difference is what is learned from.
         if let felt = store.felt, count != .turned {
           (store.reps, count) = (max(1, felt.reps + learned), .counted)

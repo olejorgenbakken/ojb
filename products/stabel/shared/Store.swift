@@ -151,7 +151,8 @@ import UserNotifications
         do {
           try WidgetData.remove()
         } catch {
-          problem = "Training could not be removed from the watch face. \(error.localizedDescription)"
+          problem =
+            "Training could not be removed from the watch face. \(error.localizedDescription)"
         }
         WidgetCenter.shared.reloadTimelines(ofKind: "watch-training")
         return
@@ -181,7 +182,8 @@ import UserNotifications
         do {
           try WidgetData.remove()
         } catch {
-          problem = "Training could not be removed from the watch face. \(error.localizedDescription)"
+          problem =
+            "Training could not be removed from the watch face. \(error.localizedDescription)"
         }
       }
       WidgetCenter.shared.reloadTimelines(ofKind: "watch-training")
@@ -198,7 +200,8 @@ import UserNotifications
         } catch {
           Logger(subsystem: "ojb.stabel", category: "watch-recovery")
             .error("Could not remove the recovery snapshot: \(error.localizedDescription)")
-          problem = "Recovery could not be removed from the watch face. \(error.localizedDescription)"
+          problem =
+            "Recovery could not be removed from the watch face. \(error.localizedDescription)"
         }
         WidgetCenter.shared.reloadTimelines(ofKind: "muscle-recovery")
         return
@@ -223,7 +226,8 @@ import UserNotifications
         } catch {
           Logger(subsystem: "ojb.stabel", category: "watch-recovery")
             .error("Could not remove the recovery snapshot: \(error.localizedDescription)")
-          problem = "Recovery could not be removed from the watch face. \(error.localizedDescription)"
+          problem =
+            "Recovery could not be removed from the watch face. \(error.localizedDescription)"
         }
       }
       WidgetCenter.shared.reloadTimelines(ofKind: "muscle-recovery")
@@ -248,7 +252,8 @@ import UserNotifications
     do {
       let damaged = try files.mergeReceived(at: .now, into: &merged, save: files.write)
       if let damaged {
-        problem = "Some training from the other device could not be read. The file is kept. \(damaged.localizedDescription)"
+        problem =
+          "Some training from the other device could not be read. The file is kept. \(damaged.localizedDescription)"
       }
     } catch {
       problem = "Training from the other device was not saved. \(error.localizedDescription)"
@@ -687,8 +692,15 @@ import UserNotifications
     func pretend() {
       isPretending = true
       log = .example(
-        in: Library.shared.byID, until: .now, stuck: "machine-pec-fly",
-        form: Vital.nights(until: .now).form)
+        in: Library.shared.byID, until: .now, form: Vital.nights(until: .now).form)
+      // A question comes after 16 weeks, and the example is shorter.
+      if let plan = log.plans.firstIndex(where: { plan in
+        plan.parts.contains { $0.id == "machine-pec-fly" }
+      }) {
+        log.changes.append(
+          Change(
+            date: .now, kind: .swap(plan: plan, from: "machine-pec-fly", to: "dumbbell-chest-fly")))
+      }
     }
   #endif
 }
@@ -1207,7 +1219,7 @@ extension Area {
 extension Change {
   var why: String {
     switch kind {
-    case .swap: "No stronger in 3 weeks"
+    case .swap: "About the same for 16 weeks"
     case .easyWeek: "Weaker in most exercises"
     case .plan: "You asked for it"
     }

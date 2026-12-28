@@ -323,6 +323,8 @@ kept or sent, and nothing is said about form.
 - A small network says when repetitions are being done, since walking and picking up a weight
   look like repetitions too. Within that time the tops of the movement are counted
 - The number is live, with a watch beside "reps". Turning the crown on it wins for that set
+- When the movement is too uneven to count, the planned number stays, and the set is kept without a
+  count
 - If motion sensing fails, the partial count is discarded and the planned number returns without the
   watch symbol. A number already changed with the crown stays
 - A pause of up to 8 seconds is within the set. That is chosen from the recordings
@@ -409,9 +411,9 @@ are chosen by us from common practice, not measured on anyone:
   [More is lost the longer the break](https://doi.org/10.1111/sms.12047), and
   [the muscles get sore again](https://doi.org/10.1111/sms.70381), but no study gives a curve,
   so the steps are our own judgement
-- After three weeks without progress the app asks whether to swap an exercise, one at a
-  time. A break starts the three weeks over, and does not lead to an easy week. A new best counts when it is more than 0.5 % over the last one that counted, so small
-  steps add up. Nothing is swapped without a yes, and after a no it waits six weeks
+- After 16 weeks where the strength in an exercise is flat or falling, the app asks whether to swap
+  it, at most once a month. A break starts the 16 weeks over, and does not lead to an easy week.
+  Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
 - A week is made easier when most exercises get weaker
 - Pain lowers the weight, or leaves the exercise out, for seven days
 
@@ -820,7 +822,7 @@ changes earlier meals too, unless that is turned off.
 before, energy the week before and hours since the last meal go together with how strong a
 session was. The first times with an exercise are left out while every set has 4 or more left, since the
 weights are careful then and climb fast. It is a Bayesian regression that starts at no effect. It speaks from 20 sessions,
-when it is 99 % sure, when the direction agrees with research, and when it predicted later
+when it is very sure, since it looks again after every session, when the direction agrees with research, and when it predicted later
 sessions better than no model. It shows what goes together, not what causes it, and never
 changes the plan.
 
