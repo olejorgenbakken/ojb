@@ -66,7 +66,9 @@ As of 28 December 2026. Remove a line when it is done.
 - **Contact on stabel.app/support:** the law asks for address and telephone number there when tips
   are sold. Set `VITE_ADDRESS`, on one line, and `VITE_PHONE`, with +47, where the website is built,
   and build it again. Until then the page shows only name and e-mail. They are kept out of git on
-  purpose.
+  purpose. The build does not stop when one is missing. It has to from the day tips are sold.
+- **The day stabel.app moves:** read Cloudflare's terms again, since a change is reported for
+  15 January 2027, and check that it sets no cookies.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.
