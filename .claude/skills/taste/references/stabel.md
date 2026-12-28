@@ -67,9 +67,11 @@ each one means. The icons are in `shared/Icons.swift`.
   - Partly: names outside the App Store. A web search found no training app, gym or supplement called
     Stabel. The company register and Google Play were not searched. The nearest logos are Solana in
     shape and Technogym in colour. They were not compared side by side.
-  - Open: trademark for name and logo, the icon on a watch, the favicon in a tab, `apple-touch-icon`,
-    the screenshots, and the picture for shared links. The website is at `stabel.app`. `stabel.no`
-    and `stabel.com` are taken.
+  - The picture for shared links is yellow with the logo, the name and the main line, decided on
+    2026-12-28. It and `apple-touch-icon` are in `web/public/`. Not yet seen in a message or on a
+    Home Screen.
+  - Open: trademark for name and logo, the icon on a watch, the favicon in a tab, and the
+    screenshots. The website is at `stabel.app`. `stabel.no` and `stabel.com` are taken.
 
 ## The brand in the app
 
