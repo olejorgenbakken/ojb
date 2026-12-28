@@ -1,5 +1,5 @@
 #!/bin/sh
-# Tracked git hook. Activated once per clone with `pnpm hooks:install`, which
+# Tracked git hook. Activated by `pnpm install`, which runs `prepare` and
 # sets core.hooksPath to this directory — .git/hooks is untracked, so a hook
 # written there would protect one machine and no one else.
 #
