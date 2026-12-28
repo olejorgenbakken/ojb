@@ -599,7 +599,10 @@ function muscle(p, n, b, seated) {
     finger > 3.05 &&
     finger < 4.45
   ) {
-    return part("obliques", 1 + Math.min(3, Math.floor((4.45 - finger) / 0.35)));
+    return part(
+      "obliques",
+      1 + Math.min(3, Math.floor((4.45 - finger) / 0.35)),
+    );
   }
   if (z > -0.9 && inside(obl, x, y) && !(nz < 0 && x < 1.25)) {
     return part("obliques");
@@ -800,7 +803,9 @@ const edge = distances((x, y, i, j) => {
 });
 // Each part rises steeply from its border and is round on top, however wide it is. How wide is
 // measured: nine in ten of its points lie nearer the border than this.
-const partAt = (i) => img[(i / HALF | 0) * 2 * Q + (i % HALF) * 2] * 8 + headOf[(i / HALF | 0) * 2 * Q + (i % HALF) * 2];
+const partAt = (i) =>
+  img[((i / HALF) | 0) * 2 * Q + (i % HALF) * 2] * 8 +
+  headOf[((i / HALF) | 0) * 2 * Q + (i % HALF) * 2];
 const depths = new Map();
 far.forEach((d, i) => {
   if (d < 1e3) {
@@ -811,7 +816,12 @@ far.forEach((d, i) => {
 const wide = new Map(
   [...depths].map(([own, all]) => {
     const line = all.toSorted((a, b) => a - b);
-    return [own, Math.max(8, line[Math.floor(line.length * 0.9)])];
+    // Between the muscles, and on the neck, the skin is flat.
+    const isFlat = ["none", "neck"].includes(names[(own >> 3) & 63]);
+    return [
+      own,
+      isFlat ? 10 : Math.max(8, line[Math.floor(line.length * 0.9)]),
+    ];
   }),
 );
 let swell = far.map((d, i) => {
@@ -964,6 +974,40 @@ for (let round = 0; round < 14; round++) {
       1 / near.length,
     );
     return plus(p, mul(sub(mean, p), 0.6 * throat[i]));
+  });
+}
+// Hands that hold weights and feet that carry them: fuller on the back of the hand, where nothing
+// is held, and broader feet with round toes. The sole stays where it is.
+const pulled = (names) =>
+  V.map((_, i) => names.reduce((sum, n) => sum + (w[i][id[n]] ?? 0), 0));
+for (const s of ["L", "R"]) {
+  const hand = pulled(["hand" + s]),
+    toes = pulled(["toe" + s]),
+    foot = pulled(["foot" + s, "toe" + s]);
+  const knuckles = norm(sub(heads["finger51" + s], heads["finger21" + s])),
+    reach = sub(heads["finger31" + s], heads["hand" + s]);
+  const palm = mul(norm(cross(knuckles, reach)), s === "L" ? 1 : -1);
+  const middle = heads["foot" + s][0];
+  for (let round = 0; round < 3; round++) {
+    grown = grown.map((p, i) => {
+      const near = [...next[i]];
+      if (toes[i] < 0.5 || near.length === 0) {
+        return p;
+      }
+      const mean = mul(
+        near.reduce((sum, j) => plus(sum, grown[j]), [0, 0, 0]),
+        1 / near.length,
+      );
+      return plus(p, mul(sub(mean, p), 0.35));
+    });
+  }
+  grown = grown.map((p, i) => {
+    const back = ramp(-dot(N[i], palm), 0.5, 0.95);
+    const full = plus(p, mul(N[i], 0.03 * hand[i] * back + 0.035 * toes[i]));
+    full[0] += (full[0] - middle) * 0.07 * foot[i] * ramp(-p[1], 7.3, 7.7);
+    // Nothing goes lower than the sole does already.
+    full[1] = Math.max(full[1], foot[i] > 0.5 ? Math.min(p[1], -8.18) : -9);
+    return full;
   });
 }
 const facing = V.map(() => [0, 0, 0]);

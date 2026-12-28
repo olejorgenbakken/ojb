@@ -181,9 +181,9 @@ final class Body {
     return skinner
   }
 
-  /// Colours the muscles on the skin itself. The colour gives way towards the edge of each muscle.
+  /// Colours the muscles on the skin itself. The colour reaches almost to the edge of each muscle.
   func paint(_ colours: [String: Ink], edge: Swift.Set<String> = [], dark: Bool = true) {
-    let skin = Ink(white: dark ? 0.62 : 0.66, alpha: 1).parts * 255
+    let skin = Ink(white: 0.72, alpha: 1).parts * 255
     // The low bits say which muscle, bit 6 says the left side.
     let table = (0..<128).map { i -> V3? in
       guard i & 63 < Self.muscles.count else { return nil }
@@ -200,7 +200,7 @@ final class Body {
       let inner = Float(Self.swell[at + Self.half * Self.half]) / 255
       var ink = skin
       if let colour = table[i] {
-        ink = simd_mix(skin, colour, V3(repeating: min(1, max(0, inner - 0.15) * 3)))
+        ink = simd_mix(skin, colour, V3(repeating: min(1, max(0, inner - 0.12) * 7)))
       }
       if edges[i], inner < 0.42 { ink = line } else { ink *= 1 - 0.34 * Self.seam(deep) }
       return ink
@@ -240,7 +240,7 @@ final class Body {
     let h = { (i: Int, j: Int) in Float(swell[at + i + j * half]) / 255 }
     let across = h(2, 0) + h(1, 0) - h(-1, 0) - h(-2, 0)
     let down = h(0, 2) + h(0, 1) - h(0, -1) - h(0, -2)
-    let n = simd_normalize(V3(-across * 1.5, down * 1.5, 1))
+    let n = simd_normalize(V3(-across * 2, down * 2, 1))
     return (n * 0.5 + 0.5) * 255
   }
   /// How near the border between two muscles. It is narrow, so the border is a line and not a shadow.

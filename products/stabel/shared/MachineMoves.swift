@@ -512,7 +512,7 @@ extension Move {
     far.arm = .at(
       V3(0.65, 0.6, 5.3), elbow: V3(0.5, -1, 0), grip: V3(0, -0.05, 1), palm: V3(-1, 0, 0))
     near.arm = .at(
-      V3(0.65, -0.55, 2.0), elbow: V3(0.35, -0.4, -1), grip: V3(0, -0.05, 1), palm: V3(-1, 0, 0))
+      V3(0.65, -0.55, 2.05), elbow: V3(0.45, -0.4, -1), grip: V3(0, -0.05, 1), palm: V3(-1, 0, 0))
     var m = Move(
       name: "Seated cable row", from: far, to: near, main: ["upper-back"], helps: ["biceps"],
       turn: 2.2, lower: 1.4, lift: 2.2)
@@ -817,8 +817,8 @@ extension Move {
       return p
     }
     var m = Move(
-      name: "Hip thrust", from: pose(-46, 20, V3(3.7, 2.31, 1.51)),
-      to: pose(-90, 42, V3(3.7, 1, 1.32)), kit: .barbell,
+      name: "Hip thrust", from: pose(-46, 20, V3(3.7, 2.31, 1.53)),
+      to: pose(-90, 42, V3(3.7, 1, 1.34)), kit: .barbell,
       main: ["gluteal"], helps: ["hamstring", "abs"], turn: 0.9, lower: 1.4, lift: 2.2)
     m.more = [Side(turn: 1.5), Side(turn: 2.4)]
     m.leans = edge
