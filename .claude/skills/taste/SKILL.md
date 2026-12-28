@@ -97,7 +97,7 @@ unavoidable, is in `references/global-first.md`.
 
 | Decision        | Value                                                              |
 | --------------- | ------------------------------------------------------------------ |
-| Typeface        | Instrument Sans, everything                                        |
+| Typeface        | Instrument Sans. San Francisco in the apps Stabel and Backrow      |
 | Serif           | Instrument Serif, pull quotes and accents only                     |
 | Mono            | Commit Mono, only where code appears                               |
 | Weights         | Two: regular, and medium or semibold                               |
