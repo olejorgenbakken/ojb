@@ -83,8 +83,8 @@ LLM or GPT-related use, for private or personal projects".
 
 ### Steam Web API
 
-Cannot be used with a key of the developer's. With the person's own key it is not settled, and not
-recommended before Valve has answered. Page, read by `adviser-security` on 2026-12-28:
+Cannot be used with a key of the developer's. With the person's own key it is not settled, so it is
+left out of the first version until Valve has answered. Page, read by `adviser-security` on 2026-12-28:
 <https://steamcommunity.com/dev/apiterms>, last updated July 2010
 
 - **Gives:** games owned and time played
@@ -267,7 +267,8 @@ Can be used if the credit is completed. Search, 2026-12-28:
 
 ### wger
 
-Can be used if the exercise library is shared, or wger's part is taken out. Search, 2026-12-28:
+Can be used if the exercise library is shared under the same licence. The repo owner chose that on
+2026-12-28, and #155 has how. Search, 2026-12-28:
 <https://wger.de> and <https://creativecommons.org/licenses/by-sa/4.0/legalcode.en>
 
 - **Licence:** CC BY-SA for most exercises, version 3.0 or 4.0, with an author for each
@@ -276,12 +277,12 @@ Can be used if the exercise library is shared, or wger's part is taken out. Sear
   in it falls under the same licence when it is shared
 - **Reading of Stabel:** `library/exercises.json` has 759 of its 1,850 exercises from wger in whole or
   in part, and is in the app. Leaving out wger's instructions does not change that, since names, muscles
-  and equipment are what the database is. Names alone may not be protected. That is a question for a
-  lawyer if the library is to stay closed
+  and equipment are what the database is
 
 ### free-exercise-db
 
-Not settled. Its page on GitHub was read on 2026-12-28: <https://github.com/yuhonas/free-exercise-db>
+Can be used for names, muscles and equipment. The instructions are written anew before the release, and
+#155 has how. Its page on GitHub was read on 2026-12-28: <https://github.com/yuhonas/free-exercise-db>
 
 - **Licence:** The Unlicense, so it is given to the public domain. The page warns that this does not
   cover the pictures, which Stabel does not use
