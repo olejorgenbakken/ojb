@@ -48,6 +48,7 @@ import WatchKit
               food = FoodLeft(.example(until: .now), at: .now, calories: true, nutrients: true)
             }
           #endif
+          await Store.shared.whenRead()
           await Store.shared.open()
           // A session that is going on is what the app is opened for.
           training =
@@ -60,6 +61,7 @@ import WatchKit
         .onChange(of: phase) {
           guard phase == .active else { return }
           now = .now
+          Store.shared.read()
           Task { await Awake.shared.follow() }
         }
         .onChange(of: Store.shared.nextSet, initial: true) { _, next in
