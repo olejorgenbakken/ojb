@@ -1,8 +1,8 @@
 # Kart game design
 
-Status: draft, waiting for the repo owner's approval. No name is chosen. Nothing is built.
+Status: approved by the repo owner on 2026-12-28. No name is chosen. Nothing is built.
 
-Lines marked **Proposed** come from Claude and are not approved. The rest is what the repo owner said.
+Lines marked **Proposed** were suggested by Claude and approved with the rest of the design.
 
 ## Intent
 
