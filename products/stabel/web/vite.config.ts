@@ -12,6 +12,17 @@ export default defineConfig({
         failOnError: true,
         routes: ["/", "/404.html"],
       },
+      hooks: {
+        // No page does anything with a script, and `_headers` does not let one run.
+        "prerender:generate"(page) {
+          if (page.contents) {
+            page.contents = page.contents.replaceAll(
+              /<script\b.*?<\/script>|<link [^>]*rel="modulepreload"[^>]*>/gsu,
+              "",
+            );
+          }
+        },
+      },
       routeRules: { "/features": { redirect: "/#highlights" } },
     }),
   ],
