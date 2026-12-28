@@ -3,6 +3,7 @@ dist/
 .output/
 build/
 .vercel/
+.wrangler/
 coverage/
 *.tsbuildinfo
 
