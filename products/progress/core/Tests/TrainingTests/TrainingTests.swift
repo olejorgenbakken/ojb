@@ -773,7 +773,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let heard = mine.hearing(more, after: counted)
     #expect(heard == NextSet(set: "1", kg: 24, reps: 9, felt: Felt(reps: 12)))
   }
-  @Test func aMeetingBringsTheSetsAndTheEndOfASession() throws {
+  @Test func aReceiptBringsTheSetsAndTheEndOfASession() throws {
     let lift = Workout.Entry(
       lift: bench, sets: 3, together: nil,
       start: .init(kg: 20, reps: 8, isFirst: false, warmups: 0, gain: 0), done: [])
@@ -790,6 +790,18 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     watch.active = nil
     phone.merge(watch.latest)
     #expect(phone.active == nil && phone.workouts == watch.workouts)
+    #expect(phone.isOver(try #require(watch.workouts.first).id) && !phone.isOver(UUID()))
+  }
+  @Test func aPressLogsWhatTheWatchCountedAndThePhoneChanged() {
+    let base = NextSet(set: "1", kg: 20, reps: 8)
+    let watch = NextSet(set: "1", kg: 20, reps: 11, felt: Felt(reps: 11))
+    let phone = NextSet(set: "1", kg: 24, reps: 8)
+    var press = Press(log: Log(), set: phone, base: base, until: now)
+    #expect(press.applied(to: watch) == NextSet(set: "1", kg: 24, reps: 11, felt: Felt(reps: 11)))
+    // The watch has gone on, so what was changed was for another set.
+    press.set?.set = "0"
+    press.base?.set = "0"
+    #expect(press.applied(to: watch) == watch)
   }
 }
 

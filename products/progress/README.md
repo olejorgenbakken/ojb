@@ -220,8 +220,9 @@ kept or sent, and nothing is said about form.
 - Short repetitions count like the others
 - The iPhone is told the weight and the count (`NextSet.swift`), so a set that is logged there gets
   them too. A number that was changed on the iPhone stays
-- `Store.meet()` on the iPhone asks the watch which set it is on, for a press that logs without the
-  set being seen. Without an answer from a watch that is near, nothing should be logged
+- A press that logs without the set being seen goes through `Store.press()` on the iPhone. While
+  the watch app is running, the watch carries it out and answers with what it did, so it is done
+  once. When the watch may be training and cannot be reached, nothing is logged
 
 Where it cannot count, the planned number stays, as before:
 

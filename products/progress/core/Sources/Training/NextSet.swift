@@ -1,3 +1,5 @@
+import Foundation
+
 /// The set that is about to be logged, as one device tells it to the other.
 nonisolated struct NextSet: Codable, Hashable, Sendable {
   var set: String, kg: Double, reps: Int
@@ -23,14 +25,47 @@ nonisolated extension Workout {
   }
 }
 
-/// What the two devices have to agree on before a set is logged without looking at the other one.
-nonisolated struct Meeting: Codable, Sendable {
-  var log: Log, set: NextSet?
+/// A press on the iPhone that is carried out on the watch, so it is done once and on the right set.
+nonisolated struct Press: Codable, Sendable {
+  var log: Log
+  /// The set as it is on the iPhone, and as the iPhone last got it.
+  var set: NextSet?, base: NextSet?
+  /// The iPhone has given up after this, and has said that it does not know.
+  var until: Date
+
+  /// The set to log on the watch. A number that was changed on the iPhone is used.
+  func applied(to watch: NextSet) -> NextSet {
+    guard let set, let base, set.set == watch.set, base.set == watch.set else { return watch }
+    return set.hearing(watch, after: base)
+  }
+}
+/// What the watch did with a press, and its session after it.
+nonisolated struct Receipt<Did: Codable & Sendable>: Codable, Sendable {
+  var did: Did, log: Log
+  var set: NextSet?
+}
+/// What became of a press.
+nonisolated enum Pressed<Did: Codable & Sendable>: Sendable {
+  /// The watch did it, once.
+  case there(Did)
+  /// No watch is training, so it is to be done on the iPhone.
+  case here
+  /// Not done. The watch may be training, but cannot be reached.
+  case away
+  /// It was sent, and no answer came, so it may be done or not.
+  case unsure
+}
+/// The session that keeps the watch awake. Nothing when it has none.
+nonisolated struct OnWatch: Codable, Sendable {
+  var session: UUID?
 }
 
 nonisolated extension Log {
   /// Small enough for a message. The rest is sent as a file.
   var latest: Log {
     Log(workouts: Array(workouts.suffix(1)), active: active, closed: closed)
+  }
+  func isOver(_ id: UUID) -> Bool {
+    workouts.contains { $0.id == id } || closed == id || closedWorkouts?.contains(id) == true
   }
 }

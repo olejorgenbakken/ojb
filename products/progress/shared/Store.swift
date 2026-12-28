@@ -24,6 +24,8 @@ import UserNotifications
   private(set) var hold: (from: Date, until: Date)?
   /// What the watch last told about a set.
   private var told: NextSet?
+  /// The session that kept the watch awake when it last told.
+  private var onWatch: UUID?
   private let files = LogFiles(folder: .applicationSupportDirectory)
 
   init() {
@@ -34,11 +36,7 @@ import UserNotifications
       Pair.shared.hearTraining { [weak self] in self?.receive($0) }
       #if os(iOS)
         Pair.shared.hear("set") { [weak self] in self?.hear($0) }
-      #else
-        Pair.shared.answer("meeting") { [weak self] (phone: Meeting) in
-          guard let self else { return phone }
-          receive(phone.log)
-          return Meeting(log: log.latest, set: nextSet)
+        Pair.shared.hear("workout") { [weak self] (watch: OnWatch) in self?.onWatch = watch.session
         }
       #endif
       #if DEBUG
@@ -182,22 +180,36 @@ import UserNotifications
   }
 
   #if os(iOS)
-    enum Agreement {
-      /// Both have the same sets, and the weight and count are those of the watch.
-      case agreed
-      /// The watch app is not running or not near, so only what the phone has is known.
-      case alone
-      /// The watch app is running but did not answer, so the set may be another one there.
-      case unsure
+    /// Sends a press to the watch when it is running the app. What is done there is seen here too.
+    func press<Did: Codable & Sendable>() async -> Pressed<Did> {
+      let watch = await Pair.shared.watch()
+      guard !Task.isCancelled else { return .away }
+      switch watch {
+      case .none: return .here
+      case .away: return onWatch.map { !log.isOver($0) } == true ? .away : .here
+      case .near: break
+      }
+      let base = nextSet.map { mine in told.flatMap { $0.set == mine.set ? $0 : nil } }
+      let press = Press(
+        log: log.latest, set: nextSet, base: base ?? log.active?.planned, until: .now + 2)
+      let answer: Receipt<Did>? = await Pair.shared.ask(press, as: "press")
+      guard let answer else { return .unsure }
+      receive(answer.log)
+      if let set = answer.set { hear(set) }
+      return .there(answer.did)
     }
-    /// Called before something is logged where the set is not seen, as from the Action button.
-    func meet() async -> Agreement {
-      guard await Pair.shared.isNear() else { return .alone }
-      let mine = Meeting(log: log.latest, set: nil)
-      guard let watch = await Pair.shared.ask(mine, as: "meeting") else { return .unsure }
-      receive(watch.log)
-      if let set = watch.set { hear(set) }
-      return .agreed
+  #else
+    /// `step` is done at once, with nothing in between, on the set that is the newest on both.
+    func answerPresses<Did: Codable & Sendable>(with step: @escaping () -> Did) {
+      Pair.shared.answer("press") { [self] (press: Press) -> Receipt<Did>? in
+        guard .now < press.until else { return nil }
+        receive(press.log)
+        if let set = nextSet.map(press.applied) {
+          (kg, reps, felt, left) = (set.kg, set.reps, set.felt, set.left)
+        }
+        let did = step()
+        return Receipt(did: did, log: log.latest, set: nextSet)
+      }
     }
   #endif
 
