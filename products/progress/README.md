@@ -576,3 +576,17 @@ only the edge is left, on both sides, and close again when the camera moves on.
 
 The movements have not been checked
 by anyone who teaches lifting, so do not learn technique from them yet.
+
+### Adding a movement
+
+1. Write the pattern in `shared/Patterns*.swift`, and tie exercises to it in `library/moves.mjs`.
+   A key written twice there drops the first one without a word; `pnpm lint` finds it.
+2. Run `bash body/fit.sh -library`. When a movement fails, fix it or drop it. Do not widen the
+   limits to let it through.
+3. Run `node library/build.mjs`, which gives the exercises the movements that passed.
+4. Run `bash body/pictures.sh`. It takes only missing pictures, so delete the old one in `moves/`
+   first when a movement has changed.
+5. Look at every new picture beside the exercise's text. The check has passed a stair climber
+   on pedals and a long jump that was a small hop. Leave an exercise without a movement when it
+   is only nearly right.
+6. Update the count under "The exercises".
