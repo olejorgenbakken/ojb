@@ -1,5 +1,6 @@
 import { A, Router } from "@solidjs/router";
 import type { RouteSectionProps } from "@solidjs/router";
+import { MetaProvider } from "@solidjs/meta";
 import { FileRoutes } from "@solidjs/start/router";
 import stabelIcon from "@ojb/tokens/stabel-icon.svg?url";
 
@@ -9,7 +10,7 @@ import "./app.css";
 
 function Site(props: RouteSectionProps) {
   return (
-    <>
+    <MetaProvider>
       <header>
         <nav aria-label="Main navigation">
           <A href="/" end aria-label={`${identity.appName} home`}>
@@ -28,7 +29,7 @@ function Site(props: RouteSectionProps) {
           <A href="/support">Support</A>
         </nav>
       </footer>
-    </>
+    </MetaProvider>
   );
 }
 

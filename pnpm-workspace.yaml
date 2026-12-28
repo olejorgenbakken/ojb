@@ -14,6 +14,7 @@ catalog:
   # here. "Newest available" means newest that works — see stack.md.
   "@fontsource-variable/hubot-sans": ^6.0.1
   "@fontsource-variable/instrument-sans": ^5.3.1
+  "@solidjs/meta": ^0.29.8
   "@solidjs/router": ^1.0.2
   "@solidjs/start": ^2.2.5
   "@supabase/supabase-js": ^2.121.0
