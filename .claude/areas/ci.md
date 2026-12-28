@@ -4,7 +4,8 @@ What decides when something is built, tested and deployed, how fast and how chea
 `vercel.json` files, and what is used of the free plans at GitHub, Vercel, Cloudflare and Supabase.
 The tests themselves, and whether a change is good enough, belong to `quality`, and merging to
 `coordination`. It changes no settings at a service without a yes from the repo owner, and starts no
-macOS run. It cannot read a bill or a budget. It also runs the daily crash job, `stabel-crashes.yml`.
+macOS run. It cannot read a bill or a budget. It also runs the daily crash job, `stabel-crashes.yml`, and owns its
+script, `scripts/stabel-crashes.mjs`.
 
 Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 
@@ -18,6 +19,8 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 | Token for Cloudflare     | Made on 2026-12-28 to last a year                  | `Websites` turns red, and the sites stay |
 | Xcode Cloud              | 25 hours a month. The repo owner is to turn it off | Checks named "OJBTokens" on `main`       |
 
+- **When GitHub's amount is used up,** no job starts before the first of the next month at 00:00 UTC. The
+  check is red with no steps under it, and says nothing about the code. It happened on 2026-12-28.
 - **After the next upload of Stabel:** how many macOS minutes the Swift tests added, and that
   `stabel-dsyms` is there and how large it is. Tell `quality` and `coordination`.
 - **Moving the websites:** <https://github.com/olejorgenbakken/ojb/issues/186>.
