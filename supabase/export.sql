@@ -43,6 +43,7 @@ select file, unnest(string_to_array(names, ' ')) from (values
     music.spotify_followed music.apple_favorites music.collection
     music.concerts music.concert_acts music.venues'),
   ('books', 'public.books'),
+  ('tickets', 'public.tickets_events'),
   ('podcasts',
    'public.podcasts public.podcast_episodes public.podcast_listening'),
   ('youtube',
@@ -53,9 +54,6 @@ select file, unnest(string_to_array(names, ' ')) from (values
 lateral (select regexp_replace(names_in_lines, '\s+', ' ', 'g')) as line (names);
 
 insert into plan (file, name, query) values
-  ('tickets', 'public.tickets_events',
-   'select * from public.tickets_events
-    where event_type in (''cinema'', ''concert'')'),
   -- What a thing is called at other services.
   ('shared', 'app_private.entity_external_ids',
    'select entity_type, entity_id, provider, id_type, external_id
