@@ -91,7 +91,7 @@ Add photo. The app gets only the photo that is chosen, and does not keep it.
 
 ## What is sent
 
-- A barcode that is looked up is sent to Open Food Facts, with the name of the app and without anything about who asks. A picture of the product is fetched from there when its page is opened
+- A barcode that is looked up is sent to Open Food Facts with the name of the app, without a name or account. A picture of the product is fetched from there when its page is opened
 - When Dress for the weather is on, the location rounded to about 10 km is sent to Apple Weather when Recovery is opened
 - The food table is fetched from Matvaretabellen, by the Norwegian Food Safety Authority, about once a month and only over Wi-Fi
 - A picture of a session, an exercise or a month leaves the app only when it is shared, and goes to the one it is shared with. A session shows its name and length, the exercises and the number of sets. An exercise shows its name, how much the estimate has gone up, in kilos or repetitions, a line of it and the first and last date. A month shows the number of sessions and sets, and the sets for each muscle. With Show body, the muscles that were trained are on it. The weights themselves are on it only when Show weights is turned on. A photo is on it only when one was added, and where and when the photo was taken does not go along. Food, recovery, pulse, body weight, pain and place are never on it

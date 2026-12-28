@@ -392,11 +392,11 @@ struct SessionPage: View {
         // One repetition may be the weight being picked up.
         store.felt = felt.flatMap { $0.reps > 1 ? $0 : nil }
         // It is still felt after the crown was turned, since the difference is what is learned from.
-        guard count != .turned else { return }
-        if let felt = store.felt {
+        if let felt = store.felt, count != .turned {
           (store.reps, count) = (max(1, felt.reps + learned), .counted)
-        } else if count == .counted, let target = store.active?.target {
-          (store.reps, count) = (target.reps, .planned)
+        } else if store.felt == nil {
+          let result = count.withoutFelt(reps: store.reps, target: store.active?.target.reps)
+          (count, store.reps) = (result.count, result.reps)
         }
       }
     }

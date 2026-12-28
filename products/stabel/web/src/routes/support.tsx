@@ -9,7 +9,6 @@ export default function Support() {
       <Title>{`${identity.appName} | Support`}</Title>
       <article>
         <h1>Support</h1>
-        <p>{identity.appName} is in development.</p>
         <Show when={identity.supportEmail}>
           {(email) => (
             <p>
