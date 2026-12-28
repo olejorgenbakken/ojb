@@ -661,6 +661,23 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   }
 }
 
+@Suite struct ASetFromTheWatch {
+  private let planned = NextSet(set: "1", kg: 20, reps: 10)
+  private let counted = NextSet(set: "1", kg: 22, reps: 12, felt: Felt(reps: 11))
+  @Test func isUsedForTheSameSetOnly() {
+    #expect(planned.hearing(counted, after: planned) == counted)
+    let next = NextSet(set: "2", kg: 20, reps: 10)
+    #expect(next.hearing(counted, after: next) == next)
+  }
+  @Test func leavesWhatWasChangedHere() {
+    var mine = counted
+    mine.reps = 9
+    let more = NextSet(set: "1", kg: 24, reps: 13, felt: Felt(reps: 12))
+    let heard = mine.hearing(more, after: counted)
+    #expect(heard == NextSet(set: "1", kg: 24, reps: 9, felt: Felt(reps: 12)))
+  }
+}
+
 @Suite struct ProgressAndMonths {
   private func workout(_ kg: Double, _ date: Date, way: Way? = nil, isEasy: Bool = false) -> Workout
   {

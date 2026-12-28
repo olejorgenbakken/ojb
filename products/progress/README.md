@@ -214,6 +214,8 @@ kept or sent, and nothing is said about form.
 - The number is live, with a watch beside "reps". Turning the crown on it wins for that set
 - A pause of up to 8 seconds is within the set. That is chosen from the recordings
 - Short repetitions count like the others
+- The iPhone is told the weight and the count (`NextSet.swift`), so a set that is logged there gets
+  them too. A number that was changed on the iPhone stays
 
 Where it cannot count, the planned number stays, as before:
 
