@@ -68,6 +68,35 @@ export interface Voice {
 export const STILL: Motion = { duration: "0s", easing: "linear" };
 
 /**
+ * What only Backrow has: its coral, and what is read on it and beside it. The
+ * greys are the shared ones. Coral is 2.3:1 on white, so it is a fill and never
+ * text, and white never stands on it.
+ */
+export const BACKROW_PALETTE = [
+  {
+    kind: "literal",
+    name: "brand",
+    light: { l: 0.755, c: 0.149, h: 35.7 },
+    dark: { l: 0.755, c: 0.149, h: 35.7 },
+    note: "Coral, the same in both modes. A fill, never text.",
+  },
+  {
+    kind: "literal",
+    name: "on-brand",
+    light: { l: 0.18, c: 0, h: 0 },
+    dark: { l: 0.18, c: 0, h: 0 },
+    note: "What stands on --brand.",
+  },
+  {
+    kind: "grey",
+    name: "brand-text",
+    anchor: "fg",
+    offset: 0,
+    note: "The text colour, since coral that can be read by night is almost the red of --danger.",
+  },
+] as const satisfies ReadonlyArray<ColourToken>;
+
+/**
  * Every voice.
  *
  * The playful voice's hue and display font are not chosen, and this package
@@ -121,6 +150,15 @@ export const VOICES = [
     motion: { duration: "150ms", easing: "cubic-bezier(0.2, 0, 0, 1)" },
     // The three plates of the mark being laid down. It slows and stops.
     celebration: { duration: "420ms", easing: "cubic-bezier(0.2, 0, 0, 1)" },
+  },
+  {
+    name: "backrow",
+    note: "Backrow, the app for films, series and games. The soft voice with coral.",
+    palette: BACKROW_PALETTE,
+    display: NO_DISPLAY,
+    radius: { surface: "var(--space-sm)", control: "var(--space-xs)" },
+    motion: { duration: "150ms", easing: "cubic-bezier(0.2, 0, 0, 1)" },
+    celebration: STILL,
   },
 ] as const satisfies ReadonlyArray<Voice>;
 

@@ -12,8 +12,12 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
+import type { ColourToken, Mode } from "../colour/index.ts";
+import { COLOUR_TOKENS, resolve } from "../colour/index.ts";
 import { emitVoices } from "../emit/index.ts";
-import { VOICES } from "./index.ts";
+import type { Rgb8 } from "../oklch/index.ts";
+import { AAA_TEXT, contrastRatio, toRgb8 } from "../oklch/index.ts";
+import { BACKROW_PALETTE, VOICES } from "./index.ts";
 
 /** Every `--property:` a stylesheet declares, as a sorted list. */
 function declaredProperties(css: string): Array<string> {
@@ -53,6 +57,46 @@ describe("a voice never introduces a raw value", () => {
       }
     });
   }
+});
+
+const MODES: ReadonlyArray<Mode> = ["light", "dark"];
+
+/** What stands on what in a voice with a brand. */
+const PAIRS = [
+  ["on-brand", "brand"],
+  ["brand-text", "bg"],
+  ["brand-text", "surface"],
+  ["brand-text", "surface-2"],
+] as const;
+
+describe("a brand can be read", () => {
+  for (const { name, palette } of VOICES.filter((v) => v.palette.length > 0)) {
+    const tokens: ReadonlyArray<ColourToken> = [...palette, ...COLOUR_TOKENS];
+    const colour = (wanted: string, mode: Mode): Rgb8 => {
+      const token = tokens.find((candidate) => candidate.name === wanted);
+      assert.ok(token, `${name} has --${wanted}`);
+      return toRgb8(resolve(token, mode));
+    };
+
+    for (const mode of MODES) {
+      for (const [ink, page] of PAIRS) {
+        it(`--${ink} is AAA text on --${page} in ${name}, ${mode} mode`, () => {
+          const measured = contrastRatio(colour(ink, mode), colour(page, mode));
+          assert.ok(measured >= AAA_TEXT, `${measured.toFixed(2)}:1`);
+        });
+      }
+    }
+  }
+
+  it("the coral of Backrow is the one that was chosen", () => {
+    for (const mode of MODES) {
+      assert.deepEqual(toRgb8(resolve(BACKROW_PALETTE[0], mode)), {
+        r: 255,
+        g: 138,
+        b: 107,
+      });
+    }
+  });
 });
 
 describe("motion", () => {
