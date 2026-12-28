@@ -5,6 +5,7 @@ pnpm-lock.yaml
 .claude/skills/*
 !.claude/skills/taste
 !.claude/skills/store-truth
+!.claude/skills/apple-screen-check
 
 # Written by scripts/generate-icons.mjs.
 products/*/web/public/favicon.svg
