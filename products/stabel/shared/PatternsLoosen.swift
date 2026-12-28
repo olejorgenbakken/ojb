@@ -905,7 +905,7 @@ extension Patterns {
         p.head = 4 - 14 * t
         p.hips = V3(0, -0.9 - 4.45 * t, -1.2 - 0.5 * t)
         p.foot = V3(2.1, -7.46, 0)
-        p.knee = V3(0.45, 0, 1)
+        p.knee = V3(0.6, 0, 1)
         p.out = 12
         p.fist = 0.3
         p.arm = .at(
