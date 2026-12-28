@@ -16,11 +16,11 @@ What is free in the first release stays free. Which feature could cost something
 
 ## The tip jar
 
-It is the last thing under Today, Shown (`phone/TipPage.swift`), and is not mentioned elsewhere in
-the app. It uses in-app purchase, since that is how Apple lets a developer be tipped (3.1.1).
+"Tip the developer" is the last thing under Today, Shown (`phone/TipPage.swift`), and is not mentioned elsewhere in
+the app. It is hidden when payments are turned off on the device. It uses in-app purchase, since that is how Apple lets a developer be tipped (3.1.1).
 
 The amounts and the place were suggested to him, and he said to build it. They are provisional.
-The words are not his own.
+He chose the name "Tip the developer". The other words are not his own.
 
 | Product ID              | Type       | Name       | Description     | Norway |
 | ----------------------- | ---------- | ---------- | --------------- | ------ |
@@ -37,7 +37,7 @@ By hand, at <https://appstoreconnect.apple.com>:
    is active, not even in TestFlight.
 2. Apply for the Small Business Program before the first tip, so Apple takes 15 % and not 30 %:
    <https://developer.apple.com/app-store/small-business-program/>
-3. Under the app, In-App Purchases, make the three products above, with a picture of the Tip page
+3. Under the app, In-App Purchases, make the three products above, with a picture of the page
    for review.
 4. Add the three to the version when it is submitted. The first in-app purchase has to be reviewed
    with a version of the app.

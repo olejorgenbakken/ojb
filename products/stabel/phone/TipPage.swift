@@ -8,7 +8,7 @@ struct TipPage: View {
       .productViewStyle(.compact)
       .storeButton(.hidden, for: .cancellation)
       .tint(.primary)
-      .navigationTitle("Tip").navigationBarTitleDisplayMode(.inline)
+      .navigationTitle("Tip the developer").navigationBarTitleDisplayMode(.inline)
   }
   /// The App Store sends a tip again at each launch until it is finished. One that waited for a
   /// parent comes here too, so this runs as long as the app does.

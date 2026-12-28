@@ -292,11 +292,6 @@ xcrun simctl install "Shared iPhone" Stabel.app
 
 It cannot be installed on an iPhone. For that, start `testflight` with the same `--ref`.
 
-The label `screens` on a pull request puts a comment on it with every screen that changed, before
-and after. Each push takes them again while the label is there. `screens.sh` has the list of
-screens: those in `features.json`, and some more. It builds both versions in the same run, about
-$0.50 each time.
-
 - `store/testflight.md`: what has to exist before the first upload, and how it gets to the iPhone
   and the watch
 - `store/listing.md`: the texts on the product page

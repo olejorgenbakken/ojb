@@ -14,7 +14,7 @@ let package = Package(
       exclude: [
         "Stabel.xcodeproj", "README.md", "body", "brand", "library", "moves", "phone",
         "watch", "web", "widget-data", "widget-tests", "widgets", "widgets-place", "store",
-        "differ.swift", "fits.sh", "release.sh", "run.sh", "screens.sh", "reps", "stills", "core/Tests", "core/Package.swift",
+        "fits.sh", "release.sh", "run.sh", "reps", "stills", "core/Tests", "core/Package.swift",
         "shared/Body.swift", "shared/Clothes.swift", "shared/Icons.swift", "shared/Kitchen.swift",
         "shared/Kits.swift", "shared/Library.swift", "shared/Look.swift", "shared/Machine.swift",
         "shared/MachineMoves.swift", "shared/Moves.swift", "shared/Pair.swift",

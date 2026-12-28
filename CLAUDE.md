@@ -255,9 +255,6 @@ permission for.
 The sessions have no Xcode and no simulator. The workflow `stabel.yml` builds Stabel, and
 `archive` builds it without uploading. It is started by hand, since macOS minutes cost.
 
-- **The label `screens` on a pull request shows its changed screens**, before and after, in a comment.
-  Each push takes them again while the label is there, for about $0.50. `products/stabel/screens.sh`
-  has the list. Take the label off when the pictures are not needed.
 - **`preview` in `stabel.yml` keeps a build for the simulator**, for someone with a Mac to try.
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
 - `products/stabel/run.sh`, `products/stabel/web/capture-screenshots.sh` and the pictures in the

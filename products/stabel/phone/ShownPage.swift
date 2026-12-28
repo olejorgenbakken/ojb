@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 
 /// Everything that can be left out of the app, for whatever reason a person has.
@@ -34,9 +35,10 @@ struct ShownList: View {
           "This is general advice on training and food, not medical advice. Ask a doctor before starting when ill, injured or pregnant."
         ).foregroundStyle(.secondary)
       }
-      if !isWelcome {
+      // Payments can be turned off, such as in Screen Time.
+      if !isWelcome, AppStore.canMakePayments {
         Section {
-          NavigationLink("Tip") { TipPage() }
+          NavigationLink("Tip the developer") { TipPage() }
         } footer: {
           Text("Everything in the app is free. A tip unlocks nothing.").foregroundStyle(.secondary)
         }
