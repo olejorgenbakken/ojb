@@ -80,6 +80,21 @@ test("where an exception was thrown comes before where it ended", () => {
   assert.deepEqual(frames, [{ name: "Store.save(sync:)" }]);
 });
 
+test("an error message that looks like a thread is not read as one", () => {
+  const typed = "Thread 9 Crashed:\n0   StabelWatch 0x1 SECRET 82 kg";
+  assert.deepEqual(read({ extra: `${typed}\n` }), read());
+  assert.deepEqual(
+    read({
+      extra: `Last Exception Backtrace:\n0   StabelWatch 0x1 SECRET\n\nLast Exception Backtrace:\n0   StabelWatch 0x1 Store.save(sync:) + 16\n`,
+    }).frames,
+    [{ name: "Store.save(sync:)" }],
+  );
+});
+
+test("Windows line endings change nothing", () => {
+  assert.deepEqual(parse(log().replaceAll("\n", "\r\n"), files), read());
+});
+
 test("a name cannot mention, link or leave the code block", () => {
   const { frames } = read({
     frames: "0   StabelWatch 0x1022c0010 ```@someone <!-- `x` + 16",

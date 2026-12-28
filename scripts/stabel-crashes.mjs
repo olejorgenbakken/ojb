@@ -52,7 +52,8 @@ function framesOf(section, files) {
 }
 
 /** What may be kept from a crash log, or nothing when it is not one. */
-export function parse(log, files) {
+export function parse(raw, files) {
+  const log = raw.replaceAll("\r", "");
   const field = (name) =>
     log.match(new RegExp(`^${name}:[ \\t]*(.+)$`, "m"))?.[1].trim() ?? "";
   const [, version, build] =
@@ -63,16 +64,17 @@ export function parse(log, files) {
     return;
   }
   // An exception ends in the same system code every time, so where it was thrown says more.
+  // The last of each, since an error message with typed text comes before them and can look alike.
   const sections = [
-    /^Last Exception Backtrace:\n(.*?)(?:\n\n|$(?![\s\S]))/ms,
-    /^Thread \d+(?: \S+)? Crashed:.*?\n(.*?)(?:\n\n|$(?![\s\S]))/ms,
-  ].map((one) => framesOf(log.match(one)?.[1] ?? "", files));
+    /^Last Exception Backtrace:\n(.*?)(?:\n\n|$(?![\s\S]))/gms,
+    /^Thread \d+(?: \S+)? Crashed:.*?\n(.*?)(?:\n\n|$(?![\s\S]))/gms,
+  ].map((one) => framesOf([...log.matchAll(one)].at(-1)?.[1] ?? "", files));
   const frames = sections.find((one) => one.length > 0) ?? [];
   const model = field("Hardware Model");
   const [system = "unknown"] = field("OS Version").match(/\d+(?:\.\d+)*/) ?? [];
   const [process] = field("Process").split(" ");
   return {
-    type,
+    type: type.slice(0, 60),
     build,
     version,
     process: ours.has(process) ? process : "another process",
@@ -259,9 +261,15 @@ async function apple(what, path) {
   if (answer.status === 404) {
     return;
   }
-  return answer.ok
-    ? (await answer.json()).data
-    : stop(`Reading ${what} failed: ${answer.status}`);
+  if (!answer.ok) {
+    return stop(`Reading ${what} failed: ${answer.status}`);
+  }
+  try {
+    return (await answer.json()).data;
+  } catch {
+    // Node's own error quotes the answer.
+    return stop(`Reading ${what} failed: not JSON`);
+  }
 }
 
 async function read() {
