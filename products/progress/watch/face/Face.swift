@@ -8,8 +8,8 @@ import WidgetKit
       Shortcut().containerBackground(.clear, for: .widget)
         .widgetURL(URL(string: "training:today"))
     }
-    .configurationDisplayName("Today's session")
-    .description("Opens the session for today.")
+    .configurationDisplayName("Stabel")
+    .description("Opens Stabel.")
     .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular])
   }
 }
@@ -17,7 +17,12 @@ private struct Shortcut: View {
   @Environment(\.widgetFamily) private var family
   var body: some View {
     switch family {
-    case .accessoryInline, .accessoryRectangular: Text("Stabel")
+    case .accessoryInline: Text("Stabel")
+    case .accessoryRectangular:
+      HStack {
+        mark.frame(width: 28, height: 28)
+        Text("Stabel")
+      }.accessibilityElement(children: .ignore).accessibilityLabel("Stabel")
     case .accessoryCorner: mark.padding(6).widgetLabel("Stabel")
     default:
       ZStack {
