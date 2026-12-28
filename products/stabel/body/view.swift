@@ -11,7 +11,7 @@ import SwiftUI
     renderer.scene = theatre.scene
     renderer.pointOfView = theatre.camera
     let brand = NSColor(Color.brand).usingColorSpace(.sRGB)!
-    let helps = brand.blended(withFraction: 0.5, of: .gray)!
+    let helps = NSColor(Color.helping).usingColorSpace(.sRGB)!
     let near = NSColor(Color.near).usingColorSpace(.sRGB)!
 
     func shoot(_ name: String, _ side: Int) {
