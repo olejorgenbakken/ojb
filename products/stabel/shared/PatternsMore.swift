@@ -92,7 +92,7 @@ extension Patterns {
       return m
     case "twistcrunch":
       guard var m = named("Kneeling cable crunch") else { return nil }
-      m.to.twist = 24
+      m.to.twist = 14
       let up = m.from
       let left = m.to
       m = there(up, [(1.5, left), (1.5, up), (1.5, left.mirrored)], like: m)

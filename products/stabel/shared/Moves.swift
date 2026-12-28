@@ -1349,7 +1349,7 @@ extension Move {
       hand: V3(2.75, -3.0, 1.5), elbow: V3(0.4, 0.1, -1), grip: V3(0, -1, 0),
       palm: V3(0, 0, -1), along: Arm.across)
     top.arm = Arm(
-      hand: V3(2.75, -0.5, -0.12), elbow: V3(0.4, 0.4, -1), grip: V3(0, -1, 0),
+      hand: V3(2.75, 0.1, 0.9), elbow: V3(0.4, 0.4, -1), grip: V3(0, -1, 0),
       palm: V3(0, 0, -1), along: Arm.across)
     return Move(
       name: "Barbell row", from: low, to: top, kit: .barbell, main: ["upper-back"],
