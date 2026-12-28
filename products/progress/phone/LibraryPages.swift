@@ -4,7 +4,7 @@ enum Place: Hashable {
   case library(String?)
   case family(Family)
   case exercise(Exercise)
-  case weight
+  case weight, sessions
 }
 
 extension View {
@@ -12,6 +12,7 @@ extension View {
     navigationDestination(for: Place.self) { place in
       switch place {
       case .weight: WeightPage()
+      case .sessions: SessionsPage()
       case .library(let muscle): LibraryPage(muscle: muscle)
       case .family(let family): FamilyPage(family: family)
       case .exercise(let exercise): ExercisePage(exercise: exercise)
@@ -283,6 +284,13 @@ struct ExercisePage: View {
       page = $0
     }
     .navigationTitle(exercise.name).navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      if let story = Story(strength: exercise, in: Store.shared.log) {
+        ToolbarItem(placement: .primaryAction) {
+          ShareButton(title: "Share progress", stories: [story])
+        }
+      }
+    }
     .task {
       let found = Swap.others(for: exercise, in: Library.shared.all, at: Store.shared.log.spot)
       others = Array(found.prefix(3))
