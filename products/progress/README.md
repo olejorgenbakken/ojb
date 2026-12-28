@@ -67,8 +67,6 @@ As of 28 December 2026. Remove a line when it is done.
   telephone number and an e-mail have to be entered, and are shown on the product page.
 - **Quick logging on the watch:** decide if water and one favourite food must be in the first
   release. Neither is built, and the food log has to be fixed first.
-- **Today card:** decide if it can do without the exercise names, the warning about little rest, the
-  increase in weight and "finds weights".
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/progress.md`.
@@ -97,8 +95,7 @@ As of 28 December 2026. Remove a line when it is done.
 - Norwegian food names in package results, and two foods with "added," in the name that do not find
   themselves.
 - "Matvaretabellen" is split over two lines at the largest text.
-- The Today card at text sizes between normal and the accessibility sizes, and its More menu, have
-  not been seen.
+- The More menu of the Today card has not been seen.
 - Contrast on the watch has not been measured.
 - Widgets can be out of date when the watch logs while the iPhone is locked, until the app next runs.
 - 15 small faults in how limbs meet in the 3D movements. The worst is `stretch hamstring`, about 6 cm.
