@@ -1,25 +1,87 @@
 #!/usr/bin/env bash
+# Takes a picture of every feature in features.json on the shared simulators, and puts it in Apple's
+# product bezel for the website. Nothing is replaced unless every picture succeeded.
 set -euo pipefail
+cd "$(dirname "$0")/.."
 
-app_root="$(cd "$(dirname "$0")/.." && pwd)"
-simulator_lock=/tmp/shared-simulators
-cd "$app_root"
+screenshots=web/src/screenshots
+# Apple's licence does not allow the bezels themselves in a repository, so they stay on this Mac.
+bezels="$HOME/Library/Application Support/Stabel website/bezels"
+iphone_bezel="$bezels/iPhone 18 Pro - Black - Portrait.png"
+watch_bezel="$bezels/Apple Watch S11 - 46mm - Aluminum Silver + Sport Band Neon Yellow.png"
+turn=/tmp/shared-simulators
+turn_name="Stabel website screenshots (pid $$)"
 
-booted="$(xcrun simctl list devices booted)"
-booted_count="$(printf '%s\n' "$booted" | grep -cE '\([[:xdigit:]-]{36}\) \(Booted\)' || true)"
-iphone_udid="$(printf '%s\n' "$booted" | grep -F 'Shared iPhone' | grep -oE '[A-F0-9-]{36}' | head -1)" || true
-watch_udid="$(printf '%s\n' "$booted" | grep -F 'Shared Watch' | grep -oE '[A-F0-9-]{36}' | head -1)" || true
+work="$(mktemp -d)"
+has_turn=
+appearance=
+iphone=
+clean_up() {
+  if [ -n "$has_turn" ]; then
+    [ -z "$iphone" ] || xcrun simctl status_bar "$iphone" clear || true
+    [ -z "$appearance" ] || xcrun simctl ui "$iphone" appearance "$appearance" || true
+    rm -r "$turn"
+  fi
+  rm -rf "$work"
+}
+trap clean_up EXIT
 
-if [ "$booted_count" -ne 2 ] || [ -z "$iphone_udid" ] || [ -z "$watch_udid" ]; then
-  echo "Expected only the booted Shared iPhone and Shared Watch; found:" >&2
-  printf '%s\n' "$booted" >&2
+fail() {
+  echo "$1" >&2
   exit 1
-fi
+}
 
-while [ -d "$simulator_lock" ]; do
-  printf 'Shared simulator turn is held by %s\n' "$(cat "$simulator_lock/who" 2>/dev/null || echo unknown)" >&2
-  sleep 5
-done
+# hdiutil shows the licence and asks. Without a terminal it stops here.
+fetch_bezel() {
+  [ ! -f "$1" ] || return 0
+  local image="$work/$2.dmg" volume="$work/$2"
+  mkdir -p "$bezels" "$volume"
+  curl -fsSL -o "$image" "https://devimages-cdn.apple.com/design/resources/download/$2.dmg"
+  hdiutil attach -nobrowse -readonly -mountpoint "$volume" "$image" ||
+    fail "Run this script once in a terminal to read and accept Apple's bezel licence."
+  find "$volume/PNG" -name "$(basename "$1")" -exec cp {} "$bezels/" \;
+  hdiutil detach -quiet "$volume"
+  [ -f "$1" ] || fail "Apple's download no longer has $(basename "$1")"
+}
+
+simulator() {
+  local line
+  line="$(xcrun simctl list devices available | grep -F "$1 (")" || fail "There is no simulator named $1"
+  local udid
+  udid="$(grep -oE '[A-F0-9-]{36}' <<<"$line" | head -1)"
+  xcrun simctl bootstatus "$udid" -b >/dev/null
+  echo "$udid"
+}
+
+# The example follows the clock. In this time zone it is always about nine, as in the status bar.
+hours=$(((9 - 10#$(date -u +%H) + 36) % 24 - 12))
+export SIMCTL_CHILD_TZ
+SIMCTL_CHILD_TZ="Etc/GMT$(printf '%+d' $((-hours)))"
+
+capture() {
+  local device="$1" app="$2" wait="$3" picture="$4"
+  shift 4
+  local pid
+  # The website is in English, and weights are in kilograms.
+  pid="$(xcrun simctl launch --terminate-running-process "$device" "$app" \
+    -example YES -quiet YES -AppleLanguages "(en)" -AppleLocale en_GB "$@" | sed 's/.*: //')"
+  sleep "$wait"
+  kill -0 "$pid" 2>/dev/null || fail "Stabel closed while showing $(basename "$picture" .png)"
+  xcrun simctl io "$device" screenshot --mask=alpha "$picture" 2>/dev/null
+}
+
+capture_features() {
+  local kind="$1" suffix="$2" feature
+  shift 2
+  while IFS= read -r feature; do
+    local launch=()
+    while IFS= read -r argument; do launch+=("$argument"); done < <(jq -r '.launch[]' <<<"$feature")
+    capture "$@" "$work/$kind/$(jq -r .name <<<"$feature")$suffix.png" "${launch[@]}" </dev/null
+  done < <(jq -c --arg device "$kind" '.[] | select(.device == $device)' features.json)
+}
+
+fetch_bezel "$iphone_bezel" Bezel-iPhone-18
+fetch_bezel "$watch_bezel" Bezel-Apple-Watch-Series-11-2025
 
 ./fits.sh
 xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
@@ -27,146 +89,38 @@ xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
 xcodebuild -project Stabel.xcodeproj -scheme StabelWatch -configuration Debug \
   -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/xcode -quiet build
 
-while ! mkdir "$simulator_lock" 2>/dev/null; do
-  printf 'Shared simulator turn is held by %s\n' "$(cat "$simulator_lock/who" 2>/dev/null || echo unknown)" >&2
+for ((tries = 0; ; tries++)); do
+  ! mkdir "$turn" 2>/dev/null || break
+  [ "$tries" -lt 720 ] || fail "The simulators were busy for an hour: $(cat "$turn/who")"
   sleep 5
 done
+has_turn=yes
+echo "$turn_name" >"$turn/who"
 
-turn_name="Stabel website screenshot capture (pid $$)"
-lock_owned=1
-status_bar_overridden=0
-appearance_overridden=0
-previous_appearance=""
-release_turn() {
-  local exit_status=$?
-  trap - EXIT
+iphone="$(simulator 'Shared iPhone')"
+watch="$(simulator 'Shared Watch')"
+products=build/xcode/Build/Products
+xcrun simctl install "$iphone" "$products/Debug-iphonesimulator/Stabel.app"
+xcrun simctl install "$watch" "$products/Debug-watchsimulator/StabelWatch.app"
+iphone_app="$(plutil -extract CFBundleIdentifier raw "$products/Debug-iphonesimulator/Stabel.app/Info.plist")"
+watch_app="$(plutil -extract CFBundleIdentifier raw "$products/Debug-watchsimulator/StabelWatch.app/Info.plist")"
 
-  if [ "$lock_owned" -eq 1 ]; then
-    if [ "$(cat "$simulator_lock/who" 2>/dev/null || true)" = "$turn_name" ]; then
-      if [ "$status_bar_overridden" -eq 1 ] &&
-        ! xcrun simctl status_bar "$iphone_udid" clear; then
-        echo "Failed to clear the Shared iPhone status bar override." >&2
-        exit_status=1
-      fi
-      if [ "$appearance_overridden" -eq 1 ] &&
-        ! xcrun simctl ui "$iphone_udid" appearance "$previous_appearance"; then
-        echo "Failed to restore the Shared iPhone appearance." >&2
-        exit_status=1
-      fi
-      rm -f "$simulator_lock/who"
-      rmdir "$simulator_lock"
-    else
-      echo "Shared simulator lock changed; leaving it intact." >&2
-    fi
-  fi
-  exit "$exit_status"
-}
-trap release_turn EXIT
-printf '%s\n' "$turn_name" > "$simulator_lock/who"
+mkdir "$work/iphone" "$work/watch" "$work/framed"
+appearance="$(xcrun simctl ui "$iphone" appearance)"
+xcrun simctl status_bar "$iphone" override --time 9:41 --dataNetwork wifi --wifiMode active \
+  --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+xcrun simctl ui "$iphone" appearance light
+capture_features iphone "" "$iphone" "$iphone_app" 8
+xcrun simctl ui "$iphone" appearance dark
+capture_features iphone -dark "$iphone" "$iphone_app" 8
+capture_features watch "" "$watch" "$watch_app" 20
 
-booted="$(xcrun simctl list devices booted)"
-booted_count="$(printf '%s\n' "$booted" | grep -cE '\([[:xdigit:]-]{36}\) \(Booted\)' || true)"
-iphone_udid="$(printf '%s\n' "$booted" | grep -F 'Shared iPhone' | grep -oE '[A-F0-9-]{36}' | head -1)" || true
-watch_udid="$(printf '%s\n' "$booted" | grep -F 'Shared Watch' | grep -oE '[A-F0-9-]{36}' | head -1)" || true
+# A launch option the app no longer knows leaves it on the tab, and two pictures become the same.
+same="$(cd "$work" && md5 -r iphone/* watch/* | sort | awk '$1 == last { print name, $2 } { last = $1; name = $2 }')"
+[ -z "$same" ] || fail "These show the same screen, so a launch option in features.json is wrong: $same"
 
-if [ "$booted_count" -ne 2 ] || [ -z "$iphone_udid" ] || [ -z "$watch_udid" ]; then
-  echo "Expected only the booted Shared iPhone and Shared Watch after taking the turn; found:" >&2
-  printf '%s\n' "$booted" >&2
-  exit 1
-fi
-
-previous_appearance="$(xcrun simctl ui "$iphone_udid" appearance)"
-iphone_app=build/xcode/Build/Products/Debug-iphonesimulator/Stabel.app
-watch_app=build/xcode/Build/Products/Debug-watchsimulator/StabelWatch.app
-screenshots=web/public/screenshots
-mkdir -p "$screenshots"
-
-xcrun simctl install "$iphone_udid" "$iphone_app"
-xcrun simctl install "$watch_udid" "$watch_app"
-iphone_bundle_id="$(plutil -extract CFBundleIdentifier raw "$iphone_app/Info.plist")"
-watch_bundle_id="$(plutil -extract CFBundleIdentifier raw "$watch_app/Info.plist")"
-
-status_bar_overridden=1
-xcrun simctl status_bar "$iphone_udid" override \
-  --time 9:41 \
-  --dataNetwork wifi \
-  --wifiMode active \
-  --wifiBars 3 \
-  --cellularMode active \
-  --cellularBars 4 \
-  --batteryState charged \
-  --batteryLevel 100
-
-capture_phone_view() {
-  local view="$1"
-  local suffix="$2"
-  local tab="$3"
-  local wait="$4"
-  shift 4
-  xcrun simctl launch --terminate-running-process "$iphone_udid" "$iphone_bundle_id" \
-    -example YES -quiet YES -tab "$tab" "$@" >/dev/null
-  sleep "$wait"
-  xcrun simctl io "$iphone_udid" screenshot "$screenshots/iphone-$view$suffix.png" >/dev/null
-}
-
-capture_phone_tab() {
-  local tab="$1"
-  local suffix="$2"
-  shift 2
-  capture_phone_view "$tab" "$suffix" "$tab" 8 "$@"
-}
-
-capture_phone_session() {
-  local suffix="$1"
-  capture_phone_view training "$suffix" training 8 -session
-}
-
-capture_phone_appearance() {
-  local appearance="$1"
-  local suffix=""
-  if [ "$appearance" = dark ]; then
-    suffix="-dark"
-  fi
-  xcrun simctl ui "$iphone_udid" appearance "$appearance"
-  capture_phone_tab today "$suffix"
-  capture_phone_tab food "$suffix" -show plate
-  capture_phone_tab recovery "$suffix"
-  capture_phone_session "$suffix"
-  capture_phone_view machine "$suffix" training 8 -exercise incline-machine-chest-press
-  capture_phone_view technique "$suffix" training 8 -exercise barbell-bench-press
-  capture_phone_view pain "$suffix" today 8 -pain YES
-  capture_phone_view goal "$suffix" training 8 -goal YES
-  capture_phone_view health "$suffix" today 8 -shown YES
-  capture_phone_view equipment "$suffix" training 8 -place edit
-}
-
-convert_phone_screenshot() {
-  local screenshot="$1"
-  sips -s format avif -s formatOptions 80 \
-    "$screenshots/$screenshot.png" \
-    --out "$screenshots/$screenshot.avif" >/dev/null
-}
-
-appearance_overridden=1
-capture_phone_appearance light
-capture_phone_appearance dark
-
-xcrun simctl launch --terminate-running-process "$watch_udid" "$watch_bundle_id" \
-  -example YES -quiet YES -show session -move YES >/dev/null
-sleep 20
-xcrun simctl io "$watch_udid" screenshot "$screenshots/watch-training.png" >/dev/null
-for screenshot in \
-  iphone-today iphone-today-dark \
-  iphone-training iphone-training-dark \
-  iphone-food iphone-food-dark \
-  iphone-recovery iphone-recovery-dark \
-  iphone-machine iphone-machine-dark \
-  iphone-technique iphone-technique-dark \
-  iphone-pain iphone-pain-dark \
-  iphone-goal iphone-goal-dark \
-  iphone-health iphone-health-dark \
-  iphone-equipment iphone-equipment-dark
-do
-  convert_phone_screenshot "$screenshot"
-done
-printf 'Saved website screenshots in %s\n' "$screenshots"
+xcrun swift web/frame.swift "$iphone_bezel" 900 "$work/framed" "$work"/iphone/*.png
+xcrun swift web/frame.swift "$watch_bezel" 560 "$work/framed" "$work"/watch/*.png
+rm -rf "$screenshots"
+mv "$work/framed" "$screenshots"
+echo "Saved the pictures in $screenshots"

@@ -1,0 +1,112 @@
+[
+  {
+    "name": "today",
+    "place": "hero",
+    "device": "iphone",
+    "title": "Muscle is built between sessions, too.",
+    "text": "Training, food and recovery. One plan.",
+    "note": "Every change has a reason. Undo any.",
+    "alt": "Stabel Today screen with a planned workout and recovery summary.",
+    "launch": ["-tab", "today"]
+  },
+  {
+    "name": "training",
+    "place": "story",
+    "device": "iphone",
+    "title": "Every set has context.",
+    "text": "See what you lifted last time. Set effort, then confirm the set.",
+    "alt": "Workout set with weight and repetition controls in Stabel.",
+    "launch": ["-tab", "training", "-session"]
+  },
+  {
+    "name": "watch",
+    "place": "story",
+    "device": "watch",
+    "title": "Your session, on your wrist.",
+    "text": "Train on Watch. Open today's plan from a face widget; correct reps with the Digital Crown.",
+    "note": "Wrist motion drives rep counting.",
+    "alt": "Stabel counting repetitions during an Apple Watch workout.",
+    "launch": ["-show", "session", "-move", "YES"]
+  },
+  {
+    "name": "machine",
+    "place": "highlight",
+    "device": "iphone",
+    "title": "History for each machine",
+    "text": "A new machine starts from a cautious estimate.",
+    "alt": "Incline machine chest press exercise page in Stabel.",
+    "launch": ["-tab", "training", "-exercise", "incline-machine-chest-press"]
+  },
+  {
+    "name": "technique",
+    "place": "highlight",
+    "device": "iphone",
+    "title": "Technique in 3D",
+    "text": "Rotate through the angles that matter.",
+    "alt": "Barbell bench press exercise page in Stabel.",
+    "launch": ["-tab", "training", "-exercise", "barbell-bench-press"]
+  },
+  {
+    "name": "recovery",
+    "place": "highlight",
+    "device": "iphone",
+    "title": "Recovery, muscle by muscle",
+    "text": "See rest estimates and easier weeks.",
+    "alt": "Stabel Recovery screen with muscle rest estimates.",
+    "launch": [
+      "-tab",
+      "recovery",
+      "-pose",
+      "Waving",
+      "-outfit",
+      "gym",
+      "-resting",
+      "none"
+    ]
+  },
+  {
+    "name": "food",
+    "place": "highlight",
+    "device": "iphone",
+    "title": "Food belongs in the plan",
+    "text": "Search or scan. Track vitamins and minerals.",
+    "alt": "Logged meal with calories and nutrients in Stabel.",
+    "launch": ["-tab", "food", "-show", "plate"]
+  },
+  {
+    "name": "pain",
+    "place": "highlight",
+    "device": "iphone",
+    "title": "Pain changes the plan",
+    "text": "Lower the load or skip that lift for a week.",
+    "alt": "Pain options open over Stabel Today.",
+    "launch": ["-tab", "today", "-pain", "YES"]
+  },
+  {
+    "name": "goal",
+    "place": "highlight",
+    "device": "iphone",
+    "title": "Train for a clear goal",
+    "text": "Choose size, strength or power. Add flexibility when it fits.",
+    "alt": "Training goal options in Stabel.",
+    "launch": ["-tab", "training", "-goal", "YES"]
+  },
+  {
+    "name": "health",
+    "place": "highlight",
+    "device": "iphone",
+    "title": "Health, by choice",
+    "text": "Weight, sleep and pulse can come from Apple Health.",
+    "alt": "Optional Apple Health data choices in Stabel.",
+    "launch": ["-tab", "today", "-shown", "YES"]
+  },
+  {
+    "name": "equipment",
+    "place": "highlight",
+    "device": "iphone",
+    "title": "Use the kit you have",
+    "text": "Plans fit home, hotel or gym equipment.",
+    "alt": "The places to train in Stabel: a gym, with home, hotel and gym to add.",
+    "launch": ["-tab", "training", "-at", "gym", "-place", "YES"]
+  }
+]

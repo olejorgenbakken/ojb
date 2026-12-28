@@ -130,6 +130,21 @@ booted.
 `-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO`, `-body NO` and `-poses NO`
 open the app without them.
 
+## The website
+
+`web/` is stabel.app, and Vercel publishes it on every push to `main`. `features.json` has each
+feature on the homepage: its words, its place, and the launch options that open the app on it.
+A feature is shown there once it has a picture.
+
+```sh
+products/stabel/web/capture-screenshots.sh   # takes every picture again, in Apple's product bezels
+products/stabel/web/nightly.sh install       # takes them at 03:30 on this Mac, when the app has changed
+```
+
+The nightly run works in a clone of its own, pushes the pictures to `main`, and shows a notification
+when it fails. The log is `~/Library/Logs/Stabel website.log`. The first capture on a Mac downloads the
+bezels and shows Apple's licence, so run it in a terminal.
+
 ## What can be left out
 
 **Shown**, in the More menu on Today, opens a switch for each thing in `shared/Shown.swift`, with what
