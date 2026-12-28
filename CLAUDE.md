@@ -206,6 +206,11 @@ session ID, since names change.
 | Illustrations and icons                              | `c1caab2d-2876-4289-864d-08ffa3b3c2ed` |
 | Graphs                                               | `21e1a1f5-dc13-49af-927f-4a34644bbbbd` |
 
+Questions about Apple go to `session_01Y4CEwaQKt1kDZ4wXkBjD8d`: the Human Interface
+Guidelines, iOS, watchOS, the ecosystem, App Store rules and what Apple users expect. It
+answers and researches for every product, and changes nothing. The sessions above still own
+their areas. It runs in the cloud and has no simulator, so send it screenshots.
+
 A new session is for work none of these own. It is closed when the work is in `main`.
 
 Load the `store-truth` skill when a change alters what Stabel reads, saves, sends or asks
