@@ -27,7 +27,6 @@ proto install moon
 ## Setup
 
 ```sh
-git init                 # not yet run; see "Known gaps"
 pnpm install
 pnpm hooks:install       # core.hooksPath -> .githooks/
 ```
@@ -68,15 +67,10 @@ Exit codes: `0` clean, `1` violations, `2` usage error.
 
 ## Known gaps
 
-- **`git init` has not run.** The sandbox Claude works in cannot write
-  `.git/config`, so the repo is not yet a git repo. Run `git init` by hand, then
-  `pnpm hooks:install`. An empty `.git/info/` is left over from the attempt; it
-  is harmless and `git init` will complete around it.
 - **`moon` and `proto` are not installed**, so `.moon/` config exists but no
   Moon task has ever run. `pnpm check` and `pnpm test` fail until they are.
-- **Four taste questions are still open.** They are listed at the end of
+- **Some taste questions are still open.** They are listed at the end of
   `.claude/skills/taste/SKILL.md` under _Not yet decided_. Nothing should be
   built on top of them until they are answered.
-- **No CI.** Typecheck and tests are deliberately left out of the pre-commit
-  hook because they are too slow; right now that means nothing runs them
-  automatically at all.
+- **Typecheck and tests are not in the pre-commit hook**, because they are too
+  slow. GitHub Actions runs them on a pull request that is ready.

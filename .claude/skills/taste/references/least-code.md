@@ -77,7 +77,7 @@ row that cost nothing is the one that matters most.
   the generator is a slower way to write the file.
 - **The architecturally complete version.** Four emitters when one platform
   exists; an interface with one implementation; a plugin registry for two
-  plugins. `code-structure`'s rule of three already covers abstractions — this
+  plugins. The rule of three already covers abstractions — this
   extends it to files, scripts, and generated artefacts.
 - **Code that compensates for a platform default.** Covered by Law 3, and it is
   also the largest single source of lines: `base.css` lost more than half its
@@ -85,7 +85,7 @@ row that cost nothing is the one that matters most.
 
 ## The rule of three still holds, and this does not weaken it
 
-For logic and abstractions, wait for the third occurrence (`code-structure`).
+For logic and abstractions, wait for the third occurrence.
 For values, names and rules, go up immediately (Law 4, `global-first.md`). This
 file adds a third axis and does not touch either: **for the artefact itself —
 the file, the module, the generator — ask whether the problem is real before

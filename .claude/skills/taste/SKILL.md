@@ -18,15 +18,15 @@ The general-practice skills — `visual-design`, `accessibility`,
 matter of taste. Where they disagree with this document, **this document wins**,
 without discussion. The specific places they will disagree:
 
-| General advice                                | What applies here instead                                  |
-| --------------------------------------------- | ---------------------------------------------------------- |
-| Use an accent colour to direct attention      | None outside `stabel`. Hierarchy is type, weight and space |
-| Subtle shadows and radius make UI feel modern | No shadows ever; radius is the voice's (`voices.md`)       |
-| Motion gives feedback and continuity          | The voice decides, and `quiet` does not move               |
-| Prefer Baseline Widely Available features     | Bleeding edge, no fallbacks, no polyfills                  |
-| Write friendly, reassuring microcopy          | Impersonal, technical, no pleasantries                     |
-| Translate errors into plain language          | Exact cause, error code, stack trace                       |
-| Use colour to separate chart series           | Pattern and shape only                                     |
+| General advice                                | What applies here instead                               |
+| --------------------------------------------- | ------------------------------------------------------- |
+| Use an accent colour to direct attention      | Only a brand's own. Hierarchy is type, weight and space |
+| Subtle shadows and radius make UI feel modern | No shadows ever; radius is the voice's (`voices.md`)    |
+| Motion gives feedback and continuity          | The voice decides, and `quiet` does not move            |
+| Prefer Baseline Widely Available features     | Bleeding edge, no fallbacks, no polyfills               |
+| Write friendly, reassuring microcopy          | Impersonal, technical, no pleasantries                  |
+| Translate errors into plain language          | Exact cause, error code, stack trace                    |
+| Use colour to separate chart series           | Pattern and shape only                                  |
 
 ## The four laws
 
@@ -103,7 +103,7 @@ unavoidable, is in `references/global-first.md`.
 | Weights         | Two: regular, and medium or semibold                               |
 | Type scale      | Fluid, `clamp()`                                                   |
 | Measure         | 65–70 characters, line-height ~1.6                                 |
-| Colour          | Greyscale in every voice but `stabel`, which has a brand colour    |
+| Colour          | Greyscale. A brand has its colours, used where they make sense     |
 | Colour format   | OKLCH with relative colour syntax                                  |
 | Modes           | Light and dark, equal, OS-driven                                   |
 | Pure values     | White yes, pure black never                                        |
@@ -111,7 +111,7 @@ unavoidable, is in `references/global-first.md`.
 | Focus           | `currentColor` outline with offset                                 |
 | Radius          | The voice decides. `0` in `quiet`                                  |
 | Shadows         | None                                                               |
-| Surfaces        | Flat, blur allowed. No web gradients; bento tiles use `--surface`  |
+| Surfaces        | One flat colour. Blur and gradients only with a job, on pictures   |
 | Borders         | Floating layers, form fields, tables — nowhere else                |
 | Spacing         | `em`, `ch`, `lh` — never px                                        |
 | Density         | Airy, everywhere                                                   |
@@ -123,7 +123,7 @@ unavoidable, is in `references/global-first.md`.
 | Loading         | Still shapes where the content will be. No spinner, no motion      |
 | Empty           | One sentence, a main action, and secondary ones when relevant      |
 | Language        | English, in everything written                                     |
-| Voice           | Impersonal, technical, no pronouns                                 |
+| Voice           | Impersonal, technical. "You" only where it makes text clearer      |
 | UI punctuation  | No middle dot between facts, no em dash                            |
 | Browser support | Bleeding edge, no fallbacks                                        |
 | Defaults        | The platform's own are the root; override a stated difference only |
@@ -151,7 +151,7 @@ unavoidable, is in `references/global-first.md`.
 | CLI output      | Text by default, `--json` for machines                             |
 | Accessibility   | WCAG 2.2 AA floor, AAA contrast on text                            |
 | Voices          | A product picks one; it never picks values. Closed set             |
-| Data            | Postgres owns the logic; the schema is the vocabulary              |
+| Data            | Postgres owns the logic. Backrow has no server                     |
 | RLS             | Enabled in the statement that creates the table                    |
 
 ## References
