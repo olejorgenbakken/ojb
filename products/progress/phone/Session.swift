@@ -221,9 +221,17 @@ private struct SetPage: View {
       }.mainButton(.glassProminent)
     } else {
       if Shown.repsLeft.isOn {
-        LabeledContent(
-          "Reps left", value: store.left.map { $0 == 4 ? "4+" : "\($0)" } ?? "Not recorded"
-        )
+        let value = store.left.map { $0 == 4 ? "4+" : "\($0)" } ?? "Not recorded"
+        Group {
+          if size.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 4) {
+              Text("Reps left")
+              Text(value).foregroundStyle(.secondary)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+          } else {
+            LabeledContent("Reps left", value: value)
+          }
+        }
         .font(.sans(20, .title3, bold: true)).monospacedDigit()
         if store.log.hasNeverAnswered {
           Text("How many more were possible").foregroundStyle(.secondary)

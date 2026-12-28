@@ -80,6 +80,8 @@ import UserNotifications
     log.merge(incoming)
     let sameSet =
       previous?.id == log.active?.id && previous?.at == log.active?.at
+      && previous?.current.lift.id == log.active?.current.lift.id
+      && previous?.current.lift.way == log.active?.current.lift.way
       && previous?.current.done.map(\.key) == log.active?.current.done.map(\.key)
     if !sameSet { prepare() }
     if log.active == nil { hold = nil }
