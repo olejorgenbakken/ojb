@@ -102,6 +102,15 @@ struct GoalPage: View {
               }.contentTransition(.numericText())
             }
           }
+          NavigationLink(value: "targets") {
+            HStack(spacing: 14) {
+              Icon(.symbol("target", .brand), size: 40)
+              VStack(alignment: .leading, spacing: 1) {
+                Text("Targets").fontWeight(.medium)
+                Text(targets.summary).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+              }
+            }
+          }
         }
       }
       .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
@@ -109,13 +118,16 @@ struct GoalPage: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
       }
-      .navigationDestination(for: String.self) { _ in plan }
+      .navigationDestination(for: String.self) { page in
+        if page == "targets" { targets } else { plan }
+      }
       .safeAreaBar(edge: .bottom) { button(plan.aim, isDone: isDone) }
       .sensoryFeedback(.selection, trigger: choice)
       .sensoryFeedback(.success, trigger: isDone) { !$0 && $1 }
       .onAppear(perform: pretend)
     }
   }
+  private var targets: TargetsPage { TargetsPage(goal: choice.goal) }
   private var isEven: Bool { choice.areas.isEmpty || choice.areas.count == Area.allCases.count }
   private var length: Binding<Int> {
     Binding {
@@ -144,13 +156,17 @@ struct GoalPage: View {
         Button("Undo", systemImage: "arrow.uturn.backward") {
           withAnimation {
             store.answer(done, .no)
+            Kitchen.shared.review(store.log)
             self.done = nil
           }
         }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
           .font(.sans(19, .headline)).controlSize(.large)
       }
       Button {
-        withAnimation { done = store.optimize(to: aim) }
+        withAnimation {
+          done = store.optimize(to: aim)
+          Kitchen.shared.review(store.log)
+        }
       } label: {
         Label(
           isDone ? "Optimized" : "Optimize to goal", systemImage: isDone ? "checkmark" : "target"
@@ -175,8 +191,12 @@ struct GoalPage: View {
       let days = start.integer(forKey: "days")
       if Program.counts.contains(days) { choice.days = days }
       if start.bool(forKey: "balance") { choice.balance = true }
-      if start.bool(forKey: "optimize") { done = store.optimize(to: store.fitted(choice)) }
+      if start.bool(forKey: "optimize") {
+        done = store.optimize(to: store.fitted(choice))
+        Kitchen.shared.review(store.log)
+      }
       if start.bool(forKey: "plan") { path.append("plan") }
+      if start.bool(forKey: "targets") { path.append("targets") }
     #endif
   }
 }

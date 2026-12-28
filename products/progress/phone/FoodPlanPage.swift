@@ -419,6 +419,15 @@ extension Study {
       "Ding and others, 2025", "10.1016/s2468-2667(25)00164-1",
       "Most of what steps give comes by 7 000 a day."),
     Study(
+      "Adams and others, 2013", "10.1371/journal.pone.0082901",
+      "A goal that follows what is done gave more steps than a fixed one."),
+    Study(
+      "EFSA, 2010", "10.2903/j.efsa.2010.1459",
+      "2 litres of water a day for women and 2.5 for men, about a fifth of it from food."),
+    Study(
+      "ACSM, 2007", "10.1249/mss.0b013e31802ca597",
+      "How much is sweated differs much from one to another."),
+    Study(
       "Craven and others, 2022", "10.1007/s40279-022-01706-y",
       "Too little sleep makes the next session worse."),
     Study(

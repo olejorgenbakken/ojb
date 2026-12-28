@@ -53,6 +53,15 @@ nonisolated struct Person: Codable, Hashable, Sendable {
   private func ofSex(_ value: (Sex) -> Double) -> Double {
     sex.map(value) ?? (value(.female) + value(.male)) / 2
   }
+  /// What to drink in a day, in ml: four fifths of the water that is enough for most adults, as the
+  /// rest is in the food (10.2903/j.efsa.2010.1459), and half a litre for each hour of training.
+  /// How much is sweated differs much from one to another (10.1249/mss.0b013e31802ca597), so more
+  /// than an extra litre is not advised without knowing it.
+  func water(trained minutes: Double, needsCare: Bool, at now: Date) -> Int? {
+    guard isAdult(at: now), !needsCare else { return nil }
+    let extra = min(1000, max(0, minutes) / 60 * 500)
+    return Int((((sex == .male ? 2000 : 1600) + extra) / 50).rounded()) * 50
+  }
   /// The weight at a body mass index.
   func kg(index: Double) -> Double? { height.map { index * $0 * $0 / 10_000 } }
 }
@@ -196,6 +205,8 @@ nonisolated struct Shift: Codable, Hashable, Identifiable, Sendable {
     case reached(Double)
     /// Losing weight while most exercises get weaker.
     case weaker
+    /// The training got another goal.
+    case goal(Goal)
   }
   var id = UUID()
   var date: Date, from: FoodPlan, to: FoodPlan, reason: Reason

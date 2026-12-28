@@ -17,7 +17,7 @@ nonisolated struct Effort: Hashable, Sendable {
 /// The training of heart and lungs, against what the World Health Organization advises.
 nonisolated struct Cardio: Hashable, Sendable {
   /// Easy minutes a week. One hard minute is worth two.
-  static let goal = 150
+  static let most = 150
   /// The oldest first, and none over another.
   private(set) var efforts: [Effort] = []
   /// The highest uptake of oxygen, as Apple Watch estimates it, in ml/kg/min.
@@ -47,6 +47,14 @@ nonisolated struct Cardio: Hashable, Sendable {
   func counted(at now: Date) -> Int {
     let week = week(at: now)
     return week.easy + 2 * week.hard
+  }
+  /// The minutes to go for in a week now. For one who does less it is a fifth more than in the
+  /// three weeks before this one, as it is advised to begin with little and add to it
+  /// (10.1136/bjsports-2020-102955). How much to add is our own judgement.
+  func goal(at now: Date) -> Int {
+    let old = (1...3).map { counted(at: now - Double($0) * 7 * Diary.day) }.reduce(0, +)
+    guard old > 0 else { return Self.most }
+    return min(Self.most, max(30, Int((Double(old) / 3 * 1.2 / 10).rounded(.up)) * 10))
   }
   /// Finding nothing does not mean that nothing was done, so four weeks without any say nothing.
   func isKnown(at now: Date) -> Bool {
