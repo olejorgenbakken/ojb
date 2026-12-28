@@ -12,6 +12,7 @@ private struct ContextEntry: TimelineEntry {
   var data: WidgetData?
   var nearAt: Date?
   var locationUnavailable: Bool
+  var isLocked = false
 }
 
 private struct ContextProvider: TimelineProvider {
@@ -25,63 +26,68 @@ private struct ContextProvider: TimelineProvider {
     if context.isPreview {
       completion(ContextEntry(date: .now, data: .example, nearAt: nil, locationUnavailable: false))
     } else {
-      Task { completion(await entry()) }
+      Task { completion(await entry(read())) }
     }
   }
 
   func getTimeline(in context: Context, completion: @escaping (Timeline<ContextEntry>) -> Void) {
     Task {
-      let first = await entry()
-      let calendar = Calendar.current
-      guard let tomorrow = calendar.date(
-        byAdding: .day, value: 1, to: calendar.startOfDay(for: first.date))
-      else {
-        logger.error("Could not calculate the next day for the widget timeline.")
-        completion(Timeline(entries: [first], policy: .after(first.date.addingTimeInterval(3600))))
-        return
-      }
+      let copy = read()
+      let first = await entry(copy)
+      let end = WidgetData.timeline(from: first.date)
       let expiry = first.nearAt?.addingTimeInterval(60)
-      let dates = first.data?.changes(
-        after: first.date, before: tomorrow, including: [expiry].compactMap { $0 }) ?? []
-      var entries = [first] + dates.map { date in
+      let other = WidgetData.nights(after: first.date, before: end) + [expiry].compactMap { $0 }
+      let dates = copy.data?.changes(after: first.date, before: end, including: other) ?? other
+      let entries = [first] + dates.map { date in
         let locationExpired = expiry.map { $0 <= date } ?? false
         return ContextEntry(
-          date: date, data: first.data, nearAt: locationExpired ? nil : first.nearAt,
-          locationUnavailable: first.locationUnavailable || locationExpired)
+          date: date, data: copy.data?.carried(to: date),
+          nearAt: locationExpired ? nil : first.nearAt,
+          locationUnavailable: !WidgetData.isNight(at: date)
+            && (first.locationUnavailable || locationExpired),
+          isLocked: copy.isLocked)
       }
-      entries.append(ContextEntry(date: tomorrow, data: nil, nearAt: nil, locationUnavailable: false))
-      completion(Timeline(
-        entries: entries, policy: .after(min(tomorrow, first.date.addingTimeInterval(3600)))))
+      var next = copy.nextRead(after: first.date)
+      if let data = copy.data, usesLocation(data) {
+        next = first.date.addingTimeInterval(3600)
+        if WidgetData.isNight(at: next) { next = WidgetData.morning(after: next) ?? next }
+      }
+      completion(Timeline(entries: entries, policy: .after(next)))
     }
   }
 
-  private func entry() async -> ContextEntry {
-    let data: WidgetData
+  private func read() -> WidgetCopy {
     do {
-      data = try WidgetData.read()
+      return try .read()
     } catch {
       logger.error("Could not read the widget snapshot: \(error.localizedDescription)")
-      return ContextEntry(date: .now, data: nil, nearAt: nil, locationUnavailable: false)
+      return WidgetCopy()
     }
+  }
+
+  private func usesLocation(_ data: WidgetData) -> Bool {
+    data.training != nil && !data.places.isEmpty
+      && CLLocationManager().isAuthorizedForWidgetUpdates
+  }
+
+  private func entry(_ copy: WidgetCopy) async -> ContextEntry {
     let now = Date.now
-    guard data.isCurrent(at: now) else {
-      return ContextEntry(date: now, data: nil, nearAt: nil, locationUnavailable: false)
+    let current = copy.data?.carried(to: now)
+    guard let current, !current.active, !WidgetData.isNight(at: now), usesLocation(current) else {
+      return ContextEntry(
+        date: now, data: current, nearAt: nil, locationUnavailable: false, isLocked: copy.isLocked)
     }
-    guard !data.active, data.training != nil, !data.places.isEmpty,
-      CLLocationManager().isAuthorizedForWidgetUpdates
-    else { return ContextEntry(date: now, data: data, nearAt: nil, locationUnavailable: false) }
     let location = await currentLocation()
-    let updated = Date.now
-    guard data.isCurrent(at: updated) else {
-      return ContextEntry(date: updated, data: nil, nearAt: nil, locationUnavailable: false)
-    }
     let near = location.flatMap { sample in
-      data.places.contains {
+      current.places.contains {
         CLLocation(latitude: $0.latitude, longitude: $0.longitude)
           .distance(from: CLLocation(latitude: sample.latitude, longitude: sample.longitude)) < 200
       } ? sample.date : nil
     }
-    return ContextEntry(date: updated, data: data, nearAt: near, locationUnavailable: location == nil)
+    let updated = Date.now
+    return ContextEntry(
+      date: updated, data: copy.data?.carried(to: updated), nearAt: near,
+      locationUnavailable: location == nil)
   }
 
   private struct Sample: Sendable {
@@ -150,6 +156,10 @@ private struct ContextWidget: Widget {
               Text("Logged on this iPhone").font(.caption).foregroundStyle(.secondary)
             }
             .privacySensitive()
+          case .night:
+            NightView(
+              line: data.recoveryTonight(at: entry.date) ?? "The weights are resting too.",
+              detail: data.training.map { "Next session: \($0.name)" })
           case .recovery(let recovering):
             Label("Recovery", systemImage: "figure").font(.headline)
             Text(
@@ -161,8 +171,12 @@ private struct ContextWidget: Widget {
           case .empty:
             Text("Open Stabel to set up a session.")
           }
+        } else if WidgetData.isNight(at: entry.date) {
+          NightView(line: "The weights are resting too.")
         } else {
-          Text("Stabel is unavailable. Open the app to update.")
+          Text(
+            entry.isLocked
+              ? "Unlock iPhone to update." : "Stabel is unavailable. Open the app to update.")
         }
         if entry.locationUnavailable {
           Text("Location unavailable").font(.caption).foregroundStyle(.secondary)

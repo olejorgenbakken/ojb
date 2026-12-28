@@ -31,10 +31,12 @@ nonisolated struct WidgetData: Codable, Sendable {
     func suggestion(at date: Date) -> String? {
       suggestions.last { $0.date <= date }?.name
     }
+
+    func isQuiet(at date: Date) -> Bool { !loggedToday && suggestion(at: date) == nil }
   }
 
   enum Relevance: Equatable {
-    case active(Training), nearby(Training), food(String), recovery(Int), next(Training), empty
+    case active(Training), nearby(Training), food(String), night, recovery(Int), next(Training), empty
   }
 
   var updated: Date
@@ -67,25 +69,84 @@ nonisolated struct WidgetData: Codable, Sendable {
       recoveryHidden: false, restedAt: [now.addingTimeInterval(3600)], places: [])
   }
 
-  func relevance(at date: Date, nearby: Bool) -> Relevance {
+  func relevance(at date: Date, nearby: Bool, calendar: Calendar = .current) -> Relevance {
     if active, let training { return .active(training) }
     if nearby, let training { return .nearby(training) }
     if !foodHidden, let suggestion = food?.suggestion(at: date) { return .food(suggestion) }
+    if Self.isNight(at: date, calendar: calendar) { return .night }
     if !recoveryHidden, let restedAt { return .recovery(restedAt.count { $0 > date }) }
     if let training { return .next(training) }
     return .empty
   }
 
-  func isCurrent(at date: Date, calendar: Calendar = .current) -> Bool {
-    timeZone == calendar.timeZone.identifier && updated <= date
-      && calendar.isDate(updated, inSameDayAs: date)
+  static func isNight(at date: Date, calendar: Calendar = .current) -> Bool {
+    calendar.component(.hour, from: date) < 6
+  }
+
+  static func morning(after date: Date, calendar: Calendar = .current) -> Date? {
+    calendar.nextDate(
+      after: date, matching: DateComponents(hour: 6, minute: 0), matchingPolicy: .nextTime)
+  }
+
+  /// When a night begins or ends.
+  static func nights(after date: Date, before end: Date, calendar: Calendar = .current) -> [Date] {
+    var found: [Date] = []
+    for hour in [0, 6] {
+      var last = date
+      while let next = calendar.nextDate(
+        after: last, matching: DateComponents(hour: hour, minute: 0), matchingPolicy: .nextTime),
+        next < end
+      {
+        found.append(next)
+        last = next
+      }
+    }
+    return found.sorted()
+  }
+
+  /// What still holds on a later day, or in another time zone. Amounts and sets from the day it was
+  /// saved are left out.
+  func carried(to date: Date, calendar: Calendar = .current) -> Self? {
+    guard updated <= date else { return nil }
+    let isSameZone = timeZone == calendar.timeZone.identifier
+    if isSameZone, calendar.isDate(updated, inSameDayAs: date) { return self }
+    var before = calendar
+    before.timeZone = TimeZone(identifier: timeZone) ?? calendar.timeZone
+    func name(_ date: Date, in calendar: Calendar) -> DateComponents {
+      calendar.dateComponents([.year, .month, .day], from: date)
+    }
+    let known = Dictionary(
+      days.map { (name($0.date, in: before), $0) }, uniquingKeysWith: { first, _ in first })
+    let today = calendar.startOfDay(for: date)
+    var carried = self
+    carried.days = (0..<7).reversed().compactMap { offset in
+      calendar.date(byAdding: .day, value: -offset, to: today).map { day in
+        let old = known[name(day, in: calendar)]
+        return Day(date: day, trained: old?.trained ?? false, foodLogged: old?.foodLogged)
+      }
+    }
+    if !calendar.isDate(updated, inSameDayAs: date) {
+      carried.active = false
+      carried.training?.exercise = nil
+      carried.training?.set = nil
+      carried.food?.loggedToday = false
+      carried.food?.kcal = nil
+      carried.food?.protein = nil
+      carried.food?.carbs = nil
+      carried.food?.fat = nil
+    }
+    if !isSameZone { carried.food?.suggestions = [] }
+    return carried
+  }
+
+  func rested(from date: Date, by morning: Date) -> Int {
+    (restedAt ?? []).count { $0 > date && $0 <= morning }
   }
 
   func retainingFood(
     at date: Date, showCalories: Bool, showNutrients: Bool, calendar: Calendar = .current
   ) -> Self? {
-    guard !foodHidden, isCurrent(at: date, calendar: calendar) else { return nil }
-    var retained = self
+    guard !foodHidden, var retained = carried(to: date, calendar: calendar) else { return nil }
     if !showCalories { retained.food?.kcal = nil }
     if !showNutrients {
       retained.food?.protein = nil
@@ -93,6 +154,11 @@ nonisolated struct WidgetData: Codable, Sendable {
       retained.food?.fat = nil
     }
     return retained
+  }
+
+  /// A week, so that nothing has to be read again while iPhone is locked.
+  static func timeline(from date: Date, calendar: Calendar = .current) -> Date {
+    calendar.date(byAdding: .day, value: 7, to: date) ?? date.addingTimeInterval(7 * 86_400)
   }
 
   func changes(after date: Date, before end: Date, including other: [Date] = []) -> [Date] {

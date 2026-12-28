@@ -15,38 +15,7 @@ struct WidgetDataTests {
       foodHidden: true, food: nil, recoveryHidden: true, restedAt: nil, places: [])
   }
 
-  @Test func snapshotMustNotBeFromTheFutureOrAnotherDay() throws {
-    let calendar = try osloCalendar()
-    let updated = try #require(calendar.date(from: DateComponents(
-      year: 2026, month: 3, day: 29, hour: 23, minute: 59)))
-    let nextDay = try #require(calendar.date(byAdding: .minute, value: 1, to: updated))
-    let data = snapshot(updated: updated)
-
-    #expect(data.isCurrent(at: updated, calendar: calendar))
-    #expect(!data.isCurrent(at: updated.addingTimeInterval(-1), calendar: calendar))
-    #expect(!data.isCurrent(at: nextDay, calendar: calendar))
-  }
-
-  @Test func snapshotRemainsCurrentAcrossDaylightSavingChange() throws {
-    let calendar = try osloCalendar()
-    let before = try #require(calendar.date(from: DateComponents(
-      year: 2026, month: 3, day: 29, hour: 1, minute: 59)))
-    let after = before.addingTimeInterval(120)
-
-    #expect(snapshot(updated: before).isCurrent(at: after, calendar: calendar))
-  }
-
-  @Test func snapshotFromAnotherTimeZoneIsNotCurrent() throws {
-    let oslo = try osloCalendar()
-    let date = try #require(oslo.date(from: DateComponents(
-      year: 2026, month: 3, day: 29, hour: 12)))
-    var london = oslo
-    london.timeZone = try #require(TimeZone(identifier: "Europe/London"))
-
-    #expect(!snapshot(updated: date).isCurrent(at: date, calendar: london))
-  }
-
-  @Test func retainedFoodRequiresACurrentVisibleSnapshotAndRespectsHiddenNutrients() throws {
+  @Test func retainedFoodRequiresAVisibleSnapshotAndRespectsHiddenNutrients() throws {
     let calendar = try osloCalendar()
     let now = try #require(calendar.date(from: DateComponents(
       year: 2026, month: 3, day: 29, hour: 12)))
@@ -69,8 +38,11 @@ struct WidgetDataTests {
       at: now, showCalories: true, showNutrients: true, calendar: calendar) == nil)
     data.foodHidden = false
     let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: now))
-    #expect(data.retainingFood(
-      at: tomorrow, showCalories: true, showNutrients: true, calendar: calendar) == nil)
+    let nextDay = try #require(data.retainingFood(
+      at: tomorrow, showCalories: true, showNutrients: true, calendar: calendar))
+    #expect(nextDay.food?.loggedToday == false)
+    #expect(nextDay.food?.kcal == nil)
+    #expect(nextDay.food?.suggestion(at: tomorrow) == "Lunch")
   }
 
   @Test func timelineChangesAreOrderedAndExcludePastAndNextDay() {
@@ -100,8 +72,10 @@ struct WidgetDataTests {
     #expect(food.suggestion(at: later) == nil)
   }
 
-  @Test func relevanceFollowsTheChosenPriorityAndShownSettings() {
-    let now = Date(timeIntervalSinceReferenceDate: 1_000)
+  @Test func relevanceFollowsTheChosenPriorityAndShownSettings() throws {
+    let calendar = try osloCalendar()
+    let now = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 3, day: 29, hour: 12)))
     let training = WidgetData.Training(name: "Today", exercise: nil, set: nil)
     var data = snapshot(updated: now)
     data.training = training
@@ -113,20 +87,22 @@ struct WidgetDataTests {
     data.recoveryHidden = false
     data.restedAt = [now.addingTimeInterval(60), now]
 
-    #expect(data.relevance(at: now, nearby: true) == .active(training))
+    #expect(data.relevance(at: now, nearby: true, calendar: calendar) == .active(training))
     data.active = false
-    #expect(data.relevance(at: now, nearby: true) == .nearby(training))
-    #expect(data.relevance(at: now, nearby: false) == .food("Lunch"))
+    #expect(data.relevance(at: now, nearby: true, calendar: calendar) == .nearby(training))
+    #expect(data.relevance(at: now, nearby: false, calendar: calendar) == .food("Lunch"))
     data.foodHidden = true
-    #expect(data.relevance(at: now, nearby: false) == .recovery(1))
+    #expect(data.relevance(at: now, nearby: false, calendar: calendar) == .recovery(1))
     data.recoveryHidden = true
-    #expect(data.relevance(at: now, nearby: false) == .next(training))
+    #expect(data.relevance(at: now, nearby: false, calendar: calendar) == .next(training))
     data.training = nil
-    #expect(data.relevance(at: now, nearby: true) == .empty)
+    #expect(data.relevance(at: now, nearby: true, calendar: calendar) == .empty)
   }
 
-  @Test func relevanceChangesWhenTheMealAndRecoveryExpire() {
-    let now = Date(timeIntervalSinceReferenceDate: 1_000)
+  @Test func relevanceChangesWhenTheMealAndRecoveryExpire() throws {
+    let calendar = try osloCalendar()
+    let now = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 3, day: 29, hour: 12)))
     let rested = now.addingTimeInterval(30)
     let mealEnds = now.addingTimeInterval(60)
     var data = snapshot(updated: now)
@@ -137,8 +113,122 @@ struct WidgetDataTests {
     data.recoveryHidden = false
     data.restedAt = [rested]
 
-    #expect(data.relevance(at: now, nearby: false) == .food("Lunch"))
+    #expect(data.relevance(at: now, nearby: false, calendar: calendar) == .food("Lunch"))
     #expect(data.changes(after: now, before: mealEnds.addingTimeInterval(1)) == [rested, mealEnds])
-    #expect(data.relevance(at: mealEnds, nearby: false) == .recovery(0))
+    #expect(data.relevance(at: mealEnds, nearby: false, calendar: calendar) == .recovery(0))
+  }
+
+  private func fullSnapshot(updated: Date, calendar: Calendar) -> WidgetData {
+    var data = snapshot(updated: updated)
+    data.training = .init(name: "Push", exercise: "Bench press", set: "60 kg × 8")
+    data.active = true
+    data.days = (0..<7).reversed().compactMap { offset in
+      calendar.date(byAdding: .day, value: -offset, to: calendar.startOfDay(for: updated)).map {
+        .init(date: $0, trained: offset == 0, foodLogged: offset == 1 ? true : nil)
+      }
+    }
+    data.foodHidden = false
+    data.food = .init(
+      loggedToday: true, kcal: 2_000, protein: 100, carbs: 200, fat: 70,
+      suggestions: [
+        .init(date: updated, name: nil),
+        .init(date: updated.addingTimeInterval(9 * 3600), name: "Oatmeal"),
+      ])
+    return data
+  }
+
+  @Test func theNextDayKeepsWhatStillHoldsAndDropsTheDayBefore() throws {
+    let calendar = try osloCalendar()
+    let evening = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 5, day: 4, hour: 22)))
+    let midnight = evening.addingTimeInterval(2 * 3600)
+    let data = fullSnapshot(updated: evening, calendar: calendar)
+    let carried = try #require(data.carried(to: midnight, calendar: calendar))
+
+    #expect(carried.training == .init(name: "Push", exercise: nil, set: nil))
+    #expect(!carried.active)
+    #expect(carried.food?.loggedToday == false)
+    #expect(carried.food?.kcal == nil)
+    #expect(carried.days.map(\.trained) == [false, false, false, false, false, true, false])
+    #expect(carried.days.map(\.foodLogged) == [nil, nil, nil, nil, true, nil, nil])
+    #expect(carried.days.last?.date == midnight)
+    #expect(carried.mealInTheMorning(after: midnight, calendar: calendar) == "Oatmeal")
+    #expect(data.carried(to: evening.addingTimeInterval(-1), calendar: calendar) == nil)
+  }
+
+  @Test func anotherTimeZoneKeepsTheDaysAndDropsMealTimes() throws {
+    let oslo = try osloCalendar()
+    let noon = try #require(oslo.date(from: DateComponents(
+      year: 2026, month: 5, day: 4, hour: 12)))
+    var newYork = oslo
+    newYork.timeZone = try #require(TimeZone(identifier: "America/New_York"))
+    let carried = try #require(
+      fullSnapshot(updated: noon, calendar: oslo).carried(to: noon, calendar: newYork))
+
+    #expect(carried.active)
+    #expect(carried.days.last?.trained == true)
+    #expect(carried.days.last?.date == newYork.startOfDay(for: noon))
+    #expect(carried.food?.suggestions.isEmpty == true)
+  }
+
+  @Test func nightGivesWayToASessionAndAMeal() throws {
+    let calendar = try osloCalendar()
+    let night = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 5, day: 4, hour: 5, minute: 59)))
+    let training = WidgetData.Training(name: "Push", exercise: nil, set: nil)
+    var data = snapshot(updated: night)
+    data.training = training
+
+    #expect(data.relevance(at: night, nearby: false, calendar: calendar) == .night)
+    #expect(data.relevance(
+      at: night.addingTimeInterval(60), nearby: false, calendar: calendar) == .next(training))
+    data.foodHidden = false
+    data.food = .init(
+      loggedToday: false, kcal: nil, protein: nil, carbs: nil, fat: nil,
+      suggestions: [.init(date: night, name: "Toast")])
+    #expect(data.relevance(at: night, nearby: false, calendar: calendar) == .food("Toast"))
+    data.active = true
+    #expect(data.relevance(at: night, nearby: false, calendar: calendar) == .active(training))
+  }
+
+  @Test(arguments: [
+    ([-1.0], "All muscles are rested."),
+    ([2, 20], "1 more muscle rested by morning."),
+    ([2, 3], "All muscles will be rested by morning."),
+    ([20], "1 muscle is recovering."),
+  ])
+  func nightTellsHowTheMusclesWillBeInTheMorning(hours: [Double], text: String) throws {
+    let calendar = try osloCalendar()
+    let night = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 5, day: 4, hour: 1)))
+    var data = snapshot(updated: night)
+    data.restedAt = hours.map { night.addingTimeInterval($0 * 3600) }
+
+    #expect(data.recoveryTonight(at: night, calendar: calendar) == nil)
+    data.recoveryHidden = false
+    #expect(data.recoveryTonight(at: night, calendar: calendar) == text)
+  }
+
+  @Test func nightsAreFoundAlsoWhenTheClockChanges() throws {
+    let calendar = try osloCalendar()
+    let evening = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 3, day: 28, hour: 22)))
+    let nights = WidgetData.nights(
+      after: evening, before: WidgetData.timeline(from: evening, calendar: calendar),
+      calendar: calendar)
+
+    #expect(nights.map { calendar.component(.hour, from: $0) }
+      == [0, 6, 0, 6, 0, 6, 0, 6, 0, 6, 0, 6, 0, 6])
+  }
+
+  @Test func aLockedPhoneIsReadAgainSoonByDayAndInTheMorningByNight() throws {
+    let calendar = try osloCalendar()
+    let noon = try #require(calendar.date(from: DateComponents(
+      year: 2026, month: 5, day: 4, hour: 12)))
+    let night = noon.addingTimeInterval(-9 * 3600)
+    let locked = WidgetCopy(isLocked: true)
+
+    #expect(locked.nextRead(after: noon, calendar: calendar) == noon.addingTimeInterval(1800))
+    #expect(locked.nextRead(after: night, calendar: calendar) == night.addingTimeInterval(3 * 3600))
   }
 }
