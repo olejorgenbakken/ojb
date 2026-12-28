@@ -79,9 +79,10 @@ nonisolated extension Diary {
   }
 
   /// Changes the plan when the figures ask for it. The energy changes at most every two weeks, so
-  /// that it can be seen what a change did. `isWeaker` is when the training has gone back.
+  /// that it can be seen what a change did. `isWeaker` is when the training has gone back. Nothing
+  /// changes while a fact about the person has not been read again from Health.
   mutating func decide(_ activity: Person.Activity, isWeaker: Bool, at now: Date) {
-    guard isKept != true, let plan, let kg else { return }
+    guard isKept != true, !person.isWaiting, let plan, let kg else { return }
     if let goal = plan.goal, plan.course == .lose ? kg <= goal : kg >= goal,
       // One that was taken back is not made again.
       !shifts.contains(where: { $0.isOff && $0.reason == .reached(goal) }),

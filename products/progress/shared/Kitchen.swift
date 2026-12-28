@@ -242,6 +242,10 @@ import SwiftUI
         diary.read(weighings, from: from)
         save()
       }
+      if Shown.food.isOn, try await Health.isPersonAsked() {
+        diary.person.reread(try await Health.person())
+        save()
+      }
       body = try await Health.body()
     }
     await share(asks: false)
@@ -257,10 +261,7 @@ import SwiftUI
     guard isReal, Shown.food.isOn else { return person }
     var new = person
     await health("Apple Health could not be read.") {
-      let found = try await Health.person()
-      new.sex = found.sex ?? person.sex
-      new.birth = found.birth ?? person.birth
-      new.height = found.height ?? person.height
+      new.fill(from: try await Health.person())
     }
     return new
   }
