@@ -41,9 +41,10 @@ jobs:
         with:
           node-version: 24
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @ojb/home-web --filter @ojb/stabel-web build
+      - run: pnpm --filter @ojb/home-web build
+      - run: pnpm --filter @ojb/stabel-web build
         env:
-          # On Stabel's support page. Secrets, since the log is public.
+          # On Stabel's support page, and never on the other site. Secrets, since the log is public.
           VITE_ADDRESS: ${{ secrets.VITE_ADDRESS }}
           VITE_PHONE: ${{ secrets.VITE_PHONE }}
       # The token is only here, so that nothing in the build can read it.
