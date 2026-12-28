@@ -166,13 +166,20 @@ appearances. Dynamic Type must keep working, so the type scale maps onto text
 styles rather than replacing them with fixed sizes. A `List` looks like a
 `List`.
 
+**An app looks as native as possible, always.** Stated, about the buttons in Backrow: they
+are the system's own, with Liquid Glass, and not drawn to look like something else. So a
+control is the one SwiftUI gives, a brand's colour is its tint, and one of our own is made
+only when the system has none. Backrow has San Francisco, for the same reason: its own
+branding is made whole, and in the app Apple's things are used as far as they go. The drawing of an app on the web says that it cannot show
+this.
+
 Glass is the system's own, and only for controls and navigation. Cards, rows and text
 never stand on it. That is
 [Apple's rule](https://developer.apple.com/design/human-interface-guidelines/materials),
 and so is a standard material where content needs a layer over a picture or the 3D body.
 Text on such a layer still has the solid plate from `accessibility.md`, and blur on the
-picture itself follows `form-space-motion.md`. This and the row on glass in the table are
-from `adviser-apple`, not the owner's own words.
+picture itself follows `form-space-motion.md`. The limits in this paragraph are from
+`adviser-apple`, not the owner's own words.
 
 **Android.** Material's elevation and shape scale. The greyscale palette goes
 in as a `ColorScheme` built from the generated colour resources; the shape scale

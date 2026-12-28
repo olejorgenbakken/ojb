@@ -53,3 +53,6 @@ jobs:
       - name: Try the personal website in a browser
         if: ${{ !cancelled() }}
         run: pnpm --filter @ojb/home-web test:e2e
+      - name: Try the Stabel website in a browser
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @ojb/stabel-web test:e2e

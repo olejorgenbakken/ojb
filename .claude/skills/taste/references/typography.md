@@ -5,8 +5,8 @@ voice's (`voices.md`), and `quiet` has none of them. Type and space are the only
 instruments every voice has, so every typographic decision is load-bearing.
 
 The sizes in `rem`, `clamp()` and `ch` are for the web. On Apple's platforms the
-scale follows Dynamic Type (`platforms.md`). The app Stabel has San Francisco
-instead of Instrument Sans (`stabel.md`).
+scale follows Dynamic Type (`platforms.md`). The apps Stabel and Backrow have
+San Francisco instead of Instrument Sans (`stabel.md`, `platforms.md`).
 
 ## Stated
 
