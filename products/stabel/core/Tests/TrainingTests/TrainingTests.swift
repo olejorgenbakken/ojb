@@ -891,6 +891,10 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let sent = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(watch.latest))
     phone.merge(sent)
     #expect(phone.active?.planned?.set == watch.active?.planned?.set)
+    // The whole log comes after it as a file, and is then nothing new.
+    let first = phone
+    phone.merge(watch)
+    #expect(phone == first)
     watch.active?.ended = now + 90
     watch.workouts = [try #require(watch.active)]
     watch.active = nil

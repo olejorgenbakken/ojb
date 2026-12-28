@@ -27,8 +27,11 @@ use the lower strength for the next suggestion, but not for records or trends. C
 the correct version under All sessions after finishing. Different running sessions are
 kept separately. The watch sends the current set's weight, repetitions and chosen reps left
 to the phone. A forwarded Action press sends the phone's chosen numbers to the watch. The last
-outgoing snapshot is retained across disconnection; Sync training retries it. Example data is
-never sent. Delivery has not been verified on a real paired iPhone and watch.
+outgoing snapshot is retained across disconnection; Sync training retries it. When the other app
+can be reached, the latest session also goes at once as a message, since a file can take minutes.
+A message from the watch opens the iPhone app in the background. One from the iPhone does not open
+the watch app. Example data is never sent. Delivery has not been verified on a real paired iPhone
+and watch.
 
 The iPhone shortcut Next Workout Action can be assigned to the Action button. It starts the
 next session, logs a set, skips rest or advances a stretch. If the watch is running a session,

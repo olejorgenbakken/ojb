@@ -44,6 +44,7 @@ import WatchConnectivity
 
   func sendTraining(_ log: Log) {
     guard !Self.isPretending else { return }
+    tellLatest(log)
     do {
       let data = try JSONEncoder().encode(log)
       let directory = try trainingDirectory
@@ -53,6 +54,18 @@ import WatchConnectivity
       retryTraining()
     } catch {
       reportTrainingError("Training snapshot write failed: \(error)")
+    }
+  }
+
+  /// The other app has it at once when it can be reached. A file can take minutes, but it always comes,
+  /// so an error here is no loss.
+  private func tellLatest(_ log: Log) {
+    let session = WCSession.default
+    guard session.activationState == .activated, session.isReachable,
+      let data = try? JSONEncoder().encode(log.latest)
+    else { return }
+    session.sendMessage(["name": "latest", "data": data]) { @Sendable _ in
+    } errorHandler: { @Sendable _ in
     }
   }
 
@@ -243,6 +256,10 @@ extension Pair: WCSessionDelegate {
       flush()
       retryTraining()
     }
+  }
+  /// A file that failed is sent again as soon as the other app is there.
+  nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+    Task { @MainActor in retryTraining() }
   }
   nonisolated func session(
     _ session: WCSession, didReceiveApplicationContext context: [String: Any]

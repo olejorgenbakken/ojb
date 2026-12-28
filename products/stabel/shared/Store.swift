@@ -41,6 +41,10 @@ import UserNotifications
         self?.problem = "Training has not synced. Try Sync again. \(error)"
       }
       Pair.shared.hearTraining { [weak self] in self?.read() }
+      Pair.shared.answer("latest") { [weak self] (log: Log) -> Bool? in
+        self?.receive(log)
+        return true
+      }
       #if os(iOS)
         Pair.shared.hear("set") { [weak self] in self?.hear($0) }
         Pair.shared.hear("workout") { [weak self] (watch: OnWatch) in self?.onWatch = watch.session
@@ -240,6 +244,7 @@ import UserNotifications
     guard !isUnread else { return }
     var merged = log
     merged.merge(incoming)
+    guard merged != log else { return }
     take(merged)
     save(sync: false)
     #if os(iOS)
