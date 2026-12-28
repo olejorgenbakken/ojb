@@ -151,7 +151,7 @@ private struct ContextWidget: Widget {
             }
           case .food(let suggestion):
             VStack(alignment: .leading) {
-              Label("Eat next", systemImage: "fork.knife").font(.headline)
+              AreaLabel("Eat next", "fork.knife", .food)
               Text(suggestion)
               Text("Logged on this iPhone").font(.caption).foregroundStyle(.secondary)
             }
@@ -161,7 +161,7 @@ private struct ContextWidget: Widget {
               line: data.recoveryTonight(at: entry.date) ?? "The weights are resting too.",
               detail: data.training.map { "Next session: \($0.name)" })
           case .recovery(let recovering):
-            Label("Recovery", systemImage: "figure").font(.headline)
+            AreaLabel("Recovery", "figure", .recovery)
             Text(
               recovering == 0 ? "All muscles rested" :
                 "\(recovering) \(recovering == 1 ? "muscle" : "muscles") recovering"
@@ -192,7 +192,7 @@ private struct ContextWidget: Widget {
 
   private func trainingView(_ training: WidgetData.Training, title: String) -> some View {
     VStack(alignment: .leading) {
-      Label(title, systemImage: "dumbbell").font(.headline)
+      AreaLabel(title, "dumbbell", .brandText)
       Text(training.name)
       if let exercise = training.exercise { Text(exercise) }
       if let set = training.set { Text(set).privacySensitive() }

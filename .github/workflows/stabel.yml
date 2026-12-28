@@ -1,4 +1,4 @@
-# Builds Stabel, and signs and uploads it when asked. Only by hand, since macOS minutes cost.
+# Builds Stabel, and signs and uploads it when asked. Only by hand.
 name: Stabel release
 
 on:
@@ -26,7 +26,7 @@ permissions:
 concurrency: ${{ inputs.to == 'preview' && format('stabel-preview-{0}', github.ref) || 'stabel' }}
 
 jobs:
-  # On Linux, which costs a tenth, so that a missing step stops before the build.
+  # On Linux, so that a missing step stops before the build.
   register:
     if: inputs.to != 'archive' && inputs.to != 'preview'
     runs-on: ubuntu-latest
@@ -71,7 +71,18 @@ jobs:
           name: stabel-simulator
           path: products/stabel/build/release/Stabel.zip
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
+      # All of them, since some need Apple's own frameworks and are left out on Linux. A red one stops
+      # the upload.
+      - name: Test how training is decided
+        if: inputs.to == 'testflight' || inputs.to == 'store'
+        run: xcrun swift test --package-path products/stabel/core
+      - name: Test the widgets and Apple Health
+        if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
+        run: xcrun swift test --package-path products/stabel
+      - name: Test the tokens
+        if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
+        run: xcrun swift test --package-path packages/tokens/apple
       - name: Build, sign and upload
         if: inputs.to != 'archive' && inputs.to != 'preview'
         run: products/stabel/release.sh "$TO"

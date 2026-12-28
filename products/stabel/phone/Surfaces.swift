@@ -96,6 +96,7 @@ import os
       WorkoutActivity.ContentState(
         exercise: workout.current.lift.name,
         set: workout.current.lift.text(kg: workout.target.kg, reps: workout.target.reps),
+        number: workout.current.working.count + 1,
         restFrom: workout.restFrom,
         restUntil: workout.restUntil)
     }

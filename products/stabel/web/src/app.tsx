@@ -44,6 +44,9 @@ function Site(props: RouteSectionProps) {
           <a href="/support" aria-current={current("/support")}>
             Support
           </a>
+          <a href="/library" aria-current={current("/library")}>
+            Exercise library
+          </a>
         </nav>
       </footer>
     </MetaProvider>

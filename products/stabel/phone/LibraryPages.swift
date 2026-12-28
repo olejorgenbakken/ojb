@@ -309,10 +309,6 @@ struct ExercisePage: View {
           "Exercise: [free-exercise-db](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/\(from.id))."
       }
     }
-    guard from.source == "wger" else {
-      return
-        "Shortened from [free-exercise-db](https://github.com/yuhonas/free-exercise-db/tree/main/exercises/\(from.id))."
-    }
     return "Shortened from [wger](https://wger.de/en/exercise/\(from.id)/view/)"
       + (from.by.map { " by \($0)" } ?? "") + (from.licence.map { ", \($0)" } ?? "") + "."
   }
@@ -323,11 +319,16 @@ struct Credits: View {
   var body: some View {
     List {
       Section {
-        Link("MoveKit, CC BY 4.0", destination: URL(string: "https://movekit.com")!)
-        Link("wger, CC BY-SA", destination: URL(string: "https://wger.de")!)
-        Link(
-          "free-exercise-db, public domain",
-          destination: URL(string: "https://github.com/yuhonas/free-exercise-db")!)
+        Text(
+          "[Exercise library](https://stabel.app/library), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Merged from the sources below and changed."
+        )
+        Text(
+          "Exercise data by [MoveKit](https://movekit.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed."
+        )
+        Text(
+          "Exercises from [wger](https://wger.de) by its contributors, licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), and some under [3.0](https://creativecommons.org/licenses/by-sa/3.0/). Changed. The author and licence of each are in the library."
+        )
+        Text("[free-exercise-db](https://github.com/yuhonas/free-exercise-db), public domain.")
       } header: {
         Text("Exercises").foregroundStyle(.secondary)
       }

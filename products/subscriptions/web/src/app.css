@@ -365,6 +365,7 @@ body:has(> nav) {
   &[data-button="first"] {
     background: var(--fg);
     color: var(--bg);
+    outline-color: var(--fg);
 
     &:hover {
       background: var(--fg-muted);
@@ -513,6 +514,11 @@ body:has(> nav) {
     margin-block: var(--space-md);
   }
 
+  /* Nothing in the field says that it is one, so its line does. */
+  form input {
+    border: var(--hairline) solid var(--line-field);
+  }
+
   dl {
     margin-block: var(--space-md);
   }
@@ -652,6 +658,15 @@ nav [data-pending] span {
     &:checked::before {
       background: var(--bg);
       translate: 1.3rem;
+    }
+
+    /* Its colours are taken away here, and on and off would look the same. */
+    @media (forced-colors: active) {
+      appearance: auto;
+
+      &::before {
+        content: none;
+      }
     }
   }
 

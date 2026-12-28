@@ -1,10 +1,10 @@
 # Privacy
 
-Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. A tip is paid to Apple, as described under What is sent.
+Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. From these reports, the version, the system version and the place in the app that failed are kept with the app's code at GitHub, without anything that says whose device it was. This is kept as long as the app is developed. The reports themselves are not kept there. A tip is paid to Apple, as described under What is sent.
 
 ## What stays on the device
 
-What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, the office, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes it, but not pain, or weights, height, birth date, sex, sleep, steps, pulse or cardio read from Health. Height, birth date and sex that were typed in are in the backup. The answer about pregnancy, breastfeeding and eating disorders, asked before a plan for losing weight, is not. Pain and that answer do not follow to a new iPhone through a backup. Deleting the app deletes it.
+What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, the office, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes the sessions, the goal, places, the office and food. Marked to be left out of it are pain, body weight, height, birth date, sex, the food plan with its history, the answer about pregnancy, breastfeeding and eating disorders, and sleep, steps, pulse and cardio read from Health. What is left out does not follow to a new iPhone through a backup. Deleting the app deletes it.
 
 Water logged under Water, the chosen amount per tap and favourite foods are kept on iPhone and in
 its backup. Water logged there is not sent to Health or the watch. New food entries classified
