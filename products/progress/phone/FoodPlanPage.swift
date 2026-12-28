@@ -123,6 +123,10 @@ struct FoodPlanForm: View {
       if let plan, !isTyping { button(plan, isFollowed: isFollowed) }
     }
     .sensoryFeedback(.success, trigger: isFollowed) { !$0 && $1 }
+    .onChange(of: kitchen.diary.person) { old, new in
+      // Health may answer after the page has opened.
+      if person == old { person = new }
+    }
   }
   private func range(_ course: FoodPlan.Course, _ diary: Diary) -> ClosedRange<Double>? {
     guard let kg = diary.kg.map({ ($0 * 2).rounded() / 2 }), let lowest = diary.lowest else {
@@ -187,6 +191,7 @@ struct FoodPlanForm: View {
       Button {
         withAnimation {
           old = kitchen.diary
+          person.settle()
           kitchen.follow(plan, person, kg: kg == PersonFacts.known ? nil : kg)
           kg = PersonFacts.known
         }
