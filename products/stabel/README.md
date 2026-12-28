@@ -135,7 +135,7 @@ open the app without them.
 
 ## The website
 
-`web/` is stabel.app, and Vercel publishes it on every push to `main`. `features.json` has each
+`web/` is stabel.app, and `websites.yml` publishes it to Cloudflare when it changes in `main`. `features.json` has each
 feature on the homepage: its words, its place, and the launch options that open the app on it.
 A feature is shown there once it has a picture.
 

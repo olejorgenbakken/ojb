@@ -107,10 +107,12 @@ The App Store, Apple Weather, Open Food Facts and Matvaretabellen see the intern
 
 ## E-mail and the website
 
-- An e-mail to help@stabel.app is used to answer it. The text and the address it came from are deleted within three months after the last message. The e-mail is kept by the provider of the mailbox
-- The website, stabel.app, has no account, cookies or tracking. It is hosted by Cloudflare in the US, which gets the internet address of the visitor to deliver the pages and keep them safe. The transfer rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa. Cloudflare decides how long it keeps the address, and says so in its privacy policy, cloudflare.com/privacypolicy
+- An e-mail to help@stabel.app is used to answer it. Cloudflare in the US receives it and passes it on to a mailbox at PROVIDER in COUNTRY. The text and the address it came from are deleted within three months after the last message
+- The website, stabel.app, has no account, cookies or tracking. It is hosted by Cloudflare in the US, which gets the internet address of the visitor to deliver the pages and keep them safe. Cloudflare decides how long it keeps the address, and says so in its privacy policy, cloudflare.com/privacypolicy
 
-Both rest on a legitimate interest, article 6 (1) f of the GDPR: to answer the one who writes, and to run a safe website. Anyone can ask at help@stabel.app to see, correct or delete what is kept about them, to have its use limited, or to object to it. A complaint can be sent to Datatilsynet, the Norwegian Data Protection Authority.
+What Cloudflare handles in the US, for e-mail and the website, rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa.
+
+E-mail, the website and crash reports all rest on a legitimate interest, article 6 (1) f of the GDPR: to answer the one who writes, to run a safe website, and to find and fix faults in the app. Anyone can ask at help@stabel.app to see, correct or delete what is kept about them, to have its use limited, or to object to it. A complaint can be sent to Datatilsynet, the Norwegian Data Protection Authority.
 
 ## Changing a choice
 
