@@ -3,11 +3,10 @@
 
   nonisolated extension Log {
     /// Eight weeks with someone who gets a little stronger every week, for tests and for looking at
-    /// the pages. `stuck` is an exercise that goes nowhere, and `form` is how strong a day is. It is
-    /// not how anyone has trained.
+    /// the pages. `form` is how strong a day is. It is not how anyone has trained.
     static func example(
       in library: [String: Exercise], until end: Date, weekly: Double = 0.012,
-      stuck: String? = nil, form: (Date) -> Double = { _ in 1 }
+      form: (Date) -> Double = { _ in 1 }
     ) -> Log {
       var log = Log()
       for number in 0..<40 {
@@ -19,7 +18,7 @@
           let lift = workout.current.lift
           let target = workout.target
           let best =
-            max(lift.opening, 10) * 2.3 * (1 + (lift.id == stuck ? 0 : weekly) * days / 7) * form(now)
+            max(lift.opening, 10) * 2.3 * (1 + weekly * days / 7) * form(now)
           let set = workout.current.working.count
           let able = target.kg > 0 ? Int(30 * (best / target.kg - 1)) - set / 2 : target.reps + 2
           let reps = max(1, min(target.reps, able))

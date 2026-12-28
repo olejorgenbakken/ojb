@@ -277,9 +277,9 @@ gh workflow run stabel.yml -f to=testflight
 `store` sends one that can be submitted, and stops at whatever `check` finds. `setup` tries the key
 and registers the identifiers in the Xcode project with Apple, which the uploads do too, so a new
 extension needs nothing by hand. `archive` builds
-without uploading, to test the workflow. A run costs macOS minutes, so it is only started by hand.
+without uploading, to test the workflow. All of them are only started by hand.
 
-`preview` builds a branch for the simulator, with the watch app inside, and keeps it for seven days.
+`preview` builds a branch for the simulator, with the watch app inside, and keeps it for one day.
 Use it to try a pull request before it is merged:
 
 ```sh
@@ -323,6 +323,8 @@ kept or sent, and nothing is said about form.
 - A small network says when repetitions are being done, since walking and picking up a weight
   look like repetitions too. Within that time the tops of the movement are counted
 - The number is live, with a watch beside "reps". Turning the crown on it wins for that set
+- When the movement is too uneven to count, the planned number stays, and the set is kept without a
+  count
 - If motion sensing fails, the partial count is discarded and the planned number returns without the
   watch symbol. A number already changed with the crown stays
 - A pause of up to 8 seconds is within the set. That is chosen from the recordings
@@ -373,6 +375,11 @@ Measured with `reps/check.swift` on people the network was not trained on, 1,137
 | 1 at most | 82 % |
 | 2 at most | 87 % |
 
+Since then a set that is too uneven shows the planned number instead. That was measured with a copy
+of the counter in Python, on the same 1,137 sets and with networks trained again, and not with
+`check.swift`. Of the 89 % of the sets that were shown, 58 % were right, 88 % were within one and
+93 % within two. With all sets counted, the copy had 54, 83 and 88 %.
+
 Within one it is right in 89 to 96 % of the sets of curls, 82 % of shoulder presses and 77 % of
 chest presses. In 1,797 minutes of something else it counted fewer than 4 in 73 % of them.
 
@@ -409,9 +416,9 @@ are chosen by us from common practice, not measured on anyone:
   [More is lost the longer the break](https://doi.org/10.1111/sms.12047), and
   [the muscles get sore again](https://doi.org/10.1111/sms.70381), but no study gives a curve,
   so the steps are our own judgement
-- After three weeks without progress the app asks whether to swap an exercise, one at a
-  time. A break starts the three weeks over, and does not lead to an easy week. A new best counts when it is more than 0.5 % over the last one that counted, so small
-  steps add up. Nothing is swapped without a yes, and after a no it waits six weeks
+- After 16 weeks where the strength in an exercise is flat or falling, the app asks whether to swap
+  it, at most once a month. A break starts the 16 weeks over, and does not lead to an easy week.
+  Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
 - A week is made easier when most exercises get weaker
 - Pain lowers the weight, or leaves the exercise out, for seven days
 
@@ -820,7 +827,7 @@ changes earlier meals too, unless that is turned off.
 before, energy the week before and hours since the last meal go together with how strong a
 session was. The first times with an exercise are left out while every set has 4 or more left, since the
 weights are careful then and climb fast. It is a Bayesian regression that starts at no effect. It speaks from 20 sessions,
-when it is 99 % sure, when the direction agrees with research, and when it predicted later
+when it is very sure, since it looks again after every session, when the direction agrees with research, and when it predicted later
 sessions better than no model. It shows what goes together, not what causes it, and never
 changes the plan.
 
@@ -849,8 +856,15 @@ they do not read or write a Health store.
 Weight, height, birth date and sex read from Health are not written to a file that a backup takes to
 iCloud, as Apple's rule 5.1.3 does not allow health information there. Food that Stabel saved in
 Health itself is read back and kept with the log, so it is in the backup. `Diary.kept` leaves out the
-weights, height, birth date and sex from there, and they are read again. What was typed in is kept. `Person.origins` tells the two apart. A file from
-before it was there does not say, so a fact that is the same in Health is counted as read from there.
+weights, height, birth date and sex from there, and they are read again. `Person.origins` tells what
+was typed in from what was read. A file from before it was there does not say, so a fact that is the
+same in Health is counted as read from there.
+
+What was typed in about the body is left out of the backup too: weighings, height, birth date and sex,
+and the food plan with its history, since it holds the weight. `FoodFiles` keeps them in
+`NotInBackup/body.json`, and moves what an older `food.json` had there. A file that cannot be read is
+put aside in the same folder. They do not follow to a new phone through a backup. A weight that was
+saved to Health is read from there again.
 
 Pain is left out too. `LogFiles` keeps it in `NotInBackup/pain.json`, and moves what an older
 `training.json` had there. The folder the watch and the phone send from is left out as well, since

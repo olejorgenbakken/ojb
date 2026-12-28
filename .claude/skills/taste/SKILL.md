@@ -209,7 +209,7 @@ Known open points, each flagged in the reference that raises it:
   Apple asset catalog and the Android resources are generated; a terminal has
   no mode query and no alpha, so what a token becomes there is an open question
   (`global-first.md`, `platforms.md`)
-- **Lint and tests per platform** — the taste check reads CSS and TypeScript
+- **Lint per platform, and tests in Kotlin** — the taste check reads CSS and TypeScript
   and has nothing to say about Swift or Kotlin (`platforms.md`)
 - **Rust versus Go**, for the TUI and the CLI — both named, never split
   (`stack.md`)

@@ -30,7 +30,7 @@ import Testing
     try lock(url, false)
     #expect(try files.read(at: now).log == log)
   }
-  @Test(arguments: ["food.json", "NotInBackup/care.json"])
+  @Test(arguments: ["food.json", "NotInBackup/body.json", "NotInBackup/care.json"])
   func lockedFoodFileSurvives(name: String) throws {
     defer { try? FileManager.default.removeItem(at: folder) }
     try foodFiles.write(Diary())
@@ -77,8 +77,83 @@ import Testing
     #expect(read.problem != nil)
     #expect(!FileManager.default.fileExists(atPath: food.path))
     #expect(
-      try FileManager.default.contentsOfDirectory(atPath: folder.path)
-        .contains { $0.hasPrefix("food-unread-") })
+      try FileManager.default.contentsOfDirectory(
+        atPath: folder.appending(path: "NotInBackup").path
+      ).contains { $0.hasPrefix("food-unread-") })
+  }
+  /// Food, a person, a weight and a plan that was changed.
+  func full() -> Diary {
+    let person = Person(sex: .female, birth: now - 1_000_000_000, height: 171)
+    func plan(_ kcal: Double) -> FoodPlan {
+      FoodPlan(
+        .gain, goal: 73, kcal: kcal, burned: 2_200, isLearned: false, kg: 68, person: person,
+        since: now)
+    }
+    var diary = Diary()
+    diary.put(
+      [Bite(Edible(id: "x", name: "Oats", per100: Nutrients(kcal: 370)), 80, at: now)], at: now)
+    diary.water = [.init(at: now, ml: 300)]
+    (diary.person, diary.chosen, diary.aim) = (person, plan(2_400), .strength)
+    diary.weigh(Weighing(at: now, kg: 68))
+    diary.shifts = [
+      Shift(
+        date: now, from: plan(2_400), to: plan(2_500), reason: .reached(73), changed: now)
+    ]
+    return diary
+  }
+  @Test func theBackupHasFoodAndNothingOfTheBody() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let diary = full()
+    try foodFiles.write(diary)
+    #expect(try foodFiles.read(at: now).diary == diary)
+    // A new phone gets only this one.
+    let food = folder.appending(path: "food.json")
+    let taken = try JSONDecoder().decode(Diary.self, from: Data(contentsOf: food))
+    #expect(taken.body == Diary())
+    #expect(taken.bites == diary.bites && taken.water == diary.water)
+    try FileManager.default.removeItem(at: folder.appending(path: "NotInBackup"))
+    let new = try foodFiles.read(at: now)
+    #expect(new.diary == taken && new.problem == nil && !new.careNeedsAnswer)
+  }
+  @Test func theBodyIsMovedOutOfAnOldFile() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let food = folder.appending(path: "food.json")
+    let diary = full()
+    try JSONEncoder().encode(diary).write(to: food)
+    // It cannot be moved, so the old file stays whole.
+    let hidden = folder.appending(path: "NotInBackup")
+    try Data().write(to: hidden)
+    #expect(throws: (any Error).self) { try foodFiles.write(diary) }
+    #expect(try JSONDecoder().decode(Diary.self, from: Data(contentsOf: food)) == diary)
+    try FileManager.default.removeItem(at: hidden)
+    #expect(try foodFiles.read(at: now).diary == diary)
+    #expect(try JSONDecoder().decode(Diary.self, from: Data(contentsOf: food)).body == Diary())
+    #expect(try foodFiles.read(at: now).diary == diary)
+    // The app stopped between the two files: the body's own file is the newest.
+    var changed = diary
+    changed.weigh(Weighing(at: now + 60, kg: 69))
+    try foodFiles.write(changed)
+    try JSONEncoder().encode(diary).write(to: food)
+    #expect(try foodFiles.read(at: now).diary == changed)
+  }
+  @Test func aBodyThatCannotBeReadLeavesTheFood() throws {
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let diary = full()
+    try foodFiles.write(diary)
+    try Data("invalid".utf8).write(to: folder.appending(path: "NotInBackup/body.json"))
+    try Data("old".utf8).write(to: folder.appending(path: "food-unread-1.json"))
+    let read = try foodFiles.read(at: now)
+    #expect(read.problem != nil)
+    #expect(read.diary.bites == diary.bites && read.diary.body == Diary())
+    let names = try FileManager.default.contentsOfDirectory(
+      atPath: folder.appending(path: "NotInBackup").path)
+    #expect(names.contains { $0.hasPrefix("body-unread-") })
+    #expect(names.contains("food-unread-1.json"))
+    #expect(
+      try FileManager.default.contentsOfDirectory(atPath: folder.path).allSatisfy {
+        !$0.contains("unread")
+      })
   }
   @Test func corruptFoodStaysWhenCareCannotBeSetAside() throws {
     defer { try? FileManager.default.removeItem(at: folder) }

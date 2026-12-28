@@ -8,6 +8,8 @@ nonisolated struct WorkoutActivity: ActivityAttributes {
   struct ContentState: Codable, Hashable {
     var exercise: String
     var set: String
+    /// Missing in a session that was started before the app was updated.
+    var number: Int?
     var restFrom: Date?
     var restUntil: Date?
 
