@@ -153,7 +153,7 @@ struct FamilyPage: View {
   var body: some View {
     List {
       ForEach(loads, id: \.0) { load, all in
-        Section(Exercise.equipment(load)) {
+        Section {
           ForEach(all) { exercise in
             NavigationLink(value: Place.exercise(exercise)) {
               HStack(spacing: 14) {
@@ -166,6 +166,8 @@ struct FamilyPage: View {
               }
             }
           }
+        } header: {
+          Text(Exercise.equipment(load)).foregroundStyle(.secondary)
         }
       }
     }.navigationTitle(family.name)

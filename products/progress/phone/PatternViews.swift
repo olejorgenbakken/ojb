@@ -69,9 +69,9 @@ extension Findings.Finding {
     switch factor {
     case .sleep: "Sleep \(good.hours) before a session"
     case .carbs:
-      "Eat \(Int(min(good * (kg ?? 0), targets?.carbs ?? 0) / 10) * 10) g carbs the day before a session"
+      "Try \(Int(min(good * (kg ?? 0), targets?.carbs ?? 0) / 10) * 10) g carbs the day before a session"
     case .energy: "Eat all of the plan"
-    case .gap: "Eat within \(good.hours) before a session"
+    case .gap: "Try eating within \(good.hours) before a session"
     }
   }
 }

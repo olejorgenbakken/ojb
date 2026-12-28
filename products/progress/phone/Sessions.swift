@@ -134,7 +134,7 @@ struct SetEditor: View {
       } footer: {
         Text(
           "Changing the recorded unit reinterprets the entered number. The time and warm-up status stay unchanged."
-        )
+        ).foregroundStyle(.secondary)
       }
       if let problem = store.problem {
         Section { Text(problem).foregroundStyle(.red) }
