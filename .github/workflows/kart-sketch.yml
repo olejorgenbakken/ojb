@@ -20,3 +20,15 @@ jobs:
           persist-credentials: false
       - run: swift build --package-path products/kart-sketch
       - run: swift test --package-path products/kart-sketch
+      # The app compiles its shaders when it starts, so a mistake in them is not seen by the build.
+      - name: Compile the shaders
+        run: |
+          sed -n '/^private let shader = """/,/^  """/p' products/kart-sketch/Sources/Sketch/Renderer.swift |
+            sed '1d;$d' > "$RUNNER_TEMP/shader.metal"
+          cat > "$RUNNER_TEMP/check.swift" <<'SWIFT'
+          import Metal
+          let source = try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8)
+          let library = try MTLCreateSystemDefaultDevice()!.makeLibrary(source: source, options: nil)
+          print("Shaders:", library.functionNames.sorted())
+          SWIFT
+          swift "$RUNNER_TEMP/check.swift" "$RUNNER_TEMP/shader.metal"
