@@ -119,8 +119,8 @@ the frame it gets.
   picture. Derived, not stated.
 - **A person is a round picture.** Everything else has the corners of its voice.
   The button beside him on the web is round too. Stated.
-- **A missing picture is an empty frame**, so names stay in line. No drawn
-  placeholder: that would be an illustration.
+- **A missing picture is the frame with the name in it**, so names stay in line.
+  Stated. No drawn placeholder: that would be an illustration.
 - **The name beside a picture is its text**, so its `alt` is empty. An `alt`
   would say the name twice.
 - **A list gets the small version**, about 300 pixels, from `small_image` in the

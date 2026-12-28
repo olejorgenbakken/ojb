@@ -171,7 +171,8 @@ the screen.
 
 ## States
 
-There is no spinner, in any voice. Both states below were answered
+There is no spinner, in any voice, with one exception in Stabel: a short wait of
+unknown length, such as looking up a barcode, uses the system's own. Stated. Both states below were answered
 directly and are closed.
 
 **A page that has not arrived is still shapes** in `--surface`, the size and place
