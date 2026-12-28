@@ -78,6 +78,9 @@ jobs:
       - name: Test the widgets and Apple Health
         if: ${{ !cancelled() }}
         run: xcrun swift test --package-path products/stabel
+      - name: Test films, games and music
+        if: ${{ !cancelled() }}
+        run: xcrun swift test --package-path products/subscriptions/core
       - name: Test the tokens
         if: ${{ !cancelled() }}
         run: xcrun swift test --package-path packages/tokens/apple
