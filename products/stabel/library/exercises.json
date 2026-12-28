@@ -115,7 +115,7 @@
   "move": "swing bell",
   "how": [
    "Stand with a kettlebell on the floor in front of you and your feet apart",
-   "Hinge at the hips, grip the handle with both hands and swing the weight back between your legs",
+   "Hinge at the hips with the back flat, grip the handle with both hands and swing the weight back between your legs",
    "Drive your hips forward to swing the weight upward, then hinge as it returns"
   ],
   "howFrom": {
@@ -1540,7 +1540,7 @@
   "support": "free",
   "back": 1,
   "how": [
-   "Stand over two dumbbells with feet wide and hinge forward",
+   "Stand over two dumbbells with feet wide and hinge forward with the back flat",
    "Pull one dumbbell toward your hip while keeping the other on the floor",
    "Lower it and repeat with the other arm"
   ],
@@ -1861,7 +1861,8 @@
   "back": 1,
   "how": [
    "Stand on one leg",
-   "Extend the other leg behind you while keeping your hips facing forward"
+   "Extend the other leg behind you while keeping your hips facing forward",
+   "Hold, lower the leg slowly and change sides"
   ],
   "howFrom": {
    "source": "wger",
@@ -3044,7 +3045,7 @@
   "needs": [],
   "move": "slam",
   "how": [
-   "Stand holding a medicine ball with space in front of you",
+   "Stand holding a non-bouncing medicine ball with space in front of you",
    "Raise the ball overhead, then drive it down into the floor",
    "Retrieve it and reset before repeating"
   ],
@@ -3596,7 +3597,7 @@
   "move": "free legcurl band",
   "how": [
    "Anchor a band low and loop it around one ankle",
-   "Lie facing the anchor and bend your knee to draw your heel toward your glutes",
+   "Lie face down with the feet towards the anchor, and bend the knee to draw the heel to the glutes",
    "Straighten the leg slowly and repeat on the other side"
   ],
   "howFrom": {
@@ -4739,7 +4740,7 @@
   "level": "intermediate",
   "move": "squat barbell",
   "how": [
-   "Place the bar across your upper back with the bands secured to the bar and floor",
+   "Set the safety pins, then place the bar across your upper back with the bands secured to the bar and floor",
    "Bend your hips and knees to lower into a squat",
    "Press through your feet to stand against the band resistance"
   ],
@@ -5155,7 +5156,7 @@
   "how": [
    "Lie on a bench and grip the barbell about shoulder-width apart",
    "Lower it to the lower chest with elbows close to the ribs",
-   "Press up by straightening the elbows"
+   "Press up by straightening the elbows, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "free-exercise-db",
@@ -5683,7 +5684,7 @@
   "how": [
    "Lie on a high incline bench holding a barbell above your upper chest",
    "Bend your elbows to lower the bar toward your chest",
-   "Press upward under control"
+   "Press upward under control, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "movekit",
@@ -5792,7 +5793,7 @@
   "how": [
    "Lie on an incline bench in the rack, hands slightly wider than the shoulders",
    "Lower the barbell to the upper chest, forearms vertical",
-   "Press it up above the shoulders"
+   "Press it up above the shoulders, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "free-exercise-db",
@@ -6715,7 +6716,7 @@
   "move": "extension flat barbell",
   "how": [
    "Lie on a bench holding a barbell above your chest",
-   "Bend your elbows to lower the bar toward your forehead",
+   "Bend your elbows and lower the bar slowly to just above your forehead, thumbs around the bar",
    "Straighten your elbows under control"
   ],
   "howFrom": {
@@ -6971,7 +6972,7 @@
   "level": "advanced",
   "move": "squat barbell box",
   "how": [
-   "Stand in front of a flat bench with the barbell across the upper back",
+   "Set the safety pins, then stand in front of a flat bench with the barbell across the upper back",
    "Push the hips back and lower until the glutes lightly touch the bench",
    "Stand up again without resting or bouncing"
   ],
@@ -7998,8 +7999,8 @@
   "move": "press flat barbell",
   "how": [
    "Lie on a bench and hold the barbell above your chest",
-   "Bend your elbows and hold the bar steady at the selected position",
-   "Press the bar up and return it to the rack"
+   "Bend your elbows and hold the bar steady, and stop while you can still press it up",
+   "Press it up and return it to the rack, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "wger",
@@ -8050,7 +8051,7 @@
   "how": [
    "Hang chains evenly from the barbell, partly resting on the floor",
    "Lie on the bench and lower the bar to the chest",
-   "Press up steadily as the chains lift off the floor"
+   "Press up steadily as the chains lift off the floor, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "free-exercise-db",
@@ -8094,7 +8095,7 @@
   "how": [
    "Lie with shoulder blades pinched, a slight arch and feet driven into the floor",
    "Lower the bar to the lower chest with elbows tucked, and pause",
-   "Drive with the legs and press the bar up"
+   "Drive with the legs and press the bar up, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "free-exercise-db",
@@ -8509,7 +8510,7 @@
   "oneSided": true,
   "move": "row landmine one",
   "how": [
-   "Stand beside a barbell with one end fixed and hinge forward",
+   "Stand beside a barbell with one end fixed and hinge forward with the back flat",
    "Grip near the loaded end and pull it towards the ribs",
    "Lower it slowly, then change sides"
   ],
@@ -8594,7 +8595,7 @@
   "level": "beginner",
   "move": "row bent dumbbells",
   "how": [
-   "Hinge forward with a dumbbell in each hand, palms facing each other",
+   "Hinge forward, back flat, with a dumbbell in each hand, palms facing each other",
    "Row both dumbbells beside the ribs, elbows close to the body",
    "Lower them slowly without lifting the torso"
   ],
@@ -9192,7 +9193,7 @@
   "how": [
    "Lie on a bench while a partner holds one or more boards on the chest",
    "Lower the barbell to the boards and pause without relaxing",
-   "Press it back up with elbows tucked"
+   "Press it back up with elbows tucked, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "free-exercise-db",
@@ -10508,7 +10509,7 @@
   "level": "advanced",
   "move": "squat barbell box",
   "how": [
-   "Hang chains evenly from the barbell and hold it across the upper back",
+   "Set the safety pins, then hang chains evenly from the barbell and hold it across the upper back",
    "Sit back to the box as the chains gather on the floor",
    "Stand up as the chains lift again"
   ],
@@ -10557,7 +10558,7 @@
   "level": "intermediate",
   "move": "squat barbell box",
   "how": [
-   "Stand in front of a box, barbell across the upper back and feet wide",
+   "Set the safety pins, then stand in front of a box, barbell across the upper back and feet wide",
    "Send the hips back and sit down softly",
    "Pause without relaxing, then drive up"
   ],
@@ -21306,7 +21307,7 @@
   "oneSided": true,
   "how": [
    "Hold a dumbbell in one hand and stand with weight on the opposite leg",
-   "Hinge at the hip and lower the dumbbell across toward the supporting foot",
+   "Hinge at the hip with the back flat and lower the dumbbell across toward the supporting foot",
    "Stand back up and repeat on the other side"
   ],
   "howFrom": {
@@ -25952,7 +25953,7 @@
   "back": 1,
   "move": "row bent dumbbells under",
   "how": [
-   "Hold dumbbells with palms facing forward and hinge at your hips",
+   "Hold dumbbells with palms facing forward and hinge at your hips with the back flat",
    "Pull the weights toward your torso",
    "Lower them to a stop before the next repetition"
   ],
@@ -27649,7 +27650,7 @@
   "move": "EZ bar skullcrusher",
   "how": [
    "Lie on a flat bench and hold the EZ bar over the chest by its angled grips",
-   "Bend the elbows and lower it to just above the forehead",
+   "Bend the elbows and lower it slowly to just above the forehead, thumbs around the bar",
    "Extend with the elbows narrow"
   ],
   "howFrom": {
@@ -28320,7 +28321,7 @@
   "move": "extension floor ez",
   "how": [
    "Lie on the floor holding a weight above your chest with arms extended",
-   "Bend your elbows to lower the weight toward your forehead",
+   "Bend your elbows and lower the weight slowly to just above your forehead, thumbs around the bar",
    "Extend your elbows to raise it again"
   ],
   "howFrom": {
@@ -29058,7 +29059,7 @@
   "level": "advanced",
   "move": "squat barbell front box",
   "how": [
-   "Hold the barbell on the front of the shoulders with elbows high, a bench behind the legs",
+   "Set the safety pins, then hold the barbell on the front of the shoulders with elbows high, a bench behind the legs",
    "Sit down upright until the glutes touch the bench lightly",
    "Stand up with the elbows still lifted"
   ],
@@ -29639,7 +29640,7 @@
   "level": "intermediate",
   "move": "squat barbell front",
   "how": [
-   "Rest the barbell on the front of the shoulders, elbows high",
+   "Set the safety pins, then rest the barbell on the front of the shoulders, elbows high",
    "Squat deep between the knees with an upright torso",
    "Drive up and lead with the elbows"
   ],
@@ -32849,7 +32850,7 @@
   "move": "hinge dumbbells",
   "how": [
    "Stand holding the weight in front of your thighs with knees softly bent",
-   "Hinge at your hips and lower the weight close to your legs",
+   "Hinge at your hips with the back flat and lower the weight close to your legs",
    "Extend your hips quickly to stand, then reset under control"
   ],
   "howFrom": {
@@ -33741,7 +33742,7 @@
   "how": [
    "Lie on an incline bench and hold the barbell with a close grip",
    "Lower the bar toward your upper chest",
-   "Press the bar upward until your arms are extended"
+   "Press the bar upward until your arms are extended, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "wger",
@@ -34487,7 +34488,7 @@
   "move": "extension incline barbell",
   "how": [
    "Lie on an incline bench and hold a weight above your upper chest",
-   "Bend your elbows to lower the weight toward your forehead",
+   "Bend your elbows and lower the weight slowly to just above your forehead, thumbs around the bar",
    "Extend your elbows to raise it again"
   ],
   "howFrom": {
@@ -36227,7 +36228,7 @@
   "move": "hinge floor kettlebells",
   "how": [
    "Stand with a kettlebell between your feet",
-   "Bend your knees and hips to grip the handle with both hands",
+   "With the back flat, bend your knees and hips to grip the handle with both hands",
    "Stand by extending your hips and knees, then lower the weight under control"
   ],
   "howFrom": {
@@ -36480,7 +36481,7 @@
   "back": 1,
   "level": "intermediate",
   "how": [
-   "Stand over two kettlebells with feet wide and hinge forward",
+   "Stand over two kettlebells with feet wide and hinge forward with the back flat",
    "Pull one kettlebell toward your hip while keeping the other on the floor",
    "Lower it and repeat with the other arm"
   ],
@@ -36976,7 +36977,7 @@
   "move": "hinge kettlebells",
   "how": [
    "Stand holding a kettlebell in front of your thighs",
-   "Keep your knees slightly bent and move your hips back as the weight descends",
+   "Keep the back flat and your knees slightly bent and move your hips back as the weight descends",
    "Bring your hips forward to stand"
   ],
   "howFrom": {
@@ -37372,7 +37373,7 @@
   "move": "hinge sumo bell",
   "how": [
    "Stand with a wide stance and a kettlebell between your feet",
-   "Bend your hips and knees to grasp the handle with both hands",
+   "With the back flat, bend your hips and knees to grasp the handle with both hands",
    "Stand by extending your hips and knees, then lower under control"
   ],
   "howFrom": {
@@ -37486,7 +37487,7 @@
   "move": "swing bell",
   "how": [
    "Stand with a kettlebell in front of you and your feet apart",
-   "Hinge at the hips and swing the weight back between your legs",
+   "Hinge at the hips with the back flat and swing the weight back between your legs",
    "Drive your hips forward to swing it upward, then hinge as it returns"
   ],
   "howFrom": {
@@ -37885,7 +37886,7 @@
   "move": "hinge stagger dumbbells",
   "how": [
    "Stand holding dumbbells with one foot slightly behind the other for balance",
-   "Hinge at your hips and lower the weights along your front leg",
+   "Hinge at your hips with the back flat and lower the weights along your front leg",
    "Stand by extending your hips, then switch the lead leg"
   ],
   "howFrom": {
@@ -39322,7 +39323,7 @@
   "how": [
    "Lie on a bench with your legs extended and feet off the floor",
    "Lower the barbell toward your chest",
-   "Press it upward while keeping your upper back on the bench"
+   "Press it upward while keeping your upper back on the bench, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "wger",
@@ -40074,7 +40075,9 @@
   "back": 0,
   "move": "Lying leg curl",
   "how": [
-   "Bend your lower leg against the resistance towards your buttocks"
+   "Position yourself on the leg curl machine with the pad against your lower legs",
+   "Bend your knees to move the pad toward your glutes",
+   "Return slowly"
   ],
   "howFrom": {
    "source": "wger",
@@ -40115,7 +40118,7 @@
   "move": "free legcurl band",
   "how": [
    "Anchor a band low and loop it around one ankle",
-   "Lie facing the anchor and bend your knee to draw your heel toward your glutes",
+   "Lie face down with the feet towards the anchor, and bend the knee to draw the heel to the glutes",
    "Straighten the leg slowly and switch sides"
   ],
   "howFrom": {
@@ -40280,7 +40283,7 @@
   "length": "long",
   "move": "Leg press calf raise",
   "how": [
-   "Sit in the leg press and place the balls of your feet on the platform",
+   "Sit in the leg press and place the balls of your feet on the platform. Keep the safety stops in",
    "Press through your toes to extend your ankles",
    "Return slowly, allowing your heels to move back"
   ],
@@ -40318,8 +40321,8 @@
   "move": "Leg press",
   "how": [
    "Sit in the leg press with your back supported and your feet close together on the platform",
-   "Press through your feet to extend your knees and hips",
-   "Return under control"
+   "Press through your feet, stopping just short of locking the knees",
+   "Lower until the knees are well bent, hips still on the seat"
   ],
   "howFrom": {
    "source": "wger",
@@ -40363,8 +40366,8 @@
   "move": "Leg press",
   "how": [
    "Sit in the leg press with your back supported and your feet wide apart on the platform",
-   "Press through your feet to extend your knees and hips",
-   "Return under control"
+   "Press through your feet, stopping just short of locking the knees",
+   "Lower until the knees are well bent, hips still on the seat"
   ],
   "howFrom": {
    "source": "wger",
@@ -41585,7 +41588,7 @@
   "back": 2,
   "move": "squat barbell wide box",
   "how": [
-   "Stand in front of a low box with your feet wide apart and a barbell across your upper back",
+   "Set the safety pins, then stand in front of a low box with your feet wide apart and a barbell across your upper back",
    "Bend your hips and knees to sit back onto the box",
    "Press through your feet to stand"
   ],
@@ -43524,8 +43527,8 @@
   "move": "Leg press",
   "how": [
    "Sit in the leg press with your back supported and your feet on the platform",
-   "Press through your feet to extend your hips and knees",
-   "Bend your knees and hips to return under control"
+   "Press through your feet, stopping just short of locking the knees",
+   "Lower until the knees are well bent, hips still on the seat"
   ],
   "howFrom": {
    "source": "movekit",
@@ -44126,7 +44129,7 @@
   "level": "beginner",
   "how": [
    "Stand at the machine and take hold of the handles",
-   "With knees softly bent, hinge at your hips to lower the handles",
+   "With the back flat and knees softly bent, hinge at your hips to lower the handles",
    "Extend your hips to stand"
   ],
   "howFrom": {
@@ -44225,7 +44228,7 @@
   "how": [
    "Sit with the machine pads on the thighs, balls of the feet on the platform",
    "Lift the heels and release the safety lever",
-   "Lower the heels to a stretch, then raise them high"
+   "Lower the heels to a stretch, then raise them high, and lock the lever before letting go"
   ],
   "howFrom": {
    "source": "free-exercise-db",
@@ -44666,7 +44669,7 @@
   "oneSided": true,
   "move": "row landmine one",
   "how": [
-   "Stand side-on to the free end of a secured landmine bar and hinge forward",
+   "Stand side-on to the free end of a secured landmine bar and hinge forward with the back flat",
    "Grip the end with the hand farthest from the anchor and pull toward your side",
    "Lower slowly and repeat on the other side"
   ],
@@ -44882,7 +44885,7 @@
   "level": "intermediate",
   "move": "slam",
   "how": [
-   "Stand holding a medicine ball with space in front of you",
+   "Stand holding a non-bouncing medicine ball with space in front of you",
    "Raise the ball overhead, then drive it down into the floor",
    "Retrieve the ball and reset before repeating"
   ],
@@ -45444,7 +45447,7 @@
   "level": "intermediate",
   "move": "squat barbell narrow",
   "how": [
-   "Rest the bar across the upper back, feet closer than the hips",
+   "Set the safety pins, then rest the bar across the upper back, feet closer than the hips",
    "Squat with an upright torso and the heels down",
    "Stand up with the knees in line with the toes"
   ],
@@ -46185,7 +46188,7 @@
   "level": "intermediate",
   "move": "squat barbell deep",
   "how": [
-   "Rest the bar high on the upper back muscles, toes slightly out",
+   "Set the safety pins, then rest the bar high on the upper back muscles, toes slightly out",
    "Sit straight down into a deep squat with an upright torso",
    "Drive up without bouncing at the bottom"
   ],
@@ -47403,7 +47406,7 @@
   "how": [
    "Lower the bar to your chest",
    "Pause there for 2 seconds without resting",
-   "Press back up"
+   "Press back up, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "wger",
@@ -47616,7 +47619,7 @@
   "back": 2,
   "move": "row bent barbell",
   "how": [
-   "Stand over a barbell and hinge forward with knees softly bent",
+   "Stand over a barbell and hinge forward with the back flat and knees softly bent",
    "Pull the bar from the floor toward your lower chest",
    "Lower it to the floor before the next repetition"
   ],
@@ -47670,7 +47673,7 @@
   "level": "intermediate",
   "move": "row bent barbell",
   "how": [
-   "Stand over a barbell and hinge forward with knees softly bent",
+   "Stand over a barbell and hinge forward with the back flat and knees softly bent",
    "Pull the bar from the floor toward your lower chest",
    "Lower it to the floor before the next repetition"
   ],
@@ -47848,7 +47851,7 @@
   "support": "free",
   "back": 1,
   "how": [
-   "Stand side-on to the free end of a secured landmine bar and hinge forward",
+   "Stand side-on to the free end of a secured landmine bar and hinge forward with the back flat",
    "Grip the bar with one hand and pull it toward your side",
    "Lower slowly and switch sides"
   ],
@@ -52701,7 +52704,7 @@
   "how": [
    "Lie on a bench and hold the bar with palms facing toward your head",
    "Lower the bar toward your lower chest",
-   "Press it back up under control"
+   "Press it back up under control, always with a spotter or safety bars"
   ],
   "howFrom": {
    "source": "movekit",
@@ -58861,7 +58864,7 @@
   "back": 2,
   "move": "row bent cable one",
   "how": [
-   "Hinge forward and support yourself with one hand",
+   "Hinge forward with the back flat and support yourself with one hand",
    "Pull a weight toward your hip with the other arm",
    "Lower slowly and switch sides"
   ],
@@ -60022,7 +60025,7 @@
   "level": "intermediate",
   "move": "free swing",
   "how": [
-   "Hold a kettlebell in one hand and hinge, sending it between the legs",
+   "Hold a kettlebell in one hand and hinge with the back flat, sending it between the legs",
    "Snap the hips forward so it floats to chest height",
    "Let it fall into the next hinge, then change hands"
   ],
@@ -60797,8 +60800,8 @@
   "oneSided": true,
   "how": [
    "Sit in the leg press and place one foot on the platform",
-   "Lower the platform by bending your knee and hip",
-   "Press it away and repeat with the other leg"
+   "Lower the platform until the knee is well bent, hips still on the seat",
+   "Press it away, stopping just short of locking the knee, then change legs"
   ],
   "howFrom": {
    "source": "movekit",
@@ -61168,7 +61171,7 @@
   "move": "singlehinge dumbbells one",
   "how": [
    "Stand on one leg holding a dumbbell",
-   "Hinge at the hip as the free leg extends behind you",
+   "Hinge at the hip with the back flat as the free leg extends behind you",
    "Return to standing under control and change legs"
   ],
   "howFrom": {
@@ -61220,7 +61223,7 @@
   "move": "singlehinge dumbbells one",
   "how": [
    "Stand on one leg holding a dumbbell",
-   "Hinge at the hip as the free leg extends behind you",
+   "Hinge at the hip with the back flat as the free leg extends behind you",
    "Return to standing under control and change legs"
   ],
   "howFrom": {
@@ -61580,7 +61583,7 @@
   "move": "singlehinge kettlebells one",
   "how": [
    "Stand on a stable low platform on one leg, holding a kettlebell",
-   "Hinge at the hip as the free leg extends behind you",
+   "Hinge at the hip with the back flat as the free leg extends behind you",
    "Return to standing and repeat on the other leg"
   ],
   "howFrom": {
@@ -61759,8 +61762,8 @@
   "oneSided": true,
   "how": [
    "Sit in the leg press with your back supported and one foot on the platform",
-   "Press through that foot to extend the hip and knee",
-   "Return under control and change legs"
+   "Press through that foot, stopping just short of locking the knee",
+   "Lower until the knee is well bent, hips still on the seat, then change legs"
   ],
   "howFrom": {
    "source": "movekit",
@@ -64113,7 +64116,7 @@
   "move": "free sumosmith",
   "how": [
    "Hold the Smith bar in front of your thighs with a wide stance",
-   "Hinge at your hips with knees softly bent and lower the bar",
+   "Hinge at your hips with the back flat and knees softly bent, and lower the bar",
    "Extend your hips to stand"
   ],
   "howFrom": {
@@ -64722,7 +64725,7 @@
   "level": "intermediate",
   "move": "squat barbell box",
   "how": [
-   "Take a light bar on the upper back in front of a box",
+   "Set the safety pins, then take a light bar on the upper back in front of a box",
    "Sit back onto the box with control, trunk tight",
    "Drive up as fast as possible, feet on the floor"
   ],
@@ -64810,7 +64813,7 @@
   "level": "advanced",
   "move": "squat barbell",
   "how": [
-   "Rest a light bar across the upper back",
+   "Set the safety pins, then rest a light bar across the upper back",
    "Squat down under control with a flat back",
    "Stand up as fast as possible with the feet down, then settle"
   ],
@@ -65823,7 +65826,7 @@
   "level": "intermediate",
   "move": "squat barbell",
   "how": [
-   "Hang chains from both ends of the bar and take it on the upper back",
+   "Set the safety pins, then hang chains from both ends of the bar and take it on the upper back",
    "Squat as the chains gather on the floor",
    "Drive up steadily as the bar gets heavier"
   ],
@@ -72532,7 +72535,7 @@
   "back": 0,
   "level": "beginner",
   "how": [
-   "Secure a towel around a stable doorframe and hold both ends",
+   "Loop a strong towel around a fixed post or railing, test it with some weight, and hold both ends",
    "Lean back with arms extended and feet braced",
    "Pull your chest toward your hands, then lower slowly"
   ],
@@ -75993,10 +75996,10 @@
   "id": "weighted-neck-flexion",
   "name": "Weighted neck flexion",
   "also": [],
-  "family": "Weighted neck flexion",
+  "family": "Neck",
   "kind": "strength",
   "main": [
-   "trapezius"
+   "neck"
   ],
   "helps": [],
   "load": "plate",
@@ -76309,7 +76312,7 @@
   "level": "intermediate",
   "move": "squat barbell",
   "how": [
-   "Set the bar across the upper back, below the neck, feet shoulder width apart",
+   "Set the safety pins, then set the bar across the upper back, below the neck, feet shoulder width apart",
    "Brace, then bend the hips and knees until the thighs are near level",
    "Push the floor away to stand tall"
   ],
@@ -76350,7 +76353,9 @@
   "back": 1,
   "move": "stepup dumbbells",
   "how": [
-   "Step up onto a box with a loaded barbell"
+   "Rest the barbell across the upper back, facing a stable box",
+   "Place one foot on the box and press through it to stand on top",
+   "Step down slowly, then change legs"
   ],
   "howFrom": {
    "source": "wger",
@@ -76399,7 +76404,7 @@
   "level": "intermediate",
   "move": "squat barbell wide",
   "how": [
-   "Rest the bar on the upper back, feet well outside the shoulders, toes out",
+   "Set the safety pins, then rest the bar on the upper back, feet well outside the shoulders, toes out",
    "Sit down with the knees pushed out over the toes",
    "Press through the whole foot to stand"
   ],
@@ -76487,7 +76492,7 @@
   "how": [
    "Lie on a flat bench and grip the bar clearly wider than the shoulders",
    "Lower to the middle of the chest, elbows below shoulder level",
-   "Press the bar up evenly"
+   "Press the bar up evenly, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "free-exercise-db",
@@ -76572,7 +76577,7 @@
   "how": [
    "Secure the legs on a decline bench and take a wide grip on the barbell",
    "Bring the bar down to the lower chest with forearms upright",
-   "Press it up until the arms are straight and the bar is over the shoulders"
+   "Press it up until the arms are straight and the bar is over the shoulders, with a spotter or safety bars for heavy sets"
   ],
   "howFrom": {
    "source": "free-exercise-db",
@@ -77353,7 +77358,7 @@
   "back": 2,
   "level": "intermediate",
   "how": [
-   "Hold the bar in the crooks of the elbows, close to the body",
+   "Set the safety pins, then hold the bar in the crooks of the elbows, close to the body",
    "Squat with the chest high until the elbows near the thighs",
    "Stand up without rounding the back"
   ],
