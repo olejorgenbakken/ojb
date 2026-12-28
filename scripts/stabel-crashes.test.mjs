@@ -156,6 +156,28 @@ test("a fixed crash opens again only from a build made after it was closed", () 
   assert.deepEqual(closed("2026-12-28T14:00:00Z", "not_planned"), []);
 });
 
+test("an issue with a note above the text is still found", () => {
+  const crashes = group([read()]);
+  const issue = issueOf(crashes[0]);
+  const { create, update } = plan({ builds: newest, crashes }, [
+    { ...issue, body: `A note\n\n${issue.body}` },
+  ]);
+  assert.deepEqual([create.length, update.length], [0, 1]);
+});
+
+test("a build number that is not a time does not open an issue again", () => {
+  const crashes = group([read({ build: "5" })]);
+  const { update } = plan({ builds: ["5"], crashes }, [
+    {
+      ...issueOf(crashes[0]),
+      state: "closed",
+      state_reason: "completed",
+      closed_at: "2026-12-28T14:00:00Z",
+    },
+  ]);
+  assert.deepEqual(update, []);
+});
+
 test("what matters most comes first, and five are made at most", () => {
   const crashes = group(
     ["a", "b", "c", "d", "e", "f", "save"].map((name) =>
