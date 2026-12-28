@@ -26,7 +26,7 @@ private struct StartWorkoutControl: ControlWidget {
   }
 }
 
-private struct TrainingEntry: TimelineEntry {
+nonisolated private struct TrainingEntry: TimelineEntry {
   var date: Date
   var data: WidgetData?
   var isLocked = false
@@ -35,7 +35,7 @@ private struct TrainingEntry: TimelineEntry {
   func missing(_ text: String) -> String { isLocked ? "Unlock iPhone to update." : text }
 }
 
-private struct TrainingProvider: TimelineProvider {
+nonisolated private struct TrainingProvider: TimelineProvider {
   private let logger = Logger(subsystem: "ojb.stabel.widgets", category: "snapshot")
 
   func placeholder(in context: Context) -> TrainingEntry {
