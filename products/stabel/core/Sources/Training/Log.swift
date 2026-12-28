@@ -539,6 +539,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         } else {
           waiting[incoming.id] = incoming
         }
+      } else {
+        keep(closed: incoming)
       }
     }
     let retained = waiting.values.sorted { $0.id.uuidString < $1.id.uuidString }
@@ -546,8 +548,22 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     if let current = active, let index = workouts.firstIndex(where: { $0.id == current.id }) {
       workouts[index].merge(current)
     }
-    let over = Set(workouts.map(\.id)).union(closedWorkouts ?? [])
-    if let id = active?.id, over.contains(id) { active = nil }
+    if let current = active, workouts.contains(where: { $0.id == current.id }) {
+      active = nil
+    } else if let current = active, closedWorkouts?.contains(current.id) == true {
+      keep(closed: current)
+      active = nil
+    }
+  }
+  /// The session was ended on a device that had none of its sets, so it was not kept there.
+  private mutating func keep(closed session: Workout) {
+    var workout = session
+    workout.entries.removeAll { $0.working.isEmpty }
+    guard !workout.entries.isEmpty else { return }
+    (workout.ended, workout.at) = (workout.changed, 0)
+    (workout.restFrom, workout.restUntil) = (nil, nil)
+    workouts.append(workout)
+    workouts.sort { $0.began < $1.began }
   }
 }
 

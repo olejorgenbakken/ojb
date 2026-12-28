@@ -190,7 +190,7 @@ covers and the session that owns it. Read them all with `cat .claude/areas/*.md`
 answers questions and audits. The others own their area and make the changes in it.
 
 - **Ask the owner before changing its area**, when the answer would change what you do.
-- **What no area covers belongs to `coordination`**, such as `packages/`, `scripts/` and the skills.
+- **What no area covers belongs to `coordination`**, such as the skills and most of `scripts/`.
 - **A new session is for work none of these own.** One that stays adds its own file, and a label
   with the same name. One that does not is closed when the work is in `main`.
 - **Change only your own file**, so that two sessions do not edit the same lines.
@@ -230,6 +230,10 @@ and run logs can be read by anyone.
 - **Nothing personal in any of them**: no address, phone number, crash log, or data from real use. Examples
   and tests use invented data.
 - **A security finding or advice about risk is a message**, not an issue.
+- **No workflow, on any branch, reads a key for a service before `adviser-security` has read the workflow
+  and `adviser-legal` has said yes to the source.** The repo owner keeps many keys in GitHub's secrets. Such
+  a run makes a file for everybody. The key is never in an app, in code, in a log or in a file that is kept,
+  and never fetches anybody's own data.
 
 ### Messages
 
@@ -261,10 +265,17 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
 
 A change to text only, such as docs, is merged by the session that made it.
 
+**A change to advice on training waits for the answer from `adviser-training`, and one on food, weight or
+other health for `adviser-nutrition`**, also when only text is changed. What concerns both waits for both.
+
 **A yes is for one commit.** A later one that changes more than text needs a new yes. Merging `main`
 into the branch does not, when there was no conflict.
 
 **A change in Swift that Linux cannot compile waits for a green Mac build** of its newest commit.
+When GitHub has dropped that build twice on the same commit without finding a Mac, and `check` and `test`
+are green, a report from the repo owner's own Mac counts instead (the repo owner, 2026-12-28). It names
+the full commit, the Xcode version, the commands, and what passed, failed and was left out. An upload is
+always built and tested on GitHub.
 
 **A pull request is a draft until its maker is finished.** Nothing runs on a draft, so the maker runs the
 checks in the session. Marking it ready starts them on GitHub.
@@ -281,13 +292,12 @@ permission for.
 
 ## Apple apps are built in GitHub Actions
 
-The sessions have no Xcode and no simulator. The workflow `stabel.yml` builds Stabel, and
-`archive` builds it without uploading. It is started by hand.
+The sessions have no Xcode and no simulator. The job `app` in `swift.yml` builds Stabel and runs all
+its tests at each change to the app. `stabel.yml` uploads it, and is started by hand.
 
 **No run may cost money** (the repo owner, 2026-12-28). GitHub's standard machines are free while the
 repo is public, and use up 12 dollars a month if it is private. The larger ones always cost.
-Screens before and after a change are not made there, and changes are gathered in few builds. Ask
-`coordination` before a run on macOS.
+Screens before and after a change are not made there. Ask `coordination` before starting `stabel.yml`.
 
 - **`preview` in `stabel.yml` keeps a build for the simulator for a day**, for someone with a Mac to try.
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
