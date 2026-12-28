@@ -27,7 +27,20 @@ export default function Privacy() {
             through Apple&apos;s device connection, not an account or app
             server. Food remaining for the day is sent from iPhone to Watch.
             Pending training transfers stay outside device backups until
-            delivery succeeds.
+            delivery succeeds. The devices also exchange the current set&apos;s
+            weight, repetitions and chosen reps left; an Action button press can
+            send the phone&apos;s chosen numbers to the watch.
+          </p>
+          <p>
+            iPhone widgets use a separate copy of the session name and next set,
+            training days, muscle rest times, saved place coordinates and food
+            logged on this iPhone. Food from Health and the watch, and food
+            logged before its origin was recorded, is not included. The copy is
+            excluded from device backups. A Live Activity can show the exercise,
+            next set and rest timer on the Lock Screen and in the Dynamic
+            Island; other people may be able to see the exercise and weight
+            there. HealthKit can also mirror a watch workout to iPhone, but its
+            measurements are not used in the Live Activity.
           </p>
         </section>
 
@@ -60,11 +73,13 @@ export default function Privacy() {
           <h2 id="location-title">Location and weather</h2>
           <p>
             Location helps choose a nearby saved place and show the office in
-            Recovery. It is read only while the app is open and stays on the
-            device, unless Dress for the weather is turned on. Then Apple
-            Weather receives a location rounded to about 10 km when Recovery is
-            opened. Weather is off by default. With Poses and clothes off under
-            Shown, Recovery does not read location.
+            Recovery. The app reads it while open. With permission, the Stabel
+            widget can also use location to show the next session near a saved
+            place; it does not save the current location. Location stays on the
+            device unless Dress for the weather is turned on. Then Apple Weather
+            receives a location rounded to about 10 km when Recovery is opened.
+            Weather is off by default. With Poses and clothes off under Shown,
+            Recovery does not read location.
           </p>
         </section>
 

@@ -65,6 +65,19 @@ struct Facts<Content: View>: View {
   }
 }
 
+/// Two answers side by side, or one under the other at accessibility sizes, where half the width
+/// would split their words.
+struct Answers<Content: View>: View {
+  @ViewBuilder var content: Content
+  @Environment(\.dynamicTypeSize) private var size
+  var body: some View {
+    let layout =
+      size.isAccessibilitySize
+      ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+    layout { content }.buttonBorderShape(.capsule).controlSize(.large).fontWeight(.medium)
+  }
+}
+
 /// What a row is about, and its figure at the end, or under it at accessibility sizes.
 struct Ends<Start: View, End: View>: View {
   @ViewBuilder var start: Start
@@ -276,7 +289,7 @@ struct Today: View {
         }
         if Shown.food.isOn, kitchen.isOpen, kitchen.diary.plan == nil, !isFoodLater {
           Section {
-            HStack(spacing: 14) {
+            IconRow {
               Icon(.topic(.food), size: 44)
               VStack(alignment: .leading, spacing: 1) {
                 Text("Set up food").fontWeight(.medium)
@@ -284,7 +297,7 @@ struct Today: View {
                   .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               }
             }.listRowSeparator(.hidden)
-            HStack(spacing: 12) {
+            Answers {
               Button {
                 withAnimation { isFoodLater = true }
               } label: {
@@ -295,7 +308,7 @@ struct Today: View {
               } label: {
                 Text("Set up").frame(maxWidth: .infinity)
               }.mainButton(.borderedProminent)
-            }.buttonBorderShape(.capsule).controlSize(.large).fontWeight(.medium)
+            }
           }
         }
         if let question = store.question {
@@ -914,14 +927,15 @@ struct Week: View {
 struct Question: View {
   var change: Change
   private let store = Store.shared
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     if case .swap(_, let from, let to) = change.kind {
-      HStack(spacing: 12) {
+      Facts {
         side(from).foregroundStyle(.secondary)
         Sign("arrow.right")
         side(to)
       }.listRowSeparator(.hidden)
-      HStack(spacing: 12) {
+      Answers {
         Button {
           withAnimation { store.answer(change, .no) }
         } label: {
@@ -932,15 +946,20 @@ struct Question: View {
         } label: {
           Label("Swap", systemImage: "arrow.left.arrow.right").frame(maxWidth: .infinity)
         }.mainButton(.borderedProminent)
-      }.buttonBorderShape(.capsule).controlSize(.large).fontWeight(.medium)
+      }
     }
   }
   private func side(_ id: String) -> some View {
-    VStack(spacing: 8) {
+    let stacked = size.isAccessibilitySize
+    return VStack(alignment: stacked ? .leading : .center, spacing: 8) {
       if let exercise = Library.shared.byID[id] { ExercisePicture(Lift(exercise), 64) }
-      Text(Library.name(id)).font(.sans(15, .subheadline)).fontWeight(.medium)
-        .multilineTextAlignment(.center).lineLimit(2, reservesSpace: true)
-    }.frame(maxWidth: .infinity)
+      let name = Text(Library.name(id)).font(.sans(15, .subheadline)).fontWeight(.medium)
+      if stacked {
+        name.fixedSize(horizontal: false, vertical: true)
+      } else {
+        name.multilineTextAlignment(.center).lineLimit(2, reservesSpace: true)
+      }
+    }.frame(maxWidth: .infinity, alignment: stacked ? .leading : .center)
   }
 }
 /// Something the app changed. It can be undone, and done again.

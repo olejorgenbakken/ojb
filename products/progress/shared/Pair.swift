@@ -294,10 +294,16 @@ extension Shown {
       guard told.chosen > chosen ?? .distantPast else { return }
       withAnimation { for one in allCases { one.set(!told.off.contains(one.rawValue)) } }
       chosen = told.chosen
+      #if os(iOS)
+        Surfaces.shared.update(.current)
+      #endif
     }
     onChoice = {
       guard let chosen else { return }
       Pair.shared.send(Told(off: off.map(\.rawValue), chosen: chosen), as: "shown")
+      #if os(iOS)
+        Surfaces.shared.update(.current)
+      #endif
     }
     onChoice()
     Pair.shared.open()

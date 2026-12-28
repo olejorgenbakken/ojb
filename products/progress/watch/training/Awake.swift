@@ -26,6 +26,7 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
   @ObservationIgnored private var running: Running?
   @ObservationIgnored private var last: Task<Bool, Never>?
   @ObservationIgnored private var hasRecovered = false
+  @ObservationIgnored private var donated: UUID?
   /// The training that lost its workout. A new one would end the workout in the other app, also after
   /// this app has been closed and opened again.
   private var lost: String? {
@@ -41,7 +42,18 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
       return await match()
     }
     last = task
-    return await task.value
+    let result = await task.value
+    if result, let id = running?.workout.id, donated != id {
+      donated = id
+      do {
+        try await StartWatchWorkout().donate(
+          result: .result(actionButtonIntent: NextWatchWorkout()))
+      } catch {
+        if donated == id { donated = nil }
+        logger.error("Could not register the next Action button action: \(error)")
+      }
+    }
+    return result
   }
   private func match() async -> Bool {
     // The question about Health would cover what is to be looked at.
@@ -95,7 +107,11 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
       let started = Running(workout: workout, session: session, builder: builder)
       running = started
       // It never got going, so the next call tries again.
-      if session.state == .ended { await close(started) }
+      if session.state == .ended {
+        await close(started)
+      } else {
+        mirror(session)
+      }
     } catch {
       logger.error("Sleeps with the screen: \(error.localizedDescription, privacy: .public)")
     }
@@ -115,9 +131,20 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
         return session.end()
       }
       running = Running(workout: workout, session: session, builder: builder)
+      mirror(session)
       logger.notice("Goes on with the workout from before the crash")
     } catch {
       logger.error("Not recovered: \(error.localizedDescription, privacy: .public)")
+    }
+  }
+  private func mirror(_ session: HKWorkoutSession) {
+    Task {
+      guard session.state != .ended else { return }
+      do {
+        try await session.startMirroringToCompanionDevice()
+      } catch {
+        logger.error("Workout mirroring failed: \(error.localizedDescription)")
+      }
     }
   }
   private func measure(_ session: HKWorkoutSession) -> HKLiveWorkoutBuilder {

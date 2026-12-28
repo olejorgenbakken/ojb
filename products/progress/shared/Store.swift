@@ -87,6 +87,9 @@ import UserNotifications
     if log.active == nil { hold = nil }
     Bell.set(for: log.active?.restUntil)
     save(sync: false)
+    #if os(iOS)
+      Surfaces.shared.update(.forLog(log))
+    #endif
   }
 
   func select(_ machine: Apparatus, linksOldSets: Bool? = nil) {
@@ -248,6 +251,19 @@ import UserNotifications
       switch self {
       case .started, .logged, .restSkipped, .finished: true
       case .holdStarted, .nothingToStart, .ignored, .failed: false
+      }
+    }
+
+    var spoken: String {
+      switch self {
+      case .started: "Session started."
+      case .logged: "Set logged."
+      case .restSkipped: "Rest skipped."
+      case .holdStarted: "Stretch started."
+      case .finished: "Session finished."
+      case .nothingToStart: "No session is available. Open Stabel to set one up."
+      case .ignored: "Action ignored. Wait before pressing again."
+      case .failed(let reason): reason
       }
     }
   }

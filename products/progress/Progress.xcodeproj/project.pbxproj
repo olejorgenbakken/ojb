@@ -9,6 +9,8 @@
 /* Begin PBXBuildFile section */
 		0C0000000000000000000001 /* Training.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 0C0000000000000000000002 /* Training.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0C00000000000000000000A1 /* Face.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0C00000000000000000000A2 /* Face.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		0C00000000000000000000D0 /* Widgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 0C00000000000000000000D1 /* Widgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		0C00000000000000000000E0 /* Place.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 0C00000000000000000000E1 /* Place.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,6 +27,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = 0C00000000000000000000A4;
 			remoteInfo = Face;
+		};
+		0C00000000000000000000D2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0C0000000000000000000004 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0C00000000000000000000D3;
+			remoteInfo = Widgets;
+		};
+		0C00000000000000000000E2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0C0000000000000000000004 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0C00000000000000000000E3;
+			remoteInfo = Place;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -51,12 +67,26 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0C00000000000000000000D4 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				0C00000000000000000000D0 /* Widgets.appex in Embed App Extensions */,
+				0C00000000000000000000E0 /* Place.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		0C0000000000000000000007 /* Progress.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Progress.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0C0000000000000000000002 /* Training.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Training.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0C00000000000000000000A2 /* Face.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Face.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0C00000000000000000000D1 /* Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		0C00000000000000000000E1 /* Place.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Place.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -140,6 +170,29 @@
 				Info.plist,
 			);
 			target = 0C00000000000000000000A4 /* Face */;
+		};
+		0C00000000000000000000D5 /* widgets in Widgets */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				Widgets.entitlements,
+			);
+			target = 0C00000000000000000000D3 /* Widgets */;
+		};
+		0C00000000000000000000E4 /* widgets-place in Place */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				Place.entitlements,
+			);
+			target = 0C00000000000000000000E3 /* Place */;
+		};
+		0C00000000000000000000ED /* widget-data in Place */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				StartControl.swift,
+			);
+			target = 0C00000000000000000000E3 /* Place */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
@@ -239,6 +292,30 @@
 			path = watch/face;
 			sourceTree = "<group>";
 		};
+		0C00000000000000000000D6 /* widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0C00000000000000000000D5 /* widgets in Widgets */,
+			);
+			path = widgets;
+			sourceTree = "<group>";
+		};
+		0C00000000000000000000D7 /* widget-data */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0C00000000000000000000ED /* widget-data in Place */,
+			);
+			path = "widget-data";
+			sourceTree = "<group>";
+		};
+		0C00000000000000000000E5 /* widgets-place */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				0C00000000000000000000E4 /* widgets-place in Place */,
+			);
+			path = "widgets-place";
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -263,6 +340,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0C00000000000000000000D8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0C00000000000000000000E6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -273,6 +364,9 @@
 				0C00000000000000000000B0 /* brand */,
 				0C0000000000000000000018 /* shared */,
 				0C0000000000000000000019 /* phone */,
+				0C00000000000000000000D6 /* widgets */,
+				0C00000000000000000000D7 /* widget-data */,
+				0C00000000000000000000E5 /* widgets-place */,
 				0C000000000000000000001A /* watch/training */,
 				0C00000000000000000000A7 /* watch/face */,
 				0C000000000000000000001C /* icons */,
@@ -292,6 +386,8 @@
 				0C0000000000000000000007 /* Progress.app */,
 				0C0000000000000000000002 /* Training.app */,
 				0C00000000000000000000A2 /* Face.appex */,
+				0C00000000000000000000D1 /* Widgets.appex */,
+				0C00000000000000000000E1 /* Place.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -307,17 +403,21 @@
 				0C0000000000000000000022 /* Frameworks */,
 				0C000000000000000000002A /* Resources */,
 				0C0000000000000000000006 /* Embed Watch Content */,
+				0C00000000000000000000D4 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				0C0000000000000000000027 /* PBXTargetDependency */,
+				0C00000000000000000000DB /* PBXTargetDependency */,
+				0C00000000000000000000E9 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				0C00000000000000000000B0 /* brand */,
 				0C0000000000000000000017 /* core */,
 				0C0000000000000000000018 /* shared */,
 				0C0000000000000000000019 /* phone */,
+				0C00000000000000000000D7 /* widget-data */,
 				0C000000000000000000001D /* stills */,
 				0C00000000000000000000F1 /* moves */,
 			);
@@ -374,6 +474,48 @@
 			productReference = 0C00000000000000000000A2 /* Face.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		0C00000000000000000000D3 /* Widgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0C00000000000000000000DC /* Build configuration list for Widgets */;
+			buildPhases = (
+				0C00000000000000000000D9 /* Sources */,
+				0C00000000000000000000D8 /* Frameworks */,
+				0C00000000000000000000DA /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0C00000000000000000000D6 /* widgets */,
+				0C00000000000000000000D7 /* widget-data */,
+			);
+			name = Widgets;
+			productName = Widgets;
+			productReference = 0C00000000000000000000D1 /* Widgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		0C00000000000000000000E3 /* Place */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 0C00000000000000000000EA /* Build configuration list for Place */;
+			buildPhases = (
+				0C00000000000000000000E7 /* Sources */,
+				0C00000000000000000000E6 /* Frameworks */,
+				0C00000000000000000000E8 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				0C00000000000000000000E5 /* widgets-place */,
+				0C00000000000000000000D7 /* widget-data */,
+			);
+			name = Place;
+			productName = Place;
+			productReference = 0C00000000000000000000E1 /* Place.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -400,6 +542,8 @@
 				0C000000000000000000000D /* Progress */,
 				0C0000000000000000000005 /* Training */,
 				0C00000000000000000000A4 /* Face */,
+				0C00000000000000000000D3 /* Widgets */,
+				0C00000000000000000000E3 /* Place */,
 			);
 		};
 /* End PBXProject section */
@@ -420,6 +564,20 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		0C00000000000000000000A9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0C00000000000000000000DA /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0C00000000000000000000E8 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -450,6 +608,20 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		0C00000000000000000000D9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		0C00000000000000000000E7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -462,6 +634,16 @@
 			isa = PBXTargetDependency;
 			target = 0C00000000000000000000A4 /* Face */;
 			targetProxy = 0C00000000000000000000A3 /* PBXContainerItemProxy */;
+		};
+		0C00000000000000000000DB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0C00000000000000000000D3 /* Widgets */;
+			targetProxy = 0C00000000000000000000D2 /* PBXContainerItemProxy */;
+		};
+		0C00000000000000000000E9 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0C00000000000000000000E3 /* Place */;
+			targetProxy = 0C00000000000000000000E2 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -523,8 +705,9 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads the barcode on food. No picture is kept.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, counts cardio from any app, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses the place that is near, and dresses the body for the season, the office and the weather. Apple Weather gets it to about 10 km, when that is turned on.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses a nearby place, shows the next session near it in the widget, and dresses the body for the season, office and weather. Apple Weather gets the location to about 10 km when enabled.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves a picture of the training when Save Image is chosen.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress;
@@ -541,8 +724,9 @@
 				INFOPLIST_KEY_NSCameraUsageDescription = "Reads the barcode on food. No picture is kept.";
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fits the plan to weight, height, birth date, sex, steps, sleep and pulse, counts cardio from any app, and shows what was eaten.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves what was eaten and weighed.";
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses the place that is near, and dresses the body for the season, the office and the weather. Apple Weather gets it to about 10 km, when that is turned on.";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Chooses a nearby place, shows the next session near it in the widget, and dresses the body for the season, office and weather. Apple Weather gets the location to about 10 km when enabled.";
 				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Saves a picture of the training when Save Image is chosen.";
+				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress;
@@ -613,6 +797,68 @@
 			};
 			name = Release;
 		};
+		0C00000000000000000000DD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = widgets/Widgets.entitlements;
+				INFOPLIST_FILE = widgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
+				OTHER_SWIFT_FLAGS = "$(inherited) -D WIDGET_EXTENSION";
+				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		0C00000000000000000000DE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = widgets/Widgets.entitlements;
+				INFOPLIST_FILE = widgets/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
+				OTHER_SWIFT_FLAGS = "$(inherited) -D WIDGET_EXTENSION";
+				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.widgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		0C00000000000000000000EB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = "widgets-place/Place.entitlements";
+				INFOPLIST_FILE = "widgets-place/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
+				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.widgets.place;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		0C00000000000000000000EC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				ASSETCATALOG_COMPILER_APPICON_NAME = "";
+				CODE_SIGN_ENTITLEMENTS = "widgets-place/Place.entitlements";
+				INFOPLIST_FILE = "widgets-place/Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
+				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.progress.widgets.place;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -648,6 +894,24 @@
 			buildConfigurations = (
 				0C00000000000000000000AD /* Debug */,
 				0C00000000000000000000AE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0C00000000000000000000DC /* Build configuration list for Widgets */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0C00000000000000000000DD /* Debug */,
+				0C00000000000000000000DE /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		0C00000000000000000000EA /* Build configuration list for Place */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0C00000000000000000000EB /* Debug */,
+				0C00000000000000000000EC /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

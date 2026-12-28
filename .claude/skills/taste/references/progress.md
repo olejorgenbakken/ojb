@@ -411,3 +411,19 @@ The rest was chosen while he was away, so it is provisional:
 - "Reps left" is one number for the crown, from 0 to 4+ and 2 to begin with, beside a check.
   Five buttons were 28 pt wide on 40 mm, which is Apple's least.
 - End shows the summary first when a set is logged, as on the phone.
+
+## Outside the app
+
+The owner chose these for Siri, widgets and the Lock Screen:
+
+- A shortcut and an iPhone control start today's session. When it cannot be started directly,
+  the app opens and shows the next step.
+- iPhone widgets show 7 days, training, food, recovery, or content that changes with what is
+  relevant. The 7 days widget shows training and food. Widgets do not use Health data.
+- The dynamic widget shows an active session first and prioritizes the next session near a saved
+  training place. Time, usual meals and the last session also inform relevance. Otherwise food
+  comes first when there is an Eat next suggestion, then recovery, then the next session.
+- A Live Activity shows the rest time and next set, including the load. The load is marked for
+  the system to hide when its privacy setting requires it.
+- On Apple Watch Ultra, a subsequent Action-button press finishes the set with its current
+  values, or skips the rest when resting.
