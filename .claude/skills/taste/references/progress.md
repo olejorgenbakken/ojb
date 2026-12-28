@@ -1,8 +1,9 @@
 # Progress
 
 Training and food for iPhone and Apple Watch, in `products/progress`. Everything
-here is stated by him unless it says otherwise. It is the only product with these
-exceptions, and nothing on this page applies to Media or to the web.
+here is stated by him unless it says otherwise. The Website section applies only
+to `products/progress/web`; all other sections apply to the app. It is the only
+product with these exceptions, and nothing here applies to Media.
 
 The colours and the logo come from the voice `stabel` in `packages/tokens`, and `voices.md` says what
 each one means. The icons are in `shared/Icons.swift`.
@@ -108,6 +109,34 @@ Derived, and not confirmed by him:
 
 **A colour is never the only thing that says something.** A state has a symbol too: a
 check when it is fine and an exclamation mark when it is near the limit.
+
+## The website
+
+- **The homepage highlights selected features in an asymmetric bento grid.**
+  There is no separate Features page; legacy `/features` URLs redirect to
+  `/#highlights`.
+- **Bento means visibly distinct cards, not open cells separated by whitespace.**
+  Each card uses a flat `--surface` fill and the Stabel `--radius`, with no
+  border, shadow or gradient. Every card contains a real simulator screenshot,
+  not generated artwork. Rerun `products/progress/web/capture-screenshots.sh`
+  when the app screens or example data change; card spans and image proportions
+  vary.
+- **The layout takes its image-led bento direction from Apple's iPhone
+  highlights.** App screenshots can run to the card edges and be clipped with
+  `overflow: clip`; only screen captures may be cropped. The set story uses a
+  generic, unbranded device frame around a real simulator capture. Do not add
+  Apple-specific hardware details. Never draw an Apple device in CSS. Apple
+  product bezels require an accepted Marketing Artwork License; keep the whole
+  product image unmodified and uncropped. References:
+  https://www.apple.com/no/iphone-18-pro/#highlights
+  https://developer.apple.com/design/resources/#product-bezels
+  https://developer.apple.com/app-store/marketing/guidelines/#section-products
+- **Standout features may break out of the grid as full-bleed sections.** Their
+  real app screenshots can extend to the viewport edge and be clipped there.
+- **The homepage shows selected differentiators, not an exhaustive feature
+  list.** Keep each card to a short heading and one brief sentence.
+- **Only advertise implemented features.** Verify claims against the app; do
+  not claim a Live Activity unless one exists.
 
 **The plates on a bar have the colours of competition plates**: red 25, blue 20, yellow
 15 and green 10 kg. They are things and not states, so red there does not mean pain.
