@@ -5,6 +5,7 @@ name: Subscriptions
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: &paths
       - "products/subscriptions/examples/**"
       - "products/subscriptions/web/**"
@@ -26,6 +27,8 @@ concurrency:
 
 jobs:
   browser:
+    # Nothing runs on a draft, which cannot be merged. It costs nothing until it is ready.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
