@@ -513,15 +513,24 @@ private struct Stance {
       bone.simdPosition = simd_mix(a.place, b.place, V3(repeating: t))
     }
     guard t > 0, t < 1 else { return }
-    // The arms swing out on the way, so the hands go around the legs and the head.
+    // The arms open on the way, so the hands go around the body. They leave and arrive forwards or
+    // backwards, whichever side of the body they are on, and are out to the sides in between.
+    let ends = (2 * t - 1) * (2 * t - 1)
+    let swing = 1 - ends * ends
+    let front = body.bones["chest"]!.simdConvertVector(V3(0, 0, 1), to: node)
     let places = ["L", "R"].map { body.bones["arm" + $0]!.simdConvertPosition(.zero, to: node) }
     for (side, out) in [("L", places[0] - places[1]), ("R", places[1] - places[0])] {
       let arm = body.bones["arm" + side]!
       let above = arm.parent!
+      let fore = body.bones["fore" + side]!
+      fore.simdOrientation = simd_slerp(
+        fore.simdOrientation, Turn(angle: 0, axis: V3(0, 1, 0)), 0.6 * swing)
       let hand = body.bones["hand" + side]!.simdConvertPosition(.zero, to: above)
-      let way = unit(above.simdConvertVector(out, from: node))
       let line = unit(hand - arm.simdPosition)
-      let angle = min(0.7 * 4 * t * (1 - t), acos(max(-1, min(1, simd_dot(line, way)))))
+      let ahead = simd_dot(line, unit(above.simdConvertVector(front, from: node)))
+      let lean = max(-1, min(1, 3 * ahead)) * (0.3 + 5 * ends)
+      let way = unit(above.simdConvertVector(unit(out) + lean * front, from: node))
+      let angle = min(1.6 * swing, acos(max(-1, min(1, simd_dot(line, way)))))
       guard angle > 0.001 else { continue }
       arm.simdOrientation =
         Turn(angle: angle, axis: unit(simd_cross(line, way))) * arm.simdOrientation
