@@ -51,6 +51,7 @@ nonisolated struct Edible: Codable, Hashable, Identifiable, Sendable {
   var source: Source {
     id.hasPrefix("off:") ? .product : id.hasPrefix("own:") ? .own : .table
   }
+  var isPlainWater: Bool { kind == "water" && per100.kcal == 0 }
   /// What one helping most likely is, before any of it has been eaten.
   var helping: Double {
     (portions.first { $0.name == "portion" } ?? portions.first { $0.grams >= 40 })?.grams ?? 100

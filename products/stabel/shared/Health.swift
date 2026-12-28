@@ -281,8 +281,10 @@ enum Health {
       newest[bite.id] = max(newest[bite.id] ?? .distantPast, bite.changed)
     }
     let there = Set(known.map { Version(id: $0.bite.id, changed: $0.bite.changed) })
+    let knownIDs = Set(known.map(\.bite.id))
     let new = bites.filter {
       $0.changed == newest[$0.id] && !there.contains(Version(id: $0.id, changed: $0.changed))
+        && (!$0.food.isPlainWater || knownIDs.contains($0.id))
     }
     if !new.isEmpty { try await store.save(new.map(sample)) }
     let sent = Set(new.map(\.id))

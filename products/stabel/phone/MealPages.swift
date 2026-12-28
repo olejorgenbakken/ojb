@@ -151,7 +151,7 @@ struct PlatePage: View {
     if kitchen.diary.favourites.contains(food.id) {
       kitchen.unfavourite(food)
       if !kitchen.diary.favourites.contains(food.id) { favouriteChange = (food, true) }
-    } else if food.kind == "water" {
+    } else if food.isPlainWater {
       kitchen.favourite(food)
     } else if kitchen.diary.favouritePortion(of: food) != nil {
       kitchen.favourite(food)

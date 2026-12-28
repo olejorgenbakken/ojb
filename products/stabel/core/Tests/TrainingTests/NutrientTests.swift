@@ -121,6 +121,22 @@ private func food(_ id: String, _ iron: Double? = nil, kcal: Double = 100) -> Ed
     #expect(diary.favouritePortion(of: noPortion) == nil)
     diary.set([.init(name: "slice", grams: 55)], for: noPortion)
     #expect(diary.favouritePortion(of: noPortion)?.grams == 55)
+    diary.set(noPortion.portions + [.init(name: "my bowl", grams: 120)], for: noPortion)
+    #expect(diary.favouritePortion(of: noPortion)?.grams == 120)
+    diary.set([.init(name: "package", grams: 400)], for: noPortion)
+    #expect(diary.favouritePortion(of: noPortion) == nil)
+    diary.set(
+      [.init(name: "portion", grams: 90), .init(name: "my bowl", grams: 120)], for: bread)
+    #expect(diary.favouritePortion(of: bread)?.grams == 90)
+  }
+  @Test func waterWithEnergyIsNotPlainWater() {
+    var water = Edible(id: "water", name: "Water", per100: Nutrients(), kind: "water")
+    #expect(water.isPlainWater)
+    water.per100.kcal = 20
+    #expect(!water.isPlainWater)
+    water.kind = nil
+    water.per100.kcal = 0
+    #expect(!water.isPlainWater)
   }
   @Test func aCorrectionReachesSavedMealsAndGivesTheOldBites() {
     var diary = Diary()

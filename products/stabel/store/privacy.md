@@ -7,8 +7,9 @@ Stabel has no account, no ads and no tracking. The developer receives nothing.
 What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, the office, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes it, but not pain, or weights, height, birth date, sex, sleep, steps, pulse or cardio read from Health. Height, birth date and sex that were typed in are in the backup. The answer about pregnancy, breastfeeding and eating disorders, asked before a plan for losing weight, is not. Pain and that answer do not follow to a new iPhone through a backup. Deleting the app deletes it.
 
 Water logged under Water, the chosen amount per tap and favourite foods are kept on iPhone and in
-its backup. Water logged there is not sent to Health or the watch. Water logged as a food is
-handled like other food and can be sent to Health.
+its backup. Water logged there is not sent to Health or the watch. New food entries classified
+as water with no energy are not sent to Health. Entries already sent can still be changed or
+removed there.
 
 What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is left to eat today is sent from the iPhone to the Apple Watch. The weight, counted repetitions and chosen reps left in the set being done are sent from the Apple Watch to the iPhone, and so is which session is running on the watch. A press from the iPhone sends its chosen numbers to the watch and receives a receipt of the action performed there. Reps left can be hidden; unanswered sets stay unknown, and old answers are retained.
 

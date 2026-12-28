@@ -133,7 +133,7 @@ import SwiftUI
   }
   func favourite(_ food: Edible, portion: Edible.Portion? = nil) {
     guard !isUnread else { return }
-    guard food.kind != "water" else {
+    guard !food.isPlainWater else {
       problem = "Water is logged under Water on the Food page."
       return
     }
@@ -153,7 +153,7 @@ import SwiftUI
   }
   func logFavourite(_ food: Edible) -> Bite? {
     guard !isUnread, let portion = diary.favouritePortion(of: food) else { return nil }
-    guard food.kind != "water" else {
+    guard !food.isPlainWater else {
       problem = "Water is logged under Water on the Food page."
       return nil
     }
@@ -338,13 +338,13 @@ import SwiftUI
   }
   /// What to drink today, with the training that is done so far.
   func water(_ log: Log) -> Int? {
-    guard !isUnread, !careNeedsAnswer, let needsCare = diary.needsCare else { return nil }
+    guard !isUnread, !careNeedsAnswer else { return nil }
     let cardio = body.cardio.efforts.filter { Calendar.current.isDateInToday($0.at) }
       .reduce(0) { $0 + $1.minutes }
     let lifting = log.workouts.filter { Calendar.current.isDateInToday($0.began) }
       .reduce(0) { $0 + $1.seconds / 60 }
     return diary.person.water(
-      trained: cardio + lifting, needsCare: needsCare, at: .now)
+      trained: cardio + lifting, needsCare: diary.needsCare == true, at: .now)
   }
   /// The energy that goes to training in a day.
   func training(_ log: Log) -> Double { diary.kg.map { log.energy(kg: $0, at: .now) } ?? 0 }
@@ -512,7 +512,7 @@ import SwiftUI
     #if DEBUG
       if isPretending, diary.favourites.isEmpty,
         let food = table.first(where: {
-          $0.kind != "water" && diary.favouritePortion(of: $0) != nil
+          !$0.isPlainWater && diary.favouritePortion(of: $0) != nil
         })
       {
         diary.favourites = [food.id]

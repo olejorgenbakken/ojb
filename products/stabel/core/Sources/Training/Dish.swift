@@ -54,7 +54,8 @@ nonisolated extension Diary {
   /// The sizes one serving can have: one's own when there are any, or else what the source says.
   func portions(of food: Edible) -> [Edible.Portion] { servings[food.id] ?? food.portions }
   func favouritePortion(of food: Edible) -> Edible.Portion? {
-    servings[food.id]?.first { $0.grams > 0 }
+    servings[food.id]?.first { $0.name == "portion" && $0.grams > 0 }
+      ?? servings[food.id]?.first { $0.grams > 0 && !food.portions.contains($0) }
       ?? food.portions.first { $0.name == "portion" && $0.grams > 0 }
   }
   mutating func set(_ portions: [Edible.Portion], for food: Edible) {
