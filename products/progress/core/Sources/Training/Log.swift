@@ -497,6 +497,15 @@ nonisolated struct Log: Codable, Hashable, Sendable {
 
 /// Figures for the charts.
 nonisolated extension Log {
+  /// The energy the sessions took in a day of the last four weeks, over that at rest. Lifting is
+  /// 3.5 times rest (10.1016/j.jshs.2023.10.010).
+  func energy(kg: Double, at now: Date) -> Double {
+    let from = now - 28 * Self.day
+    let seconds = workouts.filter { $0.began > from && $0.began <= now }.reduce(0) {
+      $0 + $1.seconds
+    }
+    return seconds / 3600 * 2.5 * kg / 28
+  }
   /// Hard sets for a group of muscles. A set where they only help counts half.
   func sets(of group: Set<String>, from: Date = .distantPast, to: Date = .distantFuture) -> Double {
     worked.reduce(0) { sum, set in

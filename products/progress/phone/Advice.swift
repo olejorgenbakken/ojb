@@ -21,7 +21,8 @@ struct AdviceSection: View {
         Head("lightbulb.fill", "Helps most now")
       }
     } else if let first = kitchen.diary.advice(
-      sleep: kitchen.body.sleep, steps: kitchen.body.steps, at: .now
+      sleep: kitchen.body.sleep, steps: kitchen.body.steps, kitchen.activity(Store.shared.log),
+      at: .now
     ).first(where: \.isShown) {
       Section {
         HStack(spacing: 14) {
@@ -44,7 +45,7 @@ struct AdviceSection: View {
 extension Advice {
   fileprivate var isShown: Bool {
     switch self {
-    case .weigh: Shown.weight.isOn
+    case .weigh, .unwritten: Shown.weight.isOn
     case .protein, .fibre: Shown.nutrients.isOn
     case .sleep: Shown.recovery.isOn
     case .steps: true
@@ -53,7 +54,7 @@ extension Advice {
   fileprivate var mark: Mark {
     switch self {
     case .weigh: .topic(.weight)
-    case .protein, .fibre: .topic(.food)
+    case .protein, .fibre, .unwritten: .topic(.food)
     case .sleep: .topic(.sleep)
     case .steps: .symbol("figure.walk", .brand)
     }
@@ -61,6 +62,7 @@ extension Advice {
   fileprivate var name: String {
     switch self {
     case .weigh: "Weigh in the morning"
+    case .unwritten: "Write down all food and drink"
     case .protein: "Eat more protein"
     case .sleep: "Sleep longer"
     case .steps: "Walk more"
@@ -71,6 +73,7 @@ extension Advice {
     switch self {
     case .weigh(let days):
       days.map { "\($0) days since last time" } ?? "The plan follows the weight"
+    case .unwritten: "It is less than the weight says, so the plan is not changed by it"
     case .protein(let average, let target), .fibre(let average, let target):
       "\(average) of \(target) g a day this week"
     case .sleep(let hours): "\(hours.hours) a night this week, 7:00 is the least for most adults"

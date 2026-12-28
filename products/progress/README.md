@@ -48,7 +48,7 @@ the goal, `-minutes 45` sets its length, and `-filter YES` with the library open
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
 `-sets 5 -rest YES` with it shows the rest after five sets,
 `-end YES` scrolls to the bottom of the page on the phone and `-end 0.5` to the middle,
-`-sun -10` the height of the sun, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
+`-sun -10` the height of the sun, `-morning YES` that it is rising, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
 booted.
@@ -153,7 +153,7 @@ Training comes first, and food and recovery support it. They are never added up 
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/` and `moves/`. `body/pictures.sh` takes the ones `moves/` is missing,
   a small one of each movement for the lists. `body/film.sh` films them. `shared/Theatre.swift` is its light and camera, for the apps
-  and the pictures alike, and `shared/Space.swift` is the empty room of each place
+  and the pictures alike, and `shared/Space.swift` is the empty room and its light
 
 ## Release
 
@@ -515,7 +515,8 @@ unknown trait is never said to be easy on anything.
 ## The food
 
 The plan starts at resting energy from weight, height, age and sex
-([Mifflin and others](https://doi.org/10.1093/ajcn/51.2.241)) and activity. Such a formula
+([Mifflin and others](https://doi.org/10.1093/ajcn/51.2.241)) and activity
+([National Academies](https://doi.org/10.17226/26818)). Such a formula
 [misses by a lot for one person](https://doi.org/10.1038/s41598-024-66767-7), so once there
 are enough whole days of food and enough weighings, the app works out what is really burned
 and moves the plan towards it. It changes the plan by itself, says why under Changes, and
@@ -537,8 +538,20 @@ the app, and test the limit.
 | Steps         | Advice under 7 000 a day                            | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
 | Sleep         | Advice under 7 hours                                | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
 
-The plan never goes under resting energy, never aims under a BMI of 18.5, and is for adults
-only. How many days are enough, how much may change at once and the exact limits are our own
+What the weight says counts by how sure it is, since weight
+[goes up and down through the week](https://doi.org/10.1371/journal.pone.0232152). The plan
+changes only for a difference that chance gives less than one time in twenty. When much less food
+is written down than the weight says, which is
+[common](https://doi.org/10.3389/fendo.2019.00850), the app asks for all of it and the plan
+stays as it is.
+
+A plan for losing weight never goes under resting energy and what
+[training takes](https://doi.org/10.1016/j.jshs.2023.10.010), as
+[too little energy](https://doi.org/10.1136/bjsports-2023-106994) does harm. No plan aims under a
+BMI of 18.5, or under [23 for losing from 65 years](https://doi.org/10.3945/ajcn.113.068122).
+Before the first plan for losing weight the app asks about pregnancy, breastfeeding and eating
+disorders. With a yes there is no such plan, and calories are hidden. The answer is in
+`care.json`, which is left out of the backup. Plans are for adults only. How many days are enough, how much may change at once and the exact limits are our own
 judgement. All of it is in `core/Sources/Training/Dietitian.swift`, `FoodPlan.swift` and
 `Diary.swift`, and is not medical advice.
 
@@ -627,8 +640,15 @@ by anyone who teaches lifting, so do not learn technique from them yet.
 `bash body/film.sh "Squat" "Bench press"` films movements and the change between them, without
 a simulator. It writes `body/build/film.mp4`, and `body/build/film.png` with a row of frames for
 each. Look at the first frame of a row too: a colour that disappears at once is only seen there.
-A film shows what is wrong with a change, but `fit.sh` does not measure the way between two
-movements.
+
+`bash body/fit.sh -changes` measures the way between two movements, and fails when an arm or a leg
+goes through the body. Run it after a change to how the body moves in `shared/Theatre.swift`. It
+takes about four minutes on every core, so `run.sh` does not. It then measures again without the
+arms opening, and fails if that finds nothing, since the check itself is broken then.
+It covers every pair of the movements written out and seven made from patterns, not the whole
+library. Going between a squat and every movement in the library, 15 of 1698 changes still
+fail, the worst by about six centimetres (`stretch hamstring`). It does not measure the equipment on
+the way, an upper arm against the trunk, or feet that slide.
 
 ### Adding a movement
 
