@@ -101,12 +101,12 @@ As of 28 December 2026. Remove a line when it is done.
 
 ## Run it
 
-Boot an iPhone or an Apple Watch simulator, then run this. `training` is the
+Boot an iPhone or an Apple Watch simulator, then run this. `watch` is the
 app for the watch:
 
 ```sh
 products/stabel/run.sh phone
-products/stabel/run.sh training
+products/stabel/run.sh watch
 ```
 
 `-example YES` shows eight weeks of made-up training and food that is never saved. Use it with
@@ -116,7 +116,7 @@ logs four sets, and `-quiet YES` asks for no permission.
 Pages open directly: `-tab today|training|food|recovery`, `-session`, `-pain`,
 `-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
-Training on the watch, where `-top 5` is food. `-tab training -goal strength` opens
+Stabel on the watch, where `-top 5` is food. `-tab training -goal strength` opens
 the goal, `-targets YES` with it opens the targets, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
 `-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
@@ -229,7 +229,7 @@ Training comes first, and food and recovery support it. They are never added up 
 
 - `core/`: how training is decided, without any page. `xcrun swift test` there
 - `phone/`: the app for iPhone, with everything in it
-- `watch/training/`: the app for the watch, with what is left to eat in `Food.swift`
+- `watch/stabel/`: the app for the watch, with what is left to eat in `Food.swift`
 - `widget-data/`, `widgets/`, `widgets-place/`: the shared snapshot, widgets, control and Live
   Activity. `xcrun swift test` in `products/stabel` tests the snapshot rules. The snapshot cannot
   be read while iPhone is locked, so a widget plans a week ahead each time it reads. A later day
@@ -312,7 +312,7 @@ Where it cannot count, the planned number stays, as before:
   `Exercise.movesWrist` has the list
 - Lunges and one leg at a time. The number is for each side, and the watch feels both legs
 - The screen went to sleep during the set, and Health was not allowed. Only a workout may go on with
-  the wrist down, so `watch/training/Awake.swift` starts one for the session. It is saved in Health
+  the wrist down, so `watch/stabel/Awake.swift` starts one for the session. It is saved in Health
   with heart rate and energy, unless no set was logged. With sleep and pulse off when the session
   starts, heart rate is left out, but the watch still measures it and keeps it in Health. It may end a
   workout in Apple's own app

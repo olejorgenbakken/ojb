@@ -1,16 +1,16 @@
 #!/bin/bash
-# Builds the app and opens it in the booted simulator: run.sh phone|training
+# Builds the app and opens it in the booted simulator: run.sh phone|watch
 # What follows is passed to the app, such as: run.sh phone -tab training
 # SIMULATOR is the name or id of one simulator, when more than one is booted.
 set -euo pipefail
 cd "$(dirname "$0")"
-kind=${1:?phone or training}
+kind=${1:?phone or watch}
 shift
 case $kind in
 phone) name=Stabel sdk=iphonesimulator device=iPhone ;;
-training) name=Training sdk=watchsimulator device='Apple Watch' ;;
+watch) name=StabelWatch sdk=watchsimulator device='Apple Watch' ;;
 *)
-  echo "phone or training, not $kind" >&2
+  echo "phone or watch, not $kind" >&2
   exit 1
   ;;
 esac

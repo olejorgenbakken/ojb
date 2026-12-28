@@ -132,7 +132,7 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 | ------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
 | 1.4.1        | Say how figures are found, and see a doctor | Sources, What it rests on, and the notes under Today, Shown and in the food plan                                             |
 | 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                                               |
-| 2.5.4        | Background modes only for their purpose     | `watch/training/Awake.swift`                                                                                                 |
+| 2.5.4        | Background modes only for their purpose     | `watch/stabel/Awake.swift`                                                                                                   |
 | 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, Shown, Privacy                                                                              |
 | 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | No server and no advertising. Weight, height, birth date and sex read from Health are left out of the file that is backed up |
 

@@ -30,7 +30,7 @@ import os
   }
 
   static let shared = Surfaces()
-  private let logger = Logger(subsystem: "party.lmfaole.stabel", category: "outside")
+  private let logger = Logger(subsystem: "ojb.stabel", category: "outside")
   private let health = HKHealthStore()
   private var mirroredSession: HKWorkoutSession?
   private var pending: Input?
@@ -226,7 +226,7 @@ import os
           attributes: WorkoutActivity(workoutID: workoutID), content: content, pushType: nil)
         UserDefaults.standard.set(workoutID.uuidString, forKey: "outsideActivity")
       } catch {
-        Logger(subsystem: "party.lmfaole.stabel", category: "outside")
+        Logger(subsystem: "ojb.stabel", category: "outside")
           .error("Could not start the Live Activity: \(error.localizedDescription)")
       }
     }

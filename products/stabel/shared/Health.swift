@@ -25,7 +25,7 @@ enum Health {
     && Bundle.main.object(forInfoDictionaryKey: "NSHealthShareUsageDescription") != nil
     && Bundle.main.object(forInfoDictionaryKey: "NSHealthUpdateUsageDescription") != nil
   private static let store = HKHealthStore()
-  private static let own = "party.lmfaole.stabel."
+  private static let own = "ojb.stabel."
   /// The phone's own id is the first part of the watch apps' ids.
   private static func isOurs(_ id: String) -> Bool { (id + ".").hasPrefix(own) }
   private static let eaten: [(HKQuantityType, HKUnit, (Nutrients) -> Double?)] = [

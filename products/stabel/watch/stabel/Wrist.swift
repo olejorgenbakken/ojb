@@ -1,7 +1,7 @@
 import CoreMotion
 import os
 
-private let logger = Logger(subsystem: "party.lmfaole.stabel", category: "wrist")
+private let logger = Logger(subsystem: "ojb.stabel", category: "wrist")
 
 /// Where the number of repetitions comes from.
 enum Count {
