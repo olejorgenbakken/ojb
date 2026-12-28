@@ -41,6 +41,8 @@ run format '\.(ts|tsx|css|json|md|ya?ml|mjs)$' pnpm exec prettier --check --
 # Generated files are ignored, so a commit of only those leaves nothing to lint.
 run lint '\.(ts|tsx|mjs)$' pnpm exec oxlint --no-error-on-unmatched-pattern --
 run taste '\.(ts|tsx|css)$' node scripts/check-taste.mjs
+# All that is staged, and not only some kinds of file.
+scripts/check-addresses.sh --cached || failed="$failed addresses"
 
 if [ -n "$failed" ]; then
   printf '\npre-commit failed:%s\n' "$failed" >&2
