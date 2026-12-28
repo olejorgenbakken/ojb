@@ -25,8 +25,7 @@ server.
 
 - Regulated medical device: no. It has to be declared for Health & Fitness apps in the EU, the UK and
   the US, and is under App Information. Advice that diagnoses or treats would change the answer
-- Accessibility labels: none declared yet. Each one is declared only when every common task has been
-  done with it, on iPhone and on Apple Watch
+- Accessibility labels: as in the table under Accessibility labels. None is declared yet
 - Encryption: only what the system has, so exempt. It is in the build already
 - Category: Health & Fitness
 - Content rights: yes, the app has content from others, and has the right to use it. The licences
@@ -40,6 +39,27 @@ server.
 - Trader in the EU: has to be answered for a free app too. An app that is free and earns nothing
   normally means not a trader, but the answer is the developer's own. It is asked again before the
   tip jar. A trader's address, telephone number and e-mail are shown on the product page
+
+## Accessibility labels
+
+Declared for each device, and only when every common task can be done with it: plan, log a session, add
+food and read recovery. What is known is from the simulator with example data, on 28 December 2026.
+Pages change daily, so each Yes is checked again on the build that is submitted.
+
+| Label                             | iPhone                                     | Apple Watch                                |
+| --------------------------------- | ------------------------------------------ | ------------------------------------------ |
+| Dark Interface                    | Yes                                        | Yes, always dark                           |
+| Differentiate Without Color Alone | Yes                                        | Yes                                        |
+| Sufficient Contrast               | Yes, calculated                            | Not measured                               |
+| Larger Text                       | Not yet. Two pages are unchecked           | Yes, seen on one size of watch             |
+| Reduced Motion                    | In the code. Not tried with the setting on | In the code. Not tried with the setting on |
+| VoiceOver                         | Not tried on a device                      | Not tried on a device                      |
+| Voice Control                     | Not tried on a device                      | Not offered by Apple                       |
+
+Only a Yes is declared. The rest is tried on a device once the app can be installed: the four tasks with
+VoiceOver, then with Voice Control on iPhone, then with Reduce Motion.
+
+Larger Text on iPhone waits for the week page and the strength chart with a moved point, at the largest size.
 
 ## Notes for review
 
