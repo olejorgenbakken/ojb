@@ -60,7 +60,7 @@ Pages open directly: `-tab today|training|food|recovery`, `-session`, `-pain`,
 `-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Training on the watch, where `-top 5` is food. `-tab training -goal strength` opens
-the goal, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
+the goal, `-targets YES` with it opens the targets, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
 `-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
 `-sets 5 -rest YES` with it shows the rest after five sets,
@@ -592,16 +592,24 @@ energy. Say what is our own judgement. Give no advice where the source does not 
 for someone under 18, pregnant or ill, or with an eating disorder. Put the source here and in
 the app, and test the limit.
 
-| What          | Rule                                                          | From                                                                                                                       |
-| ------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Losing weight | Half a percent a week, at most 500 kcal under a day           | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                       |
-| Protein       | 1.6 g for each kilo a day, 2.0 when losing                    | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [a review from 2026](https://doi.org/10.1016/j.ajcnut.2026.101542) |
-| Fibre         | 25 to 35 g a day                                              | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                        |
-| Steps         | Advice under 7 000 a day                                      | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
-| Sleep         | Advice under 7 hours                                          | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
-| Bedtime       | Advice when it moves more than 90 minutes                     | [Huang and others](https://doi.org/10.1016/j.jacc.2019.12.054)                                                             |
-| Cardio        | Advice under 150 easy minutes a week, a hard one counts twice | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955)                                                  |
-| Strength      | Advice under 2 sessions a week                                | [American College of Sports Medicine](https://doi.org/10.1249/mss.0000000000003897)                                        |
+| What          | Rule                                                                 | From                                                                                                                       |
+| ------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Losing weight | Half a percent a week, at most 500 kcal under a day                  | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                       |
+| Protein       | 1.6 g for each kilo a day, 2.0 when losing                           | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [a review from 2026](https://doi.org/10.1016/j.ajcnut.2026.101542) |
+| Fibre         | 25 to 35 g a day                                                     | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                        |
+| Steps         | Up to 7 000 a day, 8 500 when losing                                 | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                         |
+| Water         | 2 L a day for men, 1.6 L for women, 0.5 L more for each hour trained | [EFSA](https://doi.org/10.2903/j.efsa.2010.1459), [ACSM](https://doi.org/10.1249/mss.0b013e31802ca597)                     |
+| Sleep         | Advice under 7 hours                                                 | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                            |
+| Bedtime       | Advice when it moves more than 90 minutes                            | [Huang and others](https://doi.org/10.1016/j.jacc.2019.12.054)                                                             |
+| Cardio        | Up to 150 easy minutes a week, a hard one counts twice               | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955)                                                  |
+| Strength      | Advice under 2 sessions a week                                       | [American College of Sports Medicine](https://doi.org/10.1249/mss.0000000000003897)                                        |
+
+The targets are under Goal, Targets. Another training goal moves the food between keeping and
+gaining weight, shown first and possible to undo, and never begins or ends losing weight. Energy is
+learned from the food and the weight. Steps start a little over what was walked in the two weeks
+before this one, as in [Adams and others](https://doi.org/10.1371/journal.pone.0082901), and cardio
+20 % over the three weeks before. How fast they grow is a judgement, not a finding. Protein, water,
+steps, cardio and sleep do not depend on the training goal, since no study here ties them to one.
 
 Bedtime is a standard deviation over 14 days, and the study shows what goes together, not a cause.
 Cardio is what was recorded as a workout in any app, apart from strength and calm sessions. A

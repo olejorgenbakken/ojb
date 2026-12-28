@@ -86,8 +86,8 @@ extension Advice {
       "It moves \(minutes) min from night to night. Up to 30 goes with a healthier heart"
     case .train(let sessions):
       "\(sessions == 0 ? "None" : "\(sessions)") in 7 days. Two keep building strength"
-    case .cardio(let minutes):
-      "\(minutes) of \(Cardio.goal) min in 7 days. Hard minutes count twice"
+    case .cardio(let minutes, let target):
+      "\(minutes) of \(target) min in 7 days. Hard minutes count twice"
     case .steps(let average, let target):
       "\(average.formatted()) of \(target.formatted()) steps a day this week"
     }
