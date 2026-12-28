@@ -201,6 +201,13 @@ Provisional, chosen while he was away and not confirmed by him:
   makes it stand up, and all of it can be turned off. Derived: which poses there are, a new one
   every 15 to 20 seconds, calmer ones with tired muscles or outside 9 to 20, and that a second tap
   goes back to a pose.
+- **It has things around it in many of the poses, and Z's that move when it sleeps.** The movements
+  are natural and nothing goes through anything else in an odd way. Derived: which things, that a
+  thing belongs to what the body does, that it crouches on its way down to the floor and up again,
+  and that the way between two poses is measured too.
+- **Cute, not corny. "Too many easter eggs are no longer easter eggs."** Derived: most poses are
+  everyday ones, a striking one comes in 1 of 8 and never twice in a row, the bear is in one of the
+  two ways to sleep, and there are no notes, signs or symbols besides the Z's.
 - **It wears clothes there, by the time of day, the season, the place and the weather**, cold and
   hot, from WeatherKit. Derived: which clothes, cold below 10 °C and hot above 20 °C as it feels,
   the season when there is no weather, that a tap takes the clothes off so the muscles are seen,

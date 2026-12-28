@@ -95,12 +95,12 @@ extension Wear {
         })
     case .sweater:
       Cloth(
-        ink: light, trim: white, wide: 0.35, smooth: 200, close: 0.2, out: Self.loose(0.3),
-        cut: Self.top(sleeve: 5.6, hem: 0.7, neck: 1.05))
+        ink: light, trim: white, wide: 0.25, smooth: 200, close: 0.2, out: Self.loose(0.3),
+        cut: Self.top(sleeve: 5.2, hem: 0.7, neck: 1.05))
     case .shirt:
       Cloth(
         ink: white, trim: light, wide: 0.3, smooth: 200, out: { _ in 0.14 },
-        cut: Self.top(sleeve: 5.7, hem: 1.2, neck: 1.05))
+        cut: Self.top(sleeve: 5.3, hem: 1.4, neck: 1.05))
     case .pyjamaShirt:
       Cloth(
         ink: white, trim: light, stripe: light, smooth: 200, close: 0.15, out: Self.loose(0.24),
@@ -199,7 +199,7 @@ extension Wear {
           turned: V3(.pi / 2, 0, 0), scale: V3(1, 1, 0.24), on: bone)
         add(SCNSphere(radius: 1), grey, V3(x, -7.96, 0.98), scale: V3(0.59, 0.6, 1.55), on: bone)
         add(
-          SCNCapsule(capRadius: 0.46, height: 1.5), grey, V3(x, -7.6, 0.1), on: bone)
+          SCNCapsule(capRadius: 0.55, height: 1.5), grey, V3(x, -7.55, -0.02), on: bone)
       }
     default: break
     }

@@ -41,7 +41,7 @@ struct Company {
       case .rain: [[.trousers, .shoes, .raincoat, .rainHat]]
       case .cold:
         [[.trousers, .shoes, .sweater, .scarf, .beanie], [.trousers, .shoes, .sweater, .beanie]]
-      case .mild: [[.trousers, .shoes, .sweater], [.tee, .trousers, .cap, .shoes]]
+      case .mild: [[.trousers, .shoes, .sweater], [.trousers, .tee, .cap, .shoes]]
       case .hot:
         [[.shorts, .tee, .cap, .sunglasses, .shoes], [.shorts, .tank, .sunglasses, .shoes]]
       }

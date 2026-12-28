@@ -148,8 +148,9 @@ month, with `-tab training -show sessions -sharing YES`.
 - **Training**: the goal, the sessions, strength, steps and cardio
 - **Food**: what was eaten, the food plan and weight
 - **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
-  does something new for each visit, dressed for the place, the time, the season and the weather. A
-  tap stands it up without clothes
+  does something new for each visit, dressed for the place, the time, the season and the weather.
+  Most of it is calm, a few things are rare, and Z's rise only when it sleeps. A tap stands it up
+  without clothes
 
 Training comes first, and food and recovery support it. They are never added up to one score.
 

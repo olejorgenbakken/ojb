@@ -9,6 +9,7 @@ final class Theatre {
   private let table = SCNNode(), holder = SCNNode(), lamps = SCNNode()
   private let pool = SCNMaterial(), key = SCNLight()
   private var glow = SCNNode(), load = 0.0, gear: Gear?, shown: String?, painted = ""
+  private var isDark = false
   /// Whether light falls on the floor. A small picture has no room for it.
   var lit = true
   private var above: Float?
@@ -296,6 +297,7 @@ final class Theatre {
     } else if plays, let playing, let gear {
       clock += seconds
       body.stand(playing, after: clock, gear: gear)
+      snore?.rise(from: head, after: Float(clock))
       // Two repetitions are left for the side that was chosen by hand.
       if let hand, hand.spin == 0, turns > hand.since + 2 { release() }
     }
@@ -320,6 +322,8 @@ final class Theatre {
   // MARK: What is shown
 
   private var playing: Move?, clock = 0.0
+  private var snore: Snore?
+  private var head: V3 { body.bones["head"]!.simdConvertPosition(.zero, to: holder) }
   var isPaused = false
   /// How many repetitions are done. The camera goes on while the body rests between two.
   private var turns: Int { playing.map { Int((clock + $0.rest) / $0.whole) } ?? 0 }
@@ -350,7 +354,16 @@ final class Theatre {
       return
     }
     shown = key
+    let next = move ?? .standing
     let cuts = first || alone || calm || still != nil && move != nil
+    change?.snore?.leave(1)
+    let gone = snore
+    if cuts { gone?.leave(1) }
+    snore = next.sleeps ? Snore() : nil
+    if let snore {
+      snore.paint(dark: isDark)
+      holder.addChildNode(snore.root)
+    }
     let (left, stood) = (whole, Stance(body, in: holder))
     var leaves = change?.leaves ?? []
     if let comes = change?.comes ?? gear.map({ Growth($0.root) }) { leaves.append(comes) }
@@ -362,7 +375,6 @@ final class Theatre {
       clothes = Clothes(wear, on: body)
       if cuts { worn?.remove() }
     }
-    let next = move ?? .standing
     let tools = Gear(next, kg: kg)
     gear = tools
     holder.addChildNode(tools.root)
@@ -372,6 +384,7 @@ final class Theatre {
       body.stand(next, at: at, gear: tools)
       parts.append(body.bones.mapValues { $0.simdConvertPosition(.zero, to: holder) })
       return body.outline(in: holder) + tools.outline(in: holder)
+        + (next.sleeps ? Snore.room(from: head) : [])
     }
     // It turns about its own middle.
     let deep = room.map(\.z)
@@ -396,16 +409,24 @@ final class Theatre {
       )
     }
     body.stand(next, at: still ?? 0, gear: tools)
-    (playing, clock, isPaused) = (still == nil ? move : nil, 0, next.isStill)
+    if still != nil { snore?.rise(from: head, after: Snore.still) }
+    (playing, clock, isPaused) = (still == nil ? move : nil, 0, false)
     release()
     if !cuts {
       body.keep()
       if !isDressed { clothes?.put(on: 0) }
       let comes = Growth(tools.root)
       comes.grow(0)
+      let to = Stance(body, in: holder)
+      // It gets down and up again the way people do, and not by floating.
+      var over: Stance?
+      if next.main.isEmpty, stood.isLow(body) || to.isLow(body) {
+        body.stand(.crouching, at: 0)
+        over = Stance(body, in: holder)
+      }
       change = Change(
-        leaves: leaves, comes: comes, from: stood, to: Stance(body, in: holder), pivot: from,
-        middle: holder.simdPivot.columns.3, sides: sides, off: isDressed ? nil : worn)
+        leaves: leaves, comes: comes, from: stood, over: over, to: to, pivot: from,
+        middle: holder.simdPivot.columns.3, sides: sides, off: isDressed ? nil : worn, snore: gone)
       // Both exercises fit until the body has arrived.
       let before = V3(from.x, from.y, from.z)
       sides = [(sides[0].side, left.map { $0 - before } + whole.map { $0 - middle })]
@@ -420,14 +441,15 @@ final class Theatre {
   /// The equipment draws back into itself, the body goes where the next exercise begins, and the
   /// new equipment grows up around it. One after the other, so the body never meets any of it.
   private struct Change {
-    var leaves: [Growth], comes: Growth, from: Stance, to: Stance
+    var leaves: [Growth], comes: Growth, from: Stance, over: Stance?, to: Stance
     var pivot: SIMD4<Float>, middle: SIMD4<Float>
     /// Where the camera goes when the body has arrived.
     var sides: [(side: Side, room: [V3])]?
     /// What is taken off on the way.
-    var off: Clothes?
+    var off: Clothes?, snore: Snore?
     var clock: Float = 0
-    static let leave: Float = 0.5, travel: Float = 0.9, come: Float = 0.7
+    var travel: Float { over == nil ? 0.9 : 1.8 }
+    static let leave: Float = 0.5, come: Float = 0.7
   }
   private var change: Change?
   /// All the room the exercise takes.
@@ -435,6 +457,7 @@ final class Theatre {
   private func go(on dt: Float) {
     guard var now = change else { return }
     now.clock += dt
+    now.snore?.leave(min(1, now.clock / Change.leave))
     for one in now.leaves { one.grow(one.grown - dt / Change.leave) }
     now.leaves.removeAll {
       if $0.grown <= 0 { $0.root.removeFromParentNode() }
@@ -442,9 +465,9 @@ final class Theatre {
     }
     // The first and the last of the way are so slow that they may overlap with the equipment.
     let start = Change.leave * 0.8
-    let x = max(0, min(1, (now.clock - start) / Change.travel))
+    let x = max(0, min(1, (now.clock - start) / now.travel))
     let t = x * x * x * (10 - 15 * x + 6 * x * x)
-    now.from.mix(now.to, t, on: body, in: holder)
+    now.from.mix(now.to, t, over: now.over, on: body, in: holder)
     holder.simdPivot.columns.3 = simd_mix(now.pivot, now.middle, SIMD4(repeating: t))
     body.fade(1 - t)
     if let off = now.off { off.put(on: min(off.on, 1 - t)) }
@@ -467,6 +490,8 @@ final class Theatre {
     pool.transparency = dark && lit ? 1 : 0
     if space == nil { self.key.shadowColor = Ink(white: 0, alpha: dark ? 0.55 : 0.3) }
     body.paint(colours, edge: edge, dark: dark)
+    isDark = dark
+    snore?.paint(dark: dark)
     if change == nil { body.fade(0) }
   }
 
@@ -528,12 +553,24 @@ private struct Stance {
   private static func low(_ body: Body, _ node: SCNNode) -> Float {
     body.outline(in: node, every: 23).map(\.y).min()!
   }
+  /// Sits, or lies.
+  func isLow(_ body: Body) -> Bool { bones["hips"]!.place.y < body.rest["hips"]!.y - 3 }
   /// Part of the way to another one. Halfway it always stands on the floor, so it never flies.
-  func mix(_ other: Stance, _ t: Float, on body: Body, in node: SCNNode) {
+  func mix(_ other: Stance, _ t: Float, over: Stance? = nil, on body: Body, in node: SCNNode) {
     for (name, bone) in body.bones {
       let (a, b) = (bones[name]!, other.bones[name]!)
-      bone.simdOrientation = simd_slerp(a.turn, b.turn, t)
-      bone.simdPosition = simd_mix(a.place, b.place, V3(repeating: t))
+      let far = V3(repeating: t)
+      guard let c = over?.bones[name] else {
+        bone.simdOrientation = simd_slerp(a.turn, b.turn, t)
+        bone.simdPosition = simd_mix(a.place, b.place, far)
+        continue
+      }
+      // Halfway it is where the other one is, and it goes there and away without stopping.
+      let near = max(0, 1 - 2 * abs(t - 0.5))
+      let pull = near * near * (3 - 2 * near)
+      bone.simdOrientation = simd_slerp(simd_slerp(a.turn, b.turn, t), c.turn, pull)
+      bone.simdPosition = simd_mix(
+        simd_mix(a.place, b.place, far), c.place, V3(repeating: pull))
     }
     guard t > 0, t < 1 else { return }
     // The arms open on the way, so the hands go around the body. They leave and arrive forwards or
