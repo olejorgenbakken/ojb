@@ -30,7 +30,7 @@ xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build/xcode -quiet build
 ```
 
-For the watch: `-scheme Training` and `generic/platform=watchOS Simulator`. Then:
+For the watch: `-scheme StabelWatch` and `generic/platform=watchOS Simulator`. Then:
 
 ```sh
 .claude/skills/apple-screen-check/scripts/shots.sh phone /tmp/food.png -tab food -end 0.5

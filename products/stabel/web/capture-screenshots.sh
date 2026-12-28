@@ -24,7 +24,7 @@ done
 ./fits.sh
 xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build/xcode -quiet build
-xcodebuild -project Stabel.xcodeproj -scheme Training -configuration Debug \
+xcodebuild -project Stabel.xcodeproj -scheme StabelWatch -configuration Debug \
   -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/xcode -quiet build
 
 while ! mkdir "$simulator_lock" 2>/dev/null; do
@@ -77,7 +77,7 @@ fi
 
 previous_appearance="$(xcrun simctl ui "$iphone_udid" appearance)"
 iphone_app=build/xcode/Build/Products/Debug-iphonesimulator/Stabel.app
-watch_app=build/xcode/Build/Products/Debug-watchsimulator/Training.app
+watch_app=build/xcode/Build/Products/Debug-watchsimulator/StabelWatch.app
 screenshots=web/public/screenshots
 mkdir -p "$screenshots"
 

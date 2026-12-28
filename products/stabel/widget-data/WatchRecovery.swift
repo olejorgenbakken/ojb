@@ -17,7 +17,7 @@ nonisolated struct WatchRecovery: Codable, Sendable {
   private static var file: URL {
     get throws {
       guard let container = FileManager.default.containerURL(
-        forSecurityApplicationGroupIdentifier: "group.party.lmfaole.stabel")
+        forSecurityApplicationGroupIdentifier: "group.ojb.stabel")
       else { throw CocoaError(.fileNoSuchFile) }
       return container.appending(path: "watch-recovery", directoryHint: .isDirectory)
         .appending(path: "snapshot.json")

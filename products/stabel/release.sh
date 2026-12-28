@@ -50,7 +50,7 @@ xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Release \
   -archivePath "$archive" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d%H%M)" \
   archive >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
 app=$archive/Products/Applications/Stabel.app
-watch=$app/Watch/Training.app
+watch=$app/Watch/StabelWatch.app
 [ -d "$watch" ] || say "The watch app is not in the iPhone app."
 [ "$(find "$app/Watch" -maxdepth 1 -name '*.app' 2>/dev/null | wc -l)" -le 1 ] ||
   say "There is more than one watch app, and Apple takes one."

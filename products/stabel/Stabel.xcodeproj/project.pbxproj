@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0C0000000000000000000001 /* Training.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 0C0000000000000000000002 /* Training.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		0C0000000000000000000001 /* StabelWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 0C0000000000000000000002 /* StabelWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0C00000000000000000000A1 /* Face.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 0C00000000000000000000A2 /* Face.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		0C00000000000000000000D0 /* Widgets.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 0C00000000000000000000D1 /* Widgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		0C00000000000000000000E0 /* Place.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 0C00000000000000000000E1 /* Place.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -19,7 +19,7 @@
 			containerPortal = 0C0000000000000000000004 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = 0C0000000000000000000005;
-			remoteInfo = Training;
+			remoteInfo = StabelWatch;
 		};
 		0C00000000000000000000A3 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -51,7 +51,7 @@
 			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
 			dstSubfolderSpec = 16;
 			files = (
-				0C0000000000000000000001 /* Training.app in Embed Watch Content */,
+				0C0000000000000000000001 /* StabelWatch.app in Embed Watch Content */,
 			);
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -83,19 +83,19 @@
 
 /* Begin PBXFileReference section */
 		0C0000000000000000000007 /* Stabel.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Stabel.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		0C0000000000000000000002 /* Training.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Training.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0C0000000000000000000002 /* StabelWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = StabelWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0C00000000000000000000A2 /* Face.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Face.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		0C00000000000000000000D1 /* Widgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Widgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		0C00000000000000000000E1 /* Place.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = Place.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		0C000000000000000000000B /* watch/training in Training */ = {
+		0C000000000000000000000B /* watch/stabel in StabelWatch */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
 			);
-			target = 0C0000000000000000000005 /* Training */;
+			target = 0C0000000000000000000005 /* StabelWatch */;
 		};
 		0C000000000000000000000C /* icons in Stabel */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -104,12 +104,12 @@
 			);
 			target = 0C000000000000000000000D /* Stabel */;
 		};
-		0C000000000000000000000E /* icons in Training */ = {
+		0C000000000000000000000E /* icons in StabelWatch */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				AppIcon.icon,
 			);
-			target = 0C0000000000000000000005 /* Training */;
+			target = 0C0000000000000000000005 /* StabelWatch */;
 		};
 		0C0000000000000000000011 /* body in Stabel */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -122,7 +122,7 @@
 			);
 			target = 0C000000000000000000000D /* Stabel */;
 		};
-		0C0000000000000000000012 /* body in Training */ = {
+		0C0000000000000000000012 /* body in StabelWatch */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				body.bin,
@@ -131,7 +131,7 @@
 				muscles.txt,
 				swell.bin,
 			);
-			target = 0C0000000000000000000005 /* Training */;
+			target = 0C0000000000000000000005 /* StabelWatch */;
 		};
 		0C0000000000000000000013 /* library in Stabel */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -142,12 +142,12 @@
 			);
 			target = 0C000000000000000000000D /* Stabel */;
 		};
-		0C0000000000000000000014 /* library in Training */ = {
+		0C0000000000000000000014 /* library in StabelWatch */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				exercises.json,
 			);
-			target = 0C0000000000000000000005 /* Training */;
+			target = 0C0000000000000000000005 /* StabelWatch */;
 		};
 		0C0000000000000000000015 /* store in Stabel */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -156,13 +156,13 @@
 			);
 			target = 0C000000000000000000000D /* Stabel */;
 		};
-		0C0000000000000000000016 /* reps in Training */ = {
+		0C0000000000000000000016 /* reps in StabelWatch */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				network.bin,
 				set.bin,
 			);
-			target = 0C0000000000000000000005 /* Training */;
+			target = 0C0000000000000000000005 /* StabelWatch */;
 		};
 		0C00000000000000000000A6 /* watch/face in Face */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -195,14 +195,14 @@
 			);
 			target = 0C00000000000000000000E3 /* Place */;
 		};
-		0C00000000000000000000F2 /* widget-data in Training */ = {
+		0C00000000000000000000F2 /* widget-data in StabelWatch */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Night.swift,
 				StartControl.swift,
 				WorkoutActivity.swift,
 			);
-			target = 0C0000000000000000000005 /* Training */;
+			target = 0C0000000000000000000005 /* StabelWatch */;
 		};
 		0C00000000000000000000F3 /* widget-data in Face */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
@@ -239,20 +239,20 @@
 			path = phone;
 			sourceTree = "<group>";
 		};
-		0C000000000000000000001A /* watch/training */ = {
+		0C000000000000000000001A /* watch/stabel */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				0C000000000000000000000B /* watch/training in Training */,
+				0C000000000000000000000B /* watch/stabel in StabelWatch */,
 			);
-			name = watch/training;
-			path = watch/training;
+			name = watch/stabel;
+			path = watch/stabel;
 			sourceTree = "<group>";
 		};
 		0C000000000000000000001C /* icons */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0C000000000000000000000C /* icons in Stabel */,
-				0C000000000000000000000E /* icons in Training */,
+				0C000000000000000000000E /* icons in StabelWatch */,
 			);
 			name = icons;
 			path = watch/icons;
@@ -272,7 +272,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0C0000000000000000000011 /* body in Stabel */,
-				0C0000000000000000000012 /* body in Training */,
+				0C0000000000000000000012 /* body in StabelWatch */,
 			);
 			path = body;
 			sourceTree = "<group>";
@@ -281,7 +281,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0C0000000000000000000013 /* library in Stabel */,
-				0C0000000000000000000014 /* library in Training */,
+				0C0000000000000000000014 /* library in StabelWatch */,
 			);
 			path = library;
 			sourceTree = "<group>";
@@ -297,7 +297,7 @@
 		0C0000000000000000000021 /* reps */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				0C0000000000000000000016 /* reps in Training */,
+				0C0000000000000000000016 /* reps in StabelWatch */,
 			);
 			path = reps;
 			sourceTree = "<group>";
@@ -323,7 +323,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				0C00000000000000000000ED /* widget-data in Place */,
-				0C00000000000000000000F2 /* widget-data in Training */,
+				0C00000000000000000000F2 /* widget-data in StabelWatch */,
 				0C00000000000000000000F3 /* widget-data in Face */,
 			);
 			path = "widget-data";
@@ -388,7 +388,7 @@
 				0C00000000000000000000D6 /* widgets */,
 				0C00000000000000000000D7 /* widget-data */,
 				0C00000000000000000000E5 /* widgets-place */,
-				0C000000000000000000001A /* watch/training */,
+				0C000000000000000000001A /* watch/stabel */,
 				0C00000000000000000000A7 /* watch/face */,
 				0C000000000000000000001C /* icons */,
 				0C000000000000000000001D /* stills */,
@@ -405,7 +405,7 @@
 			isa = PBXGroup;
 			children = (
 				0C0000000000000000000007 /* Stabel.app */,
-				0C0000000000000000000002 /* Training.app */,
+				0C0000000000000000000002 /* StabelWatch.app */,
 				0C00000000000000000000A2 /* Face.appex */,
 				0C00000000000000000000D1 /* Widgets.appex */,
 				0C00000000000000000000E1 /* Place.appex */,
@@ -447,9 +447,9 @@
 			productReference = 0C0000000000000000000007 /* Stabel.app */;
 			productType = "com.apple.product-type.application";
 		};
-		0C0000000000000000000005 /* Training */ = {
+		0C0000000000000000000005 /* StabelWatch */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0C000000000000000000002B /* Build configuration list for Training */;
+			buildConfigurationList = 0C000000000000000000002B /* Build configuration list for StabelWatch */;
 			buildPhases = (
 				0C000000000000000000002C /* Sources */,
 				0C0000000000000000000023 /* Frameworks */,
@@ -465,14 +465,14 @@
 				0C00000000000000000000B0 /* brand */,
 				0C0000000000000000000017 /* core */,
 				0C0000000000000000000018 /* shared */,
-				0C000000000000000000001A /* watch/training */,
+				0C000000000000000000001A /* watch/stabel */,
 				0C00000000000000000000D7 /* widget-data */,
 				0C000000000000000000001D /* stills */,
 				0C00000000000000000000F1 /* moves */,
 			);
-			name = Training;
-			productName = Training;
-			productReference = 0C0000000000000000000002 /* Training.app */;
+			name = StabelWatch;
+			productName = StabelWatch;
+			productReference = 0C0000000000000000000002 /* StabelWatch.app */;
 			productType = "com.apple.product-type.application";
 		};
 		0C00000000000000000000A4 /* Face */ = {
@@ -563,7 +563,7 @@
 			projectRoot = "";
 			targets = (
 				0C000000000000000000000D /* Stabel */,
-				0C0000000000000000000005 /* Training */,
+				0C0000000000000000000005 /* StabelWatch */,
 				0C00000000000000000000A4 /* Face */,
 				0C00000000000000000000D3 /* Widgets */,
 				0C00000000000000000000E3 /* Place */,
@@ -650,7 +650,7 @@
 /* Begin PBXTargetDependency section */
 		0C0000000000000000000027 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = 0C0000000000000000000005 /* Training */;
+			target = 0C0000000000000000000005 /* StabelWatch */;
 			targetProxy = 0C0000000000000000000003 /* PBXContainerItemProxy */;
 		};
 		0C00000000000000000000AB /* PBXTargetDependency */ = {
@@ -733,7 +733,7 @@
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -752,7 +752,7 @@
 				INFOPLIST_KEY_NSSupportsLiveActivities = YES;
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -761,15 +761,15 @@
 		0C0000000000000000000036 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = watch/training/Training.entitlements;
-				INFOPLIST_FILE = watch/training/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = watch/stabel/Stabel.entitlements;
+				INFOPLIST_FILE = watch/stabel/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Puts heart rate and energy in the workout that is saved.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each session as a workout, and keeps counting with the wrist down.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. It stays on the watch.";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = party.lmfaole.stabel;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = ojb.stabel;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.watchkitapp;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
@@ -779,15 +779,15 @@
 		0C0000000000000000000037 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				CODE_SIGN_ENTITLEMENTS = watch/training/Training.entitlements;
-				INFOPLIST_FILE = watch/training/Info.plist;
+				CODE_SIGN_ENTITLEMENTS = watch/stabel/Stabel.entitlements;
+				INFOPLIST_FILE = watch/stabel/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				INFOPLIST_KEY_NSHealthShareUsageDescription = "Puts heart rate and energy in the workout that is saved.";
 				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Saves each session as a workout, and keeps counting with the wrist down.";
 				INFOPLIST_KEY_NSMotionUsageDescription = "Counts repetitions from how the wrist moves. It stays on the watch.";
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = party.lmfaole.stabel;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = ojb.stabel;
 				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.watchkitapp;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.watchkitapp;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
@@ -801,7 +801,7 @@
 				CODE_SIGN_ENTITLEMENTS = watch/face/Face.entitlements;
 				INFOPLIST_FILE = watch/face/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.watchkitapp.face;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.watchkitapp.face;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
@@ -815,7 +815,7 @@
 				CODE_SIGN_ENTITLEMENTS = watch/face/Face.entitlements;
 				INFOPLIST_FILE = watch/face/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.watchkitapp.face;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.watchkitapp.face;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
@@ -831,7 +831,7 @@
 				INFOPLIST_FILE = widgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D WIDGET_EXTENSION";
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.widgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -847,7 +847,7 @@
 				INFOPLIST_FILE = widgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
 				OTHER_SWIFT_FLAGS = "$(inherited) -D WIDGET_EXTENSION";
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.widgets;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.widgets;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -862,7 +862,7 @@
 				CODE_SIGN_ENTITLEMENTS = "widgets-place/Place.entitlements";
 				INFOPLIST_FILE = "widgets-place/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.widgets.place;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.widgets.place;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -877,7 +877,7 @@
 				CODE_SIGN_ENTITLEMENTS = "widgets-place/Place.entitlements";
 				INFOPLIST_FILE = "widgets-place/Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Stabel;
-				PRODUCT_BUNDLE_IDENTIFIER = party.lmfaole.stabel.widgets.place;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.stabel.widgets.place;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -905,7 +905,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		0C000000000000000000002B /* Build configuration list for Training */ = {
+		0C000000000000000000002B /* Build configuration list for StabelWatch */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				0C0000000000000000000036 /* Debug */,

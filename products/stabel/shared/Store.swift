@@ -196,7 +196,7 @@ import UserNotifications
         do {
           try WatchRecovery.remove()
         } catch {
-          Logger(subsystem: "party.lmfaole.stabel", category: "watch-recovery")
+          Logger(subsystem: "ojb.stabel", category: "watch-recovery")
             .error("Could not remove the recovery snapshot: \(error.localizedDescription)")
           problem = "Recovery could not be removed from the watch face. \(error.localizedDescription)"
         }
@@ -215,13 +215,13 @@ import UserNotifications
       do {
         try WatchRecovery(hidden: hidden, restedAt: times).write()
       } catch {
-        Logger(subsystem: "party.lmfaole.stabel", category: "watch-recovery")
+        Logger(subsystem: "ojb.stabel", category: "watch-recovery")
           .error("Could not write the recovery snapshot: \(error.localizedDescription)")
         problem = "Recovery could not be updated on the watch face. \(error.localizedDescription)"
         do {
           try WatchRecovery.remove()
         } catch {
-          Logger(subsystem: "party.lmfaole.stabel", category: "watch-recovery")
+          Logger(subsystem: "ojb.stabel", category: "watch-recovery")
             .error("Could not remove the recovery snapshot: \(error.localizedDescription)")
           problem = "Recovery could not be removed from the watch face. \(error.localizedDescription)"
         }

@@ -414,7 +414,7 @@ struct AddFood: View {
     do {
       var request = URLRequest(url: url)
       // They ask every app to say what it is.
-      request.setValue("Stabel/1 (party.lmfaole.stabel)", forHTTPHeaderField: "User-Agent")
+      request.setValue("Stabel/1 (ojb.stabel)", forHTTPHeaderField: "User-Agent")
       let (data, answer) = try await URLSession.shared.data(for: request)
       let status = (answer as? HTTPURLResponse)?.statusCode ?? 0
       guard status == 200 || status == 404 else {

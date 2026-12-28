@@ -2,7 +2,7 @@ import HealthKit
 import WatchKit
 import os
 
-nonisolated private let logger = Logger(subsystem: "party.lmfaole.stabel", category: "awake")
+nonisolated private let logger = Logger(subsystem: "ojb.stabel", category: "awake")
 
 /// Keeps the app running with the wrist down, so a whole set is felt. It is then saved in Health as
 /// a workout if something was done.

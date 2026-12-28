@@ -117,7 +117,7 @@ nonisolated private struct WorkoutTimeline: TimelineProvider {
     let date: Date
     let data: WidgetData?
   }
-  private let logger = Logger(subsystem: "party.lmfaole.stabel", category: "watch-training")
+  private let logger = Logger(subsystem: "ojb.stabel", category: "watch-training")
 
   func placeholder(in context: Context) -> Entry { Entry(date: .now, data: .example) }
 
@@ -207,7 +207,7 @@ nonisolated private struct RecoveryTimeline: TimelineProvider {
     let date: Date
     let data: WatchRecovery?
   }
-  private let logger = Logger(subsystem: "party.lmfaole.stabel", category: "watch-recovery")
+  private let logger = Logger(subsystem: "ojb.stabel", category: "watch-recovery")
 
   func placeholder(in context: Context) -> Entry {
     Entry(date: .now, data: WatchRecovery(hidden: false, restedAt: [.now.addingTimeInterval(3600)]))
