@@ -11,7 +11,15 @@ public struct Fact: Codable, Hashable, Identifiable, Sendable {
     case heard(times: Int)
     case rated(outOfTen: Double)
     case wanted
-    case opinion(String)
+    /// What the person said of a title, also one they have not seen. Not a rating.
+    case answered(Answer)
+  }
+
+  /// The answer itself, and not what it counts for in the profile.
+  public enum Answer: String, Codable, Sendable {
+    case like, dislike
+    /// No opinion, not seen or neutral.
+    case pass
   }
 
   public enum Source: Codable, Hashable, Sendable {

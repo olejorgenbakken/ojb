@@ -80,6 +80,12 @@ struct ViewingTests {
     #expect(Day(late, in: oslo) == Day(year: 2026, month: 12, day: 26))
   }
 
+  @Test func `an answer about a film is not a viewing of it`() {
+    let answer = Fact(
+      id: "1", work: "a", event: .answered(.like), day: friday, source: .person, added: .now)
+    #expect(ids([answer]) == [])
+  }
+
   @Test func `a fact is the same after it is written and read`() throws {
     let one = fact("1", from: .service(.trakt))
     #expect(try JSONDecoder().decode(Fact.self, from: JSONEncoder().encode(one)) == one)
