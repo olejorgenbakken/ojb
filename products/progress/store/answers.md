@@ -63,6 +63,13 @@ server.
 > Counting: open a session on the watch, choose an exercise such as a biceps curl, and curl the
 > arm with the watch. The number follows. Without movement the planned number stays.
 >
+> Logging: Equipment on the set screen remembers kg or lb and the available weight steps for
+> that equipment at that place. On watch it is in the session's control page. On iPhone, the
+> pencil beside a set opens its editor; earlier sets and warm-ups are under All logged sets.
+> Finished sets are under Training, All sessions, then the exercise. Sessions and equipment
+> sync between the paired devices without an account. Different versions of a changed set
+> are kept for a choice on iPhone after finishing; unlogged edits are not mirrored.
+>
 > Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, and how the
 > food plan is made is in the food plan, under What it rests on. Both link to the studies. The app
 > gives no diagnosis or treatment.

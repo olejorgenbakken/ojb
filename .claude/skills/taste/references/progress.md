@@ -115,8 +115,8 @@ Offered and not chosen: grey plates.
 
 ## Training
 
-The following were approved for logging on 2026-12-28. The large-step rule is implemented;
-the other choices are not yet implemented.
+The following were approved for logging on 2026-12-28 and are implemented.
+Delivery between real paired devices and VoiceOver on real devices remain unverified.
 
 - **A machine's weight unit is remembered for that machine at that place.** A gym can have both
   kg and lb machines. For an exercise, the last machine used at that place is proposed and can be

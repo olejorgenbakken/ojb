@@ -21,6 +21,17 @@ import UserNotifications
   private let file = URL.applicationSupportDirectory.appending(path: "training.json")
 
   init() {
+    defer {
+      Pair.shared.onTrainingError = { [weak self] error in
+        self?.problem = "Training has not synced. Try Sync again. \(error)"
+      }
+      Pair.shared.hearTraining { [weak self] in self?.receive($0) }
+      #if DEBUG
+        if !isPretending { Pair.shared.sendTraining(log) }
+      #else
+        Pair.shared.sendTraining(log)
+      #endif
+    }
     guard FileManager.default.fileExists(atPath: file.path) else { return }
     do {
       log = try JSONDecoder().decode(Log.self, from: Data(contentsOf: file))
@@ -33,7 +44,7 @@ import UserNotifications
     }
     prepare()
   }
-  private func save() {
+  private func save(sync: Bool = true) {
     #if DEBUG
       if isPretending { return }
     #endif
@@ -41,9 +52,83 @@ import UserNotifications
       try FileManager.default.createDirectory(
         at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
       try JSONEncoder().encode(log).write(to: file, options: .atomic)
+      if sync { Pair.shared.sendTraining(log) }
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
     }
+  }
+  private func receive(_ incoming: Log) {
+    #if DEBUG
+      guard !isPretending else { return }
+    #endif
+    let previous = log.active
+    log.merge(incoming)
+    let sameSet =
+      previous?.id == log.active?.id && previous?.at == log.active?.at
+      && previous?.current.done.map(\.key) == log.active?.current.done.map(\.key)
+    if !sameSet { prepare() }
+    if log.active == nil { hold = nil }
+    Bell.set(for: log.active?.restUntil)
+    save(sync: false)
+  }
+
+  func select(_ machine: Apparatus, linksOldSets: Bool? = nil) {
+    var spot = log.spot
+    var machine = machine
+    if let linksOldSets { machine.linksOldSets = linksOldSets }
+    machine.changed = .now
+    spot.machines = (spot.machines ?? []).filter { $0.id != machine.id } + [machine]
+    spot.selectedMachines = spot.selectedMachines ?? [:]
+    spot.selectedMachines?[machine.exercise] = machine.id
+    log.save(spot, at: .now)
+    if let index = log.active?.entries.firstIndex(where: { $0.lift.id == machine.exercise }),
+      let lift = log.active?.entries[index].lift,
+      let exercise = Library.shared.byID[lift.id]
+    {
+      let selected = spot.lift(exercise, lift.way)
+      log.active?.entries[index].lift = selected
+      log.active?.entries[index].start = log.start(selected, now: .now)
+      log.active?.changed = .now
+      prepare()
+    }
+    save()
+  }
+
+  func correct(
+    workout: UUID, entry: Int, set: Done, value: Double,
+    unit: WeightUnit, reps: Int, left: Int
+  ) -> Bool {
+    let oldTarget = log.active?.target
+    let untouched = oldTarget.map { abs(kg - $0.kg) < 0.000_001 && self.reps == $0.reps } ?? false
+    guard
+      log.correct(
+        workout: workout, entry: entry, set: set.key, version: set.version,
+        value: value, unit: unit, reps: reps, left: left, now: .now)
+    else {
+      problem = "The set changed or a number is invalid. Reopen the set and try again."
+      return false
+    }
+    if untouched, oldTarget != log.active?.target, let target = log.active?.target {
+      (kg, self.reps) = (target.kg, target.reps)
+    }
+    save()
+    return true
+  }
+
+  func resolve(workout: UUID, entry: Int, key: String, choice: String) {
+    log.resolve(workout: workout, entry: entry, key: key, choice: choice, now: .now)
+    save()
+  }
+  func acceptFinish(_ id: UUID) {
+    log.acceptFinish(id, now: .now)
+    save()
+  }
+  func syncTraining() {
+    #if DEBUG
+      guard !isPretending else { return }
+    #endif
+    problem = nil
+    Pair.shared.sendTraining(log)
   }
   private func prepare() {
     if hold != nil {
@@ -73,6 +158,17 @@ import UserNotifications
   func start() {
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
     log.active = next
+    prepare()
+    save()
+  }
+  func resume(_ id: UUID) {
+    guard log.active == nil, let pending = log.otherSessions?.first(where: { $0.id == id }) else {
+      problem =
+        "A session is already running or is no longer available. Finish it, then reopen All sessions."
+      return
+    }
+    log.otherSessions?.removeAll { $0.id == id }
+    log.active = pending
     prepare()
     save()
   }
@@ -463,7 +559,108 @@ extension Log {
   var hurting: [Pain] { pains.filter { $0.counts(at: .now) } }
 }
 
+struct EquipmentPage: View {
+  var lift: Lift
+  @Environment(\.dismiss) private var dismiss
+  private let store = Store.shared
+  var body: some View {
+    List {
+      Section(store.log.spot.name) {
+        ForEach((store.log.spot.machines ?? []).filter { $0.exercise == lift.id }) { machine in
+          Button {
+            store.select(machine)
+            dismiss()
+          } label: {
+            LabeledContent(machine.name, value: machine.unit.rawValue)
+          }
+          #if os(iOS)
+            .contextMenu {
+              NavigationLink("Edit equipment") { EquipmentForm(lift: lift, machine: machine) }
+            }
+          #endif
+        }
+        NavigationLink("Add equipment") { EquipmentForm(lift: lift) }
+      }
+    }.navigationTitle("Equipment")
+  }
+}
+
+private struct EquipmentForm: View {
+  var lift: Lift
+  var machine: Apparatus?
+  @Environment(\.dismiss) private var dismiss
+  @State private var name = ""
+  @State private var unit = WeightUnit.kg
+  @State private var from = 0.0
+  @State private var to = 0.0
+  @State private var step = 0.0
+  @State private var links = false
+  @State private var loaded = false
+  private let store = Store.shared
+  var body: some View {
+    Form {
+      TextField("Name", text: $name)
+      Picker("Unit", selection: $unit) {
+        ForEach(WeightUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+      }
+      Section("Numbers printed on the equipment") {
+        number("Lightest", value: $from)
+        number("Heaviest", value: $to)
+        number("Step", value: $step)
+      }
+      if lift.separatesMachines {
+        Section {
+          Toggle("Older unknown-equipment sets belong here", isOn: $links)
+        } footer: {
+          Text(
+            "Leave off to keep older sets separate. This can be changed without rewriting any set.")
+        }
+      }
+      Button("Use equipment") {
+        var selected =
+          machine
+          ?? Apparatus(
+            name: name, exercise: lift.id, unit: unit,
+            weights: Weights(from: from, to: to, step: step), changed: .now)
+        selected.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        selected.unit = unit
+        selected.weights = Weights(from: from, to: to, step: step)
+        store.select(selected, linksOldSets: links)
+        dismiss()
+      }.disabled(
+        name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+          || !from.isFinite || !to.isFinite || !step.isFinite || from < 0 || to < from || step <= 0)
+    }.navigationTitle(machine == nil ? "Add equipment" : "Edit equipment")
+      .onAppear {
+        guard !loaded else { return }
+        loaded = true
+        name = machine?.name ?? lift.name
+        unit = machine?.unit ?? lift.unit
+        from = machine?.weights.from ?? lift.unit.value(lift.lightest)
+        to = machine?.weights.to ?? lift.unit.value(lift.heaviest)
+        step = machine?.weights.step ?? lift.unit.value(lift.step)
+        links = machine?.linksOldSets ?? false
+      }
+  }
+  private func number(_ title: String, value: Binding<Double>) -> some View {
+    TextField(title, value: value, format: .number)
+      #if os(iOS)
+        .keyboardType(.decimalPad)
+      #endif
+  }
+}
+
 extension Target {
+  func why(for lift: Lift) -> (symbol: String, text: String, isUp: Bool)? {
+    guard var result = why else { return nil }
+    switch reason {
+    case .up(let kg): result.text = "+\(lift.weight(kg))"
+    case .down(let kg): result.text = "−\(lift.weight(kg))"
+    case .moreReps: result.text = "More reps"
+    default: break
+    }
+    return result
+  }
   /// Why it is this set, as a symbol and as few words as it takes.
   var why: (symbol: String, text: String, isUp: Bool)? {
     switch reason {
@@ -486,16 +683,23 @@ extension Lift {
   /// A set in as few words as it takes.
   func text(kg: Double, reps: Int) -> String {
     if way == .stretch { return "\(reps) s" }
-    return kg == 0 ? "\(reps) reps" : "\(kg.formatted()) kg × \(reps)"
+    return kg == 0 ? "\(reps) reps" : "\(weight(kg)) × \(reps)"
+  }
+  func weight(_ kg: Double) -> String {
+    "\(unit.value(kg).formatted(.number.precision(.fractionLength(0...2)))) \(unit.rawValue)"
   }
   /// What was done last time, all sets in one line. Nothing the first time.
   func last(_ log: Log) -> String? {
-    guard isHard, let sets = log.history(of: id).last(where: { $0.way == way })?.sets else {
+    guard isHard, let sets = log.history(for: self).last(where: { $0.way == way })?.sets else {
       return nil
     }
     return Self.text(sets)
   }
   static func text(_ sets: [Done]) -> String {
+    guard !sets.isEmpty else { return "No sets" }
+    if sets.contains(where: { ($0.unit ?? .kg) != .kg || $0.machine != nil }) {
+      return sets.map(\.text).joined(separator: ", ")
+    }
     let reps = sets.map(\.reps)
     let (low, high) = (sets.map(\.kg).min() ?? 0, sets.map(\.kg).max() ?? 0)
     let kg = high == 0 ? "" : " at \(high.formatted()) kg"
@@ -504,7 +708,19 @@ extension Lift {
     return reps.map(String.init).joined(separator: ", ") + (kg.isEmpty ? " reps" : kg)
   }
 }
+extension Done {
+  var text: String {
+    let unit = unit ?? .kg
+    let weight = (enteredWeight ?? unit.value(kg)).formatted(
+      .number.precision(.fractionLength(0...2)))
+    return "\(weight) \(unit.rawValue) × \(reps), \(left == 4 ? "4+" : "\(left)") left"
+  }
+}
 extension Gain {
+  func text(for lift: Lift) -> String {
+    if case .kg(let kg) = self { return "+\(lift.weight(kg))" }
+    return text
+  }
   var text: String {
     switch self {
     case .kg(let more): "+\(more.formatted()) kg"

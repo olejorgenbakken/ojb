@@ -9,14 +9,19 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     var start: Start
     var done: [Done] = []
     var replaced: String?
+    var removed: [Done]?
 
     var working: [Done] { done.filter { !$0.isWarmup } }
+    var currentWorking: [Done] {
+      working.filter { !lift.separatesMachines || $0.machine?.id == lift.machine?.id }
+    }
     var isDone: Bool { working.count >= sets }
   }
   struct Start: Codable, Hashable, Sendable {
     var kg: Double, reps: Int, isFirst: Bool, warmups: Int, gain: Double
     /// The weight was worked out from the same exercise done in another way.
     var isNewWay: Bool?
+    var tooHeavy: Bool?
   }
   var id = UUID()
   var name: String, plan: Int, began: Date, changed: Date
@@ -27,6 +32,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   var at = 0
   var restUntil: Date?
   var restFrom: Date?
+  var finishConflict: Bool?
+  var acceptedFinish: [String]?
 
   var isOver: Bool { entries.allSatisfy(\.isDone) }
   var current: Entry { entries[at] }
@@ -45,10 +52,11 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
             ? .fast
             : entry.start.isNewWay == true
               ? .newWay : entry.start.gain > 0 ? .up(entry.start.gain) : .same)
-    guard let last = entry.working.last else {
+    guard let last = entry.currentWorking.last else {
       let warmups = Coach.warmup(lift, to: entry.start.kg)
-      let done = entry.done.count + warmups.count - entry.start.warmups
-      return entry.start.warmups > entry.done.count && warmups.indices.contains(done)
+      let count = entry.done.count { !lift.separatesMachines || $0.machine?.id == lift.machine?.id }
+      let done = count + warmups.count - entry.start.warmups
+      return entry.start.warmups > count && warmups.indices.contains(done)
         ? warmups[done] : first
     }
     if isEasy, lift.isHard { return Target(kg: last.kg, reps: lift.reps.lowerBound, reason: .easy) }
@@ -57,8 +65,13 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
 
   mutating func log(kg: Double, reps: Int, left: Int, felt: Felt? = nil, at now: Date) {
     let warming = target.reason == .warmup
-    entries[at].done.append(
-      Done(kg: kg, reps: reps, left: left, at: now, isWarmup: warming, felt: felt))
+    var set = Done(kg: kg, reps: reps, left: left, at: now, isWarmup: warming, felt: felt)
+    set.id = UUID()
+    set.revision = UUID()
+    set.machine = current.lift.machine
+    set.unit = current.lift.unit
+    set.enteredWeight = current.lift.unit.value(kg)
+    entries[at].done.append(set)
     changed = now
     let lift = current.lift
     // The other in the pair is ready while this one rests.
@@ -103,7 +116,11 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       let last = entries.indices.filter({ !entries[$0].done.isEmpty })
         .max(by: { entries[$0].done.last!.at < entries[$1].done.last!.at })
     else { return }
-    entries[last].done.removeLast()
+    var removed = entries[last].done.removeLast()
+    removed.ancestors = Array(Set((removed.ancestors ?? []) + [removed.version]))
+    removed.revision = UUID()
+    removed.isRemoved = true
+    entries[last].removed = (entries[last].removed ?? []) + [removed]
     at = last
     skipRest(at: now)
   }
@@ -151,10 +168,11 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   func gains(after log: Log) -> [(lift: Lift, gain: Gain)] {
     guard !isEasy else { return [] }
     return entries.filter(\.lift.isHard).compactMap { entry in
-      let last = log.history(of: entry.lift.id).last {
+      let last = log.history(for: entry.lift, includeConflicts: false).last {
         $0.date < began && !$0.isEasy && $0.way == entry.lift.way
       }
-      return last.flatMap { Gain(from: $0.sets, to: entry.working) }.map { (entry.lift, $0) }
+      let sets = entry.currentWorking.filter { $0.alternatives == nil }
+      return last.flatMap { Gain(from: $0.sets, to: sets) }.map { (entry.lift, $0) }
     }
   }
 
@@ -169,6 +187,52 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
         + 60
     }
   }
+
+  mutating func merge(_ other: Workout) {
+    precondition(id == other.id)
+    let mine = self
+    if other.changed > changed { self = other }
+    for incoming in (other.changed > mine.changed ? mine : other).entries {
+      if ended != nil, incoming.done.isEmpty, (incoming.removed ?? []).isEmpty { continue }
+      guard
+        let index = entries.firstIndex(where: {
+          $0.lift.id == incoming.lift.id && $0.lift.way == incoming.lift.way
+            && $0.replaced == incoming.replaced
+        })
+      else {
+        if !incoming.done.isEmpty || !(incoming.removed ?? []).isEmpty { entries.append(incoming) }
+        continue
+      }
+      let all =
+        entries[index].done + (entries[index].removed ?? [])
+        + incoming.done + (incoming.removed ?? [])
+      var sets: [String: Done] = [:]
+      for set in all {
+        sets[set.key] = sets[set.key].map { $0.merged(with: set) } ?? set
+      }
+      entries[index].done = sets.values.filter { $0.isRemoved != true || $0.alternatives != nil }
+        .sorted { $0.at == $1.at ? $0.key < $1.key : $0.at < $1.at }
+      let removed = sets.values.filter { $0.isRemoved == true && $0.alternatives == nil }
+        .sorted { $0.key < $1.key }
+      entries[index].removed = removed.isEmpty ? nil : removed
+    }
+    if (mine.ended == nil) != (other.ended == nil) {
+      let finished = mine.ended == nil ? other : mine
+      let live = mine.ended == nil ? mine : other
+      let keys = Set(finished.entries.flatMap(\.done).map(\.key))
+      let accepted = Set((mine.acceptedFinish ?? []) + (other.acceptedFinish ?? []))
+      if live.entries.flatMap(\.done).contains(where: {
+        !keys.contains($0.key) && !accepted.contains($0.key)
+      }) {
+        finishConflict = true
+      }
+    }
+    ended = mine.ended ?? other.ended
+    let accepted = Array(Set((mine.acceptedFinish ?? []) + (other.acceptedFinish ?? []))).sorted()
+    acceptedFinish = accepted.isEmpty ? nil : accepted
+    changed = max(mine.changed, other.changed)
+    if !entries.indices.contains(at) { at = 0 }
+  }
 }
 
 /// More than last time, by the one thing that says it best: weight, then sets, then repetitions.
@@ -179,14 +243,17 @@ nonisolated enum Gain: Equatable, Sendable {
 
   /// Sets and repetitions are only compared at the heaviest weight, when it is the same.
   init?(from last: [Done], to now: [Done]) {
-    guard let before = last.map(\.kg).max(), let top = now.map(\.kg).max(), top >= before else {
+    guard let before = last.map(\.kg).max(), let top = now.map(\.kg).max(), top >= before - 0.05
+    else {
       return nil
     }
-    guard top == before else {
+    guard abs(top - before) <= 0.05 else {
       self = .kg(top - before)
       return
     }
-    let (old, new) = (last.filter { $0.kg == top }, now.filter { $0.kg == top })
+    let (old, new) = (
+      last.filter { abs($0.kg - top) <= 0.05 }, now.filter { abs($0.kg - top) <= 0.05 }
+    )
     let reps = new.reduce(0) { $0 + $1.reps } - old.reduce(0) { $0 + $1.reps }
     guard reps > 0 else { return nil }
     self = new.count > old.count ? .sets(new.count - old.count) : .reps(reps)

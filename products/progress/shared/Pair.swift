@@ -7,6 +7,118 @@ import WatchConnectivity
   static let shared = Pair()
   private var sending: [String: Data] = [:]
   private var hearing: [String: (Data) -> Void] = [:]
+  private var trainingReceiver: ((Log) -> Void)?
+  private var receivedTraining: [Log] = []
+  private var trainingInFlight: URL?
+  private(set) var trainingError: String?
+  var onTrainingError: ((String) -> Void)? {
+    didSet {
+      if let trainingError { onTrainingError?(trainingError) }
+    }
+  }
+
+  private let trainingKind = "training-log"
+  private let trainingKey = "kind"
+
+  private var trainingDirectory: URL {
+    get throws {
+      try FileManager.default.url(
+        for: .applicationSupportDirectory, in: .userDomainMask,
+        appropriateFor: nil, create: true
+      ).appendingPathComponent("TrainingTransfer", isDirectory: true)
+    }
+  }
+
+  func sendTraining(_ log: Log) {
+    do {
+      let data = try JSONEncoder().encode(log)
+      let directory = try trainingDirectory
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      try data.write(to: directory.appendingPathComponent("pending.json"), options: .atomic)
+      retryTraining()
+    } catch {
+      reportTrainingError("Training snapshot write failed: \(error)")
+    }
+  }
+
+  func hearTraining(_ receive: @escaping (Log) -> Void) {
+    trainingReceiver = receive
+    let waiting = receivedTraining
+    receivedTraining.removeAll()
+    for log in waiting { receive(log) }
+  }
+
+  /// Retries the latest snapshot after activation or a transfer failure.
+  func retryTraining() {
+    guard WCSession.isSupported() else {
+      reportTrainingError("Training transfer failed: WatchConnectivity is unsupported")
+      return
+    }
+    let session = WCSession.default
+    guard session.activationState == .activated else { return }
+    guard trainingInFlight == nil else { return }
+    if let transfer = session.outstandingFileTransfers.first(where: {
+      $0.file.metadata?[trainingKey] as? String == trainingKind
+    }) {
+      trainingInFlight = transfer.file.fileURL
+      return
+    }
+    do {
+      let directory = try trainingDirectory
+      let pending = directory.appendingPathComponent("pending.json")
+      let data: Data
+      do {
+        data = try Data(contentsOf: pending)
+      } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+        return
+      }
+      let file = directory.appendingPathComponent("\(UUID().uuidString).json")
+      try data.write(to: file, options: .atomic)
+      trainingInFlight = file
+      session.transferFile(file, metadata: [trainingKey: trainingKind])
+    } catch {
+      reportTrainingError("Training transfer preparation failed: \(error)")
+    }
+  }
+
+  private func reportTrainingError(_ message: String) {
+    trainingError = message
+    onTrainingError?(message)
+  }
+
+  private func takeTraining(_ data: Data) {
+    do {
+      let log = try JSONDecoder().decode(Log.self, from: data)
+      if let trainingReceiver { trainingReceiver(log) } else { receivedTraining.append(log) }
+    } catch {
+      reportTrainingError("Training snapshot decode failed: \(error)")
+    }
+  }
+
+  private func finishTraining(_ file: URL, error: String?) {
+    if trainingInFlight == file { trainingInFlight = nil }
+    do {
+      let directory = try trainingDirectory
+      guard file.deletingLastPathComponent().standardizedFileURL == directory.standardizedFileURL,
+        file.lastPathComponent != "pending.json"
+      else {
+        reportTrainingError("Training transfer completion failed: unexpected file \(file.path)")
+        return
+      }
+      if let error {
+        reportTrainingError("Training transfer failed: \(error)")
+      } else {
+        let pending = directory.appendingPathComponent("pending.json")
+        if try Data(contentsOf: pending) == Data(contentsOf: file) {
+          try FileManager.default.removeItem(at: pending)
+        }
+      }
+      try FileManager.default.removeItem(at: file)
+      if error == nil { retryTraining() }
+    } catch {
+      reportTrainingError("Training transfer completion failed: \(error)")
+    }
+  }
 
   /// Called once, after `hear`.
   func open() {
@@ -45,9 +157,14 @@ extension Pair: WCSessionDelegate {
     error: (any Error)?
   ) {
     let values = session.receivedApplicationContext.compactMapValues { $0 as? Data }
+    let activationError = error.map { String(describing: $0) }
     Task { @MainActor in
+      if let activationError {
+        reportTrainingError("WatchConnectivity activation failed: \(activationError)")
+      }
       take(values)
       flush()
+      retryTraining()
     }
   }
   nonisolated func session(
@@ -56,9 +173,30 @@ extension Pair: WCSessionDelegate {
     let values = context.compactMapValues { $0 as? Data }
     Task { @MainActor in take(values) }
   }
+  nonisolated func session(_ session: WCSession, didReceive file: WCSessionFile) {
+    guard file.metadata?["kind"] as? String == "training-log" else { return }
+    do {
+      let data = try Data(contentsOf: file.fileURL)
+      Task { @MainActor in takeTraining(data) }
+    } catch {
+      let message = "Training snapshot read failed: \(error)"
+      Task { @MainActor in reportTrainingError(message) }
+    }
+  }
+  nonisolated func session(
+    _ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: (any Error)?
+  ) {
+    guard fileTransfer.file.metadata?["kind"] as? String == "training-log" else { return }
+    let file = fileTransfer.file.fileURL
+    let message = error.map { String(describing: $0) }
+    Task { @MainActor in finishTraining(file, error: message) }
+  }
   #if os(iOS)
     nonisolated func sessionWatchStateDidChange(_ session: WCSession) {
-      Task { @MainActor in flush() }
+      Task { @MainActor in
+        flush()
+        retryTraining()
+      }
     }
     nonisolated func sessionDidBecomeInactive(_ session: WCSession) {}
     /// Another watch is worn now.
