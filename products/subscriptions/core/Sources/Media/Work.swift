@@ -23,7 +23,7 @@ public struct Work: Codable, Hashable, Identifiable, Sendable {
   public var year: Int?
   /// Only for an episode.
   public var episode: Episode?
-  /// What it is called at each service, such as `tt0110912` at IMDb.
+  /// What it is called at each service, such as `tt0000001` at IMDb.
   public var numbers: [Service: String]
 
   public init(
