@@ -105,7 +105,7 @@ extension Patterns {
         l.kilos = 10
       default:
         (l.top, l.low) = (hanging, hanging)
-        (l.low.upper.x, l.low.fore) = (0.3, V3(0.14, -1, 0.26))
+        (l.low.upper.x, l.low.fore) = (0.28, V3(0.17, -1, 0.16))
       }
     }
     if how == "one" { l.kit = tool == "kettlebells" ? .kettlebell : .dumbbell }
