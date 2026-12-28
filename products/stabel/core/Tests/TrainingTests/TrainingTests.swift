@@ -757,8 +757,30 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(Set(kept).count == kept.count)
   }
   @Test func aQuestionGoesAwayWhenItGoesUpAgain() {
-    #expect(
-      trained(Array(repeating: 80, count: 17) + [90, 95, 100], says: .waiting).changes.isEmpty)
+    let log = trained(Array(repeating: 80, count: 17) + [90, 95, 100], says: .waiting)
+    #expect(log.changes.map(\.isGone) == [true] && log.pending.isEmpty)
+  }
+  @Test func aQuestionThatWentAwayStillCountsForWhenToAskAgain() throws {
+    // It turns up a little, and then falls again within the month.
+    var log = trained(Array(repeating: 80, count: 17) + [81, 78, 78], says: .waiting)
+    let first = try #require(log.changes.first)
+    #expect(first.answer == .no && first.isGone == true)
+    let swaps = log.changes.filter { if case .swap = $0.kind { true } else { false } }
+    #expect(swaps == [first], "It stands still again within the month")
+    // The other device had an answer to it, and that is kept both ways.
+    var other = log
+    (other.changes[0].answer, other.changes[0].isGone) = (.yes, nil)
+    var here = log
+    here.merge(other)
+    #expect(here.changes[0].answer == .yes && here.changes[0].isGone == nil)
+    here.merge(log)
+    #expect(here.changes[0].answer == .yes)
+    // One that still waits there does not come back.
+    (other.changes[0].answer, other.changes[0].isGone) = (.waiting, nil)
+    log.merge(other)
+    #expect(log.changes[0].answer == .no && log.changes[0].isGone == true)
+    other.merge(log)
+    #expect(other.changes[0].isGone == true)
   }
   @Test func nothingChangesWhileItGoesUp() {
     #expect(trained((0..<20).map { 70 + 2.5 * Double($0) }).changes.isEmpty)
