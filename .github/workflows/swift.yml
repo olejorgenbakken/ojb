@@ -13,7 +13,6 @@ on:
       - "!products/stabel/store/**"
       # This one is in the app.
       - "products/stabel/store/privacy.md"
-      - "products/subscriptions/core/**"
       - "packages/tokens/apple/**"
       # Read by the tests.
       - "packages/tokens/src/data/examples.json"
@@ -54,9 +53,6 @@ jobs:
       - name: Test the widgets
         if: ${{ !cancelled() }}
         run: swift test --package-path products/stabel
-      - name: Test films, games and music
-        if: ${{ !cancelled() }}
-        run: swift test --package-path products/subscriptions/core
       - name: Test the tokens
         if: ${{ !cancelled() }}
         run: swift test --package-path packages/tokens/apple

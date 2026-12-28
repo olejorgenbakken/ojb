@@ -160,9 +160,11 @@ pnpm install
 pnpm hooks:install   # points core.hooksPath at .githooks/
 ```
 
+**Every session runs both when it starts** (the repo owner, 2026-12-28). Without them nothing is
+checked before a push, and what is pushed is public.
+
 Claude Code's own hook needs `.claude/settings.json`; see `README.md` for the
-contents. Both of these touch files Claude cannot write, so they are run by
-hand.
+contents. Claude cannot write that file, so it is made by hand.
 
 ## Working together in git
 
