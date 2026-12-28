@@ -818,6 +818,7 @@ struct MuscleFacts: View {
         "\(near.isFromRepsDone ? "Strength from reps done" : "Estimated best") for \(lift.name)"
       )
       .chartXSelection(value: $at)
+      .chartXScale(range: .plotDimension(startPadding: 8, endPadding: 8))
       .chartXAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {
           AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
