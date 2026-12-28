@@ -111,6 +111,8 @@ struct GoalPage: View {
               }
             }
           }
+        } footer: {
+          Text(Study.basis).foregroundStyle(.secondary)
         }
       }
       .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
@@ -438,6 +440,8 @@ struct StudyRow: View {
 
 /// A study the plans or the swaps are built on, and what it found.
 struct Study: Identifiable {
+  /// Said wherever a plan is made. Nobody who teaches lifting has checked it, so it never says so.
+  static let basis = "The plan is built on mathematical models and research."
   var name: String, what: String, link: URL
   var id: String { what }
   init(_ name: String, _ doi: String, _ what: String) {

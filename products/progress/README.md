@@ -65,8 +65,6 @@ As of 28 December 2026. Remove a line when it is done.
   known to be free.
 - **EU:** give the answer about being a trader in App Store Connect. It is yes, so an address, a
   telephone number and an e-mail have to be entered, and are shown on the product page.
-- **Movements:** find someone who teaches lifting to check them, or decide how the app says that
-  nobody has.
 - **Quick logging on the watch:** decide if water and one favourite food must be in the first
   release. Neither is built, and the food log has to be fixed first.
 - **Today card:** decide if it can do without the exercise names, the warning about little rest, the

@@ -428,6 +428,12 @@ The rest was chosen while he was away, so it is provisional:
   Five buttons were 28 pt wide on 40 mm, which is Apple's least.
 - End shows the summary first when a set is logged, as on the phone.
 
+## What a plan rests on
+
+The owner decided that the pages where a plan is made say that it is built on mathematical models
+and research, at the very bottom of the page. No page may suggest that a professional has checked
+the plan or the movements. The wording is not his own.
+
 ## Outside the app
 
 The owner chose these for Siri, widgets and the Lock Screen:
