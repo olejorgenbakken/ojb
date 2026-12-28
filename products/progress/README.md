@@ -51,8 +51,6 @@ As of 28 December 2026. Remove a line when it is done.
 - **Food log:** `shared/Kitchen.swift` sets `food.json` aside and starts empty when the file cannot
   be opened yet, such as after a restart. `care.json` then counts as unanswered. Treat both as
   `LogFiles` treats the training log.
-- **Live Activity, rest:** it counts as out of date after 120 seconds (`phone/Surfaces.swift`), but
-  heavy lifts rest 180. Set `staleDate` after the rest ends.
 - **Live Activity, margins:** `widgets/WorkoutLive.swift` sets none on the Lock Screen. Apple advises
   14 points. See it on screen first.
 - **Website:** publish it again when `store/privacy.md` is final. `stabel.app/privacy` shows an older
@@ -62,16 +60,13 @@ As of 28 December 2026. Remove a line when it is done.
 
 ### Only the owner can do
 
-- **Apple:** join the Developer Program, planned from 15 January, then follow `store/testflight.md`.
-  The first signed build comes after that, and only then is the name Stabel known to be free.
-- **EU:** answer whether you are a trader.
-- **Email:** send one from another address to `help@stabel.app` and see that it arrives.
-- **Movements:** find someone who teaches lifting to check them, or decide how the app says that
-  nobody has.
+- **Apple:** the membership is bought. Add the three secrets when Apple has confirmed it, then follow
+  `store/testflight.md`. The first signed build comes after that, and only then is the name Stabel
+  known to be free.
+- **EU:** give the answer about being a trader in App Store Connect. It is yes, so an address, a
+  telephone number and an e-mail have to be entered, and are shown on the product page.
 - **Quick logging on the watch:** decide if water and one favourite food must be in the first
   release. Neither is built, and the food log has to be fixed first.
-- **iPhone press:** decide what it does when the watch cannot be reached and has not said that it is
-  training. Now it logs nothing and explains why.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/progress.md`.
@@ -100,8 +95,7 @@ As of 28 December 2026. Remove a line when it is done.
 - Norwegian food names in package results, and two foods with "added," in the name that do not find
   themselves.
 - "Matvaretabellen" is split over two lines at the largest text.
-- The Today card at text sizes between normal and the accessibility sizes, and its More menu, have
-  not been seen.
+- The More menu of the Today card has not been seen.
 - Contrast on the watch has not been measured.
 - Widgets can be out of date when the watch logs while the iPhone is locked, until the app next runs.
 - 15 small faults in how limbs meet in the 3D movements. The worst is `stretch hamstring`, about 6 cm.

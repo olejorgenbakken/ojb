@@ -266,6 +266,8 @@ private struct FirstSession: View {
               }
             }.accessibilityElement(children: .combine)
           }
+        } footer: {
+          Text(Study.basis).foregroundStyle(.secondary)
         }.listRowSeparator(.hidden)
       }
     }.listSectionSpacing(22)
