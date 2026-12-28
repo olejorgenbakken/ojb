@@ -62,18 +62,17 @@ As of 28 December 2026. Remove a line when it is done.
 
 ### Only the owner can do
 
-- **Apple:** join the Developer Program, planned from 15 January, then follow `store/testflight.md`.
-  The first signed build comes after that, and only then is the name Stabel known to be free.
-- **EU:** answer whether you are a trader.
-- **Email:** send one from another address to `help@stabel.app` and see that it arrives.
+- **Apple:** the membership is bought. Add the three secrets when Apple has confirmed it, then follow
+  `store/testflight.md`. The first signed build comes after that, and only then is the name Stabel
+  known to be free.
+- **EU:** give the answer about being a trader in App Store Connect. It is yes, so an address, a
+  telephone number and an e-mail have to be entered, and are shown on the product page.
 - **Movements:** find someone who teaches lifting to check them, or decide how the app says that
   nobody has.
 - **Quick logging on the watch:** decide if water and one favourite food must be in the first
   release. Neither is built, and the food log has to be fixed first.
 - **Today card:** decide if it can do without the exercise names, the warning about little rest, the
   increase in weight and "finds weights".
-- **iPhone press:** decide what it does when the watch cannot be reached and has not said that it is
-  training. Now it logs nothing and explains why.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/progress.md`.
