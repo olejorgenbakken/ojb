@@ -128,8 +128,8 @@ mode instead of flipping these two means the derivation is wrong.
   fill: currentColor;
 }
 
-/* Works wherever the text stands on the page. A control with a fill and
-   inverted text sets outline-color: var(--fg). 2px is WCAG 2.4.13. */
+/* Works wherever the text stands on the page. A control with a fill
+   sets outline-color: var(--fg). 2px is WCAG 2.4.13. */
 :focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
