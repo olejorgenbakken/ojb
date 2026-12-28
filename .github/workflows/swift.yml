@@ -1,0 +1,13 @@
+# Trial: is the Swift on the runner new enough?
+name: Swift trial
+on:
+  push:
+    branches: [claude/swift-tests]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: swift --version; time docker pull -q swift:6.4; docker image inspect swift:6.4 --format '{{index .RepoDigests 0}}'; df -h / | tail -1
