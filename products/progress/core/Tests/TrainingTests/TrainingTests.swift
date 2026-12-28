@@ -60,6 +60,65 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   }
 }
 
+@Suite struct UnknownLeft {
+  private let low = bench.reps.lowerBound
+  private let high = bench.reps.upperBound
+  private func times(_ reps: [Int], left: [Int?], daysAgo: [Double]) -> [Exposure] {
+    zip(zip(reps, left), daysAgo).map {
+      let date = now - $1 * day
+      return Exposure(date: date, sets: [Done(kg: 80, reps: $0.0, left: $0.1, at: date)])
+    }
+  }
+  private func start(_ reps: [Int], _ left: Int? = nil) -> Target {
+    let date = now - 5 * day
+    var sets = reps.map { Done(kg: 80, reps: $0, left: 2, at: date) }
+    sets[0].left = left
+    return Coach.start(bench, [Exposure(date: date, sets: sets)], now: now)
+  }
+  @Test func theNextSetOnlyChangesWellOutsideTheRange() {
+    let next = { (reps: Int) in
+      Coach.next(bench, after: Done(kg: 80, reps: reps, left: nil, at: now), isFirst: true)
+    }
+    #expect(next(high + 2).kg == 80 + bench.step)
+    for reps in (low - 1)...(high + 1) {
+      #expect(next(reps) == Target(kg: 80, reps: min(max(reps, low), high), reason: .same))
+    }
+    #expect(next(low - 2).kg < 80 && next(low - 2).reps == low)
+  }
+  @Test func theNextTimeFollowsTheRepetitionsDone() {
+    #expect(start([high, high]).kg == 80 + bench.step)
+    #expect(start([high, high - 1]) == Target(kg: 80, reps: high, reason: .moreReps))
+    #expect(start([low, low - 1]) == Target(kg: 80, reps: low, reason: .same))
+    #expect(start([low - 1, low - 1]).kg < 80)
+  }
+  @Test func aLargeStepWaitsForMoreRepetitions() {
+    let date = now - 5 * day
+    let light = Done(kg: raise.lightest, reps: raise.reps.upperBound, left: nil, at: date)
+    let start = Coach.start(raise, [Exposure(date: date, sets: [light])], now: now)
+    #expect(start.kg == light.kg && start.reps == light.reps + 1)
+  }
+  @Test func noAnswerDoesNotLookLikeLessStrength() {
+    let tired = times([8, 8, 8], left: [3, 3, nil], daysAgo: [10, 6, 2])
+    #expect(!Coach.needsEasyWeek(Array(repeating: tired, count: 4), now: now))
+    let weaker = times([10, 10, 8], left: [3, 3, nil], daysAgo: [10, 6, 2])
+    #expect(Coach.needsEasyWeek(Array(repeating: weaker, count: 4), now: now))
+    #expect(tired.comparable.gain == 0)
+    let days: [Double] = [30, 22, 15, 3]
+    #expect(!Coach.standsStill(times([8, 9, 10, 11], left: [4, nil, nil, nil], daysAgo: days)))
+    #expect(Coach.standsStill(times([8, 8, 8, 8], left: [nil, 3, 3, 3], daysAgo: days)))
+  }
+  @Test func itIsKeptInTheFileAndAnOlderVersionStillReadsIt() throws {
+    struct Older: Decodable { var left: Int }
+    let set = Done(kg: 80, reps: 8, left: nil, at: now)
+    let data = try JSONEncoder().encode(set)
+    #expect(try JSONDecoder().decode(Older.self, from: data).left == 0)
+    #expect(try JSONDecoder().decode(Done.self, from: data) == set)
+    let old = Data(#"{"kg":80,"reps":8,"left":0,"at":0,"isWarmup":false}"#.utf8)
+    #expect(try JSONDecoder().decode(Done.self, from: old).left == 0)
+    #expect(set.version != Done(kg: 80, reps: 8, left: 0, at: now).version)
+  }
+}
+
 @Suite struct LoggingEditsAndSync {
   private func workout(_ set: Done) -> Workout {
     Workout(
@@ -99,6 +158,28 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let once = phone
     phone.merge(watch)
     #expect(phone == once)
+  }
+  @Test func anUnknownNumberLeftSurvivesCorrectionAndConflict() throws {
+    var log = Log(workouts: [workout(set)])
+    log.workouts[0].ended = now + 120
+    let id = log.workouts[0].id
+    var watch = log.workouts[0]
+    let before = log.workouts[0].current.done[0]
+    let corrected = log.correct(
+      workout: id, entry: 0, set: before.key, version: before.version,
+      value: 80, unit: .kg, reps: 8, left: nil, now: now + 121)
+    #expect(corrected)
+    let unknown = log.workouts[0].current.done[0]
+    #expect(unknown.left == nil && unknown.merged(with: before) == unknown)
+    var other = before
+    other.revise(kg: 80, reps: 8, left: 0, value: 80, unit: .kg)
+    watch.entries[0].done = [other]
+    log.workouts[0].merge(watch)
+    #expect(log.workouts[0].current.done[0].alternatives?.count == 2)
+    let resolved = log.resolve(
+      workout: id, entry: 0, key: before.key, choice: unknown.version, now: now + 122)
+    #expect(resolved)
+    #expect(log.workouts[0].current.done[0].left == nil)
   }
   @Test func conflictsUseOneConservativeSetUntilResolved() {
     let original = set

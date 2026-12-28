@@ -219,7 +219,7 @@ private struct SetPage: View {
             Text(set.weightText)
           }
           Text(entry.lift.way == .stretch ? "\(set.reps) s" : "\(set.reps) reps")
-          Text(entry.lift.isHard ? set.left > 3 ? "4+ left" : "\(set.left) left" : "")
+          Text(entry.lift.isHard ? set.leftText : "")
             .foregroundStyle(.primary.opacity(0.8)).frame(maxWidth: .infinity, alignment: .trailing)
         }
       }

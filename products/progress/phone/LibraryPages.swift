@@ -235,7 +235,7 @@ struct ExercisePage: View {
             ForEach(Array(last.sets.enumerated()), id: \.offset) { _, set in
               LabeledContent(
                 Lift(exercise, last.way).text(kg: set.kg, reps: set.reps),
-                value: Lift(exercise, last.way).isHard ? "\(set.left) left" : ""
+                value: Lift(exercise, last.way).isHard ? set.leftText : ""
               )
               .monospacedDigit()
             }

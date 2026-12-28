@@ -105,7 +105,7 @@ import UserNotifications
 
   func correct(
     workout: UUID, entry: Int, set: Done, value: Double,
-    unit: WeightUnit, reps: Int, left: Int
+    unit: WeightUnit, reps: Int, left: Int?
   ) -> Bool {
     let oldTarget = log.active?.target
     let untouched = oldTarget.map { abs(kg - $0.kg) < 0.000_001 && self.reps == $0.reps } ?? false
@@ -205,7 +205,7 @@ import UserNotifications
     prepare()
     save()
   }
-  func done(left: Int) {
+  func done(left: Int?) {
     change { $0.log(kg: kg, reps: reps, left: left, felt: felt, at: .now) }
     felt = nil
     Bell.set(for: log.active?.restUntil)
@@ -770,7 +770,9 @@ extension Done {
       .number.precision(.fractionLength(0...2)))
     return "\(weight) \(unit.rawValue)"
   }
-  var text: String { "\(weightText) × \(reps), \(left == 4 ? "4+" : "\(left)") left" }
+  /// Empty when it was not answered.
+  var leftText: String { left.map { $0 > 3 ? "4+ left" : "\($0) left" } ?? "" }
+  var text: String { "\(weightText) × \(reps)" + (left == nil ? "" : ", \(leftText)") }
 }
 extension Gain {
   func text(for lift: Lift) -> String {

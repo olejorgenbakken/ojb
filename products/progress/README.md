@@ -276,6 +276,12 @@ Nothing is guessed by a language model. All of it is in `core/`, and the numbers
 are chosen by us from common practice, not measured on anyone:
 
 - The weight goes up when every set reaches the top of its range with reps left
+- When it is not recorded how many repetitions were left, it stays unknown and is never guessed,
+  also not from how fast they were. Then only the repetitions done count: the weight goes up a
+  step when every set reaches the top of the range, down a step when all are under it, and
+  otherwise the next time is one repetition more. During a session it only changes when a set is
+  two or more outside the range. The change over time is then measured by repetitions done for
+  every session compared, so that a missing answer does not look like less strength
 - Without a weight the repetitions go up instead, and strength is followed in repetitions. With
   a weight added, the body counts as 70 kg for everyone, so losing weight does not look like
   losing strength
