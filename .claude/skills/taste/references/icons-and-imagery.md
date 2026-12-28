@@ -35,10 +35,6 @@ why each is tightly fenced.
   icon button has a `title`, because nothing else explains it to a pointer.
 - **A picture of a thing is in full colour**, on every platform. It is there so
   the thing is recognised, and a cover without its colours is a worse cover.
-- **In the network of Backrow, only the chosen node and its connection are in
-  colour and in focus.** Stated. All the rest is in black and white and blurred,
-  covers too, and has no names. With Increase Contrast or Reduce Transparency it
-  has an outline and no blur.
 - **Greyscale at rest and colour on hover is for editorial pages only**, where a
   picture sets a mood. No product here has one yet, so it is not in `base.css`.
 - **Lists are rows with a small picture. Home and the page of a section are made
