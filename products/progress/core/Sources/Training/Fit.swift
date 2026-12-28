@@ -7,8 +7,8 @@ nonisolated struct Fitting: Identifiable, Sendable {
     var id: String, from: Int, to: Int
   }
   var id: Int
-  /// What the session was called, and what it will be.
-  var was: String, name: String
+  /// What the session was called, and what it will be. Nothing when there was or will be none.
+  var was: String?, name: String?
   var from: Int, to: Int, parts: [Part]
 }
 
@@ -330,7 +330,11 @@ nonisolated extension Log {
     var next = self
     next.follow(aim, at: now)
     let (old, new) = (settled(self.aim), next.settled(next.aim))
-    return old.plans.indices.compactMap { plan in
+    let all = 0..<max(old.plans.count, new.plans.count)
+    func minutes(_ log: Log, _ plan: Int) -> Int {
+      plan < log.plans.count ? log.session(plan, in: library, now: now).minutes : 0
+    }
+    return all.compactMap { plan in
       let (was, will) = (old.parts(of: plan), new.parts(of: plan))
       let parts =
         will.compactMap { part -> Fitting.Part? in
@@ -342,9 +346,9 @@ nonisolated extension Log {
         }
       guard !parts.isEmpty else { return nil }
       return Fitting(
-        id: plan, was: old.plans[plan].name, name: new.plans[plan].name,
-        from: old.session(plan, in: library, now: now).minutes,
-        to: new.session(plan, in: library, now: now).minutes, parts: parts)
+        id: plan, was: plan < old.plans.count ? old.plans[plan].name : nil,
+        name: plan < new.plans.count ? new.plans[plan].name : nil,
+        from: minutes(old, plan), to: minutes(new, plan), parts: parts)
     }
   }
   /// The log with a goal, and without what passes: pain and an easy week make any plan look small.

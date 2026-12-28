@@ -283,6 +283,15 @@ struct SessionPage: View {
             .disabled(store.active?.isOver ?? true)
           Control("Pain", "bandage.fill", .danger) { pain = true }
         }
+        if let workout = store.active, !workout.isOver, !workout.current.lift.isPlain {
+          GridRow {
+            NavigationLink {
+              EquipmentPage(lift: workout.current.lift)
+            } label: {
+              Label("Equipment", systemImage: "dumbbell.fill")
+            }.gridCellColumns(2)
+          }
+        }
       }.tag(-1)
       Group {
         if let workout = store.active {
@@ -303,6 +312,9 @@ struct SessionPage: View {
       }
     }
     .tabViewStyle(.page).navigationBarBackButtonHidden()
+    .onChange(of: store.active?.id) { old, new in
+      if old != nil, new == nil { end() }
+    }
     .sheet(isPresented: $swapping) {
       SwapList { page = 0 }
     }
@@ -386,7 +398,9 @@ struct SwapList: View {
                 VStack(alignment: .leading) {
                   let kg = store.opening(match.exercise)
                   Text(match.exercise.name)
-                  if kg > 0 { Text("\(kg.formatted()) kg").foregroundStyle(.secondary) }
+                  if kg > 0 {
+                    Text(store.log.spot.lift(match.exercise).weight(kg)).foregroundStyle(.secondary)
+                  }
                 }
               }
               if let why = match.why.first {
@@ -509,6 +523,10 @@ struct SetPage: View {
       } else {
         let isAsked = !isWarmup && entry.lift.way != .fast
         VStack(spacing: 6) {
+          if entry.start.tooHeavy == true {
+            Text("Lightest exceeds estimate. Choose other equipment.")
+              .font(.footnote).foregroundStyle(.red)
+          }
           HStack(spacing: 6) {
             if !entry.lift.isPlain { kg(entry.lift) }
             reps
@@ -537,7 +555,7 @@ struct SetPage: View {
         ? "Warm-up"
         : "\(entry.lift.way == .fast ? "Fast" : entry.lift.group) \(entry.working.count + 1)/\(entry.sets)"
     )
-    .onAppear { field = entry.lift.isPlain ? "reps" : "kg" }
+    .onAppear { field = entry.lift.isPlain ? "reps" : entry.lift.unit.rawValue }
   }
   private var stretch: some View {
     VStack(spacing: 6) {
@@ -559,13 +577,15 @@ struct SetPage: View {
   }
   private func kg(_ lift: Lift) -> some View {
     Dial(
-      unit: "kg", text: store.kg.formatted(),
+      unit: lift.unit.rawValue,
+      text: lift.unit.value(store.kg).formatted(.number.precision(.fractionLength(0...2))),
       value: Binding {
-        store.kg
+        lift.unit.value(store.kg)
       } set: {
-        store.kg = $0
+        store.kg = lift.unit.kilograms($0)
       },
-      range: (lift.weights?.from ?? 0)...min(lift.heaviest, 500), step: lift.step, field: $field)
+      range: lift.unit.value(lift.weights?.from ?? 0)...lift.unit.value(min(lift.heaviest, 500)),
+      step: lift.unit.value(lift.step), field: $field)
   }
   private var reps: some View {
     Dial(

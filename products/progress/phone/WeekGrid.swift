@@ -163,3 +163,60 @@ struct Walk: View {
     }
   }
 }
+
+/// The minutes that train heart and lungs, in any app that Health knows of.
+struct CardioSection: View {
+  private let kitchen = Kitchen.shared
+  var body: some View {
+    let cardio = kitchen.body.cardio
+    let week = cardio.week(at: .now)
+    let counted = cardio.counted(at: .now)
+    if Health.isThere || kitchen.body.isCardioAsked {
+      Section {
+        IconRow {
+          Icon(
+            .topic(.heart), size: 44,
+            status: !cardio.isKnown(at: .now) ? nil : counted >= Cardio.goal ? .good : .near)
+          VStack(alignment: .leading, spacing: 1) {
+            Text(
+              cardio.isKnown(at: .now)
+                ? "\(counted) of \(Cardio.goal) min" : "Cardio is not known"
+            ).fontWeight(.medium)
+            Text(
+              cardio.isKnown(at: .now)
+                ? "\(week.easy) min easy, \(week.hard) min hard. Hard counts twice"
+                : kitchen.body.isCardioAsked
+                  ? "Apple Health gave no walks, runs or rides from the last four weeks"
+                  : "Walks, runs and rides from any app count"
+            ).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+          }
+          if !kitchen.body.isCardioAsked {
+            Spacer(minLength: 4)
+            Button("Read") { Task { await kitchen.connect(.cardio) } }.buttonStyle(.bordered)
+              .tint(.primary).accessibilityLabel("Read cardio from Apple Health")
+          }
+        }
+        if let fitness = cardio.fitness {
+          IconRow {
+            Icon(.symbol("lungs.fill", .heart), size: 44)
+            VStack(alignment: .leading, spacing: 1) {
+              Text(
+                "Cardio fitness \(fitness.value.formatted(.number.precision(.fractionLength(0))))"
+              )
+              .fontWeight(.medium)
+              Text(
+                "VO₂ max, estimated by Apple Watch on \(fitness.date.formatted(.dateTime.day().month()))"
+              ).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            }
+          }
+        }
+      } header: {
+        Head("heart.fill", "Cardio", cardio.isKnown(at: .now) ? "7 days" : nil)
+      } footer: {
+        Text(
+          "150 minutes a week that make breathing faster, or 75 hard ones, is what the World Health Organization advises. Any amount is better than none. Hard is from six times the energy used at rest."
+        )
+      }.listRowSeparator(.hidden)
+    }
+  }
+}

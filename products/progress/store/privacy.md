@@ -4,15 +4,22 @@ Stabel has no account, no ads and no tracking. The developer receives nothing.
 
 ## What stays on the device
 
-What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes it, but not weights, height, birth date, sex, sleep, steps or pulse read from Health. Height, birth date and sex that were typed in are in the backup. The answer about pregnancy, breastfeeding and eating disorders, asked before a plan for losing weight, is not. Deleting the app deletes it.
+What is logged is kept on the iPhone and the Apple Watch: sessions, pain, the goal, places, the office, food, body weight, and the height, birth date and sex in the food plan. A backup of the device includes it, but not weights, height, birth date, sex, sleep, steps, pulse or cardio read from Health. Height, birth date and sex that were typed in are in the backup. The answer about pregnancy, breastfeeding and eating disorders, asked before a plan for losing weight, is not. Deleting the app deletes it.
 
 What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is left to eat today is sent from the iPhone to the Apple Watch.
+
+Training history, sets, pain, the training goal, and places with their equipment names,
+units and weight steps are also sent between the iPhone and the Apple Watch. A pending
+copy stays on the sending device until delivery succeeds. This uses Apple's connection
+between the paired devices, not a server or account. Different versions of a changed set
+are kept until the correct one is chosen on iPhone. Unlogged weight and repetition edits
+are not sent.
 
 ## Health
 
 Each kind of data is asked for when it is first needed, and each can be refused. The app works without it.
 
-- Read: weight, height, birth date, sex, steps, sleep, resting pulse, heart rate variation, heart rate, energy burned in a workout, and the energy, protein, carbohydrate, fat and fibre that was eaten
+- Read: weight, height, birth date, sex, steps, sleep, workouts from other apps, VO₂ max, resting pulse, heart rate variation, heart rate, energy burned in a workout, and the energy, protein, carbohydrate, fat and fibre that was eaten
 - Saved: finished sessions as workouts with heart rate and energy, what was eaten with its vitamins and minerals, and weight
 
 When food, weight, or sleep and pulse is turned off under Shown, it is neither asked for nor read. With sleep and pulse off when a session starts, the app does not add heart rate to the workout. The watch itself still measures heart rate during a session and saves it in Health.
@@ -21,7 +28,7 @@ It is used to fit the training and the food, and to show it. It is never used fo
 
 ## Location
 
-The location is used to choose the place that is near, if a place is saved with one. It stays on the device.
+The location is used to choose the place that is near, if a place is saved with one, and to show the body at a desk at the office, if the office is saved. It is read only while the app is open. It stays on the device.
 
 ## Movement
 

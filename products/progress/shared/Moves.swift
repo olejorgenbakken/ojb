@@ -127,7 +127,7 @@ struct Move {
   var name: String, from: Pose, to: Pose, kit: Kit = .none
   var bench: Float?  // the slope of the back rest
   var main: [String], helps: [String]
-  var turn: Float = 0.7
+  var turn: Float = 0.7, tilt = Side.tilt
   var lower = 2.2, lift = 1.2  // seconds
   /// Where else to look from to see good technique, one for each repetition after the first.
   var more: [Side] = []
@@ -155,9 +155,11 @@ struct Move {
   var back: [(Float, Pose)] = []
   /// The places follow a clock of their own, as in a lift with a slow and a quick part.
   var timed = false
+  /// It stays in the first pose, so there is nothing to draw again.
+  var isStill = false
   /// Times go to 1 at the turn, and on to 2 when the way back is another.
   var last: Float { back.isEmpty ? 1 : 2 }
-  var sides: [Side] { [Side(turn: turn)] + more }
+  var sides: [Side] { [Side(turn: turn, tilt: tilt)] + more }
   /// The camera moves while the body rests between two repetitions.
   static let hold = 0.35
   var rest: Double { more.isEmpty ? Self.hold : 1.2 }
