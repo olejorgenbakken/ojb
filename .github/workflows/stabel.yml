@@ -81,3 +81,12 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      # They turn a crash report into file and line, and cannot be made again. The build is already
+      # with Apple here, so a missing file is a warning.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.to != 'archive' && inputs.to != 'preview'
+        with:
+          name: stabel-dsyms
+          path: products/stabel/build/release/Stabel.xcarchive/dSYMs
+          if-no-files-found: warn
+          retention-days: 90
