@@ -211,6 +211,12 @@ Guidelines, iOS, watchOS, the ecosystem, App Store rules and what Apple users ex
 answers and researches for every product, and changes nothing. The sessions above still own
 their areas. It runs in the cloud and has no simulator, so send it screenshots.
 
+Questions about UI, UX and accessibility go to `session_01Y4CEwXuob312YJPskT6ps4`, for apps and
+websites in every product: research, suggestions and audits. What is special to Apple still goes to
+the session above. It reports what it finds, and the session that owns the area makes the change.
+It runs in the cloud, where it can open the websites but no simulator, so send it screenshots of
+apps, and name the branch when the work is not in `main`.
+
 A new session is for work none of these own. It is closed when the work is in `main`.
 
 Load the `store-truth` skill when a change alters what Stabel reads, saves, sends or asks
