@@ -1,0 +1,182 @@
+import Foundation
+import Testing
+
+@testable import Media
+
+#if canImport(FoundationNetworking)
+  import FoundationNetworking
+#endif
+
+struct TraktTests {
+  let token: Trakt.Token
+  let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+  init() throws {
+    token = try Trakt.Token(
+      from: Data(
+        #"{"access_token":"a","token_type":"bearer","expires_in":60,"refresh_token":"r","scope":"public","created_at":100}"#
+          .utf8))
+  }
+
+  /// Answers with one page, and then an empty one.
+  func read(_ list: Trakt.List, _ page: String) async throws -> Trakt.Answer {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 3600)!
+    return try await Trakt.read(
+      list, account: "me", token: token, calendar: calendar, now: now, hidden: { "hidden(\($0))" },
+      ask: { request in
+        Data((request.url!.query()!.contains("page=1&") ? page : "[]").utf8)
+      })
+  }
+
+  @Test func `a film is watched on the day where the person is`() async throws {
+    let answer = try await read(
+      .history,
+      """
+      [{"id":9,"watched_at":"2026-03-01T23:30:00.000Z","action":"watch","type":"movie",
+        "movie":{"title":"A Film","year":2001,"ids":{"trakt":5,"slug":"a","imdb":"tt0000001","tmdb":7}}}]
+      """)
+    #expect(
+      answer.works == [
+        Work(
+          id: "hidden(trakt film 5)", kind: .film, title: "A Film", year: 2001,
+          numbers: [.trakt: "5", .imdb: "tt0000001"])
+      ])
+    let fact = try #require(answer.facts.first)
+    #expect(fact.id == "hidden(trakt me 9)")
+    #expect(fact.work == answer.works[0].id)
+    #expect(fact.day == Day(year: 2026, month: 3, day: 2))
+    #expect(fact.source == .service(.trakt))
+  }
+
+  @Test func `an episode comes with its series, once`() async throws {
+    func episode(_ id: Int, _ number: Int) -> String {
+      """
+      {"id":\(id),"watched_at":"2026-03-01T20:00:00Z","action":"scrobble","type":"episode",
+       "episode":{"season":1,"number":\(number),"title":null,"ids":{"trakt":\(number),"imdb":""}},
+       "show":{"title":"A Series","year":2020,"ids":{"trakt":3,"imdb":null}}}
+      """
+    }
+    let answer = try await read(.history, "[\(episode(1, 1)),\(episode(2, 2)),\(episode(2, 2))]")
+    #expect(answer.works.map(\.kind) == [.series, .episode, .episode])
+    #expect(answer.facts.map(\.id) == ["hidden(trakt me 1)", "hidden(trakt me 2)"])
+    #expect(
+      answer.works[2].episode
+        == Work.Episode(series: "hidden(trakt series 3)", season: 1, number: 2)
+    )
+    #expect(answer.works[1].numbers == [.trakt: "1"])
+  }
+
+  @Test func `1970 means that nobody knows when`() async throws {
+    let answer = try await read(
+      .history,
+      """
+      [{"id":9,"watched_at":"1970-01-01T00:00:00.000Z","action":"watch","type":"movie",
+        "movie":{"title":"A Film","year":2001,"ids":{"trakt":5}}}]
+      """)
+    #expect(answer.facts.count == 1)
+    #expect(answer.facts.first?.day == nil)
+    #expect(answer.facts.first?.time == nil)
+  }
+
+  @Test func `a rating keeps its scale, and a season is left out`() async throws {
+    let answer = try await read(
+      .ratings,
+      """
+      [{"rated_at":"2026-03-01T20:00:00.000Z","rating":7,"type":"show",
+        "show":{"title":"A Series","year":2020,"ids":{"trakt":3}}},
+       {"rated_at":"2026-03-01T20:00:00.000Z","rating":7,"type":"season","season":{"number":1},
+        "show":{"title":"A Series","year":2020,"ids":{"trakt":3}}}]
+      """)
+    #expect(answer.facts.map(\.event) == [.rated(outOfTen: 7)])
+    // The name is not encrypted in iCloud.
+    #expect(answer.facts.allSatisfy { $0.id.hasPrefix("hidden(") })
+  }
+
+  @Test func `what is on the watchlist is wanted`() async throws {
+    let answer = try await read(
+      .watchlist,
+      """
+      [{"rank":1,"id":4,"listed_at":"2026-03-01T20:00:00.000Z","type":"movie",
+        "movie":{"title":"A Film","year":2001,"ids":{"trakt":5}}}]
+      """)
+    #expect(answer.facts.map(\.event) == [.wanted])
+  }
+
+  @Test func `a page that fails is an error and not the end of the list`() async {
+    await #expect(throws: URLError.self) {
+      try await Trakt.read(
+        .history, account: "me", token: token, calendar: .current, now: now, hidden: { $0 },
+        ask: { _ in throw URLError(.timedOut) })
+    }
+  }
+
+  @Test func `a list that gives the same page each time ends`() async throws {
+    let page = """
+      [{"id":9,"watched_at":"2026-03-01T20:00:00.000Z","action":"watch","type":"movie",
+        "movie":{"title":"A Film","year":2001,"ids":{"trakt":5}}}]
+      """
+    let answer = try await Trakt.read(
+      .history, account: "me", token: token, calendar: .current, now: now, hidden: { $0 },
+      ask: { _ in Data(page.utf8) })
+    #expect(answer.facts.count == 1)
+  }
+
+  func body(_ request: URLRequest) throws -> [String: String] {
+    try JSONDecoder().decode([String: String].self, from: #require(request.httpBody))
+  }
+
+  @Test func `a sign-in sends back its own text and no secret`() throws {
+    let signIn = Trakt.SignIn()
+    #expect(signIn.verifier.count == 43)
+    let request = try signIn.request(
+      from: URL(string: "ojb-media://trakt?code=c&state=\(signIn.state)")!)
+    let body = try body(request)
+    #expect(body["code"] == "c")
+    #expect(body["code_verifier"] == signIn.verifier)
+    #expect(body["client_secret"] == nil)
+  }
+
+  @Test func `an answer to another sign-in is refused`() {
+    let signIn = Trakt.SignIn()
+    #expect(throws: Trakt.SignIn.Failure.notOurs) {
+      try signIn.request(from: URL(string: "ojb-media://trakt?code=c&state=other")!)
+    }
+    #expect(throws: Trakt.SignIn.Failure.declined) {
+      try signIn.request(
+        from: URL(string: "ojb-media://trakt?error=access_denied&state=\(signIn.state)")!)
+    }
+    #expect(throws: Trakt.SignIn.Failure.failed) {
+      try signIn.request(
+        from: URL(string: "ojb-media://trakt?error=server_error&state=\(signIn.state)")!)
+    }
+  }
+
+  @Test func `a token knows when it ends and asks for the next`() throws {
+    #expect(token.ends == Date(timeIntervalSince1970: 160))
+    #expect(try body(token.renewal)["refresh_token"] == "r")
+  }
+
+  @Test func `a token does not show itself`() throws {
+    let secret = try Trakt.Token(
+      from: Data(
+        #"{"access_token":"open-sesame","expires_in":1,"refresh_token":"open-sesame","created_at":1}"#
+          .utf8))
+    var dumped = ""
+    dump(secret, to: &dumped)
+    for text in [String(describing: secret), String(reflecting: secret), dumped] {
+      #expect(!text.contains("open-sesame"))
+    }
+  }
+
+  #if canImport(CryptoKit)
+    @Test func `the address has the challenge from the standard`() {
+      // The example in RFC 7636, appendix B.
+      let signIn = Trakt.SignIn(
+        state: "s", verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+      #expect(
+        signIn.address.query()!.contains(
+          "code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"))
+    }
+  #endif
+}

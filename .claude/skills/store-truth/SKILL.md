@@ -62,4 +62,4 @@ replace steps 1 and 2.
 
 Say in the pull request which claims were compared, and what was not tried with real Health data.
 When it is unclear what the text should promise, ask the session that owns `store/`, listed in
-`CLAUDE.md`.
+`.claude/areas/`.
