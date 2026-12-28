@@ -1,5 +1,6 @@
 #!/bin/bash
 # release.sh check says what App Store review would stop. Nothing is signed or uploaded.
+# release.sh preview builds the app for a simulator, to download and try before a merge.
 # release.sh archive builds what is uploaded, without uploading it.
 # release.sh testflight and store sign and upload. Only .github/workflows/stabel.yml runs them,
 # since the key is in the secrets there. Safe to run again: the build number is the time.
@@ -25,7 +26,7 @@ failed() {
   stop "$1 All of it is in products/stabel/$2"
 }
 case $to in
-check | archive) ;;
+check | archive | preview) ;;
 testflight | store)
   [ "${GITHUB_ACTIONS:-}" = true ] || stop "Signing is only done on GitHub. Start it at" \
     "https://github.com/olejorgenbakken/ojb/actions/workflows/stabel.yml"
@@ -33,12 +34,25 @@ testflight | store)
     [ -n "${!one:-}" ] || stop "$one is empty. products/stabel/store/testflight.md says where it comes from."
   done
   ;;
-*) stop "Use check, archive, testflight or store." ;;
+*) stop "Use check, preview, archive, testflight or store." ;;
 esac
 out=build/release
 rm -rf "$out"
 mkdir -p "$out"
 case $to in check | store) ./fits.sh ;; esac
+
+if [ "$to" = preview ]; then
+  echo "Building for the simulator"
+  xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
+    -destination 'generic/platform=iOS Simulator' -derivedDataPath build/xcode -quiet \
+    ARCHS=arm64 build >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
+  app=build/xcode/Build/Products/Debug-iphonesimulator/Stabel.app
+  [ -d "$app/Watch/StabelWatch.app" ] || stop "The watch app is not in the iPhone app."
+  # Packed here, since GitHub drops the right to run a file.
+  ditto -c -k --keepParent "$app" "$out/Stabel.zip"
+  echo "Ready: products/stabel/$out/Stabel.zip"
+  exit 0
+fi
 
 sdk=$(xcrun --sdk iphoneos --show-sdk-version)
 [ "${sdk%%.*}" -ge 26 ] || say "The SDK is $sdk, and Apple takes 26 or later. Update Xcode."

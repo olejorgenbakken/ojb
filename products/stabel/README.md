@@ -280,6 +280,18 @@ and registers the identifiers in the Xcode project with Apple, which the uploads
 extension needs nothing by hand. `archive` builds
 without uploading, to test the workflow. A run costs macOS minutes, so it is only started by hand.
 
+`preview` builds a branch for the simulator, with the watch app inside, and keeps it for seven days.
+Use it to try a pull request before it is merged:
+
+```sh
+gh workflow run stabel.yml --ref <branch> -f to=preview
+gh run download <run id> -n stabel-simulator
+unzip Stabel.zip
+xcrun simctl install "Shared iPhone" Stabel.app
+```
+
+It cannot be installed on an iPhone. For that, start `testflight` with the same `--ref`.
+
 - `store/testflight.md`: what has to exist before the first upload, and how it gets to the iPhone
   and the watch
 - `store/listing.md`: the texts on the product page
