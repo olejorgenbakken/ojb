@@ -273,3 +273,11 @@ func everyTrackCanBeFinishedAfterTwoLosses(seed: UInt64) {
   #expect(lame.steering == 0.75)
   #expect(lame.jumpHeight > whole.jumpHeight + 0.5)
 }
+
+@Test(arguments: 1...100)
+func windKeepsItsDirectionAndChangesSlowly(seed: UInt64) {
+  let winds = Track(seed: seed).winds
+  #expect(winds.allSatisfy { $0 > 0 } || winds.allSatisfy { $0 < 0 })
+  #expect(zip(winds, winds.dropFirst()).allSatisfy { abs($0 - $1) < 0.3 })
+  #expect(winds.allSatisfy { abs($0) < 4 })
+}

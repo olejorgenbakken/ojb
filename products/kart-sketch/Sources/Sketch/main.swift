@@ -46,48 +46,103 @@ final class GameView: MTKView {
   }
 }
 
+extension Change {
+  var symbol: String {
+    switch self {
+    case .feather: "chevron.up.2"
+    case .sail: "sailboat.fill"
+    case .noSki: "figure.skiing.downhill"
+    case .noBallast: "scalemass.fill"
+    }
+  }
+
+  var name: String {
+    switch self {
+    case .feather: "One more jump in the air"
+    case .sail: "Sail"
+    case .noSki: "One ski lost"
+    case .noBallast: "Ballast lost"
+    }
+  }
+}
+
+private func image(_ symbol: String, name: String, size: Double) -> NSImage? {
+  NSImage(systemSymbolName: symbol, accessibilityDescription: name)?
+    .withSymbolConfiguration(.init(pointSize: size, weight: .medium))
+}
+
+/// What a way gives, dark on white, or what it takes, white on black with a line across.
+final class ChangeView: NSView {
+  private let picture = NSImageView()
+  private let strike = CAShapeLayer()
+  private(set) var change: Change?
+
+  init(size: Double) {
+    super.init(frame: NSRect(x: 0, y: 0, width: size, height: size))
+    wantsLayer = true
+    layer?.cornerRadius = size / 2
+    picture.frame = bounds
+    picture.imageAlignment = .alignCenter
+    addSubview(picture)
+    let line = CGMutablePath()
+    line.move(to: CGPoint(x: size * 0.2, y: size * 0.2))
+    line.addLine(to: CGPoint(x: size * 0.8, y: size * 0.8))
+    strike.path = line
+    strike.lineWidth = size * 0.07
+    strike.lineCap = .round
+    strike.strokeColor = NSColor.white.cgColor
+    strike.zPosition = 1
+    layer?.addSublayer(strike)
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  func show(_ change: Change) {
+    guard self.change != change else { return }
+    self.change = change
+    picture.image = image(change.symbol, name: change.name, size: bounds.width * 0.46)
+    picture.contentTintColor = NSColor(white: change.isLoss ? 1 : 0.08, alpha: 1)
+    layer?.backgroundColor = NSColor(white: change.isLoss ? 0.08 : 1, alpha: 1).cgColor
+    strike.isHidden = !change.isLoss
+  }
+}
+
 /// The state of the sled, at the top of the window.
 final class StatsView: NSStackView {
-  private let left = NSTextField(wrappingLabelWithString: "")
-  private let right = NSTextField(wrappingLabelWithString: "")
   private var values: [NSTextField] = []
-  private var texts: [NSTextField] = []
+  private var icons: [NSImageView] = []
   private let message = NSTextField(labelWithString: "")
+  private let owned = NSStackView()
+  private var shownChanges: Set<Change> = []
 
   init() {
     super.init(frame: .zero)
     let row = NSStackView()
     row.distribution = .fillEqually
-    for name in ["Speed", "Steering", "Jump", "Parts", "Avalanche"] {
+    let names = [
+      ("gauge.with.needle", "Speed"), ("steeringwheel", "Steering"),
+      ("arrow.up.to.line", "Jump height"), ("wrench.and.screwdriver.fill", "Parts left"),
+      ("mountain.2.fill", "Metres to the avalanche"), ("wind", "Wind"),
+    ]
+    for (symbol, name) in names {
+      let icon = NSImageView()
+      icon.image = image(symbol, name: name, size: 17)
       let value = NSTextField(labelWithString: "")
       value.font = .monospacedDigitSystemFont(ofSize: 17, weight: .medium)
-      let label = NSTextField(labelWithString: name)
-      label.font = .systemFont(ofSize: 12)
-      texts += [value, label]
-      let column = NSStackView(views: [value, label])
+      let column = NSStackView(views: [icon, value])
       column.orientation = .vertical
-      column.spacing = 2
+      column.spacing = 4
       row.addArrangedSubview(column)
       values.append(value)
+      icons.append(icon)
     }
     message.font = .systemFont(ofSize: 13)
     message.alignment = .center
-    texts.append(message)
+    values.append(message)
+    owned.spacing = 8
     orientation = .vertical
     spacing = 12
-    addArrangedSubview(row)
-    addArrangedSubview(message)
-    let ways = NSStackView(views: [left, right])
-    ways.distribution = .fillEqually
-    ways.alignment = .top
-    addArrangedSubview(ways)
-    ways.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
-    for way in [left, right] {
-      way.font = .systemFont(ofSize: 15, weight: .medium)
-      way.isSelectable = false
-      texts.append(way)
-    }
-    right.alignment = .right
+    for view in [row, owned, message] { addArrangedSubview(view) }
     row.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
   }
 
@@ -95,57 +150,41 @@ final class StatsView: NSStackView {
 
   func show(_ game: Game, seed: UInt64, date: Date, light: Light) {
     let colour = NSColor(white: light.isDark ? 1 : 0.08, alpha: 1)
-    for text in texts where text.textColor != colour { text.textColor = colour }
+    if message.textColor != colour {
+      for value in values { value.textColor = colour }
+      for icon in icons { icon.contentTintColor = colour }
+    }
+    let wind = Int(abs(game.wind).rounded())
+    let clock = date.formatted(date: .omitted, time: .shortened)
+    let end =
+      switch game.status {
+      case .driving: ""
+      case .finished: "Down. Press R for the next track, with what you have\n"
+      case .over: "No parts left. Press R for a new run\n"
+      }
     let shown = [
-      "\(Int(game.speed * 3.6)) km/h",
+      "\(Int(game.speed * 3.6))",
       "\(Int((game.steering * 100).rounded()))%",
-      String(format: "%.1f m", game.jumpHeight),
-      "\(game.parts) of 4",
-      "\(max(0, Int(game.sled.z - game.avalanche))) m",
+      String(format: "%.1f", game.jumpHeight),
+      "\(game.parts)",
+      "\(max(0, Int(game.sled.z - game.avalanche)))",
+      wind == 0 ? "0" : game.wind > 0 ? "\(wind) →" : "← \(wind)",
+      "\(end)Track \(seed), \(clock). Press T for an hour later",
     ]
     for (field, text) in zip(values, shown) where field.stringValue != text {
       field.stringValue = text
     }
-    let line =
-      switch game.status {
-      case .driving: windText(game.wind)
-      case .finished: "Down. Press R for the next track, with what you have"
-      case .over: "No parts left. Press R for a new run"
+    if shownChanges != game.changes {
+      shownChanges = game.changes
+      for view in owned.arrangedSubviews { view.removeFromSuperview() }
+      for change in Change.allCases where game.changes.contains(change) {
+        let view = ChangeView(size: 32)
+        view.show(change)
+        view.widthAnchor.constraint(equalToConstant: 32).isActive = true
+        view.heightAnchor.constraint(equalToConstant: 32).isActive = true
+        owned.addArrangedSubview(view)
       }
-    let fork = game.nextFork.flatMap { fork in
-      game.track.floors[fork.leftFloor].start - game.sled.z < 150 ? fork : nil
     }
-    for (field, change) in [(left, fork?.left), (right, fork?.right)] {
-      let text = change.map(describe) ?? ""
-      if field.stringValue != text { field.stringValue = text }
-    }
-    let clock = date.formatted(date: .omitted, time: .shortened)
-    let has = game.changes.map(name).sorted().joined(separator: ", ")
-    let lines = "\(line)\n\(has.isEmpty ? "Nothing changed yet" : has)\nTrack \(seed), \(clock). Press T for an hour later"
-    if message.stringValue != lines { message.stringValue = lines }
-  }
-}
-
-private func windText(_ wind: Double) -> String {
-  let strength = Int(abs(wind).rounded())
-  return strength == 0 ? "No wind" : "Wind \(strength) m/s to the \(wind > 0 ? "right" : "left")"
-}
-
-private func name(_ change: Change) -> String {
-  switch change {
-  case .feather: "Feather"
-  case .sail: "Sail"
-  case .noSki: "One ski"
-  case .noBallast: "No ballast"
-  }
-}
-
-private func describe(_ change: Change) -> String {
-  switch change {
-  case .feather: "Get a feather\nOne more jump in the air"
-  case .sail: "Get a sail\nHold jump to float down"
-  case .noSki: "Lose a ski\nTurn worse, jump higher"
-  case .noBallast: "Lose the ballast\nMore wind, faster start"
   }
 }
 
@@ -166,6 +205,19 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         stats.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
         stats.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
       ])
+      let signs = [ChangeView(size: 80), ChangeView(size: 80)]
+      for sign in signs {
+        sign.isHidden = true
+        view.addSubview(sign, positioned: .below, relativeTo: stats)
+      }
+      renderer.showSigns = { shown in
+        for (index, sign) in signs.enumerated() {
+          sign.isHidden = index >= shown.count
+          guard index < shown.count else { continue }
+          sign.show(shown[index].change)
+          sign.setFrameOrigin(NSPoint(x: shown[index].at.x - 40, y: shown[index].at.y - 40))
+        }
+      }
       renderer.show = { stats.show($0, seed: $1, date: $2, light: $3) }
       view.renderer = renderer
       view.delegate = renderer

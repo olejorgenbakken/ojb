@@ -228,6 +228,8 @@ final class Renderer: NSObject, MTKViewDelegate {
   var input = Input()
   /// Called for every frame, to show the state of the sled.
   var show: (Game, UInt64, Date, Light) -> Void = { _, _, _, _ in }
+  /// Called for every frame, with what the ways ahead give or take, and where to show it.
+  var showSigns: ([Sign]) -> Void = { _ in }
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
 
@@ -401,6 +403,29 @@ final class Renderer: NSObject, MTKViewDelegate {
     depthTexture = texture
   }
 
+  /// Large from far away, since there is little time to choose.
+  private func signs(camera: simd_float4x4, size: CGSize) -> [Sign] {
+    guard let fork = game.nextFork else { return [] }
+    let start = game.track.floors[fork.leftFloor].start
+    guard start - game.sled.z < 260, start > game.sled.z else { return [] }
+    let ways = [(fork.leftFloor, fork.left, -1.0), (fork.rightFloor, fork.right, 1.0)]
+    let middle = point(path.place([0, game.track.floors[fork.leftFloor].top + 4, start]))
+    return ways.map { index, change, side in
+      let floor = game.track.floors[index]
+      var at = point(path.place([floor.centre.x, floor.top + 4, start]))
+      // Never so close that they cover each other.
+      at.x = middle.x + side * max(44, abs(at.x - middle.x))
+      return Sign(change: change, at: at)
+    }
+
+    func point(_ place: SIMD3<Float>) -> CGPoint {
+      let seen = camera * SIMD4(place, 1)
+      return CGPoint(
+        x: size.width * Double(seen.x / seen.w + 1) / 2,
+        y: size.height * Double(seen.y / seen.w + 1) / 2)
+    }
+  }
+
   /// The bathtub on skis, without what has been lost.
   private func contraption() -> [(box: Box, grey: Float)] {
     let changes = game.changes
@@ -493,17 +518,6 @@ final class Renderer: NSObject, MTKViewDelegate {
     for (floor, wind) in zip(game.track.floors, game.track.winds) where wind != 0 && isNear(floor.end) {
       boxes += flag(on: floor, wind: wind).map { DrawnBox($0, on: path, grey: 0.08) }
     }
-    if let fork = game.nextFork {
-      for (index, change) in [(fork.leftFloor, fork.left), (fork.rightFloor, fork.right)] {
-        let floor = game.track.floors[index]
-        let centre = SIMD3(floor.centre.x * 1.9, floor.top + 2, floor.start + 1)
-        // White gives, and black takes.
-        boxes.append(
-          DrawnBox(
-            Box(centre: centre, size: [1.6, 1.6, 0.3]), on: path, grey: change.isLoss ? 0.02 : 1,
-            glow: change.isLoss ? 0 : 0.4))
-      }
-    }
     boxes += avalanche().map { DrawnBox($0, on: path, grey: 0.95, glow: 0.12 * dark) }
     boxes += snow().map { DrawnBox($0, on: path, grey: 1, glow: 0.25) }
     boxes = Array(boxes.prefix(Self.mostBoxes))
@@ -536,9 +550,16 @@ final class Renderer: NSObject, MTKViewDelegate {
       light: SIMD4(light.sun, 0), ambient: SIMD4(light.ambient, 0),
       zenith: SIMD4(light.zenith, 0), horizon: SIMD4(light.horizon, 0),
       worldUp: [0, cos(Self.slope), -sin(Self.slope), 0])
+    showSigns(signs(camera: scene.camera, size: view.bounds.size))
     buffer.contents().copyMemory(from: &scene, byteCount: MemoryLayout<Scene>.size)
     return boxes.count
   }
+}
+
+struct Sign {
+  var change: Change
+  /// In the view, from the lower left.
+  var at: CGPoint
 }
 
 enum SketchError: Error {

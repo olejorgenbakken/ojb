@@ -119,12 +119,11 @@ public struct Track: Equatable, Sendable {
     self.init(floors: maker.floors, length: maker.z - 40)
     bends = maker.bends
     fork = maker.fork
-    winds = floors.map { floor in
-      let hard = min(1, floor.end / 1050)
-      let isCalm = floor.end < 150 || Int.random(in: 0..<3, using: &random) == 0
-      let strength = isCalm ? 0 : Double.random(in: 1...(2 + 2 * hard), using: &random)
-      return Bool.random(using: &random) ? strength : -strength
-    }
+    // One direction all the way down, and a strength that rises or falls slowly.
+    let direction = Bool.random(using: &random) ? 1.0 : -1.0
+    let from = Double.random(in: 1...3.5, using: &random)
+    let to = max(1, min(3.5, from + Double.random(in: -1.5...1.5, using: &random)))
+    winds = floors.map { direction * (from + (to - from) * $0.end / maker.z) }
   }
 
   private struct Maker {
