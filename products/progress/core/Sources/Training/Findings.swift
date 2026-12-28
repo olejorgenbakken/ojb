@@ -221,7 +221,7 @@ nonisolated extension Findings {
     let eaten = Dictionary(uniqueKeysWithValues: whole.map { ($0.date, $0.eaten) })
     let trend = diary.trend
     let meals = Serving.all(diary.bites.filter { !$0.isGone && $0.at > from })
-      .filter { $0.nutrients.kcal >= 150 }.map(\.at)
+      .filter { $0.nutrients.kcal >= 150 }
     self.init(
       apart.keys.sorted().map { date in
         let today = calendar.startOfDay(for: date)
@@ -236,11 +236,22 @@ nonisolated extension Findings {
           if week.count >= 4 { values[.energy] = mean(week) / kg }
         }
         // Longer than a night means that a meal was not written down.
-        values[.gap] = meals.last { $0 < date }.map { date.timeIntervalSince($0) / 3600 }
-          .flatMap { $0 <= 14 ? $0 : nil }
+        values[.gap] = Self.gap(at: date, meals: meals, calendar: calendar)
         return Session(
           date: date, result: mean(apart[date]!),
           values: values.filter { factors.contains($0.key) }, rest: rests[date].map(mean))
       })
+  }
+  static func gap(at date: Date, meals: [Serving], calendar: Calendar = .current) -> Double? {
+    guard let last = meals.last(where: { $0.bites[0].approximate == nil && $0.at < date })?.at
+    else { return nil }
+    let uncertain = meals.contains { meal in
+      guard meal.bites[0].approximate != nil else { return false }
+      let start = calendar.startOfDay(for: meal.at)
+      guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return true }
+      return start < date && end > last
+    }
+    let hours = date.timeIntervalSince(last) / 3600
+    return !uncertain && hours <= 14 ? hours : nil
   }
 }

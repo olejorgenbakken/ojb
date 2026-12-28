@@ -626,9 +626,14 @@ What is logged keeps its own figures, so a newer table never changes an old day.
 logged can be changed afterwards: the food, the amount, the time and the figures. A correction
 changes earlier meals too, unless that is turned off.
 
+- **Unknown time**: choose morning, midday, evening or unknown. The meal still counts for its day,
+  but not as a known time in suggestions or the time since eating before training. Health and other
+  apps show an approximate time as though it were exact.
 - **Servings**: each food can have its own, such as a bowl. Its amount is then counted in it.
 - **Saved meals**: found under Add food, logged with one tap, and opened to change what is in
   them or how much to log. They are on the phone only, not on the watch.
+- **Log again**: open an earlier meal to review its foods, amounts and a new time before logging it
+  again. The earlier meal stays unchanged.
 - **Nutrients**: 29 besides energy and macros, for a food, a meal, a day or a week, against the
   [Norwegian reference values](https://www.helsedirektoratet.no/rapporter/referanseverdier-for-energi-og-naeringsstoffer).
   A sum says "at least" when a food says nothing about it. What there was least of is

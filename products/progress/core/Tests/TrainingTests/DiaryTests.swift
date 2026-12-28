@@ -32,6 +32,120 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(before != nil)
     #expect(diary.average(at: now) == before)
   }
+  @Test func approximateMealsStaySeparateWithoutSplittingKnownMeals() {
+    let food = Edible(id: "test", name: "Food", per100: Nutrients(kcal: 600))
+    var diary = Diary()
+    let yesterday = now - day
+    let group = UUID()
+    func uncertain(_ id: UUID) -> Bite {
+      var bite = Bite(food, 100, at: yesterday)
+      bite.approximate = .init(group: id, period: .midday)
+      return bite
+    }
+    let first = uncertain(group)
+    let second = uncertain(UUID())
+    let before = Bite(food, 100, at: yesterday - 10 * 60)
+    let after = Bite(food, 100, at: yesterday + 10 * 60)
+    [before, first, second, after].forEach { diary.log($0) }
+    let meals = Serving.all(diary.eaten(on: yesterday))
+    #expect(meals.count == 3)
+    #expect(meals.contains { Set($0.bites.map(\.id)) == Set([before.id, after.id]) })
+    #expect(diary.wholeDays(7, before: now).count == 1)
+  }
+  @Test func approximateTimesAreNotUsedAsUsualMealTimes() {
+    var diary = Diary()
+    var bite = Bite(table[0], 100, at: now - day)
+    bite.approximate = .init(group: UUID(), period: .midday)
+    diary.log(bite)
+    #expect(diary.usual(at: now).isEmpty)
+  }
+  @Test func approximateTimeSurvivesCodingRemovalAndRestoration() throws {
+    let original = Bite(table[0], 50, at: now - day)
+    let old = try JSONDecoder().decode(Bite.self, from: JSONEncoder().encode(original))
+    #expect(old.approximate == nil)
+    var bite = original
+    bite.approximate = .init(group: UUID(), period: .evening)
+    bite = try JSONDecoder().decode(Bite.self, from: JSONEncoder().encode(bite))
+    var diary = Diary()
+    diary.log(bite)
+    bite.isGone = true
+    diary.log(bite)
+    #expect(diary.eaten(on: bite.at).isEmpty)
+    bite.isGone = false
+    diary.log(bite)
+    let restored = try #require(diary.eaten(on: bite.at).first)
+    #expect(restored.id == original.id)
+    #expect(restored.approximate == bite.approximate)
+  }
+  @Test func repeatedMealIsIndependentAndChoosesANewTime() throws {
+    var original = Bite(table[0], 50, at: now - day)
+    original.approximate = .init(group: UUID(), period: .unknown)
+    let copy = try #require(Dish(name: "Meal", bites: [original]).served(at: now).first)
+    #expect(copy.id != original.id)
+    #expect(copy.at == now)
+    #expect(copy.approximate == nil)
+    #expect(copy.grams == original.grams)
+    var diary = Diary()
+    diary.log(original)
+    diary.log(copy)
+    var changed = copy
+    changed.grams = 100
+    diary.log(changed)
+    #expect(diary.bites.first { $0.id == original.id } == original)
+  }
+  @Test func approximatePeriodsAreValidatedWhenSaved() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = try #require(TimeZone(identifier: "Europe/Oslo"))
+    func date(_ hour: Int, _ minute: Int = 0, day: Int = 12) -> Date {
+      calendar.date(
+        from: DateComponents(year: 2026, month: 6, day: day, hour: hour, minute: minute))!
+    }
+    let Period = Bite.Approximate.Period.self
+    #expect(Period.midday.date(on: date(0), now: date(9, 59), calendar: calendar) == nil)
+    #expect(Period.midday.date(on: date(0), now: date(10), calendar: calendar) == date(10))
+    #expect(Period.evening.date(on: date(0), now: date(15, 59), calendar: calendar) == nil)
+    #expect(Period.evening.date(on: date(0), now: date(16, 30), calendar: calendar) == date(16, 30))
+    #expect(Period.morning.date(on: date(0), now: date(1), calendar: calendar) == nil)
+    #expect(Period.unknown.date(on: date(0), now: date(1), calendar: calendar) == date(1))
+    #expect(
+      Period.evening.date(on: date(0, day: 11), now: date(1), calendar: calendar)
+        == date(18, day: 11))
+    #expect(Period.morning.date(on: date(0, day: 13), now: date(1), calendar: calendar) == nil)
+  }
+  @Test func approximateMealKeepsItsTimeAndGroupWhenEdited() throws {
+    let original = Bite.Approximate(group: UUID(), period: .unknown)
+    let edited = try #require(
+      Bite.Approximate.resolve(
+        .unknown, on: now, previous: original, previousDate: now - 3600, now: now))
+    #expect(edited.date == now - 3600)
+    #expect(edited.approximate == original)
+    let changed = try #require(
+      Bite.Approximate.resolve(
+        .morning, on: now, previous: original, previousDate: now - 3600, now: now))
+    #expect(changed.approximate.group != original.group)
+    let nextDay = try #require(Calendar.current.date(byAdding: .day, value: 1, to: now))
+    let later = try #require(
+      Bite.Approximate.resolve(
+        .unknown, on: nextDay, previous: original, previousDate: now - 3600, now: nextDay))
+    #expect(later.approximate.group != original.group)
+  }
+  @Test func unknownMealTimeMakesTheGapUnknown() {
+    let food = Edible(id: "test", name: "Food", per100: Nutrients(kcal: 600))
+    let known = Bite(food, 100, at: now - 2 * 3600)
+    var unknown = Bite(food, 100, at: now)
+    unknown.approximate = .init(group: UUID(), period: .midday)
+    #expect(Findings.gap(at: now, meals: [Serving(bites: [known])]) == 2)
+    #expect(Findings.gap(at: now, meals: Serving.all([known, unknown])) == nil)
+    let yesterday = Calendar.current.date(byAdding: .day, value: -1, to: now)!
+    let yesterdayLate = Calendar.current.date(
+      bySettingHour: 22, minute: 0, second: 0, of: yesterday)!
+    let morning = Calendar.current.date(bySettingHour: 8, minute: 0, second: 0, of: now)!
+    var unknownYesterday = Bite(food, 100, at: yesterdayLate)
+    unknownYesterday.approximate = .init(group: UUID(), period: .unknown)
+    let knownYesterday = Bite(food, 100, at: yesterdayLate - 3600)
+    #expect(
+      Findings.gap(at: morning, meals: Serving.all([knownYesterday, unknownYesterday])) == nil)
+  }
   @Test func whatIsUsedIsLearnedFromTheWeight() throws {
     let diary = Diary.example(until: now, burning: 2700)
     let guess = try #require(diary.person.burns(diary.kg!, .low, at: now))
@@ -281,6 +395,88 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     phone.merge([old])
     #expect(watch.bites == [new])
     #expect(phone.bites == [new])
+  }
+  @Test func savedMealAmountsStaySeparateFromNearbyFood() throws {
+    var diary = Diary()
+    let first = Bite(table[0], 7.5, at: now)
+    let second = Bite(table[1], 0.4, at: now)
+    let meal = Dish(name: "Breakfast", bites: [first, second])
+    let other = Dish(name: "Larger breakfast", bites: [first, second])
+    diary.save(meal)
+    diary.save(other)
+    let logged = meal.served(at: now)
+    logged.forEach { diary.log($0) }
+    diary.remember(logged.map(\.id), for: meal.id)
+    diary.log(Bite(table[0], 200, at: now + 60))
+    var saved = try #require(diary.dishes.first { $0.id == meal.id })
+    #expect(diary.lastBites(of: saved).map(\.grams) == [7.5, 0.4])
+    #expect(diary.lastBites(of: other).isEmpty)
+
+    for offset in 1...3 {
+      let copy = Dish(name: saved.name, bites: diary.lastBites(of: saved))
+        .served(at: now + Double(offset) * 60)
+      copy.forEach { diary.log($0) }
+      diary.remember(copy.map(\.id), for: meal.id)
+      saved = try #require(diary.dishes.first { $0.id == meal.id })
+      #expect(diary.lastBites(of: saved).map(\.grams) == [7.5, 0.4])
+    }
+
+    var corrected = try #require(diary.lastBites(of: saved).first)
+    corrected.grams = 75
+    corrected.changed = now + 1000
+    diary.log(corrected)
+    #expect(diary.lastBites(of: saved).map(\.grams) == [75, 0.4])
+    corrected.isGone = true
+    corrected.changed = now + 1001
+    diary.log(corrected)
+    #expect(diary.lastBites(of: saved).map(\.grams) == [0.4])
+    diary.bites.removeAll { $0.id == corrected.id }
+    #expect(diary.lastBites(of: saved).isEmpty)
+  }
+  @Test func changingASavedMealForgetsItsPreviousAmounts() throws {
+    var diary = Diary()
+    let bite = Bite(table[0], 50, at: now)
+    var meal = Dish(name: "Breakfast", bites: [bite])
+    diary.save(meal)
+    diary.log(bite)
+    diary.remember([bite.id], for: meal.id)
+    meal = try #require(diary.dishes.first)
+    meal.name = "Morning"
+    diary.save(meal)
+    #expect(diary.lastBites(of: try #require(diary.dishes.first)).count == 1)
+    meal.bites[0].grams = 100
+    diary.save(meal)
+    #expect(diary.lastBites(of: try #require(diary.dishes.first)).isEmpty)
+  }
+  @Test func oldSavedMealsHaveNoPreviousAmounts() throws {
+    let meal = Dish(name: "Breakfast", bites: [Bite(table[0], 50, at: now)])
+    let data = try JSONEncoder().encode(meal)
+    let decoded = try JSONDecoder().decode(Dish.self, from: data)
+    #expect(decoded.last == nil)
+    #expect(decoded.bites == meal.bites)
+  }
+  @Test func aSmallPartOfAMealKeepsItsAmount() {
+    let meal = Dish(name: "Seasoning", bites: [Bite(table[0], 0.4, at: now)])
+    #expect(meal.served(0.5, at: now)[0].grams == 0.2)
+  }
+  @Test func undoingAMealRestoresItsPreviousAmounts() throws {
+    var diary = Diary()
+    let meal = Dish(name: "Breakfast", bites: [Bite(table[0], 50, at: now)])
+    diary.save(meal)
+    let first = meal.served(at: now)
+    first.forEach { diary.log($0) }
+    diary.remember(first.map(\.id), for: meal.id)
+    let previous = try #require(diary.dishes.first).last
+    let second = meal.served(at: now + 60)
+    second.forEach { diary.log($0) }
+    diary.remember(second.map(\.id), for: meal.id)
+    for var bite in second {
+      bite.isGone = true
+      bite.changed = now + 120
+      diary.log(bite)
+    }
+    diary.remember(previous, for: meal.id)
+    #expect(diary.lastBites(of: try #require(diary.dishes.first)) == first)
   }
   @Test func searchFindsThePlainestFirst() {
     #expect(table.search("banana", before: [], FoodKinds())[0].id == "06.525")

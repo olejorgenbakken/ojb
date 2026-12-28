@@ -108,8 +108,11 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   func usual(at now: Date, _ count: Int = 3) -> [Serving] {
     let left = left(at: now)
     let just = Set(
-      eaten(on: now).filter { now.timeIntervalSince($0.at) < 4 * 3600 }.map(\.food.id))
-    let old = Serving.all(bites.filter { !$0.isGone && $0.at > now - 42 * Self.day }).filter {
+      eaten(on: now).filter { $0.approximate == nil && now.timeIntervalSince($0.at) < 4 * 3600 }
+        .map(\.food.id))
+    let old = Serving.all(
+      bites.filter { !$0.isGone && $0.approximate == nil && $0.at > now - 42 * Self.day }
+    ).filter {
       !Calendar.current.isDate($0.at, inSameDayAs: now)
     }
     var found: [Set<String>: (score: Double, plate: Serving)] = [:]
