@@ -61,9 +61,18 @@ arrives also when the other app is closed, the next time that one opens. Other v
 the same way, each under its own name. Delivery has not been tried between a real phone and
 watch: the simulators said that the watch app was not installed.
 
-A page that shows one of these asks `Shown.weight.isOn` and so on, also for what VoiceOver
-says and for a reason that names it. What is off is not read from Health either, and nothing is
-learned from it. Without weight the food plan can only keep the weight, since losing or gaining
+What is new or moved in the app is checked against these:
+
+- **Its own switch**: each part asks for its own, such as `Shown.weight.isOn`, and not the whole
+  page for one. That includes what VoiceOver says and a reason that names it.
+- **Not used either**: what is off is not asked for, not read from Health, not learned from, not
+  part of any advice and not sent to the watch.
+- **While it is open**: a switch can be turned on the other device, so a page or tab that goes
+  leaves the person somewhere that is still there.
+- **On again**: what was chosen comes back, and is read again.
+- **Look at it off**: open it with `-weight NO` and so on, not only with everything on.
+
+Without weight the food plan can only keep the weight, since losing or gaining
 has to be followed on the scale. Without food, the tab for food becomes Weight. A plan that was made for losing or gaining does the same until
 weight is on again, and then it comes back as it was.
 
