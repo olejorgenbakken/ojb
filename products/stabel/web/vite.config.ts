@@ -10,6 +10,8 @@ export default defineConfig({
       prerender: {
         crawlLinks: true,
         failOnError: true,
+        // A link to a file in `public` is not a page. Vercel answers 404 to it, and the build stops.
+        ignoreUnprefixedPublicAssets: true,
         routes: ["/", "/404.html"],
       },
       hooks: {
