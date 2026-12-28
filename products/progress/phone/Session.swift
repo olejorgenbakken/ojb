@@ -182,10 +182,12 @@ private struct SetPage: View {
     if !lift.isPlain {
       number(
         store.kg.formatted(), lift.load == "body" ? "kg added" : "kg",
+        less: "Less weight", more: "More weight",
         down: { store.kg = lift.next(store.kg, -1) }, up: { store.kg = lift.next(store.kg, 1) })
     }
     number(
-      "\(store.reps)", "reps", down: { store.reps = max(1, store.reps - 1) },
+      "\(store.reps)", "reps", less: "Fewer reps", more: "More reps",
+      down: { store.reps = max(1, store.reps - 1) },
       up: { store.reps += 1 })
     Spacer().frame(height: 12)
     if isWarmup || lift.way == .fast {
@@ -212,7 +214,10 @@ private struct SetPage: View {
           } label: {
             Text(left == 4 ? "4+" : "\(left)").font(.sans(24, .title2, bold: true)).lineLimit(1)
               .minimumScaleFactor(0.6).frame(maxWidth: .infinity, minHeight: 56)
-          }.buttonBorderShape(.roundedRectangle(radius: 20))
+          }
+          .accessibilityLabel(left == 4 ? "4 or more reps left" : "\(left) reps left")
+          .accessibilityInputLabels([Text(left == 4 ? "4+" : "\(left)")])
+          .buttonBorderShape(.roundedRectangle(radius: 20))
           if left == Coach.aim {
             button.mainButton(.glassProminent)
           } else {
@@ -225,16 +230,19 @@ private struct SetPage: View {
     }
   }
   private func number(
-    _ value: String, _ unit: String, down: @escaping () -> Void, up: @escaping () -> Void
+    _ value: String, _ unit: String, less: String, more: String,
+    down: @escaping () -> Void, up: @escaping () -> Void
   ) -> some View {
     HStack {
-      Button("Less", systemImage: "minus", action: down).buttonStyle(Round())
+      Button(less, systemImage: "minus", action: down).buttonStyle(Round())
+        .accessibilityValue("\(value) \(unit)")
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(value).font(.sans(60, .largeTitle, bold: true)).monospacedDigit().contentTransition(
           .numericText())
         Text(unit).foregroundStyle(.primary.opacity(0.8))
-      }.frame(maxWidth: .infinity)
-      Button("More", systemImage: "plus", action: up).buttonStyle(Round())
+      }.frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+      Button(more, systemImage: "plus", action: up).buttonStyle(Round())
+        .accessibilityValue("\(value) \(unit)")
     }.buttonRepeatBehavior(.enabled)
   }
 }
