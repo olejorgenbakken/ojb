@@ -190,7 +190,7 @@ covers and the session that owns it. Read them all with `cat .claude/areas/*.md`
 answers questions and audits. The others own their area and make the changes in it.
 
 - **Ask the owner before changing its area**, when the answer would change what you do.
-- **What no area covers belongs to `coordination`**, such as `packages/`, `scripts/` and the skills.
+- **What no area covers belongs to `coordination`**, such as the skills and most of `scripts/`.
 - **A new session is for work none of these own.** One that stays adds its own file, and a label
   with the same name. One that does not is closed when the work is in `main`.
 - **Change only your own file**, so that two sessions do not edit the same lines.
