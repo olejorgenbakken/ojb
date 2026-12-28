@@ -30,6 +30,12 @@ extension Trakt {
     public var description: String { "Token" }
     public var customMirror: Mirror { Mirror(self, children: []) }
 
+    func signing(_ request: URLRequest) -> URLRequest {
+      var request = request
+      request.setValue("Bearer \(access)", forHTTPHeaderField: "Authorization")
+      return request
+    }
+
     /// Asks for the next token.
     public var renewal: URLRequest {
       Trakt.post(
@@ -92,11 +98,14 @@ extension Trakt {
 
     /// Asks for the token, from the address Trakt sent the person back to.
     public func request(from answer: URL) throws(Failure) -> URLRequest {
-      let items = URLComponents(url: answer, resolvingAgainstBaseURL: false)?.queryItems ?? []
+      let address = URLComponents(url: answer, resolvingAgainstBaseURL: false)
+      let ours = URLComponents(string: Trakt.returnAddress)
+      guard address?.scheme == ours?.scheme, address?.host == ours?.host else { throw .notOurs }
+      let items = address?.queryItems ?? []
       func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
       guard value("state") == state else { throw .notOurs }
       if let error = value("error") { throw error == "access_denied" ? .declined : .failed }
-      guard let code = value("code") else { throw .notOurs }
+      guard let code = value("code"), !code.isEmpty else { throw .notOurs }
       return Trakt.post(
         "token",
         [

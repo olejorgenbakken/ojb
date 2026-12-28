@@ -3,6 +3,12 @@
 One entry for each service Stabel and Backrow, the media app, use or plan to use. Kept by `adviser-legal`, which
 is not a lawyer. Check the entry before building on a service, and ask when it does not answer.
 
+This file says what the terms say and what follows from them. What is decided for a product is in its issue:
+[#145](https://github.com/olejorgenbakken/ojb/issues/145) for Backrow,
+[#155](https://github.com/olejorgenbakken/ojb/issues/155) for Stabel and
+[#186](https://github.com/olejorgenbakken/ojb/issues/186) for the websites. An account or a key at a service
+does not change its terms.
+
 **How sure an entry is.** Many of the pages below are blocked from the sessions' network, so each
 entry says what it rests on. A point marked (search) is weaker than the rest of its entry:
 
@@ -21,32 +27,26 @@ to do so under the service's terms of use. Authorization must be provided upon r
 
 ## Backrow: a taste profile made on the device
 
-The repo owner's direction on 2026-12-28: Apple Music, film, TV and games, without Spotify. The core is one
-taste profile that a model on the device makes. It gives reasons first, and a model that learns comes later if
-it is better. Trailers are links that open YouTube.
+What the services allow as input to a model on the device:
 
-**Decided by the repo owner on 2026-12-28, in #145:** taste in music is the artists a person taps in a grid,
-with names only. Only they shape films, series and games. Apple Music plays and suggests music, and nothing
-else. Reading: this keeps to the agreement, which says MusicKit is not for "purposes unrelated to facilitating
-access to Your end users' Apple Music subscriptions".
+| Source        | Input to a model on the device                                         |
+| ------------- | ---------------------------------------------------------------------- |
+| Trakt         | Yes. Personalised recommendations are named as allowed                 |
+| Apple Music   | To find more music: yes, as read here. For films, series and games: no |
+| Typed, tapped | Yes, for everything, when it is not filled in from Apple Music         |
+| TMDB, Spotify | No. Both forbid machine learning, whether it trains or only calculates |
 
-What the services say about it:
-
-| Source        | Input to a model on the device                                               |
-| ------------- | ---------------------------------------------------------------------------- |
-| Trakt         | Yes. Personalised recommendations are named as allowed                       |
-| Apple Music   | To find more music: yes, as read here. For films, series and games: not used |
-| Typed, tapped | Yes, for everything, when it is not filled in from Apple Music               |
-| TMDB, Spotify | No. Both forbid machine learning, whether it trains or only calculates       |
-
+- **Apple Music and other kinds:** the agreement says MusicKit is not for "purposes unrelated to facilitating
+  access to Your end users' Apple Music subscriptions". Reading: so what it tells does not choose films, series or
+  games, also when the person taps an artist it has suggested
 - **One person, one device.** A model trained on many people's data, or shipped with data from Trakt, is a new
   question
-- **Apple's own file, later:** people can order their history at privacy.apple.com. It may be opened in the app
+- **Apple's own file:** people can order their history at privacy.apple.com. It may be opened in the app
   and suggest artists to tick, which the person confirms. Count each artist with plain rules and train nothing
   on it, since Apple's terms for its services forbid training on "outputs" (page, `adviser-apple`, US version).
   Read only the music file, on the device, and do not keep the original. Reading: the agreement for MusicKit
   does not reach it, and `adviser-apple` agrees
-- **Spotify's own file** is left out
+- **Spotify's own file:** not for a developer who has accepted Spotify's terms, see there
 - **In iCloud:** the profile as numbers, without covers, songs or titles. The history from Apple Music is best
   not synced
 - **Apple's rules for it** (page, `adviser-apple`, 2026-12-28): no profile is built "surreptitiously" (5.1.2 iii),
@@ -70,16 +70,15 @@ reads its licence first. Backrow is free, without income.
 | Trakt's catalogue, or data from many of its users            | No                                                                              |
 | TMDB, Spotify, Last.fm                                       | No                                                                              |
 
-- **The repo owner's own plays from ListenBrainz** may be moved in, also those first sent there by Spotify. Where
+- **A person's own plays from ListenBrainz** may be moved in, also those first sent there by Spotify. Where
   a play first came from is kept. Plays fetched from Spotify's API stay out
 - **Last.fm's API** forbids training of AI, lasting copies and more than 50 MB (search)
 - **Numbers from TMDB** are used once to find the one at Trakt, and are not saved
 
 ## Backrow: the file of connections
 
-A file made by us from open data, fetched by the app and matched on the device, so that nobody is told which
-titles a person has. Decided by `coordination` on 2026-12-28. The first file has only the three below, which
-are all CC0. Whoever builds it reads the licence page of each source first.
+What it takes to ship a file made from open data, fetched by the app and matched on the device, so that nobody is
+told which titles a person has. The three sources below are all CC0.
 
 - **Must:** nothing is required. Name them anyway: "Made from Wikidata, MusicBrainz and Discogs"
 - **Another licence:** a source that is not CC0 gets a file of its own, and is joined with the others only on the
@@ -136,7 +135,8 @@ Can be used. Page, 2026-12-28, except where marked: <https://developer.trakt.tv/
   subscriptions, lifetime purchases, tips, or cosmetic purchases, provided your integration follows this
   policy."
 - **Storing:** "You may cache data on users' devices or on a backend supporting your app's features."
-  "There is no fixed maximum cache duration or required refresh interval under this policy." Pictures "must be cached". iCloud is not mentioned. Reading: the person's own
+  "There is no fixed maximum cache duration or required refresh interval under this policy." Pictures
+  "must be cached". iCloud is not mentioned. Reading: the person's own
   iCloud is fine, being theirs and not passed on
 - **Recommendations:** "You may use related titles and other permitted API results to support
   recommendations within your app, including personalized recommendations based on titles a user follows or
@@ -160,7 +160,7 @@ Can be used. Page, 2026-12-28, except where marked: <https://developer.trakt.tv/
     services
   - links to the app, to a privacy policy, and to a page or picture with the sentence above
   - an `https` address to return to after sign-in, on a domain the developer controls. An address of the
-    app's own kind (`backrow://`) is refused, so `backrow.media` must be registered first
+    app's own kind (`backrow://`) is refused, which is why Backrow has `backrow.download`
   - a verified GitHub account, and that the developer follows the notifications of `trakt/trakt-api` at GitHub
 - **After approval:** Trakt can check again, and gives 14 days to correct something
 
@@ -182,8 +182,7 @@ Cannot be used in Backrow with a taste profile, not even for trailers. Page, rea
 - **Key:** staff write in the forum, which is not the terms: "It's fine if every user is using your API
   key, I think the bigger question or issue is whether that key is public (in a GitHub repo for example)
   or not."
-- **Reading:** a tip jar is income, so the decision in #145 of no income and no tips is what keeps
-  this free
+- **Reading:** a tip jar is income, so it is free only for an app without income and tips
 
 ### Letterboxd
 
@@ -219,7 +218,8 @@ left out of the first version until Valve has answered. Page, read by `adviser-s
 
 ### RetroAchievements
 
-Can be used if each person enters their own key. Page, 2026-12-28: <https://retroachievements.org/terms>. Search: <https://api-docs.retroachievements.org/>
+Can be used if each person enters their own key. Page, 2026-12-28: <https://retroachievements.org/terms>.
+Search: <https://api-docs.retroachievements.org/>
 
 - **Gives:** old games played, and achievements
 - **Key:** each person finds their own in their control panel. Nothing was found that forbids entering it
@@ -245,8 +245,7 @@ Can be used. Page, 2026-12-28: <https://www.wikidata.org/wiki/Wikidata:Licensing
   429
 - **Limits:** 200 requests a minute without sign-in. New in 2026 and may change
 - **Pictures are not included.** Those on Wikimedia Commons each have their own licence and author, and
-  logos can be trademarks. Covers are mostly not there. This fits the decision that games look right
-  without a picture
+  logos can be trademarks. Covers are mostly not there
 
 ### IGDB
 
@@ -316,7 +315,8 @@ Cannot be used for the public. Page, read by `adviser-security` on 2026-12-28:
   model"
 - **AI tools for development:** Spotify Content may not be put into them, only the documentation and the APIs
 - **When it ends:** what was obtained through the API is deleted
-- **A file a person has ordered from Spotify** is left out, by the repo owner's decision on 2026-12-28
+- **A file a person has ordered from Spotify:** Spotify Content is also what is made available "by Spotify", so by
+  the words the file is covered for one who has accepted the terms. Reading: not for Backrow
 
 ## Backrow: trailers
 
@@ -414,8 +414,8 @@ Can be used, and the credit is in place. Page, read by the session for sources o
 
 ### wger
 
-Can be used if the exercise library is shared under the same licence. The repo owner chose that on
-2026-12-28, and it is at stabel.app/library. Page, read by the session for sources on 2026-12-28:
+Can be used if the exercise library is shared under the same licence. It is, at
+stabel.app/library. Page, read by the session for sources on 2026-12-28:
 <https://wger.de/api/v2/license/>, <https://wger.de/api/v2/exerciseinfo/>,
 <https://creativecommons.org/licenses/by-sa/4.0/legalcode.en> and
 <https://creativecommons.org/licenses/by-sa/3.0/legalcode>. wger's own terms are not read, since its front
@@ -459,10 +459,7 @@ Can be used for names, muscles and equipment. Its page on GitHub was read on 202
 
 ## Contact information the law asks for
 
-**Decided by the repo owner on 2026-12-28:** Stabel has tips from the first release. The support page shows
-full name, postal address, phone number and help@stabel.app. The privacy page shows name and e-mail only. The
-answer to Apple about being a trader in the EU is yes, with the same address and number. Support e-mail is
-deleted within three months after the last message.
+What one who sells to consumers must show, also when it is tips in an app.
 
 Pages at Lovdata, read by the session for sources on 2026-12-28:
 
@@ -488,12 +485,11 @@ Not settled:
 Apple has its own rule for
 [traders in the EU](https://developer.apple.com/help/app-store-connect/manage-compliance-information/manage-european-union-digital-services-act-trader-requirements/)
 (page, 2026-12-28). A trader's address, phone number and e-mail are shown "in any of the 27 territories of
-the EU", so not in Norway. An individual may give "Address or P.O. Box". Stabel answers yes.
+the EU", so not in Norway. An individual may give "Address or P.O. Box".
 
 ## Hosting of the websites
 
-The repo owner decided on 2026-12-28 to move both websites to Cloudflare. Pages, read by `coordination` the
-same day, except where marked.
+Pages, read by `coordination` on 2026-12-28, except where marked.
 
 - **Cloudflare's free plan:** can be used, also with tips in the app. <https://www.cloudflare.com/terms/>,
   section 2.2.1, has no limit to non-commercial use. It forbids to "process or collect personal or business
@@ -508,4 +504,3 @@ same day, except where marked.
 - **Vercel Hobby:** cannot be relied on for stabel.app with tips. <https://vercel.com/legal/terms>, section 4:
   "You shall only use the Services under a Hobby plan for your personal or non-commercial use." Commercial is
   whatever is used for the financial gain of anyone involved (search)
-- **GitHub Pages** was not chosen
