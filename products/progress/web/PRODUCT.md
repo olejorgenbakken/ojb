@@ -29,7 +29,8 @@ The website introduces the app before its App Store release. Its approved
 pre-launch action is to explore the product story and highlighted features.
 There is no approved signup or download action.
 
-The owner will choose the domain and support address. Both remain open.
+The owner selected `stabel.app`, Vercel hosting, and `help@stabel.app`. Domain
+registration, mail delivery and the production deployment are not yet verified.
 
 ## Capabilities and Constraints
 

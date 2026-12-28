@@ -7,14 +7,11 @@ export default function Support() {
     <main>
       <article>
         <h1>Support</h1>
-        <p>
-          {identity.appName} is in development. Support contact details will be
-          published before release.
-        </p>
+        <p>{identity.appName} is in development.</p>
         <Show when={identity.supportEmail}>
           {(email) => (
             <p>
-              <a href={`mailto:${email()}`}>{email()}</a>
+              Support: <a href={`mailto:${email()}`}>{email()}</a>
             </p>
           )}
         </Show>

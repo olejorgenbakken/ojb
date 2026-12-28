@@ -152,7 +152,7 @@ capture_phone_appearance light
 capture_phone_appearance dark
 
 xcrun simctl launch --terminate-running-process "$watch_udid" "$watch_bundle_id" \
-  -example YES -quiet YES -show session -sets 3 -move YES >/dev/null
+  -example YES -quiet YES -show session -move YES >/dev/null
 sleep 20
 xcrun simctl io "$watch_udid" screenshot "$screenshots/watch-training.png" >/dev/null
 for screenshot in \

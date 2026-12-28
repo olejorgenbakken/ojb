@@ -307,7 +307,8 @@ Provisional, how it was done and not confirmed by him:
 
 - It opens on what the app is for, in yellow, with the logo. It asks for nothing and is not counted.
 - Three pages follow: goal and place, what is shown, and the first session.
-- The longest session and what comes first are changed on the session itself, which follows at once.
+- Sessions a week, the longest session and what comes first are changed on the session itself, which
+  follows at once.
 - Weight, height, age and sex moved from the welcome to the food plan, the only place that uses them.
 - Everything is still on to begin with. Calories and nutrients are chosen with the first food plan.
 - What is on takes no room before it is set up, other than the one place that offers it.
@@ -319,8 +320,8 @@ He asked for the app to be more personal without losing what it is for, and for 
 off what is hard for someone who is sensitive about their body. He has approved these:
 
 - Seven switches: food, calories, nutrients, weight, sleep and pulse, the body, and its poses and
-  clothes. All are on to
-  begin with. They are separate, because someone may want protein without calories.
+  clothes. All are on to begin with. They are separate, because someone may want protein without
+  calories. Reps left came later as the eighth, and is described with the training rules above.
 - The page is called Shown, and has the privacy note and the note about seeing a doctor.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.

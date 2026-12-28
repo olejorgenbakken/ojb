@@ -78,7 +78,7 @@ open the app without them.
 ## What can be left out
 
 **Shown**, in the More menu on Today, opens a switch for each thing in `shared/Shown.swift`, with what
-goes when it is off. The second page of the welcome has the same switches. Everything is on until it
+goes when it is off. The second page of the welcome has four of them. Everything is on until it
 is turned off, and what is off is gone from every page, with nothing about it left.
 
 | Off                    | What goes                                                           |
@@ -116,14 +116,14 @@ weight is on again, and then it comes back as it was.
 
 ## The first launch
 
-The phone opens on what the app is for, in its own colour. It asks for nothing, so it is not
-counted. Three pages follow. The first asks for the goal and the place. The second has a switch for
-food, weight, sleep and pulse, and the body, each with what goes when it is off. The third is the
-session, which changes at once with the longest session and what comes first. Everything is chosen
-already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The
-watch opens at a session that is ready to start. The rest is explained where it is first used. What is
-on but not begun takes no room: "Eat next" waits for a food plan or the first logged food, and the 7
-days on Today have a row for food, sleep and steps once something is known about them.
+The phone opens on what the app is for, in its own colour. It asks for nothing, so it is not counted.
+Three pages follow. The first asks for the goal and the place. The second has a switch for food, weight,
+sleep and pulse, and the body, each with what goes when it is off. The third is the session, which
+changes at once with sessions a week, the longest session and what comes first. Everything is chosen
+already, Skip leaves it as it is, and it is shown once. It is in `phone/Welcome.swift`. The watch opens
+at a session that is ready to start. The rest is explained where it is first used. What is on but not
+begun takes no room: "Eat next" waits for a food plan or the first logged food, and the 7 days on Today
+have a row for food, sleep and steps once something is known about them.
 
 `-new YES` shows it again, and saves no training or food. `-step 0` opens the goal, `-step 1` what is shown, `-step 2` the
 session and `-step 3` what comes first, with `-goal strength` or `-place home` chosen, and
