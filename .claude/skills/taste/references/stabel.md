@@ -461,5 +461,8 @@ The owner chose these for Siri, widgets and the Lock Screen:
   about night or sleep. The hours (00:00 to 06:00) and the wording are not the owner's own.
 - A Live Activity shows the rest time and next set, including the load. The load is marked for
   the system to hide when its privacy setting requires it.
+- In a widget only the icon has the colour of its area. In the Dynamic Island the logo is yellow, and
+  the smallest view shows the rest, or else the number of the set. Settled by the advisers, not by
+  the owner.
 - On Apple Watch Ultra, a subsequent Action-button press finishes the set with its current
   values, or skips the rest when resting.
