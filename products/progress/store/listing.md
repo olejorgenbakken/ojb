@@ -3,6 +3,9 @@
 `release.sh` checks the lengths, and stops while something is empty. The rest of what App
 Store Connect asks for is in `answers.md`.
 
+The website is published by hand and does not follow `main`. Before sending in the app, check that
+the privacy page shows the same text as `privacy.md`.
+
 ## Name
 
 Stabel
@@ -63,6 +66,14 @@ PRIVACY
 
 The method and its sources are in the app. It gives general advice on training and food, not medical advice. Ask a doctor before starting when ill, injured or pregnant.
 
+## Marketing URL
+
+https://stabel.app
+
 ## Support URL
 
+https://stabel.app/support
+
 ## Privacy policy URL
+
+https://stabel.app/privacy

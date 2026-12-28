@@ -1,6 +1,8 @@
 import { For } from "solid-js";
+import { Title } from "@solidjs/meta";
 
 import privacy from "../../../store/privacy.md?raw";
+import { identity } from "../identity";
 
 function listItems(block: string): Array<string> | null {
   const items: Array<string> = [];
@@ -44,6 +46,7 @@ export default function Privacy() {
 
   return (
     <main>
+      <Title>{`${identity.appName} | Privacy`}</Title>
       <article>{blocks.map((block) => renderBlock(block))}</article>
     </main>
   );

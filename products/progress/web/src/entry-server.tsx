@@ -17,7 +17,6 @@ export default createHandler(({ request }) => (
             name="description"
             content="Strength training plans and repetition counting on Apple Watch."
           />
-          <title>{identity.appName} | Strength training</title>
           {identity.domain && (
             <link
               rel="canonical"

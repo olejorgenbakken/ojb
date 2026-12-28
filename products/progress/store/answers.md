@@ -119,7 +119,7 @@ On iPhone, choosing a point in the strength chart with a finger is also tried, a
 > under Workout in Action Button settings; the first press starts a workout and later presses
 > advance it. The paired-device action and hardware buttons have not been tested on devices.
 >
-> Watch face: add Today's session as a circular, corner, inline or rectangular complication.
+> Watch face: add Stabel as a circular, corner, inline or rectangular complication.
 > It opens Training without starting a session.
 >
 > Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, and how the
