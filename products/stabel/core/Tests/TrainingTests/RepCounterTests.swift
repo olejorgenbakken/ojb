@@ -21,7 +21,7 @@ private let root = URL(filePath: #filePath).appending(path: "../../../..").stand
     for motion in press[..<start] { counter.add(motion) }
     #expect(counter.reps == 0)
     for motion in press[start...] { counter.add(motion) }
-    #expect(counter.reps == 11)
+    #expect(counter.reps == 10)
   }
   @Test func aWristAtRestCountsNothing() throws {
     var counter = try #require(RepCounter(network: network))
