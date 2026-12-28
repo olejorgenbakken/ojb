@@ -182,8 +182,8 @@ Apple's icon format does not draw strokes.
 
 - **Whether an icon is understood without its word is a judgement.** If you are
   unsure, it is not. Keep the word.
-- **Empty states get no artwork** (`form-space-motion.md`): a sentence and one
-  action. The absence of illustration is not a gap to fill.
+- **Empty states get no artwork** (`form-space-motion.md`): a sentence and its
+  actions. The absence of illustration is not a gap to fill.
 - **Icon-only buttons** need an accessible name, and are for actions with a glyph
-  people know from other apps. The one action a page is about, such as signing
+  people know from other apps. The main action of a page, such as signing
   in, is a word.
