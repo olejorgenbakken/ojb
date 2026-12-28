@@ -264,10 +264,14 @@ private struct FoodWeek: View {
     let diary = kitchen.diary
     let calendar = Calendar.current
     let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: .now))!
+    let hasToday = !diary.eaten(on: .now).isEmpty
     return VStack(alignment: .leading) {
       if let kcal = diary.targets?.kcal {
         Text("Today's goal: \(kcal.formatted()) kcal")
           .font(.sans(13, .caption)).foregroundStyle(.secondary)
+      }
+      if !hasToday {
+        Text("Nothing logged today").font(.sans(13, .caption)).foregroundStyle(.secondary)
       }
       Chart {
         ForEach(days, id: \.date) { day in
@@ -275,10 +279,14 @@ private struct FoodWeek: View {
             x: .value("Day", day.date, unit: .day), y: .value("Eaten", day.eaten.kcal), width: 22
           ).foregroundStyle(Color.secondary.opacity(0.6)).cornerRadius(5)
         }
-        BarMark(
-          x: .value("Day", Date.now, unit: .day),
-          y: .value("Eaten", diary.total(on: .now).kcal), width: 22
-        ).foregroundStyle(Color.food).cornerRadius(5)
+        if hasToday {
+          BarMark(
+            x: .value("Day", Date.now, unit: .day),
+            y: .value("Eaten", diary.total(on: .now).kcal), width: 22
+          ).foregroundStyle(Color.food).cornerRadius(5)
+            .accessibilityLabel("Today so far")
+            .accessibilityValue("\(Int(diary.total(on: .now).kcal.rounded())) kcal")
+        }
         if let kcal = diary.targets?.kcal {
           RuleMark(y: .value("Target", kcal)).foregroundStyle(.primary)
             .lineStyle(.init(lineWidth: 1.5, dash: [3, 4]))
