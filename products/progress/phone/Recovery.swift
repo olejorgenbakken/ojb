@@ -65,7 +65,7 @@ private struct OfficeRow: View {
         Button(problem) { open(URL(string: UIApplication.openSettingsURLString)!) }
       }
     } footer: {
-      Text("The office is where this is turned on.")
+      Text("The office is where this is turned on.").foregroundStyle(.secondary)
     }
   }
   private var saved: Binding<Bool> {

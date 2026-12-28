@@ -41,7 +41,8 @@ import WatchConnectivity
     do {
       let data = try JSONEncoder().encode(log)
       let directory = try trainingDirectory
-      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      // What is sent holds pain.
+      try LogFiles.leaveOutOfBackup(directory)
       try data.write(to: directory.appendingPathComponent("pending.json"), options: .atomic)
       retryTraining()
     } catch {
@@ -59,6 +60,8 @@ import WatchConnectivity
   /// Retries the latest snapshot after activation or a transfer failure.
   func retryTraining() {
     guard !Self.isPretending else { return }
+    // What an earlier version left waiting holds pain too.
+    if let directory = try? trainingDirectory { try? LogFiles.leaveOutOfBackup(directory) }
     guard WCSession.isSupported() else {
       reportTrainingError("Training transfer failed: WatchConnectivity is unsupported")
       return
