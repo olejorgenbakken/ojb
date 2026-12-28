@@ -155,6 +155,10 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
     }
   }
 
+  /// Rounded down, so that a light weight is not rounded back to what it was.
+  func lighter(_ kg: Double) -> Double {
+    weights?.floor(kg) ?? max(lightest, (kg / step + 0.001).rounded(.down) * step)
+  }
   func round(_ kg: Double) -> Double {
     if machine != nil { return weights?.floor(kg) ?? kg }
     return weights?.round(kg) ?? max(lightest, (kg / step).rounded() * step)

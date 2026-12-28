@@ -38,8 +38,8 @@ Apple takes the payment, and the app sends nothing about it to the developer.
 - Content rights: yes, the app has content from others, and has the right to use it. The licences
   are shown in the app
   - Exercises, under Training, Exercises, Sources: MoveKit (CC BY 4.0), free-exercise-db (public
-    domain) and wger. Instructions from wger are used only where they are CC0. Its names, muscles
-    and equipment are used with credit
+    domain) and wger (CC BY-SA). The library made from them is published under CC BY-SA 4.0 on
+    stabel.app/library, with the author of each exercise from wger
   - Food, under Food, Food plan, What it rests on: Matvaretabellen (CC BY 4.0), and Open Food
     Facts, with its data under ODbL and its pictures under CC BY-SA
 - Price: free, with three consumable in-app purchases, which are tips and unlock nothing

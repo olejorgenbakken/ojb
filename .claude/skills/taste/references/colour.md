@@ -125,7 +125,8 @@ mode instead of flipping these two means the derivation is wrong.
   fill: currentColor;
 }
 
-/* Focus works on any surface because it borrows the text colour. */
+/* Works wherever the text stands on the page. A control with a fill and
+   inverted text sets outline-color: var(--fg). 2px is WCAG 2.4.13. */
 :focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;

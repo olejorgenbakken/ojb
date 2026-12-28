@@ -4,7 +4,8 @@ import os
 private let logger = Logger(subsystem: "ojb.stabel", category: "wrist")
 
 enum Wrist {
-  /// Tells what is felt of the set, each time there are more repetitions. Goes on until cancelled.
+  /// Tells what is felt of the set each time it changes, and nil while it is unsure. Goes on until
+  /// cancelled.
   ///
   /// When the watch slept it tells nil and stops, since a part of the set is not the set.
   static func count(_ tell: (Felt?) -> Void) async {
@@ -12,9 +13,9 @@ enum Wrist {
       let data = try? Data(contentsOf: file), var counter = RepCounter(network: data)
     else { fatalError("network.bin is not the network the counter is made for") }
     func add(_ motion: RepCounter.Motion) {
-      let before = counter.reps
+      let before = counter.felt
       counter.add(motion)
-      if counter.reps != before { tell(counter.felt) }
+      if counter.felt != before { tell(counter.felt) }
     }
     #if DEBUG
       if UserDefaults.standard.bool(forKey: "move") { return await replay(add) }

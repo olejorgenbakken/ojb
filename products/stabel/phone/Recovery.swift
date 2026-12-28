@@ -105,7 +105,11 @@ private struct HereRow: View {
   var body: some View {
     Section {
       Toggle(name, isOn: saved).tint(.brandText).disabled(finding)
-      if let source { Outside.Source(of: source) }
+      if let source {
+        Outside.Source(of: source)
+        Text("The clothes are chosen from modified Apple Weather data.")
+          .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      }
       if let problem {
         Button(problem) { open(URL(string: UIApplication.openSettingsURLString)!) }
       }
