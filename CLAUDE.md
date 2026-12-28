@@ -253,7 +253,7 @@ merges.
 checks in the session. Marking it ready starts them on GitHub.
 
 - **Skipped is not green.** Merge when the runs that started at "ready" are finished on the newest commit.
-- **When GitHub starts no jobs,** as until 1 January 2027, the pull request says which checks were run by
+- **When GitHub starts no jobs,** the pull request says which checks were run by
   hand, on which commit, and what they answered. `.claude/areas/ci.md` says how to see it.
 
 Load the `store-truth` skill when a change alters what Stabel reads, saves, sends or asks
@@ -262,13 +262,14 @@ permission for.
 ## Apple apps are built in GitHub Actions
 
 The sessions have no Xcode and no simulator. The workflow `stabel.yml` builds Stabel, and
-`archive` builds it without uploading. It is started by hand, since macOS minutes cost.
+`archive` builds it without uploading. It is started by hand.
 
-**Only GitHub's free minutes are used** (the repo owner, 2026-12-28). No run may cost
-money, screens before and after a change are not made there, and changes are gathered in few builds.
-Ask `coordination` before a run.
+**No run may cost money** (the repo owner, 2026-12-28). GitHub's standard machines are free while the
+repo is public, and use up 12 dollars a month if it is private. The larger ones always cost.
+Screens before and after a change are not made there, and changes are gathered in few builds. Ask
+`coordination` before a run on macOS.
 
-- **`preview` in `stabel.yml` keeps a build for the simulator**, for someone with a Mac to try.
+- **`preview` in `stabel.yml` keeps a build for the simulator for a day**, for someone with a Mac to try.
 - **Say in the pull request what was not seen on a screen.** An app that compiles has not been seen.
 - `products/stabel/run.sh`, `products/stabel/web/capture-screenshots.sh` and the pictures in the
   `apple-screen-check` skill need a Mac. The last two use simulators named `Shared iPhone` and

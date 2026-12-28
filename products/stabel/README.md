@@ -277,9 +277,9 @@ gh workflow run stabel.yml -f to=testflight
 `store` sends one that can be submitted, and stops at whatever `check` finds. `setup` tries the key
 and registers the identifiers in the Xcode project with Apple, which the uploads do too, so a new
 extension needs nothing by hand. `archive` builds
-without uploading, to test the workflow. A run costs macOS minutes, so it is only started by hand.
+without uploading, to test the workflow. All of them are only started by hand.
 
-`preview` builds a branch for the simulator, with the watch app inside, and keeps it for seven days.
+`preview` builds a branch for the simulator, with the watch app inside, and keeps it for one day.
 Use it to try a pull request before it is merged:
 
 ```sh
