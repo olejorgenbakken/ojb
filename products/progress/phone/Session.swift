@@ -15,7 +15,7 @@ struct Session: View {
           if workout.isOver || ending {
             Summary(workout: workout) { model.training = false }
           } else {
-            SetPage(workout: workout, swap: { swapping = true })
+            SetPage(workout: workout)
           }
         }
       }
@@ -47,6 +47,37 @@ struct Session: View {
   }
   private var menu: some View {
     Menu("More", systemImage: "ellipsis") {
+      if let workout = store.active, workout.entries.indices.contains(workout.at) {
+        let lift = workout.current.lift
+        Section {
+          if let last = lift.last(store.log) {
+            NavigationLink {
+              List {
+                Text(last).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+              }.navigationTitle("Last time").navigationBarTitleDisplayMode(.inline)
+            } label: {
+              Label("Last time", systemImage: "clock.arrow.circlepath")
+            }
+          }
+          if !workout.current.done.isEmpty {
+            NavigationLink {
+              LoggedSets(workout: workout.id, entry: workout.at)
+            } label: {
+              Label("All logged sets", systemImage: "list.bullet")
+            }
+          }
+          if !workout.isOver {
+            if !lift.isPlain {
+              NavigationLink {
+                EquipmentPage(lift: lift)
+              } label: {
+                Label("Equipment", systemImage: "dumbbell")
+              }
+            }
+            Button("Swap exercise", systemImage: "arrow.left.arrow.right") { swapping = true }
+          }
+        }
+      }
       Button("Undo last set", systemImage: "arrow.uturn.backward") {
         withAnimation { store.undo() }
       }.disabled(store.active?.entries.allSatisfy(\.done.isEmpty) ?? true)
@@ -88,7 +119,7 @@ private struct Order: View {
 
 /// One set: what to lift, and how many repetitions were left.
 private struct SetPage: View {
-  var workout: Workout, swap: () -> Void
+  var workout: Workout
   private let store = Store.shared
   @Environment(\.dynamicTypeSize) private var size
   @State private var free = CGRect.zero
@@ -112,72 +143,38 @@ private struct SetPage: View {
         } action: {
           free = $0
         }
-      HStack(spacing: 12) {
-        VStack(alignment: .leading, spacing: 4) {
-          Text(lift.name).font(.sans(28, .title, bold: true)).lineLimit(2)
-            .minimumScaleFactor(0.5)
-            .fixedSize(horizontal: false, vertical: true)
-          let row =
-            size.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-            : AnyLayout(HStackLayout(spacing: 14))
-          row {
-            HStack(spacing: 5) {
-              ForEach(0..<entry.sets, id: \.self) { set in
-                Capsule().fill(set < entry.working.count ? Color.brandText : .primary.opacity(0.22))
-                  .frame(width: 20, height: 7)
-              }
+      VStack(alignment: .leading, spacing: 4) {
+        Text(lift.name).font(.sans(28, .title, bold: true)).lineLimit(2)
+          .minimumScaleFactor(0.5)
+          .fixedSize(horizontal: false, vertical: true)
+        let row =
+          size.isAccessibilitySize
+          ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+          : AnyLayout(HStackLayout(spacing: 14))
+        row {
+          HStack(spacing: 5) {
+            ForEach(0..<entry.sets, id: \.self) { set in
+              Capsule().fill(set < entry.working.count ? Color.brandText : .primary.opacity(0.22))
+                .frame(width: 20, height: 7)
             }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(entry.working.count) of \(entry.sets) sets done")
-            if let why = target.why(for: lift) {
-              Label {
-                Text(why.text).foregroundStyle(why.isUp ? .primary : .secondary)
-              } icon: {
-                Image(systemName: why.symbol)
-                  .foregroundStyle(
-                    why.isUp ? AnyShapeStyle(Color.brandText) : AnyShapeStyle(.secondary))
-              }
-              .fixedSize(horizontal: true, vertical: false)
-            }
-          }.labelIconToTitleSpacing(6)
-          if target.reason != .warmup, let last = lift.last(store.log) {
-            Text("Last: \(last)").lineLimit(2).minimumScaleFactor(0.5).monospacedDigit()
-              .foregroundStyle(.primary.opacity(0.8))
           }
-        }
-        Spacer(minLength: 0)
-        Button("Swap", systemImage: "arrow.left.arrow.right", action: swap)
-          .labelStyle(.iconOnly).font(.body.weight(.medium)).controlSize(.large)
-          .buttonStyle(.glass).buttonBorderShape(.circle).tint(.primary)
-      }
-      if !lift.isPlain {
-        NavigationLink {
-          EquipmentPage(lift: lift)
-        } label: {
-          HStack {
-            Text(lift.machine?.name ?? "Equipment")
-              .fixedSize(horizontal: false, vertical: true)
-            Spacer()
-            Sign("chevron.right")
-          }.frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
-        }.padding(.top, 8)
-      }
+          .accessibilityElement(children: .ignore)
+          .accessibilityLabel("\(entry.working.count) of \(entry.sets) sets done")
+          if let why = target.why(for: lift) {
+            Label {
+              Text(why.text).foregroundStyle(why.isUp ? .primary : .secondary)
+            } icon: {
+              Image(systemName: why.symbol)
+                .foregroundStyle(
+                  why.isUp ? AnyShapeStyle(Color.brandText) : AnyShapeStyle(.secondary))
+            }
+            .fixedSize(horizontal: true, vertical: false)
+          }
+        }.labelIconToTitleSpacing(6)
+      }.frame(maxWidth: .infinity, alignment: .leading)
       if entry.start.tooHeavy == true {
         Text("The lightest weight exceeds the estimate. Choose different equipment.")
           .foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
-      }
-      sets(entry).padding(.top, 8)
-      if entry.done.count > 3 || entry.done.contains(where: \.isWarmup) {
-        NavigationLink {
-          LoggedSets(workout: workout.id, entry: workout.at)
-        } label: {
-          HStack {
-            Text("All logged sets").fixedSize(horizontal: false, vertical: true)
-            Spacer()
-            Sign("chevron.right")
-          }.frame(maxWidth: .infinity, minHeight: 44).contentShape(.rect)
-        }
       }
       Spacer().frame(height: 12)
       if let rest = store.rest {
@@ -200,30 +197,6 @@ private struct SetPage: View {
     .sensoryFeedback(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
     .onChange(of: workout.at) { left = Double(Coach.aim) }
     .onChange(of: workout.current.done.map(\.key)) { left = Double(Coach.aim) }
-  }
-  private func sets(_ entry: Workout.Entry) -> some View {
-    Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
-      ForEach(Array(entry.working.enumerated().suffix(3)), id: \.offset) { index, set in
-        GridRow {
-          if let at = entry.done.firstIndex(where: { $0.key == set.key }) {
-            NavigationLink {
-              SetEditor(workout: workout.id, entry: workout.at, set: entry.done[at])
-            } label: {
-              Image(systemName: "pencil").foregroundStyle(Color.brandText)
-                .frame(minWidth: 44, minHeight: 44)
-            }.accessibilityLabel("Edit set \(index + 1)")
-          }
-          if entry.lift.way == .stretch {
-            Text(Workout.side(index))
-          } else if !entry.lift.isPlain {
-            Text(set.weightText)
-          }
-          Text(entry.lift.way == .stretch ? "\(set.reps) s" : "\(set.reps) reps")
-          Text(entry.lift.isHard ? set.left > 3 ? "4+ left" : "\(set.left) left" : "")
-            .foregroundStyle(.primary.opacity(0.8)).frame(maxWidth: .infinity, alignment: .trailing)
-        }
-      }
-    }.lineLimit(1).minimumScaleFactor(0.5).monospacedDigit()
   }
   @ViewBuilder private func numbers(_ lift: Lift, isWarmup: Bool) -> some View {
     @Bindable var store = store

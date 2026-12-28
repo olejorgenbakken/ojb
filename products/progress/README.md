@@ -11,7 +11,8 @@ Reps for an exercise done with one arm or one leg are per side, and the weaker s
 Equipment keeps the unit and weight steps printed on it, separately for each place.
 Suggestions round down to an available step; entered weights keep their exact physical
 value and original unit. Machines, cables and Smith machines have separate histories.
-On iPhone, tap the pencil beside a set or open All logged sets to correct it. Finished
+On iPhone, open More, All logged sets to correct a set. More also holds Last time,
+Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. Finished
 sets are editable under Training, All sessions, then the exercise.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
 Debug example and new-user launches do not read or synchronize saved training,

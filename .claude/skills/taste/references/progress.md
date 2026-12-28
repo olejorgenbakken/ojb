@@ -138,6 +138,9 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   Next confirms the displayed weight, repetitions and repetitions left. The controls for
   repetitions themselves stay unchanged.
 - **A logged set can be corrected on the phone**, including after the session is finished.
+- **The logging screen keeps the 3D figure and the current set controls.** Previous-session
+  information, logged sets, equipment, exercise switching and editing belong under More.
+  Approved: "Flytt også «Last» til «More»" and "Behold 3D-figuren synlig".
 
 ## Food
 
