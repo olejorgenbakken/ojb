@@ -32,6 +32,7 @@ final class Body {
   var done: Move?
   private var owned: [String] = []
   private let material = SCNMaterial()
+  private var left: Float = 0
   private var points: [V3] = [], places: [SIMD2<Float>] = [], pulls: [SIMD4<Float>] = [],
     pullers: [SIMD4<UInt8>] = []
   private(set) var faces: [UInt32] = []
@@ -130,6 +131,17 @@ final class Body {
     material.normal.mipFilter = .linear
     material.ambientOcclusion.contents = Self.furrows
     material.diffuse.mipFilter = .linear
+    // The skin does not shine, so the place for that holds the colours it had before.
+    material.emission.mipFilter = .linear
+    material.shaderModifiers = [
+      .surface: """
+      #pragma arguments
+      float left;
+      #pragma body
+      _surface.diffuse = mix(_surface.diffuse, _surface.emission, left);
+      _surface.emission = float4(0);
+      """
+    ]
     skin.materials = [material]
     let node = SCNNode(geometry: skin)
     node.name = "skin"
@@ -143,6 +155,7 @@ final class Body {
     node.skinner!.skeleton = bones["hips"]
     root.addChildNode(node)
     paint([:])
+    fade(0)
   }
 
   /// Colours the muscles on the skin itself. The colour gives way towards the edge of each muscle.
@@ -178,6 +191,16 @@ final class Body {
       if edges[i], inner < 0.42 { ink = line } else { ink *= 1 - 0.34 * Self.seam(deep) }
       return ink
     }
+  }
+
+  /// Remembers the colours it has, before it gets new ones. Halfway it keeps those seen the most.
+  func keep() {
+    if left < 0.5 { material.emission.contents = material.diffuse.contents }
+  }
+  /// How much is left of the colours it had before.
+  func fade(_ left: Float) {
+    self.left = left
+    material.setValue(left, forKey: "left")
   }
 
   private static func picture(_ ink: (Int, Int, Int) -> V3) -> CGImage {
