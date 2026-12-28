@@ -320,6 +320,7 @@ struct Credits: View {
           destination: URL(string: "https://github.com/yuhonas/free-exercise-db")!)
       }
       Section("Goals and swaps") { ForEach(Study.all) { StudyRow(study: $0) } }
+      Section("Food and health") { ForEach(Study.food) { StudyRow(study: $0) } }
       Section("Body") {
         Link(
           "MakeHuman, CC0",

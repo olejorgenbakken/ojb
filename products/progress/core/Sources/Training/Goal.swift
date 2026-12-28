@@ -28,10 +28,14 @@ nonisolated struct Aim: Codable, Hashable, Sendable {
   var goal = Goal.size
   /// Flexibility and mobility, at the end of every session.
   var stretches = false
+  /// Standing on one leg at the end of every session, once it has been chosen.
+  var balance: Bool?
   /// What comes first. Nothing means that it has not been chosen, and then it is chest and arms.
   var focus: Set<Area>?
   /// The longest a session may be, once it has been chosen.
   var minutes: Int?
+  /// How many sessions there are in a week, once that has been chosen.
+  var days: Int?
   /// The plans as they were when they were accepted. Nothing means those made for the goal.
   var fitted: [Plan]?
   var since = Date.distantPast
@@ -43,6 +47,8 @@ nonisolated struct Aim: Codable, Hashable, Sendable {
   func asks(_ other: Aim) -> Bool {
     goal == other.goal && stretches == other.stretches && areas == other.areas
       && (minutes ?? Fit.usual) == (other.minutes ?? Fit.usual)
+      && (balance ?? false) == (other.balance ?? false)
+      && (days ?? Program.usual) == (other.days ?? Program.usual)
   }
 }
 

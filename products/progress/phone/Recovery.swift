@@ -5,13 +5,23 @@ import SwiftUI
 struct Recovery: View {
   private let store = Store.shared
   private let kitchen = Kitchen.shared
+  @Environment(\.scenePhase) private var phase
   @State private var pain = false
+  /// Where the office is, as a `Spot.Point`. It is no place to train, so it is not one of those.
+  @AppStorage("office") private var office: Data?
+  /// Where the phone was when the page was opened. It is only looked up for a saved office.
+  @State private var here: Spot.Point?
+  private var isAtOffice: Bool {
+    guard let here, let office, let point = try? JSONDecoder().decode(Spot.Point.self, from: office)
+    else { return false }
+    return here.distance(to: point) < 200
+  }
   var body: some View {
     List {
       if let problem = kitchen.problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
-      Rested()
+      Rested(isAtOffice: isAtOffice, here: here)
       if store.log.isEasy(at: .now),
         let easy = store.log.changes.last(where: {
           if case .easyWeek = $0.kind { $0.answer == .yes } else { false }
@@ -28,15 +38,61 @@ struct Recovery: View {
       } footer: {
         Text("Pain lowers the weight or leaves the exercise out for seven days.")
       }
+      if Shown.body.isOn { OfficeRow(office: $office, here: $here) }
     }
     .listSectionSpacing(22)
     .navigationTitle("Recovery")
     .sheet(isPresented: $pain) { PainSheet() }
+    .task(id: phase) {
+      guard phase == .active, Shown.body.isOn, office != nil else { return }
+      if let point = try? await Here.find() { here = point }
+    }
+  }
+}
+
+/// Saves where the office is, or forgets it.
+private struct OfficeRow: View {
+  @Binding var office: Data?
+  @Binding var here: Spot.Point?
+  @Environment(\.openURL) private var open
+  @State private var finding = false
+  @State private var problem: String?
+  var body: some View {
+    Section {
+      Toggle("Sit at a desk at the office", isOn: saved).tint(.brandText).disabled(finding)
+      if let problem {
+        Button(problem) { open(URL(string: UIApplication.openSettingsURLString)!) }
+      }
+    } footer: {
+      Text("The office is where this is turned on.")
+    }
+  }
+  private var saved: Binding<Bool> {
+    Binding {
+      office != nil || finding
+    } set: { isOn in
+      problem = nil
+      guard isOn else {
+        (office, here) = (nil, nil)
+        return
+      }
+      finding = true
+      Task {
+        do throws(Here.Problem) {
+          let point = try await Here.find(asks: true)
+          (office, here) = (try? JSONEncoder().encode(point), point)
+        } catch {
+          problem = error.text
+        }
+        finding = false
+      }
+    }
   }
 }
 
 /// The muscles by when they can be trained hard again.
 private struct Rested: View {
+  var isAtOffice: Bool, here: Spot.Point?
   private let store = Store.shared
   var body: some View {
     let log = store.log
@@ -46,12 +102,16 @@ private struct Rested: View {
     let rested = log.rested(at: .now)
     if Shown.body.isOn {
       Section {
-        Stage(
-          Dictionary(
-            uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
-              ($0, Color.gray.mix(with: .recovery, by: 0.1 + rested[$0, default: 1] * 0.9))
-            }), turn: tired.first?.muscle.isBehind == true ? 2.75 : 0.35
-        ).frame(height: 280).padding(.horizontal, 36).padding(.vertical, 12)
+        let isBehind = tired.first?.muscle.isBehind == true
+        TimelineView(.everyMinute) { time in
+          let pose = Resting.now(time.date, atOffice: isAtOffice)?.pose(isBehind: isBehind)
+          Stage(
+            Dictionary(
+              uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
+                ($0, Color.gray.mix(with: .recovery, by: 0.1 + rested[$0, default: 1] * 0.9))
+              }), turn: pose?.turn ?? (isBehind ? 2.75 : 0.35), idle: pose,
+            hour: Daylight(at: time.date, here, dark: false))
+        }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 12)
           .listRowBackground(Color.clear)
       } header: {
         head(ready.count, of: all.count)
@@ -117,6 +177,11 @@ struct Hurting: View {
 private struct Nights: View {
   @Environment(\.dynamicTypeSize) private var size
   private let kitchen = Kitchen.shared
+  /// The time of day, from the hours after six in the evening.
+  private func clock(_ hours: Double) -> String {
+    (Calendar.current.startOfDay(for: .now) + (hours + 18) * 3600)
+      .formatted(date: .omitted, time: .shortened)
+  }
   var body: some View {
     let vitals = kitchen.body
     let calendar = Calendar.current
@@ -194,6 +259,18 @@ private struct Nights: View {
               variation.formatted(.number.precision(.fractionLength(0))) + " ms", "Variation",
               vitals.variation.usual(at: .now).map { variation < $0.lowerBound ? .near : .good })
           }
+        }
+        if let spread = vitals.bed.spread(at: .now), let bed = vitals.bed.average(14, at: .now) {
+          IconRow {
+            Icon(
+              .symbol("moon.fill", .recovery), size: 44,
+              status: spread > Diary.irregular ? .near : .good)
+            VStack(alignment: .leading, spacing: 1) {
+              Text("Asleep at \(clock(bed))").fontWeight(.medium)
+              Text("Moves \(Int((spread * 60).rounded())) min from night to night, in 14 days")
+                .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            }
+          }.accessibilityElement(children: .combine)
         }
       }
     } header: {
