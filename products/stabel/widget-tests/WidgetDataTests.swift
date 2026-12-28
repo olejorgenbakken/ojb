@@ -3,6 +3,7 @@ import Testing
 @testable import WidgetSnapshot
 
 struct WidgetDataTests {
+  #if canImport(ActivityKit)
   @Test func activityStaysCurrentThroughLongOrExtendedRest() {
     let now = Date(timeIntervalSinceReferenceDate: 1_000)
     var state = WorkoutActivity.ContentState(
@@ -15,6 +16,7 @@ struct WidgetDataTests {
     state.restUntil = now.addingTimeInterval(-30)
     #expect(state.staleDate(at: now) == now.addingTimeInterval(120))
   }
+  #endif
 
   @Test func watchRecoverySchedulesChangesAndDistinguishesUnavailableFromRested() {
     let now = Date(timeIntervalSinceReferenceDate: 1_000)

@@ -1,4 +1,8 @@
-import SwiftUI
+import Foundation
+
+#if canImport(SwiftUI)
+  import SwiftUI
+#endif
 
 /// What a widget reads from the shared copy, and whether iPhone was locked.
 nonisolated struct WidgetCopy: Sendable {
@@ -48,6 +52,7 @@ nonisolated extension WidgetData {
   }
 }
 
+#if canImport(SwiftUI)
 /// Shown from midnight to six.
 struct NightView: View {
   var line: String
@@ -69,3 +74,4 @@ struct NightView: View {
     if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
   }
 }
+#endif

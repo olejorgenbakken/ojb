@@ -1,3 +1,4 @@
+#if canImport(ActivityKit)
 import ActivityKit
 import Foundation
 
@@ -15,3 +16,4 @@ nonisolated struct WorkoutActivity: ActivityAttributes {
     }
   }
 }
+#endif
