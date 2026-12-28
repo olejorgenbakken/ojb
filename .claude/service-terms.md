@@ -25,23 +25,28 @@ The repo owner's direction on 2026-12-28: Apple Music, film, TV and games, witho
 taste profile that a model on the device makes. It gives reasons first, and a model that learns comes later if
 it is better. Trailers are links that open YouTube.
 
-**Not settled with Apple:** everything influences everything, so what is listened to in Apple Music also
-shapes films and games. The agreement says MusicKit is not for "purposes unrelated to facilitating access to
-Your end users' Apple Music subscriptions", so Apple may not accept this. The repo owner asks Apple. Keep
-where each part of the profile comes from, so that Apple Music can be taken out of films and games without
-building the rest again.
+**Decided by the repo owner on 2026-12-28, in #145:** taste in music is the artists a person taps in a grid,
+with names only. Only they shape films, series and games. Apple Music plays and suggests music, and nothing
+else. Reading: this keeps to the agreement, which says MusicKit is not for "purposes unrelated to facilitating
+access to Your end users' Apple Music subscriptions".
 
 What the services say about it:
 
-| Source        | Input to a model on the device                                                     |
-| ------------- | ---------------------------------------------------------------------------------- |
-| Trakt         | Yes. Personalised recommendations are named as allowed                             |
-| Apple Music   | To find more music: yes, as read here. For films and games: not settled, see above |
-| What is typed | Yes, for everything, when it is not filled in from Apple Music                     |
-| TMDB, Spotify | No. Both forbid machine learning, whether it trains or only calculates             |
+| Source        | Input to a model on the device                                               |
+| ------------- | ---------------------------------------------------------------------------- |
+| Trakt         | Yes. Personalised recommendations are named as allowed                       |
+| Apple Music   | To find more music: yes, as read here. For films, series and games: not used |
+| Typed, tapped | Yes, for everything, when it is not filled in from Apple Music               |
+| TMDB, Spotify | No. Both forbid machine learning, whether it trains or only calculates       |
 
 - **One person, one device.** A model trained on many people's data, or shipped with data from Trakt, is a new
   question
+- **Apple's own file, later:** people can order their history at privacy.apple.com. It may be opened in the app
+  and suggest artists to tick, which the person confirms. Count each artist with plain rules and train nothing
+  on it, since Apple's terms for its services forbid training on "outputs" (page, `adviser-apple`, US version).
+  Read only the music file, on the device, and do not keep the original. Reading: the agreement for MusicKit
+  does not reach it, and `adviser-apple` agrees
+- **Spotify's own file** is left out
 - **In iCloud:** the profile as numbers, without covers, songs or titles. The history from Apple Music is best
   not synced
 - **Apple's rules for it** (page, `adviser-apple`, 2026-12-28): no profile is built "surreptitiously" (5.1.2 iii),
@@ -70,20 +75,68 @@ reads its licence first. Backrow is free, without income.
 - **Last.fm's API** forbids training of AI, lasting copies and more than 50 MB (search)
 - **Numbers from TMDB** are used once to find the one at Trakt, and are not saved
 
+## Backrow: the file of connections
+
+A file made by us from open data, fetched by the app and matched on the device, so that nobody is told which
+titles a person has. Decided by `coordination` on 2026-12-28. The first file has only the three below, which
+are all CC0. Whoever builds it reads the licence page of each source first.
+
+- **Must:** nothing is required. Name them anyway: "Made from Wikidata, MusicBrainz and Discogs"
+- **Another licence:** a source that is not CC0 gets a file of its own, and is joined with the others only on the
+  device. Nothing in the CC0 file is filled in or corrected from it (reading)
+- **People:** only names and public roles in published works. Not what Wikidata says about faith, health,
+  sexuality or politics. The file is made again each month, so that what a source removes is removed here too
+- **IMDb's numbers:** can be used as keys when they come from Wikidata or MusicBrainz. IMDb's own files cannot.
+  Reading: a number is a fact, and no text from IMDb was found that says so
+- **The host** of the file sees the internet address of the device, which the privacy page says
+
+### MusicBrainz, core data
+
+Can be used. Page, 2026-12-28: <https://musicbrainz.org/doc/MusicBrainz_Database/Download>,
+<https://musicbrainz.org/doc/About/Data_License> and <https://musicbrainz.org/doc/Replication>
+
+- **Gives:** artists, albums, recordings, who did what, and links to films and series at IMDb
+- **Licence:** for `mbdump.tar.bz2` CC0: "anyone can download and use the core data in any way they see fit. No
+  restrictions, no worries!" The links between things are in it: `l_artist_recording`,
+  `l_release_group_url`, `url`, `link` and the rest of the `l_*` tables
+- **Stays out:** `mbdump-derived` with tags and ratings, and every other file than `mbdump` and
+  `mbdump-cdstubs`. Most are CC BY-NC-SA 3.0. The names of genres are CC0, but which artist has which genre is not
+- **Lookup from the device** (search): one request a second for each internet address, and a `User-Agent` with a
+  contact address. Another sentence can be read as one a second for the whole app
+- **Privacy** (search): its logs keep the address for 7 days, with what was asked for
+
+### Discogs, monthly files
+
+Can be used. Page, 2026-12-28: <https://data.discogs.com/> and the
+[API Terms of Use](https://support.discogs.com/hc/en-us/articles/360009334593-API-Terms-of-Use), last updated 27
+May 2025
+
+- **Gives:** who played on, sang on and produced a record
+- **Licence:** "This data is made available under the CC0 No Rights Reserved license". The terms count titles,
+  credits, identifiers, artist names and links as CC0
+- **Stays out:** pictures, data about users with their collections, and the marketplace. The terms call these
+  restricted, and forbid passing them on
+- **The API is not used.** What comes from it may not be shown when it is more than six hours old, and needs a
+  notice beside it. Take everything from the monthly files
+
+### Wikidata
+
+The entry is under games below. For the file it is taken from the full copies, and not by asking one title at
+a time. The present query service is reported to close in June 2027 (search), so the app does not use it.
+
 ## Backrow: film and series
 
 ### Trakt
 
-Can be used. Page, read by `adviser-security` on 2026-12-28, and search:
-<https://developer.trakt.tv/docs/api-use-policy>, <https://developer.trakt.tv/docs/create-an-app>
+Can be used. Page, 2026-12-28, except where marked: <https://developer.trakt.tv/docs/api-use-policy>,
+<https://developer.trakt.tv/docs/create-an-app> and <https://app.trakt.tv/terms>
 
 - **Gives:** what was watched, ratings, lists, and data and pictures for films and series
 - **Income:** "You can use the Trakt API in free or paid apps, including apps supported by advertising,
   subscriptions, lifetime purchases, tips, or cosmetic purchases, provided your integration follows this
   policy."
 - **Storing:** "You may cache data on users' devices or on a backend supporting your app's features."
-  "There is no fixed maximum cache duration or required refresh interval under this policy." Pictures
-  must be cached and not linked to directly (search). iCloud is not mentioned. Reading: the person's own
+  "There is no fixed maximum cache duration or required refresh interval under this policy." Pictures "must be cached". iCloud is not mentioned. Reading: the person's own
   iCloud is fine, being theirs and not passed on
 - **Recommendations:** "You may use related titles and other permitted API results to support
   recommendations within your app, including personalized recommendations based on titles a user follows or
@@ -91,24 +144,25 @@ Can be used. Page, read by `adviser-security` on 2026-12-28, and search:
 - **Trailers:** a film can have an address to one on YouTube (search). How many do is not checked
 - **Must:** show "Backrow uses Trakt but is not endorsed or certified by Trakt" in the app and in the
   App Store text. Stop reading an account when access is withdrawn, and say in the privacy text how to
-  disconnect and ask for deletion (search)
-- **When the integration ends:** stop using Trakt's catalogue data and artwork. A person's own history,
-  ratings and lists are excepted (search)
-- **Forbidden:** collecting in bulk, selling or passing on the data, being a source of data for others,
-  apps that promote piracy (search)
-- **Limits:** 500 reads in 5 minutes and 1 write a second for each person. A registered app
-  unused for 30 days is deleted. Free accounts can connect two such apps (all search)
-- **Age:** Trakt's own terms ask for 18 years (search). Backrow must work without Trakt for others
+  disconnect and ask for deletion
+- **When the integration ends:** stop using Trakt's catalogue data and artwork. This does not concern "users' own
+  watch history, ratings, or lists, or content independently obtained from another source"
+- **Forbidden:** "bulk harvesting, or mirroring Trakt data to build a reusable copy of its catalog", selling the
+  data, passing it on as a feed or dataset, and apps that promote piracy. So nothing from Trakt goes into the file
+  of connections
+- **Limits:** 500 reads in 5 minutes and 1 write a second for each person (search). A registered app
+  unused for 30 days is deleted. Free accounts have a limit on such apps, two of them by a search
+- **Age:** Trakt's own terms ask for 18 years. Backrow must work without Trakt for others
 - **Approval:** a new app is in Development: "you and up to 16 people you invite can sign in". For
   everyone, Production access is asked for in My Apps. Most of it is checked automatically, and a person
-  looks within a few business days if needed. It asks for (search):
+  looks within a few business days if needed. It asks for:
   - a description of 100 to 500 characters, expected users a month, how Trakt is used, and other
     services
   - links to the app, to a privacy policy, and to a page or picture with the sentence above
   - an `https` address to return to after sign-in, on a domain the developer controls. An address of the
     app's own kind (`backrow://`) is refused, so `backrow.media` must be registered first
-  - a verified GitHub account
-- **After approval:** Trakt can check again, and gives 14 days to correct something (search)
+  - a verified GitHub account, and that the developer follows the notifications of `trakt/trakt-api` at GitHub
+- **After approval:** Trakt can check again, and gives 14 days to correct something
 
 ### TMDB
 
@@ -165,25 +219,28 @@ left out of the first version until Valve has answered. Page, read by `adviser-s
 
 ### RetroAchievements
 
-Can be used if each person enters their own key. Search, 2026-12-28: <https://retroachievements.org/terms>
-and <https://api-docs.retroachievements.org/>
+Can be used if each person enters their own key. Page, 2026-12-28: <https://retroachievements.org/terms>. Search: <https://api-docs.retroachievements.org/>
 
 - **Gives:** old games played, and achievements
 - **Key:** each person finds their own in their control panel. Nothing was found that forbids entering it
   in an app. Another open project says that using each person's own key is what the site asks for
 - **Storing:** saving what does not change is encouraged, to spare the site
-- **Text:** titles and descriptions of achievements may be reused. The logic behind them may not
+- **Text:** titles, descriptions "and related metadata may be referenced or reused by third parties". The logic behind
+  them may not
 - **Limits:** there is one, without a number
 - **Not found:** anything on naming the source, pictures, income or apps for the public. Name
   RetroAchievements with a link anyway. Pictures of games belong to others, so leave them out
 
 ### Wikidata
 
-Can be used. Search, 2026-12-28: <https://www.wikidata.org/wiki/Wikidata:Licensing> and
+Can be used. Page, 2026-12-28: <https://www.wikidata.org/wiki/Wikidata:Licensing>. Search:
 <https://www.mediawiki.org/wiki/Wikimedia_APIs/Rate_limits>
 
-- **Gives:** titles, years, platforms and makers of games
-- **Licence:** CC0, so there are no duties and it may be stored. Naming it is appreciated
+- **Gives:** titles, years, makers, cast, composers and platforms, for films, series, games and music
+- **Licence:** "All structured data [...] is released into the public domain under Creative Commons Zero". No
+  duties, and it may be stored. Naming it is appreciated
+- **Adding to it:** what a person adds is given under CC0, so nothing is copied there in bulk from a source with
+  another licence
 - **Must:** send a `User-Agent` that says which app it is, with a contact address. Wait when it answers
   429
 - **Limits:** 200 requests a minute without sign-in. New in 2026 and may change
@@ -210,7 +267,7 @@ Can be used if the use is small, and not recommended. Search, 2026-12-28: <https
 ### Apple Music through MusicKit
 
 Allowed as read here for playing music and finding more of it, but Apple has not confirmed it. Not settled for
-a page that only shows history, or for films and games chosen from what was listened to. Page, 2026-12-28: guideline
+a page that only shows history. Not used to choose films, series or games. Page, 2026-12-28: guideline
 [4.5.2](https://developer.apple.com/app-store/review/guidelines/#apple-music), last updated 16 October
 2026, and
 [section 3.3.6 D of the Developer Program License Agreement](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/).
@@ -235,8 +292,9 @@ a page that only shows history, or for films and games chosen from what was list
   `adviser-apple`): only Apple's own badge or icon, unchanged. "On Apple Music", never "Apple Music's". The
   name is not translated. The line "Apple and Apple Music are trademarks of Apple Inc., registered in the U.S.
   and other countries" where legal text is shown
-- **Not settled:** whether `MPMediaItem` and iTunesLibrary count as MusicKit APIs. The repo owner sends
-  Apple the question
+- **The media library:** `MPMediaQuery` and `MPMediaItem` count too, since Apple writes that the Media Player
+  framework ["is part of MusicKit"](https://developer.apple.com/documentation/mediaplayer) (page,
+  `adviser-apple`). iTunesLibrary on the Mac is not checked
 
 ### ListenBrainz
 
@@ -256,8 +314,9 @@ Cannot be used for the public. Page, read by `adviser-security` on 2026-12-28:
 - **Forbidden from 7 January 2027:** "Do not analyze the Spotify Content or the Spotify Service for any
   purpose, including [...] usage statistics", or to "ingest Spotify Content into a machine learning or AI
   model"
-- **Not settled:** a history file a person has exported from Spotify themselves. What the API fetched may
-  not be moved into the app
+- **AI tools for development:** Spotify Content may not be put into them, only the documentation and the APIs
+- **When it ends:** what was obtained through the API is deleted
+- **A file a person has ordered from Spotify** is left out, by the repo owner's decision on 2026-12-28
 
 ## Backrow: trailers
 
@@ -283,8 +342,6 @@ All read by `adviser-security` on 2026-12-28.
   <https://developers.google.com/youtube/terms/developer-policies>
 - **Hardcover:** not settled. Sign-in works without a server, but an app must "Never ask a user to paste a
   PAT". Its policies are not read. <https://docs.hardcover.app/api/getting-started>
-- **Discogs:** not settled. Sign-in needs a secret. Its terms are not read.
-  <https://www.discogs.com/developers>
 
 ## Stabel
 
@@ -443,7 +500,12 @@ same day, except where marked.
   credit card information on any web property that is receiving Free Services", so no payment on the sites.
   The terms for [Workers](https://www.cloudflare.com/service-specific-terms-developer-platform/) have no such
   limit either
+- **Cloudflare and personal data:** the [data processing addendum](https://www.cloudflare.com/cloudflare-customer-dpa/)
+  is "incorporated by reference" in section 6.1, also for the free plan. It names internet addresses in logs, and
+  rests on the Data Privacy Framework, with standard clauses if that ends (page, 2026-12-28)
+- **Cloudflare from 15 January 2027:** the [new terms](https://www.cloudflare.com/terms-update/) keep the above
+  (page, 2026-12-28)
 - **Vercel Hobby:** cannot be relied on for stabel.app with tips. <https://vercel.com/legal/terms>, section 4:
   "You shall only use the Services under a Hobby plan for your personal or non-commercial use." Commercial is
   whatever is used for the financial gain of anyone involved (search)
-- **GitHub Pages:** does not fit, since the free plan needs a public repository (search)
+- **GitHub Pages** was not chosen

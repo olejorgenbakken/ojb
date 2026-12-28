@@ -9,7 +9,9 @@ spacing is wrong, and there is nothing else to blame.
 - **Spacing is relative to text** — `em`, `ch` and `lh`, never px. Air tracks
   font size automatically.
 - **No borders and no shadows by default.** Air alone separates content.
-- **No gradients and no blur.** A surface is one flat colour from the token
+- **Blur is allowed.** "Blur can be an effective tool." Text on or over it still
+  has the contrast in `accessibility.md`.
+- **No gradients.** A surface is one flat colour from the token
   set, floating layers included. The one exception is `[data-tone]` in
   `@ojb/tokens/tone.css`, the colour of a picture behind the page about it, in
   `soft`. The text stands on one even tone and not on the picture.
