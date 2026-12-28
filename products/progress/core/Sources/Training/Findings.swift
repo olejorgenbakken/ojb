@@ -197,7 +197,7 @@ nonisolated extension Findings {
     for id in Set(log.workouts.flatMap { $0.entries.map(\.lift.id) }) {
       let all = log.history(of: id).filter { !$0.isEasy && $0.date > from && $0.strength > 0 }
       // A set that was quick or slow is another exercise.
-      let some = all.filter { $0.way == all.last?.way }
+      let some = all.filter { $0.way == all.last?.way }.comparable
       guard some.count >= 5 else { continue }
       let days = some.map { $0.date.timeIntervalSince(some[0].date) / 86_400 }
       let x = days.reduce(0, +) / Double(days.count)

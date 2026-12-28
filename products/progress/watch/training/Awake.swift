@@ -67,7 +67,9 @@ nonisolated private let logger = Logger(subsystem: "party.lmfaole.progress", cat
       // A start from the Action button cannot wait for the answer, since the question is not shown
       // until the workout has started. Something new to ask about is then used from the next one.
       if store.authorizationStatus(for: .workoutType()) == .sharingAuthorized {
-        Task { try? await ask() }
+        Task {
+          do { try await ask() } catch { logger.error("Health was not asked: \(error)") }
+        }
       } else {
         try await ask()
       }

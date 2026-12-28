@@ -49,6 +49,9 @@ import WatchKit
           now = .now
           Task { await Awake.shared.follow() }
         }
+        .onChange(of: Store.shared.nextSet, initial: true) { _, next in
+          if let next { Pair.shared.send(next, as: "set") }
+        }
         .onChange(of: Store.shared.active?.id) {
           training = Store.shared.active != nil
           Task { await Awake.shared.follow() }

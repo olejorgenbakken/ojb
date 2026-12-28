@@ -20,6 +20,8 @@ import UserNotifications
   var felt: Felt?
   /// A stretch that is being held. It is not kept, since it is over in a minute.
   private(set) var hold: (from: Date, until: Date)?
+  /// What the watch last told about a set.
+  private var told: NextSet?
   private let files = LogFiles(folder: .applicationSupportDirectory)
 
   init() {
@@ -28,6 +30,9 @@ import UserNotifications
         self?.problem = "Training has not synced. Try Sync again. \(error)"
       }
       Pair.shared.hearTraining { [weak self] in self?.receive($0) }
+      #if os(iOS)
+        Pair.shared.hear("set") { [weak self] in self?.hear($0) }
+      #endif
       #if DEBUG
         if !isPretending { Pair.shared.sendTraining(log) }
       #else
@@ -100,7 +105,7 @@ import UserNotifications
 
   func correct(
     workout: UUID, entry: Int, set: Done, value: Double,
-    unit: WeightUnit, reps: Int, left: Int
+    unit: WeightUnit, reps: Int, left: Int?
   ) -> Bool {
     let oldTarget = log.active?.target
     let untouched = oldTarget.map { abs(kg - $0.kg) < 0.000_001 && self.reps == $0.reps } ?? false
@@ -148,6 +153,23 @@ import UserNotifications
     guard let workout = log.active, !workout.isOver else { return }
     let target = workout.target
     (kg, reps) = (target.kg, target.reps)
+    // The numbers are the planned ones again, so nothing is taken as changed here.
+    if let told {
+      self.told = nil
+      hear(told)
+    }
+  }
+  /// The set to do now, with what was chosen or counted.
+  var nextSet: NextSet? {
+    log.active?.planned.map { NextSet(set: $0.set, kg: kg, reps: reps, felt: felt) }
+  }
+  /// The watch counts, so a set that is logged from the phone gets that number.
+  private func hear(_ new: NextSet) {
+    let old = told
+    told = new
+    guard let nextSet, let planned = log.active?.planned else { return }
+    let next = nextSet.hearing(new, after: old?.set == nextSet.set ? old ?? planned : planned)
+    if next != nextSet { (kg, reps, felt) = (next.kg, next.reps, next.felt) }
   }
 
   /// The session that is going on, or else the next one.
@@ -183,7 +205,7 @@ import UserNotifications
     prepare()
     save()
   }
-  func done(left: Int) {
+  func done(left: Int?) {
     change { $0.log(kg: kg, reps: reps, left: left, felt: felt, at: .now) }
     felt = nil
     Bell.set(for: log.active?.restUntil)
@@ -748,7 +770,9 @@ extension Done {
       .number.precision(.fractionLength(0...2)))
     return "\(weight) \(unit.rawValue)"
   }
-  var text: String { "\(weightText) × \(reps), \(left == 4 ? "4+" : "\(left)") left" }
+  /// Empty when it was not answered.
+  var leftText: String { left.map { $0 > 3 ? "4+ left" : "\($0) left" } ?? "" }
+  var text: String { "\(weightText) × \(reps)" + (left == nil ? "" : ", \(leftText)") }
 }
 extension Gain {
   func text(for lift: Lift) -> String {
