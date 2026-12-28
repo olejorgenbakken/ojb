@@ -3,20 +3,6 @@ import { Show } from "solid-js";
 import { Head } from "../head";
 import { identity } from "../identity";
 
-declare global {
-  interface ImportMetaEnv {
-    readonly VITE_ADDRESS?: string;
-    readonly VITE_PHONE?: string;
-  }
-}
-
-/**
- * Set where the site is built and not here, since what is in git stays there after it is changed.
- * Read here and not in `identity`, which goes into the script of every page.
- */
-const address = import.meta.env.VITE_ADDRESS;
-const phone = import.meta.env.VITE_PHONE;
-
 export default function Support() {
   return (
     <main id="main">
@@ -26,24 +12,13 @@ export default function Support() {
       />
       <article>
         <h1>Support</h1>
-        <address>
-          {identity.name}
-          <Show when={address}>
-            <br />
-            {address}
-          </Show>
-          <Show when={phone}>
-            <br />
-            <a href={`tel:${phone?.replaceAll(" ", "")}`}>{phone}</a>
-          </Show>
-          <br />
-          <a href={`mailto:${identity.supportEmail}`}>
-            {identity.supportEmail}
-          </a>
-        </address>
-        <p>
-          Leave out information about health that is not needed for the answer.
-        </p>
+        <Show when={identity.supportEmail}>
+          {(email) => (
+            <p>
+              Support: <a href={`mailto:${email()}`}>{email()}</a>
+            </p>
+          )}
+        </Show>
 
         <section aria-labelledby="plans-title">
           <h2 id="plans-title">Training plans</h2>

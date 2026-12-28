@@ -29,8 +29,8 @@ The website introduces the app before its App Store release. Its approved
 pre-launch action is to explore the product story and highlighted features.
 There is no approved signup or download action.
 
-The owner selected `stabel.app`, Cloudflare hosting, and `help@stabel.app`.
-`websites.yml` publishes changes in `main`. Mail to the address is received.
+The owner selected `stabel.app`, Vercel hosting, and `help@stabel.app`. Vercel
+publishes every push to `main`. Mail delivery is not yet verified.
 
 ## Capabilities and Constraints
 

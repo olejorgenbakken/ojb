@@ -63,12 +63,6 @@ As of 28 December 2026. Remove a line when it is done.
   Build 202612281246 was uploaded from `main`; Apple's processing has not been confirmed.
 - **EU:** trader status is yes. Enter the address, telephone number and e-mail in App Store Connect;
   they are shown on the product page.
-- **Contact on stabel.app/support:** the law asks for address and telephone number there when tips
-  are sold. Set `VITE_ADDRESS`, on one line, and `VITE_PHONE`, with +47, where the website is built,
-  and build it again. Until then the page shows only name and e-mail. They are kept out of git on
-  purpose. The build does not stop when one is missing. It has to from the day tips are sold.
-- **The day stabel.app moves:** read Cloudflare's terms again, since a change is reported for
-  15 January 2027, and check that it sets no cookies.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
 - **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.
@@ -137,7 +131,7 @@ open the app without them.
 
 ## The website
 
-`web/` is stabel.app, and `websites.yml` publishes it to Cloudflare when it changes in `main`. `features.json` has each
+`web/` is stabel.app, and Vercel publishes it on every push to `main`. `features.json` has each
 feature on the homepage: its words, its place, and the launch options that open the app on it.
 A feature is shown there once it has a picture.
 
