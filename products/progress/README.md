@@ -61,9 +61,18 @@ arrives also when the other app is closed, the next time that one opens. Other v
 the same way, each under its own name. Delivery has not been tried between a real phone and
 watch: the simulators said that the watch app was not installed.
 
-A page that shows one of these asks `Shown.weight.isOn` and so on, also for what VoiceOver
-says and for a reason that names it. What is off is not read from Health either, and nothing is
-learned from it. Without weight the food plan can only keep the weight, since losing or gaining
+What is new or moved in the app is checked against these:
+
+- **Its own switch**: each part asks for its own, such as `Shown.weight.isOn`, and not the whole
+  page for one. That includes what VoiceOver says and a reason that names it.
+- **Not used either**: what is off is not asked for, not read from Health, not learned from, not
+  part of any advice and not sent to the watch.
+- **While it is open**: a switch can be turned on the other device, so a page or tab that goes
+  leaves the person somewhere that is still there.
+- **On again**: what was chosen comes back, and is read again.
+- **Look at it off**: open it with `-weight NO` and so on, not only with everything on.
+
+Without weight the food plan can only keep the weight, since losing or gaining
 has to be followed on the scale. Without food, the tab for food becomes Weight. A plan that was made for losing or gaining does the same until
 weight is on again, and then it comes back as it was.
 
@@ -584,3 +593,17 @@ only the edge is left, on both sides, and close again when the camera moves on.
 
 The movements have not been checked
 by anyone who teaches lifting, so do not learn technique from them yet.
+
+### Adding a movement
+
+1. Write the pattern in `shared/Patterns*.swift`, and tie exercises to it in `library/moves.mjs`.
+   A key written twice there drops the first one without a word; `pnpm lint` finds it.
+2. Run `bash body/fit.sh -library`. When a movement fails, fix it or drop it. Do not widen the
+   limits to let it through.
+3. Run `node library/build.mjs`, which gives the exercises the movements that passed.
+4. Run `bash body/pictures.sh`. It takes only missing pictures, so delete the old one in `moves/`
+   first when a movement has changed.
+5. Look at every new picture beside the exercise's text. The check has passed a stair climber
+   on pedals and a long jump that was a small hop. Leave an exercise without a movement when it
+   is only nearly right.
+6. Update the count under "The exercises".
