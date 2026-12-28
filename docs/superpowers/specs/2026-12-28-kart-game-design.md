@@ -26,6 +26,12 @@ What the repo owner chose:
 - Later: ice in the shade and wet snow in the sun, soft snow that slows but softens a landing, and
   lake ice that cracks behind the player.
 
+What the repo owner said after trying it:
+
+- There was no time to read the ways. What they give or take is shown with icons, not text.
+- Wind is fine, but changed too often and felt unnatural. It keeps one direction down a whole track,
+  and its strength changes slowly.
+
 **In the sketch now, proposed by Claude and waiting to be tried:** one fork on each track, with two of
 these four. What is taken lasts until the run is over.
 
