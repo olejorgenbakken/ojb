@@ -87,7 +87,7 @@ As of 28 December 2026. Remove a line when it is done.
 ### Can wait
 
 - More one-tap ideas for the watch: none are chosen.
-- Tip jar and other income (`store/pricing.md`).
+- Other income than tips (`store/pricing.md`).
 - Norwegian food names in package results, and two foods with "added," in the name that do not find
   themselves.
 - "Matvaretabellen" is split over two lines at the largest text.
@@ -279,12 +279,25 @@ and registers the identifiers in the Xcode project with Apple, which the uploads
 extension needs nothing by hand. `archive` builds
 without uploading, to test the workflow. A run costs macOS minutes, so it is only started by hand.
 
+`preview` builds a branch for the simulator, with the watch app inside, and keeps it for seven days.
+Use it to try a pull request before it is merged:
+
+```sh
+gh workflow run stabel.yml --ref <branch> -f to=preview
+gh run download <run id> -n stabel-simulator
+unzip Stabel.zip
+xcrun simctl install "Shared iPhone" Stabel.app
+```
+
+It cannot be installed on an iPhone. For that, start `testflight` with the same `--ref`.
+
 - `store/testflight.md`: what has to exist before the first upload, and how it gets to the iPhone
   and the watch
 - `store/listing.md`: the texts on the product page
 - `store/answers.md`: privacy, age rating, notes for review, and where each of Apple's rules is met
 - `store/privacy.md`: the privacy policy. The app shows the same file
-- `store/pricing.md`: how the app earns, and what a tip jar needs
+- `store/pricing.md`: how the app earns, and what the tip jar needs in App Store Connect
+- `store/Tips.storekit`: the tips, for trying them in Xcode without paying
 
 Change `privacy.md` and `answers.md` together with anything that reads new data or sends
 something.
@@ -787,9 +800,10 @@ training session's identifier so a repeated save does not create a second workou
 The Health sample checks run with `swift test --package-path products/stabel --filter FoodHealth`;
 they do not read or write a Health store.
 
-What is read from Health is not written to a file that a backup takes to iCloud, as Apple's rule 5.1.3
-does not allow it. `Diary.kept` leaves out the weights, height, birth date and sex from there, and
-they are read again. What was typed in is kept. `Person.origins` tells the two apart. A file from
+Weight, height, birth date and sex read from Health are not written to a file that a backup takes to
+iCloud, as Apple's rule 5.1.3 does not allow health information there. Food that Stabel saved in
+Health itself is read back and kept with the log, so it is in the backup. `Diary.kept` leaves out the
+weights, height, birth date and sex from there, and they are read again. What was typed in is kept. `Person.origins` tells the two apart. A file from
 before it was there does not say, so a fact that is the same in Health is counted as read from there.
 
 Pain is left out too. `LogFiles` keeps it in `NotInBackup/pain.json`, and moves what an older

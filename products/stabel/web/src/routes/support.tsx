@@ -1,12 +1,15 @@
 import { Show } from "solid-js";
-import { Title } from "@solidjs/meta";
 
+import { Head } from "../head";
 import { identity } from "../identity";
 
 export default function Support() {
   return (
     <main id="main">
-      <Title>{`${identity.appName} | Support`}</Title>
+      <Head
+        title="Support"
+        description="How to get help with Stabel, and how plans and rep counting work."
+      />
       <article>
         <h1>Support</h1>
         <Show when={identity.supportEmail}>

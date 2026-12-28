@@ -4,23 +4,47 @@ Decided on 27 December 2026: the app is free. Nothing is locked, and there is no
 words: "theres no db to support, so no reason to ask for money. I would rather have a tip jar,
 or/and a one time payment for a feature that takes a lot of time or effort".
 
-| When                    | What                                                                         |
-| ----------------------- | ---------------------------------------------------------------------------- |
-| The first release       | Free, with no purchases                                                      |
-| After the first release | A tip jar. It unlocks nothing                                                |
-| Later, if at all        | One payment, once, for a new feature that takes a lot of time or effort      |
-| If it gets a server     | The question is asked again, since the reason above is that it costs nothing |
+On 28 December 2026 he asked for the tip jar at once, and not after the first release.
+
+| When                | What                                                                         |
+| ------------------- | ---------------------------------------------------------------------------- |
+| The first release   | Free, with a tip jar that unlocks nothing                                    |
+| Later, if at all    | One payment, once, for a new feature that takes a lot of time or effort      |
+| If it gets a server | The question is asked again, since the reason above is that it costs nothing |
 
 What is free in the first release stays free. Which feature could cost something is not decided.
 
-## What the tip jar needs
+## The tip jar
 
-- In-app purchase. Apple does not allow another way to tip the developer in the app (3.1.1)
-- Consumable products in App Store Connect, one for each amount. The amounts are not decided
-- The Paid Apps agreement, with bank and tax
-- The Small Business Program, applied for before the first tip, so Apple takes 15 % and not 30 %
+"Tip the developer" is the last thing under Today, Shown (`phone/TipPage.swift`), and is not mentioned elsewhere in
+the app. It is hidden when payments are turned off on the device. It uses in-app purchase, since that is how Apple lets a developer be tipped (3.1.1).
 
-The first release needs none of it.
+The amounts and the place were suggested to him, and he said to build it. They are provisional.
+He chose the name "Tip the developer". The other words are not his own.
+
+| Product ID              | Type       | Name       | Description     | Norway |
+| ----------------------- | ---------- | ---------- | --------------- | ------ |
+| `ojb.stabel.tip.small`  | Consumable | Small tip  | Unlocks nothing | kr 29  |
+| `ojb.stabel.tip.medium` | Consumable | Medium tip | Unlocks nothing | kr 59  |
+| `ojb.stabel.tip.large`  | Consumable | Large tip  | Unlocks nothing | kr 129 |
+
+The app gets names and prices from App Store Connect, so they are changed there without a new
+build. A product ID can never be used again, also when the product is deleted.
+
+By hand, at <https://appstoreconnect.apple.com>:
+
+1. Under Business, accept the Paid Apps agreement, with bank and tax. Tips cannot be bought before it
+   is active, not even in TestFlight.
+2. Apply for the Small Business Program before the first tip, so Apple takes 15 % and not 30 %:
+   <https://developer.apple.com/app-store/small-business-program/>
+3. Under the app, In-App Purchases, make the three products above, with a picture of the page
+   for review.
+4. Add the three to the version when it is submitted. The first in-app purchase has to be reviewed
+   with a version of the app.
+
+To try it in a simulator, choose `store/Tips.storekit` in Xcode under Product, Scheme, Edit Scheme,
+Run, Options, StoreKit Configuration, and run from Xcode. `run.sh` does not use that file. In
+TestFlight a tip costs nothing.
 
 ## What makes more people find it
 
