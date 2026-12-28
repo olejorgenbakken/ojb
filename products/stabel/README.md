@@ -295,6 +295,8 @@ kept or sent, and nothing is said about form.
 - A small network says when repetitions are being done, since walking and picking up a weight
   look like repetitions too. Within that time the tops of the movement are counted
 - The number is live, with a watch beside "reps". Turning the crown on it wins for that set
+- If motion sensing fails, the partial count is discarded and the planned number returns without the
+  watch symbol. A number already changed with the crown stays
 - A pause of up to 8 seconds is within the set. That is chosen from the recordings
 - Short repetitions count like the others
 - The iPhone is told the weight and the count (`NextSet.swift`), so a set that is logged there gets

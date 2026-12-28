@@ -6,6 +6,15 @@ nonisolated struct Felt: Codable, Hashable, Sendable {
   var reps: Int
 }
 
+nonisolated enum Count {
+  case planned, counted, turned
+
+  func withoutFelt(reps: Int, target: Int?) -> (count: Count, reps: Int) {
+    guard self == .counted, let target else { return (self, reps) }
+    return (.planned, target)
+  }
+}
+
 nonisolated extension Log {
   /// What to add to the count for an exercise, from how it was corrected before.
   ///
