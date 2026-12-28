@@ -625,8 +625,15 @@ by anyone who teaches lifting, so do not learn technique from them yet.
 `bash body/film.sh "Squat" "Bench press"` films movements and the change between them, without
 a simulator. It writes `body/build/film.mp4`, and `body/build/film.png` with a row of frames for
 each. Look at the first frame of a row too: a colour that disappears at once is only seen there.
-A film shows what is wrong with a change, but `fit.sh` does not measure the way between two
-movements.
+
+`bash body/fit.sh -changes` measures the way between two movements, and fails when an arm or a leg
+goes through the body. Run it after a change to how the body moves in `shared/Theatre.swift`. It
+takes about four minutes on every core, so `run.sh` does not. It then measures again without the
+arms opening, and fails if that finds nothing, since the check itself is broken then.
+It covers every pair of the movements written out and seven made from patterns, not the whole
+library. Going between a squat and every movement in the library, 15 of 1698 changes still
+fail, the worst by about six centimetres (`stretch hamstring`). It does not measure the equipment on
+the way, an upper arm against the trunk, or feet that slide.
 
 ### Adding a movement
 
