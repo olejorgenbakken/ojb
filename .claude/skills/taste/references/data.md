@@ -65,9 +65,9 @@ Where data lives, who owns the logic, and what reaches a client.
 
 ## The database that already exists
 
-This is not a greenfield schema. A hosted Supabase project already holds **78
-tables** covering accounts, games, media, contacts, orders,
-clothing, health and more. Anything written here describes how to work _with_
+This is not a greenfield schema. A hosted Supabase project already holds **72
+tables** covering accounts, games, media, orders,
+clothing, health and more, counted on 2026-12-28. Anything written here describes how to work _with_
 it, and the schema outranks this file on its own vocabulary: where the two
 disagree, the schema is right and this file is out of date.
 
@@ -85,8 +85,10 @@ What the schema already establishes, read from it rather than chosen:
   from, which is what a gathered dataset needs and an entered one does not.
 - **The original schema has no views.** They arrive with the migrations in
   `supabase/`.
-- **Only 15 of the 78 tables have a `user_id`** — the contact and profile
-  tables.
+- **Only six of the 72 tables have a `user_id`** — the five profile tables and
+  `settings`.
+- **The contacts are gone.** `contacts`, `gift_givers` and the 11 tables around
+  them were deleted on 2026-12-27, which he confirmed on 2026-12-28.
 
 _Whether each of these is a decision or an accident has not been asked. They are
 recorded as facts about the schema, not promoted to rules._
@@ -197,6 +199,10 @@ which `code-structure` forbids for exactly the reason this repo will hit: three
 front ends.
 
 ### The rate, and its age
+
+**The rates are deleted**, with their two jobs and two functions, on his yes on
+2026-12-28. Only the total of the subscriptions used them. What follows is how
+they worked, and how a rate is read if one is needed again.
 
 `pg_cron` calls Norges Bank with `pg_net` and writes a row per currency per
 quoted date. Nothing is overwritten, so a total can always be recomputed as it
@@ -312,6 +318,8 @@ out and in again.
 - **Off means two things**: nothing is fetched from the service, and the extra
   details that came from it are hidden. The history and the collections stay.
 - **Fetching adds what is missing.** What he has written himself is not replaced.
+- **Gmail is not a service.** Its import was retired on 2026-12-27, which he
+  confirmed on 2026-12-28.
 - **`services()` says how each one goes**: Working, On, Off, Failing or Not
   connected. Working is never written on a page, only what differs from it.
 - **The profile page says only how many need him**, and nothing when none do.
@@ -359,8 +367,8 @@ The database decides what is in it and what is urgent.
 - **Where the environment lives is decided**: `.env.local`, git-ignored, with a
   valueless `.env.example` committed beside it as the documentation. What is
   still open is where the values come from for a _deployed_ build.
-- **The migration history.** The database has entries from outside this repo, and
-  lacks those in `supabase/migrations/`, so `supabase db push` from here needs
-  the history reconciled first. The CLI fails with "Transport error" behind a
+- **The migration history.** The database has the entries of
+  `supabase/migrations/`, and 89 from outside this repo that have no file here,
+  so `supabase db push` from here needs the history reconciled first. The CLI fails with "Transport error" behind a
   proxy that inspects TLS until `NODE_EXTRA_CA_CERTS` points at that proxy's CA
   bundle.
