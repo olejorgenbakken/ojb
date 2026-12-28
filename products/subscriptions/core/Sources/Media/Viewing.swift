@@ -3,13 +3,13 @@ import Foundation
 /// One time a film or an episode was watched, with every fact that tells of it.
 public struct Viewing: Hashable, Sendable {
   public let work: Work.ID
-  public let day: Day
+  public let day: Day?
   /// The one a person added is first, since it has what they wrote.
   public let facts: [Fact]
 }
 
 extension Viewing {
-  /// The viewings the facts tell of, the last one first.
+  /// The viewings the facts tell of, the last one first, and those without a day last.
   ///
   /// Two sources that say the same film on the same day mean the same viewing. One source that says
   /// it twice means two, and so does "Watched again".
@@ -36,17 +36,22 @@ extension Viewing {
         work: place.work, day: place.day,
         facts: facts.filter { $0.source == .person } + facts.filter { $0.source != .person })
     }
-    .sorted { ($0.day, $0.added, $0.facts[0].id) > ($1.day, $1.added, $1.facts[0].id) }
+    .sorted { $0.order > $1.order }
   }
 
-  private var added: Date { facts.map(\.added).min() ?? .distantPast }
+  private var order: (Day, Date, String) {
+    (
+      day ?? Day(year: 0, month: 0, day: 0), facts.map(\.added).min() ?? .distantPast,
+      facts.first?.id ?? ""
+    )
+  }
 
   private struct Place: Hashable {
-    let work: Work.ID, day: Day, number: Int
+    let work: Work.ID, day: Day?, number: Int
   }
 
   private struct Count: Hashable {
-    let work: Work.ID, day: Day, source: Fact.Source
+    let work: Work.ID, day: Day?, source: Fact.Source
   }
 }
 

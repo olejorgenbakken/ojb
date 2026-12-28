@@ -80,6 +80,12 @@ struct ViewingTests {
     #expect(Day(late, in: oslo) == Day(year: 2026, month: 12, day: 26))
   }
 
+  @Test func `one without a day is last, and is not the one on a day`() {
+    var undated = fact("t", from: .service(.trakt), added: 9)
+    undated.day = nil
+    #expect(ids([undated, fact("p")]) == [["p"], ["t"]])
+  }
+
   @Test func `an answer about a film is not a viewing of it`() {
     let answer = Fact(
       id: "1", work: "a", event: .answered(.like), day: friday, source: .person, added: .now)

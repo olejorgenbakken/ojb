@@ -32,14 +32,15 @@ public struct Fact: Codable, Hashable, Identifiable, Sendable {
   public let id: String
   public let work: Work.ID
   public var event: Event
-  public var day: Day
+  /// Nothing when the source does not know when. Trakt then says 1970.
+  public var day: Day?
   /// Only when the source has it.
   public var time: Date?
   public let source: Source
   public let added: Date
 
   public init(
-    id: String, work: Work.ID, event: Event, day: Day, time: Date? = nil, source: Source,
+    id: String, work: Work.ID, event: Event, day: Day?, time: Date? = nil, source: Source,
     added: Date
   ) {
     self.id = id
