@@ -111,7 +111,7 @@ struct SetEditor: View {
   @State private var weight = 0.0
   @State private var unit = WeightUnit.kg
   @State private var reps = 1
-  @State private var left = 2
+  @State private var left: Int?
   @State private var loaded = false
   private let store = Store.shared
   var body: some View {
@@ -128,13 +128,16 @@ struct SetEditor: View {
         TextField("Weight (\(unit.rawValue))", value: $weight, format: .number)
           .keyboardType(.decimalPad)
         TextField("Repetitions", value: $reps, format: .number).keyboardType(.numberPad)
-        Picker("Reps left", selection: $left) {
-          ForEach(0...4, id: \.self) { Text($0 == 4 ? "4 or more" : "\($0)").tag($0) }
+        if Shown.repsLeft.isOn {
+          Picker("Reps left", selection: $left) {
+            Text("Not recorded").tag(Int?.none)
+            ForEach(0...4, id: \.self) { Text($0 == 4 ? "4 or more" : "\($0)").tag(Int?($0)) }
+          }
         }
       } footer: {
         Text(
           "Changing the recorded unit reinterprets the entered number. The time and warm-up status stay unchanged."
-        )
+        ).foregroundStyle(.secondary)
       }
       if let problem = store.problem {
         Section { Text(problem).foregroundStyle(.red) }
@@ -188,5 +191,14 @@ struct SessionsPage: View {
       }
     }
     .navigationTitle("All sessions").navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      let months = store.log.months()
+      if let likely = months.likely(at: .now) {
+        ToolbarItem(placement: .primaryAction) {
+          ShareButton(
+            title: "Share month", stories: months.map { Story($0) }, first: Story(likely).name)
+        }
+      }
+    }
   }
 }

@@ -1,16 +1,20 @@
 import Charts
 import SwiftUI
+import WeatherKit
 
 /// What makes room for the training to work: which muscles are rested, sleep, and what hurts.
 struct Recovery: View {
   private let store = Store.shared
   private let kitchen = Kitchen.shared
   @Environment(\.scenePhase) private var phase
+  @Environment(\.accessibilityReduceMotion) private var calm
   @State private var pain = false
   /// Where the office is, as a `Spot.Point`. It is no place to train, so it is not one of those.
   @AppStorage("office") private var office: Data?
-  /// Where the phone was when the page was opened. It is only looked up for a saved office.
+  @AppStorage("dressesForWeather") private var dressesForWeather = false
+  /// Where the phone was when the page was opened. It is only looked up when that is allowed.
   @State private var here: Spot.Point?
+  @State private var figure = Company(rested: Store.shared.log.ready)
   private var isAtOffice: Bool {
     guard let here, let office, let point = try? JSONDecoder().decode(Spot.Point.self, from: office)
     else { return false }
@@ -21,7 +25,7 @@ struct Recovery: View {
       if let problem = kitchen.problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
-      Rested(isAtOffice: isAtOffice, here: here)
+      Rested(isAtOffice: isAtOffice, here: here, figure: $figure)
       if store.log.isEasy(at: .now),
         let easy = store.log.changes.last(where: {
           if case .easyWeek = $0.kind { $0.answer == .yes } else { false }
@@ -39,49 +43,86 @@ struct Recovery: View {
         Text("Pain lowers the weight or leaves the exercise out for seven days.").foregroundStyle(
           .secondary)
       }
-      if Shown.body.isOn { OfficeRow(office: $office, here: $here) }
+      if Shown.poses.isOn {
+        HereRow(
+          name: "Sit at a desk at the office", note: "The office is where this is turned on.",
+          isOn: office != nil
+        ) { point in
+          office = point.flatMap { try? JSONEncoder().encode($0) }
+          here = point ?? here
+        }
+        HereRow(
+          name: "Dress for the weather",
+          note: Outside.shared.isMissing
+            ? "The weather was not found. The body dresses for the season."
+            : "Apple Weather gets the location to about 10 km. Without it the body dresses for the season.",
+          isOn: dressesForWeather, source: dressesForWeather ? Outside.shared.source : nil
+        ) { point in
+          dressesForWeather = point != nil
+          guard let point else { return Outside.shared.forget() }
+          here = point
+          Task { await Outside.shared.look(at: point) }
+        }
+      }
     }
     .listSectionSpacing(22)
     .navigationTitle("Recovery")
     .sheet(isPresented: $pain) { PainSheet() }
     .task(id: phase) {
-      guard phase == .active, Shown.body.isOn, office != nil else { return }
-      if let point = try? await Here.find() { here = point }
+      guard phase == .active, Shown.poses.isOn else { return }
+      let found = try? await Here.find()
+      guard !Task.isCancelled else { return }
+      here = found ?? here
+      if dressesForWeather { await Outside.shared.look(at: found) }
     }
+    .task(id: phase) {
+      guard phase == .active, Shown.poses.isOn, !calm else { return }
+      while (try? await Task.sleep(for: .seconds(.random(in: 15...20)))) != nil {
+        if !figure.isUp { figure.change(rested: store.log.ready) }
+      }
+    }
+    .onDisappear { figure.startOver(rested: store.log.ready) }
   }
 }
 
-/// Saves where the office is, or forgets it.
-private struct OfficeRow: View {
-  @Binding var office: Data?
-  @Binding var here: Spot.Point?
+extension Log {
+  /// How many of the muscles are rested, from none to all.
+  fileprivate var ready: Double {
+    let all = Muscle.trained
+    return Double(all.filter { $0.hours(self) == 0 }.count) / Double(max(1, all.count))
+  }
+}
+
+/// A switch that needs to know where the phone is when it is turned on.
+private struct HereRow: View {
+  var name: String, note: String, isOn: Bool
+  var source: WeatherAttribution?
+  /// Gets the place, or nil when it is turned off.
+  var turn: (Spot.Point?) -> Void
   @Environment(\.openURL) private var open
   @State private var finding = false
   @State private var problem: String?
   var body: some View {
     Section {
-      Toggle("Sit at a desk at the office", isOn: saved).tint(.brandText).disabled(finding)
+      Toggle(name, isOn: saved).tint(.brandText).disabled(finding)
+      if let source { Outside.Source(of: source) }
       if let problem {
         Button(problem) { open(URL(string: UIApplication.openSettingsURLString)!) }
       }
     } footer: {
-      Text("The office is where this is turned on.")
+      Text(note).foregroundStyle(.secondary)
     }
   }
   private var saved: Binding<Bool> {
     Binding {
-      office != nil || finding
-    } set: { isOn in
+      isOn || finding
+    } set: { on in
       problem = nil
-      guard isOn else {
-        (office, here) = (nil, nil)
-        return
-      }
+      guard on else { return turn(nil) }
       finding = true
       Task {
         do throws(Here.Problem) {
-          let point = try await Here.find(asks: true)
-          (office, here) = (try? JSONEncoder().encode(point), point)
+          turn(try await Here.find(asks: true))
         } catch {
           problem = error.text
         }
@@ -94,6 +135,7 @@ private struct OfficeRow: View {
 /// The muscles by when they can be trained hard again.
 private struct Rested: View {
   var isAtOffice: Bool, here: Spot.Point?
+  @Binding var figure: Company
   private let store = Store.shared
   var body: some View {
     let log = store.log
@@ -105,17 +147,41 @@ private struct Rested: View {
       Section {
         let isBehind = tired.first?.muscle.isBehind == true
         TimelineView(.everyMinute) { time in
-          let pose = Resting.now(time.date, atOffice: isAtOffice)?.pose(isBehind: isBehind)
+          let isAlive = Shown.poses.isOn
+          let resting = isAlive ? Resting.now(time.date, atOffice: isAtOffice) : nil
+          let pose =
+            isAlive && !figure.isUp ? resting?.pose(isBehind: isBehind) ?? figure.pose : nil
+          let change = {
+            if !figure.isUp { figure.isUp = true } else { figure.startOver(rested: log.ready) }
+          }
           Stage(
             Dictionary(
               uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
                 ($0, Color.gray.mix(with: .recovery, by: 0.1 + rested[$0, default: 1] * 0.9))
               }), turn: pose?.turn ?? (isBehind ? 2.75 : 0.35), idle: pose,
-            hour: Daylight(at: time.date, here, dark: false))
+            wear: pose == nil
+              ? []
+              : figure.clothes(
+                for: Outfit(at: time.date, resting, here, log), inSun: isSunny(time.date)),
+            hour: isAlive ? Daylight(at: time.date, here, dark: false) : nil,
+            rouse: isAlive ? change : nil
+          )
+          .accessibilityValue(pose?.name ?? "")
+          .accessibilityActions {
+            if isAlive {
+              Button(
+                pose != nil ? "Stand up" : resting == nil ? "Strike a pose" : "Go back",
+                action: change)
+            }
+          }
         }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 12)
           .listRowBackground(Color.clear)
       } header: {
         head(ready.count, of: all.count)
+      } footer: {
+        if Shown.poses.isOn, !figure.isUp {
+          Text("Tap the body to see the muscles.").foregroundStyle(.secondary)
+        }
       }
     }
     Section {
@@ -132,6 +198,10 @@ private struct Rested: View {
     } footer: {
       Text("An estimate from the sets of the last ten days.").foregroundStyle(.secondary)
     }.listRowSeparator(.hidden)
+  }
+  private func isSunny(_ date: Date) -> Bool {
+    here.map { Sun.height(at: date, $0) > 0 }
+      ?? (7..<20 ~= Calendar.current.component(.hour, from: date))
   }
   private func head(_ rested: Int, of all: Int) -> some View {
     Head("figure", "Muscles", "\(rested) of \(all) rested")

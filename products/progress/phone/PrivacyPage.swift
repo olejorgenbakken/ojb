@@ -18,7 +18,11 @@ struct PrivacyPage: View {
   }()
   var body: some View {
     List(parts) { part in
-      Section(part.title) { ForEach(part.lines, id: \.self) { Text($0) } }
+      Section {
+        ForEach(part.lines, id: \.self) { Text($0) }
+      } header: {
+        if !part.title.isEmpty { Text(part.title).foregroundStyle(.secondary) }
+      }
     }.navigationTitle("Privacy").navigationBarTitleDisplayMode(.inline)
   }
 }

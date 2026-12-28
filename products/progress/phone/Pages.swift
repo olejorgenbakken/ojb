@@ -449,69 +449,101 @@ struct UpNext: View {
   @Environment(\.dynamicTypeSize) private var size
   @State private var placing = false
   @State private var missing: [(from: Exercise, to: Exercise)] = []
-  private var hasLegs: Bool { workout.groups.first.map(Muscle.legs.contains) ?? false }
+  @State private var all = false
+  private var shown: Int { size.isAccessibilitySize ? 2 : 4 }
   var body: some View {
     Section {
-      let hero =
-        size.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-        : AnyLayout(HStackLayout(spacing: 0))
-      hero {
-        VStack(alignment: .leading, spacing: 12) {
-          Text(workout.name).font(.sans(30, .title, bold: true)).fixedSize(
-            horizontal: false, vertical: true)
-          Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(6)
+      let rested = workout.rested(store.log)
+      let percent = "\(Int((rested * 100).rounded())) %".whole
+      VStack(alignment: .leading, spacing: 8) {
+        Text(workout.name).font(.sans(30, .title, bold: true)).fixedSize(
+          horizontal: false, vertical: true)
+        Label("\(workout.minutes) min", systemImage: "timer").labelIconToTitleSpacing(6)
+          .foregroundStyle(.secondary)
+        if workout.isEasy {
+          Label("Easy week", systemImage: "leaf.fill").labelIconToTitleSpacing(6)
             .foregroundStyle(.secondary)
-          Button {
-            placing = true
-          } label: {
-            Label(store.log.spot.name, systemImage: store.log.spot.kind.symbol)
-              .labelIconToTitleSpacing(6).foregroundStyle(.secondary).lineLimit(1)
-              .contentShape(.rect)
-          }.buttonStyle(.plain)
-          if workout.isEasy {
-            Label("Easy week", systemImage: "leaf.fill").labelIconToTitleSpacing(6)
-              .foregroundStyle(.secondary)
-          }
         }
-        if !size.isAccessibilitySize { Spacer(minLength: 8) }
-        if Shown.body.isOn {
-          Stage(
-            workout.colours, turn: workout.seenFromBehind ? 2.75 : 0.45, above: hasLegs ? nil : 0
-          ).frame(width: 190, height: 230)
-            .frame(maxWidth: size.isAccessibilitySize ? .infinity : nil)
+        if rested <= 0.8, !store.log.isNew {
+          Label {
+            Text("\(workout.groups.first ?? "Chest") \(percent) rested")
+          } icon: {
+            Image(systemName: "exclamationmark.circle.fill")
+              .foregroundStyle(.black, Color.near)
+          }.labelIconToTitleSpacing(6)
         }
       }.listRowSeparator(.hidden)
-        .listRowInsets(.vertical, size.isAccessibilitySize || !Shown.body.isOn ? 16 : 0)
-      ScrollView(.horizontal) {
-        HStack(spacing: 8) {
-          ForEach(workout.entries, id: \.lift.id) { entry in
-            if let exercise = Library.shared.byID[entry.lift.id] {
-              NavigationLink(value: Place.exercise(exercise)) { ExercisePicture(entry.lift, 84) }
-                .buttonStyle(.plain).accessibilityLabel(entry.lift.name)
+      let planned = all ? workout.entries : Array(workout.entries.prefix(shown))
+      ForEach(planned, id: \.lift.id) { entry in
+        if let exercise = Library.shared.byID[entry.lift.id] {
+          NavigationLink(value: Place.exercise(exercise)) {
+            Ends {
+              IconRow(spacing: 12) {
+                ExercisePicture(entry.lift, 48)
+                VStack(alignment: .leading, spacing: 1) {
+                  Text(entry.lift.name).fontWeight(.medium)
+                  Text(
+                    "\(entry.sets) \(entry.sets == 1 ? "set" : "sets")"
+                      + (entry.start.isFirst ? ", finds weights" : "")
+                  ).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+                }
+              }
+            } end: {
+              VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
+                Text(entry.lift.text(kg: entry.start.kg, reps: entry.start.reps).whole)
+                  .monospacedDigit()
+                if entry.start.gain > 0 {
+                  Text("+\(entry.lift.weight(entry.start.gain))".whole).monospacedDigit()
+                    .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+                }
+              }
             }
-          }
-        }.padding(.horizontal, 20)
-      }.scrollIndicators(.hidden).listRowInsets(.horizontal, 0).listRowSeparator(.hidden)
+          }.listRowSeparator(.hidden)
+        }
+      }
+      if !all, workout.entries.count > shown {
+        Button {
+          withAnimation { all = true }
+        } label: {
+          Label("\(workout.entries.count - shown) more", systemImage: "chevron.down")
+            .frame(minHeight: 44)
+        }.buttonStyle(.plain).listRowSeparator(.hidden)
+      }
       if store.log.isNew {
         // Everything is rested the first time, so what the session rests on is said instead.
         GoalRow { choosing = true }.listRowSeparator(.hidden)
           .sheet(isPresented: $choosing) { GoalPage() }
-      } else {
-        facts.listRowSeparator(.hidden)
       }
       if workout.entries.isEmpty {
         Text("Nothing can be trained without pain now.").foregroundStyle(.secondary)
-      } else {
-        Button {
-          store.start()
-          model.training = true
-        } label: {
-          Label(store.active == nil ? "Start" : "Continue", systemImage: "play.fill")
-            .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
-            .padding(.vertical, 6)
-        }.mainButton(.borderedProminent)
       }
+      let actions =
+        size.isAccessibilitySize
+        ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+      actions {
+        if !workout.entries.isEmpty {
+          Button {
+            store.start()
+            model.training = true
+          } label: {
+            Label(store.active == nil ? "Start" : "Continue", systemImage: "play.fill")
+              .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
+              .padding(.vertical, 6)
+          }.mainButton(.borderedProminent)
+        }
+        Button {
+          placing = true
+        } label: {
+          if size.isAccessibilitySize {
+            Label(store.log.spot.name, systemImage: "mappin.and.ellipse")
+              .frame(maxWidth: .infinity).padding(.vertical, 6)
+          } else {
+            Image(systemName: "mappin.and.ellipse").frame(width: 32, height: 32)
+          }
+        }.buttonStyle(.bordered).tint(.primary)
+          .accessibilityLabel("Place, \(store.log.spot.name)")
+          .accessibilityHint("Changes the place")
+      }.listRowSeparator(.hidden)
     }
     .onScene().listRowBackground(SceneColour())
     .sheet(isPresented: $placing) { SpotList() }
@@ -542,25 +574,6 @@ struct UpNext: View {
         }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(.brandText)
       } header: {
         Head(store.log.spot.kind.symbol, "Not at \(store.log.spot.name)")
-      }
-    }
-  }
-  private var facts: some View {
-    let rested = workout.rested(store.log)
-    let up = workout.entries.first { $0.start.gain > 0 }
-    return Facts {
-      Fact(
-        .muscle(workout.groups.first ?? "Chest"),
-        rested.formatted(.percent.precision(.fractionLength(0))),
-        "Rested", rested > 0.8 ? .good : .near)
-      Fact(
-        .symbol("square.stack.3d.up.fill", .brand), "\(workout.entries.reduce(0) { $0 + $1.sets })",
-        "Sets")
-      if let up {
-        Sign("arrow.right")
-        Fact(.topic(.training), "+\(up.start.gain.formatted()) kg", up.lift.group)
-      } else if workout.entries.contains(where: \.start.isFirst) {
-        Fact(.symbol("sparkles", .brand), "First", "Finds weights")
       }
     }
   }
@@ -644,6 +657,7 @@ struct TrainingTab: View {
     .task {
       let start = UserDefaults.standard
       if start.string(forKey: "goal") != nil { choosing = true }
+      if start.string(forKey: "show") == "sessions" { path.append(Place.sessions) }
       await Library.shared.load()
       if let id = start.string(forKey: "exercise"), let exercise = Library.shared.byID[id] {
         path.append(Place.exercise(exercise))
@@ -705,7 +719,7 @@ struct MuscleFacts: View {
     // The plan gives no number for what mostly helps.
     let goal = Muscle.trained.contains { $0.name == muscle.name } ? muscle.goal(log) : nil
     let lift = log.mainLift(of: muscle.parts)
-    let best = lift.map { log.history(of: $0.id).filter { $0.date > .now - 56 * 86_400 } } ?? []
+    let best = lift.map { log.progress(of: $0, until: .now) } ?? []
     let hours = muscle.hours(log)
     Section {
       Text(muscle.name).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
@@ -721,8 +735,7 @@ struct MuscleFacts: View {
           .symbol("repeat", .brand), "\(sets)",
           goal.map { "of \($0.lowerBound)–\($0.upperBound) sets" } ?? "Sets in 7 days",
           goal.map { sets > $0.upperBound ? .more : sets < $0.lowerBound ? .less : .good })
-        if best.count > 1 {
-          let more = Int((best.last!.best - best.first!.best).rounded())
+        if let more = best.gain {
           Fact(
             .symbol("chart.line.uptrend.xyaxis", .brand),
             "\(more > 0 ? "+" : "")\(more) \(unit(best))",
@@ -751,8 +764,12 @@ struct MuscleFacts: View {
       Ends {
         VStack(alignment: .leading, spacing: 1) {
           Text(lift.name)
-          Text(near.body > 0 ? "Estimated repetitions, without a weight" : "Estimated best, once")
-            .font(.sans(13, .caption)).foregroundStyle(.secondary)
+          Text(
+            near.isFromRepsDone
+              ? "At least, from reps done"
+              : near.body > 0 ? "Estimated repetitions, without a weight" : "Estimated best, once"
+          )
+          .font(.sans(13, .caption)).foregroundStyle(.secondary)
         }
       } end: {
         VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
@@ -766,14 +783,17 @@ struct MuscleFacts: View {
         LineMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
           .foregroundStyle(Color.brandText).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
           .accessibilityLabel(one.date.formatted(.dateTime.day().month(.wide).year()))
-          .accessibilityValue("\(Int(one.best.rounded())) \(unit(best))")
+          .accessibilityValue(
+            "\(one.isFromRepsDone ? "At least " : "")\(Int(one.best.rounded())) \(unit(best))")
         if one.date == near.date {
           PointMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
             .foregroundStyle(Color.brandText).symbolSize(110)
             .accessibilityHidden(true)
         }
       }
-      .accessibilityLabel("Estimated best for \(lift.name)")
+      .accessibilityLabel(
+        "\(near.isFromRepsDone ? "Strength from reps done" : "Estimated best") for \(lift.name)"
+      )
       .chartXSelection(value: $at)
       .chartXAxis {
         AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {
@@ -847,9 +867,7 @@ struct Week: View {
         ScrollView(.horizontal) { days }.scrollIndicators(.hidden)
       }
       if !log.workouts.isEmpty {
-        NavigationLink {
-          SessionsPage()
-        } label: {
+        NavigationLink(value: Place.sessions) {
           Label("All sessions", systemImage: "calendar")
         }
       }

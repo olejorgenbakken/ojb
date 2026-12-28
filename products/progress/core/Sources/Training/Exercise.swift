@@ -134,7 +134,7 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   /// weight is added, and it stays the same so that losing weight does not look like losing strength.
   var body: Double { ["body", "suspension"].contains(load) ? 70 : 0 }
   func strength(_ set: Done) -> Double {
-    set.strength + body * (1 + Double(set.reps + set.left) / 30)
+    set.strength + body * (1 + Double(set.able) / 30)
   }
   /// Without a weight there are more repetitions, not a weight that may be impossible to hold.
   /// Light and heavy give the same growth near failure (10.1249/mss.0000000000003897).

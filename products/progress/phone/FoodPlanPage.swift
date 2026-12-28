@@ -164,7 +164,7 @@ struct FoodPlanForm: View {
         diary.needsCare == true
           ? "There is no plan for losing weight, and calories are hidden. A doctor or midwife can help with food."
           : "Eating less can do harm with any of these. The answer stays on this phone, out of the backup."
-      )
+      ).foregroundStyle(.secondary)
     }
   }
   private func range(_ course: FoodPlan.Course, _ diary: Diary) -> ClosedRange<Double>? {

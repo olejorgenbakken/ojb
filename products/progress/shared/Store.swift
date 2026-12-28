@@ -16,11 +16,17 @@ import UserNotifications
   /// The next set, as it is until something else is chosen.
   var kg = 0.0
   var reps = 0
+  var left: Int?
+  private var lastStep: ContinuousClock.Instant?
   /// What the watch has felt of the set that is being done.
   var felt: Felt?
   /// A stretch that is being held. It is not kept, since it is over in a minute.
   private(set) var hold: (from: Date, until: Date)?
-  private let file = URL.applicationSupportDirectory.appending(path: "training.json")
+  /// What the watch last told about a set.
+  private var told: NextSet?
+  /// The session that kept the watch awake when it last told.
+  private var onWatch: UUID?
+  private let files = LogFiles(folder: .applicationSupportDirectory)
 
   init() {
     defer {
@@ -28,6 +34,11 @@ import UserNotifications
         self?.problem = "Training has not synced. Try Sync again. \(error)"
       }
       Pair.shared.hearTraining { [weak self] in self?.receive($0) }
+      #if os(iOS)
+        Pair.shared.hear("set") { [weak self] in self?.hear($0) }
+        Pair.shared.hear("workout") { [weak self] (watch: OnWatch) in self?.onWatch = watch.session
+        }
+      #endif
       #if DEBUG
         if !isPretending { Pair.shared.sendTraining(log) }
       #else
@@ -37,15 +48,11 @@ import UserNotifications
     #if DEBUG
       guard !isPretending else { return }
     #endif
-    guard FileManager.default.fileExists(atPath: file.path) else { return }
-    do {
-      log = try JSONDecoder().decode(Log.self, from: Data(contentsOf: file))
-    } catch {
-      // It is kept beside the new one, so nothing that was trained is written over.
-      let kept = file.deletingLastPathComponent().appending(
-        path: "training-unread-\(Int(Date.now.timeIntervalSince1970)).json")
-      try? FileManager.default.moveItem(at: file, to: kept)
-      problem = "Your training could not be read. The file is kept. \(error.localizedDescription)"
+    let read = files.read(at: .now)
+    log = read.log
+    if let error = read.problem {
+      problem =
+        "Some of what was logged could not be read. The file is kept. \(error.localizedDescription)"
       storageProblem = problem
     }
     prepare()
@@ -56,9 +63,7 @@ import UserNotifications
       if isPretending { return }
     #endif
     do {
-      try FileManager.default.createDirectory(
-        at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-      try JSONEncoder().encode(log).write(to: file, options: .atomic)
+      try files.write(log)
       lastSaveSucceeded = true
       storageProblem = nil
       if sync { Pair.shared.sendTraining(log) }
@@ -75,6 +80,8 @@ import UserNotifications
     log.merge(incoming)
     let sameSet =
       previous?.id == log.active?.id && previous?.at == log.active?.at
+      && previous?.current.lift.id == log.active?.current.lift.id
+      && previous?.current.lift.way == log.active?.current.lift.way
       && previous?.current.done.map(\.key) == log.active?.current.done.map(\.key)
     if !sameSet { prepare() }
     if log.active == nil { hold = nil }
@@ -106,7 +113,7 @@ import UserNotifications
 
   func correct(
     workout: UUID, entry: Int, set: Done, value: Double,
-    unit: WeightUnit, reps: Int, left: Int
+    unit: WeightUnit, reps: Int, left: Int?
   ) -> Bool {
     let oldTarget = log.active?.target
     let untouched = oldTarget.map { abs(kg - $0.kg) < 0.000_001 && self.reps == $0.reps } ?? false
@@ -147,6 +154,7 @@ import UserNotifications
     Pair.shared.sendTraining(log)
   }
   private func prepare() {
+    left = nil
     if hold != nil {
       hold = nil
       Bell.set(for: nil)
@@ -154,7 +162,61 @@ import UserNotifications
     guard let workout = log.active, !workout.isOver else { return }
     let target = workout.target
     (kg, reps) = (target.kg, target.reps)
+    // The numbers are the planned ones again, so nothing is taken as changed here.
+    if let told {
+      self.told = nil
+      hear(told)
+    }
   }
+  /// The set to do now, with what was chosen or counted.
+  var nextSet: NextSet? {
+    log.active?.planned.map { NextSet(set: $0.set, kg: kg, reps: reps, felt: felt, left: left) }
+  }
+  /// The watch counts, so a set that is logged from the phone gets that number.
+  private func hear(_ new: NextSet) {
+    let old = told
+    told = new
+    guard let nextSet, let planned = log.active?.planned else { return }
+    let next = nextSet.hearing(new, after: old?.set == nextSet.set ? old ?? planned : planned)
+    if next != nextSet { (kg, reps, felt, left) = (next.kg, next.reps, next.felt, next.left) }
+  }
+
+  #if os(iOS)
+    /// Sends a press to the watch when it is running the app. What is done there is seen here too.
+    func press<Did: Codable & Sendable>() async -> Pressed<Did> {
+      let watch = await Pair.shared.watch()
+      guard !Task.isCancelled else { return .away }
+      switch watch {
+      case .none: return .here
+      case .away: return onWatch.map { !log.isOver($0) } == true ? .away : .silent
+      case .near: break
+      }
+      let base = nextSet.map { mine in told.flatMap { $0.set == mine.set ? $0 : nil } }
+      let press = Press(
+        log: log.latest, set: nextSet, base: base ?? log.active?.planned, until: .now + 2)
+      let answer: Receipt<Did>? = await Pair.shared.ask(press, as: "press")
+      guard let answer else { return .unsure }
+      receive(answer.log)
+      if let set = answer.set { hear(set) }
+      return answer.did.map { .there($0) } ?? .here
+    }
+  #else
+    /// `step` is done at once, with nothing in between, on the set that is the newest on both. It is
+    /// not done when no session was going on here, also when the iPhone has one.
+    func answerPresses<Did: Codable & Sendable>(with step: @escaping () -> Did) {
+      Pair.shared.answer("press") { [self] (press: Press) -> Receipt<Did>? in
+        guard .now < press.until else { return nil }
+        let mine = log.active?.id
+        receive(press.log)
+        guard let mine, log.active?.id == mine else { return Receipt(log: log.latest) }
+        if let set = nextSet.map(press.applied) {
+          (kg, reps, felt, left) = (set.kg, set.reps, set.felt, set.left)
+        }
+        let did = step()
+        return Receipt(did: did, log: log.latest, set: nextSet)
+      }
+    }
+  #endif
 
   /// The session that is going on, or else the next one.
   var workout: Workout? { log.active ?? next }
@@ -178,6 +240,63 @@ import UserNotifications
     prepare()
     save()
   }
+  nonisolated enum Step: Codable, Sendable, Equatable {
+    case started, logged, restSkipped, holdStarted, finished, nothingToStart, ignored
+    case failed(String)
+
+    var wasSaved: Bool {
+      switch self {
+      case .started, .logged, .restSkipped, .finished: true
+      case .holdStarted, .nothingToStart, .ignored, .failed: false
+      }
+    }
+  }
+
+  /// The caller confirms remote state first. This performs and checks the local action.
+  @discardableResult func step() -> Step {
+    if let lastStep, lastStep.duration(to: .now) < .seconds(1) { return .ignored }
+    let previous = (log, kg, reps, left, felt, hold, told)
+    let result: Step
+    if let workout = active {
+      if workout.isOver {
+        end()
+        result = .finished
+      } else if rest != nil {
+        skipRest()
+        result = .restSkipped
+      } else if workout.current.lift.way == .stretch, hold == nil {
+        startHold()
+        lastStep = .now
+        return .holdStarted
+      } else {
+        guard kg.isFinite, kg >= 0, reps > 0 else {
+          let reason = "The weight or repetitions are invalid. Correct them in Training."
+          problem = reason
+          return .failed(reason)
+        }
+        let fixed =
+          workout.target.reason == .warmup
+          || [.fast, .stretch].contains(workout.current.lift.way)
+        done(left: fixed ? 4 : Shown.repsLeft.isOn ? left : nil)
+        result = .logged
+      }
+    } else {
+      guard let next, !next.entries.isEmpty else { return .nothingToStart }
+      start()
+      result = .started
+    }
+    guard lastSaveSucceeded else {
+      (log, kg, reps, left, felt, hold, told) = previous
+      Bell.set(
+        for: hold?.until ?? active?.restUntil, saying: hold == nil ? "Rest is over" : "Hold is over"
+      )
+      let reason = storageProblem ?? "The action was not saved. Open Training and try again."
+      problem = reason
+      return .failed(reason)
+    }
+    lastStep = .now
+    return result
+  }
   func resume(_ id: UUID) {
     guard log.active == nil, let pending = log.otherSessions?.first(where: { $0.id == id }) else {
       problem =
@@ -189,7 +308,7 @@ import UserNotifications
     prepare()
     save()
   }
-  func done(left: Int) {
+  func done(left: Int?) {
     change { $0.log(kg: kg, reps: reps, left: left, felt: felt, at: .now) }
     felt = nil
     Bell.set(for: log.active?.restUntil)
@@ -498,7 +617,7 @@ extension Lift {
     "upper-back", "trapezius", "lower-back", "gluteal", "hamstring", "calves", "triceps", "neck",
   ]
   /// Shoulders are seen from both sides, so what else works decides.
-  private var seenFromBehind: Bool {
+  var seenFromBehind: Bool {
     guard main[0] == "deltoids" else { return Self.behind.contains(main[0]) }
     let telling = (main + helps).first { $0 != "deltoids" } ?? ""
     return telling != "triceps" && Self.behind.contains(telling)
@@ -595,13 +714,17 @@ struct EquipmentPage: View {
   private let store = Store.shared
   var body: some View {
     List {
-      Section(store.log.spot.name) {
+      Section {
         ForEach((store.log.spot.machines ?? []).filter { $0.exercise == lift.id }) { machine in
           Button {
             store.select(machine)
             dismiss()
           } label: {
-            LabeledContent(machine.name, value: machine.unit.rawValue)
+            LabeledContent {
+              Text(machine.unit.rawValue).foregroundStyle(.secondary)
+            } label: {
+              Text(machine.name)
+            }
           }
           #if os(iOS)
             .contextMenu {
@@ -610,6 +733,8 @@ struct EquipmentPage: View {
           #endif
         }
         NavigationLink("Add equipment") { EquipmentForm(lift: lift) }
+      } header: {
+        Text(store.log.spot.name).foregroundStyle(.secondary)
       }
     }.navigationTitle("Equipment")
   }
@@ -633,17 +758,20 @@ private struct EquipmentForm: View {
       Picker("Unit", selection: $unit) {
         ForEach(WeightUnit.allCases, id: \.self) { Text($0.rawValue).tag($0) }
       }
-      Section("Numbers printed on the equipment") {
+      Section {
         number("Lightest", value: $from)
         number("Heaviest", value: $to)
         number("Step", value: $step)
+      } header: {
+        Text("Numbers printed on the equipment").foregroundStyle(.secondary)
       }
       if lift.separatesMachines {
         Section {
           Toggle("Older unknown-equipment sets belong here", isOn: $links)
         } footer: {
           Text(
-            "Leave off to keep older sets separate. This can be changed without rewriting any set.")
+            "Leave off to keep older sets separate. This can be changed without rewriting any set."
+          ).foregroundStyle(.secondary)
         }
       }
       Button("Use equipment") {
@@ -745,7 +873,11 @@ extension Done {
       .number.precision(.fractionLength(0...2)))
     return "\(weight) \(unit.rawValue)"
   }
-  var text: String { "\(weightText) × \(reps), \(left == 4 ? "4+" : "\(left)") left" }
+  /// Empty when it was not answered.
+  var leftText: String {
+    Shown.repsLeft.isOn ? left.map { $0 > 3 ? "4+ left" : "\($0) left" } ?? "" : ""
+  }
+  var text: String { "\(weightText) × \(reps)" + (leftText.isEmpty ? "" : ", \(leftText)") }
 }
 extension Gain {
   func text(for lift: Lift) -> String {

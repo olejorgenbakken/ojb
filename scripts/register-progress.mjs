@@ -14,6 +14,8 @@ const capabilities = {
   "com.apple.developer.usernotifications.time-sensitive":
     "USERNOTIFICATIONS_TIMESENSITIVE",
 };
+// Not in Apple's API, so a person turns it on.
+const weather = "com.apple.developer.weatherkit";
 
 function stop(...lines) {
   console.error(lines.join("\n"));
@@ -43,10 +45,14 @@ function wanted() {
       groups: [...list.matchAll(/<string>(.*?)<\/string>/g)].map(
         ([, group]) => group,
       ),
-      rights: [...text.matchAll(/<key>(.*?)<\/key>/g)].map(
-        ([, right]) =>
-          capabilities[right] ??
-          stop(`${right} is not in register-progress.mjs. Add its capability.`),
+      isWeathered: text.includes(`<key>${weather}</key>`),
+      rights: [...text.matchAll(/<key>(.*?)<\/key>/g)].flatMap(([, right]) =>
+        right === weather
+          ? []
+          : (capabilities[right] ??
+            stop(
+              `${right} is not in register-progress.mjs. Add its capability.`,
+            )),
       ),
     });
   }
@@ -168,7 +174,12 @@ for (const [identifier, { rights }] of identifiers) {
   }
 }
 // Apple's API turns App Groups on, but cannot make a group, choose it or say which one is chosen.
-for (const [identifier, { groups }] of identifiers) {
+for (const [identifier, { groups, isWeathered }] of identifiers) {
+  if (isWeathered) {
+    console.log(
+      `${identifier} has to have WeatherKit, which is not checked. See step 4 of products/progress/store/testflight.md.`,
+    );
+  }
   for (const group of groups) {
     console.log(`${identifier} has to be in ${group}, which is not checked`);
   }
