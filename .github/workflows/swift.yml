@@ -98,9 +98,9 @@ jobs:
               if [[ $file == ${fits//\*\*\//*} ]]; then [[ $path == !* ]] && read=no || read=yes; fi
             done
             [ $read = no ] || { echo "A Mac at GitHub builds it, since $file is new in main."; exit 0; }
-          done < <(git diff --name-only HEAD...origin/main)
+          done < <(git -c core.quotePath=false diff --no-renames --name-only HEAD...origin/main)
           for ((waited = 0; waited < 1500; waited += 15)); do
-            answers=$(gh api "$CHECKS" --jq '.check_runs[] | select(.app.slug == "xcode-cloud") | .conclusion // "waiting"') || answers=waiting
+            answers=$(gh api "$CHECKS" --jq '.check_runs[] | select(.app.slug == "xcode-cloud" and (.name | startswith("OJBTokens | Reserve |"))) | .conclusion // "waiting"') || answers=waiting
             case $answers in
               '') [ $waited -lt 120 ] || { echo "Xcode Cloud has not started, so a Mac at GitHub builds it."; exit 0; } ;;
               *waiting*) ;;

@@ -2,13 +2,15 @@
 # ready.sh <number>: sends a pull request for Stabel to Xcode Cloud, and marks it ready. Run it on the branch, and again
 # after a later change to the app. Read the whole diff first: Xcode Cloud runs it inside the Apple account.
 set -euo pipefail
-number=${1:?The number of the pull request}
+number=${1:-}
 repo=repos/olejorgenbakken/ojb
 stop() {
   echo "$1" >&2
   exit 1
 }
-branch=$(gh api "$repo/pulls/$number" --jq .head.ref)
+[[ $number =~ ^[0-9]+$ ]] || stop "Say the number of the pull request."
+read -r from branch < <(gh api "$repo/pulls/$number" --jq '"\(.head.repo.full_name) \(.head.ref)"')
+[ "$from" = olejorgenbakken/ojb ] || stop "Pull request $number is not from this repo."
 [ "$(git branch --show-current)" = "$branch" ] || stop "Pull request $number is on $branch."
 git diff --quiet HEAD || stop "There are changes that are not committed."
 git fetch -q origin main

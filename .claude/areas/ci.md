@@ -95,7 +95,8 @@ with the product.
 ### How a change to Stabel gets there
 
 1. `scripts/ready.sh <number>` on the branch of the pull request. It merges `main`, sends the commit to `mac/<number>`
-   and marks the pull request ready. Read the whole diff first, since it runs inside the Apple account. After a later
+   and marks the pull request ready. Only our own code, after the
+   whole diff is read: it runs inside the Apple account. After a later
    change to the app, run it again. It does not ask if `quality` has said yes, since that is not written at GitHub.
 2. The job `cloud` in `swift.yml` waits for the answer on that same commit. **Green: `app` gets green on Linux at once,** and
    says that Xcode Cloud built it. No Mac at GitHub is used.
@@ -104,9 +105,12 @@ with the product.
    together with `main`. What the build reads is `paths` in `swift.yml`, and nowhere else.
 4. An answer that comes after GitHub has started changes nothing in that run. The first green one counts, so the change
    can be merged on it when the pull request says so, with the link.
-5. When it is red, its check says which step and not which test. The log is in App Store Connect, which only the repo owner
+5. Only `success` counts. A red one is `action_required` at GitHub, and not `failure`. Its check says which step and not which test. The log is in App Store Connect, which only the repo owner
    can open. GitHub's `app` then has the log.
 6. It never counts for an upload. `stabel.yml` tests and builds again before that.
+
+Whoever reads a change looks for `swift.yml`, `ci_post_clone.sh` and the schemes in it. A change there can make `app` green
+without a build.
 
 A build takes about 4 minutes, so 25 hours are about 370 in a month, or 12 a day. When they are used up, GitHub builds it
 all again without any change here. How Apple counts is seen in App Store Connect.
