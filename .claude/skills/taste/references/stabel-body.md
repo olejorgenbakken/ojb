@@ -9,6 +9,8 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   moves to the next side after each repetition.
 - **Turning it is even.** It follows the finger exactly, keeps its size, and slows
   down by itself when let go.
+- **Only the lamps make shadows.** Decided 2026-12-29. An extra shade where two parts meet made toes,
+  armpits and the neck nearly black, and took a fifth to a quarter of the time to draw.
 - **It has no face.** It shows a movement, not a person.
 - **It is muscular, so the border of every muscle is seen**, but not so shaded that it
   looks like plastic. The skin is therefore matte and the border a thin line, which is
