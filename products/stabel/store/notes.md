@@ -5,6 +5,17 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Done and Skip rest on the Lock Screen and in the Dynamic Island, with Undo in the app
+- Log several foods in a row: the search comes back after each one, with Undo for the last
+- A saved meal can make several portions, and one portion is logged
+
+### Try first
+
+1. Lock the iPhone in a session, and tap Done and Skip rest
+2. Log three foods in a row
+
 ## 202612291123
 
 ### New
