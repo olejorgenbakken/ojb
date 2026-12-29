@@ -213,6 +213,7 @@ is turned off, and what is off is gone from every page, with nothing about it le
 | Sleep and pulse        | Both of them, also in workouts. Training keeps the muscles and pain |
 | Body                   | The body, except where it does an exercise. Muscles become letters  |
 | Reps left              | The question and displayed answers; recorded answers are kept       |
+| Haptics                | What the app lets the hand feel, on both devices                    |
 
 Sets without reps left use completed repetitions for weight suggestions; no answer is guessed
 from watch timing. Reps left is not offered during welcome. The switches are on

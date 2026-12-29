@@ -147,7 +147,7 @@ struct FoodPlanForm: View {
     .safeAreaBar(edge: .bottom) {
       if let plan, !isTyping { button(plan, isFollowed: isFollowed) }
     }
-    .sensoryFeedback(.success, trigger: isFollowed) { !$0 && $1 }
+    .haptic(.success, trigger: isFollowed) { !$0 && $1 }
     .onChange(of: kitchen.diary.person) { old, new in
       // Health may answer after the page has opened.
       if person == old { person = new }

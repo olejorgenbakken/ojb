@@ -837,7 +837,7 @@ struct SetPage: View {
     }
   }
   private func log(_ left: Int?) {
-    WKInterfaceDevice.current().play(.success)
+    Haptic.done.play()
     store.done(left: left)
   }
   private func kg(_ lift: Lift) -> some View {

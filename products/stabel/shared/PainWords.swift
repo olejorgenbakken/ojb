@@ -26,6 +26,10 @@
       return
         "\(call) Exercises that use this place are left out until this is changed. Ask the doctor when training can start again."
     }
+    /// Before a part is chosen, so that nobody has to look for one first.
+    static var chestFirst: String {
+      "Chest pain that does not go away: stop and call \(isNorway ? "113" : "the local emergency number") now."
+    }
     static var chest: String {
       "Chest pain that does not go away, that spreads to an arm, the neck, jaw, stomach or back, or comes with sweating, nausea, light-headedness or breathlessness: stop and call \(isNorway ? "113" : "the local emergency number") now."
     }
