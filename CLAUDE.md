@@ -292,7 +292,7 @@ into the branch does not, when there was no conflict.
 **A change in Swift that Linux cannot compile waits for a green Mac build** of its newest commit.
 A build that GitHub drops without finding a Mac is started again.
 
-**A pull request is a draft until its maker is finished.** Nothing runs on a draft, so the maker runs the
+**A pull request is a draft until its maker is finished.** Only `check` runs on a draft, so the maker runs the
 checks in the session. Marking it ready starts them on GitHub.
 
 - **Skipped is not green.** Merge when the runs that started at "ready" are finished on the newest commit.
