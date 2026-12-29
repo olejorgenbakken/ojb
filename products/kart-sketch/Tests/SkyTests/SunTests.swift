@@ -59,3 +59,23 @@ private func sun(_ time: String, _ place: Place = oslo) throws -> Sun {
   #expect(night.isDark)
   #expect(!noon.isDark)
 }
+
+@Test func lightNeverChangesSuddenly() {
+  for tenth in -300..<600 {
+    let (one, two) = (Light(altitude: Double(tenth) / 10), Light(altitude: Double(tenth + 1) / 10))
+    for change in [
+      two.zenith - one.zenith, two.horizon - one.horizon, two.ambient - one.ambient, two.sun - one.sun,
+    ] {
+      #expect(max(abs(change.x), abs(change.y), abs(change.z)) < 0.03)
+    }
+  }
+}
+
+/// White snow in the sun may not be so bright that its shape is lost, and its other side has to differ.
+@Test(arguments: [10.0, 20, 45, 60])
+func snowKeepsItsShape(altitude: Double) {
+  let light = Light(altitude: altitude)
+  let lit = 0.9 * (light.ambient + light.sun)
+  #expect(lit.max() < 1)
+  #expect(lit.sum() / (0.9 * light.ambient.sum()) > 1.6)
+}

@@ -73,14 +73,16 @@ public struct Light: Equatable, Sendable {
   public var ambient: SIMD3<Float>
   public var sun: SIMD3<Float>
 
-  /// For each height of the sun, from night to midday.
+  /// For each height of the sun, from night to midday. Snow in full light stays a little under white, so
+  /// that its shape is seen and a glitter can be brighter. At night the light is the moon on the snow.
   private static let steps: [(altitude: Double, light: Light)] = [
-    (-14, Light([0.006, 0.01, 0.03], [0.02, 0.03, 0.07], [0.13, 0.16, 0.24], .zero)),
-    (-5, Light([0.03, 0.05, 0.15], [0.3, 0.16, 0.16], [0.2, 0.2, 0.28], .zero)),
-    (-0.5, Light([0.09, 0.14, 0.32], [0.75, 0.36, 0.2], [0.3, 0.27, 0.32], .zero)),
-    (3, Light([0.16, 0.26, 0.5], [0.95, 0.55, 0.3], [0.36, 0.34, 0.38], [0.95, 0.5, 0.22])),
-    (14, Light([0.2, 0.4, 0.75], [0.8, 0.82, 0.85], [0.42, 0.45, 0.5], [1, 0.82, 0.6])),
-    (45, Light([0.14, 0.36, 0.8], [0.68, 0.82, 0.95], [0.42, 0.46, 0.52], [0.9, 0.86, 0.78])),
+    (-14, Light([0.007, 0.014, 0.045], [0.04, 0.065, 0.14], [0.13, 0.175, 0.29], .zero)),
+    (-9, Light([0.012, 0.03, 0.11], [0.11, 0.12, 0.25], [0.15, 0.18, 0.31], .zero)),
+    (-5, Light([0.03, 0.06, 0.18], [0.33, 0.19, 0.26], [0.2, 0.2, 0.32], .zero)),
+    (-0.5, Light([0.09, 0.14, 0.34], [0.78, 0.38, 0.26], [0.29, 0.26, 0.34], .zero)),
+    (3, Light([0.16, 0.26, 0.52], [0.95, 0.55, 0.3], [0.32, 0.3, 0.38], [0.8, 0.43, 0.21])),
+    (14, Light([0.18, 0.38, 0.75], [0.78, 0.81, 0.87], [0.32, 0.35, 0.43], [0.75, 0.62, 0.46])),
+    (45, Light([0.12, 0.34, 0.8], [0.64, 0.8, 0.95], [0.28, 0.33, 0.42], [0.68, 0.62, 0.53])),
   ]
 
   public init(altitude: Double) {
