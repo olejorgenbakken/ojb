@@ -66,12 +66,16 @@ struct SpotMaker: View {
     Section {
       VStack(spacing: 14) {
         HStack(spacing: 12) {
-          if let shown = last ?? changed.first, let to = shown.to {
+          if let shown = last ?? changed.first {
             if shown.isOther {
               ExercisePicture(Lift(shown.from), 96, isFilled: false).opacity(0.5)
-              Image(systemName: "arrow.right").font(.title3.weight(.semibold))
             }
-            ExercisePicture(Lift(to), 132, isFilled: false).id(to.id).transition(.opacity)
+            if let to = shown.to {
+              if shown.isOther {
+                Image(systemName: "arrow.right").font(.title3.weight(.semibold))
+              }
+              ExercisePicture(Lift(to), 132, isFilled: false).id(to.id).transition(.opacity)
+            }
           } else {
             Image(systemName: "checkmark").font(.system(size: 44, weight: .semibold))
               .foregroundStyle(Color.brandText)
@@ -91,13 +95,15 @@ struct SpotMaker: View {
   private var headline: String {
     if week.isEmpty { return " " }
     return changed.isEmpty
-      ? "All \(week.count) exercises fit" : "\(changed.count) of \(week.count) exercises change"
+      ? "All \(week.count) exercises fit"
+      : "\(changed.count) of \(week.count) exercises \(changed.count == 1 ? "changes" : "change")"
   }
   private var note: String {
     guard !changed.isEmpty, let shown = last ?? changed.first else {
       return "The sessions stay as they are."
     }
     guard shown.isOther else { return "\(shown.from.name) is back, as planned" }
+    if shown.to == nil { return "\(shown.from.name) is left out" }
     return "\(shown.name) instead of \(shown.from.name)"
   }
   private func follow() async {
@@ -150,7 +156,9 @@ struct SpotMaker: View {
           .foregroundStyle(isOn ? AnyShapeStyle(Color.brandText) : AnyShapeStyle(.tertiary))
           .padding(8)
       }.contentShape(.rect)
-    }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
+    }.buttonStyle(.plain).accessibilityLabel(Exercise.equipment(kit))
+      .accessibilityValue(isOn || gain(kit) == " " ? "" : "\(gain(kit)) if added")
+      .accessibilityAddTraits(isOn ? .isSelected : [])
   }
   private func gain(_ kit: String) -> String {
     guard let gain = gains[kit], gain > 0 else { return " " }
@@ -187,7 +195,7 @@ struct SpotMaker: View {
     VStack(spacing: 8) {
       // With the largest text the page has no room for the figure, so the answer stands here.
       if size.isAccessibilitySize, !week.isEmpty {
-        Text(changed.isEmpty ? headline : "\(changed.count) of \(week.count) change")
+        Text(headline.replacing(" exercises change", with: " change"))
           .fontWeight(.semibold).dynamicTypeSize(...DynamicTypeSize.accessibility2)
           .accessibilityLabel(headline)
       }
@@ -212,6 +220,7 @@ struct SpotMaker: View {
 struct WeekThere: View {
   var week: [There]
   private let store = Store.shared
+  private var count: Int { week.count(where: \.isOther) }
   var body: some View {
     List {
       ForEach(Array(store.log.plans.enumerated()), id: \.offset) { index, plan in
@@ -240,7 +249,7 @@ struct WeekThere: View {
         }
       }
     }
-    .navigationTitle("\(week.count(where: \.isOther)) of \(week.count) change")
+    .navigationTitle(count == 1 ? "1 exercise changes" : "\(count) exercises change")
     .navigationBarTitleDisplayMode(.inline)
   }
 }

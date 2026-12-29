@@ -341,7 +341,8 @@ struct KitRow: View {
           .foregroundStyle(isOn ? AnyShapeStyle(Color.brandText) : AnyShapeStyle(.tertiary))
           .contentTransition(.symbolEffect(.replace))
       }.contentShape(.rect)
-    }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
+    }.buttonStyle(.plain).accessibilityLabel(Exercise.equipment(kit))
+      .accessibilityAddTraits(isOn ? .isSelected : [])
   }
 }
 extension Apparatus {

@@ -676,8 +676,9 @@ struct UpNext: View {
         Undoable(what: Self.text(time)) { store.shorten(time.whole, to: nil) }
           .listRowSeparator(.hidden)
       }
-      if store.active == nil, let made = store.made, made.count > 0 {
-        Undoable(what: "\(made.count) \(made.count == 1 ? "exercise" : "exercises") changed") {
+      if store.active == nil, let made = store.made {
+        let changed = "\(made.count) \(made.count == 1 ? "exercise" : "exercises") changed"
+        Undoable(what: "\(made.spot.name) added\(made.count == 0 ? "" : ", " + changed)") {
           store.undoMade()
         }.listRowSeparator(.hidden)
       }
