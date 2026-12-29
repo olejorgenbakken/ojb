@@ -11,6 +11,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - New place shows what every session becomes there, and one tap changes them all, with Undo
 - The page of a place shows its swaps, weights and machines, and a machine can be removed
 - Each place remembers its own weights for machines and cables, and they start lighter at a new place
+- Pain asks which exercises hurt, how a set felt and how it is since last time, and changes the sessions from the answers
 - In a session on iPhone the next exercise comes in from the side as the last one goes out
 - Done and Skip rest on the Lock Screen and in the Dynamic Island, with Undo in the app
 - Log several foods in a row: the search comes back after each one, with Undo for the last

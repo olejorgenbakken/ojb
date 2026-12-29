@@ -18,7 +18,7 @@ let package = Package(
         "shared/Body.swift", "shared/Clothes.swift", "shared/Finish.swift", "shared/Icons.swift",
         "shared/Kitchen.swift",
         "shared/Kits.swift", "shared/Library.swift", "shared/Look.swift", "shared/Machine.swift",
-        "shared/MachineMoves.swift", "shared/Moves.swift", "shared/Pair.swift",
+        "shared/MachineMoves.swift", "shared/Moves.swift", "shared/PainWords.swift", "shared/Pair.swift",
         "shared/Patterns.swift", "shared/PatternsCardio.swift", "shared/PatternsCore.swift",
         "shared/PatternsFree.swift", "shared/PatternsGym.swift", "shared/PatternsIdle.swift",
         "shared/PatternsJump.swift", "shared/PatternsLoosen.swift", "shared/PatternsLower.swift",

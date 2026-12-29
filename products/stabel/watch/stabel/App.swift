@@ -145,6 +145,9 @@ struct Ready: View {
         }
       }
       .padding(.horizontal, 8)
+      #if OWN
+        PainFollowUp()
+      #endif
       // Pain can end the session, and what was told is then taken back here.
       PainUndo {}
     }.scrollBounceBehavior(.basedOnSize)
@@ -556,11 +559,71 @@ struct PainUndo: View {
     }
   }
 }
+#if OWN
+  /// The same questions as on the phone, but for which exercises hurt, which needs the larger screen.
+  struct PainFollowUp: View {
+    private let store = Store.shared
+    var body: some View {
+      if let pain = store.painToAsk {
+        VStack(alignment: .leading, spacing: 6) {
+          Text("\(pain.name) since last time?").font(.headline)
+          Button("Gone") { withAnimation { store.gone(pain) } }
+          ForEach(PainAnswers.Since.How.allCases, id: \.self) { how in
+            Button(how.name) { withAnimation { store.answer(pain, how) } }
+          }
+          PainNote()
+        }.fixedSize(horizontal: false, vertical: true)
+      }
+      ForEach(store.log.hurting, id: \.key) { pain in
+        if let advice = pain.advice(at: .now) {
+          Text("\(pain.name): \(PainWords.text(advice))")
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+    }
+  }
+  struct PainWarning: View {
+    var part: String
+    private let store = Store.shared
+    var body: some View {
+      if let pain = store.log.hurting.first(where: { $0.part == part && $0.isLeft == nil }) {
+        VStack(alignment: .leading, spacing: 8) {
+          if pain.answers?.isWarned == true {
+            Text("Stop training.").font(.headline)
+            Text(PainWords.stop)
+          } else if pain.answers?.warning?.isTrue == nil {
+            if part == "chest" { Text(PainWords.chest) }
+            Text("Is any of this true?").font(.headline)
+            PainSigns(part: part)
+            Button("Yes") { withAnimation { store.answer(pain, isWarned: true) } }
+            Button("None of these") { withAnimation { store.answer(pain, isWarned: false) } }
+          }
+          PainNote()
+        }.fixedSize(horizontal: false, vertical: true)
+      }
+    }
+  }
+  struct PainInSet: View {
+    private let store = Store.shared
+    var body: some View {
+      if let lift = store.liftToAsk {
+        HStack(spacing: 6) {
+          Text("Did it hurt?").font(.footnote).minimumScaleFactor(0.7)
+          Button("No") { withAnimation { store.answer(lift, didHurt: false) } }
+          Button("Yes") { withAnimation { store.answer(lift, didHurt: true) } }
+        }.buttonStyle(.bordered).controlSize(.small)
+      }
+    }
+  }
+#endif
 /// Where, and then how much. The side is told on the phone.
 struct PainList: View {
   var done: () -> Void
   @Environment(\.dismiss) private var dismiss
   @State private var told = false
+  #if OWN
+    @State private var part = ""
+  #endif
   private let parts = [
     "deltoids", "lower-back", "knees", "biceps", "triceps", "forearm", "chest", "upper-back",
     "neck", "quadriceps", "hamstring", "calves",
@@ -580,6 +643,9 @@ struct PainList: View {
               Button(level.name) {
                 Store.shared.hurts(part, isLeft: nil, level)
                 told = true
+                #if OWN
+                  self.part = part
+                #endif
               }
             }.navigationTitle(pain.name)
           } label: {
@@ -592,6 +658,9 @@ struct PainList: View {
       }.navigationTitle("Pain")
         .navigationDestination(isPresented: $told) {
           ScrollView {
+            #if OWN
+              PainWarning(part: part)
+            #endif
             PainUndo {
               dismiss()
               done()
@@ -656,6 +725,9 @@ struct SetPage: View {
           } currentValueLabel: {
             EmptyView()
           }
+          #if OWN
+            PainInSet()
+          #endif
           HStack(spacing: 8) {
             ExercisePicture(entry.lift, 40)
             VStack(alignment: .leading, spacing: 0) {

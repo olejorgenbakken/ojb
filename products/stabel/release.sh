@@ -54,7 +54,7 @@ if [ "$to" = preview ]; then
   echo "Building for the simulator"
   xcodebuild -project "$product.xcodeproj" -scheme "$product" -configuration Debug \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath build/xcode -quiet \
-    ARCHS=arm64 build >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
+    ARCHS=arm64 SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG build >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
   app=build/xcode/Build/Products/Debug-iphonesimulator/$product.app
   [ "$product" != Stabel ] || [ -d "$app/Watch/StabelWatch.app" ] || stop "The watch app is not in the iPhone app."
   # Packed here, since GitHub drops the right to run a file.
@@ -66,11 +66,15 @@ fi
 sdk=$(xcrun --sdk iphoneos --show-sdk-version)
 [ "${sdk%%.*}" -ge 26 ] || say "The SDK is $sdk, and Apple takes 26 or later. Update Xcode."
 
+# `#if OWN` is what only the owner gets, such as the questions about pain. It is only in a build that
+# can never leave the team, which `testFlightInternalTestingOnly` sees to below.
+own=
+[ "$to" != testflight ] || own=OWN
 echo "Building without signing"
 archive=$out/$product.xcarchive
 xcodebuild -project "$product.xcodeproj" -scheme "$product" -configuration Release \
   -destination generic/platform=iOS -derivedDataPath build/xcode -quiet \
-  -archivePath "$archive" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d%H%M)" \
+  -archivePath "$archive" CODE_SIGNING_ALLOWED=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS="$own" CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d%H%M)" \
   archive >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
 app=$archive/Products/Applications/$product.app
 watch=$app/Watch/StabelWatch.app
@@ -122,6 +126,13 @@ if [ -n "$(value "$app" NSCameraUsageDescription)" ] &&
   later "$product has NSCameraUsageDescription, but does not use the camera yet."
 fi
 [ "$product" != Stabel ] || [ -f "$app/privacy.md" ] || say "The privacy text is not in the app."
+
+if [ "$product" = Stabel ]; then
+  for one in "$app/Stabel" "$watch/StabelWatch"; do
+    if grep -aq "Stabel cannot examine or treat pain" "$one"; then has=OWN; else has=; fi
+    [ "$has" = "$own" ] || say "$(basename "$one") has ${has:-none} of what only the owner gets, and is to have ${own:-none}."
+  done
+fi
 
 part() { awk -v want="## $1" '/^## / { on = ($0 == want); next } on' store/listing.md | sed '/^$/d'; }
 fits() {

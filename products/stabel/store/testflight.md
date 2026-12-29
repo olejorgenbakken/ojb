@@ -77,6 +77,9 @@ workflow, the bundle ID `ojb.backrow` and the SKU `backrow`. It has no capabilit
 At <https://github.com/olejorgenbakken/ojb/actions/workflows/stabel.yml>, choose Run workflow
 and `testflight`. Apple needs some minutes after it is done before the build can be installed.
 
+A `testflight` build has what is inside `#if OWN`, such as the questions about pain, and only people in the
+team can install it. So nobody but the repo owner is in the group for Internal Testing while there is any.
+
 The upload stops when `notes.md` has nothing new under `Next`. The job `notes` sends it to TestFlight when Apple
 has the build. Then give `Next` the number of the build as its heading, and start a new one above it. To correct
 the text later, choose `notes`, which sends it again without a build.
