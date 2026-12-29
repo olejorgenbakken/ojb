@@ -100,6 +100,21 @@ extension Trakt {
     return found
   }
 
+  /// Who directed a film and wrote its music, or who created a series.
+  static func makers(of kind: Work.Kind, in answer: Data) throws -> [Lead] {
+    let crew = try decoder.decode(Workers.self, from: answer).crew ?? [:]
+    let jobs: [(String, String, Lead.Kind)] =
+      kind == .film
+      ? [
+        ("directing", "Director", .director), ("sound", "Original Music Composer", .composer),
+      ] : [("created by", "Creator", .creator)]
+    return jobs.flatMap { group, job, kind in
+      (crew[group] ?? []).compactMap(\.value).filter { $0.jobs?.contains(job) == true }.map {
+        Lead(kind, String($0.person.ids.trakt), $0.person.name)
+      }
+    }
+  }
+
   /// Each title once, with all that the person did on it.
   public static func titles(_ kind: Work.Kind, in answer: Data) throws -> [Listed] {
     let answer = try decoder.decode(Career.self, from: answer)

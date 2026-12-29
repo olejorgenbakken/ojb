@@ -148,14 +148,21 @@ struct SaveButton: View {
 struct TitleRow: View {
   @Environment(\.dynamicTypeSize) private var size
   let work: Work
-  let detail: String
+  let detail: Text
+
+  init(work: Work, detail: Text) {
+    self.work = work
+    self.detail = detail
+  }
+
+  init(work: Work, detail: String) { self.init(work: work, detail: Text(detail)) }
 
   var body: some View {
     HStack {
       if !size.isAccessibilitySize { Poster(work: work, width: 48) }
       VStack(alignment: .leading) {
         Text(work.name).font(.headline)
-        Text(detail).font(.subheadline).foregroundStyle(Color.grey)
+        detail.font(.subheadline).foregroundStyle(Color.grey)
       }
     }
     .accessibilityElement(children: .combine)
