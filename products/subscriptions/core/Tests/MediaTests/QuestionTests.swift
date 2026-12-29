@@ -1,0 +1,73 @@
+import Foundation
+import Testing
+
+@testable import Media
+
+struct QuestionTests {
+  let now = Date(timeIntervalSince1970: 1_798_500_000)
+  let film = Work(id: "f1", kind: .film, title: "Film", numbers: [.trakt: "1"])
+  let show = Work(id: "s1", kind: .series, title: "Series", numbers: [.trakt: "2"])
+
+  func read(_ part: Question.Part, _ answer: String) throws -> Answer {
+    try #require(Question(part)).read(Data(answer.utf8), now: now).0
+  }
+
+  @Test func `the addresses`() {
+    let address = { Question($0)?.request.url?.absoluteString.dropFirst(20) }
+    #expect(address(.series(film)) == "/movies/1/lists/official?limit=100")
+    #expect(address(.series(show)) == nil)
+    #expect(
+      address(.list(Lead(.series, "41", "Example"), .film))
+        == "/lists/41/items/movies?extended=full&limit=100")
+    #expect(
+      address(.list(Lead(.director, "7", "D"), .film)) == "/people/7/movies?extended=full")
+    #expect(address(.list(Lead(.creator, "7", "D"), .series)) == "/people/7/shows?extended=full")
+    #expect(address(.list(Lead(.title, "f1", "Film"), .film)) == nil)
+    #expect(address(.list(Lead(.country, "no", "no"), .film))?.contains("countries=no") == true)
+  }
+
+  @Test func `the makers are those with the job itself`() throws {
+    let crew = """
+      {"crew": {
+        "directing": [
+          {"jobs": ["Director"], "person": {"name": "One", "ids": {"trakt": 1}}},
+          {"jobs": ["First Assistant Director"], "person": {"name": "No", "ids": {"trakt": 2}}}],
+        "sound": [
+          {"jobs": ["Music Supervisor"], "person": {"name": "No", "ids": {"trakt": 3}}},
+          {"jobs": ["Original Music Composer"], "person": {"name": "Two", "ids": {"trakt": 4}}}],
+        "created by": [{"jobs": ["Creator"], "person": {"name": "Three", "ids": {"trakt": 5}}}]}}
+      """
+    #expect(
+      try read(.makers(film), crew).leads
+        == [Lead(.director, "1", "One"), Lead(.composer, "4", "Two")])
+    #expect(try read(.makers(show), crew).leads == [Lead(.creator, "5", "Three")])
+    #expect(try read(.makers(film), "{}").leads.isEmpty)
+  }
+
+  @Test func `the series is the short list that is called a collection`() throws {
+    let list = { (name: String, count: Int, number: Int) in
+      #"{"name": "\#(name)", "item_count": \#(count), "ids": {"trakt": \#(number)}}"#
+    }
+    let lists = [
+      list("Best Picture: Winners", 98, 1), list("The Long Collection", 1729, 2),
+      list("The Example spin off collection", 4, 3), list("Example Collection", 9, 4),
+    ]
+    #expect(
+      try read(.series(film), "[\(lists.joined(separator: ","))]").leads
+        == [Lead(.series, "4", "Example")])
+    #expect(try read(.series(film), "[\(lists[0])]").leads.isEmpty)
+  }
+
+  @Test func `the films of a person are those with that role, the most seen first`() throws {
+    let entry = { (number: Int, votes: Int) in
+      #"{"movie": {"title": "F\#(number)", "ids": {"trakt": \#(number)}, "votes": \#(votes)}}"#
+    }
+    let career = """
+      {"cast": [\(entry(9, 9000))],
+        "crew": {"directing": [\(entry(1, 200)), \(entry(2, 5000)), \(entry(3, 99))]}}
+      """
+    let found = try read(.list(Lead(.director, "7", "D"), .film), career).found
+    #expect(found.map(\.work.title) == ["F2", "F1"])
+    #expect(found.map(\.votes) == [5000, 200])
+  }
+}

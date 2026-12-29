@@ -1,0 +1,100 @@
+public import Foundation
+
+#if canImport(FoundationNetworking)
+  public import FoundationNetworking
+#endif
+
+/// What Trakt is asked to find suggestions.
+public struct Question: Identifiable, Sendable {
+  enum Part {
+    case related(Work)
+    case makers(Work)
+    case series(Work)
+    case groups(Work)
+    /// What is in the list of a lead.
+    case list(Lead, Work.Kind)
+  }
+
+  /// What the answer is kept under.
+  public let id: String
+  public let request: URLRequest
+  private let part: Part
+
+  /// - Parameter fame: what is less known is further back in the longest lists.
+  init?(_ part: Part, _ fame: Following.Fame = .mixed) {
+    self.part = part
+    let request: URLRequest?
+    switch part {
+    case .related(let work): (id, request) = ("related \(work.id)", Trakt.related(to: work))
+    case .makers(let work): (id, request) = ("makers \(work.id)", Trakt.people(of: work))
+    case .series(let work): (id, request) = ("series \(work.id)", Trakt.officialLists(of: work))
+    case .groups(let work): (id, request) = ("groups \(work.id)", Trakt.details(of: work))
+    case .list(let lead, let kind):
+      let page = fame == .lesserKnown && [.genre, .decade].contains(lead.kind) ? 5 : 1
+      id = "list \(lead.id) \(kind.rawValue) \(page)"
+      switch lead.kind {
+      case .title: request = nil
+      case .series: request = Int(lead.number).map(Trakt.titles(inList:))
+      case .director, .creator, .composer:
+        request = Int(lead.number).map {
+          Trakt.titles(of: Trakt.Person(id: $0, name: lead.name), kind)
+        }
+      case .genre: request = Trakt.list(kind, in: Trakt.Group(genre: lead.number), page: page)
+      case .decade:
+        request = Trakt.list(kind, in: Trakt.Group(decade: Int(lead.number)), page: page)
+      case .country: request = Trakt.list(kind, in: Trakt.Group(country: lead.number), page: page)
+      }
+    }
+    guard let request else { return nil }
+    self.request = request
+  }
+
+  /// - Returns: what to keep, and the titles with the addresses of their posters.
+  public func read(_ data: Data, now: Date) throws -> (Answer, [Trakt.Listed]) {
+    var titles: [Trakt.Listed] = []
+    var leads: [Lead] = []
+    switch part {
+    case .related(let work): titles = try Trakt.listed(work.kind, in: data).compactMap(\.self)
+    case .makers(let work): leads = try Trakt.makers(of: work.kind, in: data)
+    case .series: leads = try Trakt.seriesOfFilms(in: data).map { [$0] } ?? []
+    case .groups:
+      let details = try Trakt.details(in: data)
+      leads = (details.genres ?? []).map { Lead(.genre, $0, $0) }
+      if let country = details.country { leads.append(Lead(.country, country, country)) }
+    case .list(let lead, let kind):
+      let role: String? =
+        switch lead.kind {
+        case .director: "directing"
+        case .creator: "created by"
+        case .composer: "sound"
+        default: nil
+        }
+      if let role {
+        titles = try Trakt.titles(kind, in: data).filter { $0.roles.contains(role) }
+          .sorted { $0.votes > $1.votes }
+      } else {
+        titles = try Trakt.listed(kind, in: data).compactMap(\.self)
+      }
+      // Without this, a person's short films and what is not made yet come too.
+      if lead.kind != .series { titles.removeAll { $0.votes < 100 } }
+    }
+    let found = titles.map { Answer.Found(work: $0.work, votes: $0.votes) }
+    return (Answer(asked: now, leads: leads, found: found), titles)
+  }
+}
+
+/// What Trakt answered, as it is kept in the cache.
+public struct Answer: Codable, Equatable, Sendable {
+  struct Found: Codable, Equatable, Sendable {
+    let work: Work
+    /// How many have rated it at Trakt, which follows how many have seen it.
+    let votes: Int
+  }
+
+  public let asked: Date
+  var leads: [Lead] = []
+  var found: [Found] = []
+
+  /// - Returns: that Trakt has nothing.
+  public static func nothing(now: Date) -> Answer { Answer(asked: now) }
+}

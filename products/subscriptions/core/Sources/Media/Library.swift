@@ -102,7 +102,13 @@ public struct Library: Sendable {
   }
 
   /// Everything, in a file the person can read.
-  public func export() throws -> Data {
+  ///
+  /// - Parameter following: what suggestions follow.
+  public func export(_ following: Following) throws -> Data {
+    struct File: Encodable {
+      let suggestions: Following
+      let titles: [Line]
+    }
     struct Line: Encodable {
       let kind: Work.Kind
       let title: String?
@@ -119,13 +125,14 @@ public struct Library: Sendable {
     }
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-    return try encoder.encode(
+    let lines =
       titles.map {
         Line(
           kind: $0.work.kind, title: $0.work.title, year: $0.work.year, numbers: $0.work.numbers,
           isSeen: $0.isSeen, times: $0.times, isSavedForLater: $0.isSavedForLater,
           isNotInterested: $0.isNotInterested, rating: $0.rating, opinion: $0.opinion,
           keptOpinion: $0.keptOpinion)
-      })
+      }
+    return try encoder.encode(File(suggestions: following, titles: lines))
   }
 }
