@@ -19,7 +19,7 @@ final class Top {
   private(set) var nuts = 0
   private(set) var collected = 0
   /// What the collected nuts are multiplied by.
-  private(set) var times = 0.5
+  private(set) var times = 1.0
   /// The nuts that just came, until they have been seen.
   private(set) var gained = 0
   private(set) var parts = 0
@@ -55,7 +55,7 @@ final class Top {
     }
     if now >= gainedUntil { set(\.gained, 0) }
     set(\.collected, nowCollected)
-    set(\.times, isDriving ? game.tally.times : 0.5)
+    set(\.times, isDriving ? game.tally.times : 1)
 
     if isDriving, game.parts != parts { partsUntil = now + Self.time * 1.5 }
     set(\.parts, game.parts)
@@ -132,7 +132,7 @@ struct TopView: View {
       HStack(spacing: 8) {
         Text("\(top.nuts)").font(.display(22, nil)).accessibilityHidden(true)
         NutView(
-          size: 38, gain: top.collected, times: top.collected > 0 || top.times > 0.5 ? top.times : nil,
+          size: 38, gain: top.collected, times: top.collected > 0 || top.times != 1 ? top.times : nil,
           isGaining: top.gained > 0)
       }
       .accessibilityElement()
