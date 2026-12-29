@@ -9,6 +9,9 @@ on the watch saves each session in Health as a workout.
 Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
 
 Equipment keeps the unit and weight steps printed on it, separately for each place.
+The gym one begins with has the same identity on both devices, so what is added to it is found again, and it
+is in the list until another gym is there. The latest choice of place counts on both devices. When something
+in the session has no equipment at the place, Start asks first: swap and start, or start as it is.
 Suggestions round down to an available step; entered weights keep their exact physical
 value and original unit. Machines, cables and Smith machines have separate histories.
 On iPhone, a tap on the weight types it. The icons at the top open This session, with last time and the
@@ -460,6 +463,9 @@ are chosen by us from common practice, not measured on anyone:
   when the pain was said to be gone and the exercise was done at 90% while it hurt. After more than three
   weeks of pain, it goes on from the last weight. What is lifted with pain counts neither as weaker nor as
   standing still. No study was found behind these figures: they are our own judgement
+- Before the app kept when a pain began, each time it was told took 10% off the last weight. Such falls are
+  recognised when the file is read, and the first of them is when that pain began. So the weights from before
+  it are found, unless it hurt for more than three weeks or has been over for nine.
 - What was told about pain can be undone, on both devices, until another session starts or something else is
   told. Exercises, sets and weights are as before, and the sets done since are kept
 

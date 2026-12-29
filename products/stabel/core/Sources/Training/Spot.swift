@@ -170,7 +170,13 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
       name: kind.rawValue.prefix(1).uppercased() + kind.rawValue.dropFirst(), kind: kind, has: has,
       weights: kind == .gym ? [:] : ["dumbbell": usual("dumbbell")], changed: now)
   }
-  static let gym = usual(.gym)
+  /// The one to begin with. It has the same identity on both devices and each time the app starts, so
+  /// what is added to it is found again.
+  static let gym = {
+    var gym = usual(.gym)
+    gym.id = UUID(uuidString: "57ABE100-0000-4000-8000-000000000001")!
+    return gym
+  }()
 
   /// What an exercise needs, as `kit` calls it.
   static func needs(_ exercise: Exercise) -> [String] {
@@ -215,8 +221,13 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
 /// The places that are saved, and the one that counts now.
 nonisolated extension Log {
   var spots: [Spot] { (places ?? []).filter { !$0.isGone } }
-  /// A gym with everything, until something else is said.
-  var spot: Spot { spots.first { $0.id == here } ?? .gym }
+  /// A gym with everything, until something else is said. One that was saved is not forgotten.
+  var spot: Spot {
+    spots.first { $0.id == here } ?? spots.first { $0.id == Spot.gym.id }
+      ?? spots.first { $0.kind == .gym } ?? .gym
+  }
+  /// The places to choose from. The gym one began with is there until there is another.
+  var choices: [Spot] { spots.contains { $0.kind == .gym } ? spots : [.gym] + spots }
 
   mutating func save(_ spot: Spot, at now: Date) {
     var spot = spot
@@ -224,12 +235,18 @@ nonisolated extension Log {
     places = (places ?? []).filter { $0.id != spot.id } + [spot]
     // What was swapped is asked about again when it can no longer be done, and `session` sees to it.
   }
-  mutating func choose(_ id: UUID?) { here = id }
+  /// The latest choice counts, on both devices.
+  mutating func choose(_ id: UUID?, at now: Date = .now) {
+    if let id, id == Spot.gym.id, places?.contains(where: { $0.id == id && !$0.isGone }) != true {
+      save(.gym, at: now)
+    }
+    (here, chose) = (id, now)
+  }
   mutating func remove(_ spot: Spot, at now: Date) {
     var spot = spot
     spot.isGone = true
     save(spot, at: now)
-    if here == spot.id { here = nil }
+    if here == spot.id { (here, chose) = (nil, now) }
     if seen == spot.id { seen = nil }
     forgetPositions()
   }
@@ -249,13 +266,13 @@ nonisolated extension Log {
       .filter { $0.1 < 200 }.min { $0.1 < $1.1 }?.0
   }
   /// Chooses the place that is near. One chosen by hand stays until somewhere else is reached.
-  mutating func arrive(at point: Spot.Point) {
+  mutating func arrive(at point: Spot.Point, _ now: Date = .now) {
     let near = near(point)?.id
     guard let near, near != seen else {
       if near == nil { seen = nil }
       return
     }
-    (seen, here) = (near, near)
+    (seen, here, chose) = (near, near, now)
   }
 
   /// What is done here for a part of a session. The part itself when nothing else is agreed.
@@ -298,7 +315,7 @@ nonisolated extension Log {
       spot.swaps[plan, default: [:]][id] = swap.to.id
     }
     save(spot, at: now)
-    here = spot.id
+    (here, chose) = (spot.id, now)
   }
 }
 

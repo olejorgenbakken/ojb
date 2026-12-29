@@ -132,6 +132,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// The places there are to train, and the one that is used now. Older files have none.
   var places: [Spot]?
   var here: UUID?
+  /// When it was chosen.
+  var chose: Date?
   /// The place the device last said it was at.
   var seen: UUID?
 
@@ -318,9 +320,41 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       pains[index].earlier = known.isEmpty ? nil : known
     }
   }
+  /// Before the app knew when a pain began, each time it was told took 10% off the last weight. The
+  /// first of them, in a row without a longer break, is taken to be when it began. Nothing else
+  /// lowers the first weight by so much after sets with enough repetitions.
+  mutating func findBeginnings() {
+    for index in pains.indices where pains[index].since == nil {
+      let pain = pains[index]
+      let lifts = Set(workouts.flatMap(\.entries).map(\.lift)).filter {
+        $0.isHard && pain.effect(on: $0) != .none
+      }
+      let began = lifts.compactMap { lift -> Date? in
+        let all = workouts.filter { !$0.isEasy && $0.began <= pain.ended }.compactMap {
+          workout -> (Date, Workout.Entry)? in
+          workout.entries.first { $0.lift == lift && !$0.working.isEmpty }.map {
+            (workout.began, $0)
+          }
+        }
+        var first: Date?
+        for ((before, old), (date, new)) in zip(all, all.dropFirst()) {
+          if date.timeIntervalSince(before) > 21 * Self.day { first = nil }
+          let kg = old.working.map(\.kg).max()!
+          let isLowered =
+            new.start.kg < kg && new.start.kg == lift.lighter(kg * 0.9)
+            && old.working.allSatisfy { $0.reps >= lift.reps.lowerBound }
+            && date.timeIntervalSince(before) <= 21 * Self.day
+          if isLowered { first = first ?? date }
+        }
+        return first
+      }.min()
+      if let began, began < pain.at { pains[index].since = began }
+    }
+  }
   mutating func hurts(_ pain: Pain) {
     let old = pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft }
-    let pain = old?.told(pain) ?? pain
+    var pain = old?.told(pain) ?? pain
+    pain.since = pain.since ?? pain.at
     pains.removeAll { $0.part == pain.part && $0.isLeft == pain.isLeft }
     pains.append(pain)
     forget(at: pain.at)
@@ -812,6 +846,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       } else {
         places = (places ?? []) + [spot]
       }
+    }
+    if let theirs = other.chose, theirs > chose ?? .distantPast {
+      (here, chose) = (other.here, theirs)
     }
     forgetPositions()
     for pain in other.pains {

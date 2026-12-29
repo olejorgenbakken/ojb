@@ -6,32 +6,42 @@ struct SpotList: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var textSize
   @State private var path: [Spot] = []
+  @State private var gone: (spot: Spot, isHere: Bool)?
   private let store = Store.shared
   var body: some View {
     NavigationStack(path: $path) {
       List {
-        if !store.log.spots.isEmpty {
-          Section {
-            ForEach(store.log.spots) { spot in
-              HStack(spacing: 14) {
-                Button {
-                  withAnimation { store.choose(spot) }
-                  dismiss()
-                } label: {
-                  HStack(spacing: 14) {
-                    Icon(.symbol(spot.kind.symbol, .brand), solid: spot.id == store.log.spot.id)
-                    Text(spot.name).fontWeight(.medium)
-                    Spacer()
-                  }.contentShape(.rect)
-                }.buttonStyle(.plain)
-                  .accessibilityAddTraits(spot.id == store.log.spot.id ? .isSelected : [])
-                Button("Edit \(spot.name)", systemImage: "info.circle") { path = [spot] }
-                  .labelStyle(.iconOnly).buttonStyle(.borderless).font(.title3)
-              }
+        if let gone {
+          Undoable(what: "Removed \(gone.spot.name)") {
+            store.bringBack(gone.spot, isHere: gone.isHere)
+            self.gone = nil
+          }
+        }
+        Section {
+          ForEach(store.log.choices) { spot in
+            HStack(spacing: 14) {
+              Button {
+                withAnimation { store.choose(spot) }
+                dismiss()
+              } label: {
+                HStack(spacing: 14) {
+                  Icon(.symbol(spot.kind.symbol, .brand), solid: spot.id == store.log.spot.id)
+                  Text(spot.name).fontWeight(.medium)
+                  Spacer()
+                }.contentShape(.rect)
+              }.buttonStyle(.plain)
+                .accessibilityAddTraits(spot.id == store.log.spot.id ? .isSelected : [])
+              Button("Edit \(spot.name)", systemImage: "info.circle") { path = [spot] }
+                .labelStyle(.iconOnly).buttonStyle(.borderless).font(.title3)
             }
-            .onDelete { rows in
-              let gone = rows.map { store.log.spots[$0] }
-              withAnimation { gone.forEach(store.remove) }
+            // The gym one began with is the way back, and is not saved before it is chosen.
+            .deleteDisabled(!store.log.spots.contains { $0.id == spot.id })
+          }
+          .onDelete { rows in
+            guard let spot = rows.first.map({ store.log.choices[$0] }) else { return }
+            withAnimation {
+              gone = (spot, spot.id == store.log.spot.id)
+              store.remove(spot)
             }
           }
         }
@@ -59,7 +69,7 @@ struct SpotList: View {
       }
       .onAppear {
         if UserDefaults.standard.string(forKey: "place") == "edit", path.isEmpty {
-          path = Array(store.log.spots.prefix(1))
+          path = Array(store.log.choices.prefix(1))
         }
       }
     }

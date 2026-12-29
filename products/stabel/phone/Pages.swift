@@ -240,6 +240,9 @@ struct Today: View {
         if let problem = store.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
+        if let problem = kitchen.problem {
+          Label(problem, systemImage: "exclamationmark.triangle.fill")
+        }
         if let workout = store.workout {
           UpNext(workout: workout, isPicking: $picking) { path.append(Place.exercise($0)) }
         }
@@ -471,7 +474,12 @@ struct UpNext: View {
   @State private var choosing = false
   @Environment(\.dynamicTypeSize) private var size
   @State private var placing = false
+  @State private var asking = false
   @State private var missing: [(from: Exercise, to: Exercise)] = []
+  private func start() {
+    store.start()
+    model.training = true
+  }
   /// Less time is chosen by a tap on it, for this session only.
   @ViewBuilder private func minutes(_ time: Store.Time?) -> some View {
     if let time, !time.less.isEmpty {
@@ -512,29 +520,29 @@ struct UpNext: View {
         VStack(alignment: .leading, spacing: 8) {
           Text(workout.name).font(.sans(30, .title, bold: true)).fixedSize(
             horizontal: false, vertical: true)
-          minutes(time)
+          if store.active == nil {
+            minutes(time)
+          } else {
+            Text("About \(workout.minutesLeft) min left").foregroundStyle(.secondary)
+          }
           if workout.isEasy { Text("Easy week").foregroundStyle(.secondary) }
-          if store.log.isAfterPain(workout, at: .now) {
+          if store.active == nil, store.log.isAfterPain(workout, at: .now) {
             Text("Lighter after pain").foregroundStyle(.secondary)
           }
           let rested = workout.rested(store.log)
-          if rested <= 0.8, !store.log.isNew {
+          // The sets of the session itself count as tired, so it is not said while it is on.
+          if store.active == nil, rested <= 0.8, !store.log.isNew {
             let percent = "\(Int((rested * 100).rounded())) %".whole
-            let warning = Label {
-              Text("\(workout.groups.first ?? "Chest") \(percent) rested")
-                .fixedSize(horizontal: false, vertical: true)
-            } icon: {
-              Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.black, Color.near)
-            }.labelIconToTitleSpacing(6)
-            if store.active == nil {
-              Button {
-                isPicking = true
-              } label: {
-                warning.frame(minHeight: 44).contentShape(.rect)
-              }.buttonStyle(.plain).accessibilityHint("Shows the other sessions")
-            } else {
-              warning
-            }
+            Button {
+              isPicking = true
+            } label: {
+              Label {
+                Text("\(workout.leastRested(store.log) ?? "Chest") \(percent) rested")
+                  .fixedSize(horizontal: false, vertical: true)
+              } icon: {
+                Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.black, Color.near)
+              }.labelIconToTitleSpacing(6).frame(minHeight: 44).contentShape(.rect)
+            }.buttonStyle(.plain).accessibilityHint("Shows the other sessions")
           }
           if store.log.isNew {
             // Everything is rested the first time, so what the session rests on is said instead.
@@ -582,13 +590,23 @@ struct UpNext: View {
       actions {
         if !workout.entries.isEmpty {
           Button {
-            store.start()
-            model.training = true
+            if store.active == nil, !missing.isEmpty { asking = true } else { start() }
           } label: {
             Label(store.active == nil ? "Start" : "Continue", systemImage: "play.fill")
               .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
               .padding(.vertical, 6)
           }.mainButton(.borderedProminent)
+            .confirmationDialog(
+              (missing.count == 1 ? "1 exercise has" : "\(missing.count) exercises have")
+                + " no equipment at \(store.log.spot.name)",
+              isPresented: $asking, titleVisibility: .visible
+            ) {
+              Button("Swap and start") {
+                store.agree(to: missing)
+                start()
+              }
+              Button("Start without swapping", action: start)
+            }
         }
         Button {
           placing = true

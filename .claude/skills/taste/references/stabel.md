@@ -171,6 +171,11 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **The app asks once, after a session at a place, whether to choose that place when near it.** No position
   is saved before a yes, and a no is not asked again. Decided on 2026-12-29. Provisional: leaving the page
   without an answer counts as asked, and nothing is asked when location is turned off for the app.
+- **The same place is chosen on both devices**, and the latest choice wins. The watch shows places by name.
+  Decided on 2026-12-29.
+- **Faults of places, fixed on 2026-12-29.** The gym one begins with is a place like the others. Provisional:
+  a removed place has Undo until the page is closed, and Start asks "3 exercises have no equipment at Hotel"
+  with "Swap and start" and "Start without swapping".
 - **A machine's weight unit is remembered for that machine at that place.** A gym can have both
   kg and lb machines. For an exercise, the last machine used at that place is proposed and can be
   changed.

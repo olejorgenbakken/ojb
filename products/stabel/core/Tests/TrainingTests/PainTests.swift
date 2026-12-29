@@ -49,6 +49,28 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     // Not taken as weakness, and not as what it goes on from.
     #expect(log.strong(for: bench).map(\.kg) == [80])
   }
+  /// As the app saved it before: 10% off the last weight each time, and only the last time told.
+  private func fallen(_ kg: [Double], told: Double, isGone: Bool = false) -> Log {
+    var log = Log(
+      workouts: kg.enumerated().map { session($1, 8, 4, at: now + Double($0) * 4 * day) })
+    log.pains = [pain(.mild, now + told * day, isGone: isGone)]
+    log.findBeginnings()
+    return log
+  }
+  @Test func whatFellBeforeTheAppKnewWhenItBeganComesBack() {
+    let log = fallen([80, 70, 62.5, 55, 47.5], told: 16)
+    #expect(log.pains[0].since == now + 4 * day)
+    #expect(log.strong(for: bench).map(\.kg) == [80])
+    #expect(kg(log, 18) == 47.5)
+    #expect(kg(log, 25) == 70)
+  }
+  @Test func whatFellBeforeAndIsSaidToBeGoneComesBack() {
+    #expect(kg(fallen([80, 70, 62.5, 55, 47.5], told: 17, isGone: true), 20) == 70)
+  }
+  @Test func aWeightThatDidNotFallByPainIsNotTakenForIt() {
+    #expect(fallen([80, 80, 77.5], told: 9).pains[0].since == nil)
+    #expect(fallen([60, 62.5, 65], told: 9).pains[0].since == nil)
+  }
   @Test func itGoesDownButNotUpWhileItHurts() {
     var log = log()
     log.hurts(pain(.mild, now + day))

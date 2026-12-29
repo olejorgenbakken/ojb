@@ -782,6 +782,10 @@ import UserNotifications
   /// A new place, with a name no other place has. Training is there from now on.
   func added(_ spot: Spot) -> Spot {
     var spot = spot
+    // The gym one began with is a place of its own when there are two.
+    if spot.kind == .gym, let first = log.choices.first, first.id == Spot.gym.id {
+      log.save(first, at: .now)
+    }
     let names = Set(log.spots.map(\.name))
     let name = spot.name
     var number = 2
@@ -795,6 +799,11 @@ import UserNotifications
   }
   func remove(_ spot: Spot) {
     log.remove(spot, at: .now)
+    save()
+  }
+  func bringBack(_ spot: Spot, isHere: Bool) {
+    log.save(spot, at: .now)
+    if isHere { log.choose(spot.id) }
     save()
   }
   func arrive(at point: Spot.Point) {
@@ -859,7 +868,7 @@ import UserNotifications
         }
       }
       if let kind = start.string(forKey: "at").flatMap(Spot.Kind.init) {
-        _ = added(.usual(kind))
+        if kind != log.spot.kind { _ = added(.usual(kind)) }
         if start.bool(forKey: "agree") { agree(to: missing) }
       }
       if let sets = start.string(forKey: "sets").flatMap(Int.init) {

@@ -100,6 +100,7 @@ import WatchKit
 struct Ready: View {
   var start: () -> Void, place: () -> Void
   @Environment(\.dynamicTypeSize) private var textSize
+  @State private var missing: [(from: Exercise, to: Exercise)] = []
   private let store = Store.shared
   var body: some View {
     let workout = store.workout
@@ -174,8 +175,11 @@ struct Ready: View {
           }
           Spacer()
           Button("Start", systemImage: "play.fill") {
-            store.start()
-            start()
+            missing = store.missing
+            if missing.isEmpty {
+              store.start()
+              start()
+            }
           }.labelStyle(.iconOnly)
             .controlSize(.large).mainButton(.borderedProminent)
             .handGestureShortcut(.primaryAction)
@@ -183,44 +187,50 @@ struct Ready: View {
         }
       }
       .navigationTitle("Today")
+      .confirmationDialog(
+        (missing.count == 1 ? "1 exercise has" : "\(missing.count) exercises have")
+          + " no equipment at \(store.log.spot.name)",
+        isPresented: Binding {
+          !missing.isEmpty
+        } set: {
+          if !$0 { missing = [] }
+        },
+        titleVisibility: .visible
+      ) {
+        let swaps = missing
+        Button("Swap and start") {
+          store.agree(to: swaps)
+          store.start()
+          start()
+        }
+        Button("Start without swapping") {
+          store.start()
+          start()
+        }
+      }
   }
 }
-/// Where it is done. What a place has is chosen on the phone, and here it is what most have.
+/// Where it is done. The places are the same as on the phone, and what each has is chosen there.
 struct Places: View {
   @Environment(\.dynamicTypeSize) private var textSize
   private let store = Store.shared
   var body: some View {
     let missing = store.missing
-    let places =
-      textSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-      : AnyLayout(HStackLayout(spacing: 4))
-    let place =
-      textSize.isAccessibilitySize
-      ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
+    // The places there are, by name, and then the kinds there is no place of.
+    let choices = store.log.choices
+    let new = Spot.Kind.allCases.filter { kind in !choices.contains { $0.kind == kind } }
     ScrollView {
       VStack(spacing: 8) {
-        places {
-          ForEach(Spot.Kind.allCases, id: \.self) { kind in
-            let isOn = store.log.spot.kind == kind
-            Button {
-              withAnimation {
-                if let old = store.log.spots.first(where: { $0.kind == kind }) {
-                  store.choose(old)
-                } else {
-                  _ = store.added(.usual(kind))
-                }
-              }
-            } label: {
-              place {
-                Icon(.symbol(kind.symbol, .brand), size: 46, solid: isOn)
-                Text(kind.name).font(.caption2)
-                  .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-              }.frame(
-                maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .center
-              )
-              .contentShape(.rect)
-            }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
+        LazyVGrid(
+          columns: Array(
+            repeating: GridItem(spacing: 4), count: textSize.isAccessibilitySize ? 1 : 3),
+          alignment: .leading, spacing: 4
+        ) {
+          ForEach(choices) { spot in
+            button(spot.kind, spot.name, isOn: spot.id == store.log.spot.id) { store.choose(spot) }
+          }
+          ForEach(new, id: \.self) { kind in
+            button(kind, kind.name, isOn: false) { _ = store.added(.usual(kind)) }
           }
         }
         ForEach(missing, id: \.from.id) { swap in
@@ -243,6 +253,23 @@ struct Places: View {
       }
     }
     .navigationTitle("Place")
+  }
+  private func button(
+    _ kind: Spot.Kind, _ name: String, isOn: Bool, choose: @escaping () -> Void
+  ) -> some View {
+    let place =
+      textSize.isAccessibilitySize
+      ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
+    return Button {
+      withAnimation { choose() }
+    } label: {
+      place {
+        Icon(.symbol(kind.symbol, .brand), size: 46, solid: isOn)
+        Text(name).font(.caption2).lineLimit(2).multilineTextAlignment(.center)
+          .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+      }.frame(maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .center)
+        .contentShape(.rect)
+    }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
   }
 }
 /// A swap the app thinks will help. Nothing happens until it is answered.

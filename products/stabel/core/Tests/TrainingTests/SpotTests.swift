@@ -14,7 +14,7 @@ private func at(_ kind: Spot.Kind) -> Log {
   var log = Log()
   let spot = Spot.usual(kind)
   log.save(spot, at: now)
-  log.choose(spot.id)
+  log.choose(spot.id, at: now)
   return log
 }
 private let curl = byID["dumbbell-curl"]!
@@ -84,6 +84,62 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(log.spot.id == gym.id)
     log.arrive(at: home.point!)
     #expect(log.spot.id == home.id)
+  }
+  @Test func whatIsAddedToTheFirstGymIsFoundAgain() throws {
+    var log = Log()
+    var gym = log.spot
+    gym.machines = [
+      Apparatus(
+        name: "Row 1", exercise: "seated-row", unit: .lb,
+        weights: .init(from: 10, to: 200, step: 10), changed: now)
+    ]
+    log.save(gym, at: now)
+    let read = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(log))
+    #expect(read.here == nil && read.spot.machines?.count == 1)
+    #expect(read.choices.map(\.name) == ["Gym"])
+  }
+  @Test func theWayBackToTheFirstGymIsInTheList() {
+    var log = at(.hotel)
+    #expect(log.choices.map(\.name) == ["Gym", "Hotel"])
+    log.choose(log.choices[0].id, at: now + 1)
+    #expect(log.spot.id == Spot.gym.id && log.choices.count == 2)
+    log.remove(log.spot, at: now + 2)
+    log.choose(Spot.gym.id, at: now + 3)
+    #expect(log.spot.id == Spot.gym.id && log.spots.count == 2)
+  }
+  @Test func theLatestChoiceCountsOnBothDevices() {
+    var phone = at(.home)
+    var watch = Log()
+    watch.merge(phone)
+    #expect(watch.spot.id == phone.spot.id)
+    let hotel = Spot.usual(.hotel)
+    watch.save(hotel, at: now + 1)
+    watch.choose(hotel.id, at: now + 1)
+    phone.merge(watch)
+    #expect(phone.spot.id == hotel.id)
+    watch.choose(Spot.gym.id, at: now + 2)
+    phone.choose(hotel.id, at: now + 3)
+    (phone, watch) = (merged(phone, watch), merged(watch, phone))
+    #expect(phone.spot.id == hotel.id && watch.spot.id == hotel.id)
+  }
+  private func merged(_ log: Log, _ other: Log) -> Log {
+    var log = log
+    log.merge(other)
+    return log
+  }
+  @Test func aRemovedPlaceComesBackWithWhatItHad() {
+    var phone = at(.home)
+    var home = phone.spot
+    home.point = .init(latitude: 59.91, longitude: 10.75)
+    home.swaps = [0: ["a": "b"]]
+    phone.save(home, at: now)
+    var watch = phone
+    phone.remove(home, at: now + 1)
+    watch.merge(phone)
+    phone.save(home, at: now + 2)
+    phone.choose(home.id, at: now + 2)
+    watch.merge(phone)
+    #expect(watch.spot.swaps == home.swaps && watch.spot.point == home.point)
   }
   @Test func aRemovedPlaceStaysGoneAfterItIsJoined() {
     var phone = at(.home)
@@ -166,7 +222,9 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
   let january = try Date("2026-01-10T12:00:00Z", strategy: .iso8601)
   let december = try Date("2026-12-10T12:00:00Z", strategy: .iso8601)
   let october = try Date("2026-10-10T12:00:00Z", strategy: .iso8601)
-  let (oslo, sydney) = (TimeZone(identifier: "Europe/Oslo")!, TimeZone(identifier: "Australia/Sydney")!)
+  let (oslo, sydney) = (
+    TimeZone(identifier: "Europe/Oslo")!, TimeZone(identifier: "Australia/Sydney")!
+  )
   #expect(Season(at: january, latitude: 59.9) == .winter)
   #expect(Season(at: december, latitude: 59.9) == .winter)
   #expect(Season(at: october, latitude: 59.9) == .autumn)
