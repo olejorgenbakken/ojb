@@ -136,7 +136,10 @@ final class Ring {
   static func sign(_ gear: Gear) {
     gear.root.enumerateHierarchy { node, _ in
       guard node.name == Machine.sign else { return }
-      node.addChildNode(logo(2))
+      // As far out as the plate, so the picture is not made larger for it.
+      let mark = logo(2)
+      mark.categoryBitMask |= Machine.far
+      node.addChildNode(mark)
       node.parent!.isHidden = false
     }
   }
