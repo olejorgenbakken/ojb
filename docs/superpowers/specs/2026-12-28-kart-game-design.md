@@ -142,7 +142,8 @@ The repo owner chose on 2026-12-29:
 - **All of them have the same rarities.**
 - **Signs that stand on the terrain** show them, not long before the choice, and nothing hovers in the view.
 - **Every platform is connected to the ground.**
-
+- **No track tells what the next is like.** How long it is, how the terrain is made, and how many and how good
+  consumables it gives are random.
 - **Everything has a name and a level**, shown on the sign and after the track.
 - **The signs look like ordinary road signs**, with good shapes and colours, but not like those of a certain
   country.
@@ -150,8 +151,8 @@ The repo owner chose on 2026-12-29:
 - **One vocabulary**, `products/kart-sketch/VOCABULARY.md` on the sketch branch, for conversation, code and
   screen.
 
-Proposed, not confirmed: three choices on a track, one way of the two always gives something, the
-rarities are 70, 24, 5.5 and 0.5 percent, three levels, the 19 things to find and their names, the five
+Proposed, not confirmed: one to five choices on a track, a sixth of the choices without
+any consumable, one track in five that is generous, the rarities are 70, 24, 5.5 and 0.5 percent, three levels, the names of all changes and the 13 consumables, the five
 kinds of weather, and the colours of the signs: green for a modifier, yellow for a consumable, white and red
 for a loss, purple for a road or weather.
 
