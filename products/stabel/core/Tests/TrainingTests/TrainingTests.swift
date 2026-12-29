@@ -404,6 +404,33 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
       phone.otherSessions?.map(\.id) == [watchID] && watch.otherSessions?.map(\.id) == [phoneID])
     #expect(phone.workouts.isEmpty && watch.workouts.isEmpty)
   }
+  @Test func setsAreKeptWhenTheSessionEndsWhereTheyHadNotCome() throws {
+    // The one that was away has the session going on, or has started another since.
+    for isWaiting in [false, true] {
+      let logged = set
+      var watch = Log(active: workout(logged))
+      var phone = watch
+      phone.active?.entries[0].done = []
+      phone.end(at: now + 60, in: [])
+      #expect(phone.workouts.isEmpty)
+      if isWaiting {
+        watch.otherSessions = [try #require(watch.active)]
+        watch.active = nil
+      }
+      let sent = phone
+      phone.merge(watch)
+      watch.merge(sent)
+      for log in [phone, watch] {
+        #expect(log.active == nil && log.otherSessions == nil)
+        #expect(log.workouts.flatMap(\.entries).flatMap(\.done).map(\.key) == [logged.key])
+        #expect(log.workouts.allSatisfy { $0.ended != nil })
+      }
+      #expect(phone.workouts == watch.workouts)
+      let first = phone
+      phone.merge(watch)
+      #expect(phone == first)
+    }
+  }
   @Test func aNewApparatusMinimumDoesNotKeepImpossiblePlannedReps() {
     let exercise = library.first { $0.load == "machine" }!
     let machine = Apparatus(
@@ -891,6 +918,10 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let sent = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(watch.latest))
     phone.merge(sent)
     #expect(phone.active?.planned?.set == watch.active?.planned?.set)
+    // The whole log comes after it as a file, and is then nothing new.
+    let first = phone
+    phone.merge(watch)
+    #expect(phone == first)
     watch.active?.ended = now + 90
     watch.workouts = [try #require(watch.active)]
     watch.active = nil

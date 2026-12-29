@@ -211,8 +211,7 @@ extension Patterns {
     let deep: Float = style == "squat" ? 1 : style == "power" ? 0.4 : 0
     if style != "muscle" {
       let split = style == "split"
-      rest.append(
-        (deep == 1 ? 0.24 : 0.2, up ? way.over(deep, split: split) : way.rack(deep, split: split)))
+      rest.append((0.2, up ? way.over(deep, split: split) : way.rack(deep, split: split)))
     }
     rest.append((deep == 1 ? 1.1 : 0.7, up ? way.over(0) : way.rack(0)))
     let after = w.one(of: ["press", "jerk", "splitjerk"], or: "")

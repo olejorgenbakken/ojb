@@ -315,9 +315,9 @@ extension Patterns {
     low.knee = V3(0.45, 0, 1)
     let off = holding(
       feet(V3(0, 0.4, 0.4), 0, x: 2, tip: 26),
-      ball(V3(0, 11.6, 2.8), V3(0, 1, 0.1), elbow: V3(1, 0, 0.3)))
+      ball(V3(0, 11.6, 2.2), V3(0, 1, 0.1), elbow: V3(1, 0, 0.3)))
     let past = holding(
-      feet(V3(0, 0.1, 0.2), 0, x: 2, tip: 12), ball(V3(0, 8.6, 4.8), V3(0, 1, 0.2)))
+      feet(V3(0, 0.1, 0.2), 0, x: 2, tip: 12), ball(V3(0, 8.6, 4.4), V3(0, 1, 0.2)))
     var m = chain(up, [(1, low), (0.7, up), (0.15, past), (0.17, off)])
     wayBack(&m, [(0.25, past), (0.25, up)], last: 0.15)
     (m.main, m.helps) = (["quadriceps", "deltoids"], ["gluteal", "triceps", "abs"])

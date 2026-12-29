@@ -28,14 +28,10 @@ enum Patterns {
       move.to.other { $0.arm.hand! += V3(0.4, -0.8, 0.9) }
     }
     if let load = kept(move, key) {
-      let keep = { (pose: inout Pose) in
-        pose.clear = load
-        for i in pose.right.indices { pose.right[i].clear = load }
-      }
-      keep(&move.from)
-      keep(&move.to)
-      for i in move.keys.indices { keep(&move.keys[i].1) }
-      for i in move.back.indices { keep(&move.back[i].1) }
+      move.from.clear = load
+      move.to.clear = load
+      for i in move.keys.indices { move.keys[i].1.clear = load }
+      for i in move.back.indices { move.back[i].1.clear = load }
     }
     if held {
       // Nobody is quite still: the back lifts a little with each breath.
@@ -50,7 +46,7 @@ enum Patterns {
     if paused { move.stay = 1.4 }
     return move
   }
-  /// What has to be kept out of the legs and the head. A bar on the hips lies there on purpose.
+  /// What has to be kept out of the legs. A bar on the hips lies there on purpose.
   static func kept(_ move: Move, _ key: String) -> (kit: Kit, size: Float)? {
     guard !move.carries, !["bridge", "thrust"].contains(key.prefix { $0 != " " }) else {
       return nil
@@ -317,11 +313,11 @@ extension Room {
     Part(form: .box(V3(6, 0.08, to - from)), at: V3(0, floor - 0.02, (from + to) / 2))
   }
   /// Two straps from one place above, with a handle in each hand.
-  static func straps(_ z: Float, y: Float = 13, x: Float = 0.35) -> [Part] {
+  static func straps(_ z: Float, y: Float = 13) -> [Part] {
     [
       handles,
       Part(
-        form: .stick(0.07, to: .room, V3(x, y, z)), on: .hand, at: .zero, look: .band,
+        form: .stick(0.07, to: .room, V3(0.35, y, z)), on: .hand, at: .zero, look: .band,
         pair: true),
     ] + rig(y, z: z)
   }

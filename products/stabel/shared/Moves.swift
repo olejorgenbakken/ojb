@@ -99,13 +99,9 @@ struct Pose {
   var right: [Pose] = []
   /// The hips go to where the body and this load, as a share of its weight, are over the feet.
   var load: Float?
-  /// Where on the foot that is, from the ankle to the ball. A squat has it over the middle of the
-  /// whole foot, doi 10.3390/s22186999.
-  var over: Float = 2 / 3
   /// The hips go to the height where the lowest of these bones rests on this.
   var rests: (Float, on: [String])?
-  /// What is held, and how thick it is. It goes around the legs and the head, never through
-  /// them.
+  /// What is held, and how thick it is. It goes around the legs, never through them.
   var clear: (kit: Kit, size: Float)?
 }
 /// A side the exercise is shown from. Close names the bones that have to be seen well.
@@ -480,7 +476,7 @@ extension Body {
       hips: place["hips"]!, turns: turns, grips: grips, bars: bars, ends: ends, hands: hands,
       palms: palms, place: place, world: world, miss: miss)
   }
-  /// How far what is held has to move to lie beside the legs, and a bar to pass the head.
+  /// How far what is held has to move to lie beside the legs.
   private func push(
     _ held: (kit: Kit, size: Float), _ grip: V3, _ along: V3, _ world: [String: Turn],
     _ place: [String: V3]
@@ -532,23 +528,7 @@ extension Body {
         }
       }
     }
-    return held.kit.isBar
-      ? most + past(V3(0, grip.y, grip.z), world["head"]!, place["head"]!) : most
-  }
-  /// How far a bar has to move to pass in front of the face or behind the head.
-  private func past(_ bar: V3, _ turn: Turn, _ head: V3) -> V3 {
-    let at = turn.inverse.act(bar - head)
-    let room = Grip.radius + 0.08
-    var (front, back) = (-Float.infinity, Float.infinity)
-    for (i, row) in face.enumerated() where row.front >= row.back {
-      // It leaves its way before it is level with the chin, so it goes around in a curve.
-      let off = max(0, abs(at.y - Self.chin - Float(i) * Self.row) - room)
-      front = max(front, row.front + room - off)
-      back = min(back, row.back - room + off)
-    }
-    guard at.z < front, at.z > back else { return .zero }
-    let away = turn.act(V3(0, 0, at.z > (front + back) / 2 ? front - at.z : back - at.z))
-    return V3(0, away.y, away.z)
+    return most
   }
   private func wrap(_ a: Float) -> Float { a > .pi ? a - 2 * .pi : a < -.pi ? a + 2 * .pi : a }
 
@@ -615,7 +595,7 @@ extension Body {
       }
       guard !feet.isEmpty else { break }
       let under = feet.reduce(Float(0)) {
-        $0 + simd_mix(set.place["foot" + $1]!.z, set.place["toe" + $1]!.z, pose.over)
+        $0 + (set.place["foot" + $1]!.z + 2 * set.place["toe" + $1]!.z) / 3
       }
       pose.hips.z += (under / Float(feet.count) - weight(set, pose.load!)) * 0.9
     }
@@ -733,20 +713,12 @@ extension Body {
       }
       return Float(x * x * x * (10 - 15 * x + 6 * x * x))
     }
-    /// Against the weight it slows a little on the way, about 40 percent up: doi 10.3389/fspor.2020.604177.
-    func strain(_ x: Float) -> Float {
-      move.kg > 0 && !move.timed ? x + 0.03 * sin(2 * .pi * x) * (1.2 - x) : x
-    }
     let turned = move.lower + move.stay
     let gone = ease((t - turned) / move.lift, timed: move.timed && !move.back.isEmpty)
-    // The quick half is the one against the weight.
-    let isLast = move.lift < move.lower
-    let there = ease(t / move.lower, timed: move.timed)
-    let back = isLast ? strain(gone) : gone
     stand(
       move,
       at: t < turned
-        ? isLast ? there : strain(there) : move.back.isEmpty ? 1 - back : 1 + back,
+        ? ease(t / move.lower, timed: move.timed) : move.back.isEmpty ? 1 - gone : 1 + gone,
       gear: gear)
   }
 }
@@ -1208,7 +1180,7 @@ extension Move {
     var low = Pose()
     var top = Pose()
     low.arm = Arm(
-      upper: V3(0.45, -1, 0.02), fore: V3(0.29, -1, 0.22), elbow: V3(0, 0, -1),
+      upper: V3(0.4, -1, 0.02), fore: V3(0.26, -1, 0.22), elbow: V3(0, 0, -1),
       grip: V3(0.1, -1, 0.2), palm: V3(0, 0.2, 1))
     top.arm = Arm(
       upper: V3(0.26, -1, 0.14), fore: V3(0.1, 0.86, 0.5), elbow: V3(0, 0, -1),
@@ -1272,9 +1244,6 @@ extension Move {
     let arm = Arm(
       hand: V3(3, 6.49, -0.67), onChest: true, elbow: V3(0.35, -1, -0.5), grip: V3(0, 1, -0.2),
       palm: V3(0, 0.1, 1), along: Arm.across)
-    // The bar weighs more than most who lift it.
-    (top.load, low.load) = (1.375, 1.375)
-    (top.over, low.over) = (0.5, 0.5)
     top.arm = arm
     low.arm = arm
     low.arm.grip = V3(0, 0.85, 0.5)
@@ -1323,7 +1292,7 @@ extension Move {
       hand: V3(2.75, -3.0, 1.5), elbow: V3(0.4, 0.1, -1), grip: V3(0, -1, 0),
       palm: V3(0, 0, -1), along: Arm.across)
     top.arm = Arm(
-      hand: V3(2.75, 0.1, 0.9), elbow: V3(0.4, 0.4, -1), grip: V3(0, -1, 0),
+      hand: V3(2.75, -0.5, -0.12), elbow: V3(0.4, 0.4, -1), grip: V3(0, -1, 0),
       palm: V3(0, 0, -1), along: Arm.across)
     return Move(
       name: "Barbell row", from: low, to: top, kit: .barbell, main: ["upper-back"],

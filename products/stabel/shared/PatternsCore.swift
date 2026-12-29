@@ -412,7 +412,7 @@ extension Patterns {
     var top: Pose
     switch how {
     case "straight": top = pose(-20 * still, 14, Leg(flex: 88, knee: 5, ankle: 25))
-    case "toes": top = pose(-52 * still, 32, Leg(flex: 109, knee: 6, ankle: 25))
+    case "toes": top = pose(-52 * still, 32, Leg(flex: 128, knee: 6, ankle: 25))
     default: top = pose(-24 * still, 24, Leg(flex: 102, knee: 105, ankle: 15))
     }
     var m = Move(
@@ -913,7 +913,7 @@ extension Patterns {
     switch tool {
     case "cable", "band":
       let (parts, end) = tool == "band" ? Room.post(left: 11, y: y) : Room.tower(left: 11, y: y)
-      m.parts = shifted(parts + Room.held("close", to: end, band: tool == "band"), V3(0, 0, 4))
+      m.parts = parts + Room.held("close", to: end, band: tool == "band")
     default:
       m.kit = kit(tool)
       m.weight = 6
@@ -947,7 +947,7 @@ extension Patterns {
     }
     let y = point(b.pose, V3(0, 5, 0)).y
     let (parts, end) = band ? Room.post(left: 11, y: y) : Room.tower(left: 11, y: y)
-    m.parts += shifted(parts + Room.held("close", to: end, band: band), V3(0, 0, 4))
+    m.parts += parts + Room.held("close", to: end, band: band)
     m.weight = 12
     m.more = [Side(turn: 1.55), Side(turn: -0.5)]
     return m

@@ -171,8 +171,8 @@
 
   /* The browser does draw a focus ring, and draws it well — but in its own
      accent colour, which the greyscale palette does not have. The ring stands on
-     the page, so a control with a fill and inverted text sets outline-color to
-     --fg. The width is what WCAG 2.4.13 asks for. */
+     the page, so a control with a fill sets outline-color to --fg: near black on
+     coral cannot be seen around it on a dark page. The width is what WCAG 2.4.13 asks for. */
   :focus-visible {
     outline: 2px solid currentColor;
     outline-offset: 2px;

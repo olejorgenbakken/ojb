@@ -122,13 +122,8 @@ extension Gear {
       let up = ease(hand.y, 0.2, 0.7)
       hang(nodes[0], middle, across, hand * (1 - up) + down * up)
     case .goblet:
-      // It hangs from the hands, and lies along the chest of someone who lies down.
-      let up = set.world["chest"]!.act(-down)
-      let lies = ease(set.world["chest"]!.act(V3(0, 0, 1)).y, 0.05, 0.3)
-      let isClose = 1 - ease(simd_length(middle - set.place["chest"]!), 3.5, 5)
-      let way = unit(simd_mix(down, -up, V3(repeating: lies * isClose)))
-      nodes[0].simdPosition = middle + way * 0.8
-      nodes[0].simdOrientation = Turn(from: down, to: way)
+      nodes[0].simdPosition = middle + down * 0.8
+      nodes[0].simdOrientation = Turn(ix: 0, iy: 0, iz: 0, r: 1)
     case .plate:
       let hand = unit(set.hands[0] + set.hands[1])
       hang(nodes[0], middle, across, unit(simd_cross(across, hand)))
