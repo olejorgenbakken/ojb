@@ -200,6 +200,8 @@ After driving with it, the repo owner decided on 2026-12-29:
 - The sound before an edge is only a hint. On a phone, haptics give the hint too.
 - The inside of a bend makes no sound. A shimmer along the edges of the screen shows it.
 - The storm is soft and deep, never sharp or choppy, and is clearly felt when it comes closer.
+- The car is quiet and runs evenly, never choppy, and its sound follows the state of the car.
+- The wind sounds the same on the road and in a jump.
 - Boosts are bigger, and the reward is seen.
 - The nuts the player has, and those collected on this track, are shown while driving.
 
