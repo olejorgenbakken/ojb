@@ -116,7 +116,7 @@ after a bend is long enough for the longer jump.
 ## Nuts
 
 Nuts are what is spent in the workshop, and are given for how the kart is driven. What gives them is
-**not decided**. Suggested so far: a landing in the middle of a floor, a jump from the very edge, clean
+**not decided**, and what the sketch uses is under "Between tracks". Suggested so far: a landing in the middle of a floor, a jump from the very edge, clean
 landings in a row that multiply the sum, a whole bend on the inside, a narrow escape from the chaser,
 and finishing with few parts left.
 
@@ -154,6 +154,25 @@ Proposed, not confirmed: three choices on a track, one way of the two always giv
 rarities are 70, 24, 5.5 and 0.5 percent, three levels, the 19 things to find and their names, the five
 kinds of weather, and the colours of the signs: green for a modifier, yellow for a consumable, white and red
 for a loss, purple for a road or weather.
+
+## Between tracks
+
+The repo owner asked on 2026-12-29 for a start and an end of each track, a choice between two and sometimes
+three next tracks that each have something of their own, and upgrades between tracks.
+
+Proposed, not confirmed, and in the sketch:
+
+- **A run is 8 tracks.** Parts that are lost stay lost until they are repaired, and the storm is a little
+  faster on each track.
+- **The next track is chosen first, and then the workshop opens**, so that what is bought can fit the road
+  and the weather ahead. About every third time there are three tracks.
+- **A track has a trait, weather and pay.** What is harder pays more.
+- **Nuts are earned** for finishing, for no falls, for bends on the inside and for escapes from the storm.
+- **The workshop** has three offers, a repair of one part, and new offers that cost more each time. A common
+  change costs 6 nuts, an uncommon 10, a rare 16 and a legendary 24. A loss is free.
+- **Platforms are longer for a car that jumps further**, or good changes would make it jump past them.
+- **The run is saved** at the finish, after each choice and before the start. A track that is left before its
+  end starts again.
 
 ## Look
 
