@@ -77,6 +77,20 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     hotel.has = ["dumbbell", "bench"]
     #expect(!hotel.fits(byID["dumbbell-incline-bench-press"]!))
   }
+  @Test func aBarOnTheBackOrOverTheChestNeedsARack() throws {
+    var home = Spot.usual(.home)
+    home.has.formUnion(["barbell", "bench"])
+    home.has.remove("squat-rack")
+    let ids = [
+      "barbell-bench-press", "barbell-floor-press", "larsen-press", "barbell-lunges",
+      "nordic-hamstring-curl", "board-press",
+    ]
+    for id in ids { _ = try #require(byID[id]) }
+    for exercise in library where exercise.kind == .strength {
+      let others = Swap.others(for: exercise, in: library, onlyOtherEquipment: false, at: home)
+      #expect(!others.contains { ids.contains($0.exercise.id) }, "\(exercise.id)")
+    }
+  }
   @Test func whatTheHandsAreOnIsNeededAndNotLifted() throws {
     let home = Spot.usual(.home)
     let pushUp = try #require(byID["dumbbell-push-up"])
