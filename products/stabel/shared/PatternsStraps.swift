@@ -88,7 +88,7 @@ extension Patterns {
     case "clock":
       (a, c) = (lean(56), lean(46))
       (main, helps) = (["chest"], ["triceps", "deltoids"])
-      a.arm = arm(V3(0.8, -0.55, -0.35), V3(-0.1, 0.05, 1), palm: V3(0, -1, 0))
+      a.arm = arm(V3(0.8, -0.55, -0.35), V3(0.2, 0.05, 1), palm: V3(0, -1, 0))
       c.arm = ahead(V3(0, -1, 0))
       a.other { $0.arm = arm(V3(1, 0, 0.3), V3(0.9, 0, 0.45), palm: V3(0, -1, 0)) }
       c.other { _ in }
