@@ -106,7 +106,7 @@ struct ChoosePage: View {
         Picker("Country", selection: $chooser.question.filter.country) {
           Text("Any country").tag(String?.none)
           ForEach(countries, id: \.self) {
-            Text(Chooser.name(ofCountry: $0)).tag(Optional($0))
+            Text(Trakt.Group.name(ofCountry: $0)).tag(Optional($0))
           }
         }
         .pickerStyle(.menu)
@@ -144,7 +144,7 @@ struct ChoosePage: View {
       "us", "gb", "fr", "de", "es", "it", "no", "se", "dk", "jp", "kr", "in", "ca", "au",
     ]
     .filter { $0 != here }
-    .sorted { Chooser.name(ofCountry: $0) < Chooser.name(ofCountry: $1) }
+    .sorted { Trakt.Group.name(ofCountry: $0) < Trakt.Group.name(ofCountry: $1) }
     return [here].compactMap(\.self).filter { $0.count == 2 } + others
   }
 }
@@ -160,7 +160,6 @@ extension [GridItem] {
 /// A poster where a tap means seen.
 struct ChoiceCell: View {
   @Environment(Model.self) private var model
-  @Environment(\.dynamicTypeSize) private var size
   let work: Work
 
   var body: some View {
@@ -169,24 +168,7 @@ struct ChoiceCell: View {
     Button {
       Task { await model.mark(work, seen: !isSeen) }
     } label: {
-      if size.isAccessibilitySize {
-        HStack {
-          TitleRow(work: work, detail: work.detail)
-          Spacer()
-          if isSeen { check }
-        }
-        .contentShape(.rect)
-      } else {
-        Poster(work: work, width: nil, isOnShelf: true)
-          .overlay {
-            if isSeen {
-              // Two lines, so that it is seen on a dark poster and on a pale one.
-              RoundedRectangle(cornerRadius: 8).strokeBorder(Color(.systemBackground), lineWidth: 5)
-              RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary, lineWidth: 3)
-            }
-          }
-          .overlay(alignment: .topTrailing) { if isSeen { check.padding(8) } }
-      }
+      SeenPoster(work: work)
     }
     .buttonStyle(.plain)
     .contextMenu {
@@ -198,13 +180,5 @@ struct ChoiceCell: View {
     .accessibilityLabel("\(work.name). \(work.detail)")
     .accessibilityValue(isSeen ? work.kind.seen : "Not \(work.kind.seen.lowercased())")
     .accessibilityAddTraits(isSeen ? [.isButton, .isSelected] : .isButton)
-  }
-
-  private var check: some View {
-    Image(systemName: "checkmark").font(.system(size: 13, weight: .bold))
-      .foregroundStyle(Color(.systemBackground))
-      .frame(width: 28, height: 28)
-      .background(Color.primary, in: .circle)
-      .overlay { Circle().stroke(Color(.systemBackground), lineWidth: 2) }
   }
 }

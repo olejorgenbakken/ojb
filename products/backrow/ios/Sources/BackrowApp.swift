@@ -28,7 +28,9 @@ private struct Pages: View {
       Tab("Library", systemImage: "books.vertical", value: .library) {
         LibraryPage().inStack($model.libraryPath)
       }
-      Tab(value: Model.Tab.search, role: .search) { SearchPage(text: text).inStack() }
+      Tab(value: Model.Tab.search, role: .search) {
+        SearchPage(text: text).inStack($model.searchPath)
+      }
     }
     .task { await model.watchNetwork() }
     .searchable(text: $text, prompt: "Film or series")
@@ -43,6 +45,8 @@ private struct Pages: View {
 /// A page that is opened from another one.
 nonisolated enum Route: Hashable {
   case title(Work)
+  case titles(Listing)
+  case people([Trakt.Credit])
   case shelf(Shelf)
   case choose
   case opinions
@@ -50,10 +54,6 @@ nonisolated enum Route: Hashable {
 }
 
 extension View {
-  fileprivate func inStack() -> some View {
-    NavigationStack { withPages() }
-  }
-
   fileprivate func inStack(_ path: Binding<[Route]>) -> some View {
     NavigationStack(path: path) { withPages() }
   }
@@ -62,6 +62,8 @@ extension View {
     navigationDestination(for: Route.self) { route in
       switch route {
       case .title(let work): TitlePage(work: work)
+      case .titles(let listing): TitlesPage(listing: listing)
+      case .people(let people): PeoplePage(people: people)
       case .shelf(let shelf): ShelfPage(shelf: shelf)
       case .choose: ChoosePage()
       case .opinions: OpinionsPage()
