@@ -44,14 +44,7 @@ final class Theatre {
   private var hour: Daylight?
 
   init() {
-    let optics = SCNCamera()
-    #if !os(watchOS)
-      // Darker where two parts meet: under an arm, behind a knee, a foot on the floor.
-      optics.screenSpaceAmbientOcclusionIntensity = 1.4
-      optics.screenSpaceAmbientOcclusionRadius = 1.6
-      optics.screenSpaceAmbientOcclusionDepthThreshold = 1
-    #endif
-    camera.camera = optics
+    camera.camera = SCNCamera()
     scene.rootNode.addChildNode(camera)
     scene.rootNode.addChildNode(figure.root)
     scene.rootNode.addChildNode(lamps)
