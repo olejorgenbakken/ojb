@@ -13,6 +13,12 @@ extension Trakt {
     public let country: String?
     public let language: String?
     public let genres: [String]?
+    /// The age limit where it was made, such as `PG-13`.
+    public let certification: String?
+    /// What everybody at Trakt has given it, of ten. Zero when nobody has.
+    public let rating: Double?
+    /// Where the wide picture is.
+    public internal(set) var picture: URL?
     /// An address, often at YouTube.
     let trailer: String?
 
@@ -45,7 +51,9 @@ extension Trakt {
 
   /// Reads the answer to ``details(of:)``.
   public static func details(in answer: Data) throws -> Details {
-    try decoder.decode(Details.self, from: answer)
+    var details = try decoder.decode(Details.self, from: answer)
+    details.picture = try decoder.decode(Pictures.self, from: answer).wide
+    return details
   }
 
   /// Asks who worked on a title. Nothing when Trakt does not know it.

@@ -116,7 +116,8 @@ the frame it gets.
   the top of the page, and the cover stands half on it. On iPhone and Mac it goes
   under the clock and the buttons, so its top edge fades towards the page's
   colour. It is the one gradient there is, because they must be readable on any
-  picture. Derived, not stated.
+  picture. The repo owner chose the wide picture for the page of a title in Backrow on
+  2026-12-29, a third of the screen high. The fade is derived.
 - **A person is a round picture.** Everything else has the corners of its voice.
   The button beside him on the web is round too. Stated.
 - **A missing picture is the frame with the name in it**, so names stay in line.
