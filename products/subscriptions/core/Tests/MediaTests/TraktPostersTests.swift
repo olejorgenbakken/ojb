@@ -29,16 +29,4 @@ struct TraktPostersTests {
     #expect(
       poster == (isThere ? URL(string: "https://walter-r2.trakt.tv/a.jpg.webp") : nil))
   }
-
-  @Test func `a search has the poster of each`() throws {
-    let answer = """
-      [{"type":"list","list":{"name":"Mine"}},
-       {"type":"movie","movie":{"title":"A","ids":{"trakt":1},
-        "images":{"poster":["walter-r2.trakt.tv/1"]}}},
-       {"type":"show","show":{"title":"B","ids":{"trakt":2}}}]
-      """
-    #expect(
-      try Trakt.posters(in: Data(answer.utf8))
-        == ["trakt film 1": URL(string: "https://walter-r2.trakt.tv/1")])
-  }
 }

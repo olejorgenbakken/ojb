@@ -8,13 +8,13 @@ public import Foundation
 /// the pictures itself, since Trakt lets nobody show them straight from there:
 /// <https://developer.trakt.tv/docs/images>, 2026-12-29.
 extension Trakt {
-  /// Asks about a film or a series, without a sign-in. Nothing when Trakt does not know it.
+  /// Asks about a film or a series. Nothing when Trakt does not know it.
   public static func details(of work: Work) -> URLRequest? {
     let kind: String
     switch work.kind {
     case .film: kind = "movies"
     case .series: kind = "shows"
-    case .episode, .game, .artist, .album, .song: return nil
+    case .game, .artist, .album, .song: return nil
     }
     // It becomes part of an address, and can come from a file one day.
     guard let number = work.numbers[.trakt].flatMap({ Int($0) }) else { return nil }
@@ -26,20 +26,7 @@ extension Trakt {
     try decoder.decode(Pictures.self, from: answer).poster
   }
 
-  /// Where the posters are of what a search found.
-  public static func posters(in answer: Data) throws -> [Work.ID: URL] {
-    struct Found: Decodable {
-      let movie: Pictures?, show: Pictures?
-    }
-    let found = try decoder.decode([Found].self, from: answer)
-    let lines = try decoder.decode([Line].self, from: answer)
-    return zip(lines, found).reduce(into: [:]) { posters, one in
-      guard let work = one.0.item?.works()?.last else { return }
-      posters[work.id] = one.1.movie?.poster ?? one.1.show?.poster
-    }
-  }
-
-  private struct Pictures: Decodable {
+  struct Pictures: Decodable {
     struct Addresses: Decodable { let poster: [String]? }
     let images: Addresses?
 

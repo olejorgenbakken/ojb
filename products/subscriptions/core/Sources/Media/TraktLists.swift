@@ -1,0 +1,105 @@
+public import Foundation
+
+#if canImport(FoundationNetworking)
+  public import FoundationNetworking
+#endif
+
+/// Trakt's public lists.
+extension Trakt {
+  /// A title in one of the lists, with what tells which groups it is in.
+  public struct Listed: Equatable, Identifiable, Sendable {
+    public var id: Work.ID { work.id }
+    public let work: Work
+    /// As Trakt writes them in an address, such as `science-fiction`.
+    public let genres: [String]
+    public let poster: URL?
+
+    init(work: Work, genres: [String] = [], poster: URL? = nil) {
+      self.work = work
+      self.genres = genres
+      self.poster = poster
+    }
+  }
+
+  public struct Genre: Decodable, Hashable, Sendable {
+    public let name: String
+    public let slug: String
+  }
+
+  /// The most watched of all time, or the most popular in a group. Only Trakt's list of the popular
+  /// says that it can be asked about a group of films.
+  public static func list(_ kind: Work.Kind, in group: Group, page: Int) -> URLRequest {
+    var query = [
+      URLQueryItem(name: "extended", value: "full"), URLQueryItem(name: "page", value: "\(page)"),
+      URLQueryItem(name: "limit", value: "100"),
+    ]
+    if let genre = group.genre { query.append(URLQueryItem(name: "genres", value: genre)) }
+    if let decade = group.decade {
+      query.append(URLQueryItem(name: "years", value: "\(decade)-\(decade + 9)"))
+    }
+    if let country = group.country {
+      query.append(URLQueryItem(name: "countries", value: country))
+    }
+    let name = group == Group() ? "watched/all" : "popular"
+    return request("\(kind == .series ? "shows" : "movies")/\(name)", query)
+  }
+
+  /// Asks for the genres of films, or of series.
+  public static func genres(of kind: Work.Kind) -> URLRequest {
+    request("genres/\(kind == .series ? "shows" : "movies")", [])
+  }
+
+  public static func genres(in answer: Data) throws -> [Genre] {
+    try decoder.decode([Genre].self, from: answer)
+  }
+
+  /// Asks for what is like a film or a series. Nothing when Trakt does not know it.
+  public static func related(to work: Work) -> URLRequest? {
+    guard let path = details(of: work)?.url?.path() else { return nil }
+    return request(
+      "\(path.dropFirst())/related",
+      [URLQueryItem(name: "extended", value: "full"), URLQueryItem(name: "limit", value: "20")])
+  }
+
+  /// What is in a list, or what a search found. One that cannot be read is left out, since there are many others.
+  ///
+  /// - Parameter kind: what was asked for, since some lists do not say it. A search does.
+  /// - Returns: nothing at all only when the list is at its end.
+  public static func listed(_ kind: Work.Kind? = nil, in answer: Data) throws -> [Listed?] {
+    try decoder.decode([Entry].self, from: answer).map { entry in
+      guard let title = entry.title, let kind = entry.kind ?? kind else { return nil }
+      return Listed(
+        work: Work(title.media, kind: kind), genres: title.genres ?? [],
+        poster: title.pictures.poster)
+    }
+  }
+
+  private struct Entry: Decodable {
+    struct Title: Decodable {
+      let media: Media
+      let genres: [String]?
+      let pictures: Pictures
+
+      init(from decoder: any Decoder) throws {
+        media = try Media(from: decoder)
+        genres = try? decoder.container(keyedBy: Key.self).decode([String].self, forKey: .genres)
+        pictures = try Pictures(from: decoder)
+      }
+    }
+    enum Key: CodingKey { case movie, show, genres }
+    let kind: Work.Kind?
+    let title: Title?
+
+    /// The title itself in some lists, and with a count or its kind beside it in others.
+    init(from decoder: any Decoder) {
+      let parts = try? decoder.container(keyedBy: Key.self)
+      if let movie = try? parts?.decode(Title.self, forKey: .movie) {
+        (kind, title) = (.film, movie)
+      } else if let show = try? parts?.decode(Title.self, forKey: .show) {
+        (kind, title) = (.series, show)
+      } else {
+        (kind, title) = (nil, try? Title(from: decoder))
+      }
+    }
+  }
+}
