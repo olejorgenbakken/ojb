@@ -130,6 +130,8 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
           if kind == .gym { #expect(others == 0) }
           if kind == .home { #expect(others > 0) }
           log.agree(to: week, at: spot, now: now)
+          if kind != .gym { #expect(log.spot.id == Spot.gym.id) }
+          log.choose(spot.id, at: now)
           #expect(log.spot.id == spot.id)
           #expect(log.week(at: log.spot, asIs: true, in: byID, now: now) == week)
           #expect(log.week(at: log.spot, in: byID, now: now) == week)
@@ -147,6 +149,7 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     var log = Log()
     var hotel = Spot.usual(.hotel)
     log.agree(to: log.week(at: hotel, in: byID, now: now), at: hotel, now: now)
+    log.choose(hotel.id, at: now)
     hotel = log.spot
     let before = log.week(at: hotel, asIs: true, in: byID, now: now)
     hotel.has.insert("cable")

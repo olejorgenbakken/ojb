@@ -531,14 +531,14 @@ nonisolated extension Log {
       return week
     }
   }
-  /// One yes for the whole week. It is remembered for the place, which is chosen.
+  /// One yes for the whole week. It is remembered for the place.
   mutating func agree(to week: [There], at spot: Spot, now: Date) {
     var spot = spot
     for there in week {
       spot.swaps[there.plan, default: [:]][there.from.id] =
         there.isOther ? there.to?.id ?? Spot.leftOut : nil
     }
-    choose(saving: spot, at: now)
+    save(spot, at: now)
   }
   /// Yes to what `missing` came with. It is remembered for the place.
   mutating func agree(to swaps: [(from: Exercise, to: Exercise?)], in plan: Int, at now: Date) {

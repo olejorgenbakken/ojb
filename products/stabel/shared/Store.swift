@@ -539,7 +539,7 @@ import UserNotifications
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
     log.keepPlan()
     log.active = next
-    pained = nil
+    (pained, made) = (nil, nil)
     prepare()
     save()
   }
@@ -792,6 +792,7 @@ import UserNotifications
     save()
   }
   func choose(_ spot: Spot) {
+    made = nil
     log.choose(spot.id)
     save()
   }
@@ -816,6 +817,45 @@ import UserNotifications
     log.save(spot, at: .now)
     choose(spot)
     return spot
+  }
+  /// What every exercise of the week is at a place, worked out away from the screen.
+  func week(at spot: Spot, asIs: Bool = false) async -> [There] {
+    await Self.week(at: spot, asIs: asIs, log, Library.shared.byID)
+  }
+  @concurrent private nonisolated static func week(
+    at spot: Spot, asIs: Bool, _ log: Log, _ library: [String: Exercise]
+  ) async -> [There] { log.week(at: spot, asIs: asIs, in: library, now: .now) }
+  /// How many fewer exercises change with each of these there too. `now` is how many change without.
+  func gains(of kits: [String], at spot: Spot, now: Int) async -> [String: Int] {
+    var gains: [String: Int] = [:]
+    for kit in kits where !Task.isCancelled {
+      var more = spot
+      more.has.insert(kit)
+      gains[kit] = await now - week(at: more).count(where: \.isOther)
+    }
+    return gains
+  }
+  /// The place that was just made, for Undo on Today.
+  private(set) var made: (spot: Spot, count: Int, before: UUID?)?
+  /// One yes to a new place and to what the sessions become there.
+  func use(_ spot: Spot, _ week: [There]) {
+    let before = log.here
+    let spot = added(spot)
+    log.agree(to: week, at: spot, now: .now)
+    made = (spot, week.count(where: \.isOther), before)
+    save()
+  }
+  func agree(to week: [There], at spot: Spot) -> Spot {
+    log.agree(to: week, at: spot, now: .now)
+    save()
+    return log.spots.first { $0.id == spot.id } ?? spot
+  }
+  func undoMade() {
+    guard let made else { return }
+    log.remove(made.spot, at: .now)
+    log.choose(made.before)
+    self.made = nil
+    save()
   }
   func remove(_ spot: Spot) {
     log.remove(spot, at: .now)

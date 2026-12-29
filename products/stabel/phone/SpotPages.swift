@@ -4,9 +4,11 @@ import SwiftUI
 /// Where training is done now. A tap chooses, and what a place has is behind its button.
 struct SpotList: View {
   @Environment(\.dismiss) private var dismiss
-  @Environment(\.dynamicTypeSize) private var textSize
   @State private var path: [Spot] = []
   @State private var gone: (spot: Spot, isHere: Bool)?
+  @State private var isMaking = UserDefaults.standard.string(forKey: "place") == "new"
+  /// How many exercises change at each place.
+  @State private var changes: [UUID: Int] = [:]
   private let store = Store.shared
   var body: some View {
     NavigationStack(path: $path) {
@@ -26,7 +28,13 @@ struct SpotList: View {
               } label: {
                 HStack(spacing: 14) {
                   Icon(.symbol(spot.kind.symbol, .brand), solid: spot.id == store.log.spot.id)
-                  Text(spot.name).fontWeight(.medium)
+                  VStack(alignment: .leading) {
+                    Text(spot.name).fontWeight(.medium)
+                    if let count = changes[spot.id], count > 0 {
+                      Text("\(count) \(count == 1 ? "exercise changes" : "exercises change")")
+                        .font(.sans(13, .caption)).foregroundStyle(.secondary)
+                    }
+                  }
                   Spacer()
                 }.contentShape(.rect)
               }.buttonStyle(.plain)
@@ -46,23 +54,20 @@ struct SpotList: View {
           }
         }
         Section {
-          let row =
-            textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: 16)) : AnyLayout(HStackLayout(spacing: 0))
-          row {
-            ForEach(Spot.Kind.allCases, id: \.self) { kind in
-              Choice(.symbol(kind.symbol, .brand), kind.name, isOn: false) {
-                path = [store.added(.usual(kind))]
-              }
-            }
-          }
-        } header: {
-          Head("plus", "New place")
-        }.listRowBackground(Color.clear).listRowInsets(.horizontal, 0)
+          Button("New place", systemImage: "plus") { isMaking = true }
+        }
       }
       .navigationTitle("Place").navigationBarTitleDisplayMode(.inline)
       .navigationDestination(for: Spot.self) { spot in
         SpotPage(spot: spot) { path = [store.added(spot.copy)] }.id(spot.id)
+      }
+      .navigationDestination(isPresented: $isMaking) { SpotMaker { dismiss() } }
+      .task(id: store.log.choices) {
+        for spot in store.log.choices {
+          let count = await store.week(at: spot, asIs: true).count(where: \.isOther)
+          if Task.isCancelled { return }
+          withAnimation { changes[spot.id] = count }
+        }
       }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
@@ -80,34 +85,20 @@ struct SpotList: View {
 private struct SpotPage: View {
   @State var spot: Spot
   var copy: () -> Void
-  @State private var problem: Here.Problem?
-  @State private var finding = false
+  /// The week there when the equipment is used as it is now, and how many exercises that changes.
+  @State private var change: (week: [There], count: Int)?
   @State private var removed: (machine: Apparatus, isSelected: Bool)?
   private let store = Store.shared
   var body: some View {
     List {
       Section {
         TextField("Name", text: $spot.name).submitLabel(.done)
-        Toggle(isOn: near) {
-          HStack {
-            Text("Choose when near")
-            if finding { Text("Finding").foregroundStyle(.secondary) }
-          }
-        }.tint(.brandText).disabled(finding)
-        if let problem { HereProblem(problem: problem, retry: find) }
+        NearToggle(spot: $spot)
       }
       changed
       weights
       Section {
-        NavigationLink {
-          KitPage(spot: $spot)
-        } label: {
-          LabeledContent {
-            Text("\(spot.has.intersection(all).count) of \(all.count)").monospacedDigit()
-          } label: {
-            Text("All equipment")
-          }
-        }
+        KitLink(spot: $spot)
       }
       Section {
         Button("Copy to a new place", systemImage: "plus.square.on.square", action: copy)
@@ -115,8 +106,26 @@ private struct SpotPage: View {
     }
     .navigationTitle(spot.name).navigationBarTitleDisplayMode(.inline)
     .onChange(of: spot) { store.save(spot) }
+    .safeAreaBar(edge: .bottom) {
+      if let change {
+        Button {
+          spot = store.agree(to: change.week, at: spot)
+          self.change = nil
+        } label: {
+          Text("Change \(change.count) \(change.count == 1 ? "exercise" : "exercises")")
+            .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
+        }.mainButton(.borderedProminent).padding(.horizontal, 20).padding(.bottom, 8)
+      }
+    }
+    .task(id: spot) {
+      let asked = spot
+      let now = await store.week(at: asked, asIs: true)
+      let new = await store.week(at: asked)
+      guard !Task.isCancelled else { return }
+      let count = zip(now, new).count { $0.to != $1.to }
+      withAnimation { change = count == 0 ? nil : (new, count) }
+    }
   }
-  private let all = Set(Spot.kit.flatMap(\.all))
 
   @ViewBuilder private var changed: some View {
     if !swaps.isEmpty {
@@ -239,6 +248,22 @@ private struct SpotPage: View {
       all.sorted { $0.key < $1.key }.map { ("\(plan) \($0.key)", plan, $0.key, $0.value) }
     }
   }
+}
+
+/// Whether the place is chosen when near it. Only then is it known where it is.
+struct NearToggle: View {
+  @Binding var spot: Spot
+  @State private var problem: Here.Problem?
+  @State private var finding = false
+  var body: some View {
+    Toggle(isOn: near) {
+      HStack {
+        Text("Choose when near")
+        if finding { Text("Finding").foregroundStyle(.secondary) }
+      }
+    }.tint(.brandText).disabled(finding)
+    if let problem { HereProblem(problem: problem, retry: find) }
+  }
   private var near: Binding<Bool> {
     Binding {
       spot.point != nil || finding
@@ -260,6 +285,23 @@ private struct SpotPage: View {
   }
 }
 
+/// How much of all there can be is there, and the way to all of it.
+struct KitLink: View {
+  @Binding var spot: Spot
+  private let all = Set(Spot.kit.flatMap(\.all))
+  var body: some View {
+    NavigationLink {
+      KitPage(spot: $spot)
+    } label: {
+      LabeledContent {
+        Text("\(spot.has.intersection(all).count) of \(all.count)").monospacedDigit()
+      } label: {
+        Text("All equipment")
+      }
+    }
+  }
+}
+
 /// Everything there can be at a place, with a tick for what is there.
 private struct KitPage: View {
   @Binding var spot: Spot
@@ -272,7 +314,7 @@ private struct KitPage: View {
         }
         if !all.isEmpty {
           Section {
-            ForEach(all, id: \.self, content: row)
+            ForEach(all, id: \.self) { KitRow(kit: $0, spot: $spot) }
           } header: {
             Text(group.name).foregroundStyle(.secondary)
           }
@@ -282,16 +324,14 @@ private struct KitPage: View {
     .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
     .navigationTitle("All equipment").navigationBarTitleDisplayMode(.inline)
   }
-  private func row(_ kit: String) -> some View {
+}
+struct KitRow: View {
+  var kit: String
+  @Binding var spot: Spot
+  var body: some View {
     let isOn = spot.has.contains(kit)
-    return Button {
-      withAnimation {
-        spot.has.formSymmetricDifference([kit])
-        // Taken away and put back, the weights are as they were.
-        if !isOn, spot.kind != .gym, Spot.weighed.contains(kit), spot.weights[kit] == nil {
-          spot.weights[kit] = Spot.usual(kit)
-        }
-      }
+    Button {
+      withAnimation { spot.toggle(kit) }
     } label: {
       HStack {
         Text(Exercise.equipment(kit)).foregroundStyle(isOn ? .primary : .secondary)
@@ -380,6 +420,13 @@ extension Weights {
   }
 }
 extension Spot {
+  mutating func toggle(_ kit: String) {
+    has.formSymmetricDifference([kit])
+    // Taken away and put back, the weights are as they were.
+    if has.contains(kit), kind != .gym, Self.weighed.contains(kit), weights[kit] == nil {
+      weights[kit] = Self.usual(kit)
+    }
+  }
   fileprivate var copy: Spot {
     var spot = self
     (spot.id, spot.point) = (UUID(), nil)

@@ -12,6 +12,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Log several foods in a row: the search comes back after each one, with Undo for the last
 - A saved meal can make several portions, and one portion is logged
 - Search finds every exercise and food in one tab, with suggestions before anything is typed
+- New place shows what every session becomes there, and one tap changes them all, with Undo
+- The page of a place shows its swaps, weights and machines, and a machine can be removed
 
 ### Better
 
