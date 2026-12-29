@@ -3,6 +3,7 @@ import SwiftUI
 
 /// In the order they stand.
 nonisolated enum Shelf: CaseIterable {
+  /// Games are from the first builds, where one could be typed in.
   case savedForLater, films, series, games
 
   var name: String {
@@ -36,7 +37,7 @@ struct LibraryPage: View {
     Group {
       if shelves.isEmpty {
         EmptyPage(
-          sentence: "Films, series and games that are seen or saved for later are found here.")
+          sentence: "Films and series that are seen or saved for later are found here.")
       } else {
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 32) {

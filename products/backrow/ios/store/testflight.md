@@ -42,10 +42,11 @@ In App Store Connect, under TestFlight.
 
 **Beta description**
 
-> Backrow keeps films, series and games that are seen, and suggests what to see next. Tap posters to mark
+> Backrow keeps films and series that are seen, and suggests what to see next. Tap posters to mark
 > what is seen, and say what was liked.
 >
-> The diary from the first builds is gone. What was in it is now marked as seen, without days or minutes. The sign-in to Trakt is gone too, and what it had fetched stays.
+> The diary from the first builds is gone. What was in it is now marked as seen, without days or minutes. The sign-in to Trakt is gone too, and what it had fetched
+> stays. Titles can no longer be typed in. Those that were stay, and go when they are marked as not seen.
 >
 > The library is only on this device. There is no sync yet, and it is deleted with the app, so use Export
 > in Settings first.
@@ -61,7 +62,7 @@ In App Store Connect, under TestFlight.
 > 2. Choose a genre and a decade, mark some, and clear the filters.
 > 3. Say what was liked, leave halfway, and take it up again from Home.
 > 4. Look at the suggestions. Do the reasons make sense?
-> 5. Add a game by hand from Search.
+> 5. Find a film in Search, save it for later, and see it on Home.
 > 6. If an earlier build was used: is every title still there?
 >
 > Useful to know: where it stopped, what was hard to find and what looked wrong.

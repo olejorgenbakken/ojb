@@ -15,8 +15,15 @@ extension Model {
         posters.remember(titles)
         related[seed.id] = titles.map(\.work)
       } catch {
-        if !Task.isCancelled { suggestionsFailed = Self.reason(error) }
-        return
+        if Task.isCancelled { return }
+        // One that Trakt does not know has nothing related, and is not asked about again.
+        if (error as? Web.Refused)?.status == 404 {
+          related[seed.id] = []
+          continue
+        }
+        suggestionsFailed = Self.reason(error)
+        // Without a connection, or when Trakt has had enough, the others fail too.
+        if error is URLError || (error as? Web.Refused)?.status == 429 { return }
       }
     }
   }

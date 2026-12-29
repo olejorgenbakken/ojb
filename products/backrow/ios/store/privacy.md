@@ -26,7 +26,7 @@ Trakt is a service for films and series. Posters, search and suggestions come fr
 - the version of the app and the system, and the language, which the system sends with a request
 - the number that Trakt has given Backrow, which is the same for everybody
 
-These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. Adding by hand starts in the search, so Trakt gets that text too, also for a game. What is marked and answered is not sent, but the two points above can tell something about it.
+These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. What is marked and answered is not sent, but the two points above can tell something about it.
 
 What Trakt does with this, and for how long it is kept, is in its own privacy policy, app.trakt.tv/privacy.
 

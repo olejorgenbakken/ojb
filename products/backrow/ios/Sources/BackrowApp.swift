@@ -28,7 +28,7 @@ private struct Pages: View {
       Tab("Library", systemImage: "books.vertical", value: .library) { LibraryPage().inStack() }
       Tab(value: Model.Tab.search, role: .search) { SearchPage(text: text).inStack() }
     }
-    .searchable(text: $text, prompt: "Film, series or game")
+    .searchable(text: $text, prompt: "Film or series")
     .tabViewSearchActivation(.searchTabSelection)
     .alert("Not done", isPresented: $model.hasProblem) {
     } message: {
@@ -42,7 +42,6 @@ nonisolated enum Route: Hashable {
   case title(Work)
   case shelf(Shelf)
   case choose
-  case chosen
   case opinions
   case settings
 }
@@ -62,7 +61,6 @@ extension View {
       case .title(let work): TitlePage(work: work)
       case .shelf(let shelf): ShelfPage(shelf: shelf)
       case .choose: ChoosePage()
-      case .chosen: ChosenPage()
       case .opinions: OpinionsPage()
       case .settings: SettingsPage()
       }

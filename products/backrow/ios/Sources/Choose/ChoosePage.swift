@@ -43,7 +43,7 @@ struct ChoosePage: View {
       ToolbarItem(placement: .topBarTrailing) {
         if hasMarked {
           Button {
-            model.homePath = model.library.unanswered.isEmpty ? [] : [.chosen]
+            model.homePath = []
           } label: {
             Text("Done").foregroundStyle(Color("backrow/on-brand", bundle: .tokens))
           }
@@ -55,7 +55,6 @@ struct ChoosePage: View {
       }
     }
     .onAppear { chooser.open(model.library) }
-    .task { await chooser.fetchGenres() }
   }
 
   /// Still shapes where the next ones will be. The first of them to be seen asks for more.
@@ -72,11 +71,7 @@ struct ChoosePage: View {
     if let failure = chooser.failure {
       VStack(alignment: .leading) {
         Text("The posters come from Trakt. \(failure)")
-        HStack {
-          Button("Retry") { chooser.retry(for: model) }
-          Button("Add by hand") { model.tab = .search }
-        }
-        .buttonStyle(.glass)
+        Button("Retry") { chooser.retry(for: model) }.buttonStyle(.glass)
       }
       .frame(maxWidth: .infinity, alignment: .leading)
       .padding()

@@ -26,6 +26,9 @@ second step. No upload is made without a yes.
   lists, search, facts and posters. Commit `f57cf7c` is the last that had the sign-in, the token, the reading
   of history, ratings and watchlist, and their tests. What the first builds fetched stays as seen, and the
   token is deleted when the store is opened.
+- **Nobody types in a title** (the repo owner, 2026-12-29). The source is the only way in, so the first version is
+  films and series, until games have a source with a yes. The rest of
+  [issue 333](https://github.com/olejorgenbakken/ojb/issues/333) is built with the detail pages.
 - **Next:** the detail pages. Parts 6 and 7 of the sketches show them. A tap on a poster there opens the title, "Mark" turns the
   posters into the marking grid, and every list can be filtered by what it holds (the repo owner, in #329).
 - **Not tried:** the move with a real library, Trakt's real answers to the lists, and anything on a screen.

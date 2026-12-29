@@ -16,6 +16,12 @@ struct HomePage: View {
           // Until something is answered, this is what the page is for.
           if unanswered > 0, isFirst { opinions(unanswered, isFirst: true) }
           suggestions
+          let saved = Shelf.savedForLater.works(in: model.library).count
+          if saved > 0 {
+            NavigationLink(value: Route.shelf(.savedForLater)) {
+              ValueRow(Shelf.savedForLater.name, saved.formatted())
+            }
+          }
           Section("Seen") {
             ForEach([Shelf.films, .series, .games], id: \.self) { shelf in
               let count = shelf.works(in: model.library).count

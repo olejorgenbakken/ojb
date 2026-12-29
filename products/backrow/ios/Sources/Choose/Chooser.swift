@@ -46,7 +46,7 @@ final class Chooser {
     if before == nil { before = library }
   }
 
-  func fetchGenres() async {
+  private func fetchGenres() async {
     guard genres.isEmpty else { return }
     var found: [Trakt.Genre] = []
     for kind in Kinds.all.kinds {
@@ -71,6 +71,8 @@ final class Chooser {
         if question == self.question { failure = Model.reason(error) }
       }
       if fetching == question { fetching = nil }
+      // With each batch until they are there.
+      if failure == nil { await fetchGenres() }
     }
   }
 

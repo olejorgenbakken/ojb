@@ -29,6 +29,16 @@ struct SuggestionTests {
     #expect(found[0].from.map(\.id) == ["f1", "f2"])
   }
 
+  @Test func `one that is saved for later is not suggested`() {
+    let wanted = Fact(.wanted, "f10", source: .person, changed: now)
+    let library = Library(
+      facts: [
+        Fact(.seen(times: 1), "f1", source: .person, changed: now),
+        Fact(.answered(.like), "f1", source: .person, changed: now), wanted,
+      ], works: [film(1), film(10)])
+    #expect(library.suggestions(["f1": [film(10), film(11)]]).map(\.id) == ["f11"])
+  }
+
   @Test func `until something is liked it comes from what is seen, and never from a dislike`() {
     #expect(library(liked: [], seen: [3], disliked: [4]).seeds.map(\.id) == ["f3"])
     #expect(library(liked: [1], seen: [3]).seeds.map(\.id) == ["f1"])

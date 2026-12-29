@@ -34,20 +34,6 @@ struct LibraryTests {
     #expect(Library(facts: [], works: [mine, film])["trakt film 1"]?.work.title == "The Film")
   }
 
-  @Test func `a game that is typed in twice is one game`() {
-    func typed(_ id: String, _ title: String, _ kind: Work.Kind = .game) -> Work {
-      Work(id: id, kind: kind, title: title)
-    }
-    var saved = Saved()
-    saved.make(saved.library.marking(typed("a", "Paper Mountains"), seen: true, now: now))
-    saved.make(saved.library.marking(typed("b", "paper mountains"), seen: true, now: now + 1))
-    #expect(saved.library.titles.map(\.id) == ["a"])
-    #expect(saved.library.known(typed("c", "Paper Mountains", .film)) == nil)
-    // One with a number is another thing, however alike the names are.
-    let numbered = Work(id: "d", kind: .game, title: "Paper Mountains", numbers: [.imdb: "tt9"])
-    #expect(saved.library.known(numbered) == nil)
-  }
-
   @Test func `a tap is seen, and one more takes it back and leaves nothing`() {
     var saved = Saved()
     saved.make(saved.library.marking(film, seen: true, now: now))

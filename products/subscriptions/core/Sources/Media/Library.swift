@@ -8,19 +8,7 @@ public struct Library: Sendable {
   private let places: [Work.ID: Int]
   private let same: [Work.ID: Work.ID]
   private let numbers: [Work.Number: Work.ID]
-  private let names: [Name: Work.ID]
   private let facts: [Work.ID: [Fact]]
-
-  /// What tells one that is typed in from another, since no service has given it a number.
-  private struct Name: Hashable {
-    let kind: Work.Kind, name: String
-
-    init?(_ work: Work) {
-      guard let title = work.title, work.places.isEmpty, work.year == nil else { return nil }
-      kind = work.kind
-      name = title.lowercased()
-    }
-  }
 
   /// What is saved and taken away when the person says something.
   public struct Change: Equatable, Sendable {
@@ -55,18 +43,13 @@ public struct Library: Sendable {
     self.same = same
     self.numbers = numbers
     self.facts = facts
-    names = Dictionary(joined.values.compactMap { work in Name(work).map { ($0, work.id) } }) {
-      min($0, $1)
-    }
   }
 
   public subscript(id: Work.ID) -> Title? { places[same[id] ?? id].map { titles[$0] } }
 
   /// The same thing in the library when it is there, so that one that is found in a search is known.
   public func known(_ work: Work) -> Title? {
-    self[work.id]
-      ?? (work.places.lazy.compactMap { numbers[$0] }.first ?? Name(work).flatMap { names[$0] })
-      .flatMap { self[$0] }
+    self[work.id] ?? work.places.lazy.compactMap { numbers[$0] }.first.flatMap { self[$0] }
   }
 
   public var seenCount: Int { titles.count(where: \.isSeen) }

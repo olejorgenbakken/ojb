@@ -1,34 +1,6 @@
 import Media
 import SwiftUI
 
-/// Between the posters and the opinions.
-struct ChosenPage: View {
-  @Environment(Model.self) private var model
-
-  var body: some View {
-    ScrollView {
-      VStack(alignment: .leading) {
-        HStack {
-          ForEach(model.library.unanswered.prefix(3)) { Poster(work: $0.work, width: 92) }
-        }
-        .accessibilityHidden(true)
-        Text("\(model.library.seenCount.formatted()) seen").font(.largeTitle.bold()).padding(.top)
-        Text("What was liked decides what is suggested. It takes ten at a time, and can wait.")
-          .foregroundStyle(Color.grey)
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding()
-    }
-    .safeAreaBar(edge: .bottom) {
-      VStack {
-        MainButton("Say what was liked") { model.homePath = [.opinions] }
-        Button("Later") { model.homePath = [] }.buttonStyle(.glass).controlSize(.large)
-      }
-      .padding()
-    }
-  }
-}
-
 /// Goes through what is seen, ten at a time. Each answer is saved at once, so it can be left at any
 /// time.
 struct OpinionsPage: View {

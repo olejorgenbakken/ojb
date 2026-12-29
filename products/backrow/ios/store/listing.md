@@ -18,11 +18,11 @@ Mark the films and series already seen by tapping posters, say what was liked, a
 
 ## Keywords
 
-movie,tv,show,tracker,watched,watchlist,rating,suggestion,recommendation,cinema,video game,library
+movie,tv,show,tracker,watched,watchlist,rating,suggestion,recommendation,cinema,film,library
 
 ## Description
 
-Films, series and games that are seen, and what to see next. Start by tapping posters.
+Films and series that are seen, and what to see next. Start by tapping posters.
 
 POSTERS
 
@@ -41,9 +41,9 @@ WHAT TO SEE NEXT
 
 LIBRARY
 
-- Films, series and games that are seen, each on a shelf
+- Films and series that are seen, each on a shelf
 - Saved for later, for what is next
-- Games, and anything the search does not find, added by hand
+- Search for anything else
 
 PRIVACY
 

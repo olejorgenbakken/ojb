@@ -15,12 +15,14 @@ extension Library {
   }
 
   /// - Parameter related: what Trakt says is like each of the seeds, in its order.
-  /// - Returns: those that several lead to first, and nothing that is seen or answered about.
+  /// - Returns: those that several lead to first, and nothing that is seen, answered about or already saved for later.
   public func suggestions(_ related: [Work.ID: [Work]]) -> [Suggestion] {
     var found: [(work: Work, from: [Title], place: Int)] = []
     for seed in seeds {
       for (place, work) in (related[seed.id] ?? []).enumerated() {
-        if let known = known(work), known.isSeen || known.opinion != nil { continue }
+        if let known = known(work), known.isSeen || known.opinion != nil || known.isSavedForLater {
+          continue
+        }
         if let index = found.firstIndex(where: { $0.work.id == work.id }) {
           found[index].from.append(seed)
           found[index].place = min(found[index].place, place)

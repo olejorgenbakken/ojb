@@ -83,8 +83,7 @@ displayed in free and paid apps and must be cached".
 > No account is needed. The app opens on a grid of posters.
 >
 > To try it: tap some posters, choose Done, and say what was liked. Home then has
-> suggestions, and Library has what was marked. For a game, choose Search, type a name, choose the row that adds
-> it by hand, then the game, and mark it as played.
+> suggestions, and Library has what was marked.
 >
 > Trakt is a service for films and series, trakt.tv. Posters, search and suggestions come from its public interface.
 > There is no sign-in, and nothing is read from an account there.

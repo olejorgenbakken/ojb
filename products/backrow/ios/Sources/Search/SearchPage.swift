@@ -11,7 +11,7 @@ struct SearchPage: View {
   private enum Found {
     case nothing
     case works([Work])
-    case failed(String, isOffline: Bool)
+    case failed(String)
   }
 
   private nonisolated struct Question: Equatable {
@@ -28,10 +28,6 @@ struct SearchPage: View {
         switch found {
         case .works(let works) where !works.isEmpty:
           Section {
-            // First, since Trakt has no games, and a film it does not know can have others like it.
-            DisclosureGroup("Add “\(name)” by hand") { byHand }
-          }
-          Section {
             ForEach(works) { work in
               NavigationLink(value: Route.title(work)) {
                 TitleRow(work: work, detail: detail(of: work))
@@ -41,41 +37,15 @@ struct SearchPage: View {
         // What was said of another text is not true of this one.
         case _ where answered != question: Text("Searching").foregroundStyle(Color.grey)
         case .nothing: EmptyView()
-        case .works:
-          Section {
-            byHand
-          } header: {
-            Text("Nothing found for “\(name)”")
-          } footer: {
-            Text("Without a poster or facts from Trakt.").foregroundStyle(Color.grey)
-          }
-        case .failed(let reason, let isOffline):
-          Section {
-            if isOffline {
-              Text("Offline. Titles can still be added by hand.")
-            } else {
-              Text("Search failed. \(reason)")
-              Button("Retry", systemImage: "arrow.clockwise") { tries += 1 }
-            }
-          }
-          Section { byHand }
+        case .works: Text("Nothing found for “\(name)”")
+        case .failed(let reason):
+          Text("Search failed. \(reason)")
+          Button("Retry", systemImage: "arrow.clockwise") { tries += 1 }
         }
       }
     }
     .navigationTitle("Search")
     .task(id: question) { await search() }
-  }
-
-  @ViewBuilder private var byHand: some View {
-    add(.film, "Add as a film")
-    add(.series, "Add as a series")
-    add(.game, "Add as a game")
-  }
-
-  /// Nothing is saved before something is said about it on its page.
-  private func add(_ kind: Work.Kind, _ label: String) -> some View {
-    let work = Work(id: "typed \(kind.rawValue) \(name.lowercased())", kind: kind, title: name)
-    return NavigationLink(value: Route.title(work)) { Label(label, systemImage: "plus") }
   }
 
   private func detail(of work: Work) -> String {
@@ -100,7 +70,7 @@ struct SearchPage: View {
       answered = question
     } catch {
       if Task.isCancelled { return }
-      found = .failed(Model.reason(error), isOffline: (error as? URLError)?.isOffline ?? false)
+      found = .failed(Model.reason(error))
       answered = question
     }
   }
