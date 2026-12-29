@@ -47,6 +47,20 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(Spot.needs(curl) == ["Leg curl"])
     #expect(!Spot.usual(.home).fits(curl))
   }
+  @Test func aLegCurlAtHomeNeedsNobodyToHoldTheFeet() throws {
+    let found = Swap.others(
+      for: byID["lying-leg-curl"]!, in: library, onlyOtherEquipment: false, at: .usual(.home)
+    ).map(\.id)
+    let held: Set = [
+      "floor-glute-ham-raise", "natural-glute-ham-raise", "eccentric-nordic-assisted",
+      "prone-manual-hamstring",
+    ]
+    #expect(held.isSubset(of: byID.keys))
+    #expect(held.isDisjoint(with: found))
+    // These need a machine, or do not say how they are done.
+    let first = try #require(found.first)
+    #expect(!["single-leg-hamstring-curl", "hamstring-kicks", "hamstring-chokes"].contains(first))
+  }
   @Test func aHipExerciseIsNotForTheFrontOfTheThigh() {
     let others = Swap.others(
       for: byID["machine-leg-extension"]!, in: library, onlyOtherEquipment: false,
