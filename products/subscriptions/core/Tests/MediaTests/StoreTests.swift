@@ -1,8 +1,27 @@
 #if canImport(SwiftData)
   import Foundation
+  import SwiftData
   import Testing
 
   @testable import Media
+
+  extension Store {
+    private var spoilt: Data { Data("{}".utf8) }
+
+    fileprivate func spoil(fact name: String) throws {
+      for row in try modelContext.fetch(FetchDescriptor<SavedFact>()) where row.name == name {
+        row.content = spoilt
+      }
+      try modelContext.save()
+    }
+
+    fileprivate func spoil(work name: String) throws {
+      for row in try modelContext.fetch(FetchDescriptor<SavedWork>()) where row.name == name {
+        row.content = spoilt
+      }
+      try modelContext.save()
+    }
+  }
 
   struct StoreTests {
     let store: Store
@@ -46,6 +65,23 @@
       #expect(all.works == [renamed])
       #expect(
         Set(all.facts) == [fact("1", film), fact("2", film, .answered(.pass), .person)])
+    }
+
+    @Test func `what cannot be read is counted and kept, and stops nothing else`() async throws {
+      let facts = [fact("1", film), fact("2", episode), fact("3", film, .wanted)]
+      try await store.save([series, episode, film], facts)
+      try await store.spoil(fact: "3")
+      #expect(try await store.all().facts.count == 2)
+      #expect(try await store.all().unread == 1)
+      // Without its series an episode has no line.
+      try await store.spoil(work: "s")
+      #expect(try await store.all().facts == [facts[0]])
+      #expect(try await store.all().unread == 2)
+      // Fetched again, it is still not written over.
+      try await store.save([series, episode, film], facts)
+      #expect(try await store.all().unread == 2)
+      try await store.deleteEverything(now: now)
+      #expect(try await store.all().unread == 0)
     }
 
     @Test func `disconnecting deletes what only the service gave`() async throws {
