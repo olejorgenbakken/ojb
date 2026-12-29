@@ -26,8 +26,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## 202612292120
 
-## 202612292120
-
 ### New
 
 - The car goes where the thumb goes and stays there, also in the air. Flick up to jump, without lifting the thumb
