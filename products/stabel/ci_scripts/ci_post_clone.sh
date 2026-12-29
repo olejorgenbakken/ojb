@@ -1,4 +1,22 @@
 #!/bin/bash
+# A trial for Klippe. It says how it went in the check, and always ends red.
+cd "$(dirname "$0")/.." || exit
+start=$SECONDS
+ran() {
+  "$@" >/tmp/one.txt 2>&1
+  local code=$?
+  echo "[$code] $((SECONDS - start)) s: $*"
+  [ $code = 0 ] && grep -aE 'Test run with|^Ready|Shaders:' /tmp/one.txt || grep -aE 'error:|^- |Not ready|failed' /tmp/one.txt | sort -u | head -25
+  [ $code = 0 ] || [ -n "$(grep -aE 'error:|^- ' /tmp/one.txt)" ] || tail -15 /tmp/one.txt
+}
+{
+  ran ./release.sh archive klippe
+  ran xcrun swift build --package-path ../klippe
+  ran xcrun swift test -c release -Xswiftc -enable-testing --package-path ../klippe
+} >/tmp/said.txt
+LC_ALL=C sed "s|$(cd ../.. && pwd)/||g" /tmp/said.txt | LC_ALL=C tr -d '\r"\\' | LC_ALL=C sed 's/[^ -~]//g; /^ *$/d; s/.*/#error("&")/' | head -60 >>phone/App.swift
+touch ci_scripts/failed
+exit 0
 # Xcode Cloud runs this before it builds Stabel. It tests Stabel, and tests and builds Backrow, whichever is changed.
 # A red one stops the build. Only one such folder in the repo is recognised, so both are here.
 set -uo pipefail

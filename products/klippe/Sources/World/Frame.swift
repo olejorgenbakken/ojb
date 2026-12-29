@@ -1,0 +1,281 @@
+import Driving
+import Foundation
+import Shapes
+import Sky
+
+/// One drawing of a mesh. 96 bytes, laid out as `float4x4` and two `float4` in Metal.
+public struct Instance: Equatable, Sendable {
+  public var transform: Transform
+  /// Grey from 0 to 1, light of its own, how much it is snow from 0 to 1 (soft and glittering), and 1
+  /// when it casts a shadow.
+  public var look: SIMD4<Float>
+  /// Red, green and blue, which the grey is multiplied with. The last is how thick the haze is there, where it is
+  /// thicker than in the rest of the view.
+  public var colour: SIMD4<Float>
+
+  public init(
+    _ transform: Transform, grey: Float, glow: Float = 0, snow: Float = 0, colour: SIMD3<Float> = .one,
+    castsShadow: Bool = true
+  ) {
+    self.transform = transform
+    look = [grey, glow, snow, castsShadow ? 1 : 0]
+    self.colour = SIMD4(colour, 0)
+  }
+}
+
+/// The same mesh, drawn many times at once.
+public struct Batch: Sendable {
+  /// An index in the meshes of the part, and after `World` in all of them.
+  public var mesh: Int
+  public var instances: [Instance]
+
+  public init(mesh: Int, instances: [Instance]) {
+    self.mesh = mesh
+    self.instances = instances
+  }
+}
+
+/// What a picture is for.
+public enum Shot: Sendable {
+  case driving
+  /// Only the car, and a floor.
+  case workshop
+  /// A track to choose, seen from above its start and without what is on the screen while driving.
+  case preview
+}
+
+/// What a part of the world needs to know to draw itself now.
+public struct Moment: Sendable {
+  public var game: Game
+  public var path: Path
+  /// Seconds since the track began, and since the last frame.
+  public var clock: Double
+  public var step: Double
+  public var camera: Camera
+  /// From 0 in daylight to 1 at night. What the player must see shines by itself in the dark.
+  public var dark: Float
+
+  public var shot = Shot.driving
+  /// How far each part that was just bought still is from its place on the car, from 1 to 0.
+  var arriving: [Change: Float] = [:]
+  /// What was just taken off, from the car as it was, and how far away it is, from 0 to 1.
+  var leaving: [(change: Change, game: Game, share: Float)] = []
+  var bench = Bench()
+
+  /// With Reduce Motion, what moves without a reason in the game stands still.
+  public var isStill = false
+
+  /// The clock for such movement.
+  var idle: Double { isStill ? 0 : clock }
+
+  /// Whether something at this place along the track can be seen.
+  public func isNear(_ z: Double, behind: Double = 30, ahead: Double = 260) -> Bool {
+    z > game.car.z - behind && z < game.car.z + ahead
+  }
+}
+
+/// A part of the world: the terrain, the contraption, the trees. Its meshes are made once for each
+/// track, and only the batches for each frame.
+public protocol Part: Sendable {
+  init(track: Track, path: Path)
+  var meshes: [Mesh] { get }
+  mutating func batches(at moment: Moment) -> [Batch]
+}
+
+/// Everything there is to draw. Both the app and `Preview` draw this and nothing else.
+public struct Frame: Sendable {
+  public var camera: Camera
+  public var light: Light
+  /// Towards the sun, on the tilted mountain.
+  public var sun: SIMD3<Float>
+  /// The mountain is drawn flat, and the sky is tilted instead. This is what is really up.
+  public var worldUp: SIMD3<Float>
+  public var clock: Float
+  /// What the weather does to the view: how thick the haze is, from 0 to 1.
+  public var haze: Float
+  /// The sea of fog: how high up it reaches, and how much it covers, from 0 to 1.
+  public var fog: SIMD2<Float>
+  public var edges: Edges
+  public var batches: [Batch]
+}
+
+/// The whole world for one track.
+public struct World: Sendable {
+  /// How steep the mountain is, in radians.
+  public static let slope: Float = 0.2
+
+  public let meshes: [Mesh]
+  private var path: Path
+  private var ways: Int
+  private var parts: [any Part]
+  private let firstMesh: [Int]
+  private var camera = Camera()
+  private var clock = 0.0
+  private var edges = Edges()
+  /// The level of all that was on the car in the last frame of the workshop, and when what is new began to arrive.
+  private var worn: [Change: Int]?
+  private var arrivals: [Change: Double] = [:]
+  private var lastOnBench: Game?
+  private var departures: [(change: Change, game: Game, start: Double)] = []
+  /// How long a part takes, in seconds.
+  static let arrival = 0.6
+  static let departure = 0.35
+  /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
+  private var air: SIMD2<Float>?
+  private var fog: SIMD2<Float>?
+  /// Where the sun is drawn. It moves when a way leads into another time of the day.
+  private var sun: (altitude: Double, azimuth: Double)?
+  /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
+  public var isStill = false
+
+  public init(track: Track) {
+    path = Path(track)
+    ways = track.ways.count
+    let kinds: [any Part.Type] = [Blocks.self]
+    parts = []
+    var meshes: [Mesh] = []
+    var firstMesh: [Int] = []
+    for kind in kinds {
+      let part = kind.init(track: track, path: path)
+      firstMesh.append(meshes.count)
+      meshes += part.meshes
+      parts.append(part)
+    }
+    self.meshes = meshes
+    self.firstMesh = firstMesh
+  }
+
+  /// `shape` is the width of the view divided by its height.
+  /// In the workshop the car stands still and is seen as `bench` says, and nothing about a track is there.
+  public mutating func frame(
+    _ game: Game, step: Double, sun: Sun, shape: Float, shot: Shot = .driving, bench: Bench = Bench()
+  ) -> Frame {
+    let isWorkshop = shot == .workshop
+    // There is more of the track after a choice. What is seen already is the same, and so are the meshes.
+    if ways != game.track.ways.count {
+      ways = game.track.ways.count
+      path = Path(game.track)
+      parts = [Blocks(track: game.track, path: path)]
+      // The way had this haze already when it was seen from the other.
+      if let before = air { air?.x = max(before.x, Blocks.air(game).x) }
+    }
+    clock += step
+    var sun = moved(sun, in: game.track, step: step)
+    // It is always day in the workshop, and the sun is behind the eye, as if the car is on a table that turns.
+    if isWorkshop { (sun.altitude, sun.azimuth) = (34, 188 + bench.view.yaw * 180 / .pi) }
+    let fog = sea(game, step: step)
+    edges.follow(game, step: step, isStill: isStill)
+    camera.isLively = !isStill
+    switch shot {
+    case .driving: camera.follow(game, on: path, step: step, shape: shape)
+    case .workshop: camera.show(game, on: path, bench: bench, shape: shape)
+    case .preview: camera.overlook(game.track, on: path, shape: shape)
+    }
+    var moment = Moment(
+      game: game, path: path, clock: clock, step: step, camera: camera,
+      dark: Float(max(0, min(1, -sun.altitude / 5))), shot: shot, isStill: isStill)
+    moment.arriving = arriving(game, isWorkshop: isWorkshop)
+    moment.leaving = departures.map { ($0.change, $0.game, Float(pow((clock - $0.start) / Self.departure, 2))) }
+    moment.bench = bench
+    var batches: [Batch] = []
+    for index in parts.indices {
+      for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
+        batch.mesh += firstMesh[index]
+        batches.append(batch)
+      }
+    }
+    var wanted = isWorkshop ? [0, 1] : Blocks.air(game)
+    // Thinner than when it is driven, so that the track can be seen through it.
+    if shot == .preview { wanted.x /= 2 }
+    // And in a slope, which has a longer view than the rest of the track.
+    wanted.x *= 1 - 0.5 * Float(game.track.steepness(at: game.car.z) * 10)
+    let air = isWorkshop ? wanted : air.map { $0 + (wanted - $0) * Float(min(1, step * 1.5)) } ?? wanted
+    self.air = air
+    var light = Light(altitude: sun.altitude)
+    light.sun *= air.y
+    // Clouds take the blue out of the sky.
+    light.zenith += (light.horizon * 0.7 - light.zenith) * (1 - air.y)
+    return Frame(
+      camera: camera, light: light, sun: Self.onSlope(sun),
+      worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(clock),
+      haze: air.x, fog: isWorkshop ? .zero : fog, edges: shot == .driving ? edges : Edges(), batches: batches)
+  }
+
+  /// Fast at first, and slowly into place. What was on the car when the workshop opened is there already.
+  private mutating func arriving(_ game: Game, isWorkshop: Bool) -> [Change: Float] {
+    guard isWorkshop else {
+      (worn, arrivals, departures, lastOnBench) = (nil, [:], [], nil)
+      return [:]
+    }
+    let now = Dictionary(uniqueKeysWithValues: game.changes.map { ($0, game.level($0)) })
+    if let worn, !isStill {
+      // One that raises others, as TWIN does, is the only one that comes.
+      let new = now.keys.filter { worn[$0] == nil }
+      for change in new.isEmpty ? now.keys.filter({ now[$0]! > worn[$0]! }) : new { arrivals[change] = clock }
+    }
+    // The wheels and the car itself stay, whatever is done to them.
+    if let worn, let before = lastOnBench, !isStill {
+      for change in worn.keys where now[change] == nil && ![.steering, .springs, .paper, .tripod].contains(change) {
+        departures.append((change, before, clock))
+      }
+    }
+    departures.removeAll { clock - $0.start >= Self.departure }
+    (worn, lastOnBench) = (now, game)
+    arrivals = arrivals.filter { now[$0.key] != nil && clock - $0.value < Self.arrival }
+    return arrivals.mapValues { Float(pow(1 - (clock - $0) / Self.arrival, 3)) }
+  }
+
+  /// The real sun, or where it is at the time that a way led into.
+  private mutating func moved(_ real: Sun, in track: Track, step: Double) -> Sun {
+    var goal = (altitude: real.altitude, azimuth: real.azimuth)
+    if track.hasOwnDaytime {
+      goal =
+        switch track.daytime {
+        case .night: (-16, 330)
+        case .morning: (12, 100)
+        case .midday: (42, 180)
+        case .evening: (7, 258)
+        }
+    }
+    let share = sun == nil ? 1 : min(1, step * 1.2)
+    let from = sun ?? goal
+    let now = (
+      altitude: from.altitude + (goal.altitude - from.altitude) * share,
+      azimuth: from.azimuth + (goal.azimuth - from.azimuth) * share)
+    sun = now
+    var shown = real
+    (shown.altitude, shown.azimuth) = now
+    return shown
+  }
+
+  /// It lies a little below the road that can be seen, and is gone where the road goes down into it: there it is
+  /// all around, and is haze.
+  private mutating func sea(_ game: Game, step: Double) -> SIMD2<Float> {
+    let (track, z) = (game.track, game.car.z)
+    let ahead = track.platforms.filter { platform in
+      platform.end > z - 10 && platform.start < z + 130 && !track.fog.contains { $0.overlaps(platform.start...platform.end) }
+    }
+    let isDown = track.fog.contains { $0.lowerBound < z + 50 && $0.upperBound > z }
+    let isThere = track.phenomenon == .fogsea && !isDown
+    let top = ahead.map { Float($0.top) + path.height(at: $0.centre.z) }.min().map { $0 - 3 }
+    let from = fog ?? [top ?? 0, isThere ? 1 : 0]
+    let share = Float(min(1, step * 1.5))
+    let now: SIMD2<Float> = [
+      from.x + ((top ?? from.x) - from.x) * share, from.y + ((isThere ? 1 : 0) - from.y) * min(1, share * 2),
+    ]
+    fog = now
+    return now.y < 0.01 ? [now.x, 0] : now
+  }
+
+  /// The track starts to the south, so the sun rises on the left and is ahead at midday.
+  private static func onSlope(_ sun: Sun) -> SIMD3<Float> {
+    let altitude = Float(sun.altitude) * .pi / 180
+    let azimuth = Float(sun.azimuth) * .pi / 180
+    let level = SIMD3<Float>(
+      -sin(azimuth) * cos(altitude), sin(altitude), -cos(azimuth) * cos(altitude))
+    return [
+      level.x, level.y * cos(slope) + level.z * sin(slope),
+      level.z * cos(slope) - level.y * sin(slope),
+    ]
+  }
+}

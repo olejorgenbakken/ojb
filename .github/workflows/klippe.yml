@@ -1,0 +1,92 @@
+# Tests the rules of Klippe on Linux for a pull request, and compiles the game on a Mac. There are few Macs, so
+# that only runs on the game's own branch, for a push whose newest commit has the line `Mac-build: yes`.
+name: Klippe
+
+on:
+  push:
+    branches: [claude/kart-sketch]
+  pull_request:
+    paths: [products/klippe/**, .github/workflows/klippe.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  rules:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Optimised, since they drive many tracks.
+      - run: swift test -c release -Xswiftc -enable-testing --package-path products/klippe
+  build:
+    if: "contains(github.event.head_commit.message, 'Mac-build: yes')"
+    # Here and not above, so that a push without a build does not stop one that runs.
+    concurrency:
+      group: klippe
+      cancel-in-progress: true
+    runs-on: xcode-27
+    timeout-minutes: 25
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: swift build --package-path products/klippe
+      - run: swift test -c release -Xswiftc -enable-testing --package-path products/klippe
+      # What is uploaded, without a signature. It also looks for the icon and the privacy manifest.
+      - name: Build the app for iPhone
+        run: products/stabel/release.sh archive klippe
+      # The app compiles its shaders when it starts, so a mistake in them is not seen by the build.
+      - name: Compile the shaders
+        run: |
+          sed -n '/^private let shader = """/,/^  """/p' products/klippe/Sources/Klippe/Renderer.swift |
+            sed '1d;$d' > "$RUNNER_TEMP/shader.metal"
+          cat > "$RUNNER_TEMP/check.swift" <<'SWIFT'
+          import Metal
+          let source = try String(contentsOfFile: CommandLine.arguments[1], encoding: .utf8)
+          let library = try MTLCreateSystemDefaultDevice()!.makeLibrary(source: source, options: nil)
+          print("Shaders:", library.functionNames.sorted())
+          SWIFT
+          swift "$RUNNER_TEMP/check.swift" "$RUNNER_TEMP/shader.metal"
+      - name: Find the symbols
+        run: |
+          cat > "$RUNNER_TEMP/symbols.swift" <<'SWIFT'
+          import AppKit
+          let missing = CommandLine.arguments.dropFirst().filter {
+            NSImage(systemSymbolName: $0, accessibilityDescription: nil) == nil
+          }
+          print("Symbols missing:", missing)
+          exit(missing.isEmpty ? 0 : 1)
+          SWIFT
+          swift "$RUNNER_TEMP/symbols.swift" hexagon.fill flag.checkered infinity arrow.clockwise link bolt.fill \
+            arrowshape.up.fill arrowshape.down.fill arrow.down.forward
+      # Says so, and makes nothing, when the machine has no Metal 4.
+      - name: Draw some pictures
+        run: |
+          mkdir -p "$RUNNER_TEMP/pictures"
+          while read -r name options; do
+            # One word for each option.
+            # shellcheck disable=SC2086
+            swift run --package-path products/klippe KlippeMac \
+              --picture "$RUNNER_TEMP/pictures/$name.png" $options < /dev/null
+          done <<'PICTURES'
+          start z=0 altitude=30
+          day z=220 altitude=50
+          low z=600 seed=1 altitude=10 biome=peaks weather=rain,windy
+          sunset biome=desert z=450 seed=5 altitude=1
+          night z=300 seed=7 altitude=-20
+          fog z=130 seed=3 altitude=10 azimuth=100 biome=peaks weather=
+          car workshop=1 z=0 weather=
+          PICTURES
+          swift run --package-path products/klippe KlippeMac --menu "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: klippe-pictures
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: ignore
+          retention-days: 1
