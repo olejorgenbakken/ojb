@@ -122,7 +122,8 @@ deep water with a line of pale stone.
 
 - Cards of pale stone on the page of the hour. **(proposed)** Corners of 12
   points. No shadows, and no lines around cards.
-- Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read.
+- Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read. While driving it is in
+  pale stone on a plate of deep water, as `+6` and `×` on the nut.
 - An empty place in the shop has a dashed line, and nothing moves up.
 - There are at most three things for sale, and one window at the top while driving.
 

@@ -7,15 +7,26 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
-- The car goes where the thumb goes and stays there, also in the air. Flick up to jump, without lifting the thumb
+- The game is for two thumbs. The first one steers, and the car goes where it goes, also in the air. Tap with the other to jump. A flick up jumps too
+- Settings, before a track, in the pause and in the workshop: two thumbs or one, the volume, and dark edges on nuts and × for colour blindness
+- Turn the phone on its side to play in width, also in the middle of a track. The car waits until the thumbs are on the screen
+- A button for pause, under the windsock
+- The game is made for iPad too, also with a keyboard
 - A way with a sign for wind pays 3 nuts when it is driven to its end
 - Six places that look like themselves: canyon, desert, forest and peaks, and two new ones, sea and roofs
 - At sea, a fast car bounces once on the water before it falls
 - On the roofs, rain never makes the road slippery
 - The menus are light by day and dark by night, by the hour in the game
 
+### Better
+
+- The numbers over the road are on dark plates, so that they are read on all rock
+
 ### Try first
 
+- Drive with two thumbs, upright and on its side. Is it clear which one steers, and does the other jump each time?
+- Turn the phone in the middle of a jump. Does the car wait, and is it easy to go on?
+- Take a call or open another app in the middle of a track. Does the car wait there too?
 - Jump in strong wind. Can you hold the car over the road without lifting the thumb?
 - Steer and flick quickly after each other. Does it jump by mistake, or miss a jump?
 - Drag from side to side. Does the car go too far, or not far enough?
