@@ -128,7 +128,7 @@ struct Fact: View {
     case .near: ", near the limit"
     case .less: ", less"
     case .more: ", more"
-    case nil: ""
+    case .muscle, nil: ""
     }
   }
   var body: some View {

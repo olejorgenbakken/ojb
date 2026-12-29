@@ -19,6 +19,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Food is logged from Search, Food and Eat next, and the plus on Today is gone
 - With Food off, the weight is in The day on Today
 - Place is chosen beside Start on Today only
+- Muscles on the watch are ready, done, resting or hurt, with sets or hours in place of percent
 - Every plan trains the abs and the shoulders directly
 - Some short plans take longer, and the goal says how long
 - What comes first gets more sets in more plans, and the goal says when it gets none
