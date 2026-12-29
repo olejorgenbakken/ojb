@@ -158,10 +158,10 @@ final class Body {
     fade(0)
   }
 
-  /// Lets the bones move something that is shaped after the body.
-  func bind(_ shape: SCNGeometry, _ weights: SCNGeometrySource, _ indices: SCNGeometrySource)
-    -> SCNSkinner
-  {
+  /// Lets the bones move the skin.
+  private func bind(
+    _ shape: SCNGeometry, _ weights: SCNGeometrySource, _ indices: SCNGeometrySource
+  ) -> SCNSkinner {
     let skinner = SCNSkinner(
       baseGeometry: shape, bones: order.map { bones[$0]! },
       boneInverseBindTransforms: order.map {

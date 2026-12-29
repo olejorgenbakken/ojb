@@ -17,6 +17,14 @@ struct Stretch {
     let last = min(to, track.nextChoice?.end ?? track.length + 60)
     return stride(from: first, to: last, by: 4).map { path.place([0, 0, $0]) }
   }
+
+  /// Where its road is, every fourth metre, and how far it goes to each side. Right after a choice that is far from the middle.
+  var road: [(place: SIMD3<Float>, side: Double)] {
+    track.platforms.flatMap { platform in
+      stride(from: platform.start, to: platform.end + 4, by: 4).map { min($0, platform.end) }.filter { $0 >= from && $0 <= last }
+        .map { (path.place([platform.centre.x, 0, $0]), platform.size.x / 2) }
+    }
+  }
 }
 
 /// Where one way is built: what stands there already, and what can be put there.
@@ -30,6 +38,7 @@ struct Site {
   private let ground: Ground
   /// Where the other ways go.
   private let taken: [SIMD3<Float>]
+  private let roads: [(place: SIMD3<Float>, side: Double)]
 
   private(set) var solids: [Rock.Solid] = []
   private var looks: [(mesh: Int, casts: Bool, colour: SIMD3<Float>, turn: Double)] = []
@@ -40,6 +49,7 @@ struct Site {
     (track, path, from, last) = (stretch.track, stretch.path, stretch.from, stretch.last)
     (self.ground, self.palette) = (ground, palette)
     taken = others.flatMap(\.middle)
+    roads = others.flatMap(\.road)
     // As high as the ground that is drawn, for what stands on it.
     for z in stride(from: max(-96, (from / 16).rounded(.down) * 16), to: last, by: 16) {
       for x in stride(from: -80.0, to: 80, by: 16) {
@@ -80,9 +90,10 @@ struct Site {
 
   /// The same, and nor does this one.
   func isEmpty(_ x: Double, _ z: Double, _ room: Double) -> Bool {
-    !track.platforms.contains {
+    let place = path.place([x, 0, z])
+    return !track.platforms.contains {
       $0.start < z + room && $0.end > z - room && abs($0.centre.x - x) < $0.size.x / 2 + room
-    } && isFree(x, z, room + 5)
+    } && isFree(x, z, room + 5) && !roads.contains { (($0.place - place) * [1, 0, 1]).length < Float($0.side + room) }
   }
 
   /// Along the part that is built here, at the same places also when more is built later.

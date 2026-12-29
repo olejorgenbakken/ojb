@@ -34,8 +34,10 @@ nonisolated struct LogFiles: Sendable {
     if let pains: [Pain] = try decoded(hurt, from: pain) { log.merge(Log(pains: pains)) }
     log.findBeginnings()
     log.updatePlaces()
+    // Kept at once, since a later decision counts less than one from the other device.
+    let isDecided = log.findOrigin(at: now)
     log.forget(at: now)
-    if isOld { try? write(log) }
+    if isOld || isDecided { try? write(log) }
     return (log, problem)
   }
   /// Nothing when there is no such file. It throws when there is one that cannot be opened now.
@@ -74,6 +76,7 @@ nonisolated struct LogFiles: Sendable {
       }
     }
     if done.isEmpty { return problem }
+    merged.findOrigin(at: now)
     merged.forget(at: now)
     try save(merged)
     log = merged

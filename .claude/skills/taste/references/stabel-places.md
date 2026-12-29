@@ -42,6 +42,10 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **Machines have separate histories.** The previous machine gives a cautious starting estimate
   based on calculated strength, reduced by 10%, on a new one. Ask once whether older sets
   without a known machine belong to it; the link can be undone.
+- **Weights for machines are kept for each place by themselves**, and start a little lighter at a new one. Decided on
+  2026-12-29. With `adviser-training`: 90%, and half on a cable, with the reason in the session until the first set.
+  The strength over time is from the place with the most times in eight weeks, and says which. Provisional: a shared
+  picture says "at one place" and never which, and there is no page to change where older sets count.
 - **The same swap made by hand twice is asked about for good**, on the "Swap?" card on Today, and is under
   Changes with the reason and Undo. A no is remembered. Decided on 2026-12-29. What counts as twice is
   settled with `adviser-training` and is in the README.

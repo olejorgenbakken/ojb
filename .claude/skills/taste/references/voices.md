@@ -87,10 +87,16 @@ coral that can be read is too close to the red of `--danger`. The app reads it a
 
 **`klippe`** — the game Klippe: deep water `#2C2440`, pale stone `#F3E7D6`, evening `#F0C3AE` and lichen
 `#C9D24A`, with Dela Gothic One as its display font, stated on 2026-12-29. Lichen is the car and the main button.
-`products/klippe/BRAND.md` has the rules and what is only proposed there: corners are 12 points. Its
-menus are light by day and dark by night, by the hour in the game and not by the mode of the system, stated on
-2026-12-29. The colours are in `Sources/World/Brand.swift` and are tested there, since only
-the game uses them. It moves and has pictures in 3D, as games do.
+`products/klippe/BRAND.md` has the rules. It moves and has pictures in 3D, as games do. Two exceptions, for this voice only:
+
+- **Its menus follow the hour in the game**, light by day and dark by night, and not the mode of the system.
+  Stated on 2026-12-29.
+- **Its colours are in `Sources/World/Brand.swift`**, and not in `@ojb/tokens`, while only the game uses them. When
+  something else needs them, such as a website, they move to `@ojb/tokens` first, so that no value is written twice.
+
+The floors hold in both the light and the dark menus: AAA for text, and 3:1 for the ring and the edge that show what is
+selected. `WorldTests` measures the pairs. Corners are 12 points and not the system's own, because cards, pictures of tracks and
+buttons are drawn by the game and should look cut from the same slab. Provisional.
 
 _The radius-from-space-scale reading and the two durations are derived from his
 answers rather than stated as numbers: he chose "one step", "two steps", "short

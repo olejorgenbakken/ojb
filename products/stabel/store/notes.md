@@ -9,6 +9,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - New place shows what every session becomes there, and one tap changes them all, with Undo
 - The page of a place shows its swaps, weights and machines, and a machine can be removed
+- Each place remembers its own weights for machines and cables, and they start lighter at a new place
 
 ## 202612291833
 
