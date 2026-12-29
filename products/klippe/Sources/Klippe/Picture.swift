@@ -6,7 +6,7 @@ import Sky
 import UniformTypeIdentifiers
 import World
 
-/// Draws one frame without a window: `Sketch --picture out.png z=220`. `Scenario` says what can be asked
+/// Draws one frame without a window: `KlippeMac --picture out.png z=220`. `Scenario` says what can be asked
 /// for, and `Preview` draws the same one for comparison. Sizes are in points of two pixels.
 @MainActor
 func savePicture(_ arguments: ArraySlice<String>) throws {
@@ -14,7 +14,7 @@ func savePicture(_ arguments: ArraySlice<String>) throws {
   let renderer: Renderer
   do {
     renderer = try Renderer(device: MTLCreateSystemDefaultDevice())
-  } catch SketchError.noMetal4 {
+  } catch DrawingError.noMetal4 {
     print("No picture: this machine has no Metal 4")
     return
   }
@@ -28,7 +28,7 @@ func savePicture(_ arguments: ArraySlice<String>) throws {
   }
   let file = URL(fileURLWithPath: arguments.first ?? "out.png")
   guard let image, let output = CGImageDestinationCreateWithURL(file as CFURL, UTType.png.identifier as CFString, 1, nil)
-  else { throw SketchError.outOfMemory }
+  else { throw DrawingError.outOfMemory }
   CGImageDestinationAddImage(output, image, nil)
   guard CGImageDestinationFinalize(output) else { throw CocoaError(.fileWriteUnknown) }
   print("\(file.path): \(scenario.summary), \(took / times) for each frame")
@@ -60,7 +60,7 @@ extension Renderer {
       pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
     descriptor.usage = .renderTarget
     descriptor.storageMode = .shared
-    guard let target = device.makeTexture(descriptor: descriptor) else { throw SketchError.outOfMemory }
+    guard let target = device.makeTexture(descriptor: descriptor) else { throw DrawingError.outOfMemory }
     for _ in 0..<times { draw(frame, into: target) }
     var pixels = [UInt8](repeating: 0, count: width * height * 4)
     target.getBytes(&pixels, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
@@ -71,7 +71,7 @@ extension Renderer {
       let image = CGImage(
         width: width, height: height, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4, space: space,
         bitmapInfo: order, provider: data, decode: nil, shouldInterpolate: true, intent: .defaultIntent)
-    else { throw SketchError.outOfMemory }
+    else { throw DrawingError.outOfMemory }
     return image
   }
 }

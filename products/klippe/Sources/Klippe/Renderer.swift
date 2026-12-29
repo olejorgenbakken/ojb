@@ -284,7 +284,7 @@ private struct Scene {
   }
 }
 
-enum SketchError: Error {
+enum DrawingError: Error {
   case noMetal4
   case outOfMemory
 }
@@ -342,7 +342,7 @@ final class Renderer {
   init(device: (any MTLDevice)?) throws {
     guard let device, device.supportsFamily(.metal4), let queue = device.makeMTL4CommandQueue(),
       let commands = device.makeCommandBuffer(), let done = device.makeSharedEvent()
-    else { throw SketchError.noMetal4 }
+    else { throw DrawingError.noMetal4 }
 
     let library = try device.makeLibrary(source: shader, options: nil)
     let compiler = try device.makeCompiler(descriptor: MTL4CompilerDescriptor())
@@ -387,7 +387,7 @@ final class Renderer {
     guard let depth = device.makeDepthStencilState(descriptor: nearest),
       let shadowMap = device.makeTexture(descriptor: map),
       frames.count == Self.framesAtOnce, allocators.count == Self.framesAtOnce
-    else { throw SketchError.outOfMemory }
+    else { throw DrawingError.outOfMemory }
 
     self.device = device
     self.queue = queue
@@ -420,7 +420,7 @@ final class Renderer {
         bytes: all.vertices, length: all.vertices.count * MemoryLayout<Vertex>.stride),
       let indices = device.makeBuffer(
         bytes: all.indices, length: all.indices.count * MemoryLayout<UInt32>.stride)
-    else { throw SketchError.outOfMemory }
+    else { throw DrawingError.outOfMemory }
     replace([self.vertices, self.indices], with: [vertices, indices])
     self.vertices = vertices
     self.indices = indices

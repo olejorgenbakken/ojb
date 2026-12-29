@@ -7,16 +7,16 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0C0000000000000000000001 /* KartCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0C0000000000000000000011 /* KartCore */; };
+		0C0000000000000000000001 /* KlippeCore in Frameworks */ = {isa = PBXBuildFile; productRef = 0C0000000000000000000011 /* KlippeCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		0C0000000000000000000021 /* Kart.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Kart.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		0C0000000000000000000021 /* Klippe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Klippe.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		0C0000000000000000000031 /* App */ = {isa = PBXFileSystemSynchronizedRootGroup; path = App; sourceTree = "<group>"; };
-		0C0000000000000000000032 /* Sketch */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Sketch; path = ../Sources/Sketch; sourceTree = "<group>"; };
+		0C0000000000000000000032 /* Klippe */ = {isa = PBXFileSystemSynchronizedRootGroup; name = Klippe; path = ../Sources/Klippe; sourceTree = "<group>"; };
 		0C0000000000000000000033 /* licences */ = {isa = PBXFileSystemSynchronizedRootGroup; name = licences; path = ../licences; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
@@ -25,7 +25,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0C0000000000000000000001 /* KartCore in Frameworks */,
+				0C0000000000000000000001 /* KlippeCore in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -36,7 +36,7 @@
 			isa = PBXGroup;
 			children = (
 				0C0000000000000000000031 /* App */,
-				0C0000000000000000000032 /* Sketch */,
+				0C0000000000000000000032 /* Klippe */,
 				0C0000000000000000000033 /* licences */,
 				0C0000000000000000000052 /* Products */,
 			);
@@ -45,7 +45,7 @@
 		0C0000000000000000000052 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				0C0000000000000000000021 /* Kart.app */,
+				0C0000000000000000000021 /* Klippe.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -53,9 +53,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		0C0000000000000000000061 /* Kart */ = {
+		0C0000000000000000000061 /* Klippe */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 0C0000000000000000000092 /* Build configuration list for PBXNativeTarget "Kart" */;
+			buildConfigurationList = 0C0000000000000000000092 /* Build configuration list for PBXNativeTarget "Klippe" */;
 			buildPhases = (
 				0C0000000000000000000042 /* Sources */,
 				0C0000000000000000000041 /* Frameworks */,
@@ -67,15 +67,15 @@
 			);
 			fileSystemSynchronizedGroups = (
 				0C0000000000000000000031 /* App */,
-				0C0000000000000000000032 /* Sketch */,
+				0C0000000000000000000032 /* Klippe */,
 				0C0000000000000000000033 /* licences */,
 			);
-			name = Kart;
+			name = Klippe;
 			packageProductDependencies = (
-				0C0000000000000000000011 /* KartCore */,
+				0C0000000000000000000011 /* KlippeCore */,
 			);
-			productName = Kart;
-			productReference = 0C0000000000000000000021 /* Kart.app */;
+			productName = Klippe;
+			productReference = 0C0000000000000000000021 /* Klippe.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */
@@ -87,7 +87,7 @@
 				BuildIndependentTargetsInParallel = 1;
 				LastUpgradeCheck = 2730;
 			};
-			buildConfigurationList = 0C0000000000000000000091 /* Build configuration list for PBXProject "Kart" */;
+			buildConfigurationList = 0C0000000000000000000091 /* Build configuration list for PBXProject "Klippe" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -104,7 +104,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				0C0000000000000000000061 /* Kart */,
+				0C0000000000000000000061 /* Klippe */,
 			);
 		};
 /* End PBXProject section */
@@ -170,7 +170,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = ojb.kart;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.klippe;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -194,7 +194,7 @@
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = ojb.kart;
+				PRODUCT_BUNDLE_IDENTIFIER = ojb.klippe;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -207,7 +207,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		0C0000000000000000000091 /* Build configuration list for PBXProject "Kart" */ = {
+		0C0000000000000000000091 /* Build configuration list for PBXProject "Klippe" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				0C00000000000000000000A1 /* Debug */,
@@ -216,7 +216,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		0C0000000000000000000092 /* Build configuration list for PBXNativeTarget "Kart" */ = {
+		0C0000000000000000000092 /* Build configuration list for PBXNativeTarget "Klippe" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				0C00000000000000000000A3 /* Debug */,
@@ -235,9 +235,9 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		0C0000000000000000000011 /* KartCore */ = {
+		0C0000000000000000000011 /* KlippeCore */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = KartCore;
+			productName = KlippeCore;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

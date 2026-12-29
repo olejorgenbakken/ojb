@@ -44,7 +44,7 @@ private let straight = track([(-10, 11_000)])
   #expect(game.speed == 24)
 }
 
-@Test func fallingPutsTheKartBack() {
+@Test func fallingPutsTheCarBack() {
   var game = Game(track: track([(-10, 1500), (1500, 1540), (1600, 2000)]))
   while game.car.y == 0 { game.advance(by: tick, input: Input()) }
   while game.car.y < 0 { game.advance(by: tick, input: Input()) }

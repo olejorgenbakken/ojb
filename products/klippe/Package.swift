@@ -16,14 +16,15 @@ var targets: [Target] = [
 ]
 
 #if os(macOS)
-  targets.append(.executableTarget(name: "Sketch", dependencies: ["Tones", "World"]))
+  // Not only Klippe, which is what Xcode calls the app for iPhone.
+  targets.append(.executableTarget(name: "KlippeMac", dependencies: ["Tones", "World"], path: "Sources/Klippe"))
 #endif
 
 let package = Package(
-  name: "KartSketch",
+  name: "Klippe",
   platforms: [.macOS("26.0"), .iOS("26.0")],
-  // What the app for iPhone is built from, together with the files in `Sources/Sketch`.
-  products: [.library(name: "KartCore", targets: ["Driving", "Sky", "Shapes", "Tones", "World"])],
+  // What the app for iPhone is built from, together with the files in `Sources/Klippe`.
+  products: [.library(name: "KlippeCore", targets: ["Driving", "Sky", "Shapes", "Tones", "World"])],
   targets: targets,
   swiftLanguageModes: [.v6]
 )

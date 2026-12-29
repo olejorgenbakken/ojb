@@ -13,7 +13,7 @@ import { needed, stop } from "./apple.mjs";
 
 export const files = {
   backrow: "products/backrow/ios/store/notes.md",
-  kart: "products/kart-sketch/ios/store/notes.md",
+  klippe: "products/klippe/ios/store/notes.md",
   stabel: "products/stabel/store/notes.md",
 };
 const groups = ["New", "Better", "Fixed", "Try first"];
@@ -164,7 +164,7 @@ async function send(app, notes, number) {
 if (import.meta.main) {
   const [what, product, number = ""] = process.argv.slice(2);
   if (!Object.hasOwn(files, product) || !["check", "send"].includes(what)) {
-    stop("Use check or send, and then stabel, backrow or kart.");
+    stop("Use check or send, and then stabel, backrow or klippe.");
   }
   const markdown = readFileSync(
     join(import.meta.dirname, "..", files[product]),

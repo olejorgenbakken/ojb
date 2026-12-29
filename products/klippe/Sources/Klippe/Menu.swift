@@ -737,7 +737,7 @@ private struct SmallButton<Label: View>: View {
 }
 
 #if os(macOS)
-  /// Draws the screens after four tracks, to be looked at without playing: `Sketch --menu folder`. The workshop has
+  /// Draws the screens after four tracks, to be looked at without playing: `KlippeMac --menu folder`. The workshop has
   /// nothing behind it, since the car is drawn with Metal.
   @MainActor
   func saveMenuPictures(_ folder: String) throws {

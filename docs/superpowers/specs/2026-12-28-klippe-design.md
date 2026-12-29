@@ -1,4 +1,4 @@
-# Kart game design
+# Klippe design
 
 Status: approved by the repo owner on 2026-12-28. The name is Klippe, chosen on
 2026-12-29. What it looks like is in `.claude/areas/kart.md`.
@@ -223,7 +223,7 @@ The repo owner chose on 2026-12-29:
 - **The signs look like ordinary road signs**, with good shapes and colours, but not like those of a certain
   country.
 - **Weather changes how the car drives**, and changes can answer it.
-- **One vocabulary**, `products/kart-sketch/VOCABULARY.md` on the sketch branch, for conversation, code and
+- **One vocabulary**, `products/klippe/VOCABULARY.md` on the sketch branch, for conversation, code and
   screen.
 
 Proposed, not confirmed: one to five choices on a track, a sixth of the choices without
@@ -315,7 +315,7 @@ The repo owner chose:
 saucepan as a helmet, the avalanche has hands of snow, wind socks show the wind, and the music is an
 original tune at 86 beats a minute. A jump is a little forgiving: a touch just after the edge or just
 before landing counts. The guides are `STYLE.md` and `LOOK.md` in
-`products/kart-sketch` on the branch `claude/kart-sketch`.
+`products/klippe` on the branch `claude/kart-sketch`.
 
 ## Upgrades
 

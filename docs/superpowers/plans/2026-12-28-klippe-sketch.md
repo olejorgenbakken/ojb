@@ -1,4 +1,4 @@
-# Kart game sketch Implementation Plan
+# Klippe sketch Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Swift 6, Swift Testing, AppKit, MetalKit, Metal 4.
 
-**Spec:** `docs/superpowers/specs/2026-12-28-kart-game-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-28-klippe-design.md`
 
 ## Global Constraints
 
@@ -37,10 +37,10 @@ Then they asked for a new track each time and light from the real sun. T moves t
 
 **Files:**
 
-- Create: `products/kart-sketch/Package.swift`
-- Create: `products/kart-sketch/Sources/Driving/Game.swift`
-- Create: `products/kart-sketch/Sources/Driving/Track.swift`
-- Test: `products/kart-sketch/Tests/DrivingTests/GameTests.swift`
+- Create: `products/klippe/Package.swift`
+- Create: `products/klippe/Sources/Driving/Game.swift`
+- Create: `products/klippe/Sources/Driving/Track.swift`
+- Test: `products/klippe/Tests/DrivingTests/GameTests.swift`
 
 **Interfaces:**
 
@@ -72,14 +72,14 @@ is written by hand, starts easy, and can be finished without a hit.
   - `acceleratesToTopSpeed`: after 3 s with no input, `speed == 24`
   - `jumpsOncePerPress`: jump held for 3 s gives one time in the air
   - `clearsTheWidestGap`: at top speed, a jump at the edge crosses 12 m
-  - `fallingPutsTheKartBack`: without a jump, the kart is on the last floor and `parts == 4`
+  - `fallingPutsTheCarBack`: without a jump, the kart is on the last floor and `parts == 4`
   - `chaserTearsOffOnePart`: when caught, `parts == 3` and `kart.z - chaser == 30`
   - `caughtRightAfterAFallLosesOnePart`: one second after that, still `parts == 3`
   - `runIsOverWithoutParts`: a kart held back by blocks ends with `status == .over`
   - `finishes`: past `length`, `status == .finished`, and more calls change nothing
   - `slowFrameGivesTheSameResult`: one call of 0.5 s equals 60 calls of 1/120 s
   - `sameInputSameResult`: two games with the same inputs are equal
-- [ ] **Step 2: Run them.** `swift test --package-path products/kart-sketch`. Expected: does not compile, `Game` is not found.
+- [ ] **Step 2: Run them.** `swift test --package-path products/klippe`. Expected: does not compile, `Game` is not found.
 - [ ] **Step 3: Implement** the interfaces above. `Package.swift` adds `Sketch` only on macOS, so the tests also run on Linux.
 - [ ] **Step 4: Run them again.** Expected: all 10 pass.
 - [ ] **Step 5: Commit** the four files: `feat(kart-sketch): add driving rules`.
@@ -88,8 +88,8 @@ is written by hand, starts easy, and can be finished without a hit.
 
 **Files:**
 
-- Create: `products/kart-sketch/Sources/Sketch/main.swift`
-- Create: `products/kart-sketch/Sources/Sketch/Renderer.swift`
+- Create: `products/klippe/Sources/Klippe/main.swift`
+- Create: `products/klippe/Sources/Klippe/Renderer.swift`
 - Test: by hand, on the repo owner's Mac
 
 **Interfaces:**
@@ -101,7 +101,7 @@ is written by hand, starts easy, and can be finished without a hit.
 - [ ] **Step 2: Drawing.** One unit cube, drawn once per box with instancing through `MTL4CommandQueue`, with a depth buffer. The shader is a string compiled when the app starts, so `swift run` is enough. Light grey floors, darker blocks, near-black kart, and the chaser as a wall as wide as the track. Each face has its own shade of grey.
 - [ ] **Step 3: Camera.** 7 m behind and 5 m above the kart, looking 12 m ahead of it. It follows sideways and up with a short delay, so that a jump is seen.
 - [ ] **Step 4: Status.** The window title shows parts, metres to the chaser, and how to start again when the run ends.
-- [ ] **Step 5: Try it** on the Mac. `swift run --package-path products/kart-sketch`. Expected: the track can be driven to the end, and each line in Review Focus holds.
+- [ ] **Step 5: Try it** on the Mac. `swift run --package-path products/klippe`. Expected: the track can be driven to the end, and each line in Review Focus holds.
 - [ ] **Step 6: Commit** both files: `feat(kart-sketch): draw the track with Metal 4`.
 
 ### Task 3: The answer

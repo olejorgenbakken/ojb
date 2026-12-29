@@ -4,7 +4,7 @@
 # release.sh archive builds what is uploaded, without uploading it.
 # release.sh testflight and store sign and upload. Only .github/workflows/stabel.yml runs them,
 # since the key is in the secrets there. Safe to run again: the build number is the time.
-# A second word is the app: stabel, which is the default, backrow or kart.
+# A second word is the app: stabel, which is the default, backrow or klippe.
 set -euo pipefail
 cd "$(dirname "$0")"
 root=$(cd ../.. && pwd)
@@ -12,8 +12,8 @@ to=${1:-check}
 case ${2:-stabel} in
 stabel) product=Stabel ;;
 backrow) product=Backrow && cd ../backrow/ios ;;
-kart) product=Kart && cd ../kart-sketch/ios ;;
-*) echo "The app is stabel, backrow or kart." >&2 && exit 1 ;;
+klippe) product=Klippe && cd ../klippe/ios ;;
+*) echo "The app is stabel, backrow or klippe." >&2 && exit 1 ;;
 esac
 here=${PWD#"$root/"}
 bad=0

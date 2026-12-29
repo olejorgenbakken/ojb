@@ -127,7 +127,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let window = NSWindow(
       contentRect: frame, styleMask: [.titled, .closable, .resizable, .miniaturizable],
       backing: .buffered, defer: false)
-    window.title = "Car sketch"
+    window.title = "Klippe"
     window.contentView = view
     window.delegate = self
     window.center()

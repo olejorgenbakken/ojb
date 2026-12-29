@@ -6,7 +6,7 @@ GitHub builds, signs and uploads, as for Stabel. The membership and the key are 
 ## 1. Register the identifier
 
 At <https://github.com/olejorgenbakken/ojb/actions/workflows/stabel.yml>, choose Run workflow, `setup`
-and the app `kart`. It registers `ojb.kart`, and then stops and asks for the app record.
+and the app `klippe`. It registers `ojb.klippe`, and then stops and asks for the app record.
 
 ## 2. Make the app record
 
@@ -17,15 +17,15 @@ At <https://appstoreconnect.apple.com/apps>, choose +, then New App.
 | Platforms        | iOS            |
 | Name             | Klippe         |
 | Primary language | English (U.S.) |
-| Bundle ID        | `ojb.kart`     |
-| SKU              | `kart`         |
+| Bundle ID        | `ojb.klippe`   |
+| SKU              | `klippe`       |
 | User access      | Full access    |
 
 Run `setup` again. It says "Ready for the first upload" when nothing is missing.
 
 ## 3. Upload a build
 
-In the same place, choose `testflight` and the app `kart`. It only works from `main`. Apple needs some
+In the same place, choose `testflight` and the app `klippe`. It only works from `main`. Apple needs some
 minutes before the build can be installed.
 
 ## 4. Install it
@@ -50,7 +50,7 @@ The iPhone needs iOS 27 and Metal 4, which is iPhone 12 or later.
 ## Mac
 
 Not in TestFlight yet. It needs a sandbox, another signature and its own way through `release.sh`. On a Mac
-the game is started with `swift run Sketch` in `products/kart-sketch`.
+the game is started with `swift run KlippeMac` in `products/klippe`.
 
 ## Not tried yet
 
