@@ -16,6 +16,8 @@ struct NaturePlaces {
     /// How far along the track it is, and which beat of its own it moves to.
     var z: Double
     var beat: Float
+    /// What it takes from the place it is in.
+    var paint: Paint
   }
 
   /// A cable between two masts, from one end to the other.
@@ -35,11 +37,13 @@ struct NaturePlaces {
   private(set) var things: [Thing] = []
   private(set) var cables: [Cable] = []
   private let path: Path
+  private let length: Double
   private let view: OpenView
   private var dice: SeededRandom
 
   init(track: Track, path: Path) {
     self.path = path
+    length = track.length
     view = OpenView(track: track, path: path)
     // The same track always gets the same mountain.
     dice = SeededRandom(state: track.floors.reduce(track.length.bitPattern) { ($0 &* 31) ^ $1.centre.x.bitPattern })
@@ -136,10 +140,12 @@ struct NaturePlaces {
   private mutating func add(
     _ kind: Kind, _ foot: SIMD3<Float>, z: Double, turn: Float? = nil, scale: SIMD3<Float> = .one
   ) {
+    let palette = Palette(at: z, of: length)
+    let isTree = kind == .fir || kind == .stoop
     things.append(
       Thing(
         kind: kind, foot: foot, turn: turn ?? Float(number(0, 2 * .pi)), scale: scale, z: z,
-        beat: Float(number(0, 2 * .pi))))
+        beat: Float(number(0, 2 * .pi)), paint: isTree ? palette.tree : palette.rock))
   }
 
   /// Along the outside, so that it can be seen from afar which way the track goes.

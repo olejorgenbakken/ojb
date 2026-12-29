@@ -4,7 +4,9 @@ import Shapes
 
 /// What the player rides: a bathtub on skis, without what has been lost, and the old lady who built it.
 public struct Contraption: Part {
-  public let meshes: [Mesh]
+  public let meshes = Self.painted
+  /// The same for every track.
+  private static let painted = Piece.allCases.map(\.painted)
   private var motion = ContraptionMotion()
   private var drawn: [[Instance]] = []
   private var dark: Float = 0
@@ -23,7 +25,6 @@ public struct Contraption: Part {
   private static let loose: [Piece] = [.pipe, .bucket, .broom, .pot]
 
   public init(track: Track, path: Path) {
-    meshes = Piece.allCases.map(\.mesh)
   }
 
   public mutating func batches(at moment: Moment) -> [Batch] {
@@ -57,17 +58,16 @@ public struct Contraption: Part {
     return drawn.enumerated().map { Batch(mesh: $0.offset, instances: $0.element) }
   }
 
-  private mutating func add(_ piece: Piece, _ place: Transform, grey: Float? = nil) {
-    let grey = grey ?? piece.grey
-    // At night it shines by itself. Light things still shine more than dark ones, so it keeps its shape.
-    drawn[piece.rawValue].append(Instance(place, grey: grey, glow: dark * (0.2 + 0.45 * grey)))
+  private mutating func add(_ piece: Piece, _ place: Transform, value: Float = 0) {
+    // It keeps most of its own colours in any light, and all of them at night, so it is always found.
+    drawn[piece.rawValue].append(Instance(place, glow: 0.6 + 0.4 * dark, value: value))
   }
 
   // MARK: The tub
 
   private mutating func addTub(_ game: Game, on root: Transform) {
     for piece in [Piece.tub, .lining, .repairs, .timber] { add(piece, root) }
-    // One is a ski, and the other was one once: longer, and grey from the weather.
+    // One is a ski, and the other was one once: longer, and dark from the weather.
     // The mesh curls to the right, so the left one is turned over.
     let lift = Transform(at: [0, 0.05, 0], turn: motion.turn.value * 0.9, pitch: motion.skis.value)
     if !game.changes.contains(.noSki) {
@@ -75,7 +75,7 @@ public struct Contraption: Part {
     }
     add(
       .ski, root * Transform(at: [0.6, 0, 0], turn: 0.07) * lift * Transform(scale: [1.1, 1.08, 1.05]),
-      grey: 0.18)
+      value: -0.35)
     if !game.changes.contains(.noBallast) {
       for side in [Float(-1), 1] {
         add(

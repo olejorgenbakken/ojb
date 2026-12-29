@@ -5,7 +5,7 @@ import Shapes
 /// Snow that the sled throws up: behind the skis, in bends and when it lands. Also its tracks, and the
 /// shadow that shows where it will land.
 public struct Spray: Part {
-  public let meshes: [Mesh]
+  public private(set) var meshes: [Mesh]
   private static let lump = 0
   private static let disc = 1
   private static let strip = 2
@@ -35,7 +35,14 @@ public struct Spray: Part {
     let corners: [SIMD3<Float>] = [[-0.5, 0, -0.5], [-0.5, 0, 0.5], [0.5, 0, 0.5], [0.5, 0, -0.5]]
     strip.add(triangle: corners[0], corners[1], corners[2], normal: [0, 1, 0])
     strip.add(triangle: corners[0], corners[2], corners[3], normal: [0, 1, 0])
-    meshes = [.ball(sides: 8), .turned([[0.5, 0], [0, 0]], sides: 32), strip]
+    // Snow in shade with a third of indigo in it.
+    let shadow = Paint(0xF6F6F6, shade: 0xCBCACF)
+    meshes = [
+      Mesh.ball(sides: 8).painted(.snow, .snow, strokes: .zero),
+      Mesh.turned([[0.5, 0], [0, 0]], sides: 32).painted(shadow, .snow, strokes: .zero),
+      strip.painted(.snow, .snow, strokes: .zero),
+    ]
+    for (index, name) in ["lump", "shadow", "strip"].enumerated() { meshes[index].name = name }
   }
 
   public mutating func batches(at moment: Moment) -> [Batch] {
@@ -55,7 +62,7 @@ public struct Spray: Part {
           return Instance(
             moment.path.transform(
               at: lump.at, turn: Float(atan2(way.x, way.z)), pitch: Float(-atan2(way.y, flat)),
-              scale: SIMD3(1, 1, 1 + min(1, quick * 0.12)) * size), grey: 0.9, glow: glow, snow: 1)
+              scale: SIMD3(1, 1, 1 + min(1, quick * 0.12)) * size), glow: glow)
         }),
       Batch(mesh: Self.disc, instances: shadow(game, moment.path)),
       Batch(mesh: Self.strip, instances: tracks(game, moment.path)),
@@ -137,7 +144,7 @@ public struct Spray: Part {
           path.transform(
             at: middle, turn: Float(atan2(along.x, along.z)),
             scale: [0.22, 1, Float((along.x * along.x + along.z * along.z).squareRoot()) + 0.04]),
-          grey: 0.75, snow: 1, castsShadow: false)
+          value: -0.6, castsShadow: false)
       }
     }
   }
@@ -155,7 +162,7 @@ public struct Spray: Part {
     let size = 1 - 0.4 * high
     // Almost hidden by the sled on the floor, where the sun gives it a shadow too, and clear in the air.
     // The light rim shows it on the dark band at an edge.
-    return [(1.08 + 0.12 * high, 0.6, 0.03), (1, 0.4 - 0.1 * high, 0.045)].map { wide, grey, up in
+    return [(1.08 + 0.12 * high, 0.3 * high, 0.03), (1, -0.7 - 0.3 * high, 0.045)].map { wide, value, up in
       let reach = SIMD2(0.85, 1.3) * size * wide
       let left = max(sled.x - reach.x, below.centre.x - below.size.x / 2)
       let right = min(sled.x + reach.x, below.centre.x + below.size.x / 2)
@@ -165,7 +172,7 @@ public struct Spray: Part {
         path.transform(
           at: [(left + right) / 2, below.top + up, (back + front) / 2],
           scale: [Float(right - left), 1, Float(front - back)]),
-        grey: Float(grey), castsShadow: false)
+        value: Float(value), castsShadow: false)
     }
   }
 }

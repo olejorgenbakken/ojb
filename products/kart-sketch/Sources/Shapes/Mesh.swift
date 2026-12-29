@@ -1,13 +1,23 @@
 import Foundation
 
-/// 32 bytes, laid out as two `float3` in Metal.
+/// 64 bytes, laid out as `Vertex` in the shader of the app.
 public struct Vertex: Equatable, Sendable {
   public var position: SIMD3<Float>
   public var normal: SIMD3<Float>
+  public var paint = Paint.copy
+  /// Where it is in the painting of its material. That repeats for each whole number, and up is up.
+  public var uv: SIMD2<Float>
+  /// From -1, which is all the way to the shade of its paint, to 1, which is all light.
+  public var value: Float = 0
+  public var material = Material.plain
+  /// How much it shines by itself, from 0 to 255.
+  public var glow: UInt8 = 0
+  private var unused: UInt16 = 0
 
-  public init(_ position: SIMD3<Float>, _ normal: SIMD3<Float>) {
+  public init(_ position: SIMD3<Float>, _ normal: SIMD3<Float>, uv: SIMD2<Float> = .zero) {
     self.position = position
     self.normal = normal
+    self.uv = uv
   }
 }
 
@@ -15,6 +25,8 @@ public struct Vertex: Equatable, Sendable {
 public struct Mesh: Equatable, Sendable {
   public var vertices: [Vertex] = []
   public var indices: [UInt32] = []
+  /// What it is, to ask `Preview` for a picture of it. `World` puts the name of its part in front.
+  public var name = ""
 
   public init() {}
 
@@ -39,14 +51,17 @@ public struct Mesh: Equatable, Sendable {
     for vertex in other.vertices {
       let position = place * SIMD4(vertex.position, 1)
       let normal = nx * vertex.normal.x + ny * vertex.normal.y + nz * vertex.normal.z
-      vertices.append(Vertex(position.xyz, normal.normalized))
+      var moved = vertex
+      (moved.position, moved.normal) = (position.xyz, normal.normalized)
+      vertices.append(moved)
     }
     indices += other.indices.map { $0 + first }
   }
 
+  /// The painting lies on it as seen from above, one for each metre.
   public mutating func add(triangle a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, normal: SIMD3<Float>) {
     let first = UInt32(vertices.count)
-    vertices += [Vertex(a, normal), Vertex(b, normal), Vertex(c, normal)]
+    vertices += [a, b, c].map { Vertex($0, normal, uv: [$0.x, $0.z]) }
     indices += [first, first + 1, first + 2]
   }
 
@@ -84,7 +99,11 @@ public struct Mesh: Equatable, Sendable {
             corner[axis] = side * inner[axis]
             corner[(axis + 1) % 3] = cu * inner[(axis + 1) % 3]
             corner[(axis + 2) % 3] = cv * inner[(axis + 2) % 3]
-            mesh.vertices.append(Vertex(corner + normal * radius, normal))
+            // The whole painting on each side, and never stretched. On the sides, up is up.
+            let place = corner + normal * radius
+            let (across, high) = axis == 0 ? (2, 1) : axis == 1 ? (0, 2) : (0, 1)
+            let uv = SIMD2(place[across], place[high]) / max(size[across], size[high]) + 0.5
+            mesh.vertices.append(Vertex(place, normal, uv: uv))
           }
         }
         let width = UInt32(count + 1)
@@ -100,9 +119,11 @@ public struct Mesh: Equatable, Sendable {
   }
 
   /// A shape turned about the y axis. Each point is (how far out, how high), from the bottom and up. A
-  /// point given twice makes a sharp edge there.
+  /// point given twice makes a sharp edge there. The painting goes once around it
+  /// and once from its foot to its top.
   public static func turned(_ outline: [SIMD2<Float>], sides: Int = 12) -> Mesh {
     var mesh = Mesh()
+    let ups = shares(outline.map { [$0.x, $0.y, 0] })
     for side in 0...sides {
       let angle = Float(side) / Float(sides) * 2 * .pi
       for index in outline.indices {
@@ -114,7 +135,10 @@ public struct Mesh: Equatable, Sendable {
         let along = after - before
         let normal = SIMD3(along.y * cos(angle), -along.x, along.y * sin(angle)).normalized
         let point = outline[index]
-        mesh.vertices.append(Vertex([point.x * cos(angle), point.y, point.x * sin(angle)], normal))
+        mesh.vertices.append(
+          Vertex(
+            [point.x * cos(angle), point.y, point.x * sin(angle)], normal,
+            uv: [Float(side) / Float(sides), ups[index]]))
       }
     }
     let height = UInt32(outline.count)
@@ -134,6 +158,91 @@ public struct Mesh: Equatable, Sendable {
         let angle = (Float(step) / Float(max(3, sides / 2)) - 0.5) * .pi
         return [max(0, cos(angle)) / 2, sin(angle) / 2]
       }, sides: sides)
+  }
+}
+
+/// How far along a line each of its points is, from 0 to 1.
+public func shares(_ line: [SIMD3<Float>]) -> [Float] {
+  var along: [Float] = [0]
+  for (from, to) in zip(line, line.dropFirst()) { along.append(along[along.count - 1] + (to - from).length) }
+  return along.map { $0 / max(along[along.count - 1], 1e-9) }
+}
+
+// MARK: Painting it
+
+extension Mesh {
+  /// All of it in one paint and one material. `strokes` is how many times the painting repeats, across
+  /// and up. With `glow` it shines by itself, from 0 to 1.
+  ///
+  ///     var lamp = Mesh.ball().painted(.lamp, .lamp, glow: 1)
+  ///     lamp.add(.turned(post).painted(.indigo, .iron, strokes: [1, 0.5]))
+  ///     meshes = [lamp.baked()]
+  public func painted(
+    _ paint: Paint, _ material: Material = .plain, glow: Float = 0, strokes: SIMD2<Float> = .one
+  ) -> Mesh {
+    var mesh = self
+    for index in vertices.indices {
+      mesh.vertices[index].paint = paint
+      mesh.vertices[index].material = material
+      mesh.vertices[index].glow = UInt8(max(0, min(1, glow)) * 255)
+      mesh.vertices[index].uv *= strokes
+    }
+    return mesh
+  }
+
+  /// Lighter above 0 and towards the shade below it, by where each point is and which way it turns.
+  public func shaded(_ value: (Vertex) -> Float) -> Mesh {
+    var mesh = self
+    for index in vertices.indices { mesh.vertices[index].value += value(vertices[index]) }
+    return mesh
+  }
+
+  /// Paints light into it: lighter on top, darker below, and towards the shade where something is
+  /// closer than `reach`, such as in a corner or under a roof. Slow, so only for what is made once and has
+  /// some hundred triangles. The shade is only as fine as the points are close.
+  public func baked(reach: Float = 0.6, depth: Float = 0.8) -> Mesh {
+    let corners = indices.map { vertices[Int($0)].position }
+    typealias Face = (corner: SIMD3<Float>, one: SIMD3<Float>, two: SIMD3<Float>, size: Float)
+    let faces = stride(from: 0, to: corners.count, by: 3).map { index -> Face in
+      let (corner, one) = (corners[index], corners[index + 1] - corners[index])
+      let two = corners[index + 2] - corner
+      return (corner, one, two, max(one.length, two.length))
+    }
+    /// How near the first thing in that direction is: 1 when it touches, and 0 when nothing is in reach.
+    func closeness(_ from: SIMD3<Float>, _ way: SIMD3<Float>, _ faces: [Face]) -> Float {
+      var nearest = reach
+      for (corner, one, two, _) in faces {
+        let across = way.cross(two)
+        let size = one.dot(across)
+        guard abs(size) > 1e-9 else { continue }
+        let away = from - corner
+        let u = away.dot(across) / size
+        guard u >= 0, u <= 1 else { continue }
+        let up = away.cross(one)
+        let v = way.dot(up) / size
+        guard v >= 0, u + v <= 1 else { continue }
+        let distance = two.dot(up) / size
+        if distance > 0, distance < nearest { nearest = distance }
+      }
+      return 1 - nearest / reach
+    }
+    let ways = 12
+    return shaded { vertex in
+      let normal = vertex.normal
+      let side = normal.cross(abs(normal.y) < 0.9 ? [0, 1, 0] : [1, 0, 0]).normalized
+      let up = side.cross(normal)
+      let near = faces.filter { ($0.corner - vertex.position).length < reach + $0.size }
+      var shut: Float = 0
+      for index in 0..<ways {
+        // Spread evenly over the half of a ball by the golden angle, most of them straight out.
+        let out = ((Float(index) + 0.5) / Float(ways)).squareRoot()
+        let angle = Float(index) * 2.4
+        let aside = side * (cos(angle) * out) + up * (sin(angle) * out)
+        let way = aside + normal * (1 - out * out).squareRoot()
+        shut += closeness(vertex.position + normal * 0.01, way, near)
+      }
+      return 0.12 * normal.y - depth * min(1, 1.6 * shut / Float(ways))
+    }
   }
 }
 

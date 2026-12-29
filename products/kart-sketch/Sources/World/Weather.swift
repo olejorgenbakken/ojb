@@ -4,7 +4,7 @@ import Shapes
 
 /// Snow in the air, clouds, the night sky, birds, and how thick the haze is.
 public struct Weather: Part {
-  public let meshes: [Mesh]
+  public private(set) var meshes: [Mesh]
   private static let flake = 0
   private static let cloud = 1
   private static let moon = 2
@@ -34,7 +34,13 @@ public struct Weather: Part {
     wing.add(triangle: [0, 0, 0.3], [0.7, 0.12, 0.12], [0, 0, -0.35], normal: [0, 1, 0])
     wing.add(triangle: [0.7, 0.12, 0.12], [0.6, 0.1, -0.2], [0, 0, -0.35], normal: [0, 1, 0])
     wing.add(triangle: [0.7, 0.12, 0.12], [1.4, 0, -0.3], [0.6, 0.1, -0.2], normal: [0, 1, 0])
-    meshes = [.ball(sides: 4), cloud, .ball(sides: 20), wing]
+    // Clouds are lit as snow is, with a flat side below that is all in shade.
+    cloud = cloud.painted(.snow, .snow, strokes: .zero).shaded { $0.normal.y < -0.5 ? -1 : 0.4 * $0.position.y }
+    meshes = [
+      Mesh.ball(sides: 4).painted(.snow), cloud, Mesh.ball(sides: 20).painted(.cream, glow: 1),
+      wing.painted(.indigo),
+    ]
+    for (index, name) in ["flake", "cloud", "moon", "wing"].enumerated() { meshes[index].name = name }
   }
 
   public mutating func batches(at moment: Moment) -> [Batch] {
@@ -99,8 +105,7 @@ public struct Weather: Part {
       let size = 0.07 * min(1, (across - 0.33) * 4, edge * 6) * (0.7 + 0.6 * own.x)
       guard size > 0.01, across < 1.1 else { return nil }
       return Instance(
-        Transform(at: at, scale: [size, size, size]), grey: 0.9, glow: 0.4 - 0.15 * moment.dark, snow: 1,
-        castsShadow: false)
+        Transform(at: at, scale: [size, size, size]), glow: 0.4 - 0.15 * moment.dark, castsShadow: false)
     }
   }
 
@@ -124,8 +129,7 @@ public struct Weather: Part {
       let size = 45 + 45 * Float(Self.scatter(index, 9))
       let mirror: Float = index % 2 == 0 ? 1 : -1
       return Instance(
-        place * Transform(scale: [size * mirror, size * 0.6, size]), grey: 0.9,
-        glow: 0.35 * (1 - moment.dark), castsShadow: false)
+        place * Transform(scale: [size * mirror, size * 0.6, size]), castsShadow: false)
     }
   }
 
@@ -135,7 +139,7 @@ public struct Weather: Part {
     guard size > 0 else { return [] }
     let place = onSky(moment.camera, turn: moonTurn, height: 0.05, away: 300)
     return [
-      Instance(place * Transform(scale: [size, size, size]), grey: 0, glow: 0.95, castsShadow: false)
+      Instance(place * Transform(scale: [size, size, size]), castsShadow: false)
     ]
   }
 
@@ -150,7 +154,7 @@ public struct Weather: Part {
       guard isSeen(place, moment.camera) else { return nil }
       let size = (0.8 + 0.9 * Float(Self.scatter(index, 12))) * moment.dark * clear
       return Instance(
-        place * Transform(scale: [size, size, size]), grey: 0, glow: 0.8, castsShadow: false)
+        place * Transform(scale: [size, size, size]), glow: 0.9, castsShadow: false)
     }
   }
 
@@ -175,8 +179,7 @@ public struct Weather: Part {
         let size = 1.6 * (1 - moment.dark)
         return [Float(1), -1].map { wing in
           Instance(
-            body * Transform(roll: flap * wing, scale: [size * wing, size, size]), grey: 0.18,
-            castsShadow: false)
+            body * Transform(roll: flap * wing, scale: [size * wing, size, size]), castsShadow: false)
         }
       }
     }

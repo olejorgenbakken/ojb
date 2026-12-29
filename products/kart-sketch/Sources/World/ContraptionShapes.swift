@@ -1,28 +1,42 @@
 import Foundation
 import Shapes
 
-/// What the contraption and its rider are built of. Each has one grey, and moves as one thing.
+/// What the contraption and its rider are built of. Each has one paint, and moves as one thing.
 enum Piece: Int, CaseIterable {
   case tub, lining, repairs, timber, ski, sack, pipe, bucket, broom, chain
   case coat, head, hair, eyes, mouth, glasses, pot, sleeve, mitten, collar, scarf
   case feather, mast, roll, sheet, patches
 
-  /// How light it is, from 0 to 1, until it gets a colour from `STYLE.md`.
-  var grey: Float {
+  private var paint: (paint: Paint, material: Material, strokes: SIMD2<Float>) {
     switch self {
-    case .tub, .ski, .mouth, .glasses, .mast: 0.05
-    case .coat, .sleeve, .pipe: 0.18
-    case .timber, .sack, .broom: 0.3
-    // Between her hair and the dark rim ahead of her, or the two outlines run together.
-    case .pot: 0.3
-    case .repairs, .bucket, .chain, .head, .patches: 0.5
-    case .lining, .hair, .mitten, .collar, .scarf, .feather, .roll, .sheet: 0.75
-    case .eyes: 0.9
+    case .tub: (.enamel, .enamel, [3, 1])
+    case .lining: (.cream, .enamel, .one)
+    case .repairs, .chain, .glasses: (.brass, .metal, .one)
+    case .pipe, .bucket, .pot: (.copper, .metal, .one)
+    case .timber, .broom, .mast: (.skiWood, .wood, .one)
+    case .ski: (.skiWood, .wood, .one)
+    case .sack: (.copper, .cloth, .one)
+    case .coat, .sleeve: (.robe, .cloth, .one)
+    case .head: (.skin, .plain, .one)
+    case .hair: (.hair, .cloth, .one)
+    case .eyes: (.cream, .enamel, .one)
+    case .mouth: (.indigo, .plain, .one)
+    case .mitten: (.glove, .iron, .zero)
+    case .collar, .scarf, .roll, .sheet, .feather: (.cream, .cloth, .one)
+    case .patches: (.rollers, .cloth, .one)
     }
   }
 
+  /// The mesh in its colours, with light painted into it.
+  var painted: Mesh {
+    let (paint, material, strokes) = paint
+    var mesh = mesh.painted(paint, material, strokes: strokes).baked(reach: 0.25, depth: 0.7)
+    mesh.name = "\(self)"
+    return mesh
+  }
+
   /// In metres, from the point it moves about.
-  var mesh: Mesh {
+  private var mesh: Mesh {
     switch self {
     case .tub: Self.tub()
     case .lining: Self.lining()
@@ -389,15 +403,17 @@ extension Mesh {
   fileprivate static func grid(
     rows: Int, columns: Int, closed: Bool, _ place: (Int, Int) -> SIMD3<Float>
   ) -> Mesh {
-    let width = closed ? columns : columns + 1
+    // Where a closed one meets itself there are two columns, one for each side of the painting.
+    let width = columns + 1
     var places: [SIMD3<Float>] = []
-    for row in 0..<rows { for column in 0..<width { places.append(place(row, column)) } }
+    for row in 0..<rows {
+      for column in 0..<width { places.append(place(row, closed ? column % columns : column)) }
+    }
     var normals = [SIMD3<Float>](repeating: .zero, count: places.count)
     var mesh = Mesh()
     for row in 0..<(rows - 1) {
       for column in 0..<columns {
-        let next = (column + 1) % width
-        let (a, b) = (row * width + column, row * width + next)
+        let (a, b) = (row * width + column, row * width + column + 1)
         let (c, d) = (a + width, b + width)
         for (one, two, three) in [(a, b, c), (b, d, c)] {
           let normal = (places[two] - places[one]).cross(places[three] - places[one])
@@ -410,13 +426,23 @@ extension Mesh {
     // A row that is drawn together to a point is one place with many normals: they share theirs.
     for row in 0..<rows {
       let all = row * width..<(row + 1) * width
+      if closed {
+        let both = normals[all.lowerBound] + normals[all.upperBound - 1]
+        (normals[all.lowerBound], normals[all.upperBound - 1]) = (both, both)
+      }
       if all.allSatisfy({ (places[$0] - places[all.lowerBound]).length < 1e-5 }) {
         let sum = all.reduce(SIMD3<Float>.zero) { $0 + normals[$1] }
         for index in all { normals[index] = sum }
       }
     }
-    mesh.vertices = zip(places, normals).map { place, normal in
-      Vertex(place, normal.length > 1e-9 ? normal.normalized : [0, 1, 0])
+    // The painting goes once across and once up.
+    let down = shares((0..<rows).map { places[$0 * width] })
+    let isDown = places[0].y > places[places.count - 1].y
+    mesh.vertices = places.indices.map { index in
+      let (row, column) = (index / width, index % width)
+      return Vertex(
+        places[index], normals[index].length > 1e-9 ? normals[index].normalized : [0, 1, 0],
+        uv: [Float(column) / Float(columns), isDown ? 1 - down[row] : down[row]])
     }
     return mesh
   }

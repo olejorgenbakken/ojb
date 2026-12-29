@@ -5,7 +5,9 @@ import Shapes
 /// What stands on the mountain: trees, rocks, huts, a lift that has stopped, and the wind socks at the
 /// edge of each floor. Only the socks are part of the game. The rest gives each stretch a character.
 public struct Nature: Part {
-  public let meshes = Shape.allCases.map(\.mesh)
+  public let meshes = Self.painted
+  /// The same for every track.
+  private static let painted = Shape.allCases.map(\.painted)
 
   /// Beyond this a thing is drawn with fewer triangles, and beyond `sight` not at all.
   private static let near: Float = 50
@@ -34,10 +36,18 @@ public struct Nature: Part {
     return drawn.enumerated().map { Batch(mesh: $0.offset, instances: $0.element) }
   }
 
+  /// Somebody in there is still reading, also in the morning.
+  public func lamps(at moment: Moment) -> [Lamp] {
+    places.things.filter { $0.kind == .hut && moment.isNear($0.z, behind: 10) }.map { hut in
+      let window = Transform(at: hut.foot, turn: hut.turn, scale: hut.scale) * [0.6, 1.5, -1.9, 1]
+      return Lamp(at: window.xyz, size: 0.6, reach: 6, colour: 0xFFB34A, strength: 0.25 + 0.75 * moment.dark)
+    }
+  }
+
   private mutating func draw(
-    _ shape: Shape, _ place: Transform, grey: Float, glow: Float = 0, snow: Float = 0
+    _ shape: Shape, _ place: Transform, paint: Paint = .snow, glow: Float = 0
   ) {
-    drawn[shape.rawValue].append(Instance(place, grey: grey, glow: glow, snow: snow))
+    drawn[shape.rawValue].append(Instance(place, paint: paint, glow: glow))
   }
 
   /// A sock on a pole, beside the edge to jump from. It stands on the side the wind blows towards and
@@ -45,7 +55,7 @@ public struct Nature: Part {
   /// hides where to land. How much of it is lifted says how strong the wind is.
   private mutating func addSocks(_ moment: Moment) {
     let track = moment.game.track
-    let glow = 0.4 * moment.dark
+    let glow = 0.8 * moment.dark
     // The last floor has no jump.
     for (index, floor) in track.floors.dropLast().enumerated() where moment.isNear(floor.end, behind: 10) {
       let wind = track.winds.indices.contains(index) ? track.winds[index] : 0
@@ -58,10 +68,10 @@ public struct Nature: Part {
         floor.size.x / 2 + 0.45, 2.9 - Double(side) * floor.centre.x * 0.3)
       let x = floor.centre.x + Double(side) * out
       let pole = moment.path.transform(at: [x, floor.top, floor.end - 0.6], roll: -side * 0.05)
-      draw(.pole, pole, grey: 0.18, glow: glow)
+      draw(.pole, pole, glow: glow)
       // In under the floor, however far out the pole stands.
       let reach = Float(out - floor.size.x / 2) + 0.7
-      draw(.bracket, pole * Transform(scale: [-side * reach, 1, 1]), grey: 0.3)
+      draw(.bracket, pole * Transform(scale: [-side * reach, 1, 1]))
       var place = SIMD3<Float>(side * 0.1, 3.05, 0)
       var width: Float = 0.52
       for ring in 0..<5 {
@@ -73,11 +83,11 @@ public struct Nature: Part {
         let long: Float = 1.05
         draw(
           .sock, pole * Transform(at: place, roll: roll, scale: [long, width, width]),
-          grey: ring % 2 == 0 ? 0.18 : 0.9, glow: ring % 2 == 0 ? glow * 0.4 : glow * 1.4)
+          paint: ring % 2 == 0 ? .cream : .indigo, glow: glow)
         place += SIMD3(side * cos(angle), -sin(angle), 0) * 0.5 * long
         width *= 0.86
       }
-      draw(.toe, pole * Transform(at: place, scale: .one * width * 2.1), grey: 0.18, glow: glow * 0.4)
+      draw(.toe, pole * Transform(at: place, scale: .one * width * 2.1), glow: glow)
     }
   }
 
@@ -111,7 +121,7 @@ public struct Nature: Part {
       place = Transform(at: thing.foot, turn: moment.path.heading(at: thing.z), roll: -lean)
         * Transform(turn: thing.turn, roll: 0.05, scale: thing.scale * grown)
       draw(
-        isFir ? (isNear ? .fir : .firFar) : (isNear ? .stoop : .stoopFar), place, grey: 0.3)
+        isFir ? (isNear ? .fir : .firFar) : (isNear ? .stoop : .stoopFar), place, paint: thing.paint)
       let fallen = isNear ? fall(of: thing, index, moment) : 0
       guard fallen < 1 else { return }
       // It slides straight down past the needles, and is gone before it reaches the ground.
@@ -120,36 +130,35 @@ public struct Nature: Part {
       let left = 1 - fallen * 0.6
       (snow.x, snow.y, snow.z) = (snow.x * (1 + fallen * 0.3), snow.y * left, snow.z * (1 + fallen * 0.3))
       draw(
-        isFir ? (isNear ? .firSnow : .firSnowFar) : (isNear ? .stoopSnow : .stoopSnowFar), snow,
-        grey: 0.75, snow: 1)
+        isFir ? (isNear ? .firSnow : .firSnowFar) : (isNear ? .stoopSnow : .stoopSnowFar), snow)
     case .rock:
-      draw(isNear ? .rock : .rockFar, place, grey: 0.5)
-      draw(isNear ? .rockSnow : .rockSnowFar, place, grey: 0.75, snow: 1)
+      draw(isNear ? .rock : .rockFar, place, paint: thing.paint)
+      draw(isNear ? .rockSnow : .rockSnowFar, place)
     case .cairn:
-      draw(.cairn, place, grey: 0.5)
-      draw(.cairnSnow, place, grey: 0.75, snow: 1)
+      draw(.cairn, place, paint: thing.paint)
+      draw(.cairnSnow, place)
     case .hut:
       place = place * Transform(roll: 0.05)
-      draw(.hut, place, grey: 0.3)
-      draw(.hutRoof, place, grey: 0.5)
-      draw(.hutSnow, place, grey: 0.75, snow: 1)
-      if isNear { draw(.hutDoor, place, grey: 0.18) }
-      draw(.hutWindow, place, grey: 0.5, glow: 0.7 * moment.dark)
+      draw(.hut, place, paint: thing.paint)
+      draw(.hutRoof, place)
+      draw(.hutSnow, place)
+      if isNear { draw(.hutDoor, place) }
+      draw(.hutWindow, place)
       if isNear { addSmoke(from: place * [1.2, 5.2, 0.4, 1], thing.beat, moment) }
     case .snowman:
       // It turns to watch the rider pass.
       let towards = moment.path.place(moment.game.sled) - thing.foot
       place = Transform(
         at: thing.foot, turn: atan2(-towards.x, -towards.z), roll: 0.07, scale: thing.scale * grown)
-      draw(.snowman, place, grey: 0.75, snow: 1)
-      draw(.snowmanFace, place, grey: 0.18)
+      draw(.snowman, place)
+      draw(.snowmanFace, place)
     case .fence:
-      draw(.fence, place, grey: 0.3)
+      draw(.fence, place)
     case .chevron:
-      draw(.chevron, place, grey: 0.18, glow: glow * 0.4)
-      draw(.chevronArrow, place, grey: 0.9, glow: glow * 1.4)
+      draw(.chevron, place, glow: glow)
+      draw(.chevronArrow, place, glow: glow)
     case .pylon:
-      draw(.pylon, place, grey: 0.3)
+      draw(.pylon, place)
     }
   }
 
@@ -176,8 +185,8 @@ public struct Nature: Part {
       // Largest in the middle of its life, and nothing at both ends. A light of its own keeps it from
       // looking like a rock against the sky.
       draw(
-        .puff, Transform(at: place, scale: .one * sin(age * .pi) * 1.05), grey: 0.75,
-        glow: 0.2 * (1 - moment.dark), snow: 1)
+        .puff, Transform(at: place, scale: .one * sin(age * .pi) * 1.05),
+        glow: 0.2 * (1 - moment.dark))
     }
   }
 
@@ -191,12 +200,12 @@ public struct Nature: Part {
         .cable,
         Transform(
           at: (from + to) / 2, turn: atan2(along.x, along.z),
-          pitch: -asin(along.y / along.length), scale: [1, 1, along.length]), grey: 0.18)
+          pitch: -asin(along.y / along.length), scale: [1, 1, along.length]))
     }
     let along = cable.to - cable.from
     let swing = sin(Float(moment.idle) * 1.3 + cable.from.x) * 0.05 + breeze * 0.03
     let cabin = Transform(at: middle, turn: atan2(along.x, along.z), roll: swing)
-    draw(.cabin, cabin, grey: 0.3)
-    draw(.cabinSnow, cabin, grey: 0.75, snow: 1)
+    draw(.cabin, cabin)
+    draw(.cabinSnow, cabin)
   }
 }

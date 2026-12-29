@@ -16,8 +16,8 @@ struct ShadowView {
   var matrix = Transform()
 
   init(_ frame: Frame) {
-    guard frame.hasSun else { return }
-    let sun = frame.sun
+    guard frame.hasShadows else { return }
+    let sun = frame.shine
     let right = SIMD3(0, 0, 1).cross(sun).normalized
     let up = sun.cross(right)
     // It only moves by whole points, or the edges of the shadows would crawl. They are counted from a
@@ -42,5 +42,5 @@ struct ShadowView {
 }
 
 extension Frame {
-  var hasSun: Bool { light.sun.x > 0 && sun.y > 0 }
+  var hasShadows: Bool { light.direct > 0 }
 }

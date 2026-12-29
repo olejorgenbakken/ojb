@@ -17,9 +17,12 @@ public struct Terrain: Part {
     var material: Material
   }
   private var pieces: [Piece] = []
+  /// The lit knobs where a floor begins.
+  private var knobs: [(place: SIMD3<Float>, z: Double)] = []
   private let peaks = Peaks()
   private let firstPeak: Int
   private let ahead: Float
+  private let length: Double
 
   public init(track: Track, path: Path) {
     var made: [(mesh: Mesh, start: Double, end: Double, material: Material)] = []
@@ -30,6 +33,7 @@ public struct Terrain: Part {
         (ledge.snow, floor.start, floor.end, .track), (ledge.signs, floor.start, floor.end, .sign),
         (ledge.polished, floor.start, floor.end, .polished), (ledge.rock, floor.start, floor.end, .rock),
       ]
+      knobs += ledge.knobs.map { ($0, floor.start) }
     }
     for piece in Ground(track: track, path: path).pieces() {
       let end = piece.start + Ground.pieceLength
@@ -37,11 +41,14 @@ public struct Terrain: Part {
     }
     for piece in made where piece.mesh.triangles > 0 {
       pieces.append(Piece(mesh: meshes.count, start: piece.start, end: piece.end, material: piece.material))
-      meshes.append(piece.mesh)
+      var mesh = piece.mesh
+      mesh.name = "\(piece.material)"
+      meshes.append(mesh)
     }
     firstPeak = meshes.count
     meshes += peaks.meshes
     ahead = path.heading(at: track.length)
+    length = track.length
   }
 
   public mutating func batches(at moment: Moment) -> [Batch] {
@@ -53,20 +60,28 @@ public struct Terrain: Part {
       + (firstPeak..<meshes.count).map { mesh in
         Batch(
           mesh: mesh,
-          instances: peaks.instances(of: mesh - firstPeak, around: moment.camera, ahead: ahead))
+          instances: peaks.instances(
+            of: mesh - firstPeak, around: moment.camera, ahead: ahead,
+            paint: Palette(at: sled, of: length).far, dark: moment.dark))
       }
   }
 
-  /// In the dark, the signs shine the most and the way ahead a little, and the mountain not at all.
-  /// The signs go from the darkest to the lightest at once, since halfway they are as grey as the snow.
-  private static func instance(of material: Material, dark: Float) -> Instance {
-    switch material {
-    case .track: Instance(Transform(), grey: 0.9, glow: 0.05 * dark, snow: 1)
-    case .sign: Instance(Transform(), grey: 0.18, glow: 0.38 * smooth((dark - 0.55) * 10))
-    case .polished: Instance(Transform(), grey: 0.75, glow: 0.05 * dark, snow: 0.5)
-    case .rock: Instance(Transform(), grey: 0.5)
-    case .ground: Instance(Transform(), grey: 0.3)
-    case .snow: Instance(Transform(), grey: 0.75, snow: 1)
+  /// A small light on the snow at every landing. In daylight there is only a little of its glow.
+  public func lamps(at moment: Moment) -> [Lamp] {
+    knobs.filter { moment.isNear($0.z, behind: 6, ahead: 180) }.map {
+      Lamp(at: $0.place, size: Ledge.knob, reach: 3.5, strength: 0.3 + 0.7 * moment.dark)
     }
+  }
+
+  /// In the dark the edges shine the most. They go from the darkest to the lightest at once, since halfway
+  /// they are as dark as the snow.
+  private static func instance(of material: Material, dark: Float) -> Instance {
+    // With a low sun the hills would put all of the track in shade, and the edges have to be found.
+    guard material == .sign else {
+      return Instance(Transform(), castsShadow: material == .rock)
+    }
+    let isNight = dark > 0.55
+    return Instance(
+      Transform(), paint: isNight ? .nightHem : .indigo, glow: isNight ? smooth((dark - 0.55) * 5) : 0)
   }
 }

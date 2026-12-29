@@ -99,12 +99,22 @@ struct Ground: Sendable {
     }
     let cover = zip(rocks.joined(), snows.joined()).map { $1.y - $0.y }
     let (rock, snow) = (Surface(rocks), Surface(snows))
+    let palettes = rocks.indices.map {
+      Palette(at: Self.start + Double($0) * Self.rowLength, of: Double(length))
+    }
     let rows = Int((Self.pieceLength / Self.rowLength).rounded())
     return stride(from: 0, to: rocks.count - 1, by: rows).map { first in
       let range = first..<min(first + rows, rocks.count - 1)
       return (
         Self.start + Double(first) * Self.rowLength,
-        rock.mesh(rows: range) { cover[$0] > 0 }, snow.mesh(rows: range) { cover[$0] < 0 }
+        rock.mesh(rows: range, isHidden: { cover[$0] > 0 }) { row, _, vertex in
+          (vertex.paint, vertex.material) = (palettes[row].rock, .blanket)
+          vertex.uv = [(vertex.position.x + vertex.position.z) / 13, vertex.position.y / 5]
+        },
+        snow.mesh(rows: range, isHidden: { cover[$0] < 0 }) { row, _, vertex in
+          (vertex.paint, vertex.material) = (.snow, .snow)
+          vertex.uv = [vertex.position.x, vertex.position.z] / 14
+        }
       )
     }
   }

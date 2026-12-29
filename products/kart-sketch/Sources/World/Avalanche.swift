@@ -9,7 +9,7 @@ import Shapes
 /// sides from 20 metres, small lumps bounce past from 12, and from 9 two hands of snow run after the sled
 /// and slap down beside it.
 public struct Avalanche: Part {
-  public let meshes: [Mesh]
+  public private(set) var meshes: [Mesh]
   private static let lump = 0
   private static let pebble = 1
   /// Something from a hut, something from the forest, and something from the sled.
@@ -39,7 +39,14 @@ public struct Avalanche: Part {
         hand.add(.ball(sides: 10), at: way * Transform(at: [0, y, z], scale: [size, size, size]))
       }
     }
-    meshes = [lump, .ball(sides: 8), door, tree, bucket, hand]
+    meshes = [
+      lump.painted(.snow, .snow), Mesh.ball(sides: 8).painted(.snow, .snow, strokes: .zero),
+      door.painted(.skiWood, .wood), tree.painted(Palette(at: track.length, of: track.length).tree, .leaves),
+      bucket.painted(.copper, .metal), hand.painted(.snow, .snow, strokes: .zero).baked(reach: 0.3, depth: 0.5),
+    ]
+    for (index, name) in ["lump", "pebble", "door", "tree", "bucket", "hand"].enumerated() {
+      meshes[index].name = name
+    }
   }
 
   /// A lump of powder one metre wide: round hills with narrow valleys between them, as on a cloud.
@@ -79,7 +86,7 @@ public struct Avalanche: Part {
     var all = meshes.map { _ in [Instance]() }
     func add(
       _ mesh: Int, _ at: SIMD3<Double>, size: Double, turn: Double = 0, pitch: Double = 0,
-      roll: Double = 0, grey: Float = 0.9, isMirrored: Bool = false
+      roll: Double = 0, value: Float = 0, isMirrored: Bool = false
     ) {
       // Further behind, not even its shadow is seen.
       guard size > 0.02, moment.isNear(at.z, behind: 25) else { return }
@@ -88,7 +95,7 @@ public struct Avalanche: Part {
           moment.path.transform(
             at: at, turn: Float(turn), pitch: Float(pitch.remainder(dividingBy: 2 * .pi)),
             roll: Float(roll), scale: SIMD3(isMirrored ? -1 : 1, 1, 1) * Float(size)),
-          grey: grey, glow: 0.1 * moment.dark, snow: Self.loot.contains(mesh) ? 0 : 1))
+          glow: 0.1 * moment.dark, value: value))
     }
 
     for index in 0..<36 {
@@ -106,7 +113,7 @@ public struct Avalanche: Part {
       at.y = min(at.y, Self.highest(at, radius, moment))
       add(
         Self.lump, at, size: radius * 2, turn: Double(index), pitch: turned,
-        grey: index % 3 == 0 ? 0.75 : 0.9)
+        value: index % 3 == 0 ? -0.3 : 0)
     }
 
     // The hands take turns, one stroke for each beat of the music. Each is lifted while it comes forward,
@@ -122,7 +129,9 @@ public struct Avalanche: Part {
       let z = shown + (gap - 1.6 + 2.4 * forward) * reach
       add(
         Self.hand, [x, Self.ground(game.track, at: z) + 0.9 * lift, z], size: size, turn: -0.2 * side,
-        pitch: 0.25 - 0.9 * lift, isMirrored: side > 0)
+        pitch: 0.25 - 0.9 * lift,
+        // Snow in shade, since a white hand is not seen on white snow.
+        value: -0.75, isMirrored: side > 0)
       for index in 1...4 {
         let share = Double(index) / 4
         let radius = size * (0.36 + 0.3 * share)
@@ -155,8 +164,7 @@ public struct Avalanche: Part {
       guard index % 5 == 0, item < 2 + 4 - game.parts else { continue }
       add(
         Self.loot.lowerBound + min(item, 2), at + [0, radius * 1.05, 0], size: min(1, radius),
-        turn: Double(index) + sin(turned) * 0.3, pitch: 0.5 * sin(turned), roll: 0.5 * cos(turned),
-        grey: 0.3)
+        turn: Double(index) + sin(turned) * 0.3, pitch: 0.5 * sin(turned), roll: 0.5 * cos(turned))
     }
 
     let bouncing = Self.nearness(gap, from: 12, to: 8)

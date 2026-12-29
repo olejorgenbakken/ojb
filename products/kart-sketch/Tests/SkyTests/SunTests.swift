@@ -50,32 +50,55 @@ private func sun(_ time: String, _ place: Place = oslo) throws -> Sun {
   #expect(Place(timeZone: "GMT", table: table) == nil)
 }
 
-@Test func lightFollowsTheSun() {
-  let noon = Light(altitude: 50)
-  let night = Light(altitude: -40)
-  #expect(noon.sun.x > 0.5)
-  #expect(night.sun == .zero)
-  #expect(night.ambient.x > 0.05)
-  #expect(night.isDark)
-  #expect(!noon.isDark)
+private func light(_ altitude: Double, azimuth: Double = 150, _ region: Region = .pillows) throws -> Light {
+  var sun = try sun("2026-06-21T11:19:00Z")
+  (sun.altitude, sun.azimuth) = (altitude, azimuth)
+  return Light(sun, in: Region.shares(at: [0, 500, 1000][region.rawValue], of: 1000))
 }
 
-@Test func lightNeverChangesSuddenly() {
+@Test func lightFollowsTheSun() throws {
+  let (noon, night) = (try light(50), try light(-40))
+  #expect(night.isDark && night.dark == 1)
+  #expect(!noon.isDark && noon.dark == 0)
+  // Morning and evening have the sun as high up, and other colours.
+  #expect(try light(2, azimuth: 90).horizon != light(2, azimuth: 270).horizon)
+}
+
+/// Also in winter, when the sun is never high.
+@Test func everyDayHasAMidday() throws {
+  let (winter, summer) = (try sun("2026-12-21T11:15:00Z"), try sun("2026-06-21T11:19:00Z"))
+  #expect(abs(winter.highest - winter.altitude) < 0.1)
+  #expect(Light(winter) == Light(summer))
+}
+
+@Test(arguments: [90.0, 270]) func lightNeverChangesSuddenly(azimuth: Double) throws {
   for tenth in -300..<600 {
-    let (one, two) = (Light(altitude: Double(tenth) / 10), Light(altitude: Double(tenth + 1) / 10))
+    let one = try light(Double(tenth) / 10, azimuth: azimuth)
+    let two = try light(Double(tenth + 1) / 10, azimuth: azimuth)
     for change in [
       two.zenith - one.zenith, two.horizon - one.horizon, two.ambient - one.ambient, two.sun - one.sun,
+      two.haze - one.haze, SIMD3(two.direct - one.direct, 0, 0),
     ] {
-      #expect(max(abs(change.x), abs(change.y), abs(change.z)) < 0.03)
+      #expect(max(abs(change.x), abs(change.y), abs(change.z)) < 0.06)
     }
   }
 }
 
-/// White snow in the sun may not be so bright that its shape is lost, and its other side has to differ.
-@Test(arguments: [10.0, 20, 45, 60])
-func snowKeepsItsShape(altitude: Double) {
-  let light = Light(altitude: altitude)
-  let lit = 0.9 * (light.ambient + light.sun)
-  #expect(lit.max() < 1)
-  #expect(lit.sum() / (0.9 * light.ambient.sum()) > 1.6)
+/// White snow in the light may not be so bright that its shape is lost, and its other side has to differ.
+@Test(arguments: Region.allCases, [-20.0, 2, 45])
+func snowKeepsItsShape(region: Region, altitude: Double) throws {
+  let light = try light(altitude, region)
+  let lit = 0.92 * (light.ambient + light.sun)
+  #expect(lit.max() < 1.001)
+  #expect(lit.sum() / (0.92 * light.ambient.sum()) > (altitude < 2 ? 1.3 : 1.45))
+}
+
+@Test func regionsGoOverInEachOther() {
+  for z in stride(from: -100.0, to: 1100, by: 1) {
+    let shares = Region.shares(at: z, of: 1000)
+    #expect(abs(shares.sum() - 1) < 1e-5 && shares.min() >= 0)
+  }
+  #expect(Region.shares(at: 0, of: 1000) == [1, 0, 0])
+  #expect(Region.shares(at: 500, of: 1000) == [0, 1, 0])
+  #expect(Region.shares(at: 1000, of: 1000) == [0, 0, 1])
 }

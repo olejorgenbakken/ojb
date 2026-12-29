@@ -29,14 +29,20 @@ struct Surface {
     self.isClosed = isClosed
   }
 
-  /// The part between two rows, without the squares that `isHidden` for all four corners.
-  func mesh(rows: Range<Int>, isHidden: (Int) -> Bool = { _ in false }) -> Mesh {
+  /// The part between two rows, without the squares that `isHidden` for all four corners. `paint` gives
+  /// each point its paint and its place in the painting, from its row and its column.
+  func mesh(
+    rows: Range<Int>, isHidden: (Int) -> Bool = { _ in false },
+    paint: (Int, Int, inout Vertex) -> Void
+  ) -> Mesh {
     var mesh = Mesh()
     var used: [Int: UInt32] = [:]
     func corner(_ index: Int) -> UInt32 {
       if let known = used[index] { return known }
       let new = UInt32(mesh.vertices.count)
-      mesh.vertices.append(Vertex(points[index], normals[index]))
+      var vertex = Vertex(points[index], normals[index])
+      paint(index / across, index % across, &vertex)
+      mesh.vertices.append(vertex)
       used[index] = new
       return new
     }

@@ -2,8 +2,8 @@ import Foundation
 import Shapes
 
 extension Nature {
-  /// Everything that is drawn, each a mesh of its own. A thing of more than one grey is more than one
-  /// shape in the same place. What ends in `Far` is the same thing with fewer triangles.
+  /// Everything that is drawn, each a mesh of its own. A thing where a part moves or is left out by itself is
+  /// more than one shape in the same place. What ends in `Far` is the same thing with fewer triangles.
   enum Shape: Int, CaseIterable {
     case fir, firSnow, firFar, firSnowFar
     case stoop, stoopSnow, stoopFar, stoopSnowFar
@@ -15,7 +15,36 @@ extension Nature {
     case pylon, cable, cabin, cabinSnow
     case puff, pole, bracket, sock, toe
 
-    var mesh: Mesh {
+    private var paint: (paint: Paint, material: Material, strokes: SIMD2<Float>) {
+      switch self {
+      case .fir, .firFar, .stoop, .stoopFar: (.copy, .leaves, [3, 1])
+      case .rock, .rockFar: (.copy, .blanket, [3, 12])
+      case .cairn: (.copy, .blanket, .one)
+      case .firSnow, .firSnowFar, .stoopSnow, .stoopSnowFar, .rockSnow, .rockSnowFar, .cairnSnow, .hutSnow,
+        .cabinSnow, .snowman, .puff:
+        (.snow, .snow, .zero)
+      case .hut: (.copy, .wood, .one)
+      case .hutRoof: (.iron, .wood, .one)
+      case .hutDoor, .fence, .bracket: (.skiWood, .wood, .one)
+      case .hutWindow: (.lamp, .lamp, .one)
+      case .snowmanFace, .pylon, .cable: (.iron, .iron, .one)
+      case .chevron, .pole: (.indigo, .iron, .one)
+      case .chevronArrow: (.lamp, .plain, .one)
+      case .cabin: (.iron, .enamel, .one)
+      case .sock, .toe: (.copy, .cloth, .one)
+      }
+    }
+
+    /// The mesh in its colours, with light painted into it.
+    var painted: Mesh {
+      let (paint, material, strokes) = paint
+      var mesh = mesh.painted(paint, material, glow: self == .hutWindow ? 0.9 : self == .chevronArrow ? 0.6 : 0, strokes: strokes)
+        .baked(reach: 0.6)
+      mesh.name = "\(self)"
+      return mesh
+    }
+
+    private var mesh: Mesh {
       switch self {
       case .fir: Self.tree(sides: 10, stoop: 0, isSnow: false)
       case .firSnow: Self.tree(sides: 10, stoop: 0, isSnow: true)
@@ -293,8 +322,8 @@ extension Mesh {
       let along = normal.cross(abs(normal.y) < 0.9 ? [0, 1, 0] : [1, 0, 0]).normalized * 0.05
       let across = normal.cross(along)
       let moved = move(point)
-      mesh.vertices[index] = Vertex(
-        moved, (move(point + along) - moved).cross(move(point + across) - moved).normalized)
+      mesh.vertices[index].position = moved
+      mesh.vertices[index].normal = (move(point + along) - moved).cross(move(point + across) - moved).normalized
     }
     return mesh
   }

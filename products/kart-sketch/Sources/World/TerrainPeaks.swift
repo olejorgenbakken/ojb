@@ -12,7 +12,7 @@ struct Peaks {
   }
 
   /// `ahead` is the way to the finish, where the highest one stands.
-  func instances(of mesh: Int, around camera: Camera, ahead: Float) -> [Instance] {
+  func instances(of mesh: Int, around camera: Camera, ahead: Float, paint: Paint, dark: Float) -> [Instance] {
     let count = 17
     let level = Transform(at: camera.eye, pitch: -World.slope)
     return (0..<count).compactMap { index -> Instance? in
@@ -31,7 +31,8 @@ struct Peaks {
             at: [sin(angle) * away, top - height, cos(angle) * away],
             // The highest one always shows its good side.
             turn: isHighest ? angle : chance * 6, scale: [width, height, width]),
-        grey: mesh % 2 == 0 ? 0.3 : 0.75, snow: mesh % 2 == 0 ? 0 : 1, castsShadow: false)
+        // By day the rock keeps some of its own colour, or haze would make it grey.
+        paint: paint, glow: mesh % 2 == 0 ? 0.35 * (1 - dark) : 0, castsShadow: false)
     }
   }
 
@@ -49,6 +50,10 @@ struct Peaks {
       rock.add(peak.rock, at: place)
       snow.add(peak.snow, at: place)
     }
+    // So far away, one soft gradient says more than strokes.
+    rock = rock.painted(.copy).shaded { 0.8 * $0.position.y - 0.1 }
+    snow = snow.painted(.snow, .snow, strokes: .zero)
+    (rock.name, snow.name) = ("peak", "peakSnow")
     return [rock, snow]
   }
 

@@ -36,6 +36,8 @@ struct Scenario {
     ]
     let changes = Set((options["changes"] ?? "").split(separator: ",").compactMap { named[String($0)] })
     var sun = Sun(at: .now, from: Place(latitude: 60, longitude: 10))
+    // Of a summer, so that a height gives the same light whatever day it is.
+    sun.highest = 53
     sun.altitude = number("altitude", 20)
     sun.azimuth = number("azimuth", 150)
 
