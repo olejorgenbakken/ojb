@@ -72,6 +72,8 @@ displayed in free and paid apps and must be cached".
 
 - The sentence "Backrow uses Trakt but is not endorsed or certified by Trakt" is under Settings, and in
   the description.
+- What Trakt is asked about is under Settings, with a switch for suggestions, and in the privacy page. The repo owner
+  chose those two places on 2026-12-29. No line in the grid says it, which a reviewer can ask about (rule 5.1.2).
 - Trakt's logo is not used.
 - "API access does not grant ownership of images", so posters are only shown in the app. They are never in
   App Store pictures or on a website.
@@ -85,7 +87,8 @@ displayed in free and paid apps and must be cached".
 > suggestions, and Library has what was marked.
 >
 > Trakt is a service for films and series, trakt.tv. Posters, search and suggestions come from its public interface.
-> There is no sign-in, and nothing is read from an account there.
+> There is no sign-in, and nothing is read from an account there. Settings says what it is asked about, and
+> has a switch for suggestions.
 >
 > There is no account with Backrow, so there is none to delete. Settings has Export and Delete
 > everything.
@@ -112,9 +115,7 @@ From April 2027, apps built with the iOS 27.1 SDK or later also need iPhone Duo 
 ## What is missing before the App Store
 
 - The privacy page is published, and Settings links to it (rule 5.1.1).
-- The first page with posters says that Trakt is asked, and what about, before anything is marked.
 - A support page and an e-mail address, and the address in `privacy.md`.
-- The app says that searches, filters and liked titles go to Trakt (rule 5.1.2). A reading of the rule, for the repo owner.
 - `privacy.md` says how Trakt protects what it gets (rule 5.1.1), and how long crash reports are kept.
 - What Trakt's terms ask for without a sign-in, <https://github.com/olejorgenbakken/ojb/issues/157>.
 - The rest of <https://github.com/olejorgenbakken/ojb/issues/315>.

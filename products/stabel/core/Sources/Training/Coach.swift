@@ -88,14 +88,35 @@ nonisolated struct Done: Codable, Hashable, Sendable {
     return result
   }
   mutating func revise(kg: Double, reps: Int, left: Int?, value: Double, unit: WeightUnit) {
-    ancestors = Array(
-      Set(
-        (ancestors ?? []) + [version]
-          + (alternatives ?? []).flatMap { ($0.ancestors ?? []) + [$0.version] })
-    ).sorted()
-    revision = UUID()
+    replace()
     (self.kg, self.reps, self.left, enteredWeight, self.unit) = (kg, reps, left, value, unit)
+  }
+  /// It is a new version, which counts before those it knows of.
+  private mutating func replace(_ others: [Done] = []) {
+    var known = Set(ancestors ?? [])
+    known.insert(version)
+    for set in (alternatives ?? []) + others {
+      known.formUnion((set.ancestors ?? []) + [set.version])
+    }
+    ancestors = known.sorted()
+    revision = UUID()
     alternatives = nil
+  }
+  /// What tells the other device that it was taken away.
+  var gone: Done {
+    var set = self
+    set.replace()
+    set.isRemoved = true
+    return set
+  }
+  /// The same set after it was taken away. Versions that disagreed do so again.
+  func back(after gone: Done) -> Done {
+    let all = (alternatives ?? [self]).map {
+      var set = $0
+      set.replace([gone])
+      return set
+    }
+    return all.dropFirst().reduce(all[0]) { $0.merged(with: $1) }
   }
 
   /// The most that could have been lifted once: Epley's formula, with those left counted as done.

@@ -168,6 +168,9 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 
 - **A short wait of unknown length uses the system's own spinner**, such as looking up a barcode.
 
+- **The app asks once, after a session at a place, whether to choose that place when near it.** No position
+  is saved before a yes, and a no is not asked again. Decided on 2026-12-29. Provisional: leaving the page
+  without an answer counts as asked, and nothing is asked when location is turned off for the app.
 - **A machine's weight unit is remembered for that machine at that place.** A gym can have both
   kg and lb machines. For an exercise, the last machine used at that place is proposed and can be
   changed.
@@ -205,9 +208,23 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   Next confirms the displayed weight, repetitions and repetitions left. The controls for
   repetitions themselves stay unchanged.
 - **A logged set can be corrected on the phone**, including after the session is finished.
-- **The logging screen keeps the 3D figure and the current set controls.** Previous-session
-  information, logged sets, equipment, exercise switching and editing belong under More.
-  Approved: "Flytt også «Last» til «More»" and "Behold 3D-figuren synlig".
+- **A set and a whole session can be removed afterwards**, with Undo and a clear word on what disappears.
+  A workout already in Apple Health may stay there, and the app says so. Decided on 2026-12-29.
+- **The weight of a set can be typed**, by a tap on the number. The buttons stay. Decided on 2026-12-29.
+- **The logging screen keeps the 3D figure and the current set controls.** Approved: "Behold 3D-figuren
+  synlig". Last time and the logged sets stand under each exercise in This session. Equipment, Swap,
+  Undo, Pain and End stay in More. Decided on 2026-12-29, in place of having all of it under More.
+- **Less time today** is chosen by a tap on the minutes on Today, for this session only. What is left out is
+  shown, with Undo, the plan does not change, and the same exercises are not cut each time. Decided on
+  2026-12-29. Provisional: the times are 20, 30, 40 and so on, it lasts the day, and it is on iPhone only.
+- **The same swap made by hand twice is asked about for good**, on the "Swap?" card on Today, and is under
+  Changes with the reason and Undo. A no is remembered. Decided on 2026-12-29. What counts as twice is
+  settled with `adviser-training` and is in the README.
+- **Sync tries again by itself**, also when the app opens and after a failed transfer. An error that lasts
+  is still shown. Decided on 2026-12-29. Provisional: it lasts when three in a row have failed.
+- **Said no to on 2026-12-29, so not to be proposed again:** a finished session that saves itself ("Done"
+  stays), carrying the time from one food to the next when an earlier day is filled in, and a choice to
+  take a break.
 - **Reps left can be hidden, on the phone for both devices.** An unanswered set stays unknown; no value
   is selected in advance. Existing answers are kept when hidden. Approved as the alternative
   to timing-derived RiR: "ellers la brukeren velge om RiR skal vises eller ikke".
@@ -234,6 +251,14 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   nothing a person has saved is lost. Decided on 2026-12-29. Provisional: what is usual at this hour comes
   after the favourites, Food shows five until all are asked for, Today keeps its two under Eat next, and a
   favourite no longer asks for a serving, as the row shows the amount that was eaten last.
+- **Water is two rows**: how much of the target, with a plus, and one Undo after a change. The row opens
+  the history, where the amount per tap is chosen. Decided on 2026-12-29.
+- **A whole meal is moved by a tap on its time**, with Undo. Decided on 2026-12-29. Provisional: the time is a
+  row on the page of the meal, and what was eaten a little later stays that much later.
+- **An earlier weighing can be corrected or removed**, in a list under the chart, with Undo. The food plan
+  is worked out again, and weight from other apps is corrected there. Decided on 2026-12-29. Provisional: the
+  list has the days the chart shows, only the figure can be corrected, a figure that is over 5 % from
+  the nearest one says so, and the limits for the plan are in the README.
 - **Servings can be edited, foods can be changed after they are logged, and meals can be saved.**
 - **A food shows everything known about it**, not only the macros.
 
@@ -290,6 +315,10 @@ Provisional, chosen while he was away and not confirmed by him:
 - **It is muscular, so the border of every muscle is seen**, but not so shaded that it
   looks like plastic. The skin is therefore matte and the border a thin line, which is
   derived.
+- **On Training it shows the week's sets**, and rest stands in Recovery alone. Decided on 2026-12-29.
+  Provisional: a muscle has its full colour at 80% of the sets the plan gives in a week, and at no
+  fewer than four for one that mostly helps. The text says "most of the planned sets", not "enough",
+  since 80% is a judgement. In an easy week it says that instead of a count.
 - **The seat is round and full when it stands, and tight in a deep squat.** He turned down one that
   was pointed or flat when standing, and one that hung under the thighs. How is derived: the muscle
   is drawn in as the hip bends.

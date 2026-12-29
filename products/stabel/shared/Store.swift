@@ -34,12 +34,17 @@ import UserNotifications
   /// over.
   private(set) var isUnread = false
   private var reading: Task<Void, Never>?
+  /// What was last said about training that has not reached the other device.
+  private var unsynced: String?
   private var isUnsaved = false
 
   init() {
     defer {
       Pair.shared.onTrainingError = { [weak self] error in
-        self?.problem = "Training has not synced. Try Sync again. \(error)"
+        guard let self else { return }
+        let new = error.map { "Training has not synced. It is tried again by itself. \($0)" }
+        if new != nil || problem == unsynced { problem = new }
+        unsynced = new
       }
       Pair.shared.hearTraining { [weak self] in self?.read() }
       Pair.shared.answer("latest") { [weak self] (log: Log) -> Bool? in
@@ -348,14 +353,23 @@ import UserNotifications
     }
     save()
   }
-  func syncTraining() {
-    #if DEBUG
-      guard !isPretending else { return }
-    #endif
-    problem = nil
-    guard !isUnread else { return read() }
-    Pair.shared.sendTraining(log)
-  }
+  /// A session as it was before a set or all of it was removed, until something else is.
+  private(set) var removed: Workout?
+  #if os(iOS)
+    func remove(_ sets: Set<String>? = nil, from workout: Workout) {
+      removed = workout
+      log.remove(sets, from: workout.id, at: .now)
+      if log.active?.id == workout.id { prepare() }
+      save()
+    }
+    func bringBack() {
+      guard let workout = removed else { return }
+      removed = nil
+      log.bringBack(workout, at: .now)
+      if log.active?.id == workout.id { prepare() }
+      save()
+    }
+  #endif
   private func prepare() {
     left = nil
     if hold != nil {
@@ -381,7 +395,15 @@ import UserNotifications
     told = new
     guard let nextSet, let planned = log.active?.planned else { return }
     let next = nextSet.hearing(new, after: old?.set == nextSet.set ? old ?? planned : planned)
-    if next != nextSet { (kg, reps, felt, left) = (next.kg, next.reps, next.felt, next.left) }
+    guard next != nextSet else { return }
+    #if os(iOS)
+      let before = log.active?.shown(nextSet)
+    #endif
+    (kg, reps, felt, left) = (next.kg, next.reps, next.felt, next.left)
+    #if os(iOS)
+      // The app may be in the background, where nothing else tells of it.
+      if log.active?.shown(self.nextSet) != before { Surfaces.shared.update(.current) }
+    #endif
   }
 
   #if os(iOS)
@@ -426,6 +448,11 @@ import UserNotifications
   /// The session that is going on, or else the next one.
   var workout: Workout? { log.active ?? next }
   var next: Workout? {
+    guard let whole else { return nil }
+    return lessTime(for: whole).map { log.shortened(whole, to: $0) } ?? whole
+  }
+  /// The next session as it is planned.
+  private var whole: Workout? {
     let library = Library.shared.byID
     guard !library.isEmpty, !isUnread else { return nil }
     if let plan = pickedPlan {
@@ -457,6 +484,51 @@ import UserNotifications
       if isPretending { return }
     #endif
     UserDefaults.standard.set(try? JSONEncoder().encode(chosen), forKey: "picked")
+  }
+  /// Less time for the next session, today only. It is kept for the same reason as `Picked`.
+  private nonisolated struct Short: Codable {
+    var minutes: Int, plan: Int, day: Date, after: UUID?
+  }
+  private var short: Short? = UserDefaults.standard.data(forKey: "short").flatMap {
+    try? JSONDecoder().decode(Short.self, from: $0)
+  }
+  /// The minutes that were chosen, when they still count.
+  private func lessTime(for whole: Workout) -> Int? {
+    guard let short, short.plan == whole.plan, short.minutes < whole.minutes,
+      short.after == log.workouts.last?.id, Calendar.current.isDateInToday(short.day)
+    else { return nil }
+    return short.minutes
+  }
+  func shorten(_ whole: Workout, to minutes: Int?) {
+    short = minutes.map {
+      Short(minutes: $0, plan: whole.plan, day: .now, after: log.workouts.last?.id)
+    }
+    #if DEBUG
+      if isPretending { return }
+    #endif
+    UserDefaults.standard.set(short.flatMap { try? JSONEncoder().encode($0) }, forKey: "short")
+  }
+  /// The time of the next session, and what a shorter one takes away.
+  struct Time {
+    var whole: Workout
+    /// The shorter times it can be done in, and the one that was chosen.
+    var less: [Int], chosen: Int?
+    /// Exercises that are left out, and the sets fewer in those that stay.
+    var out: [String] = [], sets = 0
+  }
+  var time: Time? {
+    guard log.active == nil, let whole else { return nil }
+    var time = Time(whole: whole, less: log.times(for: whole), chosen: lessTime(for: whole))
+    guard let chosen = time.chosen else { return time }
+    let kept = log.shortened(whole, to: chosen).entries
+    for entry in whole.entries {
+      if let same = kept.first(where: { $0.lift.id == entry.lift.id }) {
+        time.sets += entry.sets - same.sets
+      } else {
+        time.out.append(entry.lift.name)
+      }
+    }
+    return time
   }
   /// Every session in the round that can be done now, the next one first.
   var sessions: [Workout] {
@@ -876,6 +948,12 @@ struct Muscle: Identifiable {
   func goal(_ log: Log) -> ClosedRange<Int> {
     let planned = log.planned(parts, in: Library.shared.byID)
     return Int(planned * 0.8)...max(1, Int(planned))
+  }
+  /// How much of most of the planned sets it has had in the last seven days, from none to all.
+  /// The plan gives little or nothing for what mostly helps, so four sets are the least that fill it.
+  func filled(_ log: Log) -> Double {
+    let isTrained = Self.trained.contains { $0.name == name }
+    return min(1, sets(log) / Double(max(isTrained ? 1 : 4, goal(log).lowerBound)))
   }
 }
 
@@ -1308,7 +1386,7 @@ extension Area {
 extension Change {
   var why: String {
     switch kind {
-    case .swap: "No clear gain in 16 weeks"
+    case .swap: isRepeated == true ? "Swapped twice in a row" : "No clear gain in 16 weeks"
     case .easyWeek: "Weaker in most exercises"
     case .plan: "Chosen by hand"
     }

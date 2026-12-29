@@ -11,14 +11,19 @@ Reps for an exercise done with one arm or one leg are per side, and the weaker s
 Equipment keeps the unit and weight steps printed on it, separately for each place.
 Suggestions round down to an available step; entered weights keep their exact physical
 value and original unit. Machines, cables and Smith machines have separate histories.
-On iPhone, open More, All logged sets to correct a set. More also holds Last time,
-Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. The
-icons at the top open This session: a tap does that exercise now, and a swipe leaves it out, with
-Undo until the session page is hidden. A session with nothing done in it for 12 hours ends when the app opens, with the time of
-its last set. Another session, under More on Today, chooses one before its turn on that device; the one
+On iPhone, a tap on the weight types it. The icons at the top open This session, with last time and the
+logged sets under each exercise: a tap does that exercise now, and a swipe leaves it out, with Undo until
+the session page is hidden. A tap on a set corrects it, and a swipe removes it. More holds Equipment,
+Swap exercise, which also has Do it later, Undo last set, Pain and End session. A session with nothing done in it for 12 hours ends when the app opens, with the time of
+its last set. On iPhone, a tap on the minutes on Today chooses less time for that session only: stretches go first, then
+sets and exercises that are worth least for the time, and never the first exercise, which can get fewer sets. Heavy ones keep three sets, and fast ones all. What is
+left out is shown with Undo, and is not left out again the next time when something else can be.
+Another session, under More on Today, chooses one before its turn on that device; the one
 that was skipped comes back within the round. The widgets on
 iPhone name the chosen one. Finished
-sets are editable under Training, All sessions, then the exercise.
+sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
+session, with Undo until another is removed or the app is closed. A session without a set left is not
+kept. What was removed is remembered as removed, so an old copy does not bring it back.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
 An untouched slider records no answer. Reps left can be turned off under Settings on the phone.
 Debug example and new-user launches do not read or synchronize saved training,
@@ -36,7 +41,7 @@ that were started apart, the one with the most sets goes on, on both devices, un
 in the three hours before the last one in the other. The other waits under
 All sessions with its sets. The watch sends the current set's weight, repetitions and chosen reps left
 to the phone. A forwarded Action press sends the phone's chosen numbers to the watch. The last
-outgoing snapshot is retained across disconnection; Sync training retries it. When the other app
+outgoing snapshot is retained across disconnection; a failed transfer is tried again by itself, and when the app opens. An error is shown after three failures in a row, and goes when one gets there. When the other app
 can be reached, the latest session also goes at once as a message, since a file can take minutes.
 A message from the watch opens the iPhone app in the background. One from the iPhone does not open
 the watch app. Example data is never sent. Delivery has not been verified on a real paired iPhone
@@ -52,7 +57,9 @@ been verified on physical devices.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
-On Food, water is logged with one tap, 250 mL until another amount is chosen. What is eaten again is one list,
+On Food, water is one row, such as "750 of 2,000 mL", with a plus that logs 250 mL until another amount is
+chosen. The row opens the water of today and that amount. The time of a meal is a row on its page, and a
+tap moves all of it. What is eaten again is one list,
 **Again**, on Food and in Add food: the favourites first, then what is usual at this hour, then the other
 saved meals. A swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
@@ -247,7 +254,7 @@ month, with `-tab training -show sessions -sharing YES`.
 ## The pages
 
 - **Today**: the next session, what to eat next, what was done so far and the last 7 days
-- **Training**: the goal, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
+- **Training**: the sets of the last 7 days on the body, the goal, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
 - **Food**: what was eaten, what is eaten again, the food plan and weight
 - **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
   does something new for each visit, dressed for the place, the time, the season and the weather.
@@ -438,6 +445,10 @@ are chosen by us from common practice, not measured on anyone:
   in the one study of the thigh, the muscles
   [got as sore as the first time](https://doi.org/10.1111/sms.70381) after 12 weeks. No study gives
   a curve, so the steps are our own judgement
+- When the same exercise is swapped for the same other one by hand two times in a row, at the usual gym and not
+  for pain, the app asks whether to change the plan. It does not ask when a muscle would get under 4 sets a
+  week or one that comes first would get fewer. After a no it waits 16 weeks and two new times. The limits
+  are our own judgement
 - After 16 weeks where the strength in an exercise is flat or falling, the app asks whether to swap
   it, at most once a month. A break starts the 16 weeks over, and does not lead to an easy week.
   Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
@@ -796,6 +807,12 @@ changes only for a difference that chance gives less than one time in twenty. Wh
 is written down than the weight says, which is
 [common](https://doi.org/10.3389/fendo.2019.00850), the app asks for all of it and the plan
 stays as it is.
+
+An earlier weighing can be corrected or removed under the chart on Weight, when it was made here. The plan is
+then worked out again at once, without the two weeks, as "Weight was corrected" under Changes. It keeps the
+course and the goal, moves only when a figure was wrong by a kilo or more and the energy by 100 kcal, and takes away at most 250 kcal at a time when it was
+learned. A goal that only the wrong figure had reached is not reached any more. Without any weighing left the
+plan keeps the weight until the next one. These limits are our own judgement.
 
 A plan for losing weight never goes under resting energy and what
 [training takes](https://doi.org/10.1016/j.jshs.2023.10.010), as

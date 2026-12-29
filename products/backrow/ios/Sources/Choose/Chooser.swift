@@ -85,8 +85,9 @@ final class Chooser {
     var choices = all[question] ?? Choices(question.kinds.kinds, in: question.filter)
     let count = choices.batches.count
     while choices.batches.count == count, !choices.isAtEnd {
+      // Which group is asked for tells Trakt something of what is marked.
       let marked = choices.batches.flatMap(\.titles).filter {
-        model.library.known($0.work)?.isSeen == true
+        model.isSuggesting && model.library.known($0.work)?.isSeen == true
       }
       let group = choices.next(marked: Set(marked.map(\.id)))
       while case let pages = choices.missing(from: group), !pages.isEmpty {

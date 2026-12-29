@@ -76,22 +76,6 @@ struct Session: View {
       if let workout = store.active, workout.entries.indices.contains(workout.at) {
         let lift = workout.current.lift
         Section {
-          if let last = lift.last(store.log) {
-            NavigationLink {
-              List {
-                Text(last).monospacedDigit().fixedSize(horizontal: false, vertical: true)
-              }.navigationTitle("Last time").navigationBarTitleDisplayMode(.inline)
-            } label: {
-              Label("Last time", systemImage: "clock.arrow.circlepath")
-            }
-          }
-          if !workout.current.done.isEmpty {
-            NavigationLink {
-              LoggedSets(workout: workout.id, entry: workout.at)
-            } label: {
-              Label("All logged sets", systemImage: "list.bullet")
-            }
-          }
           if !workout.isOver {
             if !lift.isPlain {
               NavigationLink {
@@ -108,15 +92,6 @@ struct Session: View {
         withAnimation { store.undo() }
       }.disabled(store.active?.entries.allSatisfy(\.done.isEmpty) ?? true)
       if store.active?.isOver == false {
-        Button("Do it later", systemImage: "arrow.uturn.down") { withAnimation { store.later() } }
-        if let workout = store.active, workout.undoneCount > 1 {
-          Button("Leave out", systemImage: "minus.circle") {
-            withAnimation {
-              left.append((workout.current, workout.at))
-              store.leaveOut(workout.current)
-            }
-          }
-        }
         Button("Pain", systemImage: "bandage") { pain = true }
         Divider()
         Button("End session", systemImage: "stop.fill") {
@@ -151,15 +126,18 @@ private struct Order: View {
   }
 }
 
-/// Every exercise in the session. A tap does one now, and a swipe leaves it out.
+/// Every exercise in the session, with last time and the sets that are done. A tap on one does it
+/// now, and a swipe leaves it out. A tap on a set corrects it, and a swipe removes it.
 private struct OrderSheet: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var size
   private let store = Store.shared
   @Binding var left: [(entry: Workout.Entry, place: Int)]
   var body: some View {
     NavigationStack {
       List {
         if let workout = store.active, !workout.isOver {
+          RemovedSets(workout: workout)
           Section {
             let entries = Array(workout.entries.enumerated()).filter { $0.element.sets > 0 }
             ForEach(entries, id: \.offset) { index, entry in
@@ -174,6 +152,20 @@ private struct OrderSheet: View {
                     }.tint(.gray)
                   }
                 }
+              ForEach(entry.done, id: \.key) { set in
+                NavigationLink {
+                  SetEditor(workout: workout.id, entry: index, set: set)
+                } label: {
+                  Text(set.isWarmup ? "\(set.text), warm-up" : set.text).monospacedDigit()
+                    .padding(.leading, size.isAccessibilitySize ? 0 : 66)
+                }
+                .accessibilityLabel("\(entry.lift.name), \(set.text)")
+                .swipeActions {
+                  Button("Remove", systemImage: "trash", role: .destructive) {
+                    withAnimation { store.remove([set.key], from: workout) }
+                  }
+                }
+              }
             }
           } header: {
             Text("About \(workout.minutesLeft) min left").foregroundStyle(.secondary)
@@ -217,8 +209,10 @@ private struct OrderSheet: View {
         ExercisePicture(entry.lift, 52)
         VStack(alignment: .leading, spacing: 2) {
           Text(entry.lift.name).fontWeight(.medium)
-          Text("\(entry.working.count) of \(entry.sets) sets").font(.sans(15, .subheadline))
-            .foregroundStyle(.secondary)
+          Group {
+            Text("\(entry.working.count) of \(entry.sets) sets")
+            if let last = entry.lift.last(store.log) { Text("Last time \(last)") }
+          }.font(.sans(15, .subheadline)).foregroundStyle(.secondary).monospacedDigit()
         }.frame(maxWidth: .infinity, alignment: .leading)
         if entry.isDone {
           Image(systemName: "checkmark").foregroundStyle(.secondary).accessibilityLabel("Done")
@@ -236,11 +230,26 @@ private struct SetPage: View {
   private let store = Store.shared
   @Environment(\.dynamicTypeSize) private var size
   @State private var free = CGRect.zero
+  @State private var typing = false
+  @State private var typed = ""
+  /// Nothing when it is not a weight.
+  private var weight: Double? {
+    (try? Double(typed, format: .number)).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil }
+  }
   var body: some View {
-    if size.isAccessibilitySize {
-      ScrollView { content }
-    } else {
-      content
+    Group {
+      if size.isAccessibilitySize {
+        ScrollView { content }
+      } else {
+        content
+      }
+    }
+    .alert("Weight (\(workout.current.lift.unit.rawValue))", isPresented: $typing) {
+      TextField("Weight", text: $typed).keyboardType(.decimalPad)
+      Button("Cancel", role: .cancel) {}
+      Button("Save") {
+        if let weight { store.kg = workout.current.lift.unit.kilograms(weight) }
+      }.disabled(weight == nil)
     }
   }
   @ViewBuilder private var content: some View {
@@ -315,7 +324,11 @@ private struct SetPage: View {
         lift.unit.value(store.kg).formatted(.number.precision(.fractionLength(0...2))),
         lift.load == "body" ? "\(lift.unit.rawValue) added" : lift.unit.rawValue,
         less: "Less weight", more: "More weight",
-        down: { store.kg = lift.next(store.kg, -1) }, up: { store.kg = lift.next(store.kg, 1) })
+        down: { store.kg = lift.next(store.kg, -1) }, up: { store.kg = lift.next(store.kg, 1) },
+        type: {
+          typed = ""
+          typing = true
+        })
     }
     number(
       "\(store.reps)", "reps", less: "Fewer reps", more: "More reps",
@@ -379,16 +392,22 @@ private struct SetPage: View {
   }
   private func number(
     _ value: String, _ unit: String, less: String, more: String,
-    down: @escaping () -> Void, up: @escaping () -> Void
+    down: @escaping () -> Void, up: @escaping () -> Void, type: (() -> Void)? = nil
   ) -> some View {
-    HStack {
+    let figure = HStack(alignment: .firstTextBaseline, spacing: 6) {
+      Text(value).font(.sans(60, .largeTitle, bold: true)).monospacedDigit().contentTransition(
+        .numericText())
+      Text(unit).foregroundStyle(.primary.opacity(0.8))
+    }.frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+    return HStack {
       Button(less, systemImage: "minus", action: down).buttonStyle(Round())
         .accessibilityValue("\(value) \(unit)")
-      HStack(alignment: .firstTextBaseline, spacing: 6) {
-        Text(value).font(.sans(60, .largeTitle, bold: true)).monospacedDigit().contentTransition(
-          .numericText())
-        Text(unit).foregroundStyle(.primary.opacity(0.8))
-      }.frame(maxWidth: .infinity).accessibilityElement(children: .combine)
+      if let type {
+        Button(action: type) { figure.contentShape(.rect) }.buttonStyle(.plain)
+          .accessibilityHint("Types the weight")
+      } else {
+        figure
+      }
       Button(more, systemImage: "plus", action: up).buttonStyle(Round())
         .accessibilityValue("\(value) \(unit)")
     }.buttonRepeatBehavior(.enabled)
@@ -551,6 +570,10 @@ private struct Summary: View {
       }
       if !size.isAccessibilitySize { facts }
       Button {
+        // It is not asked again, also when the page is left without an answer.
+        if workout.sets > 0, NearQuestion.asks(store.log.spot) {
+          NearQuestion.close(store.log.spot)
+        }
         close()
         store.end()
       } label: {
@@ -600,6 +623,7 @@ private struct Summary: View {
           }
         }
       }
+      if workout.sets > 0 { NearQuestion(spot: store.log.spot) }
     }
   }
   private func pillar(_ name: String, _ text: String) -> some View {
