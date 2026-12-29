@@ -18,7 +18,7 @@ Posters, and the wide pictures on the pages of titles, are kept in a cache on th
 
 What Trakt answered for suggestions is kept in the same cache: which titles are alike, who made them and who is in them, their genres and countries, which official lists they are in, and what is in the lists that were asked for. What Trakt answered for the filters in History is kept there too: the genres and countries of seen titles. Both can include a title that is no longer liked or seen. An answer older than 30 days is deleted the next time the app is opened. When suggestions are turned off, the answers for suggestions are deleted, and those for the filters stay. "Delete everything" deletes all of it.
 
-Whether suggestions are on is also kept, and stays after "Delete everything".
+Whether suggestions and haptics are on is also kept, and stays after "Delete everything".
 
 ## What is sent to Trakt
 
