@@ -204,7 +204,15 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   /// What is left of an exercise that hurts is lighter, once in a session. `start` is how it would
   /// start with the pain.
   mutating func lighten(_ lift: Lift, to start: Start) {
-    guard lift.isHard else { return }
+    // What is fast is not steered between sets, so only one that has not begun is changed.
+    guard lift.isHard else {
+      for index in entries.indices where entries[index].lift == lift && entries[index].done.isEmpty {
+        let warmups = min(entries[index].start.warmups, start.warmups)
+        entries[index].start = start
+        entries[index].start.warmups = warmups
+      }
+      return
+    }
     for index in entries.indices
     where entries[index].lift == lift && !entries[index].isDone && entries[index].start.most == nil
     {

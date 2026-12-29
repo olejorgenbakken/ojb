@@ -190,7 +190,7 @@ struct Hurting: View {
       } footer: {
         if add != nil {
           Text(
-            "Pain lowers the weight or leaves the exercise out for up to seven days. The first time after is lighter."
+            "Pain lowers the weight or leaves the exercise out for up to seven days. The first time after can be lighter."
           )
           .foregroundStyle(.secondary)
         }

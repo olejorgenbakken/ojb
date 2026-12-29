@@ -79,6 +79,25 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       #expect(kg(short, 12) == 70)
     }
   }
+  @Test func itIsLighterAndHeldAfterALongBreakToo() {
+    var log = log()
+    log.hurts(pain(.strong, now + 15 * day))
+    let start = log.start(bench, now: now + 23 * day)
+    #expect(start.kg == 70 && start.most == 70)
+    #expect(log.isAfterPain(session(70, 8, at: now), at: now + 23 * day))
+  }
+  @Test func whatIsFastIsLighterToo() throws {
+    let fast = Lift(byID["barbell-bench-press"]!, .fast)
+    var log = log()
+    var active = session(80, 3, at: now + day)
+    active.entries[0].lift = fast
+    active.entries[0].done = []
+    active.entries[0].start = log.start(fast, now: now + day)
+    log.active = active
+    let before = active.entries[0].start.kg
+    log.hurts(pain(.mild, now + day + 1))
+    #expect(try #require(log.active).entries[0].start.kg < before)
+  }
   @Test func itIsAsBeforeOnlyWhenItIsGoneAndWasDoneMeanwhile() {
     var log = log(80, 12)
     log.hurts(pain(.mild, now + day))

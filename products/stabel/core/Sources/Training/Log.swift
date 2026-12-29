@@ -291,12 +291,6 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     let after = known.filter { $0.sets.last!.at >= time.ended }
     if after.isEmpty {
       if time.isLong, last != nil { return Care(history: known.map(plain)) }
-      let dates = known.map(\.date).filter { $0 >= before.date } + [now]
-      if zip(dates, dates.dropFirst()).contains(where: {
-        $1.timeIntervalSince($0) > 21 * Self.day
-      }) {
-        return usual
-      }
       if time.isGone, let last, last.kg >= lift.lighter(before.kg * 0.9) {
         return Care(history: usual.history, most: before.kg, holds: true)
       }
