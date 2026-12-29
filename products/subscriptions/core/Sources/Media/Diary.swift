@@ -98,7 +98,7 @@ public struct Diary: Equatable, Sendable {
           case .episodes(let count): week.episodes += count
           case .game(let minutes):
             games.insert(entry.work)
-            if let minutes { week.minutes = (week.minutes ?? 0) + minutes }
+            if let minutes { week.minutes = sum(week.minutes ?? 0, minutes) }
           }
         }
       }
@@ -120,6 +120,12 @@ extension Diary.Entry {
   }
 }
 
+/// Stops at the largest number. A wrong one that is saved would otherwise end the app at each start.
+private func sum(_ one: Int, _ other: Int) -> Int {
+  let (sum, isTooLarge) = one.addingReportingOverflow(other)
+  return isTooLarge ? (one < 0 ? .min : .max) : sum
+}
+
 /// What the facts say of one line, while they are gathered.
 private struct Found {
   var episodes = 0
@@ -135,7 +141,7 @@ private struct Found {
       added = max(added, fact.added)
       if let minutes {
         let before = played[fact.source] ?? nil
-        played[fact.source] = .some(minutes.map { $0 + (before ?? 0) } ?? before)
+        played[fact.source] = .some(minutes.map { sum($0, before ?? 0) } ?? before)
       }
     }
   }

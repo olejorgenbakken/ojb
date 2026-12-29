@@ -14,6 +14,8 @@ public struct Shelves: Equatable, Sendable {
     ) { one, _ in one }
 
     var last: [Work.ID: Fact] = [:]
+    // An episode can be saved for later by itself.
+    var lastEpisode: [Work.ID: Fact] = [:]
     var wanted: [Work.ID: Fact] = [:]
     var chosen: [Work.ID: Fact] = [:]
     for fact in facts {
@@ -22,6 +24,10 @@ public struct Shelves: Equatable, Sendable {
       case .watched, .played:
         let title = series[work] ?? work
         last[title] = [last[title], fact].compactMap { $0 }.max { $0.isBefore($1) }
+        if title != work {
+          lastEpisode[work] = [lastEpisode[work], fact].compactMap { $0 }
+            .max { $0.isBefore($1) }
+        }
       case .wanted, .unwanted:
         if fact.source == .person {
           chosen[work] = [chosen[work], fact].compactMap { $0 }
@@ -51,8 +57,12 @@ public struct Shelves: Equatable, Sendable {
         // What the person said last counts, whatever a service says.
         if chosen[work]?.event == .unwanted { return false }
         // One that is watched after it was saved is done.
-        guard let watched = last[work]?.day, let saved = fact.day else { return true }
-        return watched == saved ? (last[work]?.added ?? .distantPast) < fact.added : watched < saved
+        guard let watched = last[work] ?? lastEpisode[work], let day = watched.day,
+          let saved = fact.day
+        else { return true }
+        if day != saved { return day < saved }
+        if let one = watched.time, let other = fact.time { return one < other }
+        return watched.added < fact.added
       })
   }
 }

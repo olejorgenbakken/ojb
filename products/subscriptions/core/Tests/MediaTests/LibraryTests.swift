@@ -22,6 +22,55 @@ struct LibraryTests {
     #expect(library([], [mine, film])["trakt film 1"]?.title == "The Film")
   }
 
+  @Test func `a game that is typed in twice is one game`() {
+    func typed(_ id: String, _ title: String, _ kind: Work.Kind = .game) -> Work {
+      Work(id: id, kind: kind, title: title)
+    }
+    let first = library().adding(
+      .played(minutes: 30), to: typed("a", "Paper Mountains"), on: day, now: now)
+    let after = library([first.fact], first.works)
+    let second = after.adding(
+      .played(minutes: nil), to: typed("b", "paper mountains"), on: day, now: now + 1)
+    #expect(second.works.isEmpty)
+    #expect(second.fact.work == "a")
+    #expect(after.known(typed("c", "Paper Mountains", .film)) == nil)
+    // One with a number is another thing, however alike the names are.
+    let numbered = Work(
+      id: "d", kind: .game, title: "Paper Mountains", numbers: [.imdb: "tt9"])
+    #expect(after.known(numbered) == nil)
+  }
+
+  @Test func `too many minutes do not end the app`() {
+    let games = ["a", "b"].map { Work(id: $0, kind: .game, title: $0) }
+    let facts = ["a", "a", "b"].enumerated().map { number, work in
+      Fact(
+        id: "\(number)", work: work, event: .played(minutes: .max), day: day, source: .person,
+        added: now)
+    }
+    #expect(library(facts, games).diary.week.minutes == .max)
+  }
+
+  @Test func `one that is watched later the same day is done, and so is an episode`() {
+    let episode = Work(
+      id: "e", kind: .episode, episode: Work.Episode(series: series.id, season: 1, number: 1))
+    func fact(_ event: Fact.Event, _ work: Work, hour: Double, added: Double) -> Fact {
+      Fact(
+        id: "\(event) \(work.id)", work: work.id, event: event, day: day,
+        time: now + hour * 3600, source: .service(.trakt), added: now + added)
+    }
+    // The history is read before the watchlist, so what is saved is always added last.
+    for work in [film, episode] {
+      let works = [series, work]
+      let watched = fact(.watched(), work, hour: 2, added: 0)
+      #expect(
+        library([watched, fact(.wanted, work, hour: 1, added: 1)], works)
+          .shelves.savedForLater.isEmpty)
+      #expect(
+        library([watched, fact(.wanted, work, hour: 3, added: 1)], works)
+          .shelves.savedForLater == [work.id])
+    }
+  }
+
   @Test func `adding the same day again means once more`() {
     let first = library().adding(.watched(), to: film, on: day, now: now)
     #expect(first.works == [film])

@@ -8,8 +8,20 @@ public struct Library: Sendable {
   private let works: [Work.ID: Work]
   private let same: [Work.ID: Work.ID]
   private let numbers: [Work.Number: Work.ID]
+  private let names: [Name: Work.ID]
   private let watched: [Work.ID: Set<Day>]
   private let wantedAtService: Set<Work.ID>
+
+  /// What tells one that is typed in from another, since no service has given it a number.
+  private struct Name: Hashable {
+    let kind: Work.Kind, name: String
+
+    init?(_ work: Work) {
+      guard let title = work.title, work.places.isEmpty, work.year == nil else { return nil }
+      kind = work.kind
+      name = title.lowercased()
+    }
+  }
 
   public init(facts: [Fact], works: [Work], today: Day, calendar: Calendar) {
     let same = Work.same(in: works)
@@ -43,13 +55,18 @@ public struct Library: Sendable {
     }
     self.works = joined
     self.numbers = numbers
+    names = Dictionary(joined.values.compactMap { work in Name(work).map { ($0, work.id) } }) {
+      min($0, $1)
+    }
   }
 
   public subscript(id: Work.ID) -> Work? { works[same[id] ?? id] }
 
   /// The same thing in the library when it is there, so that one that is found in a search is known.
   public func known(_ work: Work) -> Work? {
-    self[work.id] ?? work.places.lazy.compactMap { numbers[$0] }.first.flatMap { works[$0] }
+    self[work.id]
+      ?? (work.places.lazy.compactMap { numbers[$0] }.first ?? Name(work).flatMap { names[$0] })
+      .flatMap { works[$0] }
   }
 
   public func isSavedForLater(_ work: Work) -> Bool {
