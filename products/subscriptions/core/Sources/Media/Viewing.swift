@@ -56,26 +56,44 @@ extension Viewing {
 }
 
 extension Work {
+  struct Number: Hashable {
+    let kind: Kind, service: Service, value: String
+  }
+
+  var places: [Number] {
+    numbers.map { Number(kind: kind, service: $0.key, value: $0.value) }
+  }
+
   /// One id for all works that are the same thing: the same kind, and the same number at a service.
+  ///
+  /// Two episodes are the same when they have the same place in the same series.
   static func same(in works: [Work]) -> [Work.ID: Work.ID] {
-    struct Number: Hashable {
-      let kind: Kind, service: Service, value: String
-    }
     var parents: [Work.ID: Work.ID] = [:]
     func first(_ id: Work.ID) -> Work.ID {
       var id = id
       while let parent = parents[id], parent != id { id = parent }
       return id
     }
+    func join(_ one: Work.ID, _ other: Work.ID) {
+      let one = first(one)
+      let other = first(other)
+      parents[max(one, other)] = min(one, other)
+    }
     var known: [Number: Work.ID] = [:]
     for work in works {
-      for (service, value) in work.numbers {
-        let number = Number(kind: work.kind, service: service, value: value)
-        let one = first(known[number] ?? work.id)
-        let other = first(work.id)
-        parents[max(one, other)] = min(one, other)
-        known[number] = min(one, other)
+      for number in work.places {
+        join(known[number] ?? work.id, work.id)
+        known[number] = work.id
       }
+    }
+    // After the others, when it is known which series are the same.
+    var episodes: [Episode: Work.ID] = [:]
+    for work in works {
+      guard let episode = work.episode else { continue }
+      let place = Episode(
+        series: first(episode.series), season: episode.season, number: episode.number)
+      join(episodes[place] ?? work.id, work.id)
+      episodes[place] = work.id
     }
     return Dictionary(works.map { ($0.id, first($0.id)) }) { one, _ in one }
   }

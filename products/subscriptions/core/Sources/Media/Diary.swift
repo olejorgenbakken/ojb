@@ -38,9 +38,19 @@ public struct Diary: Equatable, Sendable {
   public let week: Week
   /// What has no date is not here.
   public let pages: [Page]
+  /// How many times each film or series was watched on a day nobody knows.
+  public let undated: [Work.ID: Int]
 
   public init(facts: [Fact], works: [Work], today: Day, calendar: Calendar) {
-    let same = Work.same(in: works)
+    self.init(
+      facts: facts, works: works, viewings: Viewing.all(from: facts, of: works),
+      same: Work.same(in: works), today: today, calendar: calendar)
+  }
+
+  init(
+    facts: [Fact], works: [Work], viewings: [Viewing], same: [Work.ID: Work.ID], today: Day,
+    calendar: Calendar
+  ) {
     let series = Dictionary(
       works.compactMap { work in
         work.episode.map { (same[work.id] ?? work.id, same[$0.series] ?? $0.series) }
@@ -49,9 +59,13 @@ public struct Diary: Equatable, Sendable {
 
     var days: [Day: [Entry.ID: Found]] = [:]
     var numbers: [Entry.ID: Int] = [:]
+    var undated: [Work.ID: Int] = [:]
     // The first one is the last that was watched, so the numbers are counted from the other end.
-    for viewing in Viewing.all(from: facts, of: works).reversed() {
-      guard let day = viewing.day else { continue }
+    for viewing in viewings.reversed() {
+      guard let day = viewing.day else {
+        undated[series[viewing.work] ?? viewing.work, default: 0] += 1
+        continue
+      }
       if let series = series[viewing.work] {
         let id = Entry.ID(work: series, day: day, number: 0)
         days[day, default: [:]][id, default: Found()].add(viewing.facts, episodes: 1)
@@ -68,6 +82,7 @@ public struct Diary: Equatable, Sendable {
       days[day, default: [:]][id, default: Found()].add([fact], minutes: .some(minutes))
     }
 
+    self.undated = undated
     var week = Week()
     var games: Set<Work.ID> = []
     let first = calendar.date(

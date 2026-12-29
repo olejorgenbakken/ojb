@@ -12,7 +12,8 @@ public enum Trakt {
   static let clientID = "USM_JoGj3zTkxuSPMrBR4pPoND-wyy5O3JYbumhuDwU"
   /// Registered at Trakt in exactly this form. Only for the app in development, since Trakt wants
   /// an https address before everybody can sign in.
-  static let returnAddress = "ojb-media://trakt"
+  static let returnAddress = "\(returnScheme)://trakt"
+  public static let returnScheme = "ojb-media"
 
   public enum List: String, CaseIterable, Sendable {
     case history, ratings, watchlist
@@ -39,9 +40,10 @@ public enum Trakt {
   ///   - calendar: decides which day something was watched, where the person is.
   ///   - ask: sends the request as the person, with ``Access/data(for:now:)``. It throws when the
   ///     answer is not a good one.
+  ///   - fetched: told how many there are so far, after each page.
   public static func read(
     _ list: List, account: String, calendar: Calendar, now: Date,
-    ask: (URLRequest) async throws -> Data
+    ask: (URLRequest) async throws -> Data, fetched: (Int) async -> Void = { _ in }
   ) async throws -> Answer {
     var works: [Work.ID: Work] = [:]
     // A page can repeat what was on the one before, when something was added in between.
@@ -72,6 +74,7 @@ public enum Trakt {
         }
         if facts.updateValue(fact, forKey: fact.id) == nil { order.facts.append(fact.id) }
       }
+      await fetched(facts.count)
     }
     return Answer(
       works: order.works.compactMap { works[$0] }, facts: order.facts.compactMap { facts[$0] },

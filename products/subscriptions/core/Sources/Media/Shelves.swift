@@ -52,7 +52,7 @@ public struct Shelves: Equatable, Sendable {
         if chosen[work]?.event == .unwanted { return false }
         // One that is watched after it was saved is done.
         guard let watched = last[work]?.day, let saved = fact.day else { return true }
-        return watched < saved
+        return watched == saved ? (last[work]?.added ?? .distantPast) < fact.added : watched < saved
       })
   }
 }
