@@ -39,12 +39,45 @@ struct LibraryTests {
     saved.make(saved.library.marking(film, seen: true, now: now))
     #expect(saved.library.known(film)?.isSeen == true)
     #expect(saved.library.known(film)?.times == 1)
-    saved.make(saved.library.answering(.like, about: film, now: now))
     saved.make(saved.library.marking(film, seen: false, now: now + 1))
     #expect(saved.facts.isEmpty)
     #expect(saved.library.known(film)?.isSeen == false)
     // One that is not there is not saved by saying no.
     #expect(Saved().library.marking(film, seen: false, now: now) == Library.Change())
+  }
+
+  @Test func `a slip does not cost the opinion`() {
+    var saved = Saved()
+    saved.make(saved.library.marking(film, seen: true, now: now))
+    saved.make(saved.library.answering(.like, about: film, now: now))
+    saved.make(saved.library.marking(film, seen: false, now: now + 1))
+    #expect(saved.library.known(film)?.opinion == nil)
+    #expect(saved.library.known(film)?.keptOpinion == .like)
+    #expect(saved.library.seeds.isEmpty)
+    // It is on no page, so the app says what it says to a new person.
+    #expect(saved.library.isEmpty)
+    saved.make(saved.library.marking(film, seen: true, now: now + 2))
+    #expect(saved.library.known(film)?.opinion == .like)
+    #expect(saved.library.known(film)?.keptOpinion == nil)
+    #expect(saved.library.unanswered.isEmpty)
+  }
+
+  @Test func `not interested, for later and seen take the place of each other`() {
+    var saved = Saved()
+    saved.make(saved.library.saving(film, forLater: true, now: now))
+    saved.make(saved.library.refusing(film, true, now: now + 1))
+    #expect(saved.library.known(film)?.isNotInterested == true)
+    #expect(saved.library.known(film)?.isSavedForLater == false)
+    #expect(!saved.library.isEmpty)
+    saved.make(saved.library.saving(film, forLater: true, now: now + 2))
+    #expect(saved.library.known(film)?.isNotInterested == false)
+    saved.make(saved.library.refusing(film, true, now: now + 3))
+    saved.make(saved.library.marking(film, seen: true, now: now + 4))
+    #expect(saved.library.known(film)?.isNotInterested == false)
+    saved.make(saved.library.marking(film, seen: false, now: now + 5))
+    #expect(saved.library.known(film)?.isNotInterested == true)
+    saved.make(saved.library.refusing(film, false, now: now + 6))
+    #expect(saved.facts.isEmpty)
   }
 
   @Test func `what Trakt says is seen can be taken back here, and stays so when it is read again`()
@@ -133,7 +166,8 @@ struct LibraryTests {
     #expect(lines.count == 1)
     #expect(
       Set(lines[0].keys) == [
-        "kind", "title", "year", "numbers", "isSeen", "times", "isSavedForLater", "opinion",
+        "kind", "title", "year", "numbers", "isSeen", "times", "isSavedForLater", "isNotInterested",
+        "opinion",
       ])
     #expect(lines[0]["times"] as? Int == 3)
   }

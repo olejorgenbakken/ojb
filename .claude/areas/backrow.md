@@ -27,14 +27,43 @@ second step. No upload is made without a yes.
   of history, ratings and watchlist, and their tests. What the first builds fetched stays as seen, and the
   token is deleted when the store is opened.
 - **Nobody types in a title** (the repo owner, 2026-12-29). The source is the only way in, so the first version is
-  films and series, until games have a source with a yes. The rest of
-  [issue 333](https://github.com/olejorgenbakken/ojb/issues/333) is built with the detail pages.
-- **Next:** the detail pages. Parts 6 and 7 of the sketches show them. A tap on a poster there opens the title, "Mark" turns the
-  posters into the marking grid, and every list can be filtered by what it holds (the repo owner, in #329).
-- **Not tried:** the move with a real library, Trakt's real answers to the lists, and anything on a screen.
-- **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are
-  saved and never linked to. The most watched films may not be filterable, so a group is called popular. No
-  list of a studio's titles is found, and no field for a series of films. This network refuses
+  films and series, until games have a source with a yes. A title
+  that was typed in before stays, and can be marked as not seen.
+- **Trakt is told about in Settings and the privacy text only,** and Settings has a switch for suggestions, on from
+  the start (the repo owner, 2026-12-29). It covers the titles like the liked ones, and the grid's own question for a
+  genre or decade much is marked in. Posters, searches and chosen filters go to Trakt also when it is off.
+- **The answers in [issue 333](https://github.com/olejorgenbakken/ojb/issues/333)** are built with the switch. An opinion
+  is kept when a title is marked as not seen (`keptOpinion`), "Not interested" and "Saved for later" take the place of
+  each other, and what Trakt said is like a title is kept for a day in the cache, and longer without a connection.
+- **The detail pages** ([issue 329](https://github.com/olejorgenbakken/ojb/issues/329)): `Listing` says what the titles on a
+  page have in common, and all of them are fetched at once, so that `Narrowing` only offers filters that leave
+  something. A group is therefore the 100 most watched films and as many series, which is provisional. A tap opens, and
+  "Mark" turns the posters into the grid. The titles of a studio or in a language have no list at Trakt, so those are
+  text. Pictures of people are not shown, and nothing says how many titles of a person are seen before the page is open.
+- **Trakt's real answers** were tried from Linux on 2026-12-29 with the app's own requests and reading code: the lists,
+  the filters, a search, two titles and two people. All could be read. "Most watched" takes the filters, though its
+  documentation names none. "Popular" without years only has this year, so it is not used. The repo owner allowed
+  `api.trakt.tv` in the environment `ojb`. Nothing about a person is sent, and no answer is kept in the repo.
+- **Not tried:** the move with a real library, and anything on a screen.
+- **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are saved and never
+  linked to. No list of a studio's titles is found, and no field for a series of films. This network refuses
   `developer.trakt.tv`, and auto mode stopped a helper from reading it through Firecrawl.
 - **Before the App Store:** `adviser-legal` settles if the 18 years and personal use in Trakt's terms reach
   the people who use the app.
+
+## Games
+
+**No games without covers** (the repo owner, 2026-12-29, after seeing the sketch). They wait for a source with
+pictures and terms that allow it. If a single game then has no cover, its tile has the series small and the rest
+of the title large, on flat grey, with the year and the genre.
+
+Wikidata was tried as the source of facts, without a key, at `query.wikidata.org` on 2026-12-29. One query for each
+fact: items that are directly a video game (Q7889) with at least 10 sitelinks, then P577, P136, P178, P179, P8345
+and P86, and labels in `en`, then `mul`. All in one query, or labels asked for by a list of items, was too slow.
+
+- 5,412 games, and 5,329 without the adult genres (44), the ones not released (10) and those with no year (29).
+  With 5 sitelinks as the limit there are 13,187
+- Genre 99 %, developer 96 %, series 65 %, composer 38 %, a picture 8 %. 127 kB compressed with the films
+- 1,026 lead to a film through the series, the franchise or the composer. All those films have an IMDb number
+- Sitelinks are a poor order, there are 361 uneven genres, no main developer and no similar games. Pairs such as
+  "Pokémon Red and Blue", expansions and collections are filed as something else than a game

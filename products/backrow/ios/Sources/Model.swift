@@ -1,5 +1,6 @@
 import Foundation
 import Media
+import Network
 import Observation
 
 /// What the pages show, and the only one that writes to the store.
@@ -17,6 +18,10 @@ final class Model {
   var tab = Tab.home
   /// The pages that are open on Home.
   var homePath: [Route] = []
+  var libraryPath: [Route] = []
+  var searchPath: [Route] = []
+  /// When it comes back, what failed is asked for again.
+  private(set) var isOnline = true
   /// What went wrong last, for the person to read.
   var problem: String?
   var hasProblem: Bool {
@@ -27,7 +32,21 @@ final class Model {
   @ObservationIgnored let posters = Posters()
 
   // Suggestions.swift
-  var related: [Work.ID: [Work]] = [:]
+  /// If Trakt may be asked about what follows from what is marked and liked.
+  var isSuggesting = UserDefaults.standard.object(forKey: "suggestions") as? Bool ?? true {
+    didSet {
+      UserDefaults.standard.set(isSuggesting, forKey: "suggestions")
+      if isSuggesting { return }
+      do {
+        try forgetRelated()
+      } catch {
+        problem = "The last suggestions could not be deleted. \(Self.reason(error))"
+      }
+    }
+  }
+  var related: [Work.ID: Related] = [:]
+  /// Those the suggestions are from. They change when Home is shown, and not under a finger.
+  var seeds: [Work.ID] = []
   /// Why there are no suggestions.
   var suggestionsFailed: String?
 
@@ -54,8 +73,9 @@ final class Model {
         try await openFile()
       }
       try await load()
+      readRelated()
       // A new person begins with the posters.
-      if library.titles.isEmpty, unreadLines == 0 { homePath = [.choose] }
+      if library.isEmpty, unreadLines == 0 { homePath = [.choose] }
       isOpen = true
       couldNotOpen = nil
     } catch {
@@ -72,6 +92,19 @@ final class Model {
   func showChoices() {
     homePath = [.choose]
     tab = .home
+  }
+
+  /// The page of a title, on top of where the person is.
+  func open(_ work: Work) {
+    switch tab {
+    case .home: homePath.append(.title(work))
+    case .library: libraryPath.append(.title(work))
+    case .search: searchPath.append(.title(work))
+    }
+  }
+
+  func watchNetwork() async {
+    for await path in NWPathMonitor() { isOnline = path.status != .unsatisfied }
   }
 
   private func openFile() async throws {
@@ -137,6 +170,11 @@ final class Model {
     await change { $0.saving(work, forLater: isSaved, now: .now) }
   }
 
+  @discardableResult
+  func refuse(_ work: Work, _ isRefused: Bool) async -> Bool {
+    await change { $0.refusing(work, isRefused, now: .now) }
+  }
+
   /// - Parameter opinion: nothing to take the answer back.
   @discardableResult
   func answer(_ opinion: Fact.Opinion?, about work: Work) async -> Bool {
@@ -187,11 +225,17 @@ final class Model {
       guard let store = self.store, self.isOpen else { throw NotOpen() }
       // First, since they can be fetched again if the rest is not deleted.
       try self.posters.deleteAll()
+      try self.forgetRelated()
       try await store.deleteEverything()
       try await self.load()
-      self.related = [:]
+      // Trakt can have answered while the rest was deleted.
+      try self.forgetRelated()
     }
-    if isDone { showHome() }
+    if isDone {
+      libraryPath = []
+      searchPath = []
+      showHome()
+    }
   }
 
   static func reason(_ error: any Error) -> String {
