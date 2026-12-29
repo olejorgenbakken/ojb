@@ -27,9 +27,11 @@ nonisolated struct Fit {
   static let lengths = 30...90
   /// The most of one exercise in a session that sets are added to.
   static let sets = 5
+  /// The most of a heavy one that takes over the sets of another.
+  static let heavy = 4
 
   /// Under four sets a week, no growth can be counted on. Over eighteen, more gives little.
-  private static let least = 4.0
+  static let least = 4.0
   private static let most = 18.0
   /// From thirty sets a week it takes over twelve more to see any difference.
   private static let full = 30.0
@@ -417,6 +419,11 @@ nonisolated extension Log {
   /// The goal with the week that does the most for it in the time there is. Nothing is changed
   /// before it is chosen.
   func fitted(_ aim: Aim, in library: [String: Exercise], now: Date) -> Aim {
+    both(aim, in: library, now: now).aim
+  }
+  /// The goal with its week, and the same goal when nothing comes first.
+  private func both(_ aim: Aim, in library: [String: Exercise], now: Date) -> (aim: Aim, plain: Aim)
+  {
     let fit = Fit(
       minutes: aim.minutes ?? Fit.usual, areas: aim.areas,
       others: aim.areas == Aim.usual ? [] : others(for: aim.areas, in: library, now: now))
@@ -441,8 +448,8 @@ nonisolated extension Log {
       best = (whole.plans(with: done.week, in: library), done.over, done.worth)
     }
     var new = aim
-    new.fitted = best.flatMap { $0.plans == weeks[0] ? nil : $0.plans }
-    guard aim.areas != Aim.usual else { return new }
+    new.fitted = best?.plans ?? weeks[0]
+    guard aim.areas != Aim.usual else { return (new, new) }
     // What comes first never gets less for it, and nothing changes when it gets no more.
     var plain = aim
     plain.focus = nil
@@ -452,7 +459,7 @@ nonisolated extension Log {
       more.planned([$0.rawValue], in: library) - known.planned([$0.rawValue], in: library)
     }
     if (gains.min() ?? 0) < 0 || (gains.max() ?? 1) <= 0 { new.fitted = plain.fitted }
-    return new
+    return (new, plain)
   }
   /// What the plans use for some muscles, that can be done where they are.
   private func others(for areas: Set<Area>, in library: [String: Exercise], now: Date)
@@ -466,21 +473,41 @@ nonisolated extension Log {
     }
   }
   /// The muscles that were chosen and get no more for it, since there is nothing to change.
-  func unmoved(_ aim: Aim, _ week: Outlook, in library: [String: Exercise], now: Date) -> [Area] {
+  private func unmoved(_ aim: Aim, _ week: Outlook, _ usual: Outlook) -> [Area] {
     guard aim.areas != Aim.usual, aim.areas.count < Area.allCases.count else { return [] }
-    var plain = aim
-    (plain.focus, plain.fitted) = (nil, nil)
-    let usual = outlook(fitted(plain, in: library, now: now), in: library, now: now)
     return Area.allCases.filter {
       aim.areas.contains($0) && week.sets(of: [$0.rawValue]) <= usual.sets(of: [$0.rawValue])
     }
+  }
+  /// Everything there is to say of a goal before it is followed. It can take a second, so it is
+  /// worked out once for each choice, and not where the page is drawn.
+  func proposal(for choice: Aim, in library: [String: Exercise], now: Date) -> Proposal {
+    let current = outlook(aim, in: library, now: now)
+    let isSame = aim.asks(choice) && pending.isEmpty
+    let isEven = choice.areas == Aim.usual || choice.areas.count == Area.allCases.count
+    if isSame, isEven, current.minutes <= choice.minutes ?? Fit.usual {
+      return Proposal(
+        choice: choice, aim: aim, isFitted: true, new: current, now: current, changes: [],
+        unmoved: [])
+    }
+    let (made, plain) = both(choice, in: library, now: now)
+    let isFitted =
+      isSame && (current.minutes <= choice.minutes ?? Fit.usual || made.plans == aim.plans)
+    let next = isFitted ? aim : made
+    let new = isFitted ? current : outlook(next, in: library, now: now)
+    return Proposal(
+      choice: choice, aim: next, isFitted: isFitted, new: new, now: current,
+      changes: isFitted ? [] : fittings(next, in: library, now: now),
+      unmoved: isEven ? [] : unmoved(next, new, outlook(plain, in: library, now: now)))
   }
   private func plans(with week: [Workout], in library: [String: Exercise]) -> [Plan] {
     zip(plans, week).map { plan, workout in
       var plan = plan
       // An exercise the library does not have is in no session.
       let ids = parts(of: workout.plan).map(\.id)
-      let known = plan.parts.indices.filter { library[ids[$0]] != nil }
+      let known = plan.parts.indices.filter {
+        fitted(ids[$0], in: workout.plan, library).map { library[$0] != nil } == true
+      }
       for (at, entry) in zip(known, workout.entries) {
         plan.parts[at].sets = entry.sets
         // It was exchanged for one that trains what comes first.
@@ -502,7 +529,7 @@ nonisolated extension Log {
     guard self.aim.asks(aim), pending.isEmpty else { return false }
     let longest = outlook(self.aim, in: library, now: now).minutes
     return longest <= aim.minutes ?? Fit.usual
-      || fitted(aim, in: library, now: now).fitted == self.aim.fitted
+      || fitted(aim, in: library, now: now).plans == self.aim.plans
   }
   /// The swaps that wait for an answer and still have something to swap.
   var pending: [Change] {
@@ -518,7 +545,9 @@ nonisolated extension Log {
     var new = aim
     new.since = now
     new.minutes = aim.minutes ?? Fit.usual
-    let old = chosen
+    let old = self.aim
+    // What is followed is kept as it is, also when the usual plans change.
+    new.fitted = aim.fitted ?? Program.plans(for: aim)
     let waiting = pending.map(\.id)
     chosen = new
     let swaps = pending.map(\.id)

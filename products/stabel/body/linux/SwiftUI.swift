@@ -1,4 +1,5 @@
 // Colours and the outline of the mark, which the check never looks at, for Linux.
+import AppKit
 @_exported import Foundation
 
 public struct Color {
@@ -10,5 +11,6 @@ public struct Path {
   public init(_ make: (inout Path) -> Void) {}
   public mutating func addLines(_ points: [CGPoint]) {}
   public mutating func closeSubpath() {}
+  public var cgPath: CGPath { CGPath() }
 }
 public protocol Shape { func path(in rect: CGRect) -> Path }

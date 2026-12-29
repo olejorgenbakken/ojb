@@ -14,6 +14,7 @@ public final class SCNMaterial {
   public var transparency: CGFloat = 1, writesToDepthBuffer = true
   public let diffuse = SCNMaterialProperty(), normal = SCNMaterialProperty()
   public let roughness = SCNMaterialProperty(), metalness = SCNMaterialProperty()
+  public let transparent = SCNMaterialProperty()
   public let ambientOcclusion = SCNMaterialProperty(), emission = SCNMaterialProperty()
   public var shaderModifiers: [SCNShaderModifierEntryPoint: String]?
   public init() {}

@@ -74,10 +74,18 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **The body moves from one exercise to the next** instead of being swapped. The old equipment draws
   back, the body moves with its muscles changing colour on the way, and the new equipment grows
   around it. It takes about two seconds and nothing bounces.
+- **On the phone's training page the exercises stand in a row.** Decided 2026-12-29, instead of a ring
+  (#281), since it is to cost no more to draw than one body. Only the one that is done is there. When
+  the exercise changes it goes out to one side while the next one comes in from the other, close behind,
+  and the camera nearly stands still. One step back goes the other way.
+- **There each one stands on a round platform of rubber with the mark pressed into its front** (#282).
+  It is the exception from no decoration, together with a small plate with the mark on the cable tower.
+  The mark is never yellow, and never on a wall, the clothes or the body.
 
 Provisional, chosen while he was away and not confirmed by him:
 
-- With reduced motion the body is swapped at once.
+- With reduced motion the body is swapped at once. On the training page it is on a phone that is warm or
+  saves power too.
 
 ## The plates
 
