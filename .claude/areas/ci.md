@@ -81,9 +81,8 @@ that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3
 - **No start for pull requests,** since Apple does not say what it does with a fork.
 - **`products/stabel/ci_scripts/ci_post_clone.sh`** runs the three tests before the build. Only one such folder in the repo
   is recognised, so Backrow cannot have its own.
-- **The scheme `Subscriptions` is a copy of `Stabel`, and is not left over.** Xcode Cloud offers only the names it had from
-  before, `OJBTokens` and `Subscriptions`, and none can be typed. When `Stabel` is in its list, choose it in the
-  workflow, and delete the copy.
+- **A new scheme is not offered at once.** The workflow lists only names it has seen in a build, and none can be typed. `Stabel`
+  came into the list after some builds under the old name `Subscriptions`, from a copy of the scheme.
 - **Each push to `mac/` costs hours,** also one that is a mistake. The branch is `mac/<number of the pull request>`. The
   sessions cannot delete a branch at GitHub, so the repo owner does, when there are many.
 
@@ -99,7 +98,7 @@ with the product.
    whole diff is read: it runs inside the Apple account. After a later
    change to the app, run it again. It does not ask if `quality` has said yes, since that is not written at GitHub.
 2. The job `cloud` in `swift.yml` waits for the answer on that same commit. **Green: `app` gets green on Linux at once,** and
-   says that Xcode Cloud built it. No Mac at GitHub is used.
+   says that Xcode Cloud built it. No Mac at GitHub is used. #342 was the first, green 5 and a half minutes after "ready".
 3. **`app` runs on a Mac at GitHub, as before, when** Xcode Cloud has not started within two minutes, is red, or takes more
    than 25 minutes, or when `main` has something new that the build reads. Xcode Cloud builds the commit alone, and GitHub
    together with `main`. What the build reads is `paths` in `swift.yml`, and nowhere else.
