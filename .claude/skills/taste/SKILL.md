@@ -26,7 +26,7 @@ without discussion. The specific places they will disagree:
 | Prefer Baseline Widely Available features     | Bleeding edge, no fallbacks, no polyfills               |
 | Write friendly, reassuring microcopy          | Impersonal, technical, no pleasantries                  |
 | Translate errors into plain language          | Exact cause, error code, stack trace                    |
-| Use colour to separate chart series           | Pattern and shape only                                  |
+| Use colour to separate chart series           | Pattern or shape always, colour where it helps          |
 
 ## The four laws
 
@@ -116,7 +116,7 @@ unavoidable, is in `references/global-first.md`.
 | Spacing         | `em`, `ch`, `lh` — never px                                        |
 | Density         | Airy, everywhere                                                   |
 | Animation       | The voice decides. None in `quiet`; reduced motion always wins     |
-| Charts          | Pattern and shape, not colour                                      |
+| Charts          | Pattern, shape or a label, and colour where it helps               |
 | Icons           | Instead of a word they say as clearly. Lucide, SF Symbols on Apple |
 | Imagery         | Full colour, so things are recognised. Never illustrations         |
 | Brand           | A logo is encouraged, whole and checked                            |

@@ -39,8 +39,9 @@ are **not** a voice's to change at all.
   decoratively.
 - **Focus is a `currentColor` outline** with an offset. It needs no accent
   colour and works identically in both modes.
-- **Chart series are distinguished by pattern and shape** — hatching, dashing,
-  marker shape — never by colour. This survives print and colour blindness.
+- **Chart series are distinguished by pattern, shape or a label**: hatching, dashing,
+  marker shape. This survives print and colour blindness. **Colour may be used too, where it
+  makes the chart better.** Stated on 2026-12-28. It is never the only thing that tells two apart.
 
 ## How to implement
 

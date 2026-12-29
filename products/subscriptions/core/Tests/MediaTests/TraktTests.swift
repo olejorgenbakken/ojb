@@ -15,7 +15,7 @@ struct TraktTests {
     token = try Trakt.Token(
       from: Data(
         #"{"access_token":"a","token_type":"bearer","expires_in":60,"refresh_token":"r","scope":"public","created_at":100}"#
-          .utf8))
+          .utf8), now: now)
   }
 
   /// Answers with one page, and then an empty one.
@@ -23,7 +23,7 @@ struct TraktTests {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(secondsFromGMT: 3600)!
     return try await Trakt.read(
-      list, account: "me", calendar: calendar, now: now, hidden: { "hidden(\($0))" },
+      list, account: "me", calendar: calendar, now: now,
       ask: { request in
         Data((request.url!.query()!.contains("page=1&") ? page : "[]").utf8)
       })
@@ -39,11 +39,11 @@ struct TraktTests {
     #expect(
       answer.works == [
         Work(
-          id: "hidden(trakt film 5)", kind: .film, title: "A Film", year: 2001,
+          id: "trakt film 5", kind: .film, title: "A Film", year: 2001,
           numbers: [.trakt: "5", .imdb: "tt0000001"])
       ])
     let fact = try #require(answer.facts.first)
-    #expect(fact.id == "hidden(trakt me 9)")
+    #expect(fact.id == "trakt me 9")
     #expect(fact.work == answer.works[0].id)
     #expect(fact.day == Day(year: 2026, month: 3, day: 2))
     #expect(fact.source == .service(.trakt))
@@ -59,10 +59,10 @@ struct TraktTests {
     }
     let answer = try await read(.history, "[\(episode(1, 1)),\(episode(2, 2)),\(episode(2, 2))]")
     #expect(answer.works.map(\.kind) == [.series, .episode, .episode])
-    #expect(answer.facts.map(\.id) == ["hidden(trakt me 1)", "hidden(trakt me 2)"])
+    #expect(answer.facts.map(\.id) == ["trakt me 1", "trakt me 2"])
     #expect(
       answer.works[2].episode
-        == Work.Episode(series: "hidden(trakt series 3)", season: 1, number: 2)
+        == Work.Episode(series: "trakt series 3", season: 1, number: 2)
     )
     #expect(answer.works[1].numbers == [.trakt: "1"])
   }
@@ -90,8 +90,6 @@ struct TraktTests {
       """)
     #expect(answer.facts.map(\.event) == [.rated(outOfTen: 7)])
     #expect(answer.unread.isEmpty)
-    // The name is not encrypted in iCloud.
-    #expect(answer.facts.allSatisfy { $0.id.hasPrefix("hidden(") })
   }
 
   @Test func `what is on the watchlist is wanted`() async throws {
@@ -107,7 +105,7 @@ struct TraktTests {
   @Test func `a page that fails is an error and not the end of the list`() async {
     await #expect(throws: URLError.self) {
       try await Trakt.read(
-        .history, account: "me", calendar: .current, now: now, hidden: { $0 },
+        .history, account: "me", calendar: .current, now: now,
         ask: { _ in throw URLError(.timedOut) })
     }
   }
@@ -118,7 +116,7 @@ struct TraktTests {
         "movie":{"title":"A Film","year":2001,"ids":{"trakt":5}}}]
       """
     let answer = try await Trakt.read(
-      .history, account: "me", calendar: .current, now: now, hidden: { $0 },
+      .history, account: "me", calendar: .current, now: now,
       ask: { _ in Data(page.utf8) })
     #expect(answer.facts.count == 1)
   }
@@ -147,7 +145,7 @@ struct TraktTests {
     var asked = 0
     await #expect(throws: Trakt.Failure.endless) {
       try await Trakt.read(
-        .history, account: "me", calendar: .current, now: now, hidden: { $0 },
+        .history, account: "me", calendar: .current, now: now,
         ask: { _ in
           asked += 1
           return Data(#"[{"type":"season","number":\#(asked)}]"#.utf8)
@@ -195,7 +193,7 @@ struct TraktTests {
   }
 
   @Test func `a token knows when it ends and asks for the next`() throws {
-    #expect(token.ends == Date(timeIntervalSince1970: 160))
+    #expect(token.ends == now + 60)
     #expect(try body(token.renewal)["refresh_token"] == "r")
   }
 
@@ -203,7 +201,7 @@ struct TraktTests {
     let secret = try Trakt.Token(
       from: Data(
         #"{"access_token":"open-sesame","expires_in":1,"refresh_token":"open-sesame","created_at":1}"#
-          .utf8))
+          .utf8), now: now)
     var dumped = ""
     dump(secret, to: &dumped)
     for text in [String(describing: secret), String(reflecting: secret), dumped] {
