@@ -272,11 +272,11 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
 /// What an exercise of the week is at a place.
 nonisolated struct There: Hashable, Sendable {
   var plan: Int, from: Exercise
-  /// Nothing when there is nothing there for it.
+  /// Nothing when it is left out there.
   var to: Exercise?
   /// The session has it already, so it gets the sets.
   var isMore = false
-  var isOther: Bool { to != nil && to?.id != from.id }
+  var isOther: Bool { to?.id != from.id }
 }
 
 /// The places that are saved, and the one that counts now.
@@ -506,7 +506,7 @@ nonisolated extension Log {
     return plans.indices.flatMap { plan in
       let parts = log.parts(of: plan).filter { $0.way != .stretch }
       let entries = parts.compactMap { part in
-        library[log.fitted(part.id, in: plan, library)].map {
+        log.fitted(part.id, in: plan, library).flatMap { library[$0] }.map {
           Workout.Entry(
             lift: spot.lift($0, part.way), sets: part.sets, together: part.together,
             start: Workout.Start(kg: 0, reps: 0, isFirst: false, warmups: 0, gain: 0))
@@ -517,12 +517,12 @@ nonisolated extension Log {
         in: library, now: now)
       var week = parts.compactMap { part -> There? in
         guard let from = library[part.id] else { return nil }
-        let id = log.fitted(part.id, in: plan, library)
-        let same = library[id].flatMap { spot.fits($0) ? $0 : nil }
-        let to = swaps.first { $0.from.id == id }?.to ?? same
-        return There(plan: plan, from: from, to: to)
+        let here = log.fitted(part.id, in: plan, library).flatMap { library[$0] }
+        let swap = swaps.first { $0.from.id == here?.id }
+        return There(
+          plan: plan, from: from, to: swap.map(\.to) ?? here.flatMap { spot.fits($0) ? $0 : nil })
       }
-      for index in week.indices where week[index].isOther {
+      for index in week.indices where week[index].to != nil && week[index].isOther {
         week[index].isMore = week.indices.contains {
           $0 != index && week[$0].to?.id == week[index].to?.id
             && ($0 < index || !week[$0].isOther)
@@ -535,7 +535,8 @@ nonisolated extension Log {
   mutating func agree(to week: [There], at spot: Spot, now: Date) {
     var spot = spot
     for there in week {
-      spot.swaps[there.plan, default: [:]][there.from.id] = there.isOther ? there.to?.id : nil
+      spot.swaps[there.plan, default: [:]][there.from.id] =
+        there.isOther ? there.to?.id ?? Spot.leftOut : nil
     }
     choose(saving: spot, at: now)
   }

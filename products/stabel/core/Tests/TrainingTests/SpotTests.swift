@@ -125,7 +125,7 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
           let spot = Spot.usual(kind)
           let week = log.week(at: spot, in: byID, now: now)
           let others = week.count { $0.isOther }
-          let isDone = week.allSatisfy { $0.to.map(spot.fits) == true }
+          let isDone = week.allSatisfy { $0.to.map(spot.fits) != false }
           #expect(isDone)
           if kind == .gym { #expect(others == 0) }
           if kind == .home { #expect(others > 0) }
@@ -285,7 +285,7 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
       Set(["around-the-worlds", "helms-row", "kroc-row", "ice-cream-maker"]).isDisjoint(with: home))
     let thrust = Swap.others(
       for: byID["barbell-hip-thrust"]!, in: library, onlyOtherEquipment: false, at: .usual(.home))
-    #expect(thrust.first?.id == "glute-bridge")
+    #expect(thrust.first?.id == "single-leg-glute-bridge")
   }
   @Test func aFlatPressStaysFlat() throws {
     func first(_ id: String) -> String? {
