@@ -428,6 +428,21 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       ?? all.max { $0.entries.count < $1.entries.count }!
   }
   func session(_ plan: Int, in library: [String: Exercise], now: Date) -> Workout {
+    var workout = whole(plan, in: library, now: now)
+    var all: [Workout.Entry] = []
+    for entry in workout.entries {
+      // One that has nothing like it here gives its sets to another for the same muscle.
+      if let index = all.firstIndex(where: { $0.lift.id == entry.lift.id }) {
+        all[index].sets = max(all[index].sets, min(Fit.sets, all[index].sets + entry.sets))
+      } else {
+        all.append(entry)
+      }
+    }
+    workout.entries = all
+    return workout
+  }
+  /// One entry for each part of the plan, also when two of them are the same exercise here.
+  func whole(_ plan: Int, in library: [String: Exercise], now: Date) -> Workout {
     let easy = isEasy(at: now)
     var warm: Set<String> = []
     let entries = zip(plans[plan].parts, parts(of: plan)).compactMap {
@@ -447,7 +462,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       if entry.cannotBeLighter { entry.sets = max(1, entry.sets - 1) }
       // A muscle that has been warmed up is warm.
       if !warm.isDisjoint(with: lift.main) { entry.start.warmups = min(1, start.warmups) }
-      warm.formUnion(lift.main)
+      // What was lifted fast is too light to warm up for something heavy.
+      if lift.way != .fast { warm.formUnion(lift.main) }
       return entry
     }
     return Workout(

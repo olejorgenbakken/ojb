@@ -744,11 +744,14 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
       workout.log(kg: target.kg, reps: target.reps, left: 2, at: clock)
     }
     #expect(workout.isOver && workout.restUntil == nil)
-    let pair = order.filter { ["dumbbell-curl", "cable-rope-pushdown"].contains($0) }
+    let pair = order.filter {
+      ["dumbbell-curl", "cable-rope-overhead-triceps-extension"].contains($0)
+    }
     #expect(
       pair == [
-        "dumbbell-curl", "cable-rope-pushdown", "dumbbell-curl", "cable-rope-pushdown",
-        "dumbbell-curl", "cable-rope-pushdown",
+        "dumbbell-curl", "cable-rope-overhead-triceps-extension", "dumbbell-curl",
+        "cable-rope-overhead-triceps-extension", "dumbbell-curl",
+        "cable-rope-overhead-triceps-extension",
       ])
   }
   @Test func undoTakesBackTheLastSetEvenInAnotherExercise() {

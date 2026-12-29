@@ -66,7 +66,8 @@ nonisolated enum Way: String, Codable, Sendable {
 nonisolated struct Outlook: Sendable {
   var sessions: [Workout]
   /// The longest, since that is the one there has to be room for.
-  var minutes: Int { sessions.map(\.minutes).max() ?? 0 }
+  /// With the warm-up there is once the weights have grown, so it stays true.
+  var minutes: Int { sessions.map(\.grown.minutes).max() ?? 0 }
   var entries: [Workout.Entry] { sessions.flatMap(\.entries) }
 
   /// Hard sets, where one that only helps counts half.
@@ -114,10 +115,16 @@ nonisolated extension Exercise {
     case .size: kind == .strength && isHeld != true
     case .strength:
       kind == .strength && isHeld != true && joints == "compound"
-        && !["body", "band", "suspension"].contains(load)
-    case .power: kind == .power || ["olympic", "jump", "throw"].contains(movement)
+        && !["body", "band", "suspension"].contains(load) && Self.lifts.contains(movement ?? "")
+    case .power:
+      kind == .power || ["olympic", "jump", "throw"].contains(movement)
+        || Program.fast.contains(id)
     }
   }
+  /// The movements of the main lifts, and what is done in place of them.
+  private static let lifts: Set<String> = [
+    "squat", "lunge", "hinge", "hip-extension", "press", "overhead-press", "row", "pulldown",
+  ]
   /// Stretching, and strength with a load, which gives about as much (10.1007/s40279-022-01804-x).
   /// Choosing those where the muscle is long is our own judgement.
   var stretches: Bool { kind == .stretch || kind == .mobility || length == .long }

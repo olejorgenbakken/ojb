@@ -20,9 +20,13 @@ nonisolated struct Fit {
   var minutes: Int
   /// What comes first counts three times as much.
   var areas: Set<Area>
+  /// What can stand in for one smaller exercise when something else comes first.
+  var others: [Workout.Entry] = []
 
   static let usual = 60
   static let lengths = 30...90
+  /// The most of one exercise in a session that sets are added to.
+  static let sets = 5
 
   /// Under four sets a week, no growth can be counted on. Over eighteen, more gives little.
   private static let least = 4.0
@@ -31,6 +35,8 @@ nonisolated struct Fit {
   private static let full = 30.0
   /// What moves sets from one muscle to another leaves both here or above, where each set does most.
   private static let steady = 5.0
+  /// The time there is, in seconds. Minutes are shown rounded, so what is shown as enough is enough.
+  private var limit: Double { Double(minutes * 60) + 29 }
   private static let muscles = Area.allCases.map { (area: $0, group: Set([$0.rawValue])) }
   private func weight(_ area: Area) -> Double { areas.contains(area) ? 3 : 1 }
 
@@ -40,13 +46,19 @@ nonisolated struct Fit {
   {
     guard volumes(week).allSatisfy({ $0 >= Self.least }) else { return nil }
     // The usual week as it would be cut or filled without anything else coming first.
-    let known = Fit(minutes: minutes, areas: Aim.usual).sized(usual ?? week)
+    let known = Fit(minutes: minutes, areas: Aim.usual).closest(usual ?? week)
     let floor = firsts(volumes(known))
     let isEnough = { (week: [Workout]) in zip(floor, firsts(volumes(week))).allSatisfy(<=) }
-    var week = traded(sized(week), floor: floor)
+    var cut = closest(week)
+    if longest(cut) > limit {
+      // What comes first is kept back when cutting, and must not make the sessions longer.
+      let plain = Fit(minutes: minutes, areas: Aim.usual).closest(week)
+      if longest(plain) < longest(cut) { cut = plain }
+    }
+    var week = traded(cut, floor: floor)
     if usual == nil, !isEnough(week) { week = traded(known, floor: floor) }
     guard isEnough(week) else { return nil }
-    let over = week.reduce(0) { max($0, $1.seconds - Double(minutes * 60)) }
+    let over = week.reduce(0) { max($0, $1.seconds - limit) }
     let now = volumes(week)
     // Taking from what was not asked about has a price, so no more is changed than it takes.
     let lost = zip(Self.muscles, zip(volumes(usual ?? week), now)).reduce(0) {
@@ -121,19 +133,40 @@ nonisolated struct Fit {
     }
   }
 
+  /// The shortest there is when nothing fits. Cutting for less time can leave out so much of one
+  /// session that another has no room to be cut, and is then longer than when more time was asked for.
+  private func closest(_ week: [Workout]) -> [Workout] {
+    var best = sized(week)
+    for more in stride(from: minutes + 5, through: Self.usual, by: 5)
+    where longest(best) > limit && longest(best) > Double(more * 60) {
+      let other = Fit(minutes: more, areas: areas).sized(week)
+      if longest(other) < longest(best) { best = other }
+    }
+    return best
+  }
+  private func longest(_ week: [Workout]) -> Double { week.map(\.seconds).max() ?? 0 }
   /// The sessions with sets taken away or added, where none means that an exercise is left out.
   private func sized(_ week: [Workout]) -> [Workout] {
     var week = week
-    let limit = Double(minutes * 60)
     let isOver = week.map { $0.seconds > limit }
     let whole = week.map { $0.entries.map(\.sets) }
-    while let best = best(
-      of: week, where: { $0.seconds > limit }, cuts,
-      isAllowed: { old, new in
-        zip(old, new).allSatisfy { $1 >= min(Self.least, $0) }
-      }, by: { $0.worth / $0.time < $1.worth / $1.time }, over: limit)
-    {
-      week[best.session] = best.workout
+    func cut(_ choices: (Workout) -> [Workout]) -> Choice? {
+      best(
+        of: week, where: { $0.seconds > limit }, choices,
+        isAllowed: { old, new in
+          zip(old, new).allSatisfy { $1 >= min(Self.least, $0) }
+        }, by: { $0.worth / $0.time < $1.worth / $1.time }, over: limit)
+    }
+    // When a muscle would get too little, one exercise can go for a round more of another.
+    let exchanged = { (workout: Workout) in
+      cuts(workout).flatMap(additions).filter { $0.seconds < workout.seconds }
+    }
+    while let best = cut(cuts) ?? cut(exchanged) { week[best.session] = best.workout }
+    // One fast set goes when nothing else can.
+    for index in week.indices where week[index].seconds > limit {
+      for at in week[index].entries.indices where week[index].entries[at].lift.way == .fast {
+        week[index].entries[at].sets = min(week[index].entries[at].sets, 4)
+      }
     }
     // A whole exercise may have saved more than was needed, and then some of it comes back.
     while let best = best(
@@ -158,24 +191,29 @@ nonisolated struct Fit {
     }
     return week
   }
-  /// Moves sets within each session to what comes first, one round at a time.
+  /// Moves sets within each session to what comes first. One round pays for one, or two short ones
+  /// for a long one, and one smaller exercise in the week can be exchanged.
   private func traded(_ week: [Workout], floor: [Double]) -> [Workout] {
     guard areas != Aim.usual else { return week }
     var week = week
+    let ids = week.map { $0.entries.map(\.lift.id) }
     while true {
       let old = volumes(week)
       let now = worth(old)
       var best: (session: Int, workout: Workout, gain: Double)?
       for (index, workout) in week.enumerated() {
-        let (before, limit) = (volumes([workout]), max(workout.seconds, Double(minutes * 60)))
-        for less in rounds(workout, isTrade: true) {
-          for choice in additions(less) where choice.seconds <= limit {
+        let (before, limit) = (volumes([workout]), max(workout.seconds, limit))
+        let one = rounds(workout, isTrade: true)
+        let less = one + one.flatMap { rounds($0, isTrade: true) }
+        let isSame = zip(week, ids).allSatisfy { $0.entries.map(\.lift.id) == $1 }
+        for choices in less.map(additions) + (isSame ? [exchanges(workout)] : []) {
+          for choice in choices where choice.seconds <= limit {
             let after = volumes([choice])
             let new = old.indices.map { old[$0] - before[$0] + after[$0] }
             let isFine =
-              zip(old, new).allSatisfy {
-                $1 >= min(Self.steady, $0) && $1 <= max(Self.most, $0)
-              }
+              // The cap is for what comes first. The others can only rise by helping.
+              zip(old, new).allSatisfy { $1 >= min(Self.steady, $0) }
+              && zip(firsts(old), firsts(new)).allSatisfy { $1 <= max(Self.most, $0) }
               && zip(zip(firsts(old), firsts(new)), floor).allSatisfy { $0.1 >= min($0.0, $1) }
             let gain = worth(new) - now
             guard isFine, gain > max(best?.gain ?? 0, 0.1) else { continue }
@@ -218,11 +256,15 @@ nonisolated struct Fit {
     }
     return best
   }
+  /// The sets for each muscle, and last what the shoulders get by themselves. Two of those are as
+  /// little as four of the others, since every press counts as half for them, and more are not asked
+  /// for (10.2478/hukin-2020-0033).
   private func volumes(_ week: [Workout]) -> [Double] {
     let entries = week.flatMap(\.entries)
+    let direct = entries.reduce(0) { $0 + ($1.lift.main.contains("deltoids") ? $1.sets : 0) }
     return Self.muscles.map { muscle in
       entries.reduce(0) { $0 + Double($1.sets) * $1.lift.share(of: muscle.group) }
-    }
+    } + [min(Self.least, Double(direct) * 2)]
   }
   /// The sets each muscle that comes first gets.
   private func firsts(_ volumes: [Double]) -> [Double] {
@@ -244,15 +286,15 @@ nonisolated struct Fit {
   }
 
   /// One round less, or one exercise less. The first in a session is what it is built around, so it
-  /// is never left out, even if warming up makes it slow. What the goal is about stays: every fast
-  /// set, and three heavy ones (the ACSM position stand of 2026 says two or three).
+  /// is never left out, even if warming up makes it slow. What the goal is about stays: the fast
+  /// sets, and three heavy ones (the ACSM position stand of 2026 says two or three).
   private func cuts(_ workout: Workout) -> [Workout] {
     let without = workout.entries.indices.compactMap { index -> Workout? in
       let entry = workout.entries[index]
       guard index > 0, entry.lift.way == nil, entry.sets > 0 else { return nil }
       var new = workout
       new.entries[index].sets = 0
-      return new
+      return new.grown
     }
     return rounds(workout) + without
   }
@@ -282,11 +324,31 @@ nonisolated struct Fit {
   /// One round more, up to five.
   private func additions(_ workout: Workout) -> [Workout] {
     units(workout).compactMap { unit in
-      guard unit.allSatisfy({ workout.entries[$0].lift.way == nil && workout.entries[$0].sets < 5 })
+      guard
+        unit.allSatisfy({
+          workout.entries[$0].lift.way == nil && workout.entries[$0].sets < Self.sets
+        })
       else { return nil }
       var new = workout
       for index in unit { new.entries[index].sets += 1 }
       return new
+    }
+  }
+  /// One smaller exercise for one that trains what comes first. What is done in turn stays small, so
+  /// nobody has to hold two big stations.
+  private func exchanges(_ workout: Workout) -> [Workout] {
+    let ids = Set(workout.entries.filter { $0.sets > 0 }.map(\.lift.id))
+    return workout.entries.indices.flatMap { index -> [Workout] in
+      let old = workout.entries[index]
+      guard index > 0, old.sets > 0, old.lift.way == nil, !old.lift.isCompound else { return [] }
+      return others.compactMap { other in
+        guard !ids.contains(other.lift.id), old.together == nil || !other.lift.isCompound else {
+          return nil
+        }
+        var new = workout
+        (new.entries[index].lift, new.entries[index].start) = (other.lift, other.start)
+        return new.grown
+      }
     }
   }
   /// What is done in turn changes together, so nobody waits for the other half of a pair.
@@ -302,15 +364,22 @@ nonisolated struct Fit {
 
 nonisolated extension Workout {
   /// Warmed up as it has to be when something before it was left out.
-  fileprivate var rewarmed: Self {
+  fileprivate var rewarmed: Self { warmed { Coach.warmup($0.lift, to: $0.start.kg).count } }
+  /// Warmed up as it will be when the weights have grown, so the session still fits then.
+  var grown: Self {
+    warmed { entry in
+      max(entry.start.warmups, Coach.warmup(entry.lift, to: min(100, entry.lift.heaviest)).count)
+    }
+  }
+  private func warmed(_ count: (Entry) -> Int) -> Self {
     var new = self
     var warm: Set<String> = []
     for index in new.entries.indices where new.entries[index].sets > 0 {
       let entry = new.entries[index]
-      let warmups = Coach.warmup(entry.lift, to: entry.start.kg).count
+      let warmups = count(entry)
       new.entries[index].start.warmups =
         warm.isDisjoint(with: entry.lift.main) ? warmups : min(1, warmups)
-      warm.formUnion(entry.lift.main)
+      if entry.lift.way != .fast { warm.formUnion(entry.lift.main) }
     }
     return new
   }
@@ -336,7 +405,9 @@ nonisolated extension Log {
   /// The goal with the week that does the most for it in the time there is. Nothing is changed
   /// before it is chosen.
   func fitted(_ aim: Aim, in library: [String: Exercise], now: Date) -> Aim {
-    let fit = Fit(minutes: aim.minutes ?? Fit.usual, areas: aim.areas)
+    let fit = Fit(
+      minutes: aim.minutes ?? Fit.usual, areas: aim.areas,
+      others: aim.areas == Aim.usual ? [] : others(for: aim.areas, in: library, now: now))
     let weeks = Program.weeks(for: aim)
     var made: [Int: [Plan: Workout]] = [:]
     var usual: [Workout]?
@@ -347,7 +418,7 @@ nonisolated extension Log {
       let whole = settled(new)
       let sessions = week.indices.map { at in
         if let session = made[at]?[week[at]] { return session }
-        let session = whole.session(at, in: library, now: now)
+        let session = whole.whole(at, in: library, now: now).grown
         made[at, default: [:]][week[at]] = session
         return session
       }
@@ -357,9 +428,40 @@ nonisolated extension Log {
       if let best, (done.over, -done.worth * 0.995) >= (best.over, -best.worth) { continue }
       best = (whole.plans(with: done.week, in: library), done.over, done.worth)
     }
-    var aim = aim
-    aim.fitted = best.flatMap { $0.plans == weeks[0] ? nil : $0.plans }
-    return aim
+    var new = aim
+    new.fitted = best.flatMap { $0.plans == weeks[0] ? nil : $0.plans }
+    guard aim.areas != Aim.usual else { return new }
+    // What comes first never gets less for it, and nothing changes when it gets no more.
+    var plain = aim
+    plain.focus = nil
+    plain = fitted(plain, in: library, now: now)
+    let (more, known) = (settled(new), settled(plain))
+    let gains = aim.areas.map {
+      more.planned([$0.rawValue], in: library) - known.planned([$0.rawValue], in: library)
+    }
+    if (gains.min() ?? 0) < 0 || (gains.max() ?? 1) <= 0 { new.fitted = plain.fitted }
+    return new
+  }
+  /// What the plans use for some muscles, that can be done where they are.
+  private func others(for areas: Set<Area>, in library: [String: Exercise], now: Date)
+    -> [Workout.Entry]
+  {
+    Program.known.compactMap { library[$0] }.filter { exercise in
+      spot.offers(exercise) && areas.contains { exercise.main.contains($0.rawValue) }
+    }.map {
+      let lift = spot.lift($0)
+      return Workout.Entry(lift: lift, sets: 0, together: nil, start: start(lift, now: now))
+    }
+  }
+  /// The muscles that were chosen and get no more for it, since there is nothing to change.
+  func unmoved(_ aim: Aim, _ week: Outlook, in library: [String: Exercise], now: Date) -> [Area] {
+    guard aim.areas != Aim.usual, aim.areas.count < Area.allCases.count else { return [] }
+    var plain = aim
+    (plain.focus, plain.fitted) = (nil, nil)
+    let usual = outlook(fitted(plain, in: library, now: now), in: library, now: now)
+    return Area.allCases.filter {
+      aim.areas.contains($0) && week.sets(of: [$0.rawValue]) <= usual.sets(of: [$0.rawValue])
+    }
   }
   private func plans(with week: [Workout], in library: [String: Exercise]) -> [Plan] {
     zip(plans, week).map { plan, workout in
@@ -367,7 +469,13 @@ nonisolated extension Log {
       // An exercise the library does not have is in no session.
       let ids = parts(of: workout.plan).map(\.id)
       let known = plan.parts.indices.filter { library[ids[$0]] != nil }
-      for (at, entry) in zip(known, workout.entries) { plan.parts[at].sets = entry.sets }
+      for (at, entry) in zip(known, workout.entries) {
+        plan.parts[at].sets = entry.sets
+        // It was exchanged for one that trains what comes first.
+        if entry.lift.id != fitted(ids[at], in: workout.plan, library) {
+          plan.parts[at].id = entry.lift.id
+        }
+      }
       plan.parts.removeAll { $0.sets == 0 }
       for at in plan.parts.indices {
         let letter = plan.parts[at].together
