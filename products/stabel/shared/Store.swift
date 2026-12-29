@@ -1022,13 +1022,17 @@ struct Muscle: Identifiable {
   /// Until it can be trained hard again. Rest comes back at the same pace it is counted with.
   func hours(_ log: Log) -> Int {
     let ready = rested(log)
-    return ready >= 0.8 ? 0 : Int((36 * Foundation.log((1 - ready) / 0.2)).rounded(.up))
+    return ready >= Log.isRested
+      ? 0 : Int((36 * Foundation.log((1 - ready) / (1 - Log.isRested))).rounded(.up))
   }
   func sets(_ log: Log) -> Double { log.sets(of: parts, from: .now - 7 * 86_400) }
   /// What the program gives it in a week, and a little less is still enough.
   func goal(_ log: Log) -> ClosedRange<Int> {
     let planned = log.planned(parts, in: Library.shared.byID)
     return Int(planned * 0.8)...max(1, Int(planned))
+  }
+  func state(_ log: Log) -> MuscleState {
+    log.state(of: parts, goal: goal(log).lowerBound, at: .now)
   }
   /// How much of most of the planned sets it has had in the last seven days, from none to all.
   /// The plan gives little or nothing for what mostly helps, so four sets are the least that fill it.

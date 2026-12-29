@@ -1,15 +1,21 @@
 import AppIntents
 import SwiftUI
 
-/// Today, and then what builds muscle: training, food and recovery.
-enum Page: String { case today, training, food, recovery }
+/// Today, then training with the rest it needs, and food. Search finds exercises and food.
+enum Page: String {
+  case today, training, food, search
+  /// The tab a sketch is started at.
+  static var first: Page {
+    let name = UserDefaults.standard.string(forKey: "tab")
+    return name == "recovery" ? .training : name.flatMap(Page.init) ?? .today
+  }
+}
 
 @main struct StabelApp: App {
   @Environment(\.scenePhase) private var phase
   @Environment(\.timeZone) private var timeZone
   @State private var model = Model.shared
-  @State private var tab =
-    UserDefaults.standard.string(forKey: "tab").flatMap(Page.init) ?? .today
+  @State private var tab = Page.first
   /// The welcome is shown once, also when it is skipped.
   @AppStorage("welcomed") private var welcomed = false
   @State private var welcoming = false
@@ -61,9 +67,11 @@ enum Page: String { case today, training, food, recovery }
     model.training = false
     switch link {
     case .session: tab = .today
-    case .training: tab = .training
+    case .training:
+      model.trainingPath = NavigationPath()
+      tab = .training
     case .food: tab = Shown.food.isOn ? .food : .today
-    case .recovery: tab = .recovery
+    case .recovery: model.openRecovery()
     }
   }
   private var tabs: some View {
@@ -74,14 +82,8 @@ enum Page: String { case today, training, food, recovery }
         Tab("Food", systemImage: "fork.knife", value: .food) {
           NavigationStack { Food().opensPlaces() }
         }
-      } else if Shown.weight.isOn {
-        Tab("Weight", systemImage: "scalemass", value: .food) {
-          NavigationStack { WeightPage() }
-        }
       }
-      Tab("Recovery", systemImage: "bed.double", value: .recovery) {
-        NavigationStack { Recovery().opensPlaces() }
-      }
+      Tab(value: .search, role: .search) { SearchPage() }
     }
   }
   var body: some Scene {
@@ -90,7 +92,7 @@ enum Page: String { case today, training, food, recovery }
       tabs
       // What is turned off, here or on the watch, takes its page with it.
       .onChange(of: Shown.off, initial: true) {
-        if tab == .food, !Shown.food.isOn, !Shown.weight.isOn { tab = .today }
+        if tab == .food, !Shown.food.isOn { tab = .today }
         if !Shown.food.isOn {
           addsFood = false
           waitsForFood = false

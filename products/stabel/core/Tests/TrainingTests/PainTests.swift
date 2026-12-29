@@ -269,3 +269,52 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     #expect(watch.active == log.active)
   }
 }
+
+/// The one answer the body gives for a muscle.
+@Suite struct MuscleStates {
+  private func log(_ sets: Int, hours: Double, pain: Pain? = nil) -> Log {
+    let date = now - hours * 3600
+    var workout = Workout(
+      name: "Chest", plan: 0, began: date, changed: date,
+      entries: [
+        .init(
+          lift: bench, sets: sets, together: nil,
+          start: .init(kg: 80, reps: 8, isFirst: false, warmups: 0, gain: 0))
+      ])
+    workout.entries[0].done = (0..<sets).map { _ in Done(kg: 80, reps: 8, left: 2, at: date) }
+    return Log(workouts: [workout], pains: [pain].compactMap(\.self))
+  }
+  private func state(_ log: Log, goal: Int = 10) -> MuscleState {
+    log.state(of: ["chest"], goal: goal, at: now)
+  }
+
+  @Test func nothingIsShownBeforeTheFirstSession() {
+    var new = Log()
+    #expect(new.isFresh(at: now))
+    new.chosen = Aim(goal: .strength, since: now)
+    #expect(new.isFresh(at: now))
+    new.pains = [Pain(part: "chest", level: .mild, at: now)]
+    #expect(!new.isFresh(at: now) && !log(1, hours: 10).isFresh(at: now))
+  }
+  @Test func aMuscleIsDoneOnlyWithTheWholeLowerGoal() {
+    #expect(state(log(9, hours: 100)) == .ready)
+    #expect(state(log(10, hours: 100)) == .done)
+    #expect(state(log(10, hours: 170)) == .ready)
+  }
+  @Test func restComesBeforeDone() {
+    #expect(state(log(10, hours: 10)) == .resting)
+  }
+  @Test func painComesBeforeRest() {
+    let hurts = Pain(part: "chest", level: .mild, at: now - day)
+    #expect(state(log(10, hours: 10, pain: hurts)) == .pain)
+    #expect(state(log(0, hours: 10, pain: hurts)) == .pain)
+    let elsewhere = Pain(part: "knees", level: .strong, at: now - day)
+    #expect(state(log(0, hours: 10, pain: elsewhere)) == .ready)
+    var gone = hurts
+    gone.isGone = true
+    #expect(state(log(0, hours: 10, pain: gone)) == .ready)
+  }
+  @Test func nothingIsDoneWhenThePlanGivesNothing() {
+    #expect(state(log(0, hours: 10), goal: 0) == .ready)
+  }
+}

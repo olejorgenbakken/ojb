@@ -7,8 +7,13 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 **One app, Stabel.** The crown changes the number, a double tap takes the likely answer, and
 the watch taps the wrist when a rest is over. There was a Food app too, and he chose to remove it.
 
-**It has four pages at most: Today, a suggested swap, Recovery and Food.** The place is an icon on Today, and
+**It has four pages at most: Today, a suggested swap, Muscles and Food.** The place is an icon on Today, and
 the switches are changed on the iPhone. Decided on 2026-12-29.
+
+**A muscle has one of four states, with the same icons as on the phone**: ready, done, resting or hurts. It
+says the sets when it is ready and the hours when it rests, and never percent. Pain comes first, then rest, then
+done, and done is the whole lower goal for the week. Decided on 2026-12-29. Provisional: only a muscle that is
+ready has its colour, and Today says "Ready" or the hours for the muscle that takes longest.
 
 **Food is one page in it, only to look at**: what is left today of calories, protein, carbs and
 fat. What is off under Settings is not there. How is provisional:

@@ -35,7 +35,7 @@ import WatchKit
             placing = true
           }.tag(0)
           if let question = Store.shared.question { Question(change: question).tag(2) }
-          Rested().tag(1)
+          Muscles().tag(1)
           if Shown.food.isOn, let left = food?.seen(at: now) { Food(left: left).tag(5) }
         }.tabViewStyle(.verticalPage)
           .defaultScrollAnchor(.top)
@@ -104,7 +104,6 @@ struct Ready: View {
   private let store = Store.shared
   var body: some View {
     let workout = store.workout
-    let rested = workout?.rested(store.log) ?? 1
     ScrollView {
       if let problem = store.storageProblem {
         Text(problem).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
@@ -162,16 +161,18 @@ struct Ready: View {
               .font(.body.weight(.semibold)).fixedSize()
               .accessibilityLabel("Goal, \(store.log.aim.goal.name)")
           } else {
+            let hours = workout?.hours(store.log) ?? 0
             HStack(spacing: 5) {
               Icon(
                 .muscle(workout?.leastRested(store.log) ?? "Chest"),
                 // It grows with the text, and would squeeze the button.
                 size: textSize.isAccessibilitySize ? 22 : 34,
-                status: rested > 0.8 ? .good : .near)
-              Text(rested, format: .percent.precision(.fractionLength(0)))
+                status: .muscle(hours == 0 ? .ready : .resting))
+              Text(hours == 0 ? "Ready" : "\(hours) h")
                 .font(.body.weight(.semibold)).fixedSize()
             }.accessibilityElement(children: .ignore)
-              .accessibilityLabel("Muscles \(Int(rested * 100))% rested")
+              .accessibilityLabel(
+                hours == 0 ? "The muscles are rested" : "The muscles are rested in \(hours) hours")
           }
           Spacer()
           Button("Start", systemImage: "play.fill") {
@@ -233,7 +234,9 @@ struct Places: View {
           }
         }
         ForEach(missing, id: \.from.id) { swap in
-          let name = store.name(of: swap, among: missing)
+          let name =
+            swap.to == nil
+            ? "\(swap.from.name), left out" : store.name(of: swap, among: missing)
           HStack(spacing: 6) {
             if let to = swap.to, Lift(to).hasStage {
               ExercisePicture(Lift(to), 40).accessibilityHidden(true)
@@ -242,7 +245,7 @@ struct Places: View {
               .labelIconToTitleSpacing(6)
           }.frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(name) instead of \(swap.from.name)")
+            .accessibilityLabel(swap.to == nil ? name : "\(name) instead of \(swap.from.name)")
         }
         if !missing.isEmpty {
           Button("Swap \(missing.count)") { withAnimation { store.agree(to: missing) } }
@@ -309,31 +312,57 @@ struct Question: View {
     }
   }
 }
-/// Which muscles can be trained now, and which have to wait.
-struct Rested: View {
+/// What can be trained now, what has had its sets, and what has to wait.
+struct Muscles: View {
   @Environment(\.dynamicTypeSize) private var textSize
   private let store = Store.shared
   var body: some View {
-    let muscles = Muscle.trained.map { ($0.name, Int($0.rested(store.log) * 100)) }
-      .sorted { $0.1 > $1.1 }
+    let log = store.log
+    let states = Dictionary(grouping: Muscle.trained) { $0.state(log) }
+    let isFresh = log.isFresh(at: .now)
     ScrollView {
+      if isFresh { Text("Everything is ready").foregroundStyle(.secondary) }
       LazyVGrid(
         columns: Array(
           repeating: GridItem(spacing: 4), count: textSize.isAccessibilitySize ? 2 : 3),
         spacing: 10
       ) {
-        ForEach(muscles, id: \.0) { name, rested in
-          VStack(spacing: 2) {
-            Icon(.muscle(name), size: 46, status: rested >= 80 ? .good : .near)
-            Text(name).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
-              .foregroundStyle(.secondary)
-            Text(Double(rested) / 100, format: .percent).font(.body.weight(.semibold))
-              .monospacedDigit()
-          }.accessibilityElement(children: .ignore).accessibilityLabel("\(name) \(rested)% rested")
+        ForEach(MuscleState.allCases, id: \.self) { state in
+          ForEach(states[state] ?? []) { muscle in
+            VStack(spacing: 2) {
+              Icon(.muscle(muscle.name), size: 46, status: isFresh ? nil : .muscle(state))
+              Text(muscle.name).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
+                .foregroundStyle(.secondary)
+              if !isFresh {
+                Text(short(muscle, state)).font(.body.weight(.semibold)).monospacedDigit()
+                  .lineLimit(1).minimumScaleFactor(0.7)
+              }
+            }.accessibilityElement(children: .ignore)
+              .accessibilityLabel("\(muscle.name), \(long(muscle, state))")
+          }
         }
       }
     }
-    .navigationTitle("Rested")
+    .navigationTitle("Muscles")
+  }
+  private func sets(_ muscle: Muscle) -> (done: Int, goal: Int) {
+    (Int(muscle.sets(store.log)), max(1, muscle.goal(store.log).lowerBound))
+  }
+  private func short(_ muscle: Muscle, _ state: MuscleState) -> String {
+    switch state {
+    case .ready: "\(sets(muscle).done) of \(sets(muscle).goal)"
+    case .done: "Done"
+    case .resting: "\(muscle.hours(store.log)) h"
+    case .pain: "Hurts"
+    }
+  }
+  private func long(_ muscle: Muscle, _ state: MuscleState) -> String {
+    switch state {
+    case .ready: "ready, \(sets(muscle).done) of \(sets(muscle).goal) sets"
+    case .done: "done"
+    case .resting: "resting, \(muscle.hours(store.log)) hours left"
+    case .pain: "hurts"
+    }
   }
 }
 /// Controls to the left and the set in the middle, as in Workout.
