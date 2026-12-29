@@ -198,10 +198,11 @@ func singles(_ style: Style) -> Recording {
   }
   hold("inside of a bend") { $0.bend = 1; $0.speed = 1 + 0.2 * $1 }
   hold("outside of a bend") { $0.bend = -1; $0.speed = 1 - 0.2 * $1 }
-  hold("wind from the left") { cue, _ in cue.wind = 5; cue.isInAir = true }
-  hold("wind from the right") { cue, _ in cue.wind = -5; cue.isInAir = true }
+  hold("wind from the left") { cue, _ in cue.wind = 5 }
+  hold("wind from the right") { cue, _ in cue.wind = -5 }
   hold("rain") { cue, _ in cue.weather = .rain; cue.strength = 1 }
   hold("time goes slower with FOCUS") { cue, _ in cue.pace = 0.55 }
+  for lost in 0...3 { hold("the car with \(4 - lost) parts") { cue, _ in cue.parts = 4 - lost } }
   hold("the storm comes closer", seconds: 5) { $0.behind = 26 * (1 - $1) }
   play("the storm tears off a part", seconds: 2) { cue in cue.parts -= 1 }
   play("SHIELD takes it") { cue in cue.shields &+= 1 }

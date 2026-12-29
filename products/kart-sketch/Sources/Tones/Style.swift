@@ -132,8 +132,8 @@ extension Kit {
     Kit(
       scale: [0, 2, 4, 7, 9], chords: [0, 0, -3, -3, 5, 5, 7, 7], swing: 0.3,
       engine: Engine(
-        hertz: 150, orders: [0.25, 1, 0.08, 0.3], drive: 0.7, rough: 0.12, putt: 0.85, level: 0.26, tone: 480),
-      wheels: 0.35, crunch: 8,
+        hertz: 120, orders: [0.35, 1, 0.12, 0.1], drive: 0.4, rough: 0.02, putt: 0.06, level: 0.14, tone: 330),
+      wheels: 0.16, crunch: 0.8,
       thud: Material(
         ratios: [1, 2.1, 3.4, 5], levels: [1, 0.6, 0.25, 0.08], seconds: [0.26, 0.18, 0.09, 0.05],
         puff: 0.35, puffSeconds: 0.05, dullness: 0.9),

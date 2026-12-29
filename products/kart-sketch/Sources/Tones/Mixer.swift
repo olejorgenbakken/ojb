@@ -133,17 +133,17 @@ struct Mixer {
     // The engine steps back for what helps the player drive.
     let room = 1 - 0.45 * max(0.3 * cue.edge, duck)
 
-    wanted[Level.engine] = isMoving ? kit.engine.level * (0.5 + 0.5 * speed) * load * (cue.isInAir ? 0.75 : 1) * room : 0
+    wanted[Level.engine] = isMoving ? kit.engine.level * (0.5 + 0.5 * speed) * load * (cue.isInAir ? 0.9 : 1) * room : 0
     if cue.stage == .waiting { wanted[Level.engine] = 0.3 * kit.engine.level }
     // It is played in sixteenths, each of them dying away.
     if kit.engine.isInTune { wanted[Level.engine] *= 0.35 + 0.9 * music.untilNote / Float(Music.step) }
     wanted[Level.wheels] = onRoad * 0.3 * kit.wheels * speed * speed.squareRoot() * room
-    wanted[Level.rattle] = isMoving ? 0.05 * lost * speed * (0.5 + 0.5 * onRoad) : 0
-    wanted[Level.rush] = speed * (cue.isInAir ? 0.1 : 0.015)
-    // Stronger towards the jump it is about to push.
+    wanted[Level.rattle] = isMoving ? 0.009 * lost * speed : 0
+    // What the air does is the same on the road and in a jump. It is the weather, and not the car.
+    wanted[Level.rush] = 0.02 * speed
     let push = min(1.4, abs(cue.wind) / 5)
-    wanted[Level.wind] = isMoving ? push * (cue.isInAir ? 0.4 : 0.07 + 0.28 * cue.edge) : 0.05 * push
-    wanted[Level.whistle] = isMoving ? 0.035 * push * push * (cue.isInAir ? 1 : cue.edge) : 0
+    wanted[Level.wind] = (isMoving ? 0.13 : 0.05) * push
+    wanted[Level.whistle] = isMoving ? 0.008 * push * push : 0
 
     // It rolls on over the car at the end, and comes to rest. It swells slowly, and is never torn up.
     let swell = 0.88 + 0.08 * sin(clock * 1.7) + 0.04 * sin(clock * 0.9)
@@ -160,7 +160,7 @@ struct Mixer {
     wanted[Level.heat] = cue.weather == .heat ? 0.006 * cue.strength * (0.6 + 0.4 * sin(clock * 0.9)) : 0
     wanted[Level.skid] = max(0, -cue.bend) * 0.2 * speed
     // Only a hint. The inside of a bend is seen, and not heard.
-    wanted[Level.edge] = 0.09 * cue.edge
+    wanted[Level.edge] = 0.055 * cue.edge
     // At once when it is clear that the road is missed.
     wanted[Level.depth] = isMoving ? 0.14 * min(1, max(0, cue.depth - 0.4)) : 0
     let calm: Float = cue.stage == .workshop ? 1.3 : 1
@@ -221,7 +221,10 @@ struct Mixer {
       let step: Float = within < 0.6 ? -12 : within < 0.79 ? -5 : speed < 1.1 ? 0 : speed < 1.2 ? 7 : 12
       return Self.hertz(root + step) * (1 + 0.4 * flare) * (cue.isInAir ? 1.06 : 1)
     }
-    return kit.engine.hertz * (within + 0.25 * flare) * (cue.isInAir ? 1.14 : 1) * (1 + 0.006 * sin(clock * 9))
+    // A whole car runs evenly. Each lost part makes it turn slower and less evenly, but never stutter.
+    let lost = Float(max(0, 4 - cue.parts))
+    let wobble: Float = (1 - 0.04 * lost) * (1 + 0.012 * lost * sin(clock * 11) + 0.008 * lost * sin(clock * 17))
+    return kit.engine.hertz * (within + 0.25 * flare) * (cue.isInAir ? 1.05 : 1) * wobble
   }
 
   private mutating func next() -> SIMD2<Float> {

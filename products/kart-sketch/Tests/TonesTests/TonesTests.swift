@@ -469,3 +469,37 @@ private func plainTrack() -> Track {
   let sharpness = (changes / near.reduce(0) { $0 + $1 * $1 }).squareRoot() * Float(Band.rate) / (2 * .pi)
   #expect(sharpness < 900, "\(sharpness)")
 }
+
+/// The wind is the weather, so a jump does not change it.
+@Test(arguments: Style.allCases) func aJumpDoesNotChangeTheWind(style: Style) {
+  func wind(isInAir: Bool) -> Float {
+    // Without speed there is nothing of the car in it.
+    let calm = Band(style: style).play(driving(0, isInAir: isInAir), seconds: 2).part(1, 2).level
+    let windy = Band(style: style).play(driving(0, wind: 6, isInAir: isInAir), seconds: 2).part(1, 2).level
+    return (windy * windy - calm * calm).squareRoot()
+  }
+  let (road, air) = (wind(isInAir: false), wind(isInAir: true))
+  #expect(road > 0.001 && abs(air / road - 1) < 0.1, "\(road) \(air)")
+}
+
+/// The car hums evenly under all the rest, and is heard to be damaged when it has lost parts.
+@Test func theCarRunsEvenlyAndSoundsDamaged() {
+  func car(parts: Int) -> Take {
+    var cue = driving()
+    (cue.parts, cue.hasMusic) = (parts, false)
+    return Band(style: .toybox).play(cue, seconds: 3).part(1, 3)
+  }
+  func unevenness(_ take: Take) -> Float {
+    let size = 1200
+    let windows = stride(from: 0, to: take.left.count - size, by: size).map { start -> Float in
+      take.left[start..<(start + size)].reduce(0) { $0 + $1 * $1 }.squareRoot()
+    }
+    return (windows.max() ?? 0) / max(1e-9, windows.min() ?? 0)
+  }
+  let whole = car(parts: 4)
+  #expect(unevenness(whole) < 1.8, "\(unevenness(whole))")
+  #expect(whole.level < 0.04, "\(whole.level)")
+  let damaged = car(parts: 1)
+  #expect(unevenness(damaged) < 1.8, "\(unevenness(damaged))")
+  #expect(damaged.level < 1.3 * whole.level && damaged.level > 0.6 * whole.level, "\(damaged.level) \(whole.level)")
+}
