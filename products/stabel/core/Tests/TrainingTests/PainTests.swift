@@ -38,6 +38,15 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     log.start(bench, now: now + days * day).kg
   }
 
+  @Test func painInTheLowerBackReachesAllThatBendsIt() {
+    for id in ["band-romanian-deadlift", "sit-up"] {
+      let back = Pain(part: "lower-back", level: .strong, at: now)
+      #expect(back.effect(on: Lift(byID[id]!)) == .out)
+    }
+    let mild = Pain(part: "lower-back", level: .mild, at: now)
+    #expect(mild.effect(on: Lift(byID["band-romanian-deadlift"]!)) == .lighter)
+    #expect(mild.effect(on: bench) == .none)
+  }
   @Test func itIsLighterByTheSameEachTime() {
     var log = log()
     for days in [4.0, 8, 12, 16, 20, 24, 28] {
@@ -94,29 +103,35 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     log.workouts.append(session(40, 8, at: now + day))
     #expect(kg(log, 3) == 40)
   }
-  @Test func whatWasLeftOutComesBackLighterAndThenAsItWas() {
-    var log = log(80, 12)
-    log.hurts(pain(.strong, now + day))
-    #expect(kg(log, 9) == 70)
-    #expect(log.start(bench, now: now + 9 * day).most == 70)
-    var enough = log
-    enough.workouts.append(session(70, 8, at: now + 9 * day))
-    #expect(kg(enough, 12) == 80)
-    enough.workouts.append(session(80, 12, at: now + 12 * day))
-    #expect(kg(enough, 15) == 82.5)
-    for (reps, left) in [(4, 2), (8, 1), (8, nil)] as [(Int, Int?)] {
-      var short = log
-      short.workouts.append(session(70, reps, left, at: now + 9 * day))
-      #expect(kg(short, 12) == 70)
+  // In the owner's build it lasts until it is said to be gone, and comes back in more steps.
+  #if !OWN
+    @Test func whatWasLeftOutComesBackLighterAndThenAsItWas() {
+      var log = log(80, 12)
+      log.hurts(pain(.strong, now + day))
+      #expect(kg(log, 9) == 70)
+      #expect(log.start(bench, now: now + 9 * day).most == 70)
+      var enough = log
+      enough.workouts.append(session(70, 8, at: now + 9 * day))
+      #expect(kg(enough, 12) == 80)
+      enough.workouts.append(session(80, 12, at: now + 12 * day))
+      #expect(kg(enough, 15) == 82.5)
+      for (reps, left) in [(4, 2), (8, 1), (8, nil)] as [(Int, Int?)] {
+        var short = log
+        short.workouts.append(session(70, reps, left, at: now + 9 * day))
+        #expect(kg(short, 12) == 70)
+      }
     }
-  }
-  @Test func itIsLighterAndHeldAfterALongBreakToo() {
-    var log = log()
-    log.hurts(pain(.strong, now + 15 * day))
-    let start = log.start(bench, now: now + 23 * day)
-    #expect(start.kg == 70 && start.most == 70)
-    #expect(log.isAfterPain(session(70, 8, at: now), at: now + 23 * day))
-  }
+  #endif
+  // In the owner's build it lasts until it is said to be gone, and comes back in more steps.
+  #if !OWN
+    @Test func itIsLighterAndHeldAfterALongBreakToo() {
+      var log = log()
+      log.hurts(pain(.strong, now + 15 * day))
+      let start = log.start(bench, now: now + 23 * day)
+      #expect(start.kg == 70 && start.most == 70)
+      #expect(log.isAfterPain(session(70, 8, at: now), at: now + 23 * day))
+    }
+  #endif
   @Test func whatIsFastIsLighterToo() throws {
     let fast = Lift(byID["barbell-bench-press"]!, .fast)
     var log = log()
@@ -129,19 +144,21 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     log.hurts(pain(.mild, now + day + 1))
     #expect(try #require(log.active).entries[0].start.kg < before)
   }
-  @Test func itIsAsBeforeOnlyWhenItIsGoneAndWasDoneMeanwhile() {
-    var log = log(80, 12)
-    log.hurts(pain(.mild, now + day))
-    var gone = log
-    gone.hurts(pain(.mild, now + 3 * day, isGone: true))
-    #expect(kg(gone, 4) == 70)
-    log.workouts.append(session(70, 8, at: now + 2 * day))
-    #expect(kg(log, 9) == 70)
-    gone = log
-    gone.hurts(pain(.mild, now + 3 * day, isGone: true))
-    let back = gone.start(bench, now: now + 4 * day)
-    #expect(back.kg == 80 && back.most == 80 && back.gain == 0)
-  }
+  #if !OWN
+    @Test func itIsAsBeforeOnlyWhenItIsGoneAndWasDoneMeanwhile() {
+      var log = log(80, 12)
+      log.hurts(pain(.mild, now + day))
+      var gone = log
+      gone.hurts(pain(.mild, now + 3 * day, isGone: true))
+      #expect(kg(gone, 4) == 70)
+      log.workouts.append(session(70, 8, at: now + 2 * day))
+      #expect(kg(log, 9) == 70)
+      gone = log
+      gone.hurts(pain(.mild, now + 3 * day, isGone: true))
+      let back = gone.start(bench, now: now + 4 * day)
+      #expect(back.kg == 80 && back.most == 80 && back.gain == 0)
+    }
+  #endif
   @Test func afterALongPainItGoesOnFromWhereItIs() {
     var log = log()
     for days in stride(from: 4.0, to: 40, by: 4) {
@@ -288,13 +305,8 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     log.state(of: ["chest"], goal: goal, at: now)
   }
 
-  @Test func nothingIsShownBeforeTheFirstSession() {
-    var new = Log()
-    #expect(new.isFresh(at: now))
-    new.chosen = Aim(goal: .strength, since: now)
-    #expect(new.isFresh(at: now))
-    new.pains = [Pain(part: "chest", level: .mild, at: now)]
-    #expect(!new.isFresh(at: now) && !log(1, hours: 10).isFresh(at: now))
+  @Test func everyMuscleIsReadyBeforeTheFirstSession() {
+    #expect(state(Log()) == .ready)
   }
   @Test func aMuscleIsDoneOnlyWithTheWholeLowerGoal() {
     #expect(state(log(9, hours: 100)) == .ready)

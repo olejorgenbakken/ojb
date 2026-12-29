@@ -29,13 +29,20 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
     what belongs together, and the line is short and faint. An icon never covers a muscle or another icon.
     They are hidden while the body turns or is zoomed.
   - The explanation of the states is not on the page. It shows when a muscle is tapped, in a sheet with the
-    state in words, what it means, sets, strength and rest. The body and the muscles under it stay above the
+    state in words, what it means, sets, strength and rest. The body and the row of muscles stay above the
     sheet and can be tapped.
-  - **A chosen muscle is focused on**: the body turns and the camera moves in, also from the row under it.
+  - **A chosen muscle is focused on**: the body turns and the camera moves in, also from the row.
     Closing the sheet goes back to the whole body. With reduced motion it is a plain cut.
-  - The muscles under the body are a row to swipe, always from chest to calves, and it reaches every one.
+  - **Nothing on the page moves when a muscle is chosen.** Decided on 2026-12-29 after trying four ways: the
+    body keeps its size, and only the camera moves, in the same time as the sheet comes up. The page had
+    been squeezed to half the height at the same time, which he called unnatural. The row is
+    therefore over the body, where the sheet never is.
+  - The muscles are a row to swipe, always from chest to calves, and it reaches every one.
   - One finger scrolls or turns, two zoom and move, and a button goes back. There is no double tap.
-  - Before the first session there are no icons, and it says "Everything is ready".
+  - **The icons are there from the first day**, with yellow muscles, on the watch too. Decided on 2026-12-29. It replaces
+    a calm start without icons, which looked like a fault on a real phone.
+  - Provisional: the icons fade out while a muscle is open, since the sheet says the same. Before the first
+    session the sheet gives the goal for the week and the exercises, without sets, rest and strength.
   - Provisional: a muscle that mostly helps is shown only while it rests or hurts, as the plan has no goal for
     it. Without the body the row is a grid. With the largest text the sheet covers the page.
 

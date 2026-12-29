@@ -317,6 +317,9 @@ private struct SetPage: View {
         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
       }
       Spacer().frame(height: 12)
+      #if OWN
+        PainInSet()
+      #endif
       if let rest = store.rest {
         Rest(
           from: rest.from, until: rest.until, next: workout.text(kg: store.kg, reps: store.reps),

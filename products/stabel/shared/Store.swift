@@ -640,6 +640,9 @@ import UserNotifications
     save()
   }
   func done(left: Int?) {
+    #if OWN
+      if pained?.isFromSet == true { pained = nil }
+    #endif
     change { $0.log(kg: kg, reps: reps, left: left, felt: felt, at: .now) }
     felt = nil
     Bell.set(for: log.active?.restUntil)
@@ -745,24 +748,45 @@ import UserNotifications
     var pain: Pain, old: Pain?, before: Workout?
     /// How many exercises it took out of the session, and whether it made some lighter.
     var out: Int, isLighter: Bool
+    #if OWN
+      /// The session before the pain was told, while it is still being answered.
+      var whole: Workout?
+      /// What an answer did.
+      var note: (title: String?, text: String)?
+      var isFromSet = false
+    #endif
     var what: String {
-      switch out {
+      #if OWN
+        if let note { return note.text }
+      #endif
+      return switch out {
       case 0: isLighter ? "Lighter today" : "\(pain.name), \(pain.level.name.lowercased())"
       case 1: "1 exercise left out"
       default: "\(out) exercises left out"
       }
     }
   }
-  private(set) var pained: Pained?
+  #if OWN
+    var pained: Pained?
+  #else
+    private(set) var pained: Pained?
+  #endif
   func hurts(_ part: String, isLeft: Bool?, _ level: Pain.Level) {
-    let before = log.active.flatMap { $0.isOver ? nil : $0 }
     let pain = Pain(part: part, isLeft: isLeft, level: level, at: .now)
-    let old = log.pains.first { $0.part == part && $0.isLeft == isLeft }
-    log.hurts(pain)
+    tell(pain) { $0.hurts(pain) }
+    #if OWN
+      pained?.whole = pained?.before
+    #endif
+  }
+  func tell(_ pain: Pain, _ change: (inout Log) -> Void) {
+    let before = log.active.flatMap { $0.isOver ? nil : $0 }
+    let old = log.pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft }
+    change(&log)
     let (was, now) = (before?.entries ?? [], log.active?.entries ?? [])
     let left = Set(now.filter { !$0.isDone }.map(\.lift))
     pained = Pained(
-      pain: pain, old: old, before: before,
+      pain: log.pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft } ?? pain,
+      old: old, before: before,
       out: was.count { !$0.isDone && !left.contains($0.lift) },
       isLighter: now.contains { entry in
         entry.start.most != nil

@@ -911,6 +911,20 @@ struct PainSheet: View {
     if let picked { colours[picked.key] = .danger }
     return colours
   }
+  #if OWN
+    @State private var warning: Pain?
+    @State private var which: Pain?
+    @ViewBuilder private func questions(_ pain: Pain) -> some View {
+      if pain.answers?.isWarned == true {
+        Text("Stop training. \(PainWords.stop)")
+      }
+      Button("Is any of this true?") { warning = pain }
+      if pain.answers?.warning?.isTrue == false, pain.level != .strong, !store.lifts(using: pain).isEmpty {
+        Button("Which of these hurt?") { which = pain }
+      }
+      if let advice = pain.advice(at: .now) { Text(PainWords.text(advice)) }
+    }
+  #endif
   private var picked: Pain? {
     part.map { known ?? Pain(part: $0, isLeft: isLeft, level: .mild, at: .now) }
   }
@@ -938,6 +952,10 @@ struct PainSheet: View {
             }.padding(.vertical, 12)
           }
         }.listRowBackground(Color.clear).listRowInsets(.vertical, 0)
+        #if OWN
+          // Pain there is no question, so what to do comes before how strong it is.
+          Section { Text(PainWords.chest) }
+        #endif
         if let picked {
           Section {
             if !Shown.body.isOn, Pain.hasSides(picked.part) {
@@ -952,6 +970,9 @@ struct PainSheet: View {
                 let isOn = known?.level == level
                 Button {
                   withAnimation { store.hurts(picked.part, isLeft: picked.isLeft, level) }
+                  #if OWN
+                    if let known, known.answers?.warning?.isTrue == nil { warning = known }
+                  #endif
                 } label: {
                   Text(level.name).fontWeight(.medium).frame(maxWidth: .infinity, minHeight: 36)
                 }
@@ -959,13 +980,17 @@ struct PainSheet: View {
                 .accessibilityAddTraits(isOn ? .isSelected : [])
               }
             }.listRowSeparator(.hidden)
-            if known?.level == .strong {
-              Label("Have it examined.", systemImage: "stethoscope")
-            } else {
-              Text(
-                "Have it examined if it is strong, came from a fall, or is still there after a few weeks."
-              ).foregroundStyle(.secondary)
-            }
+            #if OWN
+              if let known { questions(known) }
+            #else
+              if known?.level == .strong {
+                Label("Have it examined.", systemImage: "stethoscope")
+              } else {
+                Text(
+                  "Have it examined if it is strong, came from a fall, or is still there after a few weeks."
+                ).foregroundStyle(.secondary)
+              }
+            #endif
             if let pained = store.pained, known != nil {
               Undoable(what: pained.what) { store.undoPain() }
             }
@@ -984,22 +1009,38 @@ struct PainSheet: View {
             if let known {
               Button("Pain is gone", systemImage: "checkmark") {
                 withAnimation {
-                  store.healed(known)
+                  #if OWN
+                    store.gone(known)
+                  #else
+                    store.healed(known)
+                  #endif
                   part = nil
                 }
               }
             }
           } header: {
-            Head("bandage.fill", picked.name, known == nil ? nil : "7 days")
+            #if OWN
+              Head("bandage.fill", picked.name)
+            #else
+              Head("bandage.fill", picked.name, known == nil ? nil : "7 days")
+            #endif
           } footer: {
-            if !changed.isEmpty {
-              Text(
-                "Pain lowers the weight or leaves the exercise out for up to seven days. The first time after can be lighter."
-              ).foregroundStyle(.secondary)
-            }
+            #if OWN
+              PainNote()
+            #else
+              if !changed.isEmpty {
+                Text(
+                  "Pain lowers the weight or leaves the exercise out for up to seven days. The first time after can be lighter."
+                ).foregroundStyle(.secondary)
+              }
+            #endif
           }
         }
       }
+      #if OWN
+        .navigationDestination(item: $warning) { PainWarning(pain: $0) { dismiss() } }
+        .navigationDestination(item: $which) { PainWhich(pain: $0) { dismiss() } }
+      #endif
       .navigationTitle(part == nil ? "Where does it hurt?" : "Pain")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
