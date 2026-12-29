@@ -26,13 +26,15 @@ Trakt is a service for films and series. Posters, search and suggestions come fr
 - the genre, decade and country that posters are chosen from. When no filter is chosen and suggestions are on, the app sometimes asks for a genre or a decade that much is marked in
 - the numbers of up to five films and series at a time that were liked, or are seen when nothing is liked yet, to find others like them. This happens when Home is shown, usually at most once a day about each title, and only when suggestions are on
 - the number of a film or series when its poster is needed and is not on the device
+- the number of a film or series whose page is opened, to show what it is about, who made it and what is like it
+- the number of a person, and the genre, decade or country, whose page is opened
 - the internet address of the device, as every web page does
 - the version of the app and the system, and the language, which the system sends with a request
 - the number that Trakt has given Backrow, which is the same for everybody
 
 These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. The library is not sent as a whole, and Trakt is not told why it is asked. The titles and groups asked about can still show what is seen and liked.
 
-"Suggestions" under Settings is on from the start. When it is off, Trakt is not asked for titles like those that are seen or liked, or for a genre or decade that much is marked in. Searches, filters and the numbers of posters are still sent.
+"Suggestions" under Settings is on from the start. When it is off, Trakt is not asked for titles like those that are seen or liked, or for a genre or decade that much is marked in. Searches, filters, the pages that are opened and the numbers of posters are still sent.
 
 This rests on a legitimate interest, article 6 (1) f of the GDPR: to show the posters, searches and suggestions the app is for. Trakt can handle it outside the EEA.
 
@@ -46,7 +48,7 @@ What Trakt does with this, and for how long it is kept, is in its own privacy po
 
 ## Links
 
-"IMDb" on the page of a title opens imdb.com in the browser. IMDb then sees which title it was.
+"Trailer" on the page of a title opens the address Trakt has for it in the browser, often at YouTube. "IMDb" opens imdb.com. That service then sees which title it was.
 
 ## Crash reports and testing
 

@@ -35,8 +35,11 @@ second step. No upload is made without a yes.
 - **The answers in [issue 333](https://github.com/olejorgenbakken/ojb/issues/333)** are built with the switch. An opinion
   is kept when a title is marked as not seen (`keptOpinion`), "Not interested" and "Saved for later" take the place of
   each other, and what Trakt said is like a title is kept for a day in the cache, and longer without a connection.
-- **Next:** the detail pages. Parts 6 and 7 of the sketches show them. A tap on a poster there opens the title, "Mark" turns the
-  posters into the marking grid, and every list can be filtered by what it holds (the repo owner, in #329).
+- **The detail pages** ([issue 329](https://github.com/olejorgenbakken/ojb/issues/329)): `Listing` says what the titles on a
+  page have in common, and all of them are fetched at once, so that `Narrowing` only offers filters that leave
+  something. A group is therefore the 100 most popular films and as many series, which is provisional. A tap opens, and
+  "Mark" turns the posters into the grid. The titles of a studio or in a language have no list at Trakt, so those are
+  text. Pictures of people are not shown, and nothing says how many titles of a person are seen before the page is open.
 - **Not tried:** the move with a real library, Trakt's real answers to the lists, and anything on a screen.
 - **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are
   saved and never linked to. The most watched films may not be filterable, so a group is called popular. No

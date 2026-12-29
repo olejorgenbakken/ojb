@@ -23,8 +23,10 @@ struct SettingsPage: View {
           """
         )
         .foregroundStyle(Color.grey)
-        Text("When this is off, Trakt still gets searches, filters, and which posters are fetched.")
-          .foregroundStyle(Color.grey)
+        Text(
+          "When this is off, Trakt still gets searches, filters, the pages that are opened, and which posters are fetched."
+        )
+        .foregroundStyle(Color.grey)
       }
       Section("Data") {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }

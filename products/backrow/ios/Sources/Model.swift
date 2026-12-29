@@ -19,6 +19,7 @@ final class Model {
   /// The pages that are open on Home.
   var homePath: [Route] = []
   var libraryPath: [Route] = []
+  var searchPath: [Route] = []
   /// When it comes back, what failed is asked for again.
   private(set) var isOnline = true
   /// What went wrong last, for the person to read.
@@ -93,12 +94,12 @@ final class Model {
     tab = .home
   }
 
-  /// The page of a title, from a poster that is held.
+  /// The page of a title, on top of where the person is.
   func open(_ work: Work) {
-    if tab == .library {
-      libraryPath.append(.title(work))
-    } else {
-      homePath.append(.title(work))
+    switch tab {
+    case .home: homePath.append(.title(work))
+    case .library: libraryPath.append(.title(work))
+    case .search: searchPath.append(.title(work))
     }
   }
 
@@ -230,6 +231,7 @@ final class Model {
     }
     if isDone {
       libraryPath = []
+      searchPath = []
       showHome()
     }
   }
