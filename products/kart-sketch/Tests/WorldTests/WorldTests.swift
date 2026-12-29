@@ -299,10 +299,45 @@ private func tracks(_ seed: UInt64) -> [Track] {
   }
 }
 
-@Test func picturesStayInsideTheirBoards() {
+@Test func picturesAreWhereTheyAreOnRealSigns() {
+  func check(_ way: Way, in biome: Biome = .canyon, _ picture: Mesh, _ name: String) {
+    let look = Signs.Look(way, in: biome)
+    let points = picture.vertices.map { SIMD2($0.position.x, $0.position.z) }
+    let (across, up) = (points.map(\.x), points.map(\.y))
+    if look != .warning {
+      #expect(abs(across.min()! + across.max()!) / 2 < 0.01 && abs(up.min()! + up.max()!) / 2 < 0.01, "\(name)")
+      #expect(abs(max(across.max()! - across.min()!, up.max()! - up.min()!) - 0.72) < 0.01, "\(name)")
+    }
+    // The panel goes counterclockwise, and all of the picture is to the left of its sides.
+    let sides = zip(look.panel, look.panel.dropFirst() + look.panel.prefix(1))
+    for (from, to) in sides {
+      let along = to - from
+      let isInside = points.allSatisfy { along.x * ($0.y - from.y) - along.y * ($0.x - from.x) > -1e-5 }
+      #expect(isInside, "\(name)")
+    }
+    #expect((1...400).contains(picture.triangles), "\(name)")
+  }
+  var way = Track(seed: 3).choices[0].left
   for change in Change.allCases {
-    let points = Pictures.shapes(of: change).joined()
-    #expect(points.allSatisfy { abs($0.x) < 0.43 && abs($0.y) < 0.43 }, "\(change)")
+    way.change = change
+    check(way, Pictures.mesh(of: change), change.title)
+  }
+  way.change = nil
+  (way.weather, way.daytime) = (nil, nil)
+  for road in RoadType.allCases {
+    way.roadType = road
+    check(way, Pictures.mesh(of: road), road.title)
+  }
+  for biome in Biome.allCases {
+    for weather in [.clear] + biome.kinds {
+      way.weather = weather
+      check(way, in: biome, Pictures.mesh(of: weather, in: biome), weather.title(in: biome))
+    }
+  }
+  way.weather = nil
+  for daytime in Daytime.allCases {
+    way.daytime = daytime
+    check(way, Pictures.mesh(of: daytime), daytime.title)
   }
 }
 

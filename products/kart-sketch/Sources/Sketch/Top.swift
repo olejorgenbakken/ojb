@@ -232,8 +232,7 @@ struct SignView: View {
       }
       fill([look.outline], look.edge)
       fill([look.panel], look.board)
-      let (scale, down) = look.picture
-      fill(shapes.map { shape in shape.map { $0 * scale - SIMD2<Float>(0, down) } }, look.ink)
+      fill(shapes, look.ink)
     }
     .frame(width: width, height: size)
     .accessibilityElement()
