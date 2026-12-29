@@ -86,15 +86,12 @@ private struct HereRow: View {
   var name: String, note: String, isOn: Bool
   /// Gets the place, or nil when it is turned off.
   var turn: (Spot.Point?) -> Void
-  @Environment(\.openURL) private var open
   @State private var finding = false
-  @State private var problem: String?
+  @State private var problem: Here.Problem?
   var body: some View {
     Section {
       Toggle(name, isOn: saved).tint(.brandText).disabled(finding)
-      if let problem {
-        Button(problem) { open(URL(string: UIApplication.openSettingsURLString)!) }
-      }
+      if let problem { HereProblem(problem: problem, retry: find) }
     } footer: {
       Text(note).foregroundStyle(.secondary)
     }
@@ -104,16 +101,18 @@ private struct HereRow: View {
       isOn || finding
     } set: { on in
       problem = nil
-      guard on else { return turn(nil) }
-      finding = true
-      Task {
-        do throws(Here.Problem) {
-          turn(try await Here.find(asks: true))
-        } catch {
-          problem = error.text
-        }
-        finding = false
+      if on { find() } else { turn(nil) }
+    }
+  }
+  private func find() {
+    (finding, problem) = (true, nil)
+    Task {
+      do throws(Here.Problem) {
+        turn(try await Here.find(asks: true))
+      } catch {
+        problem = error
       }
+      finding = false
     }
   }
 }

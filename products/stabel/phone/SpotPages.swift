@@ -83,7 +83,6 @@ private struct SpotPage: View {
   @State private var problem: Here.Problem?
   @State private var finding = false
   @State private var removed: (machine: Apparatus, isSelected: Bool)?
-  @Environment(\.openURL) private var open
   private let store = Store.shared
   var body: some View {
     List {
@@ -95,14 +94,7 @@ private struct SpotPage: View {
             if finding { Text("Finding").foregroundStyle(.secondary) }
           }
         }.tint(.brandText).disabled(finding)
-        if let problem {
-          Text(problem.text)
-          if problem == .denied {
-            Button("Open Settings") { open(URL(string: UIApplication.openSettingsURLString)!) }
-          } else {
-            Button("Retry", action: find)
-          }
-        }
+        if let problem { HereProblem(problem: problem, retry: find) }
       }
       changed
       weights
@@ -476,6 +468,20 @@ struct NearQuestion: View {
   /// The gym that counts until a place is saved is a new one each time the app opens.
   private static func key(_ spot: Spot) -> String {
     Store.shared.log.spots.contains { $0.id == spot.id } ? spot.id.uuidString : "none"
+  }
+}
+
+/// Why the location was not found, and what to do about it.
+struct HereProblem: View {
+  var problem: Here.Problem, retry: () -> Void
+  @Environment(\.openURL) private var open
+  var body: some View {
+    Text(problem.text)
+    if problem == .denied {
+      Button("Open Settings") { open(URL(string: UIApplication.openSettingsURLString)!) }
+    } else {
+      Button("Retry", action: retry)
+    }
   }
 }
 

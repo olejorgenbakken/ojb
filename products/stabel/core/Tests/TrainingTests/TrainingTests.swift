@@ -285,6 +285,32 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(log.history(for: lift).last?.sets.count == 1)
     #expect(log.workouts[0].current.done.last?.machine == nil)
   }
+  @Test func aRemovedMachineIsGoneOnBothDevicesAndItsSetsAreKept() {
+    let exercise = library.first { $0.load == "machine" }!
+    let machine = Apparatus(
+      name: "A", exercise: exercise.id, unit: .lb,
+      weights: .init(from: 10, to: 100, step: 10), changed: now)
+    var spot = Spot.gym
+    (spot.machines, spot.selectedMachines) = ([machine], [exercise.id: machine.id])
+    let lift = spot.lift(exercise)
+    var trained = workout(set)
+    trained.entries[0].lift = lift
+    trained.entries[0].done = [Done(kg: 20, reps: 10, left: 2, at: now, machine: machine)]
+    var log = Log(workouts: [trained], places: [spot])
+    let other = log
+    spot.remove(machine, at: now + 1)
+    log.save(spot, at: now + 1)
+    #expect(log.spot.machinery.isEmpty && log.spot.lift(exercise).machine == nil)
+    #expect(log.history(for: lift).last?.sets.count == 1)
+    var synced = other
+    synced.merge(log)
+    #expect(synced.spot.machinery.isEmpty)
+    // Undo comes last, and is what counts.
+    spot.put(machine, at: now + 2)
+    log.save(spot, at: now + 2)
+    synced.merge(log)
+    #expect(synced.spot.machinery.map(\.name) == ["A"])
+  }
   @Test func anotherMachineIsLighterAfterABreakAndWithPain() {
     let exercise = byID["machine-chest-press"]!
     let machines = ["A", "B"].map {
