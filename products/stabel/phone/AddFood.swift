@@ -335,7 +335,7 @@ struct AddFood: View {
         return
       }
       let found = status == 200 ? try Products.read(data, code: code, kitchen.kinds) : nil
-      if found != nil { Haptic.done.play() }
+      if found?.food != nil { Haptic.done.play() }
       // Anyone can write there, so the figures are shown before anything is logged.
       page = .form(
         found?.food.map { .init($0) } ?? .init(id: "off:" + code, name: found?.name ?? ""))
