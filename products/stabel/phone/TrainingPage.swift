@@ -38,7 +38,7 @@ struct Training: View {
       list.onChange(of: focus) {
         guard let focus else { return }
         last = focus
-        withAnimation(calm ? nil : .default) { page.scrollTo("body", anchor: .top) }
+        withAnimation(calm ? nil : .default) { page.scrollTo("muscles", anchor: .top) }
       }
     }
     .onGeometryChange(for: CGSize.self) { page in
@@ -47,7 +47,6 @@ struct Training: View {
     } action: {
       room = $0
     }
-    .animation(calm ? nil : .snappy, value: focus == nil)
   }
   private var list: some View {
     List {
@@ -61,15 +60,14 @@ struct Training: View {
       CardioSection()
     }.contentMargins(.top, 0, for: .scrollContent)
   }
+  /// Nothing here moves when a muscle is chosen, so the row is over the body, where the sheet never is.
   private var top: some View {
     VStack(spacing: 0) {
-      if Shown.body.isOn { MuscleBody(focus: $focus, height: tall) }
-      if store.log.isFresh(at: .now) {
-        Text("Everything is ready").font(.sans(20, .title3, bold: true))
-          .multilineTextAlignment(.center).padding(.vertical, 8)
-      }
       MusclePicker(focus: $focus)
-    }.id("body").listRowInsets(.init()).listRowSeparator(.hidden)
+      if Shown.body.isOn {
+        MuscleBody(focus: $focus, height: tall, covered: covers ? 0 : max(0, tall - free))
+      }
+    }.id("muscles").listRowInsets(.init()).listRowSeparator(.hidden)
   }
   @ViewBuilder private func page(_ open: Open) -> some View {
     switch open {
@@ -96,40 +94,54 @@ struct Training: View {
   private var covers: Bool { size.isAccessibilitySize }
   /// How high the picker is, with its margin.
   private static let picker = 104.0
-  /// The body gives up its height, so that the picker stays over the sheet and can be tapped.
-  private var tall: Double {
-    guard focus != nil, !covers else { return min(460, room.width * 1.18) }
-    return min(230, max(150, room.height - Self.picker - 300))
+  private var tall: Double { min(460, room.width * 1.18) }
+  /// From the bottom of the picker to the bottom of the screen.
+  private var under: Double { room.height - Self.picker }
+  /// How much of the body is over the sheet.
+  private var free: Double { under - high }
+  /// How high the sheet is, down to the edge of the screen.
+  private var high: Double {
+    max(240, under - (Shown.body.isOn ? min(230, max(150, under - 300)) : Self.picker))
   }
   /// The system adds the edge at the bottom to the height it is given.
   private var sheet: Double {
     let window = UIApplication.shared.connectedScenes.lazy
       .compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
-    return max(240, room.height - Self.picker - (Shown.body.isOn ? tall : Self.picker))
-      - (window?.safeAreaInsets.bottom ?? 0)
+    return high - (window?.safeAreaInsets.bottom ?? 0)
   }
 }
 
 /// The body, with the state of each muscle close to it.
 private struct MuscleBody: View {
   @Binding var focus: Int?
-  var height: Double
+  /// `covered` is how much of it the sheet hides, from the bottom, while a muscle is chosen.
+  var height: Double, covered: Double
   private let store = Store.shared
   @Environment(\.dynamicTypeSize) private var size
+  @Environment(\.accessibilityReduceMotion) private var calm
   @State private var marks: [MuscleMark] = []
   @State private var isZoomed = false
   var body: some View {
     let log = store.log
-    let isFresh = log.isFresh(at: .now)
-    let states = isFresh ? [:] : log.states
     MuscleStage(
-      states: states, groups: Muscle.trained.map { Array($0.parts) }, focus: $focus, marks: $marks,
-      isZoomed: $isZoomed, icon: size.isAccessibilitySize ? 42 : 30,
-      apart: size.isAccessibilitySize ? 52 : 44
+      states: log.states, groups: Muscle.trained.map { Array($0.parts) }, focus: $focus,
+      marks: $marks, isZoomed: $isZoomed, icon: size.isAccessibilitySize ? 42 : 30,
+      apart: size.isAccessibilitySize ? 52 : 44, covered: covered
     )
     .frame(height: height)
+    // The whole body keeps inside this. Up close it goes on past the edge, and is not cut by it.
     .overlay {
-      if !isFresh {
+      let page = Color(.systemGroupedBackground)
+      VStack {
+        LinearGradient(colors: [page, page.opacity(0)], startPoint: .top, endPoint: .bottom)
+          .frame(height: 16)
+        Spacer()
+        LinearGradient(colors: [page.opacity(0), page], startPoint: .top, endPoint: .bottom)
+          .frame(height: 16)
+      }.allowsHitTesting(false)
+    }
+    .overlay {
+      if !marks.isEmpty {
         ZStack {
           // Nearness says what belongs together. The line only helps.
           Path { path in
@@ -150,6 +162,7 @@ private struct MuscleBody: View {
         }.transition(.opacity)
       }
     }
+    .animation(calm ? nil : .easeOut(duration: 0.15), value: marks.isEmpty)
     .overlay(alignment: .topTrailing) {
       if isZoomed {
         Button("Show whole body", systemImage: "arrow.down.right.and.arrow.up.left") {
@@ -158,10 +171,10 @@ private struct MuscleBody: View {
           .controlSize(.large).padding(.horizontal, 14)
       }
     }
-    // The picker under it has a button for each muscle.
+    // The picker over it has a button for each muscle.
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isImage)
-    .accessibilityLabel(isFresh ? "Body, everything is ready" : "Body. \(log.summary)")
+    .accessibilityLabel("Body. \(log.summary)")
   }
 }
 
@@ -239,21 +252,18 @@ private struct MuscleButton: View {
   var body: some View {
     let log = store.log
     let state = muscle.state(log)
-    let isFresh = log.isFresh(at: .now)
     Button(action: pick) {
       VStack(spacing: 3) {
-        Icon(.muscle(muscle.name), size: 46, status: isFresh ? nil : .muscle(state)).padding(3)
+        Icon(.muscle(muscle.name), size: 46, status: .muscle(state)).padding(3)
           .overlay { if isOn { Circle().stroke(.primary, lineWidth: 2.5) } }
         Text(muscle.name).font(.sans(12, .caption)).oneLine(0.7)
-        if !isFresh {
-          Text(muscle.short(log)).font(.sans(12, .caption)).monospacedDigit().oneLine(0.7)
-            .foregroundStyle(.secondary)
-        }
+        Text(muscle.short(log)).font(.sans(12, .caption)).monospacedDigit().oneLine(0.7)
+          .foregroundStyle(.secondary)
       }.contentShape(.rect)
     }.buttonStyle(.plain)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(muscle.name)
-      .accessibilityValue(isFresh ? "Ready" : muscle.long(log))
+      .accessibilityValue(muscle.long(log))
       .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
       .accessibilityAction(.default, pick)
   }
@@ -272,22 +282,25 @@ private struct MuscleSheet: View {
     let lift = log.mainLift(of: muscle.parts)
     let best = lift.map { log.progress(of: $0, until: .now) } ?? []
     let hours = muscle.hours(log)
+    // With no session there is nothing to count or draw yet.
+    let isEmpty = log.workouts.isEmpty && log.active == nil
+    let isFirst = isEmpty && state == .ready
     NavigationStack {
       List {
         Section {
           VStack(alignment: .leading, spacing: 4) {
             Label {
-              Text(words(state, left: left, hours: hours)).fontWeight(.semibold)
+              Text(isFirst ? "Ready" : words(state, left: left, hours: hours)).fontWeight(.semibold)
             } icon: {
               state.badge(24)
             }
-            Text(meaning(state, left: left)).font(.sans(15, .subheadline))
-              .foregroundStyle(.secondary)
+            Text(isFirst ? "The goal is \(count(left)) a week." : meaning(state, left: left))
+              .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
           }.accessibilityElement(children: .combine)
           ForEach(log.hurting.filter { muscle.parts.contains($0.part) }, id: \.key) {
             PainRow(pain: $0)
           }
-          facts(log, best, hours: hours)
+          if !isEmpty { facts(log, best, hours: hours) }
           Button {
             close()
             Model.shared.trainingPath.append(Place.library(muscle.name))
@@ -299,11 +312,13 @@ private struct MuscleSheet: View {
             }.contentShape(.rect)
           }.buttonStyle(.plain)
         }.listRowSeparator(.hidden)
-        Section {
-          if let lift, best.count > 1 {
-            chart(lift, best)
-          } else {
-            Text("Strength shows here after two sessions.").foregroundStyle(.secondary)
+        if !isEmpty {
+          Section {
+            if let lift, best.count > 1 {
+              chart(lift, best)
+            } else {
+              Text("Strength shows here after two sessions.").foregroundStyle(.secondary)
+            }
           }
         }
       }

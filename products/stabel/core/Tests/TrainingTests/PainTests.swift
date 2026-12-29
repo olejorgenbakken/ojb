@@ -305,13 +305,8 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     log.state(of: ["chest"], goal: goal, at: now)
   }
 
-  @Test func nothingIsShownBeforeTheFirstSession() {
-    var new = Log()
-    #expect(new.isFresh(at: now))
-    new.chosen = Aim(goal: .strength, since: now)
-    #expect(new.isFresh(at: now))
-    new.pains = [Pain(part: "chest", level: .mild, at: now)]
-    #expect(!new.isFresh(at: now) && !log(1, hours: 10).isFresh(at: now))
+  @Test func everyMuscleIsReadyBeforeTheFirstSession() {
+    #expect(state(Log()) == .ready)
   }
   @Test func aMuscleIsDoneOnlyWithTheWholeLowerGoal() {
     #expect(state(log(9, hours: 100)) == .ready)

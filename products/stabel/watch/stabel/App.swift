@@ -322,9 +322,7 @@ struct Muscles: View {
   var body: some View {
     let log = store.log
     let states = Dictionary(grouping: Muscle.trained) { $0.state(log) }
-    let isFresh = log.isFresh(at: .now)
     ScrollView {
-      if isFresh { Text("Everything is ready").foregroundStyle(.secondary) }
       LazyVGrid(
         columns: Array(
           repeating: GridItem(spacing: 4), count: textSize.isAccessibilitySize ? 2 : 3),
@@ -333,13 +331,11 @@ struct Muscles: View {
         ForEach(MuscleState.allCases, id: \.self) { state in
           ForEach(states[state] ?? []) { muscle in
             VStack(spacing: 2) {
-              Icon(.muscle(muscle.name), size: 46, status: isFresh ? nil : .muscle(state))
+              Icon(.muscle(muscle.name), size: 46, status: .muscle(state))
               Text(muscle.name).font(.caption2).lineLimit(1).minimumScaleFactor(0.7)
                 .foregroundStyle(.secondary)
-              if !isFresh {
-                Text(muscle.short(log)).font(.body.weight(.semibold)).monospacedDigit()
-                  .lineLimit(1).minimumScaleFactor(0.7)
-              }
+              Text(muscle.short(log)).font(.body.weight(.semibold)).monospacedDigit()
+                .lineLimit(1).minimumScaleFactor(0.7)
             }.accessibilityElement(children: .ignore)
               .accessibilityLabel("\(muscle.name), \(muscle.long(log))")
           }
