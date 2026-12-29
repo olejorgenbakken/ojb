@@ -100,7 +100,7 @@ import WatchKit
 struct Ready: View {
   var start: () -> Void, place: () -> Void
   @Environment(\.dynamicTypeSize) private var textSize
-  @State private var missing: [(from: Exercise, to: Exercise)] = []
+  @State private var missing: [(from: Exercise, to: Exercise?)] = []
   private let store = Store.shared
   var body: some View {
     let workout = store.workout
