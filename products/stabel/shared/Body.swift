@@ -244,20 +244,16 @@ final class Body {
     map[$0 / half * 2 * side + $0 % half * 2]
   }
   private static let ends = field(Array(swell[(half * half)...]))
-  private static func picture(_ pixels: [UInt32]) -> CGImage {
-    image(pixels.withUnsafeBytes { Data($0) }, 4, CGColorSpace.sRGB, .noneSkipLast)
-  }
-  /// Numbers and not colours. The space is linear, so they come out as they went in.
+  /// Numbers and not colours, as they are. A picture that says it is linear is changed by SceneKit.
   private static func field(_ numbers: [UInt8]) -> CGImage {
-    image(Data(numbers), 1, CGColorSpace.linearGray, .none)
+    picture(numbers.map { UInt32($0) * 0x01_0101 | 0xff00_0000 })
   }
-  private static func image(
-    _ data: Data, _ bytes: Int, _ space: CFString, _ alpha: CGImageAlphaInfo
-  ) -> CGImage {
-    CGImage(
-      width: half, height: half, bitsPerComponent: 8, bitsPerPixel: bytes * 8,
-      bytesPerRow: half * bytes, space: CGColorSpace(name: space)!,
-      bitmapInfo: CGBitmapInfo(rawValue: alpha.rawValue),
+  private static func picture(_ pixels: [UInt32]) -> CGImage {
+    let data = pixels.withUnsafeBytes { Data($0) }
+    return CGImage(
+      width: half, height: half, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: half * 4,
+      space: CGColorSpace(name: CGColorSpace.sRGB)!,
+      bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
       provider: CGDataProvider(data: data as CFData)!, decode: nil, shouldInterpolate: true,
       intent: .defaultIntent)!
   }
