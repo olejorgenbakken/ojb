@@ -75,7 +75,8 @@ public struct Cue: Equatable, Sendable {
   package var shields: UInt8 = 0
   /// Nuts that were picked up, and what they are multiplied by.
   package var nuts: UInt8 = 0
-  package var multiplier = 1
+  /// How many times it has gone up since the first.
+  package var multiplier = 0
   /// Choices that came close, and the rarity on each sign. 0 is another road or weather.
   package var signs: UInt8 = 0
   package var left = 0
@@ -142,7 +143,7 @@ public struct Cue: Equatable, Sendable {
     isInAir = !game.isOnPlatform
     parts = game.parts
     nuts = UInt8(truncatingIfNeeded: game.tally.nuts)
-    multiplier = game.tally.times
+    multiplier = Int(game.tally.times * 2) - 1
     weather = game.track.weather
     strength = Float(max(game.strength(of: .rain), game.strength(of: .dust), game.strength(of: .windy)))
     biome = game.track.biome

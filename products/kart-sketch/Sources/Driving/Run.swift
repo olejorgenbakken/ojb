@@ -48,7 +48,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
-      case finish, nuts, hard, hazards, boosts, rows, times, castle, circuit
+      case finish, nuts, hard, hazards, rows, times, castle, circuit
     }
     public let reason: Reason
     public let nuts: Int
@@ -278,8 +278,8 @@ public struct Run: Codable, Equatable, Sendable {
       Pay(reason: .castle, nuts: [0, 4, 6, 9][game.level(.castle)]),
       Pay(reason: .circuit, nuts: game.isWagerKept ? [0, 6, 9, 13][game.level(.circuit)] : 0),
     ]
-    let times = Pay(reason: .times, nuts: collected(in: game) * (game.tally.times - 1))
-    pay = (atTheFinish + onTheWay(game) + [times]).filter { $0.nuts > 0 }
+    let times = Pay(reason: .times, nuts: multiplied(in: game) - collected(in: game))
+    pay = (atTheFinish + onTheWay(game) + [times]).filter { $0.nuts != 0 }
     hasExtraOffer = game.tally.isHardDone
     isLuckier = plan.burden != nil
     isEscaped = game.tally.isEscaped
@@ -304,7 +304,6 @@ public struct Run: Codable, Equatable, Sendable {
       Pay(reason: .nuts, nuts: game.tally.nuts),
       Pay(reason: .hard, nuts: game.tally.isHardDone ? Self.hardPay : 0),
       Pay(reason: .hazards, nuts: game.tally.hazards),
-      Pay(reason: .boosts, nuts: tolled(game)),
       Pay(reason: .rows, nuts: game.level(.streak) >= Change.highestLevel ? min(8, game.tally.rows) : 0),
     ]
   }
@@ -312,11 +311,8 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nuts collected so far on the track, before they are multiplied. They are the player's when it is finished.
   public func collected(in game: Game) -> Int { onTheWay(game).reduce(0) { $0 + $1.nuts } }
 
-  /// One nut for so many boosts, and 8 at the most.
-  private func tolled(_ game: Game) -> Int {
-    let level = game.level(.toll)
-    return level == 0 ? 0 : min(8, game.tally.boosts / [12, 9, 6][level - 1])
-  }
+  /// What they are worth at the finish. Half a nut is a whole one.
+  public func multiplied(in game: Game) -> Int { Int((Double(collected(in: game)) * game.tally.times).rounded(.up)) }
 
   /// Two tracks, and three about every third time. No two have the same trait, or go through the same biome.
   private mutating func drawPlans() {

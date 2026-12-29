@@ -40,7 +40,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   case dynamo
   /// Each boost comes more than once.
   case echo
-  /// Boosts earn nuts.
+  /// More of what multiplies nuts lies on the way.
   case toll
   /// More top speed for nuts that are not spent.
   case hoarder
@@ -127,7 +127,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   /// Taking the same one again raises it by one, up to here. A consumable keeps its level through the run.
   public static let highestLevel = 3
   /// Some have one more level, which is seldom offered and is legendary.
-  var hasFourthLevel: Bool { self == .piston }
+  var hasFourthLevel: Bool { [.piston, .streak, .spoiler, .scrap, .toll].contains(self) }
 
   public var title: String { rawValue.uppercased() }
 

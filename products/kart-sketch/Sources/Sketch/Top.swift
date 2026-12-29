@@ -16,7 +16,7 @@ final class Top {
   private(set) var nuts = 0
   private(set) var collected = 0
   /// What the collected nuts are multiplied by.
-  private(set) var times = 1
+  private(set) var times = 0.5
   /// The nuts that just came, until they have been seen.
   private(set) var gained = 0
   private(set) var parts = 0
@@ -49,7 +49,7 @@ final class Top {
     }
     if now >= gainedUntil { set(\.gained, 0) }
     set(\.collected, nowCollected)
-    set(\.times, isDriving ? game.tally.times : 1)
+    set(\.times, isDriving ? game.tally.times : 0.5)
 
     if isDriving, game.parts != parts { partsUntil = now + Self.time * 1.5 }
     set(\.parts, game.parts)
@@ -116,7 +116,9 @@ struct TopView: View {
         if top.collected > 0 {
           Text("+\(top.collected)").accessibilityLabel("\(top.collected) nuts collected on this track")
         }
-        if top.times > 1 { Text("× \(top.times)").accessibilityLabel("times \(top.times)") }
+        if top.collected > 0 || top.times > 0.5 {
+          Text("× \(top.times.formatted())").accessibilityLabel("times \(top.times.formatted())")
+        }
       }
       .font(.system(size: 18, weight: .medium))
       if !top.effects.isEmpty || top.gained > 0 {

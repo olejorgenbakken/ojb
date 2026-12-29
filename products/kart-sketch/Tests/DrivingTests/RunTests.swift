@@ -392,6 +392,38 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   #expect(Game(track: road, changes: [.piston, .twin], levels: [.piston: 4, .twin: 3]).level(.piston) == 4)
 }
 
+@Test func otherFourthLevelsHaveARuleOfTheirOwn() {
+  // As big as with one part left, also for a whole car.
+  #expect(jumping([.piston: 3, .scrap: 4]).gain == jumping([.piston: 3, .scrap: 3], parts: 1).gain)
+  #expect(jumping([.piston: 3, .scrap: 4]).gain > jumping([.piston: 3, .scrap: 3]).gain)
+  // A bend gives speed from its middle and its outside too.
+  func fastest(_ level: Int, x: Double) -> Double {
+    var track = Track(platforms: [Box(centre: [0, -0.5, 300], size: [8, 1, 600])], length: 500)
+    track.bends = [Bend(start: 150, length: 60, sharpest: 0.02)]
+    var game = Game(track: track, changes: [.spoiler], levels: [.spoiler: level])
+    var most = 0.0
+    while game.car.z < 210 {
+      let steer = max(-1, min(1, (x - game.car.x) * 2))
+      game.advance(by: 1.0 / 120, input: Input(steer: steer))
+      most = max(most, game.speed - game.topSpeed)
+    }
+    return most
+  }
+  #expect(fastest(3, x: -3) < 0.1 && fastest(4, x: -3) > 5)
+}
+
+@Test func theBestStreakLivesThroughAFall() {
+  func row(_ level: Int) -> Int {
+    var track = Track(
+      platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 200]), Box(centre: [0, -0.5, 700], size: [8, 1, 800])], length: 900)
+    track.bends = []
+    var game = Game(track: track, changes: [.streak], levels: [.streak: level])
+    while game.tally.falls == 0 { game.advance(by: 1.0 / 120, input: Input(jump: Int(game.car.z / 40) % 2 == 1)) }
+    return game.row
+  }
+  #expect(row(3) == 0 && row(4) > 0)
+}
+
 @Test func aFourthLevelIsSeldomOfferedAndLegendary() throws {
   var (count, workshops) = (0, 0)
   for level in 1...4 {

@@ -87,7 +87,7 @@ extension Change {
     case .streak: "Bigger boosts for landings in a row, and nuts at level 3"
     case .dynamo: "Puts a part back for many boosts"
     case .echo: "Each boost comes again"
-    case .toll: "Boosts earn nuts"
+    case .toll: "More × on the way"
     case .hoarder: "Faster with unspent nuts, up to 30"
     case .brink: "Faster with one part left"
     case .twin: "Raises common modifiers, then rarer ones"

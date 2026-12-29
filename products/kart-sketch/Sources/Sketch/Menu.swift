@@ -673,7 +673,17 @@ extension Run.Option {
 extension Change {
   /// Most only do more of the same at a higher level.
   func effect(at level: Int) -> String {
-    self == .piston ? ["Each 5th landing is a boost", "Each 3rd landing is a boost", "Each landing is a boost", "The boost never ends"][level - 1] : effect
+    switch (self, level) {
+    case (.piston, 1): "Each 5th landing is a boost"
+    case (.piston, 2): "Each 3rd landing is a boost"
+    case (.piston, 3): "Each landing is a boost"
+    case (.piston, _): "The boost never ends"
+    case (.streak, 4): "A fall does not end the row"
+    case (.spoiler, 4): "All of a bend counts as the inside"
+    case (.scrap, 4): "Boosts are as big as with one part left"
+    case (.toll, 4): "Each × counts twice"
+    default: effect
+    }
   }
 }
 
@@ -721,7 +731,6 @@ extension Run.Pay.Reason {
     case .times: "Multiplied"
     case .hard: "The hard way"
     case .hazards: "Hazards"
-    case .boosts: "Boosts"
     case .rows: "Landings in a row"
     case .castle: "Castle"
     case .circuit: "Circuit"

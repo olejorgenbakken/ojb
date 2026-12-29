@@ -100,7 +100,7 @@ struct Blocks: Part {
         window * Transform(pitch: -.pi / 2), grey: 0.3, glow: 0.7, colour: [0.9, 0.94, 0.97], castsShadow: false)
       plates.append(Batch(mesh: 4 + Self.signs.meshes.count, instances: [disc]))
     }
-    let left = game.track.pickups.indices.filter { !game.taken.contains($0) && moment.isNear(game.track.pickups[$0].place.z) }
+    let left = game.track.pickups.indices.filter { game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
       .map { game.track.pickups[$0] }
     let nuts = left.filter { $0.kind == .nut }
       .map { Self.brass(path.transform(at: $0.place, pitch: .pi / 2, scale: [1.1, 1.1, 1.1])) }

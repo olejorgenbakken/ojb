@@ -115,7 +115,7 @@ public struct Pilot: Sendable {
       if curvature != 0 { lane += (curvature > 0 ? 1 : -1) * here.size.x / 3 }
     }
     let wanted = game.track.pickups.enumerated().first {
-      isGreedy && $1.kind == .times && !game.taken.contains($0) && $1.place.z > car.z && $1.place.z < here.end
+      isGreedy && $1.kind == .times && game.isThere($0) && $1.place.z > car.z && $1.place.z < here.end
     }
     if !isUp, let place = wanted?.element.place {
       lane = place.x

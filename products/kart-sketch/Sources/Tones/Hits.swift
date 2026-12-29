@@ -54,7 +54,7 @@ extension Mixer {
     }
     if new.multiplier > old.multiplier {
       duck = max(duck, 0.6)
-      for step in 0..<3 { ring(2 * step + min(new.multiplier, 6), 0.34, side: 0.3 - 0.3 * Float(step), wait: 0.06 * Float(step)) }
+      for step in 0..<3 { ring(2 * step + min(new.multiplier + 1, 6), 0.34, side: 0.3 - 0.3 * Float(step), wait: 0.06 * Float(step)) }
     }
     if new.signs != old.signs {
       sign(new.left, side: -0.8, wait: 0)

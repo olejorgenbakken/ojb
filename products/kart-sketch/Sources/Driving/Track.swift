@@ -57,6 +57,8 @@ public struct Pickup: Equatable, Sendable {
   }
   public let kind: Kind
   public let place: SIMD3<Double>
+  /// It is only there for a car with this level of `toll`.
+  var toll = 0
 }
 
 public struct Way: Equatable, Sendable {
@@ -348,7 +350,8 @@ public struct Track: Equatable, Sendable {
     for index in platforms.indices.dropFirst().dropLast() where !skipped.contains(index) {
       let (here, next) = (platforms[index], platforms[index + 1])
       var random = SeededRandom(state: seed ^ (UInt64(index) &* 0x9E37_79B9))
-      if random.happens(0.06) {
+      let share = Double.random(in: 0..<1, using: &random)
+      if share < Feel.timesShare + 3 * Feel.tollShare {
         let isAtEdge = here.size.x < 4 || random.happens(0.5)
         let aside = (next.centre.x > here.centre.x ? -1 : 1) * (here.size.x / 2 - 0.7)
         all.append(
@@ -356,7 +359,8 @@ public struct Track: Equatable, Sendable {
             kind: .times,
             place: isAtEdge
               ? [here.centre.x, here.top, here.end - 0.5]
-              : [here.centre.x + aside, here.top, here.centre.z + here.size.z * 0.1]))
+              : [here.centre.x + aside, here.top, here.centre.z + here.size.z * 0.1],
+            toll: max(0, Int(((share - Feel.timesShare) / Feel.tollShare).rounded(.up)))))
       }
       if random.happens(0.25) {
         all.append(

@@ -25,7 +25,7 @@ private func whole(_ track: Track, _ side: Side = .left) -> Track {
 /// Few enough to be worth something, and no track is far from the others for its length.
 @Test func thereAreNutsAndNowAndThenATimes() {
   func average(_ kind: Pickup.Kind) -> Double {
-    Double(tracks.reduce(0) { $0 + $1.pickups.count { $0.kind == kind } }) / Double(tracks.count)
+    Double(tracks.reduce(0) { $0 + $1.pickups.count { $0.kind == kind && $0.toll == 0 } }) / Double(tracks.count)
   }
   #expect((3...6).contains(average(.nut)) && (0.6...2).contains(average(.times)), "\(average(.nut)) \(average(.times))")
 }
@@ -57,13 +57,13 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
 
 @Test func onlyALateJumpTakesTheTimesAtAnEdge() {
   let (late, early) = (road(jumpingAt: 199.6), road(jumpingAt: 195))
-  #expect(late.tally.times == 2 && late.tally.nuts == 1 && late.tally.falls == 0)
-  #expect(early.tally.times == 1 && early.tally.nuts == 1 && early.tally.falls == 0)
+  #expect(late.tally.times == 1 && late.tally.nuts == 1 && late.tally.falls == 0)
+  #expect(early.tally.times == 0.5 && early.tally.nuts == 1 && early.tally.falls == 0)
 }
 
 @Test func aFallTakesTheMultiplierAndNotTheNuts() {
   let game = road(jumpingAt: 0, falls: true)
-  #expect(game.tally.falls == 1 && game.tally.times == 1 && game.taken.contains(0))
+  #expect(game.tally.falls == 1 && game.tally.times == 0.5 && game.taken.contains(0))
 }
 
 @Test func nutsAreMultipliedAtTheFinish() {
@@ -74,8 +74,36 @@ private func road(jumpingAt edge: Double, falls: Bool = false) -> Game {
   var game = Game(track: track)
   while !game.isStopped { game.advance(by: 1.0 / 60, input: Input()) }
   run.end(game)
-  #expect(run.pay.first { $0.reason == .nuts }?.nuts == 3 && run.pay.first { $0.reason == .times }?.nuts == 6)
+  #expect(run.pay.first { $0.reason == .nuts }?.nuts == 3 && run.pay.first { $0.reason == .times }?.nuts == 2)
   #expect(run.nuts == run.pay.reduce(0) { $0 + $1.nuts })
+}
+
+/// Along a straight road, past so many that multiply and one nut.
+private func road(_ count: Int, _ levels: [Change: Int] = [:]) -> Game {
+  var track = Track(platforms: [Box(centre: [0, -0.5, 300], size: [8, 1, 600])], length: 400)
+  track.pickups = [Pickup(kind: .nut, place: [0, 1.6, 100])] + (0..<count).map { Pickup(kind: .times, place: [0, 0, 120 + 10 * Double($0)]) }
+  var game = Game(track: track, changes: Set(levels.keys), levels: levels)
+  while !game.isStopped { game.advance(by: 1.0 / 60, input: Input()) }
+  return game
+}
+
+@Test func theMultiplierGoesFromAHalfToFive() {
+  #expect([0, 1, 2, 9, 12].map { road($0).tally.times } == [0.5, 1, 1.5, 5, 5])
+  #expect([0, 1, 2, 5].map { road($0, [.toll: 4]).tally.times } == [0.5, 1.5, 2.5, 5])
+  let run = Run(seed: 2)
+  // Half a nut is a whole one.
+  #expect(run.multiplied(in: road(0)) == 1 && run.multiplied(in: road(2)) == 2)
+}
+
+@Test func tollPutsMoreOfThemOnTheWay() {
+  let counts = (0...4).map { level in
+    tracks.reduce(0) { sum, track in
+      let game = Game(track: track, changes: level == 0 ? [] : [.toll], levels: [.toll: level])
+      return sum + track.pickups.indices.count { track.pickups[$0].kind == .times && game.isThere($0) }
+    }
+  }
+  #expect(counts[0] < counts[1] && counts[1] < counts[2] && counts[2] < counts[3] && counts[3] == counts[4], "\(counts)")
+  #expect(counts[3] > 2 * counts[0] && counts[3] < 5 * counts[0], "\(counts)")
 }
 
 private let escapes = (1...600 as ClosedRange<UInt64>).map { Track(seed: $0) }.filter { $0.nextChoice?.isEscape == true }

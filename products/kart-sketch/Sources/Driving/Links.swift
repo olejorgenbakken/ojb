@@ -20,7 +20,7 @@ extension Change {
   /// What it gets better from.
   private var uses: Set<Topic> {
     switch self {
-    case .dynamo, .toll, .echo, .streak, .scrap: [.boost]
+    case .dynamo, .echo, .streak, .scrap: [.boost]
     case .rocket, .tripod: [.airJump]
     case .sail: [.wind]
     case .wings: [.lightness]

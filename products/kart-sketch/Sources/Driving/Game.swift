@@ -115,7 +115,13 @@ enum Feel {
   /// last moment.
   static let escapeGap = 21.0
   static let escapeDrop = 4.0
-  static let mostTimes = 5
+  /// What nuts from the way are multiplied by at first, what each pickup adds, and the most.
+  static let firstTimes = 0.5
+  static let moreTimes = 0.5
+  static let mostTimes = 5.0
+  /// How many of the platforms have one, and how many more for each level of `toll`.
+  static let timesShare = 0.06
+  static let tollShare = 0.05
   static let speedAfterEdge = 8.0
   /// The car is put back on the last platform that is at least this long, so it can get up to speed.
   static let checkpointLength = 40.0
@@ -173,8 +179,8 @@ public struct Tally: Equatable, Sendable {
   public var falls = 0
   /// Nuts that were picked up.
   public var nuts = 0
-  /// What all nuts from the way are multiplied by at the finish. A fall takes it back to 1.
-  public var times = 1
+  /// What all nuts from the way are multiplied by at the finish. A fall takes it back to the first.
+  public var times = Feel.firstTimes
   public var boosts = 0
   /// Times a row was long enough.
   public var rows = 0
@@ -300,6 +306,12 @@ public struct Game: Equatable, Sendable {
   /// The level it gets when it is taken.
   public func nextLevel(_ change: Change) -> Int { min(Change.highestLevel, (levels[change] ?? 0) + 1) }
 
+  /// Whether it has its fourth level, and the rule that comes with it.
+  private func isBest(_ change: Change) -> Bool { level(change) > Change.highestLevel }
+
+  /// Whether a pickup is there for this car, and not taken.
+  public func isThere(_ index: Int) -> Bool { track.pickups[index].toll <= level(.toll) && !taken.contains(index) }
+
   /// What the last way raised, if it did.
   public private(set) var raised: Change?
 
@@ -322,7 +334,8 @@ public struct Game: Equatable, Sendable {
   /// The one of the three numbers for the level it has.
   private func value(_ change: Change, _ values: [Double], without: Double) -> Double {
     let level = level(change)
-    return level == 0 ? without : values[level - 1]
+    // A fourth level has a rule of its own, on top of the third.
+    return level == 0 ? without : values[min(level, values.count) - 1]
   }
 
   private var hops: Int { level(.hopper) == 0 ? 0 : Feel.hops[level(.hopper) - 1] }
@@ -345,7 +358,7 @@ public struct Game: Equatable, Sendable {
       + (parts == 1 ? value(.brink, Feel.brinkSpeed, without: 0) : 0)
   }
   /// Where the speed settles. The best piston is a boost that never ends.
-  private var steadySpeed: Double { topSpeed + (level(.piston) > Change.highestLevel ? Feel.pistonBoost : 0) }
+  private var steadySpeed: Double { topSpeed + (isBest(.piston) ? Feel.pistonBoost : 0) }
   /// Everything that works on the speed right now.
   public var speedEffects: [SpeedEffect] {
     var all: [SpeedEffect] = []
@@ -436,7 +449,7 @@ public struct Game: Equatable, Sendable {
   private func boost(_ size: Double, row: Int) -> Double {
     min(
       Feel.mostBoost,
-      size * (1 + lost * value(.scrap, Feel.scrapGain, without: 0))
+      size * (1 + (isBest(.scrap) ? Double(Feel.parts - 1) : lost) * value(.scrap, Feel.scrapGain, without: 0))
         * (1 + Double(min(row, Feel.longestStreak)) * value(.streak, Feel.streakGain, without: 0))
         * Double(times))
   }
@@ -695,7 +708,7 @@ public struct Game: Equatable, Sendable {
   /// What the car goes through is taken. Those at an edge have to be driven over, and the others can be a jump.
   private mutating func pickUp(from start: Double) {
     for (index, pickup) in track.pickups.enumerated()
-    where pickup.place.z > start && pickup.place.z <= car.z && !taken.contains(index) {
+    where pickup.place.z > start && pickup.place.z <= car.z && isThere(index) {
       let (aside, up) = (abs(car.x - pickup.place.x), car.y - pickup.place.y)
       switch pickup.kind {
       case .nut:
@@ -703,7 +716,7 @@ public struct Game: Equatable, Sendable {
         tally.nuts += 1
       case .times:
         guard aside < 1.1, up > -0.3, up < 0.5 else { continue }
-        tally.times = min(Feel.mostTimes, tally.times + 1)
+        tally.times = min(Feel.mostTimes, tally.times + Feel.moreTimes * (isBest(.toll) ? 2 : 1))
       }
       taken.insert(index)
     }
@@ -712,14 +725,14 @@ public struct Game: Equatable, Sendable {
   /// Takes a part, unless something else on the car takes the fall.
   private mutating func fall() {
     tally.falls += 1
-    row = 0
+    if !isBest(.streak) { row = 0 }
     (skippingTo, skipsLeft) = (nil, 0)
     if shieldsLeft > 0 {
       shieldsLeft -= 1
       if shieldsLeft == 0 { changes.remove(.towing) }
       putBack()
     } else {
-      tally.times = 1
+      tally.times = Feel.firstTimes
       parts = max(0, parts - (burden == .fragile ? 2 : 1))
       guard parts > 0 else {
         status = .over
@@ -740,7 +753,7 @@ public struct Game: Equatable, Sendable {
     guard isOnPlatform, curvature != 0 else { return nil }
     let platform = track.platforms[lastPlatform]
     let inwards = (car.x - platform.centre.x) * (curvature > 0 ? 1 : -1)
-    if inwards > platform.size.x / 6 { return .inside }
+    if inwards > platform.size.x / 6 || isBest(.spoiler) { return .inside }
     return inwards < -platform.size.x / 6 ? .outside : .middle
   }
 
