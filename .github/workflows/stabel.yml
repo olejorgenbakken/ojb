@@ -21,6 +21,7 @@ on:
           - store
           - archive
           - preview
+          - notes
 
 permissions:
   contents: read
@@ -31,7 +32,7 @@ concurrency: ${{ inputs.to == 'preview' && format('{0}-preview-{1}', inputs.app,
 jobs:
   # On Linux, so that a missing step stops before the build.
   register:
-    if: inputs.to != 'archive' && inputs.to != 'preview'
+    if: inputs.to != 'archive' && inputs.to != 'preview' && inputs.to != 'notes'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -44,6 +45,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Read the release notes
+        if: inputs.to == 'testflight' || inputs.to == 'store'
+        run: node scripts/release-notes.mjs check "$APP"
+        env:
+          APP: ${{ inputs.app }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       - name: Register the identifiers
         run: node scripts/register-stabel.mjs "$APP"
         env:
@@ -54,9 +63,11 @@ jobs:
 
   release:
     needs: register
-    if: ${{ !cancelled() && (inputs.to == 'archive' || inputs.to == 'preview' || (inputs.to != 'setup' && needs.register.result == 'success')) }}
+    if: ${{ !cancelled() && (inputs.to == 'archive' || inputs.to == 'preview' || (inputs.to != 'setup' && inputs.to != 'notes' && needs.register.result == 'success')) }}
     runs-on: xcode-27
     timeout-minutes: 30
+    outputs:
+      build: ${{ steps.upload.outputs.build }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
       APP: ${{ inputs.app }}
@@ -92,11 +103,32 @@ jobs:
         if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
         run: xcrun swift test --package-path packages/tokens/apple
       - name: Build, sign and upload
+        id: upload
         if: inputs.to != 'archive' && inputs.to != 'preview'
         run: products/stabel/release.sh "$TO" "$APP"
         env:
           TO: ${{ inputs.to }}
           APPLE_TEAM_ID: 23JFSYA236
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+
+  # On Linux, since it waits for Apple. When it fails, the build is uploaded all the same, and only
+  # this job is run again. Started alone, it sends the notes of the newest build once more.
+  notes:
+    needs: release
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.to == 'notes' || needs.release.outputs.build != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Send the release notes to TestFlight
+        run: node scripts/release-notes.mjs send "$APP" "$BUILD"
+        env:
+          APP: ${{ inputs.app }}
+          BUILD: ${{ needs.release.outputs.build }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}

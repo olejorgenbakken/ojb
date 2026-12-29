@@ -70,6 +70,39 @@ unique constraint "invoices_number_key" (23505) on invoices.number
 No suggested next step unless one is known with certainty. "Please try again" is
 filler; `Retry after 30s (rate limit: 2 req/s)` is information.
 
+## Release notes
+
+What somebody reads in TestFlight and the App Store when an app is updated. **Every change, divided in
+groups**, chosen by the repo owner on 2026-12-29 over a short list and running text.
+
+- **`New`, `Better`, `Fixed`, in that order.** A group with nothing in it is left out. TestFlight also has
+  `Try first`: at most five things to do, for what nobody has seen on a screen.
+- **Every change a person can notice has a line, and nothing else has one.** Code, tests, builds and words
+  only the makers know are left out. The largest change is first in its group.
+- **A line says what is possible now**, or what went wrong and no longer does, in the names the app has on
+  the screen. One change, one line, no full stop: `Filters for genre, country and decade`.
+- **Never `Bug fixes and improvements`.** A fault nobody met is left out, and one somebody met is named:
+  `Filters showed only this year's titles`.
+- **What needs an act comes with it, and first**: `Titles are now marked as seen without dates. Use Export
+before updating to keep them`.
+- **It is held against the code**, like the rest of the App Store, and what it says about health or training
+  is read by the adviser it concerns.
+- No version, date, greeting, thanks, link or issue number. The language is English.
+
+They are in `store/notes.md` of the app, with the coming build under `Next`:
+
+1. **The pull request that makes the change adds its line** under `Next`. `quality` looks for it.
+2. **An upload stops when `Next` is empty**, is not written as above, or repeats what the last build said. The
+   rest goes to `What to Test` by itself.
+3. **After the upload, `Next` gets the number of the build as its heading**, and a new `Next` is put above it.
+   Whoever started the upload does it.
+4. **A mistake is corrected under the number**, and `notes` in the workflow `App release` sends it again
+   without a new build.
+
+**In the App Store**, `What's New` is all the builds since the last version there, put together to one text
+without `Try first`. What came and went between them is left out. Apple has no such field for a first version.
+It is pasted in by hand, like the rest of `listing.md`.
+
 ## Commits and documentation
 
 Conventional commits, in English, imperative mood: `fix(tokens): derive surface
