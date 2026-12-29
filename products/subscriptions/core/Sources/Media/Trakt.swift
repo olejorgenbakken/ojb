@@ -86,8 +86,17 @@ public enum Trakt {
   }
 
   static func request(for list: List, page: Int) -> URLRequest {
-    var request = URLRequest(
-      url: URL(string: "https://api.trakt.tv/sync/\(list.rawValue)?page=\(page)&limit=250")!)
+    request(
+      "sync/\(list.rawValue)",
+      [URLQueryItem(name: "page", value: "\(page)"), URLQueryItem(name: "limit", value: "250")])
+  }
+
+  static func request(_ path: String, _ query: [URLQueryItem]) -> URLRequest {
+    var address = URLComponents(string: "https://api.trakt.tv/\(path)")!
+    if !query.isEmpty { address.queryItems = query }
+    // A plus is a space to many servers, and Foundation lets it stand.
+    address.percentEncodedQuery = address.percentEncodedQuery?.replacing("+", with: "%2B")
+    var request = URLRequest(url: address.url!)
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("2", forHTTPHeaderField: "trakt-api-version")
     request.setValue(clientID, forHTTPHeaderField: "trakt-api-key")
@@ -97,7 +106,7 @@ public enum Trakt {
 
 extension Trakt {
   /// One thing on a page. One that is wrong does not stop the others.
-  private struct Line: Decodable {
+  struct Line: Decodable {
     struct Name: Decodable {
       struct Media: Decodable { let title: String? }
       let movie: Media?
@@ -113,7 +122,7 @@ extension Trakt {
     }
   }
 
-  private struct Item: Decodable {
+  struct Item: Decodable {
     struct Media: Decodable {
       // The number from TMDB is there too. It may not be saved, so it is not read.
       struct Numbers: Decodable {

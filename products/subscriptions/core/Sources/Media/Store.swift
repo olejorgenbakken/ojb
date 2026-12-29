@@ -54,10 +54,12 @@
         }
         let encoder = JSONEncoder()
         let decoder = JSONDecoder()
+        let newWorks = Dictionary(works.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
         let savedWorks = Dictionary(
-          uniqueKeysWithValues: try modelContext.fetch(FetchDescriptor<SavedWork>())
-            .map { ($0.name, $0) })
-        for work in Dictionary(works.map { ($0.id, $0) }, uniquingKeysWith: { $1 }).values {
+          uniqueKeysWithValues: try saved(newWorks.keys, FetchDescriptor<SavedWork>()) { names in
+            #Predicate { names.contains($0.name) }
+          }.map { ($0.name, $0) })
+        for work in newWorks.values {
           let content = try encoder.encode(work)
           if let saved = savedWorks[work.id] {
             // Each change goes to iCloud, so one that is the same is not written.
@@ -72,10 +74,12 @@
         // Only the name is needed of those that are there.
         var names = FetchDescriptor<SavedFact>()
         names.propertiesToFetch = [\.name]
+        let newFacts = Dictionary(facts.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
         let savedFacts = Dictionary(
-          uniqueKeysWithValues: try modelContext.fetch(names)
-            .map { ($0.name, $0) })
-        for fact in Dictionary(facts.map { ($0.id, $0) }, uniquingKeysWith: { $1 }).values {
+          uniqueKeysWithValues: try saved(newFacts.keys, names) { names in
+            #Predicate { names.contains($0.name) }
+          }.map { ($0.name, $0) })
+        for fact in newFacts.values {
           let content = try encoder.encode(fact)
           if let saved = savedFacts[fact.id] {
             if fact.source == .person { saved.content = content }
@@ -87,6 +91,20 @@
                 name: fact.id, work: fact.work, service: service?.rawValue, content: content))
           }
         }
+      }
+    }
+
+    /// The rows with these names. Few are asked for by name, and with many it is faster to read all.
+    private func saved<Row: PersistentModel>(
+      _ names: some Collection<String>, _ all: FetchDescriptor<Row>,
+      where named: ([String]) -> Predicate<Row>
+    ) throws -> [Row] {
+      guard names.count <= 2_000 else { return try modelContext.fetch(all) }
+      let names = Array(names)
+      return try stride(from: 0, to: names.count, by: 500).flatMap { start in
+        var some = all
+        some.predicate = named(Array(names[start..<min(start + 500, names.count)]))
+        return try modelContext.fetch(some)
       }
     }
 
