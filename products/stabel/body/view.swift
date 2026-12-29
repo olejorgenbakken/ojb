@@ -50,6 +50,30 @@ import SwiftUI
       return "move-" + move.name.lowercased().replacingOccurrences(of: " ", with: "-")
     }
     let names = CommandLine.arguments.dropFirst()
+    if names.first == "-time" {
+      for plain in [false, true, false, true] {
+        for name in ["press seated machine", "Squat"] {
+          theatre.show(.standing, still: 0, alone: true)
+          _ = pose(Move.named(name))
+          if plain {
+            theatre.scene.rootNode.enumerateHierarchy { node, _ in
+              if let m = node.geometry?.firstMaterial, m.shaderModifiers?[.surface]?.contains("finishNoise") == true {
+                m.shaderModifiers = m.shaderModifiers!.filter { $0.key != .surface }
+              }
+            }
+          }
+          var took: [Double] = []
+          for i in 0..<70 {
+            let from = Date()
+            _ = renderer.snapshot(atTime: Double(i) / 60, with: CGSize(width: 1206, height: 2622), antialiasingMode: .multisampling4X)
+            took.append(Date().timeIntervalSince(from) * 1000)
+          }
+          let sorted = took.dropFirst(10).sorted()
+          print(name, plain ? "without texture" : "with texture", sorted[30], "worst", sorted.last!)
+        }
+      }
+      return
+    }
     // -kit takes the equipment alone, light and dark.
     if names.first == "-kit" {
       theatre.show(nil, still: 0, calm: true)
