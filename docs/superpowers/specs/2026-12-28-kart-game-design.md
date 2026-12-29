@@ -137,8 +137,8 @@ A mountain that puts the rider to bed and a hotel down a mountain were turned do
 The repo owner chose on 2026-12-29:
 
 - **Several choices on each track.** Each is two clear ways that never meet again.
-- **A way gives a modifier or a consumable, or is only another kind of track**, such as an easier one. A
-  modifier lasts for the run, and a consumable for the track it was taken on.
+- **A way gives a consumable, or is only another kind of track**, such as an easier one. It never changes the
+  car for longer than the track. What does, a modifier, is bought in the workshop.
 - **All of them have the same rarities.**
 - **Signs that stand on the terrain** show them, not long before the choice, and nothing hovers in the view.
 - **Every platform is connected to the ground.**
@@ -150,7 +150,7 @@ The repo owner chose on 2026-12-29:
 - **One vocabulary**, `products/kart-sketch/VOCABULARY.md` on the sketch branch, for conversation, code and
   screen.
 
-Proposed, not confirmed: three choices on a track, one way of the two always gives or takes something, the
+Proposed, not confirmed: three choices on a track, one way of the two always gives something, the
 rarities are 70, 24, 5.5 and 0.5 percent, three levels, the 19 things to find and their names, the five
 kinds of weather, and the colours of the signs: green for a modifier, yellow for a consumable, white and red
 for a loss, purple for a road or weather.
@@ -162,6 +162,8 @@ three next tracks that each have something of their own, and upgrades between tr
 
 - **The workshop and the next tracks are on one screen**, so that a choice is made knowing what is ahead.
 - **Changes work on each other** and can make great combinations, with Balatro as inspiration.
+- **Choosing a track is free.**
+- **The game does not say what works well together.** The player finds that out.
 - **The car has room for 6 modifiers.** To get another, one must be sold.
 
 Proposed, not confirmed, and in the sketch:
@@ -171,13 +173,11 @@ Proposed, not confirmed, and in the sketch:
 - **About every third time there are three tracks.**
 - **The boost is what ties changes together.** Some changes give boosts, some make them bigger or more, and
   some turn them into nuts or push the storm back. Others raise other changes, or change the tracks ahead.
-- **A link marks what works with the selected line**, among tracks, offers and what is on the car.
 - **A track has a trait, weather and pay.** What is harder pays more.
 - **Nuts are earned** for finishing, for no falls, for bends on the inside and for escapes from the storm.
 - **The workshop** has three offers, a repair of one part, and new offers that cost more each time. A common
   change costs 6 nuts, an uncommon 10, a rare 16 and a legendary 24. A loss is free.
-- **More than 6 can be taken on a track**, and what is too much is sold before the next one. A loss takes a
-  slot too, and a consumable does not. Selling gives half of what the levels cost.
+- **A loss takes a slot too**, and a consumable does not. Selling gives half of what the levels cost.
 - **Platforms are longer for a car that jumps further**, or good changes would make it jump past them.
 - **The run is saved** at the finish, after each choice and before the start. A track that is left before its
   end starts again.
