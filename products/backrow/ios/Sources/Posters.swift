@@ -34,8 +34,16 @@ final class Posters {
   func image(for work: Work) async -> UIImage? {
     if let known = known(work) { return known }
     guard let name = name(of: work), !missing.contains(name) else { return nil }
+    let before = deletions
+    if let image = await Self.read(file(name)) {
+      if before == deletions { memory.setObject(image, forKey: name as NSString) }
+      return image
+    }
+    // Trakt is not asked about what is only scrolled past. This ends when the row goes.
+    do { try await Task.sleep(for: .milliseconds(300)) } catch { return nil }
+    if let known = known(work) { return known }
     if let task = fetching[name] { return await task.value }
-    let task = Task { await find(work, name) }
+    let task = Task { await fetch(work, name) }
     fetching[name] = task
     let image = await task.value
     fetching[name] = nil
@@ -72,13 +80,8 @@ final class Posters {
 
   private func file(_ name: String) -> URL { folder.appending(path: name) }
 
-  private func find(_ work: Work, _ name: String) async -> UIImage? {
+  private func fetch(_ work: Work, _ name: String) async -> UIImage? {
     let before = deletions
-    if let image = await Self.read(file(name)) {
-      if before == deletions { memory.setObject(image, forKey: name as NSString) }
-      return image
-    }
-    guard pausedUntil < .now else { return nil }
     do {
       guard let url = try await address(of: work, name) else {
         missing.insert(name)
@@ -95,6 +98,8 @@ final class Posters {
       try data.write(to: file(name), options: .atomic)
       return image
     } catch {
+      // The one from a search can be old, and Trakt then has another.
+      addresses[name] = nil
       // The grey shape with the title says enough, and it is tried again the next time it is seen.
       return known(work)
     }
@@ -106,7 +111,10 @@ final class Posters {
     return try Trakt.poster(in: await answer(to: request))
   }
 
+  private struct Paused: Error {}
+
   private func answer(to request: URLRequest) async throws -> Data {
+    if pausedUntil > .now { throw Paused() }
     let answer = try await Web.ask(request)
     // Trakt lets everybody ask a thousand times in five minutes.
     if answer.status == 429 { pausedUntil = .now + 300 }
