@@ -87,7 +87,7 @@ Decided by the repo owner on 2026-12-29.
 - The workshop has the car in the middle. The choice of track is a screen of its own, where a burden can be taken along
   for better offers in the next workshop.
 
-**Proposed:** each hazard gives 3 nuts. The burdens are `TRAILER`, `FRAGILE` and `CROSSWIND`, one for each track.
+**Proposed:** `SLOPE` gives 2 nuts and `NARROW` 4. A burden gives 4 nuts and one more offer that is not common. The burdens are `TRAILER`, `FRAGILE` and `CROSSWIND`, one for each track.
 
 ## Intent
 
