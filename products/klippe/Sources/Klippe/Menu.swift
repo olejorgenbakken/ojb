@@ -978,6 +978,7 @@ extension Change {
     case (.streak, 4): "A fall does not end the row"
     case (.spoiler, 4): "All of a bend counts as the inside"
     case (.scrap, 4): "Boosts are as big as with one part left"
+    case (.junction, 2...): "Three tracks to choose from, and more nuts"
     case (.toll, 4): "Each × counts twice"
     default: effect
     }

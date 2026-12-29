@@ -160,6 +160,15 @@ enum Feel {
   /// and with a boost each time.
   static let skipSpeed = 30.0
   static let skips = 5
+  /// The same for a car with `waterski`, which skips at nearly any speed.
+  static let waterskiSpeed = 22.0
+  static let waterskiSkips = [5, 7, 9]
+  /// For each place it has been to.
+  static let camperSpeed = [0.3, 0.5, 0.7]
+  /// How much further away pickups can be, in metres, and from how far ahead they start to come.
+  static let magnetReach = [1.0, 2, 3]
+  static let magnetAhead = 14.0
+  static let priorityTimes = [1.0, 1.5, 2]
   static let skipBoost = 3.0
   /// The most the thumb can be ahead of the car to a side, in metres. It is as far as the next way.
   static let mostAhead = 7.0
@@ -288,6 +297,8 @@ public struct Game: Equatable, Sendable {
   /// Landings without a fall.
   private(set) var row = 0
   private let nuts: Int
+  /// How many places it has been to in the run, with this one.
+  private let places: Int
   public let burden: Burden?
   /// What the car has driven through on this track.
   public private(set) var phenomena: Set<Phenomenon> = []
@@ -309,8 +320,9 @@ public struct Game: Equatable, Sendable {
   /// What has no level yet is at the first. `parts` is what is left from the track before.
   public init(
     track: Track, changes: Set<Change> = [], levels: [Change: Int] = [:], parts: Int = 4,
-    nuts: Int = 0, burden: Burden? = nil
+    nuts: Int = 0, burden: Burden? = nil, places: Int = 1
   ) {
+    self.places = places
     self.parts = parts
     self.nuts = nuts
     self.burden = burden
@@ -382,6 +394,7 @@ public struct Game: Equatable, Sendable {
       + (track.weather.isEmpty ? 0 : value(.nomad, Feel.nomadSpeed, without: 0))
       + Double(min(nuts, Feel.mostHoarded) / 5) * value(.hoarder, Feel.hoarderSpeed, without: 0)
       + (parts == 1 ? value(.brink, Feel.brinkSpeed, without: 0) : 0)
+      + Double(places) * value(.camper, Feel.camperSpeed, without: 0)
   }
   /// Where the speed settles. The best piston is a boost that never ends.
   private var steadySpeed: Double { topSpeed + (isBest(.piston) ? Feel.pistonBoost : 0) }
@@ -398,6 +411,7 @@ public struct Game: Equatable, Sendable {
     let working: [(Change, Bool)] = [
       (.turbo, true), (.unlimited, true), (.sail, abs(wind) > 0.5), (.splash, level(.splash) > 1 && track.weather.contains(.rain)),
       (.nomad, !track.weather.isEmpty), (.hoarder, nuts >= 5), (.brink, parts == 1), (.paper, speed < topSpeed),
+      (.camper, true),
     ]
     return all + working.filter { $0.1 && level($0.0) > 0 }.map { .change($0.0) }
   }
@@ -760,17 +774,28 @@ public struct Game: Equatable, Sendable {
   /// Whether the car has `circuit` and has not fallen since.
   public var isWagerKept: Bool { changes.contains(.circuit) && tally.falls == fallsBeforeWager }
 
+  /// Where a pickup is seen. One that will be taken from further away comes to the car.
+  public func place(of index: Int) -> SIMD3<Double> {
+    let place = track.pickups[index].place
+    let (reach, ahead) = (value(.magnet, Feel.magnetReach, without: 0), place.z - car.z)
+    guard reach > 0, ahead >= 0, ahead < Feel.magnetAhead, abs(car.x - place.x) < 1.1 + reach, abs(car.y - place.y) < 2.5 + reach
+    else { return place }
+    let share = (1 - ahead / Feel.magnetAhead) * (1 - ahead / Feel.magnetAhead)
+    return [place.x + (car.x - place.x) * share, place.y + (car.y - place.y) * share, place.z]
+  }
+
   /// What the car goes through is taken. Those at an edge have to be driven over, and the others can be a jump.
   private mutating func pickUp(from start: Double) {
     for (index, pickup) in track.pickups.enumerated()
     where pickup.place.z > start && pickup.place.z <= car.z && isThere(index) {
       let (aside, up) = (abs(car.x - pickup.place.x), car.y - pickup.place.y)
+      let more = value(.magnet, Feel.magnetReach, without: 0)
       switch pickup.kind {
       case .nut:
-        guard aside < 1.4, up > -2.5, up < 4 else { continue }
+        guard aside < 1.4 + more, up > -2.5 - more, up < 4 + more else { continue }
         tally.nuts += 1
       case .times:
-        guard aside < 1.1, up > -0.3, up < 0.5 else { continue }
+        guard aside < 1.1 + more, up > -0.3, up < 0.5 + more else { continue }
         tally.times = min(Feel.mostTimes, tally.times + Feel.moreTimes * (isBest(.toll) ? 2 : 1))
       }
       taken.insert(index)
@@ -787,7 +812,7 @@ public struct Game: Equatable, Sendable {
       if shieldsLeft == 0 { changes.remove(.towing) }
       putBack()
     } else {
-      tally.times = Feel.firstTimes
+      tally.times = min(tally.times, value(.priority, Feel.priorityTimes, without: Feel.firstTimes))
       parts = max(0, parts - (burden == .fragile ? 2 : 1))
       guard parts > 0 else {
         status = .over
@@ -864,13 +889,13 @@ public struct Game: Equatable, Sendable {
       guard isOnPlatform else { return }
       skippingTo = nil
     } else {
-      guard !isOnPlatform, climb < 0, speed >= Feel.skipSpeed,
+      guard !isOnPlatform, climb < 0, speed >= (changes.contains(.waterski) ? Feel.waterskiSpeed : Feel.skipSpeed),
         track.platforms.contains(where: {
           $0.start >= track.platforms[lastPlatform].end && $0.end < car.z && before >= $0.top && car.y < $0.top
             && abs(car.x - $0.centre.x) < $0.size.x / 2 + 1
         })
       else { return }
-      skipsLeft = Feel.skips
+      skipsLeft = level(.waterski) == 0 ? Feel.skips : Feel.waterskiSkips[level(.waterski) - 1]
     }
     // It has to be driven to a choice.
     let isAtChoice = isOnPlatform && track.nextChoice?.approach == lastPlatform

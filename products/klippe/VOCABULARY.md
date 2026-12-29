@@ -224,34 +224,39 @@ Kept from run to run, the first time. Each phenomenon is one, and `SKIPSTONE`: t
 
 They last the rest of the run.
 
-| Sign       | What it is                                  | Effect line                             | Rarity   | Swift name |
-| ---------- | ------------------------------------------- | --------------------------------------- | -------- | ---------- |
-| `TURBO`    | A stronger engine.                          | Higher top speed                        | Common   | `turbo`    |
-| `STEERING` | Better steering.                            | Turns better, wind pushes less          | Common   | `steering` |
-| `SPRINGS`  | Springs under the car.                      | Jumps higher                            | Common   | `springs`  |
-| `AIRJUMP`  | A jump without a road under it.             | One more jump in the air for each level | Uncommon | `airjump`  |
-| `WINGS`    | Wings that make the car glide.              | Glides while jump is held               | Uncommon | `wings`    |
-| `SPOILER`  | A spoiler that holds the car down in bends. | Bends give more speed, for longer       | Rare     | `spoiler`  |
-| `SPLASH`   | Tyres for rain.                             | No sliding in rain, faster from level 2 | Common   | `splash`   |
-| `LAMPS`    | Lamps on the car.                           | Shows more of the road in dust          | Common   | `lamps`    |
-| `SAIL`     | A sail that catches the wind from the side. | Turns side wind into speed              | Uncommon | `sail`     |
-| `NOMAD`    | A car made for bad weather.                 | More speed in all weather except clear  | Rare     | `nomad`    |
+| Sign       | What it is                                      | Effect line                             | Rarity   | Swift name |
+| ---------- | ----------------------------------------------- | --------------------------------------- | -------- | ---------- |
+| `TURBO`    | A stronger engine.                              | Higher top speed                        | Common   | `turbo`    |
+| `STEERING` | Better steering.                                | Turns better, wind pushes less          | Common   | `steering` |
+| `SPRINGS`  | Springs under the car.                          | Jumps higher                            | Common   | `springs`  |
+| `AIRJUMP`  | A jump without a road under it.                 | One more jump in the air for each level | Uncommon | `airjump`  |
+| `WINGS`    | Wings that make the car glide.                  | Glides while jump is held               | Uncommon | `wings`    |
+| `SPOILER`  | A spoiler that holds the car down in bends.     | Bends give more speed, for longer       | Rare     | `spoiler`  |
+| `SPLASH`   | Tyres for rain.                                 | No sliding in rain, faster from level 2 | Common   | `splash`   |
+| `LAMPS`    | Lamps on the car.                               | Shows more of the road in dust          | Common   | `lamps`    |
+| `SAIL`     | A sail that catches the wind from the side.     | Turns side wind into speed              | Uncommon | `sail`     |
+| `NOMAD`    | A car made for bad weather.                     | More speed in all weather except clear  | Rare     | `nomad`    |
+| `CAMPER`   | A tent on the roof.                             | Faster for each place it has been to    | Uncommon | `camper`   |
+| `WATERSKI` | Skis for a car that skips as a flat stone does. | Skips on when it flies over a platform  | Rare     | `waterski` |
 
 ### Modifiers that work on others
 
-| Sign      | What it is                                                                                                                     | Effect line                                     | Rarity    | Swift name |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- | --------- | ---------- |
-| `PISTON`  | Pushes the car ahead when it lands: each fifth landing in a row, each third, and then all. Level 4 is a boost that never ends. | Each 5th landing is a boost                     | Common    | `piston`   |
-| `HOARDER` | Nuts that are kept make the car fast.                                                                                          | Faster with unspent nuts, up to 30              | Common    | `hoarder`  |
-| `ROCKET`  | A rocket for jumps in the air.                                                                                                 | Each air jump is a boost                        | Uncommon  | `rocket`   |
-| `SCRAP`   | What is left of lost parts.                                                                                                    | Bigger boosts for each lost part                | Uncommon  | `scrap`    |
-| `TOLL`    | A gate that pays.                                                                                                              | More × on the way                               | Uncommon  | `toll`     |
-| `MONSOON` | Brings rain along.                                                                                                             | Rain on every track, and more nuts              | Uncommon  | `monsoon`  |
-| `STREAK`  | Landings in a row.                                                                                                             | Bigger boosts for landings in a row             | Rare      | `streak`   |
-| `DYNAMO`  | Mends the car with boosts: a part for 15, 11 or 8 of them, and at most two on a track.                                         | Puts a part back for many boosts, twice a track | Rare      | `dynamo`   |
-| `BRINK`   | Best when there is most to lose.                                                                                               | Faster with one part left                       | Rare      | `brink`    |
-| `ECHO`    | Repeats boosts.                                                                                                                | Each boost comes again                          | Legendary | `echo`     |
-| `TWIN`    | Doubles what others are.                                                                                                       | Raises common modifiers, then rarer ones        | Legendary | `twin`     |
+| Sign       | What it is                                                                                                                     | Effect line                                     | Rarity    | Swift name |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- | --------- | ---------- |
+| `PISTON`   | Pushes the car ahead when it lands: each fifth landing in a row, each third, and then all. Level 4 is a boost that never ends. | Each 5th landing is a boost                     | Common    | `piston`   |
+| `MAGNET`   | A magnet for what lies on the way.                                                                                             | Pulls nuts and × to the car                     | Common    | `magnet`   |
+| `PRIORITY` | The right of way, also for ×: 1, 1.5 or 2 of it is kept.                                                                       | Keeps some × after a fall                       | Rare      | `priority` |
+| `JUNCTION` | Always three tracks. Level 2 and 3 pay 2 and 4 nuts more at the finish.                                                        | Always three tracks to choose from              | Uncommon  | `junction` |
+| `HOARDER`  | Nuts that are kept make the car fast.                                                                                          | Faster with unspent nuts, up to 30              | Common    | `hoarder`  |
+| `ROCKET`   | A rocket for jumps in the air.                                                                                                 | Each air jump is a boost                        | Uncommon  | `rocket`   |
+| `SCRAP`    | What is left of lost parts.                                                                                                    | Bigger boosts for each lost part                | Uncommon  | `scrap`    |
+| `TOLL`     | A gate that pays.                                                                                                              | More × on the way                               | Uncommon  | `toll`     |
+| `MONSOON`  | Brings rain along.                                                                                                             | Rain on every track, and more nuts              | Uncommon  | `monsoon`  |
+| `STREAK`   | Landings in a row.                                                                                                             | Bigger boosts for landings in a row             | Rare      | `streak`   |
+| `DYNAMO`   | Mends the car with boosts: a part for 15, 11 or 8 of them, and at most two on a track.                                         | Puts a part back for many boosts, twice a track | Rare      | `dynamo`   |
+| `BRINK`    | Best when there is most to lose.                                                                                               | Faster with one part left                       | Rare      | `brink`    |
+| `ECHO`     | Repeats boosts.                                                                                                                | Each boost comes again                          | Legendary | `echo`     |
+| `TWIN`     | Doubles what others are.                                                                                                       | Raises common modifiers, then rarer ones        | Legendary | `twin`     |
 
 ### Modifiers that change how it is played
 

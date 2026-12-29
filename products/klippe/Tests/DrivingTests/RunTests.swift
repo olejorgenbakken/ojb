@@ -599,7 +599,10 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
 @Test func whatIsBoughtDoesNotChangeTheTracks() throws {
   for seed in 1...20 as ClosedRange<UInt64> {
     var (plain, buying) = (try workshop(seed), try workshop(seed))
-    buying.choose(.buy(buying.offers[0]))
+    let offer = buying.offers[0]
+    // It brings one more track, after the same ones.
+    guard offer != .junction else { continue }
+    buying.choose(.buy(offer))
     buying.choose(.newOffers)
     for _ in 0..<3 {
       #expect(plain.plans.map(\.seed) == buying.plans.map(\.seed) && plain.plans.map(\.biome) == buying.plans.map(\.biome))
@@ -642,4 +645,26 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
     }
   }
   #expect(longest <= 3 && plain * 100 < all * 30, "\(plain) of \(all), \(longest)")
+}
+
+@Test func junctionBringsOneMoreTrackAtOnce() throws {
+  var count = 0
+  for seed in 1...400 as ClosedRange<UInt64> {
+    var run = try workshop(seed)
+    guard run.offers.contains(.junction) else { continue }
+    count += 1
+    let before = run.plans.map(\.seed)
+    run.choose(.buy(.junction))
+    #expect(run.plans.count == 3 && Array(run.plans.map(\.seed).prefix(before.count)) == before)
+    run.choose(.remove(.junction))
+    #expect(run.plans.map(\.seed) == before)
+  }
+  #expect(count > 5)
+}
+
+@Test func aCamperIsFasterForEachPlace() {
+  func speed(_ places: Int) -> Double {
+    Game(track: Track(seed: 1), changes: [.camper], levels: [.camper: 3], places: places).topSpeed
+  }
+  #expect(abs(speed(6) - speed(1) - 3.5) < 1e-9 && speed(1) > Game(track: Track(seed: 1)).topSpeed)
 }

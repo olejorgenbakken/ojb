@@ -828,3 +828,19 @@ private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) 
     }
   }
 }
+
+/// Jumps at an edge at an ordinary speed, over a platform that is short, towards many more.
+@Test func aCarWithWaterskiSkipsOnFromWhatItFliesOver() {
+  func skips(_ level: Int) -> (skips: Int, falls: Int) {
+    let short = (0..<14).map { Box(centre: [0, -0.5, 66 + Double($0) * 18], size: [6, 1, 4]) }
+    let road = [Box(centre: [0, -0.5, 25], size: [8, 1, 70])] + short + [Box(centre: [0, -0.5, 400], size: [8, 1, 160])]
+    var game = Game(track: Track(platforms: road, length: 440), changes: level == 0 ? [] : [.waterski], levels: [.waterski: level])
+    while game.car.z < 59.5 { game.advance(by: tick, input: Input()) }
+    while !game.isOnPlatform || game.car.z < 61, game.tally.falls == 0, !game.isStopped {
+      game.advance(by: tick, input: Input(jump: game.car.z < 61))
+    }
+    while game.tally.skips > 0, game.tally.falls == 0, !game.isStopped { game.advance(by: tick, input: Input()) }
+    return (game.tally.skips, game.tally.falls)
+  }
+  #expect((0...3).map { skips($0).skips } == [0, 5, 7, 9])
+}

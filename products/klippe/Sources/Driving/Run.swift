@@ -139,11 +139,12 @@ public struct Run: Codable, Equatable, Sendable {
         track: Track(
           seed: plan.seed, weather: weather(of: plan), daytime: daytime, trait: plan.trait, biome: plan.biome, room: room,
           reach: reach, difficulty: difficulty),
-        changes: changes, levels: levels, parts: parts, nuts: nuts, burden: plan.burden)
+        changes: changes, levels: levels, parts: parts, nuts: nuts, burden: plan.burden,
+        places: Set(places ?? [plan.biome]).count)
     }
-    // Platforms fit the car, or a car that jumps far would jump past them.
+    // Platforms fit the car, or a car that jumps far would jump past them. With skis it is meant to.
     let car = game(room: 0)
-    return game(room: car.extraReach, reach: car.reach)
+    return game(room: changes.contains(.waterski) ? 0 : car.extraReach, reach: car.reach)
   }
 
   /// One of the tracks to choose from, as it will be when it is chosen.
@@ -181,6 +182,7 @@ public struct Run: Codable, Equatable, Sendable {
   }
   public func pay(for plan: Plan) -> Int {
     plan.pay(in: weather(of: plan)) + (changes.contains(.monsoon) ? 1 + level(.monsoon) : 0)
+      + 2 * max(0, level(.junction) - 1)
   }
 
   /// How many choices there are on a track, for a scout at the highest level.
@@ -260,6 +262,8 @@ public struct Run: Codable, Equatable, Sendable {
       levels[change] = nextLevel(change)
       changes.insert(change)
       if let place = shelf.firstIndex(of: change) { shelf[place] = nil }
+      // The same tracks, and one more.
+      if change == .junction { drawPlans() }
     case .repair: parts += 1
     case .newOffers:
       timesRenewed += 1
@@ -267,6 +271,7 @@ public struct Run: Codable, Equatable, Sendable {
     case .remove(let change):
       changes.remove(change)
       levels[change] = nil
+      if change == .junction { drawPlans() }
     case .newRun:
       var random = random(for: .newRun)
       self = Run(seed: random.next() % Self.seeds.upperBound)
@@ -350,7 +355,8 @@ public struct Run: Codable, Equatable, Sendable {
     var random = random(for: .tracks)
     var biomes = nextPlaces(using: &random)
     plans = []
-    for _ in 0..<(Int.random(in: 0..<3, using: &random) == 0 ? 3 : 2) {
+    let hasThree = Int.random(in: 0..<3, using: &random) == 0
+    for _ in 0..<(hasThree || changes.contains(.junction) ? 3 : 2) {
       let trait = tickets.randomElement(using: &random)!
       tickets.removeAll { $0 == trait }
       let biome = biomes.removeFirst()

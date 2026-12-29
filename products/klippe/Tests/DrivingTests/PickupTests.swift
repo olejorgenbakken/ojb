@@ -164,3 +164,38 @@ private func going(into track: Track, _ levels: [Change: Int] = [:], before: Dou
   let (with, without) = (better(true), better(false))
   #expect(with > without + 0.2, "\(with) \(without)")
 }
+
+@Test func aMagnetTakesWhatIsFurtherAway() {
+  func taken(_ level: Int, aside: Double) -> Int {
+    var track = Track(platforms: [Box(centre: [0, -0.5, 300], size: [12, 1, 600])], length: 400)
+    track.pickups = [Pickup(kind: .nut, place: [aside, 1.6, 100]), Pickup(kind: .times, place: [-aside, 0, 120])]
+    var game = Game(track: track, changes: level == 0 ? [] : [.magnet], levels: [.magnet: level])
+    var last = game.place(of: 0)
+    while !game.isStopped {
+      game.advance(by: 1.0 / 60, input: Input())
+      // It comes to the car little by little, and is there when it is taken.
+      if game.isThere(0) {
+        #expect(abs(game.place(of: 0).x - last.x) < 1)
+        last = game.place(of: 0)
+      }
+    }
+    if level > 0, game.taken.contains(0) { #expect(abs(last.x) < 0.7) }
+    return game.taken.count
+  }
+  #expect((0...3).map { taken($0, aside: 1) } == [2, 2, 2, 2])
+  #expect((0...3).map { taken($0, aside: 2) } == [0, 2, 2, 2])
+  #expect((0...3).map { taken($0, aside: 3.8) } == [0, 0, 0, 2])
+}
+
+@Test func priorityKeepsSomeOfTheMultiplier() {
+  func after(_ level: Int, taking count: Int) -> Double {
+    var track = Track(platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 200]), Box(centre: [0, -0.5, 700], size: [8, 1, 100])], length: 720)
+    track.pickups = (0..<count).map { Pickup(kind: .times, place: [0, 0, 40 + 10 * Double($0)]) }
+    var game = Game(track: track, changes: level == 0 ? [] : [.priority], levels: [.priority: level])
+    while game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: Input()) }
+    return game.tally.times
+  }
+  #expect((0...3).map { after($0, taking: 6) } == [0.5, 1, 1.5, 2])
+  // It never gives more than there was.
+  #expect((0...3).map { after($0, taking: 1) } == [0.5, 1, 1, 1])
+}
