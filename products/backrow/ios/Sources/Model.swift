@@ -98,6 +98,11 @@ final class Model {
     // What is saved before the rest is read would not be on the pages.
     guard let store, isOpen else { throw AccountFailure.notOpen }
     try await store.save(works, facts)
+    if unreadLines > 0 {
+      // The store has kept the row that cannot be read, and not what is new about it.
+      try await load()
+      return
+    }
     for work in works { self.works[work.id] = work }
     for fact in facts where fact.source == .person || self.facts[fact.id] == nil {
       self.facts[fact.id] = fact

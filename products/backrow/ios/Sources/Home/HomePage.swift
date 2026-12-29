@@ -17,7 +17,7 @@ struct HomePage: View {
             if model.unreadLines > 0 {
               VStack(alignment: .leading) {
                 Text("\(counted(model.unreadLines, "saved line", "saved lines")) could not be read")
-                Text("Nothing is deleted. The export does not have them.")
+                Text("Nothing is deleted. The export is without this.")
                   .foregroundStyle(Color.grey)
               }
             }
