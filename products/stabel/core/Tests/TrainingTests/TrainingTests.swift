@@ -1148,6 +1148,28 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     press.base?.set = "0"
     #expect(press.applied(to: watch) == watch)
   }
+  @Test func aButtonOnlyDoesWhatItSaid() throws {
+    var workout = Workout(
+      name: "A", plan: 0, began: now, changed: now,
+      entries: [
+        .init(
+          lift: bench, sets: 3, together: nil,
+          start: .init(kg: 20, reps: 8, isFirst: false, warmups: 0, gain: 0))
+      ])
+    let first = try #require(workout.planned?.set)
+    #expect(workout.allows(Wish(set: first, skips: false), at: now))
+    #expect(!workout.allows(Wish(set: first, skips: true), at: now))
+    workout.log(kg: 20, reps: 8, left: nil, at: now)
+    // It was logged on the watch, so the button on the Lock Screen is an old one.
+    #expect(!workout.allows(Wish(set: first, skips: false), at: now + 1))
+    let next = try #require(workout.planned?.set)
+    let until = try #require(workout.restUntil)
+    #expect(workout.allows(Wish(set: next, skips: true), at: now + 1))
+    #expect(!workout.allows(Wish(set: next, skips: false), at: now + 1))
+    // The rest ended by itself, so skipping it would have logged a set.
+    #expect(!workout.allows(Wish(set: next, skips: true), at: until))
+    #expect(workout.allows(Wish(set: next, skips: false), at: until))
+  }
 }
 
 @Suite struct ProgressAndMonths {

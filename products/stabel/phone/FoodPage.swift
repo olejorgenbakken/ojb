@@ -242,7 +242,7 @@ struct EatNext: View {
         Head("fork.knife", "Eat next")
       }
       .sheet(item: $selected) { plate in
-        DishSheet(dish: Dish(name: kitchen.name(plate), bites: plate.bites), saveNew: false) {
+        DishSheet(dish: Dish(name: kitchen.name(plate), bites: plate.bites), saveNew: false) { _ in
           selected = nil
         }
       }
@@ -269,29 +269,24 @@ struct AgainSection: View {
   /// A swipe opens it too.
   var confirms = false
   var limit: Int?
-  var done: () -> Void = {}
+  /// Shows how to undo it, in place of this list.
+  var done: ((Logged) -> Void)?
   private let kitchen = Kitchen.shared
   @State private var opened: Again?
   @State private var showsAll = false
-  @State private var logged: (bites: [Bite], dish: Dish)?
+  @State private var logged: Logged?
   @State private var unpinned: Edible?
   var body: some View {
     let all = kitchen.again(at: at ?? .now).filter {
       search.isEmpty || $0.kind == .saved && $0.dish.name.localizedStandardContains(search)
     }
     let isLong = !showsAll && all.count > limit ?? .max
-    let canUndo = kitchen.diary.eaten(on: .now).contains { $0.id == logged?.bites.first?.id }
+    let canUndo = logged?.isThere == true
     if !all.isEmpty || canUndo || unpinned != nil {
       Section {
         if canUndo, let logged {
           Undoable(what: "Logged") {
-            kitchen.remove(logged.bites)
-            // What was eaten before it is the last time again, unless it was logged once more.
-            if kitchen.diary.dishes.first(where: { $0.id == logged.dish.id })?.last
-              == logged.bites.map(\.id)
-            {
-              kitchen.remember(logged.dish.last, for: logged.dish.id)
-            }
+            logged.undo()
             self.logged = nil
           }
         }
@@ -314,14 +309,18 @@ struct AgainSection: View {
         if again.kind == .favourite {
           AmountSheet(
             food: again.bites[0].food, grams: again.bites[0].grams, at: at,
-            approximate: approximate, done: done)
+            approximate: approximate, done: tell)
         } else {
           DishSheet(
             dish: again.dish, at: at, approximate: approximate, saveNew: again.kind == .saved,
-            done: done)
+            done: tell)
         }
       }
     }
+  }
+  private func tell(_ new: Logged) {
+    if let done { return done(new) }
+    withAnimation { logged = new }
   }
   private func row(_ again: Again) -> some View {
     Button {
@@ -335,13 +334,16 @@ struct AgainSection: View {
         Button(confirms ? "Review" : "Log", systemImage: "plus") {
           // It is what the row says that is reviewed or logged.
           var dish = again.dish
-          dish.bites = again.bites
-          if confirms {
+          (dish.bites, dish.makes) = (again.bites, nil)
+          if confirms, again.dish.makes != nil {
+            // Saving it must not make one portion of all it makes.
+            opened = again
+          } else if confirms {
             var row = again
             row.dish = dish
             opened = row
           } else {
-            withAnimation { logged = (kitchen.log(dish), again.dish) }
+            tell(Logged(bites: kitchen.log(dish), dish: again.dish))
           }
         }.tint(.food)
       }
@@ -376,7 +378,7 @@ private struct AgainRow: View {
         }
         Group {
           // Opening it shows what was saved.
-          if again.bites != again.dish.bites { Text("Last time") }
+          if again.isLast { Text("Last time") }
           ForEach(plate.bites) { bite in
             let grams = "\(bite.grams.formatted(.number.precision(.fractionLength(0...2)))) g"
             Text(bite.food.name == again.dish.name ? grams : "\(bite.food.name), \(grams)")

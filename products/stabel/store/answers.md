@@ -120,8 +120,8 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > sync between the paired devices without an account.
 >
 > Widgets and Live Activity: start a session on iPhone and lock the screen to see the next set and the
-> rest timer. Two minutes after the rest it says that it may be out of date. From midnight to 06:00
-> the widgets can say good night.
+> rest timer. Skip rest and Done work there once the iPhone is unlocked. 15 minutes after a set that has
+> no rest after it, it says that it may be out of date. From midnight to 06:00 the widgets can say good night.
 >
 > Action buttons: on iPhone, assign the Next Set or Skip Rest shortcut to the Action button.
 > It starts a session, logs the current set or skips rest. On Apple Watch Ultra, select Stabel

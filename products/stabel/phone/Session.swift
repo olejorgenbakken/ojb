@@ -32,6 +32,11 @@ struct Session: View {
           }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)
         }
       }
+      .safeAreaInset(edge: .top) {
+        if store.isLoggedOutside {
+          Undoable(what: "Set logged") { store.undo() }.padding(.horizontal, 20)
+        }
+      }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Hide", systemImage: "chevron.down") { model.training = false }.tint(.primary)
