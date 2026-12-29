@@ -26,7 +26,9 @@ struct ConnectSheet: View {
       .navigationTitle("Connect Trakt")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        ToolbarItem(placement: .cancellationAction) {
+          Button("Cancel") { dismiss() }.disabled(isWorking)
+        }
       }
       .safeAreaBar(edge: .bottom) {
         MainButton(problem == nil ? "Continue to Trakt" : "Retry") { Task { await signIn() } }
@@ -43,6 +45,7 @@ struct ConnectSheet: View {
     problem = nil
     let signIn = Trakt.SignIn()
     do {
+      try model.checkCanConnect()
       let answer = try await web.authenticate(
         using: signIn.address, callback: .customScheme(Trakt.returnScheme),
         additionalHeaderFields: [:])

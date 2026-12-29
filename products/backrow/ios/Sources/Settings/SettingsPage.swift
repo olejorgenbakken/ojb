@@ -14,6 +14,7 @@ struct SettingsPage: View {
       Section("Accounts") {
         if model.trakt == .off {
           Button("Connect Trakt", systemImage: "link") { isConnecting = true }
+            .disabled(model.isChangingAccount)
         } else {
           NavigationLink("Trakt", value: Route.trakt)
         }
@@ -21,6 +22,7 @@ struct SettingsPage: View {
       Section("Data") {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
         Button("Delete everything", role: .destructive) { isAsking = true }
+          .disabled(model.isChangingAccount)
           .confirmationDialog(
             "Delete everything", isPresented: $isAsking, titleVisibility: .visible
           ) {

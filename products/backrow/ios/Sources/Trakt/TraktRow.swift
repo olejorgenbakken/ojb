@@ -20,6 +20,7 @@ struct TraktRow: View {
           Button("Retry", systemImage: "arrow.clockwise") { model.fetchTrakt() }
         }
       }
+    case .leaving: Text("Disconnecting from Trakt")
     case .ended:
       VStack(alignment: .leading) {
         Text("Trakt has ended the sign-in").font(.headline)
@@ -68,6 +69,7 @@ struct TraktPage: View {
       }
       Section {
         Button("Disconnect", role: .destructive) { isAsking = true }
+          .disabled(model.isChangingAccount)
           .confirmationDialog("Disconnect Trakt", isPresented: $isAsking, titleVisibility: .visible)
         {
           Button("Keep what was fetched") { disconnect(deleting: false) }

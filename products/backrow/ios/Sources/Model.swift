@@ -22,6 +22,8 @@ final class Model {
   // Trakt.swift
   var trakt = TraktState.off
   var unread: [String?] = []
+  /// While Trakt is connected or disconnected, or everything is deleted. One at a time.
+  var isChangingAccount = false
   @ObservationIgnored var access: Trakt.Access?
   @ObservationIgnored var reading: Task<Void, Never>?
 
@@ -69,14 +71,9 @@ final class Model {
   private func openFile() async throws {
     let folder = URL.applicationSupportDirectory
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let file = folder.appending(path: "media.store")
-    let isNew = !FileManager.default.fileExists(atPath: file.path(percentEncoded: false))
-    let store = try await Store.open(file)
-    self.store = store
+    store = try await Store.open(folder.appending(path: "media.store"))
     do {
-      // The Keychain outlives an app that is deleted.
-      if isNew { try Keychain.delete(.trakt) }
-      if let token = try Keychain.token(for: .trakt) { useTrakt(token) }
+      try openTrakt()
     } catch {
       // The diary can be used without Trakt.
       problem = "The sign-in for Trakt could not be read. \(error)"
@@ -93,7 +90,7 @@ final class Model {
 
   /// Saves first, so that a page never shows what is not saved.
   func keep(_ works: [Work], _ facts: [Fact]) async throws {
-    guard let store else { return }
+    guard let store else { throw AccountFailure.notOpen }
     try await store.save(works, facts)
     for work in works { self.works[work.id] = work }
     for fact in facts where fact.source == .person || self.facts[fact.id] == nil {
@@ -150,26 +147,42 @@ final class Model {
   }
 
   func disconnectTrakt(deleting: Bool) async {
-    await leaveTrakt { store in
+    await leaveTrakt(orSay: "Not disconnected.") { store in
       try await store.disconnect(.trakt, deleting: deleting, now: .now)
     }
   }
 
   func deleteEverything() async {
-    await leaveTrakt { store in try await store.deleteEverything(now: .now) }
+    await leaveTrakt(orSay: "Not deleted.") { store in
+      try await store.deleteEverything(now: .now)
+    }
   }
 
-  private func leaveTrakt(_ change: (Store) async throws -> Void) async {
-    guard let store else { return }
-    let token = await endTrakt()
+  /// Nothing says that it is done before it is.
+  private func leaveTrakt(
+    orSay failure: String, _ change: (Store) async throws -> Void
+  ) async {
+    let store: Store
+    do {
+      store = try beginChangingAccount()
+    } catch {
+      problem = "\(failure) \(error.localizedDescription)"
+      return
+    }
+    defer { isChangingAccount = false }
+    if trakt != .off { trakt = .leaving }
+    let token = await stopTrakt()
+    var problems: [String] = []
     do {
       if !isExample { try Keychain.delete(.trakt) }
       try await change(store)
       try await load()
     } catch {
-      problem = "Not deleted. \(error)"
+      problems.append("\(failure) \(error)")
     }
-    if let token { await revoke(token) }
+    trakt = .off
+    if let token, let left = await revoke(token) { problems.append(left) }
+    if !problems.isEmpty { problem = problems.joined(separator: "\n\n") }
   }
 
   var isExample: Bool { UserDefaults.standard.bool(forKey: "example") }

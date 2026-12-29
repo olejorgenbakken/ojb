@@ -11,29 +11,67 @@ nonisolated enum TraktState: Equatable {
   case stopped(reason: String, isOffline: Bool, fetched: Int)
   /// Trakt has ended the sign-in.
   case ended
+  /// Until it is stopped here and what was asked for is deleted.
+  case leaving
 }
 
 extension Model {
   private static let fetched = "traktFetched"
+  /// A token in the Keychain is used only while this is set. It goes with the app when that is
+  /// deleted, and the Keychain does not. It is taken away before anything else, so that the person
+  /// is signed out also when the app is stopped halfway.
+  private static let isSignedIn = "traktIsSignedIn"
 
-  func useTrakt(_ token: Trakt.Token) {
+  func openTrakt() throws {
+    guard UserDefaults.standard.bool(forKey: Self.isSignedIn) else {
+      try Keychain.delete(.trakt)
+      return
+    }
+    if let token = try Keychain.token(for: .trakt) { useTrakt(token) }
+  }
+
+  private func useTrakt(_ token: Trakt.Token) {
     access = Trakt.Access(
       token, save: { try Keychain.save($0, for: .trakt) }, ask: { try await Web.ask($0) })
     trakt = .connected(UserDefaults.standard.object(forKey: Self.fetched) as? Date)
   }
 
+  /// Asked before the sign-in too, so that nobody signs in for nothing.
+  func checkCanConnect() throws {
+    if isExample { throw AccountFailure.example }
+    if store == nil { throw AccountFailure.notOpen }
+    if isChangingAccount { throw AccountFailure.busy }
+  }
+
+  func beginChangingAccount() throws -> Store {
+    guard let store else { throw AccountFailure.notOpen }
+    if isChangingAccount { throw AccountFailure.busy }
+    isChangingAccount = true
+    return store
+  }
+
   /// - Parameter request: the one that gives the token, from a sign-in that has just been done.
   func connectTrakt(_ request: URLRequest) async throws {
+    try checkCanConnect()
+    let store = try beginChangingAccount()
+    defer { isChangingAccount = false }
     let answer = try await Web.ask(request)
     guard answer.status == 200 else {
       throw Trakt.Access.Failure.refused(status: answer.status)
     }
     let token = try Trakt.Token(from: answer.body, now: .now)
     // An answer to the old sign-in must not be saved after the service is on again.
-    _ = await endTrakt()
-    try Keychain.save(token, for: .trakt)
-    try await store?.connect(.trakt)
-    UserDefaults.standard.removeObject(forKey: Self.fetched)
+    _ = await stopTrakt()
+    trakt = .off
+    do {
+      try await store.connect(.trakt)
+      try Keychain.save(token, for: .trakt)
+    } catch {
+      // It is used nowhere after this, also when Trakt does not answer.
+      _ = await revoke(token)
+      throw error
+    }
+    UserDefaults.standard.set(true, forKey: Self.isSignedIn)
     useTrakt(token)
     fetchTrakt()
   }
@@ -45,7 +83,7 @@ extension Model {
       if let last, Calendar.current.isDateInToday(last) { return }
       fetchTrakt()
     case .stopped: fetchTrakt()
-    case .off, .fetching, .ended: break
+    case .off, .fetching, .ended, .leaving: break
     }
   }
 
@@ -116,33 +154,57 @@ extension Model {
     }
   }
 
-  /// Stops all reading. The token is given back so that it can be ended at Trakt.
-  func endTrakt() async -> Trakt.Token? {
+  /// Signs out and stops all reading. The token is given back so that it can be ended at Trakt, and
+  /// nothing is saved to the Keychain after this.
+  func stopTrakt() async -> Trakt.Token? {
+    if !isExample {
+      UserDefaults.standard.removeObject(forKey: Self.isSignedIn)
+      UserDefaults.standard.removeObject(forKey: Self.fetched)
+    }
     let access = access
     self.access = nil
-    trakt = .off
     unread = []
+    reading?.cancel()
     let token = await access?.end()
     await reading?.value
     return token
   }
 
-  func revoke(_ token: Trakt.Token) async {
+  /// - Returns: what to say when it did not work.
+  func revoke(_ token: Trakt.Token) async -> String? {
     do {
       let status = try await Web.ask(token.revocation).status
       if status != 200 { throw Trakt.Access.Failure.refused(status: status) }
+      return nil
     } catch {
-      problem = """
-        Disconnected here, but not at Trakt. \(Self.reason(error)) It can be ended in the settings \
+      return """
+        The sign-in is not ended at Trakt. \(Self.reason(error)) It can be ended in the settings \
         at Trakt.
         """
     }
   }
 }
 
+nonisolated enum AccountFailure: LocalizedError {
+  case notOpen, busy, example
+
+  var errorDescription: String? {
+    switch self {
+    case .notOpen: "The diary is not open."
+    case .busy: "Trakt is still being connected or disconnected."
+    case .example: "The example has no accounts."
+    }
+  }
+}
+
 nonisolated enum Web {
-  /// Keeps no answer on the disk.
-  private static let session = URLSession(configuration: .ephemeral)
+  /// Keeps no answer on the disk, and no cookies.
+  private static let session: URLSession = {
+    let configuration = URLSessionConfiguration.ephemeral
+    // A search must not be tied to the person who is signed in.
+    configuration.httpCookieStorage = nil
+    return URLSession(configuration: configuration)
+  }()
 
   static func ask(_ request: URLRequest) async throws -> (body: Data, status: Int) {
     let (body, answer) = try await session.data(for: request)

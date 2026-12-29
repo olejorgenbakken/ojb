@@ -24,7 +24,7 @@ struct EmptyPage: View {
           } description: {
             Text("\(count.formatted()) so far").foregroundStyle(Color.grey)
           }
-        case .stopped, .ended: List { TraktRow(isConnecting: $isConnecting) }
+        case .stopped, .ended, .leaving: List { TraktRow(isConnecting: $isConnecting) }
         }
       }
     }
