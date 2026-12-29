@@ -257,6 +257,35 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
       log.session(1, in: byID, now: now).entries.first { $0.lift.id == swap.to?.id })
     #expect(squat.sets == 5 && squat.lift.main.contains("quadriceps"))
   }
+  /// What strength can do without, power needs for four sets a week.
+  @Test func anotherGoalAsksAgainAboutWhatWasLeftOut() throws {
+    var log = at(.hotel)
+    func agree() {
+      for plan in log.plans.indices {
+        let session = log.session(plan, in: byID, now: now)
+        log.agree(to: log.missing(from: session, in: byID, now: now), in: plan, at: now)
+      }
+    }
+    func plans(_ goal: Goal) -> Aim {
+      let aim = Aim(goal: goal, days: 5)
+      return Aim(goal: goal, days: 5, fitted: Program.plans(for: aim))
+    }
+    log.follow(plans(.power), at: now)
+    log.follow(plans(.strength), at: now + 60)
+    let strength = try #require(log.changes.last)
+    agree()
+    #expect(log.isOut)
+    let elsewhere = log.spot.swaps[0]
+    var undone = log
+    undone.answer(strength.id, .no, at: now + 120)
+    #expect(undone.aim.goal == .power && !undone.isOut)
+    log.follow(plans(.power), at: now + 120)
+    #expect(!log.isOut && log.spot.swaps[0] == elsewhere)
+    agree()
+    let thighs = log.plans.indices.flatMap { log.session($0, in: byID, now: now).entries }
+      .filter { $0.lift.main.first == "quadriceps" }.reduce(0) { $0 + $1.sets }
+    #expect(thighs >= 4)
+  }
   /// Three heavy sets of squats are not made five because a leg extension is missing.
   /// With power it is the only way to four sets a week, so there they become four.
   @Test(arguments: [Goal.strength, .power])
@@ -623,4 +652,10 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
   let dark = try Date("2026-12-21T16:00:00Z", strategy: .iso8601)
   #expect(abs(Sun.height(at: noon, oslo) - 53.5) < 1)
   #expect(Sun.height(at: dark, oslo) < -5)
+}
+
+extension Log {
+  fileprivate var isOut: Bool {
+    spot.swaps.values.contains { $0.values.contains(Spot.leftOut) }
+  }
 }

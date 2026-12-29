@@ -550,6 +550,7 @@ nonisolated extension Log {
     new.fitted = aim.fitted ?? Program.plans(for: aim)
     let waiting = pending.map(\.id)
     chosen = new
+    askAgain(at: now)
     let swaps = pending.map(\.id)
     for at in changes.indices where swaps.contains(changes[at].id) {
       (changes[at].answer, changes[at].date) = (.yes, now)
@@ -570,6 +571,7 @@ nonisolated extension Log {
     }
     chosen = answer == .yes ? to : from ?? Aim()
     chosen!.since = now
+    askAgain(at: now)
     for at in changes.indices where swaps.contains(changes[at].id) {
       changes[at].answer = answer == .yes ? .yes : .waiting
     }

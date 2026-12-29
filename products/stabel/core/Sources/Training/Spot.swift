@@ -491,6 +491,15 @@ nonisolated extension Log {
     return workout.entries.contains { $0.lift.id == to.id }
       || swaps.first { $0.to?.id == to.id }?.from.id != swap.from.id
   }
+  /// What was left out at a place was right for the week it was asked about. In another week the muscle
+  /// can need it, so it is asked about again.
+  mutating func askAgain(at now: Date) {
+    for var spot in spots
+    where spot.swaps.values.contains(where: { $0.values.contains(Spot.leftOut) }) {
+      spot.swaps = spot.swaps.mapValues { $0.filter { $0.value != Spot.leftOut } }
+      save(spot, at: now)
+    }
+  }
   /// Every exercise of the week at a place, whether it is chosen or not, and what is done there when
   /// there is one. Pain comes and goes, so it says nothing here. `asIs` is with what was agreed
   /// before. Without it, only what somebody said cannot be done there is kept.
