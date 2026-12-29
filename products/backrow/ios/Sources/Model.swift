@@ -10,6 +10,7 @@ final class Model {
   private(set) var library: Library
   /// Nothing is said to be missing before the store has been read.
   private(set) var isOpen = false
+  private(set) var couldNotOpen = false
   var tab = Tab.home
   /// What went wrong last, for the person to read.
   var problem: String?
@@ -39,7 +40,7 @@ final class Model {
 
   /// Called each time the app comes to the front.
   func open() async {
-    if store == nil {
+    if !isOpen {
       guard !isOpening else { return }
       isOpening = true
       defer { isOpening = false }
@@ -49,11 +50,13 @@ final class Model {
           try await store.save(Example.works, Example.facts(today: .now))
           self.store = store
         } else {
-          try await openFile()
+          if store == nil { try await openFile() }
         }
         try await load()
         isOpen = true
+        couldNotOpen = false
       } catch {
+        couldNotOpen = true
         problem = "The diary could not be opened. \(error)"
         return
       }

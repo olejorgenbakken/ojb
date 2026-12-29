@@ -35,7 +35,8 @@ struct LibraryPage: View {
       .filter { !$0.works.isEmpty }
     Group {
       if shelves.isEmpty {
-        if model.isOpen { empty }
+        EmptyPage(
+          sentence: "Films, series and games in the diary or saved for later are found here.")
       } else {
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 32) {
@@ -46,14 +47,6 @@ struct LibraryPage: View {
       }
     }
     .navigationTitle("Library")
-  }
-
-  private var empty: some View {
-    ContentUnavailableView {
-      Text("Films, series and games in the diary or saved for later are found here.").font(.body)
-    } actions: {
-      MainButton("Add the first one") { model.tab = .search }
-    }
   }
 }
 

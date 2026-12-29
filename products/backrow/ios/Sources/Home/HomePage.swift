@@ -8,9 +8,8 @@ struct HomePage: View {
   var body: some View {
     let diary = model.library.diary
     Group {
-      if diary.pages.isEmpty, model.trakt == .off {
-        // Not before it is known to be empty.
-        if model.isOpen { empty }
+      if diary.pages.isEmpty, model.unread.isEmpty {
+        EmptyPage(sentence: "The diary starts with the first film, series or game.")
       } else {
         List {
           Section {
@@ -35,15 +34,6 @@ struct HomePage: View {
       }
     }
     .sheet(isPresented: $isConnecting) { ConnectSheet() }
-  }
-
-  private var empty: some View {
-    ContentUnavailableView {
-      Text("The diary starts with the first film, series or game.").font(.body)
-    } actions: {
-      MainButton("Add the first one") { model.tab = .search }
-      Button("Connect Trakt") { isConnecting = true }.buttonStyle(.glass).controlSize(.large)
-    }
   }
 
   private var connect: some View {
