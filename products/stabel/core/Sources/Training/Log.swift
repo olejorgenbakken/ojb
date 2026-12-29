@@ -506,6 +506,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         places = (places ?? []) + [spot]
       }
     }
+    forgetPositions()
     for pain in other.pains {
       let mine = pains.firstIndex { $0.part == pain.part && $0.isLeft == pain.isLeft }
       if let mine {

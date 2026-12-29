@@ -28,8 +28,9 @@ nonisolated struct LogFiles: Sendable {
       }
     }
     log = try decoded(trained, from: training) ?? log
-    // A file from before they were apart. It is only written over once the pain is safe.
-    let isOld = !log.pains.isEmpty
+    // From before pain had its own file, or the position of a removed place was forgotten. It is
+    // only written over once the pain is safe.
+    let isOld = log.forgetPositions() || !log.pains.isEmpty
     if let pains: [Pain] = try decoded(hurt, from: pain) { log.merge(Log(pains: pains)) }
     if isOld { try? write(log) }
     return (log, problem)
