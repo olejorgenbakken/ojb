@@ -50,12 +50,12 @@ struct NutView: View {
   /// A circle, or as wide as the number is.
   private func mark(_ text: String) -> some View {
     Text(text)
-      .font(.system(size: size * 0.33, weight: .semibold))
-      .foregroundStyle(.white)
+      .font(.text(size * 0.33, nil, isStrong: true))
+      .foregroundStyle(Color.paleStone)
       .padding(.horizontal, size * 0.13)
       .frame(minWidth: size * 0.54, minHeight: size * 0.54)
-      .background(Color(white: 0.08), in: .capsule)
-      .overlay { Capsule().strokeBorder(.white, lineWidth: 1.5) }
+      .background(Color.deepWater, in: .capsule)
+      .overlay { Capsule().strokeBorder(Color.paleStone, lineWidth: 1.5) }
       .fixedSize()
   }
 

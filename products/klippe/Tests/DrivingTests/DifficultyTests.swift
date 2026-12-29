@@ -93,12 +93,12 @@ private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Do
 
 /// The numbers the difficulty is made for. They hold for these drivers, and what people do is not known.
 @Test func aRunIsWonNowAndThen() async {
-  func runs(_ skill: Pilot.Skill, _ buying: Buying) async -> (third: Double, won: Double) {
-    let results = await inParallel(120) { play(skill, buying, seed: $0) }
+  func runs(_ skill: Pilot.Skill, _ buying: Buying, count: Int = 120) async -> (third: Double, won: Double) {
+    let results = await inParallel(count) { play(skill, buying, seed: $0) }
     func share(_ count: Int) -> Double { Double(count) / Double(results.count) }
     return (share(results.count { $0.falls.count >= 3 }), share(results.count(where: \.isWon)))
   }
-  let (new, poor) = (await runs(.new, .nothing), await runs(.middling, .nothing))
+  let (new, poor) = (await runs(.new, .nothing), await runs(.middling, .nothing, count: 400))
   let (middling, good) = (await runs(.middling, .sensible), await runs(.good, .sensible))
   // The first two tracks let a middling driver through, and half of the new ones.
   #expect(new.third > 0.4 && poor.third > 0.9, "\(new) \(poor)")
@@ -109,7 +109,7 @@ private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Do
 private let environment = ProcessInfo.processInfo.environment
 
 /// Prints a table, in about a minute. `MEASURE=run` is a new car, and `MEASURE=springs:3,airjump:1` starts each
-/// run with those. With `THUMB=lifted` nobody steers in the air, and with
+/// run with those. With `THUMB=dragged` they drag a thumb, and with
 /// `BURDEN=always` a track with a burden is taken when there is one. With `TIMES=always` the driver goes for all that multiplies.
 @Test(.enabled(if: environment["MEASURE"] != nil))
 func measure() async {

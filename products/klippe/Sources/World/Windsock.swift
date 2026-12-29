@@ -80,7 +80,7 @@ public enum Windsock {
     let light = SIMD3<Float>(-0.35, 0.8, -0.6).normalized
     var all: [(isInside: Bool, depth: Float, face: Face)] = []
     for index in 0..<slices {
-      let paint: SIMD3<Float> = (index * stripes / slices).isMultiple(of: 2) ? [0.9, 0.17, 0.08] : [1, 0.98, 0.95]
+      let paint: SIMD3<Float> = (index * stripes / slices).isMultiple(of: 2) ? [0.33, 0.23, 0.36] : [0.97, 0.94, 0.89]
       for number in 0..<sides {
         let corners = [rings[index][number], rings[index + 1][number], rings[index + 1][number + 1], rings[index][number + 1]]
         let at = corners.reduce(SIMD3<Float>.zero) { $0 + $1.at } / 4

@@ -24,6 +24,9 @@ Made by others
   CDLA Permissive 2.0, in products/stabel/reps/LICENSE.
 - Some shapes in products/klippe/Sources/World/Pictures.swift: changed from the font Noto Emoji.
   Copyright 2013 Google LLC. SIL Open Font License 1.1, in products/klippe/licences/noto-emoji.txt.
+- products/klippe/Sources/Klippe/Fonts/DelaGothicOne-Regular.ttf: the Latin letters of the font Dela Gothic
+  One. Copyright 2020 The Dela Gothic Project Authors. SIL Open Font License 1.1, in
+  products/klippe/licences/dela-gothic-one.txt.
 - The road signs in the same file that name a number: after the Finnish Transport Infrastructure
   Agency. CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/.
 - Instrument Sans, in packages/tokens/apple/Sources/OJBTokens/InstrumentSans.ttf and

@@ -56,23 +56,27 @@ public enum Biome: String, CaseIterable, Codable, Sendable {
   case forest
   /// Nothing stands in the way of the wind.
   case peaks
+  /// A very fast car bounces once on the water before it falls.
+  case sea
+  /// Rain never makes the road slippery.
+  case roofs
 
   public var title: String { rawValue.uppercased() }
 
   /// How much of the wind there is.
   var wind: Double {
     switch self {
-    case .canyon, .desert: 1
+    case .canyon, .desert, .sea, .roofs: 1
     case .forest: 0.5
     case .peaks: 1.5
     }
   }
 
-  /// What can come. There is no dust among trees or in snow.
+  /// What can come. There is no dust among trees, in snow, at sea or in a town.
   public var kinds: [Weather] {
     switch self {
     case .canyon, .desert: [.rain, .dust, .windy]
-    case .forest, .peaks: [.rain, .windy]
+    case .forest, .peaks, .sea, .roofs: [.rain, .windy]
     }
   }
 
@@ -83,6 +87,8 @@ public enum Biome: String, CaseIterable, Codable, Sendable {
     case .desert: [.clear, .clear, .clear, .dust, .dust, .windy, .rain]
     case .forest: [.clear, .clear, .rain, .rain, .windy]
     case .peaks: [.clear, .clear, .rain, .rain, .windy]
+    case .sea: [.clear, .clear, .clear, .rain, .windy]
+    case .roofs: [.clear, .clear, .rain, .rain, .rain, .windy]
     }
   }
 }
