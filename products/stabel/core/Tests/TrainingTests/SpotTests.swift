@@ -189,6 +189,30 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     let there = log.week(at: log.spot, in: byID, now: now).first { $0.from.id == id }
     #expect(there?.to?.id == other.id)
   }
+  /// It is also so when what is not there was itself a swap.
+  @Test func aSwapSomebodyMadeOfASwapIsNotOfferedBack() {
+    var hotel = Log()
+    let new = Spot.usual(.hotel)
+    hotel.agree(to: hotel.week(at: new, in: byID, now: now), at: new, now: now)
+    hotel.choose(new.id, at: now)
+    var count = 0
+    for there in hotel.week(at: hotel.spot, asIs: true, in: byID, now: now) where there.isOther {
+      guard let old = there.to else { continue }
+      let taken = Set(hotel.parts(of: there.plan).map(\.id))
+      let choices = Swap.others(for: old, in: library, without: taken, at: hotel.spot)
+      for match in choices.prefix(3) where hotel.spot.fits(match.exercise) {
+        var log = hotel
+        log.lack(old.id, use: match.exercise.id, byID, at: now + 1)
+        let agreed = log.week(at: log.spot, asIs: true, in: byID, now: now)
+        let fresh = log.week(at: log.spot, in: byID, now: now)
+        let mine = { (one: There) in one.plan == there.plan && one.from.id == there.from.id }
+        #expect(agreed.first(where: mine)?.to?.id == match.exercise.id)
+        #expect(fresh.first(where: mine)?.to?.id == match.exercise.id, "\(old.id)")
+        count += 1
+      }
+    }
+    #expect(count > 10)
+  }
   /// It was a machine in the library, and now it is a dumbbell between the feet.
   @Test(arguments: [1.0, 40, 200])
   func aWeightFromAMachineIsNotForADumbbell(days: Double) throws {

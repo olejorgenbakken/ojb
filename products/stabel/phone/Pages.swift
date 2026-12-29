@@ -685,7 +685,11 @@ struct UpNext: View {
       // With large text the exercises would push Start below the edge.
       if size.isAccessibilitySize { actions }
       if workout.entries.isEmpty {
-        Text("Nothing can be trained without pain now.").foregroundStyle(.secondary)
+        Text(
+          store.log.hurting.isEmpty
+            ? "Nothing in this session can be done at \(store.log.spot.name)."
+            : "Nothing can be trained without pain now."
+        ).foregroundStyle(.secondary)
       } else if store.active == nil {
         exercises
       }

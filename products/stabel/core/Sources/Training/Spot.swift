@@ -515,7 +515,15 @@ nonisolated extension Log {
     var spot = spot
     if !asIs {
       let lacks = spot.lacks ?? []
-      spot.swaps = spot.swaps.mapValues { $0.filter { lacks.contains($0.key) } }
+      let had = spot.swaps
+      spot.swaps = had.mapValues { $0.filter { lacks.contains($0.key) } }
+      // What was chosen in place of a swap is with the exercise in the plan.
+      var open = spot
+      (open.lacks, open.swaps) = (nil, [:])
+      let first = lacks.isEmpty ? [] : week(at: open, in: library, now: now)
+      for there in first where there.to.map({ lacks.contains($0.id) }) == true {
+        spot.swaps[there.plan, default: [:]][there.from.id] = had[there.plan]?[there.from.id]
+      }
     }
     (log.pains, log.places, log.here) = ([], [spot], spot.id)
     return plans.indices.flatMap { plan in
