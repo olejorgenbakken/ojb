@@ -7,8 +7,10 @@ struct AdviceSection: View {
   @State private var weighing = false
   var body: some View {
     let diary = kitchen.diary
+    let hour = Calendar.current.component(.hour, from: .now)
+    let factors = Findings.Factor.shown.filter { $0 != .sleep || Advice.isEvening(hour) }
     if !kitchen.isUnread, !kitchen.careNeedsAnswer,
-      let tip = kitchen.patterns.tip(kitchen.targets, kg: diary.kg, among: Findings.Factor.shown)
+      let tip = kitchen.patterns.tip(kitchen.targets, kg: diary.kg, among: factors)
     {
       Section {
         IconRow {
@@ -26,7 +28,7 @@ struct AdviceSection: View {
       sleep: kitchen.body.sleep, bed: kitchen.body.bed, steps: kitchen.body.steps,
       cardio: kitchen.body.cardio, Store.shared.log, kitchen.activity(Store.shared.log), at: .now
     ).first(where: {
-      $0.isShown
+      $0.isShown && $0.fits(hour)
         && (!(kitchen.isUnread || kitchen.careNeedsAnswer) || !$0.isFood)
         && (kitchen.mayMove(at: .now) || !$0.isMovement)
     }) {
@@ -57,7 +59,7 @@ extension Advice {
   }
   fileprivate var isMovement: Bool {
     switch self {
-    case .steps, .cardio: true
+    case .steps, .cardio, .train: true
     default: false
     }
   }

@@ -195,7 +195,7 @@ nonisolated extension Findings {
     var apart: [Date: [Double]] = [:]
     var rests: [Date: [Double]] = [:]
     for id in Set(log.workouts.flatMap { $0.entries.map(\.lift.id) }) {
-      let all = log.history(of: id).filter { !$0.isEasy && $0.date > from && $0.strength > 0 }
+      let all = log.strong(of: id).filter { !$0.isEasy && $0.date > from && $0.strength > 0 }
       // A set that was quick or slow is another exercise.
       // The first weights are careful. While every set has 4 or more left, the strength is only the
       // least it can be, and the climb from there would hide what sleep and food do.

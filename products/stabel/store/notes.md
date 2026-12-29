@@ -4,3 +4,62 @@ What is under "Next" goes to TestFlight with the next upload. How it is written,
 upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
+
+### New
+
+- Today keeps the same order all day, and the next session shows what it starts with
+- Less time today: tap the minutes on the session and the app chooses what to leave out
+- When something in the session cannot be done at the place, the app asks before the start: Swap and start, or Start without swapping
+- A swap can be for this time only, or for every session at that place
+- Type the weight with a tap on the number on iPhone
+- Change the next weight during the rest, on iPhone and Apple Watch
+- The plates for each side of the bar, when the place says what the bar weighs
+- Heaviest here: say that a weight is the heaviest at the place, and the app asks for more reps instead
+- 53 kinds of equipment to choose from for a place, with cardio machines in their own group
+- Undo after a tap on pain, which brings back exercises, sets and weights
+- Remove a set or a whole session afterwards, with Undo
+- Correct or remove an earlier weighing
+- Move a whole meal to another time
+- The app can offer to choose a place when near it, after a session there
+
+### Better
+
+- The 3D body has new muscles, light, equipment and movements, and bars and cables go around the body
+- The body on Training shows the sets of the week, and rest is in Recovery
+- Again gathers favourites, usual meals and saved meals in one list
+- Water shows how much of the target, with a plus and Undo, and a tap on the row opens the history
+- A plus in Eat next logs what the row shows
+- One question at a time on Today, and the rest under Changes
+- This session shows last time and the logged sets under each exercise
+- The watch has four pages instead of six, and names the next exercise in the rest
+- Another session and the chosen place follow to the other device
+- Two gyms can be told apart on the watch by their names
+- Today says why a session is lighter, after pain or after weeks away
+- The first time after pain is lighter, and then the weight from before comes back
+- Today says First time when an exercise has not been done before
+- A widget opens what it shows, without ending the session
+- Shown is now called Settings, with the switches for the office and the weather
+- 344 more exercises get reps, rest and a first weight by how many joints they use
+- iPhone and Apple Watch try to sync again by themselves
+- The same swap made twice is offered for good
+- A removed place can be brought back with Undo
+
+### Fixed
+
+- Pain lowered the weight again each time it was told, and now it is lowered once
+- An exercise left out for pain came back heavier than before
+- After the heaviest weight there is, the next set asked for far too few reps
+- The Lock Screen showed the planned weight after it was changed by hand
+- A widget named another session than the one chosen with Another session
+- Equipment added to the first gym was forgotten
+- During a session, Today warned that the muscles just trained were tired
+- Exercises were offered without the machine or bench they need, and a rack can now be unticked for a place
+- Leg curls that need a partner were suggested at home
+
+### Try first
+
+1. Start a session at a hotel or at home, and answer the question about swapping
+2. Tap the weight in the rest, on iPhone and on Apple Watch
+3. In a session, open Pain without lifting, choose Shoulder and Mild, and tap Undo right after
+4. Look at the equipment of a place, and untick what is not there, above all the rack at home
+5. Tap each widget, also while a session is on
