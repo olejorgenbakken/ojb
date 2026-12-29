@@ -130,14 +130,15 @@ private struct MuscleBody: View {
     )
     .frame(height: height)
     // The whole body keeps inside this. Up close it goes on past the edge, and is not cut by it.
-    .mask {
-      VStack(spacing: 0) {
-        LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom)
+    .overlay {
+      let page = Color(.systemGroupedBackground)
+      VStack {
+        LinearGradient(colors: [page, page.opacity(0)], startPoint: .top, endPoint: .bottom)
           .frame(height: 16)
-        Color.black
-        LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+        Spacer()
+        LinearGradient(colors: [page.opacity(0), page], startPoint: .top, endPoint: .bottom)
           .frame(height: 16)
-      }
+      }.allowsHitTesting(false)
     }
     .overlay {
       if !marks.isEmpty {
