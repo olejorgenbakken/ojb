@@ -6,23 +6,29 @@ import SwiftUI
 struct OpinionsPage: View {
   @Environment(Model.self) private var model
   @Environment(\.accessibilityReduceMotion) private var isStill
-  @State private var titles: [Work] = []
+  /// Nothing until the page is there to choose them.
+  @State private var titles: [Work]?
   @State private var answers: [Fact.Opinion] = []
   @State private var isSaving = false
   @GestureState private var drag = CGFloat.zero
 
+  private var total: Int { titles?.count ?? 0 }
+  private var current: Work? { answers.count < total ? titles?[answers.count] : nil }
+
   var body: some View {
-    Group {
-      if answers.count < titles.count {
-        card(titles[answers.count])
-      } else if !titles.isEmpty {
+    // Never without a view, since `onAppear` is only called on one.
+    ZStack {
+      if let current {
+        card(current)
+      } else if !answers.isEmpty {
         summary
+      } else if titles != nil {
+        nothing
       }
     }
-    .navigationTitle(answers.count < titles.count ? "Liked?" : "Opinions")
-    .navigationSubtitle(
-      answers.count < titles.count ? "\(answers.count + 1) of \(titles.count)" : ""
-    )
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .navigationTitle(current == nil ? "Opinions" : "Liked?")
+    .navigationSubtitle(current == nil ? "" : "\(answers.count + 1) of \(total)")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .topBarTrailing) {
@@ -31,7 +37,7 @@ struct OpinionsPage: View {
           .keyboardShortcut("z")
       }
     }
-    .onAppear { if titles.isEmpty { begin() } }
+    .onAppear { if titles == nil { begin() } }
   }
 
   private func card(_ work: Work) -> some View {
@@ -81,6 +87,14 @@ struct OpinionsPage: View {
       .keyboardShortcut(.rightArrow, modifiers: [])
   }
 
+  private var nothing: some View {
+    ContentUnavailableView {
+      Text("Every title that is seen has an answer.").font(.body)
+    } actions: {
+      MainButton("Done") { model.homePath = [] }
+    }
+  }
+
   private var summary: some View {
     let left = model.library.unanswered.count
     return ContentUnavailableView {
@@ -112,16 +126,14 @@ struct OpinionsPage: View {
   }
 
   private func answer(_ opinion: Fact.Opinion) {
-    guard !isSaving, answers.count < titles.count else { return }
-    let work = titles[answers.count]
+    guard !isSaving, let work = current else { return }
     save {
       if await model.answer(opinion, about: work) { answers.append(opinion) }
     }
   }
 
   private func undo() {
-    guard !isSaving, !answers.isEmpty else { return }
-    let work = titles[answers.count - 1]
+    guard !isSaving, !answers.isEmpty, let work = titles?[answers.count - 1] else { return }
     save {
       if await model.answer(nil, about: work) { answers.removeLast() }
     }
