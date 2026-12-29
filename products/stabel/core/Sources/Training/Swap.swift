@@ -35,7 +35,8 @@ nonisolated enum Swap {
     "rotator-cuff-endurance-test-internal-rotation-resistance-band",
     "adductor-slide-slider-adduction-test", "neck-extension-2", "neck-curl",
     "floor-glute-ham-raise", "natural-glute-ham-raise", "eccentric-nordic-assisted",
-    "prone-manual-hamstring", "nordic-curl",
+    "prone-manual-hamstring", "nordic-curl", "nordic-hamstring-curl", "board-press",
+    "weighted-sissy-squat",
     // Machines that few gyms have, and that no place can say it has.
     "belt-squat", "pendulum-squat", "reverse-v-squat", "reverse-hyperextension",
     "reverse-hyperextension-2", "selectorized-torso-rotation-machine",

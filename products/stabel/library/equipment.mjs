@@ -113,9 +113,13 @@ const FLAT = new Set([
   "incline-static-hold",
 ]);
 
+/** The text says to lie on a bench, and the source does not list it. */
+const ON_A_BENCH = new Set(["board-press", "larsen-press"]);
+
 /** The bar starts from the floor, from a clean, or is held at the chest. */
 const FROM_THE_FLOOR = new Set([
   "barbell-hack-squat",
+  "barbell-side-bend",
   "jefferson-squats",
   "power-clean-no-overhead-press",
   "squat-jerk",
@@ -125,7 +129,9 @@ const needsRack = ({ id, load, name, how = [] }) =>
   load === "barbell" &&
   !FROM_THE_FLOOR.has(id) &&
   (/squat|bench press|overhead press|military press/i.test(name) ||
-    /safety pins|\b(un)?rack\b/i.test(how.join(" ")));
+    /safety (pins|bars)|\b(un)?rack(ed)?\b|(on|across) (the|your) upper back/i.test(
+      how.join(" "),
+    ));
 
 /** Everything but the weight, which is the load. It gives the same for what it has given. */
 export function equipmentFor(exercise) {
@@ -144,6 +150,9 @@ export function equipmentFor(exercise) {
     return [machine];
   }
   const others = needs.filter((kit) => !["rack", "squat-rack"].includes(kit));
+  if (ON_A_BENCH.has(id) && !others.includes("bench")) {
+    others.push("bench");
+  }
   const isRaised = /\bincline|\bdecline/i.test(name) && !FLAT.has(id);
   return [
     ...others.map((kit) =>

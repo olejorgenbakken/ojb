@@ -327,6 +327,7 @@ export const LOADED = {
   "long-run": "body",
   "lunge-sprint-2": "smith",
   "nordic-curl": "body",
+  "nordic-hamstring-curl": "body",
   "plate-loaded-lat-pulldown": "machine",
   "reverse-hyperextension": "machine",
   "reverse-nordic-curl": "body",
