@@ -24,6 +24,10 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
   jobs in the API, each rounded up. The real number is higher, since that is only this repo.
 - **When that amount is used up,** no job starts before the first of the next month at 00:00 UTC. The
   check is red with no steps under it, and says nothing about the code. It happened on 2026-12-28.
+- **There is no queue for a Mac at GitHub.** A job looks for one when it is created, after 5 minutes and after 10, and is
+  dropped after 15. 88 of the 95 jobs that got one from 27 to 29 December 2026 did so within a minute of those. Macs come in
+  periods: from 15:52 to 16:26 UTC on the 29th none came, also not to an upload that was started again 20 times. So starting
+  one again more often does not help.
 - **A Mac job that ends with no steps after about 15 minutes** never got a machine, and says nothing about
   the code, so `app` is not a required check. `restart-macs.yml` starts it again, six attempts in all, for the newest commit of an open pull request.
   It leaves alone a run where something else is red too, and an upload. Start those by hand:
@@ -80,9 +84,12 @@ that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3
   does not say what happens when the 25 are used. More hours are a plan that the Account Holder buys.
 - **No start for pull requests,** since Apple does not say what it does with a fork.
 - **`products/stabel/ci_scripts/ci_post_clone.sh`** runs before the build. It tests Stabel, and tests and builds Backrow,
-  whichever is changed. Only one such folder in the repo is recognised, so Backrow cannot have its own, and a change to
+  whichever is changed. The tests of `products/stabel/core` run when the core, the library, `reps` or the script is changed
+  against `main`, by the choice of `quality`, since Linux runs all but four of them each time. Only one such folder in the repo is recognised, so Backrow cannot have its own, and a change to
   Backrow alone builds Stabel too. All that is under `paths` in `swift.yml` and `subscriptions-core.yml` must be in it: what
   is only in one of them gets green without being built.
+- **It uploads nothing, and cannot without a Mac.** An app needs a product of its own there, and the first setup is only made in
+  Xcode. The work for it rests in #386.
 - **It drops some pushes without a word,** and Apple does not write about it. From 11 to 14 UTC on 2026-12-29 it took none
   that came less than 7 minutes after the last one it took, and dropped 3 of 16 that came later. The reason is not known,
   and earlier that day it took them closer. So `ready.sh` sends the same files again until one is taken, at most 10 times
