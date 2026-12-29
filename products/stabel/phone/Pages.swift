@@ -1090,7 +1090,7 @@ struct ChangeRow: View {
             Text(Library.name(from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               .strikethrough(change.answer == .yes)
             Text(Library.name(to)).fontWeight(.medium).strikethrough(isOff)
-            if let place = store.log.spots.first(where: { $0.id == change.place }) {
+            if let place = store.log.choices.first(where: { $0.id == change.place }) {
               Text("At \(place.name)").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             }
           }
