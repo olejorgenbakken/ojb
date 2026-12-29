@@ -204,7 +204,10 @@ extension Patterns {
   }
   /// A lever for each hand that turns about an axle, and the frame that holds it. The axle lies
   /// square to the middle of the way the hands go, this far off, so nothing has to stretch.
-  static func lever(_ m: inout Move, _ from: V3, _ to: V3, off: Float, post: Float) {
+  /// The weights stand behind the post, and travel is how far they are lifted, or let down with a minus.
+  static func lever(
+    _ m: inout Move, _ from: V3, _ to: V3, off: Float, post: Float, travel: Float
+  ) {
     let line = to - from
     let square = unit(simd_cross(V3(1, 0, 0), line))
     let axle = (from + to) / 2 + square * off
@@ -228,6 +231,8 @@ extension Patterns {
       Room.beam(V3(0, axle.y, post), V3(0, Room.low, post)),
       Room.foot(post), Room.rail(post, post + 2),
     ]
+    let out: Float = post < 0 ? 1 : -1
+    m.parts += Room.column(post - out * 2.4, travel: travel, out: out)
   }
   static func point(_ pose: Pose, _ near: V3) -> V3 {
     let hip = pose.hips + V3(0, 1.31, 0.07)
@@ -302,7 +307,9 @@ extension Patterns {
       }
       let up = (a + c) / 2
       let off = b.bench == nil ? Float(6.6) : -6.6
-      lever(&m, a, c, off: a.z < c.z ? off : -off, post: b.bench == nil ? -4.4 : up.z - 9)
+      lever(
+        &m, a, c, off: a.z < c.z ? -off : off, post: b.bench == nil ? -4.4 : up.z - 9,
+        travel: (c - a).sum() > 0 ? 2 : -2)
     case "cable", "band":
       let isBand = tool == "band"
       let height = point(b.pose, V3(3, 4.4, 0)).y
@@ -434,7 +441,7 @@ extension Patterns {
       if tool == "smith" {
         m.parts += Room.guides(z)
       } else {
-        lever(&m, m.from.arm.hand!, m.to.arm.hand!, off: -6.4, post: -5)
+        lever(&m, m.from.arm.hand!, m.to.arm.hand!, off: -6.4, post: -5, travel: 2)
       }
     case "cable":
       m.parts += Room.flanks(x: 7.5, z: -6, y: -7)
@@ -780,8 +787,9 @@ extension Patterns {
       Room.chair() + [
         Part(form: .box(V3(2, 3.2, 0.6)), at: chest, tilt: 2),
         Room.beam(chest + V3(0, 0, 0.3), V3(0, chest.y, 9), 0.4),
+        Room.rail(1.2, 9),
       ]
-    lever(&m, from, to, off: 6.4, post: 9)
+    lever(&m, from, to, off: 6.4, post: 9, travel: 2)
     return m
   }
   private static func pulled(
@@ -1309,7 +1317,7 @@ extension Patterns {
     }
     if tool == "machine" {
       guard place == "preacher" else { return nil }
-      m.parts += machineCurl
+      m.parts += machineCurl + Room.column(-4.6, travel: 2, out: 1)
     }
     if tool == "straps" { return strapArms(curl: true, m) }
     if place == "concentration" {
@@ -1693,16 +1701,17 @@ extension Patterns {
     m.to.arm = Arm(
       upper: V3(1, -0.03, 0.05), fore: V3(-0.05, 0.05, 1), elbow: V3(0.4, -1, 0), grip: V3(0, 0, 1),
       palm: V3(-0.05, -1, 0))
-    m.parts += [
-      Part(
-        form: .stick(0.4, to: .limb("arm"), V3(2.35, -1.1, 0)), on: .limb("arm"),
-        at: V3(1.54, -0.2, 0), look: .pad, pair: true),
-      Part(
-        form: .stick(0.17, to: .room, V3(2.03, 2, -2.3)), on: .limb("arm"),
-        at: V3(1.54, -0.2, 0), look: .steel, pair: true),
-      Room.beam(V3(-2.4, 2, -2.4), V3(2.4, 2, -2.4), axle: true),
-      Room.beam(V3(0, 2, -2.4), V3(0, Room.low, -2.4)), Room.rail(-2.4, 1), Room.foot(-2.4),
-    ]
+    m.parts +=
+      [
+        Part(
+          form: .stick(0.4, to: .limb("arm"), V3(2.35, -1.1, 0)), on: .limb("arm"),
+          at: V3(1.54, -0.2, 0), look: .pad, pair: true),
+        Part(
+          form: .stick(0.17, to: .room, V3(2.03, 2, -2.3)), on: .limb("arm"),
+          at: V3(1.54, -0.2, 0), look: .steel, pair: true),
+        Room.beam(V3(-2.4, 2, -2.4), V3(2.4, 2, -2.4), axle: true),
+        Room.beam(V3(0, 2, -2.4), V3(0, Room.low, -2.4)), Room.rail(-2.4, 1), Room.foot(-2.4),
+      ] + Room.column(-4.8, travel: 2, out: 1)
     return m
   }
 

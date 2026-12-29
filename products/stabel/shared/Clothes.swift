@@ -155,7 +155,7 @@ extension Wear {
       _ shape: SCNGeometry, _ ink: Ink, _ at: V3, turned: V3 = .zero, scale: V3 = V3(1, 1, 1),
       on bone: String = "head"
     ) {
-      let part = Gear.shape(shape, ink)
+      let part = Gear.shape(shape, ink, plain: true)
       if ink != dark { shape.firstMaterial!.roughness.contents = 0.95 }
       (part.simdPosition, part.simdEulerAngles, part.simdScale) = (at, turned, scale)
       all.append((bone, part))

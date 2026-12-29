@@ -163,7 +163,11 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       $0.id == lift.machine?.id && $0.linksOldSets && $0.exercise == lift.id
     }
     return workouts.compactMap { workout in
-      let entries = workout.entries.filter { $0.lift.id == lift.id && $0.lift.isHard }
+      // One that was done on a machine before says nothing about a dumbbell.
+      let entries = workout.entries.filter {
+        $0.lift.id == lift.id && $0.lift.isHard
+          && $0.lift.separatesMachines == lift.separatesMachines
+      }
       let sets = entries.flatMap(\.working).filter {
         (includeConflicts || $0.alternatives == nil)
           && (!lift.separatesMachines || $0.machine?.id == lift.machine?.id
