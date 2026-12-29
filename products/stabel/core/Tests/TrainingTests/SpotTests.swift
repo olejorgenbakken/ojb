@@ -202,6 +202,23 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     let easy = Coach.next(light, after: Done(kg: 10, reps: 20, left: 4, at: now))
     #expect(easy.kg == 10 && easy.reps == 22)
   }
+  /// The next set in the same session, and not only the next session.
+  @Test(arguments: [Way.heavy, nil], [2, 1, nil])
+  func theRepetitionsStayUpWhenThereIsNothingHeavier(_ way: Way?, _ left: Int?) {
+    var lift = Lift(byID["dumbbell-bench-press"]!, way)
+    lift.weights = Weights(from: 2, to: 20, step: 2)
+    let next = Coach.next(lift, after: Done(kg: 20, reps: 22, left: left, at: now))
+    #expect(next.kg == 20 && (21...22).contains(next.reps))
+    // With a heavier one there, the range counts as before.
+    lift.weights = Weights(from: 2, to: 40, step: 2)
+    #expect(
+      Coach.next(lift, after: Done(kg: 20, reps: 22, left: 2, at: now)).reps
+        == lift.reps.upperBound)
+    // So it does when the step is too large.
+    var light = Lift(curl)
+    light.weights = Weights(from: 4, to: 20, step: 4)
+    #expect(Coach.next(light, after: Done(kg: 4, reps: 22, left: 2, at: now)).reps == 22)
+  }
   @Test func aJourneyDoesNotMakeTheGymLighter() {
     let history = [did(18, 12), did(10, 20, limit: 10)]
     #expect(Coach.start(Lift(curl), history, now: now).kg == 18)
