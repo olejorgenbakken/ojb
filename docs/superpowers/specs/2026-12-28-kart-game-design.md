@@ -162,6 +162,7 @@ three next tracks that each have something of their own, and upgrades between tr
 
 - **The workshop and the next tracks are on one screen**, so that a choice is made knowing what is ahead.
 - **Changes work on each other** and can make great combinations, with Balatro as inspiration.
+- **The car has room for 6 modifiers.** To get another, one must be sold.
 
 Proposed, not confirmed, and in the sketch:
 
@@ -175,6 +176,8 @@ Proposed, not confirmed, and in the sketch:
 - **Nuts are earned** for finishing, for no falls, for bends on the inside and for escapes from the storm.
 - **The workshop** has three offers, a repair of one part, and new offers that cost more each time. A common
   change costs 6 nuts, an uncommon 10, a rare 16 and a legendary 24. A loss is free.
+- **More than 6 can be taken on a track**, and what is too much is sold before the next one. A loss takes a
+  slot too, and a consumable does not. Selling gives half of what the levels cost.
 - **Platforms are longer for a car that jumps further**, or good changes would make it jump past them.
 - **The run is saved** at the finish, after each choice and before the start. A track that is left before its
   end starts again.
