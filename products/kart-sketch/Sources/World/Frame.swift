@@ -9,7 +9,8 @@ public struct Instance: Equatable, Sendable {
   /// Grey from 0 to 1, light of its own, how much it is snow from 0 to 1 (soft and glittering), and 1
   /// when it casts a shadow.
   public var look: SIMD4<Float>
-  /// Red, green and blue, which the grey is multiplied with. The last number is not used.
+  /// Red, green and blue, which the grey is multiplied with. The last is how thick the haze is there, where it is
+  /// thicker than in the rest of the view.
   public var colour: SIMD4<Float>
 
   public init(
@@ -18,7 +19,7 @@ public struct Instance: Equatable, Sendable {
   ) {
     self.transform = transform
     look = [grey, glow, snow, castsShadow ? 1 : 0]
-    self.colour = SIMD4(colour, 1)
+    self.colour = SIMD4(colour, 0)
   }
 }
 
@@ -122,6 +123,8 @@ public struct World: Sendable {
       ways = game.track.ways.count
       path = Path(game.track)
       parts = [Blocks(track: game.track, path: path)]
+      // The way had this haze already when it was seen from the other.
+      if let before = air { air?.x = max(before.x, Blocks.air(game).x) }
     }
     clock += step
     edges.follow(game, step: step, isStill: isStill)

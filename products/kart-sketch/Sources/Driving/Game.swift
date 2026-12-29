@@ -333,11 +333,12 @@ public struct Game: Equatable, Sendable {
   }
 
   /// How strong the weather is, from 0 to 1.
-  public func strength(of weather: Weather) -> Double {
-    track.weather.contains(weather) ? value(.calm, Feel.calm, without: 1) : 0
+  public func strength(of weather: Weather, on way: Track? = nil) -> Double {
+    (way ?? track).weather.contains(weather) ? value(.calm, Feel.calm, without: 1) : 0
   }
   /// How much of the road is hidden, from 0 to 1.
-  public var dust: Double { strength(of: .dust) * value(.lamps, Feel.lampsDust, without: 1) }
+  public var dust: Double { dust(on: track) }
+  public func dust(on way: Track) -> Double { strength(of: .dust, on: way) * value(.lamps, Feel.lampsDust, without: 1) }
   /// How well the wheels hold sideways.
   var grip: Double {
     changes.contains(.splash) ? Feel.grip : Feel.grip + (Feel.rainGrip - Feel.grip) * strength(of: .rain)

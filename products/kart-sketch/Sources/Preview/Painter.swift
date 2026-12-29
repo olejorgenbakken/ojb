@@ -209,14 +209,15 @@ struct Painter {
     let rim = pow(1 - abs(normal.dot(ray)), 3) * (1 - max(0, normal.y)) * (1 - snow)
     // Light of its own is weaker below, or a thing that shines would be flat.
     let own = tint.xyz * (look.x * lit + look.y * (0.65 + 0.35 * normal.y)) + light.horizon * rim * 0.16
-    return mix(own, air(ray), haze(place, away.length))
+    return mix(own, air(ray), haze(place, away.length, tint.w))
   }
 
-  private func haze(_ place: SIMD3<Float>, _ far: Float) -> Float {
-    let ahead = far / (420 - 300 * frame.haze)
+  private func haze(_ place: SIMD3<Float>, _ far: Float, _ there: Float) -> Float {
+    let thick = max(there, frame.haze)
+    let ahead = far / (420 - 300 * thick)
     let below = max(0, eye.y - 12 - place.y) / 30
     // The mountains far away are never quite gone in clear weather.
-    return saturate(0.75 + 0.25 * frame.haze) * (1 - exp(-ahead * ahead) * (0.5 + 0.5 * exp(-below)))
+    return saturate(0.75 + 0.25 * thick) * (1 - exp(-ahead * ahead) * (0.5 + 0.5 * exp(-below)))
   }
 
   /// How much of the sun reaches a place, from 0 to 1.

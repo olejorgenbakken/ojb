@@ -54,7 +54,7 @@ func everyFrameCanBeDrawn(seed: UInt64) {
     }
     // What a phone can draw 60 times a second with room to spare.
     #expect(instances <= 4000)
-    #expect(triangles <= 400_000)
+    #expect(triangles <= 100_000)
   }
 }
 
@@ -368,4 +368,36 @@ private func tracks(_ seed: UInt64) -> [Track] {
     let foot = SIMD2(pole.w.x, pole.w.y - pole.y.y / 2)
     #expect(abs((foot * foot).sum().squareRoot() - 0.5) < 0.01 && pole.y.y > 0.1, "\(wind)")
   }
+}
+
+/// Rain, snow, dust and wind are seen over the way that has them before the sign can be read, and on the right side.
+@Test(arguments: Biome.allCases) func theWeatherOfTheNextWaysIsSeenFromAfar(biome: Biome) throws {
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  var checked = 0
+  for seed in UInt64(1)...20 {
+    let track = Track(seed: seed, weather: [], biome: biome)
+    let choice = try #require(track.nextChoice)
+    let sides = choice.sides.filter { !track.taking($0).weather.isEmpty }
+    guard sides.count == 1, sides[0] != .middle, choice.z > 90 else { continue }
+    var game = Game(track: track)
+    var pilot = Pilot(takingLeft: true)
+    while game.car.z < choice.z - 80, game.status == .driving { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    var world = World(track: track)
+    let frame = world.frame(game, step: 0, sun: sun, shape: 0.5)
+    // Weather casts no shadow, and is high above the road here.
+    let path = Path(track)
+    let start = track.platforms[choice.platform(sides[0])]
+    let middle: SIMD3<Float> = path.place([0, start.top, start.start])
+    let out: SIMD3<Float> = path.place([start.centre.x, start.top, start.start]) - middle
+    let weather = frame.batches.filter { $0.mesh == 0 }.flatMap(\.instances).filter { $0.look.w == 0 }
+    let drops = weather.map { instance -> SIMD3<Float> in
+      let place = instance.transform.w
+      return SIMD3(place.x, place.y, place.z) - middle
+    }.filter { $0.y > 8 }
+    let onItsSide = drops.count { $0.dot(out) > 0 }
+    #expect(drops.count > 30, "seed \(seed)")
+    #expect(onItsSide * 10 > drops.count * 6, "seed \(seed)")
+    checked += 1
+  }
+  #expect(checked > 0)
 }

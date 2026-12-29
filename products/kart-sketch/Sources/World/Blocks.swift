@@ -12,6 +12,14 @@ struct Blocks: Part {
   ] + signs.meshes + [Windsock.ring, spruce, Windsock.disc]
   let rocks: [Rock]
   private let path: Path
+  /// One of the next ways, with other weather than here: where it begins, and which of `rocks` it is.
+  private struct Way {
+    var track: Track
+    var path: Path
+    var start: SIMD3<Double>
+    var rock: Int
+  }
+  private var ahead: [Way] = []
   private let drops: [SIMD3<Double>]
 
   init(track: Track, path: Path) {
@@ -27,7 +35,16 @@ struct Blocks: Part {
       for other in track.choices[index].sides where other != side { addWay(before.taking(other), from: track.choices[index].end) }
     }
     if let choice = track.nextChoice {
-      for side in choice.sides { addWay(track.taking(side), from: choice.end) }
+      for side in choice.sides {
+        let way = track.taking(side)
+        addWay(way, from: choice.end)
+        // Other weather is seen over the way that has it, long before its sign can be read.
+        if way.weather != track.weather, !way.weather.isEmpty {
+          let platform = track.platforms[choice.platform(side)]
+          let start: SIMD3 = [platform.centre.x, platform.top, platform.start]
+          ahead.append(Way(track: way, path: Path(way), start: start, rock: stretches.count - 1))
+        }
+      }
     }
     rocks = stretches.indices.map { index in
       Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] })
@@ -38,8 +55,14 @@ struct Blocks: Part {
 
   mutating func batches(at moment: Moment) -> [Batch] {
     let game = moment.game
-    var boxes = rocks.flatMap { rock in
-      rock.still.filter { moment.isNear($0.z, behind: 40, ahead: 400) }.map(\.block)
+    var boxes = rocks.indices.flatMap { index in
+      // Dust hides the way that has it, also from here.
+      let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
+      return rocks[index].still.filter { moment.isNear($0.z, behind: 40, ahead: 400) }.map { still in
+        var block = still.block
+        block.colour.w = dust
+        return block
+      }
     }
     // A wet road is darker.
     let wet = 1 - 0.35 * Float(game.strength(of: .rain))
@@ -47,6 +70,7 @@ struct Blocks: Part {
     var wheels: [Instance] = []
     car(game, dark: moment.dark, boxes: &boxes, wheels: &wheels)
     boxes += weather(moment)
+    for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
     // Straight below, to see where the car will land.
     let below = game.track.platforms.filter {
       $0.start <= game.car.z && $0.end >= game.car.z && abs(game.car.x - $0.centre.x) < $0.size.x / 2 + 0.5
@@ -170,6 +194,37 @@ struct Blocks: Part {
     return all
   }
 
+  /// The weather over one of the next ways, seen from here: out over its own side, and as high as the walls.
+  /// Each drop is larger than it is around the car, or it would be too small to see from so far away.
+  private func weather(over way: Way, _ moment: Moment) -> [Instance] {
+    let (track, clock) = (way.track, moment.idle)
+    let dust = Self.haze(dust: Float(moment.game.dust(on: track)))
+    let wide = 34.0
+    let middle = way.start.x + (way.start.x < 0 ? -9 : 9)
+    let wind = way.start.x < 0 ? 4.0 : -4
+    func around(_ place: Double, _ width: Double) -> Double { place - (place / width).rounded(.down) * width }
+    func fill(
+      _ kind: Weather, _ count: Double, _ speed: SIMD3<Double>, _ size: SIMD3<Float>, high: Double, grey: Float
+    ) -> [Instance] {
+      drops.prefix(Int(count * moment.game.strength(of: kind, on: track))).map { drop in
+        let place: SIMD3<Double> = [
+          middle - wide / 2 + around(drop.x * wide + speed.x * clock, wide),
+          way.start.y - 6 + around(drop.y * high + speed.y * clock, high),
+          way.start.z + around(drop.z * 90 + speed.z * clock, 90),
+        ]
+        var one = Instance(way.path.transform(at: place, scale: size), grey: grey, glow: 0.12, castsShadow: false)
+        one.colour.w = dust * 0.7
+        return one
+      }
+    }
+    let isSnow = track.biome == .peaks
+    let drop: SIMD3<Float> = isSnow ? [0.5, 0.5, 0.5] : [0.2, 5, 0.2]
+    let fall: SIMD3<Double> = isSnow ? [wind, -5, -1] : [0, -30, 0]
+    return fill(.rain, 240, fall, drop, high: 44, grey: isSnow ? 0.95 : 0.22)
+      + fill(.dust, 260, [wind, 0.4, 0], [0.6, 0.4, 0.6], high: 24, grey: 0.42)
+      + fill(.windy, 60, [wind * 5, 0, 0], [9, 0.18, 0.18], high: 30, grey: 0.4)
+  }
+
   /// What looks like water on the road far ahead, and is gone before the car is there.
   private func mirage(_ moment: Moment) -> [Instance] {
     let (car, track) = (moment.game.car, moment.game.track)
@@ -252,11 +307,13 @@ struct Blocks: Part {
     }
   }
 
+  private static func haze(dust: Float) -> Float { 0.12 + 1.03 * dust }
+
   /// How thick the haze is, and how much of the sun is left.
   static func air(_ game: Game) -> SIMD2<Float> {
     let (dust, rain) = (Float(game.dust), Float(game.strength(of: .rain)))
     // Among sunlit drops there is a rainbow.
     let cloud: Float = game.track.phenomenon == .rainbow ? 0.25 : 0.6
-    return [0.12 + 1.03 * dust, 1 - cloud * rain - 0.3 * dust * (1 - rain)]
+    return [haze(dust: dust), 1 - cloud * rain - 0.3 * dust * (1 - rain)]
   }
 }

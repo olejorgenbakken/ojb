@@ -146,11 +146,12 @@ private let shader = """
     return mix(open, 1.0f, smoothstep(0.8f, 1.0f, edge));
   }
 
-  static float haze(float3 place, float distance, constant Scene &scene) {
-    float ahead = distance / (420 - 300 * scene.worldUp.w);
+  static float haze(float3 place, float distance, float there, constant Scene &scene) {
+    float thick = max(there, scene.worldUp.w);
+    float ahead = distance / (420 - 300 * thick);
     float below = max(0.0f, scene.eye.y - 12 - place.y) / 30;
     // The mountains far away are never quite gone in clear weather.
-    return saturate(0.75f + 0.25f * scene.worldUp.w) * (1 - exp(-ahead * ahead) * (0.5f + 0.5f * exp(-below)));
+    return saturate(0.75f + 0.25f * thick) * (1 - exp(-ahead * ahead) * (0.5f + 0.5f * exp(-below)));
   }
 
   struct Corner {
@@ -218,7 +219,7 @@ private let shader = """
     // Light of its own is weaker below, or a thing that shines would be flat.
     float3 own = in.colour.rgb * (in.look.x * lit + in.look.y * (0.65f + 0.35f * normal.y))
       + scene.horizon.rgb * rim * 0.16f;
-    float3 seen = mix(own, air(ray, scene), haze(in.place, length(away), scene));
+    float3 seen = mix(own, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
     return toned(edged(seen, onScreen(in.position, scene), scene));
   }
 

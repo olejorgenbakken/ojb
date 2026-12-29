@@ -89,7 +89,8 @@ public struct Mesh: Equatable, Sendable {
         }
         let width = UInt32(count + 1)
         for i in 0..<UInt32(count) {
-          for j in 0..<UInt32(count) {
+          // With sharp edges, the squares that are bent over them have no size.
+          for j in 0..<UInt32(count) where radius > 0 || (i == count / 2 && j == count / 2) {
             let a = first + i * width + j
             mesh.indices += [a, a + 1, a + width, a + 1, a + width + 1, a + width]
           }
