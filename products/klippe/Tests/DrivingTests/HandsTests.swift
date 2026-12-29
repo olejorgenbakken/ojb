@@ -170,8 +170,9 @@ func twoThumbsOnTheSideThatJumpsAlsoEndTheWait(places: [Double]) {
   let store = try #require(UserDefaults(suiteName: name))
   defer { store.removePersistentDomain(forName: name) }
   #expect(PlayerSettings(from: store) == PlayerSettings() && PlayerSettings().controls == .twoThumbs && PlayerSettings().volume == 1)
+  #expect(PlayerSettings().hasHaptics)
   var changed = PlayerSettings()
-  (changed.controls, changed.volume, changed.isEdged) = (.oneThumb, 0, true)
+  (changed.controls, changed.volume, changed.hasHaptics, changed.isEdged) = (.oneThumb, 0, false, true)
   changed.save(to: store)
   #expect(PlayerSettings(from: store) == changed)
   store.set(7.0, forKey: "volume")
