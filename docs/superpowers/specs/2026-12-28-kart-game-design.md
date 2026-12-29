@@ -274,6 +274,10 @@ After driving with it, the repo owner decided on 2026-12-29:
   each third, and then all. Some modifiers have a fourth level that is seldom offered. For `PISTON` it is a boost that
   never ends. Proposed: it is legendary, and in one of eight workshops for a car that has level 3.
 - `STREAK` makes boosts bigger in a long row, and gives nuts at level 3.
+- **Nuts from the way are multiplied by 0.5 at first**, and each `×` adds 0.5, up to 5. `TOLL` puts more of them on the way
+  and no longer pays for boosts.
+- **`STREAK`, `SPOILER`, `SCRAP` and `TOLL` have a fourth level too**: a fall does not end the row, all of a bend counts as
+  the inside, boosts are as big as with one part left. Proposed for `TOLL`: each `×` counts twice.
 - **Modifiers are only bought, and never given on the way.** Some ways give one more level of one the car has, and an
   escape gives one its highest level. Proposed: that is level 3, the sign shows which one, and a third of the choices
   have such a way.
