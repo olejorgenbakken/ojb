@@ -38,6 +38,17 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **A tap on pain can be undone**, on both devices: "2 exercises left out" and Undo. Sets logged in between
   are kept, and a session that was closed opens again. Decided on 2026-12-29. Provisional: "Lighter after
   pain" on Today, asked for by `adviser-training`, and that it stands until another session starts.
+- **Pain is followed up with questions, only in the repo owner's own TestFlight**, as in the sketch he said yes
+  to on 2026-12-29. "Which of these hurt?" when the pain is new, and after Same or Worse. "Did it hurt?" in the
+  rest after the first set of one that is lighter. "Right shoulder since last time?" the day after: Gone,
+  Better, Same or Worse, chosen over asking what to do in this session. Warning signs come first. Every
+  question changes something in the training, and all can be left without an answer, which keeps the
+  careful choice. No question sounds like an examination, and no answer names a cause or an injury. Never on
+  the Lock Screen, in a notification, a widget or a shared picture. No other build has the code. <https://github.com/olejorgenbakken/ojb/issues/395>
+  has what is left before others get it. Provisional: the warning signs are asked
+  again after Worse, which exercises hurt is only asked on the phone, "Did it hurt?" on the watch stands
+  without the line on what Stabel cannot do, for want of room, the
+  answer in a set can be undone until the next set is done, and "Did it hurt?" stands above the time that is left.
 - **The next weight can be changed during the rest**, by a tap on the next set, on both devices. Decided on
   2026-12-29. Provisional: on the watch it is the number for the crown, since a watch has no number pad.
 - **The plates on each side of a bar are shown**: "20 + 10 each side". Nothing is shown when it is not known what the

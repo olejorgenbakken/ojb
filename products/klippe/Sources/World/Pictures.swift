@@ -173,10 +173,11 @@ public enum Pictures {
         func diamond(_ half: Float) -> [SIMD2<Float>] { [[0, half], [half, 0], [0, -half], [-half, 0]] }
         pen.fill(from: diamond(0.42), to: diamond(0.33))
         pen.fill(diamond(0.25))
-      // Two roads that cross, as on the real sign.
+      // A wide road with a narrow one across it, as on the real sign.
       case .junction:
-        pen.fill([[-0.36, -0.24], [-0.24, -0.36], [0.36, 0.24], [0.24, 0.36]])
-        pen.fill([[-0.36, 0.24], [-0.24, 0.36], [-0.06, 0.18], [0.18, -0.06], [0.36, -0.24], [0.24, -0.36], [0.06, -0.18], [-0.18, 0.06]])
+        pen.fill([[-0.1, -0.36], [0.1, -0.36], [0.1, 0.2], [0.2, 0.2], [0, 0.42], [-0.2, 0.2], [-0.1, 0.2]])
+        pen.fill([[-0.36, -0.1], [-0.16, -0.1], [-0.16, 0.0], [-0.36, 0.0]])
+        pen.fill([[0.16, -0.1], [0.36, -0.1], [0.36, 0.0], [0.16, 0.0]])
       case .piston: pen.trace(Emoji.piston)
       case .rocket: pen.trace(Emoji.rocket)
       case .scrap: pen.trace(Emoji.bolt)
