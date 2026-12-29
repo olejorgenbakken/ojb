@@ -16,6 +16,8 @@ nonisolated struct Apparatus: Codable, Identifiable, Hashable, Sendable {
   var weights: Weights
   var changed: Date
   var linksOldSets = false
+  /// Taken away from its place. It is kept so that the other device does not bring it back.
+  var isGone: Bool?
 }
 
 /// The weights there are of one kind, such as dumbbells from 2 to 30 kg.
@@ -88,6 +90,26 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
   /// A part without a date in a place that has dates was not known to an older app, and says nothing.
   private func date(of part: Part) -> Date {
     dates.map { $0[part.name] ?? .distantPast } ?? changed
+  }
+
+  /// The machines there are, by name.
+  var machinery: [Apparatus] {
+    (machines ?? []).filter { $0.isGone != true }.sorted { $0.name < $1.name }
+  }
+  /// Puts a machine here, or changes the one that is.
+  mutating func put(_ machine: Apparatus, at now: Date) {
+    var machine = machine
+    machine.changed = now
+    machines = (machines ?? []).filter { $0.id != machine.id } + [machine]
+  }
+  /// The sets that were done on it say so themselves, and stay in the history.
+  mutating func remove(_ machine: Apparatus, at now: Date) {
+    var machine = machine
+    machine.isGone = true
+    put(machine, at: now)
+    if selectedMachines?[machine.exercise] == machine.id {
+      selectedMachines?[machine.exercise] = nil
+    }
   }
 
   /// Dates what is different from how the place was.
@@ -231,7 +253,7 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
     let isPlain = ["band", "suspension"].contains(exercise.load)
     lift.weights =
       isPlain || kind != .gym && exercise.load == "body" ? Weights.none : weights[exercise.load]
-    if let machine = machines?.first(where: {
+    if let machine = machinery.first(where: {
       $0.id == selectedMachines?[exercise.id] && $0.exercise == exercise.id
     }) {
       lift.machine = machine

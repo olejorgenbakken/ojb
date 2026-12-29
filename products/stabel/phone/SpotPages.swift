@@ -76,102 +76,218 @@ struct SpotList: View {
   }
 }
 
-/// What a place is called, where it is, and what there is to train with.
+/// What a place is called, and what is different there. All there is to train with is behind one row.
 private struct SpotPage: View {
   @State var spot: Spot
   var copy: () -> Void
-  @State private var search = ""
-  @State private var problem: String?
+  @State private var problem: Here.Problem?
   @State private var finding = false
+  @State private var removed: (machine: Apparatus, isSelected: Bool)?
   @Environment(\.openURL) private var open
   private let store = Store.shared
   var body: some View {
     List {
-      if search.isEmpty {
-        Section {
-          TextField("Name", text: $spot.name).submitLabel(.done)
-          Toggle(isOn: near) {
-            HStack {
-              Text("Choose when near")
-              if finding { Text("Finding").foregroundStyle(.secondary) }
-            }
-          }.tint(.brandText).disabled(finding)
-          if let problem {
-            Button(problem) { open(URL(string: UIApplication.openSettingsURLString)!) }
+      Section {
+        TextField("Name", text: $spot.name).submitLabel(.done)
+        Toggle(isOn: near) {
+          HStack {
+            Text("Choose when near")
+            if finding { Text("Finding").foregroundStyle(.secondary) }
+          }
+        }.tint(.brandText).disabled(finding)
+        if let problem {
+          Text(problem.text)
+          if problem == .denied {
+            Button("Open Settings") { open(URL(string: UIApplication.openSettingsURLString)!) }
+          } else {
+            Button("Retry", action: find)
           }
         }
       }
+      changed
+      weights
+      Section {
+        NavigationLink {
+          KitPage(spot: $spot)
+        } label: {
+          LabeledContent {
+            Text("\(spot.has.intersection(all).count) of \(all.count)").monospacedDigit()
+          } label: {
+            Text("All equipment")
+          }
+        }
+      }
+      Section {
+        Button("Copy to a new place", systemImage: "plus.square.on.square", action: copy)
+      }
+    }
+    .navigationTitle(spot.name).navigationBarTitleDisplayMode(.inline)
+    .onChange(of: spot) { store.save(spot) }
+  }
+  private let all = Set(Spot.kit.flatMap(\.all))
+
+  @ViewBuilder private var changed: some View {
+    if !swaps.isEmpty {
+      Section {
+        ForEach(swaps, id: \.id) { swap in
+          HStack(spacing: 12) {
+            if let exercise = Library.shared.byID[swap.to], Lift(exercise).hasStage {
+              ExercisePicture(Lift(exercise), 44).accessibilityHidden(true)
+            }
+            VStack(alignment: .leading) {
+              Text(Library.name(swap.to))
+              Text("Instead of \(Library.name(swap.from))")
+                .font(.sans(13, .caption)).foregroundStyle(.secondary)
+            }
+          }.accessibilityElement(children: .combine)
+        }
+        .onDelete { rows in
+          for swap in rows.map({ swaps[$0] }) { spot.swaps[swap.plan]?[swap.from] = nil }
+        }
+      } header: {
+        Text("Changed here").foregroundStyle(.secondary)
+      }
+    }
+    if let lacks = spot.lacks, !lacks.isEmpty {
+      Section {
+        ForEach(lacks.sorted { Library.name($0) < Library.name($1) }, id: \.self) { id in
+          Ends {
+            Text(Library.name(id))
+          } end: {
+            Button("Undo") {
+              withAnimation {
+                spot.lacks?.remove(id)
+                for plan in spot.swaps.keys { spot.swaps[plan]?[id] = nil }
+              }
+            }.buttonStyle(.bordered).tint(.primary)
+              .accessibilityLabel("Undo, \(Library.name(id))")
+          }
+        }
+      } header: {
+        Text("Not here").foregroundStyle(.secondary)
+      }
+    }
+  }
+  /// The free weights that are here, the heaviest that was said in a session, and the machines.
+  @ViewBuilder private var weights: some View {
+    let kits = Spot.weighed.filter(spot.has.contains)
+    let tops = (spot.tops ?? [:]).compactMap { stock, kg in
+      top(stock, kg).map { (stock: stock, name: $0.name, text: $0.text) }
+    }.sorted { $0.name < $1.name }
+    if !kits.isEmpty || !tops.isEmpty || !spot.machinery.isEmpty || removed != nil {
+      Section {
+        ForEach(kits, id: \.self) { kit in
+          VStack(alignment: .leading, spacing: 0) {
+            Text(Exercise.equipment(kit))
+            WeightsRow(kit: kit, weights: $spot.weights[kit])
+          }
+        }
+        ForEach(tops, id: \.stock) { top in
+          Ends {
+            VStack(alignment: .leading) {
+              Text(top.name)
+              Text("Heaviest here, \(top.text)")
+                .font(.sans(13, .caption)).foregroundStyle(.secondary)
+            }
+          } end: {
+            Button("Undo") { withAnimation { spot.tops?[top.stock] = nil } }
+              .buttonStyle(.bordered).tint(.primary)
+              .accessibilityLabel("Undo, heaviest \(top.name)")
+          }
+        }
+        if let removed {
+          Undoable(what: "Removed \(removed.machine.name)") {
+            spot.put(removed.machine, at: .now)
+            if removed.isSelected {
+              spot.selectedMachines = spot.selectedMachines ?? [:]
+              spot.selectedMachines?[removed.machine.exercise] = removed.machine.id
+            }
+            self.removed = nil
+          }
+        }
+        ForEach(spot.machinery) { machine in
+          if let exercise = Library.shared.byID[machine.exercise] {
+            NavigationLink {
+              EquipmentForm(lift: Lift(exercise), machine: machine, button: "Save") {
+                spot.put($0, at: .now)
+              }
+            } label: {
+              VStack(alignment: .leading) {
+                Text(machine.name)
+                Text(machine.range).font(.sans(13, .caption)).foregroundStyle(.secondary)
+              }
+            }
+          }
+        }
+        .onDelete { rows in
+          guard let machine = rows.first.map({ spot.machinery[$0] }) else { return }
+          withAnimation {
+            removed = (machine, spot.selectedMachines?[machine.exercise] == machine.id)
+            spot.remove(machine, at: .now)
+          }
+        }
+      } header: {
+        Text("Weights and machines").foregroundStyle(.secondary)
+      }
+    }
+  }
+  /// What the heaviest is of: a machine, an exercise on a machine, or free weights.
+  private func top(_ stock: String, _ kg: Double) -> (name: String, text: String)? {
+    if let machine = spot.machines?.first(where: { $0.id.uuidString == stock }) {
+      guard machine.isGone != true else { return nil }
+      let value = machine.unit.value(kg).formatted(.number.precision(.fractionLength(0...1)))
+      return (machine.name, "\(value) \(machine.unit.rawValue)")
+    }
+    let name = Library.shared.byID[stock].map(\.name) ?? Exercise.equipment(stock)
+    return (name, "\(kg.formatted()) kg")
+  }
+  private var swaps: [(id: String, plan: Int, from: String, to: String)] {
+    spot.swaps.sorted { $0.key < $1.key }.flatMap { plan, all in
+      all.sorted { $0.key < $1.key }.map { ("\(plan) \($0.key)", plan, $0.key, $0.value) }
+    }
+  }
+  private var near: Binding<Bool> {
+    Binding {
+      spot.point != nil || finding
+    } set: { isOn in
+      problem = nil
+      if isOn { find() } else { spot.point = nil }
+    }
+  }
+  private func find() {
+    (finding, problem) = (true, nil)
+    Task {
+      do throws(Here.Problem) {
+        spot.point = try await Here.find(asks: true)
+      } catch {
+        problem = error
+      }
+      finding = false
+    }
+  }
+}
+
+/// Everything there can be at a place, with a tick for what is there.
+private struct KitPage: View {
+  @Binding var spot: Spot
+  @State private var search = ""
+  var body: some View {
+    List {
       ForEach(Spot.kit, id: \.name) { group in
         let all = group.all.filter {
           search.isEmpty || Exercise.equipment($0).localizedCaseInsensitiveContains(search)
         }
         if !all.isEmpty {
           Section {
-            ForEach(all, id: \.self) { kit in
-              row(kit)
-              if Spot.weighed.contains(kit), spot.has.contains(kit) {
-                WeightsRow(kit: kit, weights: $spot.weights[kit])
-              }
-            }
+            ForEach(all, id: \.self, content: row)
           } header: {
             Text(group.name).foregroundStyle(.secondary)
           }
         }
       }
-      if search.isEmpty {
-        if !swaps.isEmpty {
-          Section {
-            ForEach(swaps, id: \.id) { swap in
-              HStack(spacing: 12) {
-                if let exercise = Library.shared.byID[swap.to], Lift(exercise).hasStage {
-                  ExercisePicture(Lift(exercise), 44).accessibilityHidden(true)
-                }
-                VStack(alignment: .leading) {
-                  Text(Library.name(swap.to))
-                  Text("Instead of \(Library.name(swap.from))")
-                    .font(.sans(13, .caption)).foregroundStyle(.secondary)
-                }
-              }.accessibilityElement(children: .combine)
-            }
-            .onDelete { rows in
-              for swap in rows.map({ swaps[$0] }) { spot.swaps[swap.plan]?[swap.from] = nil }
-            }
-          } header: {
-            Text("Swapped here").foregroundStyle(.secondary)
-          }
-        }
-        if let lacks = spot.lacks, !lacks.isEmpty {
-          Section {
-            ForEach(lacks.sorted { Library.name($0) < Library.name($1) }, id: \.self) { id in
-              Ends {
-                Text(Library.name(id))
-              } end: {
-                Button("Undo") {
-                  withAnimation {
-                    spot.lacks?.remove(id)
-                    for plan in spot.swaps.keys { spot.swaps[plan]?[id] = nil }
-                  }
-                }.buttonStyle(.bordered).tint(.primary)
-                  .accessibilityLabel("Undo, \(Library.name(id))")
-              }
-            }
-          } header: {
-            Text("Not here").foregroundStyle(.secondary)
-          }
-        }
-        Section {
-          Button("Copy to a new place", systemImage: "plus.square.on.square", action: copy)
-        }
-      }
     }
     .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
-    .navigationTitle(spot.name).navigationBarTitleDisplayMode(.inline)
-    .onChange(of: spot) { store.save(spot) }
-  }
-  private var swaps: [(id: String, plan: Int, from: String, to: String)] {
-    spot.swaps.sorted { $0.key < $1.key }.flatMap { plan, all in
-      all.sorted { $0.key < $1.key }.map { ("\(plan) \($0.key)", plan, $0.key, $0.value) }
-    }
+    .navigationTitle("All equipment").navigationBarTitleDisplayMode(.inline)
   }
   private func row(_ kit: String) -> some View {
     let isOn = spot.has.contains(kit)
@@ -193,25 +309,11 @@ private struct SpotPage: View {
       }.contentShape(.rect)
     }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
   }
-  private var near: Binding<Bool> {
-    Binding {
-      spot.point != nil || finding
-    } set: { isOn in
-      problem = nil
-      guard isOn else {
-        spot.point = nil
-        return
-      }
-      finding = true
-      Task {
-        do throws(Here.Problem) {
-          spot.point = try await Here.find(asks: true)
-        } catch {
-          problem = error.text
-        }
-        finding = false
-      }
-    }
+}
+extension Apparatus {
+  /// The numbers printed on it, such as "10 to 200 lb, step 10".
+  fileprivate var range: String {
+    "\(weights.from.formatted()) to \(weights.to.formatted()) \(unit.rawValue), step \(weights.step.formatted())"
   }
 }
 
