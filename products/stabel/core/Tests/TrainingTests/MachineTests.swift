@@ -63,6 +63,17 @@ private let cable = "machine-seated-cable-row"
     let read = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(log))
     #expect(read == log && read.workouts[1].entries[0].done[0].place == hotel.id)
   }
+  @Test func aCableOnlyUsedWithPainIsNotANewOne() {
+    var log = Log()
+    log.save(.gym, at: now - 60 * day)
+    log.choose(Spot.gym.id, at: now - 60 * day)
+    log.hurts(Pain(part: "deltoids", level: .mild, at: now - 10 * day))
+    train(&log, cable, kg: 25, days: 9)
+    train(&log, cable, kg: 25, days: 6)
+    log.hurts(Pain(part: "deltoids", level: .mild, at: now - 2 * day))
+    let start = log.start(log.spot.lift(byID[cable]!), now: now)
+    #expect(start.isNewCable == nil && start.kg == 17.5)
+  }
   @Test func aNewCableStartsAtHalfAndGetsThereFast() {
     var log = away
     train(&log, cable, kg: 60, days: 3)

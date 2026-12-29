@@ -585,9 +585,12 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     if history.isEmpty, lift.separatesMachines, lift.isHard,
       let last = all.last(where: { !$0.0.isEasy && $0.1.alternatives == nil })
     {
+      // All that was done on this one can have been with pain.
+      let isSame = stand(last.1.machine, last.1.place) == stand(lift.machine, lift.place)
       let able =
-        last.1.strength / (1 + Double(lift.reps.upperBound + Coach.aim) / 30) * Coach.share(lift)
-      isNewCable = lift.load == "cable"
+        last.1.strength / (1 + Double(lift.reps.upperBound + Coach.aim) / 30)
+        * (isSame ? 0.9 : Coach.share(lift))
+      isNewCable = lift.load == "cable" && !isSame
       let kg = Coach.back(
         to: able, lift, last: rested(since: last.0.began), now: now, isEasy: isLight)
       guess = isLight ? lift.lighter(kg) : kg
