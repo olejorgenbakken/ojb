@@ -59,8 +59,8 @@ import SwiftUI
       for (name, stop, keeps) in [
         ("off", 0.0, true), ("a-0.12", 0.12, true), ("b-0.02", 0.02, true),
         ("c-0.004", 0.004, true),
-        ("d-0.0008", 0.0008, true), ("e-0.12-own", 0.12, false), ("f-0.02-own", 0.02, false),
-        ("g-0.004-own", 0.004, false), ("h-0.0008-own", 0.0008, false),
+        ("d-0.01", 0.01, true), ("e-0.12-own", 0.12, false), ("f-0.02-own", 0.02, false),
+        ("g-0.004-own", 0.004, false), ("h-0.01-own", 0.01, false),
       ] {
         // A new camera has SceneKit's own lens.
         let used = keeps ? optics : SCNCamera()
