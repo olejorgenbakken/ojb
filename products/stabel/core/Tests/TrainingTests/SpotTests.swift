@@ -108,9 +108,14 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(Spot.needs(curl) == ["Leg curl"])
     #expect(!Spot.usual(.home).fits(curl))
   }
-  @Test func theHamstringCurlIsDoneWithADumbbell() throws {
+  @Test func theHamstringCurlIsForSavedSessionsOnly() throws {
     let curl = try #require(byID["hamstring-curl"])
-    #expect(curl.load == "dumbbell" && Spot.needs(curl) == ["dumbbell"])
+    #expect(curl.load == "dumbbell" && curl.needs == ["bench"])
+    var home = Spot.usual(.home)
+    home.has.remove("bench")
+    #expect(!home.fits(curl))
+    let others = Swap.others(for: byID["lying-leg-curl"]!, in: library).map(\.id)
+    #expect(others.contains("dumbbell-leg-curl") && !others.contains("hamstring-curl"))
   }
   @Test func aLegCurlAtHomeNeedsNobodyToHoldTheFeet() throws {
     let found = Swap.others(

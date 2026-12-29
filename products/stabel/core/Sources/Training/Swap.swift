@@ -37,6 +37,8 @@ nonisolated enum Swap {
     "floor-glute-ham-raise", "natural-glute-ham-raise", "eccentric-nordic-assisted",
     "prone-manual-hamstring", "nordic-curl", "nordic-hamstring-curl", "board-press",
     "weighted-sissy-squat",
+    // The same as dumbbell-leg-curl, and kept for what is saved.
+    "hamstring-curl",
     // Machines that few gyms have, and that no place can say it has.
     "belt-squat", "pendulum-squat", "reverse-v-squat", "reverse-hyperextension",
     "reverse-hyperextension-2", "selectorized-torso-rotation-machine",

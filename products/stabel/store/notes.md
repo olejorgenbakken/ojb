@@ -5,10 +5,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
-### New
-
-- Hamstring curl shows how it is done, with a dumbbell between the feet
-
 ### Better
 
 - Equipment stays dark in dark mode, with light on its edges
@@ -18,7 +14,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
-- The text of Hamstring curl was about a machine, not a dumbbell
+- Hamstring curl told about a machine, and is done with a dumbbell on a bench
 - Dumbbell leg curl says when to stop, and what to do when the dumbbell slips
 
 ### Try first

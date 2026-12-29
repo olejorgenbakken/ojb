@@ -1459,7 +1459,6 @@ const SHOWS = {
   "free seatedcalf dumbbells one": ["Dumbbell seated single-leg calf raise"],
   "free kneelsquat": ["Kneeling squat"],
   "free jumpsquat": ["Weighted jump squat"],
-  "free legcurl dumbbell": ["Hamstring curl"],
   "free legcurl seated": ["Seated band hamstring curl"],
   "free legcurl band": ["Band leg curl", "Leg curl with elastic"],
   "free kneeraise": ["Hip flexion with band"],
