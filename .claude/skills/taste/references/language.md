@@ -16,6 +16,9 @@ removed — the same subtraction that governs the visual system.
 - **"You" and "your" are allowed where they make the text clearer**: in exercise
   instructions, on websites, in the App Store and in what Siri says. Stated. "We" is
   never used.
+- **Backrow sounds like a friend when it suggests something:** "You keep coming back to
+  Tomas Ekvall. Try this one." Stated on 2026-12-28. The reason is true and comes from what is
+  logged. Its labels, buttons and errors are as above.
 - **No middle dot between facts, and no em dash in UI text.** Each fact is its
   own element: `kr 1 200 per month` and `kr 14 400 per year` are two lines, not
   one line joined by `·`. A clause that wants an em dash is a new sentence. Both
