@@ -27,6 +27,8 @@ public struct Diary: Equatable, Sendable {
     public let event: Event
     /// What the person added by hand, which is what can be taken away here. The first added is first.
     public let byHand: [Fact]
+    /// If a service tells of it too. That is taken away at the service.
+    public let isAtService: Bool
   }
 
   public struct Page: Equatable, Identifiable, Sendable {
@@ -95,7 +97,8 @@ public struct Diary: Equatable, Sendable {
         .map {
           Entry(
             id: $0.key, work: $0.key.work, event: $0.value.event,
-            byHand: $0.value.byHand.sorted { ($0.added, $0.id) < ($1.added, $1.id) })
+            byHand: $0.value.byHand.sorted { ($0.added, $0.id) < ($1.added, $1.id) },
+            isAtService: $0.value.isAtService)
         }
       if let first, first <= day, day <= today {
         for entry in entries {
@@ -121,6 +124,14 @@ public struct Diary: Equatable, Sendable {
 }
 
 extension Diary.Entry {
+  /// One episode by itself.
+  init(_ viewing: Viewing, on day: Day, number: Int) {
+    self.init(
+      id: ID(work: viewing.work, day: day, number: number), work: viewing.work, event: .episodes(1),
+      byHand: viewing.facts.filter { $0.source == .person },
+      isAtService: viewing.facts.contains { $0.source != .person })
+  }
+
   fileprivate var episodes: Int {
     if case .episodes(let count) = event { count } else { 0 }
   }
@@ -140,13 +151,14 @@ private struct Found {
   var time: Date?
   var added = Date.distantPast
   var byHand: [Fact] = []
+  var isAtService = false
 
   mutating func add(_ facts: [Fact], episodes: Int = 0, minutes: Int?? = nil) {
     self.episodes += episodes
     for fact in facts {
       if let time = fact.time { self.time = max(self.time ?? time, time) }
       added = max(added, fact.added)
-      if fact.source == .person { byHand.append(fact) }
+      if fact.source == .person { byHand.append(fact) } else { isAtService = true }
       if let minutes {
         let before = played[fact.source] ?? nil
         played[fact.source] = .some(minutes.map { sum($0, before ?? 0) } ?? before)

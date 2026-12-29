@@ -9,8 +9,10 @@ public struct Library: Sendable {
   private let same: [Work.ID: Work.ID]
   private let numbers: [Work.Number: Work.ID]
   private let names: [Name: Work.ID]
-  private let watched: [Work.ID: Set<Day>]
+  /// The last one first.
+  private let viewings: [Work.ID: [Viewing]]
   private let wantedAtService: Set<Work.ID>
+  private let ratings: [Work.ID: Fact]
 
   /// What tells one that is typed in from another, since no service has given it a number.
   private struct Name: Hashable {
@@ -30,12 +32,18 @@ public struct Library: Sendable {
       facts: facts, works: works, viewings: viewings, same: same, today: today, calendar: calendar)
     shelves = Shelves(facts: facts, works: works)
     self.same = same
-    watched = viewings.reduce(into: [:]) { days, viewing in
-      if let day = viewing.day { days[viewing.work, default: []].insert(day) }
-    }
+    self.viewings = Dictionary(grouping: viewings, by: \.work)
     wantedAtService = Set(
       facts.filter { $0.event == .wanted && $0.source != .person }
         .map { same[$0.work] ?? $0.work })
+    ratings = facts.reduce(into: [:]) { ratings, fact in
+      guard case .rated = fact.event else { return }
+      let work = same[fact.work] ?? fact.work
+      if let known = ratings[work], (known.time ?? known.added) > (fact.time ?? fact.added) {
+        return
+      }
+      ratings[work] = fact
+    }
     var joined: [Work.ID: Work] = [:]
     var numbers: [Work.Number: Work.ID] = [:]
     for work in works {
@@ -80,15 +88,47 @@ public struct Library: Sendable {
 
   /// The lines in the diary for one title, the last one first.
   public func lines(of work: Work) -> [(day: Day, entry: Diary.Entry)] {
-    guard let id = known(work)?.id else { return [] }
+    guard let known = known(work) else { return [] }
+    let id = known.id
+    // In the diary an episode is a part of the line of its series.
+    if known.kind == .episode {
+      return viewings[id, default: []].enumerated().compactMap { number, viewing in
+        viewing.day.map { ($0, Diary.Entry(viewing, on: $0, number: number)) }
+      }
+    }
     return diary.pages.flatMap { page in
       (page.entries + page.moreSeries).filter { $0.work == id }.map { (page.day, $0) }
     }
   }
 
+  /// How many times it was watched on a day nobody knows.
+  public func undated(_ work: Work) -> Int {
+    guard let known = known(work) else { return 0 }
+    if known.kind == .episode {
+      return viewings[known.id, default: []].filter { $0.day == nil }.count
+    }
+    return diary.undated[known.id] ?? 0
+  }
+
+  /// What it was given last, out of ten.
+  public func rating(of work: Work) -> Double? {
+    guard case .rated(let rating) = known(work).flatMap({ ratings[$0.id] })?.event else {
+      return nil
+    }
+    return rating
+  }
+
+  /// The one after the last episode that is watched, or the first.
+  public func nextEpisode(of series: Work) -> (season: Int, number: Int) {
+    let series = known(series)?.id
+    let last = works.values.filter { viewings[$0.id] != nil }.compactMap(\.episode)
+      .filter { $0.series == series }.max { ($0.season, $0.number) < ($1.season, $1.number) }
+    return last.map { ($0.season, $0.number + 1) } ?? (1, 1)
+  }
+
   /// If it was watched that day already, so that adding it means once more.
   public func wasWatched(_ work: Work, on day: Day) -> Bool {
-    known(work).map { watched[$0.id]?.contains(day) ?? false } ?? false
+    known(work).map { viewings[$0.id, default: []].contains { $0.day == day } } ?? false
   }
 
   /// If the episode is not known, it is the one the person says.

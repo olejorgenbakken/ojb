@@ -30,17 +30,24 @@
           configurations: configuration))
     }
 
-    /// Everything, for the pages to join and count.
-    public func all() throws -> (works: [Work], facts: [Fact]) {
+    /// Everything, for the pages to join and count, and how many facts could not be read.
+    ///
+    /// Those stay in the store as they are, since a newer version of the app can have written them.
+    /// A fact with a work that cannot be read is one of them.
+    public func all() throws -> (works: [Work], facts: [Fact], unread: Int) {
       let decoder = JSONDecoder()
-      return (
-        try modelContext.fetch(FetchDescriptor<SavedWork>()).map {
-          try decoder.decode(Work.self, from: $0.content)
-        },
-        try modelContext.fetch(FetchDescriptor<SavedFact>()).map {
-          try decoder.decode(Fact.self, from: $0.content)
-        }
-      )
+      let works = try modelContext.fetch(FetchDescriptor<SavedWork>()).compactMap {
+        try? decoder.decode(Work.self, from: $0.content)
+      }
+      var known = Set(works.map(\.id))
+      for work in works {
+        if let series = work.episode?.series, !known.contains(series) { known.remove(work.id) }
+      }
+      let saved = try modelContext.fetch(FetchDescriptor<SavedFact>())
+      let facts = saved.compactMap { row in
+        known.contains(row.work) ? try? decoder.decode(Fact.self, from: row.content) : nil
+      }
+      return (works, facts, saved.count - facts.count)
     }
 
     /// Saves all of it or nothing. A fact from a service that is there already stays as it was, and
@@ -62,8 +69,9 @@
         for work in newWorks.values {
           let content = try encoder.encode(work)
           if let saved = savedWorks[work.id] {
-            // Each change goes to iCloud, so one that is the same is not written.
-            if try decoder.decode(Work.self, from: saved.content) != work {
+            // Each change goes to iCloud, so one that is the same is not written. One that cannot be
+            // read can be from a newer version, and stays.
+            if let known = try? decoder.decode(Work.self, from: saved.content), known != work {
               saved.content = content
             }
           } else {

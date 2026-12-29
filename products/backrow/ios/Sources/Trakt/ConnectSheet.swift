@@ -50,8 +50,8 @@ struct ConnectSheet: View {
         using: signIn.address, callback: .customScheme(Trakt.returnScheme),
         additionalHeaderFields: [:])
       try await model.connectTrakt(signIn.request(from: answer))
-      model.tab = .home
       dismiss()
+      model.showHome()
     } catch ASWebAuthenticationSessionError.canceledLogin {
       // Not an error.
     } catch Trakt.SignIn.Failure.declined {
