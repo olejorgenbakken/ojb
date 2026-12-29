@@ -29,7 +29,7 @@ final class Model {
 
   @ObservationIgnored private(set) var store: Store?
   @ObservationIgnored private var works: [Work.ID: Work] = [:]
-  @ObservationIgnored private var facts: [Fact.ID: Fact] = [:]
+  @ObservationIgnored private(set) var facts: [Fact.ID: Fact] = [:]
   @ObservationIgnored private var isOpening = false
   @ObservationIgnored private var counted = 0
   @ObservationIgnored private var today: Day
@@ -100,6 +100,25 @@ final class Model {
     await count()
   }
 
+  /// Takes facts away, and the works that only they were about.
+  func forget(_ facts: Set<Fact.ID>) async throws {
+    guard let store, isOpen else { throw AccountFailure.notOpen }
+    if facts.isEmpty { return }
+    let works = try await store.delete(facts)
+    for work in works { self.works[work] = nil }
+    for fact in facts { self.facts[fact] = nil }
+    await count()
+  }
+
+  /// Takes away what the person added by hand.
+  func remove(_ fact: Fact) async {
+    do {
+      try await forget([fact.id])
+    } catch {
+      problem = "Not removed. \(error)"
+    }
+  }
+
   private func count() async {
     today = Day(.now, in: .current)
     counted += 1
@@ -123,7 +142,10 @@ final class Model {
     let new = library.adding(
       event, to: work, series: series, on: day ?? Day(.now, in: .current), now: .now)
     do {
-      try await keep(new.works, [new.fact])
+      // The one it is about can be taken away while this is saved, so it is saved once more.
+      let known = works[new.fact.work]
+      let series = known?.episode.flatMap { works[$0.series] }
+      try await keep(new.works + [series, known].compactMap(\.self), [new.fact])
       return true
     } catch {
       problem = "Not saved. \(error)"
