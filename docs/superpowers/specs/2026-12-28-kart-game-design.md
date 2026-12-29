@@ -190,6 +190,14 @@ Proposed, not confirmed, and in the sketch:
 - **The run is saved** at the finish, after each choice and before the start. A track that is left before its
   end starts again.
 
+## Sound
+
+The repo owner chose **`toybox`** on 2026-12-29, out of three directions they listened to: a small wooden car,
+warm and round, with a swinging tune. The others were a worn rally car and a lean electronic machine.
+
+Proposed, not confirmed: a sound before each edge, a held tone on the inside of a bend, notes that rise with
+the row and with boosts, a plainer sound for what the car did by itself, and music that follows the run.
+
 ## Look
 
 The repo owner chose:
