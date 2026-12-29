@@ -12,19 +12,19 @@ The library is kept on the device: titles, if they are seen and how many times, 
 
 A backup of the device includes the library. With iCloud Backup, that backup is kept by Apple.
 
-Posters are kept in a cache on the device, outside the backup. They stay until the system needs the room, "Delete everything" is chosen, or the app is deleted. A poster seen in the grid, a search, a suggestion or on a page that is opened is kept in the same way, also when the title is not marked.
+Posters, and the wide pictures on the pages of titles, are kept in a cache on the device, outside the backup. They stay until the system needs the room, "Delete everything" is chosen, or the app is deleted. A poster seen in the grid, a search, a suggestion or on a page that is opened is kept in the same way, also when the title is not marked.
 
-What Trakt last said is like the titles the suggestions are from is kept in the same cache, so that suggestions can be shown without a connection. Until new ones are fetched, it can include a title that is no longer liked or seen. It is deleted when suggestions are turned off, and with "Delete everything".
+What Trakt last said is like the titles it was asked about for suggestions is kept in the same cache, so that suggestions can be shown without a connection. Until new ones are fetched, it can include a title that is no longer liked or seen. It is deleted when suggestions are turned off, and with "Delete everything".
 
 Whether suggestions are on is also kept, and stays after "Delete everything".
 
 ## What is sent to Trakt
 
-Trakt is a service for films and series. Posters, search, suggestions and the pages about titles and people come from Trakt. What Trakt says on such a page is not saved, apart from the posters. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets:
+Trakt is a service for films and series. Posters, search, suggestions and the pages about titles and people come from Trakt. What Trakt says on such a page is not saved, apart from the pictures. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets:
 
 - the text of a search, while it is typed
 - the genre, decade and country that posters are chosen from. When no filter is chosen and suggestions are on, the app sometimes asks for a genre or a decade that much is marked in
-- the numbers of up to five films and series at a time that were liked, or are seen when nothing is liked yet, to find others like them. This happens when Home is shown, usually at most once a day about each title, and only when suggestions are on
+- the numbers of up to ten films and series at a time that were liked, lately or long ago, or that are seen without an opinion when those are not enough, to find others like them. This happens when Home is shown, usually at most once a day about each title, and only when suggestions are on
 - the number of a film or series when its poster is needed and is not on the device
 - the number of a film or series whose page is opened, to show what it is about, who made it and what is like it
 - the number of a person, and the genre, decade or country, whose page is opened
@@ -32,7 +32,7 @@ Trakt is a service for films and series. Posters, search, suggestions and the pa
 - the version of the app and the system, and the language, which the system sends with a request
 - the number that Trakt has given Backrow, which is the same for everybody
 
-These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. The library is not sent as a whole, and Trakt is not told why it is asked. The titles and groups asked about can still show what is seen and liked.
+These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. The library is not sent as a list, and Trakt is not told why it is asked. When few titles are marked as seen, all of them can be asked about. The titles and groups asked about can still show what is seen and liked.
 
 "Suggestions" under Settings is on from the start. When it is off, Trakt is not asked for titles like those that are seen or liked, or for a genre or decade that much is marked in. Searches, filters, the pages that are opened and the numbers of posters are still sent. The page of a title asks what is like it, also then.
 
@@ -44,7 +44,7 @@ What Trakt does with this, and for how long it is kept, is in its own privacy po
 
 "Export" under Settings makes a file with everything in the library. The file has no dates. It goes only where it is saved.
 
-"Delete everything" under Settings deletes the library, the posters and the last suggestions. Deleting the app does the same. A backup from before still has what was deleted, until that backup is replaced or deleted. To have something deleted at Trakt, ask Trakt.
+"Delete everything" under Settings deletes the library, the pictures and the last suggestions. Deleting the app does the same. A backup from before still has what was deleted, until that backup is replaced or deleted. To have something deleted at Trakt, ask Trakt.
 
 ## Links
 

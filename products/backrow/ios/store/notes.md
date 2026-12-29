@@ -5,14 +5,30 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- The page of a title begins with a wide picture, with length and age limit under the name
+- When a title is marked as seen, Liked, Did not like and No opinion take the place of the button
+
+### Better
+
+- What a title is about comes first, and then similar titles, seasons and people
+- Not interested, and marking as not seen, are in the menu at the top of the page of a title
+- Suggestions are more varied: at most two from the same title, and one of each series of films
+- Suggestions come from what was liked long ago too, and from what is seen when that is not enough
+- A title that was not liked keeps the rest of its series out of the suggestions
+
 ### Fixed
 
 - Going through opinions showed an empty screen
 - Buttons lay over other things at the bottom of the page of a title. They are now under its name
+- The rating on the page of a title was one given at Trakt, and not the average. Now both have their own name
 
 ### Try first
 
 - Go through ten opinions from Home, swipe some and tap the buttons for others, and use Undo once
+- Open some titles, seen and not seen. Is the wide picture right, and is the clock easy to read on it?
+- Look at what to see next. Is it varied enough, and does anything not belong there?
 - Open a title from Home, from Library and from Search. Does anything lie on top of something else?
 
 ## 202612290926
