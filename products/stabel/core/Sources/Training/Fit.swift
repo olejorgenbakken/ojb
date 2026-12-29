@@ -490,15 +490,18 @@ nonisolated extension Log {
         choice: choice, aim: aim, isFitted: true, new: current, now: current, changes: [],
         unmoved: [])
     }
-    let (made, plain) = both(choice, in: library, now: now)
+    // What was left out at a place is asked about again with a new week, so it counts here.
+    var asked = self
+    asked.askAgain(at: now)
+    let (made, plain) = asked.both(choice, in: library, now: now)
     let isFitted =
       isSame && (current.minutes <= choice.minutes ?? Fit.usual || made.plans == aim.plans)
     let next = isFitted ? aim : made
-    let new = isFitted ? current : outlook(next, in: library, now: now)
+    let new = isFitted ? current : asked.outlook(next, in: library, now: now)
     return Proposal(
       choice: choice, aim: next, isFitted: isFitted, new: new, now: current,
       changes: isFitted ? [] : fittings(next, in: library, now: now),
-      unmoved: isEven ? [] : unmoved(next, new, outlook(plain, in: library, now: now)))
+      unmoved: isEven ? [] : unmoved(next, new, asked.outlook(plain, in: library, now: now)))
   }
   private func plans(with week: [Workout], in library: [String: Exercise]) -> [Plan] {
     zip(plans, week).map { plan, workout in
