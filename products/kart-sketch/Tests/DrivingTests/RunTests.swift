@@ -54,7 +54,7 @@ func everyRunCanBeWon(seed: UInt64, isBuying: Bool) {
 @Test(arguments: Driving.Trait.allCases, 1...6 as ClosedRange<UInt64>)
 func everyTrackWithATraitCanBeFinishedWithOnePart(trait: Driving.Trait, seed: UInt64) {
   for takingLeft in [true, false] {
-    var game = Game(track: Track(seed: seed, trait: trait), parts: 1, stormGain: 0.9)
+    var game = Game(track: Track(seed: seed, trait: trait, difficulty: 1), parts: 1, stormGain: 0.9)
     // The storm is not what is tried here.
     game.storm = -100_000
     var pilot = Pilot(takingLeft: takingLeft)

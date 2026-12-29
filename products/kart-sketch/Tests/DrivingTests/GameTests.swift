@@ -181,16 +181,23 @@ private func whole(_ seed: UInt64, trait: Driving.Trait? = nil) -> Track {
   #expect(good.contains(0) && good.contains { $0 >= 4 })
 }
 
-/// How it went on the ways that were taken, or nothing after a fall.
+/// How it went on the ways that were taken, or nothing after a fall. As hard as the last track of a run, if
+/// nothing else is said, and with platforms that fit the car, as in a run.
 private func finishing(
-  _ track: Track, takingLeft: Bool, changes: Set<Change> = [], level: Int = 1
+  _ seed: UInt64, weather: Weather? = nil, difficulty: Double = 1, takingLeft: Bool, changes: Set<Change> = [],
+  level: Int = 1, parts: Int = 4
 ) -> Track? {
   let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
-  var game = Game(track: track, changes: changes, levels: levels)
+  func game(room: Double) -> Game {
+    let track = Track(seed: seed, weather: weather, room: room, difficulty: difficulty)
+    return Game(track: track, changes: changes, levels: levels, parts: parts)
+  }
+  var game = game(room: game(room: 0).extraReach)
+  let parts = game.parts
   var pilot = Pilot(takingLeft: takingLeft)
   while game.status == .driving {
     game.advance(by: tick, input: pilot.input(for: game))
-    if game.parts < 4 || (game.car.z > 40 && game.speed < 24) { return nil }
+    if game.parts < parts || (game.car.z > 40 && game.speed < 24) { return nil }
   }
   return game.status == .finished ? game.track : nil
 }
@@ -198,16 +205,18 @@ private func finishing(
 @Test(arguments: 1...300)
 func everyTrackCanBeFinished(seed: UInt64) {
   for takingLeft in [true, false] {
-    let track = finishing(Track(seed: seed), takingLeft: takingLeft)
-    #expect(track != nil, "left \(takingLeft)")
-    if let track { #expect(track.length > 300 && track.length < 3200 && track.ways.count == track.choices.count) }
+    for difficulty in [0, 0.5, 1] {
+      let track = finishing(seed, difficulty: difficulty, takingLeft: takingLeft)
+      #expect(track != nil, "left \(takingLeft), difficulty \(difficulty)")
+      if let track { #expect(track.length > 300 && track.length < 4200 && track.ways.count == track.choices.count) }
+    }
   }
 }
 
 @Test(arguments: 1...300)
 func everyTrackCanBeFinishedAfterTwoLosses(seed: UInt64) {
   let losses: Set<Change> = [.tripod, .paper]
-  #expect(finishing(Track(seed: seed), takingLeft: seed % 2 == 0, changes: losses) != nil)
+  #expect(finishing(seed, takingLeft: seed % 2 == 0, changes: losses) != nil)
 }
 
 @Test(arguments: 1...100)
@@ -251,12 +260,23 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
   #expect(Set(roadTypes) == [.easy, .bends, .steps])
 }
 
+/// With one part left, so that the car turns the worst and jumps the highest.
+@Test(arguments: [
+  Set<Change>([.piston, .echo, .scrap, .streak, .springs, .turbo]), [.airjump, .rocket, .echo, .scrap, .tripod, .spoiler],
+  [.paper, .tripod, .sail, .surfer, .nomad, .fuel], [],
+])
+func everyTrackCanBeFinishedWithTheBestTogether(changes: Set<Change>) {
+  for seed in 1...60 as ClosedRange<UInt64> {
+    let isFinished = finishing(seed, takingLeft: seed % 2 == 0, changes: changes, level: 3, parts: 1) != nil
+    #expect(isFinished, "seed \(seed)")
+  }
+}
+
 /// The highest level is what changes the driving the most.
 @Test(arguments: Change.allCases, [1, 3])
 func everyTrackCanBeFinishedWithEachChange(change: Change, level: Int) {
   for seed in 1...20 as ClosedRange<UInt64> {
-    let track = Track(seed: seed)
-    let isFinished = finishing(track, takingLeft: seed % 2 == 0, changes: [change], level: level) != nil
+    let isFinished = finishing(seed, takingLeft: seed % 2 == 0, changes: [change], level: level) != nil
     #expect(isFinished, "seed \(seed)")
   }
 }
@@ -547,9 +567,8 @@ private func caught(_ changes: Set<Change>, times: Int = 1, level: Int = 1) -> G
 @Test(arguments: Weather.allCases, [Set<Change>(), [.sail, .nomad, .splash], [.tripod, .paper]])
 func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>) {
   for seed in 1...20 as ClosedRange<UInt64> {
-    let track = Track(seed: seed, weather: weather)
-    #expect(track.weather == weather)
-    let isFinished = finishing(track, takingLeft: seed % 2 == 0, changes: changes, level: 3) != nil
+    #expect(Track(seed: seed, weather: weather).weather == weather)
+    let isFinished = finishing(seed, weather: weather, takingLeft: seed % 2 == 0, changes: changes, level: 3) != nil
     #expect(isFinished, "seed \(seed)")
   }
 }

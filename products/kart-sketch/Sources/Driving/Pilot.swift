@@ -8,7 +8,8 @@ public struct Pilot: Sendable {
   private var platforms: [Box] = []
   private var ways = -1
   private var index = 0
-  /// How much too early the next jump is, in seconds, or endlessly late when it is forgotten, and how far to the side it goes, in metres.
+  /// How much too early the next jump is, in seconds, or endlessly late when it is forgotten, and how far to
+  /// the side it goes, in metres.
   private var early = 0.0
   private var aside = 0.0
   private var hasJumped = false
@@ -87,9 +88,9 @@ public struct Pilot: Sendable {
     let drop = max(0, game.jumpHeight - (next.top - here.top))
     let time = up + (2 * drop / (Feel.gravity * Feel.fallingGravity * (1 - game.lift))).squareRoot()
     let tooFar = max(game.topSpeed, game.speed) * time - (next.start - here.end) - (next.end - next.start)
-    // One that misses keeps as far from too early as from too late.
+    // Right before the edge, or as far from too early as from too late. One that misses begins sooner.
     let first = game.speed * time - (next.start - here.end)
-    let latest = skill == nil ? 1.5 : min(1.5, (first - Feel.lateTouch * game.speed) / 2)
+    let latest = min(skill == nil ? 1.5 : 3, (first - Feel.lateTouch * game.speed) / 2)
     // On the way it takes, the next platform is there only after the choice.
     var jump =
       !hasJumped && index + 1 < platforms.count
@@ -97,7 +98,8 @@ public struct Pilot: Sendable {
 
     lane = here.centre.x
     if isUp {
-      lane = next.centre.x + aside * (1 + abs(game.wind) / 10)
+      // A car that turns better is easier to put right.
+      lane = next.centre.x + aside * (1 + abs(game.wind) / 10) / game.turning
       if skill != nil, hasJumped { jump = isSaving(itselfIn: game, over: next) }
     } else if here.end - car.z < 14 {
       let edge = here.size.x / 2 - 0.5
@@ -114,11 +116,11 @@ public struct Pilot: Sendable {
     return Input(steer: isUp && !isSteeringInAir ? 0 : max(-1, min(1, steer)), jump: jump)
   }
 
-  /// Glides until it is over the platform, and jumps again right before it would miss it.
+  /// Glides until it is over the platform, or jumps again on the way down when it would not get that far.
   private func isSaving(itselfIn game: Game, over next: Box) -> Bool {
-    let isOver =
-      game.car.z > next.start && abs(game.car.x - next.centre.x) < next.size.x / 2 + Feel.landingHelp
-    if game.level(.airjump) > 0 { return !isOver && game.climb < 0 && game.car.y < next.top + 0.6 }
-    return game.level(.wings) > 0 && !isOver
+    let isOver = game.car.z > next.start
+    guard game.level(.airjump) > 0 else { return game.level(.wings) > 0 && !isOver }
+    let height = game.car.y - next.top
+    return !isOver && game.climb < 0 && height < 1 && game.car.z + game.speed * height / -game.climb < next.start
   }
 }

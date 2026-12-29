@@ -72,17 +72,18 @@ public struct Run: Codable, Equatable, Sendable {
     func game(room: Double) -> Game {
       Game(
         track: Track(
-          seed: plan.seed, weather: weather(of: plan), trait: plan.trait, room: room),
+          seed: plan.seed, weather: weather(of: plan), trait: plan.trait, room: room, difficulty: difficulty),
         changes: changes, levels: levels, parts: parts, nuts: nuts, stormGain: stormGain)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
     return game(room: game(room: 0).extraReach)
   }
 
+  /// How hard the track is, from 0 on the first to 1 on the last. The road and the storm follow it.
+  var difficulty: Double { Double(number - 1) / Double(Self.tracks - 1) }
+
   /// The storm is a little faster on each track, but never faster than a car without changes.
-  var stormGain: Double {
-    min(0.9, 0.08 * Double(number - 1) + (plan.trait == .rush ? 0.5 : 0))
-  }
+  var stormGain: Double { 0.5 * difficulty + (plan.trait == .rush ? 0.4 : 0) }
 
   private var highest: Set<Change> {
     changes.filter { $0.kind == .modifier && levels[$0] ?? 1 >= Change.highestLevel }

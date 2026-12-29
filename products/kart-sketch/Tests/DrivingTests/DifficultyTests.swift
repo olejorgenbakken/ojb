@@ -5,7 +5,7 @@ import Testing
 
 /// What a player does in the workshop.
 private enum Buying: CaseIterable {
-  case nothing, repairs, anything, sensible
+  case nothing, repairs, sensible
 }
 
 private struct Result {
@@ -36,9 +36,7 @@ private func play(
     result.falls.append(game.tally.falls)
     guard run.stage == .workshop else { break }
     if buying != .nothing { while run.canChoose(.repair) { run.choose(.repair) } }
-    if buying == .anything {
-      while let one = run.offers.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
-    } else if buying == .sensible {
+    if buying == .sensible {
       while let one = useful.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
     }
     run.choose(.track(Int.random(in: 0..<run.plans.count, using: &random)))
@@ -63,13 +61,50 @@ private func inParallel<Value: Sendable>(_ count: Int, _ work: @escaping @Sendab
   }
 }
 
+/// Falls on tracks of one number, for a car without changes and with the storm far away.
+private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Double {
+  let all = await inParallel(count) { seed in
+    let track = Track(seed: seed, difficulty: Double(number - 1) / Double(Run.tracks - 1))
+    var game = Game(track: track)
+    game.storm = -100_000
+    var pilot = Pilot(takingLeft: seed.isMultiple(of: 2), skill: skill, seed: seed)
+    while game.status == .driving { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    return Double(game.tally.falls)
+  }
+  return all.reduce(0, +) / Double(count)
+}
+
+@Test func eachTrackIsHarderThanTheOneBefore() async {
+  var averages: [Double] = []
+  for number in 1...Run.tracks { averages.append(await falls(.middling, on: number, count: 160)) }
+  // Two at a time, since luck is large.
+  let pairs = zip(averages, averages.dropFirst(2))
+  #expect(pairs.allSatisfy { $0 < $1 }, "\(averages)")
+  #expect(averages[0] < 0.8 && averages[7] > 3 * averages[0], "\(averages)")
+}
+
+/// The numbers the difficulty is made for. They hold for these drivers, and what people do is not known.
+@Test func aRunIsWonNowAndThen() async {
+  func runs(_ skill: Pilot.Skill, _ buying: Buying) async -> (third: Double, won: Double) {
+    let results = await inParallel(120) { play(skill, buying, seed: $0) }
+    func share(_ count: Int) -> Double { Double(count) / Double(results.count) }
+    return (share(results.count { $0.falls.count >= 3 }), share(results.count(where: \.isWon)))
+  }
+  let (new, poor) = (await runs(.new, .nothing), await runs(.middling, .nothing))
+  let (middling, good) = (await runs(.middling, .sensible), await runs(.good, .sensible))
+  // The first two tracks let a middling driver through, and half of the new ones.
+  #expect(new.third > 0.4 && poor.third > 0.9, "\(new) \(poor)")
+  #expect(poor.won < 0.25 && middling.won > poor.won + 0.1 && middling.won < 0.75, "\(poor) \(middling)")
+  #expect(good.won > 0.8, "\(good)")
+}
+
 private let environment = ProcessInfo.processInfo.environment
 
 /// Prints a table, in about a minute. `MEASURE=run` is a new car, and `MEASURE=springs:3,airjump:1` starts each
 /// run with those. With `THUMB=lifted` nobody steers in the air.
 @Test(.enabled(if: environment["MEASURE"] != nil))
 func measure() async {
-  let count = 400
+  let count = 150
   let carrying = (environment["MEASURE"] ?? "").split(separator: ",").reduce(into: [Change: Int]()) { levels, text in
     let parts = text.split(separator: ":")
     if let change = Change(rawValue: String(parts[0])) { levels[change] = parts.count > 1 ? Int(parts[1]) : 1 }

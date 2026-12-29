@@ -168,7 +168,9 @@ private func tracks(_ seed: UInt64) -> [Track] {
           let reach = Float(platform.size.z) + 30 + (block.x.xyz.length + block.z.xyz.length) / 2
           return away.x * away.x + away.z * away.z < reach * reach
         }
-        for z in stride(from: platform.start + 1, to: platform.end + 8, by: 4) {
+        // Not further than to the next one, which can be higher.
+        let next = track.platforms.map(\.start).filter { $0 >= platform.end }.min() ?? .infinity
+        for z in stride(from: platform.start + 1, to: min(platform.end + 8, next), by: 4) {
           // Where the car is, and where the camera is behind it.
           for at in [SIMD3(platform.centre.x, platform.top + 1, z), [platform.centre.x * 0.8, platform.top + 5, z]] {
             let place = path.place(at)

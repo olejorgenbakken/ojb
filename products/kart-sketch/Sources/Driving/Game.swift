@@ -84,6 +84,11 @@ enum Feel {
   /// How much longer a jump is, as a share of a normal one. The way down is a little shorter than the way up.
   static func airTime(lift: Double) -> Double { 0.56 + 0.44 / (1 - lift).squareRoot() }
 
+  /// How far a jump at top speed goes with a new car, to a platform that is so much higher.
+  static func jumpLength(rise: Double) -> Double {
+    topSpeed * (jump + (jump * jump - 2 * gravity * rise).squareRoot()) / gravity
+  }
+
   /// Metres the storm falls back at once.
   static let escape = [30.0, 45, 60]
   static let nitroBoost = [4.0, 5.5, 7]

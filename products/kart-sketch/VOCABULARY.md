@@ -42,6 +42,7 @@ track leaves the workshop.
 | slot       | Room for one modifier. The car has 6, and a loss takes one too. | `slots`          |
 | sell       | Takes a modifier off the car, for half of what its levels cost. | `sell`           |
 | trait      | What sets a track apart.                                        | `Trait`          |
+| difficulty | How hard a track is, from 0 on the first to 1 on the last.      | `difficulty`     |
 
 | Reason                 | What it is                                          |
 | ---------------------- | --------------------------------------------------- |
@@ -73,6 +74,9 @@ track leaves the workshop.
 | platform   | One piece of the road, with a gap before the next.   | `platform`, `platforms`, `lastPlatform` |
 | gap        | The open space between two platforms.                | `gap`                                   |
 | edge       | Where a platform ends.                               | `edge`                                  |
+| slack      | Metres before the edge where a jump can first begin. | `slack`                                 |
+| rest       | A long platform, where nobody has to jump for a bit. | none                                    |
+| zigzag     | Platforms from side to side.                         | `isZigzag`                              |
 | bend       | A part of the road that turns left or right.         | `Bend`                                  |
 | inside     | The third of a bend that gives speed.                | `Third.inside`                          |
 | middle     | The third of a bend that changes nothing.            | `Third.middle`                          |
@@ -120,7 +124,7 @@ A car with fewer parts jumps higher and turns worse.
 
 | Name       | What it is                                                                                      | Swift name                        |
 | ---------- | ----------------------------------------------------------------------------------------------- | --------------------------------- |
-| choice     | A place where the player takes one of two ways. A track has three, or two or four with a trait. | `Choice`, `choices`, `nextChoice` |
+| choice     | A place where the player takes one of two ways. A track has one to six.                         | `Choice`, `choices`, `nextChoice` |
 | way        | One of the two roads from a choice. They never meet again.                                      | `Way`                             |
 | take       | Driving onto a way, and getting what its sign says.                                             | `take`, `taking`                  |
 | sign       | The road sign that says what a way is.                                                          | `Signs`                           |
