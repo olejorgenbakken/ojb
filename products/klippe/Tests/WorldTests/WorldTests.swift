@@ -715,8 +715,8 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
     (402.0, 874.0, false, 1.0), (874, 402, true, 1), (1440, 900, true, 1.41), (400, 480, false, 1), (820, 1180, false, 1.28), (1920, 1080, true, 1.69),
     (3440, 1440, true, 1.7),
   ] {
-    let layout = Layout(width: width, height: height)
-    #expect(layout.isWide == isWide && abs(layout.scale - scale) < 0.01, "\(width) \(height)")
+    let fit = Fit(width: width, height: height)
+    #expect(fit.isWide == isWide && abs(fit.scale - scale) < 0.01, "\(width) \(height)")
   }
 }
 

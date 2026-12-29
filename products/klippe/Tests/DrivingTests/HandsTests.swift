@@ -44,7 +44,7 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
 }
 
 @Test func aFlickJumpsWithBothControls() {
-  for controls in Settings.Controls.allCases {
+  for controls in PlayerSettings.Controls.allCases {
     var hands = Hands(controls: controls)
     hands.touch(1, right)
     // With two thumbs it only glides after a flick.
@@ -115,12 +115,12 @@ func theFirstThumbSteersAndTheOtherJumps(first: (x: Double, y: Double), other: (
   let name = "klippe-\(UUID().uuidString)"
   let store = try #require(UserDefaults(suiteName: name))
   defer { store.removePersistentDomain(forName: name) }
-  #expect(Settings(from: store) == Settings() && Settings().controls == .twoThumbs && Settings().volume == 1)
-  var changed = Settings()
+  #expect(PlayerSettings(from: store) == PlayerSettings() && PlayerSettings().controls == .twoThumbs && PlayerSettings().volume == 1)
+  var changed = PlayerSettings()
   (changed.controls, changed.volume, changed.isEdged) = (.oneThumb, 0, true)
   changed.save(to: store)
-  #expect(Settings(from: store) == changed)
+  #expect(PlayerSettings(from: store) == changed)
   // From a version that had others.
   store.set("feet", forKey: "controls")
-  #expect(Settings(from: store).controls == .twoThumbs)
+  #expect(PlayerSettings(from: store).controls == .twoThumbs)
 }

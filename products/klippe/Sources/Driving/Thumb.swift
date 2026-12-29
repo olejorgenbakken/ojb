@@ -52,7 +52,7 @@ public struct Thumb: Equatable, Sendable {
 /// All fingers on a touch screen, and what each of them does. With two thumbs the first one steers, on either side, and one on
 /// the other side jumps, and glides while it is held. Either way a flick of the one that steers jumps too.
 public struct Hands: Equatable, Sendable {
-  public var controls: Settings.Controls {
+  public var controls: PlayerSettings.Controls {
     didSet { if controls != oldValue { self = Hands(controls: controls, isWaiting: isWaiting) } }
   }
   /// The game stands still until the fingers are where `controls` needs them.
@@ -67,7 +67,7 @@ public struct Hands: Equatable, Sendable {
   /// The last jump was a flick, and is held by the thumb that made it.
   private var isFlicked = false
 
-  public init(controls: Settings.Controls = .twoThumbs, isWaiting: Bool = false) {
+  public init(controls: PlayerSettings.Controls = .twoThumbs, isWaiting: Bool = false) {
     (self.controls, self.isWaiting) = (controls, isWaiting)
   }
 

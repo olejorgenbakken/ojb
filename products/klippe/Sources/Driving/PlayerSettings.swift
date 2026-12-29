@@ -1,7 +1,7 @@
 import Foundation
 
 /// What the player has set in the menu. It is the same in all runs.
-public struct Settings: Equatable, Sendable {
+public struct PlayerSettings: Equatable, Sendable {
   public enum Controls: String, CaseIterable, Sendable { case twoThumbs, oneThumb }
 
   public var controls = Controls.twoThumbs
