@@ -321,7 +321,6 @@ export const TRAINS = {
 export const LOADED = {
   "chair-squat": "smith",
   "floor-glider-hamstring-curls": "body",
-  "hamstring-curl": "machine",
   "hill-climb-repeats": "body",
   "lever-lying-chest-press-plate-loaded": "machine",
   "long-run": "body",
