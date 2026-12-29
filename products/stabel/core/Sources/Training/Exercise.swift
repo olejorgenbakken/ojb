@@ -105,6 +105,8 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   /// The heaviest there is, when that was said in a session and nothing else is known.
   var top: Double?
   var machine: Apparatus?
+  /// Where it is done, when it is on a machine.
+  var place: UUID?
   var separatesMachines: Bool { ["machine", "cable", "smith"].contains(load) }
   var unit: WeightUnit { machine?.unit ?? .kg }
 

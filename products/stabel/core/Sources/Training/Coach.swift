@@ -15,13 +15,16 @@ nonisolated struct Done: Codable, Hashable, Sendable {
   var revision: UUID?
   var ancestors: [String]?
   var machine: Apparatus?
+  /// Where it was done, since the same number is another weight on another machine. Only for what is
+  /// done on one, and older files have none.
+  var place: UUID?
   var enteredWeight: Double?
   var unit: WeightUnit?
   var alternatives: [Done]?
   var isRemoved: Bool?
 
   private enum CodingKeys: String, CodingKey {
-    case kg, reps, isLeftUnknown, at, isWarmup, felt, id, revision, ancestors, machine
+    case kg, reps, isLeftUnknown, at, isWarmup, felt, id, revision, ancestors, machine, place
     case enteredWeight, unit, alternatives, isRemoved
     case fileLeft = "left"
   }
@@ -55,7 +58,13 @@ nonisolated struct Done: Codable, Hashable, Sendable {
     func rank(_ set: Done) -> (Double, Int, String) {
       return (set.strength + body * (1 + Double(set.able) / 30), set.able, set.version)
     }
-    let all = (alternatives ?? [self]) + (other.alternatives ?? [other])
+    // A set does not move, and an older app on the other device leaves out where it was done.
+    let known = place ?? other.place
+    let all = ((alternatives ?? [self]) + (other.alternatives ?? [other])).map {
+      var set = $0
+      set.place = set.place ?? known
+      return set
+    }
     func joined(_ set: Done, _ other: Done) -> Done {
       var set = set
       let older = Set((set.ancestors ?? []) + (other.ancestors ?? []) + [other.version])
@@ -324,8 +333,14 @@ nonisolated enum Coach {
     return Target(kg: done.kg, reps: min(max(done.reps, low), top), reason: .same)
   }
 
-  /// The next set today, after one that is done.
-  static func next(_ lift: Lift, after done: Done, isFirst: Bool = false) -> Target {
+  /// How much of the weight from another machine to begin with. A cable over two pulleys is half as
+  /// heavy as the number says, so there it can be twice as heavy at the next place. Our own judgement.
+  static func share(_ lift: Lift) -> Double { lift.load == "cable" ? 0.5 : 0.9 }
+
+  /// The next set today, after one that is done. `isHalf` is after half the weight from another cable.
+  static func next(
+    _ lift: Lift, after done: Done, isFirst: Bool = false, isHalf: Bool = false
+  ) -> Target {
     let low = lift.reps.lowerBound
     let high = lift.reps.upperBound
     // Speed and stretching are not driven by how many were left.
@@ -335,7 +350,8 @@ nonisolated enum Coach {
     let able = done.reps + left - aim
     if left >= 4 {
       // Nothing is known the first time, so it goes faster towards what is right.
-      let kg = lift.round(isFirst ? max(done.kg * 1.15, done.kg + lift.step) : done.kg + lift.step)
+      let jump = isHalf ? 1.5 : 1.15
+      let kg = lift.round(isFirst ? max(done.kg * jump, done.kg + lift.step) : done.kg + lift.step)
       let more =
         lift.growsInReps(at: done.kg)
         ? done.kg : min(kg > done.kg ? kg : done.kg + lift.step, max(done.kg, lift.heaviest))
@@ -343,7 +359,9 @@ nonisolated enum Coach {
         return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
       }
       // Four left means four or more, so only a step this large is stopped.
-      if done.kg > 0, more > done.kg * 1.34, reps(at: more + lift.body, lift.strength(done)) < low {
+      if !isHalf, done.kg > 0, more > done.kg * 1.34,
+        reps(at: more + lift.body, lift.strength(done)) < low
+      {
         return Target(kg: done.kg, reps: min(able, max(Self.most, done.reps)), reason: .moreReps)
       }
       return Target(

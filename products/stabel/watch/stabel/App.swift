@@ -699,6 +699,9 @@ struct SetPage: View {
             Text("Lightest exceeds estimate. Choose other equipment.")
               .font(.footnote).foregroundStyle(.red)
           }
+          if entry.start.isNewCable == true, entry.currentWorking.isEmpty {
+            small("New cable. Add weight if it is easy.")
+          }
           HStack(spacing: 6) {
             if !entry.lift.isPlain { kg(entry.lift) }
             reps
