@@ -298,7 +298,8 @@ Training comes first, and food and recovery support it. They are never added up 
   a small one of each movement for the lists. With `all` it takes every one again, and the equipment
   alone, light and dark, from `body/things.swift` into `phone/kit/`. `body/film.sh` films them.
   `shared/Theatre.swift` is its light and camera, for the apps and the pictures alike, and
-  `shared/Space.swift` is the empty room and its light
+  `shared/Space.swift` is the empty room and its light, and
+  `shared/Platform.swift` is what the exercises stand on during a session on the phone
 
 ## Release
 

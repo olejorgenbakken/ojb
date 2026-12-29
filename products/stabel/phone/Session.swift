@@ -326,7 +326,7 @@ private struct SetPage: View {
     .padding(.horizontal, 20).padding(.bottom, 12)
     .background {
       if lift.hasStage, free.height > 28 {
-        lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14))
+        lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14), row: workout.at)
       }
     }
     .onScene()
