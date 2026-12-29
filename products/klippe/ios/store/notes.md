@@ -23,6 +23,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The sea laps under the road, and tiles tip under the wheels on the roofs
 - Each place has its own weather more often: wind in the canyon, the peaks and at sea, dust in the desert, rain in the forest and on the roofs
 - The canyon comes back later in a run
+- A windy track pays 2 nuts more at the finish instead of 1
 - Weather comes and goes gently, and does not start all at once
 - A way with HARD only comes when the car can reach its end
 

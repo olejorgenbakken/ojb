@@ -218,7 +218,8 @@ written among the weather that has been seen.
 ### How often
 
 How many tickets each kind has when a track begins in a place. The first track of a run is always clear.
-A way brings what the place has by the same tickets, `Biome.weathers`.
+A way brings what the place has by the same tickets, `Biome.weathers`. A track with wind
+pays 2 nuts more at the finish, and one with rain, snow or dust 1.
 
 | Place    | Clear | Rain or snow | Dust | Windy |
 | -------- | ----- | ------------ | ---- | ----- |
