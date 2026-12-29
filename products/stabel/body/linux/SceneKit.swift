@@ -151,6 +151,7 @@ public final class SCNCamera {
   public var screenSpaceAmbientOcclusionIntensity: CGFloat = 0
   public var screenSpaceAmbientOcclusionRadius: CGFloat = 0
   public var screenSpaceAmbientOcclusionDepthThreshold: CGFloat = 0
+  public var zNear: Double = 1, zFar: Double = 100, fieldOfView: CGFloat = 60
   public var wantsDepthOfField = false, focusDistance: CGFloat = 0, fStop: CGFloat = 0
   public init() {}
 }

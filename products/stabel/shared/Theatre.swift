@@ -217,8 +217,8 @@ final class Theatre {
     camera.simdPosition =
       Turn(angle: -eye[0], axis: V3(0, 1, 0)).act(V3(eye[2], eye[3], eye[4]))
       + Turn(angle: -tilt, axis: V3(1, 0, 0)).act(V3(0, 0, eye[5] * (1 + ring.back)))
-    camera.camera!.projectionTransform = SCNMatrix4(lens)
     focus()
+    camera.camera!.projectionTransform = SCNMatrix4(lens)
     // The light on the floor ends inside the picture, however narrow that is.
     let half = Float((glow.geometry as! SCNPlane).width) / 2
     let size = min(1, up * slim * eye[5] * 0.95 / half)
@@ -236,13 +236,18 @@ final class Theatre {
       let optics = camera.camera!
       optics.wantsDepthOfField = ring.isOn
       optics.focusDistance = CGFloat(eye[5])
-      optics.fStop = 0.12
+      optics.fStop = 0.02
+      if ring.isOn {
+        // The blur is worked out from these, and not from the lens that is set after them.
+        (optics.zNear, optics.zFar) = (Double(near), Double(far))
+        optics.fieldOfView = CGFloat(sight)
+      }
     #endif
   }
   /// Moves the picture without turning the camera, so the body is not bent.
+  private let near: Float = 3, far: Float = 400
   private var lens: simd_float4x4 {
-    let (near, far): (Float, Float) = (3, 400)
-    return simd_float4x4(
+    simd_float4x4(
       columns: (
         SIMD4(1 / (up * slim), 0, 0, 0), SIMD4(0, 1 / up, 0, 0),
         SIMD4(-eye[6], -eye[7], (far + near) / (near - far), -1),

@@ -136,10 +136,13 @@ extension Patterns {
         p.other { $0.leg = Leg(flex: 2, out: 2 - 8 * down, knee: 4, ankle: 20) }
         return p
       }
-      return eased(
+      var m = eased(
         pose(0), pose(1), ["gluteal", "lower-back"], ["obliques"], turn: 0.5,
         sides: [Side(turn: 0.1, tilt: 0.7), Side(turn: -1.2, tilt: 0.4)],
         parts: [Part(form: .box(V3(12, 0.08, 20)), at: V3(0, Room.floor - 0.02, 0))])
+      // The seat is round, so it rolls over it.
+      m.keys = [(0.5, pose(0.5))]
+      return m
     },
     // The soles together and the knees falling out.
     "open": { w in
@@ -409,7 +412,7 @@ extension Patterns {
         p.hips = up.hips + V3(0, -0.05 * t, 0.9 * t)
         p.fist = 0
         p.arm = .near(
-          V3(1.6, 2.2 + 1.7 * t, -1.95 - 0.1 * t), elbow: V3(0.9, 0, -1), grip: V3(-0.3, -1, 0.1),
+          V3(1.6, 2.2 + 1.7 * t, -2.2 - 0.2 * t), elbow: V3(0.9, 0, -1), grip: V3(-0.3, -1, 0.1),
           palm: V3(0, 0, 1))
         return p
       }

@@ -778,7 +778,7 @@ extension Patterns {
           p.knee = V3(0.6, 1, 0.6)
           p.arm = onBack
           p.head = lean * -0.3
-          p.hips.y -= lean * 0.006
+          p.hips.y -= lean * 0.0045
           return p
         }
         (m.from, m.to) = (pose(4), pose(48))

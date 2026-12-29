@@ -263,6 +263,9 @@ Provisional, chosen while he was away and not confirmed by him:
 - **It is muscular, so the border of every muscle is seen**, but not so shaded that it
   looks like plastic. The skin is therefore matte and the border a thin line, which is
   derived.
+- **The seat is round and full when it stands, and tight in a deep squat.** He turned down one that
+  was pointed or flat when standing, and one that hung under the thighs. How is derived: the muscle
+  is drawn in as the hip bends.
 - **It is never cut by the frame it is in.**
 - **It stands in an empty room with no decoration.** There is only the body and what it
   trains with. Detailed rooms were built and turned down: they looked uncanny and random.

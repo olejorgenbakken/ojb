@@ -113,7 +113,7 @@ final class Ring {
       one.metalness.contents = 0
       one.diffuse.contents = Ink(white: light, alpha: 1)
     }
-    if mark.transparent.contents == nil { mark.transparent.contents = drawn }
+    mark.transparent.contents = drawn
     // Pressed into what it lies on, so it is never in front of anything.
     mark.writesToDepthBuffer = false
   }
