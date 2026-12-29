@@ -32,6 +32,8 @@ jobs:
           EVENT: ${{ github.event.workflow_run.event }}
           HEAD: ${{ github.repository_owner }}:${{ github.event.workflow_run.head_branch }}
           COMMIT: ${{ github.event.workflow_run.head_sha }}
+        # With pipefail, which GitHub otherwise leaves out.
+        shell: bash
         run: |
           # What the jobs that are not green are doing. A Mac job that has not begun has no steps.
           look() {
