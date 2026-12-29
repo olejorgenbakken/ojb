@@ -320,7 +320,18 @@ struct Stage: View {
       link.isPaused = false
       view?.isPlaying = true
     }
+    /// Not on another tab or scrolled away.
+    private var isSeen: Bool {
+      guard let view, let window = view.window else { return false }
+      return window.bounds.intersects(view.convert(view.bounds, to: window))
+    }
     @objc private func tick(_ link: CADisplayLink) {
+      guard isSeen else {
+        last = nil
+        view?.isPlaying = false
+        return
+      }
+      if view?.isPlaying == false { view?.isPlaying = true }
       let moves = theatre.tick(last.map { link.targetTimestamp - $0 } ?? 0)
       last = link.targetTimestamp
       ticked?()
