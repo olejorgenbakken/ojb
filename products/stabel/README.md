@@ -30,7 +30,7 @@ left out is shown with Undo, and is not left out again the next time when someth
 Another session, under More on Today, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
 iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Today, Food,
-Recovery or Training. A session that is put away for it goes on in the bar at the bottom. Finished
+Training or Recovery, which is a page in Training. A session that is put away for it goes on in the bar at the bottom. Finished
 sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
 session, with Undo until another is removed or the app is closed. A session without a set left is not
 kept. What was removed is remembered as removed, so an old copy does not bring it back.
@@ -80,6 +80,10 @@ tap moves all of it. What is eaten again is one list,
 saved meals. A swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
 The Add Food shortcut opens food search; the amount is reviewed before logging.
+
+**Search** is a tab for exercises and, while Food is on, for food. Before anything is typed it shows what is usually
+eaten at this hour, the exercises of the next session and the muscles. A barcode that is typed is looked up, and
+what is not found can be made as a new food.
 
 ## What is left
 
@@ -152,9 +156,9 @@ products/stabel/run.sh watch
 the rest, since `-session` and `-sets` write to the real file without it. `-sets 4`
 logs four sets, and `-quiet YES` asks for no permission.
 
-Pages open directly: `-tab today|training|food|recovery`, `-session`, `-pain`,
+Pages open directly: `-tab today|training|food|search|recovery`, `-session`, `-pain`,
 `-changes`, `-shown`, `-add`, `-tab training -library all` and
-`-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
+`-tab training -exercise barbell-squat` on the phone, `-tab search -look press` for a search, `-show session` and `-top 1` in
 Stabel on the watch, where `-top 5` is food. `-tab training -goal strength` opens
 the goal, `-targets YES` with it opens the targets, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
 `-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
@@ -222,7 +226,7 @@ What is new or moved in the app is checked against these:
 - **Look at it off**: open it with `-weight NO` and so on, not only with everything on.
 
 Without weight the food plan can only keep the weight, since losing or gaining
-has to be followed on the scale. Without food, the tab for food becomes Weight. A plan that was made for losing or gaining does the same until
+has to be followed on the scale. Without food, the weight is in The day on Today, where a tap opens the earlier ones. A plan that was made for losing or gaining does the same until
 weight is on again, and then it comes back as it was.
 
 ## The first launch
@@ -271,9 +275,10 @@ month, with `-tab training -show sessions -sharing YES`.
 
 - **Today**: the next session, the day, what to eat next, one thing to answer, what helps most now and the last
   7 days, always in that order
-- **Training**: the sets of the last 7 days on the body, the goal, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
+- **Training**: the sets of the last 7 days on the body, the goal, the way to Recovery, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
 - **Food**: what was eaten, what is eaten again, the food plan and weight
-- **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
+- **Search**: every exercise, and food while it is on
+- **Recovery**, in Training: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
   does something new for each visit, dressed for the place, the time, the season and the weather.
   Most of it is calm, a few things are rare, and Z's rise only when it sleeps. A tap stands it up
   without clothes

@@ -39,21 +39,28 @@ extension View {
   }
 }
 /// Said with a shape as well as a colour.
-enum Status {
+enum Status: Equatable {
   case good, near, less, more
+  case muscle(MuscleState)
   var symbol: String {
     switch self {
     case .good: "checkmark"
     case .near: "exclamationmark"
     case .less: "arrow.down"
     case .more: "arrow.up"
+    case .muscle(.ready): "dumbbell.fill"
+    case .muscle(.done): "checkmark"
+    case .muscle(.resting): "bed.double.fill"
+    case .muscle(.pain): "bandage.fill"
     }
   }
   var color: Color {
     switch self {
-    case .good: .brand
+    case .good, .muscle(.ready): .brand
     case .near: .near
-    case .less, .more: .primary
+    case .less, .more, .muscle(.done): .primary
+    case .muscle(.resting): .recovery
+    case .muscle(.pain): .danger
     }
   }
 }
@@ -105,7 +112,7 @@ struct Icon: View {
         Circle().fill(.primary.opacity(0.1))
         if Shown.body.isOn {
           Image(uiImage: Picture.named("muscle-\(name)-\(status == .near ? "near" : "go")"))
-            .resizable().scaledToFit().clipShape(.circle)
+            .resizable().scaledToFit().clipShape(.circle).grayscale(isQuiet ? 1 : 0)
         } else {
           Text(name.prefix(2)).font(.system(size: side * 0.4, weight: .semibold, design: .rounded))
         }
@@ -132,6 +139,10 @@ struct Icon: View {
       }
     }
     .accessibilityHidden(true)
+  }
+  /// Yellow is for a muscle that can be trained now.
+  private var isQuiet: Bool {
+    if case .muscle(let state) = status { state != .ready } else { false }
   }
   private func glyph(_ name: String, on color: Color, _ side: CGFloat) -> some View {
     let ink = solid ? color.ink : color.isFill ? .brandText : color
