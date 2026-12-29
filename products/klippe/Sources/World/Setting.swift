@@ -48,6 +48,7 @@ extension Biome {
     case .desert: Desert()
     case .forest: Forest()
     case .peaks: Peaks()
+    case .sea: Sea()
     }
   }
 }

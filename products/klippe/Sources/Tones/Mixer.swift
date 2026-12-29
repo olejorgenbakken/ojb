@@ -128,6 +128,8 @@ struct Mixer {
     case .forest: (0.6, 0.75, 0.5, 1.25)
     // Hard, cold ground, and a long way to the next wall.
     case .peaks: (1.1, 1.5, 1.6, 0.75)
+    // Planks, and nothing to answer but the water.
+    case .sea: (0.9, 0.7, 0.6, 1.2)
     }
   }
 

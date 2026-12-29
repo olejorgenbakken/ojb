@@ -48,6 +48,8 @@ public enum Shot: Sendable {
 struct Splash: Sendable {
   /// In seconds, the fall and all. Long enough for the car to come back to the gap and see it.
   static let lasts = 7.0
+  /// The first of them, down to the water.
+  static let fall = 0.7
   var at: SIMD3<Double>
   var isPart: Bool
   var since = 0.0
@@ -63,6 +65,9 @@ public struct Moment: Sendable {
   public var camera: Camera
   /// From 0 in daylight to 1 at night. What the player must see shines by itself in the dark.
   public var dark: Float
+
+  /// How much lamps shine, from 0 at midday to 1 when the sun is down.
+  var lamps: Float = 0
 
   public var shot = Shot.driving
   /// How far each part that was just bought still is from its place on the car, from 1 to 0.
@@ -138,7 +143,7 @@ public struct World: Sendable {
   private var air: SIMD2<Float>?
   private var fog: SIMD2<Float>?
   private var splash: Splash?
-  private var last: (car: SIMD3<Double>, falls: Int, parts: Int)?
+  private var last: (car: SIMD3<Double>, falls: Int, parts: Int, bounces: Int)?
   /// Where the sun is drawn. It moves when a way leads into another time of the day.
   private var sun: (altitude: Double, azimuth: Double)?
   /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
@@ -193,11 +198,14 @@ public struct World: Sendable {
     moment.arriving = arriving(game, isWorkshop: isWorkshop)
     moment.leaving = departures.map { ($0.change, $0.game, Float(pow((clock - $0.start) / Self.departure, 2))) }
     moment.bench = bench
+    moment.lamps = Float(max(0, min(1, (15 - sun.altitude) / 12)))
     // The car is put back at once, so where it was is what the last frame saw.
     splash?.since += step
     if let last, game.tally.falls > last.falls { splash = Splash(at: last.car, isPart: game.parts < last.parts) }
+    // It is on the water already.
+    if let last, game.tally.bounces > last.bounces { splash = Splash(at: last.car, isPart: false, since: Splash.fall + step) }
     if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
-    last = (game.car, game.tally.falls, game.parts)
+    last = (game.car, game.tally.falls, game.parts, game.tally.bounces)
     moment.splash = splash
     var batches: [Batch] = []
     for index in parts.indices {

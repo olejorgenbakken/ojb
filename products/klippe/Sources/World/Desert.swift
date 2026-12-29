@@ -45,7 +45,11 @@ struct Desert: Setting {
         }
       }
     }
-    for z in site.places(from: 98, every: 170) where site.isFree(0, z + 20, 24) { ribs(from: z, &site) }
+    // Only where the road goes between them, with room for the car to miss it.
+    for z in site.places(from: 98, every: 170) where site.isFree(0, z + 20, 24) {
+      let near = site.track.platforms.filter { $0.start < z + 45 && $0.end > z - 10 }
+      if near.allSatisfy({ abs($0.centre.x) + $0.size.x / 2 < 7 }) { ribs(from: z, &site) }
+    }
   }
 
   /// Six pairs over the road, each of nine bones that turn in towards the other.

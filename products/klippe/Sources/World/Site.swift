@@ -100,7 +100,7 @@ struct Site {
     looks.append((mesh, casts, colour, turn))
   }
 
-  /// What only stands or lies there. `at` is its middle.
+  /// What only stands or lies there. `at` is its middle. What has a light of its own is dark by day.
   mutating func put(
     _ mesh: Int, _ at: SIMD3<Double>, _ size: SIMD3<Double>, _ colour: SIMD3<Float>, turn: Double = 0, roll: Double = 0,
     glow: Float = 0, casts: Bool = true

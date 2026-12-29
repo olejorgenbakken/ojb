@@ -37,6 +37,10 @@ struct Palette {
       // Snow in the shade of the hour, clouds, and the lightest of them.
       (cap, ground, ring) = (SIMD3(hex: 0x93A9BD), SIMD3(hex: 0x6B8298), SIMD3(hex: 0x7E95AA))
       sky = colours([0x1A2138, 0xD79AA0, 0xA3A6C8, 0x7FA9CC])
+    case .sea:
+      (road, strata) = (SIMD3(hex: 0xFBF1E2), colours([0xC06556, 0x6E5A82, 0x4A3E5C, 0x8C7C8E]))
+      (cap, ground, ring) = (SIMD3(hex: 0x6E5A82), SIMD3(hex: 0x24485E), SIMD3(hex: 0x6C88A6))
+      sky = colours([0x14183A, 0xE8A488, 0xC4AEB8, 0x8CB8CC])
     }
     edge = biome == .canyon ? ground : strata[2] * 0.6
   }
@@ -49,6 +53,8 @@ struct Palette {
   static let tyre = SIMD3<Float>(hex: 0x25262B)
   static let lamp = SIMD3<Float>(hex: 0xB8252F)
   static let evening = SIMD3<Float>(hex: Brand.evening)
+  /// What shines when it gets dark: lamps and windows.
+  static let light = SIMD3<Float>(hex: 0xF0C070)
   /// What the air is full of in dust.
   static let sand = SIMD3<Float>(hex: 0xD9B384)
 

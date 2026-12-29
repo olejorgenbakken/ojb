@@ -55,6 +55,7 @@ extension Mixer {
       case .desert: 3
       case .forest: -2
       case .peaks: 5
+      case .sea: -4
       }
     return biome - (cue.weather.contains(.dust) ? 2 : 0) - (cue.weather.contains(.rain) ? 1 : 0)
   }

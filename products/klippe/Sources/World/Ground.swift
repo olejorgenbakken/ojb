@@ -86,15 +86,9 @@ struct Ground {
   /// Every sixteenth metre, below the lowest platform near it.
   private static func marks(on stretch: Stretch, depth: Double) -> [Mark] {
     let (track, path) = (stretch.track, stretch.path)
-    let ends = track.choices.map(\.end)
     let from = max(-96, (stretch.from / 16).rounded(.up) * 16)
     return stride(from: from, to: stretch.last, by: 16).map { z in
-      // What comes after a choice is not known before it.
-      let end = ends.first { $0 > z } ?? .infinity
-      let known = track.platforms.filter { $0.start < end }
-      let near = known.filter { $0.start < z + 48 && $0.end > z - 32 }
-      let top = near.map(\.top).min() ?? (z < 0 ? known[0].top : known[known.count - 1].top)
-      let place = path.place([0, top - depth, z])
+      let place = path.place([0, track.lowest(near: z) - depth, z])
       return Mark(at: [Double(place.x), Double(place.z)], height: Double(place.y), z: z)
     }
   }

@@ -135,6 +135,10 @@ struct Blocks: Part {
     func beside(_ block: Instance) -> Instance {
       var block = block
       block.look.x *= wet
+      if block.look.y > 0 {
+        block.look.y *= moment.lamps
+        block.colour = SIMD4(block.colour.xyz * (0.2 + 0.8 * moment.lamps), block.colour.w)
+      }
       if moment.dark > 0, block.look.y == 0, block.colour.xyz != road {
         block.colour = SIMD4(Palette.atNight(block.colour.xyz, dark: moment.dark), block.colour.w)
         block.look.y = 0.0001
@@ -200,7 +204,7 @@ struct Blocks: Part {
     guard let splash = moment.splash else { return ([], []) }
     let (at, water, palette) = (
       splash.at, ground.height(at: path.place(splash.at)) - Double(path.height(at: splash.at.z)), Palette(moment.game.track.biome))
-    let fall = 0.7
+    let fall = Splash.fall
     guard splash.since > fall else {
       let share = splash.since / fall
       let place = SIMD3(at.x, at.y + (water - at.y) * share * share, at.z)

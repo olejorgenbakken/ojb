@@ -29,9 +29,10 @@ struct Scene {
 }
 
 /// Drives a whole track and looks at every tenth frame.
-@Test(arguments: [1, 2, 3, 4] as [UInt64])
-func everyFrameCanBeDrawn(seed: UInt64) {
-  let track = Track(seed: seed, biome: Biome.allCases[Int(seed) % Biome.allCases.count])
+@Test(arguments: Biome.allCases)
+func everyFrameCanBeDrawn(biome: Biome) {
+  let seed = UInt64(biome.title.count)
+  let track = Track(seed: seed, biome: biome)
   var game = Game(track: track)
   var pilot = Pilot(takingLeft: seed % 2 == 0)
   var world = World(track: track)
@@ -128,8 +129,8 @@ private func floating(_ solids: [Rock.Solid]) -> [Rock.Solid] {
 }
 
 /// The whole track of a seed and some of the choices, and what is drawn before each of them.
-private func tracks(_ seed: UInt64) -> [Track] {
-  let start = Track(seed: seed, biome: Biome.allCases[Int(seed) % Biome.allCases.count])
+private func tracks(_ seed: UInt64, _ biome: Biome) -> [Track] {
+  let start = Track(seed: seed, biome: biome)
   // The hard way wherever there is one, for half of them.
   let sides: [Side] = seed % 3 == 0 ? [.left, .right, .left] : seed % 3 == 1 ? [.right, .right, .left] : [.left, .left, .right]
   return sides.reduce(into: [start]) { tracks, side in
@@ -138,9 +139,9 @@ private func tracks(_ seed: UInt64) -> [Track] {
   }
 }
 
-@Test(arguments: 0..<4) func nothingFloats(part: UInt64) {
-  for seed in (part * 4 + 1)...(part * 4 + 4) {
-    for track in tracks(seed) {
+@Test(arguments: Biome.allCases) func nothingFloats(biome: Biome) {
+  for seed in UInt64(1)...6 {
+    for track in tracks(seed, biome) {
       let blocks = Blocks(track: track, path: Path(track))
       for rock in blocks.rocks { #expect(floating(rock.solids).isEmpty, "seed \(seed)") }
       // Each platform of the rules has rock or a bridge under all of it.
@@ -181,9 +182,9 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 }
 
 /// Also where the rock of one way stands close to another.
-@Test(arguments: 0..<4) func nothingStandsInTheWay(part: UInt64) {
-  for seed in (part * 3 + 1)...(part * 3 + 3) {
-    for track in tracks(seed) {
+@Test(arguments: Biome.allCases) func nothingStandsInTheWay(biome: Biome) {
+  for seed in UInt64(1)...12 {
+    for track in tracks(seed, biome) {
       let path = Path(track)
       let all = Blocks(track: track, path: path)
       let blocks = all.rocks.flatMap(\.still).map { (mesh: $0.mesh, block: $0.block.transform) }

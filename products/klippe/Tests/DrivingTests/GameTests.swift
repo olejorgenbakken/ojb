@@ -753,6 +753,35 @@ private func skipping(_ seed: UInt64, _ changes: Set<Change>, level: Int, parts:
   #expect(skips > 10)
 }
 
+/// Drives off the first edge without a jump, until the car is on the road again.
+private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) -> (game: Game, isFast: Bool) {
+  let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, 3) })
+  var game = Game(track: Track(seed: seed, weather: .clear, daytime: .midday, biome: biome), changes: changes, levels: levels)
+  while game.isOnPlatform { game.advance(by: tick, input: Input()) }
+  let isFast = game.speed >= Feel.skipSpeed
+  while !game.isOnPlatform, game.status == .driving { game.advance(by: tick, input: Input()) }
+  return (game, isFast)
+}
+
+/// It costs nothing then, and a car that is not fast loses a part as everywhere else.
+@Test func aFastCarBouncesOnceOnTheSea() {
+  let quick: Set<Change> = [.turbo, .highway, .unlimited]
+  var bounces = 0
+  for seed in UInt64(1)...60 {
+    let (slow, _) = drivingOff(seed, .sea, [])
+    #expect(slow.tally.falls == 1 && slow.tally.bounces == 0 && slow.parts == Feel.parts - 1)
+    let (fast, isFast) = drivingOff(seed, .sea, quick)
+    if isFast {
+      // The others got up by the edge, as they do everywhere.
+      bounces += fast.tally.bounces
+      #expect(fast.tally.bounces <= 1 && fast.tally.falls == 0 && fast.parts == Feel.parts && fast.tally.skips == 0, "\(seed)")
+    }
+    let (elsewhere, _) = drivingOff(seed, .canyon, quick)
+    #expect(elsewhere.tally.bounces == 0)
+  }
+  #expect(bounces > 10)
+}
+
 @Test func eachAchievementCanBeReadAgain() {
   for one in Achievement.allCases { #expect(Achievement(name: one.name) == one) }
 }
