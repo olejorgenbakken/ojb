@@ -255,3 +255,77 @@ func windKeepsItsDirectionAndChangesSlowly(seed: UInt64) {
   #expect(zip(winds, winds.dropFirst()).allSatisfy { abs($0 - $1) < 0.3 })
   #expect(winds.allSatisfy { abs($0) < 4 })
 }
+
+/// Drives off the end of a floor at 60 with a touch at a time after the edge.
+private func height(touching delay: Double) -> Double {
+  var game = Game(track: track([(-10, 60), (200, 500)]))
+  while game.isOnFloor { game.advance(by: tick, input: Input()) }
+  if delay > 0 { game.advance(by: delay, input: Input()) }
+  var highest = game.sled.y
+  for _ in 0..<60 {
+    game.advance(by: tick, input: Input(jump: true))
+    highest = max(highest, game.sled.y)
+  }
+  return highest
+}
+
+@Test func aTouchRightAfterTheEdgeIsStillAJump() {
+  #expect(height(touching: 0.05) > 2)
+  #expect(height(touching: 0.1) < 0)
+}
+
+@Test(arguments: [(0.1, true), (0.2, false)])
+func aTouchRightBeforeLandingIsKept(early: Double, isKept: Bool) {
+  var game = Game(track: straight)
+  game.advance(by: 3, input: Input())
+  game.advance(by: tick, input: Input(jump: true))
+  // A jump on level ground takes 0.7 seconds.
+  game.advance(by: 0.7 - early, input: Input())
+  #expect(!game.isOnFloor)
+  game.advance(by: tick, input: Input(jump: true))
+  game.advance(by: 0.3, input: Input())
+  #expect(!game.isOnFloor == isKept)
+}
+
+@Test func aJumpIsAsHighAsItSays() {
+  var game = Game(track: straight)
+  var highest = 0.0
+  for _ in 0..<100 {
+    game.advance(by: tick, input: Input(jump: true))
+    highest = max(highest, game.sled.y)
+  }
+  #expect(abs(highest - game.jumpHeight) < 0.1)
+}
+
+@Test(arguments: [(0.2, true), (0.4, false)])
+func aLandingThatJustMissesIsMovedIn(miss: Double, lands: Bool) {
+  var beside = track([(-10, 60), (68, 500)])
+  beside.floors[1].centre.x = 4 + miss
+  var game = Game(track: beside)
+  while game.sled.z < 59 { game.advance(by: tick, input: Input()) }
+  for _ in 0..<90 where !game.isOnFloor || game.sled.z < 60 {
+    game.advance(by: tick, input: Input(jump: true))
+  }
+  #expect(game.isOnFloor == lands)
+  if lands { #expect(abs(game.sled.x - miss) < 1e-9) }
+}
+
+@Test func theSledSlidesOnAfterTheThumbIsLifted() {
+  var game = Game(track: straight)
+  game.advance(by: tick, input: Input(steer: 1))
+  #expect(game.sled.x < 0.01)
+  game.advance(by: 0.2, input: Input(steer: 1))
+  let lifted = game.sled.x
+  game.advance(by: 0.5, input: Input())
+  #expect(game.sled.x > lifted + 0.5 && game.sled.x < lifted + 0.9)
+}
+
+@Test func everythingStandsStillWhenAPartIsTornOff() {
+  var game = Game(track: tooWide)
+  while game.parts == 4 { game.advance(by: tick, input: Input()) }
+  let torn = game.sled
+  game.advance(by: 0.07, input: Input(steer: 1))
+  #expect(game.sled == torn)
+  game.advance(by: 0.1, input: Input(steer: 1))
+  #expect(game.sled.z > torn.z)
+}
