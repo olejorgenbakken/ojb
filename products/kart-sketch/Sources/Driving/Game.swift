@@ -69,8 +69,13 @@ public struct Game: Equatable, Sendable {
   /// What the ways down have given and taken so far in the run.
   public internal(set) var changes: Set<Change>
 
-  private var climb = 0.0
-  private var isOnFloor = true
+  /// Metres a second upwards.
+  public private(set) var climb = 0.0
+  public private(set) var isOnFloor = true
+  /// How far it leans into a turn: from -1, left, to 1, right.
+  public private(set) var lean = 0.0
+  /// How hard it landed, in metres a second, and falling to 0 in about half a second after.
+  public private(set) var impact = 0.0
   private var secondJumpIsLeft = false
   private var jumpWasHeld = false
   private var lastFloor = 0
@@ -155,6 +160,8 @@ public struct Game: Equatable, Sendable {
     if !isOnFloor { sled.x += wind * time }
     let before = sled.y
     let steer = max(-1, min(1, input.steer))
+    lean += (steer - lean) * min(1, 10 * time)
+    impact = max(0, impact - 30 * time)
     sled.x += steer * Feel.sideSpeed * steering * time
     sled.y += climb * time
     if side != nil {
@@ -221,6 +228,7 @@ public struct Game: Equatable, Sendable {
   }
 
   private mutating func rest(on box: Box) {
+    if !isOnFloor || climb < -1 { impact = max(impact, -climb) }
     sled.y = box.top
     climb = 0
     isOnFloor = true

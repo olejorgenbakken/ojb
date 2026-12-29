@@ -157,40 +157,14 @@ private let tooWide = track([(-10, 100), (160, 500)])
   #expect(lengths.count == 100)
 }
 
-/// Drives like a careful player: moves over before a jump, and jumps early enough to land on the next
-/// floor.
 private func isFinishedWithoutAFall(
   _ track: Track, takingLeft: Bool, changes: Set<Change> = []
 ) -> Bool {
   var game = Game(track: track, changes: changes)
-  var floors = track.floors
-  if let fork = track.fork { floors.remove(at: takingLeft ? fork.rightFloor : fork.leftFloor) }
-  var index = 0
+  var pilot = Pilot(track, takingLeft: takingLeft)
   while game.status == .driving {
-    let sled = game.sled
-    // The floor it is on, or that it jumped from.
-    if index + 1 < floors.count, floors[index + 1].start <= sled.z, sled.y == floors[index + 1].top {
-      index += 1
-    }
-    let here = floors[index]
-    let next = floors[min(index + 1, floors.count - 1)]
-    let isUp = sled.y != here.top
-
-    let climb = (2 * 40 * game.jumpHeight).squareRoot()
-    let time = (climb + max(0, climb * climb - 80 * (next.top - here.top)).squareRoot()) / 40
-    let tooFar = 24 * time - (next.start - here.end) - (next.end - next.start)
-    let jump = !isUp && here.end - sled.z < max(1.5, tooFar + 3)
-
-    var lane = here.centre.x
-    if isUp {
-      lane = next.centre.x
-    } else if here.end - sled.z < 14 {
-      let edge = here.size.x / 2 - 0.5
-      lane += max(-edge, min(edge, next.centre.x - game.wind * time - here.centre.x))
-    }
-    let steer = ((lane - sled.x) * 5 - (isUp ? game.wind : 0) / 10) / game.steering
-    game.advance(by: tick, input: Input(steer: steer, jump: jump))
-    if game.parts < 4 || (sled.z > 40 && game.speed < 24) { return false }
+    game.advance(by: tick, input: pilot.input(for: game))
+    if game.parts < 4 || (game.sled.z > 40 && game.speed < 24) { return false }
   }
   return game.status == .finished
 }
