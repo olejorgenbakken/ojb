@@ -69,5 +69,5 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   Decided on 2026-12-29.
 - **A set on one side at a time says "each arm", "each leg" or "each side"**, and is timed as both. Provisional:
   the words, and that history does not have them.
-- **The length of a session holds when the weights have grown.** Provisional: "40 min at first, and up to 58 min as
-  the weights grow." where the length is chosen.
+- **The length of a session holds when the weights have grown.** Provisional: "40 min now, and up to 58 min as the
+  weights grow." where the length is chosen.

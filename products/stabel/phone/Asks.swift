@@ -98,7 +98,7 @@ struct AskSection: View {
         HStack(spacing: 12) {
           ExercisePicture(Lift(swap.to), 44)
           VStack(alignment: .leading, spacing: 1) {
-            Text(store.name(of: swap, among: missing)).fontWeight(.medium).lineLimit(1)
+            Text(store.name(of: swap, among: missing)).fontWeight(.medium).lineLimit(2)
             Text(swap.from.name).font(.sans(13, .caption)).foregroundStyle(.secondary)
               .strikethrough().lineLimit(1)
           }

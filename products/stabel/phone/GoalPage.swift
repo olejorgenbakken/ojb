@@ -39,7 +39,7 @@ struct GoalPage: View {
         } footer: {
           if !plan.unmoved.isEmpty {
             Text(
-              "No more sets for \(plan.unmoved.map(\.name.localizedLowercase), format: .list(type: .or)). There is nothing left to take them from."
+              "No more sets for \(plan.unmoved.map(\.name.localizedLowercase), format: .list(type: .or)) in this plan."
             ).foregroundStyle(.secondary)
           }
         }
@@ -88,13 +88,14 @@ struct GoalPage: View {
           }
         } footer: {
           if plan.new.minutes > minutes {
-            Text("\(plan.new.minutes) min is as short as it gets. Less would be too little.")
-              .foregroundStyle(.secondary)
+            Text(
+              "\(plan.isGrowing ? "With heavier weights, " : "")\(plan.new.minutes) min is as short as it gets. Less would be too little."
+            ).foregroundStyle(.secondary)
           } else if plan.new.minutes <= minutes - 10 {
             Text("More sets than this give little.").foregroundStyle(.secondary)
           }
-          if let first = plan.new.sessions.map(\.minutes).max(), first <= plan.new.minutes - 5 {
-            Text("\(first) min at first, and up to \(plan.new.minutes) min as the weights grow.")
+          if plan.isGrowing {
+            Text("\(plan.first) min now, and up to \(plan.new.minutes) min as the weights grow.")
               .foregroundStyle(.secondary)
           }
           if choice.balance == true, days.wrappedValue < 3 {
@@ -217,6 +218,10 @@ struct GoalPage: View {
 private struct GoalPlan: View {
   var aim: Aim, isDone: Bool
   let new: Outlook, now: Outlook, changes: [Fitting]
+  /// The longest session with the weights there are today.
+  var first: Int { new.sessions.map(\.minutes).max() ?? 0 }
+  /// Heavier weights need more warming up, by so much that it is worth saying.
+  var isGrowing: Bool { first <= new.minutes - 5 }
   /// What was chosen and gets no more for it.
   let unmoved: [Area]
   init(aim: Aim, isDone: Bool) {

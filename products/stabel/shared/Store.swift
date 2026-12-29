@@ -1308,6 +1308,10 @@ extension Lift {
   /// Not "each side" for an arm or a leg, since that is what the plates on a bar are called.
   var each: String? {
     guard isOneSided == true, way != .stretch, let main = main.first else { return nil }
+    let name = name.lowercased()
+    if name.contains("arm and leg") { return "each side" }
+    // The legs do most of the work, and one arm holds the weight.
+    if ["single-arm", "snatch", "clean"].contains(where: { name.contains($0) }) { return "each arm" }
     return switch main {
     case "quadriceps", "hamstring", "gluteal", "adductors", "calves", "tibialis": "each leg"
     case "abs", "obliques", "lower-back", "neck": "each side"
