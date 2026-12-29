@@ -50,6 +50,11 @@ for (const name of HALVES) {
   const [, up, source] = S.find((b) => b[0] === name);
   S.push([name.slice(0, -1) + "Half" + name.at(-1), up, source]);
 }
+// Turns a third as much about its own length as the upper arm does. The skin near the shoulder
+// follows it, so an arm that turns out is not wrung in one place.
+for (const s of ["L", "R"]) {
+  S.push(["armRoll" + s, "clav" + s, "upperarm01." + s]);
+}
 const id = Object.fromEntries(S.map((b, i) => [b[0], i]));
 const map = (b) => {
   const s = b.endsWith(".L") ? "L" : "R",
@@ -130,7 +135,7 @@ const share = (p, a, b) => {
 const old = structuredClone(heads);
 const moved = (bone, p) => {
   const s = bone.at(-1),
-    limb = bone.replace(/(\d*|Half)[LR]$/, "");
+    limb = bone.replace(/(\d*|Half|Roll)[LR]$/, "");
   const at = (n) => old[n + s];
   if (/^(arm|fore|twist|hand|finger)$/.test(limb)) {
     const way = mul(norm(sub(at("fore"), at("arm"))), LONGER.arm);
@@ -246,7 +251,7 @@ for (const f of F) {
     tri.push(a[0], a[2], a[3]);
   }
 }
-const parts = w.map((own) => {
+const parts = w.map((own, i) => {
   const all = { ...own };
   for (const name of HALVES) {
     const me = id[name],
@@ -258,6 +263,18 @@ const parts = w.map((own) => {
       all[me] -= both / 2;
       all[up] -= both / 2;
       all[half] = both;
+    }
+  }
+  for (const s of ["L", "R"]) {
+    const mine = all[id["arm" + s]] ?? 0;
+    const down = ramp(
+      share(V[i], heads["arm" + s], heads["fore" + s]),
+      0.1,
+      0.9,
+    );
+    if (mine > 0) {
+      all[id["armRoll" + s]] = mine * (1 - down);
+      all[id["arm" + s]] = mine * down;
     }
   }
   return all;

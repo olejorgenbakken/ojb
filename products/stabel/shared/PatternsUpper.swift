@@ -444,7 +444,7 @@ extension Patterns {
           form: .stick(0.05, to: .room, V3(7.4, -7, -6)), on: .hand, at: .zero, look: .steel,
           pair: true),
       ]
-    case "band": m.parts += underfoot(0.3, 2.1)
+    case "band": m.parts += underfoot(0.5, 2.4)
     default: break
     }
     var aside = Arm.loose
