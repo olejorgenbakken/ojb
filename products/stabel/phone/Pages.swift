@@ -917,10 +917,9 @@ struct PainSheet: View {
     @ViewBuilder private func questions(_ pain: Pain) -> some View {
       if pain.answers?.isWarned == true {
         Text("Stop training. \(PainWords.stop)")
-        Button("Is any of this true?") { warning = pain }
-      } else if pain.answers?.warning?.isTrue == nil {
-        Button("Is any of this true?") { warning = pain }
-      } else if pain.level != .strong, !store.lifts(using: pain).isEmpty {
+      }
+      Button("Is any of this true?") { warning = pain }
+      if pain.answers?.warning?.isTrue == false, pain.level != .strong, !store.lifts(using: pain).isEmpty {
         Button("Which of these hurt?") { which = pain }
       }
       if let advice = pain.advice(at: .now) { Text(PainWords.text(advice)) }

@@ -575,6 +575,9 @@ struct PainUndo: View {
         }.fixedSize(horizontal: false, vertical: true)
       }
       ForEach(store.log.hurting, id: \.key) { pain in
+        if pain.answers?.isWorse == true, pain.answers?.warning?.isTrue == nil {
+          PainWarning(part: pain.part, isLeft: pain.isLeft)
+        }
         if let advice = pain.advice(at: .now) {
           Text("\(pain.name): \(PainWords.text(advice))")
             .fixedSize(horizontal: false, vertical: true)
@@ -583,16 +586,15 @@ struct PainUndo: View {
     }
   }
   struct PainWarning: View {
-    var part: String
+    var part: String, isLeft: Bool?
     private let store = Store.shared
     var body: some View {
-      if let pain = store.log.hurting.first(where: { $0.part == part && $0.isLeft == nil }) {
+      if let pain = store.log.hurting.first(where: { $0.part == part && $0.isLeft == isLeft }) {
         VStack(alignment: .leading, spacing: 8) {
           if pain.answers?.isWarned == true {
             Text("Stop training.").font(.headline)
             Text(PainWords.stop)
           } else if pain.answers?.warning?.isTrue == nil {
-            if part == "chest" { Text(PainWords.chest) }
             Text("Is any of this true?").font(.headline)
             PainSigns(part: part)
             Button("Yes") { withAnimation { store.answer(pain, isWarned: true) } }
@@ -631,6 +633,10 @@ struct PainList: View {
   var body: some View {
     NavigationStack {
       List {
+        #if OWN
+          // Pain there is no question, so what to do comes before how strong it is.
+          Text(PainWords.chest).font(.footnote)
+        #endif
         // Told, and still in the session: the way back is the first thing here.
         PainUndo {
           dismiss()

@@ -16,6 +16,9 @@
         case fine
       }
       var how: How, at: Date
+      /// When it was first said, when Undo has said it again.
+      var from: Date?
+      var first: Date { from ?? at }
     }
     /// How it is since last time.
     struct Since: Codable, Hashable, Sendable {
@@ -26,6 +29,8 @@
     /// If one of the warning signs is true, never which.
     struct Warning: Codable, Hashable, Sendable {
       var isTrue: Bool?
+      /// It is to be asked once more, since the pain got worse.
+      var isAgain: Bool?
       var at: Date
     }
 
@@ -37,8 +42,8 @@
     var isWarned: Bool { warning?.isTrue == true }
     /// After Worse everything is out, until it is said again what hurts.
     var isWorse: Bool {
-      guard let last = since.last, last.how == .worse else { return false }
-      return !lifts.values.contains { [.hurts, .kept].contains($0.how) && $0.at > last.at }
+      guard let last = since.last(where: { $0.how == .worse }) else { return false }
+      return !lifts.values.contains { [.hurts, .kept].contains($0.how) && $0.first > last.at }
     }
 
     func merged(with other: Self) -> Self {
@@ -52,22 +57,38 @@
         }
       }
       new.all.sort { $0.at < $1.at }
-      if let theirs = other.warning, theirs.at > warning?.at ?? .distantPast {
-        new.warning = theirs
+      if let theirs = other.warning {
+        if let mine = warning {
+          let (old, late) = theirs.at > mine.at ? (mine, theirs) : (theirs, mine)
+          // That it is to be asked again takes back no yes.
+          new.warning = late.isAgain == true && old.isTrue == true ? old : late
+        } else {
+          new.warning = theirs
+        }
       }
       return new
     }
-    /// As it was in `old`, said now, so that the other device takes it over too.
-    func undone(to old: Self, at now: Date) -> Self {
+    /// The signs are asked again, unless one is true.
+    mutating func warnAgain(at now: Date) {
+      if !isWarned { warning = Warning(isAgain: true, at: now) }
+    }
+    /// As it was in `old`, said now, so that the other device takes it over too. Only what was changed
+    /// from there to `after` goes back, and not what came from the other device since.
+    func undone(to old: Self, after: Self, at now: Date) -> Self {
       var new = self
-      for (id, said) in lifts where old.lifts[id] != said {
-        new.lifts[id] = Said(how: old.lifts[id]?.how ?? .nothing, at: now)
+      for (id, said) in after.lifts where old.lifts[id] != said && lifts[id] == said {
+        let before = old.lifts[id]
+        new.lifts[id] = Said(how: before?.how ?? .nothing, at: now, from: before?.first)
       }
       for index in new.all.indices
-      where !old.all.contains(where: { $0.at == new.all[index].at }) {
+      where !old.all.contains(where: { $0.at == new.all[index].at })
+        && after.all.contains(where: { $0.at == new.all[index].at })
+      {
         new.all[index].isUndone = true
       }
-      if warning != old.warning { new.warning = Warning(isTrue: old.warning?.isTrue, at: now) }
+      if after.warning != old.warning, warning == after.warning {
+        new.warning = Warning(isTrue: old.warning?.isTrue, at: now)
+      }
       return new
     }
   }
@@ -81,32 +102,38 @@
       case .hurts: .out
       case .kept, .once: .lighter
       // It is told anew after that.
-      case .fine where answers.lifts[lift.id]!.at < lastTold: effect
+      case .fine where answers.lifts[lift.id]!.first < lastTold: effect
       case .fine: .none
       case .nothing, nil: effect
       }
+    }
+    /// A session of it did not hurt, and nothing worse was told since.
+    func isFine(_ lift: Lift) -> Bool {
+      guard let answers, let said = answers.lifts[lift.id], uses(lift) else { return false }
+      return said.how == .fine && said.first > lastTold && !answers.isWarned && !answers.isWorse
     }
     /// It was left out at the end, and not done after that was decided.
     func wasLeftOut(_ lift: Lift, after last: Date?) -> Bool {
       guard let answers, effect(on: lift) == .out else { return false }
       let decided = [
-        lastTold, answers.lifts[lift.id]?.at, answers.since.last?.at, answers.warning?.at,
+        lastTold, answers.lifts[lift.id]?.first, answers.since.last?.at, answers.warning?.at,
       ].compactMap(\.self).max()!
       return last.map { $0 < decided } ?? true
     }
-    /// Two weeks without Better, or Worse two times since then.
+    /// Same or Worse two weeks after it began or was better, or Worse two times since then.
     func advice(at now: Date) -> Advice? {
       guard counts(at: now), let answers else { return nil }
       let better = answers.since.last { $0.how == .better }?.at ?? began
       if answers.since.count(where: { $0.how == .worse && $0.at > better }) > 1 { return .worse }
-      return now.timeIntervalSince(better) >= 14 * 86_400 ? .long : nil
+      let isNoBetter = answers.since.last.map { $0.how != .better } ?? false
+      return isNoBetter && now.timeIntervalSince(better) >= 14 * 86_400 ? .long : nil
     }
     enum Advice { case long, worse }
   }
 
   nonisolated extension Log {
     /// The share of the weight from before the pain, for each time an exercise that was left out is
-    /// back. The numbers are a judgement, and no study was found behind them.
+    /// back. One that was only lighter begins at the second. The numbers are a judgement, and no study was found behind them.
     static let steps = [0.8, 0.9, 1]
 
     /// The pain to ask about: the day after a session that used the place, and after a week.
@@ -149,7 +176,9 @@
         entry.lift.way != .stretch,
         let pain = pains(lightening: entry.lift, at: last.at).first
       else { return nil }
-      guard let said = pain.answers?.lifts[entry.lift.id], said.at >= first.at else {
+      guard let said = pain.answers?.lifts[entry.lift.id], said.how != .nothing,
+        said.first >= first.at
+      else {
         return entry.working.count == 1 ? entry.lift : nil
       }
       return said.how == .once && entry.working.count(where: { $0.at > said.at }) == 1
@@ -165,7 +194,7 @@
         .at
       let isAgain = asked.contains {
         guard let said = $0.answers?.lifts[lift.id], let start else { return false }
-        return said.how == .once && said.at >= start
+        return said.how == .once && said.first >= start
       }
       for pain in asked {
         guard let at = pains.firstIndex(of: pain) else { continue }
@@ -191,7 +220,10 @@
       change(pain, at: now) { $0.warning = .init(isTrue: isWarned, at: now) }
     }
     mutating func answer(_ pain: Pain, _ since: PainAnswers.Since.How, at now: Date) {
-      change(pain, at: now) { $0.all.append(.init(how: since, at: now)) }
+      change(pain, at: now) {
+        $0.all.append(.init(how: since, at: now))
+        if since == .worse { $0.warnAgain(at: now) }
+      }
     }
     private mutating func change(
       _ pain: Pain, at now: Date, _ change: (inout PainAnswers) -> Void

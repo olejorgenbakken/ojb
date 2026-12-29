@@ -121,17 +121,27 @@
     func gone(_ pain: Pain) {
       var over = pain
       (over.isGone, over.at) = (true, .now)
+      let effects = lifts(using: pain).map { log.effect(on: $0, at: .now) }
       tell(pain) { $0.hurts(over) }
+      let all = [
+        effects.contains(.out)
+          ? "Exercises that were left out start at 80% of the weight from before." : nil,
+        effects.contains(.lighter) ? "Exercises that were lighter stay at 90% next time." : nil,
+      ].compactMap(\.self)
       pained?.note = (
-        "Gone", "Exercises that were left out start at 80% of the weight from before."
+        "Gone", all.isEmpty ? "The sessions go on as usual." : all.joined(separator: " ")
       )
     }
     func answer(_ lift: Lift, didHurt: Bool) {
       guard let pain = log.hurting.first(where: { $0.effect(on: lift) == .lighter }) else { return }
       tell(pain) { $0.answer(lift, didHurt: didHurt, at: .now) }
-      let isOut = log.active?.entries.contains { $0.lift == lift && !$0.isDone } != true
-      pained?.note =
-        didHurt ? (nil, isOut ? "\(lift.name) is left out" : "The next set is lighter") : nil
+      let isDone = log.active?.entries.contains { $0.lift == lift && !$0.isDone } != true
+      let isOut = log.effect(on: lift, at: .now) == .out
+      pained?.note = (
+        nil,
+        isOut
+          ? "\(lift.name) is left out" : isDone ? "Lighter next time" : "The next set is lighter"
+      )
       pained?.isFromSet = true
       if !didHurt { pained = nil }
     }

@@ -481,7 +481,7 @@ are chosen by us from common practice, not measured on anyone:
   Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
 - A week is made easier when most exercises get weaker
 - Pain lowers the weight to 90% of what was lifted before it, or leaves the exercise out, for up to seven days. For
-  a knee or a shoulder, what moves the joint counts too, such as a pull-up, and for a shoulder
+  a knee, a shoulder or the lower back, what moves the joint counts too, such as a pull-up, and for a shoulder
   what is done with the arms overhead or hanging.
   It is 90% of the same weight each time, and never more than the last time it hurt. In the middle of an
   exercise, the sets that are left go to 90% of the last one, once in a session. What has nothing lighter has
@@ -495,20 +495,23 @@ are chosen by us from common practice, not measured on anyone:
   recognised when the file is read, and the first of them is when that pain began. So the weights from before
   it are found, unless it hurt for more than three weeks or has been over for nine.
 - **Only in the build the repo owner gets,** pain is followed up. The code is inside `#if OWN`, which only
-  `release.sh testflight` and Debug set, and `release.sh` stops when it is in another build. What is left
+  `release.sh testflight` and Debug set, and the tests of the core, and `release.sh` stops when it is in another build. What is left
   before others get it is in <https://github.com/olejorgenbakken/ojb/issues/395>. There:
   - Each new pain asks for warning signs. With a yes, all that uses the place is left out until it is said to be
-    gone or the question is answered again. Which sign it was is not saved
+    gone or the question is answered again. Which sign it was is not saved. It is asked again after Worse, and when
+    the pain is told to be stronger
   - "Which of these hurt?" has the exercises that use the place, on the phone. What hurts is left out, and what
     does not stays at 90%. What is not answered is as above
   - "Did it hurt?" comes in the rest after the first set of one that is lighter. After a no, the next session
     has the usual weight. After a yes, the next set is lighter and it is asked once more, and a second yes
-    leaves the exercise out
+    leaves the exercise out until it is said which exercises hurt. After a yes and then a no, it is at 90% the next
+    time too
   - "Since last time?" comes the day after a session that used the place, or after a week. After Worse, all that
     uses it is left out until it is said which exercises hurt. Pain does not end by itself
-  - What was left out comes back at 80, 90 and 100% of the weight from before, each again until every set had
-    enough repetitions with 2 or more left. The steps are our own judgement
-  - Without Better for two weeks, or with Worse twice, it says to see a doctor
+  - What was left out comes back at 80, 90 and 100% of the weight from before, and what was lighter at 90 and
+    100%. Each is done again until every set had enough repetitions, with 2 or more left when that is known.
+    After more than three weeks it goes on from the first of them. The steps are our own judgement
+  - With Same or Worse two weeks after it began or was better, or with Worse twice, it says to see a doctor
 - What was told about pain can be undone, on both devices, until another session starts or something else is
   told. Exercises, sets and weights are as before, and the sets done since are kept
 

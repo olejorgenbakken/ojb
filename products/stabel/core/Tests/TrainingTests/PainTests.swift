@@ -135,19 +135,21 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     log.hurts(pain(.mild, now + day + 1))
     #expect(try #require(log.active).entries[0].start.kg < before)
   }
-  @Test func itIsAsBeforeOnlyWhenItIsGoneAndWasDoneMeanwhile() {
-    var log = log(80, 12)
-    log.hurts(pain(.mild, now + day))
-    var gone = log
-    gone.hurts(pain(.mild, now + 3 * day, isGone: true))
-    #expect(kg(gone, 4) == 70)
-    log.workouts.append(session(70, 8, at: now + 2 * day))
-    #expect(kg(log, 9) == 70)
-    gone = log
-    gone.hurts(pain(.mild, now + 3 * day, isGone: true))
-    let back = gone.start(bench, now: now + 4 * day)
-    #expect(back.kg == 80 && back.most == 80 && back.gain == 0)
-  }
+  #if !OWN
+    @Test func itIsAsBeforeOnlyWhenItIsGoneAndWasDoneMeanwhile() {
+      var log = log(80, 12)
+      log.hurts(pain(.mild, now + day))
+      var gone = log
+      gone.hurts(pain(.mild, now + 3 * day, isGone: true))
+      #expect(kg(gone, 4) == 70)
+      log.workouts.append(session(70, 8, at: now + 2 * day))
+      #expect(kg(log, 9) == 70)
+      gone = log
+      gone.hurts(pain(.mild, now + 3 * day, isGone: true))
+      let back = gone.start(bench, now: now + 4 * day)
+      #expect(back.kg == 80 && back.most == 80 && back.gain == 0)
+    }
+  #endif
   @Test func afterALongPainItGoesOnFromWhereItIs() {
     var log = log()
     for days in stride(from: 4.0, to: 40, by: 4) {

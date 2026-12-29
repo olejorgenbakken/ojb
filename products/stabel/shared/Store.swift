@@ -785,7 +785,8 @@ import UserNotifications
     let (was, now) = (before?.entries ?? [], log.active?.entries ?? [])
     let left = Set(now.filter { !$0.isDone }.map(\.lift))
     pained = Pained(
-      pain: pain, old: old, before: before,
+      pain: log.pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft } ?? pain,
+      old: old, before: before,
       out: was.count { !$0.isDone && !left.contains($0.lift) },
       isLighter: now.contains { entry in
         entry.start.most != nil

@@ -51,6 +51,8 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
     /// When how much it hurts was told last, and what was answered since. One with answers lasts until
     /// it is said to be gone.
     var toldAt: Date?, answers: PainAnswers?
+    /// When the level was told or undone, so that an answer given elsewhere does not change it.
+    var levelAt: Date?
     var lastTold: Date { toldAt ?? at }
   #endif
 
@@ -60,7 +62,7 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
   var began: Date { since ?? at }
   var ended: Date {
     #if OWN
-      if !isGone, answers != nil { return .distantFuture }
+      if !isGone, until == nil, answers != nil { return .distantFuture }
     #endif
     return isGone ? at : until ?? at + Self.lasts
   }
@@ -81,6 +83,7 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
       new.worst = max(worst ?? level, new.level)
       #if OWN
         new.answers = answers
+        if new.level > level { new.answers?.warnAgain(at: new.at) }
       #endif
     } else {
       let known = times.filter { new.at < $0.ended + Self.kept }
@@ -96,8 +99,17 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
     let known = Dictionary(all.map { ($0.began, $0) }) { $0.ended > $1.ended ? $0 : $1 }.values
     new.earlier = known.isEmpty ? nil : known.sorted { $0.began < $1.began }
     #if OWN
-      if let mine = new.answers, let theirs = old.answers, new.began == old.began {
-        new.answers = mine.merged(with: theirs)
+      // The same time with the pain, though it can have been told on each device before they met.
+      if old.ended > new.began, !(new.earlier ?? []).contains(where: { $0.began == old.began }) {
+        new.answers =
+          new.answers.map { mine in old.answers.map(mine.merged) ?? mine } ?? old.answers
+        if !new.isGone, !old.isGone {
+          let levels = new.level == old.level ? [] : [new.level, old.level]
+          new.worst = ([new.worst, old.worst].compactMap(\.self) + levels).max()
+          if old.levelAt ?? .distantPast > new.levelAt ?? .distantPast {
+            (new.level, new.toldAt, new.levelAt) = (old.level, old.toldAt, old.levelAt)
+          }
+        }
       }
     #endif
     return new
@@ -113,14 +125,16 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
   /// So long that the weights from before it are no longer what to go back to.
   var isLong: Bool { ended.timeIntervalSince(began) > 21 * 86_400 }
   /// As it was before it was told, for Undo. `old` is nothing when it was not known.
-  func undone(to old: Pain?, at now: Date) -> Pain {
+  func undone(to old: Pain?, after: Pain, at now: Date) -> Pain {
     var back = old ?? self
     if let old, old.counts(at: now) {
       (back.since, back.until, back.at) = (old.began, old.ended, now)
       #if OWN
-        if let answers, let before = old.answers {
-          (back.until, back.toldAt) = (nil, old.lastTold)
-          back.answers = answers.undone(to: before, at: now)
+        back.levelAt = level == old.level ? old.levelAt : now
+        if let before = old.answers {
+          (back.until, back.toldAt) = (old.until, old.lastTold)
+          let answers = answers ?? before
+          back.answers = answers.undone(to: before, after: after.answers ?? answers, at: now)
         }
       #endif
     } else {
@@ -136,7 +150,9 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
 
   /// What moves a joint is not always what trains the muscle over it: a pull-up says nothing about the
   /// shoulder, but moves it a long way.
-  private var joint: String? { ["knees": "knee", "deltoids": "shoulder"][part] }
+  private var joint: String? {
+    ["knees": "knee", "deltoids": "shoulder", "lower-back": "back"][part]
+  }
 
   /// Mild pain takes weight off. Moderate pain leaves out what trains it, and strong pain leaves
   /// out everything that uses it.
@@ -341,16 +357,16 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     #if OWN
       return pains.flatMap(\.times).compactMap { time in
         // It hurt no more after the session where it was fine.
-        guard let said = time.answers?.lifts[lift.id], said.how == .fine, time.uses(lift),
-          said.at > time.lastTold, !time.answers!.isWarned, !time.answers!.isWorse
-        else { return time.effect(on: lift) == .none ? nil : time }
+        guard time.isFine(lift), let said = time.answers?.lifts[lift.id] else {
+          return time.effect(on: lift) == .none ? nil : time
+        }
         let done = (workouts + [active].compactMap(\.self)).first {
-          $0.began <= said.at && said.at < $0.began + 12 * 3600
+          $0.began <= said.first && said.first < $0.began + 12 * 3600
             && $0.entries.contains { $0.lift.id == lift.id }
         }
-        let last = done?.entries.flatMap(\.done).map(\.at).max() ?? said.at
+        let last = done?.entries.flatMap(\.done).map(\.at).max() ?? said.first
         var time = time
-        (time.isGone, time.at) = (true, min(time.ended, max(said.at, last) + 1))
+        (time.isGone, time.at) = (true, min(time.ended, max(said.first, last) + 1))
         return time
       }
     #else
@@ -423,15 +439,18 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     guard let before else { return Care(history: known.map(plain)) }
     let after = known.filter { $0.sets.last!.at >= time.ended }
     #if OWN
-      // One that was left out when it ended comes back in steps, and each again until it is enough.
-      if time.wasLeftOut(lift, after: last?.date) {
+      // It comes back in steps, and each again until it is enough. One that a whole session did not
+      // hurt is as usual at once.
+      let isOut = time.wasLeftOut(lift, after: last?.date)
+      if time.answers != nil, isOut || !time.isFine(lift) && !(time.isLong && last != nil) {
+        let steps = isOut ? Self.steps : Array(Self.steps.dropFirst())
         let enough = after.count { exposure in
           exposure.sets.allSatisfy {
-            $0.reps >= lift.reps.lowerBound && ($0.left ?? 0) >= Coach.aim
+            $0.reps >= lift.reps.lowerBound && $0.left ?? Coach.aim >= Coach.aim
           }
         }
-        guard after.allSatisfy(\.isHurt), enough < Self.steps.count else { return usual }
-        let share = Self.steps[enough]
+        guard after.allSatisfy(\.isHurt), enough < steps.count else { return usual }
+        let share = steps[enough]
         return Care(
           history: usual.history, isLight: share < 1, most: before.kg * share, holds: share < 1)
       }
@@ -505,7 +524,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     pain.since = pain.since ?? pain.at
     #if OWN
       // One from before there were answers ends as it was told to.
-      if !pain.isGone { (pain.toldAt, pain.answers) = (pain.at, pain.answers ?? .init()) }
+      if !pain.isGone {
+        (pain.toldAt, pain.levelAt) = (pain.at, pain.at)
+        pain.answers = pain.answers ?? .init()
+      }
     #endif
     pains.removeAll { $0.part == pain.part && $0.isLeft == pain.isLeft }
     pains.append(pain)
@@ -775,7 +797,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// before, and `before` the session. Sets that were done since stay.
   mutating func undo(_ pain: Pain, to old: Pain?, _ before: Workout?, at now: Date) {
     if let index = pains.firstIndex(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }) {
-      pains[index] = pains[index].undone(to: old, at: now)
+      pains[index] = pains[index].undone(to: old, after: pain, at: now)
     }
     if let before { putBack(before, at: now) }
     #if OWN

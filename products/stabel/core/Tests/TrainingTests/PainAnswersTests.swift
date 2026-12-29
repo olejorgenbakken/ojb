@@ -96,13 +96,41 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       log.answer(log.pains[0], [bench.id: .kept], at: now + day + 60)
       log.answer(log.pains[0], .worse, at: now + 3 * day)
       #expect(effect(log, 4) == .out && log.pains[0].advice(at: now + 4 * day) == nil)
+      // Better a week later brings nothing back that nobody was asked about.
+      var later = log
+      later.answer(later.pains[0], .better, at: now + 10 * day)
+      #expect(effect(later, 11) == .out)
       log.answer(log.pains[0], [bench.id: .kept], at: now + 3 * day + 60)
       #expect(effect(log, 4) == .lighter)
       log.answer(log.pains[0], .worse, at: now + 5 * day)
       #expect(log.pains[0].advice(at: now + 5 * day) == .worse)
       log.answer(log.pains[0], .better, at: now + 6 * day)
       #expect(log.pains[0].advice(at: now + 7 * day) == nil)
+      // It is not said without an answer.
+      #expect(log.pains[0].advice(at: now + 20 * day) == nil)
+      log.answer(log.pains[0], .same, at: now + 20 * day)
       #expect(log.pains[0].advice(at: now + 20 * day) == .long)
+    }
+    @Test func theSignsAreAskedAgainWhenItIsWorse() {
+      var log = log()
+      log.hurts(pain(.mild, 1))
+      log.answer(log.pains[0], isWarned: false, at: now + day + 60)
+      log.hurts(pain(.mild, 1.1))
+      #expect(log.pains[0].answers?.warning?.isTrue == false)
+      log.hurts(pain(.strong, 1.2))
+      #expect(log.pains[0].answers?.warning?.isTrue == nil)
+      log.answer(log.pains[0], isWarned: false, at: now + 1.3 * day)
+      log.answer(log.pains[0], .worse, at: now + 3 * day)
+      #expect(log.pains[0].answers?.warning?.isTrue == nil)
+      // A yes on the other device stands.
+      var other = log
+      other.pains[0].answers?.warning = .init(isTrue: true, at: now + 2 * day)
+      other.merge(log)
+      #expect(other.pains[0].answers?.isWarned == true)
+    }
+    @Test func allThatBendsTheBackIsPartOfPainThere() {
+      let deadlift = Lift(byID["band-romanian-deadlift"]!)
+      #expect(Pain(part: "lower-back", level: .strong, at: now).effect(on: deadlift) == .out)
     }
 
     @Test func aFirstSetThatDoesNotHurtGivesTheUsualWeightNextTime() {
@@ -157,7 +185,8 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       #expect(start(short, 16) == 70)
       log.workouts.append(session(70, at: now + 13 * day))
       #expect(start(log, 16) == 80)
-      log.workouts.append(session(80, at: now + 16 * day))
+      // Without an answer to how many were left, the repetitions are enough.
+      log.workouts.append(session(80, nil, at: now + 16 * day))
       #expect(start(log, 19) >= 80)
     }
     @Test func oneThatWasLighterAndThenLeftOutHasTheStepsToo() {
@@ -166,7 +195,10 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       log.workouts.append(session(70, at: now + 2 * day))
       var gone = log
       gone.hurts(pain(.mild, 5, isGone: true))
-      #expect(start(gone, 6) == 80)
+      // One that was only lighter has 90% once more.
+      #expect(start(gone, 6) == 70)
+      gone.workouts.append(session(70, nil, at: now + 6 * day))
+      #expect(start(gone, 9) == 80)
       log.answer(log.pains[0], [bench.id: .hurts], at: now + 3 * day)
       log.hurts(pain(.mild, 9, isGone: true))
       #expect(start(log, 10) == 62.5)
@@ -202,6 +234,86 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       phone.hurts(pain(.mild, 4, isGone: true))
       phone.undo(phone.pains[0], to: old, nil, at: now + 4 * day + 60)
       #expect(effect(phone, 30) == .lighter)
+    }
+    /// Merged both ways, and the same on both.
+    private func meet(_ a: Log, _ b: Log) -> Log {
+      var (one, two) = (a, b)
+      one.merge(b)
+      two.merge(a)
+      #expect(one.pains == two.pains)
+      return one
+    }
+    @Test func aYesIsKeptWhenEachDeviceWasToldBeforeTheyMet() {
+      var (phone, watch) = (log(), log())
+      phone.hurts(pain(.mild, 1))
+      phone.answer(phone.pains[0], isWarned: true, at: now + 1.01 * day)
+      watch.hurts(pain(.mild, 1.1))
+      #expect(effect(meet(phone, watch), 3) == .out)
+      // The other has a build without the answers.
+      for index in watch.pains.indices {
+        (watch.pains[index].answers, watch.pains[index].toldAt) = (nil, nil)
+        watch.pains[index].levelAt = nil
+      }
+      #expect(effect(meet(phone, watch), 30) == .out)
+      var older = phone
+      (older.pains[0].answers, older.pains[0].toldAt, older.pains[0].levelAt) = (nil, nil, nil)
+      #expect(effect(meet(phone, older), 30) == .out)
+    }
+    @Test func aStrongerLevelIsNotLostToALaterAnswer() {
+      var phone = log()
+      phone.hurts(pain(.mild, 1))
+      var watch = phone
+      let before = watch.pains[0]
+      watch.hurts(pain(.strong, 2))
+      let told = watch.pains[0]
+      phone.answer(phone.pains[0], .same, at: now + 2.1 * day)
+      let both = meet(phone, watch)
+      #expect(both.pains[0].level == .strong && effect(both, 3) == .out)
+      watch = both
+      watch.undo(told, to: before, nil, at: now + 2.2 * day)
+      #expect(meet(both, watch).pains[0].level == .mild)
+    }
+    @Test func undoLeavesWhatCameFromTheOtherDevice() {
+      var phone = log()
+      phone.hurts(pain(.mild, 1))
+      let before = phone.pains[0]
+      var watch = phone
+      phone.answer(phone.pains[0], .better, at: now + 2 * day)
+      let after = phone.pains[0]
+      watch.answer(watch.pains[0], isWarned: true, at: now + 2.1 * day)
+      phone.merge(watch)
+      phone.undo(after, to: before, nil, at: now + 2.2 * day)
+      #expect(phone.pains[0].answers?.since.isEmpty == true)
+      #expect(effect(meet(phone, watch), 3) == .out)
+    }
+    @Test func undoDoesNotMakeAnOldAnswerNew() {
+      var log = log()
+      log.hurts(pain(.mild, 1))
+      log.answer(log.pains[0], [bench.id: .kept], at: now + 1.1 * day)
+      log.answer(log.pains[0], .worse, at: now + 2 * day)
+      let worse = log.pains[0]
+      log.answer(log.pains[0], [bench.id: .hurts], at: now + 2.1 * day)
+      log.undo(log.pains[0], to: worse, nil, at: now + 2.2 * day)
+      #expect(log.pains[0].answers?.isWorse == true && effect(log, 3) == .out)
+      // One that was fine, before the pain was told anew.
+      var fine = self.log()
+      fine.hurts(pain(.mild, 1))
+      fine.answer(fine.pains[0], [bench.id: .fine], at: now + 1.1 * day)
+      fine.hurts(pain(.mild, 2))
+      let again = fine.pains[0]
+      fine.answer(fine.pains[0], [bench.id: .kept], at: now + 2.1 * day)
+      fine.undo(fine.pains[0], to: again, nil, at: now + 2.2 * day)
+      #expect(effect(fine, 3) == .lighter)
+    }
+    @Test func anOldPainToldAgainAndUndoneStillEnds() {
+      var old = pain(.mild, 1)
+      old.since = old.at
+      var log = log()
+      log.pains = [old]
+      log.hurts(pain(.mild, 2))
+      let other = log
+      log.undo(log.pains[0], to: old, nil, at: now + 2.1 * day)
+      #expect(effect(log, 9) == .none && effect(meet(log, other), 9) == .none)
     }
     @Test func theAnswersAreInTheFile() throws {
       var log = log()

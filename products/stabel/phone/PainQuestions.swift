@@ -5,12 +5,14 @@
   struct PainFollowUp: View {
     private let store = Store.shared
     @State private var asking: Pain?
+    @State private var warning: Pain?
     @Environment(\.dynamicTypeSize) private var size
     var body: some View {
       let asked = store.painToAsk
       let note = store.pained?.isFromSet == true ? nil : store.pained?.note
       let worse = store.log.hurting.first {
-        $0.answers?.isWorse == true && $0.answers?.isWarned != true && $0.level != .strong
+        $0.answers?.isWorse == true && $0.answers?.isWarned != true
+          && ($0.level != .strong || $0.answers?.warning?.isTrue == nil)
       }
       if asked != nil || note != nil || worse != nil {
         Section {
@@ -26,12 +28,21 @@
             Text("Exercises that use \(worse.place) are left out.").listRowSeparator(.hidden)
           }
           if let again = worse ?? same {
-            Button("Which of these hurt?") { asking = again }
+            // The signs come first, and lead on to the exercises.
+            if again.answers?.warning?.isTrue == nil {
+              Button("Is any of this true?") { warning = again }
+            } else {
+              Button("Which of these hurt?") { asking = again }
+            }
           }
           if let asked { question(asked) }
         } footer: {
           PainNote()
-        }.sheet(item: $asking) { pain in NavigationStack { PainWhich(pain: pain) } }
+        }
+        .sheet(item: $asking) { pain in NavigationStack { PainWhich(pain: pain) } }
+        .sheet(item: $warning) { pain in
+          NavigationStack { PainWarning(pain: pain) { warning = nil } }
+        }
       }
     }
     /// The one Same was just said about.
