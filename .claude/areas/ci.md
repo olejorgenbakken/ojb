@@ -35,7 +35,7 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 
   ```sh
   gh api 'repos/olejorgenbakken/ojb/actions/workflows/swift.yml/runs?branch=<branch>&status=success' \
-    --jq '.workflow_runs[0].head_sha'
+    --jq '[.workflow_runs[] | select(.head_repository.full_name == "olejorgenbakken/ojb")][0].head_sha'
   git diff --stat <commit> HEAD -- products/stabel packages/tokens .github/workflows/swift.yml
   ```
 
