@@ -39,10 +39,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Try first
 
 1. Tap muscles on the body in Training and in the row under it. Do the icons stand by the right muscle, and can the row be tapped over the sheet?
-2. Zoom and move the body with two fingers, turn it with one, and go back with the button
-3. Open Training after 22, and try the same while the body sleeps
-4. Tap Search and write an exercise, then a food, and log the food
-5. Open Training with the largest text, and with Food off
+2. Zoom with two fingers, turn with one, and go back with the button, also after 22 when the body sleeps
+3. Tap each tab, log a food from Search, and tap Undo. Does the keyboard come and go as it should?
+4. Close the app, and tap the widget Recovery
+5. Turn Food off in Settings and find the weight on Today, then open Muscles on Apple Watch
 
 ## 202612291123
 
