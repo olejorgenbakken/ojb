@@ -334,20 +334,19 @@ private struct TracksView: View {
   private func card(_ index: Int) -> some View {
     let plan = run.plans[index]
     let weather = run.weather(of: plan)
-    return VStack(alignment: .leading, spacing: 10) {
+    // Low enough for three to fit on a phone.
+    return VStack(alignment: .leading, spacing: 8) {
       HStack(alignment: .center, spacing: 8) {
-        SignView(road: plan.trait?.roadType ?? .road, size: 44).accessibilityHidden(true)
+        SignView(road: plan.trait?.roadType ?? .road, size: 36).accessibilityHidden(true)
         ForEach(weather.parts, id: \.rawValue) {
-          SignView(weather: $0, in: plan.biome, size: 44).accessibilityHidden(true)
+          SignView(weather: $0, in: plan.biome, size: 36).accessibilityHidden(true)
         }
-        Spacer()
+        Text(run.title(of: plan)).fontWeight(.semibold)
+        Spacer(minLength: 0)
         NutsView(nuts: run.pay(for: plan), isGain: true).font(.title3.weight(.semibold))
       }
-      VStack(alignment: .leading, spacing: 2) {
-        Text(run.title(of: plan)).fontWeight(.semibold)
-        Text(run.effect(of: plan)).font(.callout)
-        if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout) }
-      }
+      Text(run.effect(of: plan)).font(.callout)
+      if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout) }
       HStack(alignment: .top, spacing: 8) {
         BarButton(menu: menu, option: .track(index)) { Text("Drive") }
         BarButton(menu: menu, option: .burdened(index)) {
