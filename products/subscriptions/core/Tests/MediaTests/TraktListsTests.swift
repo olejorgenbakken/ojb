@@ -4,7 +4,7 @@ import Testing
 @testable import Media
 
 struct TraktListsTests {
-  @Test func `the most watched is asked for as a whole, and a group among the popular`() {
+  @Test func `the most watched is asked for as a whole, and in a group`() {
     let all = Trakt.list(.film, in: Trakt.Group(), page: 2)
     #expect(
       all.url?.absoluteString
@@ -13,7 +13,7 @@ struct TraktListsTests {
     let group = Trakt.Group(genre: "science-fiction", decade: 1990, country: "no")
     #expect(
       Trakt.list(.series, in: group, page: 1).url?.absoluteString
-        == "https://api.trakt.tv/shows/popular?extended=full&page=1&limit=100"
+        == "https://api.trakt.tv/shows/watched/all?extended=full&page=1&limit=100"
         + "&genres=science-fiction&years=1990-1999&countries=no")
     #expect(Trakt.genres(of: .series).url?.path() == "/genres/shows")
   }

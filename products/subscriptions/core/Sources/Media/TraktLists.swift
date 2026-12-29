@@ -12,11 +12,16 @@ extension Trakt {
     public let work: Work
     /// As Trakt writes them in an address, such as `science-fiction`.
     public let genres: [String]
+    /// Two small letters.
+    public let country: String?
+    /// What a person did on it, such as `acting` or `directing`. Only in the list of a person.
+    public internal(set) var roles: [String] = []
     public let poster: URL?
 
-    init(work: Work, genres: [String] = [], poster: URL? = nil) {
+    init(work: Work, genres: [String] = [], country: String? = nil, poster: URL? = nil) {
       self.work = work
       self.genres = genres
+      self.country = country
       self.poster = poster
     }
   }
@@ -26,8 +31,10 @@ extension Trakt {
     public let slug: String
   }
 
-  /// The most watched of all time, or the most popular in a group. Only Trakt's list of the popular
-  /// says that it can be asked about a group of films.
+  /// The most watched of all time, all of them or in a group.
+  ///
+  /// The list of the popular is another: without years it only has titles from this year, so there
+  /// was one film from Norway. Tried on 2026-12-29.
   public static func list(_ kind: Work.Kind, in group: Group, page: Int) -> URLRequest {
     var query = [
       URLQueryItem(name: "extended", value: "full"), URLQueryItem(name: "page", value: "\(page)"),
@@ -40,8 +47,7 @@ extension Trakt {
     if let country = group.country {
       query.append(URLQueryItem(name: "countries", value: country))
     }
-    let name = group == Group() ? "watched/all" : "popular"
-    return request("\(kind == .series ? "shows" : "movies")/\(name)", query)
+    return request("\(kind == .series ? "shows" : "movies")/watched/all", query)
   }
 
   /// Asks for the genres of films, or of series.
@@ -68,25 +74,26 @@ extension Trakt {
   public static func listed(_ kind: Work.Kind? = nil, in answer: Data) throws -> [Listed?] {
     try decoder.decode([Entry].self, from: answer).map { entry in
       guard let title = entry.title, let kind = entry.kind ?? kind else { return nil }
-      return Listed(
-        work: Work(title.media, kind: kind), genres: title.genres ?? [],
-        poster: title.pictures.poster)
+      return Listed(title, kind)
     }
   }
 
-  private struct Entry: Decodable {
+  struct Entry: Decodable {
     struct Title: Decodable {
       let media: Media
       let genres: [String]?
+      let country: String?
       let pictures: Pictures
 
       init(from decoder: any Decoder) throws {
         media = try Media(from: decoder)
-        genres = try? decoder.container(keyedBy: Key.self).decode([String].self, forKey: .genres)
+        let parts = try? decoder.container(keyedBy: Key.self)
+        genres = try? parts?.decode([String].self, forKey: .genres)
+        country = try? parts?.decode(String.self, forKey: .country)
         pictures = try Pictures(from: decoder)
       }
     }
-    enum Key: CodingKey { case movie, show, genres }
+    enum Key: CodingKey { case movie, show, genres, country }
     let kind: Work.Kind?
     let title: Title?
 
@@ -101,5 +108,13 @@ extension Trakt {
         (kind, title) = (nil, try? Title(from: decoder))
       }
     }
+  }
+}
+
+extension Trakt.Listed {
+  init(_ title: Trakt.Entry.Title, _ kind: Work.Kind) {
+    self.init(
+      work: Work(title.media, kind: kind), genres: title.genres ?? [], country: title.country,
+      poster: title.pictures.poster)
   }
 }
