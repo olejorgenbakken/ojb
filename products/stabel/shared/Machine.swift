@@ -57,7 +57,7 @@ struct Part {
   var rails: Float = 0
   /// Something turns about it, so it may go through it.
   var axle = false
-  /// Has the mark in front, and is only there in the ring.
+  /// Has the mark in front, and is only there during a session.
   var signed = false
   /// Turned about what is upright, in degrees.
   var yaw: Float = 0

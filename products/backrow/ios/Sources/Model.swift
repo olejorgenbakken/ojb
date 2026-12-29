@@ -47,6 +47,8 @@ final class Model {
   var related: [Work.ID: Related] = [:]
   /// Those the suggestions are from. They change when Home is shown, and not under a finger.
   var seeds: [Work.ID] = []
+  /// While Trakt is asked for more.
+  var isLooking = false
   /// Why there are no suggestions.
   var suggestionsFailed: String?
 

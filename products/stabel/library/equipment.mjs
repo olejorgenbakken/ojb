@@ -114,7 +114,7 @@ const FLAT = new Set([
 ]);
 
 /** The text says to lie on a bench, and the source does not list it. */
-const ON_A_BENCH = new Set(["board-press", "larsen-press"]);
+const ON_A_BENCH = new Set(["board-press", "hamstring-curl", "larsen-press"]);
 
 /** The bar starts from the floor, from a clean, or is held at the chest. */
 const FROM_THE_FLOOR = new Set([

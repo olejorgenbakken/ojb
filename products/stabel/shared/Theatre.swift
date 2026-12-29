@@ -4,10 +4,29 @@ import simd
 /// Where the body stands: in the room of a place, or in a studio with one large soft lamp and a
 /// floor that takes shadows.
 final class Theatre {
-  let scene = SCNScene(), body = Body(), camera = SCNNode()
-  /// Turns under the camera, with the body and the room on it. The lamps stand still, so the side
-  /// that is seen is the side that is lit.
-  private let table = SCNNode(), holder = SCNNode(), lamps = SCNNode()
+  let scene = SCNScene(), camera = SCNNode()
+  /// A body and its equipment on a table that turns under the camera. The lamps stand still, so the
+  /// side that is seen is the side that is lit.
+  private struct Figure {
+    let root = SCNNode(), table = SCNNode(), holder = SCNNode(), body = Body()
+    let platform = Platform.make()
+    init() {
+      [table, platform].forEach(root.addChildNode)
+      table.addChildNode(holder)
+      holder.addChildNode(body.root)
+      platform.isHidden = true
+    }
+    /// Leaves only the body.
+    func clear() {
+      root.removeFromParentNode()
+      for node in holder.childNodes where node !== body.root { node.removeFromParentNode() }
+    }
+  }
+  private var figure = Figure()
+  var body: Body { figure.body }
+  private var table: SCNNode { figure.table }
+  private var holder: SCNNode { figure.holder }
+  private let lamps = SCNNode()
   private let pool = SCNMaterial(), key = SCNLight()
   private var glow = SCNNode(), load = 0.0, gear: Gear?, shown: String?, painted = ""
   private var isDark = false
@@ -21,12 +40,6 @@ final class Theatre {
   private var shadow = SCNNode()
   private var space: Space?, daylight: Daylight?
   private var wear: [Wear] = [], clothes: Clothes?
-  /// The exercises on each side. Nil where only one is shown.
-  private let ring = Ring()
-  /// What stands in front, for the ring to take over when it changes.
-  private var stands: Ring.Figure?
-  /// Who is wanted behind. The list may change in the middle of a turn.
-  private var beside: Ring.Around?
   /// The light in the studio, where it follows the time of day.
   private var hour: Daylight?
 
@@ -40,11 +53,8 @@ final class Theatre {
     #endif
     camera.camera = optics
     scene.rootNode.addChildNode(camera)
-    scene.rootNode.addChildNode(table)
-    scene.rootNode.addChildNode(ring.root)
+    scene.rootNode.addChildNode(figure.root)
     scene.rootNode.addChildNode(lamps)
-    table.addChildNode(holder)
-    holder.addChildNode(body.root)
     scene.background.contents = Ink.clear
     scene.lightingEnvironment.contents = Self.studio
     scene.lightingEnvironment.intensity = 1.35
@@ -134,9 +144,6 @@ final class Theatre {
     }
     let look = daylight.look
     space.paint(look)
-    // The colour of the wall behind them.
-    scene.fogColor = Space.ink(look.seen * (daylight.isDark ? 0.66 : 0.89))
-    scene.fogDensityExponent = 1
     key.color = Space.ink(look.lamp)
     key.intensity = CGFloat(look.key)
     key.shadowColor = Ink(white: 0, alpha: daylight.isDark ? 0.6 : 0.4)
@@ -219,21 +226,14 @@ final class Theatre {
     (around[6], around[7]) = (aside, lift)
   }
   @discardableResult private func look(after seconds: Float? = nil) -> Bool {
-    table.simdEulerAngles.y = ring.angle - eye[0]
-    table.simdPosition = ring.place(ring.angle)
-    let view = view(eye)
-    camera.simdEulerAngles.x = -view.tilt
-    camera.simdPosition = view.at
-    if ring.isOn {
-      // The next one is one of them until it is in front.
-      let seen = ring.hold(from: home.map(self.view) ?? view, to: view)
-      ring.floor.opacity = ring.isTurning ? CGFloat(seen) : 1
-      table.opacity = ring.floor.opacity
-    }
-    // Those that wait stand in a haze, which starts behind the one in front.
-    let isHazy = ring.isOn && space != nil
-    scene.fogStartDistance = isHazy ? CGFloat(eye[5] + 12) : 0
-    scene.fogEndDistance = isHazy ? CGFloat(eye[5] + 112) : 0
+    table.simdEulerAngles.y = -eye[0]
+    // Never from below the floor.
+    let low = asin(max(-1, min(0, (Self.ground + 2 - eye[3]) / eye[5])))
+    let tilt = space == nil ? eye[1] : max(eye[1], low)
+    camera.simdEulerAngles.x = -tilt
+    camera.simdPosition =
+      Turn(angle: -eye[0], axis: V3(0, 1, 0)).act(V3(eye[2], eye[3], eye[4]))
+      + Turn(angle: -tilt, axis: V3(1, 0, 0)).act(V3(0, 0, eye[5]))
     camera.camera!.projectionTransform = SCNMatrix4(lens)
     // The light on the floor ends inside the picture, however narrow that is.
     let half = Float((glow.geometry as! SCNPlane).width) / 2
@@ -241,21 +241,6 @@ final class Theatre {
     glow.simdScale = V3(size, size, 1)
     return gear?.clear(from: camera.simdPosition, after: seconds) ?? false
   }
-  private func view(_ eye: Eye) -> Ring.View {
-    // Never from below the floor.
-    let low = asin(max(-1, min(0, (Self.ground + 2 - eye[3]) / eye[5])))
-    let tilt = space == nil ? eye[1] : max(eye[1], low)
-    return Ring.View(
-      at: Turn(angle: -eye[0], axis: V3(0, 1, 0)).act(V3(eye[2], eye[3], eye[4]))
-        + Turn(angle: -tilt, axis: V3(1, 0, 0)).act(V3(0, 0, eye[5])), tilt: tilt)
-  }
-  /// Those that wait stand as they are seen from the first side of the exercise.
-  private var home: Eye? {
-    guard ring.isTurning, let start else { return places.first }
-    return ring.done < 0.5 ? start.home : eye
-  }
-  /// Where the camera was when a turn began, and where the first side of that exercise is seen from.
-  private var start: (eye: Eye, home: Eye)?
   /// Moves the picture without turning the camera, so the body is not bent.
   private var lens: simd_float4x4 {
     let (near, far): (Float, Float) = (3, 400)
@@ -337,14 +322,9 @@ final class Theatre {
     let seconds = min(max(seconds, 0), 0.05)
     let dt = Float(seconds)
     let plays = playing != nil && !isPaused
-    let travels = change != nil
-    let circles = ring.isTurning
-    if circles {
-      ring.go(on: dt)
-      body.fade(ring.pale)
-      if !ring.isTurning, ring.settle(beside, body), let playing, let gear {
-        body.stand(playing, after: clock, gear: gear)
-      }
+    let travels = change != nil || pass != nil
+    if pass != nil {
+      slide(on: dt)
     } else if travels {
       go(on: dt)
     } else if plays, let playing, let gear {
@@ -354,18 +334,17 @@ final class Theatre {
       // Two repetitions are left for the side that was chosen by hand.
       if let hand, hand.spin == 0, turns > hand.since + 2 { release() }
     }
+    // The way of the camera is given up when a finger takes the body.
+    if hand != nil { pass?.isHeld = true }
     if let hand, hand.spin != 0 {
       let slower = abs(hand.spin) < 0.03 ? 0 : hand.spin * exp(-3.4 * dt)
       let step = hand.spin * dt
       (eye[0], lead[0]) = (eye[0] + step, lead[0] + step)
       self.hand = (hand.turn + step, slower, turns)
     }
-    guard let goal else { return plays || travels || circles }
-    if circles, hand == nil, let start {
-      // The camera stands still, but for going back to the first side, until the next one is nearly
-      // in front.
-      let (back, on) = (Ring.ease(ring.done * 2), Ring.ease(ring.done * 2 - 1))
-      eye = start.eye + (start.home - start.eye) * back + (goal - start.home) * on
+    guard let goal else { return plays || travels }
+    if let pass, hand == nil, !pass.isHeld {
+      eye = pass.eye + (goal - pass.eye) * pass.part
       (lead, speed) = (eye, .zero)
       look(after: dt)
       return true
@@ -378,7 +357,7 @@ final class Theatre {
     let rests = (left * left).sum() < 1e-6 && (speed * speed).sum() < 1e-6
     if rests { (eye, lead, speed) = (goal, goal, .zero) }
     let opens = look(after: dt)
-    return plays || travels || circles || opens || !rests || (hand?.spin ?? 0) != 0
+    return plays || travels || opens || !rests || (hand?.spin ?? 0) != 0
   }
 
   // MARK: What is shown
@@ -391,23 +370,23 @@ final class Theatre {
   private var turns: Int { playing.map { Int((clock + $0.rest) / $0.whole) } ?? 0 }
 
   /// Alone means the camera keeps to that one position, as in a still picture. Calm means that
-  /// one exercise is replaced by the next at once.
+  /// one exercise is replaced by the next at once. With a place in a row it stands on a platform, and
+  /// goes out to one side while the next one comes in from the other.
   func show(
     _ move: Move?, still: Float?, kg: Double? = nil, alone: Bool = false, calm: Bool = false,
     wear: [Wear] = [], in daylight: Daylight? = nil, hour: Daylight? = nil,
-    around: Ring.Around? = nil
+    row: Int? = nil
   ) {
     let first = shown == nil
     enter(daylight, hour)
-    space?.root.simdPosition.y = Space.ground - (around == nil ? 0 : Ring.high)
-    // The lamp reaches the others too, when they are near.
-    key.orthographicScale = around == nil ? 14 : 30
-    lamps.simdPosition.z = around == nil ? 0 : -12
+    space?.root.simdPosition.y = Space.ground - (row == nil ? 0 : Platform.high)
+    let place = self.row
+    self.row = row
     let kg = kg ?? move?.kg ?? 0
     defer { load = kg }
     let key = "\(move?.name ?? "") \(still ?? -1)"
-    let isDressed = wear == self.wear
-    (self.wear, beside) = (wear, around)
+    var isDressed = wear == self.wear
+    self.wear = wear
     guard key != shown else {
       if !isDressed {
         clothes?.remove()
@@ -415,38 +394,23 @@ final class Theatre {
       }
       if kg != load {
         change?.comes.grow(1)
-        if let gear {
-          ring.loads(gear) { gear.load(kg, over: 0.45) }
-          gear.clear(from: camera.simdPosition)
-        }
+        gear?.load(kg, over: 0.45)
+        gear?.clear(from: camera.simdPosition)
         shine()
-        stands?.kg = kg
-      }
-      if ring.settle(around, body), let move, let gear {
-        body.stand(move, at: still ?? 0, gear: gear)
-        look()
       }
       return
     }
     shown = key
     let next = move ?? .standing
     var cuts = first || alone || calm || still != nil && move != nil
-    if !cuts, ring.isOn, let around, let stands, let gear {
-      // The ring takes over the one in front as it is, and the next one comes round whole.
-      ring.turn(
-        from: stands, body, gear, side: eye[0], middle: holder.simdPivot.columns.3.z, to: next,
-        around)
-      self.gear = nil
-      // The same places, from the side that the next one is seen from.
-      let same = { (one: Eye) -> Eye in
-        let turn = Turn(angle: next.sides[0].turn - one[0], axis: V3(0, 1, 0))
-        let at = turn.act(V3(one[2], one[3], one[4]))
-        return Eye(next.sides[0].turn, one[1], at.x, at.y, at.z, one[5], one[6], one[7])
-      }
-      start = (same(eye), same(places.first ?? eye))
-      eye = start!.eye
-      (lead, speed, cuts) = (eye, .zero, true)
+    if cuts || row == nil { finish() }
+    if !cuts, let place, let row {
+      // One that is on its way in is replaced by another, which goes on from there.
+      if pass == nil { swap(row < place ? -1 : 1) }
+      again(from: next.sides[0].turn)
+      (cuts, isDressed) = (true, isDressed && clothes != nil)
     }
+    figure.platform.isHidden = row == nil
     change?.snore?.leave(1)
     let gone = snore
     if cuts { gone?.leave(1) }
@@ -467,7 +431,7 @@ final class Theatre {
       if cuts { worn?.remove() }
     }
     let tools = Gear(next, kg: kg)
-    if around != nil { Ring.sign(tools) }
+    if row != nil { Platform.sign(tools) }
     gear = tools
     holder.addChildNode(tools.root)
     shine()
@@ -490,7 +454,7 @@ final class Theatre {
     sides = shown.map { side in
       // Behind a whole page nothing fades at an edge, so all of it has to fit.
       guard !side.close.isEmpty, space == nil else {
-        return (side, room + (around == nil ? [] : [Ring.edge(side.turn)]))
+        return (side, room + (row == nil ? [] : [Platform.edge(side.turn)]))
       }
       return (
         side,
@@ -529,17 +493,84 @@ final class Theatre {
     }
     measure()
     if first || alone { jump() }
-    stands = move.map { Ring.Figure(move: $0, kg: kg) }
-    if ring.isTurning {
-      body.pale()
-      ring.brings(body, tools, in: holder, middle: holder.simdPivot.columns.3.z)
-      body.fade(ring.pale)
-    }
-    if ring.settle(around, body), let move {
-      body.stand(move, at: still ?? 0, gear: tools)
-      if change != nil { go(on: 0) }
+    if pass != nil {
+      spread()
       look()
     }
+    // Made while the page opens, and not in the middle of the first change.
+    if row != nil, !calm, pass == nil, spare == nil { spare = Figure() }
+  }
+
+  // MARK: One goes out and the next comes in
+
+  /// The one that goes out, which way they move, and where they and the camera began.
+  private struct Pass {
+    var goes: Figure, clothes: Clothes?, way: Float, reach: Float
+    var eye = Eye.zero, gone: Float = 0, out: Float = 0, come: Float = 0
+    var clock: Float = 0, since: Float = 0, isHeld = false
+    var done: Float {
+      let x = min(1, clock / 1.2)
+      return x * x * x * (10 - 15 * x + 6 * x * x)
+    }
+    /// How much is done since the last change of plans.
+    var part: Float { done < 1 ? (done - since) / (1 - since) : 1 }
+  }
+  private var pass: Pass?, row: Int?
+  /// The other body, which is only in the scene while it moves.
+  private var spare: Figure?
+
+  /// Puts another body in place of this one, which keeps all it has on its way out.
+  private func swap(_ way: Float) {
+    pass = Pass(goes: figure, clothes: clothes, way: way, reach: side(way, tools: gear))
+    figure = spare ?? Figure()
+    spare = nil
+    scene.rootNode.addChildNode(figure.root)
+    (gear, snore, clothes, change, painted) = (nil, nil, nil, nil, "")
+    body.fade(0)
+  }
+  /// Begins from where everything is, with the same view of a table that is turned another way.
+  private func again(from turn: Float) {
+    let at = Turn(angle: turn - eye[0], axis: V3(0, 1, 0)).act(V3(eye[2], eye[3], eye[4]))
+    (eye[0], eye[2], eye[3], eye[4]) = (turn, at.x, at.y, at.z)
+    (lead, speed) = (eye, .zero)
+    guard var now = pass else { return }
+    now.gone += (now.out - now.gone) * now.part
+    now.come *= 1 - now.part
+    (now.eye, now.since, now.isHeld) = (eye, now.done, false)
+    pass = now
+  }
+  /// How far the exercise goes to the left or the right of its middle, with all of the machine.
+  private func side(_ way: Float, tools: Gear?) -> Float {
+    let turn = Turn(angle: -eye[0], axis: V3(0, 1, 0))
+    let middle = V3(0, 0, holder.simdPivot.columns.3.z)
+    return (whole + (tools?.outline(in: holder, far: true) ?? [])).reduce(Platform.wide) {
+      max($0, turn.act($1 - middle).x * way)
+    }
+  }
+  /// Finds how far they go, so that they are never in each other's way and end out of sight.
+  private func spread() {
+    guard var now = pass, let goal else { return }
+    let reach = side(-now.way, tools: gear)
+    let edge = up * slim * (max(eye[5], goal[5]) + 10) * (1 + abs(goal[6]))
+    let far = max(now.reach + reach + 0.6, edge + max(now.reach, reach))
+    (now.out, now.come) = (max(now.out, far), max(now.come, far - now.gone))
+    pass = now
+    slide(on: 0)
+  }
+  private func slide(on dt: Float) {
+    guard var now = pass else { return }
+    now.clock += dt
+    figure.root.simdPosition.x = now.way * now.come * (1 - now.part)
+    now.goes.root.simdPosition.x = -now.way * (now.gone + (now.out - now.gone) * now.part)
+    pass = now
+    if now.done == 1 { finish() }
+  }
+  private func finish() {
+    guard let now = pass else { return }
+    now.clothes?.remove()
+    now.goes.clear()
+    figure.root.simdPosition.x = 0
+    (spare, pass) = (now.goes, nil)
   }
 
   // MARK: From one exercise to the next
@@ -599,8 +630,8 @@ final class Theatre {
     isDark = dark
     shine()
     snore?.paint(dark: dark)
-    if change == nil, !ring.isTurning { body.fade(0) }
-    Ring.paint(dark: dark)
+    if change == nil { body.fade(0) }
+    Platform.paint(dark: dark)
   }
 
   // MARK: Drawn once

@@ -198,11 +198,6 @@ final class Body {
 
   /// Colours the muscles on the skin itself. The colour reaches almost to the edge of each muscle.
   func paint(_ colours: [String: Ink], edge: Swift.Set<String> = [], dark: Bool = true) {
-    material.diffuse.contents = Self.painted(colours, edge: edge, dark: dark)
-  }
-  private static func painted(_ colours: [String: Ink], edge: Swift.Set<String>, dark: Bool)
-    -> CGImage
-  {
     let skin = Ink(white: 0.72, alpha: 1).parts * 255
     // The low bits say which muscle, bit 6 says the left side.
     let table = (0..<128).map { i -> V3? in
@@ -216,7 +211,7 @@ final class Body {
       $0 & 63 < Self.muscles.count && edge.contains(Self.muscles[$0 & 63])
     }
     let line = V3(repeating: dark ? 255 : 20)
-    return picture { at, x, y in
+    material.diffuse.contents = Self.picture { at, x, y in
       let i = Int(Self.map[(y * Self.side + x) * 2])
       let deep = Float(Self.swell[at]) / 255
       let inner = Float(Self.swell[at + Self.half * Self.half]) / 255
@@ -228,30 +223,6 @@ final class Body {
       return ink
     }
   }
-
-  /// The body as it stands now, without bones, for a place where it only stands still. It can lose
-  /// its colours, and keeps those it has until then.
-  func cast(in node: SCNNode) -> SCNNode {
-    let place = { (bone: SCNNode) in node.simdConvertTransform(bone.simdWorldTransform, from: nil) }
-    let shape = SCNGeometry(
-      sources: [
-        SCNGeometrySource(
-          vertices: skinned(points.indices, bones: place).map { SCNVector3($0) }),
-        SCNGeometrySource(
-          normals: skinned(points.indices, facing: true, bones: place).map { SCNVector3(unit($0)) }),
-        SCNGeometrySource(
-          textureCoordinates: places.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }),
-      ], elements: [SCNGeometryElement(indices: faces, primitiveType: .triangles)])
-    let skin = material.copy() as! SCNMaterial
-    skin.emission.contents = Self.plain
-    skin.setValue(Float(0), forKey: "left")
-    shape.materials = [skin]
-    return SCNNode(geometry: shape)
-  }
-
-  private static let plain = painted([:], edge: [], dark: false)
-  /// Starts without colours, and gets those it has with `fade`.
-  func pale() { material.emission.contents = Self.plain }
 
   /// Remembers the colours it has, before it gets new ones. Halfway it keeps those seen the most.
   func keep() {
@@ -298,11 +269,10 @@ final class Body {
     V3(repeating: 255 * (1 - 0.3 * seam(Float(swell[at]) / 255)))
   }
 
-  /// Where points of the skin are now, or which way they face, with the bones where they are.
-  private func skinned(
-    _ chosen: some Sequence<Int>, facing: Bool = false, bones place: (SCNNode) -> simd_float4x4
-  ) -> [V3] {
-    let start = facing ? normals : points
+  /// Where points of the skin are now, with the bones where they are.
+  private func skinned(_ chosen: some Sequence<Int>, bones place: (SCNNode) -> simd_float4x4)
+    -> [V3]
+  {
     let moved = order.map { name -> simd_float4x4 in
       var back = matrix_identity_float4x4
       back.columns.3 = SIMD4(-rest[name]!, 1)
@@ -311,7 +281,7 @@ final class Body {
     return chosen.map { i -> V3 in
       var sum = SIMD4<Float>.zero
       for k in 0..<4 where pulls[i][k] > 0 {
-        sum += pulls[i][k] * (moved[Int(pullers[i][k])] * SIMD4(start[i], facing ? 0 : 1))
+        sum += pulls[i][k] * (moved[Int(pullers[i][k])] * SIMD4(points[i], 1))
       }
       return V3(sum.x, sum.y, sum.z)
     }

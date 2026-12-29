@@ -321,17 +321,11 @@ private struct SetPage: View {
     .padding(.horizontal, 20).padding(.bottom, 12)
     .background {
       if lift.hasStage, free.height > 28 {
-        lift.stage(kg: store.kg).between(waits(-1), waits(1)).fills(free.insetBy(dx: 0, dy: 14))
+        lift.stage(kg: store.kg).fills(free.insetBy(dx: 0, dy: 14), row: workout.at)
       }
     }
     .onScene()
     .sensoryFeedback(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
-  }
-  /// The exercise that many places away, with the weight it starts on.
-  private func waits(_ places: Int) -> Stage? {
-    let at = workout.at + places
-    guard workout.entries.indices.contains(at) else { return nil }
-    return workout.entries[at].lift.stage(kg: workout.entries[at].start.kg)
   }
   private func typeWeight() {
     typed = ""

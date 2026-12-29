@@ -53,7 +53,7 @@ struct LibraryTests {
     saved.make(saved.library.marking(film, seen: false, now: now + 1))
     #expect(saved.library.known(film)?.opinion == nil)
     #expect(saved.library.known(film)?.keptOpinion == .like)
-    #expect(saved.library.seeds.isEmpty)
+    #expect(saved.library.seeds([:]).asked.isEmpty)
     // It is on no page, so the app says what it says to a new person.
     #expect(saved.library.isEmpty)
     saved.make(saved.library.marking(film, seen: true, now: now + 2))
@@ -170,5 +170,14 @@ struct LibraryTests {
         "opinion",
       ])
     #expect(lines[0]["times"] as? Int == 3)
+  }
+
+  @Test func `what a service has on its list is not for later when it is seen`() {
+    let now = Date(timeIntervalSince1970: 1_798_500_000)
+    let work = Work(id: "f1", kind: .film, title: "Film", numbers: [.trakt: "1"])
+    let wanted = Fact(.wanted, "f1", source: .service(.trakt), changed: now)
+    let seen = Fact(.seen(times: 1), "f1", source: .service(.trakt), changed: now)
+    #expect(Library(facts: [wanted], works: [work])["f1"]?.isSavedForLater == true)
+    #expect(Library(facts: [wanted, seen], works: [work])["f1"]?.isSavedForLater == false)
   }
 }

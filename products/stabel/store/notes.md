@@ -7,6 +7,31 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
+- In a session on iPhone the next exercise comes in from the side as the last one goes out
+
+### Better
+
+- Equipment stays dark in dark mode, with light on its edges
+- Machines look like the ones in a gym, with their weights on them
+- Elliptical and Stair climber move the feet as the machines do
+- New pictures of the exercises and the equipment, where steel, leather and rubber can be told apart
+
+### Fixed
+
+- Hamstring curl told about a machine, and is done with a dumbbell on a bench
+- Dumbbell leg curl says when to stop, and what to do when the dumbbell slips
+
+### Try first
+
+1. Follow an exercise with a machine for ten minutes in dark mode, and feel if the phone gets warm
+2. Open Stair climber, and see if the steps go down evenly under the feet
+3. Go to the next exercise in a session and one back, and see if they move evenly
+4. Add weight to a barbell while the figure moves, and see if the new plates look like the others
+
+## 202612291123
+
+### New
+
 - Today keeps the same order all day, and the next session shows what it starts with
 - Less time today: tap the minutes on the session and the app chooses what to leave out
 - When something in the session cannot be done at the place, the app asks before the start: Swap and start, or Start without swapping
@@ -21,7 +46,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Correct or remove an earlier weighing
 - Move a whole meal to another time
 - The app can offer to choose a place when near it, after a session there
-- Hamstring curl shows how it is done, with a dumbbell between the feet
 
 ### Better
 
@@ -44,10 +68,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - iPhone and Apple Watch try to sync again by themselves
 - The same swap made twice is offered for good
 - A removed place can be brought back with Undo
-- Equipment stays dark in dark mode, with light on its edges
-- Machines look like the ones in a gym, with their weights on them
-- Elliptical and Stair climber move the feet as the machines do
-- New pictures of the exercises and the equipment
 
 ### Fixed
 
@@ -60,7 +80,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - During a session, Today warned that the muscles just trained were tired
 - Exercises were offered without the machine or bench they need, and a rack can now be unticked for a place
 - Leg curls that need a partner were suggested at home
-- The text of Hamstring curl was about a machine, not a dumbbell
 
 ### Try first
 
