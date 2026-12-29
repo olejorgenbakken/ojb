@@ -69,12 +69,12 @@ sdk=$(xcrun --sdk iphoneos --show-sdk-version)
 # `#if OWN` is what only the owner gets, such as the questions about pain. It is only in a build that
 # can never leave the team, which `testFlightInternalTestingOnly` sees to below.
 own=
-[ "$to" != testflight ] || own=OWN
+[ "$to-$product" != testflight-Stabel ] || own=OWN
 echo "Building without signing"
 archive=$out/$product.xcarchive
 xcodebuild -project "$product.xcodeproj" -scheme "$product" -configuration Release \
   -destination generic/platform=iOS -derivedDataPath build/xcode -quiet \
-  -archivePath "$archive" CODE_SIGNING_ALLOWED=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS="$own" CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d%H%M)" \
+  -archivePath "$archive" CODE_SIGNING_ALLOWED=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS="\$(inherited) $own" CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d%H%M)" \
   archive >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
 app=$archive/Products/Applications/$product.app
 watch=$app/Watch/StabelWatch.app

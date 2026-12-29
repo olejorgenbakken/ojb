@@ -47,10 +47,10 @@ test("OWN is in no build that can reach others", () => {
     .split("\n")
     .filter((line) => line.includes("CONDITIONS="));
   assert.match(preview, /CONDITIONS=DEBUG build/u);
-  assert.match(archive, /CONDITIONS="\$own"/u);
+  assert.match(archive, /CONDITIONS="\\\$\(inherited\) \$own"/u);
   assert.deepEqual(release.match(/^.*\bown=.*$/gmu), [
     "own=",
-    '[ "$to" != testflight ] || own=OWN',
+    '[ "$to-$product" != testflight-Stabel ] || own=OWN',
   ]);
   // Every build but one for the store is kept inside the team, and it is said to Apple.
   assert.match(
