@@ -505,6 +505,15 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     other.merge(log)
     log.merge(unended)
     #expect(other.workouts == log.workouts && log.workouts.count == 1 && log.active == nil)
+    // A new one was started where the forgotten one had ended. It does not come back to wait.
+    var ahead = log
+    ahead.active = three
+    ahead.active?.id = UUID()
+    ahead.active?.began = last + 14 * 3600
+    var behind = unended
+    behind.merge(ahead)
+    #expect(behind.active?.id == ahead.active?.id && behind.otherSessions == nil)
+    #expect(behind.workouts.count == 1)
     // One without a set leaves nothing.
     var empty = Log(active: three)
     _ = empty.endForgotten(at: now + 13 * 3600, in: [])

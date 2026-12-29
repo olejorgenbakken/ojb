@@ -267,8 +267,9 @@ struct StartToday: AppIntent {
   @MainActor
   func perform() async throws -> IntentResultContainer<Never, Never, Never, IntentDialog> {
     let store = Store.shared
-    store.read()
+    // A forgotten session is ended when it is read with the library, so a new one can start.
     await Library.shared.load()
+    store.read()
     let model = Model.shared
     model.shortcutProblem = store.storageProblem
     guard model.shortcutProblem == nil else {

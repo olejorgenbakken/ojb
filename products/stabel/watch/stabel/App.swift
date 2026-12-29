@@ -101,7 +101,7 @@ struct Ready: View {
     let workout = store.workout
     let rested = workout?.rested(store.log) ?? 1
     ScrollView {
-      if let problem = store.problem {
+      if let problem = store.storageProblem {
         Text(problem).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
           .padding(.horizontal, 8)
       }

@@ -13,10 +13,11 @@ Suggestions round down to an available step; entered weights keep their exact ph
 value and original unit. Machines, cables and Smith machines have separate histories.
 On iPhone, open More, All logged sets to correct a set. More also holds Last time,
 Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. The
-icons at the top open This session: a tap does that exercise now, and a swipe leaves it out until it
-is undone. A session with nothing done in it for 12 hours ends when the app opens, with the time of
+icons at the top open This session: a tap does that exercise now, and a swipe leaves it out, with
+Undo until the session page is hidden. A session with nothing done in it for 12 hours ends when the app opens, with the time of
 its last set. Another session, under More on Today, chooses one before its turn on that device; the one
-that was skipped comes back within the round. Finished
+that was skipped comes back within the round. The widgets name the
+one whose turn it is. Finished
 sets are editable under Training, All sessions, then the exercise.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
 An untouched slider records no answer. Reps left can be turned off in Shown on either device.

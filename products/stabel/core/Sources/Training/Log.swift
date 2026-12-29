@@ -562,7 +562,13 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       theirs.isAhead(of: mine)
     {
       waiting[id] = nil
-      waiting[mine.id] = mine
+      if let at = workouts.firstIndex(where: { $0.id == mine.id }) {
+        workouts[at].merge(mine)
+      } else if (closedWorkouts ?? []).contains(mine.id) {
+        keep(closed: mine)
+      } else {
+        waiting[mine.id] = mine
+      }
       active = theirs
     }
     let retained = waiting.values.sorted { $0.id.uuidString < $1.id.uuidString }

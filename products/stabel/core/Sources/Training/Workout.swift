@@ -162,7 +162,10 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     if wasOver { moveOn() }
   }
   private func index(of entry: Entry) -> Int? {
-    entries.firstIndex { $0.lift == entry.lift && $0.replaced == entry.replaced }
+    let same = entries.indices.filter {
+      entries[$0].lift == entry.lift && entries[$0].replaced == entry.replaced
+    }
+    return same.first { !entries[$0].isDone } ?? same.first
   }
   /// Ends what is left of the exercises that are not to be done. The sets that are done stay.
   mutating func leaveOut(at now: Date, _ isOut: (Lift) -> Bool) {

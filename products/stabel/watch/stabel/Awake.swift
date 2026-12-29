@@ -66,7 +66,10 @@ nonisolated private let logger = Logger(subsystem: "ojb.stabel", category: "awak
       await recover()
     }
     if let running, running.workout.id != Store.shared.active?.id { await close(running) }
-    guard let workout = Store.shared.active, workout.id.uuidString != lost else { return false }
+    // One that was forgotten is ended as soon as the library is read.
+    guard let workout = Store.shared.active, workout.id.uuidString != lost,
+      workout.forgotten(at: .now) == nil
+    else { return false }
     if running == nil { await begin(workout) }
     return running != nil
   }
@@ -180,6 +183,10 @@ nonisolated private let logger = Logger(subsystem: "ojb.stabel", category: "awak
         end.timeIntervalSince(ended) > 3600
       {
         end = ended
+      }
+      // It began after the last set, so there is nothing in it.
+      guard end > old.session.startDate ?? .distantPast else {
+        return old.builder.discardWorkout()
       }
       if old.session.state != .ended { old.session.stopActivity(with: end) }
       try await old.builder.endCollection(at: end)

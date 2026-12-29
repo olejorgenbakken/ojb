@@ -34,6 +34,7 @@ import UserNotifications
   /// over.
   private(set) var isUnread = false
   private var reading: Task<Void, Never>?
+  private var isUnsaved = false
 
   init() {
     defer {
@@ -145,8 +146,9 @@ import UserNotifications
     do {
       try files.write(log)
       lastSaveSucceeded = true
-      if problem == storageProblem { problem = nil }
-      storageProblem = nil
+      // That the file could not be read whole is not solved by saving, so it is still told.
+      if isUnsaved, problem == storageProblem { problem = nil }
+      (isUnsaved, storageProblem) = (false, nil)
       #if os(watchOS)
         publishRecovery()
         publishTraining()
@@ -154,7 +156,7 @@ import UserNotifications
       if sync { Pair.shared.sendTraining(log) }
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
-      storageProblem = problem
+      (isUnsaved, storageProblem) = (true, problem)
       #if os(watchOS)
         publishRecovery()
         publishTraining()
@@ -458,7 +460,6 @@ import UserNotifications
     lastSaveSucceeded = false
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
     log.active = next
-    picked = nil
     prepare()
     save()
   }
@@ -590,15 +591,18 @@ import UserNotifications
   }
   func later() { change { $0.later(at: .now) } }
   func go(to entry: Workout.Entry) {
+    guard log.active?.current != entry else { return }
     change { $0.go(to: entry, at: .now) }
     Bell.set(for: log.active?.restUntil)
   }
   func leaveOut(_ entry: Workout.Entry) {
-    change { $0.leaveOut(entry, at: .now) }
-    Bell.set(for: log.active?.restUntil)
+    change(keeps: log.active?.current.lift != entry.lift) { $0.leaveOut(entry, at: .now) }
+    Bell.set(
+      for: hold?.until ?? log.active?.restUntil, saying: hold == nil ? "Rest is over" : "Hold is over"
+    )
   }
   func bringBack(_ entry: Workout.Entry, to place: Int) {
-    change { $0.bringBack(entry, to: place, at: .now) }
+    change(keeps: log.active?.isOver == false) { $0.bringBack(entry, to: place, at: .now) }
   }
   /// The exercise that was swapped for the one that is on, when it can be done after all.
   var swappedOut: Exercise? {

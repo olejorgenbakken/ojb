@@ -8,6 +8,8 @@ struct Session: View {
   @State private var pain = false
   @State private var ending = false
   @State private var ordering = false
+  /// What was left out, and where it was.
+  @State private var left: [(entry: Workout.Entry, place: Int)] = []
 
   var body: some View {
     NavigationStack {
@@ -39,7 +41,7 @@ struct Session: View {
             Button {
               ordering = true
             } label: {
-              Order(workout: workout)
+              Order(workout: workout).frame(minHeight: 44).contentShape(.rect)
             }.buttonStyle(.plain).accessibilityHint("Shows this session")
           }
         }
@@ -52,7 +54,7 @@ struct Session: View {
         }
       }
       .sheet(isPresented: $swapping) { SwapSheet() }
-      .sheet(isPresented: $ordering) { OrderSheet().tint(.brandText) }
+      .sheet(isPresented: $ordering) { OrderSheet(left: $left).tint(.brandText) }
       .sheet(isPresented: $pain, onDismiss: leave) { PainSheet().tint(.brandText) }
       .onChange(of: store.active == nil, leave)
       .onAppear {
@@ -106,6 +108,14 @@ struct Session: View {
       }.disabled(store.active?.entries.allSatisfy(\.done.isEmpty) ?? true)
       if store.active?.isOver == false {
         Button("Do it later", systemImage: "arrow.uturn.down") { withAnimation { store.later() } }
+        if let workout = store.active, workout.undoneCount > 1 {
+          Button("Leave out", systemImage: "minus.circle") {
+            withAnimation {
+              left.append((workout.current, workout.at))
+              store.leaveOut(workout.current)
+            }
+          }
+        }
         Button("Pain", systemImage: "bandage") { pain = true }
         Divider()
         Button("End session", systemImage: "stop.fill") {
@@ -144,7 +154,7 @@ private struct Order: View {
 private struct OrderSheet: View {
   @Environment(\.dismiss) private var dismiss
   private let store = Store.shared
-  @State private var left: [(entry: Workout.Entry, place: Int)] = []
+  @Binding var left: [(entry: Workout.Entry, place: Int)]
   var body: some View {
     NavigationStack {
       List {
@@ -170,9 +180,9 @@ private struct OrderSheet: View {
           if !left.isEmpty {
             Section {
               ForEach(Array(left.enumerated()), id: \.offset) { index, one in
-                HStack {
+                Ends {
                   Text(one.entry.lift.name)
-                  Spacer(minLength: 12)
+                } end: {
                   Button("Undo") {
                     withAnimation {
                       store.bringBack(one.entry, to: one.place)
@@ -202,14 +212,13 @@ private struct OrderSheet: View {
       withAnimation { store.go(to: entry) }
       dismiss()
     } label: {
-      HStack(spacing: 14) {
+      IconRow(spacing: 14) {
         ExercisePicture(entry.lift, 52)
         VStack(alignment: .leading, spacing: 2) {
           Text(entry.lift.name).fontWeight(.medium)
           Text("\(entry.working.count) of \(entry.sets) sets").font(.sans(15, .subheadline))
             .foregroundStyle(.secondary)
-        }
-        Spacer(minLength: 0)
+        }.frame(maxWidth: .infinity, alignment: .leading)
         if entry.isDone {
           Image(systemName: "checkmark").foregroundStyle(.secondary).accessibilityLabel("Done")
         } else if isNow {

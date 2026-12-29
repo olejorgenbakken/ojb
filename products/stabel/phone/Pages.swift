@@ -307,7 +307,7 @@ struct Today: View {
           Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
         }
         Menu("More", systemImage: "ellipsis") {
-          if store.active == nil {
+          if store.active == nil, !store.sessions.isEmpty {
             Button("Another session", systemImage: "arrow.left.arrow.right") { picking = true }
           }
           Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }
@@ -504,19 +504,22 @@ struct UpNext: View {
           if workout.isEasy { Text("Easy week").foregroundStyle(.secondary) }
           let rested = workout.rested(store.log)
           if rested <= 0.8, !store.log.isNew {
-            Button {
-              isPicking = true
-            } label: {
-              Label {
-                Text(
-                  "\(workout.groups.first ?? "Chest") \("\(Int((rested * 100).rounded())) %".whole) rested"
-                ).fixedSize(horizontal: false, vertical: true)
-              } icon: {
-                Image(systemName: "exclamationmark.circle.fill")
-                  .foregroundStyle(.black, Color.near)
-              }.labelIconToTitleSpacing(6)
-            }.buttonStyle(.plain).disabled(store.active != nil)
-              .accessibilityHint("Shows the other sessions")
+            let percent = "\(Int((rested * 100).rounded())) %".whole
+            let warning = Label {
+              Text("\(workout.groups.first ?? "Chest") \(percent) rested")
+                .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+              Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.black, Color.near)
+            }.labelIconToTitleSpacing(6)
+            if store.active == nil {
+              Button {
+                isPicking = true
+              } label: {
+                warning.frame(minHeight: 44).contentShape(.rect)
+              }.buttonStyle(.plain).accessibilityHint("Shows the other sessions")
+            } else {
+              warning
+            }
           }
           if store.log.isNew {
             // Everything is rested the first time, so what the session rests on is said instead.
