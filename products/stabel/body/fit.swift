@@ -559,9 +559,15 @@ import simd
     shape.forEach { print("FAIL \($0)") }
     var faults = shape.count
     func say(_ number: Float) -> String { String(format: "%.2f", number) }
+    // Looking to one side with the weight on that leg, the same on the other, a stretch, and asleep.
+    let alone = [(10.5, 0), (24, 0), (40.7, 0), (3.3, 1)].map { seconds, asleep in
+      var move = Move.alone(after: seconds, asleep: Float(asleep))
+      move.name = "Alone after \(seconds)\(asleep == 1 ? " asleep" : "")"
+      return move
+    }
     let moves =
       names.isEmpty
-      ? Move.all + Move.idle + Resting.all
+      ? Move.all + Move.idle + Resting.all + alone
       : names.compactMap { name in
         let move =
           (Move.all + Move.idle + Resting.all).first { $0.name == name } ?? Patterns.move(name)

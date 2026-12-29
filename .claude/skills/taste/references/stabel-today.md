@@ -15,6 +15,9 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
     the finished session, and "Next: Legs" with a quiet Start. Large again the next day.
   - In a session it shows "About 22 min left" and Continue. The exercises and the warning are away.
   - "The day" stands right under the session. A tap on sleep opens Recovery, and one on food opens Food.
+  - Without food, the weight is a fact in "The day", and a tap opens the earlier ones and weighing. Weight
+    never has a tab. Decided on 2026-12-29. Provisional: it says "None" until the first weighing.
+  - No plus for food in the bar. Decided on 2026-12-29.
   - One thing to answer at a time, and "2 more" opens the rest in Changes. An Undo counts in that number.
   - Helps most now fits the hour: weighing in the morning, sleep in the evening.
   - A visible plus on the rows of Eat next logs what the row shows, with Undo. A tap opens the meal.

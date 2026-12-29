@@ -1191,6 +1191,35 @@ extension Move {
       grip: V3(0.04, -1, 0.14), palm: V3(-1, -0.1, -0.1))
     return Move(name: "Body", from: p, to: p, main: [], helps: [])
   }()
+  /// How it stands after so many seconds when it does nothing: it breathes, puts its weight on one
+  /// leg and then the other, looks to the side now and then, and stretches its back. Asleep, from
+  /// nought to one, it only breathes, and slower, with its head down.
+  static func alone(after seconds: Double, asleep: Float = 0) -> Move {
+    var move = standing
+    // From none to all and back, over a while that comes again.
+    func now(_ from: Double, _ long: Double, every whole: Double) -> Float {
+      let x = (seconds.truncatingRemainder(dividingBy: whole) - from) / long
+      guard x > 0, x < 1 else { return 0 }
+      let edge = Float(min(1, min(x, 1 - x) * 3.2))
+      return edge * edge * (3 - 2 * edge)
+    }
+    let awake = 1 - asleep
+    let breathe = { (whole: Double) in Float(1 - cos(seconds * 2 * .pi / whole)) / 2 }
+    let breath = breathe(4.4) * awake + breathe(6.6) * 1.4 * asleep
+    let sway = (now(5, 9, every: 34) - now(20, 9, every: 34)) * awake
+    let glance = (now(9, 3.4, every: 27) - now(21, 3, every: 27) * 0.7) * awake
+    let stretch = now(38, 5.5, every: 61) * awake
+    var p = move.from
+    p.hips.x = 0.2 * sway
+    p.side = -2.2 * sway
+    p.look = 24 * glance
+    p.head = 1.5 * abs(glance) - 7 * stretch + (24 - 1.5 * breath) * asleep
+    p.reach = 0.05 * breath - 0.3 * stretch
+    p.shrug = 0.04 * breath + 0.22 * stretch
+    p.bend = -0.6 * breath - 6 * stretch + 3 * asleep
+    (move.from, move.to) = (p, p)
+    return move
+  }
   /// What the body goes through on its way down to the floor and up from it.
   static let crouching: Move = {
     var p = Pose()

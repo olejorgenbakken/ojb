@@ -177,3 +177,8 @@ extension SIMD3<Float> {
   @inlinable public static func * (a: Self, k: Float) -> Self { Self(a.x * k, a.y * k, a.z * k) }
   @inlinable public static func * (k: Float, a: Self) -> Self { a * k }
 }
+
+public func simd_distance(_ a: SIMD2<Float>, _ b: SIMD2<Float>) -> Float {
+  simd_length_squared(a - b).squareRoot()
+}
+public func simd_length_squared(_ a: SIMD2<Float>) -> Float { (a * a).sum() }

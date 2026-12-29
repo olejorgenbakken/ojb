@@ -8,6 +8,8 @@ final class Snore {
   private static let count = 3, long: Float = 5
   /// Where it comes out, from the head and in the directions of the room, and how far it goes.
   private static let out = V3(0.9, 1.5, 0.4), way = V3(1.1, 2.9, 0)
+  /// A body that stands has less room above it, so they go beside its head.
+  private let isBeside: Bool
   /// A time when all of them are seen, for somebody who does not want motion.
   static let still = long * 1.2
 
@@ -16,7 +18,8 @@ final class Snore {
     [V3(-0.6, 0, 0), V3(0.6, 0, 0), V3(0, 0.6, 0)].map { head + out + way + $0 }
   }
 
-  init() {
+  init(isBeside: Bool = false) {
+    self.isBeside = isBeside
     nodes = (0..<Self.count).map { _ in
       // Text this small is drawn with too few corners, so it is made large first.
       let text = SCNText(string: "Z", extrusionDepth: 1)
@@ -39,12 +42,13 @@ final class Snore {
   }
 
   func rise(from head: V3, after clock: Float) {
+    let (out, way) = isBeside ? (V3(1.3, -0.5, 0.4), V3(1.9, 1.3, 0)) : (Self.out, Self.way)
     for (i, node) in nodes.enumerated() {
       let age = clock / Self.long - Float(i) / Float(Self.count)
       let x = age - age.rounded(.down)
       let sway = sin(x * 2 * .pi)
-      node.simdPosition = head + Self.out + Self.way * x + V3(0.25 * sway, 0, 0)
-      node.simdScale = V3(repeating: 0.35 + 0.65 * x)
+      node.simdPosition = head + out + way * x + V3(0.25 * sway, 0, 0)
+      node.simdScale = V3(repeating: (0.35 + 0.65 * x) * (isBeside ? 0.72 : 1))
       node.childNodes[0].simdOrientation = about(V3(0, 0, 1), 12 * sway)
       node.opacity = age < 0 ? 0 : CGFloat(min(1, x / 0.15, (1 - x) / 0.35))
     }
