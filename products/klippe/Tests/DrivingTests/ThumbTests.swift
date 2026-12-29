@@ -40,6 +40,35 @@ private let touched: Thumb = {
   #expect(thumb.input().jump)
 }
 
+/// A thumb goes up and back in an arc, and the car is to end where it was.
+@Test(arguments: [0.3, 0.6]) func theWayBackFromAFlickDoesNotSteer(slant: Double) {
+  var thumb = touched
+  var moved = 0.0
+  for step in 1...20 {
+    let up = Double(step <= 10 ? step : 20 - step) * 8
+    thumb.move(x: 300 + up * slant, y: 600 - up, at: Double(step) / 120)
+    moved += thumb.input().moved!
+  }
+  #expect(abs(moved) < 0.001)
+}
+
+/// The end of a flick comes after the jump has begun, and does not turn `homing` off.
+@Test func aTremblingThumbDoesNotTakeOverFromHoming() {
+  func aside(_ moved: Double) -> Double {
+    var track = Track(seed: 1)
+    track.winds = track.winds.map { _ in 5 }
+    var game = Game(track: track, changes: [.homing], levels: [.homing: 3])
+    while track.platforms[0].end - game.car.z > 1 { game.advance(by: 1.0 / 120, input: Input(moved: 0)) }
+    game.advance(by: 1.0 / 120, input: Input(jump: true, moved: 0))
+    game.advance(by: 1.0 / 120, input: Input(moved: moved))
+    while !game.isOnPlatform, game.tally.falls == 0 { game.advance(by: 1.0 / 120, input: Input(moved: 0)) }
+    return game.car.x
+  }
+  #expect(abs(aside(0.05) - aside(0)) < 0.1)
+  // Meant, and against the wind.
+  #expect(aside(-1.5) < aside(0) - 0.3)
+}
+
 @Test func aSlowThumbOrOneToTheSideDoesNotJump() {
   var slow = touched
   for step in 1...60 { slow.move(x: 300, y: 600 - Double(step), at: Double(step) / 60) }
