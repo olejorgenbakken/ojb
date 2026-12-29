@@ -46,6 +46,9 @@ extension Patterns {
       Part(form: .box(V3(0.5, 7, 0.4)), on: on, at: V3(0, 0.6, deep), look: .frame),
       Part(form: .box(V3(6, 0.5, 0.4)), on: on, at: V3(0, -1.6, deep), look: .frame),
       Part(form: .box(V3(0.5, 0.5, 1.1)), on: on, at: V3(0, 3.78, d * 2.2), look: .frame),
+      // The weight is plates on each side.
+      Part(form: .roll(0.2, 10), on: on, at: V3(0, -1.6, deep), look: .steel),
+      Part(form: .wheel(1.9, 0.5), on: on, at: V3(4.4, -1.6, deep), look: .dark, pair: true),
     ]
     guard ahead else { return parts }
     return parts + [

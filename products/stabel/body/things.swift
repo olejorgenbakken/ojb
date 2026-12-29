@@ -16,6 +16,10 @@ enum Things {
     ("landmine", { _ in landmine() }),
     ("sled", { _ in sled() }),
     ("bench", { _ in bench() }),
+    ("adjustable-bench", { room("press incline dumbbells", $0) }),
+    ("preacher-bench", { room("curl preacher barbell", $0) }),
+    ("back-extension-bench", { room("backext", $0) }),
+    ("squat-rack", { _ in rack() }),
     ("pull-up-bar", { room("pullup", $0) }),
     ("dip-bars", { _ in dipBars() }),
     ("box", { _ in box() }),
@@ -27,6 +31,7 @@ enum Things {
     ("Leg curl", { behind(room("Lying leg curl", $0)) }),
     ("Calf raise", { room("Seated calf raise", $0) }),
     ("Hip machine", { room("gym abduction", $0) }),
+    ("Hip thrust", { room("gym thrust", $0) }),
     ("Glute machine", { behind(room("gym kickback", $0)) }),
     ("Chest press", { room("press seated machine", $0) }),
     ("Fly", { room("Machine fly", $0) }),
@@ -37,15 +42,23 @@ enum Things {
     ("Assisted pull-up", { assisted($0) }),
     ("Arm curl", { room("curl preacher machine", $0) }),
     ("Triceps machine", { tricepsMachine($0) }),
-    ("Back extension", { room("backext", $0) }),
+    ("Back extension", { room("gym back", $0) }),
     ("Ab machine", { room("gym crunch", $0) }),
+    ("Treadmill", { room("run tread", $0) }),
+    ("Exercise bike", { room("bike", $0) }),
+    ("Air bike", { room("bike air", $0) }),
+    ("Rowing machine", { room("rower", $0) }),
+    ("Elliptical", { room("elliptical", $0) }),
+    ("Stair climber", { room("stairs", $0) }),
+    ("Ski erg", { room("skierg", $0) }),
     ("band", { _ in band() }),
     ("suspension", { _ in suspension() }),
     ("ball", { _ in ball() }),
     ("foam-roller", { _ in foamRoller() }),
     ("slider", { _ in sliders() }),
     ("ropes", { _ in ropes() }),
-    ("wrist-roller", { _ in wristRoller() }),
+    ("jump-rope", { _ in jumpRope() }),
+    ("ab-wheel", { _ in abWheel() }),
   ]
 
   /// The name of its picture.
@@ -441,14 +454,54 @@ enum Things {
     }
     return group(parts)
   }
-  /// A thick stick with a plate in a cord under it.
-  private static func wristRoller() -> SCNNode {
-    let y: Float = 6
+  /// Four posts, a bar on two hooks and arms that catch it.
+  private static func rack() -> SCNNode {
+    let weight = held(.barbell, 70)
+    let seen = outline(weight, in: group([weight]))
+    let middle = seen.reduce(V3.zero, +) / Float(seen.count)
+    let (x, z): (Float, Float) = (5.4, 5.6)
+    var parts = [weight]
+    for side in [Float(-1), 1] {
+      for end in [Float(-1), 1] {
+        parts.append(bar(V3(0.6, 22, 0.6), V3(x * side, 11, z * end)))
+        parts.append(
+          bar(V3(2 * x, 0.6, 0.6), V3(0, side > 0 ? 21.7 : 0.3, z * end * (side > 0 ? 1 : -1))))
+      }
+      parts += [
+        bar(V3(0.6, 0.6, 2 * z), V3(x * side, 0.3, 0)),
+        bar(V3(0.6, 0.6, 2 * z), V3(x * side, 21.7, 0)),
+        bar(V3(0.5, 0.5, 2 * z), V3(x * side, 6.5, 0), black),
+        bar(V3(0.5, 0.4, 1.4), V3(x * side, 13, z + 0.9), black),
+        bar(V3(0.5, 1.3, 0.3), V3(x * side, 13.5, z + 1.5), black),
+      ]
+    }
+    weight.simdPosition += V3(0, 13.45, z + 0.9) - middle
+    return group(parts)
+  }
+  /// A cord in a loose loop between two handles.
+  private static func jumpRope() -> SCNNode {
+    let line = (0...60).map { i -> V3 in
+      let angle = Float(i) / 60 * 2 * .pi
+      return V3(2.4 * sin(angle) + 0.5 * sin(2 * angle), 0.16, 1.5 * cos(angle) - 0.5)
+    }
+    let cut = Array(line[4...56])
+    var parts = zip(cut, cut.dropFirst()).map { rod($0, $1, 0.1, cord) }
+    for (end, side) in [(cut[0], Float(1)), (cut.last!, -1)] {
+      let grip = end + V3(0.25 * side, 0.1, 1.9)
+      parts += [
+        rod(end, end + V3(0, 0.1, 0.3), 0.1, cord), rod(end + V3(0, 0.1, 0.3), grip, 0.24, black),
+      ]
+    }
+    return group(parts)
+  }
+  /// One wheel with a handle on each side.
+  private static func abWheel() -> SCNNode {
+    let y: Float = 0.95
     return group([
-      rod(V3(-2.3, y, 0), V3(2.3, y, 0), 0.26, light),
-      rod(V3(-2.3, y, 0), V3(-1, y, 0), 0.32, black),
-      rod(V3(1, y, 0), V3(2.3, y, 0), 0.32, black), rod(V3(0, y, 0), V3(0, 3.3, 0), 0.06, cord),
-      disc(0.36, 0.7, V3(0, y, 0), cord), plate(V3(0, 1.75, 0)).turned(90, scale: 0.78),
+      disc(0.95, 0.5, V3(0, y, 0), black), disc(0.62, 0.56, V3(0, y, 0), grey),
+      rod(V3(-2, y, 0), V3(2, y, 0), 0.13, metal: true),
+      rod(V3(-2.1, y, 0), V3(-0.75, y, 0), 0.24, black),
+      rod(V3(0.75, y, 0), V3(2.1, y, 0), 0.24, black),
     ])
   }
 }
