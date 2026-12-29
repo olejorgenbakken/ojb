@@ -24,6 +24,10 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
   jobs in the API, each rounded up. The real number is higher, since that is only this repo.
 - **When that amount is used up,** no job starts before the first of the next month at 00:00 UTC. The
   check is red with no steps under it, and says nothing about the code. It happened on 2026-12-28.
+- **There is no queue for a Mac at GitHub.** A job looks for one when it is created, after 5 minutes and after 10, and is
+  dropped after 15. 88 of the 95 jobs that got one from 27 to 29 December 2026 did so within a minute of those. Macs come in
+  periods: from 15:52 to 16:26 UTC on the 29th none came, also not to an upload that was started again 20 times. So starting
+  one again more often does not help.
 - **A Mac job that ends with no steps after about 15 minutes** never got a machine, and says nothing about
   the code, so `app` is not a required check. `restart-macs.yml` starts it again, six attempts in all, for the newest commit of an open pull request.
   It leaves alone a run where something else is red too, and an upload. Start those by hand:
@@ -76,11 +80,12 @@ answer. It works: a branch with a test
 that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3 and the same tests as `swift.yml`. It started
 10 to 15 seconds after the push. `adviser-security` said yes to the settings below.
 
-- **It is only for building and testing.** No archive, upload, variable or secret, and no more hours are bought. Apple
+- **The workflow `Reserve` is only for building and testing.** No archive, upload, variable or secret, and no more hours are bought. Apple
   does not say what happens when the 25 are used. More hours are a plan that the Account Holder buys.
 - **No start for pull requests,** since Apple does not say what it does with a fork.
 - **`products/stabel/ci_scripts/ci_post_clone.sh`** runs before the build. It tests Stabel, and tests and builds Backrow,
-  whichever is changed. Only one such folder in the repo is recognised, so Backrow cannot have its own, and a change to
+  whichever is changed. The tests of `products/stabel/core` run when the core, the library, `reps` or the script is changed
+  against `main`, by the choice of `quality`, since Linux runs all but four of them each time. Only one such folder in the repo is recognised, so Backrow cannot have its own, and a change to
   Backrow alone builds Stabel too. All that is under `paths` in `swift.yml` and `subscriptions-core.yml` must be in it: what
   is only in one of them gets green without being built.
 - **It drops some pushes without a word,** and Apple does not write about it. From 11 to 14 UTC on 2026-12-29 it took none
@@ -96,6 +101,18 @@ The workflow is `Reserve`, under the product OJBTokens in App Store Connect: Res
 `products/stabel/Stabel.xcodeproj` by "Enter a Path", Xcode 27.3, one action that builds the scheme for the iOS
 Simulator, and Branch Changes for branches beginning with `mac/`. No Post-Actions, and no variable, also none shared
 with the product.
+
+### Uploads, not turned on yet
+
+The repo owner decided on 2026-12-29 that Xcode Cloud uploads to internal TestFlight when GitHub has no Mac. Never to testers
+outside, and never to the App Store.
+
+- **The script takes anything but a build for the simulator as an upload,** only from `main`, with all tests and all of
+  `release.sh`. It was run there once without uploading, and took 6 minutes.
+- **`Apps.xcworkspace` is what Xcode Cloud opens for uploads,** since an app has to have a product of its own there, and all of
+  them have to find the one `ci_scripts`. `Reserve` still opens `Stabel.xcodeproj`.
+- **The number of a build** is `<last at Xcode Cloud>.<date and time>` from GitHub, and only the first part from Xcode Cloud. A new one
+  is then always higher within a version. An app that is first uploaded with the date alone gets a new version when it changes over.
 
 ### How a change to Stabel or Backrow gets there
 

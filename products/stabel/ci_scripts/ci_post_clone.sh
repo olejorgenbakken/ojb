@@ -7,7 +7,9 @@ cd "$(dirname "$0")/.." || exit
 # does all that stabel.yml does before it signs. The scheme says which app it is.
 if [ "${CI_XCODEBUILD_ACTION:-}" != build ]; then
   set -e
-  [ "${CI_BRANCH:-}" = main ] || { echo "An upload only comes from main." && exit 1; }
+  # A pull request from a fork can have a branch that is called main too.
+  [ "${CI_BRANCH:-}" = main ] && [ -z "${CI_PULL_REQUEST_NUMBER:-}" ] ||
+    { echo "An upload only comes from main." && exit 1; }
   case ${CI_XCODE_SCHEME:-} in
   Stabel) app=stabel notes=store/notes.md tests=(.) ;;
   Backrow) app=backrow notes=../backrow/ios/store/notes.md tests=(../subscriptions/core) ;;
@@ -35,7 +37,10 @@ log=$(mktemp) || exit
     backrow=yes
   fi
   if [ $backrow = no ] || changed :/products/stabel :/packages/tokens :/.github/workflows; then
-    xcrun swift test --package-path core -Xswiftc -O
+    # Linux has run nearly all of these. The rest give the same answer until something they read is changed.
+    if changed :/products/stabel/core :/products/stabel/library :/products/stabel/reps :/products/stabel/ci_scripts :/.github/workflows; then
+      xcrun swift test --package-path core -Xswiftc -O
+    fi
     xcrun swift test --package-path .
     xcrun swift test --package-path ../../packages/tokens/apple
   fi
