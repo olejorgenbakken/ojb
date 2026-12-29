@@ -936,9 +936,6 @@ struct PainSheet: View {
     @State private var warning: Pain?
     @State private var which: Pain?
     @ViewBuilder private func questions(_ pain: Pain) -> some View {
-      if pain.answers?.isWarned == true {
-        Text("Stop training. \(PainWords.stop)")
-      }
       Button("Is any of this true?") { warning = pain }
       if pain.answers?.warning?.isTrue == false, pain.level != .strong, !store.lifts(using: pain).isEmpty {
         Button("Which of these hurt?") { which = pain }
@@ -974,7 +971,7 @@ struct PainSheet: View {
   private var onBody: some View {
     let isSmall = part != nil
     let small = room * (size.isAccessibilitySize ? 0.28 : 0.36)
-    let tall = max(small, tall ?? room - 90)
+    let tall = max(small, tall ?? room - 140)
     return VStack(spacing: 0) {
       Color.clear.frame(maxHeight: isSmall ? small : .infinity).allowsHitTesting(false)
         .onGeometryChange(for: Double.self) {
@@ -983,6 +980,12 @@ struct PainSheet: View {
           if !isSmall { self.tall = $0 }
         }
       VStack(spacing: 0) {
+        #if OWN
+          if !isSmall {
+            Text(PainWords.chestFirst).frame(maxWidth: .infinity, alignment: .leading)
+              .padding(.horizontal, 20).padding(.top, 8)
+          }
+        #endif
         MuscleRow(focus: Self.parts.firstIndex { $0 == part }, pause: pause) {
           ForEach(Self.parts.indices, id: \.self) { index in
             choice(Self.parts[index]).frame(width: size.isAccessibilitySize ? 172 : 68).id(index)
@@ -1019,10 +1022,10 @@ struct PainSheet: View {
   private static let page = Color(.systemGroupedBackground)
   private var inList: some View {
     List {
+      chest
       MuscleGrid {
         ForEach(Self.parts, id: \.self) { choice($0) }
       }.padding(.vertical, 12).listRowBackground(Color.clear).listRowInsets(.vertical, 0)
-      chest
       questions
     }
   }
@@ -1037,7 +1040,11 @@ struct PainSheet: View {
   /// Pain there is no question, so what to do comes before how strong it is.
   @ViewBuilder private var chest: some View {
     #if OWN
-      Section { Text(PainWords.chest) }
+      Section {
+        Text(PainWords.chest)
+        // Before the buttons, or it can be under the edge when the page is opened again.
+        if known?.answers?.isWarned == true { Text("Stop training. \(PainWords.stop)") }
+      }
     #endif
   }
   @ViewBuilder private var questions: some View {

@@ -51,8 +51,8 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   muscles is under it. When a muscle is chosen the body gets smaller and makes room for what is under it.
   Asked for on 2026-12-29, after trying the build. Provisional: it goes in on the side that was tapped, it gets
   about a third of the page, the row holds every part that can hurt and not only those on Training, a second tap
-  on a muscle goes back to the whole body, and what to do with chest pain comes when a muscle is chosen,
-  before how strong the pain is.
+  on a muscle goes back to the whole body, and one line on chest pain is there before a muscle is chosen, asked
+  for by `adviser-training`. All of it, and the word to stop training, come before how strong the pain is.
 - **The seat is round and full when it stands, and tight in a deep squat.** He turned down one that
   was pointed or flat when standing, and one that hung under the thighs. How is derived: the muscle
   is drawn in as the hip bends.
