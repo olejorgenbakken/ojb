@@ -44,7 +44,12 @@ second step. No upload is made without a yes.
   the filters, a search, two titles and two people. All could be read. "Most watched" takes the filters, though its
   documentation names none. "Popular" without years only has this year, so it is not used. The repo owner allowed
   `api.trakt.tv` in the environment `ojb`. Nothing about a person is sent, and no answer is kept in the repo.
-- **Not tried:** the move with a real library, and anything on a screen.
+- **A page always has a view.** `onAppear` and `task` are not called on a `Group` with nothing in it, so the page of
+  opinions was empty in build 202612290926, the first that the repo owner tried after the change. It compiled, and no
+  test here opens a page.
+- **No bar at the bottom of a page in a tab.** The buttons of a title overlapped at the bottom in the same build, so
+  they stand in the page.
+- **No answer yet on:** iPad, Mac, dark mode, the largest text and VoiceOver.
 - **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are saved and never
   linked to. No list of a studio's titles is found, and no field for a series of films. This network refuses
   `developer.trakt.tv`, and auto mode stopped a helper from reading it through Firecrawl.

@@ -5,6 +5,16 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Fixed
+
+- Going through opinions showed an empty screen
+- Buttons lay over other things at the bottom of the page of a title. They are now under its name
+
+### Try first
+
+- Go through ten opinions from Home, swipe some and tap the buttons for others, and use Undo once
+- Open a title from Home, from Library and from Search. Does anything lie on top of something else?
+
 ## 202612290926
 
 ### New
