@@ -21,7 +21,7 @@ struct MuscleStage: View {
   /// The parts that are chosen together. The places in here are what `focus` and `marks` speak of.
   var groups: [[String]]
   @Binding var focus: Int?
-  /// Where the icons go. None while the body turns or sleeps, or is not seen whole.
+  /// Where the icons go. None while the body turns, or is not seen whole.
   @Binding var marks: [MuscleMark]
   /// Seen from another place than the whole body, by hand. Set it to false to go back.
   @Binding var isZoomed: Bool
@@ -29,21 +29,27 @@ struct MuscleStage: View {
   var icon: CGFloat = 30, apart: CGFloat = 44
   @Environment(\.accessibilityReduceMotion) private var calm
   @Environment(\.colorScheme) private var scheme
-  /// It sleeps at night until it is touched.
-  @State private var isUp = false
 
   var body: some View {
     TimelineView(.everyMinute) { time in
       Screened(
-        stage: self, calm: calm, dark: scheme == .dark,
-        bed: isUp || focus != nil ? nil : Resting.now(time.date, atOffice: false)
-      ) { isUp = true }
+        stage: self, calm: calm, dark: scheme == .dark, isNight: Self.isNight(time.date))
     }
     .accessibilityElement().accessibilityLabel("Body").accessibilityAddTraits(.isImage)
   }
 
+  /// Goes by the clock, since the sun is up all night in summer.
+  private static func isNight(_ date: Date) -> Bool {
+    #if DEBUG
+      // -asleep YES or NO, whatever the time.
+      if let asked = UserDefaults.standard.string(forKey: "asleep") { return asked == "YES" }
+    #endif
+    let hour = Calendar.current.component(.hour, from: date)
+    return hour >= 22 || hour < 7
+  }
+
   private struct Screened: UIViewRepresentable {
-    var stage: MuscleStage, calm: Bool, dark: Bool, bed: Resting?, rouse: () -> Void
+    var stage: MuscleStage, calm: Bool, dark: Bool, isNight: Bool
     func makeCoordinator() -> Hands { Hands(self) }
     func makeUIView(context: Context) -> SCNView {
       let (view, hands) = (Screen(), context.coordinator)
@@ -80,10 +86,9 @@ struct MuscleStage: View {
       let old = now
       now = next
       let stage = next.stage
-      theatre.isAwake = !next.calm
-      theatre.show(
-        next.bed?.pose(isBehind: false), still: next.calm && next.bed != nil ? 0 : nil,
-        calm: next.calm)
+      theatre.lives = !next.calm
+      theatre.show(nil, still: nil, calm: next.calm)
+      theatre.sleep(next.isNight, glides: !next.calm && next.isNight != old.isNight)
       // The body is lit and not read, so it has the bright colours by day too.
       let trait = UITraitCollection(userInterfaceStyle: .dark)
       theatre.paint(
@@ -114,7 +119,7 @@ struct MuscleStage: View {
         wasZoomed = isZoomed
         stage.isZoomed = isZoomed
       }
-      let isCalm = isFilled && !isHeld && now.bed == nil && theatre.isCalm
+      let isCalm = isFilled && !isHeld && theatre.isCalm
       guard isCalm != isPlaced else { return }
       isPlaced = isCalm
       stage.marks =
@@ -154,7 +159,6 @@ struct MuscleStage: View {
     }
     @objc func tap(_ tap: UITapGestureRecognizer) {
       guard let view else { return }
-      if now.bed != nil { return now.rouse() }
       let (p, stage) = (tap.location(in: view), now.stage)
       func at(_ z: Float) -> V3 { V3(view.unprojectPoint(SCNVector3(Float(p.x), Float(p.y), z))) }
       guard let (name, _) = theatre.body.hit(from: at(0), to: at(1)) else {
