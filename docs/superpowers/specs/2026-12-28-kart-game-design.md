@@ -195,8 +195,16 @@ Proposed, not confirmed, and in the sketch:
 The repo owner chose **`toybox`** on 2026-12-29, out of three directions they listened to: a small wooden car,
 warm and round, with a swinging tune. The others were a worn rally car and a lean electronic machine.
 
-Proposed, not confirmed: a sound before each edge, a held tone on the inside of a bend, notes that rise with
-the row and with boosts, a plainer sound for what the car did by itself, and music that follows the run.
+After driving with it, the repo owner decided on 2026-12-29:
+
+- The sound before an edge is only a hint. On a phone, haptics give the hint too.
+- The inside of a bend makes no sound. A shimmer along the edges of the screen shows it.
+- The storm is soft and deep, never sharp or choppy, and is clearly felt when it comes closer.
+- Boosts are bigger, and the reward is seen.
+- The nuts the player has, and those collected on this track, are shown while driving.
+
+Proposed, not confirmed: the storm darkens the corners of the screen, notes rise with the row and with boosts,
+and what the car did by itself sounds plainer.
 
 ## Look
 
