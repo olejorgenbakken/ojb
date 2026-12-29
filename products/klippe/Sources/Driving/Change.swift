@@ -142,14 +142,17 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   /// more common one, and only then from a rarer. With `luck`, what would be common is uncommon. `legendary`
   /// is how many in 1000 are that instead of what they would be.
   static func draw(
-    from pool: [Change], luck: Bool = false, legendary: Int = 0, using random: inout SeededRandom
+    from pool: [Change], better: Int = 1, luck: Bool = false, legendary: Int = 0, using random: inout SeededRandom
   ) -> Change? {
     var left = Int.random(in: 0..<1000, using: &random)
     var wanted = Rarity.common
+    // All that is not common comes so many times as often, and there is still something common to find.
+    let times = min(3, better)
     for rarity in Rarity.allCases {
       wanted = rarity
-      if left < rarity.share { break }
-      left -= rarity.share
+      let share = rarity == .common ? 1000 - times * (1000 - rarity.share) : times * rarity.share
+      if left < share { break }
+      left -= share
     }
     if luck { wanted = max(wanted, .uncommon) }
     if legendary > 0, Int.random(in: 0..<1000, using: &random) < legendary { wanted = .legendary }

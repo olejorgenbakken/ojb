@@ -20,6 +20,7 @@ on the screen.
 | endless      | A run that goes on after track 8, until no parts are left. Each track makes a repair 2 nuts dearer. | `isEndless`                 |
 | track        | One drive from start to finish. The run is saved between tracks.                                    | `Track`                     |
 | track number | The number that makes the same track again.                                                         | `seed`                      |
+| code         | Six letters and digits that make the same run again. The hour is still that of whoever drives it.   | `Run.code`                  |
 | start        | Where a track begins, under a beam with squares.                                                    | `Stage.ready`               |
 | finish       | Where a track ends, under the same beam.                                                            | `Track.length`              |
 | finished     | The car reached the finish.                                                                         | `Status.finished`           |

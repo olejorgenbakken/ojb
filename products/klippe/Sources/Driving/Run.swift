@@ -79,7 +79,12 @@ public struct Run: Codable, Equatable, Sendable {
   public private(set) var isLuckier = false
   /// Half of what would be common in this workshop is better, for an escape that was found.
   public private(set) var isEscaped = false
-  private var random: SeededRandom
+  /// What the whole run is made from. Nothing for a run that was saved before there were codes.
+  private var seed: UInt64?
+  /// The places of the tracks so far, with the one it is on last.
+  private var places: [Biome]?
+  /// Workshops in a row with nothing but common offers.
+  private var commonWorkshops: Int?
 
   /// With some changes from the start, to try them.
   public init(seed: UInt64, trying changes: Set<Change>) {
@@ -89,12 +94,42 @@ public struct Run: Codable, Equatable, Sendable {
   }
 
   public init(seed: UInt64) {
-    random = SeededRandom(state: seed)
+    self.seed = seed
+    var random = SeededRandom(state: seed)
     // The first one is plain, so that nothing has to be read before driving.
     // What needs luck comes later.
     var first = random.next()
     while Track.hasLuck(first) { first = random.next() }
     plan = Plan(seed: first, trait: nil, biome: .canyon, weather: .clear, burden: nil)
+  }
+
+  /// Letters and digits that are not mistaken for each other.
+  private static let codeSigns = Array("0123456789ABCDEFGHJKMNPQRSTVWXYZ")
+  private static let codeLength = 6
+  /// As many runs as there are codes, which is about a billion.
+  public static let seeds: Range<UInt64> = 0..<(1 << 30)
+
+  /// Makes the same run again. The tracks and offers are the same for as long as the same is chosen.
+  public var code: String? {
+    guard let seed, Self.seeds.contains(seed) else { return nil }
+    return String((0..<Self.codeLength).reversed().map { Self.codeSigns[Int(seed >> (5 * UInt64($0)) & 31)] })
+  }
+
+  /// Nothing when it is not a code. Small letters are fine, and so are the letters that look like 0 and 1.
+  public init?(code: String) {
+    let alike: [Character: Character] = ["O": "0", "I": "1", "L": "1"]
+    let signs = code.uppercased().filter { !$0.isWhitespace && $0 != "-" }.map { alike[$0] ?? $0 }
+    let values = signs.compactMap { Self.codeSigns.firstIndex(of: $0) }
+    guard signs.count == Self.codeLength, values.count == signs.count else { return nil }
+    self.init(seed: values.reduce(0) { $0 << 5 | UInt64($1) })
+  }
+
+  /// What is random in one part of the run, so that what is bought or renewed does not change the tracks.
+  private enum Part: UInt64 { case tracks = 0x7AC5, offers = 0x0FFE, newRun = 0x4E57 }
+  private func random(for part: Part, time: Int = 0) -> SeededRandom {
+    var mixer = SeededRandom(state: (seed ?? plan.seed) ^ part.rawValue)
+    mixer = SeededRandom(state: mixer.next() ^ UInt64(number))
+    return SeededRandom(state: mixer.next() ^ UInt64(time))
   }
 
   /// The track, with the car as it is now.
@@ -215,6 +250,7 @@ public struct Run: Codable, Equatable, Sendable {
     case .go: stage = .driving
     case .tracks: stage = .tracks
     case .track(let index):
+      places = (places ?? [plan.biome]) + [plans[index].biome]
       plan = plans[index]
       plans = []
       shelf = []
@@ -231,7 +267,9 @@ public struct Run: Codable, Equatable, Sendable {
     case .remove(let change):
       changes.remove(change)
       levels[change] = nil
-    case .newRun: self = Run(seed: random.next())
+    case .newRun:
+      var random = random(for: .newRun)
+      self = Run(seed: random.next() % Self.seeds.upperBound)
     case .endless:
       isEndless = true
       openWorkshop()
@@ -291,19 +329,37 @@ public struct Run: Codable, Equatable, Sendable {
   /// What they are worth at the finish. Half a nut is a whole one.
   public func multiplied(in game: Game) -> Int { Int((Double(collected(in: game)) * game.tally.times).rounded(.up)) }
 
+  /// All other places than the one it is in, those it has not been to for long mostly first.
+  private func nextPlaces(using random: inout SeededRandom) -> [Biome] {
+    let places = places ?? [plan.biome]
+    var tickets = Biome.allCases.filter { $0 != plan.biome }.flatMap { biome in
+      [Biome](repeating: biome, count: places.reversed().firstIndex(of: biome).map { places.count - 1 - $0 } ?? Biome.allCases.count)
+    }
+    var next: [Biome] = []
+    while let biome = tickets.randomElement(using: &random) {
+      next.append(biome)
+      tickets.removeAll { $0 == biome }
+    }
+    return next
+  }
+
   /// Two tracks, and three about every third time. No two have the same trait, or go through the same biome.
   private mutating func drawPlans() {
     // A track without a trait is there as often as one of the common ones.
     var tickets: [Trait?] = [nil, nil, nil] + Trait.allCases.flatMap { [Trait?](repeating: $0, count: $0.tickets) }
-    var biomes = Biome.allCases.shuffled(using: &random)
+    var random = random(for: .tracks)
+    var biomes = nextPlaces(using: &random)
     plans = []
     for _ in 0..<(Int.random(in: 0..<3, using: &random) == 0 ? 3 : 2) {
       let trait = tickets.randomElement(using: &random)!
       tickets.removeAll { $0 == trait }
-      let biome = biomes.removeLast()
+      let biome = biomes.removeFirst()
       let weather = biome.weathers.randomElement(using: &random)!
-      let burden = random.happens(Self.burdenShare) ? Burden.allCases.filter(isFelt).randomElement(using: &random) : nil
-      plans.append(Plan(seed: random.next(), trait: trait, biome: biome, weather: weather, burden: burden))
+      let seed = random.next()
+      // What the car has decides which there are, so they do not take part in what comes after.
+      var burdens = SeededRandom(state: seed ^ 0xB04D)
+      let burden = burdens.happens(Self.burdenShare) ? Burden.allCases.filter(isFelt).randomElement(using: &burdens) : nil
+      plans.append(Plan(seed: seed, trait: trait, biome: biome, weather: weather, burden: burden))
     }
     // There is always one without, or it would not be a choice.
     if plans.allSatisfy({ $0.burden != nil }) { plans[Int.random(in: plans.indices, using: &random)].burden = nil }
@@ -314,9 +370,11 @@ public struct Run: Codable, Equatable, Sendable {
     var pool = Change.allCases.filter { change in
       change.kind == .modifier ? !highest.contains(change) : !changes.contains(change)
     }
+    var random = random(for: .offers, time: timesRenewed)
+    let better = 1 + (commonWorkshops ?? 0)
     shelf = []
     while shelf.count < Self.places, let change = Change.draw(
-      from: pool, luck: isEscaped && random.happens(0.5), legendary: isLuckier ? Self.burdenLegendary : 0, using: &random)
+      from: pool, better: better, luck: isEscaped && random.happens(0.5), legendary: isLuckier ? Self.burdenLegendary : 0, using: &random)
     {
       shelf.append(change)
       pool.removeAll { $0 == change }
@@ -332,6 +390,7 @@ public struct Run: Codable, Equatable, Sendable {
     {
       shelf[place] = change
     }
+    commonWorkshops = offers.allSatisfy { rarity(of: $0) == .common } ? better : 0
   }
 }
 
