@@ -27,6 +27,14 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 - **A Mac job that ends with no steps after about 15 minutes** never got a machine, and says nothing about
   the code. Start it again. Others have seen it since 22 December 2026:
   <https://github.com/Spoken-Margins/spoken-margins-native/issues/7074>. So `app` is not a required check.
+- **GitHub reads a required check only in the newest run of its workflow on a commit.** A push and "ready" in the
+  same second can make the runs in the other order. So `check` runs on a draft too, and is never skipped.
+  Seen on #205 on 2026-12-29: it was green, and the merge was refused.
+- **When GitHub refuses a green one** with `check` "expected", make it a draft and then ready again. That gives
+  a new run on the same commit. `convert_to_draft` and `ready_for_review` are under `pulls/<number>/ccr/` in
+  `gh api`. Cancel the new Mac run only when `app` and `test` are green on that same commit. It worked on #205.
+- **Push first, and mark it ready some seconds later.** In `swift.yml` the run from the draft can still cancel
+  the one from "ready", and then `app` is cancelled or skipped while `check` is green.
 - **Anyone can download what a run keeps** while the repo is public. `stabel-simulator` is the only one,
   for a day.
 - **What is left at Vercel:** <https://github.com/olejorgenbakken/ojb/issues/186>. It builds nothing from

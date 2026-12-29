@@ -18,7 +18,8 @@ nonisolated struct Match: Identifiable, Hashable, Sendable {
 /// score is their weighted mean over the traits that are known. The weights are our own judgement.
 nonisolated enum Swap {
   /// In the library for those who look for them, but hard on the neck, shoulders, back or knees, or
-  /// a test for a physiotherapist and not training, so the app never asks for them.
+  /// a test for a physiotherapist and not training, or need a partner or something to hold the
+  /// feet, so the app never asks for them.
   private static let avoided: Set<String> = [
     "barbell-guillotine-bench-press", "neck-press", "behind-the-neck-press",
     "bradford-rocky-presses", "rocky-pull-ups-pulldowns", "wide-grip-pulldown-behind-the-neck",
@@ -33,6 +34,8 @@ nonisolated enum Swap {
     "seated-knee-extension-with-overpressure", "timed-side-hop-test",
     "rotator-cuff-endurance-test-internal-rotation-resistance-band",
     "adductor-slide-slider-adduction-test", "neck-extension-2", "neck-curl",
+    "floor-glute-ham-raise", "natural-glute-ham-raise", "eccentric-nordic-assisted",
+    "prone-manual-hamstring",
   ]
   /// Movements that are near each other.
   private static let near: [Set<String>] = [

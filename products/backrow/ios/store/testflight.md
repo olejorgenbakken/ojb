@@ -42,25 +42,28 @@ In App Store Connect, under TestFlight.
 
 **Beta description**
 
-> Backrow is a diary for films, series and games. Add what was watched or played, or fetch it from
-> Trakt.
+> Backrow keeps films and series that are seen, and suggests what to see next. Tap posters to mark
+> what is seen, and say what was liked.
 >
-> The diary is only on this device. There is no sync yet, and it is deleted with the app, so use Export
+> The diary from the first builds is gone. What was in it is now marked as seen, without days or minutes. The sign-in to Trakt is gone too, and what it had fetched
+> stays. Titles can no longer be typed in. Those that were stay, and go when they are marked as not seen.
+>
+> The library is only on this device. There is no sync yet, and it is deleted with the app, so use Export
 > in Settings first.
 >
-> Search and posters come from Trakt, which can see the text of a search and which titles posters are
-> fetched for.
+> Posters, search and suggestions come from Trakt, which can see the text of a search, the filters, and which
+> titles posters and suggestions are fetched for.
 >
 > Backrow uses Trakt but is not endorsed or certified by Trakt.
 
 **What to test**
 
-> 1. Search for a film and add it.
-> 2. Add a game by hand, with minutes.
-> 3. Add an episode of a series, then one more. The next episode is filled in.
-> 4. Connect Trakt, close the app while it fetches, and open it again.
-> 5. Open a title added by hand, and swipe a day to remove it.
-> 6. Disconnect Trakt with "Delete what was fetched".
+> 1. Mark many films and series in the grid, fast. Does what comes further down follow?
+> 2. Choose a genre and a decade, mark some, and clear the filters.
+> 3. Say what was liked, leave halfway, and take it up again from Home.
+> 4. Look at the suggestions. Do the reasons make sense?
+> 5. Find a film in Search, save it for later, and see it on Home.
+> 6. If an earlier build was used: is every title still there?
 >
 > Useful to know: where it stopped, what was hard to find and what looked wrong.
 
@@ -77,11 +80,9 @@ The iPhone or iPad needs iOS 27.
 
 - Builds from `testflight` are for the team only. Others need one uploaded with `store`.
 - Apple reviews the first build, and needs the contact and the privacy page.
-- **Trakt lets only the developer and 16 invited people sign in** until it has given Production access
-  (<https://github.com/olejorgenbakken/ojb/issues/157>). Others can use the rest of the app.
 - The list in <https://github.com/olejorgenbakken/ojb/issues/315> is done.
 
 ## Not tried yet
 
-The app has not been seen on a screen. The sign-in at Trakt, the posters and the Keychain have not been
-tried on a device.
+The app has not been seen on a screen. The posters and Trakt's lists have not been tried on a
+device.
