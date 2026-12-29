@@ -35,9 +35,20 @@ enum Finish: Float {
     }
   }
 
+  /// SceneKit reads the text of a shader each time one is given, and a machine has up to a hundred
+  /// parts. So it is given once, and every part has a copy.
+  static var material: SCNMaterial { first.copy() as! SCNMaterial }
+  private static let first: SCNMaterial = {
+    let material = SCNMaterial()
+    material.lightingModel = .physicallyBased
+    material.shaderModifiers = [.surface: surface]
+    return material
+  }()
+
+  /// What `put` sets besides the usual.
+  static let keys = ["finish", "gleam", "wide"]
   func put(on material: SCNMaterial, _ shape: SCNGeometry) {
     if let roughness { material.roughness.contents = roughness }
-    material.shaderModifiers = [.surface: Self.surface]
     material.setValue(rawValue, forKey: "finish")
     material.setValue(Float(0), forKey: "gleam")
     Self.measure(shape, material)

@@ -62,6 +62,7 @@ struct Marks {
       }
       choices.append((group, sides))
     }
+    let fits = max(1, Int((size.y - 2 * radius) / apart) + 1)
     var best: (cost: Float, marks: [MuscleMark]) = (.infinity, [])
     // Few enough to try every way of sharing the sides.
     var pick = [Int](repeating: 0, count: choices.count)
@@ -76,7 +77,10 @@ struct Marks {
         let way = SIMD2(Float(mark.at.x - mark.on.x), Float(mark.at.y - mark.on.y))
         return sum + simd_length_squared(way)
       }
-      if cost < best.cost { best = (cost, marks) }
+      // One side is never crowded while there is room on the other.
+      let right = zip(choices, pick).count { $0.sides[$1].isRight }
+      let crowd = max(0, max(right, choices.count - right) - fits)
+      if cost + Float(crowd) * 1e6 < best.cost { best = (cost + Float(crowd) * 1e6, marks) }
       guard let next = pick.indices.first(where: { pick[$0] + 1 < choices[$0].sides.count }) else {
         break
       }
@@ -100,6 +104,18 @@ struct Marks {
       }
       if let first = heights.first { heights[0] = max(first, radius) }
       if let last = heights.last { heights[heights.count - 1] = min(last, size.y - radius) }
+    }
+    // What is left of that, or all of them evenly when there is not room for so much between them.
+    let gap = min(apart, (size.y - 2 * radius) / Float(max(1, all.count - 1)))
+    var low = radius
+    for i in heights.indices {
+      heights[i] = max(heights[i], low)
+      low = heights[i] + gap
+    }
+    var high = size.y - radius
+    for i in heights.indices.reversed() {
+      heights[i] = min(heights[i], high)
+      high = heights[i] - gap
     }
     return zip(all, heights).map { one, y in
       let rows = max(0, Int((y - radius) / Self.net))...max(0, Int((y + radius) / Self.net))

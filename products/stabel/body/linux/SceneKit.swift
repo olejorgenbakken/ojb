@@ -18,7 +18,18 @@ public final class SCNMaterial {
   public let ambientOcclusion = SCNMaterialProperty(), emission = SCNMaterialProperty()
   public var shaderModifiers: [SCNShaderModifierEntryPoint: String]?
   public init() {}
-  public func setValue(_ value: Any?, forKey key: String) {}
+  private var values: [String: Any] = [:]
+  public func setValue(_ value: Any?, forKey key: String) { values[key] = value }
+  public func value(forKey key: String) -> Any? { values[key] }
+  public func copy() -> Any {
+    let new = SCNMaterial()
+    (new.lightingModel, new.isDoubleSided) = (lightingModel, isDoubleSided)
+    (new.shaderModifiers, new.values) = (shaderModifiers, values)
+    for (mine, its) in [
+      (diffuse, new.diffuse), (roughness, new.roughness), (metalness, new.metalness),
+    ] { its.contents = mine.contents }
+    return new
+  }
 }
 public enum SCNShaderModifierEntryPoint { case geometry, surface, lightingModel, fragment }
 
