@@ -29,7 +29,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
-- With pain in a shoulder, pull-ups, dips, rows and pulldowns are lighter, and left out when the pain is strong
+- With pain in a shoulder, pull-ups, dips, rows and pulldowns are made easier, and left out when the pain is strong
 - 15 exercises that need a bench or a pull-up bar are no longer offered without one
 - Hamstring curl told about a machine, and is done with a dumbbell on a bench
 - Dumbbell leg curl says when to stop, and what to do when the dumbbell slips

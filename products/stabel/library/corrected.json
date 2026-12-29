@@ -357,5 +357,46 @@
     "suspension-standing-triceps-extension": {
       "length": "long"
     }
-  }
+  },
+  "shoulders": [
+    "ab-roller",
+    "ab-wheel",
+    "advanced-kettlebell-windmill",
+    "alternating-hanging-knee-raises",
+    "barbell-ab-rollout",
+    "barbell-ab-rollout-on-knees",
+    "barbell-rollout-from-bench",
+    "cable-incline-pushdown",
+    "captain-s-chair-knee-raise",
+    "captain-s-chair-oblique-knee-raise",
+    "dip-bar-knee-raise",
+    "double-kettlebell-windmill",
+    "dumbbell-biceps-curl-to-press",
+    "dumbbell-overhead-squat",
+    "dumbbell-windmill",
+    "garhammer-raise",
+    "hanging-knee-raises",
+    "hanging-leg-raise",
+    "hanging-leg-raise-with-hip-lift-on-rings",
+    "hanging-pike",
+    "kettlebell-turkish-get-up-lunge-style",
+    "kettlebell-turkish-get-up-squat-style",
+    "kettlebell-windmill",
+    "knee-hip-raise-on-parallel-bars",
+    "knee-raises",
+    "l-sit-hold-parallel-bars",
+    "landmine-squat-to-press",
+    "leg-raises-pull-up-bar",
+    "overhead-cable-curl",
+    "overhead-squat",
+    "single-arm-overhead-kettlebell-squats",
+    "sled-overhead-backward-walk",
+    "suspended-fallout",
+    "suspension-kneeling-rollout",
+    "toes-to-bar",
+    "towel-hang",
+    "trx-roll-out",
+    "weighted-parallel-bar-straight-leg-raise",
+    "windshield-wipers"
+  ]
 }

@@ -598,6 +598,12 @@ for (const exercise of exercises) {
     exercise.oneSided = undefined;
   }
   Object.assign(exercise, corrected.facts[exercise.id]);
+  // The movement does not say that the arms are overhead, or hold the body up.
+  const isOverhead =
+    exercise.movement === "elbow-extension" && exercise.length === "long";
+  if (isOverhead || corrected.shoulders.includes(exercise.id)) {
+    exercise.bends = [...new Set(["shoulder", ...(exercise.bends ?? [])])];
+  }
   exercise.helps = corrected.helps[exercise.id] ?? exercise.helps;
 }
 
@@ -610,6 +616,7 @@ for (const id of [
   }),
   ...corrected.oneSided,
   ...corrected.bothSides,
+  ...corrected.shoulders,
   ...tiedIds,
 ]) {
   if (!taken.has(id)) {
