@@ -135,10 +135,7 @@ public final class SCNPlane: SCNGeometry {
     super.init()
   }
 }
-/// Clothes, the Z's and soft corners are made of these, and they are not measured.
-public final class SCNCone: SCNGeometry {
-  public init(topRadius: CGFloat, bottomRadius: CGFloat, height: CGFloat) { super.init() }
-}
+/// The Z's and soft corners are made of these, and they are not measured.
 public final class SCNTorus: SCNGeometry {
   public var ringRadius: CGFloat, pipeRadius: CGFloat
   public var ringSegmentCount = 48, pipeSegmentCount = 24
@@ -157,9 +154,6 @@ public final class SCNText: SCNGeometry {
 public final class SCNBillboardConstraint { public init() {} }
 
 public final class SCNCamera {
-  public var screenSpaceAmbientOcclusionIntensity: CGFloat = 0
-  public var screenSpaceAmbientOcclusionRadius: CGFloat = 0
-  public var screenSpaceAmbientOcclusionDepthThreshold: CGFloat = 0
   public var projectionTransform = SCNMatrix4()
   public init() {}
 }
