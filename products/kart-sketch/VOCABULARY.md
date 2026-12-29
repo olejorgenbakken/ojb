@@ -28,7 +28,8 @@ on the screen.
 
 ## Between tracks
 
-The player chooses the next track first, and then buys for it in the workshop.
+The next tracks and the workshop are on one screen, so that what is bought can fit what is ahead. Choosing a
+track leaves the workshop.
 
 | Name       | What it is                                        | Swift name       |
 | ---------- | ------------------------------------------------- | ---------------- |
@@ -46,6 +47,7 @@ The player chooses the next track first, and then buys for it in the workshop.
 | No falls               | The car never missed a platform.                  |
 | Bends on the inside    | At least half of a bend was driven on the inside. |
 | Escapes from the storm | The storm was very near and took nothing.         |
+| Boosts                 | Boosts with `TOLL` on the car.                    |
 
 | Trait    | Effect line                        | Swift name |
 | -------- | ---------------------------------- | ---------- |
@@ -84,6 +86,8 @@ The player chooses the next track first, and then buys for it in the workshop.
 | speed        | How fast the car goes forward.                                                      | `speed`                                      |
 | top speed    | The highest speed without help from a bend.                                         | `topSpeed`                                   |
 | bend speed   | The speed above top speed that the inside of a bend gives.                          | `bendSpeed`, `bendGain`, `bendLoss`          |
+| boost        | A short burst of speed above top speed. A bend on the inside is one too.            | `boost`                                      |
+| row          | Landings since the last fall.                                                       | `row`                                        |
 | acceleration | How fast the speed comes back.                                                      | `acceleration`                               |
 | jump         | Leaving a platform upwards.                                                         | `jump`                                       |
 | air jump     | One more jump before the car lands.                                                 | `airJumpsLeft`, `airJump`                    |
@@ -152,6 +156,22 @@ They last the rest of the run.
 | `SAIL`     | A sail that catches the wind from the side.                                              | Turns side wind into speed              | Uncommon  | `sail`     |
 | `NOMAD`    | A car made for bad weather.                                                              | More speed in all weather except clear  | Rare      | `nomad`    |
 
+### Modifiers that work on others
+
+| Sign      | What it is                            | Effect line                              | Rarity    | Swift name |
+| --------- | ------------------------------------- | ---------------------------------------- | --------- | ---------- |
+| `PISTON`  | Pushes the car ahead when it lands.   | Each landing is a boost                  | Common    | `piston`   |
+| `HOARDER` | Nuts that are kept make the car fast. | Faster with unspent nuts, up to 30       | Common    | `hoarder`  |
+| `ROCKET`  | A rocket for jumps in the air.        | Each air jump is a boost                 | Uncommon  | `rocket`   |
+| `SCRAP`   | What is left of lost parts.           | Bigger boosts for each lost part         | Uncommon  | `scrap`    |
+| `TOLL`    | A gate that pays.                     | Boosts earn nuts                         | Uncommon  | `toll`     |
+| `MONSOON` | Brings rain along.                    | Rain on every track, and more nuts       | Uncommon  | `monsoon`  |
+| `STREAK`  | Landings in a row.                    | Bigger boosts for landings in a row      | Rare      | `streak`   |
+| `DYNAMO`  | Turns boosts against the storm.       | Each boost pushes the storm back         | Rare      | `dynamo`   |
+| `SURFER`  | Rides in front of the storm.          | Faster near the storm                    | Rare      | `surfer`   |
+| `ECHO`    | Repeats boosts.                       | Each boost comes again                   | Legendary | `echo`     |
+| `TWIN`    | Doubles what others are.              | Raises common modifiers, then rarer ones | Legendary | `twin`     |
+
 ### Losses
 
 | Sign     | What it is                                         | Effect line                            | Rarity   | Swift name |
@@ -199,24 +219,25 @@ A sign shows the rarity as bars, not as a word.
 
 ## On the screen
 
-| Name                  | What it is                                                  | Swift name              |
-| --------------------- | ----------------------------------------------------------- | ----------------------- |
-| menu                  | The box at the bottom when the player is not driving.       | `Menu`                  |
-| dashboard             | The row of numbers at the top.                              | `Dashboard`             |
-| Speed                 | Kilometres an hour.                                         | "Speed"                 |
-| Turning               | 100% is a whole car without changes.                        | "Turning"               |
-| Jump height           | Metres.                                                     | "Jump height"           |
-| Parts left            | How many parts the car has.                                 | "Parts left"            |
-| Distance to the storm | Metres.                                                     | "Distance to the storm" |
-| Wind                  | Metres a second, with an arrow the way it pushes.           | "Wind"                  |
-| badge                 | A small sign with its level, for each change the car has.   | `Badge`                 |
-| list                  | The badges with name, level and effect line, after a track. | `isListed`              |
+| Name                  | What it is                                                | Swift name              |
+| --------------------- | --------------------------------------------------------- | ----------------------- |
+| menu                  | The box at the bottom when the player is not driving.     | `Menu`                  |
+| dashboard             | The row of numbers at the top.                            | `Dashboard`             |
+| Speed                 | Kilometres an hour.                                       | "Speed"                 |
+| Turning               | 100% is a whole car without changes.                      | "Turning"               |
+| Jump height           | Metres.                                                   | "Jump height"           |
+| Parts left            | How many parts the car has.                               | "Parts left"            |
+| Distance to the storm | Metres.                                                   | "Distance to the storm" |
+| Wind                  | Metres a second, with an arrow the way it pushes.         | "Wind"                  |
+| badge                 | A small sign with its level, for each change the car has. | `Badge`                 |
+| On the car            | Every change with its name and level, in the menu.        | `owned`                 |
+| link                  | The mark on what works with the selected line.            | `isLinked`              |
 
 A sign and a badge have the same shape and colours: a modifier is a green square, a consumable a yellow
 circle, and a loss a white square with red lines. Only a sign can be a purple hexagon, for a road type or
 weather.
 
-The menu says "Track 3 finished", "Workshop", "Run over" or "Run finished".
+The menu says "Track 3 finished", "Run over" or "Run finished".
 
 ## Keys
 

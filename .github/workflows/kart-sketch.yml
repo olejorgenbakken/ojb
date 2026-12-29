@@ -24,7 +24,7 @@ jobs:
         with:
           persist-credentials: false
       - run: swift build --package-path products/kart-sketch
-      - run: swift test --package-path products/kart-sketch
+      - run: swift test -c release -Xswiftc -enable-testing --package-path products/kart-sketch
       # The app compiles its shaders when it starts, so a mistake in them is not seen by the build.
       - name: Compile the shaders
         run: |
@@ -53,8 +53,10 @@ jobs:
             chevron.up arrow.turn.up.right backward.fill shield.fill plus \
             arrow.uturn.backward pause.fill \
             drop.fill headlight.high.beam.fill sailboat.fill mountain.2.fill \
-            flag.checkered arrow.clockwise arrow.right road.lanes arrow.up stairs minus \
-            shippingbox.fill star.fill
+            flag.checkered arrow.clockwise road.lanes arrow.up stairs minus \
+            shippingbox.fill star.fill link arrow.down.to.line flame.fill gearshape.fill \
+            chart.bar.fill bolt.fill dot.radiowaves.right centsign.circle.fill archivebox.fill \
+            water.waves square.on.square cloud.heavyrain.fill
       # Says so, and makes nothing, when the machine has no Metal 4.
       - name: Draw some pictures
         run: |
@@ -71,6 +73,7 @@ jobs:
           sunset z=450 seed=5 altitude=1
           night z=300 seed=7 altitude=-20
           PICTURES
+          swift run --package-path products/kart-sketch Sketch --menu "$RUNNER_TEMP/pictures/menu.png"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kart-sketch-pictures

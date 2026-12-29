@@ -80,6 +80,17 @@ extension Change {
     case .lamps: "headlight.high.beam.fill"
     case .sail: "sailboat.fill"
     case .nomad: "mountain.2.fill"
+    case .piston: "arrow.down.to.line"
+    case .rocket: "flame.fill"
+    case .scrap: "gearshape.fill"
+    case .streak: "chart.bar.fill"
+    case .dynamo: "bolt.fill"
+    case .echo: "dot.radiowaves.right"
+    case .toll: "centsign.circle.fill"
+    case .hoarder: "archivebox.fill"
+    case .surfer: "water.waves"
+    case .twin: "square.on.square"
+    case .monsoon: "cloud.heavyrain.fill"
     case .calm: "wind"
     case .escape: "backward.fill"
     case .shield: "shield.fill"
@@ -105,6 +116,17 @@ extension Change {
     case .lamps: "Shows more of the road in dust"
     case .sail: "Turns side wind into speed"
     case .nomad: "More speed in all weather except clear"
+    case .piston: "Each landing is a boost"
+    case .rocket: "Each air jump is a boost"
+    case .scrap: "Bigger boosts for each lost part"
+    case .streak: "Bigger boosts for landings in a row"
+    case .dynamo: "Each boost pushes the storm back"
+    case .echo: "Each boost comes again"
+    case .toll: "Boosts earn nuts"
+    case .hoarder: "Faster with unspent nuts, up to 30"
+    case .surfer: "Faster near the storm"
+    case .twin: "Raises common modifiers, then rarer ones"
+    case .monsoon: "Rain on every track, and more nuts"
     case .calm: "Weaker weather and wind, none at level 3"
     case .escape: "The storm falls back at once"
     case .shield: "The storm takes a shield, not a part"
@@ -152,7 +174,6 @@ final class Dashboard: NSStackView {
   private let message = NSTextField(labelWithString: "")
   private let owned = NSStackView()
   private var shown: [Change: Int] = [:]
-  private var isListed = false
 
   init() {
     super.init(frame: .zero)
@@ -178,6 +199,7 @@ final class Dashboard: NSStackView {
     message.font = .systemFont(ofSize: 13)
     message.alignment = .center
     values.append(message)
+    owned.orientation = .vertical
     owned.spacing = 8
     orientation = .vertical
     spacing = 12
@@ -210,30 +232,32 @@ final class Dashboard: NSStackView {
     for (field, text) in zip(values, texts) where field.stringValue != text {
       field.stringValue = text
     }
-    let levels = isDriving ? game.levels.filter { game.changes.contains($0.key) } : run.levels.filter { run.changes.contains($0.key) }
-    showOwned(levels, isListed: !isDriving)
+    // The menu has them with their names.
+    showOwned(run.stage == .driving ? game.changes : [], in: game)
   }
 
-  /// A sign with its level for each while driving, and with the name and what it does after the track.
-  private func showOwned(_ levels: [Change: Int], isListed: Bool) {
-    guard levels != shown || isListed != self.isListed else { return }
+  /// A sign with its level for each, in rows.
+  private func showOwned(_ changes: Set<Change>, in game: Game) {
+    let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, game.level($0)) })
+    guard levels != shown else { return }
     shown = levels
-    self.isListed = isListed
     for view in owned.arrangedSubviews { view.removeFromSuperview() }
-    owned.orientation = isListed ? .vertical : .horizontal
-    owned.alignment = isListed ? .leading : .centerY
-    for change in Change.allCases {
-      guard let level = levels[change] else { continue }
-      let sign = Badge(change, size: 24)
-      sign.widthAnchor.constraint(equalToConstant: 24).isActive = true
-      sign.heightAnchor.constraint(equalToConstant: 24).isActive = true
-      let text = NSTextField(
-        labelWithString: isListed ? "\(change.title) \(level)  \(change.effect)" : "\(level)")
-      text.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
-      text.textColor = message.textColor
-      let one = NSStackView(views: [sign, text])
-      one.spacing = isListed ? 8 : 4
-      owned.addArrangedSubview(one)
+    let all = Change.allCases.filter(changes.contains)
+    for start in stride(from: 0, to: all.count, by: 8) {
+      let row = NSStackView()
+      row.spacing = 8
+      for change in all[start..<min(start + 8, all.count)] {
+        let sign = Badge(change, size: 24)
+        sign.widthAnchor.constraint(equalToConstant: 24).isActive = true
+        sign.heightAnchor.constraint(equalToConstant: 24).isActive = true
+        let text = NSTextField(labelWithString: "\(levels[change] ?? 1)")
+        text.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+        text.textColor = message.textColor
+        let one = NSStackView(views: [sign, text])
+        one.spacing = 4
+        row.addArrangedSubview(one)
+      }
+      owned.addArrangedSubview(row)
     }
   }
 }
@@ -294,6 +318,11 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
 if CommandLine.arguments.dropFirst().first == "--picture" {
   try savePicture(CommandLine.arguments.dropFirst(2))
+  exit(0)
+}
+
+if CommandLine.arguments.dropFirst().first == "--menu" {
+  try saveMenuPicture(CommandLine.arguments.dropFirst(2).first ?? "menu.png")
   exit(0)
 }
 

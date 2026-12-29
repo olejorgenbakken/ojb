@@ -44,7 +44,7 @@ public struct Plan: Codable, Equatable, Sendable {
   public let weather: Weather
 
   /// Nuts for finishing it. What is harder gives more.
-  public var pay: Int {
+  func pay(in weather: Weather) -> Int {
     let road =
       switch trait {
       case nil: 5

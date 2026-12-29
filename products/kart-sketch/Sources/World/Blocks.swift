@@ -93,6 +93,13 @@ struct Blocks: Part {
     }
     if game.changes.contains(.sail) { box([0, 1.4 + up + high, -0.6], [0.06, 1 + 0.35 * Float(game.level(.sail)), 1], 0.95) }
     if game.changes.contains(.nomad) { box([0, 0.55 + up + high, -0.95], [1.2, 0.35, 0.35], 0.4) }
+    // One small machine on the bonnet for each that works on what the others do.
+    let machines = [Change.piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll, .hoarder, .surfer, .twin, .monsoon]
+      .filter(game.changes.contains)
+    for index in machines.indices {
+      let across = (Float(index) - Float(machines.count - 1) / 2) * min(0.3, 1.4 / Float(machines.count))
+      box([across, 0.45 + up + high * 0.6, 1.55], [0.2, 0.3, 0.2], index.isMultiple(of: 2) ? 0.95 : 0.4)
+    }
     let width = 0.34 + 0.16 * Float(game.level(.steering))
     // One for each level, and always one left in front.
     func isLost(_ side: Float, _ end: Float) -> Bool {

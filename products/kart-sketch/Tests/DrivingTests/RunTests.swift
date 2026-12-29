@@ -16,38 +16,40 @@ private func drive(_ run: inout Run, takingLeft: Bool = true) {
   run.end(game)
 }
 
-@Test func aRunGoesFromTrackToTrackToWorkshop() {
+@Test func aRunGoesFromTrackToWorkshopToTrack() {
   var run = Run(seed: 1)
   #expect(run.stage == .ready)
   #expect(run.options == [.go])
   drive(&run)
-  #expect(run.stage == .tracks)
+  #expect(run.stage == .workshop)
+  // Both are there at the same time.
+  #expect(run.options.contains(.track(1)) && run.options.contains(.buy(run.offers[0])))
   #expect(run.nuts == run.pay.reduce(0) { $0 + $1.nuts })
   #expect(run.nuts >= 5)
   let plan = run.plans[1]
   run.choose(.track(1))
-  #expect(run.stage == .workshop)
+  #expect(run.stage == .ready)
   #expect(run.plan == plan)
   #expect(run.number == 2)
-  run.choose(.leave)
-  #expect(run.stage == .ready)
   let track = run.game().track
   #expect(track.trait == plan.trait && track.weather == plan.weather)
 }
 
-@Test(arguments: 1...8 as ClosedRange<UInt64>)
-func everyRunCanBeWonWithoutBuying(seed: UInt64) {
+@Test(arguments: 1...60 as ClosedRange<UInt64>, [false, true])
+func everyRunCanBeWon(seed: UInt64, isBuying: Bool) {
   var run = Run(seed: seed)
   while run.stage == .ready {
     drive(&run, takingLeft: seed.isMultiple(of: 2))
-    // The one that is last is as good as any.
-    if run.stage == .tracks {
-      run.choose(.track(run.plans.count - 1))
+    if run.stage == .workshop {
       run.choose(.repair)
-      run.choose(.leave)
+      // The one that works with most of what it has.
+      while isBuying, let best = run.offers.filter({ run.canChoose(.buy($0)) }).max(by: { one, two in
+        run.changes.count { one.isLinked(to: $0) } < run.changes.count { two.isLinked(to: $0) }
+      }) { run.choose(.buy(best)) }
+      run.choose(.track(run.plans.count - 1))
     }
   }
-  #expect(run.stage == .won, "Lost track \(run.number), \(run.plan)")
+  #expect(run.stage == .won, "Lost track \(run.number), \(run.plan), \(run.levels)")
   #expect(run.number == Run.tracks)
 }
 
@@ -106,7 +108,6 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
   run.choose(.go)
   let box = Box(centre: [0, -0.5, 100], size: [8, 1, 220])
   run.end(finished(Game(track: Track(platforms: [box], length: 60), parts: parts)))
-  run.choose(.track(0))
   // Nuts can only be earned, so they are written into what is saved.
   var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
   saved["nuts"] = 500
@@ -122,7 +123,7 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
     run.choose(.buy(offers[0]))
     #expect(run.nuts == 500 - price)
     #expect(!run.options.contains(.buy(offers[0])))
-    run.choose(.leave)
+    run.choose(.track(0))
     let game = run.game()
     #expect(game.changes == [offers[0]])
     #expect(game.level(offers[0]) == 1)
@@ -135,7 +136,7 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
     var run = try workshop(seed)
     let bought = run.offers[0]
     run.choose(.buy(bought))
-    run.choose(.leave)
+    run.choose(.track(0))
     let game = run.game()
     run.choose(.go)
     run.end(finished(Game(
@@ -171,7 +172,6 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
   var run = Run(seed: 3)
   run.choose(.go)
   run.end(finished())
-  run.choose(.track(0))
   while run.canChoose(.newOffers) { run.choose(.newOffers) }
   let before = run
   for option in run.options where run.price(option) > run.nuts { run.choose(option) }
@@ -181,7 +181,6 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
 @Test func aSavedRunGoesOnWhereItWas() throws {
   var run = Run(seed: 9)
   drive(&run)
-  run.choose(.track(0))
   var loaded = try JSONDecoder().decode(Run.self, from: JSONEncoder().encode(run))
   #expect(loaded == run)
   run.choose(.newOffers)
@@ -234,4 +233,88 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
   game.storm = game.car.z - 20
   game.advance(by: 0.1, input: Input())
   #expect(game.tally.escapes == 1)
+}
+
+private let road = Track(platforms: [Box(centre: [0, -0.5, 5000], size: [8, 1, 10_040])], length: 9000)
+
+/// At top speed, far from the storm, and then up and down again for so many jumps.
+private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) -> (gain: Double, game: Game) {
+  var game = Game(track: road, changes: Set(levels.keys), levels: levels, parts: parts)
+  game.storm = -40
+  game.advance(by: 4, input: Input())
+  let before = game.speed
+  var gain = 0.0
+  for _ in 0..<jumps {
+    game.advance(by: 1.0 / 120, input: Input(jump: true))
+    while !game.isOnPlatform { game.advance(by: 1.0 / 120, input: Input()) }
+    gain = game.speed - before
+    game.advance(by: 1.5, input: Input())
+  }
+  return (gain, game)
+}
+
+@Test func changesMakeEachOtherBetter() {
+  // Alone, these do nothing.
+  for change in [Change.scrap, .streak, .echo] { #expect(jumping([change: 3], parts: 2).gain == 0) }
+  let one = jumping([.piston: 1]).gain
+  #expect(one > 1.9)
+  #expect(jumping([.piston: 1, .scrap: 1], parts: 2).gain > one * 1.5)
+  #expect(jumping([.piston: 1, .echo: 1]).gain > one * 1.9)
+  #expect(jumping([.piston: 1, .streak: 3], jumps: 8).gain > one * 1.6)
+  // Never faster than a car can land.
+  #expect(jumping([.piston: 3, .echo: 3, .scrap: 3, .streak: 3], parts: 1, jumps: 9).gain <= Feel.mostBoost)
+
+  func storm(_ levels: [Change: Int]) -> Double { jumping(levels, jumps: 6).game.storm }
+  let without = storm([.piston: 1])
+  let pushed = without - storm([.piston: 1, .dynamo: 1])
+  #expect(abs(pushed - 9) < 0.01)
+  #expect(without - storm([.piston: 1, .dynamo: 1, .echo: 1]) > pushed * 1.9)
+}
+
+@Test func twinRaisesTheOthers() {
+  let levels: [Change: Int] = [.turbo: 1, .steering: 3, .airjump: 1, .nomad: 1]
+  func level(_ change: Change, twin: Int) -> Int {
+    Game(track: road, changes: Set(levels.keys).union([.twin]), levels: levels.merging([.twin: twin]) { $1 }).level(change)
+  }
+  #expect(level(.turbo, twin: 1) == 2 && level(.steering, twin: 1) == 3 && level(.airjump, twin: 1) == 1)
+  #expect(level(.airjump, twin: 2) == 2 && level(.nomad, twin: 2) == 1 && level(.nomad, twin: 3) == 2)
+  // It can still be taken again.
+  let game = Game(track: road, changes: [.turbo, .twin], levels: [.turbo: 2, .twin: 1])
+  #expect(game.level(.turbo) == 3 && !game.highest.contains(.turbo))
+}
+
+@Test func nutsAndTheStormGiveSpeed() {
+  func speed(_ change: Change, nuts: Int = 0, distance: Double = 60) -> Double {
+    var game = Game(track: road, changes: [change], levels: [change: 1], nuts: nuts)
+    game.storm = game.car.z - distance
+    return game.topSpeed
+  }
+  #expect(speed(.hoarder) == 24 && speed(.hoarder, nuts: 20) == 25 && speed(.hoarder, nuts: 500) == 25.5)
+  #expect(speed(.surfer) == 24 && speed(.surfer, distance: 0) == 26)
+}
+
+@Test func monsoonChangesTheTracksThatCanBeChosen() throws {
+  // Written into what is saved, as with the nuts.
+  let run = try workshop(5)
+  var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
+  saved["changes"] = ["monsoon"]
+  var wet = try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
+  for plan in run.plans {
+    #expect(wet.weather(of: plan) == .rain)
+    #expect(wet.pay(for: plan) >= run.pay(for: plan) + 2)
+  }
+  wet.choose(.track(0))
+  #expect(wet.game().track.weather == .rain)
+}
+
+@Test func whatWorksTogetherIsKnownBothWays() {
+  for one in Change.allCases {
+    for two in Change.allCases { #expect(one.isLinked(to: two) == two.isLinked(to: one)) }
+  }
+  #expect(Change.piston.isLinked(to: .echo) && Change.monsoon.isLinked(to: .splash))
+  #expect(Change.twin.isLinked(to: .turbo) && !Change.twin.isLinked(to: .nomad))
+  // None of those that work on others is alone.
+  for change in [Change.scrap, .streak, .dynamo, .echo, .toll, .hoarder, .surfer, .rocket, .twin] {
+    #expect(Change.allCases.count { change.isLinked(to: $0) } >= 2, "\(change)")
+  }
 }

@@ -10,8 +10,7 @@ public struct Run: Codable, Equatable, Sendable {
     /// At the start of the track, until the player goes.
     case ready
     case driving
-    /// Choosing the next track, and then what to buy for it.
-    case tracks
+    /// The next tracks and what can be bought, seen at the same time. Choosing a track ends it.
     case workshop
     case over
     case won
@@ -24,14 +23,13 @@ public struct Run: Codable, Equatable, Sendable {
     case buy(Change)
     case repair
     case newOffers
-    case leave
     case newRun
   }
 
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
-      case finish, noFall, bends, escapes
+      case finish, noFall, bends, escapes, boosts
     }
     public let reason: Reason
     public let nuts: Int
@@ -64,8 +62,8 @@ public struct Run: Codable, Equatable, Sendable {
     func game(room: Double) -> Game {
       Game(
         track: Track(
-          seed: plan.seed, without: highest, weather: plan.weather, trait: plan.trait, room: room),
-        changes: changes, levels: levels, parts: parts, stormGain: stormGain)
+          seed: plan.seed, without: highest, weather: weather(of: plan), trait: plan.trait, room: room),
+        changes: changes, levels: levels, parts: parts, nuts: nuts, stormGain: stormGain)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
     return game(room: game(room: 0).extraReach)
@@ -77,10 +75,35 @@ public struct Run: Codable, Equatable, Sendable {
   }
 
   private var highest: Set<Change> {
-    changes.filter { $0.kind == .modifier && level($0) >= Change.highestLevel }
+    changes.filter { $0.kind == .modifier && levels[$0] ?? 1 >= Change.highestLevel }
   }
 
-  public func level(_ change: Change) -> Int { changes.contains(change) ? levels[change] ?? 1 : 0 }
+  /// The level it works at.
+  public func level(_ change: Change) -> Int { change.level(in: changes, levels: levels) }
+
+  /// What a track is like for this car.
+  public func weather(of plan: Plan) -> Weather { changes.contains(.monsoon) ? .rain : plan.weather }
+  public func pay(for plan: Plan) -> Int {
+    plan.pay(in: weather(of: plan)) + (changes.contains(.monsoon) ? 1 + level(.monsoon) : 0)
+  }
+
+  /// Whether what an option is about works well with something the car has.
+  public func isLinked(_ option: Option, to change: Change) -> Bool {
+    switch option {
+    case .buy(let other): other.isLinked(to: change)
+    case .track(let index): change.fits(plans[index].trait, in: weather(of: plans[index]))
+    case .go, .repair, .newOffers, .newRun: false
+    }
+  }
+
+  /// The same for two options.
+  public func isLinked(_ one: Option, with other: Option) -> Bool {
+    switch (one, other) {
+    case (_, .buy(let change)): isLinked(one, to: change)
+    case (.buy(let change), _): isLinked(other, to: change)
+    default: false
+    }
+  }
   /// The level it gets when it is bought.
   public func nextLevel(_ change: Change) -> Int { min(Change.highestLevel, (levels[change] ?? 0) + 1) }
 
@@ -88,9 +111,8 @@ public struct Run: Codable, Equatable, Sendable {
     switch stage {
     case .ready: [.go]
     case .driving: []
-    case .tracks: plans.indices.map { .track($0) }
     case .workshop:
-      offers.map { .buy($0) } + (parts < Feel.parts ? [.repair] : []) + [.newOffers, .leave]
+      plans.indices.map { .track($0) } + offers.map { .buy($0) } + (parts < Feel.parts ? [.repair] : []) + [.newOffers]
     case .over, .won: [.newRun]
     }
   }
@@ -101,7 +123,7 @@ public struct Run: Codable, Equatable, Sendable {
     case .buy(let change): change.price
     case .repair: Self.repairPrice
     case .newOffers: Self.newOffersPrice + timesRenewed
-    case .go, .track, .leave, .newRun: 0
+    case .go, .track, .newRun: 0
     }
   }
 
@@ -118,10 +140,9 @@ public struct Run: Codable, Equatable, Sendable {
     case .track(let index):
       plan = plans[index]
       plans = []
+      offers = []
       number += 1
-      timesRenewed = 0
-      renewOffers()
-      stage = .workshop
+      stage = .ready
     case .buy(let change):
       levels[change] = nextLevel(change)
       changes.insert(change)
@@ -130,9 +151,6 @@ public struct Run: Codable, Equatable, Sendable {
     case .newOffers:
       timesRenewed += 1
       renewOffers()
-    case .leave:
-      offers = []
-      stage = .ready
     case .newRun: self = Run(seed: random.next())
     }
   }
@@ -140,6 +158,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Takes over what the car has when the track is finished or the run is over.
   public mutating func end(_ game: Game) {
     guard stage == .driving, game.status != .driving else { return }
+    let finish = pay(for: plan)
     changes = game.kept
     levels = game.levels
     // An extra part is a consumable, and is gone with the track.
@@ -150,10 +169,11 @@ public struct Run: Codable, Equatable, Sendable {
       return
     }
     let lines = [
-      Pay(reason: .finish, nuts: plan.pay),
+      Pay(reason: .finish, nuts: finish),
       Pay(reason: .noFall, nuts: game.tally.falls == 0 ? 3 : 0),
       Pay(reason: .bends, nuts: min(4, game.tally.bends)),
       Pay(reason: .escapes, nuts: min(4, 2 * game.tally.escapes)),
+      Pay(reason: .boosts, nuts: tolled(game)),
     ]
     pay = lines.filter { $0.nuts > 0 }
     nuts += pay.reduce(0) { $0 + $1.nuts }
@@ -162,7 +182,15 @@ public struct Run: Codable, Equatable, Sendable {
       return
     }
     drawPlans()
-    stage = .tracks
+    timesRenewed = 0
+    renewOffers()
+    stage = .workshop
+  }
+
+  /// One nut for so many boosts, and 8 at the most.
+  private func tolled(_ game: Game) -> Int {
+    let level = game.level(.toll)
+    return level == 0 ? 0 : min(8, game.tally.boosts / [12, 9, 6][level - 1])
   }
 
   /// Two tracks, and three about every third time. No two have the same trait.

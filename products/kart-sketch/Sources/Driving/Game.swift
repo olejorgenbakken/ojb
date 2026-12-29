@@ -54,6 +54,25 @@ enum Feel {
   static let sailSpeed = [0.3, 0.45, 0.6]
   static let nomadSpeed = [1.5, 2.25, 3]
 
+  // Boosts. All that is above top speed is lost again as after a bend.
+  static let pistonBoost = [2.0, 3, 4]
+  static let rocketBoost = [2.0, 3, 4]
+  static let mostBoost = 7.0
+  /// How much bigger each lost part makes them, and each landing in a row up to `longestStreak`.
+  static let scrapGain = [0.3, 0.45, 0.6]
+  static let streakGain = [0.05, 0.075, 0.1]
+  static let longestStreak = 10
+  /// Metres the storm is pushed for each, and where it is not pushed any further.
+  static let dynamoPush = [1.5, 2.25, 3]
+  static let furthestPush = 80.0
+  static let echoTimes = [2, 3, 4]
+  /// For each fifth nut, up to 30 of them.
+  static let hoarderSpeed = [0.25, 0.4, 0.55]
+  static let mostHoarded = 30
+  /// Right in front of the storm, and nothing from `surferDistance`.
+  static let surferSpeed = [2.0, 3, 4]
+  static let surferDistance = 25.0
+
   // The weather at its strongest.
   static let rainGrip = 5.0
   /// How much less the car is pulled down on its way down.
@@ -117,6 +136,7 @@ public struct Tally: Equatable, Sendable {
   public var bends = 0
   /// Times the storm was very near and took nothing.
   public var escapes = 0
+  public var boosts = 0
 }
 
 public enum Status: Sendable {
@@ -165,6 +185,9 @@ public struct Game: Equatable, Sendable {
   /// How many more times the storm takes nothing.
   private var throwsLeft = 0
   private var shieldsLeft = 0
+  /// Landings without a fall.
+  private(set) var row = 0
+  private let nuts: Int
   /// Metres on the inside of the bend it is in.
   private var inside = 0.0
   private var isNarrow = false
@@ -176,9 +199,10 @@ public struct Game: Equatable, Sendable {
   /// What has no level yet is at the first. `parts` is what is left from the track before.
   public init(
     track: Track, changes: Set<Change> = [], levels: [Change: Int] = [:], parts: Int = 4,
-    stormGain: Double = 0
+    nuts: Int = 0, stormGain: Double = 0
   ) {
     self.parts = parts
+    self.nuts = nuts
     self.stormGain = stormGain
     self.track = track
     self.changes = changes
@@ -194,9 +218,9 @@ public struct Game: Equatable, Sendable {
   /// What is left for the next track.
   public var kept: Set<Change> { changes.filter { $0.kind == .modifier } }
   /// What cannot get any better, and is not offered again. A consumable is, since it is used up.
-  public var highest: Set<Change> { kept.filter { level($0) >= Change.highestLevel } }
-  /// The level it has now, and 0 without it.
-  public func level(_ change: Change) -> Int { changes.contains(change) ? levels[change] ?? 1 : 0 }
+  public var highest: Set<Change> { kept.filter { levels[$0] ?? 1 >= Change.highestLevel } }
+  /// The level it works at now, and 0 without it.
+  public func level(_ change: Change) -> Int { change.level(in: changes, levels: levels) }
   /// The level it gets when it is taken.
   public func nextLevel(_ change: Change) -> Int { min(Change.highestLevel, (levels[change] ?? 0) + 1) }
 
@@ -213,6 +237,8 @@ public struct Game: Equatable, Sendable {
       + abs(wind) * value(.sail, Feel.sailSpeed, without: 0)
       + (track.weather == .rain ? value(.splash, Feel.rainSpeed, without: 0) : 0)
       + (track.weather == .clear ? 0 : value(.nomad, Feel.nomadSpeed, without: 0))
+      + Double(min(nuts, Feel.mostHoarded) / 5) * value(.hoarder, Feel.hoarderSpeed, without: 0)
+      + max(0, 1 - (car.z - storm) / Feel.surferDistance) * value(.surfer, Feel.surferSpeed, without: 0)
   }
   private var bendSpeed: Double { value(.spoiler, Feel.spoilerSpeed, without: Feel.bendSpeed) }
   private var jumpSpeed: Double {
@@ -256,9 +282,31 @@ public struct Game: Equatable, Sendable {
   /// How high one jump is, in metres.
   public var jumpHeight: Double { jumpSpeed * jumpSpeed / (2 * Feel.gravity) }
 
+  private var times: Int { level(.echo) == 0 ? 1 : Feel.echoTimes[level(.echo) - 1] }
+  /// How much speed a boost of this size gives in all.
+  private func boost(_ size: Double, row: Int) -> Double {
+    min(
+      Feel.mostBoost,
+      size * (1 + lost * value(.scrap, Feel.scrapGain, without: 0))
+        * (1 + Double(min(row, Feel.longestStreak)) * value(.streak, Feel.streakGain, without: 0))
+        * Double(times))
+  }
+
+  /// All that works on boosts happens here. A bend has already given its speed, so its size is 0.
+  private mutating func boost(by size: Double) {
+    speed = max(speed, min(topSpeed + Feel.mostBoost, speed + boost(size, row: row)))
+    tally.boosts += times
+    let push = Double(times) * value(.dynamo, Feel.dynamoPush, without: 0)
+    storm = min(storm, max(storm - push, car.z - Feel.furthestPush))
+  }
+
   /// How much further one jump goes than with a new car, on level ground and at top speed.
   var extraReach: Double {
-    max(0, (topSpeed * jumpSpeed - Feel.topSpeed * Feel.jump) * 2 / Feel.gravity)
+    // What is left of a boost at the next edge, or what it gives for half of a jump.
+    let landing = max(0, boost(value(.piston, Feel.pistonBoost, without: 0), row: Feel.longestStreak) - 2)
+    let air = boost(value(.rocket, Feel.rocketBoost, without: 0), row: Feel.longestStreak) / 2
+    let speed = topSpeed + min(Feel.mostBoost, landing + air) + value(.surfer, Feel.surferSpeed, without: 0) / 2
+    return max(0, (speed * jumpSpeed - Feel.topSpeed * Feel.jump) * 2 / Feel.gravity)
   }
 
   /// Runs whole steps, and keeps what is left of the time for the next call.
@@ -304,6 +352,7 @@ public struct Game: Equatable, Sendable {
       } else if airJumpsLeft > 0 {
         jump(at: changes.contains(.tripod) ? Feel.tripodAirJump : Feel.airJump)
         airJumpsLeft -= 1
+        if changes.contains(.rocket) { boost(by: value(.rocket, Feel.rocketBoost, without: 0)) }
       }
     }
     sinceTouch += time
@@ -311,7 +360,7 @@ public struct Game: Equatable, Sendable {
 
     let side = sideInBend
     switch side {
-    case .inside where speed >= topSpeed:
+    case .inside where speed >= topSpeed && speed <= topSpeed + bendSpeed:
       speed = min(topSpeed + bendSpeed, speed + Feel.bendGain * time)
     case .outside where speed > Feel.outsideSpeed:
       speed = max(Feel.outsideSpeed, speed - Feel.outsideLoss * time)
@@ -362,6 +411,7 @@ public struct Game: Equatable, Sendable {
     land(from: before)
     if car.y < track.platforms[lastPlatform].top - Feel.fallDepth {
       tally.falls += 1
+      row = 0
       putBack()
     }
 
@@ -389,6 +439,7 @@ public struct Game: Equatable, Sendable {
       // The bend that just ended, or the one it jumped from.
       if let bend = track.bends.last(where: { $0.start < car.z }), inside >= bend.length / 2 {
         tally.bends += 1
+        boost(by: 0)
       }
       inside = 0
     }
@@ -474,6 +525,8 @@ public struct Game: Equatable, Sendable {
       if wasInAir {
         impact = max(impact, -climb)
         slide *= Feel.sideAfterLanding
+        row += 1
+        if changes.contains(.piston) { boost(by: value(.piston, Feel.pistonBoost, without: 0)) }
         if !isOver(platform) {
           car.x = platform.centre.x + (car.x > platform.centre.x ? 0.5 : -0.5) * platform.size.x
           slide = 0

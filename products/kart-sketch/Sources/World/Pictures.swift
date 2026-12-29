@@ -61,6 +61,60 @@ enum Pictures {
         pen.disc([0.14, 0.2], 0.11)
         pen.fill([[-0.38, -0.3], [-0.12, 0.08], [0.16, -0.3]])
         pen.fill([[-0.02, -0.3], [0.18, -0.04], [0.38, -0.3]])
+      // Down on the road, and ahead from there.
+      case .piston:
+        pen.line([[-0.3, -0.28], [0.3, -0.28]])
+        pen.line([[-0.14, 0.32], [-0.14, -0.02]])
+        pen.fill([[-0.3, 0.02], [0.02, 0.02], [-0.14, -0.2]])
+        pen.line([[0.12, -0.12], [0.28, 0.06], [0.12, 0.24]])
+      case .rocket:
+        pen.fill([[-0.12, -0.12], [0.12, -0.12], [0.12, 0.14], [0, 0.36], [-0.12, 0.14]])
+        for side in [Float(-1), 1] { pen.fill([[side * 0.14, 0.02], [side * 0.28, -0.2], [side * 0.14, -0.12]]) }
+        pen.line([[0, -0.22], [0, -0.33]])
+      // A nut with a piece gone.
+      case .scrap:
+        pen.line(Pen.arc(.zero, [0.27, 0.27], 60, 330), width: 0.13)
+        pen.line([[0.12, 0.08], [0.32, 0.28]], width: 0.06)
+      // Higher and higher.
+      case .streak:
+        for (index, x) in [Float(-0.27), -0.09, 0.09, 0.27].enumerated() {
+          pen.line([[x, -0.28], [x, -0.18 + Float(index) * 0.16]], width: 0.11)
+        }
+      // A bolt.
+      case .dynamo:
+        pen.fill([[0.1, 0.36], [-0.22, -0.06], [0.02, -0.06]])
+        pen.fill([[-0.1, -0.36], [0.22, 0.06], [-0.02, 0.06]])
+      // The same again, weaker each time.
+      case .echo:
+        pen.disc([-0.24, 0], 0.09)
+        for radius in [Float(0.22), 0.38, 0.54] { pen.line(Pen.arc([-0.24, 0], [radius, radius], -40, 40)) }
+      // A gate that opens.
+      case .toll:
+        pen.line([[-0.24, -0.32], [-0.24, 0.06]], width: 0.13)
+        pen.line([[-0.24, 0.04], [0.3, 0.26]])
+        pen.disc([0.14, -0.16], 0.13)
+      // A pile.
+      case .hoarder:
+        for at: SIMD2<Float> in [[-0.22, -0.2], [0, -0.2], [0.22, -0.2], [-0.11, 0], [0.11, 0], [0, 0.2]] {
+          pen.disc(at, 0.09)
+        }
+      // On a wave.
+      case .surfer:
+        pen.line(Pen.arc([-0.02, -0.1], [0.3, 0.2], 180, 20) + [[0.16, -0.06]])
+        pen.line([[-0.34, -0.3], [0.34, -0.3]])
+        pen.line([[-0.2, 0.2], [0.14, 0.32]])
+      case .twin:
+        for x in [Float(-0.17), 0.17] {
+          pen.line([[x, -0.28], [x, 0.1]], width: 0.12)
+          pen.fill([[x - 0.16, 0.06], [x, 0.34], [x + 0.16, 0.06]])
+        }
+      // Heavy rain.
+      case .monsoon:
+        for (index, x) in [Float(-0.24), -0.06, 0.12, 0.3].enumerated() {
+          let shift: Float = index % 2 == 0 ? 0 : -0.08
+          pen.line([[x, 0.32 + shift], [x - 0.08, 0.1 + shift]], width: 0.07)
+          pen.line([[x - 0.06, -0.06 + shift], [x - 0.14, -0.26 + shift]], width: 0.07)
+        }
       // A weight, crossed out.
       case .paper:
         pen.line([[-0.24, -0.28], [0.24, -0.28], [0.17, 0.08], [-0.17, 0.08]], isClosed: true)
