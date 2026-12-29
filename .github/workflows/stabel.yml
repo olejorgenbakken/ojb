@@ -52,7 +52,7 @@ jobs:
     needs: register
     if: ${{ !cancelled() && (inputs.to == 'archive' || inputs.to == 'preview' || (inputs.to != 'setup' && needs.register.result == 'success')) }}
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
@@ -66,14 +66,20 @@ jobs:
         if: inputs.to == 'preview'
         working-directory: products/stabel/body
         run: |
-          cp film.swift light.swift
-          bash film.sh "Squat" "Bench press" "Lat pulldown" "Kneeling cable crunch" "overhead barbell"
-          for kind in mp4 png; do mv "build/film.$kind" "build/light.$kind"; done
-          sed 's/isDark: false/isDark: true/; s/dark: false)/dark: true)/' light.swift >film.swift
-          bash film.sh "Squat" "Curl"
-          for kind in mp4 png; do mv "build/film.$kind" "build/dark.$kind"; done
-          mv light.swift film.swift
-          bash film.sh -wear "tee shorts shoes" "Squat"
+          keep() { for kind in mp4 png; do mv "build/film.$kind" "build/$1.$kind"; done; }
+          RING=1 bash film.sh "Squat" "Lat pulldown" "Cable fly" "Curl" "Lat pulldown" && keep ring-light
+          RING=1 DARK=1 bash film.sh "Squat" "Lat pulldown" "Bench press" && keep ring-dark
+          bash film.sh "Squat" "Seated cable row" "Barbell row" "Hip thrust" "gym crunch" && keep body
+      - name: Measure how long a picture takes
+        if: ${{ !cancelled() && inputs.to == 'preview' }}
+        working-directory: products/stabel/body
+        run: TIME=1 bash film.sh "Squat" "Lat pulldown" "Curl"
+      # The body is already baked and measured on Linux.
+      - name: Take the pictures for the lists
+        if: ${{ !cancelled() && inputs.to == 'preview' }}
+        working-directory: products/stabel/body
+        run: |
+          sed -i '' '/^node bake/d; /^bash fit/d' bake.sh
           bash bake.sh
           git status --short | wc -l
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -83,6 +89,7 @@ jobs:
           path: |
             products/stabel/body/build/*.mp4
             products/stabel/body/build/*.png
+            products/stabel/body/build/time.txt
             products/stabel/stills
             products/stabel/moves
           if-no-files-found: error

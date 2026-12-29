@@ -1,5 +1,6 @@
 import AVFoundation
 import AppKit
+import Metal
 import SceneKit
 import SwiftUI
 
@@ -32,6 +33,27 @@ import SwiftUI
     let brand = NSColor(Color.brand).usingColorSpace(.sRGB)!
     let helps = NSColor(Color.helping).usingColorSpace(.sRGB)!
 
+    // RING=1 has the ones before and after standing behind, and DARK=1 is dark. TIME=1 measures.
+    let asks = ProcessInfo.processInfo.environment
+    let (isRing, isDark) = (asks["RING"] != nil, asks["DARK"] != nil)
+    func waits(_ row: Int) -> Ring.Figure? {
+      moves.indices.contains(row) ? Ring.Figure(move: moves[row], kg: moves[row].kg) : nil
+    }
+    func show(_ row: Int, ring: Bool) {
+      let move = moves[row]
+      theatre.show(
+        move, still: nil, wear: wear, in: .init(sun: 30, isRising: false, isDark: isDark),
+        around: ring ? Ring.Around(next: waits(row + 1), last: waits(row - 1)) : nil)
+      theatre.paint(
+        Dictionary(
+          uniqueKeysWithValues: move.main.map { ($0, brand) } + move.helps.map { ($0, helps) }),
+        edge: [], dark: isDark)
+    }
+    if asks["TIME"] != nil {
+      try Self.time(theatre, renderer) { show(1, ring: $0) }
+      return
+    }
+
     let film = URL(filePath: "build/film.mp4")
     try? FileManager.default.removeItem(at: film)
     let writer = try AVAssetWriter(url: film, fileType: .mp4)
@@ -57,12 +79,8 @@ import SwiftUI
     let (w, h) = (wide / 3, high / 3)
     let sheet = canvas(nil, w * across, h * moves.count, 0)
 
-    for (row, move) in moves.enumerated() {
-      theatre.show(move, still: nil, wear: wear, in: .init(sun: 30, isRising: false, isDark: false))
-      theatre.paint(
-        Dictionary(
-          uniqueKeysWithValues: move.main.map { ($0, brand) } + move.helps.map { ($0, helps) }),
-        edge: [], dark: false)
+    for row in moves.indices {
+      show(row, ring: isRing)
       for n in 0..<each * rate {
         for _ in 0..<2 { theatre.tick(1 / Double(rate * 2)) }
         SCNTransaction.flush()
@@ -89,5 +107,72 @@ import SwiftUI
     try NSBitmapImageRep(cgImage: sheet.makeImage()!).representation(using: .png, properties: [:])!
       .write(to: URL(filePath: "build/film.png"))
     print("body/build/film.mp4\nbody/build/film.png")
+  }
+
+  /// How long the graphics chip takes for a picture as large as a phone's screen, with one, three
+  /// and five bodies, with and without blur. A Mac is not a phone, so only the ratios count.
+  static func time(_ theatre: Theatre, _ renderer: SCNRenderer, _ show: (Bool) -> Void) throws {
+    let device = renderer.device!
+    let queue = device.makeCommandQueue()!
+    let (wide, high) = (1206, 2622)
+    func texture(_ format: MTLPixelFormat) -> MTLTexture {
+      let what = MTLTextureDescriptor.texture2DDescriptor(
+        pixelFormat: format, width: wide, height: high, mipmapped: false)
+      what.usage = [.renderTarget, .shaderRead]
+      what.storageMode = .private
+      return device.makeTexture(descriptor: what)!
+    }
+    let (colour, depth) = (texture(.bgra8Unorm_srgb), texture(.depth32Float))
+    var lines = ["\(device.name), \(wide) x \(high), milliseconds, the middle one of 60"]
+    for bodies in [1, 3, 5] {
+      show(bodies > 1)
+      for _ in 0..<240 { theatre.tick(1 / 60) }
+      if bodies == 5 {
+        // Two more like the ones that wait.
+        var found: [SCNNode] = []
+        theatre.scene.rootNode.enumerateHierarchy { node, _ in
+          if let disc = node.geometry as? SCNCylinder, Float(disc.radius) == Ring.wide,
+            let statue = node.parent, abs(statue.simdPosition.z) > 1, statue.parent != nil
+          {
+            found.append(statue)
+          }
+        }
+        for statue in found {
+          let more = statue.clone()
+          more.simdPosition.x *= 2
+          statue.parent!.addChildNode(more)
+        }
+        lines.append("  copies made: \(found.count)")
+      }
+      for blur in bodies == 1 ? [false] : [false, true] {
+        theatre.camera.camera!.wantsDepthOfField = blur
+        SCNTransaction.flush()
+        var times: [Double] = []
+        for n in 0..<70 {
+          let pass = MTLRenderPassDescriptor()
+          pass.colorAttachments[0].texture = colour
+          pass.colorAttachments[0].loadAction = .clear
+          pass.colorAttachments[0].storeAction = .store
+          pass.depthAttachment.texture = depth
+          pass.depthAttachment.loadAction = .clear
+          pass.depthAttachment.clearDepth = 1
+          let work = queue.makeCommandBuffer()!
+          let from = Date()
+          renderer.render(
+            atTime: Double(n) / 60, viewport: CGRect(x: 0, y: 0, width: wide, height: high),
+            commandBuffer: work, passDescriptor: pass)
+          work.commit()
+          work.waitUntilCompleted()
+          if n >= 10 { times.append(-from.timeIntervalSinceNow * 1000) }
+        }
+        times.sort()
+        lines.append(
+          "\(bodies) bodies, blur \(blur): \(String(format: "%.1f", times[30])), worst \(String(format: "%.1f", times.last!))"
+        )
+      }
+    }
+    let text = lines.joined(separator: "\n")
+    print(text)
+    try text.write(to: URL(filePath: "build/time.txt"), atomically: true, encoding: .utf8)
   }
 }
