@@ -297,6 +297,9 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   nothing a person has saved is lost. Decided on 2026-12-29. Provisional: what is usual at this hour comes
   after the favourites, Food shows five until all are asked for, Today keeps its two under Eat next, and a
   favourite no longer asks for a serving, as the row shows the amount that was eaten last.
+- **Several foods are logged in a row**: Log goes back to the search, with "Logged" and Undo on top. Decided on
+  2026-12-29. Provisional: the search is empty then, Undo is for the last one, and it is the same for a saved meal and
+  for a day that has been.
 - **Water is two rows**: how much of the target, with a plus, and one Undo after a change. The row opens
   the history, where the amount per tap is chosen. Decided on 2026-12-29.
 - **A whole meal is moved by a tap on its time**, with Undo. Decided on 2026-12-29. Provisional: the time is a

@@ -135,13 +135,13 @@ struct PlatePage: View {
     .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle(plate.map(kitchen.name) ?? "Meal")
     .navigationBarTitleDisplayMode(.inline)
-    .sheet(item: $changing) { AmountSheet(food: $0.food, bite: $0) {} }
+    .sheet(item: $changing) { AmountSheet(food: $0.food, bite: $0) }
     .sheet(isPresented: $adding) {
       AddFood(at: plate?.at ?? at, approximate: plate?.bites.first?.approximate)
     }
-    .sheet(item: $dish) { DishSheet(dish: $0) {} }
+    .sheet(item: $dish) { DishSheet(dish: $0) { _ in } }
     .sheet(item: $moving) { plate in MoveSheet(plate: plate) { moved = plate.bites } }
-    .sheet(item: $repeating) { DishSheet(dish: $0, saveNew: false) {} }
+    .sheet(item: $repeating) { DishSheet(dish: $0, saveNew: false) { _ in } }
     .alert("Save meal", isPresented: $naming) {
       TextField("Name", text: $name)
       Button("Cancel", role: .cancel) {}
@@ -235,6 +235,27 @@ private struct MoveSheet: View {
     }.presentationDetents([.medium, .large])
   }
 }
+/// What was logged just now, and how to take it back.
+struct Logged {
+  var bites: [Bite]
+  /// As it was before, when it was a saved meal.
+  var dish: Dish?
+
+  @MainActor var isThere: Bool {
+    Kitchen.shared.diary.bites.contains { $0.id == bites.first?.id && !$0.isGone }
+  }
+  @MainActor func undo() {
+    let kitchen = Kitchen.shared
+    kitchen.remove(bites)
+    // What was eaten before it is the last time again, unless it was logged once more.
+    if let dish,
+      kitchen.diary.dishes.first(where: { $0.id == dish.id })?.last == bites.map(\.id)
+    {
+      kitchen.remember(dish.last, for: dish.id)
+    }
+  }
+}
+
 /// What was just done, with a way back.
 struct Undoable: View {
   var what: String, undo: () -> Void
@@ -360,7 +381,7 @@ extension Date {
 struct DishSheet: View {
   @State var dish: Dish
   var at: Date?
-  var done: () -> Void
+  var done: (Logged) -> Void
   private let isNew: Bool
   private let saveNew: Bool
   @Environment(\.dismiss) private var dismiss
@@ -376,7 +397,7 @@ struct DishSheet: View {
   private var previousDate: Date?
   init(
     dish: Dish, at: Date? = nil, approximate: Bite.Approximate? = nil, saveNew: Bool = true,
-    done: @escaping () -> Void
+    done: @escaping (Logged) -> Void
   ) {
     _dish = State(initialValue: dish)
     _time = State(initialValue: at ?? .now)
@@ -444,9 +465,11 @@ struct DishSheet: View {
             timeProblem = "That time is no longer available. Choose a time again."
             return
           }
-          kitchen.log(dish, share: share, at: chosen.date, approximate: chosen.approximate)
+          let before = kitchen.diary.dishes.first { $0.id == dish.id } ?? dish
+          let bites = kitchen.log(
+            dish, share: share, at: chosen.date, approximate: chosen.approximate)
           dismiss()
-          done()
+          done(Logged(bites: bites, dish: before))
         } label: {
           Label("Log", systemImage: "checkmark")
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
