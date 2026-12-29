@@ -355,6 +355,33 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     log.cap(lift, at: nil, byID, now: now + 1)
     #expect(log.active?.target.kg == 40 && log.spot.tops == nil)
   }
+  @Test func anOlderWatchDoesNotTakeAwayWhatItDoesNotKnow() throws {
+    var log = at(.gym)
+    log.lack("barbell-bench-press", use: "dumbbell-bench-press", byID, at: now + 60)
+    log.cap(log.spot.lift(byID["dumbbell-curl"]!), at: 30, byID, now: now + 120)
+    let mine = log.spot
+    #expect(mine.lacks == ["barbell-bench-press"] && mine.tops?.isEmpty == false)
+    // The older app does not keep these two, or when they were said.
+    var fields = try #require(
+      JSONSerialization.jsonObject(with: JSONEncoder().encode(mine)) as? [String: Any])
+    var dates = try #require(fields["dates"] as? [String: Any])
+    for name in ["lacks", "tops"] { (fields[name], dates[name]) = (nil, nil) }
+    fields["dates"] = dates
+    var old = try JSONDecoder().decode(
+      Spot.self, from: JSONSerialization.data(withJSONObject: fields))
+    old.changed = now + 600
+    var spot = mine
+    spot.merge(old)
+    #expect(spot.lacks == mine.lacks && spot.tops == mine.tops)
+    old.merge(mine)
+    #expect(old.lacks == mine.lacks && old.tops == mine.tops)
+  }
+  @Test func whatIsUsedInsteadIsHere() {
+    var log = at(.gym)
+    log.lack("barbell-bench-press", use: "dumbbell-bench-press", byID, at: now + 60)
+    log.lack("machine-chest-press", use: "barbell-bench-press", byID, at: now + 120)
+    #expect(log.spot.lacks == ["machine-chest-press"])
+  }
   @Test func theSessionThatWasChosenCountsOnBothDevicesUntilOneIsDone() throws {
     var (phone, watch) = (Log(), Log())
     phone.pick(2, at: now)
