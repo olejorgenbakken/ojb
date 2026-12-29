@@ -11,12 +11,9 @@ cd "$(dirname "$0")/.."
 # Not stopped: our own domains, the invented ones, and those of machines.
 pattern='[\w.%+-]+@(?!(?:[\w-]+\.)*(?:example\.com|test|stabel\.app|lmfaole\.party|backrow\.(?:media|download)|users\.noreply\.github\.com|anthropic\.com)(?![\w.-]*\w))(?:[\w-]+\.)+[A-Za-z]{2,}'
 
-# The migrations have been run and are in the history, and go when Supabase is deleted. The skills are
-# copies that are not edited, with made-up people at real domains.
+# The skills are copies that are not edited, with made-up people at real domains.
 status=0
 found=$(git grep -InP "$@" -e "$pattern" -- . \
-  ':!supabase/migrations/20261227151200_home_profiles.sql' \
-  ':!supabase/migrations/20261227151600_services.sql' \
   ':!.claude/skills/break-ui/SKILL.md' \
   ':!.claude/skills/unslop-ui/SKILL.md') || status=$?
 
