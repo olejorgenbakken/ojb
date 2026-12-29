@@ -295,7 +295,6 @@ struct Today: View {
           DaySoFar()
           if Shown.food.isOn, kitchen.diary.isBegun { EatNext() }
           WeekGrid()
-          if !Findings.Factor.shown.isEmpty { PatternSection().listRowSeparator(.hidden) }
         }
       }
       .listSectionSpacing(22)
@@ -369,11 +368,10 @@ struct DaySoFar: View {
       Shown.recovery.isOn
       ? kitchen.body.sleep.days.last { calendar.isDateInToday($0.date) }?.value : nil
     let plates = Shown.food.isOn ? Serving.all(diary.eaten(on: .now)) : []
-    let approximate = plates.filter { $0.bites[0].approximate != nil }
     let events =
-      (plates.filter { $0.bites[0].approximate == nil }.map(Event.ate)
+      (plates.filter(\.hasTime).map(Event.ate)
       + store.log.workouts.filter { calendar.isDateInToday($0.began) }.map(Event.trained))
-      .sorted { $0.date < $1.date }
+      .sorted { $0.date < $1.date } + plates.filter { !$0.hasTime }.map(Event.ate)
     if left != nil || night != nil || !events.isEmpty {
       Section {
         if left != nil || night != nil {
@@ -420,23 +418,6 @@ struct DaySoFar: View {
         }
       } header: {
         Head("clock", "So far")
-      }
-    }
-    if !approximate.isEmpty {
-      Section {
-        ForEach(approximate) { plate in
-          NavigationLink {
-            PlatePage(plate)
-          } label: {
-            Step(
-              mark: kitchen.mark(plate), time: plate.timeLabel, name: kitchen.name(plate),
-              solid: true, first: plate.id == approximate.first?.id,
-              last: plate.id == approximate.last?.id, status: .good
-            ) { KcalText(plate.nutrients.kcal) }
-          }
-        }
-      } header: {
-        Head("clock", "Time not exact")
       }
     }
   }
@@ -699,6 +680,9 @@ struct Training: View {
       }
       Week()
       StrengthSection()
+      if Kitchen.shared.isOpen, !Findings.Factor.shown.isEmpty {
+        PatternSection().listRowSeparator(.hidden)
+      }
       Walk()
       CardioSection()
     }

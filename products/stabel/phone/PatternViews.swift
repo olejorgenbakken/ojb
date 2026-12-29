@@ -81,10 +81,10 @@ struct StrengthSection: View {
   private let store = Store.shared
   var body: some View {
     let rows = lifts
+    if !rows.isEmpty { section(rows) }
+  }
+  private func section(_ rows: [(lift: Lift, more: Int, unit: String)]) -> some View {
     Section {
-      if rows.isEmpty {
-        Text("Strength shows here after two sessions.").foregroundStyle(.secondary)
-      }
       ForEach(rows, id: \.lift.id) { row in
         let label = HStack(spacing: 14) {
           ExercisePicture(row.lift, 52)

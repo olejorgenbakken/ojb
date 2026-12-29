@@ -518,6 +518,8 @@ extension Bite.Approximate.Period {
   }
 }
 extension Serving {
+  /// Where it stands in a day. "Morning" is among the others, and one without a time is last.
+  var hasTime: Bool { bites[0].approximate?.period != .unknown }
   var timeLabel: String {
     bites[0].approximate.map { $0.period.label }
       ?? at.formatted(date: .omitted, time: .shortened)

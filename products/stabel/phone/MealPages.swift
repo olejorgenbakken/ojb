@@ -206,35 +206,24 @@ struct Undoable: View {
   }
 }
 
-/// The meals of one day, the last first.
+/// The meals of one day, the last first, and those without a time at the end.
 struct Plates: View {
   var day: Date, title: String
   private let kitchen = Kitchen.shared
   @State private var removed: [Bite] = []
   var body: some View {
     let plates = Array(Serving.all(kitchen.diary.eaten(on: day)).reversed())
-    let known = plates.filter { $0.bites[0].approximate == nil }
-    let approximate = plates.filter { $0.bites[0].approximate != nil }
-    if !known.isEmpty || !removed.isEmpty || plates.isEmpty {
-      Section {
-        if !removed.isEmpty {
-          Undoable(what: "Removed") {
-            kitchen.restore(removed)
-            removed = []
-          }
+    Section {
+      if !removed.isEmpty {
+        Undoable(what: "Removed") {
+          kitchen.restore(removed)
+          removed = []
         }
-        rows(known)
-        if plates.isEmpty { Text("Nothing logged").foregroundStyle(.secondary) }
-      } header: {
-        Head("clock", title)
       }
-    }
-    if !approximate.isEmpty {
-      Section {
-        rows(approximate)
-      } header: {
-        Head("clock", "Time not exact")
-      }
+      rows(plates.filter(\.hasTime) + plates.filter { !$0.hasTime })
+      if plates.isEmpty { Text("Nothing logged").foregroundStyle(.secondary) }
+    } header: {
+      Head("clock", title)
     }
   }
   private func rows(_ plates: [Serving]) -> some View {

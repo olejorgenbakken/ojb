@@ -192,6 +192,9 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   with Undo. Swap begins with "Back to" the exercise that was swapped out. A session with nothing
   done in it for 12 hours ends by itself, at its last set. "Another session" on Today chooses one
   before its turn, for this time only.
+- Provisional, chosen the same way after he said that there is too much to take a stand on: what
+  goes with strength is under Training and not on Today. Pain is one section in Recovery. A meal
+  without an exact time is in the list of the day, last when the time is unknown.
 - **Training history is shared between phone and watch.** Keep both versions of a conflicting
   edit and ask which is right. Until it is answered, count the set once, use the lower strength
   estimate for the next suggestion, and omit it from records and trends.

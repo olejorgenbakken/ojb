@@ -245,8 +245,8 @@ month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
-- **Today**: the next session, what to eat next, the last 7 days and what goes together
-- **Training**: the goal, the sessions, strength, steps and cardio
+- **Today**: the next session, what to eat next, what was done so far and the last 7 days
+- **Training**: the goal, the sessions, strength, what goes together with it, steps and cardio
 - **Food**: what was eaten, the food plan and weight
 - **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
   does something new for each visit, dressed for the place, the time, the season and the weather.
