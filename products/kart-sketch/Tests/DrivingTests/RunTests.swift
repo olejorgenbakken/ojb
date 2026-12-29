@@ -22,11 +22,16 @@ private func drive(_ run: inout Run, takingLeft: Bool = true) {
   #expect(run.options == [.go])
   drive(&run)
   #expect(run.stage == .workshop)
-  // Both are there at the same time.
-  #expect(run.options.contains(.track(1)) && run.options.contains(.buy(run.offers[0])))
+  #expect(run.options.contains(.buy(run.offers[0])) && !run.options.contains(.track(1)))
+  // The tracks can be read before anything is bought.
+  run.choose(.tracks)
+  #expect(run.options.contains(.track(1)))
+  run.choose(.workshop)
+  #expect(run.options.contains(.buy(run.offers[0])))
   #expect(run.nuts == run.pay.reduce(0) { $0 + $1.nuts })
   #expect(run.nuts >= 5)
   let plan = run.plans[1]
+  run.choose(.tracks)
   run.choose(.track(1))
   #expect(run.stage == .ready)
   #expect(run.plan == plan)
@@ -37,13 +42,15 @@ private func drive(_ run: inout Run, takingLeft: Bool = true) {
 
 @Test(arguments: 1...60 as ClosedRange<UInt64>, [false, true])
 func everyRunCanBeWon(seed: UInt64, isBuying: Bool) {
+  let isBurdened = seed.isMultiple(of: 3)
   var run = Run(seed: seed)
   while run.stage == .ready {
     drive(&run, takingLeft: seed.isMultiple(of: 2))
     if run.stage == .workshop {
       run.choose(.repair)
       while isBuying, let one = run.offers.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
-      run.choose(.track(run.plans.count - 1))
+      run.choose(.tracks)
+      run.choose(isBurdened ? .burdened(run.plans.count - 1) : .track(run.plans.count - 1))
       #expect(run.modifiers.count <= Run.slots)
     }
   }
@@ -119,6 +126,7 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
     run.choose(.buy(offers[0]))
     #expect(run.nuts == 500 - price)
     #expect(!run.options.contains(.buy(offers[0])))
+    run.choose(.tracks)
     run.choose(.track(0))
     let game = run.game()
     #expect(game.changes == [offers[0]])
@@ -132,6 +140,7 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
     var run = try workshop(seed)
     let bought = run.offers[0]
     run.choose(.buy(bought))
+    run.choose(.tracks)
     run.choose(.track(0))
     let game = run.game()
     run.choose(.go)
@@ -285,6 +294,7 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
     #expect(wet.weather(of: plan).contains(.rain) && Weather.allCases.contains(wet.weather(of: plan)))
     #expect(wet.pay(for: plan) >= run.pay(for: plan) + 2)
   }
+  wet.choose(.tracks)
   wet.choose(.track(0))
   #expect(wet.game().track.weather.contains(.rain))
 }
@@ -302,7 +312,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
 
 @Test func thereIsRoomForSixModifiers() throws {
   var run = try workshop(with: six)
-  #expect(run.canChoose(.track(0)))
+  #expect(run.canChoose(.tracks))
   // No room for another, but for a level more and for what lasts one track.
   #expect(!run.canChoose(.buy(.nomad)))
   #expect(run.canChoose(.buy(.turbo)) && run.canChoose(.buy(.shelter)))
@@ -315,6 +325,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   for index in run.plans.indices {
     var next = run
     #expect(next.price(.track(index)) == 0)
+    next.choose(.tracks)
     next.choose(.track(index))
     #expect(next.stage == .ready && next.nuts == run.nuts)
   }
@@ -415,13 +426,17 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   var run = Run(seed: 3)
   while run.stage != .won {
     drive(&run)
-    if run.stage == .workshop { run.choose(.track(0)) }
+    if run.stage == .workshop {
+      run.choose(.tracks)
+      run.choose(.track(0))
+    }
     #expect(run.stage != .over)
     if run.stage == .over { return }
   }
   #expect(run.options == [.endless, .newRun])
   run.choose(.endless)
   #expect(run.isEndless && run.stage == .workshop && run.number == Run.tracks)
+  run.choose(.tracks)
   run.choose(.track(0))
   drive(&run)
   #expect(run.stage == .workshop && run.number == Run.tracks + 1)
@@ -438,4 +453,32 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   #expect(effects([.hoarder: 1]).isEmpty && effects([.hoarder: 1], nuts: 9) == [.change(.hoarder)])
   #expect(effects([.splash: 1], weather: .rain).isEmpty && effects([.splash: 2], weather: .rain) == [.change(.splash)])
   #expect(effects([.highway: 1]) == [.boost])
+}
+
+@Test func aBurdenGivesBetterOffersOnce() throws {
+  var run = try workshop(5)
+  run.choose(.tracks)
+  run.choose(.burdened(0))
+  #expect(run.isBurdened && run.game().burden == run.plan.burden)
+  drive(&run)
+  #expect(run.hasBetterOffers && run.offers.count >= 3 && run.offers.allSatisfy { $0.rarity != .common })
+  run.choose(.newOffers)
+  #expect(run.offers.allSatisfy { $0.rarity != .common })
+  run.choose(.tracks)
+  run.choose(.track(0))
+  #expect(!run.isBurdened && run.game().burden == nil)
+  drive(&run)
+  #expect(!run.hasBetterOffers)
+}
+
+@Test func eachBurdenMakesItHarder() {
+  func game(_ burden: Burden?) -> Game { Game(track: Track(seed: 3), burden: burden) }
+  #expect(game(.trailer).turning < game(nil).turning)
+  #expect(abs(game(.crosswind).wind) > abs(game(nil).wind))
+  func afterFall(_ burden: Burden?) -> Int {
+    var game = game(burden)
+    while game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: Input()) }
+    return game.parts
+  }
+  #expect(afterFall(nil) == 3 && afterFall(.fragile) == 2)
 }

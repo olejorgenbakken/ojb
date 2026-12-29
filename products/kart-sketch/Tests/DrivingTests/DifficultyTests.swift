@@ -39,6 +39,7 @@ private func play(
     if buying == .sensible {
       while let one = useful.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
     }
+    run.choose(.tracks)
     run.choose(.track(Int.random(in: 0..<run.plans.count, using: &random)))
   }
   result.isWon = run.stage == .won

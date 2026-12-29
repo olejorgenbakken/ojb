@@ -14,8 +14,10 @@ public struct Run: Codable, Equatable, Sendable {
     /// At the start of the track, until the player goes.
     case ready
     case driving
-    /// The next tracks and what can be bought, seen at the same time. Choosing a track ends it.
+    /// What can be bought, repaired and sold.
     case workshop
+    /// The tracks to choose from, and what can be taken along on each. It goes back and forth with the workshop.
+    case tracks
     case over
     case won
   }
@@ -23,7 +25,12 @@ public struct Run: Codable, Equatable, Sendable {
   /// Everything the player can do when not driving.
   public enum Option: Hashable, Sendable {
     case go
+    /// To the tracks, and back to the workshop.
+    case tracks
+    case workshop
     case track(Int)
+    /// The same track with its burden.
+    case burdened(Int)
     case buy(Change)
     case repair
     case newOffers
@@ -53,6 +60,8 @@ public struct Run: Codable, Equatable, Sendable {
   public private(set) var changes: Set<Change> = []
   public private(set) var levels: [Change: Int] = [:]
   public private(set) var plan: Plan
+  /// It is driven with the burden of the plan.
+  public private(set) var isBurdened = false
   /// The tracks to choose from.
   public private(set) var plans: [Plan] = []
   public private(set) var offers: [Change] = []
@@ -60,6 +69,8 @@ public struct Run: Codable, Equatable, Sendable {
   private var timesRenewed = 0
   /// One more offer in this workshop, for a hard way that was driven to its end. It is never a common one.
   private var hasExtraOffer = false
+  /// Nothing common in this workshop, for a burden that was taken along to the finish.
+  public private(set) var hasBetterOffers = false
   private var random: SeededRandom
 
   /// With some changes from the start, to try them.
@@ -72,7 +83,7 @@ public struct Run: Codable, Equatable, Sendable {
   public init(seed: UInt64) {
     random = SeededRandom(state: seed)
     // The first one is plain, so that nothing has to be read before driving.
-    plan = Plan(seed: random.next(), trait: nil, biome: .canyon, weather: .clear)
+    plan = Plan(seed: random.next(), trait: nil, biome: .canyon, weather: .clear, burden: .trailer)
   }
 
   /// The track, with the car as it is now.
@@ -82,7 +93,7 @@ public struct Run: Codable, Equatable, Sendable {
         track: Track(
           seed: plan.seed, weather: weather(of: plan), daytime: daytime, trait: plan.trait, biome: plan.biome, room: room,
           difficulty: difficulty),
-        changes: changes, levels: levels, parts: parts, nuts: nuts)
+        changes: changes, levels: levels, parts: parts, nuts: nuts, burden: isBurdened ? plan.burden : nil)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
     return game(room: game(room: 0).extraReach)
@@ -120,9 +131,9 @@ public struct Run: Codable, Equatable, Sendable {
     guard level(.insight) > 0 else { return false }
     return switch option {
     case .buy(let other), .sell(let other): other.isLinked(to: change)
-    case .track(let index):
+    case .track(let index), .burdened(let index):
       level(.insight) > 1 && change.fits(plans[index].trait, in: weather(of: plans[index]))
-    case .go, .repair, .newOffers, .newRun, .endless: false
+    case .go, .tracks, .workshop, .repair, .newOffers, .newRun, .endless: false
     }
   }
 
@@ -148,8 +159,9 @@ public struct Run: Codable, Equatable, Sendable {
     case .ready: [.go]
     case .driving: []
     case .workshop:
-      plans.indices.map { .track($0) } + offers.map { .buy($0) } + (parts < Feel.parts ? [.repair] : []) + [.newOffers]
-        + modifiers.map { .sell($0) }
+      offers.map { .buy($0) } + [.newOffers] + (parts < Feel.parts ? [.repair] : []) + modifiers.map { .sell($0) }
+        + [.tracks]
+    case .tracks: plans.indices.flatMap { [.track($0), .burdened($0)] } + [.workshop]
     case .over: [.newRun]
     case .won: [.endless, .newRun]
     }
@@ -162,7 +174,7 @@ public struct Run: Codable, Equatable, Sendable {
     // Dearer for each track after the last one, so that nobody goes on forever.
     case .repair: Self.repairPrice + 2 * max(0, number - Self.tracks)
     case .newOffers: Self.newOffersPrice + timesRenewed
-    case .go, .track, .sell, .newRun, .endless: 0
+    case .go, .tracks, .workshop, .track, .burdened, .sell, .newRun, .endless: 0
     }
   }
 
@@ -173,7 +185,7 @@ public struct Run: Codable, Equatable, Sendable {
     guard options.contains(option), price(option) <= nuts else { return false }
     return switch option {
     case .buy(let change): hasRoom(for: change)
-    case .go, .track, .repair, .newOffers, .sell, .newRun, .endless: true
+    case .go, .tracks, .workshop, .track, .burdened, .repair, .newOffers, .sell, .newRun, .endless: true
     }
   }
 
@@ -183,7 +195,10 @@ public struct Run: Codable, Equatable, Sendable {
     nuts -= price(option)
     switch option {
     case .go: stage = .driving
-    case .track(let index):
+    case .tracks: stage = .tracks
+    case .workshop: stage = .workshop
+    case .track(let index), .burdened(let index):
+      isBurdened = option == .burdened(index)
       plan = plans[index]
       plans = []
       offers = []
@@ -228,6 +243,7 @@ public struct Run: Codable, Equatable, Sendable {
     ]
     pay = (atTheFinish + onTheWay(game)).filter { $0.nuts > 0 }
     hasExtraOffer = game.tally.isHardDone
+    hasBetterOffers = isBurdened
     nuts += pay.reduce(0) { $0 + $1.nuts }
     guard number < Self.tracks || isEndless else {
       stage = .won
@@ -275,14 +291,16 @@ public struct Run: Codable, Equatable, Sendable {
       tickets.removeAll { $0 == trait }
       let biome = biomes.removeLast()
       let weather = biome.weathers.randomElement(using: &random)!
-      plans.append(Plan(seed: random.next(), trait: trait, biome: biome, weather: weather))
+      let burden = Burden.allCases.randomElement(using: &random)!
+      plans.append(Plan(seed: random.next(), trait: trait, biome: biome, weather: weather, burden: burden))
     }
   }
 
   /// Three that can still get better, or four with the best insight, and not what is already bought for the next track.
   private mutating func renewOffers() {
     var pool = Change.allCases.filter { change in
-      change.kind == .modifier ? !highest.contains(change) : !changes.contains(change)
+      (change.kind == .modifier ? !highest.contains(change) : !changes.contains(change))
+        && (!hasBetterOffers || change.rarity != .common)
     }
     offers = []
     while offers.count < (level(.insight) == Change.highestLevel ? 4 : 3), let change = Change.draw(from: pool, using: &random) {

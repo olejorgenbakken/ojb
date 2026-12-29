@@ -87,6 +87,8 @@ enum Feel {
   static let fogDepth = 4.0
   static let fogHides = 0.9
   static let slopeSpeed = 4.0
+  static let trailerTurning = 0.8
+  static let crosswind = 1.6
   /// Seconds in a phenomenon before it counts as seen.
   static let timeToSee = 5.0
   /// The sideways speed there always is left against the wind.
@@ -242,6 +244,7 @@ public struct Game: Equatable, Sendable {
   /// Landings towards the next boost, from 0 to `rowLength`, which is where it came.
   public var rowSteps: Int { row == 0 ? 0 : (row - 1) % Feel.rowLength + 1 }
   private let nuts: Int
+  public let burden: Burden?
   /// What the car has driven through on this track.
   public private(set) var phenomena: Set<Phenomenon> = []
   private var weatherTime = 0.0
@@ -262,10 +265,11 @@ public struct Game: Equatable, Sendable {
   /// What has no level yet is at the first. `parts` is what is left from the track before.
   public init(
     track: Track, changes: Set<Change> = [], levels: [Change: Int] = [:], parts: Int = 4,
-    nuts: Int = 0
+    nuts: Int = 0, burden: Burden? = nil
   ) {
     self.parts = parts
     self.nuts = nuts
+    self.burden = burden
     self.track = track
     self.changes = changes
     self.levels = levels
@@ -375,9 +379,9 @@ public struct Game: Equatable, Sendable {
     if track.platforms.indices.contains(platform), track.fog.contains(where: { $0.contains(track.platforms[platform].end) }) { return 0 }
     let isWindy = track.weather.contains(.windy)
     let wind = track.winds[platform] * track.biome.wind * value(.paper, Feel.paperWind, without: 1)
-      * value(.shelter, Feel.shelter, without: 1) * (isWindy ? Feel.windyWind : 1)
+      * value(.shelter, Feel.shelter, without: 1) * (isWindy ? Feel.windyWind : 1) * (burden == .crosswind ? Feel.crosswind : 1)
     // The car can always steer against it, and still cross to the next platform.
-    let most = min(isWindy ? Feel.strongestWindy : Feel.strongestWind, Feel.sideSpeed * turning - Feel.leastAcross)
+    let most = min(isWindy || burden == .crosswind ? Feel.strongestWindy : Feel.strongestWind, Feel.sideSpeed * turning - Feel.leastAcross)
     return max(-most, min(most, wind))
   }
 
@@ -386,7 +390,7 @@ public struct Game: Equatable, Sendable {
     max(
       Feel.leastTurning,
       (1 - Feel.sideLoss * lost) * value(.tripod, Feel.tripodTurning, without: 1)
-        * value(.steering, Feel.steeringTurning, without: 1))
+        * value(.steering, Feel.steeringTurning, without: 1) * (burden == .trailer ? Feel.trailerTurning : 1))
   }
   /// How high one jump is, in metres.
   public var jumpHeight: Double { jumpSpeed * jumpSpeed / (2 * Feel.gravity) }
@@ -672,7 +676,7 @@ public struct Game: Equatable, Sendable {
       if shieldsLeft == 0 { changes.remove(.towing) }
       putBack()
     } else {
-      parts -= 1
+      parts = max(0, parts - (burden == .fragile ? 2 : 1))
       guard parts > 0 else {
         status = .over
         return

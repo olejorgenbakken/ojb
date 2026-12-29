@@ -36,12 +36,26 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
   var tickets: Int { self == .loaded || self == .lucky ? 1 : 3 }
 }
 
+/// What the player can take along on a track to make it harder, for better offers in the next workshop.
+public enum Burden: String, CaseIterable, Codable, Sendable {
+  /// Turns slower.
+  case trailer
+  /// Two parts are lost in a fall.
+  case fragile
+  /// The wind pushes harder, which a sail likes.
+  case crosswind
+
+  public var title: String { rawValue.uppercased() }
+}
+
 /// A track to choose, before it is made.
 public struct Plan: Codable, Equatable, Sendable {
   public let seed: UInt64
   public let trait: Trait?
   public let biome: Biome
   public let weather: Weather
+  /// The one that can be taken along there.
+  public let burden: Burden
 
   /// Nuts for finishing it. What is harder gives more.
   func pay(in weather: Weather) -> Int {
