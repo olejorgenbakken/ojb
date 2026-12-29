@@ -19,6 +19,7 @@ A yes is for the commit. Later changes are read from it: `git diff <commit> orig
 | `stabel.yml` with the app as an input, #322                                | `255b487`                      |
 | `restart-macs.yml`, #348: can write to Actions, no key                     | `d33bfee`                      |
 | `ci`, `swift`, `subscriptions`, `subscriptions-core`, `open-data`: no keys | `f449e6e`                      |
+| Xcode Cloud as a reserve: simulator only, `mac/` or by hand, no secret     | `52db286`, settings in `ci.md` |
 | Backrow: sign-in to Trakt, renewal, Keychain, store                        | `c7a0459`, in #249             |
 | Backrow: the sync with iCloud and the first start of an app                | not written, read before merge |
 
