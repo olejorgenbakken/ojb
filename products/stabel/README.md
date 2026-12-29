@@ -589,7 +589,7 @@ When the best match at a place is under 0.6, nothing there does the same, such a
 hotel. Then the exercise is left out, and its sets go to another in the session with the same main muscle,
 up to five sets for one exercise. Heavy sets are not a place for them: when only a heavy exercise is left
 the sets are left out, and "Left out" says so. When the week then has under four sets for the muscle, the
-heavy one gets up to four. Without any the best match is used. The limit is our own judgement.
+heavy one gets up to four. When the goal changes it is asked about again. Without any the best match is used. The limit is our own judgement.
 
 The first weight after a swap is 85 % of what the old exercise says, or 70 % to a front squat
 or an incline bench press, where [less](https://doi.org/10.3389/fphys.2025.1727141)

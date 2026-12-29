@@ -459,6 +459,15 @@ nonisolated extension Log {
     return workout.entries.contains { $0.lift.id == to.id }
       || swaps.first { $0.to?.id == to.id }?.from.id != swap.from.id
   }
+  /// What was left out at a place was right for the week it was asked about. In another week the muscle
+  /// can need it, so it is asked about again.
+  mutating func askAgain(at now: Date) {
+    for var spot in spots
+    where spot.swaps.values.contains(where: { $0.values.contains(Spot.leftOut) }) {
+      spot.swaps = spot.swaps.mapValues { $0.filter { $0.value != Spot.leftOut } }
+      save(spot, at: now)
+    }
+  }
   /// Yes to what `missing` came with. It is remembered for the place.
   mutating func agree(to swaps: [(from: Exercise, to: Exercise?)], in plan: Int, at now: Date) {
     var spot = spot
