@@ -40,6 +40,15 @@ struct LibraryTests {
     #expect(after.known(numbered) == nil)
   }
 
+  @Test func `a line knows what was added by hand, and is there without it`() {
+    let mine = library().adding(.watched(), to: film, on: day, now: now)
+    let trakt = Fact(
+      id: "t", work: film.id, event: .watched(), day: day, source: .service(.trakt), added: now)
+    let both = library([mine.fact, trakt], [film]).lines(of: film)
+    #expect(both.map(\.entry.byHand) == [[mine.fact]])
+    #expect(library([trakt], [film]).lines(of: film).map(\.entry.byHand) == [[]])
+  }
+
   @Test func `too many minutes do not end the app`() {
     let games = ["a", "b"].map { Work(id: $0, kind: .game, title: $0) }
     let facts = ["a", "a", "b"].enumerated().map { number, work in

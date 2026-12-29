@@ -58,6 +58,16 @@
       #expect(all.facts.map(\.id) == ["3"])
     }
 
+    @Test func `what is taken away takes only its own works with it`() async throws {
+      try await store.save(
+        [series, episode, film],
+        [fact("1", film), fact("2", episode), fact("3", episode, .wanted, .person)])
+      #expect(try await store.delete(["1", "2", "not there"]) == ["f"])
+      #expect(try await store.all().facts.map(\.id) == ["3"])
+      #expect(try await store.delete(["3"]) == ["s", "e"])
+      #expect(try await store.all().works.isEmpty)
+    }
+
     @Test func `disconnecting can keep what was fetched`() async throws {
       try await store.save([film], [fact("1", film)])
       try await store.disconnect(.trakt, deleting: false, now: now)

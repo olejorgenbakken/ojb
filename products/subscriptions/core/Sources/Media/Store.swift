@@ -127,20 +127,37 @@
       try change {
         let name = service.rawValue
         try turnOff(service, isEmptied: deleting, now: now)
-        guard deleting else { return }
-        var used: Set<Work.ID> = []
-        for fact in try modelContext.fetch(FetchDescriptor<SavedFact>()) {
-          if fact.service == name {
-            modelContext.delete(fact)
-          } else {
-            used.insert(fact.work)
-          }
-        }
-        // A work that no fact points to is removed. A series is used by its episodes.
-        let works = try modelContext.fetch(FetchDescriptor<SavedWork>())
-        used.formUnion(works.filter { used.contains($0.name) }.compactMap(\.series))
-        for work in works where !used.contains(work.name) { modelContext.delete(work) }
+        if deleting { _ = try deleteFacts { $0.service == name } }
       }
+    }
+
+    /// Deletes facts, and the works that only they were about.
+    ///
+    /// - Returns: the works that are deleted.
+    public func delete(_ facts: Set<Fact.ID>) throws -> Set<Work.ID> {
+      var works: Set<Work.ID> = []
+      try change { works = try deleteFacts { facts.contains($0.name) } }
+      return works
+    }
+
+    private func deleteFacts(where isGone: (SavedFact) -> Bool) throws -> Set<Work.ID> {
+      var used: Set<Work.ID> = []
+      for fact in try modelContext.fetch(FetchDescriptor<SavedFact>()) {
+        if isGone(fact) {
+          modelContext.delete(fact)
+        } else {
+          used.insert(fact.work)
+        }
+      }
+      // A series is used by its episodes.
+      let works = try modelContext.fetch(FetchDescriptor<SavedWork>())
+      used.formUnion(works.filter { used.contains($0.name) }.compactMap(\.series))
+      var gone: Set<Work.ID> = []
+      for work in works where !used.contains(work.name) {
+        gone.insert(work.name)
+        modelContext.delete(work)
+      }
+      return gone
     }
 
     /// Turns a service on again.
