@@ -52,21 +52,27 @@ public struct Library: Sendable {
     self[work.id] ?? work.places.lazy.compactMap { numbers[$0] }.first.flatMap { self[$0] }
   }
 
+  /// Nothing to show. An opinion can be kept about a title that is on no page.
+  public var isEmpty: Bool {
+    !titles.contains { $0.isSeen || $0.isSavedForLater || $0.isNotInterested }
+  }
+
   public var seenCount: Int { titles.count(where: \.isSeen) }
 
   /// What the second step asks about: seen, and not asked about before.
   public var unanswered: [Title] { titles.filter { $0.isSeen && $0.opinion == nil } }
 
   public func marking(_ work: Work, seen isSeen: Bool, now: Date) -> Change {
-    if isSeen { return say(.seen(times: 1), of: work, now: now) }
-    // An opinion about one that is not seen would be there without being shown.
-    var change = say(.notSeen, of: work, now: now)
-    change.gone.formUnion(answering(nil, about: work, now: now).gone)
-    return change
+    // What was said of it stays, so that a slip does not cost an answer.
+    say(isSeen ? .seen(times: 1) : .notSeen, of: work, now: now)
   }
 
   public func saving(_ work: Work, forLater isSaved: Bool, now: Date) -> Change {
     say(isSaved ? .wanted : .notWanted, of: work, now: now)
+  }
+
+  public func refusing(_ work: Work, _ isRefused: Bool, now: Date) -> Change {
+    say(isRefused ? .notInterested : .notWanted, of: work, now: now)
   }
 
   /// - Parameter opinion: nothing to take the answer back, so that it is asked again.
@@ -105,8 +111,11 @@ public struct Library: Sendable {
       let isSeen: Bool
       let times: Int?
       let isSavedForLater: Bool
+      let isNotInterested: Bool
       let rating: Double?
       let opinion: Fact.Opinion?
+      /// From before it was marked as not seen.
+      let keptOpinion: Fact.Opinion?
     }
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -115,7 +124,8 @@ public struct Library: Sendable {
         Line(
           kind: $0.work.kind, title: $0.work.title, year: $0.work.year, numbers: $0.work.numbers,
           isSeen: $0.isSeen, times: $0.times, isSavedForLater: $0.isSavedForLater,
-          rating: $0.rating, opinion: $0.opinion)
+          isNotInterested: $0.isNotInterested, rating: $0.rating, opinion: $0.opinion,
+          keptOpinion: $0.keptOpinion)
       })
   }
 }

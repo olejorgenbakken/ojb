@@ -38,12 +38,15 @@ OPINIONS
 WHAT TO SEE NEXT
 
 - Films and series like the ones that were liked, with the reason
+- A swipe says seen or not interested, and the next one takes its place
+- Can be turned off
 
 LIBRARY
 
 - Films and series that are seen, each on a shelf
 - Saved for later, for what is next
 - Search for anything else
+- Many can be corrected at once, on the posters
 
 PRIVACY
 
