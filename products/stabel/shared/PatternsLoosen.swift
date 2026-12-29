@@ -355,7 +355,7 @@ extension Patterns {
         p.knee = V3(0.1, 1, 0.3)
         p.fist = -1
         p.head = 8
-        p.arm = flat(1.9, -2.25, back: true)
+        p.arm = flat(1.9, -3.3, back: true)
         return p
       }
       return eased(

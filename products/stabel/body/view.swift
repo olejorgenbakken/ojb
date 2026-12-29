@@ -53,7 +53,8 @@ import SwiftUI
       return
     }
     for move in Move.all { shoot(pose(move), 360) }
-    theatre.show(nil, still: 0)
+    // At once, since nobody moves the clock here.
+    theatre.show(nil, still: 0, calm: true)
     let groups: [(String, [String], V3, Float, Float)] = [
       ("Chest", ["chest"], V3(0, 5, 0), 2.9, 0.25),
       ("Shoulders", ["deltoids"], V3(0.3, 5.6, 0), 3.2, 0.5),

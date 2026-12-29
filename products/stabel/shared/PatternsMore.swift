@@ -100,8 +100,8 @@ extension Patterns {
       return m
     case "backraise":
       guard var m = Patterns.move("raise side cable one") else { return nil }
-      m.from.arm.upper = V3(0.16, -1, -0.38)
-      m.from.arm.fore = V3(-0.3, -1, -0.5)
+      m.from.arm.upper = V3(0.16, -1, -0.46)
+      m.from.arm.fore = V3(-0.3, -1, -0.62)
       m.from.arm.elbow = V3(0.6, 0, -1)
       m.parts = shifted(m.parts, V3(0, 0, -6))
       return m

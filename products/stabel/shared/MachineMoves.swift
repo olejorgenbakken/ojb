@@ -172,10 +172,10 @@ enum Room {
 
   /// A bench whose back rest is held up from below at any slope.
   /// How far the seat lies below the back, so the glutes rest on the pad instead of in it.
-  static let give: Float = 0.36
+  static let give: Float = 0.08
   static func bench(_ slope: Float) -> [Part] {
     let turn = about(V3(1, 0, 0), slope)
-    let give = slope == 0 ? 0.2 : give
+    let give: Float = slope == 0 ? 0.3 : 0.36
     let hinge = V3(0, seat - 0.35, -0.9 + slope * 0.004)
     let back = turn.act(V3(0, 0, -1))
     let down = turn.act(V3(0, -1, 0))
@@ -599,12 +599,13 @@ extension Move {
   /// The seat of a machine for the legs, with something to hold on to and an axle at the knees.
   private static func legSeat(long: Float, post: Float) -> [Part] {
     let seat = V3(0, Room.seat - 0.75, -0.4)
-    return Room.chair(back: -14, long: long, post: post) + Room.axle(seatedKnee, from: seat) + [
-      Part(
-        form: .stick(Grip.radius, to: .room, V3(3.45, -2.7, 1.6)), at: V3(3.45, -2.7, -0.4),
-        look: .frame, pair: true),
-      Room.beam(V3(3.45, -2.7, -0.4), V3(3.05, seat.y, seat.z), 0.26, pair: true),
-    ] + Room.column(-6, travel: 2, out: 1)
+    return Room.chair(back: -14, long: long, rise: 0.08, post: post)
+      + Room.axle(seatedKnee, from: seat) + [
+        Part(
+          form: .stick(Grip.radius, to: .room, V3(3.45, -2.7, 1.6)), at: V3(3.45, -2.7, -0.4),
+          look: .frame, pair: true),
+        Room.beam(V3(3.45, -2.7, -0.4), V3(3.05, seat.y, seat.z), 0.26, pair: true),
+      ] + Room.column(-6, travel: 2, out: 1)
   }
   private static let legExtension: Move = {
     let (low, top) = seatedLeg(-10, 86)
@@ -772,13 +773,13 @@ extension Move {
       } + [
         rail,
         Part(form: .box(V3(2.8, 6.4, 0.6)), at: V3(0, -4.01, -5.19), tilt: -52),
-        Part(form: .box(V3(3, 0.6, 1.8)), at: V3(0, -6.64, -1.89), tilt: -14),
+        Part(form: .box(V3(3, 0.6, 1.8)), at: V3(0, -6.36, -1.82), tilt: -14),
         Room.beam(V3(3, Room.low, -6.6), V3(3, Room.low, 8.4), pair: true),
         Room.beam(V3(3, Room.low, 8.4), V3(3, 3.4, 8.4), pair: true),
         Room.beam(V3(-3, Room.low, 8.4), V3(3, Room.low, 8.4)),
         Room.beam(V3(-3, Room.low, -6.6), V3(3, Room.low, -6.6)),
         Room.beam(V3(-3, Room.low, -1.6), V3(3, Room.low, -1.6)),
-        Room.beam(V3(0, Room.low, -1.6), V3(0, -6.88, -1.6), 0.5),
+        Room.beam(V3(0, Room.low, -1.6), V3(0, -6.7, -1.6), 0.5),
         Room.beam(V3(0, Room.low, -6.6), V3(0, -4.1, -5.9)),
         Part(
           form: .stick(Grip.radius, to: .room, V3(2.6, -4.7, -0.81)), at: V3(2.6, -5.5, -2.19),

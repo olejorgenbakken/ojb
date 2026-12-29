@@ -72,7 +72,7 @@ extension Patterns {
       b.pose.lean = -4
       b.pose.rests = (Room.floor, on: ["hips", "thigh"])
       b.pose.hips = V3(0, -8.3, 0)
-      b.pose.leg = Leg(flex: 84, out: 16, knee: 5)
+      b.pose.leg = Leg(flex: 90.5, out: 16, knee: 8)
       b.parts = [Room.mat(-4, 10)]
     case "kneel":
       b.pose = .kneeling(knee: V3(1.4, -7.55, 0), lean: lean)
@@ -624,7 +624,7 @@ extension Patterns {
         p.knee = V3(0, 1, 0)
         p.fist = 0.3
         p.arm = .at(
-          V3(2.3, -3.65, 0.2), elbow: V3(0.15, 0.1, -1), grip: V3(0, -0.5, 0.86),
+          V3(2.45, -3.65, 0.15), elbow: V3(0.15, 0.1, -1), grip: V3(0, -0.5, 0.86),
           palm: V3(0, -0.86, -0.5))
         return p
       }
