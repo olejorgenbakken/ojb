@@ -1,4 +1,5 @@
-# Compiles the kart sketch on a Mac. Only on the sketch's own branch, and never merged.
+# Compiles the kart sketch on a Mac. Only on the sketch's own branch, and never merged. There are few Macs,
+# so it only runs for a push whose newest commit has the line `Mac-build: yes`.
 name: Kart sketch
 
 on:
@@ -8,13 +9,13 @@ on:
 permissions:
   contents: read
 
-# Only the newest push matters, and there are few Macs.
-concurrency:
-  group: kart-sketch
-  cancel-in-progress: true
-
 jobs:
   build:
+    if: "contains(github.event.head_commit.message, 'Mac-build: yes')"
+    # Here and not above, so that a push without a build does not stop one that runs.
+    concurrency:
+      group: kart-sketch
+      cancel-in-progress: true
     runs-on: xcode-27
     timeout-minutes: 15
     env:
