@@ -241,8 +241,26 @@ const UNCLEAR = new Set([
   "trunk-rotation",
 ]);
 
+/** Stretches the sources have as strength, and names that do not say enough about what is done. */
+const UNSURE = new Set([
+  "Arabesque",
+  "Elephant walks",
+  "Front pull narrow",
+  "Front pull wide",
+  "Reverse Nordic curl",
+  "Seated pancake good morning",
+  "Sit & reach",
+  "Standing pancake",
+  "Standing pancake good morning",
+  "Supine press",
+  "Toe touch",
+]);
+
 /** Whether several joints work or one, for when no source says. Unknown where that is unclear. */
-export function jointsOf(movement, family) {
+export function jointsOf({ name, movement, family, isHeld }) {
+  if (isHeld || UNSURE.has(name)) {
+    return;
+  }
   if (COMPOUND.has(family)) {
     return "compound";
   }
@@ -284,19 +302,20 @@ export function facts({ name, family, main, load, level }) {
       : RESTS.test(text)
         ? "supported"
         : "free";
+  const isHeld =
+    (HOLDS.test(text) && (!MOVES.test(text) || text.endsWith("isometric"))) ||
+    movement === "carry" ||
+    undefined;
   return {
     guessed: !known,
     movement,
-    joints: jointsOf(movement, family),
+    joints: jointsOf({ name, movement, family, isHeld }),
     bends,
     support,
     back: back(movement, weight, load, support, text),
     level,
     length: length(movement, family, text),
-    isHeld:
-      (HOLDS.test(text) && (!MOVES.test(text) || text.endsWith("isometric"))) ||
-      movement === "carry" ||
-      undefined,
+    isHeld,
   };
 }
 

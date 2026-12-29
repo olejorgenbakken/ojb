@@ -5,6 +5,7 @@ import {
   EMPTY,
   FAMILIES,
   JOINED,
+  LOADED,
   LOADS,
   MOVES,
   MUSCLES,
@@ -575,11 +576,20 @@ for (const exercise of exercises) {
   if (move && !exercise.move) {
     unchecked.add(move);
   }
+  // After the movement, which shows what the hands are on.
+  if (
+    exercise.family === "Push-up" &&
+    ["dumbbell", "kettlebell"].includes(exercise.load)
+  ) {
+    exercise.needs.unshift(exercise.load);
+    exercise.load = "body";
+  }
+  exercise.load = LOADED[exercise.id] ?? exercise.load;
 }
 
-for (const id of Object.keys(MOVES)) {
+for (const id of Object.keys({ ...MOVES, ...LOADED })) {
   if (!taken.has(id)) {
-    throw new Error(`"${id}" has a movement, but is not in the library`);
+    throw new Error(`"${id}" is in words.mjs, but is not in the library`);
   }
 }
 await writeFile(

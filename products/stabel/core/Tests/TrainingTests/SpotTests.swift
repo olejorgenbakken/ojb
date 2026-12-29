@@ -30,6 +30,29 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
       #expect(Spot.needs(exercise).allSatisfy(kit.contains), "\(exercise.name)")
     }
   }
+  @Test func whatTheHandsAreOnIsNeededAndNotLifted() throws {
+    let home = Spot.usual(.home)
+    let pushUp = try #require(byID["dumbbell-push-up"])
+    #expect(home.fits(pushUp))
+    #expect(Spot.needs(pushUp) == ["dumbbell"])
+    let start = at(.home).start(home.lift(pushUp), now: now)
+    #expect(start.kg == 0)
+    let handles = library.filter {
+      $0.family == "Push-up" && ["dumbbell", "kettlebell"].contains($0.load)
+    }
+    #expect(handles.isEmpty)
+  }
+  @Test func aLegCurlOnAMachineIsNotForHome() throws {
+    let curl = try #require(byID["hamstring-curl"])
+    #expect(Spot.needs(curl) == ["Leg curl"])
+    #expect(!Spot.usual(.home).fits(curl))
+  }
+  @Test func aHipExerciseIsNotForTheFrontOfTheThigh() {
+    let others = Swap.others(
+      for: byID["machine-leg-extension"]!, in: library, onlyOtherEquipment: false,
+      at: .usual(.hotel))
+    #expect(!others.contains { $0.id == "supine-hip-abduction" })
+  }
   @Test func theGymHasWhatThePlansAskFor() {
     for goal in Goal.allCases {
       var log = Log()

@@ -641,7 +641,6 @@
   "needs": [
    "pull-up-bar"
   ],
-  "joints": "compound",
   "movement": "pulldown",
   "bends": [
    "shoulder",
@@ -1862,7 +1861,6 @@
   "helps": [],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "hinge",
   "bends": [
    "hip",
@@ -8015,7 +8013,6 @@
   "needs": [
    "bench"
   ],
-  "joints": "compound",
   "movement": "press",
   "bends": [
    "shoulder",
@@ -15403,7 +15400,6 @@
   ],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "brace",
   "bends": [
    "back"
@@ -16278,7 +16274,6 @@
   "needs": [
    "pull-up-bar"
   ],
-  "joints": "compound",
   "movement": "pulldown",
   "bends": [
    "shoulder",
@@ -17273,8 +17268,10 @@
   "helps": [
    "deltoids"
   ],
-  "load": "dumbbell",
-  "needs": [],
+  "load": "body",
+  "needs": [
+   "dumbbell"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -23884,8 +23881,10 @@
    "deltoids",
    "triceps"
   ],
-  "load": "dumbbell",
-  "needs": [],
+  "load": "body",
+  "needs": [
+   "dumbbell"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -27053,7 +27052,6 @@
   ],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "hinge",
   "bends": [
    "hip",
@@ -29328,7 +29326,6 @@
   "needs": [
    "pull-up-bar"
   ],
-  "joints": "compound",
   "movement": "pulldown",
   "bends": [
    "shoulder",
@@ -29427,7 +29424,6 @@
   "needs": [
    "pull-up-bar"
   ],
-  "joints": "compound",
   "movement": "pulldown",
   "bends": [
    "shoulder",
@@ -29475,7 +29471,6 @@
   ],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "brace",
   "bends": [
    "back"
@@ -29575,7 +29570,6 @@
   ],
   "load": "barbell",
   "needs": [],
-  "joints": "compound",
   "movement": "pulldown",
   "bends": [
    "shoulder",
@@ -29610,7 +29604,6 @@
   ],
   "load": "barbell",
   "needs": [],
-  "joints": "compound",
   "movement": "pulldown",
   "bends": [
    "shoulder",
@@ -30064,7 +30057,6 @@
   "needs": [
    "pull-up-bar"
   ],
-  "joints": "compound",
   "movement": "pulldown",
   "bends": [
    "shoulder",
@@ -30991,7 +30983,7 @@
    "calves",
    "gluteal"
   ],
-  "load": "dumbbell",
+  "load": "machine",
   "needs": [],
   "joints": "isolation",
   "movement": "knee-flexion",
@@ -31170,7 +31162,6 @@
   "helps": [],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "overhead-press",
   "bends": [
    "shoulder",
@@ -33233,7 +33224,6 @@
   "needs": [
    "pull-up-bar"
   ],
-  "joints": "compound",
   "movement": "pulldown",
   "bends": [
    "shoulder",
@@ -34689,7 +34679,6 @@
   "needs": [
    "bench"
   ],
-  "joints": "compound",
   "movement": "press",
   "bends": [
    "shoulder",
@@ -35268,7 +35257,6 @@
   "helps": [],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "squat",
   "bends": [
    "hip",
@@ -39063,7 +39051,6 @@
   ],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "press",
   "bends": [
    "shoulder",
@@ -39730,7 +39717,6 @@
   "helps": [],
   "load": "cable",
   "needs": [],
-  "joints": "compound",
   "movement": "pulldown",
   "bends": [
    "shoulder",
@@ -39984,7 +39970,6 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [],
-  "joints": "isolation",
   "movement": "shoulder-raise",
   "bends": [
    "shoulder"
@@ -40386,7 +40371,6 @@
   "helps": [],
   "load": "machine",
   "needs": [],
-  "joints": "isolation",
   "movement": "knee-extension",
   "bends": [
    "knee"
@@ -47023,7 +47007,6 @@
   "helps": [],
   "load": "barbell",
   "needs": [],
-  "joints": "compound",
   "movement": "overhead-press",
   "bends": [
    "shoulder",
@@ -47528,7 +47511,6 @@
   ],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "press",
   "bends": [
    "shoulder",
@@ -48204,7 +48186,6 @@
   ],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "overhead-press",
   "bends": [
    "shoulder",
@@ -48671,7 +48652,6 @@
   ],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "press",
   "bends": [
    "shoulder",
@@ -49071,7 +49051,6 @@
   "helps": [],
   "load": "plate",
   "needs": [],
-  "joints": "isolation",
   "movement": "wrist",
   "bends": [
    "wrist"
@@ -49241,8 +49220,10 @@
    "triceps",
    "abs"
   ],
-  "load": "kettlebell",
-  "needs": [],
+  "load": "body",
+  "needs": [
+   "kettlebell"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -49766,7 +49747,6 @@
   "needs": [
    "bench"
   ],
-  "joints": "isolation",
   "movement": "elbow-flexion",
   "bends": [
    "elbow"
@@ -50286,7 +50266,6 @@
   "needs": [
    "pull-up-bar"
   ],
-  "joints": "compound",
   "movement": "pulldown",
   "bends": [
    "shoulder",
@@ -50381,7 +50360,6 @@
   "needs": [
    "pull-up-bar"
   ],
-  "joints": "compound",
   "movement": "pulldown",
   "bends": [
    "shoulder",
@@ -52591,7 +52569,6 @@
   ],
   "load": "machine",
   "needs": [],
-  "joints": "isolation",
   "movement": "knee-flexion",
   "bends": [
    "knee"
@@ -56610,7 +56587,6 @@
   "helps": [],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "hinge",
   "bends": [
    "hip",
@@ -58581,7 +58557,6 @@
   ],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "brace",
   "bends": [
    "back"
@@ -62378,7 +62353,6 @@
   "helps": [],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "hinge",
   "bends": [
    "hip",
@@ -67645,7 +67619,6 @@
   "helps": [],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "hinge",
   "bends": [
    "hip",
@@ -67690,7 +67663,6 @@
   "helps": [],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "hinge",
   "bends": [
    "hip",
@@ -69340,8 +69312,7 @@
   "family": "Hip abduction",
   "kind": "strength",
   "main": [
-   "gluteal",
-   "quadriceps"
+   "gluteal"
   ],
   "helps": [],
   "load": "dumbbell",
@@ -69390,7 +69361,6 @@
   "needs": [
    "bench"
   ],
-  "joints": "compound",
   "movement": "press",
   "bends": [
    "shoulder",
@@ -69539,7 +69509,6 @@
   "helps": [],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "squat",
   "bends": [
    "hip",
@@ -72631,7 +72600,6 @@
   ],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "hinge",
   "bends": [
    "hip",
@@ -73701,7 +73669,6 @@
   "helps": [],
   "load": "cable",
   "needs": [],
-  "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
    "elbow"
@@ -74282,7 +74249,6 @@
   ],
   "load": "body",
   "needs": [],
-  "joints": "compound",
   "movement": "press",
   "bends": [
    "shoulder",

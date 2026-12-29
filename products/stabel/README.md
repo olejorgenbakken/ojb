@@ -766,11 +766,15 @@ equipment, not measured. Filters and swaps are built on them. An exercise with a
 unknown trait is never said to be easy on anything.
 
 Whether an exercise works several joints or one decides its repetitions, rest and first weight.
-The sources say so for 998 of the 1,445 strength exercises. For 383 of the others, `jointsOf`
-works it out from the joints that bend, and it agrees with the sources in 869 of the 905 it can
-answer. It never replaces what a source says. The last 64 are left out, because the sources
-disagree about their movements: braces, hip extension, hip flexion, pullovers, back extension
-and trunk rotation. They get the repetitions and rest of an exercise for one joint.
+The sources say so for 998 of the 1,445 strength exercises. For 344 of the others, `jointsOf`
+works it out from the joints that bend, and it agrees with the sources in 845 of the 880 it can
+answer. It never replaces what a source says. The last 103 are left out: those that are held,
+stretches the sources have as strength, a few whose name does not say enough, and the movements
+the sources disagree about, which are braces, hip extension, hip flexion, pullovers, back
+extension and trunk rotation. They get the repetitions and rest of an exercise for one joint.
+
+A push-up on dumbbells or kettlebells is loaded with the body, and what the hands are on is
+something it needs. `LOADED` corrects the resistance where the source has the wrong one.
 
 ## The food
 

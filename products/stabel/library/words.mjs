@@ -312,9 +312,13 @@ export const TRAINS = {
   "wger/2757": ["obliques"],
   "wger/2676": ["neck"],
   "wger/1717": ["neck"],
+  "wger/1886": ["gluteal"],
   "free-exercise-db/Lower_Back_Curl": ["lower-back"],
   "free-exercise-db/Smith_Machine_Reverse_Calf_Raises": ["tibialis"],
 };
+
+/** The resistance of an exercise in the library, where the source has another than what is done. */
+export const LOADED = { "hamstring-curl": "machine" };
 
 /** The exercises the body can show, by their id in the library. */
 export const MOVES = {
