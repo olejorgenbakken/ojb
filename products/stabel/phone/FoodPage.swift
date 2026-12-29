@@ -374,7 +374,10 @@ private struct FoodWeek: View {
             if Shown.nutrients.isOn {
               Fact(.symbol("fish.fill", .food), "\(Int(average.protein.rounded())) g", "Protein")
               if let fibre = average.fibre {
-                Fact(.symbol("leaf.fill", .food), "\(Int(fibre.rounded())) g", "Fibre")
+                let isLeast = Intake.fibre(in: diary.week(at: .now).bites).isLeast
+                Fact(
+                  .symbol("leaf.fill", .food),
+                  "\(isLeast ? "At least " : "")\(Int(fibre.rounded())) g", "Fibre")
               }
             }
           }

@@ -499,6 +499,10 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     let early = Slept(
       from: start + 17.5 * 3600, to: start + 26 * 3600, zone: calendar.timeZone)
     #expect(Vital.nights([early], in: calendar).bed.days.map(\.value) == [-0.5])
+    let before = Slept(from: start - 3600, to: start + 7 * 3600, zone: calendar.timeZone)
+    let nights = Vital.nights([before, early], in: calendar)
+    #expect(nights.hours.days.map(\.value) == [8, 8.5])
+    #expect(nights.bed.days.map(\.value) == [5, -0.5])
   }
   @Test func fibreThatIsNotSaidIsNotMissing() {
     var diary = Diary.example(until: now)

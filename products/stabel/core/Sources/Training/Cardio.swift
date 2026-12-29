@@ -81,13 +81,13 @@ nonisolated extension Vital {
     for one in all.sorted(by: { $0.from < $1.from }) where one.to > end {
       let start = max(end, one.from)
       let length = start.distance(to: one.to) / 3600
-      // What begins after six in the evening belongs to the next day.
-      hours[calendar.startOfDay(for: one.from + 6 * 3600), default: 0] += length
+      // What begins after four in the afternoon belongs to the next day. The limit is our own judgement.
+      hours[calendar.startOfDay(for: one.from + 8 * 3600), default: 0] += length
       let isSame = end.distance(to: one.from) < 2 * 3600
       let whole = isSame ? sleep.map { ($0.from, $0.hours + length) } : nil
       let now = whole ?? (one, length)
       sleep = now
-      let day = calendar.startOfDay(for: now.0.from + 6 * 3600)
+      let day = calendar.startOfDay(for: now.0.from + 8 * 3600)
       if now.1 > longest[day]?.hours ?? 0 { longest[day] = now }
       end = one.to
     }
