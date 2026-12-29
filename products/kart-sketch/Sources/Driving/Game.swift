@@ -131,7 +131,7 @@ enum Feel {
   /// Jumps between two rests that the car makes by itself.
   static let hops = [1, 2, Int.max]
   /// How hard it steers by itself in the air. 1 is as hard as the player can.
-  static let homingSteer = [0.5, 0.75, 1]
+  static let homingSteer = [0.65, 0.8, 1]
   /// How fast time goes in focus, and how long before an edge that begins.
   static let focusPace = [0.75, 0.65, 0.55]
   static let focusBefore = 0.3
