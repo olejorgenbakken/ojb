@@ -63,12 +63,12 @@ extension Patterns {
         p.leg = leg
         p.fist = 0.3
         p.reach = 1
-        p.arm = holding(leg, shin: 0.7, x: both ? 0.6 : 0.75)
+        p.arm = holding(leg, shin: both ? 0.7 : 1.2, x: both ? 0.6 : 0.9)
         if !both {
           p.other {
             $0.leg = Leg(flex: 2, out: 3, knee: 4, ankle: 20)
             // Written for the left side, so the other leg lies at −x.
-            $0.arm = holding(leg, shin: 0.7, x: -1.3)
+            $0.arm = holding(leg, shin: 0.4, x: -1.45)
           }
         }
         return p

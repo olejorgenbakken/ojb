@@ -156,12 +156,11 @@ has its reason beside it. A new exception needs one too.
 ## Setup, once per clone
 
 ```sh
-pnpm install
-pnpm hooks:install   # points core.hooksPath at .githooks/
+pnpm install   # also points core.hooksPath at .githooks/
 ```
 
-**Every session runs both when it starts** (the repo owner, 2026-12-28). Without them nothing is
-checked before a push, and what is pushed is public.
+**Every session runs it when it starts** (the repo owner, 2026-12-28). Without it nothing is checked
+before a push, and what is pushed is public.
 
 Claude Code's own hook needs `.claude/settings.json`; see `README.md` for the
 contents. Claude cannot write that file, so it is made by hand.
@@ -187,14 +186,19 @@ Several agents work here at once, each on its own branch.
 
 ## Who owns what
 
-All work is done by sessions in the cloud. Each area has a file in `.claude/areas/` with what it
-covers and the session that owns it. Read them all with `cat .claude/areas/*.md`. An `adviser-`
-answers questions and audits. The others own their area and make the changes in it.
+All work is done by sessions in the cloud. Six stay: `coordination`, `stabel`, `backrow`, `3d`,
+`quality` and `ci`, which also has the websites (the repo owner, 2026-12-28). Each area has a file in
+`.claude/areas/`. Read the ones your work touches, and not all of them.
+
+**An adviser is a short task, not a session.** Its file `adviser-<name>.md` holds what is decided, the
+sources and what is open. Whoever needs one starts a helper with a fresh context, which reads that
+file, answers one question and ends. What it settles is written in the file in the same change. A
+lighter model does for simple work. Code, security, law and health get the strongest.
 
 - **Ask the owner before changing its area**, when the answer would change what you do.
 - **What no area covers belongs to `coordination`**, such as the skills and most of `scripts/`.
-- **A new session is for work none of these own.** One that stays adds its own file, and a label
-  with the same name. One that does not is closed when the work is in `main`.
+- **A new session is for work none of these own**, after a yes from the repo owner. It is closed when
+  the work is in `main`, and what the next one must know is in a file first.
 - **Change only your own file**, so that two sessions do not edit the same lines.
 
 ### The repo owner writes to `coordination`
@@ -202,7 +206,7 @@ answers questions and audits. The others own their area and make the changes in 
 The repo owner sends a request to `coordination`, which gets the others to find the best answer
 together and gives one answer back.
 
-1. `coordination` asks every session the request concerns, at the same time, with the whole request
+1. `coordination` asks every session and helper the request concerns, at the same time, with the whole request
    and what it needs back. A small thing that concerns one area goes to that session alone.
 2. Each answers with a suggestion, the reason, and what it is unsure about. Where two disagree, they
    see each other's answer and reply once more.
@@ -236,6 +240,18 @@ and run logs can be read by anyone.
   and `adviser-legal` has said yes to the source.** The repo owner keeps many keys in GitHub's secrets. Such
   a run makes a file for everybody. The key is never in an app, in code, in a log or in a file that is kept,
   and never fetches anybody's own data.
+
+### Tokens
+
+All sessions share one limit. Each step reads the whole conversation again, so a long one and many small
+messages cost the most (the repo owner, 2026-12-28).
+
+- **Write to `coordination` only when something is finished, stuck or needs the repo owner**, gathered in
+  one message. A thank you or "noted" is not sent.
+- **Read the part of a file that is needed**, and end the turn when the rest is waiting.
+- **At 75 % of the five-hour limit nothing new starts that can wait. At 90 % only the most important
+  goes on.** `coordination` says so, and work is pushed before a pause.
+- **A session with a large context is started again** when it is finished and has written down what it knows.
 
 ### Messages
 
@@ -274,10 +290,7 @@ other health for `adviser-nutrition`**, also when only text is changed. What con
 into the branch does not, when there was no conflict.
 
 **A change in Swift that Linux cannot compile waits for a green Mac build** of its newest commit.
-When GitHub has dropped that build twice on the same commit without finding a Mac, and `check` and `test`
-are green, a report from the repo owner's own Mac counts instead (the repo owner, 2026-12-28). It names
-the full commit, the Xcode version, the commands, and what passed, failed and was left out. An upload is
-always built and tested on GitHub.
+A build that GitHub drops without finding a Mac is started again.
 
 **A pull request is a draft until its maker is finished.** Nothing runs on a draft, so the maker runs the
 checks in the session. Marking it ready starts them on GitHub.

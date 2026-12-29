@@ -262,7 +262,8 @@ Training comes first, and food and recovery support it. They are never added up 
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/` and `moves/`. `body/pictures.sh` takes the ones `moves/` is missing,
   a small one of each movement for the lists. `body/film.sh` films them. `shared/Theatre.swift` is its light and camera, for the apps
-  and the pictures alike, and `shared/Space.swift` is the empty room and its light
+  and the pictures alike, and `shared/Space.swift` is the empty room and its light, and
+  `shared/Ring.swift` is the exercises that wait behind on the phone and the platforms they stand on
 
 ## Release
 

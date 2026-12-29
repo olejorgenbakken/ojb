@@ -95,7 +95,7 @@ extension Patterns {
             V3(1.75, 6.05, 1.75), elbow: V3(0.45, -1, 0.35), grip: V3(-0.1, 1, 0),
             palm: V3(-1, 0, 0.35))
           : Arm.near(
-            V3(2.3, 6.9, 2.1), elbow: V3(0.4, -1, 0.5), grip: V3(0, 1, 0), palm: V3(-1, 0, 0))
+            V3(2.45, 6.9, 2.15), elbow: V3(0.4, -1, 0.5), grip: V3(0, 1, 0), palm: V3(-1, 0, 0))
         (l.top, l.low) = (arm, arm)
       case "overhead":
         var arm = overHead

@@ -38,6 +38,8 @@ jobs:
       - run: pnpm lint
       # One that fails does not hide the others.
       - if: ${{ !cancelled() }}
+        run: pnpm check:addresses
+      - if: ${{ !cancelled() }}
         run: pnpm check:taste
       - if: ${{ !cancelled() }}
         run: pnpm format:check

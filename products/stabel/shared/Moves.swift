@@ -461,10 +461,22 @@ extension Body {
       }
       bars.append(Turn(from: V3(0, 1, 0), to: curl * (curl.x + curl.z < 0 ? -1 : 1)))
     }
+    // The upper arm turns about its own length little by little on the way down to the elbow.
+    var plain: [String: Turn] = [:]
+    for s in ["L", "R"] {
+      let up = world["clav" + s]!
+      let (all, along) = (
+        up.inverse * world["arm" + s]!, unit(rest["fore" + s]! - rest["arm" + s]!)
+      )
+      let roll = wrap(2 * atan2(simd_dot(all.imag, along), all.real))
+      let straight = up * all * Turn(angle: -roll, axis: along)
+      plain["arm" + s] = straight
+      put("armRoll" + s, straight * Turn(angle: roll / 3, axis: along))
+    }
     // Half a joint turns half as far.
     for name in order where name.contains("Half") {
       let bone = name.replacing("Half", with: "")
-      put(name, simd_slerp(world[parent[bone]!]!, world[bone]!, 0.5))
+      put(name, simd_slerp(world[parent[bone]!]!, plain[bone] ?? world[bone]!, 0.5))
       if bone.hasPrefix("arm") {
         // The shoulder gathers above the joint when the arm lifts.
         let up = world[bone]!.act(simd_normalize(rest["fore" + bone.suffix(1)]! - rest[bone]!))
@@ -1082,7 +1094,7 @@ final class Gear {
   }
 
   /// How much room it takes. The rope goes up out of the picture and does not count.
-  func outline(in node: SCNNode) -> [V3] {
+  func outline(in node: SCNNode, far: Bool = false) -> [V3] {
     var all: [V3] = []
     // Room for the largest plates, so the camera stays where it is when the weight changes.
     if takesPlates, let bar = nodes.first {
@@ -1096,7 +1108,7 @@ final class Gear {
     }
     root.enumerateChildNodes { part, _ in
       guard let shape = part.geometry, part.name != "rope",
-        part.categoryBitMask & Machine.far == 0
+        far || part.categoryBitMask & Machine.far == 0
       else { return }
       let (low, high) = (V3(shape.boundingBox.min), V3(shape.boundingBox.max))
       let round = !(shape is SCNBox)
