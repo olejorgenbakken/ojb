@@ -742,7 +742,7 @@ func saveMenuPictures(_ folder: String) throws {
 
 extension Run {
   /// The car as it stands in the workshop, and with what is selected there.
-  func shown(with wanted: Change?, on track: Track) -> Game {
+  func shown(with wanted: Change? = nil, on track: Track) -> Game {
     guard let wanted else { return Game(track: track, changes: changes, levels: levels, parts: parts) }
     var levels = levels
     levels[wanted] = nextLevel(wanted)
