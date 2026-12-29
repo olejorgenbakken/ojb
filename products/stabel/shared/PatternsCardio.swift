@@ -422,8 +422,8 @@ extension Patterns {
       foot(&p, low + step * (1 - t), 0)
       p.other {
         // It leaves the step as fast as the step goes down, and lands the same way.
-        let done = t * (6 * t - 4 * t * t - 1)
-        let free = sin(t * .pi) * sin(t * .pi)
+        let done = t * (t * t * (20 - 30 * t + 12 * t * t) - 1)
+        let free = pow(sin(t * .pi), 3)
         foot(&$0, low + step * done + V3(0, 1.3, -1.7) * free, -8 * free)
       }
       return p

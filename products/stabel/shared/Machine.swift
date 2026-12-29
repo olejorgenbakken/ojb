@@ -204,7 +204,11 @@ final class Machine {
         let done = from.z / step.z
         return (from.y - done * step.y, done)
       }
-      let done = steps.min { $0.over < $1.over }!.done
+      // Each foot counts for as much as the other is off its step, so the stairs do not jump when
+      // one takes over from the other.
+      let near = steps[0].done + (steps[1].done - steps[0].done).rounded()
+      let (one, two) = (steps[0].over * steps[0].over, steps[1].over * steps[1].over)
+      let done = near + (steps[1].done - near) * one / max(one + two, 1e-6)
       return (step * (done - done.rounded(.down)) + at, still)
     case .hands: return ((set.grips[0] + set.grips[1]) / 2 + at, still)
     case .hand:
