@@ -7,11 +7,28 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
-- Search finds every exercise and food in one tab, with suggestions before anything is typed
 - New place shows what every session becomes there, and one tap changes them all, with Undo
 - The page of a place shows its swaps, weights and machines, and a machine can be removed
 - Each place remembers its own weights for machines and cables, and they start lighter at a new place
 - Pain asks which exercises hurt, whether a set hurt and how it is since last time, and changes the sessions from the answers
+
+### Better
+
+- Pain in the lower back reaches every exercise that bends it
+
+### Try first
+
+1. On Training, add a place, choose Gym, and see what the sessions become there. Then go back to the first place
+2. At the new place, start a session with a machine, and see that it is lighter than at the first
+3. On Today, open Pain, choose Shoulder and Mild, then None of these, and say which exercises hurt
+4. In the session after, do the first set of one that is lighter, and answer "Did it hurt?" in the rest
+5. The day after, answer how the shoulder is since last time, on the iPhone or the watch
+
+## 202612291833
+
+### New
+
+- Search finds every exercise and food in one tab, with suggestions before anything is typed
 - In a session on iPhone the next exercise comes in from the side as the last one goes out
 - Done and Skip rest on the Lock Screen and in the Dynamic Island, with Undo in the app
 - Log several foods in a row: the search comes back after each one, with Undo for the last

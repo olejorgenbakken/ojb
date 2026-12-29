@@ -303,8 +303,8 @@ them (the repo owner, 2026-12-29). One that is urgent or large goes alone, and a
 
 **A pull request is a draft until its maker is finished.** Only `check` runs on a draft, so the maker runs the
 checks in the session. Marking it ready starts them on GitHub. For a change to Stabel or
-Backrow, `scripts/ready.sh <number>` marks it ready, and Xcode Cloud builds it first. It takes one about every eight
-minutes, so the script may wait, and nobody pushes to `mac/` by hand.
+Backrow, `scripts/ready.sh <number>` marks it ready, and Xcode Cloud builds it first. The script sends
+it again until it is taken, and nobody pushes to `mac/` by hand. After a fix, run it again.
 
 - **Skipped is not green.** Merge when the runs that started at "ready" are finished on the newest commit.
 - **Auto-merge waits for `check` only.** When `test`, `browser` or another job runs too, wait for it before
