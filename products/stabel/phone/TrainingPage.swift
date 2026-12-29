@@ -61,12 +61,14 @@ struct Training: View {
     // The page under the sheet can be used, and the sheet does not follow to another one.
     .onChange(of: Model.shared.trainingPath.count) { focus = nil }
     .onDisappear { focus = nil }
+    // A session can be opened from outside the app, and covers the screen once the sheet is gone.
+    .onChange(of: Model.shared.training) { (other, focus) = (nil, nil) }
     .sheet(item: shown) { open in
       switch open {
       case .goal: GoalPage()
       case .pain: PainSheet()
       case .muscle:
-        MuscleSheet(muscle: Muscle.trained[last]) { focus = nil }
+        MuscleSheet(muscle: Muscle.trained[focus ?? last]) { focus = nil }
           .presentationDetents(covers ? [.large] : [.height(sheet), .large])
           .presentationBackgroundInteraction(
             covers ? .disabled : .enabled(upThrough: .height(sheet))
@@ -92,8 +94,12 @@ struct Training: View {
     guard focus != nil, !covers else { return min(460, room.width * 1.18) }
     return min(230, max(150, room.height - Self.picker - 300))
   }
+  /// The system adds the edge at the bottom to the height it is given.
   private var sheet: Double {
-    max(240, room.height - Self.picker - (Shown.body.isOn ? tall : Self.picker))
+    let window = UIApplication.shared.connectedScenes.lazy
+      .compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
+    return max(240, room.height - Self.picker - (Shown.body.isOn ? tall : Self.picker))
+      - (window?.safeAreaInsets.bottom ?? 0)
   }
 }
 
@@ -161,13 +167,12 @@ extension Log {
       let state = muscle.state(self)
       let isTrained = Muscle.trained.contains { $0.name == muscle.name }
       guard isTrained || state == .resting || state == .pain else { continue }
-      for part in muscle.parts { all[part] = state }
+      for part in muscle.parts {
+        // Only the part and the side that hurt are marked.
+        all[part] = state != .pain ? state : resting(part) ? .resting : nil
+      }
     }
-    for pain in hurting {
-      // Only the side that hurts is marked.
-      if pain.isLeft != nil { all[pain.part] = resting(pain.part) ? .resting : nil }
-      all[pain.key] = .pain
-    }
+    for pain in hurting { all[pain.key] = .pain }
     return all
   }
   private func resting(_ part: String) -> Bool {
@@ -280,7 +285,7 @@ private struct MuscleSheet: View {
           Facts {
             Fact(
               .symbol("repeat", .brand), "\(Int(muscle.sets(log)))",
-              "of \(goal.upperBound > least ? "\(least)–\(goal.upperBound)" : "\(least)") sets")
+              "of \(goal.upperBound > least ? "\(least)–\(goal.upperBound)" : "\(least)") \(goal.upperBound > 1 ? "sets" : "set")")
             if let more = best.gain {
               Fact(
                 .symbol("chart.line.uptrend.xyaxis", .brand),

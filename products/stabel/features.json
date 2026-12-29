@@ -43,7 +43,7 @@
     "device": "iphone",
     "title": "Recovery, muscle by muscle",
     "text": "See which muscles are rested, estimated from the sets you logged.",
-    "alt": "Stabel Training screen with the state of each muscle.",
+    "alt": "Stabel Recovery screen with muscle rest estimates.",
     "launch": ["-tab", "training"]
   },
   {

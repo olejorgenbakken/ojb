@@ -298,10 +298,11 @@ final class Theatre {
     if !glides { jump() }
   }
   var isZoomed: Bool { hand != nil && (zoom != 1 || rise != 0) }
-  /// The whole body is seen and the camera has nearly stopped. The last bit is too little to see.
+  /// The whole body is seen and the camera has nearly stopped. The last bit is too little to see. A
+  /// turn is in radians and moves the picture more than the rest, so it counts for more.
   var isCalm: Bool {
     chosen == nil && !isZoomed && (hand?.spin ?? 0) == 0 && change == nil
-      && (speed * speed).sum() < 2
+      && (speed * speed).sum() + 144 * speed[0] * speed[0] < 2
   }
   /// Where the icons go.
   func marks(_ groups: [[String]], radius: Float, apart: Float) -> [MuscleMark] {

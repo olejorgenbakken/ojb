@@ -283,6 +283,8 @@ struct Stage: View {
     let theatre = Theatre()
     /// What else is done each time.
     var ticked: (() -> Void)?
+    /// A finger turns the body.
+    var isHeld = false
     private(set) weak var view: SCNView?
     private var link: CADisplayLink?, last: CFTimeInterval?, settled = false
     /// How many pictures a second. Half as many on a phone that is warm or saves power, and while only
@@ -320,13 +322,24 @@ struct Stage: View {
       link.isPaused = false
       view?.isPlaying = true
     }
+    /// Not on another tab or scrolled away.
+    private var isSeen: Bool {
+      guard let view, let window = view.window else { return false }
+      return window.bounds.intersects(view.convert(view.bounds, to: window))
+    }
     @objc private func tick(_ link: CADisplayLink) {
+      guard isSeen else {
+        last = nil
+        view?.isPlaying = false
+        return
+      }
+      if view?.isPlaying == false { view?.isPlaying = true }
       let moves = theatre.tick(last.map { link.targetTimestamp - $0 } ?? 0)
       last = link.targetTimestamp
       ticked?()
       let device = ProcessInfo.processInfo
       let isSpared = device.isLowPowerModeEnabled || device.thermalState.rawValue >= 2
-      let wanted = isSpared || theatre.lives && theatre.isCalm ? 30 : 60
+      let wanted = isSpared || theatre.lives && theatre.isCalm && !isHeld ? 30 : 60
       if wanted != rate {
         rate = wanted
         view?.preferredFramesPerSecond = wanted
