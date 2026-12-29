@@ -49,7 +49,9 @@ public struct Fact: Codable, Hashable, Identifiable, Sendable {
   public let changed: Date
 
   /// - Parameter account: the one at the service, so that two never share a fact.
-  init(_ event: Event, _ work: Work.ID, source: Source, account: String? = nil, changed: Date) {
+  public init(
+    _ event: Event, _ work: Work.ID, source: Source, account: String? = nil, changed: Date
+  ) {
     let origin =
       switch source {
       case .person: "person"

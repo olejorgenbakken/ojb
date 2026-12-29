@@ -138,7 +138,7 @@ extension Model {
     fetched: @escaping @Sendable (Int) async -> Void
   ) async throws -> Trakt.Answer {
     try await Trakt.read(
-      list, account: account, calendar: .current, now: .now,
+      list, account: account, now: .now,
       ask: { try await access.data(for: $0, now: .now) }, fetched: fetched)
   }
 
@@ -197,7 +197,7 @@ nonisolated enum AccountFailure: LocalizedError, CustomStringConvertible {
   var errorDescription: String? { description }
   var description: String {
     switch self {
-    case .notOpen: "The diary is not open."
+    case .notOpen: "What is saved is not open yet."
     case .busy: "Trakt is still being connected or disconnected."
     case .example: "The example has no accounts."
     case .notSaved(let reason): "It could not be saved here. \(reason)"
@@ -217,6 +217,13 @@ nonisolated enum Web {
   static func ask(_ request: URLRequest) async throws -> (body: Data, status: Int) {
     let (body, answer) = try await session.data(for: request)
     return (body, (answer as? HTTPURLResponse)?.statusCode ?? 0)
+  }
+
+  /// Only a good answer.
+  static func data(for request: URLRequest) async throws -> Data {
+    let answer = try await ask(request)
+    guard answer.status == 200 else { throw Trakt.Access.Failure.refused(status: answer.status) }
+    return answer.body
   }
 }
 

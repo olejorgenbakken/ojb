@@ -6,7 +6,6 @@ struct SearchPage: View {
   let text: String
   @State private var found = Found.nothing
   @State private var answered: Question?
-  @State private var chosen: Work?
   @State private var tries = 0
 
   private enum Found {
@@ -30,14 +29,12 @@ struct SearchPage: View {
         case .works(let works) where !works.isEmpty:
           Section {
             // First, since Trakt has no games, and a film it does not know can have others like it.
-            Menu("Add “\(name)” by hand", systemImage: "plus") { byHand }
+            DisclosureGroup("Add “\(name)” by hand") { byHand }
           }
           Section {
             ForEach(works) { work in
-              Button {
-                chosen = work
-              } label: {
-                TitleRow(work: work, detail: work.detail)
+              NavigationLink(value: Route.title(work)) {
+                TitleRow(work: work, detail: detail(of: work))
               }
             }
           }
@@ -67,7 +64,6 @@ struct SearchPage: View {
     }
     .navigationTitle("Search")
     .task(id: question) { await search() }
-    .sheet(item: $chosen) { AddSheet(work: $0, isFromSearch: true) }
   }
 
   @ViewBuilder private var byHand: some View {
@@ -76,10 +72,14 @@ struct SearchPage: View {
     add(.game, "Add as a game")
   }
 
+  /// Nothing is saved before something is said about it on its page.
   private func add(_ kind: Work.Kind, _ label: String) -> some View {
-    Button(label, systemImage: "plus") {
-      chosen = Work(id: UUID().uuidString, kind: kind, title: name)
-    }
+    let work = Work(id: "typed \(kind.rawValue) \(name.lowercased())", kind: kind, title: name)
+    return NavigationLink(value: Route.title(work)) { Label(label, systemImage: "plus") }
+  }
+
+  private func detail(of work: Work) -> String {
+    model.library.known(work)?.isSeen == true ? "\(work.detail). Seen" : work.detail
   }
 
   private func search() async {

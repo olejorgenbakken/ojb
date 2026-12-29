@@ -15,15 +15,15 @@ nonisolated enum Shelf: CaseIterable {
   }
 
   func works(in library: Library) -> [Work] {
-    let shelves = library.shelves
-    let ids =
+    library.titles.filter { title in
       switch self {
-      case .savedForLater: shelves.savedForLater
-      case .films: shelves.films
-      case .series: shelves.series
-      case .games: shelves.games
+      case .savedForLater: title.isSavedForLater
+      case .films: title.isSeen && title.work.kind == .film
+      case .series: title.isSeen && title.work.kind == .series
+      case .games: title.isSeen && title.work.kind == .game
       }
-    return ids.compactMap { library[$0] }
+    }
+    .map(\.work)
   }
 }
 
@@ -36,7 +36,7 @@ struct LibraryPage: View {
     Group {
       if shelves.isEmpty {
         EmptyPage(
-          sentence: "Films, series and games in the diary or saved for later are found here.")
+          sentence: "Films, series and games that are seen or saved for later are found here.")
       } else {
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 32) {
@@ -96,7 +96,7 @@ struct ShelfPage: View {
     let works = shelf.works(in: model.library)
     List(works) { work in
       NavigationLink(value: Route.title(work)) {
-        TitleRow(work: work, detail: model.library.detail(of: work))
+        TitleRow(work: work, detail: work.detail)
       }
     }
     .navigationTitle(shelf.name)

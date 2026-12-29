@@ -53,6 +53,7 @@ struct LibraryTests {
     saved.make(saved.library.marking(film, seen: true, now: now))
     #expect(saved.library.known(film)?.isSeen == true)
     #expect(saved.library.known(film)?.times == 1)
+    saved.make(saved.library.answering(.like, about: film, now: now))
     saved.make(saved.library.marking(film, seen: false, now: now + 1))
     #expect(saved.facts.isEmpty)
     #expect(saved.library.known(film)?.isSeen == false)

@@ -184,11 +184,7 @@ extension Trakt {
     var work: Work? {
       let (media, kind): (Media?, Work.Kind) = type == "movie" ? (movie, .film) : (show, .series)
       guard let media, ["movie", "show", "episode"].contains(type) else { return nil }
-      var numbers: [Service: String] = [.trakt: String(media.ids.trakt)]
-      if let imdb = media.ids.imdb, !imdb.isEmpty { numbers[.imdb] = imdb }
-      return Work(
-        id: "trakt \(kind.rawValue) \(media.ids.trakt)", kind: kind, title: media.title,
-        year: media.year, numbers: numbers)
+      return Work(media, kind: kind)
     }
 
     /// What tells this line from the others about the same title.
@@ -199,5 +195,15 @@ extension Trakt {
       case .watchlist: ""
       }
     }
+  }
+}
+
+extension Work {
+  init(_ media: Trakt.Item.Media, kind: Kind) {
+    var numbers: [Service: String] = [.trakt: String(media.ids.trakt)]
+    if let imdb = media.ids.imdb, !imdb.isEmpty { numbers[.imdb] = imdb }
+    self.init(
+      id: "trakt \(kind.rawValue) \(media.ids.trakt)", kind: kind, title: media.title,
+      year: media.year, numbers: numbers)
   }
 }

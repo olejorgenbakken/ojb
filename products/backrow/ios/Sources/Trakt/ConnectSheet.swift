@@ -14,7 +14,7 @@ struct ConnectSheet: View {
     NavigationStack {
       List {
         Section {
-          Row("Fetched", "Films and episodes watched, ratings, and the watchlist")
+          Row("Fetched", "Films and series seen, ratings, and the watchlist")
           Row("Changed on Trakt", "Nothing")
           Row("Kept", "On this \(UIDevice.current.model)")
         } footer: {

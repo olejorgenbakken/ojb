@@ -11,7 +11,7 @@ struct EmptyPage: View {
     Group {
       if let reason = model.couldNotOpen {
         ContentUnavailableView {
-          Text("The diary could not be opened.").font(.body)
+          Text("What is saved could not be opened.").font(.body)
         } description: {
           Text(reason).foregroundStyle(Color.grey)
         } actions: {
@@ -37,7 +37,7 @@ struct EmptyPage: View {
     ContentUnavailableView {
       Text(sentence).font(.body)
     } actions: {
-      MainButton("Add the first one") { model.tab = .search }
+      MainButton("Choose from posters") { model.showChoices() }
       if model.trakt == .off {
         Button("Connect Trakt") { isConnecting = true }.buttonStyle(.glass).controlSize(.large)
       }

@@ -15,16 +15,16 @@ Session: `session_01Y4CEwYbCfzZxd1XbMr1LEW`
 
 [Issue 328](https://github.com/olejorgenbakken/ojb/issues/328) removes the diary and fills the app from a
 grid of posters, and [issue 329](https://github.com/olejorgenbakken/ojb/issues/329) makes the detail pages
-lead onward. The [sketches](https://claude.ai/artifact/55ZYJ3t3SXj7mM61YSLh8P) wait for the repo owner. No
-screen is built before the answer, and no upload is made without a yes.
+lead onward. The repo owner has seen the [sketches](https://claude.ai/artifact/55ZYJ3t3SXj7mM61YSLh8P) and
+chose one long grid with the filters at the top, no front page for a new person, and opinions only in the
+second step. No upload is made without a yes.
 
-- **Done:** the storage, the move from the diary, Trakt's import and the export, in
-  [pull request 330](https://github.com/olejorgenbakken/ojb/pull/330). `Library` joins what is saved into
-  `Title`, and a `Library.Change` says what the store saves and deletes for each tap.
-- **Next:** `Model.swift` and the pages in `products/backrow/ios/Sources` still use `Diary`, `Shelves` and
-  `Viewing`, which are gone, so the app does not build. Then the grid and the opinions, then the detail
-  pages, then the texts in `products/backrow/ios/store`, which still say diary.
-- **Not tried:** the move on the real SwiftData. It needs a Mac build.
+- **Built, in [pull request 330](https://github.com/olejorgenbakken/ojb/pull/330):** the storage, the move from
+  the diary, the grid, the opinions, the new Home and the texts for the App Store. `Library` joins what is
+  saved into `Title`, a `Library.Change` says what each tap saves, and `Choices` picks the next posters.
+- **Next:** the detail pages. Parts 6 and 7 of the sketches show them. Open: what a tap does on a poster on
+  the page of a person or a genre.
+- **Not tried:** the move with a real library, Trakt's real answers to the lists, and anything on a screen.
 - **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are
   saved and never linked to. The most watched films may not be filterable, so a group is called popular. No
   list of a studio's titles is found, and no field for a series of films. This network refuses

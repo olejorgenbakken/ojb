@@ -10,49 +10,56 @@ Backrow
 
 ## Subtitle
 
-Diary for film, series, games
+What is seen, and what is next
 
 ## Promotional text
 
-What was watched and played, one day at a time. Add it by hand, or fetch the history from Trakt. No account is needed, and the diary is kept on the device.
+Mark the films and series already seen by tapping posters, say what was liked, and get suggestions that come from it. No account is needed, and the library is kept on the device.
 
 ## Keywords
 
-movie,tv,show,episode,tracker,log,watched,watchlist,journal,history,video game,played,cinema
+movie,tv,show,tracker,watched,watchlist,rating,suggestion,recommendation,cinema,video game,library
 
 ## Description
 
-A diary for films, series and games. Add what was watched or played, and find it again by day or by title.
+Films, series and games that are seen, and what to see next. Start by tapping posters.
 
-DIARY
+POSTERS
 
-- Days with the films, episodes and games in them, the newest first
-- Films and series found by search, with posters from Trakt
-- Games, and anything the search does not find, added by hand
-- Minutes played, for games
-- The next episode filled in when a series is already in the diary
+- A grid that starts with the most watched films and series. One tap means seen
+- What comes further down follows what is marked
+- Filters for genre, decade and country
+
+OPINIONS
+
+- Goes through what is seen, ten at a time: liked, did not like, or no opinion
+- Can be left at any time and taken up later
+
+WHAT TO SEE NEXT
+
+- Films and series like the ones that were liked, with the reason
 
 LIBRARY
 
-- Films, series and games in the diary, each on a shelf
+- Films, series and games that are seen, each on a shelf
 - Saved for later, for what is next
-- A page for each title, with the days it was watched or played
+- Games, and anything the search does not find, added by hand
 
 TRAKT
 
 - An account at Trakt can be connected, but is not needed
-- Fetches films and episodes watched, ratings and the watchlist
+- Fetches films and series seen, ratings and the watchlist
 - Changes nothing at Trakt
 - Disconnected at any time, with a choice to keep or delete what was fetched
 
 PRIVACY
 
 - No Backrow account, no ads and no tracking
-- The diary is kept on the device, and is not sent to the developer
+- The library is kept on the device, and is not sent to the developer
 - Everything can be exported to a file, or deleted
-- Trakt gets the text of a search and the titles that posters are fetched for
+- Trakt gets the text of a search, the filters and groups of the posters, and the titles that posters and suggestions are fetched for
 
-There is no sync between devices. The diary is deleted with the app, so export it first to keep it.
+There is no sync between devices. The library is deleted with the app, so export it first to keep it.
 
 Backrow uses Trakt but is not endorsed or certified by Trakt.
 

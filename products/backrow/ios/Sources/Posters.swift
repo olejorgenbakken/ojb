@@ -31,6 +31,12 @@ final class Posters {
     }
   }
 
+  func remember(_ titles: [Trakt.Listed]) {
+    for title in titles {
+      if let name = name(of: title.work), let url = title.poster { addresses[name] = url }
+    }
+  }
+
   func image(for work: Work) async -> UIImage? {
     if let known = known(work) { return known }
     guard let name = name(of: work), !missing.contains(name) else { return nil }
@@ -50,24 +56,12 @@ final class Posters {
     return image
   }
 
-  func delete(_ works: [Work]) throws {
-    deletions += 1
-    for name in works.compactMap(name(of:)) {
-      memory.removeObject(forKey: name as NSString)
-      try remove(file(name))
-    }
-  }
-
   func deleteAll() throws {
     deletions += 1
     memory.removeAllObjects()
     addresses = [:]
-    try remove(folder)
-  }
-
-  private func remove(_ url: URL) throws {
     do {
-      try FileManager.default.removeItem(at: url)
+      try FileManager.default.removeItem(at: folder)
     } catch CocoaError.fileNoSuchFile {
       // It is gone, which is what was asked for.
     }

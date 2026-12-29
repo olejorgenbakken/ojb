@@ -42,25 +42,28 @@ In App Store Connect, under TestFlight.
 
 **Beta description**
 
-> Backrow is a diary for films, series and games. Add what was watched or played, or fetch it from
-> Trakt.
+> Backrow keeps films, series and games that are seen, and suggests what to see next. Tap posters to mark
+> what is seen, say what was liked, or fetch it from Trakt.
 >
-> The diary is only on this device. There is no sync yet, and it is deleted with the app, so use Export
+> The diary from the first builds is gone. What was in it is now marked as seen, without days or minutes.
+>
+> The library is only on this device. There is no sync yet, and it is deleted with the app, so use Export
 > in Settings first.
 >
-> Search and posters come from Trakt, which can see the text of a search and which titles posters are
-> fetched for.
+> Posters, search and suggestions come from Trakt, which can see the text of a search, the filters, and which
+> titles posters and suggestions are fetched for.
 >
 > Backrow uses Trakt but is not endorsed or certified by Trakt.
 
 **What to test**
 
-> 1. Search for a film and add it.
-> 2. Add a game by hand, with minutes.
-> 3. Add an episode of a series, then one more. The next episode is filled in.
-> 4. Connect Trakt, close the app while it fetches, and open it again.
-> 5. Open a title added by hand, and swipe a day to remove it.
-> 6. Disconnect Trakt with "Delete what was fetched".
+> 1. Mark many films and series in the grid, fast. Does what comes further down follow?
+> 2. Choose a genre and a decade, mark some, and clear the filters.
+> 3. Say what was liked, leave halfway, and take it up again from Home.
+> 4. Look at the suggestions. Do the reasons make sense?
+> 5. Add a game by hand from Search.
+> 6. If an earlier build was used: is every title still there?
+> 7. Connect Trakt, close the app while it fetches, and open it again.
 >
 > Useful to know: where it stopped, what was hard to find and what looked wrong.
 

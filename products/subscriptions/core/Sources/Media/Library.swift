@@ -69,11 +69,17 @@ public struct Library: Sendable {
       .flatMap { self[$0] }
   }
 
+  public var seenCount: Int { titles.count(where: \.isSeen) }
+
   /// What the second step asks about: seen, and not asked about before.
   public var unanswered: [Title] { titles.filter { $0.isSeen && $0.opinion == nil } }
 
   public func marking(_ work: Work, seen isSeen: Bool, now: Date) -> Change {
-    say(isSeen ? .seen(times: 1) : .notSeen, of: work, now: now)
+    if isSeen { return say(.seen(times: 1), of: work, now: now) }
+    // An opinion about one that is not seen would be there without being shown.
+    var change = say(.notSeen, of: work, now: now)
+    change.gone.formUnion(answering(nil, about: work, now: now).gone)
+    return change
   }
 
   public func saving(_ work: Work, forLater isSaved: Bool, now: Date) -> Change {

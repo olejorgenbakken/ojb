@@ -40,9 +40,10 @@ private struct Pages: View {
 /// A page that is opened from another one.
 nonisolated enum Route: Hashable {
   case title(Work)
-  case days(Work)
   case shelf(Shelf)
-  case moreSeries(Day)
+  case choose
+  case chosen
+  case opinions
   case unread
   case settings
   case trakt
@@ -61,9 +62,10 @@ extension View {
     navigationDestination(for: Route.self) { route in
       switch route {
       case .title(let work): TitlePage(work: work)
-      case .days(let work): DaysPage(work: work)
       case .shelf(let shelf): ShelfPage(shelf: shelf)
-      case .moreSeries(let day): MoreSeriesPage(day: day)
+      case .choose: ChoosePage()
+      case .chosen: ChosenPage()
+      case .opinions: OpinionsPage()
       case .unread: UnreadPage()
       case .settings: SettingsPage()
       case .trakt: TraktPage()

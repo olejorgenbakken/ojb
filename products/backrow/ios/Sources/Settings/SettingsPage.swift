@@ -38,8 +38,8 @@ struct SettingsPage: View {
           } message: {
             Text(
               """
-              The diary and the library are deleted from this \(UIDevice.current.model), and Trakt \
-              is disconnected. Not reversible.
+              Everything here is deleted from this \(UIDevice.current.model), and Trakt is \
+              disconnected. Not reversible.
               """)
           }
       }

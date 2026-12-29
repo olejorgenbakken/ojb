@@ -39,7 +39,7 @@ extension Trakt {
     }
   }
 
-  private struct Pictures: Decodable {
+  struct Pictures: Decodable {
     struct Addresses: Decodable { let poster: [String]? }
     let images: Addresses?
 

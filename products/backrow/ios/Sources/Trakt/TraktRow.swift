@@ -65,7 +65,7 @@ struct TraktPage: View {
       Section {
         TraktRow(isConnecting: $isConnecting)
         if case .connected(let last) = model.trakt {
-          ValueRow("Fetched", last.map(day) ?? "Not yet")
+          ValueRow("Fetched", last?.formatted(.relative(presentation: .named)) ?? "Not yet")
           Button("Fetch now", systemImage: "arrow.clockwise") { model.fetchTrakt() }
         }
       }
@@ -77,16 +77,12 @@ struct TraktPage: View {
           Button("Keep what was fetched") { disconnect(deleting: false) }
           Button("Delete what was fetched", role: .destructive) { disconnect(deleting: true) }
         } message: {
-          Text("When deleted, a title with something added by hand stays, with its year.")
+          Text("When deleted, a title with something said by hand stays, with its year.")
         }
       }
     }
     .navigationTitle("Trakt")
     .sheet(isPresented: $isConnecting) { ConnectSheet() }
-  }
-
-  private func day(_ date: Date) -> String {
-    Day(date, in: .current).title(today: .now)
   }
 
   private func disconnect(deleting: Bool) {

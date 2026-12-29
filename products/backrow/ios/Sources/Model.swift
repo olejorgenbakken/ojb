@@ -10,9 +10,9 @@ final class Model {
   private(set) var library: Library
   /// Nothing is said to be missing before the store has been read.
   private(set) var isOpen = false
-  /// Why the diary could not be opened.
+  /// Why what is saved could not be opened.
   private(set) var couldNotOpen: String?
-  /// Lines in the diary that are saved and cannot be read.
+  /// Lines that are saved and cannot be read.
   private(set) var unreadLines = 0
   var tab = Tab.home
   /// The pages that are open on Home.
@@ -25,6 +25,11 @@ final class Model {
   }
 
   @ObservationIgnored let posters = Posters()
+
+  // Suggestions.swift
+  var related: [Work.ID: [Work]] = [:]
+  /// Why there are no suggestions.
+  var suggestionsFailed: String?
 
   // Trakt.swift
   var trakt = TraktState.off
@@ -39,13 +44,10 @@ final class Model {
   @ObservationIgnored private(set) var facts: [Fact.ID: Fact] = [:]
   @ObservationIgnored private var isOpening = false
   @ObservationIgnored private var counted = 0
-  @ObservationIgnored private var today: Day
+  /// Fast taps are saved in the order they came.
+  @ObservationIgnored private var changing: Task<Bool, Never>?
 
-  init() {
-    let today = Day(.now, in: .current)
-    self.today = today
-    library = Library(facts: [], works: [], today: today, calendar: .current)
-  }
+  init() { library = Library(facts: [], works: []) }
 
   /// Called each time the app comes to the front.
   func open() async {
@@ -56,27 +58,32 @@ final class Model {
       do {
         if isExample {
           let store = try await Store.open(nil)
-          try await store.save(Example.works, Example.facts(today: .now))
+          try await store.save(Example.works, Example.facts)
           self.store = store
         } else {
           if store == nil { try await openFile() }
         }
         try await load()
+        // A new person begins with the posters.
+        if library.titles.isEmpty, unreadLines == 0, trakt == .off { homePath = [.choose] }
         isOpen = true
         couldNotOpen = nil
       } catch {
         couldNotOpen = Self.reason(error)
         return
       }
-    } else if today != Day(.now, in: .current) {
-      await count()
     }
     fetchTraktIfOld()
   }
 
-  /// The diary itself, and not a page that was left open there.
+  /// Home itself, and not a page that was left open there.
   func showHome() {
     homePath = []
+    tab = .home
+  }
+
+  func showChoices() {
+    homePath = [.choose]
     tab = .home
   }
 
@@ -87,7 +94,7 @@ final class Model {
     do {
       try openTrakt()
     } catch {
-      // The diary can be used without Trakt.
+      // The app can be used without Trakt.
       problem = "The sign-in for Trakt could not be read. \(Self.reason(error))"
     }
   }
@@ -112,7 +119,8 @@ final class Model {
       return
     }
     for work in works { self.works[work.id] = work }
-    for fact in facts where fact.source == .person || self.facts[fact.id] == nil {
+    // One from a service that says the same as before stays as it was, as in the store.
+    for fact in facts where fact.source == .person || self.facts[fact.id]?.event != fact.event {
       self.facts[fact.id] = fact
     }
     await count()
@@ -123,49 +131,58 @@ final class Model {
     guard let store, isOpen else { throw AccountFailure.notOpen }
     if facts.isEmpty { return }
     let works = try await store.delete(facts)
-    let gone = works.compactMap { self.works[$0] }
     for work in works { self.works[work] = nil }
     for fact in facts { self.facts[fact] = nil }
     await count()
-    try posters.delete(gone)
-  }
-
-  /// Takes away what the person added by hand.
-  func remove(_ fact: Fact) async {
-    do {
-      try await forget([fact.id])
-    } catch {
-      problem = "Not removed. \(Self.reason(error))"
-    }
   }
 
   private func count() async {
-    today = Day(.now, in: .current)
     counted += 1
     let turn = counted
-    let library = await Self.library(Array(facts.values), Array(works.values), today)
+    let library = await Self.library(Array(facts.values), Array(works.values))
     // Another one can have begun later and be done already.
     if turn == counted { self.library = library }
   }
 
-  @concurrent private static func library(
-    _ facts: [Fact], _ works: [Work], _ today: Day
-  ) async -> Library {
-    Library(facts: facts, works: works, today: today, calendar: .current)
+  @concurrent private static func library(_ facts: [Fact], _ works: [Work]) async -> Library {
+    Library(facts: facts, works: works)
   }
 
-  /// Saves what the person added. The answer is false when it was not saved.
   @discardableResult
-  func add(
-    _ event: Fact.Event, to work: Work, series: Work? = nil, on day: Day? = nil
-  ) async -> Bool {
-    let new = library.adding(
-      event, to: work, series: series, on: day ?? Day(.now, in: .current), now: .now)
+  func mark(_ work: Work, seen isSeen: Bool) async -> Bool {
+    await change { $0.marking(work, seen: isSeen, now: .now) }
+  }
+
+  @discardableResult
+  func save(_ work: Work, forLater isSaved: Bool) async -> Bool {
+    await change { $0.saving(work, forLater: isSaved, now: .now) }
+  }
+
+  /// - Parameter opinion: nothing to take the answer back.
+  @discardableResult
+  func answer(_ opinion: Fact.Opinion?, about work: Work) async -> Bool {
+    await change { $0.answering(opinion, about: work, now: .now) }
+  }
+
+  /// Saves what the person said. The answer is false when it was not saved.
+  private func change(_ say: @escaping (Library) -> Library.Change) async -> Bool {
+    let before = changing
+    let task = Task {
+      _ = await before?.value
+      return await make(say(library))
+    }
+    changing = task
+    return await task.value
+  }
+
+  private func make(_ change: Library.Change) async -> Bool {
     do {
-      // The one it is about can be taken away while this is saved, so it is saved once more.
-      let known = works[new.fact.work]
-      let series = known?.episode.flatMap { works[$0.series] }
-      try await keep(new.works + [series, known].compactMap(\.self), [new.fact])
+      if !change.facts.isEmpty {
+        // The one it is about can be taken away while this is saved, so it is saved once more.
+        let known = change.facts.compactMap { works[$0.work] }
+        try await keep(change.works + known, change.facts)
+      }
+      try await forget(change.gone)
       return true
     } catch {
       problem = "Not saved. \(Self.reason(error))"
@@ -174,19 +191,10 @@ final class Model {
   }
 
   /// Everything, in a file the person can read.
-  func export() async throws -> Data {
-    try await Self.file(Export(works: Array(works.values), facts: Array(facts.values)))
-  }
+  func export() async throws -> Data { try await Self.file(library) }
 
-  private nonisolated struct Export: Encodable, Sendable {
-    let works: [Work], facts: [Fact]
-  }
-
-  @concurrent private static func file(_ export: Export) async throws -> Data {
-    let encoder = JSONEncoder()
-    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-    encoder.dateEncodingStrategy = .iso8601
-    return try encoder.encode(export)
+  @concurrent private static func file(_ library: Library) async throws -> Data {
+    try library.export()
   }
 
   func disconnectTrakt(deleting: Bool) async {
