@@ -139,17 +139,6 @@ enum Things {
     return thick(all)
   }
 
-  /// In dark what is black is lifted from the ground it is shown on.
-  static func lighten(_ all: SCNNode) {
-    all.enumerateHierarchy { node, _ in
-      guard let material = node.geometry?.firstMaterial,
-        let ink = (material.diffuse.contents as? Ink)?.parts, ink.max() - ink.min() < 0.02,
-        ink.x < 0.6
-      else { return }
-      material.diffuse.contents = Ink(white: CGFloat(min(0.78, 0.3 + ink.x * 0.9)), alpha: 1)
-    }
-  }
-
   // MARK: Made here
 
   private static let (black, dark, grey, light, cord) = (

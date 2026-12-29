@@ -7,6 +7,6 @@ bash fit.sh
 app=build/Viewer.app/Contents
 mkdir -p "$app/MacOS" "$app/Resources" ../stills
 cp body.bin bones.txt muscles.bin muscles.txt swell.bin "$app/Resources/"
-swiftc -enable-bare-slash-regex -swift-version 5 -default-isolation MainActor -parse-as-library ../core/Sources/Training/*.swift ../brand/Stabel.swift ../shared/{Body,Clothes,Kits,Machine,MachineMoves,Moves,Patterns*,Snore,Space,Theatre}.swift things.swift view.swift -o "$app/MacOS/Viewer"
+swiftc -enable-bare-slash-regex -swift-version 5 -default-isolation MainActor -parse-as-library ../core/Sources/Training/*.swift ../brand/Stabel.swift ../shared/{Body,Clothes,Finish,Kits,Machine,MachineMoves,Moves,Patterns*,Snore,Space,Theatre}.swift things.swift view.swift -o "$app/MacOS/Viewer"
 "$app/MacOS/Viewer"
 bash pictures.sh all

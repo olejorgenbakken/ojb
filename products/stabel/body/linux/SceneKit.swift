@@ -40,6 +40,7 @@ public func SCNMatrix4MakeTranslation(_ x: CGFloat, _ y: CGFloat, _ z: CGFloat) 
   SCNMatrix4()
 }
 extension NSValue {
+  public convenience init(scnVector3: SCNVector3) { self.init() }
   public convenience init(scnMatrix4: SCNMatrix4) { self.init() }
   public convenience init(scnVector4: SCNVector4) { self.init() }
 }
