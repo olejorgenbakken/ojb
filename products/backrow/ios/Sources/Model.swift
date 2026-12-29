@@ -70,7 +70,7 @@ final class Model {
     let folder = URL.applicationSupportDirectory
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let file = folder.appending(path: "media.store")
-    let isNew = !FileManager.default.fileExists(atPath: file.path())
+    let isNew = !FileManager.default.fileExists(atPath: file.path(percentEncoded: false))
     let store = try await Store.open(file)
     self.store = store
     do {
