@@ -804,8 +804,11 @@ New food can read a nutrition label with the phone's camera. The text is read on
 the image and recognized text are not kept or sent. Values are shown for review and only fill
 empty fields. Reading a label with a real camera has not yet been checked.
 
-A name selected on a package can also be used to search foods already on the phone. No image or
-text is sent for this search. The selected text can be edited, or saved as the name of a new food.
+Find from package searches the foods already on the phone with what the camera reads, and nothing is
+chosen by hand. `Package.swift` weighs large text, text that is seen in many frames and rare words
+the most, and answers when one food, or at most five, stand out for about a second. No image or text
+is sent. The largest text can be saved as the name of a new food. This has not been tried on a real
+package.
 
 What is logged keeps its own figures, so a newer table never changes an old day. Everything
 logged can be changed afterwards: the food, the amount, the time and the figures. A correction

@@ -196,11 +196,13 @@ import SwiftUI
     diary.water.append(water)
     if !save() { diary = before }
   }
-  func find(_ text: String, package: Bool = false) -> [Edible] {
-    let mine = Set(diary.bites.map(\.food.id))
+  /// The ones that were kept, and the table.
+  var foods: [Edible] {
     let kept = Set(diary.foods.map(\.id))
-    return (diary.foods + table.filter { !kept.contains($0.id) }).search(
-      text, before: mine, kinds, package: package)
+    return diary.foods + table.filter { !kept.contains($0.id) }
+  }
+  func find(_ text: String) -> [Edible] {
+    foods.search(text, before: Set(diary.bites.map(\.food.id)), kinds)
   }
   /// The icon for what it is, or else what stands for food.
   func mark(_ food: Edible) -> Mark {

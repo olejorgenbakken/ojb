@@ -1,5 +1,6 @@
 import AVFoundation
 import SwiftUI
+import Vision
 import VisionKit
 
 /// What is usually eaten at this hour comes first. Searching and scanning are for the rest.
@@ -38,14 +39,17 @@ struct AddFood: View {
   @State private var page: Page?
   @State private var looking = false
   @State private var problem: String?
-  @State private var packageSearch = false
+  /// What was found from a package. It counts until the search is changed.
+  @State private var package: Package.Match?
+  @FocusState private var isTyping: Bool
+  @AccessibilityFocusState private var focus: String?
   @State private var added: [Bite] = []
   @State private var previousDish: (id: UUID, last: [UUID]?)?
   @State private var favouriteFood: Edible?
   @State private var favouriteGrams = ""
   @State private var favouriteChange: (food: Edible, wasFavourite: Bool)?
   var body: some View {
-    let found = kitchen.find(search, package: packageSearch)
+    let found = isFromPackage ? package?.foods ?? [] : kitchen.find(search)
     let code = search.filter { !$0.isWhitespace }
     NavigationStack {
       List {
@@ -94,26 +98,27 @@ struct AddFood: View {
               }
             }
           }
-          if !packageSearch, Products.url(code) != nil {
+          if !isFromPackage, Products.url(code) != nil {
             Button("Look up \(code)", systemImage: "barcode") { Task { await look(up: code) } }
               .disabled(looking)
           } else if search.isEmpty {
             usual
           } else {
             Section {
-              if packageSearch {
+              if isFromPackage {
                 Text("Compare the name and nutrition label with the package.")
                   .foregroundStyle(.secondary)
-                Button("Search all foods") { packageSearch = false }
+                Button("Search all foods") { package = nil }
               } else {
                 ForEach(dishes, content: row)
               }
-              if found.isEmpty, packageSearch || dishes.isEmpty {
+              if found.isEmpty, dishes.isEmpty {
                 Text("No food found on this phone. Change the search or add a new food.")
                   .foregroundStyle(.secondary)
               }
               ForEach(found) { food in
-                row(food, kitchen.diary.grams(of: food))
+                row(food, kitchen.diary.grams(of: food)).accessibilityFocused(
+                  $focus, equals: food.id)
               }
             }
           }
@@ -135,6 +140,7 @@ struct AddFood: View {
         text: $search, placement: .navigationBarDrawer(displayMode: .always),
         prompt: "Food or barcode"
       )
+      .searchFocused($isTyping)
       .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
@@ -157,10 +163,15 @@ struct AddFood: View {
             Task { await look(up: code) }
           }
         case .package:
-          Scanner(mode: .package) { text in
-            search = text
-            packageSearch = true
+          PackageScanner { match in
+            (package, search) = (match, match.words)
             self.page = nil
+            focus = match.foods.first?.id
+          } type: {
+            self.page = nil
+            isTyping = true
+          } new: { name in
+            self.page = .form(.init(id: "own:" + UUID().uuidString, name: name))
           }
         case .amount(let food, let grams):
           AmountSheet(food: food, grams: grams, at: at, approximate: approximate) { dismiss() }
@@ -208,9 +219,6 @@ struct AddFood: View {
       .onAppear {
         if start == .scan { page = .scan }
       }
-      .onChange(of: search) {
-        if search.isEmpty { packageSearch = false }
-      }
       #if DEBUG
         .task {
           while !kitchen.isOpen { try? await Task.sleep(for: .milliseconds(100)) }
@@ -225,6 +233,7 @@ struct AddFood: View {
       #endif
     }
   }
+  private var isFromPackage: Bool { package?.words == search }
   private var title: String {
     guard let at else { return "Add food" }
     if approximate != nil { return "Add to meal" }
@@ -320,7 +329,7 @@ struct AddFood: View {
     return Button {
       page = .amount(food)
     } label: {
-      if packageSearch {
+      if isFromPackage {
         let layout =
           dynamicTypeSize.isAccessibilitySize
           ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
@@ -346,8 +355,8 @@ struct AddFood: View {
     .buttonStyle(.plain)
     .swipeActions(edge: .leading) {
       if at == nil, let previous {
-        Button(confirmBeforeLogging || packageSearch ? "Review" : "Log", systemImage: "plus") {
-          if confirmBeforeLogging || packageSearch {
+        Button(confirmBeforeLogging || isFromPackage ? "Review" : "Log", systemImage: "plus") {
+          if confirmBeforeLogging || isFromPackage {
             page = .amount(food, grams: previous.grams)
           } else {
             log(food, previous.grams)
@@ -811,15 +820,122 @@ extension Edible.Source {
   }
 }
 
-/// Reads a barcode or a chosen name on a package.
+/// Reads a barcode.
 struct Scanner: View {
-  enum Mode { case barcode, package }
   /// A build that does not say why it needs the camera may not open it.
   static let isSupported =
     DataScannerViewController.isSupported
     && Bundle.main.object(forInfoDictionaryKey: "NSCameraUsageDescription") != nil
-  var mode: Mode = .barcode
   var found: (String) -> Void
+  @Environment(\.dismiss) private var dismiss
+  @State private var isFound = false
+  var body: some View {
+    ScannerPage(title: "Scan", types: [.barcode(symbologies: Self.codes)], isMarked: true) {
+      guard !isFound, let code = $0.lazy.compactMap(\.code).first else { return }
+      isFound = true
+      UINotificationFeedbackGenerator().notificationOccurred(.success)
+      found(code)
+    } type: {
+      dismiss()
+    } bar: {
+    }
+  }
+  static let codes: [VNBarcodeSymbology] = [.ean13, .ean8, .upce]
+}
+/// Finds a food from what is on the front of a package. Nothing is chosen by hand, and nothing that
+/// was read is shown before there is an answer.
+struct PackageScanner: View {
+  var found: (Package.Match) -> Void
+  var type: () -> Void
+  var new: (String) -> Void
+  /// What the camera sees now. It is not state, since the page does not show it.
+  private final class Sight { var items: [RecognizedItem] = [] }
+  private enum Phase {
+    case empty, looking
+    case nothing(String)
+  }
+  @State private var sight = Sight()
+  @State private var phase = Phase.empty
+  private let kitchen = Kitchen.shared
+  var body: some View {
+    ScannerPage(
+      title: "Find from package", types: [.text(), .barcode(symbologies: Scanner.codes)],
+      isMarked: false
+    ) {
+      sight.items = $0
+    } type: {
+      type()
+    } bar: {
+      VStack(spacing: 12) {
+        Text(line).multilineTextAlignment(.center)
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 12) { buttons }
+          VStack(spacing: 12) { buttons }
+        }.buttonStyle(.bordered).tint(.primary)
+      }.padding().frame(maxWidth: .infinity).background(.bar)
+    }
+    .onChange(of: line) { AccessibilityNotification.Announcement(line).post() }
+    .task { await look() }
+  }
+  private var line: String {
+    switch phase {
+    case .empty: "Point the camera at the front of the package."
+    case .looking: "Searching the foods on this phone."
+    case .nothing: "No match yet. Try another side of the package, or add a new food."
+    }
+  }
+  @ViewBuilder private var buttons: some View {
+    if case .nothing(let title) = phase { Button("New food") { new(title) } }
+    Button("Search by typing", action: type)
+  }
+  private func look() async {
+    let foods = kitchen.foods
+    var package = await Task.detached { Package(foods) }.value
+    var seconds = 0.0
+    while !Task.isCancelled {
+      let items = sight.items
+      // One that was looked up before is known without asking anyone.
+      if let code = items.lazy.compactMap(\.code).first,
+        let food = foods.first(where: { $0.id == "off:" + code })
+      {
+        return finish(.init(foods: [food], words: food.name))
+      }
+      let lines = items.compactMap(\.lines).sorted { $0.top < $1.top }.flatMap(\.lines)
+      if let match = package.read(lines) { return finish(match) }
+      if Package.hasText(lines) {
+        seconds += 0.25
+        if case .empty = phase { phase = .looking }
+        if seconds >= 8, case .looking = phase { phase = .nothing(Package.title(lines)) }
+      }
+      try? await Task.sleep(for: .milliseconds(250))
+    }
+  }
+  private func finish(_ match: Package.Match) {
+    UINotificationFeedbackGenerator().notificationOccurred(.success)
+    found(match)
+  }
+}
+extension RecognizedItem {
+  fileprivate var code: String? {
+    if case .barcode(let code) = self { code.payloadStringValue } else { nil }
+  }
+  /// A block of text can be several lines, which are taken as equally high.
+  fileprivate var lines: (top: Double, lines: [Package.Line])? {
+    guard case .text(let text) = self else { return nil }
+    let all = text.transcript.split(whereSeparator: \.isNewline).map(String.init)
+    let (top, bottom) = (text.bounds.topLeft, text.bounds.bottomLeft)
+    let height = hypot(bottom.x - top.x, bottom.y - top.y) / Double(max(all.count, 1))
+    return (top.y, all.map { Package.Line(text: $0, height: height) })
+  }
+}
+/// The camera with a way out, and what stands in for it when it cannot be used.
+private struct ScannerPage<Bar: View>: View {
+  var title: String
+  var types: Set<DataScannerViewController.RecognizedDataType>
+  var isMarked: Bool
+  var seen: ([RecognizedItem]) -> Void
+  var type: () -> Void
+  @ViewBuilder var bar: Bar
   @Environment(\.dismiss) private var dismiss
   @State private var access = CameraAccess.checking
   @State private var failure: String?
@@ -827,26 +943,19 @@ struct Scanner: View {
     NavigationStack {
       Group {
         if access == .available {
-          Camera(mode: mode, found: found) { failure = $0 }
+          Camera(types: types, isMarked: isMarked, seen: seen) { failure = $0 }
+            .accessibilityHidden(true)
             .ignoresSafeArea()
-            .safeAreaInset(edge: .bottom) {
-              if mode == .package {
-                Text("Tap a name on the package. Search uses foods on this phone.")
-                  .padding().frame(maxWidth: .infinity).background(.bar)
-              }
-            }
+            .safeAreaInset(edge: .bottom) { bar }
         } else {
-          NoCamera(access: access, instead: "Search by typing") { dismiss() }
+          NoCamera(access: access, instead: "Search by typing", close: type)
         }
       }
-      .navigationTitle(mode == .package ? "Find from package" : "Scan")
-      .navigationBarTitleDisplayMode(.inline)
+      .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
       }
-      .task {
-        access = await .asked()
-      }
+      .task { access = await .asked() }
       .alert(
         "Could not scan",
         isPresented: Binding(
@@ -893,16 +1002,15 @@ struct NoCamera: View {
   }
 }
 private struct Camera: UIViewControllerRepresentable {
-  var mode: Scanner.Mode
-  var found: (String) -> Void
+  var types: Set<DataScannerViewController.RecognizedDataType>
+  var isMarked: Bool
+  var seen: ([RecognizedItem]) -> Void
   var failed: (String) -> Void
-  func makeCoordinator() -> Finder { Finder(found: found, failed: failed) }
+  func makeCoordinator() -> Finder { Finder(seen: seen) }
   func makeUIViewController(context: Context) -> DataScannerViewController {
-    let types: Set<DataScannerViewController.RecognizedDataType> =
-      mode == .package ? [.text()] : [.barcode(symbologies: [.ean13, .ean8, .upce])]
     let scanner = DataScannerViewController(
-      recognizedDataTypes: types, recognizesMultipleItems: mode == .package,
-      isHighlightingEnabled: true)
+      recognizedDataTypes: types, recognizesMultipleItems: !isMarked,
+      isHighlightingEnabled: isMarked)
     scanner.delegate = context.coordinator
     do {
       try scanner.startScanning()
@@ -913,42 +1021,26 @@ private struct Camera: UIViewControllerRepresentable {
     }
     return scanner
   }
-  func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {}
+  func updateUIViewController(_ scanner: DataScannerViewController, context: Context) {
+    context.coordinator.seen = seen
+  }
   static func dismantleUIViewController(_ scanner: DataScannerViewController, coordinator: Finder) {
     scanner.stopScanning()
   }
   final class Finder: DataScannerViewControllerDelegate {
-    var found: ((String) -> Void)?
-    var failed: (String) -> Void
-    init(found: @escaping (String) -> Void, failed: @escaping (String) -> Void) {
-      self.found = found
-      self.failed = failed
-    }
-    func dataScanner(_ scanner: DataScannerViewController, didTapOn item: RecognizedItem) {
-      guard case .text(let item) = item else { return }
-      let text = item.transcript.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-      guard text.contains(where: \.isLetter) else {
-        failed("Choose a food name on the package, or search by typing.")
-        return
-      }
-      take(text, scanner: scanner)
-    }
+    var seen: ([RecognizedItem]) -> Void
+    init(seen: @escaping ([RecognizedItem]) -> Void) { self.seen = seen }
     func dataScanner(
       _ scanner: DataScannerViewController, didAdd items: [RecognizedItem],
       allItems: [RecognizedItem]
-    ) {
-      for case .barcode(let code) in items {
-        guard let text = code.payloadStringValue else { continue }
-        take(text, scanner: scanner)
-        return
-      }
-    }
-    private func take(_ text: String, scanner: DataScannerViewController) {
-      guard let found else { return }
-      self.found = nil
-      scanner.stopScanning()
-      UINotificationFeedbackGenerator().notificationOccurred(.success)
-      found(text)
-    }
+    ) { seen(allItems) }
+    func dataScanner(
+      _ scanner: DataScannerViewController, didUpdate items: [RecognizedItem],
+      allItems: [RecognizedItem]
+    ) { seen(allItems) }
+    func dataScanner(
+      _ scanner: DataScannerViewController, didRemove items: [RecognizedItem],
+      allItems: [RecognizedItem]
+    ) { seen(allItems) }
   }
 }
