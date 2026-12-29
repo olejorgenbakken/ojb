@@ -64,7 +64,7 @@ struct Blocks: Part {
     wheels.append(sock.pole)
     plates.append(Batch(mesh: 2 + Self.signs.meshes.count, instances: sock.rings))
     let disc = Instance(
-      window * Transform(pitch: -.pi / 2), grey: 0.3, glow: 0.7, colour: [0.8, 0.86, 0.92], castsShadow: false)
+      window * Transform(pitch: -.pi / 2), grey: 0.3, glow: 0.7, colour: [0.9, 0.94, 0.97], castsShadow: false)
     plates.append(Batch(mesh: 4 + Self.signs.meshes.count, instances: [disc]))
     let trees = rocks.flatMap { rock in
       rock.trees.filter { moment.isNear($0.z, behind: 20, ahead: 300) }.map(\.tree)

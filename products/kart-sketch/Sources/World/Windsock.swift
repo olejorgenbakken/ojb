@@ -27,7 +27,7 @@ public enum Windsock {
 
   /// Where the window is on the screen, as shares of the width of the view: how wide it is, and how far it is
   /// from the top and the right.
-  public static let window = (size: Float(0.24), margin: Float(0.05))
+  public static let window = (size: Float(0.17), margin: Float(0.05))
 
   /// The way each ring points. It hangs without wind, and the end of it always hangs a little more.
   private static func directions(_ wind: Double, clock: Double?) -> [SIMD3<Float>] {
@@ -63,7 +63,7 @@ public enum Windsock {
     // Between the sock and the window.
     let x = mouth.x * cos(turn)
     let bottom = -max(0, 0.25 - x * x).squareRoot()
-    let pole = window * Transform(at: [x, (mouth.y + bottom) / 2, -0.06], scale: [0.045, mouth.y - bottom, 0.045])
+    let pole = window * Transform(at: [x, (mouth.y + bottom) / 2, -0.06], scale: [0.03, mouth.y - bottom, 0.03])
     return (rings, Instance(pole, grey: 0.12, castsShadow: false))
   }
 

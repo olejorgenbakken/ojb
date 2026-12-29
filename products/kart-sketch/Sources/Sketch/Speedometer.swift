@@ -6,7 +6,7 @@ import Driving
 final class Speedometer: NSView {
   /// In km/h, as far as the dial goes.
   private static let most = 160.0
-  private static let side = 124.0
+  private static let side = 88.0
   /// In degrees, counted against the clock: from the lower left, over the top, to the lower right.
   private static let (first, last) = (220.0, -40.0)
 
@@ -47,7 +47,7 @@ final class Speedometer: NSView {
     }
     func arc(to angle: Double, width: Double, _ colour: NSColor) {
       let path = NSBezierPath()
-      path.appendArc(withCenter: middle, radius: 54, startAngle: Self.first, endAngle: angle, clockwise: true)
+      path.appendArc(withCenter: middle, radius: 41, startAngle: Self.first, endAngle: angle, clockwise: true)
       path.lineWidth = width
       colour.setStroke()
       path.stroke()
@@ -61,23 +61,23 @@ final class Speedometer: NSView {
       colour.setStroke()
       path.stroke()
     }
-    arc(to: Self.last, width: 7, colour.withAlphaComponent(0.25))
-    if speed > 0 { arc(to: Self.angle(speed), width: 7, colour) }
-    for mark in stride(from: 0, through: Int(Self.most), by: 20) {
-      line(Self.angle(mark), from: 42, to: 47, width: 1.5)
+    arc(to: Self.last, width: 3, colour.withAlphaComponent(0.25))
+    if speed > 0 { arc(to: Self.angle(speed), width: 3, colour) }
+    for mark in stride(from: 0, through: Int(Self.most), by: 40) {
+      line(Self.angle(mark), from: 33, to: 36, width: 1)
     }
-    line(Self.angle(top), from: 45, to: 60, width: 4)
-    line(Self.angle(speed), from: 10, to: 40, width: 3)
+    line(Self.angle(top), from: 37, to: 42.5, width: 2)
+    line(Self.angle(speed), from: 0, to: 31, width: 1.5)
     colour.setFill()
-    NSBezierPath(ovalIn: NSRect(x: middle.x - 5, y: middle.y - 5, width: 10, height: 10)).fill()
+    NSBezierPath(ovalIn: NSRect(x: middle.x - 3, y: middle.y - 3, width: 6, height: 6)).fill()
 
     func write(_ text: String, size: Double, at height: Double) {
       let font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium)
       let words = NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: colour])
       words.draw(at: NSPoint(x: middle.x - words.size().width / 2, y: height))
     }
-    write("\(speed)", size: 24, at: 16)
-    write("km/h", size: 11, at: 4)
+    write("\(speed)", size: 17, at: 13)
+    write("km/h", size: 10, at: 2)
   }
 }
 
