@@ -238,6 +238,37 @@ private func driving(
   }
 }
 
+/// All the weather there is at once, in every place: it is heard, it does not hiss, and it hides nothing.
+@Test(arguments: Biome.allCases) func weatherIsHeardAndHidesNothing(biome: Biome) {
+  var calm = driving(1, wind: 2)
+  (calm.biome, calm.hasMusic) = (biome, false)
+  let clear = Band(style: .toybox).play(calm, seconds: 2).part(1, 2)
+  for weather in biome.kinds + [[.rain, .windy], [.dust, .windy]] {
+    var cue = calm
+    (cue.weather, cue.strength) = (weather, 1)
+    if weather.contains(.windy) { cue.wind = 7 }
+    let sound = Band(style: .toybox).play(cue, seconds: 2).part(1, 2)
+    #expect(sound.level > 1.03 * clear.level || weather == .rain && biome == .peaks, "\(weather)")
+    // White noise takes steps that are 1.4 times as large as itself, and it tires the ear.
+    let steps = zip(sound.middle, sound.middle.dropFirst()).reduce(Float(0)) { $0 + ($1.0 - $1.1) * ($1.0 - $1.1) }
+    let power = sound.middle.reduce(Float(0)) { $0 + $1 * $1 }
+    #expect((steps / power).squareRoot() < 0.5, "\(weather)")
+    for (name, change) in [
+      ("landing", { (cue: inout Cue) in (cue.landings, cue.landing) = (1, 1) }), ("missing", { (cue: inout Cue) in (cue.isInAir, cue.depth) = (true, 3) }),
+    ] {
+      let (before, after) = hear(.toybox, from: cue, change)
+      #expect(after.onPhone.level > 1.35 * before.onPhone.level, "\(name) in \(weather)")
+    }
+  }
+}
+
+@Test func thunderIsHeardFarAway() {
+  var cue = driving(0)
+  (cue.biome, cue.weather, cue.strength, cue.hasMusic) = (.sea, [.rain, .windy], 1, false)
+  let sound = Band(style: .toybox).play(cue, seconds: 7)
+  #expect(sound.part(4.2, 5.2).level > 1.3 * sound.part(2.8, 3.8).level)
+}
+
 @Test(arguments: Style.allCases) func aHelpedLandingIsPlainer(style: Style) {
   let own = hear(style) { $0.landings &+= 1; $0.landing = 1; $0.row = 5 }.after.onPhone.level
   let helped = hear(style) { $0.landings &+= 1; $0.landing = 1; $0.row = 5; $0.isHelped = true }.after.onPhone.level

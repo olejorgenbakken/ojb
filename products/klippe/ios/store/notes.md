@@ -19,6 +19,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Rain makes the road shine, and the clouds hide the sun and the stars
 - Snow and dust settle on the car, and the wheels throw up water, snow and dust
 - A strong wind bends the trees and takes leaves, sand, snow or spray with it
+- Rain, dust and wind have new and softer sounds, and thunder is heard far away
+- The sea laps under the road, and tiles tip under the wheels on the roofs
 - Weather comes and goes gently, and does not start all at once
 - A way with HARD only comes when the car can reach its end
 

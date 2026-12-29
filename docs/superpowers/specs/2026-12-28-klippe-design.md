@@ -278,6 +278,7 @@ After driving with it, the repo owner decided on 2026-12-29:
 - The storm is soft and deep, never sharp or choppy, and is clearly felt when it comes closer.
 - The car is quiet and runs evenly, never choppy, and its sound follows the state of the car.
 - The wind sounds the same on the road and in a jump.
+- **Weather never hisses and never hides a landing or a miss.** Rain was white noise, with nearly all of it above 5 kHz.
 - Boosts are bigger, and the reward is seen.
 - **A boost for landing is bought, and no car has it from the start.** `PISTON` gives it for each fifth landing in a row,
   each third, and then all. Some modifiers have a fourth level that is seldom offered. For `PISTON` it is a boost that

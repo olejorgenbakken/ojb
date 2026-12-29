@@ -378,6 +378,18 @@ What is heard, and when, is the same in every style.
 | chain     | Boosts right after each other.                                                           | `Cue.chain`        |
 | clean     | How far a landing was from missing. A poor one has no ring, only stones and loose parts. | `Cue.clean`        |
 
+What weather and places sound like, in every style:
+
+| What    | What is heard                                                                              |
+| ------- | ------------------------------------------------------------------------------------------ |
+| rain    | A soft patter that is duller on leaves and sand than on tiles, and single drops on the car |
+| snow    | Nearly nothing, and it takes some of what is high from all the rest                        |
+| dust    | Grains against the car, and all that does not help the player is muffled                   |
+| windy   | Gusts, and what the wind takes with it. How loud the wind is still says how hard it pushes |
+| thunder | A low roll from far away, long after the flash                                             |
+| `SEA`   | Water against the piles, and a knock from each joint in the planks                         |
+| `ROOFS` | Loose tiles that tip under the wheels                                                      |
+
 ## Keys
 
 | Key          | What it does                      | Swift name               |
