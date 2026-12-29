@@ -38,7 +38,8 @@ final class Chooser {
   private var all: [Question: Choices] = [:]
   /// What was there when the page was opened. What was seen then need not be marked.
   private(set) var before: Library?
-  @ObservationIgnored private var fetching: Question?
+  /// Two answers to the same question would write over each other.
+  @ObservationIgnored private var fetching: Set<Question> = []
 
   var choices: Choices { all[question] ?? Choices(question.kinds.kinds, in: question.filter) }
 
@@ -62,15 +63,14 @@ final class Chooser {
   /// Not tied to the row that asks, since that one can be scrolled away.
   func grow(for model: Model) {
     let question = question
-    guard fetching != question, failure == nil else { return }
-    fetching = question
+    guard failure == nil, fetching.insert(question).inserted else { return }
     Task {
       do {
         try await fetch(question, for: model)
       } catch {
         if question == self.question { failure = Model.reason(error) }
       }
-      if fetching == question { fetching = nil }
+      fetching.remove(question)
       // With each batch until they are there.
       if failure == nil { await fetchGenres() }
     }

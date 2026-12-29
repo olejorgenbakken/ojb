@@ -43,7 +43,10 @@ struct HomePage: View {
         NavigationLink(value: Route.settings) { Label("Settings", systemImage: "gearshape") }
       }
     }
-    .task(id: model.library.seeds.map(\.id)) { await model.fetchSuggestions() }
+    // Home lies under the grid and the opinions, where each tap can change what to ask about.
+    .task(id: model.homePath.isEmpty ? model.library.seeds.map(\.id) : []) {
+      if model.homePath.isEmpty { await model.fetchSuggestions() }
+    }
   }
 
   private var unread: some View {

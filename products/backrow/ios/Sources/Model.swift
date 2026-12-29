@@ -185,10 +185,11 @@ final class Model {
   func deleteEverything() async {
     let isDone = await inTurn(orSay: "Not deleted.") {
       guard let store = self.store, self.isOpen else { throw NotOpen() }
+      // First, since they can be fetched again if the rest is not deleted.
+      try self.posters.deleteAll()
       try await store.deleteEverything()
       try await self.load()
       self.related = [:]
-      try self.posters.deleteAll()
     }
     if isDone { showHome() }
   }
