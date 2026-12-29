@@ -385,15 +385,18 @@ final class Theatre {
   @discardableResult func tick(_ seconds: Double) -> Bool {
     let seconds = min(max(seconds, 0), 0.05)
     let dt = Float(seconds)
-    let plays = playing != nil ? !isPaused : isAwake
+    let plays = playing != nil ? !isPaused : lives
     let travels = change != nil || pass != nil
     if pass != nil {
       slide(on: dt)
     } else if travels {
       go(on: dt)
-    } else if isAwake, playing == nil, let gear {
+    } else if lives, playing == nil {
       clock += seconds
-      body.stand(.awake(after: clock), at: 0, gear: gear)
+      if tired != wanted {
+        tired = wanted > tired ? min(1, tired + dt / 2) : max(0, tired - dt / 2)
+      }
+      rest()
     } else if plays, let playing, let gear {
       clock += seconds
       body.stand(playing, after: clock, gear: gear)
@@ -434,7 +437,30 @@ final class Theatre {
   private var head: V3 { body.bones["head"]!.simdConvertPosition(.zero, to: holder) }
   var isPaused = false
   /// Breathes and moves a little when no exercise is shown.
-  var isAwake = false
+  var lives = false
+  /// How far asleep it is, and how far it is on its way to.
+  private var tired: Float = 0, wanted: Float = 0
+  /// Sleeps on its feet when no exercise is shown. It falls asleep and wakes slowly, or at once.
+  func sleep(_ isAsleep: Bool, glides: Bool = true) {
+    wanted = isAsleep ? 1 : 0
+    if isAsleep, snore == nil {
+      let new = Snore(isBeside: true)
+      new.paint(dark: isDark)
+      holder.addChildNode(new.root)
+      snore = new
+    }
+    guard !glides, tired != wanted || !lives else { return }
+    tired = wanted
+    rest()
+  }
+  private func rest() {
+    guard let gear else { return }
+    let now = lives ? clock : 0
+    body.stand(.alone(after: now, asleep: tired), at: 0, gear: gear)
+    snore?.rise(from: head, after: lives ? Float(now) : Snore.still)
+    snore?.leave(1 - tired)
+    if tired == 0, wanted == 0 { snore = nil }
+  }
   /// How many repetitions are done. The camera goes on while the body rests between two.
   private var turns: Int { playing.map { Int((clock + $0.rest) / $0.whole) } ?? 0 }
 
