@@ -24,10 +24,15 @@ struct TraktDetailsTests {
     #expect(empty.overview == nil && empty.trailerPage == nil)
     let full = try Trakt.details(
       in: json(
-        #"{"overview":"A letter.","runtime":94,"country":"no","trailer":"https://youtube.com/watch?v=a"}"#
+        #"{"overview":"A letter.","runtime":94,"country":"no","certification":"PG-13","rating":7.8,"trailer":"https://youtube.com/watch?v=a","images":{"fanart":["media.trakt.tv/movies/7/medium/fanart.webp"]}}"#
       ))
     #expect(full.runtime == 94 && full.trailerPage?.host() == "youtube.com")
-    let odd = try Trakt.details(in: json(#"{"trailer":"javascript:alert(1)"}"#))
+    #expect(full.certification == "PG-13" && full.rating == 7.8)
+    #expect(full.picture?.absoluteString == "https://media.trakt.tv/movies/7/medium/fanart.webp")
+    #expect(empty.picture == nil)
+    let odd = try Trakt.details(
+      in: json(#"{"trailer":"javascript:alert(1)","images":{"fanart":["example.com/a"]}}"#))
+    #expect(odd.picture == nil)
     #expect(odd.trailerPage == nil)
   }
 

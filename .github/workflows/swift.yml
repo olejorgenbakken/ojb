@@ -21,6 +21,7 @@ on:
       - "packages/tokens/src/data/examples.json"
       - "packages/tokens/android/src/main/res/font/*.ttf"
       - ".github/workflows/swift.yml"
+      - ".github/workflows/xcode-cloud.yml"
   push:
     branches: [main]
     paths: *paths
@@ -61,59 +62,15 @@ jobs:
         if: ${{ !cancelled() }}
         run: swift test --package-path packages/tokens/apple
 
-  # Xcode Cloud is asked first, since it finds a Mac at once. scripts/ready.sh sends the commit there.
+  # Xcode Cloud is asked first, since it finds a Mac at once.
   cloud:
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
     permissions:
       checks: read
       contents: read
-    outputs:
-      built: ${{ steps.ask.outputs.built }}
-    steps:
-      # Only the names of the files, and this folder.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 0
-          filter: blob:none
-          sparse-checkout: .github
-          persist-credentials: false
-      - name: Ask if Xcode Cloud has built this commit
-        id: ask
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CHECKS: repos/${{ github.repository }}/commits/${{ github.event.pull_request.head.sha }}/check-runs?per_page=100
-        run: |
-          # It builds the commit alone, so nothing under `paths` above can be new in main. The last one that fits decides.
-          mapfile -t paths < <(yq '.on.pull_request.paths[]' .github/workflows/swift.yml)
-          [ -n "${paths[*]}" ]
-          new=$(git -c core.quotePath=false diff --no-renames --name-only HEAD...origin/main)
-          while read -r file; do
-            read=no
-            for path in "${paths[@]}"; do
-              # shellcheck disable=SC2053
-              fits=${path#!}
-              if [[ $file == ${fits//\*\*\//*} ]]; then [[ $path == !* ]] && read=no || read=yes; fi
-            done
-            [ $read = no ] || { echo "A Mac at GitHub builds it, since $file is new in main."; exit 0; }
-          done <<<"$new"
-          for ((waited = 0; waited < 1500; waited += 15)); do
-            answers=$(gh api "$CHECKS" --jq '.check_runs[] | select(.app.slug == "xcode-cloud" and (.name | startswith("OJBTokens | Reserve |"))) | .conclusion // "waiting"') || answers=waiting
-            case $answers in
-              '') [ $waited -lt 120 ] || { echo "Xcode Cloud has not started, so a Mac at GitHub builds it."; exit 0; } ;;
-              *waiting*) ;;
-              *)
-                [ "$(sort -u <<<"$answers")" = success ] || { echo "Red at Xcode Cloud. A Mac at GitHub says why."; exit 0; }
-                echo "Green at Xcode Cloud, so no Mac is needed here."
-                echo built=true >>"$GITHUB_OUTPUT"
-                exit 0
-                ;;
-            esac
-            sleep 15
-          done
-          echo "Xcode Cloud has not finished, so a Mac at GitHub builds it."
+    uses: ./.github/workflows/xcode-cloud.yml
+    with:
+      workflow: swift.yml
 
   app:
     needs: cloud
@@ -128,7 +85,7 @@ jobs:
     steps:
       - name: Xcode Cloud has tested and built this commit
         if: env.BUILT == 'true'
-        run: echo "See its check, OJBTokens | Reserve, on the same commit."
+        run: echo "See its check, OJBTokens | Reserve, on the branch mac/${{ github.event.pull_request.number }}, which has the same files."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.BUILT != 'true'
         with:

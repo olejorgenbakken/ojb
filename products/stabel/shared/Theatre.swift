@@ -175,14 +175,16 @@ final class Theatre {
   private var hand: (turn: Float, spin: Float, since: Int)?
   /// How far it is tilted by hand, and how much closer or further away it is.
   private var lean: Float = 0, zoom: Float = 1
+  /// How far up along the body it is moved by hand.
+  private var rise: Float = 0
 
   /// The body keeps inside the free part of the picture. Light, shadow and the room go past it.
-  func fill(_ size: CGSize, free: CGRect, above: Float?) {
+  func fill(_ size: CGSize, free: CGRect, above: Float?, glides: Bool = false) {
     guard size != self.size || free != self.free || above != self.above else { return }
     let isNew = size != self.size || space == nil
     (self.size, self.free, self.above) = (size, free, above)
     measure()
-    if isNew { jump() }
+    if isNew, !glides { jump() }
   }
   private var up: Float { tan(sight * .pi / 360) }
   private var slim: Float { Float(size.width / size.height) }
@@ -254,11 +256,16 @@ final class Theatre {
   private var goal: Eye? {
     guard !places.isEmpty else { return nil }
     if let hand {
-      var goal = around
+      var goal = close ?? around
       goal[0] = hand.turn
       goal[1] += lean
+      goal[3] += rise
       goal[5] = min(goal[5] * zoom, 100)
       return goal
+    }
+    if var close {
+      close[0] += ((eye[0] - close[0]) / (2 * .pi)).rounded() * 2 * .pi
+      return close
     }
     var goal = places[turns % places.count]
     // The short way round.
@@ -275,6 +282,55 @@ final class Theatre {
     (sides, places) = ([], [])
     eye = Self.eye(asked, Side.tilt, part, size / up)
     look()
+  }
+  /// Turns the muscle to the camera and moves in on it. Nil goes back to the whole body.
+  func focus(_ part: String?, glides: Bool = true) {
+    guard part != chosen else { return }
+    chosen = part
+    release()
+    if !glides { jump() }
+  }
+  private var chosen: String?
+  private var close: Eye? {
+    guard let focus = chosen.flatMap({ Focus.all[$0] }) else { return nil }
+    let far = focus.size * 1.25 / (up * Float(free.height / size.height))
+    var eye = Self.eye(focus.turn, Side.tilt, focus.middle, far)
+    (eye[6], eye[7]) = (around[6], around[7])
+    return eye
+  }
+  /// Goes back to the whole body after it was turned or zoomed by hand.
+  func reset(glides: Bool = true) {
+    release()
+    if !glides { jump() }
+  }
+  var isZoomed: Bool { hand != nil && (zoom != 1 || rise != 0) }
+  /// The whole body is seen and the camera has nearly stopped. The last bit is too little to see.
+  var isCalm: Bool {
+    chosen == nil && !isZoomed && (hand?.spin ?? 0) == 0 && change == nil
+      && (speed * speed).sum() < 2
+  }
+  /// Where the icons go.
+  func marks(_ groups: [[String]], radius: Float, apart: Float) -> [MuscleMark] {
+    let view = camera.simdWorldTransform.inverse
+    let (wide, high) = (Float(size.width), Float(size.height))
+    let group = body.flesh.map { part in groups.firstIndex { $0.contains(part) } }
+    let points = body.outline(in: scene.rootNode, every: 1).map { point in
+      let seen = view * SIMD4(point, 1)
+      let x = seen.x / (up * slim * -seen.z) + eye[6]
+      let y = seen.y / (up * -seen.z) + eye[7]
+      return V3((x + 1) / 2 * wide, (1 - y) / 2 * high, -seen.z)
+    }
+    let faces = body.faces
+    let pieces = stride(from: 0, to: faces.count, by: 3).compactMap { f -> Marks.Piece? in
+      let (i, j, k) = (Int(faces[f]), Int(faces[f + 1]), Int(faces[f + 2]))
+      let (a, b) = (points[j] - points[i], points[k] - points[i])
+      let size = (b.x * a.y - a.x * b.y) / 2
+      let middle = (points[i] + points[j] + points[k]) / 3
+      return size > 0
+        ? Marks.Piece(
+          at: SIMD2(middle.x, middle.y), size: size, deep: middle.z, group: group[i]) : nil
+    }
+    return Marks(pieces, in: size).placed(radius: radius, apart: apart)
   }
   /// Shows a body that stands still from this side, at once or on its way there.
   func face(_ angle: Float, glides: Bool = false) {
@@ -298,16 +354,24 @@ final class Theatre {
     if !places.isEmpty { (eye[1], lead[1], speed[1]) = (around[1] + lean, around[1] + lean, 0) }
   }
   /// More than one is closer.
-  func zoom(by much: Float) {
+  func zoom(by much: Float, most: Float = 1.9) {
     if hand == nil { hold() }
-    zoom = min(1.9, max(0.4, zoom / much))
+    zoom = min(most, max(0.4, zoom / much))
+    if zoom == most { rise = 0 }
+  }
+  /// Moves up and down along a body that is zoomed in on, and never past its head or feet.
+  func climb(by much: Float) {
+    guard hand != nil, let from = close ?? places.first.map({ _ in around }) else { return }
+    let far = max(0, around[5] - goal![5]) * up
+    let step = much * eye[5] * up * 2
+    rise = min(around[3] + far, max(around[3] - far, from[3] + rise + step)) - from[3]
   }
   func hold() { turn(by: eye[0] - (hand?.turn ?? eye[0])) }
   /// Lets go, and the body keeps the speed of the finger until it has run out.
   func spin(_ speed: Float) { hand = (hand?.turn ?? eye[0], speed, turns) }
 
   private func release() {
-    (hand, lean, zoom) = (nil, 0, 1)
+    (hand, lean, zoom, rise) = (nil, 0, 1, 0)
     #if DEBUG
       // -eye "2.7 0.4 1" looks from there: turn, tilt and how far away.
       let eye = UserDefaults.standard.string(forKey: "eye")?.split(separator: " ")
@@ -321,12 +385,15 @@ final class Theatre {
   @discardableResult func tick(_ seconds: Double) -> Bool {
     let seconds = min(max(seconds, 0), 0.05)
     let dt = Float(seconds)
-    let plays = playing != nil && !isPaused
+    let plays = playing != nil ? !isPaused : isAwake
     let travels = change != nil || pass != nil
     if pass != nil {
       slide(on: dt)
     } else if travels {
       go(on: dt)
+    } else if isAwake, playing == nil, let gear {
+      clock += seconds
+      body.stand(.awake(after: clock), at: 0, gear: gear)
     } else if plays, let playing, let gear {
       clock += seconds
       body.stand(playing, after: clock, gear: gear)
@@ -366,6 +433,8 @@ final class Theatre {
   private var snore: Snore?
   private var head: V3 { body.bones["head"]!.simdConvertPosition(.zero, to: holder) }
   var isPaused = false
+  /// Breathes and moves a little when no exercise is shown.
+  var isAwake = false
   /// How many repetitions are done. The camera goes on while the body rests between two.
   private var turns: Int { playing.map { Int((clock + $0.rest) / $0.whole) } ?? 0 }
 
@@ -405,8 +474,12 @@ final class Theatre {
     var cuts = first || alone || calm || still != nil && move != nil
     if cuts || row == nil { finish() }
     if !cuts, let place, let row {
-      // One that is on its way in is replaced by another, which goes on from there.
-      if pass == nil { swap(row < place ? -1 : 1) }
+      let from = figure.root.simdPosition.x
+      let way: Float = row < place ? -1 : 1
+      // One that is on its way in is replaced by another, which goes on from there. When the last
+      // one is out of sight, it goes out as any other does, from where it is.
+      if let pass, pass.away >= pass.hidden { finish() }
+      if pass == nil { swap(way, from: from) }
       again(from: next.sides[0].turn)
       (cuts, isDressed) = (true, isDressed && clothes != nil)
     }
@@ -506,7 +579,9 @@ final class Theatre {
   /// The one that goes out, which way they move, and where they and the camera began.
   private struct Pass {
     var goes: Figure, clothes: Clothes?, way: Float, reach: Float
-    var eye = Eye.zero, gone: Float = 0, out: Float = 0, come: Float = 0
+    var eye = Eye.zero, gone: Float = 0, out: Float = 0, come: Float = 0, hidden = Float.infinity
+    /// How far out it is now.
+    var away: Float { gone + (out - gone) * part }
     var clock: Float = 0, since: Float = 0, isHeld = false
     var done: Float {
       let x = min(1, clock / 1.2)
@@ -520,8 +595,10 @@ final class Theatre {
   private var spare: Figure?
 
   /// Puts another body in place of this one, which keeps all it has on its way out.
-  private func swap(_ way: Float) {
+  private func swap(_ way: Float, from: Float) {
+    change?.off?.remove()
     pass = Pass(goes: figure, clothes: clothes, way: way, reach: side(way, tools: gear))
+    pass!.gone = -from * way
     figure = spare ?? Figure()
     spare = nil
     scene.rootNode.addChildNode(figure.root)
@@ -534,7 +611,7 @@ final class Theatre {
     (eye[0], eye[2], eye[3], eye[4]) = (turn, at.x, at.y, at.z)
     (lead, speed) = (eye, .zero)
     guard var now = pass else { return }
-    now.gone += (now.out - now.gone) * now.part
+    now.gone = now.part > 0 ? now.away : now.gone
     now.come *= 1 - now.part
     (now.eye, now.since, now.isHeld) = (eye, now.done, false)
     pass = now
@@ -551,8 +628,11 @@ final class Theatre {
   private func spread() {
     guard var now = pass, let goal else { return }
     let reach = side(-now.way, tools: gear)
-    let edge = up * slim * (max(eye[5], goal[5]) + 10) * (1 + abs(goal[6]))
-    let far = max(now.reach + reach + 0.6, edge + max(now.reach, reach))
+    let edge = { (deep: Float) in
+      self.up * self.slim * (max(self.eye[5], goal[5]) + deep) * (1 + abs(goal[6]))
+    }
+    let far = max(now.reach + reach + 0.6, edge(10) + max(now.reach, reach))
+    now.hidden = edge(2) + now.reach
     (now.out, now.come) = (max(now.out, far), max(now.come, far - now.gone))
     pass = now
     slide(on: 0)
@@ -561,7 +641,7 @@ final class Theatre {
     guard var now = pass else { return }
     now.clock += dt
     figure.root.simdPosition.x = now.way * now.come * (1 - now.part)
-    now.goes.root.simdPosition.x = -now.way * (now.gone + (now.out - now.gone) * now.part)
+    now.goes.root.simdPosition.x = -now.way * now.away
     pass = now
     if now.done == 1 { finish() }
   }
@@ -620,13 +700,17 @@ final class Theatre {
     if x > 0.85 { now.comes.grow(now.comes.grown + dt / Change.come) }
     change = now.comes.grown < 1 ? now : nil
   }
-  func paint(_ colours: [String: Ink], edge: Swift.Set<String>, dark: Bool) {
-    let key = colours.map { "\($0)\($1)" }.sorted().joined() + edge.sorted().joined() + "\(dark)"
+  func paint(
+    _ colours: [String: Ink], edge: Swift.Set<String>, hurt: Swift.Set<String> = [], dark: Bool
+  ) {
+    let key =
+      colours.map { "\($0)\($1)" }.sorted().joined() + edge.sorted().joined()
+      + " \(hurt.sorted())\(dark)"
     guard key != painted else { return }
     painted = key
     pool.transparency = dark && lit ? 1 : 0
     if space == nil { self.key.shadowColor = Ink(white: 0, alpha: dark ? 0.55 : 0.3) }
-    body.paint(colours, edge: edge, dark: dark)
+    body.paint(colours, edge: edge, hurt: hurt, dark: dark)
     isDark = dark
     shine()
     snore?.paint(dark: dark)

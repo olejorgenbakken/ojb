@@ -34,6 +34,19 @@ nonisolated extension Workout {
   }
 }
 
+/// What a button outside the app said when it was pressed. It may have been drawn a while ago, so it is
+/// only done when that is still what comes next.
+nonisolated struct Wish: Codable, Hashable, Sendable {
+  /// The set that was shown, and whether the rest before it was to be skipped or the set was done.
+  var set: String, skips: Bool
+}
+nonisolated extension Workout {
+  func allows(_ wish: Wish, at now: Date) -> Bool {
+    planned?.set == wish.set && current.lift.way != .stretch
+      && wish.skips == (restUntil.map { $0 > now } ?? false)
+  }
+}
+
 /// A press on the iPhone that is carried out on the watch, so it is done once and on the right set.
 nonisolated struct Press: Codable, Sendable {
   var log: Log
@@ -41,6 +54,8 @@ nonisolated struct Press: Codable, Sendable {
   var set: NextSet?, base: NextSet?
   /// The iPhone has given up after this, and has said that it does not know.
   var until: Date
+  /// What the button said, when it was not one that does whatever comes next.
+  var wish: Wish?
 
   /// The set to log on the watch. A number that was changed on the iPhone is used.
   func applied(to watch: NextSet) -> NextSet {

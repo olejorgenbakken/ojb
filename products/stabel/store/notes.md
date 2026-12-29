@@ -8,10 +8,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### New
 
 - In a session on iPhone the next exercise comes in from the side as the last one goes out
+- Done and Skip rest on the Lock Screen and in the Dynamic Island, with Undo in the app
+- Log several foods in a row: the search comes back after each one, with Undo for the last
+- A saved meal can make several portions, and one portion is logged
 
 ### Better
 
 - Equipment stays dark in dark mode, with light on its edges
+- The edges of the muscles and the outline of the body are smooth from close by
 - Machines look like the ones in a gym, with their weights on them
 - Elliptical and Stair climber move the feet as the machines do
 - New pictures of the exercises and the equipment, where steel, leather and rubber can be told apart
@@ -23,10 +27,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-1. Follow an exercise with a machine for ten minutes in dark mode, and feel if the phone gets warm
-2. Open Stair climber, and see if the steps go down evenly under the feet
-3. Go to the next exercise in a session and one back, and see if they move evenly
-4. Add weight to a barbell while the figure moves, and see if the new plates look like the others
+1. Lock the iPhone in a session, and tap Done and Skip rest
+2. Log three foods in a row
+3. In dark mode, follow an exercise with a machine for ten minutes, and go to the next and back. Does the phone get warm, or the change uneven?
+4. Open Stair climber, and see if the steps go down evenly under the feet
+5. Add weight to a barbell while the figure moves, and see if the new plates look like the others
 
 ## 202612291123
 

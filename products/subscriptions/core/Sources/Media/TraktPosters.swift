@@ -27,12 +27,16 @@ extension Trakt {
   }
 
   struct Pictures: Decodable {
-    struct Addresses: Decodable { let poster: [String]? }
+    struct Addresses: Decodable { let poster: [String]?, fanart: [String]? }
     let images: Addresses?
 
+    var poster: URL? { Self.address(images?.poster) }
+    /// A wide one, without the title in it.
+    var wide: URL? { Self.address(images?.fanart) }
+
     /// Trakt leaves out `https://`. Another place than Trakt is not asked.
-    var poster: URL? {
-      guard let text = images?.poster?.first, let url = URL(string: "https://\(text)"),
+    private static func address(_ found: [String]?) -> URL? {
+      guard let text = found?.first, let url = URL(string: "https://\(text)"),
         url.host()?.hasSuffix(".trakt.tv") == true
       else { return nil }
       return url

@@ -186,15 +186,21 @@ struct PersonRow: View {
   let credit: Trakt.Credit
 
   var body: some View {
-    NavigationLink(value: Route.titles(.person(credit.person))) {
-      VStack(alignment: .leading) {
-        Text(credit.person.name)
-        if !credit.work.isEmpty {
-          Text(credit.work.joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.grey)
-            .lineLimit(2)
-        }
+    NavigationLink(value: Route.titles(.person(credit.person))) { PersonWords(credit: credit) }
+  }
+}
+
+struct PersonWords: View {
+  let credit: Trakt.Credit
+
+  var body: some View {
+    VStack(alignment: .leading) {
+      Text(credit.person.name)
+      if !credit.work.isEmpty {
+        Text(credit.work.joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.grey)
+          .lineLimit(2)
       }
-      .accessibilityElement(children: .combine)
     }
+    .accessibilityElement(children: .combine)
   }
 }

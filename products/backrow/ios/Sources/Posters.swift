@@ -32,18 +32,34 @@ final class Posters {
   }
 
   func image(for work: Work) async -> UIImage? {
-    if let known = known(work) { return known }
-    guard let name = name(of: work), !missing.contains(name) else { return nil }
+    guard let name = name(of: work) else { return nil }
+    return await image(name, askedFor: Trakt.details(of: work))
+  }
+
+  /// The wide picture for the page of a title. It is kept as the posters are.
+  ///
+  /// - Parameter address: nothing to look only among those that are kept.
+  func wide(_ work: Work, at address: URL?) async -> UIImage? {
+    guard let name = name(of: work).map({ "\($0) wide" }) else { return nil }
+    if let address { addresses[name] = address }
+    return await image(name, askedFor: nil)
+  }
+
+  /// - Parameter askedFor: what to ask for the address, when it is not known.
+  private func image(_ name: String, askedFor request: URLRequest?) async -> UIImage? {
+    if let known = memory.object(forKey: name as NSString) { return known }
+    guard !missing.contains(name) else { return nil }
     let before = deletions
     if let image = await Self.read(file(name)) {
       if before == deletions { memory.setObject(image, forKey: name as NSString) }
       return image
     }
+    guard addresses[name] != nil || request != nil else { return nil }
     // Trakt is not asked about what is only scrolled past. This ends when the row goes.
     do { try await Task.sleep(for: .milliseconds(300)) } catch { return nil }
-    if let known = known(work) { return known }
+    if let known = memory.object(forKey: name as NSString) { return known }
     if let task = fetching[name] { return await task.value }
-    let task = Task { await fetch(work, name) }
+    let task = Task { await fetch(name, request) }
     fetching[name] = task
     let image = await task.value
     fetching[name] = nil
@@ -68,11 +84,12 @@ final class Posters {
 
   private func file(_ name: String) -> URL { folder.appending(path: name) }
 
-  private func fetch(_ work: Work, _ name: String) async -> UIImage? {
+  private func fetch(_ name: String, _ request: URLRequest?) async -> UIImage? {
     let before = deletions
     do {
-      guard let url = try await address(of: work, name) else {
-        missing.insert(name)
+      guard let url = try await address(name, request) else {
+        // Without anything to ask, it is not known if there is one.
+        if request != nil { missing.insert(name) }
         return nil
       }
       let data = try await answer(to: URLRequest(url: url))
@@ -89,13 +106,13 @@ final class Posters {
       // The one from a list can be old, and Trakt then has another.
       addresses[name] = nil
       // The grey shape with the title says enough, and it is tried again the next time it is seen.
-      return known(work)
+      return memory.object(forKey: name as NSString)
     }
   }
 
-  private func address(of work: Work, _ name: String) async throws -> URL? {
+  private func address(_ name: String, _ request: URLRequest?) async throws -> URL? {
     if let address = addresses[name] { return address }
-    guard let request = Trakt.details(of: work) else { return nil }
+    guard let request else { return nil }
     return try Trakt.poster(in: await answer(to: request))
   }
 
