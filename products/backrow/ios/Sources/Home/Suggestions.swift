@@ -12,35 +12,55 @@ nonisolated struct Related: Codable {
 extension Model {
   var suggestions: [Suggestion] {
     guard isSuggesting else { return [] }
-    return Array(library.suggestions(related.mapValues(\.works), from: seeds).prefix(5))
+    let year = Calendar(identifier: .gregorian).component(.year, from: .now)
+    return library.suggestions(related.mapValues(\.works), from: seeds, year: year)
   }
 
   /// Called when Home is shown. Asks Trakt about each title once a day.
   func fetchSuggestions() async {
     suggestionsFailed = nil
     guard isOpen, isSuggesting else { return }
-    seeds = library.seeds.map(\.id)
-    for seed in seeds.compactMap({ library[$0] }) where related[seed.id]?.isFresh != true {
-      // It can be turned off, or everything deleted, while Trakt answers about the one before.
-      guard isSuggesting, library[seed.id] != nil else { return }
-      guard let request = Trakt.related(to: seed.work) else { continue }
+    isLooking = true
+    defer { isLooking = false }
+    // What was said before is shown until there is something newer.
+    if seeds.isEmpty {
+      seeds = library.seeds(related.mapValues(\.works), isAsking: false).chosen.map(\.id)
+    }
+    var answers = related.filter(\.value.isFresh).mapValues(\.works)
+    while isSuggesting, let next = library.seeds(answers).next,
+      let request = Trakt.related(to: next.work)
+    {
+      var works: [Work] = []
       do {
-        let titles = try Trakt.listed(seed.work.kind, in: await Web.data(for: request))
+        let titles = try Trakt.listed(next.work.kind, in: await Web.data(for: request))
           .compactMap(\.self)
         posters.remember(titles)
-        keep(titles.map(\.work), relatedTo: seed.id)
+        works = titles.map(\.work)
       } catch {
         if Task.isCancelled { return }
         // One that Trakt does not know has nothing related.
-        if (error as? Web.Refused)?.status == 404 {
-          keep([], relatedTo: seed.id)
+        if (error as? Web.Refused)?.status != 404 {
+          suggestionsFailed = Self.reason(error)
+          // Without a connection, or when Trakt has had enough, the others fail too.
+          if error is URLError || (error as? Web.Refused)?.status == 429 {
+            answers = related.mapValues(\.works)
+            break
+          }
+          answers[next.id] = related[next.id]?.works ?? []
           continue
         }
-        suggestionsFailed = Self.reason(error)
-        // Without a connection, or when Trakt has had enough, the others fail too.
-        if error is URLError || (error as? Web.Refused)?.status == 429 { return }
       }
+      // It can be turned off, or everything deleted, while Trakt answers.
+      guard isSuggesting, library[next.id] != nil else { return }
+      related[next.id] = Related(asked: .now, works: works)
+      answers[next.id] = works
     }
+    let found = library.seeds(answers, isAsking: false)
+    seeds = found.chosen.map(\.id)
+    related = related.filter { found.asked.contains($0.key) }
+    if isExample { return }
+    // Without the file they are fetched again the next time.
+    try? JSONEncoder().encode(related).write(to: Self.relatedFile, options: .atomic)
   }
 
   /// In the cache of the device, so that they are there without a connection.
@@ -51,15 +71,6 @@ extension Model {
       return
     }
     related = (try? JSONDecoder().decode([Work.ID: Related].self, from: data)) ?? [:]
-  }
-
-  private func keep(_ works: [Work], relatedTo seed: Work.ID) {
-    guard isSuggesting, library[seed] != nil else { return }
-    related[seed] = Related(asked: .now, works: works)
-    if isExample { return }
-    let shown = related.filter { seeds.contains($0.key) }
-    // Without the file they are fetched again the next time.
-    try? JSONEncoder().encode(shown).write(to: Self.relatedFile, options: .atomic)
   }
 
   func forgetRelated() throws {
@@ -77,13 +88,8 @@ extension Model {
 extension Suggestion {
   /// It sounds like a friend, and says no more than what is known.
   var reason: String {
-    guard let first = from.first else { return "" }
-    if first.opinion != .like {
-      return "You have seen \(first.work.name). Trakt lists this one as related."
-    }
-    if from.count > 1 {
-      return "You liked \(first.work.name) and \(from[1].work.name). Both lead here."
-    }
-    return "You liked \(first.work.name). Try this one."
+    from.opinion == .like
+      ? "You liked \(from.work.name). Try this one."
+      : "You have seen \(from.work.name). Trakt lists this one as related."
   }
 }

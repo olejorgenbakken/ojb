@@ -5,6 +5,12 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### Better
+
+- Suggestions are more varied: at most two from the same title, and one of each series of films
+- Suggestions come from what was liked long ago too, and from what is seen when that is not enough
+- A title that was not liked keeps the rest of its series out of the suggestions
+
 ### Fixed
 
 - Going through opinions showed an empty screen
@@ -13,6 +19,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Try first
 
 - Go through ten opinions from Home, swipe some and tap the buttons for others, and use Undo once
+- Look at what to see next. Is it varied enough, and does anything not belong there?
 - Open a title from Home, from Library and from Search. Does anything lie on top of something else?
 
 ## 202612290926
