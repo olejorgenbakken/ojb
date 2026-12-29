@@ -93,9 +93,18 @@ struct ShelfPage: View {
   let shelf: Shelf
 
   var body: some View {
-    List(shelf.works(in: model.library)) { work in
-      NavigationLink(value: Route.title(work)) { TitleRow(work: work, detail: work.detail) }
+    let works = shelf.works(in: model.library)
+    List(works) { work in
+      NavigationLink(value: Route.title(work)) {
+        TitleRow(work: work, detail: model.library.detail(of: work))
+      }
     }
     .navigationTitle(shelf.name)
+    .overlay {
+      // It does not close, since the page of the last title can be open on top of it.
+      if works.isEmpty {
+        ContentUnavailableView { Text("Nothing here any more.").font(.body) }
+      }
+    }
   }
 }

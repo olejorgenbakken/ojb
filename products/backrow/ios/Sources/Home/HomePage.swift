@@ -8,16 +8,27 @@ struct HomePage: View {
   var body: some View {
     let diary = model.library.diary
     Group {
-      if diary.pages.isEmpty, model.unread.isEmpty {
+      if diary.pages.isEmpty, model.unread.isEmpty, model.unreadLines == 0 {
         EmptyPage(sentence: "The diary starts with the first film, series or game.")
       } else {
         List {
-          Section {
-            TraktRow(isConnecting: $isConnecting)
-            if !model.unread.isEmpty {
-              NavigationLink(value: Route.unread) {
-                Text(
-                  "\(counted(model.unread.count, "title", "titles")) from Trakt could not be read")
+          if hasNews {
+            Section {
+              if hasTraktNews { TraktRow(isConnecting: $isConnecting) }
+              if model.unreadLines > 0 {
+                VStack(alignment: .leading) {
+                  Text(
+                    "\(counted(model.unreadLines, "saved line", "saved lines")) could not be read")
+                  Text("Nothing is deleted. The export is without this.")
+                    .foregroundStyle(Color.grey)
+                }
+              }
+              if !model.unread.isEmpty {
+                NavigationLink(value: Route.unread) {
+                  Text(
+                    "\(counted(model.unread.count, "title", "titles")) from Trakt could not be read"
+                  )
+                }
               }
             }
           }
@@ -34,6 +45,19 @@ struct HomePage: View {
       }
     }
     .sheet(isPresented: $isConnecting) { ConnectSheet() }
+  }
+
+  private var hasNews: Bool {
+    hasTraktNews || !model.unread.isEmpty || model.unreadLines > 0
+  }
+
+  /// The daily fetch is not news, and neither is being offline.
+  private var hasTraktNews: Bool {
+    switch model.trakt {
+    case .off, .connected: false
+    case .fetching, .stopped(reason: _, isOffline: true, fetched: _): !model.hasFetchedTrakt
+    case .stopped, .ended, .leaving: true
+    }
   }
 
   private var connect: some View {
@@ -75,17 +99,17 @@ private struct WeekRow: View {
         Label("\(part.number) \(part.word)", systemImage: part.symbol)
       }
     } else {
-      HStack(alignment: .top) {
+      HStack(alignment: .top, spacing: 24) {
         ForEach(parts, id: \.symbol) { part in
           VStack(alignment: .leading) {
             Image(systemName: part.symbol).foregroundStyle(Color.grey).accessibilityHidden(true)
             Text(part.number).font(.title2.weight(.semibold))
             Text(part.word).font(.subheadline).foregroundStyle(Color.grey)
           }
-          .frame(maxWidth: .infinity, alignment: .leading)
           .accessibilityElement(children: .combine)
         }
       }
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
   }
 }

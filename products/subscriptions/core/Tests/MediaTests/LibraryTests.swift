@@ -40,12 +40,52 @@ struct LibraryTests {
     #expect(after.known(numbered) == nil)
   }
 
+  @Test func `the next episode is after the last one that is watched`() {
+    #expect(library().nextEpisode(of: series) == (1, 1))
+    let episodes = [(1, 9), (2, 3), (2, 1)].map {
+      library().episode($0.1, season: $0.0, of: series)
+    }
+    let facts = episodes.dropLast().map {
+      Fact(id: $0.id, work: $0.id, event: .watched(), day: day, source: .person, added: now)
+    }
+    let wanted = library().episode(1, season: 3, of: series)
+    let all = library(facts, [series, wanted] + episodes)
+    #expect(all.nextEpisode(of: series) == (2, 4))
+  }
+
+  @Test func `the last rating counts`() {
+    func rated(_ rating: Double, _ later: Double) -> Fact {
+      Fact(
+        id: "\(rating)", work: film.id, event: .rated(outOfTen: rating), day: day,
+        time: now + later, source: .service(.trakt), added: now)
+    }
+    #expect(library([rated(8, 1), rated(3, 0)], [film]).rating(of: film) == 8)
+    #expect(library([], [film]).rating(of: film) == nil)
+  }
+
+  @Test func `an episode has its own days`() {
+    let episode = library().episode(3, season: 1, of: series)
+    let mine = library().adding(.watched(), to: episode, series: series, on: day, now: now)
+    let trakt = Fact(
+      id: "t", work: episode.id, event: .watched(), day: Day(year: 2020, month: 1, day: 1),
+      source: .service(.trakt), added: now)
+    let lines = library([trakt, mine.fact], mine.works).lines(of: episode)
+    #expect(lines.map(\.day) == [day, Day(year: 2020, month: 1, day: 1)])
+    #expect(lines.map(\.entry.byHand) == [[mine.fact], []])
+    let undated = Fact(
+      id: "u", work: episode.id, event: .watched(), day: nil, source: .service(.trakt), added: now)
+    #expect(library([undated], mine.works).undated(episode) == 1)
+    #expect(library([undated], mine.works).undated(series) == 1)
+  }
+
   @Test func `a line knows what was added by hand, and is there without it`() {
     let mine = library().adding(.watched(), to: film, on: day, now: now)
     let trakt = Fact(
       id: "t", work: film.id, event: .watched(), day: day, source: .service(.trakt), added: now)
     let both = library([mine.fact, trakt], [film]).lines(of: film)
     #expect(both.map(\.entry.byHand) == [[mine.fact]])
+    #expect(both.map(\.entry.isAtService) == [true])
+    #expect(library([mine.fact], [film]).lines(of: film).map(\.entry.isAtService) == [false])
     #expect(library([trakt], [film]).lines(of: film).map(\.entry.byHand) == [[]])
   }
 

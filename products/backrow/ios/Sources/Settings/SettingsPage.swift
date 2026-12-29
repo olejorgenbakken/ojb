@@ -11,13 +11,19 @@ struct SettingsPage: View {
 
   var body: some View {
     Form {
-      Section("Accounts") {
+      Section {
         if model.trakt == .off {
           Button("Connect Trakt", systemImage: "link") { isConnecting = true }
             .disabled(model.isChangingAccount)
         } else {
           NavigationLink("Trakt", value: Route.trakt)
         }
+      } header: {
+        Text("Accounts")
+      } footer: {
+        // Trakt asks for these words: https://developer.trakt.tv/docs/api-use-policy
+        Text("Backrow uses Trakt but is not endorsed or certified by Trakt.")
+          .foregroundStyle(Color.grey)
       }
       Section("Data") {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
@@ -44,7 +50,9 @@ struct SettingsPage: View {
       isPresented: $isExporting, document: file, contentType: .json, defaultFilename: "Backrow"
     ) { result in
       file = nil
-      if case .failure(let error) = result { model.problem = "Not exported. \(error)" }
+      if case .failure(let error) = result {
+        model.problem = "Not exported. \(Model.reason(error))"
+      }
     }
   }
 
@@ -53,7 +61,7 @@ struct SettingsPage: View {
       file = ExportFile(data: try await model.export())
       isExporting = true
     } catch {
-      model.problem = "Not exported. \(error)"
+      model.problem = "Not exported. \(Model.reason(error))"
     }
   }
 }
