@@ -23,6 +23,8 @@ struct Stage: View {
   /// The part of the picture that nothing lies on top of, where the picture fills all it is given.
   /// Without it the picture has no edge, and light fades out around the body.
   var free: CGRect?
+  /// Which one of the exercises in the session it is. The next one comes in as this one goes out.
+  var row: Int?
   var tap: ((String, Bool) -> Void)?
   @Environment(\.accessibilityReduceMotion) private var calm
   @Environment(\.colorScheme) private var scheme
@@ -101,9 +103,9 @@ struct Stage: View {
     ]
   }
   /// Fills the page behind what is on it, and keeps the body inside the free part.
-  func fills(_ free: CGRect) -> some View {
+  func fills(_ free: CGRect, row: Int? = nil) -> some View {
     var all = self
-    all.free = free
+    (all.free, all.row) = (free, row)
     return all.ignoresSafeArea()
   }
   fileprivate func fill(_ theatre: Theatre, _ size: CGSize) {
@@ -111,9 +113,13 @@ struct Stage: View {
     theatre.fill(size, free: free ?? all.insetBy(dx: Self.spill, dy: Self.spill), above: above)
   }
   fileprivate func set(_ theatre: Theatre, _ still: Float?, dark: Bool, _ ink: (Color) -> UIColor) {
+    // Two bodies cost the most to draw, so a phone that is warm or saves power never has them.
+    let device = ProcessInfo.processInfo
+    let spares = row != nil && (device.isLowPowerModeEnabled || device.thermalState.rawValue >= 2)
     theatre.show(
-      move ?? idle, still: move == nil && idle == nil ? 0 : still, kg: kg, calm: still != nil,
-      wear: wear, in: place?.daylight(at: .now, dark: dark), hour: hour)
+      move ?? idle, still: move == nil && idle == nil ? 0 : still, kg: kg,
+      calm: still != nil || spares, wear: wear, in: place?.daylight(at: .now, dark: dark),
+      hour: hour, row: row)
     theatre.paint(colours.mapValues(ink), edge: edge, dark: dark)
   }
 }
