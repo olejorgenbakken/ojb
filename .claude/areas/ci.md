@@ -84,9 +84,9 @@ that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3
   Backrow alone builds Stabel too. All that is under `paths` in `swift.yml` and `subscriptions-core.yml` must be in it: what
   is only in one of them gets green without being built.
 - **It drops some pushes without a word,** and Apple does not write about it. From 11 to 14 UTC on 2026-12-29 it took none
-  that came less than 7 minutes after the last one it took, and dropped 2 of 14 that came later. The reason for those two
-  is not known, and earlier that day it took them closer. What is in the push does not explain it. `ready.sh` waits until 8
-  minutes after the last one, so send nothing to `mac/` by hand.
+  that came less than 7 minutes after the last one it took, and dropped 3 of 16 that came later. The reason is not known,
+  and earlier that day it took them closer. So `ready.sh` sends the same files again until one is taken, at most 10 times
+  in about 15 minutes. One that is taken shows itself at GitHub in less than a minute. Send nothing to `mac/` by hand.
 - **A new scheme is not offered at once.** The workflow lists only names it has seen in a build, and none can be typed. `Stabel`
   came into the list after some builds under the old name `Subscriptions`, from a copy of the scheme.
 - **Each push to `mac/` costs hours,** also one that is a mistake. The branch is `mac/<number of the pull request>`. The
@@ -109,9 +109,8 @@ with the product.
 3. **`app` runs on a Mac at GitHub, as before, when** Xcode Cloud has not started within two minutes, is red, or takes more
    than 25 minutes, or when `main` has something new that the build reads. Xcode Cloud builds the commit alone, and GitHub
    together with `main`. What the build reads is `paths` in `swift.yml` and `subscriptions-core.yml`, and nowhere else.
-4. **A push can go without any answer.** GitHub then takes over after two minutes. Run `ready.sh` again to send the same
-   files once more, also after a fix. It makes the pull request a draft and ready again, since GitHub asks for the answer
-   only then, and a new push to one that is ready starts a Mac at once.
+4. **After a fix, run `ready.sh` again.** It makes the pull request a draft and ready again, since GitHub asks for the
+   answer only then, and a push to one that is ready starts a Mac at once. When Xcode Cloud never took it, GitHub takes over.
 5. An answer that comes after GitHub has started changes nothing in that run. The first green one counts, so the change
    can be merged on it when the pull request says so, with the link.
 6. Only `success` counts. A red one is `action_required` at GitHub, and not `failure`. Its check has the lines that do not
