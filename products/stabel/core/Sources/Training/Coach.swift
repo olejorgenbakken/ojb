@@ -380,7 +380,8 @@ nonisolated enum Coach {
   static func warmup(_ lift: Lift, to kg: Double) -> [Target] {
     guard lift.isHeavy, kg > lift.lightest * 1.5 else { return [] }
     var sets: [Target] = []
-    for (part, reps) in [(0.5, 8), (0.7, 5), (0.85, 2)] {
+    // What is lifted fast is half of what can be lifted, so it is light in itself.
+    for (part, reps) in lift.way == .fast ? [(0.7, 5)] : [(0.5, 8), (0.7, 5), (0.85, 2)] {
       let light = lift.round(kg * part)
       if light < kg, light > sets.last?.kg ?? 0 {
         sets.append(Target(kg: light, reps: reps, reason: .warmup))

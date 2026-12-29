@@ -540,6 +540,7 @@ import UserNotifications
   func start() {
     lastSaveSucceeded = false
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
+    log.keepPlan()
     log.active = next
     pained = nil
     prepare()
@@ -670,9 +671,16 @@ import UserNotifications
   func fitted(_ choice: Aim) -> Aim {
     isOptimized(choice) ? log.aim : log.fitted(choice, in: Library.shared.byID, now: .now)
   }
-  func isOptimized(_ choice: Aim) -> Bool {
+  private func isOptimized(_ choice: Aim) -> Bool {
     log.isFitted(choice, in: Library.shared.byID, now: .now)
   }
+  /// What a goal comes to. It is worked out away from the screen, since it can take a second.
+  func proposal(for choice: Aim) async -> Proposal {
+    await Self.proposal(for: choice, log, Library.shared.byID)
+  }
+  @concurrent private nonisolated static func proposal(
+    for choice: Aim, _ log: Log, _ library: [String: Exercise]
+  ) async -> Proposal { log.proposal(for: choice, in: library, now: .now) }
   /// The next sessions follow the goal. One that is going on is finished as it began.
   func optimize(to aim: Aim) -> Change? {
     log.follow(aim, at: .now)
@@ -826,14 +834,22 @@ import UserNotifications
     save()
   }
   /// What the next session needs that is not here, and what would do instead.
-  var missing: [(from: Exercise, to: Exercise)] {
+  var missing: [(from: Exercise, to: Exercise?)] {
     guard log.active == nil, let next else { return [] }
     return log.missing(from: next, in: Library.shared.byID, now: .now)
+  }
+  /// "More sets of" when nothing here does the same, so what the session has gets its sets.
+  func name(
+    of swap: (from: Exercise, to: Exercise?), among swaps: [(from: Exercise, to: Exercise?)]
+  ) -> String {
+    guard let to = swap.to else { return "Left out" }
+    guard let next, log.addsSets(swap, among: swaps, in: next) else { return to.name }
+    return "More sets of \(to.name)"
   }
   func question(about count: Int) -> String {
     "\(count) \(count == 1 ? "exercise has" : "exercises have") no equipment at \(log.spot.name)"
   }
-  func agree(to swaps: [(from: Exercise, to: Exercise)]) {
+  func agree(to swaps: [(from: Exercise, to: Exercise?)]) {
     guard let next else { return }
     log.agree(to: swaps, in: next.plan, at: .now)
     save()
@@ -1294,6 +1310,23 @@ extension Lift {
     if way == .stretch { return "\(reps) s" }
     return kg == 0 ? "\(reps) reps" : "\(weight(kg)) × \(reps)"
   }
+  /// A set to do. What is done on one side at a time says that the repetitions are for each.
+  func asked(kg: Double, reps: Int) -> String {
+    [text(kg: kg, reps: reps), each].compactMap(\.self).joined(separator: " ")
+  }
+  /// Not "each side" for an arm or a leg, since that is what the plates on a bar are called.
+  var each: String? {
+    guard isOneSided == true, way != .stretch, let main = main.first else { return nil }
+    let name = name.lowercased()
+    if name.contains("arm and leg") { return "each side" }
+    // The legs do most of the work, and one arm holds the weight.
+    if ["single-arm", "snatch", "clean"].contains(where: { name.contains($0) }) { return "each arm" }
+    return switch main {
+    case "quadriceps", "hamstring", "gluteal", "adductors", "calves", "tibialis": "each leg"
+    case "abs", "obliques", "lower-back", "neck": "each side"
+    default: "each arm"
+    }
+  }
   func weight(_ kg: Double) -> String {
     "\(unit.value(kg).formatted(.number.precision(.fractionLength(0...2)))) \(unit.rawValue)"
   }
@@ -1360,7 +1393,7 @@ extension Workout {
   static func side(_ set: Int) -> String { set.isMultiple(of: 2) ? "Left side" : "Right side" }
   var side: String { Self.side(current.working.count) }
   func text(kg: Double, reps: Int) -> String {
-    current.lift.way == .stretch ? side : current.lift.text(kg: kg, reps: reps)
+    current.lift.way == .stretch ? side : current.lift.asked(kg: kg, reps: reps)
   }
   /// Minutes until the last set, since a session can be put away much later.
   var took: Int {

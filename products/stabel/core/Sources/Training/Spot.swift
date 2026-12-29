@@ -56,6 +56,8 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
   var point: Point?
   /// What is done here in place of what there is no equipment for, by session.
   var swaps: [Int: [String: String]] = [:]
+  /// In place of an exercise that is left out here.
+  static let leftOut = ""
   /// Exercises that cannot be done here, whatever equipment there is.
   var lacks: Set<String>?
   /// The heaviest there is, by `Lift.stock`.
@@ -307,9 +309,11 @@ nonisolated extension Log {
     (seen, here, chose) = (near, near, now)
   }
 
-  /// What is done here for a part of a session. The part itself when nothing else is agreed.
-  func fitted(_ id: String, in plan: Int, _ library: [String: Exercise]) -> String {
+  /// What is done here for a part of a session. The part itself when nothing else is agreed, and
+  /// nothing when it was agreed to leave it out.
+  func fitted(_ id: String, in plan: Int, _ library: [String: Exercise]) -> String? {
     guard library[id].map(spot.fits) != true else { return agreed(id, in: plan, library) ?? id }
+    if spot.swaps[plan]?[id] == Spot.leftOut { return nil }
     guard let to = spot.swaps[plan]?[id], let exercise = library[to], spot.fits(exercise)
     else { return id }
     return to
@@ -388,40 +392,91 @@ nonisolated extension Log {
     let done = Set(workout.entries.map(\.lift.id))
     return parts(of: workout.plan).count { part in
       let id = fitted(part.id, in: workout.plan, library)
-      return id != part.id && done.contains(id)
+      return id != part.id && id.map(done.contains) == true
     }
   }
-  /// What there is no equipment for in a session, and what comes nearest here.
+  /// What there is no equipment for in a session, and what comes nearest here. Nothing when it is
+  /// left out.
   func missing(from workout: Workout, in library: [String: Exercise], now: Date)
-    -> [(from: Exercise, to: Exercise)]
+    -> [(from: Exercise, to: Exercise?)]
   {
     var used = Set(workout.entries.map(\.lift.id))
-    return workout.entries.compactMap { entry in
+    /// What the session has here for each muscle, once the good swaps are made.
+    var kept = workout.entries.filter { library[$0.lift.id].map(spot.fits) == true }
+    var poor: [String: Exercise] = [:]
+    var swaps = workout.entries.compactMap { entry -> (from: Exercise, to: Exercise?)? in
       guard entry.lift.way != .stretch, let old = library[entry.lift.id], !spot.fits(old) else {
         return nil
       }
       let found = Swap.others(
         for: old, entry.lift.way, in: Array(library.values), without: used,
         onlyOtherEquipment: false, at: spot
-      ).map(\.exercise)
+      )
+      let best = found.map(\.score).max() ?? 0
+      let all = found.map(\.exercise)
       let known = Set(spot.swaps.values.compactMap { $0[old.id] })
       guard
-        let new = found.first(where: { known.contains($0.id) })
-          ?? found.first(where: { effect(on: Lift($0), at: now) != .out })
+        let new = all.first(where: { known.contains($0.id) })
+          ?? all.first(where: { effect(on: Lift($0), at: now) != .out })
       else { return nil }
-      used.insert(new.id)
+      if best < Swap.poor, entry.lift.way == nil {
+        poor[old.id] = new
+      } else {
+        used.insert(new.id)
+        var entry = entry
+        entry.lift = spot.lift(new, entry.lift.way)
+        kept.append(entry)
+      }
       return (old, new)
+    }
+    // Where nothing does the same, the sets go to what trains the muscle already. Heavy sets are
+    // another thing, and nobody gets more of them for a light exercise while the week has enough.
+    for index in swaps.indices where poor[swaps[index].from.id] != nil {
+      let main = Set(swaps[index].from.main.prefix(1))
+      let same = kept.filter { $0.lift.isHard && !main.isDisjoint(with: $0.lift.main) }
+        .sorted { $0.sets < $1.sets }
+      if let more = same.first(where: { $0.lift.way == nil }) {
+        swaps[index].to = library[more.lift.id]
+      } else if !same.isEmpty {
+        let sets = workout.entries.first { $0.lift.id == swaps[index].from.id }?.sets ?? 0
+        let week = outlook(aim, in: library, now: now).sets(of: main) - Double(sets)
+        let heavy = same.first { $0.lift.way == .heavy }
+        if week >= Fit.least {
+          swaps[index].to = nil
+        } else if let heavy {
+          swaps[index].to = library[heavy.lift.id]
+        }
+      }
+    }
+    return swaps
+  }
+  /// Whether a swap gives its sets to something the session has already.
+  func addsSets(
+    _ swap: (from: Exercise, to: Exercise?), among swaps: [(from: Exercise, to: Exercise?)],
+    in workout: Workout
+  ) -> Bool {
+    guard let to = swap.to else { return false }
+    return workout.entries.contains { $0.lift.id == to.id }
+      || swaps.first { $0.to?.id == to.id }?.from.id != swap.from.id
+  }
+  /// What was left out at a place was right for the week it was asked about. In another week the muscle
+  /// can need it, so it is asked about again.
+  mutating func askAgain(at now: Date) {
+    for var spot in spots
+    where spot.swaps.values.contains(where: { $0.values.contains(Spot.leftOut) }) {
+      spot.swaps = spot.swaps.mapValues { $0.filter { $0.value != Spot.leftOut } }
+      save(spot, at: now)
     }
   }
   /// Yes to what `missing` came with. It is remembered for the place.
-  mutating func agree(to swaps: [(from: Exercise, to: Exercise)], in plan: Int, at now: Date) {
+  mutating func agree(to swaps: [(from: Exercise, to: Exercise?)], in plan: Int, at now: Date) {
     var spot = spot
     let parts = parts(of: plan).map(\.id)
     for swap in swaps {
       // One that was swapped before is known by what the plan calls it.
       let from = spot.swaps[plan]?.first { $0.value == swap.from.id }?.key
       let id = parts.contains(swap.from.id) ? swap.from.id : from ?? swap.from.id
-      spot.swaps[plan, default: [:]][id] = swap.to.id
+      spot.swaps[plan, default: [:]][id] = swap.to?.id ?? Spot.leftOut
     }
     save(spot, at: now)
     (here, chose) = (spot.id, now)
