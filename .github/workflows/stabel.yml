@@ -85,9 +85,10 @@ jobs:
           keep() { for kind in mp4 png; do mv "build/film.$kind" "build/$1.$kind"; done; }
           export RING=1
           CLOSE=1 bash film.sh "Squat"
-          CLOSE=1 DARK=1 bash film.sh "Squat"
           BENCH=1 bash film.sh "Squat" "Leg press" "Cable fly" | tee build/bench.txt
           BENCH=1 DARK=1 bash film.sh "Squat" "Leg press" > build/bench-dark.txt
+          SECS="3 4 4" PLACES="0 1 2" bash film.sh "Squat" "Leg press" "Cable fly"
+          ../release.sh preview "$APP"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && inputs.to == 'preview' }}
         with:

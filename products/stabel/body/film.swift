@@ -63,7 +63,7 @@ import SwiftUI
         ("deltoids-near", "deltoids", 2.4, 0), ("hamstring", "hamstring", 1, 0),
         ("hamstring-near", "hamstring", 2.4, -0.4),
       ]
-      for shade in [true, false] { theatre.camera.camera!.screenSpaceAmbientOcclusionIntensity = shade ? 1.4 : 0
+      for shade in [false] { theatre.camera.camera!.screenSpaceAmbientOcclusionIntensity = shade ? 1.4 : 0
       for (name, part, near, up) in views {
         theatre.focus(nil)
         theatre.paint(
@@ -314,26 +314,7 @@ enum Bench {
     let all: [(String, () -> Void, () -> Void)] = [
       ("as today", {}, {}),
       ("no shade in the picture", { shade(false) }, { shade(true) }),
-      ("shadow 1024 with 16", { shadow(1024, 16) }, { shadow(2048, 32) }),
-      ("shadow 1024 with 8", { shadow(1024, 8) }, { shadow(2048, 32) }),
-      ("no shadow", { key.castsShadow = false }, { key.castsShadow = true }),
-      ("antialiasing 2", { samples = 2 }, { samples = 4 }),
-      ("antialiasing none", { samples = 1 }, { samples = 4 }),
-      ("skin on one side", { sided(false) }, { sided(true) }),
-      ("equipment in one piece", { join(true) }, { join(false) }),
-      (
-        "no shade, shadow 1024 with 16, one side",
-        {
-          shade(false)
-          shadow(1024, 16)
-          sided(false)
-        },
-        {
-          shade(true)
-          shadow(2048, 32)
-          sided(true)
-        }
-      ),
+      ("shadow as before, 2048 with 32", { shadow(2048, 32) }, { shadow(1024, 16) }),
     ]
     for (i, move) in moves.enumerated() {
       show(i)
@@ -359,11 +340,34 @@ enum Bench {
       for (n, one) in all.enumerated() {
         say("  \(String(format: "%5.2f %5.2f", middle(found[n].map(\.0)), middle(found[n].map(\.1))))  \(one.0)")
       }
-      segments(true)
-      for _ in 0..<10 { _ = draw(4) }
-      let few = (0..<60).map { _ in draw(4) }
-      say("  \(String(format: "%5.2f %5.2f", middle(few.map(\.0)), middle(few.map(\.1))))  fewer corners on what is round")
-      segments(false)
+    }
+    do {
+      func took(_ act: () -> Void) -> Double {
+        let from = Date()
+        act()
+        return -from.timeIntervalSinceNow * 1000
+      }
+      _ = Finish.material
+      let read = took {
+        for _ in 0..<50 {
+          let one = SCNMaterial()
+          one.lightingModel = .physicallyBased
+          one.shaderModifiers = [.surface: Finish.surface]
+          one.setValue(Float(1), forKey: "finish")
+        }
+      }
+      let copied = took {
+        for _ in 0..<50 {
+          let one = Finish.material
+          one.setValue(Float(1), forKey: "finish")
+        }
+      }
+      let (a, b) = (Finish.material, Finish.material)
+      a.diffuse.contents = NSColor.red
+      a.setValue(Float(3), forKey: "finish")
+      say(
+        "50 materials: \(String(format: "%.1f", read)) read, \(String(format: "%.1f", copied)) copied. On its own: \(b.diffuse.contents as? NSColor != NSColor.red), \(b.value(forKey: "finish") as? Float ?? 0)"
+      )
     }
     // What the tap waits for.
     say("The tap, milliseconds: all of it, of that the equipment, its room, five poses with the body's room, the first picture")
@@ -400,18 +404,13 @@ enum Bench {
       show(i)
       for _ in 0..<270 { theatre.tick(1 / 60) }
       for (name, on, off) in [
-        all[0], all[1], all[2], all[3], ("one side", { sided(false) }, { sided(true) }), all[9],
+        all[0], all[1], all[2],
       ] {
         on()
         SCNTransaction.flush()
         try save(renderer, .multisampling4X, "\(move.name) \(name)", dark)
         off()
       }
-      try save(renderer, .multisampling2X, "\(move.name) antialiasing 2", dark)
-      segments(true)
-      SCNTransaction.flush()
-      try save(renderer, .multisampling4X, "\(move.name) fewer corners", dark)
-      segments(false)
     }
   }
   static func save(
