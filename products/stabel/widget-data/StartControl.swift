@@ -1,6 +1,34 @@
 import AppIntents
 import Foundation
 
+/// The button on the Lock Screen and in the Dynamic Island. It runs in the app.
+struct SetAction: LiveActivityIntent {
+  static let title: LocalizedStringResource = "Done or Skip Rest"
+  static let isDiscoverable = false
+  static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
+
+  @Parameter(title: "Set")
+  var key: String
+  @Parameter(title: "Skip Rest")
+  var skips: Bool
+
+  init() {}
+  init(key: String, skips: Bool) {
+    self.key = key
+    self.skips = skips
+  }
+
+  @MainActor
+  func perform() async throws -> some IntentResult {
+    #if WIDGET_EXTENSION
+      throw ControlError.appRequired
+    #else
+      _ = try await press(Wish(set: key, skips: skips))
+      return .result()
+    #endif
+  }
+}
+
 enum WorkoutDestination: String, AppEnum {
   case today
 
