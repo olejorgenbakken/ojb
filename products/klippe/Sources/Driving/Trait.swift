@@ -8,7 +8,7 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
   case short
   /// Both ways of a choice give something.
   case loaded
-  /// Nothing common is offered.
+  /// Each choice can raise an upgrade.
   case lucky
 
   public var title: String { rawValue.uppercased() }
@@ -53,9 +53,14 @@ public struct Plan: Codable, Equatable, Sendable {
   public let seed: UInt64
   public let trait: Trait?
   public let biome: Biome
-  public let weather: Weather
+  public internal(set) var weather: Weather
   /// Some tracks have one, and it comes with the track.
   public internal(set) var burden: Burden?
+  /// What the player has put up at it. A saved run can be from before there were any.
+  var putUp: [Item]?
+  public var notices: Set<Item> { Set(putUp ?? []) }
+
+  static let nightPay = 3
 
   /// Nuts for finishing it. What is harder gives more.
   func pay(in weather: Weather) -> Int {
@@ -67,6 +72,6 @@ public struct Plan: Codable, Equatable, Sendable {
       case .bumps: 6
       case .long: 7
       }
-    return road + [Weather.rain, .dust, .windy].count(where: weather.contains)
+    return road + [Weather.rain, .dust, .windy].count(where: weather.contains) + (notices.contains(.nightfall) ? Self.nightPay : 0)
   }
 }

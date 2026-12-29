@@ -59,7 +59,7 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
 @Test func thereIsMoreThanOneWayToGetUp() {
   let high = hardTracks.first { entry($0) == "high" }!
   let far = hardTracks.first { entry($0) == "far" }!
-  #expect(canGetUp(high, [.springs: 2]) && canGetUp(high, [.tripod: 1]) && canGetUp(high, [.ramp: 2]))
+  #expect(canGetUp(high, [.springs: 2]) && canGetUp(high, [.tripod: 1]))
   #expect(canGetUp(high, [:], parts: 2))
   #expect(canGetUp(far, [.wings: 2], glides: true) && canGetUp(far, [.springs: 3, .turbo: 3]))
   #expect(!canGetUp(far, [.turbo: 1]) && !canGetUp(high, [.turbo: 3]))
@@ -120,8 +120,8 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
 /// Or else a new player falls from something that only looks possible.
 @Test func theCarCanReachTheHardWaysItGets() {
   for levels: [Change: Int] in [
-    [:], [.airjump: 1], [.springs: 1], [.springs: 2], [.springs: 3], [.tripod: 1], [.ramp: 2], [.wings: 1], [.wings: 2],
-    [.wings: 3], [.turbo: 3], [.springs: 3, .turbo: 3], [.wings: 2, .paper: 1],
+    [:], [.airjump: 1], [.springs: 1], [.springs: 2], [.springs: 3], [.tripod: 1], [.wings: 1], [.wings: 2],
+    [.wings: 3], [.turbo: 3], [.springs: 3, .turbo: 3],
   ] {
     let reach = Game(track: hardTracks[0], changes: Set(levels.keys), levels: levels).reach
     var kinds: Set<String> = []

@@ -261,13 +261,12 @@ public struct World: Sendable {
     }
     let now = Dictionary(uniqueKeysWithValues: game.changes.map { ($0, game.level($0)) })
     if let worn, !isStill {
-      // One that raises others, as TWIN does, is the only one that comes.
       let new = now.keys.filter { worn[$0] == nil }
       for change in new.isEmpty ? now.keys.filter({ now[$0]! > worn[$0]! }) : new { arrivals[change] = clock }
     }
     // The wheels and the car itself stay, whatever is done to them.
     if let worn, let before = lastOnBench, !isStill {
-      for change in worn.keys where now[change] == nil && ![.steering, .springs, .paper, .tripod].contains(change) {
+      for change in worn.keys where now[change] == nil && ![.steering, .springs, .tripod].contains(change) {
         departures.append((change, before, clock))
       }
     }

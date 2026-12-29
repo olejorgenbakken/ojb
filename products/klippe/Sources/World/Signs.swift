@@ -10,11 +10,13 @@ import Shapes
 public struct Signs: Sendable {
   /// What a sign is about, each with a shape and colours of its own.
   public enum Look: Int, CaseIterable, Sendable {
-    case modifier, loss, service, attraction, warning, guide
+    case upgrade, loss, service, attraction, warning, guide
 
     init(_ way: Way, in biome: Biome) {
       if let change = way.change {
         self = Look(change)
+      } else if let item = way.item {
+        self = Look(item)
       } else if let weather = way.weather {
         self = weather.isEmpty ? .guide : .warning
       } else if way.daytime != nil {
@@ -25,20 +27,16 @@ public struct Signs: Sendable {
     }
 
     public init(_ change: Change) {
-      self =
-        switch change {
-        case _ where change.isLoss: .loss
-        case _ where change.kind == .modifier: .modifier
-        case .castle, .circuit: .attraction
-        default: .service
-        }
+      self = change.isLoss ? .loss : .upgrade
     }
+
+    public init(_ item: Item) { self = item.kind == .tool ? .service : .attraction }
 
     /// About one metre across. The corners, the line around and what is inside it are as on the Finnish signs,
     /// which are in the public domain.
     public var outline: [SIMD2<Float>] {
       switch self {
-      case .modifier, .loss, .service, .attraction, .guide: Pen.rounded(size, radius: 0.113)
+      case .upgrade, .loss, .service, .attraction, .guide: Pen.rounded(size, radius: 0.113)
       case .warning: Self.triangle(0.749, round: 0.04)
       }
     }
@@ -46,7 +44,7 @@ public struct Signs: Sendable {
     /// What is inside the line.
     public var panel: [SIMD2<Float>] {
       switch self {
-      case .modifier, .service, .attraction, .guide: Pen.rounded(size - 0.114, radius: 0.056)
+      case .upgrade, .service, .attraction, .guide: Pen.rounded(size - 0.114, radius: 0.056)
       case .loss: Pen.rounded(size - 0.16, radius: 0.033)
       // Its corners are sharp.
       case .warning: Self.triangle(0.606, round: 0.004)
@@ -65,7 +63,7 @@ public struct Signs: Sendable {
     /// Colours are linear, not sRGB. These are deep, as on real signs, so that white is clear on them.
     public var board: SIMD3<Float> {
       switch self {
-      case .modifier: [0.005, 0.14, 0.13]
+      case .upgrade: [0.005, 0.14, 0.13]
       case .loss, .warning: [0.95, 0.93, 0.9]
       case .service: [0.005, 0.1, 0.42]
       case .attraction: [0.17, 0.065, 0.02]
@@ -79,7 +77,7 @@ public struct Signs: Sendable {
     /// The picture.
     public var ink: SIMD3<Float> {
       switch self {
-      case .modifier, .service, .attraction, .guide: [0.98, 0.97, 0.94]
+      case .upgrade, .service, .attraction, .guide: [0.98, 0.97, 0.94]
       case .loss: [0.55, 0.015, 0.02]
       case .warning: [0.02, 0.018, 0.018]
       }
@@ -87,7 +85,7 @@ public struct Signs: Sendable {
   }
 
   /// For each look a board and its panel, the plates, a bar, a marker for a bend and its arrow, the pictures,
-  /// and then a name for each level of each change, each kind of road, the weather
+  /// and then a name for each level of each change, each item, each kind of road, the weather
   /// in each biome, and the times of the day.
   let meshes: [Mesh]
   /// The width of the plate each name needs, from the first name.
@@ -96,10 +94,12 @@ public struct Signs: Sendable {
   private static let bar = plates + plateWidths.count * 2
   private static let marker = bar + 1
   static let pictures = marker + 2
-  private static let roads = Change.allCases.count
+  private static let items = Change.allCases.count
+  private static let roads = items + Item.allCases.count
   private static let weathers = Biome.allCases.flatMap { biome in ([.clear] + biome.kinds).map { (biome, $0) } }
   private static let names = pictures + roads + RoadType.allCases.count + weathers.count + Daytime.allCases.count
-  private static let roadNames = names + roads * Change.highestLevel
+  private static let itemNames = names + items * Change.highestLevel
+  private static let roadNames = itemNames + Item.allCases.count
 
   /// As with real plates there are a few sizes. The high one also has room for the bars.
   static let plateWidths: [Float] = [3.2, 4.1, 5]
@@ -125,14 +125,14 @@ public struct Signs: Sendable {
       Pen.sheet(Pen.rounded([0.9, 1.1], radius: 0.06), thick: 0.05), arrow.mesh,
     ]
     let pictures: [Mesh] =
-      Change.allCases.map { Pictures.mesh(of: $0) } + RoadType.allCases.map { Pictures.mesh(of: $0) }
+      Change.allCases.map { Pictures.mesh(of: $0) } + Item.allCases.map { Pictures.mesh(of: $0) } + RoadType.allCases.map { Pictures.mesh(of: $0) }
       + Self.weathers.map { Pictures.mesh(of: $0.1, in: $0.0) }
       + Daytime.allCases.map { Pictures.mesh(of: $0) }
     let changeNames: [Mesh] = Change.allCases.flatMap { change in
       (1...Change.highestLevel).map { Letters.mesh("\(change.title) \($0)") }
     }
     let otherNames: [Mesh] =
-      RoadType.allCases.map { Letters.mesh($0.title) } + Self.weathers.map { Letters.mesh($0.1.title(in: $0.0)) }
+      Item.allCases.map { Letters.mesh($0.title) } + RoadType.allCases.map { Letters.mesh($0.title) } + Self.weathers.map { Letters.mesh($0.1.title(in: $0.0)) }
       + Daytime.allCases.map { Letters.mesh($0.title) }
     meshes = boards + plates + others + pictures + changeNames + otherNames
     plateOf = (changeNames + otherNames).map { name in
@@ -146,6 +146,10 @@ public struct Signs: Sendable {
     if let change = way.change {
       let index = Change.allCases.firstIndex(of: change)!
       return (pictures + index, names + index * Change.highestLevel + game.nextLevel(change) - 1)
+    }
+    if let item = way.item {
+      let index = Item.allCases.firstIndex(of: item)!
+      return (pictures + items + index, itemNames + index)
     }
     let index =
       way.daytime.map { RoadType.allCases.count + weathers.count + Daytime.allCases.firstIndex(of: $0)! }

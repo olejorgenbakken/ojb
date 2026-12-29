@@ -246,9 +246,8 @@ struct Blocks: Part {
     return Set(moment.arriving.keys).union([moment.bench.selected].compactMap { $0 }).sorted { $0.rawValue < $1.rawValue }.flatMap { change in
       let pieces = car(change == moment.bench.selected ? new : game).filter { !$0.isTrim }
       switch change {
-      // The first piece is the car itself. Without its weight it is inside what it was.
+      // The first piece is the car itself.
       case .springs: return [pieces[0].block.transform]
-      case .paper: return [car(game.with(game.changes.subtracting([.paper])))[0].block.transform]
       case .tripod:
         let left = Set(pieces.filter { $0.change == .steering }.map(\.block.transform.w))
         return car(game.with(game.changes.subtracting([.tripod])))
@@ -297,8 +296,7 @@ struct Blocks: Part {
     let (body, green, stone, metal) = (Palette.lichen, Palette.moss, Palette.stone, Palette.metal)
     func there(_ change: Change) -> Float { 1 - (arriving[change] ?? 0) }
     let (top, front, back): (SIMD3<Float>, SIMD3<Float>, SIMD3<Float>) = ([0, 1, 0], [0, 0.25, 1], [0, 0.25, -1])
-    // Thinner without its weight.
-    let high: Float = game.changes.contains(.paper) ? 0.85 - 0.45 * there(.paper) : 0.85
+    let high: Float = 0.85
     let up = 0.18 * Float(game.level(.springs)) * there(.springs)
     box([0, 0.5 + up + high / 2, 0], [1.5, high - 0.24, 3], body)
     // Screwed together from what there was: a dark lower side, a board that is not quite level and a bent bumper.
@@ -326,7 +324,7 @@ struct Blocks: Part {
       box([0, 0.75 + up + high, -1.3], [1.7, 0.1, 0.45], green, of: .spoiler, from: back)
       for side in [Float(-1), 1] { box([side * 0.55, 0.56 + up + high, -1.3], [0.08, 0.4, 0.2], green, of: .spoiler, from: back) }
     }
-    // Mudguards, lamps ahead, a sail across the wind, and a blanket at the back.
+    // Mudguards, lamps ahead, and a sail across the wind.
     if game.changes.contains(.splash) {
       for side in [Float(-1), 1] { box([side * 0.8, 0.82, 0], [0.4, 0.08, 3.1], green, of: .splash, from: [side, 0, 0]) }
     }
@@ -337,17 +335,12 @@ struct Blocks: Part {
     if game.changes.contains(.sail) {
       box([0, 1.4 + up + high, -0.6], [0.06, 1 + 0.35 * Float(game.level(.sail)), 1], stone, of: .sail, from: top)
     }
-    if game.changes.contains(.nomad) { box([0, 0.55 + up + high, -0.95], [1.2, 0.35, 0.35], green, of: .nomad, from: back) }
     if game.changes.contains(.camper) {
       box([0, 0.58 + up + high, 0.25], [1.1, 0.3, 0.6], stone, of: .camper, from: top)
       box([0, 0.76 + up + high, 0.25], [0.8, 0.1, 0.6], green, of: .camper, from: top)
     }
-    // Carried on the roof, one at each side.
-    if game.changes.contains(.waterski) {
-      for side in [Float(-1), 1] { box([side * 0.68, 0.54 + up + high, 0], [0.14, 0.08, 2.2], stone, of: .waterski, from: top) }
-    }
     // One small machine on the bonnet for each that works on what the others do.
-    let machines = [Change.piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll, .magnet, .priority, .junction, .hoarder, .brink, .twin, .monsoon, .hopper, .homing, .scout]
+    let machines = [Change.piston, .rocket, .scrap, .streak, .dynamo, .echo, .radar, .toll, .magnet, .priority, .junction, .hoarder, .brink, .monsoon, .hopper, .homing]
       .filter(game.changes.contains)
     for (index, machine) in machines.enumerated() {
       let across = (Float(index) - Float(machines.count - 1) / 2) * min(0.3, 1.4 / Float(machines.count))
@@ -383,8 +376,8 @@ struct Blocks: Part {
       let across = (Float(part) - Float(game.parts - 1) / 2) * min(0.32, 1.3 / Float(game.parts))
       box([across, 0.5 + up + high, 0], [0.24, 0.24, 0.9], stone)
     }
-    // A barrel at the back for each thing that lasts for this track only.
-    let barrels = Change.allCases.filter { $0.kind == .consumable && game.changes.contains($0) }
+    // A barrel at the back for each that is for a fall.
+    let barrels = [Change.towing, .garage].filter(game.changes.contains)
     for (index, barrel) in barrels.enumerated() {
       let across = (Float(index) - Float(barrels.count - 1) / 2) * 0.5
       round(barrel, Transform(at: [across, 0.8 + up, -1.7] + off(barrel, back), scale: [0.4, 0.6, 0.4]), metal)

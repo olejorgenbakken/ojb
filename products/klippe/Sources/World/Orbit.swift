@@ -107,11 +107,11 @@ public struct Orbit: Equatable, Sendable {
       case .wings: (25, 45, 1)
       case .airjump: (120, 20, 0.75)
       case .spoiler: (155, 30, 0.75)
-      case .camper, .waterski: (40, 40, 0.8)
-      case .nomad: (150, 35, 0.75)
-      case .springs, .paper: (75, 15, 0.85)
+      case .camper: (40, 40, 0.8)
+      case .springs: (75, 15, 0.85)
       case .tripod: ([-135, 45, 135][max(0, min(2, level - 1))], 15, 0.8)
-      default: change.kind == .consumable ? (160, 25, 0.75) : (15, 25, 0.7)
+      case .towing, .garage: (160, 25, 0.75)
+      default: (15, 25, 0.7)
       }
     func away(_ side: Double) -> Double { abs((side * .pi / 180 - yaw).remainder(dividingBy: 2 * .pi)) }
     let nearest = change != .tripod && away(-side) < away(side) ? -side : side

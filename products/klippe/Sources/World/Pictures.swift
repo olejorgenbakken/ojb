@@ -34,12 +34,14 @@ public enum Pictures {
 
   /// To be filled together, as one path. Up is up.
   public static func shapes(of change: Change) -> [[SIMD2<Float>]] { drawing(of: change).shapes }
+  public static func shapes(of item: Item) -> [[SIMD2<Float>]] { drawing(of: item).shapes }
   public static func shapes(of road: RoadType) -> [[SIMD2<Float>]] { drawing(of: road).shapes }
   public static func shapes(of weather: Weather, in biome: Biome) -> [[SIMD2<Float>]] { drawing(of: weather, in: biome).shapes }
   public static func shapes(of daytime: Daytime) -> [[SIMD2<Float>]] { drawing(of: daytime).shapes }
   public static func shapes(of biome: Biome) -> [[SIMD2<Float>]] { drawing(of: biome).shapes }
   public static func shapes(of burden: Burden) -> [[SIMD2<Float>]] { drawing(of: burden).shapes }
   static func mesh(of change: Change) -> Mesh { drawing(of: change).mesh }
+  static func mesh(of item: Item) -> Mesh { drawing(of: item).mesh }
   static func mesh(of road: RoadType) -> Mesh { drawing(of: road).mesh }
   static func mesh(of weather: Weather, in biome: Biome) -> Mesh { drawing(of: weather, in: biome).mesh }
   static func mesh(of daytime: Daytime) -> Mesh { drawing(of: daytime).mesh }
@@ -146,21 +148,12 @@ public enum Pictures {
         pen.fill([[0.03, 0.34], [0.3, -0.08], [0.03, -0.08]])
         pen.fill([[-0.05, 0.22], [-0.05, -0.08], [-0.24, -0.08]])
         pen.fill([[-0.32, -0.16], [0.32, -0.16], [0.2, -0.34], [-0.2, -0.34]])
-      case .nomad: pen.trace(Emoji.camel)
       // A tent with its door open.
       case .camper:
         pen.fill([[-0.44, -0.32], [-0.13, -0.32], [0, -0.02], [0, 0.34]])
         pen.fill([[0.44, -0.32], [0.13, -0.32], [0, -0.02], [0, 0.34]])
         pen.line([[0, 0.3], [0.07, 0.42]], width: 0.05)
         pen.line([[0, 0.3], [-0.07, 0.42]], width: 0.05)
-      // Somebody who leans back on two skis, holding a rope, over waves.
-      case .waterski:
-        pen.disc([-0.1, 0.33], 0.075)
-        pen.line([[-0.14, 0.22], [-0.2, 0], [-0.02, -0.06], [-0.06, -0.24]], width: 0.1)
-        pen.line([[-0.13, 0.18], [0.12, 0.12]], width: 0.06)
-        pen.line([[0.12, 0.12], [0.42, 0.17]], width: 0.03)
-        pen.line([[-0.24, -0.27], [0.16, -0.23], [0.24, -0.16]], width: 0.055)
-        pen.line([[-0.34, -0.34], [-0.1, -0.42], [0.12, -0.34], [0.36, -0.42]], width: 0.055)
       // A horseshoe with its ends up, and a gap before each of them.
       case .magnet:
         pen.fill(from: Pen.arc([0, -0.06], [0.32, 0.32], 180, 360), to: Pen.arc([0, -0.06], [0.14, 0.14], 180, 360))
@@ -187,54 +180,96 @@ public enum Pictures {
       case .toll: pen.trace(Emoji.barrier)
       case .hoarder: pen.trace(Emoji.bag)
       case .brink: pen.trace(Emoji.cliff)
-      case .twin: pen.trace(Emoji.twins)
       case .hopper: pen.trace(Emoji.rabbit)
       case .homing: pen.trace(Emoji.target)
-      case .scout: pen.trace(Emoji.telescope)
       case .monsoon: pen.trace(Emoji.cloudburst)
-      case .paper: pen.trace(Emoji.plane)
       case .tripod: pen.trace(Emoji.tricycle)
       case .towing: pen.trace(Outlines.towing)
       case .garage: pen.trace(Outlines.garage)
-      case .highway: pen.trace(Outlines.highway)
-      // The end of all limits: a round sign with bars across it.
-      case .unlimited:
-        pen.ring(.zero, 0.33, width: 0.06)
-        for aside in [Float(-0.105), 0, 0.105] {
-          let half = (0.3 * 0.3 - aside * aside).squareRoot() + 0.01
-          let (along, across) = (SIMD2<Float>(0.7071, 0.7071), SIMD2<Float>(-0.7071, 0.7071))
-          let (middle, wide) = (across * aside, across * 0.029)
-          pen.fill([middle - along * half - wide, middle + along * half - wide, middle + along * half + wide, middle - along * half + wide])
+      // A camera in a box on a post, and what it sends out.
+      case .radar:
+        pen.fill([[-0.4, 0.32], [0.08, 0.32], [0.08, 0.4], [-0.4, 0.4]])
+        pen.fill([[-0.4, -0.06], [0.08, -0.06], [0.08, 0.04], [-0.4, 0.04]])
+        pen.fill([[-0.4, 0.04], [-0.28, 0.04], [-0.28, 0.32], [-0.4, 0.32]])
+        pen.fill([[0, 0.04], [0.08, 0.04], [0.08, 0.32], [0, 0.32]])
+        pen.disc([-0.14, 0.18], 0.09)
+        pen.fill([[-0.21, -0.06], [-0.07, -0.06], [-0.07, -0.4], [-0.21, -0.4]])
+        for out in [Float(0.12), 0.25] {
+          let (far, near) = (Pen.arc([0.08, 0.18], [out + 0.06, out + 0.06], -45, 45), Pen.arc([0.08, 0.18], [out, out], -45, 45))
+          for index in far.indices.dropLast() { pen.fill([far[index], far[index + 1], near[index + 1], near[index]]) }
         }
-      // The road from behind, with a car half out on what is beside it.
-      case .shoulder:
-        var car = Pen(width: 0)
-        car.trace(Outlines.road)
-        for shape in car.shapes { pen.fill(shape.map { $0 * 0.62 + [0.1, 0.11] }) }
-        pen.fill([[-0.38, -0.36], [0.06, -0.36], [0.06, -0.1], [-0.38, -0.1]])
-        pen.fill([[0.1, -0.17], [0.38, -0.17], [0.38, -0.1], [0.1, -0.1]])
-      case .ramp: pen.trace(Outlines.ramp)
-      // A tower and a wall, as on the British and Hungarian signs for one.
-      case .castle:
-        pen.trace([
-          """
-          -260 -360 -170 -360 -170 -230 -150 -185 -110 -165 -70 -185 -50 -230 -50 -360 350 -360 350 20 280 20 \
-          280 -50 230 -50 230 20 160 20 160 -50 110 -50 110 20 40 20 40 170 90 170 90 360 20 360 20 280 -20 280 \
-          -20 360 -90 360 -90 280 -110 280 -110 130 -80 105 -80 20 -140 20 -140 105 -110 130 -110 280 -130 280 \
-          -130 360 -200 360 -200 280 -240 280 -240 360 -310 360 -310 170 -260 170
-          """
-        ])
-      // Nuts in three layers, which fall if anything does.
-      case .circuit:
-        for row in 0..<3 {
-          for column in 0..<(3 - row) {
-            let middle = SIMD2(Float(column) - Float(2 - row) / 2, Float(row) * 0.866) * 0.25
-            func corners(_ radius: Float) -> [SIMD2<Float>] {
-              (0..<6).map { Pen.arc(middle, [radius, radius], Float($0) * 60 + 30, Float($0) * 60 + 31)[0] }
-            }
-            pen.fill(from: corners(0.134), to: corners(0.062))
-          }
+      }
+    }
+  }
+
+  private static func drawing(of item: Item) -> Pen {
+    centred { pen in
+      switch item {
+      // A cone with two bands.
+      case .roadwork:
+        func across(_ up: Float) -> Float { 0.05 + (0.36 - up) * 0.3 }
+        for (low, high) in [(Float(0.2), Float(0.38)), (-0.02, 0.13), (-0.28, -0.09)] {
+          pen.fill([[-across(low), low], [across(low), low], [across(high), high], [-across(high), high]])
         }
+        pen.fill([[-0.38, -0.38], [0.38, -0.38], [0.38, -0.3], [-0.38, -0.3]])
+      // Two hammers that cross, as on a map.
+      case .quarry:
+        for way in [Float(-1), 1] {
+          let along = SIMD2<Float>(way * 0.7071, 0.7071)
+          let across = SIMD2(-along.y, along.x)
+          func at(_ up: Float, _ out: Float) -> SIMD2<Float> { along * up + across * out }
+          pen.fill([at(-0.42, -0.035), at(-0.42, 0.035), at(0.24, 0.035), at(0.24, -0.035)])
+          pen.fill([at(0.24, -0.17), at(0.24, 0.17), at(0.42, 0.17), at(0.42, -0.17)])
+        }
+      case .viewpoint: pen.trace(Emoji.telescope)
+      // A stall with an awning.
+      case .market:
+        for stripe in 0..<4 {
+          let left = -0.4 + 0.2 * Float(stripe)
+          pen.fill([[left * 0.85, 0.36], [(left + 0.2) * 0.85, 0.36], [left + 0.2, 0.12], [left, 0.12]])
+          if stripe.isMultiple(of: 2) { pen.fill([[left, 0.12], [left + 0.2, 0.12], [left + 0.2, 0.02], [left, 0.02]]) }
+        }
+        for side in [Float(-0.35), 0.35] { pen.line([[side, 0.02], [side, -0.36]], width: 0.05) }
+        pen.fill([[-0.4, -0.2], [0.4, -0.2], [0.4, -0.12], [-0.4, -0.12]])
+      // Out to the side, along, and back in again.
+      case .detour:
+        pen.line([[-0.16, -0.4], [-0.16, -0.26], [0.26, -0.14], [0.26, 0.02], [-0.16, 0.14], [-0.16, 0.2]], width: 0.09)
+        pen.fill([[-0.33, 0.2], [0.01, 0.2], [-0.16, 0.42]])
+        pen.fill([[-0.34, -0.1], [0.08, -0.1], [0.08, 0], [-0.34, 0]])
+      // Straight ahead, where the road goes from side to side.
+      case .shortcut:
+        pen.fill([[-0.055, -0.4], [0.055, -0.4], [0.055, 0.18], [-0.055, 0.18]])
+        pen.fill([[-0.18, 0.18], [0.18, 0.18], [0, 0.42]])
+        for side in [Float(-1), 1] {
+          pen.line([[side * 0.14, -0.34], [side * 0.34, -0.22], [side * 0.34, -0.06], [side * 0.14, 0.06]], width: 0.06)
+        }
+      // An umbrella.
+      case .forecast:
+        pen.fill(Pen.arc([0, 0], [0.42, 0.36], 0, 180))
+        pen.line([[0, 0.34], [0, 0.42]], width: 0.05)
+        pen.line([[0, 0.05], [0, -0.3], [0.07, -0.37], [0.15, -0.3]], width: 0.055)
+      // The moon, and two stars.
+      case .nightfall:
+        var moon = Pen(width: 0)
+        moon.trace(Emoji.moon)
+        for shape in moon.shapes { pen.fill(shape.map { $0 * 0.85 + [-0.06, -0.04] }) }
+        for (at, size) in [(SIMD2<Float>(-0.12, 0.2), Float(0.15)), ([-0.34, 0.06], 0.1)] { pen.spark(at, size, points: 4) }
+      // Two plates, a seam and a spark.
+      case .weld:
+        pen.fill([[-0.42, -0.36], [-0.03, -0.36], [-0.11, -0.12], [-0.42, -0.12]])
+        pen.fill([[0.42, -0.36], [0.03, -0.36], [0.11, -0.12], [0.42, -0.12]])
+        pen.spark([0, 0.14], 0.3, points: 8)
+      // One arrow each way.
+      case .swap:
+        for way in [Float(-1), 1] {
+          pen.fill([[-0.38, 0.13], [0.1, 0.13], [0.1, 0.23], [-0.38, 0.23]].map { $0 * way })
+          pen.fill([[0.1, 0.02], [0.4, 0.18], [0.1, 0.34]].map { $0 * way })
+        }
+      // A sheet on top of another.
+      case .copy:
+        pen.fill([[-0.34, -0.2], [-0.25, -0.2], [-0.25, 0.4], [-0.34, 0.4]])
+        pen.fill([[-0.25, 0.31], [0.14, 0.31], [0.14, 0.4], [-0.25, 0.4]])
+        pen.fill([[-0.18, -0.4], [0.3, -0.4], [0.3, 0.24], [-0.18, 0.24]])
       }
     }
   }
@@ -312,6 +347,17 @@ extension Pen {
     }
   }
 
+  /// A star with so many points.
+  fileprivate mutating func spark(_ middle: SIMD2<Float>, _ radius: Float, points: Int) {
+    let corners = (0..<points * 2).map { index in
+      let out = index.isMultiple(of: 2) ? radius : radius * 0.42
+      return Self.arc(middle, [out, out], 90 + 180 * Float(index) / Float(points), 91 + 180 * Float(index) / Float(points))[0]
+    }
+    for index in stride(from: 0, to: corners.count, by: 2) {
+      fill([middle, corners[(index + corners.count - 1) % corners.count], corners[index], corners[index + 1]])
+    }
+  }
+
   /// Fills outlines that may bulge inwards, as triangles. One with a hole goes in to it and back the same way.
   fileprivate mutating func trace(_ outlines: [String]) {
     for outline in outlines {
@@ -364,14 +410,6 @@ private enum Outlines {
     264 269 -82 -48
     """,
   ]
-  /// A motorway: F37.
-  static let highway = [
-    "281 97 -281 97 -281 51 -187 51 -199 10 -141 10 -158 51 158 51 141 10 199 10 187 51 281 51",
-    "19 -10 29 -360 140 -360 98 -10",
-    "83 117 53 360 8 360 15 117",
-    "-83 117 -15 117 -8 360 -53 360",
-    "-98 -10 -140 -360 -29 -360 -19 -10",
-  ]
   /// A workshop, as on the Mexican sign for car repair.
   static let garage = [
     """
@@ -380,24 +418,6 @@ private enum Outlines {
     258 108 233 111 209 116 190 -190 -116 -209 -111 -233 -108 -258 -111 -281 -118 -303 -129 -322 -145 -337 -164 \
     -349 -186 -356 -209 -358 -233 -356 -258 -349 -281 -330 -311 -283 -210 -245 -193 -194 -216 -183 -257 -231 \
     -358 -209 -356 -186 -349 -164 -337 -145 -322 -129 -303 -118 -281 -111 -258 -108 -233 -111 -209
-    """,
-  ]
-  /// The car of A3.2, on its way off a ramp.
-  static let ramp = [
-    "105 -92 -315 -282 105 -282",
-    """
-    -102 50 -119 50 -134 43 -146 30 -151 15 -151 -1 -144 -17 -131 -28 -116 -34 -100 -34 -84 -27 -73 -14 -67 1 \
-    -67 18 -74 33 -87 45
-    """,
-    """
-    -197 -8 -189 -11 -166 -1 -167 15 -161 34 -150 50 -134 62 -118 66 -97 65 -77 56 -65 44 184 155 183 171 188 \
-    190 199 206 215 217 231 222 253 221 272 212 285 200 313 212 315 219 292 269 283 278 272 282 253 280 153 235 \
-    40 277 36 249 108 219 110 210 -11 155 -16 155 -42 210 -63 202 -39 149 -40 142 -147 94 -154 95 -156 102 -137 \
-    174 -70 204 -63 202 -42 210 -42 215 31 249 36 249 40 277 -164 186 -228 66
-    """,
-    """
-    243 206 227 204 212 196 202 182 197 166 199 150 208 136 221 125 237 121 254 123 268 131 279 145 283 161 281 \
-    177 272 192 259 202
     """,
   ]
   /// A road for motor vehicles: E17.
@@ -629,22 +649,6 @@ private enum Emoji {
     "124 94 119 85 117 75 119 65 125 57 141 50 156 53 277 139 284 155 279 171 268 181 250 181",
     "44 170 43 159 46 150 53 142 62 138 77 138 91 149 154 277 153 295 141 307 126 310 110 302",
   ]
-  /// U+1F42A.
-  static let camel = [
-    """
-    -220 87 -219 17 -216 -10 -209 -35 -190 -77 -176 -94 -143 -121 -122 -131 -90 -139 -86 -209 -101 -267 -117 -285 \
-    -121 -293 -118 -302 -110 -308 -92 -313 -74 -313 -58 -310 -51 -305 -48 -283 -22 -215 -24 -143 -1 -140 5 -158 7 \
-    -184 -11 -265 -28 -291 -29 -307 -23 -319 -14 -325 5 -330 27 -332 43 -330 62 -325 71 -318 78 -309 82 -269 99 -206 \
-    97 -157 120 -155 126 -191 118 -232 102 -265 101 -279 113 -288 139 -289 154 -283 164 -261 182 -190 175 -145 184 \
-    -143 197 -169 203 -192 190 -250 172 -276 169 -296 173 -308 183 -317 198 -322 212 -323 234 -321 251 -313 264 -300 \
-    273 -281 284 -243 291 -202 280 -140 270 -91 246 -102 239 -99 230 -71 234 -64 255 -55 262 -59 274 -84 270 -91 280 \
-    -140 299 -155 323 -163 346 -161 358 -150 360 -140 358 -130 335 -65 328 11 314 59 307 73 289 95 277 103 249 115 \
-    231 190 211 243 192 272 180 283 162 293 132 300 101 298 74 287 56 273 37 246 25 219 14 185 2 129 -19 115 -36 96 \
-    -48 74 -56 49 -67 55 -71 63 -73 86 -71 110 -58 128 -47 150 -40 176 -37 203 -24 216 -16 231 -13 245 -14 261 -22 \
-    277 -35 289 -51 294 -70 293 -89 305 -98 321 -111 330 -124 332 -138 329 -150 321 -159 309 -191 298 -234 268 -293 \
-    255 -314 246 -331 233 -350 208 -358 189 -360 163 -354 139 -340 119 -321 105 -305 99 -278 99 -256 106
-    """,
-  ]
   static let piston = [
     """
     -131 -349 -113 -338 -98 -323 -85 -306 -77 -287 -72 -266 -71 -245 -74 -224 -81 -206 17 -1 31 20 33 38 31 49 67 28 \
@@ -794,22 +798,6 @@ private enum Emoji {
     123 -100 133 -92 149 -90 167
     """,
   ]
-  static let twins = [
-    """
-    -229 -74 -229 -360 -165 -360 -165 -75 -141 -75 -141 -360 -76 -360 -76 -74 -54 -63 -42 -48 -36 -29 -36 -4 36 -4 \
-    36 -29 42 -48 54 -63 76 -74 76 -360 141 -360 141 -75 165 -75 165 -360 229 -360 229 -74 247 -66 258 -56 268 -39 \
-    270 -24 270 119 264 138 247 156 234 162 219 164 87 164 67 161 51 150 38 128 36 52 -36 52 -38 128 -47 146 -63 158 \
-    -87 164 -219 164 -238 161 -251 153 -261 142 -268 128 -270 114 -269 -34 -258 -56 -238 -71
-    """,
-    """
-    -83 230 -71 260 -71 293 -83 323 -106 346 -136 358 -169 358 -199 346 -222 323 -235 293 -235 260 -222 230 -199 207 \
-    -169 195 -136 195 -106 207
-    """,
-    """
-    222 230 235 260 235 293 222 323 199 346 169 358 136 358 106 346 83 323 71 293 71 260 83 230 106 207 136 195 169 \
-    195 199 207
-    """,
-  ]
   /// U+1F407.
   static let rabbit = [
     """
@@ -898,11 +886,6 @@ private enum Emoji {
     -108 221 -136 221 -157 218 -194 201 -217 182 -235 157 -246 128 -250 108 -295 98 -330 78 -347 58 -357 36 -359 24 \
     -357 -14 -348 -36
     """,
-  ]
-  static let plane = [
-    "-95 -85 -95 -300 360 300",
-    "190 -190 360 300 40 -125",
-    "-150 -60 360 300 -360 20",
   ]
   static let tricycle = [
     """

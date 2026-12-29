@@ -59,12 +59,12 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
   #expect(crossing([.homing], x: 4.2) { Input(steer: $0.car.z > 120 ? -0.3 : 0, jump: $0.car.z > 117) }.tally.falls == 1)
 }
 
-@Test func onlyAScoutKnowsHowMuchIsLeft() {
-  var game = Game(track: Track(seed: 3), changes: [.scout])
+@Test func onlyLampsShowHowMuchIsLeft() {
+  var game = Game(track: Track(seed: 3), changes: [.lamps])
   var pilot = Pilot(takingLeft: true)
   #expect(Game(track: Track(seed: 3)).choicesLeft == nil)
   #expect(game.choicesLeft == game.track.allChoices && game.toChoice == nil)
-  #expect(Game(track: Track(seed: 3), changes: [.scout], levels: [.scout: 2]).toChoice! > 50)
+  #expect(Game(track: Track(seed: 3), changes: [.lamps], levels: [.lamps: 2]).toChoice! > 50)
   while game.status == .driving { game.advance(by: tick, input: pilot.input(for: game)) }
   #expect(game.choicesLeft == 0 && game.track.choices.count == game.track.allChoices)
 }

@@ -7,17 +7,14 @@ extension Change {
     case .turbo: "Higher top speed"
     case .steering: "Turns better, × starts 0.25 lower"
     case .springs: "Jumps higher"
-    case .paper: "Gains speed faster, wind pushes harder"
     case .airjump: "One more jump in the air for each level"
     case .wings: "Glides while jump is held"
     case .tripod: "Jumps higher, turns worse"
     case .spoiler: "Bends give more speed, for longer"
-    case .splash: "No sliding in rain, faster from level 2"
-    case .lamps: "Shows more of the road in dust"
+    case .splash: "Faster in all weather except clear"
+    case .lamps: "Shows how many choices are left"
     case .sail: "Turns side wind into speed"
-    case .nomad: "More speed in all weather except clear"
-    case .camper: "Faster for each place it has been to"
-    case .waterski: "Skips on when it flies over a platform"
+    case .camper: "Higher × after new places"
     case .magnet: "Pulls nuts and × to the car"
     case .priority: "Keeps some × after a fall"
     case .junction: "Always three tracks to choose from"
@@ -27,22 +24,34 @@ extension Change {
     case .streak: "Bigger boosts for landings in a row"
     case .dynamo: "Boosts put a part back, twice a track"
     case .echo: "Each boost counts more than once"
+    case .radar: "Nuts for boosts at high speed"
     case .toll: "More × on the way"
     case .hoarder: "Faster with unspent nuts, up to 30"
-    case .brink: "Faster with one part left"
-    case .twin: "Raises common modifiers, then rarer ones"
+    case .brink: "Higher × with one part left"
     case .monsoon: "Rain on every track, and more nuts"
     case .hopper: "Jumps when you forget, down to ×0.5"
     case .homing: "Steers in the air, × starts 0.25 lower"
-    case .scout: "Shows how many choices are left"
-    case .towing: "Towed back after a fall, and nothing is lost"
-    case .garage: "One more part for each level"
-    case .highway: "One big boost at once"
-    case .unlimited: "Higher top speed for one track"
-    case .shoulder: "Lands even when it just misses the side"
-    case .ramp: "Jumps higher for one track"
-    case .castle: "More nuts at the finish"
-    case .circuit: "Nuts at the finish if the car never falls"
+    case .towing: "A fall takes × in place of a part"
+    case .garage: "Room for one more part for each level"
+    }
+  }
+}
+
+extension Item {
+  /// What it does to the track it is put up at, or to the car.
+  var effect: String {
+    switch self {
+    case .roadwork: "More hazards, and they pay twice"
+    case .quarry: "Each nut counts twice"
+    case .viewpoint: "Each × counts twice"
+    case .market: "Something rare in the next workshop"
+    case .detour: "Another track in place of this one"
+    case .shortcut: "A secret way for sure"
+    case .forecast: "Other weather"
+    case .nightfall: "Night, and 3 nuts more at the finish"
+    case .weld: "One is lost, and another rises two levels"
+    case .swap: "One becomes another, one rarity higher"
+    case .copy: "One rises a level"
     }
   }
 }

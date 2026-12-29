@@ -238,14 +238,14 @@ public struct Cue: Equatable, Sendable {
     {
       signsSeen = track.choices.count
       signs &+= 1
-      left = game.given(by: choice.left).change?.rarity.rawValue ?? 0
-      right = game.given(by: choice.right).change?.rarity.rawValue ?? 0
+      func rarity(_ way: Way) -> Int { game.given(by: way).change?.rarity.rawValue ?? (way.item == nil ? 0 : 1) }
+      (left, right) = (rarity(choice.left), rarity(choice.right))
     }
     guard track.ways.count > ways, let side = track.ways.last else { return }
-    let change = game.raised ?? track.choices[track.ways.count - 1][side].change
+    let item = game.raised == nil ? track.choices[track.ways.count - 1][side].item : nil
     gifts &+= 1
-    gift = change?.gift ?? .road
-    rarity = change?.rarity.rawValue ?? 0
+    gift = game.raised != nil ? .speed : item.map { $0.kind == .tool ? .safety : .nuts } ?? .road
+    rarity = game.raised?.rarity.rawValue ?? (item == nil ? 0 : 1)
   }
 
   /// The player did something in the menu.
@@ -261,20 +261,10 @@ public struct Cue: Equatable, Sendable {
     case .go, .tracks, .track, .newRun, .endless: act(.choose)
     case .buy: act(.buy)
     case .remove: act(.remove)
+    case .putUp: act(.choose)
+    case .weld, .swap, .copy: act(.buy)
     case .repair: act(.repair)
     case .newOffers: act(.newOffers)
-    }
-  }
-}
-
-extension Change {
-  /// Only a consumable is given on the road, and one more level.
-  fileprivate var gift: Cue.Gift {
-    switch self {
-    case .highway, .unlimited, .ramp: .speed
-    case .towing, .garage, .shoulder: .safety
-    case .castle, .circuit: .nuts
-    default: .speed
     }
   }
 }

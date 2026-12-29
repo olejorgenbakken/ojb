@@ -18,7 +18,7 @@ private struct Result {
 
 /// What helps nearly any car, the best first.
 private let useful: [Change] = [
-  .airjump, .steering, .springs, .towing, .garage, .wings, .twin, .turbo, .spoiler, .shoulder,
+  .airjump, .steering, .springs, .towing, .garage, .wings, .turbo, .spoiler,
 ]
 
 /// A whole run. `carrying` is on the car from the start, to see what it is worth.
@@ -54,7 +54,7 @@ private func play(
   return result
 }
 
-/// Modifiers can only be bought, so they are written into what is saved.
+/// Upgrades can only be bought, so they are written into what is saved.
 private func with(_ levels: [Change: Int], _ run: Run) -> Run {
   var saved = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
   saved["changes"] = levels.keys.map(\.rawValue)

@@ -215,8 +215,8 @@ func singles(_ style: Style) -> Recording {
   play("one more time for all nuts") { cue in cue.multiplier += 1 }
   play("signs, common on the left and rare on the right") { cue in cue.signs &+= 1; (cue.left, cue.right) = (1, 3) }
   let gifts: [(String, Cue.Gift, Int)] = [
-    ("HIGHWAY", .speed, 1), ("TOWING", .safety, 2), 
-    ("CASTLE", .nuts, 2), ("another road", .road, 0),
+    ("TURBO", .speed, 1), ("WELD", .safety, 1),
+    ("QUARRY", .nuts, 1), ("another road", .road, 0),
   ]
   for (name, gift, rarity) in gifts {
     play("take " + name) { cue in cue.gifts &+= 1; cue.gift = gift; cue.rarity = rarity }

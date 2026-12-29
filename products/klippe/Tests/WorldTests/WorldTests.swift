@@ -323,10 +323,11 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 }
 
 @Test func theSignShowsTheLevelItWillHave() {
-  let titles = Change.allCases.map(\.title) + RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["RAIN", "SNOW", "DUST", "WINDY", "CLEAR"]
+  let titles = Change.allCases.map(\.title) + Item.allCases.map(\.title) + RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["RAIN", "SNOW", "DUST", "WINDY", "CLEAR"]
   for letter in titles.joined() + "123" { #expect(Letters.drawn[letter] != nil, "\(letter)") }
-  func way(_ change: Change? = nil, _ road: RoadType = .road, _ weather: Weather? = nil, _ daytime: Daytime? = nil) -> Way {
+  func way(_ change: Change? = nil, _ road: RoadType = .road, _ weather: Weather? = nil, _ daytime: Daytime? = nil, _ item: Item? = nil) -> Way {
     var way = Track(seed: 3).choices[0].left
+    (way.raise, way.item) = (nil, item)
     (way.change, way.roadType, way.weather, way.daytime) = (change, road, weather, daytime)
     return way
   }
@@ -345,6 +346,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     }
   }
   let game = Game(track: Track(seed: 3))
+  for item in Item.allCases { check(way(nil, .road, nil, nil, item), game, Pictures.mesh(of: item), item.title) }
   for road in RoadType.allCases { check(way(nil, road), game, Pictures.mesh(of: road), road.title) }
   for biome in Biome.allCases {
     let game = Game(track: Track(seed: 3, biome: biome))
@@ -358,7 +360,7 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 }
 
 @Test func namesFitOnTheirSigns() {
-  for title in Change.allCases.map({ "\($0.title) 3" }) + Daytime.allCases.map(\.title) {
+  for title in Change.allCases.map({ "\($0.title) 3" }) + Item.allCases.map(\.title) + Daytime.allCases.map(\.title) {
     let across = Letters.mesh(title).vertices.map(\.position.x)
     #expect((across.max()! - across.min()!) * Signs.letters < Signs.plateWidths.max()! - 0.3, "\(title)")
   }
@@ -393,6 +395,11 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
     check(way, Pictures.mesh(of: change), change.title)
   }
   way.change = nil
+  for item in Item.allCases {
+    way.item = item
+    check(way, Pictures.mesh(of: item), item.title)
+  }
+  way.item = nil
   (way.weather, way.daytime) = (nil, nil)
   for road in RoadType.allCases {
     way.roadType = road
@@ -431,7 +438,10 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 /// The shimmer grows on the inside of a bend, a boost bursts and fades.
 @Test func theEdgesShowWhatHappens() {
   let track = Track(seed: 3)
-  let game = Game(track: track, changes: [.highway])
+  // Until a landing is a boost, with nearly as much speed as there can be.
+  var game = Game(track: track, changes: [.piston, .scrap, .streak], levels: [.piston: 3, .scrap: 3, .streak: 3], parts: 1)
+  var pilot = Pilot(takingLeft: true)
+  while game.boosted < 0.6, !game.isStopped { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
   var edges = Edges()
   edges.follow(game, step: 1.0 / 60, isStill: false)
   #expect(edges.burst > 0.8 && edges.shimmer == 0)
