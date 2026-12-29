@@ -37,13 +37,10 @@ public enum Trakt {
   /// - Parameters:
   ///   - account: the `uuid` Trakt has for the person, so that two accounts never share a record.
   ///   - calendar: decides which day something was watched, where the person is.
-  ///   - hidden: makes a name that does not say what it is made from. The names of records are not
-  ///     encrypted in iCloud, and they must be the same on every device.
   ///   - ask: sends the request as the person, with ``Access/data(for:now:)``. It throws when the
   ///     answer is not a good one.
   public static func read(
     _ list: List, account: String, calendar: Calendar, now: Date,
-    hidden: (String) -> String,
     ask: (URLRequest) async throws -> Data
   ) async throws -> Answer {
     var works: [Work.ID: Work] = [:]
@@ -63,9 +60,9 @@ public enum Trakt {
       for line in items {
         // A season is not a work.
         if line.item?.type == "season" { continue }
-        guard let item = line.item, let found = item.works(hidden: hidden), let work = found.last,
+        guard let item = line.item, let found = item.works(), let work = found.last,
           let fact = item.fact(
-            in: list, of: account, about: work.id, calendar: calendar, now: now, hidden: hidden)
+            in: list, of: account, about: work.id, calendar: calendar, now: now)
         else {
           unread.append(line.title)
           continue
@@ -141,12 +138,12 @@ extension Trakt {
     let rating: Double?
 
     /// The film, the series, or the series and then the episode.
-    func works(hidden: (String) -> String) -> [Work]? {
+    func works() -> [Work]? {
       func work(_ media: Media, _ kind: Work.Kind, episode: Work.Episode? = nil) -> Work {
         var numbers: [Service: String] = [.trakt: String(media.ids.trakt)]
         if let imdb = media.ids.imdb, !imdb.isEmpty { numbers[.imdb] = imdb }
         return Work(
-          id: hidden("trakt \(kind.rawValue) \(media.ids.trakt)"), kind: kind, title: media.title,
+          id: "trakt \(kind.rawValue) \(media.ids.trakt)", kind: kind, title: media.title,
           year: media.year, episode: episode, numbers: numbers)
       }
       switch type {
@@ -170,8 +167,7 @@ extension Trakt {
     }
 
     func fact(
-      in list: List, of account: String, about work: Work.ID, calendar: Calendar, now: Date,
-      hidden: (String) -> String
+      in list: List, of account: String, about work: Work.ID, calendar: Calendar, now: Date
     ) -> Fact? {
       let event: Fact.Event
       let name: String
@@ -179,14 +175,14 @@ extension Trakt {
       switch list {
       case .history:
         guard let id else { return nil }
-        (event, name, moment) = (.watched(), hidden("trakt \(account) \(id)"), watchedAt)
+        (event, name, moment) = (.watched(), "trakt \(account) \(id)", watchedAt)
       case .ratings:
         guard let rating else { return nil }
         // A new rating is a new fact, so two devices never disagree about one.
-        name = hidden("trakt \(account) rating \(work) \(ratedAt ?? "") \(rating)")
+        name = "trakt \(account) rating \(work) \(ratedAt ?? "") \(rating)"
         (event, moment) = (.rated(outOfTen: rating), ratedAt)
       case .watchlist:
-        (event, name, moment) = (.wanted, hidden("trakt \(account) wanted \(work)"), listedAt)
+        (event, name, moment) = (.wanted, "trakt \(account) wanted \(work)", listedAt)
       }
       // Trakt says the first day of 1970 when the person did not know when.
       let time = moment.flatMap(Self.date).flatMap { $0.timeIntervalSince1970 < 86_400 ? nil : $0 }

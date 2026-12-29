@@ -27,8 +27,7 @@ proto install moon
 ## Setup
 
 ```sh
-pnpm install
-pnpm hooks:install       # core.hooksPath -> .githooks/
+pnpm install       # also core.hooksPath -> .githooks/
 ```
 
 `.claude/settings.json` is tracked, so a clone gets the Claude Code hook for

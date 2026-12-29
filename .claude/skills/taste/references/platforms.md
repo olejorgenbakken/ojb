@@ -169,8 +169,11 @@ styles rather than replacing them with fixed sizes. A `List` looks like a
 **An app looks as native as possible, always.** Stated, about the buttons in Backrow: they
 are the system's own, with Liquid Glass, and not drawn to look like something else. So a
 control is the one SwiftUI gives, a brand's colour is its tint, and one of our own is made
-only when the system has none. The drawing of an app on the web says that it cannot show
-this.
+only when the system has none. Backrow has San Francisco, for the same reason: its own
+branding is made whole, and in the app Apple's things are used as far as they go. So its pages, groups and text have
+Apple's own colours too, as in Stabel, and only the coral is from the voice. Second text is
+darker than Apple's, since text needs AAA (`accessibility.md`). The drawing of an app on the
+web says that it cannot show this.
 
 Glass is the system's own, and only for controls and navigation. Cards, rows and text
 never stand on it. That is
