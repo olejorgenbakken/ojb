@@ -488,7 +488,7 @@ public struct Track: Equatable, Sendable {
       switch Int.random(in: 0..<10, using: &random) {
       case 0..<4:
         // It comes on top of what is there, and two kinds are the most.
-        let more = weather.isPair ? [] : biome.kinds.filter { !weather.contains($0) }
+        let more = weather.isPair ? [] : biome.weathers.filter { !weather.contains($0) }
         return Way(weather: (more + (weather.isEmpty ? [] : [.clear])).randomElement(using: &random)!)
       case 4..<6: return Way(daytime: Daytime.allCases.filter { $0 != daytime }.randomElement(using: &random)!)
       default: break

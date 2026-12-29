@@ -634,7 +634,8 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
         var track = Track(seed: seed, daytime: daytime, biome: biome)
         while let choice = track.nextChoice {
           if let phenomenon = track.phenomenon { met.insert(phenomenon) }
-          #expect(!track.weather.isPair || track.phenomenon != nil)
+          // Only thunder needs luck too.
+          #expect(!track.weather.isPair || track.weather == [.rain, .windy] && biome != .peaks || track.phenomenon != nil)
           track = track.taking(choice.left.weather != nil ? .left : .right)
         }
         if let phenomenon = track.phenomenon { met.insert(phenomenon) }

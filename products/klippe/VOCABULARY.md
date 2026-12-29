@@ -203,17 +203,31 @@ They arise by themselves when the weather, the biome and the time of day come to
 marked with luck are there on half of such tracks. The first time the car has driven in one for five seconds, it is
 written among the weather that has been seen.
 
-| Name        | Weather          | Biome          | Time             | What it does                                      | Swift name  |
-| ----------- | ---------------- | -------------- | ---------------- | ------------------------------------------------- | ----------- |
-| `MUDRAIN`   | rain and dust    | any            | any              | both                                              | `mudrain`   |
-| `DUSTSTORM` | dust and windy   | any            | any              | both                                              | `duststorm` |
-| `THUNDER`   | rain and windy   | not peaks      | any              | both                                              | `thunder`   |
-| `BLIZZARD`  | snow and windy   | peaks          | any              | both                                              | `blizzard`  |
-| `RAINBOW`   | rain, with luck  | forest         | morning, evening | a rainbow                                         | `rainbow`   |
-| `MIRAGE`    | clear, with luck | desert         | midday           | a road that looks wet                             | `mirage`    |
-| `DUSTDEVIL` | clear, with luck | canyon         | midday           | jumps through rising dust are longer              | `dustdevil` |
-| `FOGSEA`    | clear, with luck | peaks          | night, morning   | one way is down in the fog, without wind and view | `fogsea`    |
-| `ICE`       | clear, with luck | canyon, forest | morning          | the left side of wide platforms is slippery       | `ice`       |
+| Name        | Weather                   | Biome          | Time             | What it does                                      | Swift name  |
+| ----------- | ------------------------- | -------------- | ---------------- | ------------------------------------------------- | ----------- |
+| `MUDRAIN`   | rain and dust             | any            | any              | both                                              | `mudrain`   |
+| `DUSTSTORM` | dust and windy            | any            | any              | both                                              | `duststorm` |
+| `THUNDER`   | rain and windy, with luck | not peaks      | any              | both                                              | `thunder`   |
+| `BLIZZARD`  | snow and windy            | peaks          | any              | both                                              | `blizzard`  |
+| `RAINBOW`   | rain, with luck           | forest         | morning, evening | a rainbow                                         | `rainbow`   |
+| `MIRAGE`    | clear, with luck          | desert         | midday           | a road that looks wet                             | `mirage`    |
+| `DUSTDEVIL` | clear, with luck          | canyon         | midday           | jumps through rising dust are longer              | `dustdevil` |
+| `FOGSEA`    | clear, with luck          | peaks          | night, morning   | one way is down in the fog, without wind and view | `fogsea`    |
+| `ICE`       | clear, with luck          | canyon, forest | morning          | the left side of wide platforms is slippery       | `ice`       |
+
+### How often
+
+How many tickets each kind has when a track begins in a place. The first track of a run is always clear.
+A way brings what the place has by the same tickets, `Biome.weathers`.
+
+| Place    | Clear | Rain or snow | Dust | Windy |
+| -------- | ----- | ------------ | ---- | ----- |
+| `CANYON` | 3     | 1            | 1    | 2     |
+| `DESERT` | 3     | 1            | 3    | 1     |
+| `FOREST` | 3     | 3            |      | 1     |
+| `PEAKS`  | 2     | 2            |      | 2     |
+| `SEA`    | 3     | 1            |      | 2     |
+| `ROOFS`  | 2     | 3            |      | 1     |
 
 ### Achievements
 

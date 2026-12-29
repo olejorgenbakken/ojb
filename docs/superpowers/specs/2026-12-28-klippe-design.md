@@ -78,6 +78,8 @@ is faster with one part left. `ESCAPE`, `ANCHOR` and the trait `RUSH` are remove
 
 Decided by the repo owner on 2026-12-29.
 
+- **Each place has weather it is known for**, and thunder needs luck. A player who finishes most tracks sees each of the
+  nine phenomena within about a month at two runs a day. Recommended by the weather agent, and not yet seen by the repo owner.
 - Phenomena such as `MUDRAIN` and `RAINBOW` are never on a sign. They arise when the weather that has gathered on the
   way, the biome and the time of day come together, and some also need luck.
 - The game follows the real time where the player is. Some ways have a sign for another time of day.

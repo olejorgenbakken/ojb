@@ -80,14 +80,16 @@ public enum Biome: String, CaseIterable, Codable, Sendable {
     }
   }
 
-  /// What a track begins with, each as many times as it has tickets. Two kinds only come together on the way.
+  /// What a track begins with, each as many times as it has tickets, and what a way can bring. Two kinds only come
+  /// together on the way. The wind belongs to the canyon, the peaks and the sea, dust to the desert, and rain to the
+  /// forest and the roofs.
   var weathers: [Weather] {
     switch self {
-    case .canyon: [.clear, .clear, .clear, .rain, .dust, .windy]
-    case .desert: [.clear, .clear, .clear, .dust, .dust, .windy, .rain]
-    case .forest: [.clear, .clear, .rain, .rain, .windy]
-    case .peaks: [.clear, .clear, .rain, .rain, .windy]
-    case .sea: [.clear, .clear, .clear, .rain, .windy]
+    case .canyon: [.clear, .clear, .clear, .windy, .windy, .dust, .rain]
+    case .desert: [.clear, .clear, .clear, .dust, .dust, .dust, .windy, .rain]
+    case .forest: [.clear, .clear, .clear, .rain, .rain, .rain, .windy]
+    case .peaks: [.clear, .clear, .rain, .rain, .windy, .windy]
+    case .sea: [.clear, .clear, .clear, .windy, .windy, .rain]
     case .roofs: [.clear, .clear, .rain, .rain, .rain, .windy]
     }
   }
@@ -98,14 +100,14 @@ public enum Biome: String, CaseIterable, Codable, Sendable {
 public enum Phenomenon: String, CaseIterable, Codable, Sendable {
   case mirage, dustdevil, duststorm, mudrain, thunder, rainbow, blizzard, fogsea, ice
 
-  /// Those that do not need two kinds of weather are only there on a track that is lucky.
+  /// Thunder, and those that do not need two kinds of weather, are only there on a track that is lucky.
   public init?(_ weather: Weather, in biome: Biome, at daytime: Daytime, isLucky: Bool) {
     switch (weather, biome, daytime) {
     case ([.rain, .windy], .peaks, _): self = .blizzard
-    case ([.rain, .windy], _, _): self = .thunder
     case ([.rain, .dust], _, _): self = .mudrain
     case ([.dust, .windy], _, _): self = .duststorm
     case _ where !isLucky: return nil
+    case ([.rain, .windy], _, _): self = .thunder
     case (.rain, .forest, .morning), (.rain, .forest, .evening): self = .rainbow
     case (.clear, .desert, .midday): self = .mirage
     case (.clear, .canyon, .midday): self = .dustdevil
