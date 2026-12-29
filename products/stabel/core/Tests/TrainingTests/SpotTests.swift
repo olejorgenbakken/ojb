@@ -234,6 +234,21 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
       .filter { $0.lift.main.first == "quadriceps" }.reduce(0) { $0 + $1.sets }
     #expect(thighs >= 4)
   }
+  @Test func oneTapIsEnoughAfterSomethingWasLeftOut() {
+    var log = at(.hotel)
+    let strength = Aim(goal: .strength, minutes: 90, days: 5)
+    log.follow(log.proposal(for: strength, in: byID, now: now).aim, at: now)
+    for plan in log.plans.indices {
+      let session = log.session(plan, in: byID, now: now)
+      log.agree(to: log.missing(from: session, in: byID, now: now), in: plan, at: now)
+    }
+    #expect(log.isOut)
+    let size = Aim(goal: .size, minutes: 45, days: 5)
+    let promised = log.proposal(for: size, in: byID, now: now)
+    log.follow(promised.aim, at: now + 60)
+    let after = log.proposal(for: size, in: byID, now: now + 60)
+    #expect(after.isFitted && after.new.minutes == promised.new.minutes)
+  }
   /// Three heavy sets of squats are not made five because a leg extension is missing.
   /// With power it is the only way to four sets a week, so there they become four.
   @Test(arguments: [Goal.strength, .power])
