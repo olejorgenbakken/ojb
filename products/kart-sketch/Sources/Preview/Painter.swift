@@ -1,34 +1,44 @@
+import Dispatch
 import Foundation
 import Shapes
 import Sky
 import World
 
-/// Draws a frame with a depth buffer, one light and one shadow map.
+/// Draws a frame with a depth buffer, one light and one shadow map. What each function gives is the same
+/// as the one with the same name in the app's shader, so change both together.
 struct Painter {
+  /// Of the picture, and how many times finer it is drawn, so that edges are smooth.
   let width: Int
   let height: Int
+  let fine: Int
   let frame: Frame
   let meshes: [Mesh]
   private var eye: SIMD3<Float>
   private var right: SIMD3<Float>
   private var up: SIMD3<Float>
   private var forward: SIMD3<Float>
+
+  /// What is seen in each fine pixel. It gets its colour last, so that nothing hidden costs time.
+  private struct Seen {
+    var depth = Float.infinity
+    var normal = SIMD3<Float>.zero
+    var look = SIMD4<Float>.zero
+  }
+  private var seen: [Seen]
   private var pixels: [SIMD3<Float>]
-  private var depths: [Float]
 
-  private static let shadowSize = 2048
-  private static let shadowReach: Float = 90
+  private static let shadowSize = ShadowView.size
   private var shadow: [Float]
-  private var shadowRight = SIMD3<Float>(1, 0, 0)
-  private var shadowUp = SIMD3<Float>(0, 1, 0)
-  private var shadowMiddle = SIMD3<Float>.zero
+  private let shadowView: ShadowView
 
-  init(width: Int, height: Int, frame: Frame, meshes: [Mesh]) {
-    (self.width, self.height, self.frame, self.meshes) = (width, height, frame, meshes)
+  init(width: Int, height: Int, fine: Int, frame: Frame, meshes: [Mesh]) {
+    (self.width, self.height, self.fine) = (width, height, fine)
+    (self.frame, self.meshes) = (frame, meshes)
     (eye, right, up, forward) = (frame.camera.eye, frame.camera.right, frame.camera.up, frame.camera.forward)
+    seen = Array(repeating: Seen(), count: width * height * fine * fine)
     pixels = Array(repeating: .zero, count: width * height)
-    depths = Array(repeating: .infinity, count: width * height)
     shadow = Array(repeating: .infinity, count: Self.shadowSize * Self.shadowSize)
+    shadowView = ShadowView(frame)
   }
 
   mutating func look(from eye: SIMD3<Float>, at target: SIMD3<Float>) {
@@ -39,167 +49,325 @@ struct Painter {
   }
 
   mutating func paint() {
-    paintSky()
-    let hasSun = frame.light.sun.x > 0 && frame.sun.y > 0
-    if hasSun { paintShadows() }
-    let half = frame.camera.half
-    for batch in frame.batches {
-      let mesh = meshes[batch.mesh]
-      for instance in batch.instances {
-        let seen = placed(mesh, instance)
-        for index in stride(from: 0, to: mesh.indices.count, by: 3) {
-          let corners = (0..<3).map { seen[Int(mesh.indices[index + $0])] }
-          paint(corners, instance.look, half, hasSun)
-        }
+    let (vertices, triangles) = placed()
+    if frame.hasSun { paintShadows(vertices, triangles) }
+    paint(vertices, triangles)
+    let painter = self
+    inBands(&pixels, width: width, height: height) { pixels, rows in
+      for y in rows {
+        for x in 0..<painter.width { pixels[y * painter.width + x] = painter.pixel(x, y) }
       }
     }
   }
 
-  private func placed(_ mesh: Mesh, _ instance: Instance) -> [Vertex] {
-    var one = Mesh()
-    one.add(mesh, at: instance.transform)
-    return one.vertices
+  private struct Triangle {
+    var corners: SIMD3<UInt32>
+    var look: SIMD4<Float>
+  }
+
+  /// Every triangle of every instance, in its place in the world.
+  private func placed() -> ([Vertex], [Triangle]) {
+    var all = Mesh()
+    var triangles: [Triangle] = []
+    for batch in frame.batches {
+      for instance in batch.instances {
+        let first = all.indices.count
+        all.add(meshes[batch.mesh], at: instance.transform)
+        for index in stride(from: first, to: all.indices.count, by: 3) {
+          triangles.append(
+            Triangle(
+              corners: [all.indices[index], all.indices[index + 1], all.indices[index + 2]],
+              look: instance.look))
+        }
+      }
+    }
+    return (all.vertices, triangles)
+  }
+
+  /// Fills rows at the same time on all cores. No two touch the same row.
+  private func inBands<Value>(
+    _ values: inout [Value], width: Int, height: Int,
+    _ fill: (UnsafeMutableBufferPointer<Value>, Range<Int>) -> Void
+  ) {
+    let bands = 16
+    values.withUnsafeMutableBufferPointer { values in
+      nonisolated(unsafe) let (values, fill) = (values, fill)
+      DispatchQueue.concurrentPerform(iterations: bands) { band in
+        fill(values, (height * band / bands)..<(height * (band + 1) / bands))
+      }
+    }
+  }
+
+  private func pixel(_ x: Int, _ y: Int) -> SIMD3<Float> {
+    let half = frame.camera.half
+    var sum = SIMD3<Float>.zero
+    for part in 0..<(fine * fine) {
+      let (column, row) = (x * fine + part % fine, y * fine + part / fine)
+      let u = (Float(column) + 0.5) / Float(width * fine) * 2 - 1
+      let v = 1 - (Float(row) + 0.5) / Float(height * fine) * 2
+      let ray = forward + right * u * half.x + up * v * half.y
+      let here = seen[row * width * fine + column]
+      sum += toned(
+        here.depth < .infinity
+          ? colour(eye + ray * here.depth, here.normal, here.look, here.depth)
+          : sky(ray.normalized))
+    }
+    return sum / Float(fine * fine)
+  }
+
+  /// Bright light is pressed together, so that lit snow is never quite white and keeps its shapes.
+  private func toned(_ colour: SIMD3<Float>) -> SIMD3<Float> {
+    let knee: Float = 0.5
+    var shown = colour
+    for channel in 0..<3 where colour[channel] > knee {
+      shown[channel] = 1 - (1 - knee) * exp((knee - colour[channel]) / (1 - knee))
+    }
+    return shown
+  }
+
+  // MARK: Sky
+
+  private func air(_ ray: SIMD3<Float>) -> SIMD3<Float> {
+    let height = ray.dot(frame.worldUp)
+    let light = frame.light
+    var colour = mix(light.horizon, light.zenith, max(0, height).squareRoot())
+    // The valley below, in haze.
+    colour *= 1 - 0.4 * saturate(-height * 1.5)
+    return colour + light.sun * pow(saturate(ray.dot(frame.sun)), 60) * 0.4
   }
 
   private func sky(_ ray: SIMD3<Float>) -> SIMD3<Float> {
     let height = ray.dot(frame.worldUp)
-    let light = frame.light
-    var colour = light.horizon + (light.zenith - light.horizon) * max(0, height).squareRoot()
-    colour *= 1 - 0.4 * min(1, max(0, -height * 1.5))
-    let near = max(0, ray.dot(frame.sun))
-    colour += light.sun * pow(near, 60) * 0.4
-    if near > 0.9992, height > 0 { colour += light.sun * 4 }
+    var colour = air(ray)
+    colour +=
+      frame.light.sun * smoothstep(0.9990, 0.9993, ray.dot(frame.sun)) * 4
+      * smoothstep(-0.01, 0.01, height)
+    let night = saturate(1 - frame.light.zenith.z / 0.12) * saturate(height * 4)
+    if night > 0 {
+      let across = ray - frame.worldUp * height
+      let at = SIMD2(across.x, across.z) / (1 + height) * 60
+      let star = scatter(at)
+      if star.z > 0.88 {
+        let away = (at - at.rounded(.down) - 0.3 - 0.4 * SIMD2(star.x, star.y))
+        colour += night * smoothstep(0.1, 0.03, (away * away).sum().squareRoot()) * (star.z - 0.86) * 7
+      }
+    }
     return colour
   }
 
-  private mutating func paintSky() {
-    let half = frame.camera.half
-    for y in 0..<height {
-      for x in 0..<width {
-        let u = (Float(x) + 0.5) / Float(width) * 2 - 1
-        let v = 1 - (Float(y) + 0.5) / Float(height) * 2
-        pixels[y * width + x] = sky((forward + right * u * half.x + up * v * half.y).normalized)
+  // MARK: Surfaces
+
+  private func colour(
+    _ place: SIMD3<Float>, _ flat: SIMD3<Float>, _ look: SIMD4<Float>, _ depth: Float
+  ) -> SIMD3<Float> {
+    let light = frame.light
+    let away = place - eye
+    let ray = away.normalized
+    let snow = look.z
+    // Sides have neither waves nor glitter, since the light only brushes them.
+    let ground = snow * max(0, flat.y)
+    let on = SIMD2(place.x + place.y * 0.7, place.z + place.y * 0.4)
+    // How much of the world a pixel covers. What is smaller than that would only flicker.
+    let footprint = depth * frame.camera.half.y * 2 / 1800
+
+    var normal = flat
+    if ground > 0 {
+      // The small waves lie across the large ones, so that no pattern is seen in them.
+      let across = SIMD2(on.x * 0.8 - on.y * 0.6, on.x * 0.6 + on.y * 0.8)
+      let small = waves(across * 1.3) * saturate(1.5 - footprint * 12)
+      let slope = waves(on * 0.37) * 0.07 + SIMD2(
+        small.x * 0.8 + small.y * 0.6, small.y * 0.8 - small.x * 0.6) * 0.04
+      normal = (flat - SIMD3(slope.x, 0, slope.y) * ground).normalized
+    }
+
+    var lit = light.ambient * (0.7 + 0.3 * normal.y)
+    let facing = normal.dot(frame.sun)
+    if frame.hasSun, facing > 0 {
+      let open = openness(place, flat, facing, 1 + snow)
+      // A low sun still has to light the floor enough to see where it ends.
+      lit += light.sun * facing.squareRoot() * open
+      if ground > 0 { lit += light.sun * glitter(on, ray, footprint) * ground * open }
+    }
+    // The sky on what turns away from the eye, so that dark things look round.
+    let rim = pow(1 - abs(normal.dot(ray)), 3) * (1 - max(0, normal.y)) * (1 - snow)
+    // Light of its own is weaker below, or a thing that shines would be flat.
+    let own = look.x * lit + look.y * (0.65 + 0.35 * normal.y) + light.horizon * rim * 0.16
+    return mix(own, air(ray), haze(place, away.length))
+  }
+
+  private func haze(_ place: SIMD3<Float>, _ far: Float) -> Float {
+    let ahead = far / (420 - 300 * frame.haze)
+    let below = max(0, eye.y - 12 - place.y) / 30
+    return 1 - exp(-ahead * ahead) * (0.5 + 0.5 * exp(-below))
+  }
+
+  /// How much of the sun reaches a place, from 0 to 1.
+  private func openness(
+    _ place: SIMD3<Float>, _ normal: SIMD3<Float>, _ facing: Float, _ softness: Float
+  ) -> Float {
+    // Looked up a little above the surface, or it would shade itself. More so when the light only
+    // brushes it, since each point of the map then covers a long part of it.
+    let above = 0.04 + 0.16 * (1 - facing * facing).squareRoot()
+    let at = shadowView.matrix * SIMD4(place + normal * above, 1)
+    let edge = max(abs(at.x), abs(at.y))
+    guard edge < 1 else { return 1 }
+    let size = Float(Self.shadowSize)
+    let middle = SIMD2((at.x + 1) / 2, (1 - at.y) / 2) * size - 0.5
+    var open: Float = 0
+    for x in -1...1 {
+      for y in -1...1 {
+        let point = middle + SIMD2(Float(x), Float(y)) * softness * 0.7
+        let corner = point.rounded(.down)
+        let share = point - corner
+        func isOpen(_ dx: Int, _ dy: Int) -> Float {
+          let (column, row) = (Int(corner.x) + dx, Int(corner.y) + dy)
+          guard column >= 0, row >= 0, column < Self.shadowSize, row < Self.shadowSize else { return 1 }
+          return at.z - 0.0002 <= shadow[row * Self.shadowSize + column] ? 1 : 0
+        }
+        let high = isOpen(0, 0) * (1 - share.x) + isOpen(1, 0) * share.x
+        let low = isOpen(0, 1) * (1 - share.x) + isOpen(1, 1) * share.x
+        open += (high * (1 - share.y) + low * share.y) / 9
+      }
+    }
+    return open + (1 - open) * smoothstep(0.8, 1, edge)
+  }
+
+  /// Three numbers from 0 to 1 that are always the same for the same square metre.
+  private func scatter(_ at: SIMD2<Float>) -> SIMD3<Float> {
+    let cell = SIMD2<Int32>(at, rounding: .down)
+    var mixed = UInt32(bitPattern: cell.x) &* 374_761_393 &+ UInt32(bitPattern: cell.y) &* 668_265_263
+    mixed = (mixed ^ (mixed >> 13)) &* 1_274_126_177
+    mixed ^= mixed >> 16
+    return SIMD3(Float(mixed & 1023), Float((mixed >> 10) & 1023), Float((mixed >> 20) & 1023)) / 1023
+  }
+
+  /// How steep soft, random waves are, across and along.
+  private func waves(_ at: SIMD2<Float>) -> SIMD2<Float> {
+    let share = at - at.rounded(.down)
+    let soft = share * share * (3 - 2 * share)
+    let steep = 6 * share * (1 - share)
+    let a = scatter(at).x
+    let b = scatter(at + [1, 0]).x
+    let c = scatter(at + [0, 1]).x
+    let d = scatter(at + [1, 1]).x
+    return [
+      steep.x * ((b - a) * (1 - soft.y) + (d - c) * soft.y),
+      steep.y * ((c - a) * (1 - soft.x) + (d - b) * soft.x),
+    ]
+  }
+
+  /// Few grains, each a mirror that catches the sun for a moment as the eye passes.
+  private func glitter(_ on: SIMD2<Float>, _ ray: SIMD3<Float>, _ footprint: Float) -> Float {
+    let size: Float = 0.16
+    let grain = scatter(on / size)
+    let turn = grain.z * 7 + ray.dot([23, 17, 19])
+    let shine = smoothstep(0.9, 1, abs(turn - turn.rounded(.down) - 0.5) * 2)
+    let share = on / size - (on / size).rounded(.down)
+    let away = share - 0.25 - 0.5 * SIMD2(grain.x, grain.y)
+    let radius = max(0.1, footprint / size)
+    let spot = smoothstep(radius, radius * 0.4, (away * away).sum().squareRoot())
+    return 2.5 * shine * spot * saturate(1.5 - footprint / size * 3)
+  }
+
+  // MARK: Triangles
+
+  private mutating func paintShadows(_ vertices: [Vertex], _ triangles: [Triangle]) {
+    let size = Self.shadowSize
+    let matrix = shadowView.matrix
+    let points = vertices.map { vertex -> SIMD3<Float> in
+      let at = matrix * SIMD4(vertex.position, 1)
+      return [(at.x + 1) / 2 * Float(size), (1 - at.y) / 2 * Float(size), max(0, at.z)]
+    }
+    let casting = triangles.filter { $0.look.w > 0 }
+    inBands(&shadow, width: size, height: size) { shadow, rows in
+      for triangle in casting {
+        let (a, b, c) = (
+          points[Int(triangle.corners.x)], points[Int(triangle.corners.y)],
+          points[Int(triangle.corners.z)]
+        )
+        Self.cover(a, b, c, size, rows) { x, y, one, two, three in
+          let depth = a.z * one + b.z * two + c.z * three
+          let at = y * size + x
+          if depth < shadow[at] { shadow[at] = depth }
+        }
       }
     }
   }
 
-  private mutating func paintShadows() {
-    let sun = frame.sun
-    shadowRight = SIMD3(0, 0, 1).cross(sun).normalized
-    shadowUp = sun.cross(shadowRight)
-    shadowMiddle = eye + forward * 50
-    let size = Float(Self.shadowSize)
-    for batch in frame.batches {
-      let mesh = meshes[batch.mesh]
-      for instance in batch.instances where instance.look.w > 0 {
-        let points = placed(mesh, instance).map { vertex -> SIMD3<Float> in
-          let from = vertex.position - shadowMiddle
-          return [
-            (from.dot(shadowRight) / Self.shadowReach + 1) / 2 * size,
-            (from.dot(shadowUp) / Self.shadowReach + 1) / 2 * size, -from.dot(sun),
-          ]
+  private mutating func paint(_ vertices: [Vertex], _ triangles: [Triangle]) {
+    let (eye, right, up, forward) = (eye, right, up, forward)
+    let half = frame.camera.half
+    let (width, height) = (width * fine, height * fine)
+    /// Where it is in the picture, and one divided by its depth.
+    func point(_ place: SIMD3<Float>, _ depth: Float) -> SIMD3<Float> {
+      let from = place - eye
+      return [
+        (from.dot(right) / (depth * half.x) + 1) / 2 * Float(width),
+        (1 - from.dot(up) / (depth * half.y)) / 2 * Float(height), 1 / depth,
+      ]
+    }
+    let depths = vertices.map { ($0.position - eye).dot(forward) }
+    let points = zip(vertices, depths).map { point($0.position, $1) }
+    let near = Camera.near
+
+    inBands(&seen, width: width, height: height) { seen, rows in
+      func paint(
+        _ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ na: SIMD3<Float>,
+        _ nb: SIMD3<Float>, _ nc: SIMD3<Float>, _ look: SIMD4<Float>
+      ) {
+        Self.cover(a, b, c, width, rows) { x, y, one, two, three in
+          let depth = 1 / (a.z * one + b.z * two + c.z * three)
+          let at = y * width + x
+          guard depth < seen[at].depth else { return }
+          let normal = na * (a.z * one) + nb * (b.z * two) + nc * (c.z * three)
+          seen[at] = Seen(depth: depth, normal: normal.normalized, look: look)
         }
-        for index in stride(from: 0, to: mesh.indices.count, by: 3) {
-          let (a, b, c) = (
-            points[Int(mesh.indices[index])], points[Int(mesh.indices[index + 1])],
-            points[Int(mesh.indices[index + 2])]
-          )
-          Self.cover(a, b, c, Self.shadowSize, Self.shadowSize) { x, y, one, two, three in
-            let depth = a.z * one + b.z * two + c.z * three
-            let at = y * Self.shadowSize + x
-            if depth < shadow[at] { shadow[at] = depth }
+      }
+      for triangle in triangles {
+        let corners = (0..<3).lazy.map { Int(triangle.corners[$0]) }
+        let hidden = corners.count { depths[$0] < near }
+        if hidden == 0 {
+          let (a, b, c) = (corners[0], corners[1], corners[2])
+          paint(
+            points[a], points[b], points[c], vertices[a].normal, vertices[b].normal,
+            vertices[c].normal, triangle.look)
+        } else if hidden < 3 {
+          // It goes past the camera, so what is behind is cut off.
+          var cut: [(SIMD3<Float>, SIMD3<Float>)] = []
+          for index in 0..<3 {
+            let (one, two) = (corners[index], corners[(index + 1) % 3])
+            if depths[one] >= near { cut.append((points[one], vertices[one].normal)) }
+            guard (depths[one] >= near) != (depths[two] >= near) else { continue }
+            let share = (near - depths[one]) / (depths[two] - depths[one])
+            let (from, to) = (vertices[one], vertices[two])
+            cut.append(
+              (
+                point(from.position + (to.position - from.position) * share, near),
+                from.normal + (to.normal - from.normal) * share
+              ))
+          }
+          for index in 1..<(cut.count - 1) {
+            paint(
+              cut[0].0, cut[index].0, cut[index + 1].0, cut[0].1, cut[index].1, cut[index + 1].1,
+              triangle.look)
           }
         }
       }
     }
   }
 
-  private func isShaded(_ place: SIMD3<Float>) -> Bool {
-    let from = place - shadowMiddle
-    let size = Float(Self.shadowSize)
-    let x = (from.dot(shadowRight) / Self.shadowReach + 1) / 2 * size
-    let y = (from.dot(shadowUp) / Self.shadowReach + 1) / 2 * size
-    guard x >= 0, y >= 0, x < size, y < size else { return false }
-    return -from.dot(frame.sun) > shadow[Int(y) * Self.shadowSize + Int(x)] + 0.15
-  }
-
-  private mutating func paint(
-    _ corners: [Vertex], _ look: SIMD4<Float>, _ half: SIMD2<Float>, _ hasSun: Bool
-  ) {
-    let near: Float = 0.1
-    var shape = corners.map { vertex -> (Vertex, Float) in
-      (vertex, (vertex.position - eye).dot(forward))
-    }
-    if shape.allSatisfy({ $0.1 < near }) { return }
-    if shape.contains(where: { $0.1 < near }) {
-      var cut: [(Vertex, Float)] = []
-      for index in shape.indices {
-        let (one, two) = (shape[index], shape[(index + 1) % shape.count])
-        if one.1 >= near { cut.append(one) }
-        if (one.1 >= near) != (two.1 >= near) {
-          let share = (near - one.1) / (two.1 - one.1)
-          cut.append(
-            (
-              Vertex(
-                one.0.position + (two.0.position - one.0.position) * share,
-                one.0.normal + (two.0.normal - one.0.normal) * share), near
-            ))
-        }
-      }
-      shape = cut
-    }
-    guard shape.count > 2 else { return }
-    let points = shape.map { vertex, depth -> SIMD3<Float> in
-      let from = vertex.position - eye
-      return [
-        (from.dot(right) / (depth * half.x) + 1) / 2 * Float(width),
-        (1 - from.dot(up) / (depth * half.y)) / 2 * Float(height), 1 / depth,
-      ]
-    }
-    for index in 1..<(shape.count - 1) {
-      let (a, b, c) = (points[0], points[index], points[index + 1])
-      let (va, vb, vc) = (shape[0].0, shape[index].0, shape[index + 1].0)
-      Self.cover(a, b, c, width, height) { x, y, one, two, three in
-        let inverse = a.z * one + b.z * two + c.z * three
-        let depth = 1 / inverse
-        let at = y * width + x
-        guard depth < depths[at] else { return }
-        depths[at] = depth
-        let (sa, sb, sc) = (a.z * one * depth, b.z * two * depth, c.z * three * depth)
-        let place = va.position * sa + vb.position * sb + vc.position * sc
-        let normal = (va.normal * sa + vb.normal * sb + vc.normal * sc).normalized
-        pixels[at] = colour(place, normal, look, hasSun)
-      }
-    }
-  }
-
-  private func colour(
-    _ place: SIMD3<Float>, _ normal: SIMD3<Float>, _ look: SIMD4<Float>, _ hasSun: Bool
-  ) -> SIMD3<Float> {
-    var light = frame.light.ambient * (0.7 + 0.3 * normal.y)
-    let facing = normal.dot(frame.sun)
-    if hasSun, facing > 0, !isShaded(place + normal * 0.05) {
-      light += frame.light.sun * facing.squareRoot()
-    }
-    let own = look.x * light + look.y
-    let away = place - eye
-    let far = max(0, min(1, away.length / (900 - 700 * frame.haze)))
-    let haze = sky(away.normalized)
-    return own + (haze - own) * far * far
-  }
-
   /// Every pixel in a triangle, with how much of each corner it is.
   private static func cover(
-    _ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ width: Int, _ height: Int,
+    _ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ width: Int, _ rows: Range<Int>,
     _ body: (Int, Int, Float, Float, Float) -> Void
   ) {
+    let (top, bottom) = (min(a.y, min(b.y, c.y)), max(a.y, max(b.y, c.y)))
+    guard bottom >= Float(rows.lowerBound), top < Float(rows.upperBound) else { return }
+    let (first, last) = (min(a.x, min(b.x, c.x)), max(a.x, max(b.x, c.x)))
     let area = (b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)
-    guard abs(area) > 1e-9 else { return }
-    let low = SIMD2(min(a.x, min(b.x, c.x)), min(a.y, min(b.y, c.y)))
-    let high = SIMD2(max(a.x, max(b.x, c.x)), max(a.y, max(b.y, c.y)))
-    guard high.x >= 0, high.y >= 0, low.x < Float(width), low.y < Float(height) else { return }
-    let xs = Int(max(0, low.x))...Int(min(Float(width - 1), high.x))
-    for y in Int(max(0, low.y))...Int(min(Float(height - 1), high.y)) {
+    guard last >= 0, first < Float(width), abs(area) > 1e-9 else { return }
+    let xs = Int(max(0, first))...Int(min(Float(width - 1), last))
+    for y in Int(max(Float(rows.lowerBound), top))...Int(min(Float(rows.upperBound - 1), bottom)) {
       for x in xs {
         let (px, py) = (Float(x) + 0.5, Float(y) + 0.5)
         let two = ((px - a.x) * (c.y - a.y) - (c.x - a.x) * (py - a.y)) / area
@@ -254,4 +422,15 @@ struct Painter {
         + chunk("IHDR", big(UInt32(width)) + big(UInt32(height)) + [8, 2, 0, 0, 0])
         + chunk("IDAT", packed) + chunk("IEND", []))
   }
+}
+
+private func saturate(_ value: Float) -> Float { max(0, min(1, value)) }
+
+private func smoothstep(_ from: Float, _ to: Float, _ value: Float) -> Float {
+  let share = saturate((value - from) / (to - from))
+  return share * share * (3 - 2 * share)
+}
+
+private func mix(_ from: SIMD3<Float>, _ to: SIMD3<Float>, _ share: Float) -> SIMD3<Float> {
+  from + (to - from) * share
 }

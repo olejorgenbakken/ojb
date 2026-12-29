@@ -1,0 +1,73 @@
+import Driving
+import Foundation
+import Sky
+import World
+
+/// A moment to draw, from what is asked for on the command line. `Preview` links to this file, so that
+/// both draw the same one.
+///
+///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
+///   [changes=feather,noSki] [steer=1] [jump=1] [frames=24]
+///
+/// `z` is how far down the track. `steer` holds the sled over for the last `frames`, and `jump` starts a
+/// jump there.
+struct Scenario {
+  let options: [String: String]
+  let track: Track
+  private(set) var game: Game
+  private(set) var world: World
+  private(set) var frame: Frame
+
+  func number(_ name: String, _ fallback: Double) -> Double { Self.number(options, name, fallback) }
+  var width: Int { Int(number("width", 430)) }
+  var height: Int { Int(number("height", 900)) }
+
+  init(_ arguments: some Sequence<String>) {
+    let options = Dictionary(
+      arguments.compactMap { argument -> (String, String)? in
+        let parts = argument.split(separator: "=", maxSplits: 1).map(String.init)
+        return parts.count == 2 ? (parts[0], parts[1]) : nil
+      }, uniquingKeysWith: { $1 })
+    func number(_ name: String, _ fallback: Double) -> Double { Self.number(options, name, fallback) }
+
+    let shape = Float(number("width", 430) / number("height", 900))
+    let named: [String: Change] = [
+      "feather": .feather, "sail": .sail, "noSki": .noSki, "noBallast": .noBallast,
+    ]
+    let changes = Set((options["changes"] ?? "").split(separator: ",").compactMap { named[String($0)] })
+    var sun = Sun(at: .now, from: Place(latitude: 60, longitude: 10))
+    sun.altitude = number("altitude", 20)
+    sun.azimuth = number("azimuth", 150)
+
+    let track = Track(seed: UInt64(number("seed", 3)), without: changes)
+    var game = Game(track: track, changes: changes)
+    var pilot = Pilot(track, takingLeft: number("left", 1) == 1)
+    var world = World(track: track)
+    let step = 1.0 / 60
+    let goal = number("z", 200)
+    var frame = world.frame(game, step: 0, sun: sun, shape: shape)
+    func drive(_ input: Input) {
+      game.advance(by: step, input: input)
+      frame = world.frame(game, step: step, sun: sun, shape: shape)
+    }
+    while game.sled.z < goal, game.status == .driving { drive(pilot.input(for: game)) }
+    if options["steer"] != nil || options["jump"] != nil {
+      for _ in 0..<Int(number("frames", 24)) {
+        drive(Input(steer: number("steer", 0), jump: options["jump"] != nil))
+      }
+    }
+    (self.options, self.track, self.game, self.world, self.frame) = (options, track, game, world, frame)
+  }
+
+  /// What a picture is of, and how much there is in it.
+  var summary: String {
+    let instances = frame.batches.reduce(0) { $0 + $1.instances.count }
+    let triangles = frame.batches.reduce(0) { $0 + $1.instances.count * world.meshes[$1.mesh].triangles }
+    return "z \(Int(game.sled.z)), parts \(game.parts), batches \(frame.batches.count), "
+      + "instances \(instances), triangles \(triangles)"
+  }
+
+  private static func number(_ options: [String: String], _ name: String, _ fallback: Double) -> Double {
+    options[name].flatMap(Double.init) ?? fallback
+  }
+}
