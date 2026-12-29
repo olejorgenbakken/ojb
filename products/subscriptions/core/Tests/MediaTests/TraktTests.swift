@@ -102,6 +102,32 @@ struct TraktTests {
     #expect(answer.facts.map(\.event) == [.wanted])
   }
 
+  @Test func `what is no longer in a list is gone, and only from that list and account`()
+    async throws
+  {
+    func fact(_ id: String, _ event: Fact.Event, _ source: Fact.Source = .service(.trakt)) -> Fact {
+      Fact(id: id, work: "trakt film 5", event: event, day: nil, source: source, added: now)
+    }
+    let film = #"{"title":"A Film","ids":{"trakt":5}}"#
+    let page = #"[{"id":9,"type":"movie","movie":\#(film)}]"#
+    let known = [
+      fact("trakt me 9", .watched()), fact("trakt me 8", .watched()),
+      fact("trakt me wanted trakt film 5", .wanted), fact("trakt you 8", .watched()),
+      fact("trakt me 7", .watched(), .person),
+    ]
+    let whole = try await read(.history, page)
+    #expect(whole.gone(from: known, in: .history, of: "me") == ["trakt me 8"])
+    #expect(
+      try await read(.watchlist, "[]").gone(from: known, in: .watchlist, of: "me")
+        == ["trakt me wanted trakt film 5"])
+    let partly = try await read(.history, #"[{"id":9,"type":"movie","movie":\#(film)},{"id":8}]"#)
+    #expect(partly.unread == [nil])
+    #expect(partly.gone(from: known, in: .history, of: "me").isEmpty)
+    let endless = try await Trakt.read(
+      .history, account: "me", calendar: .current, now: now, ask: { _ in Data(page.utf8) })
+    #expect(endless.gone(from: known, in: .history, of: "me").isEmpty)
+  }
+
   @Test func `a page that fails is an error and not the end of the list`() async {
     await #expect(throws: URLError.self) {
       try await Trakt.read(
