@@ -173,7 +173,7 @@ struct Walk: View {
       } footer: {
         if average == nil, kitchen.body.isStepsAsked {
           Text(
-            "Apple Health gave no steps. What it may share is in Settings, under Privacy and Security, Health."
+            "Apple Health gave no steps. What it may share is in iPhone Settings, under Privacy and Security, Health."
           ).foregroundStyle(.secondary)
         }
       }

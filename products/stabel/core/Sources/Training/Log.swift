@@ -18,6 +18,8 @@ nonisolated struct Change: Codable, Identifiable, Hashable, Sendable {
   var isGone: Bool?
   /// The goal it was made for. Nothing means size, which was the only one at first.
   var goal: Goal?
+  /// The one who trains has made this swap by hand two times in a row.
+  var isRepeated: Bool?
 }
 
 /// Where it hurts, told on the body. It counts for a week, and then it is forgotten.
@@ -373,10 +375,71 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// A question that no longer has a reason is not asked.
   private mutating func dropQuestions() {
     for at in changes.indices where changes[at].answer == .waiting {
-      if case .swap(_, let from, _) = changes[at].kind, !Coach.standsStill(free(of: from)) {
-        (changes[at].answer, changes[at].isGone) = (.no, true)
-      }
+      guard case .swap(let plan, let from, let to) = changes[at].kind else { continue }
+      let isAsked =
+        changes[at].isRepeated == true
+        ? swapped(from, in: plan)?.to == to : Coach.standsStill(free(of: from))
+      if !isAsked { (changes[at].answer, changes[at].isGone) = (.no, true) }
     }
+  }
+  /// What was done in place of an exercise the last two times, when it was the same, and when that
+  /// began. An easy session, and one without either of them, say nothing.
+  private func swapped(_ from: String, in plan: Int) -> (to: String, since: Date)? {
+    let last = workouts.reversed().lazy
+      .filter { !$0.isEasy && $0.plan == plan && $0.began >= aim.since }
+      .compactMap { workout -> (to: String, since: Date)? in
+        let done = workout.entries.filter { !$0.working.isEmpty && $0.lift.way == nil }
+        let entry = done.first { $0.replaced == from } ?? done.first { $0.lift.id == from }
+        return entry.map { ($0.lift.id, workout.began) }
+      }.prefix(2)
+    let two = Array(last)
+    guard two.count == 2, two[0].to == two[1].to, two[0].to != from,
+      two[0].since.timeIntervalSince(two[1].since) <= 56 * Self.day
+    else { return nil }
+    return two[1]
+  }
+  /// Asks to change the plan when the same swap was made by hand two times in a row. The limits are
+  /// our own judgement.
+  private func repeatedSwap(in plan: Int, at usual: Spot, now: Date, _ library: [Exercise])
+    -> Change.Kind?
+  {
+    // Elsewhere it is the place that decides, and a place has its own swaps.
+    // A goal with fewer sessions can be chosen while the last one of the old week is on.
+    guard plans.indices.contains(plan), spot.id == usual.id,
+      !changes.contains(where: { $0.answer == .waiting })
+    else { return nil }
+    let known = Set((plans[plan].parts + parts(of: plan)).map(\.id))
+    let byID = Dictionary(library.map { ($0.id, $0) }) { first, _ in first }
+    // The heavy and the fast ones stay: strength is best at what was trained.
+    for part in parts(of: plan) where part.way == nil {
+      guard let (to, since) = swapped(part.id, in: plan), !known.contains(to),
+        let old = byID[part.id], let new = byID[to], usual.fits(old), usual.fits(new)
+      else { continue }
+      let kind = Change.Kind.swap(plan: plan, from: old.id, to: new.id)
+      // After a no it takes a while, and two new times.
+      let isAnswered = changes.contains {
+        $0.kind == kind && $0.isGone != true
+          && (now.timeIntervalSince($0.date) < 112 * Self.day || $0.date >= since)
+      }
+      // One that hurts is swapped until it no longer does.
+      let isPain = pains.contains {
+        $0.at > since - 7 * Self.day && $0.effect(on: Lift(old)) != .none
+      }
+      guard !isAnswered, !isPain,
+        Swap.others(for: old, in: library, onlyOtherEquipment: false, at: usual)
+          .contains(where: { $0.id == to })
+      else { continue }
+      let settled = settled(aim)
+      let week = plans.indices.map { settled.session($0, in: byID, now: now) }
+      var next = week
+      guard let index = week[plan].entries.firstIndex(where: { $0.lift.id == old.id }) else {
+        continue
+      }
+      next[plan].entries[index].lift = Lift(new)
+      guard Fit(minutes: Fit.usual, areas: aim.areas).isFine(next, after: week) else { continue }
+      return kind
+    }
+    return nil
   }
   /// Changes the program when the figures ask for it. The change has the ID of the session, so it is
   /// one also when both devices ended it.
@@ -390,6 +453,13 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       return
     }
     dropQuestions()
+    // The plan is made for where there is most to train with, and a journey does not change it.
+    let usual = spots.filter { $0.kind == .gym }.max { $0.has.count < $1.has.count } ?? .gym
+    if let kind = repeatedSwap(in: workout.plan, at: usual, now: now, library) {
+      changes.append(
+        Change(id: workout.id, date: now, kind: kind, goal: aim.goal, isRepeated: true))
+      return
+    }
     // One at a time, so it can be seen what helped.
     let recent = changes.contains {
       if case .swap = $0.kind {
@@ -404,8 +474,6 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         + changes.filter { $0.isGone != true }.flatMap { change -> [String] in
           if case .swap(_, let from, let to) = change.kind { [from, to] } else { [] }
         })
-    // The plan is made for where there is most to train with, and a journey does not change it.
-    let usual = spots.filter { $0.kind == .gym }.max { $0.has.count < $1.has.count } ?? .gym
     for part in parts(of: workout.plan)
     // The heavy and the fast ones stay: strength is best at what was trained.
     where part.way == nil && Coach.standsStill(free(of: part.id)) {
@@ -478,6 +546,62 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     return true
   }
 
+  /// Takes sets out of a session, or all of it. One without a set left is not kept. What was taken
+  /// away is remembered, so the other device takes it away too and an old copy does not bring it back.
+  mutating func remove(_ keys: Set<String>? = nil, from id: UUID, at now: Date) {
+    if var session = active, session.id == id {
+      session.remove(keys ?? Set(session.entries.flatMap(\.done).map(\.key)), at: now)
+      active = session
+      return
+    }
+    guard let index = workouts.firstIndex(where: { $0.id == id }) else { return }
+    let all = Set(workouts[index].entries.flatMap(\.done).map(\.key))
+    workouts[index].remove(keys ?? all, at: now)
+    if workouts[index].hasSets {
+      workouts[index].tidy()
+    } else {
+      // A warm-up alone is no session.
+      workouts[index].remove(all, at: now)
+      remember(workouts[index].undone)
+      closedWorkouts = Array(Set((closedWorkouts ?? []) + [id]))
+        .sorted { $0.uuidString < $1.uuidString }
+      workouts.remove(at: index)
+    }
+    dropQuestions()
+  }
+  /// Takes back what was taken away since the session was as `old`.
+  mutating func bringBack(_ old: Workout, at now: Date) {
+    let now = max(now, old.changed)
+    let mine = workouts.first { $0.id == old.id } ?? (active?.id == old.id ? active : nil)
+    let gone = Dictionary(((undone ?? []) + (mine?.undone ?? [])).map { ($0.key, $0) }) {
+      $0.merged(with: $1)
+    }
+    var back = old
+    for index in back.entries.indices {
+      back.entries[index].done = back.entries[index].done.map { set in
+        gone[set.key].map(set.back) ?? set
+      }
+    }
+    if active?.id == old.id {
+      // It can have gone on since, so only the sets are taken from the old one.
+      back.changed = .distantPast
+      active?.merge(back)
+      active?.changed = now
+      return
+    }
+    back.changed = now
+    // Undo can come hours later, and the session is no longer for that.
+    back.ended =
+      back.ended ?? mine?.ended ?? back.entries.flatMap(\.done).map(\.at).max() ?? now
+    if let index = workouts.firstIndex(where: { $0.id == old.id }) {
+      workouts[index].merge(back)
+    } else {
+      back.tidy()
+      workouts.append(back)
+      workouts.sort { $0.began < $1.began }
+    }
+  }
+
   /// Joins independent sets and retains concurrent revisions for a later choice.
   mutating func merge(_ other: Log) {
     for workout in other.workouts {
@@ -494,6 +618,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         let mine = changes[at]
         if change.date < mine.date {
           (changes[at].date, changes[at].kind) = (change.date, change.kind)
+          changes[at].isRepeated = change.isRepeated
         }
         if mine.answer == .waiting || mine.isGone == true && change.answer != .waiting
           || change.answer == .no && change.isGone != true

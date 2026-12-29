@@ -322,7 +322,7 @@ struct PersonFacts: View {
     } footer: {
       if isEmpty {
         Text(
-          "Apple Health gave nothing new. What it may share is in Settings, under Privacy and Security, Health."
+          "Apple Health gave nothing new. What it may share is in iPhone Settings, under Privacy and Security, Health."
         ).foregroundStyle(.secondary)
       } else if person.sex == nil {
         Text("Energy need is calculated with sex. Without it, the middle of the two is used.")
