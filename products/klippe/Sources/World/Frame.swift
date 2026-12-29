@@ -234,8 +234,10 @@ public struct World: Sendable {
       var sky = palette.sky(at: sun.altitude)
       // As light as it was, so that the dust does not shine at night.
       let sand = Palette.sand * (sky.brightness / Palette.sand.brightness)
-      sky += (sand - sky) * 0.8 * Float(game.dust)
-      let blue = 0.35 * air.y * (1 - Float(game.dust))
+      // Fog has the colour of the sky.
+      let dust = game.isInFog ? 0 : Float(game.dust)
+      sky += (sand - sky) * 0.8 * dust
+      let blue = 0.35 * air.y * (1 - dust)
       light.zenith = sky * (0.35 + 0.65 * air.y - blue) + light.zenith * blue
       light.horizon = sky * (0.35 + 0.65 * air.y)
       // As bright as the water that is drawn.

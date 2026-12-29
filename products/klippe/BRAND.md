@@ -70,21 +70,20 @@ tinted ones from it. No words, no water and no border in it.
 - **Each place has a ground, a shape and a support of its own**, and not another colour of the same rock (the repo
   owner, 2026-12-29). It is known by its shape at night, in rain, in snow and in dust. What binds them is the pale
   road, the car, the signs, the few flat colours and the way down. Klippe is the drop, and not the kind of stone.
-- **(proposed)** The places, where the repo owner chooses between A and B:
+- The six places, chosen by the repo owner on 2026-12-29:
 
-  | Place    | Shape and ground                  | Holds the road up        | Seen nowhere else        | Main colour |
-  | -------- | --------------------------------- | ------------------------ | ------------------------ | ----------- |
-  | Canyon   | High walls in layers, deep water  | Stacks of flat stone     | An arch over the road    | Red brown   |
-  | Desert A | Long dunes                        | Old timber               | Very large ribs          | Orange      |
-  | Desert B | An empty plain                    | The arches of a waterway | Arches in two storeys    | Orange      |
-  | Forest A | Tall trunks close by, moss        | Wide stumps              | Birches among spruces    | Deep green  |
-  | Forest B | Crowns to the horizon, no ground  | Living trees             | Being above the trees    | Leaf green  |
-  | Peaks A  | Steep points with snow, low cloud | The tops of mountains    | The points               | Blue grey   |
-  | Peaks B  | Blocks of ice that lean           | Pillars of ice           | Ice that shines at night | Blue green  |
-  | Sea A    | Open water close below, new       | Wooden piles             | A lighthouse             | Blue        |
-  | Sea B    | Open water close below, new       | Boats at anchor          | The boats                | Dark green  |
-  | Roofs    | An old town, new                  | Houses                   | Lit windows              | Brick red   |
+  | Place  | Shape and ground                  | Holds the road up          | Seen nowhere else       | Main colour |
+  | ------ | --------------------------------- | -------------------------- | ----------------------- | ----------- |
+  | Canyon | High walls in layers, deep water  | Stacks of flat stone       | The layers              | Red brown   |
+  | Desert | Long dunes                        | Old timber                 | Very large ribs         | Orange      |
+  | Forest | Tall trunks close by, moss        | Wide stumps                | Trunks along the road   | Deep green  |
+  | Peaks  | Steep points with snow, low cloud | The tops of mountains      | The points              | Blue grey   |
+  | Sea    | Open water close below, skerries  | Piles, and boats at anchor | A lighthouse and buoys  | Blue        |
+  | Roofs  | An old town                       | Houses                     | Lit windows and a tower | Brick red   |
 
+- **(proposed)** What is beside the road keeps half of its own colour at night, and lamps and windows are lit from the
+  evening on. The road itself is only moonlight, so that it is the brightest there is.
+- The road is at least 1.8 times as bright as what is beside it, so sand and snow are darker than they are outside.
 - **Light** follows the hour where the player is: low and cool in the morning, high and clear at midday, warm with
   long shadows in the evening, and moonlight on the road at night. The lamps of the car are on at night.
 - **Weather** is told by what is in the air and how far one sees. It never changes the colour of the rock so much

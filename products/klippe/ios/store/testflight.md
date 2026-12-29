@@ -12,14 +12,16 @@ and the app `klippe`. It registers `ojb.klippe`, and then stops and asks for the
 
 At <https://appstoreconnect.apple.com/apps>, choose +, then New App.
 
-| Field            | Value          |
-| ---------------- | -------------- |
-| Platforms        | iOS            |
-| Name             | Klippe         |
-| Primary language | English (U.S.) |
-| Bundle ID        | `ojb.klippe`   |
-| SKU              | `klippe`       |
-| User access      | Full access    |
+| Field            | Value              |
+| ---------------- | ------------------ |
+| Platforms        | iOS                |
+| Name             | Klippe: Loose Road |
+| Primary language | English (U.S.)     |
+| Bundle ID        | `ojb.klippe`       |
+| SKU              | `klippe`           |
+| User access      | Full access        |
+
+`Klippe` alone was taken in the App Store. Under the icon it is still Klippe.
 
 Run `setup` again. It says "Ready for the first upload" when nothing is missing.
 

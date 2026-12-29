@@ -175,12 +175,12 @@ Where a track goes. It lasts all the way, and has a rule that no change can take
 A sign has one kind, and it comes on top of what is there. Two kinds are the most, and `CLEAR` takes all away. A track
 begins with one kind or none.
 
-| Sign                                   | Effect line                   | Swift name      |
-| -------------------------------------- | ----------------------------- | --------------- |
-| `CLEAR`                                | none                          | `Weather.clear` |
-| `RAIN`, or `SNOW` in the peaks         | The road is slippery          | `Weather.rain`  |
-| `DUST`, not in the forest or the peaks | Only the nearest road is seen | `Weather.dust`  |
-| `WINDY`                                | The wind pushes much harder   | `Weather.windy` |
+| Sign                                      | Effect line                              | Swift name      |
+| ----------------------------------------- | ---------------------------------------- | --------------- |
+| `CLEAR`                                   | none                                     | `Weather.clear` |
+| `RAIN`, or `SNOW` in the peaks            | The road is slippery, but not in `ROOFS` | `Weather.rain`  |
+| `DUST`, only in the canyon and the desert | Only the nearest road is seen            | `Weather.dust`  |
+| `WINDY`                                   | The wind pushes much harder              | `Weather.windy` |
 
 ### Time of day
 

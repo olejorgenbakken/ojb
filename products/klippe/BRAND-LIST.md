@@ -4,20 +4,16 @@ In this order. A row goes away when it is in `main`. Nothing here goes in the fi
 
 ## 1. The places
 
-The world of layered rock is on this branch. The shapes of the places wait for the repo owner's choice, and `BRAND.md`
-has the directions. They are drawn with the camera, the road and the car of the game.
+The six places are built, with their rules. What is left:
 
-| What          | Now                                                | Should be                                                         | Files                             |
-| ------------- | -------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------- |
-| Desert        | The rock of the canyon, lower and orange           | The chosen direction, with darker sand: the road stands out least | `Rock.swift`, `Palette.swift`     |
-| Forest        | Rock with a row of spruces                         | The chosen direction. Trees far away need fewer triangles         | `Rock.swift`, `Blocks.swift`      |
-| Peaks         | The rock of the canyon, higher and blue            | The chosen direction. The snow is darker than the road            | `Rock.swift`, `Palette.swift`     |
-| Canyon        | Layers and deep water                              | An arch over the road now and then                                | `Rock.swift`                      |
-| Sea, roofs    | None                                               | Only if chosen: a rule, a sign, an effect line, tickets and music | `Weather.swift` and what uses it  |
-| Night         | Water and trees are grey                           | A little of their own colour, so that sea and wood are known      | `Renderer.swift`, `Painter.swift` |
-| Machines      | Two colours on the bonnet, hard to tell apart      | A shape for each                                                  | `Blocks.swift`                    |
-| The edge      | Holds. The icon and the logo say that it gives way | A question to the repo owner, with pictures                       | `Blocks.swift`                    |
-| Not looked at | Rainbow, mirage, dust devil, ice and sea of fog    | Seen in each chosen place                                         |                                   |
+| What           | Now                                                | Should be                                        | Files          |
+| -------------- | -------------------------------------------------- | ------------------------------------------------ | -------------- |
+| Sound of sea   | The notes and the echo of the game, tuned lower    | Waves against piles, and a bell on a buoy        | `Tones`        |
+| Sound of roofs | The same, tuned higher                             | A town far below, and a clock that strikes       | `Tones`        |
+| Canyon         | Layers and deep water                              | Perhaps an arch over the road. Not chosen        | `Canyon.swift` |
+| Machines       | Two colours on the bonnet, hard to tell apart      | A shape for each                                 | `Blocks.swift` |
+| The edge       | Holds. The icon and the logo say that it gives way | A question to the repo owner, with pictures      | `Blocks.swift` |
+| On an iPhone   | Drawn on Linux by a copy of the shader             | Seen on a screen, with the time each frame takes |                |
 
 ## 2. The start of a run
 

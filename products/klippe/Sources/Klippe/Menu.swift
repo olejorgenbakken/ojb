@@ -979,7 +979,7 @@ extension Phenomenon {
     case .dustdevil: "Clear weather in the canyon at midday. Jumps through rising dust are longer"
     case .duststorm: "Dust and wind. A short view, and the wind pushes much harder"
     case .mudrain: "Rain and dust. A slippery road and a short view"
-    case .thunder: "Rain and wind. A slippery road, and the wind pushes much harder"
+    case .thunder: "Rain and wind. The wind pushes much harder, and most roads are slippery"
     case .rainbow: "Rain in the forest in the morning or the evening. The road is slippery"
     case .fogsea: "Clear weather in the peaks at night or in the morning. No wind down in the fog, but a short view"
     case .ice: "Clear weather in the canyon or the forest in the morning. Slippery on the side in the shade"

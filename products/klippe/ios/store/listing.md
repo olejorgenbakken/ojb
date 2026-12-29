@@ -5,7 +5,7 @@ something is empty. The three addresses at the end need pages that are not made.
 
 ## Name
 
-Klippe
+Klippe: Loose Road
 
 ## Subtitle
 
@@ -43,7 +43,7 @@ BUILD IT AGAIN
 NEVER THE SAME ROAD
 
 - Eight tracks in a run, and an endless one after them
-- Canyon, desert, forest and peaks
+- Canyon, desert, forest, peaks, sea and the roofs of a town
 - Morning, day, evening and night follow the clock
 
 The run is saved between tracks, and it is played without a network. No account, no ads and no tracking.
