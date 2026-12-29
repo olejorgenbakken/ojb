@@ -271,7 +271,7 @@ warm and round, with a swinging tune. The others were a worn rally car and a lea
 
 After driving with it, the repo owner decided on 2026-12-29:
 
-- The sound before an edge is only a hint. On a phone, haptics give the hint too.
+- The sound before an edge is only a hint. On a phone, haptics give the hint too, with an upgrade.
 - The inside of a bend makes no sound. A shimmer along the edges of the screen shows it.
 - The storm is soft and deep, never sharp or choppy, and is clearly felt when it comes closer.
 - The car is quiet and runs evenly, never choppy, and its sound follows the state of the car.
@@ -300,6 +300,13 @@ After driving with it, the repo owner decided on 2026-12-29:
 
 Proposed, not confirmed: the storm darkens the corners of the screen, notes rise with the row and with boosts,
 and what the car did by itself sounds plainer.
+
+The repo owner chose what is felt in the hand on 2026-12-29, and nothing else is: a part that is bought, when it sits on
+the car, a track that is chosen, and something legendary that comes for sale. The heading of the shop then says "Legendary
+for sale". The edge will be felt with an upgrade that is bought. A switch in the settings turns all of it off, and is
+only there on a device that can do it.
+
+Proposed: light for a track, medium for a part and heavy for something legendary, so that what is rarest is strongest.
 
 ## Look
 
@@ -341,12 +348,12 @@ iPhone. The rest is **proposed**.
 - **Lifting to jump was tried first and taken away.** The car lost its steering just when the wind took it. In
   simulated runs, 16 of 100 good players got past the first track without steering in the air, and 99 with it.
 
-| Device   | Steer               | Jump              |
-| -------- | ------------------- | ----------------- |
-| Phone    | Drag with one thumb | Flick up          |
-| Mac      | Arrow keys          | Space             |
-| Apple TV | Swipe on the remote | Click             |
-| Gamepad  | Left stick          | The bottom button |
+| Device   | Steer                  | Jump                            |
+| -------- | ---------------------- | ------------------------------- |
+| Phone    | Drag with one thumb    | Tap with the other, or flick up |
+| Mac      | Arrow keys, or A and D | Space, Up or W                  |
+| Apple TV | Swipe on the remote    | Click                           |
+| Gamepad  | Left stick             | The bottom button               |
 
 Mac and TV show the same track in landscape, with the kart and its parts beside it.
 

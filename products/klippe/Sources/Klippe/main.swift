@@ -15,11 +15,6 @@ Font.register()
     exit(0)
   }
 
-  let app = NSApplication.shared
-  let delegate = Delegate()
-  app.setActivationPolicy(.regular)
-  app.delegate = delegate
-  app.run()
-#else
-  PhoneApp.main()
 #endif
+
+KlippeApp.main()

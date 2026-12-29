@@ -43,14 +43,15 @@ public enum Windsock {
   }
 
   /// The way it points, from 0 at the mouth to 1 at the end. It hangs without wind, and the end always hangs a little
-  /// more. Waves run along it, and it swings a little away and back.
+  /// more. Waves run along it, and it swings a little away and back. A stronger wind makes them larger and never faster: when
+  /// the pace follows the wind, all the waves so far move with it, and the sock is thrown about each time the wind changes.
   private static func direction(_ along: Float, wind: Double, clock: Double) -> SIMD3<Float> {
     let share = share(wind)
     let lifted = min(1, share.squareRoot() * 1.08 - 0.16 * along * (1.4 - share))
     func wave(_ speed: Double, _ length: Float) -> Float { Float(sin(clock * speed - Double(along * length))) }
     let loose = 0.25 + share
-    let angle = (1 - max(0.02, lifted)) * Float.pi / 2 + 0.16 * loose * along * wave(5 + 5 * Double(share), 5)
-    let turn = turned + 0.12 * wave(1.3, 0.5) + 0.2 * loose * along * wave(4 + 4 * Double(share), 4)
+    let angle = (1 - max(0.02, lifted)) * Float.pi / 2 + 0.16 * loose * along * wave(7.5, 5)
+    let turn = turned + 0.12 * wave(1.3, 0.5) + 0.2 * loose * along * wave(6, 4)
     return [side(wind) * cos(angle) * cos(turn), -sin(angle), cos(angle) * sin(turn)]
   }
 
