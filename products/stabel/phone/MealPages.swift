@@ -423,7 +423,10 @@ struct DishSheet: View {
           }
         }
         foods
-        if !dish.bites.isEmpty { amount }
+        if !dish.bites.isEmpty {
+          if saveNew { makes }
+          amount
+        }
         FoodTime(date: $time, choice: $timeChoice, problem: timeProblem)
         if !isNew {
           Button("Update saved meal", systemImage: "bookmark") {
@@ -432,6 +435,7 @@ struct DishSheet: View {
             dish.bites.isEmpty
               || kitchen.diary.dishes.contains {
                 $0.id == dish.id && $0.name == dish.name && $0.bites == dish.bites
+                  && $0.makes == dish.makes
               })
           Button("Delete saved meal", systemImage: "trash", role: .destructive) { asking = true }
             .confirmationDialog(
@@ -477,6 +481,7 @@ struct DishSheet: View {
           .padding(.horizontal, 20).padding(.bottom, 8)
       }
       .onChange(of: dish.bites) { if isNew && saveNew { keep() } }
+      .onChange(of: dish.makes) { if isNew && saveNew { keep() } }
       .onChange(of: kitchen.diary.dishes) {
         guard let saved = kitchen.diary.dishes.first(where: { $0.id == dish.id }) else { return }
         if let old = lastSaved {
@@ -515,13 +520,34 @@ struct DishSheet: View {
       }
     }
   }
-  private var amount: some View {
+  private var makes: some View {
     Section {
-      Balances(nutrients: dish.nutrients * share)
-      AllNutrients(
-        name: dish.name.isEmpty ? "Meal" : dish.name, bites: dish.served(share, at: .now))
+      let count = Binding {
+        dish.makes ?? 1
+      } set: {
+        dish.makes = $0 == 1 ? nil : $0
+      }
+      Stepper(value: count, in: 1...50) {
+        Text(dish.makes.map { "Makes \($0) portions" } ?? "Makes 1 portion").monospacedDigit()
+      }
+    } footer: {
+      if dish.makes != nil {
+        Text("Equal portions. Choose raw food for raw weight, and cooked for cooked.")
+          .foregroundStyle(.secondary)
+      }
+    }
+  }
+  private var amount: some View {
+    let bites = dish.served(share, at: .now)
+    return Section {
+      Balances(nutrients: Serving(bites: bites).nutrients)
+      AllNutrients(name: dish.name.isEmpty ? "Meal" : dish.name, bites: bites)
       Stepper(value: $share, in: 0.25...10, step: 0.25) {
-        Text("\(share.formatted()) × the meal").monospacedDigit()
+        Text(
+          dish.makes == nil
+            ? "\(share.formatted()) × the meal"
+            : share == 1 ? "1 portion" : "\(share.formatted()) portions"
+        ).monospacedDigit()
       }
     }
   }

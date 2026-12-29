@@ -794,6 +794,27 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     let meal = Dish(name: "Seasoning", bites: [Bite(table[0], 0.4, at: now)])
     #expect(meal.served(0.5, at: now)[0].grams == 0.2)
   }
+  @Test func aMealThatMakesSixIsLoggedAsOnePortion() throws {
+    var diary = Diary()
+    let foods = [
+      Bite(table[0], 600, at: now), Bite(table[0], 5, at: now), Bite(table[0], 2, at: now),
+    ]
+    var pot = Dish(name: "Stew", bites: foods)
+    diary.save(pot)
+    diary.log(foods[0])
+    diary.remember([foods[0].id], for: pot.id)
+    pot.makes = 6
+    diary.save(pot)
+    // What was eaten before it was divided is not one portion.
+    let row = try #require(diary.again(at: now, favourites: []).first { $0.kind == .saved })
+    #expect(!row.isLast)
+    #expect(row.bites.map(\.grams) == [100, 0.83, 0.33])
+    #expect(row.dish.bites == foods)
+    #expect(pot.served(at: now).map(\.grams) == [100, 0.83, 0.33])
+    #expect(pot.served(6, at: now).map(\.grams) == [600, 5, 2])
+    pot.makes = 0
+    #expect(pot.served(at: now).map(\.grams) == [600, 5, 2])
+  }
   @Test func undoingAMealRestoresItsPreviousAmounts() throws {
     var diary = Diary()
     let meal = Dish(name: "Breakfast", bites: [Bite(table[0], 50, at: now)])

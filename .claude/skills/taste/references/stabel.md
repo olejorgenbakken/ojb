@@ -297,6 +297,9 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   nothing a person has saved is lost. Decided on 2026-12-29. Provisional: what is usual at this hour comes
   after the favourites, Food shows five until all are asked for, Today keeps its two under Eat next, and a
   favourite no longer asks for a serving, as the row shows the amount that was eaten last.
+- **A saved meal can make several portions**, "Makes 6 portions", and one is logged. Nothing changes until it is
+  used. Decided on 2026-12-29. Provisional: the foods are for all of it, 2 to 50 equal portions, and under it stands
+  "Equal portions. Choose raw food for raw weight, and cooked for cooked."
 - **Several foods are logged in a row**: Log goes back to the search, with "Logged" and Undo on top. Decided on
   2026-12-29. Provisional: the search is empty then, Undo is for the last one, and it is the same for a saved meal and
   for a day that has been.

@@ -334,8 +334,11 @@ struct AgainSection: View {
         Button(confirms ? "Review" : "Log", systemImage: "plus") {
           // It is what the row says that is reviewed or logged.
           var dish = again.dish
-          dish.bites = again.bites
-          if confirms {
+          (dish.bites, dish.makes) = (again.bites, nil)
+          if confirms, again.dish.makes != nil {
+            // Saving it must not make one portion of all it makes.
+            opened = again
+          } else if confirms {
             var row = again
             row.dish = dish
             opened = row
@@ -375,7 +378,7 @@ private struct AgainRow: View {
         }
         Group {
           // Opening it shows what was saved.
-          if again.bites != again.dish.bites { Text("Last time") }
+          if again.isLast { Text("Last time") }
           ForEach(plate.bites) { bite in
             let grams = "\(bite.grams.formatted(.number.precision(.fractionLength(0...2)))) g"
             Text(bite.food.name == again.dish.name ? grams : "\(bite.food.name), \(grams)")
