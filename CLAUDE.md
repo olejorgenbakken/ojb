@@ -301,6 +301,8 @@ checks in the session. Marking it ready starts them on GitHub.
 - **`main` takes no direct push,** so a change to text only is a pull request too.
 - **When GitHub starts no jobs,** the pull request says which checks were run by
   hand, on which commit, and what they answered. `.claude/areas/ci.md` says how to see it.
+- **When GitHub refuses a green one,** `.claude/areas/ci.md` says what to do. Mark it ready some seconds after
+  the last push, and not at the same time.
 
 Load the `store-truth` skill when a change alters what Stabel reads, saves, sends or asks
 permission for.

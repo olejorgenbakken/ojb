@@ -21,8 +21,9 @@ on:
 permissions:
   contents: read
 
+# A run from the draft, where all is skipped, does not cancel the one from "ready".
 concurrency:
-  group: subscriptions-core-${{ github.ref }}
+  group: subscriptions-core-${{ github.ref }}${{ github.event.pull_request.draft && '-draft' || '' }}
   cancel-in-progress: true
 
 jobs:
