@@ -103,11 +103,13 @@ with the product.
 3. **`app` runs on a Mac at GitHub, as before, when** Xcode Cloud has not started within two minutes, is red, or takes more
    than 25 minutes, or when `main` has something new that the build reads. Xcode Cloud builds the commit alone, and GitHub
    together with `main`. What the build reads is `paths` in `swift.yml`, and nowhere else.
-4. An answer that comes after GitHub has started changes nothing in that run. The first green one counts, so the change
+4. **A commit can go without any answer.** a89753a was sent twice on 2026-12-29 and never started, while another branch between the two
+   did. The reason is not known. GitHub took over after two minutes. Do not send the same commit a third time.
+5. An answer that comes after GitHub has started changes nothing in that run. The first green one counts, so the change
    can be merged on it when the pull request says so, with the link.
-5. Only `success` counts. A red one is `action_required` at GitHub, and not `failure`. Its check says which step and not which test. The log is in App Store Connect, which only the repo owner
+6. Only `success` counts. A red one is `action_required` at GitHub, and not `failure`. Its check says which step and not which test. The log is in App Store Connect, which only the repo owner
    can open. GitHub's `app` then has the log.
-6. It never counts for an upload. `stabel.yml` tests and builds again before that.
+7. It never counts for an upload. `stabel.yml` tests and builds again before that.
 
 Two things it does not see. It is green also when the watch app is missing in the iPhone app, which `release.sh` finds
 before an upload. And when `DEVELOPER_DIR` in the workflows gets a newer Xcode, the repo owner changes it in `Reserve` the same day.
