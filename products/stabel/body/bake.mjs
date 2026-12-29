@@ -55,6 +55,10 @@ for (const name of HALVES) {
 for (const s of ["L", "R"]) {
   S.push(["armRoll" + s, "clav" + s, "upperarm01." + s]);
 }
+// The seat has its own, which draws it in when the hip bends: see `solve`.
+for (const s of ["L", "R"]) {
+  S.push(["hipsSeat" + s, "hips", "upperleg01." + s]);
+}
 const id = Object.fromEntries(S.map((b, i) => [b[0], i]));
 const map = (b) => {
   const s = b.endsWith(".L") ? "L" : "R",
@@ -121,11 +125,8 @@ for (const [b, l] of Object.entries(W)) {
 // the height stays, and the arm takes the hand with it.
 const heads = Object.fromEntries(S.map((b) => [b[0], head(b[2])]));
 for (const s of ["L", "R"]) {
-  heads["thigh" + s] = heads[`thighHalf${s}`] = [
-    1.05 * (s === "L" ? 1 : -1),
-    0.95,
-    0,
-  ];
+  heads["thigh" + s] = [1.05 * (s === "L" ? 1 : -1), 0.95, 0];
+  heads[`thighHalf${s}`] = heads[`hipsSeat${s}`] = heads["thigh" + s];
 }
 const LONGER = { arm: 0.26, knee: 0.2 };
 const share = (p, a, b) => {
@@ -251,6 +252,22 @@ for (const f of F) {
     tri.push(a[0], a[2], a[3]);
   }
 }
+// The source is flat from the hip joint down. Each side of the seat is part of a ball that is a
+// little higher than it is deep. This is how far back a point goes to reach it, with a soft change
+// to what is around.
+const BALL = { at: [0.8, 0.73, -0.1], wide: [1.2, 1.28, 1.36], soft: 0.16 };
+const fullness = ([x, y, z]) => {
+  const left =
+    1 -
+    ((Math.abs(x) - BALL.at[0]) / BALL.wide[0]) ** 2 -
+    ((y - BALL.at[1]) / BALL.wide[1]) ** 2;
+  const gap = BALL.wide[2] * Math.sqrt(Math.max(0, left)) - BALL.at[2] + z;
+  return (
+    ((gap + Math.hypot(gap, BALL.soft)) / 2) *
+    ramp(-z, -0.1, 0.35) *
+    ramp(left, 0, 0.85)
+  );
+};
 const parts = w.map((own, i) => {
   const all = { ...own };
   for (const name of HALVES) {
@@ -276,6 +293,19 @@ const parts = w.map((own, i) => {
       all[id["armRoll" + s]] = mine * (1 - down);
       all[id["arm" + s]] = mine * down;
     }
+  }
+  const p = V[i];
+  // The more it was filled out, the more it is drawn in again.
+  const seated = F_BODY.has(i) ? Math.min(1, fullness(p) / 0.9) : 0;
+  if (seated > 0) {
+    const sum = Object.values(all).reduce((one, two) => one + two, 0);
+    for (const bone of Object.keys(all)) {
+      all[bone] *= 1 - seated;
+    }
+    // In the middle both sides draw at it.
+    const left = ramp(p[0], -0.4, 0.4);
+    all[id.hipsSeatL] = seated * sum * left;
+    all[id.hipsSeatR] = seated * sum * (1 - left);
   }
   return all;
 });
@@ -942,23 +972,18 @@ for (let round = 0; round < 4; round++) {
   });
 }
 let grown = smooth.map((p, i) => plus(p, mul(N[i], more[i])));
-// The source is flat from the hip joint down. The seat is fullest at the height of that joint, falls
-// slowly towards the back and quickly towards the thigh, and its two sides meet in the middle.
 grown = grown.map((p, i) => {
   if (!F_BODY.has(i) || p[2] > 0.1) {
     return p;
   }
   const x = Math.abs(p[0]);
-  const high = ramp(p[1], -0.38, 0.25) * (1 - ramp(p[1], 0.72, 1.95));
   const behind = ramp(-p[2], -0.1, 0.35);
-  const full = 0.38 * high + 0.3 * hill(p[1], 0.36, 0.42);
-  const out = full * behind * ramp(x, 0, 0.4) * (1 - ramp(x, 0.9, 1.85));
-  const inward = 0.1 * high * behind * hill(x, 0.35, 0.25);
+  const inward = 0.1 * hill(p[1], 0.35, 0.7) * behind * hill(x, 0.35, 0.25);
   // The waist runs into the hip in one line, without a step above the thigh.
   const hip = 0.16 * hill(p[1], 1.25, 0.6) * ramp(x, 0.9, 1.5);
-  return plus(p, [Math.sign(p[0]) * (hip - inward), 0, -out]);
+  return plus(p, [Math.sign(p[0]) * (hip - inward), 0, -fullness(p)]);
 });
-for (let round = 0; round < 5; round++) {
+for (let round = 0; round < 10; round++) {
   grown = grown.map((p, i) => {
     const much =
       0.5 * ramp(seat[i], -0.3, 0.3) * ramp(Math.abs(p[0]), 0.1, 0.4);
