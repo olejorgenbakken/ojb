@@ -44,6 +44,10 @@ struct Poster: View {
   let width: CGFloat?
   var isOnShelf = false
 
+  private nonisolated struct Need: Equatable {
+    let work: Work, isMet: Bool
+  }
+
   var body: some View {
     RoundedRectangle(cornerRadius: 8)
       .fill(Color(.secondarySystemFill))
@@ -67,7 +71,26 @@ struct Poster: View {
       .accessibilityLabel(work.name)
       // Everywhere else the title stands beside it.
       .accessibilityHidden(!isOnShelf)
-      .task(id: work) { image = await model.posters.image(for: work) }
+      // Again when the connection is back, and there is none yet.
+      .task(id: Need(work: work, isMet: image != nil || model.isOnline)) {
+        image = await model.posters.image(for: work)
+      }
+  }
+}
+
+struct SaveButton: View {
+  @Environment(Model.self) private var model
+  let work: Work
+  let isSaved: Bool
+
+  var body: some View {
+    Button(
+      isSaved ? "Saved for later" : "Save for later",
+      systemImage: isSaved ? "bookmark.fill" : "bookmark"
+    ) {
+      Task { await model.save(work, forLater: !isSaved) }
+    }
+    .accessibilityAddTraits(isSaved ? .isSelected : [])
   }
 }
 

@@ -32,6 +32,14 @@ struct TitlePage: View {
           answer(.pass, "No opinion", "minus")
         }
       }
+      if !isSeen {
+        let isRefused = title?.isNotInterested == true
+        Section("Suggestions") {
+          choice("Not interested", "eye.slash", isChosen: isRefused) {
+            await model.refuse(known, !isRefused)
+          }
+        }
+      }
       if let rating = title?.rating {
         ValueRow("Rating at Trakt", "\(rating.formatted()) of 10")
       }
@@ -60,8 +68,16 @@ struct TitlePage: View {
   /// A tap on the one that is chosen takes it back.
   private func answer(_ opinion: Fact.Opinion, _ name: String, _ symbol: String) -> some View {
     let isChosen = title?.opinion == opinion
-    return Button {
-      Task { await model.answer(isChosen ? nil : opinion, about: known) }
+    return choice(name, symbol, isChosen: isChosen) {
+      await model.answer(isChosen ? nil : opinion, about: known)
+    }
+  }
+
+  private func choice(
+    _ name: String, _ symbol: String, isChosen: Bool, _ change: @escaping () async -> Bool
+  ) -> some View {
+    Button {
+      Task { _ = await change() }
     } label: {
       HStack {
         Label(name, systemImage: symbol)
@@ -86,14 +102,8 @@ struct TitlePage: View {
       }
     }
     if isSaved || !isSeen {
-      Button(
-        isSaved ? "Saved for later" : "Save for later",
-        systemImage: isSaved ? "bookmark.fill" : "bookmark"
-      ) {
-        Task { await model.save(known, forLater: !isSaved) }
-      }
-      .buttonStyle(.glass).controlSize(.large)
-      .accessibilityAddTraits(isSaved ? .isSelected : [])
+      SaveButton(work: known, isSaved: isSaved)
+        .buttonStyle(.glass).controlSize(.large)
     }
   }
 }

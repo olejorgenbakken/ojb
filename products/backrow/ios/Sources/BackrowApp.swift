@@ -25,9 +25,12 @@ private struct Pages: View {
     @Bindable var model = model
     TabView(selection: $model.tab) {
       Tab("Home", systemImage: "house", value: .home) { HomePage().inStack($model.homePath) }
-      Tab("Library", systemImage: "books.vertical", value: .library) { LibraryPage().inStack() }
+      Tab("Library", systemImage: "books.vertical", value: .library) {
+        LibraryPage().inStack($model.libraryPath)
+      }
       Tab(value: Model.Tab.search, role: .search) { SearchPage(text: text).inStack() }
     }
+    .task { await model.watchNetwork() }
     .searchable(text: $text, prompt: "Film or series")
     .tabViewSearchActivation(.searchTabSelection)
     .alert("Not done", isPresented: $model.hasProblem) {
