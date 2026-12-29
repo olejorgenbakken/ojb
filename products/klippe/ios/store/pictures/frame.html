@@ -1,0 +1,45 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>A picture for the App Store</title>
+<style>
+  @font-face {
+    font-family: display;
+    src: url("../../../Sources/Klippe/Fonts/DelaGothicOne-Regular.ttf");
+  }
+
+  body {
+    margin: 0;
+    height: 100vh;
+    box-sizing: border-box;
+    padding-top: 7vw;
+    display: grid;
+    grid-template-rows: 34vw 1fr;
+    justify-items: center;
+    overflow: hidden;
+    background: #2c2440;
+    color: #f3e7d6;
+  }
+
+  h1 {
+    margin: 0;
+    width: 88vw;
+    align-self: center;
+    font:
+      400 9vw / 1.15 display,
+      serif;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  img {
+    width: 80vw;
+    border-radius: 11vw;
+  }
+</style>
+<h1></h1>
+<img alt="" />
+<script>
+  const asked = new URLSearchParams(location.search);
+  document.querySelector("h1").textContent = asked.get("words");
+  document.querySelector("img").src = asked.get("screen");
+</script>
