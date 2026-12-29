@@ -9,6 +9,13 @@ struct Blocks: Part {
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
   ]
+  /// One block that stands still, on the track: how far right, how high and how far along.
+  struct Solid {
+    var low: SIMD3<Double>
+    var high: SIMD3<Double>
+    var isGround = false
+  }
+  let solids: [Solid]
   private let path: Path
   private var still: [(z: Double, block: Instance)] = []
   private let grains: [SIMD4<Double>]
@@ -16,51 +23,77 @@ struct Blocks: Part {
   init(track: Track, path: Path) {
     self.path = path
     var random = SeededRandom(state: UInt64(track.length.bitPattern))
+    var solids: [Solid] = []
+    var looks: [(grey: Float, casts: Bool)] = []
+
+    func add(_ low: SIMD3<Double>, _ high: SIMD3<Double>, grey: Float, casts: Bool = true, isGround: Bool = false) {
+      solids.append(Solid(low: low, high: high, isGround: isGround))
+      looks.append((grey, casts))
+    }
+    /// The bottom of the canyon, in pieces of 16 metres, always well below the floors near it.
+    let first = -96.0
+    let grounds = stride(from: first, to: track.length + 320, by: 16).map { z in
+      let near = track.floors.filter { $0.start < z + 48 && $0.end > z - 32 }
+      let floor = near.map(\.top).min() ?? (z < 0 ? track.floors[0].top : track.floors[track.floors.count - 1].top)
+      return floor - 24
+    }
+    for (index, top) in grounds.enumerated() {
+      let z = first + Double(index) * 16
+      add([-70, top - 40, z], [70, top, z + 16], grey: 0.24, isGround: true)
+    }
+    /// All that carries something is made here, and it always goes down into the ground.
+    func stand(_ x: ClosedRange<Double>, _ z: ClosedRange<Double>, top: Double, grey: Float) {
+      func index(_ z: Double) -> Int { max(0, min(grounds.count - 1, Int((z - first) / 16))) }
+      let bottom = grounds[index(z.lowerBound)...index(z.upperBound)].min()! - 1
+      add([x.lowerBound, bottom, z.lowerBound], [x.upperBound, top, z.upperBound], grey: grey)
+    }
 
     for (index, floor) in track.floors.enumerated() {
       // Every fourth or so is a bridge. The others are the top of the rock, which goes in steps down and
       // out to the walls, so that a gap is a crack through all of it.
       let isBridge = index > 0 && Double.random(in: 0...1, using: &random) < 0.25
       let isBeside = track.floors.contains { $0 != floor && $0.start < floor.end && $0.end > floor.start }
+      let (left, right) = (floor.centre.x - floor.size.x / 2, floor.centre.x + floor.size.x / 2)
       // In slices, so that it follows a bend.
       let count = max(1, Int((floor.size.z / 3).rounded()))
       let length = floor.size.z / Double(count)
       for slice in 0..<count {
-        let z = floor.start + (Double(slice) + 0.5) * length
-        let deck = isBridge ? 0.8 : 60
-        still.append((z, box(
-          [floor.centre.x, floor.top - deck / 2, z], [floor.size.x, deck, length + 0.15], grey: 0.68)))
-        guard !isBridge else { continue }
+        let z = floor.start + Double(slice) * length
+        if isBridge {
+          add([left, floor.top - 0.8, z], [right, floor.top, z + length + 0.1], grey: 0.68)
+          continue
+        }
+        stand(left...right, z...(z + length + 0.1), top: floor.top, grey: 0.68)
         for (out, down, grey) in [(2.0, 3.0, Float(0.5)), (5, 7, 0.42), (24, 12, 0.34)] {
-          // Each step is a little longer than the one above, so that their ends never lie in one plane.
           // Two floors beside each other stand close, so there only the lowest step is wide.
           let wide = isBeside && out < 24 ? 1 : out
-          still.append((z, box(
-            [floor.centre.x, floor.top - down - 30, z],
-            [floor.size.x + 2 * wide, 60, length + 0.15 + down / 12], grey: grey)))
+          // Each is a little longer than the one above, so that their ends never lie in one plane.
+          stand(
+            (left - wide)...(right + wide), (z - down / 24)...(z + length + 0.1 + down / 24),
+            top: floor.top - down, grey: grey)
+        }
+      }
+      if isBridge {
+        // As wide as the deck, or it looks like it floats from where the car is.
+        let spans = max(1, Int((floor.size.z / 14).rounded()))
+        for index in 0...spans {
+          let z = floor.start + 0.2 + (floor.size.z - 1.6) * Double(index) / Double(spans)
+          stand((left + 0.3)...(right - 0.3), z...(z + 1.2), top: floor.top - 0.8, grey: 0.5)
         }
       }
       // The last metre is dark: this is where to jump.
-      if isBridge {
-        for z in [floor.start + 1, floor.end - 1] {
-          still.append((z, box([floor.centre.x, floor.top - 30.8, z], [1.2, 60, 1.2], grey: 0.42)))
-        }
-      }
-      let edge = SIMD3(floor.centre.x, floor.top, floor.end - 0.5)
-      still.append((floor.end, box(edge, [floor.size.x, 0.06, 1], grey: 0.06, casts: false)))
-      for side in [-1.0, 1] {
-        let post = floor.centre.x + side * floor.size.x / 2
-        still.append((floor.start, box([post, floor.top + 0.5, floor.start + 0.2], [0.2, 1, 0.2], grey: 0.95)))
+      add([left, floor.top - 0.1, floor.end - 1], [right, floor.top + 0.03, floor.end + 0.02], grey: 0.06, casts: false)
+      for x in [left, right] {
+        add([x - 0.1, floor.top - 0.1, floor.start + 0.1], [x + 0.1, floor.top + 1, floor.start + 0.3], grey: 0.95)
       }
       // The flag shows the wind of the jump that begins here.
       let wind = index < track.winds.count ? track.winds[index] : 0
       if abs(wind) > 0.5 {
-        let way = wind > 0 ? 1.0 : -1
-        let long = 0.6 + abs(wind) * 0.35
-        let foot = floor.centre.x + way * (floor.size.x / 2 + 0.3)
-        still.append((floor.end, box([foot, floor.top + 1.5, floor.end - 1], [0.12, 5, 0.12], grey: 0.06)))
-        still.append(
-          (floor.end, box([foot + way * long / 2, floor.top + 3.6, floor.end - 1], [long, 0.8, 0.1], grey: 0.95)))
+        let foot = wind > 0 ? right : left
+        let tip = foot + wind * 0.35 + (wind > 0 ? 0.6 : -0.6)
+        let z = floor.end - 1.2
+        add([foot - 0.06, floor.top - 0.5, z - 0.06], [foot + 0.06, floor.top + 4, z + 0.06], grey: 0.06)
+        add([min(foot, tip), floor.top + 3.2, z - 0.05], [max(foot, tip), floor.top + 4, z + 0.05], grey: 0.95)
       }
     }
 
@@ -70,21 +103,23 @@ struct Blocks: Part {
       for side in [-1.0, 1] {
         for step in 0..<3 {
           let high = top - 5 + Double(step) * 11 + .random(in: -3...3, using: &random)
-          let away = side * (15 + Double(step) * 13 + .random(in: 0...4, using: &random))
-          still.append((z, box(
-            [away + side * 8, (high - 60) / 2, z], [16, high + 60, 17], grey: 0.3 + 0.08 * Float(step))))
+          let near = 15 + Double(step) * 13 + .random(in: 0...4, using: &random)
+          let x = side < 0 ? (-near - 16)...(-near) : near...(near + 16)
+          stand(x, (z - 8.5)...(z + 8.5), top: high, grey: 0.3 + 0.08 * Float(step))
         }
       }
+    }
+    self.solids = solids
+    still = zip(solids, looks).map { solid, look in
+      let (middle, size) = ((solid.low + solid.high) / 2, solid.high - solid.low)
+      let place = path.transform(at: middle, scale: SIMD3<Float>(size))
+      return (middle.z, Instance(place, grey: look.grey, castsShadow: look.casts))
     }
     grains = (0..<240).map { _ in
       [
         .random(in: -16...16, using: &random), .random(in: 0...1, using: &random),
         .random(in: 0...26, using: &random), .random(in: 0...6, using: &random),
       ]
-    }
-
-    func box(_ at: SIMD3<Double>, _ size: SIMD3<Double>, grey: Float, casts: Bool = true) -> Instance {
-      Instance(path.transform(at: at, scale: SIMD3<Float>(size)), grey: grey, castsShadow: casts)
     }
   }
 
@@ -112,8 +147,9 @@ struct Blocks: Part {
     func box(_ at: SIMD3<Float>, _ size: SIMD3<Float>, _ grey: Float, glow: Float = 0) {
       boxes.append(Instance(place * Transform(at: at, scale: size), grey: grey, glow: max(glow, 0.35 * dark)))
     }
-    box([0, 0.66, 0], [1.5, 0.56, 3.2], 0.85)
-    box([0, 1.2, -0.3], [1.3, 0.56, 1.6], 0.14)
+    // Thinner without its weight.
+    let high: Float = game.changes.contains(.noBallast) ? 0.4 : 0.85
+    box([0, 0.38 + high / 2, 0], [1.5, high, 3], 0.85)
     for side in [Float(-1), 1] {
       for end in [Float(-1), 1] where !(game.changes.contains(.noSki) && side < 0 && end < 0) {
         let at = place * Transform(at: [side * 0.75, 0.36, end * 1.05], roll: .pi / 2, scale: [0.74, 0.34, 0.74])
@@ -122,9 +158,8 @@ struct Blocks: Part {
       if game.changes.contains(.feather) { box([side * 0.95, 0.75, -1.1], [0.3, 0.3, 1.2], 0.95) }
       if game.changes.contains(.sail) { box([side * 1.5, 1.1, 0], [1.6, 0.06, 0.9], 0.95) }
     }
-    if !game.changes.contains(.noBallast) { box([0, 1.05, -1.35], [0.8, 0.26, 0.4], 0.4) }
     // The luggage on the roof is what is left for the storm to take.
-    for part in 0..<game.parts { box([Float(part) * 0.32 - 0.48, 1.6, -0.3], [0.26, 0.26, 0.9], 0.95) }
+    for part in 0..<game.parts { box([Float(part) * 0.32 - 0.48, 0.5 + high, 0], [0.24, 0.24, 0.9], 0.12) }
   }
 
   /// Tumbling blocks from wall to wall. In the middle they stay low, or they would hide the car.

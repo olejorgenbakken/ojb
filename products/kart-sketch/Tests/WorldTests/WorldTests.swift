@@ -80,19 +80,74 @@ func theSledStaysInThePicture(steer: Double) {
 
 @Test func lostPartsAndChangesAreSeen() {
   let track = Track(seed: 1)
-  func drawn(_ game: Game) -> Int {
+  func drawn(_ game: Game) -> [Instance] {
     var world = World(track: track)
     let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
-    return world.frame(game, step: 0, sun: sun, shape: 0.48).batches.reduce(0) { $0 + $1.instances.count }
+    return world.frame(game, step: 0, sun: sun, shape: 0.48).batches.flatMap(\.instances)
   }
   let whole = drawn(Game(track: track))
   for change in Change.allCases {
-    let count = drawn(Game(track: track, changes: [change]))
-    #expect(change.isLoss ? count < whole : count > whole)
+    #expect(drawn(Game(track: track, changes: [change])) != whole)
   }
   var game = Game(track: track)
   // Standing still, the storm takes a part.
   while game.parts == 4, game.status == .driving { game.avalanche = game.sled.z; game.advance(by: 1.0 / 60, input: Input()) }
   #expect(game.parts < 4)
-  #expect(drawn(game) != whole)
+  #expect(drawn(game).count < whole.count)
+}
+
+/// From the ground and up through all that touches: what is not reached floats.
+private func floating(_ solids: [Blocks.Solid]) -> [Blocks.Solid] {
+  let sorted = solids.sorted { $0.low.z < $1.low.z }
+  let longest = sorted.map { $0.high.z - $0.low.z }.max() ?? 0
+  var isHeld = sorted.map(\.isGround)
+  var next = sorted.indices.filter { isHeld[$0] }
+  while let from = next.popLast() {
+    let one = sorted[from]
+    // The first that could reach back to it.
+    var (low, high) = (0, sorted.count)
+    while low < high {
+      let middle = (low + high) / 2
+      if sorted[middle].low.z < one.low.z - longest - 0.01 { low = middle + 1 } else { high = middle }
+    }
+    for index in low..<sorted.count {
+      let two = sorted[index]
+      if two.low.z > one.high.z + 0.01 { break }
+      guard !isHeld[index], one.low.x <= two.high.x + 0.01, two.low.x <= one.high.x + 0.01,
+        one.low.y <= two.high.y + 0.01, two.low.y <= one.high.y + 0.01, one.low.z <= two.high.z + 0.01
+      else { continue }
+      isHeld[index] = true
+      next.append(index)
+    }
+  }
+  return sorted.indices.filter { !isHeld[$0] }.map { sorted[$0] }
+}
+
+@Test(arguments: 0..<4) func nothingFloats(part: UInt64) {
+  for seed in (part * 25 + 1)...(part * 25 + 25) {
+    let track = Track(seed: seed, without: seed % 2 == 0 ? [.noSki] : [])
+    let solids = Blocks(track: track, path: Path(track)).solids
+    #expect(floating(solids).isEmpty, "seed \(seed)")
+    // Each floor of the rules has rock or a bridge under all of it.
+    for floor in track.floors {
+      for z in stride(from: floor.start + 0.1, to: floor.end, by: 1) {
+        let isThere = solids.contains {
+          !$0.isGround && abs($0.high.y - floor.top) < 0.01 && $0.low.z <= z && $0.high.z >= z
+            && $0.low.x <= floor.centre.x - floor.size.x / 2 + 0.01
+            && $0.high.x >= floor.centre.x + floor.size.x / 2 - 0.01
+        }
+        #expect(isThere, "seed \(seed), z \(z)")
+      }
+    }
+  }
+}
+
+@Test func aFloatingBlockIsFound() {
+  let ground = Blocks.Solid(low: [-9, -9, -9], high: [9, 0, 9], isGround: true)
+  let pillar = Blocks.Solid(low: [-1, -1, -1], high: [1, 5, 1])
+  let deck = Blocks.Solid(low: [-4, 5, -4], high: [4, 6, 4])
+  let loose = Blocks.Solid(low: [-4, 7, -4], high: [4, 8, 4])
+  #expect(floating([deck, ground, pillar]).isEmpty)
+  #expect(floating([deck, ground]).count == 1)
+  #expect(floating([deck, ground, pillar, loose]).count == 1)
 }
