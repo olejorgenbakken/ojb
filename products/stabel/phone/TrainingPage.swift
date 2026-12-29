@@ -26,7 +26,7 @@ struct Training: View {
         Section {
           VStack(spacing: 0) {
             if Shown.body.isOn { MuscleBody(focus: $focus, height: tall) }
-            if store.log.isFresh {
+            if store.log.isFresh(at: .now) {
               Text("Everything is ready").font(.sans(20, .title3, bold: true))
                 .multilineTextAlignment(.center).padding(.vertical, 8)
             }
@@ -107,7 +107,8 @@ private struct MuscleBody: View {
   @State private var isZoomed = false
   var body: some View {
     let log = store.log
-    let states = log.isFresh ? [:] : log.states
+    let isFresh = log.isFresh(at: .now)
+    let states = isFresh ? [:] : log.states
     MuscleStage(
       states: states, groups: Muscle.trained.map { Array($0.parts) }, focus: $focus, marks: $marks,
       isZoomed: $isZoomed, icon: size.isAccessibilitySize ? 42 : 30,
@@ -115,7 +116,7 @@ private struct MuscleBody: View {
     )
     .frame(height: height)
     .overlay {
-      if !log.isFresh {
+      if !isFresh {
         ZStack {
           // Nearness says what belongs together. The line only helps.
           Path { path in
@@ -147,13 +148,11 @@ private struct MuscleBody: View {
     // The picker under it has a button for each muscle.
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isImage)
-    .accessibilityLabel(log.isFresh ? "Body, everything is ready" : "Body. \(log.summary)")
+    .accessibilityLabel(isFresh ? "Body, everything is ready" : "Body. \(log.summary)")
   }
 }
 
 extension Log {
-  /// Nothing is trained and nothing hurts, so there is no state to show yet.
-  fileprivate var isFresh: Bool { isNew && hurting.isEmpty }
   /// What the body shows. A muscle that mostly helps has no sets of its own in the plan, so it is
   /// only shown while it rests or hurts.
   fileprivate var states: [String: MuscleState] {
@@ -228,12 +227,13 @@ private struct MuscleButton: View {
   var body: some View {
     let log = store.log
     let state = muscle.state(log)
+    let isFresh = log.isFresh(at: .now)
     Button(action: pick) {
       VStack(spacing: 3) {
-        Icon(.muscle(muscle.name), size: 46, status: log.isFresh ? nil : .muscle(state)).padding(3)
+        Icon(.muscle(muscle.name), size: 46, status: isFresh ? nil : .muscle(state)).padding(3)
           .overlay { if isOn { Circle().stroke(.primary, lineWidth: 2.5) } }
         Text(muscle.name).font(.sans(12, .caption)).oneLine(0.7)
-        if !log.isFresh {
+        if !isFresh {
           Text(muscle.short(log)).font(.sans(12, .caption)).monospacedDigit().oneLine(0.7)
             .foregroundStyle(.secondary)
         }
@@ -241,7 +241,7 @@ private struct MuscleButton: View {
     }.buttonStyle(.plain)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(muscle.name)
-      .accessibilityValue(log.isFresh ? "Ready" : muscle.long(log))
+      .accessibilityValue(isFresh ? "Ready" : muscle.long(log))
       .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
       .accessibilityAction(.default, pick)
   }
@@ -257,6 +257,7 @@ private struct MuscleSheet: View {
     let log = store.log
     let state = muscle.state(log)
     let goal = muscle.goal(log)
+    let least = max(1, goal.lowerBound)
     let left = muscle.setsLeft(log)
     let lift = log.mainLift(of: muscle.parts)
     let best = lift.map { log.progress(of: $0, until: .now) } ?? []
@@ -279,7 +280,7 @@ private struct MuscleSheet: View {
           Facts {
             Fact(
               .symbol("repeat", .brand), "\(Int(muscle.sets(log)))",
-              "of \(max(1, goal.lowerBound))–\(max(1, goal.upperBound)) sets")
+              "of \(goal.upperBound > least ? "\(least)–\(goal.upperBound)" : "\(least)") sets")
             if let more = best.gain {
               Fact(
                 .symbol("chart.line.uptrend.xyaxis", .brand),

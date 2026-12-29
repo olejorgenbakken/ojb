@@ -1125,6 +1125,10 @@ nonisolated extension Log {
   }
   /// How rested a muscle is when it can be trained hard again.
   static let isRested = 0.8
+  /// Nothing is trained and nothing hurts, so no muscle has a state to show yet. A goal can be chosen.
+  func isFresh(at now: Date) -> Bool {
+    workouts.isEmpty && active == nil && !pains.contains { $0.counts(at: now) }
+  }
   /// The one thing to say about a group. Pain comes before rest, and rest before whether the sets are done.
   func state(of group: Set<String>, goal: Int, at now: Date) -> MuscleState {
     if pains.contains(where: { $0.counts(at: now) && group.contains($0.part) }) { return .pain }
