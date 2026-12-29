@@ -44,27 +44,6 @@ In `Dietitian.swift`, `FoodPlan.swift` and `Diary.swift`. Most of the exact figu
 - **Steps as advice about energy**, or 8 500 steps as a cause of weight loss.
 - **Belfield as a source for 2.0 g protein.** It compared about 0.8 with 1.25 g.
 
-## Found, sent to `stabel`, not in `main` on 2026-12-29
-
-Approved new words are in quotes. Another meaning needs a new answer.
-
-1. **8 500 steps** (https://doi.org/10.3390/ijerph23040522, preliminary). `WeekGrid.swift`: "[goal] a day
-   goes with keeping lost weight off". Same in the comment in `Dietitian.swift`. The README and the
-   list in the app lack the source: "In weight loss programmes, about 8 500 steps a day went with
-   keeping the weight off."
-2. **7 000 steps** (Ding). The gain goes on in a straight line for cancer, type 2 diabetes, death from
-   heart disease and depressive symptoms. List: "For early death and several illnesses, most of the
-   gain comes by 7 000 steps a day." `WeekGrid.swift`: "[goal] a day goes with a much lower risk of early
-   death".
-3. **500 kcal** (Murphy and Koehler) measured lean mass, not muscle: "At about 500 kcal too little a day,
-   training no longer added lean mass. The advice is not to go over."
-4. **Food written down** (Burrows): "In most studies, people wrote down less food than they ate."
-5. **Half a litre of water an hour** is our judgement. ACSM gives 0.4 to 0.8 L, for marathon runners.
-6. **`Findings.swift`**: take `.carbs` out of what is shown. Call the direction for energy the week
-   before our own judgement, as no source covers ordinary variation.
-7. **7 700 kcal for each kilo** is too high for lean people, by its own source
-   (https://doi.org/10.1038/sj.ijo.0803720). Keep it, and say so in the comment.
-
 ## Open
 
 - **3.5 METs for lifting** is for 8 to 15 repetitions; heavy squats and deadlifts are 5.0
