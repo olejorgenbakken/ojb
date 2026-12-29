@@ -22,16 +22,16 @@ struct Training: View {
   }
   var body: some View {
     measured
-    .labelStyle(.row).listSectionSpacing(22)
-    .navigationTitle("Training").toolbarTitleDisplayMode(.inlineLarge)
-    .toolbar { Button("Pain", systemImage: "bandage") { open(.pain) }.tint(.primary) }
-    .onAppear { last = focus ?? last }
-    // The page under the sheet can be used, and the sheet does not follow to another one.
-    .onChange(of: Model.shared.trainingPath.count) { focus = nil }
-    .onDisappear { focus = nil }
-    // A session can be opened from outside the app, and covers the screen once the sheet is gone.
-    .onChange(of: Model.shared.training) { letGo() }
-    .sheet(item: shown, content: page)
+      .labelStyle(.row).listSectionSpacing(22)
+      .navigationTitle("Training").toolbarTitleDisplayMode(.inlineLarge)
+      .toolbar { Button("Pain", systemImage: "bandage") { open(.pain) }.tint(.primary) }
+      .onAppear { last = focus ?? last }
+      // The page under the sheet can be used, and the sheet does not follow to another one.
+      .onChange(of: Model.shared.trainingPath.count) { focus = nil }
+      .onDisappear { focus = nil }
+      // A session can be opened from outside the app, and covers the screen once the sheet is gone.
+      .onChange(of: Model.shared.training) { letGo() }
+      .sheet(item: shown, content: page)
   }
   private var measured: some View {
     ScrollViewReader { page in
