@@ -286,7 +286,7 @@ final class Theatre {
   /// On the way in to a part or out again, in about the time a sheet takes.
   private var isQuick = false
   private var close: Eye? {
-    guard let focus = chosen.flatMap({ Focus.all[$0] }) else { return nil }
+    guard let focus = chosen.flatMap(Focus.on) else { return nil }
     let high = max(1, free.height - covered)
     let far = focus.size * 0.75 / (up * Float(high / size.height))
     var eye = Self.eye(focus.turn, Side.tilt, focus.middle, far)

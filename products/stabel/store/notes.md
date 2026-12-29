@@ -11,16 +11,26 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - A session that starts can be felt, and so can a food that is found from a barcode or a package
 - Haptics under Settings turns all of it off, on both devices
 
+### Better
+
+- Where does it hurt shows the body from Training, larger, and it gets smaller when a muscle is chosen
+- The muscles are a row under the body there, and the left, right or both sides can be chosen
+- The row of muscles is smoother to swipe
+
 ### Fixed
 
+- Choosing how strong the pain is no longer closes the app
+- A muscle that is tapped on Training stays open the first time
 - The icons by the body come back to the same places on small iPhones when a muscle is closed
 - A change of goal at the wrong moment in the welcome no longer opens the last page without a session
 
 ### Try first
 
-1. Start a session on the watch, log a set, and feel whether the tap with 10 seconds left is strong enough
-2. Turn off Haptics under Settings on the iPhone, and log a set on the watch
-3. Scan a food, and then something that is not food
+1. Open Pain, tap a shoulder on the body, choose Mild and then Moderate
+2. On Training, tap an icon by the body right after the app has opened, and see that the page stays up
+3. Swipe the row of muscles over the body, slowly and fast
+4. Start a session on the watch, log a set, and feel whether the tap with 10 seconds left is strong enough
+5. Turn off Haptics under Settings on the iPhone, and log a set on the watch
 
 ## 202612292157
 

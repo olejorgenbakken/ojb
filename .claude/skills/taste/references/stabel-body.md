@@ -37,7 +37,8 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
     body keeps its size, and only the camera moves, in the same time as the sheet comes up. The page had
     been squeezed to half the height at the same time, which he called unnatural. The row is
     therefore over the body, where the sheet never is.
-  - The muscles are a row to swipe, always from chest to calves, and it reaches every one.
+  - The muscles are a row to swipe, always from chest to calves, and it reaches every one. The body stands
+    still while the row is swiped.
   - One finger scrolls or turns, two zoom and move, and a button goes back. There is no double tap.
   - **The icons are there from the first day**, with yellow muscles, on the watch too. Decided on 2026-12-29. It replaces
     a calm start without icons, which looked like a fault on a real phone.
@@ -46,6 +47,12 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   - Provisional: a muscle that mostly helps is shown only while it rests or hurts, as the plan has no goal for
     it. Without the body the row is a grid. With the largest text the sheet covers the page.
 
+- **"Where does it hurt?" has the same body as Training, and larger, since it is alone on the page.** The row of
+  muscles is under it. When a muscle is chosen the body gets smaller and makes room for what is under it.
+  Asked for on 2026-12-29, after trying the build. Provisional: it goes in on the side that was tapped, it gets
+  about a third of the page, the row holds every part that can hurt and not only those on Training, a second tap
+  on a muscle goes back to the whole body, and what to do with chest pain comes when a muscle is chosen,
+  before how strong the pain is.
 - **The seat is round and full when it stands, and tight in a deep squat.** He turned down one that
   was pointed or flat when standing, and one that hung under the thighs. How is derived: the muscle
   is drawn in as the hip bends.

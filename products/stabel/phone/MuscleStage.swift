@@ -18,17 +18,21 @@ extension MuscleState {
 struct MuscleStage: View {
   /// For a part, as "chest", or for one side of it, as "left deltoids". A part without one is plain.
   var states: [String: MuscleState]
-  /// The parts that are chosen together. The places in here are what `focus` and `marks` speak of.
+  /// The parts that are chosen together, or one side of a part. The places in here are what `focus`
+  /// and `marks` speak of. The first that a tap fits is the one.
   var groups: [[String]]
   @Binding var focus: Int?
   /// Where the icons go. None while the body turns, or is not seen whole.
-  @Binding var marks: [MuscleMark]
+  var marks: Binding<[MuscleMark]>?
   /// Seen from another place than the whole body, by hand. Set it to false to go back.
   @Binding var isZoomed: Bool
   /// How wide an icon is, and how much there is from the middle of one to the next.
   var icon: CGFloat = 30, apart: CGFloat = 44
   /// How much is hidden from the bottom while a muscle is chosen.
   var covered: CGFloat = 0
+  /// True while something beside it is scrolled.
+  var pause: Pause?
+  final class Pause { var isOn = false }
   @Environment(\.accessibilityReduceMotion) private var calm
   @Environment(\.colorScheme) private var scheme
 
@@ -58,6 +62,7 @@ struct MuscleStage: View {
       view.sized = { [weak hands] in hands?.fill($0) }
       hands.start(view)
       hands.ticked = { [weak hands] in hands?.follow() }
+      hands.rests = { [weak hands] in hands?.now.stage.pause?.isOn == true }
       let pan = UIPanGestureRecognizer(target: hands, action: #selector(Hands.pan))
       // Two fingers are for zooming.
       pan.maximumNumberOfTouches = 1
@@ -74,7 +79,11 @@ struct MuscleStage: View {
   }
 
   private final class Hands: Clock, UIGestureRecognizerDelegate {
-    private var now: Screened, moved = CGPoint.zero
+    var now: Screened
+    private var moved = CGPoint.zero
+    /// What was chosen when the finger went down. A button over the body can change it before the tap
+    /// is heard here.
+    private var before: Int?
     private var isFilled = false, wasZoomed = false
     /// Nil when the icons have to be placed anew.
     private var isPlaced: Bool?
@@ -125,14 +134,21 @@ struct MuscleStage: View {
         wasZoomed = isZoomed
         stage.isZoomed = isZoomed
       }
+      guard let marks = stage.marks else { return }
       let isCalm = isFilled && !isHeld && theatre.isCalm
       guard isCalm != isPlaced else { return }
       isPlaced = isCalm
-      stage.marks =
+      marks.wrappedValue =
         isCalm
         ? theatre.marks(stage.groups, radius: Float(stage.icon / 2), apart: Float(stage.apart)) : []
     }
 
+    func gestureRecognizer(
+      _ gesture: UIGestureRecognizer, shouldReceive touch: UITouch
+    ) -> Bool {
+      if gesture is UITapGestureRecognizer { before = now.stage.focus }
+      return true
+    }
     func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
       guard let pan = gesture as? UIPanGestureRecognizer else { return true }
       let speed = pan.velocity(in: pan.view)
@@ -167,12 +183,13 @@ struct MuscleStage: View {
       guard let view else { return }
       let (p, stage) = (tap.location(in: view), now.stage)
       func at(_ z: Float) -> V3 { V3(view.unprojectPoint(SCNVector3(Float(p.x), Float(p.y), z))) }
-      guard let (name, _) = theatre.body.hit(from: at(0), to: at(1)) else {
-        stage.focus = nil
+      guard let (name, isLeft) = theatre.body.hit(from: at(0), to: at(1)) else {
+        if before != nil { stage.focus = nil }
         return
       }
-      if let group = stage.groups.firstIndex(where: { $0.contains(name) }) {
-        stage.focus = group == stage.focus ? nil : group
+      let side = (isLeft ? "left " : "right ") + name
+      if let group = stage.groups.firstIndex(where: { $0.contains(name) || $0.contains(side) }) {
+        stage.focus = group == before ? nil : group
       }
     }
   }

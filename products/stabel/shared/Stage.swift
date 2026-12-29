@@ -269,6 +269,8 @@ struct Stage: View {
     var ticked: (() -> Void)?
     /// A finger turns the body.
     var isHeld = false
+    /// It stands still meanwhile, so that what is scrolled beside it has all the time there is.
+    var rests: () -> Bool = { false }
     private(set) weak var view: SCNView?
     private var link: CADisplayLink?, last: CFTimeInterval?, settled = false
     /// How many pictures a second. Half as many on a phone that is warm or saves power, and while only
@@ -312,7 +314,7 @@ struct Stage: View {
       return window.bounds.intersects(view.convert(view.bounds, to: window))
     }
     @objc private func tick(_ link: CADisplayLink) {
-      guard isSeen else {
+      guard isSeen, !rests() else {
         last = nil
         view?.isPlaying = false
         return
