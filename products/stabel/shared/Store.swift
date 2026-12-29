@@ -776,7 +776,9 @@ import UserNotifications
     let pain = Pain(part: part, isLeft: isLeft, level: level, at: .now)
     tell(pain) { $0.hurts(pain) }
     #if OWN
-      pained?.whole = pained?.before
+      // Reading it in the same line that changes it stops the app.
+      let before = pained?.before
+      pained?.whole = before
     #endif
   }
   func tell(_ pain: Pain, _ change: (inout Log) -> Void) {
