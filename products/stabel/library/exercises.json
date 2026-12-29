@@ -31088,10 +31088,8 @@
    "calves",
    "gluteal"
   ],
-  "load": "machine",
-  "needs": [
-   "Leg curl"
-  ],
+  "load": "dumbbell",
+  "needs": [],
   "joints": "isolation",
   "movement": "knee-flexion",
   "bends": [
