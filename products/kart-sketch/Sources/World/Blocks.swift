@@ -9,10 +9,9 @@ struct Blocks: Part {
     Mesh.roundedBox(radius: 0, steps: 1),
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
-  ] + signs.meshes
+  ] + signs.meshes + [Windsock.ring, spruce, Windsock.disc]
   let rocks: [Rock]
   private let path: Path
-  private let grains: [SIMD4<Double>]
   private let drops: [SIMD3<Double>]
 
   init(track: Track, path: Path) {
@@ -35,12 +34,6 @@ struct Blocks: Part {
       Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] })
     }
     var random = SeededRandom(state: 1)
-    grains = (0..<240).map { _ in
-      [
-        .random(in: -16...16, using: &random), .random(in: 0...1, using: &random),
-        .random(in: 0...26, using: &random), .random(in: 0...6, using: &random),
-      ]
-    }
     drops = (0..<260).map { _ in .random(in: 0...1, using: &random) }
   }
 
@@ -54,8 +47,7 @@ struct Blocks: Part {
     if wet < 1 { for index in boxes.indices { boxes[index].look.x *= wet } }
     var wheels: [Instance] = []
     car(game, dark: moment.dark, boxes: &boxes, wheels: &wheels)
-    boxes += storm(game, clock: moment.idle)
-    boxes += weather(game, clock: moment.idle)
+    boxes += weather(moment)
     // Straight below, to see where the car will land.
     let below = game.track.platforms.filter {
       $0.start <= game.car.z && $0.end >= game.car.z && abs(game.car.x - $0.centre.x) < $0.size.x / 2 + 0.5
@@ -66,7 +58,27 @@ struct Blocks: Part {
     }
     let signs = Self.signs.drawn(game, path: path)
     // Their meshes come after the box and the wheel.
-    let plates = signs.signs.map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
+    var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
+    // It shows the wind in the next jump.
+    let screen = Windsock.onScreen(moment.camera, wind: game.wind)
+    let sock = Windsock.drawn(at: screen.foot, wind: game.wind, clock: moment.idle, glow: 0.45)
+    func onScreen(_ instances: [Instance]) -> [Instance] {
+      instances.map { one in
+        var one = one
+        one.look.w = 0
+        return one
+      }
+    }
+    wheels += onScreen(sock.poles)
+    plates.append(Batch(mesh: 2 + Self.signs.meshes.count, instances: onScreen(sock.rings)))
+    plates.append(
+      Batch(mesh: 4 + Self.signs.meshes.count, instances: [
+        Instance(screen.panel, grey: 0.3, glow: 0.7, colour: [0.8, 0.86, 0.92], castsShadow: false)
+      ]))
+    let trees = rocks.flatMap { rock in
+      rock.trees.filter { moment.isNear($0.z, behind: 20, ahead: 300) }.map(\.tree)
+    }
+    plates.append(Batch(mesh: 3 + Self.signs.meshes.count, instances: trees))
     return [
       Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: wheels + signs.cylinders),
     ] + plates
@@ -94,7 +106,7 @@ struct Blocks: Part {
     if game.changes.contains(.sail) { box([0, 1.4 + up + high, -0.6], [0.06, 1 + 0.35 * Float(game.level(.sail)), 1], 0.95) }
     if game.changes.contains(.nomad) { box([0, 0.55 + up + high, -0.95], [1.2, 0.35, 0.35], 0.4) }
     // One small machine on the bonnet for each that works on what the others do.
-    let machines = [Change.piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll, .hoarder, .surfer, .twin, .monsoon, .hopper, .homing, .focus, .scout, .insight]
+    let machines = [Change.piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll, .hoarder, .brink, .twin, .monsoon, .hopper, .homing, .focus, .scout, .insight]
       .filter(game.changes.contains)
     for index in machines.indices {
       let across = (Float(index) - Float(machines.count - 1) / 2) * min(0.3, 1.4 / Float(machines.count))
@@ -114,7 +126,7 @@ struct Blocks: Part {
       if game.changes.contains(.airjump) { box([side * 0.95, 0.75, -1.1], [0.3, 0.3, 1.2], 0.95) }
       if game.changes.contains(.wings) { box([side * (1.2 + 0.3 * Float(game.level(.wings))), 1.1, 0], [1 + 0.6 * Float(game.level(.wings)), 0.06, 0.9], 0.95) }
     }
-    // The luggage on the roof is what is left for the storm to take.
+    // The luggage on the roof is one for each part that is left.
     for part in 0..<game.parts {
       let across = (Float(part) - Float(game.parts - 1) / 2) * min(0.32, 1.3 / Float(game.parts))
       box([across, 0.5 + up + high, 0], [0.24, 0.24, 0.9], 0.12)
@@ -128,56 +140,133 @@ struct Blocks: Part {
     }
   }
 
-  /// Tumbling blocks from wall to wall. In the middle they stay low, or they would hide the car.
-  private func storm(_ game: Game, clock: Double) -> [Instance] {
-    let platform = game.track.platforms.last { $0.start <= game.car.z }?.top ?? 0
-    // Around the car, which may be on a platform far to one side.
-    let middle = game.car.x * 0.8
-    return grains.map { grain in
-      let turn = clock * 2.5 + grain.w
-      let isAside = abs(grain.x) > 6
-      let high = platform + (isAside ? 9 : 0.9) * grain.y + 0.4 * sin(turn)
-      // At the sides it reaches ahead of the car, or it would only be seen when it is too late.
-      let ahead = isAside ? 30.0 : 0
-      let size = Float(isAside ? 1.6 + grain.y * 1.6 : 0.8)
-      return Instance(
-        path.transform(
-          at: [middle + grain.x + sin(turn * 0.7), high, game.storm + ahead - grain.z * (isAside ? 2 : 1)], turn: Float(turn),
-          pitch: Float(turn * 0.8), scale: SIMD3(repeating: size)),
-        grey: 0.2 + 0.25 * Float(grain.y), castsShadow: false)
-    }
-  }
-
   /// What the weather is made of, blowing or falling through the air around the car.
-  private func weather(_ game: Game, clock: Double) -> [Instance] {
-    let kind = game.track.weather
-    // How many, how fast each way, how large, how high up they reach, and how far down they begin.
-    let (count, speed, size, high, low): (Double, SIMD3<Double>, SIMD3<Float>, Double, Double)
-    switch kind {
-    case .clear: return []
-    case .rain: (count, speed, size, high, low) = (260, [game.wind, -26, 0], [0.03, 1, 0.03], 16, 4)
-    case .dust: (count, speed, size, high, low) = (150, [5, 0.4, -4], [0.16, 0.16, 0.16], 9, 2)
-    case .heat: (count, speed, size, high, low) = (90, [0, 2.4, 0], [0.05, 1.5, 0.05], 16, 10)
-    case .windy: (count, speed, size, high, low) = (110, [game.wind * 5, 0, -2], [2.4, 0.03, 0.03], 10, 2)
-    }
+  private func weather(_ moment: Moment) -> [Instance] {
+    let (game, clock) = (moment.game, moment.idle)
+    let (weather, biome, wind) = (game.track.weather, game.track.biome, game.wind)
     let platform = game.track.platforms.last { $0.start <= game.car.z }?.top ?? 0
     /// The same place in the world again and again, `width` metres apart.
     func around(_ place: Double, _ width: Double) -> Double { place - (place / width).rounded(.down) * width }
-    return drops.prefix(Int(count * game.strength(of: kind))).map { drop in
-      let place: SIMD3<Double> = [
-        game.car.x * 0.8 - 15 + around(drop.x * 30 + speed.x * clock, 30),
-        platform - low + around(drop.y * high + speed.y * clock, high),
-        game.car.z - 4 + around(drop.z * 60 + speed.z * clock - game.car.z, 60),
-      ]
-      return Instance(path.transform(at: place, scale: size), grey: 0.4, glow: 0.25, castsShadow: false)
+    /// How many, how fast each way, how large, how high up they reach, and how far down they begin.
+    func fill(
+      _ count: Double, _ speed: SIMD3<Double>, _ size: SIMD3<Float>, high: Double, low: Double, grey: Float = 0.4
+    ) -> [Instance] {
+      drops.prefix(Int(count)).map { drop in
+        let place: SIMD3<Double> = [
+          game.car.x * 0.8 - 15 + around(drop.x * 30 + speed.x * clock, 30),
+          platform - low + around(drop.y * high + speed.y * clock, high),
+          game.car.z - 1 + around(drop.z * 60 + speed.z * clock - game.car.z, 60),
+        ]
+        return Instance(path.transform(at: place, scale: size), grey: grey, glow: 0.25, castsShadow: false)
+      }
+    }
+    var all: [Instance] = []
+    let rain = game.strength(of: .rain)
+    if rain > 0 {
+      all +=
+        biome == .peaks
+        ? fill(260 * rain, [wind * 1.6, -5, -1], [0.13, 0.13, 0.13], high: 16, low: 4, grey: 0.9)
+        : fill(260 * rain, [wind, -26, 0], weather.contains(.dust) ? [0.08, 0.8, 0.08] : [0.03, 1, 0.03], high: 16, low: 4)
+    }
+    all += fill(150 * game.strength(of: .dust), [5, 0.4, -4], [0.16, 0.16, 0.16], high: 9, low: 2)
+    all += fill(110 * game.strength(of: .windy), [wind * 5, 0, -2], [2.4, 0.03, 0.03], high: 10, low: 2)
+    switch game.track.phenomenon {
+    case .dustdevil: all += dustDevils(moment, on: platform)
+    case .thunder: all += bolt(moment, on: platform)
+    case .rainbow: all += rainbow(moment, on: platform)
+    case .mirage: all += mirage(moment)
+    case .mudrain, .snow, .blizzard, nil: break
+    }
+    return all
+  }
+
+  /// What looks like water on the road far ahead, and is gone before the car is there.
+  private func mirage(_ moment: Moment) -> [Instance] {
+    let (car, track) = (moment.game.car, moment.game.track)
+    let first = Int(car.z / 14) + 1
+    return (first..<(first + 16)).flatMap { index -> [Instance] in
+      let z = Double(index) * 14
+      let seen = Float(max(0, min(1, (z - car.z - 35) / 25)))
+      return track.platforms.filter { $0.start < z - 4 && $0.end > z + 4 && seen > 0 }.map { platform in
+        let wide = Float(platform.size.x) * (0.45 + 0.3 * Float(index % 3) / 2) * seen
+        let place: SIMD3<Double> = [platform.centre.x, platform.top + 0.03, z]
+        return Instance(
+          path.transform(at: place, scale: [wide, 0.02, 7]), grey: 0.2, glow: 0.75, colour: [0.72, 0.84, 0.95],
+          castsShadow: false)
+      }
     }
   }
 
-  /// How thick the haze is, and how much of the sun is left. The haze is thicker as the storm comes near,
-  /// so that it is felt before it is seen.
+  /// Two pillars of dust that turn, one on each side of the road.
+  private func dustDevils(_ moment: Moment, on platform: Double) -> [Instance] {
+    drops.prefix(140).enumerated().map { index, drop in
+      let side = index.isMultiple(of: 2) ? -1.0 : 1
+      let up = around(drop.y + moment.idle * 0.12)
+      let turn = drop.x * 2 * .pi + moment.idle * (3.5 - 1.5 * up)
+      let wide = 1 + 4.5 * up * up
+      let z = moment.game.car.z + 62 + side * 14 + sin(turn) * wide
+      let place = [side * (16 + 2 * sin(moment.idle * 0.4 + side)) + cos(turn) * wide, platform - 8 + 34 * up, z]
+      let size = Float(0.5 + 0.9 * drop.z)
+      return Instance(
+        path.transform(at: SIMD3(place[0], place[1], place[2]), turn: Float(turn), scale: SIMD3(repeating: size)),
+        grey: 0.3, castsShadow: false)
+    }
+  }
+
+  private func around(_ share: Double) -> Double { share - share.rounded(.down) }
+
+  /// Far away, seldom, and never the whole sky, so that nothing blinks. None at all with Reduce Motion.
+  private func bolt(_ moment: Moment, on platform: Double) -> [Instance] {
+    let (every, seen) = (7.0, 0.7)
+    let now = moment.clock / every
+    let since = (now - now.rounded(.down)) * every - 2
+    guard !moment.isStill, since > 0, since < seen else { return [] }
+    var random = SeededRandom(state: UInt64(now) &+ 9)
+    let z = ((moment.game.car.z + 190) / 40).rounded() * 40
+    var at = SIMD2<Double>(Bool.random(using: &random) ? -34 : 34, platform + 95)
+    return (0..<9).map { _ in
+      let to = SIMD2<Double>(at.x + .random(in: -7...7, using: &random), at.y - 11)
+      let along = to - at
+      let length = (along * along).sum().squareRoot()
+      let middle = (at + to) / 2
+      at = to
+      return Instance(
+        path.transform(
+          at: [middle.x, middle.y, z], roll: Float(atan2(-along.x, along.y)), scale: [0.7, Float(length) + 0.4, 0.7]),
+        grey: 0, glow: 3 * Float(1 - since / seen), castsShadow: false)
+    }
+  }
+
+  /// Only by day. It stays as far ahead as it was, as they do.
+  private func rainbow(_ moment: Moment, on platform: Double) -> [Instance] {
+    let colours: [SIMD3<Float>] = [
+      [0.9, 0.12, 0.1], [0.95, 0.45, 0.08], [0.95, 0.8, 0.15], [0.2, 0.7, 0.25], [0.15, 0.4, 0.9], [0.45, 0.2, 0.75],
+    ]
+    let camera = moment.camera
+    let day = 1 - moment.dark
+    guard day > 0 else { return [] }
+    let ahead = SIMD3(camera.forward.x, 0, camera.forward.z).normalized
+    let side = SIMD3<Float>(ahead.z, 0, -ahead.x)
+    let middle = SIMD3(camera.eye.x, Float(platform) - 12, camera.eye.z) + ahead * 230
+    return colours.enumerated().flatMap { band, colour in
+      let radius = 92 - Float(band) * 2.6
+      return (0..<32).map { step in
+        let angle = (Float(step) + 0.5) / 32 * .pi
+        let out = side * cos(angle) + SIMD3(0, sin(angle), 0)
+        let along = SIMD3(0, cos(angle), 0) - side * sin(angle)
+        let place = Transform(
+          SIMD4(out * 2.6, 0), SIMD4(along * (radius * .pi / 32 + 0.3), 0), SIMD4(ahead * 0.5, 0),
+          SIMD4(middle + out * radius, 1))
+        return Instance(place, grey: 0, glow: 1.1 * day, colour: colour, castsShadow: false)
+      }
+    }
+  }
+
+  /// How thick the haze is, and how much of the sun is left.
   static func air(_ game: Game) -> SIMD2<Float> {
-    let storm = 0.12 + 0.6 * Float(max(0, min(1, (30 - (game.car.z - game.storm)) / 26)))
     let (dust, rain) = (Float(game.dust), Float(game.strength(of: .rain)))
-    return [max(storm, 0.12 + 1.03 * dust), 1 - 0.6 * rain - 0.3 * dust]
+    // Among sunlit drops there is a rainbow.
+    let cloud: Float = game.track.phenomenon == .rainbow ? 0.25 : 0.6
+    return [0.12 + 1.03 * dust, 1 - cloud * rain - 0.3 * dust * (1 - rain)]
   }
 }

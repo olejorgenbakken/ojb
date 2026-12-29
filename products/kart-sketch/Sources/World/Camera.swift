@@ -26,7 +26,6 @@ public struct Camera: Equatable, Sendable {
   private var jolt = 0.0
   private var tilt = 0.0
   private var widening = 0.0
-  private var lift = 0.0
   private var lastZ = Double.infinity
   private var lastParts = 0
 
@@ -55,15 +54,12 @@ public struct Camera: Equatable, Sendable {
     // At once with a boost, and slowly back. It widens 14 degrees at the most.
     let wider = isLively ? 0.08 * min(1, max(0, game.speed - 24) / 5) + 0.17 * game.boosted : 0
     widening += (wider - widening) * share(wider > widening ? 9 : 3)
-    // Higher when the storm is near, to see over it.
-    let nearness = max(0, min(1, (14 - (car.z - game.storm)) / 10))
-    lift += (0.7 * nearness - lift) * share(4)
     lastZ = car.z
     lastParts = game.parts
 
     let y = onTrack.y - jolt
-    eye = path.place([onTrack.x, y + lift, car.z - 7])
-    let target = path.place([onTrack.x, y - 4.7 - lift, car.z + 12])
+    eye = path.place([onTrack.x, y, car.z - 7])
+    let target = path.place([onTrack.x, y - 4.7, car.z + 12])
     forward = (target - eye).normalized
     let level = SIMD3(0, 1, 0).cross(forward).normalized
     right = level * Float(cos(tilt)) - forward.cross(level) * Float(sin(tilt))

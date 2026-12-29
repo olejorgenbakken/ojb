@@ -50,7 +50,7 @@ private let straight = track([(-10, 11_000)])
   while game.car.y < 0 { game.advance(by: tick, input: Input()) }
   #expect(game.car.z < 1502)
   #expect(game.speed == 0)
-  #expect(game.parts == 4)
+  #expect(game.parts == 3)
 }
 
 @Test func missingALedgeCostsSpeed() {
@@ -65,11 +65,11 @@ private let straight = track([(-10, 11_000)])
 /// The gap is too wide, so the car falls every time.
 private let tooWide = track([(-10, 100), (160, 500)])
 
-@Test func avalancheTearsOffOnePart() {
+@Test func aFallTearsOffOnePart() {
   var game = Game(track: tooWide)
   while game.parts == 4 { game.advance(by: tick, input: Input()) }
   #expect(game.parts == 3)
-  #expect(abs(game.car.z - game.storm - 30) < 1e-9)
+  #expect(game.tally.falls == 1 && game.isOnPlatform && game.car.z < 100)
 }
 
 @Test func caughtRightAfterAFallLosesOnePart() {
@@ -93,7 +93,7 @@ private let tooWide = track([(-10, 100), (160, 500)])
   #expect(game.isStopped)
   let end = game
   game.advance(by: 1, input: Input(steer: 1, jump: true))
-  #expect(game.car == end.car && game.storm == end.storm)
+  #expect(game.car == end.car)
 }
 
 @Test func slowFrameGivesTheSameResult() {
@@ -103,7 +103,6 @@ private let tooWide = track([(-10, 100), (160, 500)])
   slowFrame.advance(by: 0.5, input: input)
   for _ in 0..<60 { fast.advance(by: tick, input: input) }
   #expect(slowFrame.car == fast.car)
-  #expect(slowFrame.storm == fast.storm)
 }
 
 @Test func sameInputSameResult() {
@@ -184,12 +183,12 @@ private func whole(_ seed: UInt64, trait: Driving.Trait? = nil) -> Track {
 /// How it went on the ways that were taken, or nothing after a fall. As hard as the last track of a run, if
 /// nothing else is said, and with platforms that fit the car, as in a run.
 private func finishing(
-  _ seed: UInt64, weather: Weather? = nil, difficulty: Double = 1, takingLeft: Bool, changes: Set<Change> = [],
+  _ seed: UInt64, weather: Weather? = nil, biome: Biome = .canyon, difficulty: Double = 1, takingLeft: Bool, changes: Set<Change> = [],
   level: Int = 1, parts: Int = 4
 ) -> Track? {
   let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
   func game(room: Double) -> Game {
-    let track = Track(seed: seed, weather: weather, room: room, difficulty: difficulty)
+    let track = Track(seed: seed, weather: weather, biome: biome, room: room, difficulty: difficulty)
     return Game(track: track, changes: changes, levels: levels, parts: parts)
   }
   var game = game(room: game(room: 0).extraReach)
@@ -267,7 +266,7 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
 /// With one part left, so that the car turns the worst and jumps the highest.
 @Test(arguments: [
   Set<Change>([.piston, .echo, .scrap, .streak, .springs, .turbo]), [.airjump, .rocket, .echo, .scrap, .tripod, .spoiler],
-  [.paper, .tripod, .sail, .surfer, .nomad, .fuel], [],
+  [.paper, .tripod, .sail, .brink, .nomad, .fuel], [],
 ])
 func everyTrackCanBeFinishedWithTheBestTogether(changes: Set<Change>) {
   for seed in 1...60 as ClosedRange<UInt64> {
@@ -310,9 +309,9 @@ func everyTrackCanBeFinishedWithEachChange(change: Change, level: Int) {
 
 @Test func moreLevelsAreMoreOfIt() {
   #expect(Game(track: straight, changes: [.turbo], levels: [.turbo: 3]).topSpeed == 27.5)
-  #expect(caught([.shield], times: 3, level: 3).parts == 4)
-  #expect(caught([.shield], times: 4, level: 3).parts == 3)
-  #expect(caught([.catapult], times: 2, level: 2).parts == 4)
+  #expect(fallen([.shield], times: 3, level: 3).parts == 4)
+  #expect(fallen([.shield], times: 4, level: 3).parts == 3)
+  #expect(fallen([.catapult], times: 2, level: 2).parts == 4)
   var game = Game(track: straight, changes: [.airjump], levels: [.airjump: 3])
   var jumps = 0
   for step in 0..<200 where step == 0 || !game.isOnPlatform {
@@ -324,7 +323,7 @@ func everyTrackCanBeFinishedWithEachChange(change: Change, level: Int) {
 }
 
 @Test func namesAreShortAndTheirOwn() {
-  let names = Change.allCases.map(\.title) + RoadType.allCases.map(\.title) + Weather.allCases.map(\.title)
+  let names = Change.allCases.map(\.title) + RoadType.allCases.map(\.title) + Biome.allCases.map(\.title) + Phenomenon.allCases.map(\.title)
   #expect(Set(names).count == names.count && names.allSatisfy { $0.count <= 9 })
 }
 
@@ -499,40 +498,52 @@ func aLandingThatJustMissesIsMovedIn(miss: Double, lands: Bool) {
   #expect(game.kept == [.turbo, .tripod])
 }
 
-/// Stands in the way of the storm until something is gone.
-private func caught(_ changes: Set<Change>, times: Int = 1, level: Int = 1) -> Game {
+/// Drives off the road again and again. Each gap is too wide, and each platform can be driven on.
+private func fallen(_ changes: Set<Change>, times: Int = 1, level: Int = 1) -> Game {
   let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
-  var game = Game(track: straight, changes: changes, levels: levels)
-  game.advance(by: 3, input: Input())
-  for _ in 0..<times {
-    // It is slower than the car.
-    game.storm = game.car.z + 1
-    game.advance(by: 0.2, input: Input())
+  let platforms: [(Double, Double)] = (0..<8).map { (index: Int) -> (Double, Double) in
+    let start = Double(index) * 160 - 10
+    return (start, start + 100)
   }
+  let wide = track(platforms, length: 1200)
+  var game = Game(track: wide, changes: changes, levels: levels)
+  while game.tally.falls < times, game.status == .driving { game.advance(by: tick, input: Input()) }
   return game
 }
 
-@Test func theShieldTakesOneMeetingWithTheStorm() {
-  #expect(caught([]).parts == 3)
-  #expect(caught([.shield]).parts == 4)
-  #expect(caught([.shield]).changes.isEmpty)
-  #expect(caught([.shield], times: 2).parts == 3)
+@Test func aShieldTakesOneFall() {
+  #expect(fallen([]).parts == 3)
+  #expect(fallen([.shield]).parts == 4)
+  #expect(fallen([.shield]).changes.isEmpty)
+  #expect(fallen([.shield], times: 2).parts == 3)
 }
 
-@Test func theStormIsRiddenOnceOnATrack() {
-  let once = caught([.catapult])
-  #expect(once.parts == 4 && once.speed > 26)
-  #expect(caught([.catapult], times: 2).parts == 3)
+@Test func theCatapultAndTheCranePutTheCarAhead() {
+  #expect(fallen([]).car.z < 10)
+  let once = fallen([.catapult])
+  #expect(once.parts == 4 && once.car.z > 150 && once.speed == 24 && once.isOnPlatform)
+  let twice = fallen([.catapult], times: 2)
+  #expect(twice.parts == 3 && twice.car.z > 150 && twice.car.z < 200)
+  #expect(fallen([.crane], times: 3).parts == 4 && fallen([.crane], times: 4).parts == 3)
+  #expect(fallen([.crane], times: 6, level: 3).parts == 4)
 }
 
-@Test func theStormStandsStillAtTheHighestLevel() {
-  var game = Game(track: straight, changes: [.anchor], levels: [.anchor: 3])
-  let storm = game.storm
-  game.advance(by: 5, input: Input())
-  #expect(game.storm == storm)
+/// Before a choice there is no side to be put on.
+@Test func nothingPutsTheCarPastAChoice() {
+  for seed in 1...40 as ClosedRange<UInt64> {
+    var game = Game(track: Track(seed: seed), changes: [.crane], levels: [.crane: 3])
+    var falls = 0
+    while game.track.ways.isEmpty, falls < 30, game.status == .driving {
+      game.advance(by: tick, input: Input())
+      if game.tally.falls > falls {
+        falls = game.tally.falls
+        #expect(!game.track.ways.isEmpty || game.car.z < game.track.nextChoice?.z ?? .infinity, "seed \(seed)")
+      }
+    }
+  }
 }
 
-@Test func aSpareAndAHeadStartWorkAtOnce() {
+@Test func extraPartsAreThereAtOnce() {
   func taking(_ change: Change) -> (before: Game, after: Game) {
     var track = Track(seed: 3)
     track.choices[0].left.change = change
@@ -546,8 +557,6 @@ private func caught(_ changes: Set<Change>, times: Int = 1, level: Int = 1) -> G
     return (before, game)
   }
   #expect(taking(.parts).after.parts == 5)
-  let start = taking(.escape)
-  #expect(start.before.storm - start.after.storm > 29)
 }
 
 @Test func whatIsBetterIsBetter() {
@@ -563,9 +572,6 @@ private func caught(_ changes: Set<Change>, times: Int = 1, level: Int = 1) -> G
   windy.winds = [3]
   #expect(Game(track: windy, changes: [.calm]).wind == 1.5)
   #expect(Game(track: windy, changes: [.calm], levels: [.calm: 3]).wind == 0)
-  var fallen = Game(track: straight, changes: [.crane], levels: [.crane: 3])
-  fallen.place(on: 0)
-  #expect(fallen.speed == 24)
 }
 
 @Test(arguments: Weather.allCases, [Set<Change>(), [.sail, .nomad, .splash], [.tripod, .paper]])
@@ -593,9 +599,9 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
 }
 
 @Test func theWeatherChangesTheDrivingAndChangesAnswerIt() {
-  func game(_ weather: Weather, _ changes: Set<Change> = [], level: Int = 3) -> Game {
+  func game(_ weather: Weather, _ changes: Set<Change> = [], level: Int = 3, in biome: Biome = .canyon) -> Game {
     let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
-    return Game(track: Track(seed: 3, weather: weather), changes: changes, levels: levels)
+    return Game(track: Track(seed: 3, weather: weather, biome: biome), changes: changes, levels: levels)
   }
   func airTime(_ game: Game) -> Double {
     var game = game
@@ -612,12 +618,40 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
   #expect(game(.rain, [.splash], level: 1).topSpeed == 24 && game(.rain, [.splash]).topSpeed == 26)
   #expect(game(.dust).dust == 1 && game(.clear).dust == 0)
   #expect(game(.dust, [.lamps]).dust == 0.35)
-  #expect(airTime(game(.heat)) > airTime(game(.clear)) * 1.08)
+  #expect(airTime(game(.clear, in: .desert)) > airTime(game(.clear)) * 1.08)
   #expect(abs(game(.windy).wind) > abs(game(.clear).wind) * 1.5)
   #expect(game(.windy, [.sail]).topSpeed > game(.clear, [.sail]).topSpeed)
-  #expect(game(.clear, [.nomad]).topSpeed == 24 && game(.heat, [.nomad]).topSpeed == 27)
+  #expect(game(.clear, [.nomad]).topSpeed == 24 && game(.dust, [.nomad]).topSpeed == 27)
   for weather in Weather.allCases {
     let calm = game(weather, [.calm])
     #expect(calm.wind == 0 && calm.dust == 0 && calm.grip == game(.clear).grip && calm.lift == 0)
   }
+}
+
+/// Each biome has a rule of its own, also together with all weather it can have.
+@Test(arguments: Biome.allCases) func everyBiomeCanBeFinishedInAllItsWeather(biome: Biome) {
+  for (index, weather) in Set(biome.weathers).sorted(by: { $0.rawValue < $1.rawValue }).enumerated() {
+    for seed in 1...5 as ClosedRange<UInt64> {
+      let isLeft = (Int(seed) + index).isMultiple(of: 2)
+      #expect(finishing(seed, weather: weather, biome: biome, takingLeft: isLeft) != nil, "\(biome) \(weather) seed \(seed)")
+    }
+  }
+}
+
+@Test func biomesChangeTheDriving() {
+  func game(_ biome: Biome) -> Game { Game(track: Track(seed: 3, weather: .clear, biome: biome)) }
+  #expect(game(.desert).lift > 0 && game(.canyon).lift == 0)
+  #expect(abs(game(.forest).wind) < abs(game(.canyon).wind) && abs(game(.canyon).wind) < abs(game(.peaks).wind))
+}
+
+/// Each phenomenon can be met, and only counts after some time in it.
+@Test func phenomenaAreSeenByDrivingThroughThem() {
+  let all = Biome.allCases.flatMap { biome in biome.weathers.compactMap { Phenomenon($0, in: biome) } }
+  #expect(Set(all) == Set(Phenomenon.allCases))
+  var game = Game(track: Track(seed: 3, weather: [.rain, .windy], biome: .peaks))
+  game.advance(by: 2, input: Input())
+  #expect(game.phenomena.isEmpty)
+  var pilot = Pilot(takingLeft: true)
+  while game.car.z < 200 { game.advance(by: 1.0 / 120, input: pilot.input(for: game)) }
+  #expect(game.phenomena == [.blizzard])
 }

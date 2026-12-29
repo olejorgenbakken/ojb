@@ -61,12 +61,11 @@ private func inParallel<Value: Sendable>(_ count: Int, _ work: @escaping @Sendab
   }
 }
 
-/// Falls on tracks of one number, for a car without changes and with the storm far away.
+/// Falls on tracks of one number, for a car without changes.
 private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Double {
   let all = await inParallel(count) { seed in
     let track = Track(seed: seed, difficulty: Double(number - 1) / Double(Run.tracks - 1))
     var game = Game(track: track)
-    game.storm = -100_000
     var pilot = Pilot(takingLeft: seed.isMultiple(of: 2), skill: skill, seed: seed)
     while game.status == .driving { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     return Double(game.tally.falls)

@@ -75,7 +75,7 @@ extension Change {
     case .wings: "paperplane.fill"
     case .tripod: "circle.slash"
     case .spoiler: "arrow.turn.up.right"
-    case .catapult: "tornado"
+    case .catapult: "arrow.up.right.circle.fill"
     case .splash: "drop.fill"
     case .lamps: "headlight.high.beam.fill"
     case .sail: "sailboat.fill"
@@ -88,7 +88,7 @@ extension Change {
     case .echo: "dot.radiowaves.right"
     case .toll: "centsign.circle.fill"
     case .hoarder: "archivebox.fill"
-    case .surfer: "water.waves"
+    case .brink: "exclamationmark.triangle.fill"
     case .twin: "square.on.square"
     case .monsoon: "cloud.heavyrain.fill"
     case .hopper: "arrow.up.forward"
@@ -97,11 +97,9 @@ extension Change {
     case .scout: "binoculars.fill"
     case .insight: "link"
     case .calm: "wind"
-    case .escape: "backward.fill"
     case .shield: "shield.fill"
     case .parts: "plus"
     case .crane: "arrow.uturn.backward"
-    case .anchor: "pause.fill"
     case .nitro: "bolt.circle.fill"
     case .fuel: "fuelpump.fill"
     case .glue: "bandage.fill"
@@ -123,7 +121,7 @@ extension Change {
     case .wings: "Glides while jump is held"
     case .tripod: "Jumps higher, turns worse"
     case .spoiler: "Bends give more speed, for longer"
-    case .catapult: "The storm throws the car ahead"
+    case .catapult: "Throws the car ahead after a fall"
     case .splash: "No sliding in rain, faster from level 2"
     case .lamps: "Shows more of the road in dust"
     case .sail: "Turns side wind into speed"
@@ -132,11 +130,11 @@ extension Change {
     case .rocket: "Each air jump is a boost"
     case .scrap: "Bigger boosts for each lost part"
     case .streak: "Bigger boosts for landings in a row, and nuts at level 3"
-    case .dynamo: "Each boost pushes the storm back"
+    case .dynamo: "Puts a part back for many boosts"
     case .echo: "Each boost comes again"
     case .toll: "Boosts earn nuts"
     case .hoarder: "Faster with unspent nuts, up to 30"
-    case .surfer: "Faster near the storm"
+    case .brink: "Faster with one part left"
     case .twin: "Raises common modifiers, then rarer ones"
     case .monsoon: "Rain on every track, and more nuts"
     case .hopper: "Jumps by itself when you forget"
@@ -145,11 +143,9 @@ extension Change {
     case .scout: "Shows how many choices are left"
     case .insight: "Shows in the workshop what works together"
     case .calm: "Weaker weather and wind, none at level 3"
-    case .escape: "The storm falls back at once"
-    case .shield: "The storm takes a shield, not a part"
+    case .shield: "A fall takes a shield, not a part"
     case .parts: "One more part for each level"
-    case .crane: "Keeps speed after a fall"
-    case .anchor: "Slows the storm, stops it at level 3"
+    case .crane: "Lifts the car ahead after a fall"
     case .nitro: "One big boost at once"
     case .fuel: "Higher top speed for one track"
     case .glue: "Lands even when it just misses the side"
@@ -178,7 +174,7 @@ final class Badge: NSView {
     }
     wantsLayer = true
     layer?.backgroundColor = colour(look.board).cgColor
-    layer?.cornerRadius = look == .consumable ? size / 2 : size * 0.14
+    layer?.cornerRadius = size * 0.14
     layer?.borderColor = colour(look.ink).cgColor
     layer?.borderWidth = look == .loss ? 2 : 0
     picture.frame = bounds
@@ -202,8 +198,16 @@ final class Dashboard: NSStackView {
   /// Landings in a row towards the next boost.
   private let steps = NSStackView()
   private var lastCollected = 0
+  /// Under the window with the windsock, which is drawn with the world.
+  let wind = NSTextField(labelWithString: "")
+  private var news = ""
+  private var newsUntil = Date.distantPast
   private var shownSteps = -1
   private let owned = NSStackView()
+  private let speedometer = Speedometer()
+  /// What works on the speed.
+  private let effects = NSStackView()
+  private var shownEffects: [SpeedEffect]?
   private var shown: [Change: Int] = [:]
 
   init() {
@@ -211,9 +215,8 @@ final class Dashboard: NSStackView {
     let row = NSStackView()
     row.distribution = .fillEqually
     let names = [
-      ("gauge.with.needle", "Speed"), ("steeringwheel", "Turning"),
+      ("steeringwheel", "Turning"),
       ("arrow.up.to.line", "Jump height"), ("wrench.and.screwdriver.fill", "Parts left"),
-      ("tornado", "Distance to the storm"), ("wind", "Wind"),
     ]
     for (symbol, name) in names {
       let icon = NSImageView()
@@ -229,7 +232,12 @@ final class Dashboard: NSStackView {
     }
     message.font = .systemFont(ofSize: 13)
     message.alignment = .center
+    message.lineBreakMode = .byWordWrapping
+    message.maximumNumberOfLines = 0
+    message.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     values.append(message)
+    wind.font = .monospacedDigitSystemFont(ofSize: 15, weight: .medium)
+    wind.alignment = .center
     nut.image = image("hexagon.fill", name: "Nuts", size: 20)
     nuts.font = .monospacedDigitSystemFont(ofSize: 24, weight: .medium)
     nuts.setAccessibilityLabel("Nuts")
@@ -245,15 +253,25 @@ final class Dashboard: NSStackView {
     }
     steps.spacing = 4
     steps.setAccessibilityLabel("Landings in a row towards a boost")
-    let bank = NSStackView(views: [nut, nuts, collected, steps])
+    let bank = NSStackView(views: [nut, nuts, collected])
     bank.spacing = 8
-    bank.setCustomSpacing(24, after: collected)
+    effects.spacing = 6
+    let column = NSStackView(views: [effects, row, bank, steps])
+    column.orientation = .vertical
+    column.alignment = .leading
+    column.spacing = 8
+    // As high as one of them, so that nothing moves when it is empty.
+    effects.heightAnchor.constraint(equalToConstant: 24).isActive = true
+    let upper = NSStackView(views: [speedometer, column])
+    upper.alignment = .top
+    upper.spacing = 12
     owned.orientation = .vertical
     owned.spacing = 8
     orientation = .vertical
     spacing = 12
-    for view in [row, bank, owned, message] { addArrangedSubview(view) }
-    row.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
+    for view in [upper, owned, message] { addArrangedSubview(view) }
+    row.widthAnchor.constraint(equalTo: column.widthAnchor).isActive = true
+    upper.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
   }
 
   required init?(coder: NSCoder) { nil }
@@ -261,27 +279,27 @@ final class Dashboard: NSStackView {
   func show(_ game: Game, run: Run, date: Date, light: Light) {
     let colour = NSColor(white: light.isDark ? 1 : 0.08, alpha: 1)
     if message.textColor != colour {
-      for value in values { value.textColor = colour }
+      for value in values + [wind] { value.textColor = colour }
       for icon in icons { icon.contentTintColor = colour }
       // Drawn again in the new colour.
       shown = [:]
+      shownEffects = nil
     }
-    let wind = Int(abs(game.wind).rounded())
+    showWind(game.wind)
     let clock = date.formatted(date: .omitted, time: .shortened)
     let isDriving = run.stage == .driving || run.stage == .ready
     let left = isDriving ? game.choicesLeft.map { "Choices left: \($0). " } ?? "" : ""
     let ahead = isDriving ? game.toChoice.map { "\(Int($0 / 10) * 10) m to the next. " } ?? "" : ""
     let texts = [
-      "\(Int(game.speed * 3.6))",
       "\(Int((game.turning * 100).rounded()))%",
       String(format: "%.1f", game.jumpHeight),
       "\(isDriving ? game.parts : run.parts)",
-      "\(max(0, Int(game.car.z - game.storm)))",
-      wind == 0 ? "0" : game.wind > 0 ? "\(wind) →" : "← \(wind)",
-      "\(left)\(ahead)\(game.track.weather.title). Track number \(run.plan.seed % 10_000), \(clock). Press T for an hour later, M for sound, R for a new run",
+      Date.now < newsUntil ? news : "\(left)\(ahead)\(game.track.biome.title), \(game.track.weather.title(in: game.track.biome)). Track number \(run.plan.seed % 10_000), \(clock). Press T for an hour later, M for sound, R for a new run",
       "\(run.nuts)",
       isDriving ? "+\(run.collected(in: game))" : "",
     ]
+    speedometer.show(game.speed, top: game.topSpeed, colour: colour)
+    showEffects(run.stage == .driving ? game.speedEffects : [], colour: colour)
     showSteps(isDriving ? game.rowSteps : 0)
     showCollected(isDriving ? run.collected(in: game) : 0)
     for (field, text) in zip(values, texts) where field.stringValue != text {
@@ -289,6 +307,45 @@ final class Dashboard: NSStackView {
     }
     // The menu has them with their names.
     showOwned(run.stage == .driving ? game.changes : [], in: game)
+  }
+
+  /// A phenomenon that was seen for the first time.
+  func announce(_ phenomenon: Phenomenon) {
+    news = "New weather seen: \(phenomenon.title). \(phenomenon.effect)"
+    newsUntil = .now.addingTimeInterval(6)
+    NSAccessibility.post(element: self, notification: .announcementRequested, userInfo: [.announcement: news])
+  }
+
+  private func showWind(_ speed: Double) {
+    let now = Int(abs(speed).rounded())
+    let text = "\(now) m/s"
+    if wind.stringValue != text { wind.stringValue = text }
+    wind.setAccessibilityLabel(now == 0 ? "No wind" : "Wind to the \(speed > 0 ? "right" : "left")")
+    guard let view = superview else { return }
+    let whole = min(view.bounds.width, view.bounds.height / 2)
+    let size = whole * Double(Windsock.window.size)
+    let margin = whole * Double(Windsock.window.margin)
+    wind.frame = NSRect(
+      x: view.bounds.maxX - margin - size, y: view.bounds.maxY - margin - size - 22, width: size, height: 20)
+  }
+
+  private func showEffects(_ now: [SpeedEffect], colour: NSColor) {
+    guard now != shownEffects else { return }
+    shownEffects = now
+    for view in effects.arrangedSubviews { view.removeFromSuperview() }
+    for effect in now.prefix(6) {
+      if case .change(let change) = effect {
+        let sign = Badge(change, size: 22)
+        sign.widthAnchor.constraint(equalToConstant: 22).isActive = true
+        sign.heightAnchor.constraint(equalToConstant: 22).isActive = true
+        effects.addArrangedSubview(sign)
+      } else {
+        let icon = NSImageView()
+        icon.image = image(effect.symbol, name: effect.title, size: 17)
+        icon.contentTintColor = colour
+        effects.addArrangedSubview(icon)
+      }
+    }
   }
 
   private func showSteps(_ now: Int) {
@@ -317,10 +374,10 @@ final class Dashboard: NSStackView {
     shown = levels
     for view in owned.arrangedSubviews { view.removeFromSuperview() }
     let all = Change.allCases.filter(changes.contains)
-    for start in stride(from: 0, to: all.count, by: 8) {
+    for start in stride(from: 0, to: all.count, by: 6) {
       let row = NSStackView()
       row.spacing = 8
-      for change in all[start..<min(start + 8, all.count)] {
+      for change in all[start..<min(start + 6, all.count)] {
         let sign = Badge(change, size: 24)
         sign.widthAnchor.constraint(equalToConstant: 24).isActive = true
         sign.heightAnchor.constraint(equalToConstant: 24).isActive = true
@@ -351,16 +408,23 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       NSLayoutConstraint.activate([
         stats.topAnchor.constraint(equalTo: view.topAnchor, constant: 16),
         stats.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
-        stats.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+        // The windsock is to the right of it.
+        stats.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.68),
       ])
+      view.addSubview(stats.wind)
+      drive.announce = { stats.announce($0) }
       drive.show = { stats.show($0, run: $1, date: $2, light: $3) }
       let menu = MenuHost(rootView: MenuView(menu: drive.menu))
       menu.translatesAutoresizingMaskIntoConstraints = false
+      // It scrolls when the window is lower than all of it.
+      menu.sizingOptions = .intrinsicContentSize
+      menu.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
       view.addSubview(menu)
       NSLayoutConstraint.activate([
         menu.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -16),
         menu.centerXAnchor.constraint(equalTo: view.centerXAnchor),
         menu.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -32),
+        menu.topAnchor.constraint(greaterThanOrEqualTo: view.topAnchor, constant: 16),
       ])
       view.drive = drive
       view.delegate = drive

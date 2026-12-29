@@ -98,11 +98,12 @@ enum Pictures {
         for at: SIMD2<Float> in [[-0.22, -0.2], [0, -0.2], [0.22, -0.2], [-0.11, 0], [0.11, 0], [0, 0.2]] {
           pen.disc(at, 0.09)
         }
-      // On a wave.
-      case .surfer:
-        pen.line(Pen.arc([-0.02, -0.1], [0.3, 0.2], 180, 20) + [[0.16, -0.06]])
-        pen.line([[-0.34, -0.3], [0.34, -0.3]])
-        pen.line([[-0.2, 0.2], [0.14, 0.32]])
+      // A car at the end of the road.
+      case .brink:
+        pen.fill([[-0.36, -0.06], [0.06, -0.06], [-0.02, -0.36], [-0.36, -0.36]])
+        pen.fill(Pen.rounded([0.34, 0.16], radius: 0.05).map { $0 + SIMD2(-0.06, 0.13) })
+        pen.disc([-0.16, 0.02], 0.07)
+        pen.disc([0.05, 0.02], 0.07)
       case .twin:
         for x in [Float(-0.17), 0.17] {
           pen.line([[x, -0.28], [x, 0.1]], width: 0.12)
@@ -158,11 +159,6 @@ enum Pictures {
           let up = 0.2 - Float(index) * 0.2
           pen.line([[-half, up], [half, up]])
         }
-      // Up and away from it.
-      case .escape:
-        pen.line([[0, -0.1], [0, 0.18]])
-        pen.fill([[-0.2, 0.12], [0, 0.37], [0.2, 0.12]])
-        pen.line(Pen.arc([-0.16, -0.27], [0.16, 0.09], 180, 0) + Pen.arc([0.16, -0.27], [0.16, 0.09], 180, 360))
       case .shield:
         pen.fill([[-0.27, 0.3], [0.27, 0.3], [0.27, 0], [0.17, -0.2], [0, -0.35], [-0.17, -0.2], [-0.27, 0]])
       // One more.
@@ -173,11 +169,6 @@ enum Pictures {
       case .crane:
         pen.line([[-0.2, 0.33], [0.2, 0.33]])
         pen.line([[0, 0.33], [0, 0.09]] + Pen.arc([0, -0.12], [0.2, 0.2], 90, -160))
-      case .anchor:
-        pen.line(Pen.arc([0, 0.26], [0.08, 0.08], 0, 360), width: 0.06)
-        pen.line([[0, 0.18], [0, -0.3]])
-        pen.line([[-0.15, 0.08], [0.15, 0.08]])
-        pen.line(Pen.arc([0, 0], [0.29, 0.31], 200, 340))
       // A bottle with a flame.
       case .nitro:
         pen.fill(Pen.rounded([0.26, 0.4], radius: 0.08).map { $0 + SIMD2(0, -0.14) })
@@ -239,39 +230,84 @@ enum Pictures {
     }
   }
 
-  static func mesh(of weather: Weather) -> Mesh {
+  static func mesh(of weather: Weather, in biome: Biome) -> Mesh {
     draw { pen in
-      switch weather {
-      case .clear:
-        pen.disc(.zero, 0.15)
+      func sun(_ middle: SIMD2<Float>, _ size: Float) {
+        pen.disc(middle, 0.15 * size)
         for angle in stride(from: Float(0), to: 360, by: 45) {
-          let ray = Pen.arc(.zero, [1, 1], angle, angle + 1)[0]
-          pen.line([ray * 0.25, ray * 0.34], width: 0.07)
+          let ray = Pen.arc(.zero, [size, size], angle, angle + 1)[0]
+          pen.line([middle + ray * 0.25, middle + ray * 0.34], width: 0.07 * size)
         }
-      case .rain:
-        pen.disc([-0.16, 0.12], 0.13)
-        pen.disc([0.02, 0.19], 0.17)
-        pen.disc([0.19, 0.11], 0.12)
-        pen.fill([[-0.16, -0.01], [0.19, -0.01], [0.19, 0.14], [-0.16, 0.14]])
-        for x in [Float(-0.15), 0.03, 0.21] { pen.line([[x, -0.14], [x - 0.07, -0.31]], width: 0.07) }
-      case .dust:
-        for row in 0..<4 {
+      }
+      func dots(_ rows: ClosedRange<Int>) {
+        for row in rows {
           for column in 0..<4 {
             let shift = Float(row % 2) * 0.09
             pen.disc([Float(column) * 0.18 - 0.31 + shift, 0.27 - Float(row) * 0.18], 0.06)
           }
         }
-      // Air that rises.
-      case .heat:
-        for x in [Float(-0.22), 0, 0.22] {
+      }
+      func flake(_ middle: SIMD2<Float>, _ size: Float) {
+        for angle in stride(from: Float(30), to: 390, by: 60) {
+          let way = Pen.arc(.zero, [size, size], angle, angle + 1)[0]
+          let across = SIMD2(-way.y, way.x)
+          pen.line([middle, middle + way * 0.34], width: 0.065 * size)
           pen.line(
-            Pen.arc([x, -0.18], [0.08, 0.12], -90, 90) + Pen.arc([x, 0.06], [0.08, 0.12], 270, 90)
-              + [[x + 0.06, 0.3]])
+            [middle + way * 0.32 + across * 0.1, middle + way * 0.2, middle + way * 0.32 - across * 0.1],
+            width: 0.055 * size)
         }
-      case .windy:
-        pen.line([[-0.33, 0.06], [0.08, 0.06]] + Pen.arc([0.08, 0.18], [0.12, 0.12], -90, 150))
-        pen.line([[-0.33, -0.1], [0.2, -0.1]] + Pen.arc([0.2, -0.21], [0.11, 0.11], 90, -150))
-        pen.line([[-0.33, -0.26], [-0.04, -0.26]])
+      }
+      func bolt() {
+        pen.fill([[0.1, 0.36], [-0.22, -0.06], [0.02, -0.06]])
+        pen.fill([[-0.1, -0.36], [0.22, 0.06], [-0.02, 0.06]])
+      }
+      switch Phenomenon(weather, in: biome) {
+      // The sun over a road that looks wet.
+      case .mirage:
+        sun([0, 0.12], 0.72)
+        for row in 0..<2 {
+          let up = -0.2 - Float(row) * 0.12
+          pen.line([[-0.3, up], [-0.15, up + 0.05], [0, up], [0.15, up + 0.05], [0.3, up]], width: 0.06)
+        }
+      // A funnel.
+      case .dustdevil:
+        for (row, half) in [Float(0.34), 0.25, 0.17, 0.1, 0.05].enumerated() {
+          let up = 0.3 - Float(row) * 0.15
+          let shift = Float(row % 2) * 0.06
+          pen.line([[shift - half, up], [shift + half, up]])
+        }
+      case .mudrain:
+        dots(0...1)
+        for x in [Float(-0.2), 0, 0.2] { pen.line([[x + 0.04, -0.08], [x - 0.04, -0.3]], width: 0.09) }
+      case .thunder: bolt()
+      case .rainbow:
+        for radius in [Float(0.34), 0.22, 0.1] { pen.line(Pen.arc([0, -0.16], [radius, radius], 0, 180), width: 0.075) }
+      case .snow: flake(.zero, 1)
+      case .blizzard:
+        flake([0.1, 0.1], 0.72)
+        pen.line([[-0.34, -0.2], [0.24, -0.2]], width: 0.065)
+        pen.line([[-0.2, -0.32], [0.34, -0.32]], width: 0.065)
+      case nil:
+        if weather.contains(.rain) {
+          // A car that slides, as seen from behind.
+          pen.fill([[-0.24, 0.02], [0.14, 0.12], [0.1, 0.28], [-0.28, 0.18]])
+          pen.fill([[-0.18, 0.2], [0.02, 0.25], [-0.03, 0.36], [-0.17, 0.32]])
+          pen.line([[-0.2, 0.02], [-0.18, -0.04]], width: 0.09)
+          pen.line([[0.08, 0.1], [0.1, 0.04]], width: 0.09)
+          for x in [Float(-0.16), 0.12] {
+            pen.line([[x, -0.1], [x + 0.1, -0.18], [x - 0.04, -0.26], [x + 0.08, -0.34]], width: 0.06)
+          }
+        } else if weather.contains(.dust) {
+          dots(0...3)
+        } else if weather.contains(.windy) {
+          // A windsock.
+          pen.line([[-0.28, 0.34], [-0.28, -0.34]], width: 0.06)
+          pen.fill([[-0.24, 0.32], [-0.08, 0.3], [-0.08, 0.02], [-0.24, 0]])
+          pen.fill([[-0.03, 0.29], [0.11, 0.27], [0.11, 0.05], [-0.03, 0.03]])
+          pen.fill([[0.16, 0.26], [0.34, 0.23], [0.34, 0.09], [0.16, 0.06]])
+        } else {
+          sun(.zero, 1)
+        }
       }
     }
   }

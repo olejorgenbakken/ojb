@@ -67,9 +67,7 @@ struct Script {
     game = Game(track: Track(seed: seed, weather: .clear, trait: .bends))
   }
 
-  /// One frame, with the storm so far behind when it is given.
-  private mutating func step(gap: Double? = nil, isAway: Bool = false, isHeard: Bool = true) {
-    if let gap, game.status == .driving { game.storm = game.car.z - gap }
+  private mutating func step(isAway: Bool = false, isHeard: Bool = true) {
     let old = recording.cue
     var input = isAway ? Input() : pilot.input(for: game)
     // The pilot stays in the middle of a bend, and the inside is what can be heard.
@@ -82,7 +80,7 @@ struct Script {
     for (happened, text) in [
       (new.jumps != old.jumps, "jump"), (new.landings != old.landings, "land"),
       (new.boosts != old.boosts, "boost"), (new.falls != old.falls, "back on the road"),
-      (new.parts < old.parts, "the storm tears off a part"), (new.signs != old.signs, "signs"),
+      (new.parts < old.parts, "a part is torn off"), (new.signs != old.signs, "signs"),
       (new.gifts != old.gifts, "a way is taken"), (new.bend > 0 && old.bend <= 0, "the inside of a bend"),
     ] where happened { recording.note("  " + text) }
     recording.play()
@@ -94,8 +92,8 @@ struct Script {
     recording.cue.follow(game)
   }
 
-  private mutating func drive(seconds: Double, gap: (Double) -> Double = { _ in 30 }) {
-    for frame in 0..<Int(seconds * 60) { step(gap: gap(Double(frame) / 60)) }
+  private mutating func drive(seconds: Double) {
+    for _ in 0..<Int(seconds * 60) { step() }
   }
 
   private mutating func menu(_ text: String, _ action: Cue.Action, seconds: Double) {
@@ -112,24 +110,19 @@ struct Script {
     recording.note("Calm driving, jumps and a bend")
     drive(seconds: 13)
 
-    recording.note("The storm comes close")
-    drive(seconds: 7) { max(1.5, 24 - 3.4 * $0) }
-    game.storm = game.car.z + 0.5
-    drive(seconds: 2.5)
-
     recording.note("A fall")
     let falls = game.tally.falls
-    while game.tally.falls == falls, game.status == .driving { step(gap: 30, isAway: true) }
+    while game.tally.falls == falls, game.status == .driving { step(isAway: true) }
     drive(seconds: 1.5)
 
     // The same track again without a fall, and only the end of it is heard.
     recording.cue.isOn = false
     recording.play(seconds: 0.2)
     start(Game(track: Track(seed: seed, weather: .clear, trait: .bends)))
-    while game.status == .driving, game.track.nextChoice != nil || game.car.z < game.track.length - 45 { step(gap: 30, isHeard: false) }
+    while game.status == .driving, game.track.nextChoice != nil || game.car.z < game.track.length - 45 { step(isHeard: false) }
     recording.cue.isOn = true
     recording.note("The finish")
-    while !game.isStopped { step(gap: 30) }
+    while !game.isStopped { step() }
 
     recording.note("The workshop")
     recording.play(seconds: 0.8)
@@ -147,6 +140,17 @@ struct Script {
         track: Track(seed: seed + 1, weather: .rain, room: 9), changes: changes,
         levels: [.piston: 2, .echo: 2, .streak: 3, .splash: 1]))
     drive(seconds: 14)
+
+    // The start of a run is quiet and the end of it is not, and each biome has its own sound.
+    for (biome, difficulty, from) in [(Biome.canyon, 0.0, 0.0), (.desert, 0.3, 0.3), (.forest, 0.6, 0.5), (.peaks, 1, 0.75)] {
+      recording.cue.isOn = false
+      recording.play(seconds: 0.4)
+      start(Game(track: Track(seed: seed + 2, weather: .clear, biome: biome, difficulty: difficulty)))
+      while game.status == .driving, game.progress < from { step(isHeard: false) }
+      recording.cue.isOn = true
+      recording.note("The \(biome.rawValue), \(Int(from * 100)) % of the way on a track of difficulty \(difficulty)")
+      drive(seconds: 11)
+    }
     recording.cue.isOn = false
     recording.play(seconds: 0.3)
   }
@@ -200,11 +204,11 @@ func singles(_ style: Style) -> Recording {
   hold("outside of a bend") { $0.bend = -1; $0.speed = 1 - 0.2 * $1 }
   hold("wind from the left") { cue, _ in cue.wind = 5 }
   hold("wind from the right") { cue, _ in cue.wind = -5 }
+  for biome in Biome.allCases { hold("wheels in the \(biome.rawValue)") { cue, _ in cue.biome = biome } }
   hold("rain") { cue, _ in cue.weather = .rain; cue.strength = 1 }
   hold("time goes slower with FOCUS") { cue, _ in cue.pace = 0.55 }
   for lost in 0...3 { hold("the car with \(4 - lost) parts") { cue, _ in cue.parts = 4 - lost } }
-  hold("the storm comes closer", seconds: 5) { $0.behind = 26 * (1 - $1) }
-  play("the storm tears off a part", seconds: 2) { cue in cue.parts -= 1 }
+  play("a fall tears off a part", seconds: 2) { cue in cue.parts -= 1 }
   play("SHIELD takes it") { cue in cue.shields &+= 1 }
   play("CATAPULT throws the car ahead") { cue in cue.throwsAhead &+= 1 }
   hold("missing the road", seconds: 0.5) { $0.isInAir = true; $0.depth = 10 * $1 }
@@ -212,7 +216,7 @@ func singles(_ style: Style) -> Recording {
   play("NET throws the car up") { cue in cue.nets &+= 1 }
   play("signs, common on the left and rare on the right") { cue in cue.signs &+= 1; (cue.left, cue.right) = (1, 3) }
   let gifts: [(String, Cue.Gift, Int)] = [
-    ("NITRO", .speed, 1), ("SHIELD", .safety, 2), ("ANCHOR", .distance, 4), ("CALM", .weather, 1),
+    ("NITRO", .speed, 1), ("SHIELD", .safety, 2), ("CRANE", .safety, 4), ("CALM", .weather, 1),
     ("TREASURE", .nuts, 2), ("another road", .road, 0),
   ]
   for (name, gift, rarity) in gifts {

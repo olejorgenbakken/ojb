@@ -10,21 +10,21 @@ on the screen.
 3. The Swift name is the sign name in lower case: `AIRJUMP` is `.airjump`.
 4. A name must be understood without the picture, by someone who does not have English as their first language.
 5. An effect line has at most 40 characters and no full stop. It is true for level 1, 2 and 3.
-6. "The storm" is always the sandstorm that chases the car. It is never a kind of weather.
-7. A new thing gets its name here before it gets one in the code.
+6. A new thing gets its name here before it gets one in the code.
 
 ## The run
 
-| Name         | What it is                                                                       | Swift name                  |
-| ------------ | -------------------------------------------------------------------------------- | --------------------------- |
-| run          | All tracks from the first until no parts are left, or until track 8 is finished. | `Run`                       |
-| track        | One drive from start to finish. The run is saved between tracks.                 | `Track`                     |
-| track number | The number that makes the same track again.                                      | `seed`                      |
-| start        | Where a track begins, under a beam with squares.                                 | `Stage.ready`               |
-| finish       | Where a track ends, under the same beam.                                         | `Track.length`              |
-| finished     | The car reached the finish.                                                      | `Status.finished`           |
-| run over     | The storm took the last part.                                                    | `Status.over`, `Stage.over` |
-| run finished | Track 8 is finished.                                                             | `Stage.won`                 |
+| Name         | What it is                                                                                          | Swift name                  |
+| ------------ | --------------------------------------------------------------------------------------------------- | --------------------------- |
+| run          | All tracks from the first until no parts are left, or until track 8 is finished.                    | `Run`                       |
+| endless      | A run that goes on after track 8, until no parts are left. Each track makes a repair 2 nuts dearer. | `isEndless`                 |
+| track        | One drive from start to finish. The run is saved between tracks.                                    | `Track`                     |
+| track number | The number that makes the same track again.                                                         | `seed`                      |
+| start        | Where a track begins, under a beam with squares.                                                    | `Stage.ready`               |
+| finish       | Where a track ends, under the same beam.                                                            | `Track.length`              |
+| finished     | The car reached the finish.                                                                         | `Status.finished`           |
+| run over     | The last part is lost.                                                                              | `Status.over`, `Stage.over` |
+| run finished | Track 8 is finished.                                                                                | `Stage.won`                 |
 
 ## Between tracks
 
@@ -45,16 +45,15 @@ track leaves the workshop.
 | trait      | What sets a track apart.                                        | `Trait`          |
 | difficulty | How hard a track is, from 0 on the first to 1 on the last.      | `difficulty`     |
 
-| Reason                 | What it is                                             |
-| ---------------------- | ------------------------------------------------------ |
-| Finish                 | More for a harder track.                               |
-| No falls               | The car never missed a platform.                       |
-| Bends on the inside    | At least half of a bend was driven on the inside.      |
-| Escapes from the storm | The storm was very near and took nothing.              |
-| Boosts                 | Boosts with `TOLL` on the car.                         |
-| Landings in a row      | Each fifth landing in a row, with `STREAK` at level 3. |
-| Treasure               | `TREASURE` on the car.                                 |
-| Wager                  | `WAGER` on the car, and no fall after it was taken.    |
+| Reason              | What it is                                             |
+| ------------------- | ------------------------------------------------------ |
+| Finish              | More for a harder track.                               |
+| No falls            | The car never missed a platform.                       |
+| Bends on the inside | At least half of a bend was driven on the inside.      |
+| Boosts              | Boosts with `TOLL` on the car.                         |
+| Landings in a row   | Each fifth landing in a row, with `STREAK` at level 3. |
+| Treasure            | `TREASURE` on the car.                                 |
+| Wager               | `WAGER` on the car, and no fall after it was taken.    |
 
 | Trait    | Effect line                          | Swift name |
 | -------- | ------------------------------------ | ---------- |
@@ -64,65 +63,62 @@ track leaves the workshop.
 | `STEPS`  | Steps up and long drops              | `steps`    |
 | `LONG`   | Further than most, with more choices | `long`     |
 | `SHORT`  | Over sooner, with fewer choices      | `short`    |
-| `RUSH`   | The storm is faster                  | `rush`     |
 | `LOADED` | Every way gives something            | `loaded`   |
 | `LUCKY`  | Nothing common on the signs          | `lucky`    |
 
 ## The road
 
-| Name       | What it is                                           | Swift name                              |
-| ---------- | ---------------------------------------------------- | --------------------------------------- |
-| road       | All the car can drive on.                            | none                                    |
-| platform   | One piece of the road, with a gap before the next.   | `platform`, `platforms`, `lastPlatform` |
-| gap        | The open space between two platforms.                | `gap`                                   |
-| edges      | What is shown along the sides of the screen.         | `Edges`                                 |
-| shimmer    | Light along the edges on the inside of a bend.       | `shimmer`                               |
-| burst      | Light along the edges when a boost comes.            | `burst`                                 |
-| edge       | Where a platform ends.                               | `edge`                                  |
-| slack      | Metres before the edge where a jump can first begin. | `slack`                                 |
-| rest       | A long platform, where nobody has to jump for a bit. | none                                    |
-| zigzag     | Platforms from side to side.                         | `isZigzag`                              |
-| bend       | A part of the road that turns left or right.         | `Bend`                                  |
-| inside     | The third of a bend that gives speed.                | `Third.inside`                          |
-| middle     | The third of a bend that changes nothing.            | `Third.middle`                          |
-| outside    | The third of a bend that takes speed.                | `Third.outside`                         |
-| canyon     | The rock walls around the road.                      | `Rock`                                  |
-| checkpoint | The platform where the car is put back after a fall. | `checkpoint`                            |
+| Name       | What it is                                                    | Swift name                              |
+| ---------- | ------------------------------------------------------------- | --------------------------------------- |
+| road       | All the car can drive on.                                     | none                                    |
+| platform   | One piece of the road, with a gap before the next.            | `platform`, `platforms`, `lastPlatform` |
+| gap        | The open space between two platforms.                         | `gap`                                   |
+| edges      | What is shown along the sides of the screen.                  | `Edges`                                 |
+| shimmer    | Light along the edges on the inside of a bend.                | `shimmer`                               |
+| burst      | Light along the edges when a boost comes.                     | `burst`                                 |
+| edge       | Where a platform ends.                                        | `edge`                                  |
+| slack      | Metres before the edge where a jump can first begin.          | `slack`                                 |
+| rest       | A long platform, where nobody has to jump for a bit.          | none                                    |
+| zigzag     | Platforms from side to side.                                  | `isZigzag`                              |
+| bend       | A part of the road that turns left or right.                  | `Bend`                                  |
+| inside     | The third of a bend that gives speed.                         | `Third.inside`                          |
+| middle     | The third of a bend that changes nothing.                     | `Third.middle`                          |
+| outside    | The third of a bend that takes speed.                         | `Third.outside`                         |
+| rock       | The walls around the road, and what carries it.               | `Rock`                                  |
+| marker     | A black sign with a white arrow, along the outside of a bend. | `addMarkers`                            |
+| checkpoint | The platform where the car is put back after a fall.          | `checkpoint`                            |
 
 ## Driving
 
-| Name         | What it is                                                                          | Swift name                                   |
-| ------------ | ----------------------------------------------------------------------------------- | -------------------------------------------- |
-| car          | What the player drives.                                                             | `car`                                        |
-| steer        | What the thumb does to go left or right.                                            | `Input.steer`                                |
-| turning      | How well the car answers when the player steers.                                    | `turning`, `steeringTurning`, `leastTurning` |
-| speed        | How fast the car goes forward.                                                      | `speed`                                      |
-| top speed    | The highest speed without help from a bend.                                         | `topSpeed`                                   |
-| bend speed   | The speed above top speed that the inside of a bend gives.                          | `bendSpeed`, `bendGain`, `bendLoss`          |
-| boost        | A short burst of speed above top speed. A bend on the inside is one too.            | `boost`                                      |
-| row          | Landings after each other without a fall. Each fifth one is a boost for every car.  | `row`, `rowSteps`, `rowBoost`                |
-| row          | Landings since the last fall.                                                       | `row`                                        |
-| acceleration | How fast the speed comes back.                                                      | `acceleration`                               |
-| jump         | Leaving a platform upwards.                                                         | `jump`                                       |
-| air jump     | One more jump before the car lands.                                                 | `airJumpsLeft`, `airJump`                    |
-| helped       | What the car did for the player. It earns nothing.                                  | `isHelped`                                   |
-| pace         | How fast time goes in the game.                                                     | `pace`                                       |
-| glide        | Falling slowly while jump is held.                                                  | `glideGravity`                               |
-| land         | Coming down on a platform.                                                          | `land`                                       |
-| fall         | Missing a platform. The car loses speed and is put back, and the storm gets closer. | `fallDepth`, `putBack`                       |
-| slide        | Moving sideways, also a little after the thumb is lifted.                           | `slide`                                      |
-| lean         | How far the car tips to the side.                                                   | `lean`                                       |
-| wind         | The push to one side while the car is in the air. It is there in all weather.       | `wind`, `winds`                              |
+| Name         | What it is                                                                    | Swift name                                   |
+| ------------ | ----------------------------------------------------------------------------- | -------------------------------------------- |
+| car          | What the player drives.                                                       | `car`                                        |
+| steer        | What the thumb does to go left or right.                                      | `Input.steer`                                |
+| turning      | How well the car answers when the player steers.                              | `turning`, `steeringTurning`, `leastTurning` |
+| speed        | How fast the car goes forward.                                                | `speed`                                      |
+| top speed    | The highest speed without help from a bend.                                   | `topSpeed`                                   |
+| bend speed   | The speed above top speed that the inside of a bend gives.                    | `bendSpeed`, `bendGain`, `bendLoss`          |
+| boost        | A short burst of speed above top speed. A bend on the inside is one too.      | `boost`                                      |
+| row          | Landings since the last fall.                                                 | `row`                                        |
+| acceleration | How fast the speed comes back.                                                | `acceleration`                               |
+| jump         | Leaving a platform upwards.                                                   | `jump`                                       |
+| air jump     | One more jump before the car lands.                                           | `airJumpsLeft`, `airJump`                    |
+| helped       | What the car did for the player. It earns nothing.                            | `isHelped`                                   |
+| pace         | How fast time goes in the game.                                               | `pace`                                       |
+| glide        | Falling slowly while jump is held.                                            | `glideGravity`                               |
+| land         | Coming down on a platform.                                                    | `land`                                       |
+| fall         | Missing a platform. It takes a part, and the car is put back.                 | `fall`, `putBack`                            |
+| put ahead    | On the platform it missed, at top speed.                                      | `putAhead`                                   |
+| slide        | Moving sideways, also a little after the thumb is lifted.                     | `slide`                                      |
+| lean         | How far the car tips to the side.                                             | `lean`                                       |
+| wind         | The push to one side while the car is in the air. It is there in all weather. | `wind`, `winds`                              |
 
-## The storm and the parts
+## The parts
 
-| Name     | What it is                                             | Swift name            |
-| -------- | ------------------------------------------------------ | --------------------- |
-| storm    | The sandstorm behind the car.                          | `storm`, `stormSpeed` |
-| distance | Metres from the car back to the storm.                 | `distance`            |
-| part     | One piece of the car. A car starts with 4.             | `parts`               |
-| tear off | What the storm does to a part when it reaches the car. | `tearOffPart`         |
-| reach    | What the storm does when it catches up with the car.   | `stormReachesCar`     |
+| Name     | What it is                                                                  | Swift name          |
+| -------- | --------------------------------------------------------------------------- | ------------------- |
+| part     | One piece of the car. A car starts with 4, and the run is over without any. | `parts`             |
+| tear off | What a fall does to a part.                                                 | `fall`, `tearPause` |
 
 A car with fewer parts jumps higher and turns worse.
 
@@ -142,51 +138,76 @@ A car with fewer parts jumps higher and turns worse.
 | rarity     | How seldom a change is offered.                                                                 | `Rarity`                          |
 | road type  | What the road is like on a way. It has no level and no rarity.                                  | `RoadType`, `roadType`            |
 
+## Biomes
+
+Where a track goes. It lasts all the way, and has a rule that no change can take away.
+
+| Name     | What it is                              | Effect line                     | Swift name |
+| -------- | --------------------------------------- | ------------------------------- | ---------- |
+| `CANYON` | High rock and a long crack.             | Rock on both sides              | `canyon`   |
+| `DESERT` | Low, light rock. Hot air lifts the car. | Hot air makes jumps longer      | `desert`   |
+| `FOREST` | Spruces along the road.                 | The trees take half of the wind | `forest`   |
+| `PEAKS`  | The highest rock, with white tops.      | The wind is stronger            | `peaks`    |
+
 ## Weather
 
-One kind at a time. It is steady, and changes only between tracks or with a way whose sign says so.
+One kind or two together. It is steady, and changes only between tracks or with a way whose sign says so.
 
-| Sign    | What it is                     | Effect line                   | Swift name      |
-| ------- | ------------------------------ | ----------------------------- | --------------- |
-| `CLEAR` | Weather that changes nothing.  | Dry road and a long view      | `Weather.clear` |
-| `RAIN`  | The road is slippery.          | The road is slippery          | `Weather.rain`  |
-| `DUST`  | Only the nearest road is seen. | Only the nearest road is seen | `Weather.dust`  |
-| `HEAT`  | Hot air lifts the car.         | Jumps are longer              | `Weather.heat`  |
-| `WINDY` | The wind is much stronger.     | The wind pushes much harder   | `Weather.windy` |
+| Sign    | Effect line                   | Swift name      |
+| ------- | ----------------------------- | --------------- |
+| `CLEAR` | none                          | `Weather.clear` |
+| `RAIN`  | The road is slippery          | `Weather.rain`  |
+| `DUST`  | Only the nearest road is seen | `Weather.dust`  |
+| `WINDY` | The wind pushes much harder   | `Weather.windy` |
+
+### Phenomena
+
+Some weather in some biomes has a name of its own, and the sign says that name. The first time the car has
+been in one for 5 seconds, it is **seen**. That is an achievement, and it is kept from run to run.
+
+| Sign        | Weather        | Biome          | Swift name  |
+| ----------- | -------------- | -------------- | ----------- |
+| `MIRAGE`    | clear          | desert         | `mirage`    |
+| `RAINBOW`   | rain           | forest         | `rainbow`   |
+| `SNOW`      | rain           | peaks          | `snow`      |
+| `BLIZZARD`  | rain and windy | peaks          | `blizzard`  |
+| `THUNDER`   | rain and windy | all but peaks  | `thunder`   |
+| `MUDRAIN`   | rain and dust  | canyon, desert | `mudrain`   |
+| `DUSTDEVIL` | dust and windy | canyon, desert | `dustdevil` |
 
 ## Modifiers
 
 They last the rest of the run.
 
-| Sign       | What it is                                                                               | Effect line                             | Rarity    | Swift name |
-| ---------- | ---------------------------------------------------------------------------------------- | --------------------------------------- | --------- | ---------- |
-| `TURBO`    | A stronger engine.                                                                       | Higher top speed                        | Common    | `turbo`    |
-| `STEERING` | Better steering.                                                                         | Turns better                            | Common    | `steering` |
-| `SPRINGS`  | Springs under the car.                                                                   | Jumps higher                            | Common    | `springs`  |
-| `AIRJUMP`  | A jump without a road under it.                                                          | One more jump in the air for each level | Uncommon  | `airjump`  |
-| `WINGS`    | Wings that make the car glide.                                                           | Glides while jump is held               | Uncommon  | `wings`    |
-| `SPOILER`  | A spoiler that holds the car down in bends.                                              | Bends give more speed, for longer       | Rare      | `spoiler`  |
-| `CATAPULT` | The storm throws the car ahead and tears off no part, once on each track for each level. | The storm throws the car ahead          | Legendary | `catapult` |
-| `SPLASH`   | Tyres for rain.                                                                          | No sliding in rain, faster from level 2 | Common    | `splash`   |
-| `LAMPS`    | Lamps on the car.                                                                        | Shows more of the road in dust          | Common    | `lamps`    |
-| `SAIL`     | A sail that catches the wind from the side.                                              | Turns side wind into speed              | Uncommon  | `sail`     |
-| `NOMAD`    | A car made for bad weather.                                                              | More speed in all weather except clear  | Rare      | `nomad`    |
+| Sign       | What it is                                                                      | Effect line                             | Rarity    | Swift name |
+| ---------- | ------------------------------------------------------------------------------- | --------------------------------------- | --------- | ---------- |
+| `TURBO`    | A stronger engine.                                                              | Higher top speed                        | Common    | `turbo`    |
+| `STEERING` | Better steering.                                                                | Turns better                            | Common    | `steering` |
+| `SPRINGS`  | Springs under the car.                                                          | Jumps higher                            | Common    | `springs`  |
+| `AIRJUMP`  | A jump without a road under it.                                                 | One more jump in the air for each level | Uncommon  | `airjump`  |
+| `WINGS`    | Wings that make the car glide.                                                  | Glides while jump is held               | Uncommon  | `wings`    |
+| `SPOILER`  | A spoiler that holds the car down in bends.                                     | Bends give more speed, for longer       | Rare      | `spoiler`  |
+| `CATAPULT` | A fall takes no part and puts the car ahead, once on each track for each level. | Throws the car ahead after a fall       | Legendary | `catapult` |
+| `SPLASH`   | Tyres for rain.                                                                 | No sliding in rain, faster from level 2 | Common    | `splash`   |
+| `LAMPS`    | Lamps on the car.                                                               | Shows more of the road in dust          | Common    | `lamps`    |
+| `SAIL`     | A sail that catches the wind from the side.                                     | Turns side wind into speed              | Uncommon  | `sail`     |
+| `NOMAD`    | A car made for bad weather.                                                     | More speed in all weather except clear  | Rare      | `nomad`    |
 
 ### Modifiers that work on others
 
-| Sign      | What it is                            | Effect line                                              | Rarity    | Swift name |
-| --------- | ------------------------------------- | -------------------------------------------------------- | --------- | ---------- |
-| `PISTON`  | Pushes the car ahead when it lands.   | Each landing is a boost                                  | Common    | `piston`   |
-| `HOARDER` | Nuts that are kept make the car fast. | Faster with unspent nuts, up to 30                       | Common    | `hoarder`  |
-| `ROCKET`  | A rocket for jumps in the air.        | Each air jump is a boost                                 | Uncommon  | `rocket`   |
-| `SCRAP`   | What is left of lost parts.           | Bigger boosts for each lost part                         | Uncommon  | `scrap`    |
-| `TOLL`    | A gate that pays.                     | Boosts earn nuts                                         | Uncommon  | `toll`     |
-| `MONSOON` | Brings rain along.                    | Rain on every track, and more nuts                       | Uncommon  | `monsoon`  |
-| `STREAK`  | Landings in a row.                    | Bigger boosts for landings in a row, and nuts at level 3 | Rare      | `streak`   |
-| `DYNAMO`  | Turns boosts against the storm.       | Each boost pushes the storm back                         | Rare      | `dynamo`   |
-| `SURFER`  | Rides in front of the storm.          | Faster near the storm                                    | Rare      | `surfer`   |
-| `ECHO`    | Repeats boosts.                       | Each boost comes again                                   | Legendary | `echo`     |
-| `TWIN`    | Doubles what others are.              | Raises common modifiers, then rarer ones                 | Legendary | `twin`     |
+| Sign      | What it is                                                 | Effect line                                              | Rarity    | Swift name |
+| --------- | ---------------------------------------------------------- | -------------------------------------------------------- | --------- | ---------- |
+| `PISTON`  | Pushes the car ahead when it lands.                        | Each landing is a boost                                  | Common    | `piston`   |
+| `HOARDER` | Nuts that are kept make the car fast.                      | Faster with unspent nuts, up to 30                       | Common    | `hoarder`  |
+| `ROCKET`  | A rocket for jumps in the air.                             | Each air jump is a boost                                 | Uncommon  | `rocket`   |
+| `SCRAP`   | What is left of lost parts.                                | Bigger boosts for each lost part                         | Uncommon  | `scrap`    |
+| `TOLL`    | A gate that pays.                                          | Boosts earn nuts                                         | Uncommon  | `toll`     |
+| `MONSOON` | Brings rain along.                                         | Rain on every track, and more nuts                       | Uncommon  | `monsoon`  |
+| `STREAK`  | Landings in a row.                                         | Bigger boosts for landings in a row, and nuts at level 3 | Rare      | `streak`   |
+| `DYNAMO`  | Mends the car with boosts: a part for 15, 11 or 8 of them. | Puts a part back for many boosts                         | Rare      | `dynamo`   |
+| `BRINK`   | Best when there is most to lose.                           | Faster with one part left                                | Rare      | `brink`    |
+| `ECHO`    | Repeats boosts.                                            | Each boost comes again                                   | Legendary | `echo`     |
+| `TWIN`    | Doubles what others are.                                   | Raises common modifiers, then rarer ones                 | Legendary | `twin`     |
 
 ### Modifiers that change how it is played
 
@@ -217,21 +238,19 @@ Combinations with a loss:
 
 They last the rest of the track.
 
-| Sign       | What it is                                                         | Effect line                               | Rarity    | Swift name              |
-| ---------- | ------------------------------------------------------------------ | ----------------------------------------- | --------- | ----------------------- |
-| `CALM`     | The weather and the wind get weaker.                               | Weaker weather and wind, none at level 3  | Common    | `calm`, sign `LULL`     |
-| `ESCAPE`   | More distance to the storm.                                        | The storm falls back at once              | Common    | `escape`                |
-| `SHIELD`   | One shield for each level. The storm takes a shield before a part. | The storm takes a shield, not a part      | Uncommon  | `shield`, sign `BUMPER` |
-| `PARTS`    | Spare parts.                                                       | One more part for each level              | Uncommon  | `parts`                 |
-| `CRANE`    | A crane that lifts the car back after a fall.                      | Keeps speed after a fall                  | Rare      | `crane`                 |
-| `ANCHOR`   | An anchor on the storm.                                            | Slows the storm, stops it at level 3      | Legendary | `anchor`                |
-| `NITRO`    | A bottle of speed.                                                 | One big boost at once                     | Common    | `nitro`                 |
-| `FUEL`     | Better fuel.                                                       | Higher top speed for one track            | Common    | `fuel`                  |
-| `GLUE`     | Glue on the wheels.                                                | Lands even when it just misses the side   | Common    | `glue`                  |
-| `NET`      | A net under the road, once for each level.                         | Throws the car back up after a miss       | Uncommon  | `net`                   |
-| `BOUNCE`   | Wheels that bounce.                                                | Jumps higher for one track                | Uncommon  | `bounce`                |
-| `TREASURE` | A chest that is opened at the finish.                              | More nuts at the finish                   | Uncommon  | `treasure`              |
-| `WAGER`    | A bet on not falling.                                              | Nuts at the finish if the car never falls | Rare      | `wager`                 |
+| Sign       | What it is                                                                                     | Effect line                               | Rarity    | Swift name |
+| ---------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------- | --------- | ---------- |
+| `CALM`     | The weather and the wind get weaker.                                                           | Weaker weather and wind, none at level 3  | Common    | `calm`     |
+| `SHIELD`   | One shield for each level. A fall takes a shield before a part.                                | A fall takes a shield, not a part         | Uncommon  | `shield`   |
+| `PARTS`    | Spare parts.                                                                                   | One more part for each level              | Uncommon  | `parts`    |
+| `CRANE`    | A crane that puts the car ahead after a fall, and no part is lost: 3 times, 5 times or always. | Lifts the car ahead after a fall          | Legendary | `crane`    |
+| `NITRO`    | A bottle of speed.                                                                             | One big boost at once                     | Common    | `nitro`    |
+| `FUEL`     | Better fuel.                                                                                   | Higher top speed for one track            | Common    | `fuel`     |
+| `GLUE`     | Glue on the wheels.                                                                            | Lands even when it just misses the side   | Common    | `glue`     |
+| `NET`      | A net under the road, once for each level.                                                     | Throws the car back up after a miss       | Uncommon  | `net`      |
+| `BOUNCE`   | Wheels that bounce.                                                                            | Jumps higher for one track                | Uncommon  | `bounce`   |
+| `TREASURE` | A chest that is opened at the finish.                                                          | More nuts at the finish                   | Uncommon  | `treasure` |
+| `WAGER`    | A bet on not falling.                                                                          | Nuts at the finish if the car never falls | Rare      | `wager`    |
 
 ## Road types
 
@@ -255,22 +274,29 @@ A sign shows the rarity as bars, not as a word.
 
 ## On the screen
 
-| Name                  | What it is                                                | Swift name              |
-| --------------------- | --------------------------------------------------------- | ----------------------- |
-| menu                  | The box at the bottom when the player is not driving.     | `Menu`                  |
-| dashboard             | The row of numbers at the top.                            | `Dashboard`             |
-| Speed                 | Kilometres an hour.                                       | "Speed"                 |
-| Turning               | 100% is a whole car without changes.                      | "Turning"               |
-| Jump height           | Metres.                                                   | "Jump height"           |
-| Parts left            | How many parts the car has.                               | "Parts left"            |
-| Distance to the storm | Metres.                                                   | "Distance to the storm" |
-| Wind                  | Metres a second, with an arrow the way it pushes.         | "Wind"                  |
-| badge                 | A small sign with its level, for each change the car has. | `Badge`                 |
-| On the car            | Every change with its name and level, in the menu.        | `owned`                 |
+| Name         | What it is                                                                                       | Swift name    |
+| ------------ | ------------------------------------------------------------------------------------------------ | ------------- |
+| menu         | The box at the bottom when the player is not driving.                                            | `Menu`        |
+| dashboard    | What is shown at the top.                                                                        | `Dashboard`   |
+| speedometer  | A dial with a needle. A mark shows the top speed, and all past it is a boost.                    | `Speedometer` |
+| speed effect | A symbol for each thing that works on the speed right now.                                       | `SpeedEffect` |
+| Turning      | 100% is a whole car without changes.                                                             | "Turning"     |
+| Jump height  | Metres.                                                                                          | "Jump height" |
+| Parts left   | How many parts the car has.                                                                      | "Parts left"  |
+| windsock     | Shows the wind in the next jump, at the top right. The strength is under it, in metres a second. | `Windsock`    |
+| badge        | A small sign with its level, for each change the car has.                                        | `Badge`       |
+| On the car   | Every change with its name and level, in the menu.                                               | `owned`       |
 
-A sign and a badge have the same shape and colours: a modifier is a green square, a consumable a yellow
-circle, and a loss a white square with red lines. On the road there are only consumables, and purple
-hexagons for a road type or weather.
+Signs have the shapes and colours of real road signs, and belong to no country.
+
+| Sign                         | What it is for                                       | Swift name   |
+| ---------------------------- | ---------------------------------------------------- | ------------ |
+| blue square                  | A consumable.                                        | `service`    |
+| brown square                 | A consumable that pays nuts: `TREASURE` and `WAGER`. | `attraction` |
+| triangle with a red border   | What asks for care: weather, `BENDS` and `STEPS`.    | `warning`    |
+| wide green sign              | A plain way: `ROAD`, `EASY` and `CLEAR`.             | `guide`      |
+| green square                 | A modifier. Only in the menu and on the dashboard.   | `modifier`   |
+| white square with a red line | A loss. Only in the menu and on the dashboard.       | `loss`       |
 
 The menu says "Track 3 finished", "Run over" or "Run finished".
 
@@ -278,17 +304,17 @@ The menu says "Track 3 finished", "Run over" or "Run finished".
 
 What is heard, and when, is the same in every style.
 
-| Name   | What it is                                                                               | Swift name         |
-| ------ | ---------------------------------------------------------------------------------------- | ------------------ |
-| cue    | What the sound knows about the run.                                                      | `Cue`              |
-| style  | The character of the sound. One of the three below.                                      | `Style`            |
-| gravel | A worn rally car, with dry drums and struck metal.                                       | `Style.gravel`     |
-| toybox | A small car of wood, warm and round.                                                     | `Style.toybox`     |
-| pulse  | A lean machine, where the engine is the bass.                                            | `Style.pulse`      |
-| ring   | The note of a landing or a boost. It is higher the longer the row and the chain are.     | `ring`, `Cue.rung` |
-| chain  | Boosts right after each other.                                                           | `Cue.chain`        |
-| clean  | How far a landing was from missing. A poor one has no ring, only stones and loose parts. | `Cue.clean`        |
-| heart  | The beat of the storm. It is faster the nearer the storm is.                             | `Mixer.beat`       |
+| Name      | What it is                                                                               | Swift name         |
+| --------- | ---------------------------------------------------------------------------------------- | ------------------ |
+| cue       | What the sound knows about the run.                                                      | `Cue`              |
+| style     | The character of the sound. One of the three below.                                      | `Style`            |
+| gravel    | A worn rally car, with dry drums and struck metal.                                       | `Style.gravel`     |
+| toybox    | A small car of wood, warm and round.                                                     | `Style.toybox`     |
+| pulse     | A lean machine, where the engine is the bass.                                            | `Style.pulse`      |
+| intensity | How much the music and the engine do. Low at the start of a run, and highest at its end. | `Cue.intensity`    |
+| ring      | The note of a landing or a boost. It is higher the longer the row and the chain are.     | `ring`, `Cue.rung` |
+| chain     | Boosts right after each other.                                                           | `Cue.chain`        |
+| clean     | How far a landing was from missing. A poor one has no ring, only stones and loose parts. | `Cue.clean`        |
 
 ## Keys
 
@@ -306,28 +332,26 @@ What is heard, and when, is the same in every style.
 
 ## Words not to use
 
-| Not this                       | Use                                                                  |
-| ------------------------------ | -------------------------------------------------------------------- |
-| sled, kart, vehicle            | car                                                                  |
-| avalanche, sandstorm, tornado  | storm                                                                |
-| floor, box, block              | platform                                                             |
-| fork, junction, crossing       | choice                                                               |
-| route, lane, path              | way for one of the two, road type for what it is like                |
-| course, stage, map             | track                                                                |
-| level, for a track             | track                                                                |
-| game, for all tracks together  | run                                                                  |
-| upgrade, perk, item, power-up  | change, or modifier or consumable                                    |
-| curse, debuff, penalty         | loss                                                                 |
-| tier, rank                     | level for strength, rarity for how seldom                            |
-| life, heart, health, damage    | part                                                                 |
-| hit, catch, for the storm      | reach                                                                |
-| crash, die, death              | fall when the car misses a platform, run over when no parts are left |
-| turn, corner, for the road     | bend                                                                 |
-| grip, steering, for the number | turning                                                              |
-| lead, for the storm            | distance                                                             |
-| drift                          | slide                                                                |
-| double jump, second jump       | air jump                                                             |
-| gale                           | windy for the weather, wind for the push                             |
-| fog, haze, for the weather     | dust                                                                 |
-| lap, descent, way down         | track                                                                |
-| ski, snow, ballast             | wheel, road, weight                                                  |
+| Not this                              | Use                                                                  |
+| ------------------------------------- | -------------------------------------------------------------------- |
+| sled, kart, vehicle                   | car                                                                  |
+| floor, box, block                     | platform                                                             |
+| fork, junction, crossing              | choice                                                               |
+| route, lane, path                     | way for one of the two, road type for what it is like                |
+| course, stage, map                    | track                                                                |
+| level, for a track                    | track                                                                |
+| game, for all tracks together         | run                                                                  |
+| upgrade, perk, item, power-up         | change, or modifier or consumable                                    |
+| curse, debuff, penalty                | loss                                                                 |
+| tier, rank                            | level for strength, rarity for how seldom                            |
+| life, heart, health, damage           | part                                                                 |
+| crash, die, death                     | fall when the car misses a platform, run over when no parts are left |
+| turn, corner, for the road            | bend                                                                 |
+| grip, steering, for the number        | turning                                                              |
+| drift                                 | slide                                                                |
+| double jump, second jump              | air jump                                                             |
+| gale                                  | windy for the weather, wind for the push                             |
+| fog, haze, sandstorm, for the weather | dust                                                                 |
+| area, world, zone, region             | biome                                                                |
+| lap, descent, way down                | track                                                                |
+| ski, ballast                          | wheel, weight                                                        |

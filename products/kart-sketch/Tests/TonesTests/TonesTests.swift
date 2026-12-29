@@ -130,13 +130,12 @@ private func run(_ style: Style, seed: UInt64, letsGoAt far: Double) -> (take: T
 }
 
 private func driving(
-  _ speed: Float = 1, wind: Float = 0, behind: Float = 1000, isInAir: Bool = false
+  _ speed: Float = 1, wind: Float = 0, isInAir: Bool = false
 ) -> Cue {
   var cue = Cue()
   cue.stage = .driving
   cue.speed = speed
   cue.wind = wind
-  cue.behind = behind
   cue.isInAir = isInAir
   cue.parts = 4
   return cue
@@ -159,11 +158,11 @@ private func driving(
 }
 
 @Test(arguments: Style.allCases) func theSameCuesGiveTheSameSamples(style: Style) {
-  var end = driving(1, wind: 3, behind: 10)
+  var end = driving(1, wind: 3)
   end.stage = .over
   let takes = (0..<2).map { _ in
     let band = Band(style: style)
-    return [driving(1, wind: 3, behind: 10), end].map { band.play($0, seconds: 1.5) }
+    return [driving(1, wind: 3), end].map { band.play($0, seconds: 1.5) }
   }
   #expect(zip(takes[0], takes[1]).allSatisfy { $0.left == $1.left && $0.right == $1.right })
 }
@@ -172,8 +171,8 @@ private func driving(
 /// before or comes after.
 @Test(arguments: Style.allCases) func changesDoNotClick(style: Style) {
   let slow = driving(0.2)
-  let fast = driving(1.2, wind: 5, behind: 5)
-  let air = driving(1, wind: -5, behind: 25, isInAir: true)
+  let fast = driving(1.2, wind: 5)
+  let air = driving(1, wind: -5, isInAir: true)
   var off = fast
   off.isOn = false
   var over = fast
@@ -280,13 +279,22 @@ private func driving(
   #expect(left.balance > still.balance)
 }
 
-@Test(arguments: Style.allCases) func theStormGetsLouderAsItComesNearer(style: Style) {
-  let levels = ([30, 20, 12, 5, 1] as [Float]).map {
-    var cue = driving(0, behind: $0)
-    cue.hasMusic = false
-    return Band(style: style).play(cue, seconds: 3).onPhone.level
+/// The start of a run is quieter than its end, and no biome sounds like another.
+@Test func theSoundGrowsAndEachBiomeHasItsOwn() {
+  func play(_ biome: Biome, _ intensity: Float) -> Take {
+    var cue = driving()
+    (cue.biome, cue.intensity) = (biome, intensity)
+    return Band(style: .toybox).play(cue, seconds: 6).part(0.2, 1)
   }
-  #expect(zip(levels, levels.dropFirst()).allSatisfy { $0 < $1 })
+  let levels = ([0, 0.35, 0.65, 1] as [Float]).map { play(.canyon, $0).onPhone.level }
+  #expect(zip(levels, levels.dropFirst()).allSatisfy { $0 < $1 } && levels[3] > 1.3 * levels[0], "\(levels)")
+  let biomes = Biome.allCases.map { play($0, 0.7) }
+  // Not one that is much louder than the others.
+  let loud = biomes.map(\.onPhone.level)
+  #expect(loud.max()! < 1.5 * loud.min()!, "\(loud)")
+  for (index, one) in biomes.enumerated() {
+    for other in biomes.dropFirst(index + 1) { #expect(one.left != other.left) }
+  }
 }
 
 @Test func offIsSilentAndSoIsAGameThatStopped() {
@@ -304,7 +312,7 @@ private func driving(
 /// The most that can happen at once must not leave a sound without room.
 @Test(arguments: Style.allCases) func thereIsRoomForEverything(style: Style) {
   var mixer = Mixer(style)
-  var cue = driving(1.2, wind: 5, behind: 3)
+  var cue = driving(1.2, wind: 5)
   (cue.row, cue.times, cue.boost, cue.landing) = (10, 4, 1, 1)
   var most = 0
   var left = [Float](repeating: 0, count: 800)
@@ -425,7 +433,6 @@ private func plainTrack() -> Track {
         Box(centre: [4.2, -0.5, 420], size: [6, 1, 440]),
       ], length: 600)
     var game = Game(track: track, changes: changes)
-    game.storm = -10_000
     var cue = Cue()
     var helped: [Bool] = []
     while game.car.z < 260, game.tally.falls == 0 {
@@ -446,28 +453,6 @@ private func plainTrack() -> Track {
   #expect(edge.after.onPhone.level < 1.3 * edge.before.onPhone.level)
   let inside = hear(style) { $0.bend = 1 }
   #expect(inside.after.level < 1.1 * inside.before.level)
-}
-
-/// The storm swells and does not chop, is deep, and is heard long before it is there.
-@Test(arguments: Style.allCases) func theStormIsSoftAndComesCloser(style: Style) {
-  func storm(_ behind: Float) -> Take {
-    var cue = driving(0, behind: behind)
-    cue.hasMusic = false
-    return Band(style: style).play(cue, seconds: 4)
-  }
-  let takes = [1000, 22, 12, 4].map { storm($0) }
-  let levels = takes.map { $0.part(1, 4).onPhone.level }
-  #expect(zip(levels, levels.dropFirst()).allSatisfy { $1 > 1.25 * $0 }, "\(levels)")
-  let near = takes[3].part(1, 4).left
-  let windows = stride(from: 0, to: near.count - 2400, by: 2400).map { start -> Float in
-    near[start..<(start + 2400)].reduce(0) { $0 + $1 * $1 }
-  }
-  let average = windows.reduce(0, +) / Float(windows.count)
-  #expect((windows.max() ?? 0) < 4 * average, "\(windows.map { $0 / average })")
-  // How fast it changes from sample to sample says how sharp it is.
-  let changes = zip(near, near.dropFirst()).reduce(Float(0)) { $0 + ($1.1 - $1.0) * ($1.1 - $1.0) }
-  let sharpness = (changes / near.reduce(0) { $0 + $1 * $1 }).squareRoot() * Float(Band.rate) / (2 * .pi)
-  #expect(sharpness < 900, "\(sharpness)")
 }
 
 /// The wind is the weather, so a jump does not change it.

@@ -23,7 +23,7 @@ private let shader = """
     float4 zenith;
     float4 horizon;
     float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
-    float4 edges;     // Along the edges of the screen: shimmer, burst, storm, and where the shimmer is
+    float4 edges;     // Along the edges of the screen: shimmer, burst, and where the shimmer is
   };
   struct Vertex { float3 position; float3 normal; };
   // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow
@@ -39,12 +39,7 @@ private let shader = """
   // `at` is from 0 to 1 across and down the view.
   static float3 edged(float3 colour, float2 at, constant Scene &scene) {
     float side = min(at.x, 1 - at.x);
-    float near = scene.edges.z;
-    float corners = (1 - smoothstep(0.05f, 0.5f, side)) * smoothstep(0.15f, 0.9f, at.y);
-    float below = smoothstep(0.82f, 1.05f, at.y);
-    float3 dust = scene.horizon.rgb * float3(0.1f, 0.062f, 0.033f);
-    colour = mix(colour, dust, near * saturate(corners + below));
-    float wave = 0.55f + 0.3f * sin(at.y * 18 + scene.edges.w) + 0.15f * sin(at.y * 41 + scene.edges.w * 1.7f);
+    float wave = 0.55f + 0.3f * sin(at.y * 18 + scene.edges.z) + 0.15f * sin(at.y * 41 + scene.edges.z * 1.7f);
     float shimmer = scene.edges.x * wave * (1 - smoothstep(0.0f, 0.13f, side));
     float burst = scene.edges.y * (1 - smoothstep(0.0f, 0.27f, side));
     return mix(colour, float3(1.0f, 0.55f, 0.08f), saturate(0.85f * shimmer + 0.75f * burst));
@@ -266,7 +261,7 @@ private struct Scene {
     zenith = SIMD4(frame.light.zenith, 0)
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
-    edges = [frame.edges.shimmer, frame.edges.burst, frame.edges.storm, frame.edges.phase]
+    edges = [frame.edges.shimmer, frame.edges.burst, frame.edges.phase, 0]
   }
 }
 

@@ -5,7 +5,7 @@ import Testing
 
 @testable import World
 
-/// What the car, the storm and the camera are at, without the rest of the world.
+/// What the car and the camera are at, without the rest of the world.
 struct Scene {
   var path: Path
   var game: Game
@@ -92,8 +92,8 @@ func theSledStaysInThePicture(steer: Double) {
     #expect(drawn(Game(track: track, changes: [change])) != whole)
   }
   var game = Game(track: track)
-  // Standing still, the storm takes a part.
-  while game.parts == 4, game.status == .driving { game.storm = game.car.z; game.advance(by: 1.0 / 60, input: Input()) }
+  // Nobody jumps, so the car falls.
+  while game.parts == 4, game.status == .driving { game.advance(by: 1.0 / 60, input: Input()) }
   #expect(game.parts < 4)
   #expect(drawn(game).count < whole.count)
 }
@@ -127,7 +127,7 @@ private func floating(_ solids: [Rock.Solid]) -> [Rock.Solid] {
 
 /// The whole track of a seed and some of the choices, and what is drawn before each of them.
 private func tracks(_ seed: UInt64) -> [Track] {
-  let start = Track(seed: seed)
+  let start = Track(seed: seed, biome: Biome.allCases[Int(seed % 4)])
   let sides: [Side] = seed % 3 == 0 ? [.left, .right, .left] : seed % 3 == 1 ? [.right, .right, .left] : [.left, .left, .right]
   return sides.reduce(into: [start]) { tracks, side in
     if tracks.last!.nextChoice != nil { tracks.append(tracks.last!.taking(side)) }
@@ -248,7 +248,7 @@ private func tracks(_ seed: UInt64) -> [Track] {
 }
 
 @Test func theSignShowsTheLevelItWillHave() {
-  let titles = Change.allCases.map(\.title) + RoadType.allCases.map(\.title) + Weather.allCases.map(\.title)
+  let titles = Change.allCases.map(\.title) + RoadType.allCases.map(\.title) + Phenomenon.allCases.map(\.title) + ["RAIN", "DUST", "WINDY", "CLEAR"]
   for letter in titles.joined() + "123" { #expect(Letters.drawn[letter] != nil, "\(letter)") }
   func way(_ change: Change? = nil, _ road: RoadType = .road, _ weather: Weather? = nil) -> Way {
     var way = Track(seed: 3).choices[0].left
@@ -271,36 +271,55 @@ private func tracks(_ seed: UInt64) -> [Track] {
   }
   let game = Game(track: Track(seed: 3))
   for road in RoadType.allCases { check(way(nil, road), game, Pictures.mesh(of: road), road.title) }
-  for weather in Weather.allCases {
-    check(way(nil, .road, weather), game, Pictures.mesh(of: weather), weather.title)
+  for biome in Biome.allCases {
+    let game = Game(track: Track(seed: 3, biome: biome))
+    for weather in Weather.allCases {
+      check(way(nil, .road, weather), game, Pictures.mesh(of: weather, in: biome), weather.title(in: biome))
+    }
   }
   // All but the boards, the plate and the bar.
-  #expect(seen.count == signs.meshes.count - 11)
+  #expect(seen.count == signs.meshes.count - Signs.Look.allCases.count * 2 - 5)
 }
 
 @Test func namesFitOnTheirSigns() {
-  for title in Change.allCases.map({ "\($0.title) 3" }) + Weather.allCases.map(\.title) {
+  for title in Change.allCases.map({ "\($0.title) 3" }) + Phenomenon.allCases.map(\.title) {
     let across = Letters.mesh(title).vertices.map(\.position.x)
     #expect((across.max()! - across.min()!) * 0.57 < 4.7, "\(title)")
   }
 }
 
-/// The shimmer grows on the inside of a bend, a boost bursts and fades, and the storm darkens the corners.
+/// The shimmer grows on the inside of a bend, a boost bursts and fades.
 @Test func theEdgesShowWhatHappens() {
   let track = Track(seed: 3)
-  var game = Game(track: track, changes: [.nitro])
+  let game = Game(track: track, changes: [.nitro])
   var edges = Edges()
   edges.follow(game, step: 1.0 / 60, isStill: false)
   #expect(edges.burst > 0.8 && edges.shimmer == 0)
   for _ in 0..<120 { edges.follow(game, step: 1.0 / 60, isStill: false) }
   #expect(edges.burst < 0.05)
-  game.storm = game.car.z - 26
-  for _ in 0..<120 { edges.follow(game, step: 1.0 / 60, isStill: false) }
-  #expect(edges.storm < 0.01)
-  game.storm = game.car.z - 3
-  for _ in 0..<120 { edges.follow(game, step: 1.0 / 60, isStill: false) }
-  #expect(edges.storm > 0.8)
   let phase = edges.phase
   edges.follow(game, step: 1.0 / 60, isStill: true)
   #expect(edges.phase == phase)
+}
+
+/// The windsock is always in the same corner, whatever the camera does, and lifts the way the wind blows.
+@Test func theWindsockIsAlwaysOnTheScreen() {
+  for shape in [Float(0.48), 1.6] {
+    var world = World(track: Track(seed: 3))
+    var game = Game(track: Track(seed: 3))
+    var pilot = Pilot(takingLeft: true)
+    let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+    var places: Set<SIMD2<Int>> = []
+    while game.car.z < 300 {
+      game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+      let camera = world.frame(game, step: 1.0 / 60, sun: sun, shape: shape).camera
+      let seen = camera.matrix * Windsock.onScreen(camera, wind: game.wind).panel.w
+      places.insert([Int((seen.x / seen.w * 100).rounded()), Int((seen.y / seen.w * 100).rounded())])
+    }
+    #expect(places.count <= 2 && places.allSatisfy { $0.x > 60 && $0.y > 60 }, "\(places)")
+  }
+  func end(_ wind: Double) -> SIMD4<Float> {
+    Windsock.drawn(at: Transform(), wind: wind, clock: 0, glow: 0).rings.last!.transform.w
+  }
+  #expect(end(6).x > 1.5 && end(-6).x < -1.5 && end(6).y > end(2).y && end(2).y > end(0).y)
 }

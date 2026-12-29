@@ -8,6 +8,8 @@ import World
 @MainActor @Observable
 final class Menu {
   private(set) var run: Run
+  /// The phenomena that have been driven through, in all runs.
+  private(set) var seen: Set<Phenomenon>
   private(set) var isShown = true
   private(set) var selected = 0
   /// What is sold if it is chosen once more.
@@ -16,10 +18,12 @@ final class Menu {
   @ObservationIgnored var moved: () -> Void = {}
   @ObservationIgnored private var shownAt = ContinuousClock.now
 
-  init(run: Run) {
-    self.run = run
+  init(run: Run, seen: Set<Phenomenon> = []) {
+    (self.run, self.seen) = (run, seen)
     selected = run.stage == .workshop ? run.plans.count : 0
   }
+
+  func see(_ phenomenon: Phenomenon) { seen.insert(phenomenon) }
 
   func show(_ run: Run) {
     let isNew = run.stage != self.run.stage || !isShown
@@ -64,8 +68,21 @@ struct MenuView: View {
 
   var body: some View {
     if menu.isShown {
+      ViewThatFits(in: .vertical) {
+        content
+        ScrollViewReader { scroll in
+          ScrollView { content }
+            .onChange(of: menu.selected) { if let selected { scroll.scrollTo(selected) } }
+        }
+      }
+      .frame(maxWidth: 420, alignment: .leading)
+      .background(.background)
+    }
+  }
+
+  private var content: some View {
       let run = menu.run
-      VStack(alignment: .leading, spacing: 8) {
+      return VStack(alignment: .leading, spacing: 8) {
         Text(run.title).font(.title2.weight(.semibold))
         ForEach(run.lines, id: \.self) { Text($0) }
         ForEach(Array(run.options.enumerated()), id: \.element) { index, option in
@@ -73,15 +90,24 @@ struct MenuView: View {
             Text(heading).fontWeight(.semibold).padding(.top, 8)
           }
           // Those are on the car, below.
-          if !option.isSale { row(option, isSelected: index == menu.selected) }
+          if !option.isSale { row(option, isSelected: index == menu.selected).id(option) }
         }
         if !run.changes.isEmpty { owned }
+        if run.stage != .workshop { phenomena }
       }
       .monospacedDigit()
       .padding(16)
-      .frame(maxWidth: 420, alignment: .leading)
-      .background(.background)
+  }
+
+  /// What the player has seen, and what it does. The others are only counted.
+  private var phenomena: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Text("Weather seen, \(menu.seen.count) of \(Phenomenon.allCases.count)").fontWeight(.semibold)
+      ForEach(Phenomenon.allCases.filter(menu.seen.contains), id: \.self) {
+        Text("\($0.title): \($0.effect)").font(.callout)
+      }
     }
+    .padding(.top, 8)
   }
 
   private var selected: Run.Option? {
@@ -98,7 +124,7 @@ struct MenuView: View {
       }
       LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), alignment: .leading)], alignment: .leading, spacing: 2) {
         ForEach(run.modifiers + Change.allCases.filter { $0.kind == .consumable && run.changes.contains($0) }, id: \.self) {
-          cell($0)
+          cell($0).id(Run.Option.sell($0))
         }
       }
     }
@@ -112,9 +138,12 @@ struct MenuView: View {
     return Button {
       menu.pick(.sell(change))
     } label: {
-      HStack(spacing: 6) {
+      HStack(alignment: .top, spacing: 6) {
         BadgeView(change: change, size: 22)
-        Text(menu.selling == change ? "Sell?" : "\(change.title) \(run.level(change))")
+        VStack(alignment: .leading, spacing: 0) {
+          Text(menu.selling == change ? "Sell?" : "\(change.title) \(run.level(change))").fontWeight(.semibold)
+          Text(change.effect)
+        }
         link(isShown: !isSelected && (selected.map { run.isLinked($0, to: change) } ?? false))
         Spacer(minLength: 0)
         if canSell { Text("+\(run.value(of: change))") }
@@ -128,7 +157,6 @@ struct MenuView: View {
     .buttonStyle(.plain)
     .focusable(false)
     .disabled(!canSell)
-    .help(change.effect)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
@@ -195,7 +223,7 @@ private struct BadgeView: View {
 
   var body: some View {
     let look = Signs.Look(change)
-    let shape = RoundedRectangle(cornerRadius: look == .consumable ? size / 2 : size * 0.14)
+    let shape = RoundedRectangle(cornerRadius: size * 0.14)
     Image(systemName: change.symbol)
       .font(.system(size: size * 0.46, weight: .medium))
       .foregroundStyle(Self.colour(look.ink))
@@ -237,7 +265,7 @@ func saveMenuPicture(_ path: String) throws {
 extension Run {
   var title: String {
     switch stage {
-    case .ready, .driving: "Track \(number) of \(Self.tracks)"
+    case .ready, .driving: isEndless ? "Track \(number)" : "Track \(number) of \(Self.tracks)"
     case .workshop: "Track \(number) finished"
     case .over: "Run over"
     case .won: "Run finished"
@@ -250,7 +278,7 @@ extension Run {
     case .ready: return ["\(title(of: plan)). \(effect(of: plan))"]
     case .driving: return []
     case .workshop: return ["Nuts earned: \(earned)"]
-    case .over: return ["The storm took the last part on track \(number) of \(Self.tracks)"]
+    case .over: return [isEndless ? "The last part was lost on track \(number)" : "The last part was lost on track \(number) of \(Self.tracks)"]
     case .won: return ["Nuts earned: \(earned)", "All \(Self.tracks) tracks are finished"]
     }
   }
@@ -271,10 +299,11 @@ extension Run {
   }
 
   private func title(of plan: Plan) -> String {
-    "\(plan.trait?.title ?? RoadType.road.title), \(weather(of: plan).title)"
+    "\(plan.trait?.title ?? RoadType.road.title), \(plan.biome.title), \(weather(of: plan).title(in: plan.biome))"
   }
   private func effect(of plan: Plan) -> String {
-    "\(plan.trait.effect). \(weather(of: plan).effect)"
+    let weather = weather(of: plan)
+    return ([plan.trait.effect, plan.biome.effect] + weather.effects).map { "\($0)." }.joined(separator: " ")
   }
 
   func text(_ option: Option) -> (title: String, effect: String, symbol: String) {
@@ -287,6 +316,7 @@ extension Run {
     case .newOffers: ("New offers", "", "arrow.clockwise")
     case .sell(let change): ("\(change.title) \(level(change))", change.effect, change.symbol)
     case .newRun: ("New run", "", "arrow.clockwise")
+    case .endless: ("Endless", "Goes on until no parts are left. Repairs cost more on each track", "infinity")
     }
   }
 }
@@ -301,7 +331,6 @@ extension Run.Pay.Reason {
     case .finish: "Finish"
     case .noFall: "No falls"
     case .bends: "Bends on the inside"
-    case .escapes: "Escapes from the storm"
     case .boosts: "Boosts"
     case .rows: "Landings in a row"
     case .treasure: "Treasure"
@@ -319,7 +348,6 @@ extension Trait? {
     case .steps: "Steps up and long drops"
     case .long: "Further than most, with more choices"
     case .short: "Over sooner, with fewer choices"
-    case .rush: "The storm is faster"
     case .loaded: "Every way gives something"
     case .lucky: "Nothing common on the signs"
     }
@@ -333,21 +361,41 @@ extension Trait? {
     case .steps: "stairs"
     case .long: "plus"
     case .short: "minus"
-    case .rush: "tornado"
     case .loaded: "shippingbox.fill"
     case .lucky: "star.fill"
     }
   }
 }
 
-extension Weather {
+extension Biome {
   var effect: String {
     switch self {
-    case .clear: "Dry road and a long view"
-    case .rain: "The road is slippery"
-    case .dust: "Only the nearest road is seen"
-    case .heat: "Jumps are longer"
-    case .windy: "The wind pushes much harder"
+    case .canyon: "Rock on both sides"
+    case .desert: "Hot air makes jumps longer"
+    case .forest: "The trees take half of the wind"
+    case .peaks: "The wind is stronger"
+    }
+  }
+}
+
+extension Weather {
+  /// One line for each kind.
+  var effects: [String] {
+    (contains(.rain) ? ["The road is slippery"] : []) + (contains(.dust) ? ["Only the nearest road is seen"] : [])
+      + (contains(.windy) ? ["The wind pushes much harder"] : [])
+  }
+}
+
+extension Phenomenon {
+  var effect: String {
+    switch self {
+    case .mirage: "Clear weather in the desert. Jumps are longer"
+    case .dustdevil: "Dust and wind. A short view, and the wind pushes much harder"
+    case .mudrain: "Rain and dust. A slippery road and a short view"
+    case .thunder: "Rain and wind. A slippery road, and the wind pushes much harder"
+    case .rainbow: "Rain in the forest. The road is slippery"
+    case .snow: "Rain in the peaks. The road is slippery"
+    case .blizzard: "Rain and wind in the peaks. A slippery road and the strongest wind"
     }
   }
 }

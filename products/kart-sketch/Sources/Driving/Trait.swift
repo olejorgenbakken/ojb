@@ -6,8 +6,6 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
   /// More choices than most, and fewer.
   case long
   case short
-  /// The storm is faster.
-  case rush
   /// Both ways of a choice give something.
   case loaded
   /// Nothing common is offered.
@@ -21,7 +19,7 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
     case .easy: .easy
     case .bends: .bends
     case .steps: .steps
-    case .long, .short, .rush, .loaded, .lucky: .road
+    case .long, .short, .loaded, .lucky: .road
     }
   }
 
@@ -30,7 +28,7 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
     switch trait {
     case .long: [4, 5, 5, 6]
     case .short: [1, 1, 2]
-    case nil, .easy, .bends, .steps, .rush, .loaded, .lucky: [1, 2, 2, 3, 3, 3, 4, 4, 5]
+    case nil, .easy, .bends, .steps, .loaded, .lucky: [1, 2, 2, 3, 3, 3, 4, 4, 5]
     }
   }
 
@@ -42,6 +40,7 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
 public struct Plan: Codable, Equatable, Sendable {
   public let seed: UInt64
   public let trait: Trait?
+  public let biome: Biome
   public let weather: Weather
 
   /// Nuts for finishing it. What is harder gives more.
@@ -53,8 +52,7 @@ public struct Plan: Codable, Equatable, Sendable {
       case .bends: 5
       case .steps: 6
       case .long: 7
-      case .rush: 9
       }
-    return road + (weather == .clear ? 0 : 1)
+    return road + [Weather.rain, .dust, .windy].count(where: weather.contains)
   }
 }

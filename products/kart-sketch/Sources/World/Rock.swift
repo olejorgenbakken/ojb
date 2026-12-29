@@ -27,6 +27,7 @@ struct Rock {
   }
   let solids: [Solid]
   let still: [(z: Double, block: Instance)]
+  let trees: [(z: Double, tree: Instance)]
 
   /// `beside` is where others go, and nothing stands in their way.
   init(_ stretch: Stretch, beside others: [Stretch]) {
@@ -37,6 +38,7 @@ struct Rock {
     }
     let taken = others.flatMap(\.middle)
     var solids: [Solid] = []
+    var trees: [(z: Double, tree: Instance)] = []
     var looks: [(grey: Float, casts: Bool)] = []
 
     func add(_ low: SIMD3<Double>, _ high: SIMD3<Double>, grey: Float, casts: Bool = true, isGround: Bool = false) {
@@ -101,15 +103,6 @@ struct Rock {
       for x in [left, right] {
         add([x - 0.1, platform.top - 0.1, platform.start + 0.1], [x + 0.1, platform.top + 1, platform.start + 0.3], grey: 0.95)
       }
-      // The flag shows the wind of the jump that begins here.
-      let wind = index < track.winds.count ? track.winds[index] : 0
-      if abs(wind) > 0.5 {
-        let foot = wind > 0 ? right : left
-        let tip = foot + wind * 0.35 + (wind > 0 ? 0.6 : -0.6)
-        let z = platform.end - 1.2
-        add([foot - 0.06, platform.top - 0.5, z - 0.06], [foot + 0.06, platform.top + 4, z + 0.06], grey: 0.06)
-        add([min(foot, tip), platform.top + 3.2, z - 0.05], [max(foot, tip), platform.top + 4, z + 0.05], grey: 0.95)
-      }
     }
 
     // The start and the finish: squares across the road, and a beam on two posts above it.
@@ -142,27 +135,68 @@ struct Rock {
         top: platform.top - Signs.rock.down, grey: 0.42)
     }
 
-    // The canyon: steps of rock on both sides, higher further out, and never near the way.
+    // Steps of rock on both sides, higher further out, and never near the way.
+    let walls = Walls(track.biome)
     for z in stride(from: -60, to: last, by: 16) where z >= stretch.from {
       var random = random(z, 7)
       let top = track.platforms.min { abs($0.centre.z - z) < abs($1.centre.z - z) }?.top ?? 0
       for side in [-1.0, 1] {
         for step in 0..<3 {
-          let high = top - 5 + Double(step) * 11 + .random(in: -3...3, using: &random)
-          let near = 15 + Double(step) * 13 + .random(in: 0...4, using: &random)
+          let high = top - 5 + Double(step) * walls.step + .random(in: -3...3, using: &random)
+          let near = walls.near + Double(step) * 13 + .random(in: 0...4, using: &random)
           let x = side < 0 ? (-near - 16)...(-near) : near...(near + 16)
           // Only low rock where another way goes, until there is room for a wall between them.
           let middle = path.place([side * (near + 8), 0, z])
           guard !taken.contains(where: { (($0 - middle) * [1, 0, 1]).length < 24 }) else { continue }
-          stand(x, (z - 8.5)...(z + 8.5), top: high, grey: 0.3 + 0.08 * Float(step))
+          stand(x, (z - 8.5)...(z + 8.5), top: high, grey: walls.greys[step])
+        }
+      }
+    }
+
+    // Spruces between the road and the rock, each on a trunk that reaches the ground.
+    if track.biome == .forest {
+      for z in stride(from: -60, to: last - 8, by: 5) where z >= stretch.from {
+        var random = random(z, 11)
+        let near = track.platforms.filter { $0.start < z + 14 && $0.end > z - 14 }
+        let top = near.map(\.top).min() ?? 0
+        for side in [-1.0, 1] where Double.random(in: 0...1, using: &random) < 0.7 {
+          let x = side * .random(in: 10...17, using: &random)
+          let high = Double.random(in: 5...11, using: &random)
+          let middle = path.place([x, 0, z])
+          guard !near.contains(where: { abs($0.centre.x - x) < $0.size.x / 2 + 5 }),
+            !taken.contains(where: { (($0 - middle) * [1, 0, 1]).length < 12 })
+          else { continue }
+          stand((x - 0.35)...(x + 0.35), (z - 0.35)...(z + 0.35), top: top - 2 + high * 0.4, grey: 0.12)
+          let tree = path.transform(at: [x, top - 3, z], scale: SIMD3(Float(high * 0.3), Float(high), Float(high * 0.3)))
+          trees.append((z, Instance(tree, grey: 0.2 + 0.1 * .random(in: 0...1, using: &random))))
         }
       }
     }
     self.solids = solids
+    self.trees = trees
     still = zip(solids, looks).map { solid, look in
       let (middle, size) = ((solid.low + solid.high) / 2, solid.high - solid.low)
       let place = path.transform(at: middle, scale: SIMD3<Float>(size))
       return (middle.z, Instance(place, grey: look.grey, castsShadow: look.casts))
+    }
+  }
+}
+
+/// What the rock at the sides is like, which is most of what tells one biome from another.
+private struct Walls {
+  /// Metres from the middle of the track to the lowest, and up from each to the next.
+  var near = 15.0
+  var step = 11.0
+  var greys: [Float] = [0.3, 0.38, 0.46]
+
+  init(_ biome: Biome) {
+    switch biome {
+    case .canyon: break
+    // Low and light, with a long view.
+    case .desert: (near, step, greys) = (24, 3, [0.62, 0.68, 0.74])
+    case .forest: (near, step, greys) = (20, 7, [0.16, 0.19, 0.22])
+    // High, with snow on top.
+    case .peaks: (near, step, greys) = (17, 19, [0.36, 0.6, 0.95])
     }
   }
 }

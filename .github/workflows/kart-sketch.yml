@@ -48,15 +48,15 @@ jobs:
           exit(missing.isEmpty ? 0 : 1)
           SWIFT
           swift "$RUNNER_TEMP/symbols.swift" chevron.up.2 paperplane.fill circle.slash \
-            scalemass.fill gauge.with.needle steeringwheel arrow.up.to.line \
-            wrench.and.screwdriver.fill tornado wind \
-            chevron.up arrow.turn.up.right backward.fill shield.fill plus \
-            arrow.uturn.backward pause.fill \
+            scalemass.fill steeringwheel arrow.up.to.line \
+            wrench.and.screwdriver.fill wind arrow.up.right.circle.fill infinity \
+            chevron.up arrow.turn.up.right shield.fill plus \
+            arrow.uturn.backward arrow.down.right hexagon.fill \
             drop.fill headlight.high.beam.fill sailboat.fill mountain.2.fill \
             flag.checkered arrow.clockwise road.lanes arrow.up stairs minus \
             shippingbox.fill star.fill arrow.down.to.line flame.fill gearshape.fill \
             chart.bar.fill bolt.fill dot.radiowaves.right centsign.circle.fill archivebox.fill \
-            water.waves square.on.square cloud.heavyrain.fill \
+            exclamationmark.triangle.fill square.on.square cloud.heavyrain.fill \
             bolt.circle.fill fuelpump.fill bandage.fill square.grid.3x3.fill \
             arrow.up.circle.fill diamond.fill dice.fill \
             arrow.up.forward scope hourglass binoculars.fill link
@@ -72,8 +72,8 @@ jobs:
           done <<'PICTURES'
           start z=0 altitude=30
           day z=220 altitude=50
-          low z=600 seed=1 altitude=10 gap=6
-          sunset z=450 seed=5 altitude=1
+          low z=600 seed=1 altitude=10 biome=peaks weather=rain,windy
+          sunset biome=desert z=450 seed=5 altitude=1
           night z=300 seed=7 altitude=-20
           PICTURES
           swift run --package-path products/kart-sketch Sketch --menu "$RUNNER_TEMP/pictures/menu.png"

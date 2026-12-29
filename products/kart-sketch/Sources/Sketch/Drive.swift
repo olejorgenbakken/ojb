@@ -11,6 +11,8 @@ final class Drive: NSObject, MTKViewDelegate {
   var input = Input()
   /// Called for every frame, to show the state of the car.
   var show: (Game, Run, Date, Light) -> Void = { _, _, _, _ in }
+  /// Called when a phenomenon is seen for the first time.
+  var announce: (Phenomenon) -> Void = { _ in }
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
 
@@ -18,6 +20,7 @@ final class Drive: NSObject, MTKViewDelegate {
   private let sound = Sound()
   let menu: Menu
   private static let key = "run"
+  private static let seenKey = "phenomena"
   private var run: Run
   private var game: Game
   private var world: World
@@ -42,7 +45,8 @@ final class Drive: NSObject, MTKViewDelegate {
     } else {
       run = Self.saved() ?? Run(seed: .random(in: 1...9999))
     }
-    menu = Menu(run: run)
+    let seen = UserDefaults.standard.stringArray(forKey: Self.seenKey) ?? []
+    menu = Menu(run: run, seen: Set(seen.compactMap(Phenomenon.init)))
     game = run.game()
     world = World(track: game.track)
     super.init()
@@ -105,6 +109,12 @@ final class Drive: NSObject, MTKViewDelegate {
     lastTime += time
     if run.stage == .driving {
       game.advance(by: time, input: input)
+      // They are kept from run to run.
+      for phenomenon in game.phenomena.subtracting(menu.seen) {
+        menu.see(phenomenon)
+        UserDefaults.standard.set(menu.seen.map(\.rawValue), forKey: Self.seenKey)
+        announce(phenomenon)
+      }
       if game.isStopped {
         run.end(game)
         if run.stage == .won { sound.act(.win) }

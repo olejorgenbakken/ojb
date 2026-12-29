@@ -7,8 +7,6 @@ public struct Edges: Equatable, Sendable {
   public var shimmer: Float = 0
   /// A boost that just came, from 0 to 1.
   public var burst: Float = 0
-  /// How near the storm is, from 0 to 1.
-  public var storm: Float = 0
   /// Moves the shimmer upwards.
   public var phase: Float = 0
 
@@ -24,9 +22,6 @@ public struct Edges: Equatable, Sendable {
     burst -= burst * share(2.2)
     if game.tally.boosts > boosts { burst = max(burst, 0.55 + 0.45 * Float(game.boosted)) }
     boosts = game.tally.boosts
-    let isChased = game.status != .finished
-    let near: Float = isChased ? max(0, min(1, 1 - Float(game.car.z - game.storm) / 26)) : 0
-    storm += (near - storm) * share(3)
     if !isStill { phase += Float(step) * 7 }
   }
 }

@@ -17,7 +17,6 @@ private func gap(_ x: Double = 0) -> Track {
 /// Until it has landed on the second platform, or fallen.
 private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, input: (Game) -> Input) -> Game {
   var game = Game(track: gap(x), changes: changes, levels: [:].merging(changes.map { ($0, level) }) { $1 })
-  game.storm = -10_000
   while game.car.z < 135, game.tally.falls == 0 { game.advance(by: tick, input: input(game)) }
   while !game.isOnPlatform, game.tally.falls == 0 { game.advance(by: tick, input: input(game)) }
   return game
@@ -40,7 +39,6 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
     for index in 0..<3 { platforms.append(Box(centre: [0, -0.5, 144 + 40 * Double(index)], size: [8, 1, 30])) }
     platforms.append(Box(centre: [0, -0.5, 450], size: [8, 1, 440]))
     var game = Game(track: Track(platforms: platforms, length: 600), changes: [.hopper], levels: [.hopper: level])
-    game.storm = -10_000
     while game.car.z < 300, game.tally.falls == 0 { game.advance(by: tick, input: Input()) }
     return game.tally.falls
   }

@@ -1,3 +1,4 @@
+import Driving
 import Foundation
 
 /// Makes every sample from the cues it is given. It allocates nothing after `init`.
@@ -26,7 +27,7 @@ struct Mixer {
 
   /// Which level belongs to which of the things that are always there.
   private enum Level {
-    static let engine = 0, wheels = 1, rattle = 2, rush = 3, wind = 4, storm = 5, sand = 6, rain = 7
+    static let engine = 0, wheels = 1, rattle = 2, rush = 3, wind = 4, rain = 5
     static let skid = 8, edge = 9, depth = 11, whistle = 12, heat = 13, music = 14, all = 15
   }
   private var wanted = SIMD16<Float>.zero
@@ -40,21 +41,20 @@ struct Mixer {
   /// Which side the wind comes from, and how much of what is high gets through.
   private var side: Float = 0
   private var openness: Float = 1
+  /// How much the place answers.
+  private var answering: Float = 0.3
 
   private var engine = Filter()
   private var wheels = Filter()
   private var grain = Filter()
   private var rush = Filter()
   private var wind = Filter()
-  private var rumble = Filter()
-  private var sand = Filter()
   private var skid = Filter()
   /// What is taken from the rain, from slow time and from everything.
   private var low = SIMD2<Float>.zero
   private var dull = SIMD2<Float>.zero
   private var deepest = SIMD2<Float>.zero
   private var clock: Float = 0
-  private var sinceEnd: Float = 0
 
   /// Three sixteenths long, so the canyon answers in time.
   private var echo = [SIMD2<Float>](repeating: .zero, count: 3 * Music.step)
@@ -104,12 +104,11 @@ struct Mixer {
   private mutating func control(_ cue: Cue) {
     let seconds = Float(controlStep) / rate
     clock += seconds
-    sinceEnd = cue.stage == .over ? sinceEnd + seconds : 0
     duck *= 1 - seconds / 0.16
     flare *= 1 - seconds / 0.35
     // A quarter lower at the slowest, so that the time is felt and the music still knows where it is.
     pitch += ((cue.pace + 1) / 2 - pitch) * 0.03
-    let open: Float = min(1, exp((cue.pace - 1) * 5.5)) * (1 - 0.6 * (cue.weather == .dust ? cue.strength : 0))
+    let open: Float = min(1, exp((cue.pace - 1) * 5.5)) * (1 - 0.6 * (cue.weather.contains(.dust) ? cue.strength : 0))
     openness += (open - openness) * 0.02
 
     level(cue)
@@ -122,22 +121,37 @@ struct Mixer {
     }
   }
 
+  /// How a biome sounds: how loud the wheels are, how high they sound, and how much the place answers.
+  /// A higher tune is heard better, so it is played softer.
+  private static func place(_ biome: Biome) -> (wheels: Float, tone: Float, answer: Float, music: Float) {
+    switch biome {
+    case .canyon: (1, 1, 1, 1)
+    // Soft sand, and nothing to answer.
+    case .desert: (0.8, 0.6, 0.35, 1)
+    // Needles on the ground, and trees that take the sound.
+    case .forest: (0.6, 0.75, 0.5, 1.25)
+    // Hard, cold ground, and a long way to the next wall.
+    case .peaks: (1.1, 1.5, 1.6, 0.75)
+    }
+  }
+
   private mutating func level(_ cue: Cue) {
+    let place = Self.place(cue.biome)
+    answering += (0.3 * place.answer - answering) * 0.02
     let isMoving = cue.stage == .driving || cue.stage == .finished
     let speed = isMoving ? cue.speed : 0
-    let near = Self.nearness(cue)
     let lost = Float(max(0, 4 - cue.parts))
     let onRoad: Float = cue.isInAir ? 0 : 1
-    let wet = cue.weather == .rain ? cue.strength : 0
+    let wet = cue.weather.contains(.rain) ? cue.strength : 0
     let load = 0.75 + 0.25 * min(1, abs(cue.lean)) + 0.5 * flare
     // The engine steps back for what helps the player drive.
     let room = 1 - 0.45 * max(0.3 * cue.edge, duck)
 
-    wanted[Level.engine] = isMoving ? kit.engine.level * (0.5 + 0.5 * speed) * load * (cue.isInAir ? 0.9 : 1) * room : 0
+    wanted[Level.engine] = isMoving ? kit.engine.level * (0.5 + 0.5 * speed) * (0.75 + 0.25 * cue.intensity) * load * (cue.isInAir ? 0.9 : 1) * room : 0
     if cue.stage == .waiting { wanted[Level.engine] = 0.3 * kit.engine.level }
     // It is played in sixteenths, each of them dying away.
     if kit.engine.isInTune { wanted[Level.engine] *= 0.35 + 0.9 * music.untilNote / Float(Music.step) }
-    wanted[Level.wheels] = onRoad * 0.3 * kit.wheels * speed * speed.squareRoot() * room
+    wanted[Level.wheels] = onRoad * 0.3 * kit.wheels * place.wheels * speed * speed.squareRoot() * room
     wanted[Level.rattle] = isMoving ? 0.009 * lost * speed : 0
     // What the air does is the same on the road and in a jump. It is the weather, and not the car.
     wanted[Level.rush] = 0.02 * speed
@@ -145,33 +159,22 @@ struct Mixer {
     wanted[Level.wind] = (isMoving ? 0.13 : 0.05) * push
     wanted[Level.whistle] = isMoving ? 0.008 * push * push : 0
 
-    // It rolls on over the car at the end, and comes to rest. It swells slowly, and is never torn up.
-    let swell = 0.88 + 0.08 * sin(clock * 1.7) + 0.04 * sin(clock * 0.9)
-    let closeness =
-      switch cue.stage {
-      case .driving: 0.3 * near + 1.1 * near * near
-      case .over: 1.2 * max(0, 1 - sinceEnd / 3)
-      case .waiting, .finished, .workshop: Float(0)
-      }
-    wanted[Level.storm] = closeness * swell
-    wanted[Level.sand] = 0.22 * closeness * closeness
-
-    wanted[Level.rain] = wet * (isMoving ? 0.035 + 0.045 * onRoad * speed : 0.025)
-    wanted[Level.heat] = cue.weather == .heat ? 0.006 * cue.strength * (0.6 + 0.4 * sin(clock * 0.9)) : 0
+    // Snow falls almost without a sound.
+    wanted[Level.rain] = wet * (cue.biome == .peaks ? 0.25 : 1) * (isMoving ? 0.035 + 0.045 * onRoad * speed : 0.025)
+    wanted[Level.heat] = cue.biome == .desert ? 0.006 * (0.6 + 0.4 * sin(clock * 0.9)) : 0
     wanted[Level.skid] = max(0, -cue.bend) * 0.2 * speed
     // Only a hint. The inside of a bend is seen, and not heard.
     wanted[Level.edge] = 0.055 * cue.edge
     // At once when it is clear that the road is missed.
     wanted[Level.depth] = isMoving ? 0.14 * min(1, max(0, cue.depth - 0.4)) : 0
-    let calm: Float = cue.stage == .workshop ? 1.3 : 1
-    let quiet = (1 - 0.65 * duck) * (1 - 0.5 * near * near) * (cue.depth > 0.4 ? 0.4 : 1)
+    let calm: Float = cue.stage == .workshop ? 1.3 : cue.stage == .driving ? (0.5 + 0.55 * cue.intensity) * place.music : 1
+    let quiet = (1 - 0.65 * duck) * (cue.depth > 0.4 ? 0.4 : 1)
     wanted[Level.music] = cue.hasMusic ? calm * quiet : 0
   }
 
   private mutating func tune(_ cue: Cue) {
     let speed = cue.speed
-    let near = Self.nearness(cue)
-    let wet = cue.weather == .rain ? cue.strength : 0
+    let wet = cue.weather.contains(.rain) ? cue.strength : 0
     let note = Self.hertz(root + 12)
     let edge = kit.scale[3]
 
@@ -190,19 +193,14 @@ struct Mixer {
 
     side += (max(-1, min(1, -cue.wind)) - side) * 0.03
     engine.tune((kit.engine.tone * (0.75 + 0.35 * speed + 0.7 * flare)) * pitch, width: 0.9)
-    wheels.tune((700 + 500 * speed + 400 * abs(cue.lean) + 1200 * wet) * pitch, width: 1.1 + wet)
+    let ground: Float = 700 + 500 * speed + 400 * abs(cue.lean)
+    wheels.tune((ground * Self.place(cue.biome).tone + 1200 * wet) * pitch, width: 1.1 + wet)
     grain.tune(28, width: 1.4)
     rush.tune(420 + 500 * speed, width: 1.2)
     // Too little to be mistaken for a stronger wind.
     wind.tune(520 + 60 * abs(cue.wind) + 40 * sin(clock * 1.3) + 25 * sin(clock * 3.1), width: 0.5)
-    // Deep all the way. The air in it is what the speaker of a phone has, which has nothing below about 250.
-    rumble.tune((110 + 90 * near) * pitch, width: 1.2)
-    sand.tune((330 + 170 * near) * pitch, width: 1.1)
     skid.tune((1050 + 250 * abs(cue.lean)) * pitch, width: 0.35)
   }
-
-  /// How near the storm is, from 0 to 1. It begins behind the car at the start of a track.
-  private static func nearness(_ cue: Cue) -> Float { max(0, 1 - max(0, cue.behind) / 32) }
 
   /// How fast the engine turns. It has gears, so that it has something to do when the speed comes back.
   private func turns(_ cue: Cue) -> Float {
@@ -268,10 +266,6 @@ struct Mixer {
     let depth = hums.overtones(of: Hum.depth)
     help += SIMD2(repeating: (depth.x + 0.25 * depth.y) * levels[Level.depth])
 
-    rumble.next(other)
-    sand.next(one)
-    let storm = rumble.low * levels[Level.storm] + sand.band * levels[Level.sand]
-
     var hits = SIMD2<Float>.zero
     var played = SIMD2<Float>.zero
     for index in voices.indices where voices[index].isPlaying {
@@ -281,16 +275,16 @@ struct Mixer {
     played *= levels[Level.music]
     let back = echo[echoAt]
     // The other side answers. What is too faint to hear is dropped, since tiny numbers are slow.
-    let sent: SIMD2<Float> = (played + hits * 0.4) * 0.2
-    let answer: SIMD2<Float> = SIMD2(back.y, back.x) * 0.3
+    let sent: SIMD2<Float> = (played + hits * 0.4) * (answering * 0.67)
+    let answer: SIMD2<Float> = SIMD2(back.y, back.x) * answering
     let kept = sent + answer
     echo[echoAt] = (kept * kept).max() < 1e-14 ? .zero : kept
     echoAt = echoAt + 1 == echo.count ? 0 : echoAt + 1
 
-    // Slow time takes what is high from all but the storm and what helps the player.
+    // Slow time takes what is high from all but what helps the player.
     let far = bed + played + back
     dull += (far - dull) * openness
-    let sound = (dull + hits + help + storm) * kit.volume
+    let sound = (dull + hits + help) * kit.volume
     // Nothing here can be heard below this, and it would only take room.
     deepest += (sound - deepest) * 0.006
     let all = sound - deepest

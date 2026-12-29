@@ -7,11 +7,11 @@ import World
 /// both draw the same one.
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
-///   [changes=airjump,tripod] [weather=rain] [trait=long] [level=1] [steer=1] [jump=1] [frames=24] [gap=8]
+///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
 ///   [shimmer=0.8] [burst=1]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
-/// jump there. `gap` is how far behind the storm is for the last 30 metres.
+/// jump there.
 struct Scenario {
   let options: [String: String]
   let track: Track
@@ -38,8 +38,11 @@ struct Scenario {
     sun.azimuth = number("azimuth", 150)
 
     let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, Int(number("level", 1))) })
-    let track = Track(seed: UInt64(number("seed", 3)), weather: options["weather"].flatMap(Weather.init),
-      trait: options["trait"].flatMap(Trait.init))
+    let kinds: [String: Weather] = ["rain": .rain, "dust": .dust, "windy": .windy]
+    let weather = options["weather"].map { Weather($0.split(separator: ",").compactMap { kinds[String($0)] }) }
+    let track = Track(
+      seed: UInt64(number("seed", 3)), weather: weather, trait: options["trait"].flatMap(Trait.init),
+      biome: options["biome"].flatMap(Biome.init) ?? .canyon)
     var game = Game(track: track, changes: changes, levels: levels)
     var pilot = Pilot(takingLeft: number("left", 1) == 1)
     var world = World(track: track)
@@ -51,9 +54,7 @@ struct Scenario {
       there.choices.indices.contains(choice)
       ? there.platforms[there.choices[choice].approach].start - number("before", 10) : number("z", 200)
     var frame = world.frame(game, step: 0, sun: sun, shape: shape)
-    let gap = options["gap"].flatMap(Double.init)
     func drive(_ input: Input) {
-      if let gap, game.car.z > goal - 30 { game.storm = game.car.z - gap }
       game.advance(by: step, input: input)
       frame = world.frame(game, step: step, sun: sun, shape: shape)
     }

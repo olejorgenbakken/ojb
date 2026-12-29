@@ -27,18 +27,22 @@ public struct Run: Codable, Equatable, Sendable {
     case newOffers
     case sell(Change)
     case newRun
+    /// Goes on after the last track, for as long as there are parts left.
+    case endless
   }
 
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
-      case finish, noFall, bends, escapes, boosts, rows, treasure, wager
+      case finish, noFall, bends, boosts, rows, treasure, wager
     }
     public let reason: Reason
     public let nuts: Int
   }
 
   public private(set) var stage = Stage.ready
+  /// It went on after the last track. Then it only ends when no parts are left.
+  public private(set) var isEndless = false
   /// The track it is on or has just finished, from 1.
   public private(set) var number = 1
   public private(set) var nuts = 0
@@ -64,7 +68,7 @@ public struct Run: Codable, Equatable, Sendable {
   public init(seed: UInt64) {
     random = SeededRandom(state: seed)
     // The first one is plain, so that nothing has to be read before driving.
-    plan = Plan(seed: random.next(), trait: nil, weather: .clear)
+    plan = Plan(seed: random.next(), trait: nil, biome: .canyon, weather: .clear)
   }
 
   /// The track, with the car as it is now.
@@ -72,18 +76,16 @@ public struct Run: Codable, Equatable, Sendable {
     func game(room: Double) -> Game {
       Game(
         track: Track(
-          seed: plan.seed, weather: weather(of: plan), trait: plan.trait, room: room, difficulty: difficulty),
-        changes: changes, levels: levels, parts: parts, nuts: nuts, stormGain: stormGain)
+          seed: plan.seed, weather: weather(of: plan), trait: plan.trait, biome: plan.biome, room: room,
+          difficulty: difficulty),
+        changes: changes, levels: levels, parts: parts, nuts: nuts)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
     return game(room: game(room: 0).extraReach)
   }
 
-  /// How hard the track is, from 0 on the first to 1 on the last. The road and the storm follow it.
-  var difficulty: Double { Double(number - 1) / Double(Self.tracks - 1) }
-
-  /// The storm is a little faster on each track, but never faster than a car without changes.
-  var stormGain: Double { 0.5 * difficulty + (plan.trait == .rush ? 0.4 : 0) }
+  /// How hard the track is, from 0 on the first to 1 on the last, and no harder after it.
+  var difficulty: Double { min(1, Double(number - 1) / Double(Self.tracks - 1)) }
 
   private var highest: Set<Change> {
     changes.filter { $0.kind == .modifier && levels[$0] ?? 1 >= Change.highestLevel }
@@ -100,7 +102,11 @@ public struct Run: Codable, Equatable, Sendable {
   }
 
   /// What a track is like for this car.
-  public func weather(of plan: Plan) -> Weather { changes.contains(.monsoon) ? .rain : plan.weather }
+  public func weather(of plan: Plan) -> Weather {
+    guard changes.contains(.monsoon) else { return plan.weather }
+    // Never more than two kinds at once.
+    return plan.weather.contains(.windy) ? [.rain, .windy] : plan.weather.union(.rain)
+  }
   public func pay(for plan: Plan) -> Int {
     plan.pay(in: weather(of: plan)) + (changes.contains(.monsoon) ? 1 + level(.monsoon) : 0)
   }
@@ -112,7 +118,7 @@ public struct Run: Codable, Equatable, Sendable {
     case .buy(let other), .sell(let other): other.isLinked(to: change)
     case .track(let index):
       level(.insight) > 1 && change.fits(plans[index].trait, in: weather(of: plans[index]))
-    case .go, .repair, .newOffers, .newRun: false
+    case .go, .repair, .newOffers, .newRun, .endless: false
     }
   }
 
@@ -127,7 +133,7 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// How many choices there are on a track, for a scout at the highest level.
   public func choices(on plan: Plan) -> Int? {
-    level(.scout) < Change.highestLevel ? nil : Track(seed: plan.seed, trait: plan.trait).allChoices
+    level(.scout) < Change.highestLevel ? nil : Track(seed: plan.seed, trait: plan.trait, biome: plan.biome).allChoices
   }
 
   /// The level it gets when it is bought.
@@ -140,7 +146,8 @@ public struct Run: Codable, Equatable, Sendable {
     case .workshop:
       plans.indices.map { .track($0) } + offers.map { .buy($0) } + (parts < Feel.parts ? [.repair] : []) + [.newOffers]
         + modifiers.map { .sell($0) }
-    case .over, .won: [.newRun]
+    case .over: [.newRun]
+    case .won: [.endless, .newRun]
     }
   }
 
@@ -148,9 +155,10 @@ public struct Run: Codable, Equatable, Sendable {
   public func price(_ option: Option) -> Int {
     switch option {
     case .buy(let change): change.price
-    case .repair: Self.repairPrice
+    // Dearer for each track after the last one, so that nobody goes on forever.
+    case .repair: Self.repairPrice + 2 * max(0, number - Self.tracks)
     case .newOffers: Self.newOffersPrice + timesRenewed
-    case .go, .track, .sell, .newRun: 0
+    case .go, .track, .sell, .newRun, .endless: 0
     }
   }
 
@@ -161,7 +169,7 @@ public struct Run: Codable, Equatable, Sendable {
     guard options.contains(option), price(option) <= nuts else { return false }
     return switch option {
     case .buy(let change): hasRoom(for: change)
-    case .go, .track, .repair, .newOffers, .sell, .newRun: true
+    case .go, .track, .repair, .newOffers, .sell, .newRun, .endless: true
     }
   }
 
@@ -190,6 +198,9 @@ public struct Run: Codable, Equatable, Sendable {
       changes.remove(change)
       levels[change] = nil
     case .newRun: self = Run(seed: random.next())
+    case .endless:
+      isEndless = true
+      openWorkshop()
     }
   }
 
@@ -213,10 +224,14 @@ public struct Run: Codable, Equatable, Sendable {
     ]
     pay = (atTheFinish + onTheWay(game)).filter { $0.nuts > 0 }
     nuts += pay.reduce(0) { $0 + $1.nuts }
-    guard number < Self.tracks else {
+    guard number < Self.tracks || isEndless else {
       stage = .won
       return
     }
+    openWorkshop()
+  }
+
+  private mutating func openWorkshop() {
     drawPlans()
     timesRenewed = 0
     renewOffers()
@@ -227,7 +242,6 @@ public struct Run: Codable, Equatable, Sendable {
   private func onTheWay(_ game: Game) -> [Pay] {
     [
       Pay(reason: .bends, nuts: min(4, game.tally.bends)),
-      Pay(reason: .escapes, nuts: min(4, 2 * game.tally.escapes)),
       Pay(reason: .boosts, nuts: tolled(game)),
       Pay(reason: .rows, nuts: game.level(.streak) >= Change.highestLevel ? min(8, game.tally.rows) : 0),
       Pay(reason: .treasure, nuts: [0, 4, 6, 9][game.level(.treasure)]),
@@ -243,15 +257,18 @@ public struct Run: Codable, Equatable, Sendable {
     return level == 0 ? 0 : min(8, game.tally.boosts / [12, 9, 6][level - 1])
   }
 
-  /// Two tracks, and three about every third time. No two have the same trait.
+  /// Two tracks, and three about every third time. No two have the same trait, or go through the same biome.
   private mutating func drawPlans() {
     // A track without a trait is there as often as one of the common ones.
     var tickets: [Trait?] = [nil, nil, nil] + Trait.allCases.flatMap { [Trait?](repeating: $0, count: $0.tickets) }
+    var biomes = Biome.allCases.shuffled(using: &random)
     plans = []
     for _ in 0..<(Int.random(in: 0..<3, using: &random) == 0 ? 3 : 2) {
       let trait = tickets.randomElement(using: &random)!
       tickets.removeAll { $0 == trait }
-      plans.append(Plan(seed: random.next(), trait: trait, weather: .draw(using: &random)))
+      let biome = biomes.removeLast()
+      let weather = biome.weathers.randomElement(using: &random)!
+      plans.append(Plan(seed: random.next(), trait: trait, biome: biome, weather: weather))
     }
   }
 

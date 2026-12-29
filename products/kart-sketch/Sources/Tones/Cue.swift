@@ -38,8 +38,6 @@ public struct Cue: Equatable, Sendable {
   package var lean: Float = 0
   /// Metres a second to the right.
   package var wind: Float = 0
-  /// Metres to the storm.
-  package var behind: Float = 1000
   package var pace: Float = 1
   package var isInAir = false
   /// From 0 to 1 right before the end of a platform with a gap after it.
@@ -54,6 +52,9 @@ public struct Cue: Equatable, Sendable {
   package var weather = Weather.clear
   /// How strong the weather is, from 0 to 1.
   package var strength: Float = 0
+  package var biome = Biome.canyon
+  /// From 0 at the start of a run to 1 at the finish of its last track. It rises on each track too.
+  package var intensity: Float = 1
 
   package var jumps: UInt8 = 0
   package var airJumps: UInt8 = 0
@@ -71,7 +72,7 @@ public struct Cue: Equatable, Sendable {
   package var boost: Float = 0
   package var times = 1
   package var chain = 0
-  /// Times a shield was taken and not a part, and times the storm threw the car ahead.
+  /// Falls that took no part, and falls that put the car ahead.
   package var shields: UInt8 = 0
   package var throwsAhead: UInt8 = 0
   /// Choices that came close, and the rarity on each sign. 0 is another road or weather.
@@ -119,12 +120,12 @@ public struct Cue: Equatable, Sendable {
     if landed { land(game) }
     if game.tally.falls > fallsSoFar {
       falls &+= 1
+      if game.parts == parts { if game.car.z > z { throwsAhead &+= 1 } else { shields &+= 1 } }
       row = 0
       chain = 0
       isHelped = false
     }
     if game.tally.boosts > boostsSoFar, game.car.z > 0 { followBoost(game) }
-    followStorm(game)
     followChoices(game)
 
     stage =
@@ -140,14 +141,14 @@ public struct Cue: Equatable, Sendable {
     isInAir = !game.isOnPlatform
     parts = game.parts
     weather = game.track.weather
-    strength = Float(game.strength(of: weather))
+    strength = Float(max(game.strength(of: .rain), game.strength(of: .dust), game.strength(of: .windy)))
+    biome = game.track.biome
+    intensity = Float(0.45 * game.track.difficulty + 0.55 * game.progress)
 
     z = game.car.z
     climb = game.climb
     impact = game.impact
     fullSpeed = game.speed
-    distance = game.car.z - game.storm
-    behind = Float(distance)
     fallsSoFar = game.tally.falls
     if z > 0 { boostsSoFar = game.tally.boosts }
     ways = game.track.ways.count
@@ -161,7 +162,6 @@ public struct Cue: Equatable, Sendable {
     (climb, impact, fullSpeed) = (0, 0, game.speed)
     (fallsSoFar, boostsSoFar, ways, signsSeen) = (0, 0, 0, 0)
     boostedAt = -1000
-    distance = game.car.z - game.storm
     isInAir = false
     road = game.track.platforms.first ?? road
   }
@@ -231,12 +231,6 @@ public struct Cue: Equatable, Sendable {
     boostedAt = game.car.z
   }
 
-  private mutating func followStorm(_ game: Game) {
-    guard game.parts == parts, game.track.ways.count == ways, distance < 3, game.car.z - game.storm > 25 else { return }
-    // It throws the car faster than any bend does.
-    if game.level(.catapult) > 0, game.speed > 28 { throwsAhead &+= 1 } else { shields &+= 1 }
-  }
-
   private mutating func followChoices(_ game: Game) {
     let track = game.track
     if let choice = track.nextChoice, track.choices.count > signsSeen,
@@ -264,7 +258,7 @@ public struct Cue: Equatable, Sendable {
   public mutating func choose(_ option: Run.Option, in run: Run) {
     guard run.canChoose(option) else { return act(.refuse) }
     switch option {
-    case .go, .track, .newRun: act(.choose)
+    case .go, .track, .newRun, .endless: act(.choose)
     case .buy: act(.buy)
     case .sell: act(.sell)
     case .repair: act(.repair)
@@ -279,7 +273,6 @@ extension Change {
     switch self {
     case .nitro, .fuel, .bounce: .speed
     case .shield, .parts, .crane, .glue, .net: .safety
-    case .escape, .anchor: .distance
     case .calm: .weather
     case .treasure, .wager: .nuts
     default: .road

@@ -1,7 +1,7 @@
 /// What changes have to do with each other, for `insight`, which shows what works together. The
 /// rules themselves are in `Game`.
 private enum Topic {
-  case boost, airJump, wind, lightness, rain, nuts, nearStorm
+  case boost, airJump, wind, lightness, rain, nuts
 }
 
 extension Change {
@@ -13,7 +13,6 @@ extension Change {
     case .paper: [.wind, .lightness]
     case .monsoon: [.rain, .nuts]
     case .toll, .streak: [.nuts]
-    case .shield, .catapult: [.nearStorm]
     default: []
     }
   }
@@ -27,7 +26,6 @@ extension Change {
     case .wings: [.lightness]
     case .splash, .nomad: [.rain]
     case .hoarder: [.nuts]
-    case .surfer: [.nearStorm]
     default: []
     }
   }
@@ -45,13 +43,12 @@ extension Change {
   /// Whether it is worth more than usual on such a track.
   public func fits(_ trait: Trait?, in weather: Weather) -> Bool {
     switch self {
-    case .splash: weather == .rain
-    case .lamps: weather == .dust
-    case .sail: weather == .windy
+    case .splash: weather.contains(.rain)
+    case .lamps: weather.contains(.dust)
+    case .sail: weather.contains(.windy)
     case .nomad, .calm: weather != .clear
     case .spoiler: trait == .bends
     case .springs, .airjump: trait == .steps
-    case .escape, .anchor, .shield, .surfer: trait == .rush
     default: false
     }
   }
