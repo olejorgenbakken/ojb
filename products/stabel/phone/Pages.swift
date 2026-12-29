@@ -260,7 +260,10 @@ struct Today: View {
         AdviceSection()
         if kitchen.isOpen { WeekGrid() }
       }
-      .task(id: (store.workout?.entries.map(\.lift.id) ?? []) + store.log.spot.has.sorted()) {
+      .task(
+        id: (store.workout?.entries.map(\.lift.id) ?? []) + store.log.spot.has.sorted()
+          + [store.active == nil ? "" : "on"]
+      ) {
         withAnimation { missing = store.missing }
       }
       .listSectionSpacing(22)

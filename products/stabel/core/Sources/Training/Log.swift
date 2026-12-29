@@ -341,8 +341,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         var first: Date?
         for ((before, old), (date, new)) in zip(all, all.dropFirst()) {
           let kg = old.working.map(\.kg).max()!
+          // At the lightest it stays, which is no end to the fall.
           let isLowered =
-            new.start.kg < kg && new.start.kg == lift.lighter(kg * 0.9)
+            (new.start.kg < kg || first != nil && kg <= lift.lightest)
+            && new.start.kg == lift.lighter(kg * 0.9)
             && old.working.allSatisfy { $0.reps >= lift.reps.lowerBound }
             && date.timeIntervalSince(before) <= 21 * Self.day
           first = isLowered ? first ?? date : nil
@@ -823,10 +825,14 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     } else {
       back.tidy()
       workouts.append(back)
-      workouts.sort { $0.began < $1.began }
+      sortWorkouts()
     }
   }
 
+  /// Two that began together stand in the same order on both devices.
+  private mutating func sortWorkouts() {
+    workouts.sort { ($0.began, $0.id.uuidString) < ($1.began, $1.id.uuidString) }
+  }
   /// Joins independent sets and retains concurrent revisions for a later choice.
   mutating func merge(_ other: Log) {
     for workout in other.workouts {
@@ -836,7 +842,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         workouts.append(workout)
       }
     }
-    workouts.sort { $0.began < $1.began }
+    sortWorkouts()
     for change in other.changes {
       if let at = changes.firstIndex(where: { $0.id == change.id }) {
         // An answer from a person counts more than that the question went away.
@@ -958,7 +964,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     workout.ended = workout.entries.flatMap(\.done).map(\.at).max()
     workout.tidy()
     workouts.append(workout)
-    workouts.sort { $0.began < $1.began }
+    sortWorkouts()
   }
   private mutating func remember(_ sets: [Done]) {
     let all = Dictionary(((undone ?? []) + sets).map { ($0.key, $0) }) { $0.merged(with: $1) }

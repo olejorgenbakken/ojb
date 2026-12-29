@@ -64,6 +64,13 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     #expect(kg(log, 18) == 47.5)
     #expect(kg(log, 25) == 70)
   }
+  @Test func whatFellToTheLightestAndStayedThereComesBack() {
+    let log = fallen([25, 22.5, 20, 20], told: 12)
+    #expect(log.pains[0].since == now + 4 * day)
+    #expect(kg(log, 21) == 22.5)
+    // At the lightest from the start, nothing fell.
+    #expect(fallen([20, 20, 20], told: 9).pains[0].since == nil)
+  }
   @Test func whatFellBeforeAndIsSaidToBeGoneComesBack() {
     #expect(kg(fallen([80, 70, 62.5, 55, 47.5], told: 17, isGone: true), 20) == 70)
   }
