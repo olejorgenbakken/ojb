@@ -117,7 +117,7 @@ with the product.
    compile. When `ci_post_clone.sh` fails, the check would only say so, and the log is in App Store Connect, which only the
    repo owner can open. So the script puts its lines with `error:` or `✘` in `phone/App.swift` as `#error`, and the check
    shows those. `ci_post_xcodebuild.sh` makes it red also if the app compiles. A session reads them with
-   `gh api repos/olejorgenbakken/ojb/commits/<commit>/check-runs --jq '.check_runs[].output.summary'`, on the newest commit
+   `gh api repos/olejorgenbakken/ojb/commits/<commit>/check-runs --jq '.check_runs[].output.text'`, on the newest commit
    of `mac/<number>`.
 7. It never counts for an upload. `stabel.yml` tests and builds again before that.
 
