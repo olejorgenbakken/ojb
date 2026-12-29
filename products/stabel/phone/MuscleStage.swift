@@ -86,6 +86,9 @@ struct MuscleStage: View {
       let old = now
       now = next
       let stage = next.stage
+      // The list can be shorter than when the muscle was chosen.
+      let chosen =
+        stage.focus.flatMap { stage.groups.indices.contains($0) ? stage.groups[$0] : nil } ?? []
       theatre.lives = !next.calm
       theatre.show(nil, still: nil, calm: next.calm)
       theatre.sleep(next.isNight, glides: !next.calm && next.isNight != old.isNight)
@@ -95,9 +98,9 @@ struct MuscleStage: View {
         stage.states.compactMapValues { state in
           state.colour.map { UIColor($0).resolvedColor(with: trait) }
         },
-        edge: Swift.Set(stage.focus.map { stage.groups[$0] } ?? []),
+        edge: Swift.Set(chosen),
         hurt: Swift.Set(stage.states.filter { $0.value == .pain }.keys), dark: next.dark)
-      theatre.focus(stage.focus.flatMap { stage.groups[$0].first }, glides: !next.calm)
+      theatre.focus(chosen.first, glides: !next.calm)
       if wasZoomed, !stage.isZoomed, old.stage.isZoomed { theatre.reset(glides: !next.calm) }
       if old.stage.groups != stage.groups || old.stage.icon != stage.icon { isPlaced = nil }
       wake()
