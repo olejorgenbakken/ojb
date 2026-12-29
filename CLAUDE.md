@@ -278,7 +278,8 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
 
 1. The owner of the area builds it and opens a pull request.
 2. The adviser it concerns answers, when there is one.
-3. `quality` tries it. The one who made a change does not approve it.
+3. `quality` tries it while it is a draft, and it is marked ready last, so that a Mac runs once. The one
+   who made a change does not approve it.
 4. `coordination` turns on auto-merge, and GitHub merges it when `check` is green.
 
 A change to text only, such as docs, is merged by the session that made it.
@@ -289,8 +290,10 @@ other health for `adviser-nutrition`**, also when only text is changed. What con
 **A yes is for one commit.** A later one that changes more than text needs a new yes. Merging `main`
 into the branch does not, when there was no conflict.
 
-**A change in Swift that Linux cannot compile waits for a green Mac build** of its newest commit.
-A build that GitHub drops without finding a Mac is started again.
+**A change in Swift that Linux cannot compile waits for a green Mac build** of the newest commit that
+changed something the build reads. Text, the rules and what is under `store/` do not count, and neither does a
+conflict with `main` in only such files (the repo owner, 2026-12-29). The pull request says which commit was
+built. A build that GitHub drops without finding a Mac is started again.
 
 **A pull request is a draft until its maker is finished.** Only `check` runs on a draft, so the maker runs the
 checks in the session. Marking it ready starts them on GitHub.
