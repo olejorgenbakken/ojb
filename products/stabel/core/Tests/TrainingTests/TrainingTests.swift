@@ -898,6 +898,22 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     }
     return nil
   }
+  /// Goal can be opened while a session is on, and the new week can be shorter than the old one.
+  @Test func theLastSessionOfAWeekEndsAfterAGoalWithFewerSessions() throws {
+    var log = Log()
+    log.follow(log.fitted(Aim(goal: .size, days: 5), in: byID, now: now), at: now)
+    let plan = log.plans.count - 1
+    log.active = log.session(plan, in: byID, now: now)
+    let target = try #require(log.active?.target)
+    log.active?.log(kg: target.kg, reps: target.reps, left: 2, at: now + 60)
+    log.follow(log.fitted(Aim(goal: .size, days: 2), in: byID, now: now), at: now + 120)
+    #expect(log.plans.count <= plan)
+    var forgotten = log
+    log.end(at: now + 180, in: library)
+    #expect(log.active == nil && log.workouts.count == 1)
+    let hasEnded = forgotten.endForgotten(at: now + 13 * 3600, in: library)
+    #expect(hasEnded && forgotten.active == nil && forgotten.workouts.count == 1)
+  }
   @Test func theSameSwapTwiceIsAskedAbout() throws {
     var (log, from, to) = try #require(swapping([false, true, true]))
     let change = try #require(log.changes.last)

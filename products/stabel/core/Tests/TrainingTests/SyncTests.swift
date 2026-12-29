@@ -296,6 +296,19 @@ private struct TwoDevices {
     phone.merge(stale)
     #expect(watch.workouts == phone.workouts && phone.workouts.first?.sets == session.sets)
   }
+  @Test func undoHoursLaterDoesNotMakeASessionLonger() throws {
+    var log = Log(active: Log().next(in: byID, now: now))
+    for minute in 1...3 {
+      let target = try #require(log.active?.target)
+      log.active?.log(kg: target.kg, reps: target.reps, left: 2, at: now + Double(minute) * 60)
+    }
+    let before = try #require(log.active)
+    let key = try #require(before.entries.flatMap(\.done).first?.key)
+    log.remove([key], from: before.id, at: now + 200)
+    log.end(at: now + 300, in: [])
+    log.bringBack(before, at: now + 6 * 3600)
+    #expect(log.workouts.map(\.ended) == [now + 300] && log.workouts.first?.hasSets == true)
+  }
   @Test func aSetThatIsRemovedAndComesBackIsWhereItWas() throws {
     var log = Log(active: Log().next(in: byID, now: now))
     for minute in 1...3 {
