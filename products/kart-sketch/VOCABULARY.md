@@ -29,36 +29,37 @@ on the screen.
 ## Between tracks
 
 The workshop and the tracks are two screens, and the player goes back and forth between them. The workshop has the car in the
-middle with its slots around it, and the car wears what is selected before it is paid for. The tracks have a card each.
+middle with its slots around it, and the car wears what is selected before it is paid for. The tracks have a card each, with the track itself behind it. A touch drives it.
 Driving one ends the visit.
 
-| Name       | What it is                                                                                                                                                                           | Swift name       |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
-| nut        | What driving earns and the workshop takes.                                                                                                                                           | `nuts`           |
-| collected  | Nuts from the track so far. They count at the finish.                                                                                                                                | `collected`      |
-| pay        | The nuts for one track, one line for each reason.                                                                                                                                    | `Pay`            |
-| workshop   | Where nuts are spent before the next track.                                                                                                                                          | `Stage.workshop` |
-| tracks     | Where the next track is chosen.                                                                                                                                                      | `Stage.tracks`   |
-| burden     | What can be taken along on a track to make it harder. Then legendary offers come more often in the next workshop, 45 of 1000 and not 5. It is only there when the car would feel it. | `Burden`         |
-| offer      | One change that can be bought.                                                                                                                                                       | `offers`         |
-| new offers | Three others, for nuts. It costs more each time.                                                                                                                                     | `newOffers`      |
-| repair     | Puts back one part.                                                                                                                                                                  | `repair`         |
-| slot       | Room for one modifier. The car has 6, and a loss takes one too.                                                                                                                      | `slots`          |
-| sell       | Takes a modifier off the car, for half of what its levels cost.                                                                                                                      | `sell`           |
-| trait      | What sets a track apart.                                                                                                                                                             | `Trait`          |
-| difficulty | How hard a track is, from 0 on the first to 1 on the last.                                                                                                                           | `difficulty`     |
+| Name       | What it is                                                                                                                                                                                                                  | Swift name       |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| nut        | What driving earns and the workshop takes.                                                                                                                                                                                  | `nuts`           |
+| collected  | Nuts from the track so far. They count at the finish.                                                                                                                                                                       | `collected`      |
+| pay        | The nuts for one track, one line for each reason.                                                                                                                                                                           | `Pay`            |
+| workshop   | Where nuts are spent before the next track.                                                                                                                                                                                 | `Stage.workshop` |
+| tracks     | Where the next track is chosen.                                                                                                                                                                                             | `Stage.tracks`   |
+| burden     | What makes some of the tracks to choose from harder. It comes with the track and is not chosen by itself, and there is always a track without. Legendary offers come more often in the next workshop, 45 of 1000 and not 5. | `Burden`         |
+| preview    | The picture behind each track to choose from: the track itself, seen from above its start.                                                                                                                                  | `Shot.preview`   |
+| offer      | One change that can be bought.                                                                                                                                                                                              | `offers`         |
+| new offers | Three others, for nuts. It costs more each time.                                                                                                                                                                            | `newOffers`      |
+| repair     | Puts back one part.                                                                                                                                                                                                         | `repair`         |
+| slot       | Room for one modifier. The car has 6, and a loss takes one too.                                                                                                                                                             | `slots`          |
+| sell       | Takes a modifier off the car, for half of what its levels cost.                                                                                                                                                             | `sell`           |
+| trait      | What sets a track apart.                                                                                                                                                                                                    | `Trait`          |
+| difficulty | How hard a track is, from 0 on the first to 1 on the last.                                                                                                                                                                  | `difficulty`     |
 
-| Reason              | What it is                                                             |
-| ------------------- | ---------------------------------------------------------------------- |
-| Finish              | More for a harder track.                                               |
-| No falls            | The car never missed a platform.                                       |
-| Bends on the inside | At least half of a bend was driven on the inside.                      |
-| The hard way        | It was driven to its end.                                              |
-| Hazards             | 2 for each `SLOPE` and 4 for each `NARROW` that was driven to its end. |
-| Boosts              | Boosts with `TOLL` on the car.                                         |
-| Landings in a row   | Each fifth landing in a row, with `STREAK` at level 3.                 |
-| Castle              | `CASTLE` on the car.                                                   |
-| Circuit             | `CIRCUIT` on the car, and no fall after it was taken.                  |
+| Reason            | What it is                                                             |
+| ----------------- | ---------------------------------------------------------------------- |
+| Finish            | More for a harder track.                                               |
+| Picked up         | Nuts that were taken on the way.                                       |
+| Multiplied        | What `×` added to all nuts from the way.                               |
+| The hard way      | It was driven to its end.                                              |
+| Hazards           | 2 for each `SLOPE` and 4 for each `NARROW` that was driven to its end. |
+| Boosts            | Boosts with `TOLL` on the car.                                         |
+| Landings in a row | Each fifth landing in a row, with `STREAK` at level 3.                 |
+| Castle            | `CASTLE` on the car.                                                   |
+| Circuit           | `CIRCUIT`                                                              | Nuts in three layers, which must not fall. | Nuts at the finish if the car never falls | Rare | `circuit` |
 
 | Trait    | Effect line                          | Swift name |
 | -------- | ------------------------------------ | ---------- |
@@ -129,22 +130,25 @@ A car with fewer parts jumps higher and turns worse.
 
 ## Choices
 
-| Name          | What it is                                                                                                                                                                                       | Swift name                                |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| choice        | A place where the player takes one of two ways, or now and then of three. A track has one to six.                                                                                                | `Choice`, `choices`, `nextChoice`         |
-| way           | One of the roads from a choice. They never meet again.                                                                                                                                           | `Way`                                     |
-| hard way      | A third way between the two, on some tracks. Its start is too high, too far away or very narrow, so not every car gets up on it. It gives 8 nuts at its end, and one more offer in the workshop. | `Side.middle`, `RoadType.hard`, `hardEnd` |
-| weather ahead | The weather of a next way, seen over that way before its sign can be read.                                                                                                                       | `weather(over:)`                          |
-| beam          | What three signs hang from, over the road.                                                                                                                                                       | `Signs.beam`                              |
-| take          | Driving onto a way, and getting what its sign says.                                                                                                                                              | `take`, `taking`                          |
-| sign          | The road sign that says what a way is.                                                                                                                                                           | `Signs`                                   |
-| change        | Anything the car can get: a modifier, a consumable or a loss.                                                                                                                                    | `Change`                                  |
-| modifier      | A change that lasts the rest of the run. It is only sold in the workshop, never on the road.                                                                                                     | `Kind.modifier`                           |
-| consumable    | A change that lasts one track. A way can give it, and the workshop sells it. Its level is kept.                                                                                                  | `Kind.consumable`                         |
-| loss          | A modifier that takes something from the car, and gives something else.                                                                                                                          | `isLoss`                                  |
-| level         | How strong a change is, from 1 to 3. Taking it again raises it by 1.                                                                                                                             | `level`, `highestLevel`                   |
-| rarity        | How seldom a change is offered.                                                                                                                                                                  | `Rarity`                                  |
-| road type     | What the road is like on a way. It has no level and no rarity.                                                                                                                                   | `RoadType`, `roadType`                    |
+| Name          | What it is                                                                                                                                                                                                                                                      | Swift name                                |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| choice        | A place where the player takes one of two ways, or now and then of three. A track has one to six.                                                                                                                                                               | `Choice`, `choices`, `nextChoice`         |
+| way           | One of the roads from a choice. They never meet again.                                                                                                                                                                                                          | `Way`                                     |
+| hard way      | A third way between the two, on some tracks. Its start is too high, too far away or very narrow, so not every car gets up on it. It gives 8 nuts at its end, and one more offer in the workshop.                                                                | `Side.middle`, `RoadType.hard`, `hardEnd` |
+| escape        | A secret third way between the two, further ahead and lower. It takes a jump at the last moment, or more speed or height. It goes past one stretch and its choice, so there are fewer nuts, and half of the common offers in the next workshop are better ones. | `RoadType.escape`, `isEscape`             |
+| nut           | Hangs over a gap, on the line to the next platform. What is picked up is paid at the finish.                                                                                                                                                                    | `Pickup.Kind.nut`                         |
+| `×`           | Lies at the very end of a platform or at its side. Each is one more time for all nuts from the way, up to 5. A fall takes it back to 1.                                                                                                                         | `Pickup.Kind.times`, `Tally.times`        |
+| weather ahead | The weather of a next way, seen over that way before its sign can be read.                                                                                                                                                                                      | `weather(over:)`                          |
+| beam          | What three signs hang from, over the road.                                                                                                                                                                                                                      | `Signs.beam`                              |
+| take          | Driving onto a way, and getting what its sign says.                                                                                                                                                                                                             | `take`, `taking`                          |
+| sign          | The road sign that says what a way is.                                                                                                                                                                                                                          | `Signs`                                   |
+| change        | Anything the car can get: a modifier, a consumable or a loss.                                                                                                                                                                                                   | `Change`                                  |
+| modifier      | A change that lasts the rest of the run. It is only sold in the workshop, never on the road.                                                                                                                                                                    | `Kind.modifier`                           |
+| consumable    | A change that lasts one track. A way can give it, and the workshop sells it. Its level is kept.                                                                                                                                                                 | `Kind.consumable`                         |
+| loss          | A modifier that takes something from the car, and gives something else.                                                                                                                                                                                         | `isLoss`                                  |
+| level         | How strong a change is, from 1 to 3. Taking it again raises it by 1.                                                                                                                                                                                            | `level`, `highestLevel`                   |
+| rarity        | How seldom a change is offered.                                                                                                                                                                                                                                 | `Rarity`                                  |
+| road type     | What the road is like on a way. It has no level and no rarity.                                                                                                                                                                                                  | `RoadType`, `roadType`                    |
 
 ## Biomes
 
@@ -209,19 +213,18 @@ Kept from run to run, the first time. Each phenomenon is one, and `SKIPSTONE`: t
 
 They last the rest of the run.
 
-| Sign       | What it is                                                                      | Effect line                             | Rarity    | Swift name |
-| ---------- | ------------------------------------------------------------------------------- | --------------------------------------- | --------- | ---------- |
-| `TURBO`    | A stronger engine.                                                              | Higher top speed                        | Common    | `turbo`    |
-| `STEERING` | Better steering.                                                                | Turns better                            | Common    | `steering` |
-| `SPRINGS`  | Springs under the car.                                                          | Jumps higher                            | Common    | `springs`  |
-| `AIRJUMP`  | A jump without a road under it.                                                 | One more jump in the air for each level | Uncommon  | `airjump`  |
-| `WINGS`    | Wings that make the car glide.                                                  | Glides while jump is held               | Uncommon  | `wings`    |
-| `SPOILER`  | A spoiler that holds the car down in bends.                                     | Bends give more speed, for longer       | Rare      | `spoiler`  |
-| `CATAPULT` | A fall takes no part and puts the car ahead, once on each track for each level. | Throws the car ahead after a fall       | Legendary | `catapult` |
-| `SPLASH`   | Tyres for rain.                                                                 | No sliding in rain, faster from level 2 | Common    | `splash`   |
-| `LAMPS`    | Lamps on the car.                                                               | Shows more of the road in dust          | Common    | `lamps`    |
-| `SAIL`     | A sail that catches the wind from the side.                                     | Turns side wind into speed              | Uncommon  | `sail`     |
-| `NOMAD`    | A car made for bad weather.                                                     | More speed in all weather except clear  | Rare      | `nomad`    |
+| Sign       | What it is                                  | Effect line                             | Rarity   | Swift name |
+| ---------- | ------------------------------------------- | --------------------------------------- | -------- | ---------- |
+| `TURBO`    | A stronger engine.                          | Higher top speed                        | Common   | `turbo`    |
+| `STEERING` | Better steering.                            | Turns better                            | Common   | `steering` |
+| `SPRINGS`  | Springs under the car.                      | Jumps higher                            | Common   | `springs`  |
+| `AIRJUMP`  | A jump without a road under it.             | One more jump in the air for each level | Uncommon | `airjump`  |
+| `WINGS`    | Wings that make the car glide.              | Glides while jump is held               | Uncommon | `wings`    |
+| `SPOILER`  | A spoiler that holds the car down in bends. | Bends give more speed, for longer       | Rare     | `spoiler`  |
+| `SPLASH`   | Tyres for rain.                             | No sliding in rain, faster from level 2 | Common   | `splash`   |
+| `LAMPS`    | Lamps on the car.                           | Shows more of the road in dust          | Common   | `lamps`    |
+| `SAIL`     | A sail that catches the wind from the side. | Turns side wind into speed              | Uncommon | `sail`     |
+| `NOMAD`    | A car made for bad weather.                 | More speed in all weather except clear  | Rare     | `nomad`    |
 
 ### Modifiers that work on others
 
@@ -268,31 +271,28 @@ Combinations with a loss:
 
 They last the rest of the track.
 
-| Sign      | What it is                                                                                        | Effect line                                  | Rarity    | Swift name |
-| --------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------- | --------- | ---------- |
-| `SHELTER` | A roof. The weather and the wind get weaker.                                                      | Weaker weather and wind, none at level 3     | Common    | `shelter`  |
-| `TOWING`  | A tow truck for each level. It takes the fall before a part does.                                 | Towed back after a fall, and no part is lost | Uncommon  | `towing`   |
-| `GARAGE`  | A garage with spare parts.                                                                        | One more part for each level                 | Uncommon  | `garage`   |
-| `FERRY`   | A ferry that carries the car ahead after a fall, and no part is lost: 3 times, 5 times or always. | Carries the car ahead after a fall           | Legendary | `ferry`    |
-| `HIGHWAY` | Speed up, as when a highway begins.                                                               | One big boost at once                        | Common    | `highway`  |
-| `FUEL`    | Better fuel.                                                                                      | Higher top speed for one track               | Common    | `fuel`     |
-| `CHAINS`  | Snow chains on the wheels.                                                                        | Lands even when it just misses the side      | Common    | `chains`   |
-| `ESCAPE`  | An escape ramp under the road, once for each level.                                               | Throws the car back up after a miss          | Uncommon  | `escape`   |
-| `RAMP`    | A ramp for each jump.                                                                             | Jumps higher for one track                   | Uncommon  | `ramp`     |
-| `CASTLE`  | A sight that pays at the finish.                                                                  | More nuts at the finish                      | Uncommon  | `castle`   |
-| `CIRCUIT` | A clean lap.                                                                                      | Nuts at the finish if the car never falls    | Rare      | `circuit`  |
+| Sign        | What it is                                                                                  | Effect line                                  | Rarity    | Swift name  |
+| ----------- | ------------------------------------------------------------------------------------------- | -------------------------------------------- | --------- | ----------- |
+| `TOWING`    | A tow truck for each level. It takes the fall before a part does, and the multiplier stays. | Towed back after a fall, and nothing is lost | Legendary | `towing`    |
+| `GARAGE`    | A garage with spare parts.                                                                  | One more part for each level                 | Uncommon  | `garage`    |
+| `HIGHWAY`   | Speed up, as when a highway begins.                                                         | One big boost at once                        | Common    | `highway`   |
+| `UNLIMITED` | The end of all limits.                                                                      | Higher top speed for one track               | Common    | `unlimited` |
+| `SHOULDER`  | A hard shoulder beside the road.                                                            | Lands even when it just misses the side      | Common    | `shoulder`  |
+| `RAMP`      | A ramp for each jump.                                                                       | Jumps higher for one track                   | Uncommon  | `ramp`      |
+| `CASTLE`    | A sight that pays at the finish.                                                            | More nuts at the finish                      | Uncommon  | `castle`    |
+| `CIRCUIT`   | A clean lap.                                                                                | Nuts at the finish if the car never falls    | Rare      | `circuit`   |
 
 ## Road types
 
-| Sign     | What it is                                                                     | Swift name |
-| -------- | ------------------------------------------------------------------------------ | ---------- |
-| `ROAD`   | A road with a little of everything.                                            | `road`     |
-| `EASY`   | Wide platforms and short gaps.                                                 | `easy`     |
-| `BENDS`  | Bend after bend.                                                               | `bends`    |
-| `BUMPS`  | Steps up, and then a long drop.                                                | `bumps`    |
-| `SLOPE`  | Down in steps, and faster, so that it is easy to jump too far. It is a hazard. | `slope`    |
-| `NARROW` | Platforms of 2.5 metres. It is a hazard.                                       | `narrow`   |
-| `HARD`   | Harder than anything else, with nuts at its end.                               | `hard`     |
+| Sign     | What it is                                                                                    | Swift name |
+| -------- | --------------------------------------------------------------------------------------------- | ---------- |
+| `ROAD`   | A road with a little of everything.                                                           | `road`     |
+| `EASY`   | Wide platforms and short gaps.                                                                | `easy`     |
+| `BENDS`  | Bend after bend.                                                                              | `bends`    |
+| `BUMPS`  | Steps up, and then a long drop.                                                               | `bumps`    |
+| `SLOPE`  | The road goes down 10 metres in 100. The car is faster, and the view is long. It is a hazard. | `slope`    |
+| `NARROW` | Platforms of 2.5 metres. It is a hazard.                                                      | `narrow`   |
+| `HARD`   | Harder than anything else, with nuts at its end.                                              | `hard`     |
 
 ## Rarities
 

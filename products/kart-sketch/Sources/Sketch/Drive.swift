@@ -57,6 +57,7 @@ final class Drive: NSObject, MTKViewDelegate {
     world = World(track: game.track)
     super.init()
     try renderer.load(world.meshes)
+    drawPreviews()
     menu.choose = { [weak self] in self?.choose($0) }
     menu.moved = { [weak self] in self?.sound.act(.move) }
   }
@@ -70,6 +71,7 @@ final class Drive: NSObject, MTKViewDelegate {
     // Without room for the new track, nothing is chosen.
     if next.stage == .ready, !load(next) { return }
     run = next
+    if option == .tracks { drawPreviews() }
     if run.stage != .driving { save() }
     menu.show(run)
   }
@@ -92,6 +94,16 @@ final class Drive: NSObject, MTKViewDelegate {
     // The time it took to make the track is not driven.
     lastTime = CACurrentMediaTime()
     return true
+  }
+
+  /// Behind the tracks to choose from. Without them the cards are plain.
+  private func drawPreviews() {
+    guard run.stage == .tracks else { return }
+    let sun = Sun(at: .now.addingTimeInterval(Double(hoursAhead) * 3600), from: place)
+    menu.previews = (try? renderer.previews(of: run, at: Self.daytime(in: place, hoursAhead: hoursAhead), sun: sun)) ?? []
+    // The meshes of the track it is on are needed again.
+    try? renderer.load(world.meshes)
+    lastTime = CACurrentMediaTime()
   }
 
   private func save() {
@@ -137,7 +149,7 @@ final class Drive: NSObject, MTKViewDelegate {
     let isWorkshop = run.stage == .workshop
     let frame = world.frame(
       isWorkshop ? run.shown(with: menu.wanted, on: game.track) : game, step: time, sun: sun,
-      shape: Float(size.width / max(size.height, 1)), isWorkshop: isWorkshop)
+      shape: Float(size.width / max(size.height, 1)), shot: isWorkshop ? .workshop : .driving)
     show(game, run, frame.light)
     if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }
   }

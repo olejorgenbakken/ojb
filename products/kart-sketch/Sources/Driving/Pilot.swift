@@ -22,6 +22,8 @@ public struct Pilot: Sendable {
   private var before = 0.0
   /// Whether it steers in the air, or lifts the thumb there.
   var isSteeringInAir = true
+  /// Whether it goes for what multiplies the nuts, also when that is dangerous.
+  var isGreedy = false
 
   public init(takingLeft: Bool) { self.init(taking: takingLeft ? .left : .right) }
   public init(taking side: Side) { self.init(taking: side, skill: nil, seed: 0) }
@@ -111,6 +113,13 @@ public struct Pilot: Sendable {
     } else if skill != nil {
       let curvature = game.track.curvature(at: car.z)
       if curvature != 0 { lane += (curvature > 0 ? 1 : -1) * here.size.x / 3 }
+    }
+    let wanted = game.track.pickups.enumerated().first {
+      isGreedy && $1.kind == .times && !game.taken.contains($0) && $1.place.z > car.z && $1.place.z < here.end
+    }
+    if !isUp, let place = wanted?.element.place {
+      lane = place.x
+      jump = false
     }
     if jump { hasJumped = true }
     if reacting.left > 0 { lane = reacting.lane }

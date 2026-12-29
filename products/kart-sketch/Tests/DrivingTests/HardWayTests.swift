@@ -2,7 +2,7 @@ import Testing
 
 @testable import Driving
 
-private let hardTracks = (1...400 as ClosedRange<UInt64>).map { Track(seed: $0) }.filter { $0.nextChoice?.middlePlatform != nil }
+private let hardTracks = (1...400 as ClosedRange<UInt64>).map { Track(seed: $0) }.filter { $0.nextChoice?.isHard == true }
 
 private func entry(_ track: Track) -> String {
   let choice = track.nextChoice!
@@ -35,10 +35,10 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
 @Test func someTracksHaveOneHardWay() {
   let share = (1...400 as ClosedRange<UInt64>).count { seed in
     var track = Track(seed: seed)
-    var hard = track.nextChoice?.middlePlatform == nil ? 0 : 1
+    var hard = track.nextChoice?.isHard == true ? 1 : 0
     while track.nextChoice != nil {
       track = track.taking(.left)
-      if track.nextChoice?.middlePlatform != nil { hard += 1 }
+      if track.nextChoice?.isHard == true { hard += 1 }
     }
     #expect(hard <= 1)
     return hard == 1

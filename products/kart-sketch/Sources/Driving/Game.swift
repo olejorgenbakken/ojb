@@ -45,8 +45,6 @@ enum Feel {
   static let paperGlide = 2.0 / 3
   static let spoilerSpeed = [9.0, 10.5, 12]
   static let spoilerLoss = [2.5, 2, 1.5]
-  /// What is left of the weather and the wind.
-  static let shelter = [0.5, 0.25, 0]
   static let rainSpeed = [0.0, 1, 2]
   /// What is left of the dust.
   static let lampsDust = [0.8, 0.6, 0.35]
@@ -106,17 +104,15 @@ enum Feel {
   /// How high up a hard way begins, or how far away. Both are more than a new car can do.
   static let hardRise = 5.0
   static let hardGap = 24.0
-  static let fuelSpeed = [2.0, 3, 4]
+  static let unlimitedSpeed = [2.0, 3, 4]
   static let rampJump = [1.2, 2, 2.8]
   /// How far to the side of a platform a landing can miss.
-  static let chainsHelp = [0.8, 1.2, 1.6]
-  /// The escape ramp is this far below the road, throws the car this high above it, and takes speed, so that the
-  /// car comes down on the platform it missed.
-  static let escapeDepth = 2.2
-  static let escapeHeight = 1.5
-  static let escapeSpeed = 14.0
-  /// Falls that the ferry saves the car from.
-  static let ferryLifts = [3, 5, Int.max]
+  static let shoulderHelp = [0.8, 1.2, 1.6]
+  /// An escape begins this far after the edge, and this far below it. A new car gets there only when it jumps at the
+  /// last moment.
+  static let escapeGap = 21.0
+  static let escapeDrop = 4.0
+  static let mostTimes = 5
   static let speedAfterEdge = 8.0
   /// The car is put back on the last platform that is at least this long, so it can get up to speed.
   static let checkpointLength = 40.0
@@ -172,11 +168,15 @@ public struct Input: Equatable, Sendable {
 /// What the driving is paid for when the track is finished.
 public struct Tally: Equatable, Sendable {
   public var falls = 0
-  /// Bends that were driven on the inside for at least half of the way.
-  public var bends = 0
+  /// Nuts that were picked up.
+  public var nuts = 0
+  /// What all nuts from the way are multiplied by at the finish. A fall takes it back to 1.
+  public var times = 1
   public var boosts = 0
   /// Times a row was long enough for a boost.
   public var rows = 0
+  /// It got onto an escape.
+  public var isEscaped = false
   /// A hard way was driven to its end.
   public var isHardDone = false
   /// Nuts from hazards that were driven to their end.
@@ -238,12 +238,11 @@ public struct Game: Equatable, Sendable {
   private var checkpoint = 0
   private var unspent = 0.0
   /// How many more falls take no part.
-  private var throwsLeft = 0
-  private var liftsLeft = 0
   private var shieldsLeft = 0
-  private var escapesLeft = 0
   private var fallsBeforeWager = 0
   private var hopsLeft = 0
+  /// Which of the pickups are gone.
+  public private(set) var taken: Set<Int> = []
   private var skipsLeft = 0
   /// The platform it skips to.
   private var skippingTo: Int?
@@ -286,7 +285,6 @@ public struct Game: Equatable, Sendable {
     self.changes = changes
     self.levels = levels
     for change in changes where levels[change] == nil { self.levels[change] = 1 }
-    throwsLeft = level(.catapult)
     airJumpsLeft = level(.airjump)
     hopsLeft = hops
     // A flying start.
@@ -319,7 +317,7 @@ public struct Game: Equatable, Sendable {
   private var lost: Double { Double(max(0, Feel.parts - parts)) }
   /// Without what a bend or a boost gives.
   public var topSpeed: Double {
-    Feel.topSpeed + (isOnSlope ? Feel.slopeSpeed : 0) + value(.turbo, Feel.turboSpeed, without: 0) + value(.fuel, Feel.fuelSpeed, without: 0)
+    Feel.topSpeed + (isOnSlope ? Feel.slopeSpeed : 0) + value(.turbo, Feel.turboSpeed, without: 0) + value(.unlimited, Feel.unlimitedSpeed, without: 0)
       + abs(wind) * value(.sail, Feel.sailSpeed, without: 0)
       + (track.weather.contains(.rain) ? value(.splash, Feel.rainSpeed, without: 0) : 0)
       + (track.weather.isEmpty ? 0 : value(.nomad, Feel.nomadSpeed, without: 0))
@@ -337,7 +335,7 @@ public struct Game: Equatable, Sendable {
     if isOnSlope { all.append(.slope) }
     if speed > topSpeed + 0.5, sideInBend != .inside { all.append(.boost) }
     let working: [(Change, Bool)] = [
-      (.turbo, true), (.fuel, true), (.sail, abs(wind) > 0.5), (.splash, level(.splash) > 1 && track.weather.contains(.rain)),
+      (.turbo, true), (.unlimited, true), (.sail, abs(wind) > 0.5), (.splash, level(.splash) > 1 && track.weather.contains(.rain)),
       (.nomad, !track.weather.isEmpty), (.hoarder, nuts >= 5), (.brink, parts == 1), (.paper, speed < topSpeed),
     ]
     return all + working.filter { $0.1 && level($0.0) > 0 }.map { .change($0.0) }
@@ -362,7 +360,7 @@ public struct Game: Equatable, Sendable {
 
   /// How strong the weather is, from 0 to 1.
   public func strength(of weather: Weather, on way: Track? = nil) -> Double {
-    (way ?? track).weather.contains(weather) ? value(.shelter, Feel.shelter, without: 1) : 0
+    (way ?? track).weather.contains(weather) ? 1 : 0
   }
   /// How much of the road is hidden, from 0 to 1.
   public var dust: Double { max(dust(on: track), isInFog ? Feel.fogHides * value(.lamps, Feel.lampsDust, without: 1) : 0) }
@@ -376,7 +374,7 @@ public struct Game: Equatable, Sendable {
   public func dust(on way: Track) -> Double { strength(of: .dust, on: way) * value(.lamps, Feel.lampsDust, without: 1) }
   /// How well the wheels hold sideways.
   var grip: Double {
-    if isOnIce, !changes.contains(.splash), !changes.contains(.chains) { return Feel.iceGrip }
+    if isOnIce, !changes.contains(.splash) { return Feel.iceGrip }
     return changes.contains(.splash) ? Feel.grip : Feel.grip + (Feel.rainGrip - Feel.grip) * strength(of: .rain)
   }
   var lift: Double { track.biome == .desert ? Feel.heatLift : track.warm.contains(lastPlatform) ? Feel.warmLift : 0 }
@@ -391,7 +389,7 @@ public struct Game: Equatable, Sendable {
     if track.platforms.indices.contains(platform), track.fog.contains(where: { $0.contains(track.platforms[platform].end) }) { return 0 }
     let isWindy = track.weather.contains(.windy)
     let wind = track.winds[platform] * track.biome.wind * value(.paper, Feel.paperWind, without: 1)
-      * value(.shelter, Feel.shelter, without: 1) * (isWindy ? Feel.windyWind : 1) * (burden == .crosswind ? Feel.crosswind : 1)
+      * (isWindy ? Feel.windyWind : 1) * (burden == .crosswind ? Feel.crosswind : 1)
     // The car can always steer against it, and still cross to the next platform.
     let most = min(isWindy || burden == .crosswind ? Feel.strongestWindy : Feel.strongestWind, Feel.sideSpeed * turning - Feel.leastAcross)
     return max(-most, min(most, wind))
@@ -579,12 +577,13 @@ public struct Game: Equatable, Sendable {
       if inside != car.x { slide = 0 }
       car.x = inside
     }
+    let start = car.z
     car.z += speed * time
     count(side, metres: speed * time)
 
     land(from: before)
     skip(from: before)
-    throwBackUp()
+    pickUp(from: start)
     if car.y < track.platforms[lastPlatform].top - Feel.fallDepth {
       fall()
     }
@@ -599,6 +598,7 @@ public struct Game: Equatable, Sendable {
       track = track.taking(side)
       // The other way is gone, so a fall must not lead back to the choice.
       checkpoint = choice.platform(side)
+      if choice[side].roadType == .escape { tally.isEscaped = true }
       if let change = choice[side].change { take(change) }
     }
     if status == .driving, track.nextChoice == nil, car.z >= track.length {
@@ -627,7 +627,6 @@ public struct Game: Equatable, Sendable {
     if side == nil, inside > 0 {
       // The bend that just ended, or the one it jumped from.
       if let bend = track.bends.last(where: { $0.start < car.z }), inside >= bend.length / 2 {
-        tally.bends += 1
         boost(by: 0)
       }
       inside = 0
@@ -644,7 +643,6 @@ public struct Game: Equatable, Sendable {
   private mutating func take(_ change: Change) {
     levels[change] = nextLevel(change)
     changes.insert(change)
-    if change == .catapult { throwsLeft += 1 }
     start(change)
   }
 
@@ -653,9 +651,7 @@ public struct Game: Equatable, Sendable {
     let level = level(change)
     switch change {
     case .garage: parts += level
-    case .ferry: liftsLeft = Feel.ferryLifts[level - 1]
     case .towing: shieldsLeft = level
-    case .escape: escapesLeft = level
     case .highway: boost(by: Feel.highwayBoost[level - 1])
     case .circuit: fallsBeforeWager = tally.falls
     default: break
@@ -665,16 +661,21 @@ public struct Game: Equatable, Sendable {
   /// Whether the car has `circuit` and has not fallen since.
   public var isWagerKept: Bool { changes.contains(.circuit) && tally.falls == fallsBeforeWager }
 
-  /// Back up from below, over the platforms near the car. Not while it is still on its way down to one.
-  private mutating func throwBackUp() {
-    guard escapesLeft > 0, climb < 0, !isOnPlatform else { return }
-    let near = track.platforms.filter { $0.start < car.z + 24 && $0.end > car.z }.map(\.top)
-    guard let lowest = near.min(), let highest = near.max(), car.y < lowest - Feel.escapeDepth else { return }
-    escapesLeft -= 1
-    if escapesLeft == 0 { changes.remove(.escape) }
-    climb = (2 * Feel.gravity * Feel.risingGravity * (highest + Feel.escapeHeight - car.y)).squareRoot()
-    speed = min(speed, Feel.escapeSpeed)
-    airJumpsLeft = level(.airjump)
+  /// What the car goes through is taken. Those at an edge have to be driven over, and the others can be a jump.
+  private mutating func pickUp(from start: Double) {
+    for (index, pickup) in track.pickups.enumerated()
+    where pickup.place.z > start && pickup.place.z <= car.z && !taken.contains(index) {
+      let (aside, up) = (abs(car.x - pickup.place.x), car.y - pickup.place.y)
+      switch pickup.kind {
+      case .nut:
+        guard aside < 1.4, up > -2.5, up < 4 else { continue }
+        tally.nuts += 1
+      case .times:
+        guard aside < 1.1, up > -0.3, up < 0.5 else { continue }
+        tally.times = min(Feel.mostTimes, tally.times + 1)
+      }
+      taken.insert(index)
+    }
   }
 
   /// Takes a part, unless something else on the car takes the fall.
@@ -682,18 +683,12 @@ public struct Game: Equatable, Sendable {
     tally.falls += 1
     row = 0
     (skippingTo, skipsLeft) = (nil, 0)
-    if throwsLeft > 0 {
-      throwsLeft -= 1
-      putAhead()
-    } else if liftsLeft > 0 {
-      liftsLeft -= 1
-      if liftsLeft == 0 { changes.remove(.ferry) }
-      putAhead()
-    } else if shieldsLeft > 0 {
+    if shieldsLeft > 0 {
       shieldsLeft -= 1
       if shieldsLeft == 0 { changes.remove(.towing) }
       putBack()
     } else {
+      tally.times = 1
       parts = max(0, parts - (burden == .fragile ? 2 : 1))
       guard parts > 0 else {
         status = .over
@@ -702,23 +697,6 @@ public struct Game: Equatable, Sendable {
       putBack()
       pause = Feel.tearPause
     }
-  }
-
-  /// On the platform it missed, at top speed. Before a choice it is put back, since it has no side yet.
-  private mutating func putAhead() {
-    let here = track.platforms[lastPlatform]
-    let next = track.platforms.indices.filter { track.platforms[$0].start > here.start }
-      .min { track.platforms[$0].start < track.platforms[$1].start }
-    guard let next, track.nextChoice.map({ track.platforms[next].start < track.platforms[$0.leftPlatform].start }) ?? true
-    else { return putBack() }
-    let platform = track.platforms[next]
-    lastPlatform = next
-    if platform.size.z >= Feel.checkpointLength { checkpoint = next }
-    car = [platform.centre.x, platform.top, platform.start + 1]
-    speed = topSpeed
-    slide = 0
-    hopsLeft = hops
-    rest(on: platform)
   }
 
   private enum Third {
@@ -745,7 +723,7 @@ public struct Game: Equatable, Sendable {
     let wasInAir = !isOnPlatform
     isOnPlatform = false
     for (index, platform) in track.platforms.enumerated() where car.y <= platform.top {
-      let help = wasInAir && before >= platform.top ? value(.chains, Feel.chainsHelp, without: Feel.landingHelp) : 0
+      let help = wasInAir && before >= platform.top ? value(.shoulder, Feel.shoulderHelp, without: Feel.landingHelp) : 0
       guard isOver(platform, margin: help) else { continue }
       if before >= platform.top {
         guard climb <= 0 else { continue }

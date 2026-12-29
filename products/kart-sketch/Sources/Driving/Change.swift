@@ -18,8 +18,6 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   case tripod
   /// The inside of a bend gives more, and it lasts longer.
   case spoiler
-  /// Once on each track for each level, a fall takes nothing and throws the car to the platform it missed.
-  case catapult
   /// No sliding in rain, and from the second level faster in it.
   case splash
   /// Shows more of the road in dust.
@@ -67,22 +65,16 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   case insight
 
   // Consumables.
-  /// Weaker weather and wind, and none at the highest level.
-  case shelter
   /// The next falls take this and not a part.
   case towing
   /// More parts to lose, one for each level.
   case garage
-  /// Falls take nothing, and the car is lifted to the platform it missed. All falls at the highest level.
-  case ferry
   /// One big boost at once.
   case highway
   /// More top speed.
-  case fuel
+  case unlimited
   /// Lands also when it just misses the side of a platform.
-  case chains
-  /// Throws the car back up when it has missed a platform, once for each level.
-  case escape
+  case shoulder
   /// Jumps higher.
   case ramp
   /// More nuts at the finish.
@@ -113,22 +105,22 @@ public enum Change: String, CaseIterable, Codable, Sendable {
 
   public var kind: Kind {
     switch self {
-    case .turbo, .steering, .springs, .paper, .airjump, .wings, .tripod, .spoiler, .catapult,
+    case .turbo, .steering, .springs, .paper, .airjump, .wings, .tripod, .spoiler,
       .splash, .lamps, .sail, .nomad, .piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll,
       .hoarder, .brink, .twin, .monsoon, .hopper, .homing, .focus, .scout, .insight: .modifier
-    case .shelter, .towing, .garage, .ferry, .highway, .fuel, .chains, .escape, .ramp,
+    case .towing, .garage, .highway, .unlimited, .shoulder, .ramp,
       .castle, .circuit: .consumable
     }
   }
 
   public var rarity: Rarity {
     switch self {
-    case .turbo, .steering, .springs, .paper, .shelter, .splash, .lamps, .piston,
-      .hoarder, .highway, .fuel, .chains: .common
-    case .airjump, .wings, .tripod, .towing, .garage, .sail, .rocket, .scrap, .toll, .monsoon,
-      .escape, .ramp, .castle, .scout: .uncommon
+    case .turbo, .steering, .springs, .paper, .splash, .lamps, .piston,
+      .hoarder, .highway, .unlimited, .shoulder: .common
+    case .airjump, .wings, .tripod, .garage, .sail, .rocket, .scrap, .toll, .monsoon,
+      .ramp, .castle, .scout: .uncommon
     case .spoiler, .nomad, .streak, .dynamo, .brink, .circuit, .focus, .insight: .rare
-    case .catapult, .ferry, .echo, .twin, .hopper, .homing: .legendary
+    case .towing, .echo, .twin, .hopper, .homing: .legendary
     }
   }
 

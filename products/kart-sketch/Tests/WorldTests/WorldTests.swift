@@ -178,8 +178,11 @@ private func tracks(_ seed: UInt64) -> [Track] {
             let place = path.place(at)
             let isInside = near.contains { block in
               let away = place - block.w.xyz
-              func isWithin(_ side: SIMD3<Float>) -> Bool { abs(away.dot(side)) < side.dot(side) / 2 }
-              return isWithin(block.x.xyz) && isWithin(block.z.xyz) && isWithin(block.y.xyz)
+              // Upright and level across, and in a slope lower ahead.
+              func share(_ side: SIMD3<Float>) -> Float { (away * side * [1, 0, 1]).sum() / (side * side * [1, 0, 1]).sum() }
+              let (across, along) = (share(block.x.xyz), share(block.z.xyz))
+              let up = away.y - across * block.x.y - along * block.z.y
+              return abs(across) < 0.5 && abs(along) < 0.5 && abs(up) < block.y.y / 2
             }
             #expect(!isInside, "seed \(seed), ways \(track.ways), z \(z)")
           }
@@ -456,4 +459,24 @@ private func tracks(_ seed: UInt64) -> [Track] {
   let fog = frames(foggy, 1).last!.fog
   #expect(fog.y > 0.9 && Double(fog.x) < foggy.platforms[0].top - 2)
   #expect(frames(Track(seed: 1), 1).last!.fog.y == 0)
+}
+
+/// Down 10 metres in 100, and not where the way begins, or it would move when it is taken.
+@Test func aSlopeGoesDownEvenly() {
+  var count = 0
+  for seed in 1...120 as ClosedRange<UInt64> {
+    let track = Track(seed: seed)
+    guard let choice = track.nextChoice else { continue }
+    for side in [Side.left, .right] where choice[side].roadType == .slope {
+      count += 1
+      let next = track.taking(side)
+      let path = Path(next)
+      #expect(next.slopes[0].lowerBound > next.platforms[choice.approach].end, "seed \(seed)")
+      #expect(abs(path.height(at: next.slopes[0].lowerBound)) < 0.001)
+      #expect(path.height(at: next.slopes[0].upperBound) < -6, "seed \(seed)")
+      let middle = (next.slopes[0].lowerBound + next.slopes[0].upperBound) / 2
+      #expect(abs(path.height(at: middle) - path.height(at: middle + 10) - 1) < 0.05)
+    }
+  }
+  #expect(count > 5)
 }

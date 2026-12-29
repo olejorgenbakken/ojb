@@ -7,6 +7,8 @@ public struct Run: Codable, Equatable, Sendable {
   public static let newOffersPrice = 2
   /// For a hard way.
   public static let hardPay = 8
+  /// How often a track has a burden.
+  static let burdenShare = 0.4
   /// How many of 1000 offers are legendary after a burden, on top of the 5 that always are.
   static let burdenLegendary = 40
   private static let standing = Track(seed: 1)
@@ -19,7 +21,7 @@ public struct Run: Codable, Equatable, Sendable {
     case driving
     /// What can be bought, repaired and sold.
     case workshop
-    /// The tracks to choose from, and what can be taken along on each. It goes back and forth with the workshop.
+    /// The tracks to choose from, some of them with a burden. It goes back and forth with the workshop.
     case tracks
     case over
     case won
@@ -32,8 +34,6 @@ public struct Run: Codable, Equatable, Sendable {
     case tracks
     case workshop
     case track(Int)
-    /// The same track with its burden.
-    case burdened(Int)
     case buy(Change)
     case repair
     case newOffers
@@ -46,7 +46,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
-      case finish, noFall, hard, hazards, bends, boosts, rows, castle, circuit
+      case finish, nuts, hard, hazards, boosts, rows, times, castle, circuit
     }
     public let reason: Reason
     public let nuts: Int
@@ -63,8 +63,6 @@ public struct Run: Codable, Equatable, Sendable {
   public private(set) var changes: Set<Change> = []
   public private(set) var levels: [Change: Int] = [:]
   public private(set) var plan: Plan
-  /// It is driven with the burden of the plan.
-  public private(set) var isBurdened = false
   /// The tracks to choose from.
   public private(set) var plans: [Plan] = []
   public private(set) var offers: [Change] = []
@@ -72,8 +70,10 @@ public struct Run: Codable, Equatable, Sendable {
   private var timesRenewed = 0
   /// One more offer in this workshop, for a hard way that was driven to its end. It is never a common one.
   private var hasExtraOffer = false
-  /// Legendary offers come more often in this workshop, for a burden that was taken along to the finish.
+  /// Legendary offers come more often in this workshop, for a track with a burden that was finished.
   public private(set) var isLuckier = false
+  /// Half of what would be common in this workshop is better, for an escape that was found.
+  public private(set) var isEscaped = false
   private var random: SeededRandom
 
   /// With some changes from the start, to try them.
@@ -89,7 +89,7 @@ public struct Run: Codable, Equatable, Sendable {
     // What needs luck comes later.
     var first = random.next()
     while Track.hasLuck(first) { first = random.next() }
-    plan = Plan(seed: first, trait: nil, biome: .canyon, weather: .clear, burden: .trailer)
+    plan = Plan(seed: first, trait: nil, biome: .canyon, weather: .clear, burden: nil)
   }
 
   /// The track, with the car as it is now.
@@ -99,10 +99,17 @@ public struct Run: Codable, Equatable, Sendable {
         track: Track(
           seed: plan.seed, weather: weather(of: plan), daytime: daytime, trait: plan.trait, biome: plan.biome, room: room,
           difficulty: difficulty),
-        changes: changes, levels: levels, parts: parts, nuts: nuts, burden: isBurdened ? plan.burden : nil)
+        changes: changes, levels: levels, parts: parts, nuts: nuts, burden: plan.burden)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
     return game(room: game(room: 0).extraReach)
+  }
+
+  /// One of the tracks to choose from, as it will be when it is chosen.
+  public func preview(of index: Int, at daytime: Daytime = .midday) -> Game {
+    var next = self
+    next.choose(.track(index))
+    return next.game(at: daytime)
   }
 
   /// How hard the track is, from 0 on the first to 1 on the last, and no harder after it.
@@ -137,7 +144,7 @@ public struct Run: Codable, Equatable, Sendable {
     guard level(.insight) > 0 else { return false }
     return switch option {
     case .buy(let other), .sell(let other): other.isLinked(to: change)
-    case .track(let index), .burdened(let index):
+    case .track(let index):
       level(.insight) > 1 && change.fits(plans[index].trait, in: weather(of: plans[index]))
     case .go, .tracks, .workshop, .repair, .newOffers, .newRun, .endless: false
     }
@@ -167,7 +174,7 @@ public struct Run: Codable, Equatable, Sendable {
     case .workshop:
       offers.map { .buy($0) } + [.newOffers] + (parts < Feel.parts ? [.repair] : []) + modifiers.map { .sell($0) }
         + [.tracks]
-    case .tracks: plans.indices.flatMap { isFelt(plans[$0].burden) ? [.track($0), .burdened($0)] : [.track($0)] } + [.workshop]
+    case .tracks: plans.indices.map { .track($0) } + [.workshop]
     case .over: [.newRun]
     case .won: [.endless, .newRun]
     }
@@ -181,7 +188,7 @@ public struct Run: Codable, Equatable, Sendable {
     return switch burden {
     case .trailer: turning(.trailer) < turning(nil)
     case .fragile: parts > 1
-    case .crosswind: level(.shelter) < Change.highestLevel
+    case .crosswind: true
     }
   }
 
@@ -192,7 +199,7 @@ public struct Run: Codable, Equatable, Sendable {
     // Dearer for each track after the last one, so that nobody goes on forever.
     case .repair: Self.repairPrice + 2 * max(0, number - Self.tracks)
     case .newOffers: Self.newOffersPrice + timesRenewed
-    case .go, .tracks, .workshop, .track, .burdened, .sell, .newRun, .endless: 0
+    case .go, .tracks, .workshop, .track, .sell, .newRun, .endless: 0
     }
   }
 
@@ -203,7 +210,7 @@ public struct Run: Codable, Equatable, Sendable {
     guard options.contains(option), price(option) <= nuts else { return false }
     return switch option {
     case .buy(let change): hasRoom(for: change)
-    case .go, .tracks, .workshop, .track, .burdened, .repair, .newOffers, .sell, .newRun, .endless: true
+    case .go, .tracks, .workshop, .track, .repair, .newOffers, .sell, .newRun, .endless: true
     }
   }
 
@@ -215,8 +222,7 @@ public struct Run: Codable, Equatable, Sendable {
     case .go: stage = .driving
     case .tracks: stage = .tracks
     case .workshop: stage = .workshop
-    case .track(let index), .burdened(let index):
-      isBurdened = option == .burdened(index)
+    case .track(let index):
       plan = plans[index]
       plans = []
       offers = []
@@ -256,12 +262,14 @@ public struct Run: Codable, Equatable, Sendable {
     }
     let atTheFinish = [
       Pay(reason: .finish, nuts: finish),
-      Pay(reason: .noFall, nuts: game.tally.falls == 0 ? 3 : 0),
+      Pay(reason: .castle, nuts: [0, 4, 6, 9][game.level(.castle)]),
       Pay(reason: .circuit, nuts: game.isWagerKept ? [0, 6, 9, 13][game.level(.circuit)] : 0),
     ]
-    pay = (atTheFinish + onTheWay(game)).filter { $0.nuts > 0 }
+    let times = Pay(reason: .times, nuts: collected(in: game) * (game.tally.times - 1))
+    pay = (atTheFinish + onTheWay(game) + [times]).filter { $0.nuts > 0 }
     hasExtraOffer = game.tally.isHardDone
-    isLuckier = isBurdened
+    isLuckier = plan.burden != nil
+    isEscaped = game.tally.isEscaped
     nuts += pay.reduce(0) { $0 + $1.nuts }
     guard number < Self.tracks || isEndless else {
       stage = .won
@@ -277,19 +285,18 @@ public struct Run: Codable, Equatable, Sendable {
     stage = .workshop
   }
 
-  /// What cannot be lost again before the finish.
+  /// What is multiplied at the finish.
   private func onTheWay(_ game: Game) -> [Pay] {
     [
+      Pay(reason: .nuts, nuts: game.tally.nuts),
       Pay(reason: .hard, nuts: game.tally.isHardDone ? Self.hardPay : 0),
       Pay(reason: .hazards, nuts: game.tally.hazards),
-      Pay(reason: .bends, nuts: min(4, game.tally.bends)),
       Pay(reason: .boosts, nuts: tolled(game)),
       Pay(reason: .rows, nuts: game.level(.streak) >= Change.highestLevel ? min(8, game.tally.rows) : 0),
-      Pay(reason: .castle, nuts: [0, 4, 6, 9][game.level(.castle)]),
     ]
   }
 
-  /// Nuts collected so far on the track. They are the player's when the track is finished.
+  /// Nuts collected so far on the track, before they are multiplied. They are the player's when it is finished.
   public func collected(in game: Game) -> Int { onTheWay(game).reduce(0) { $0 + $1.nuts } }
 
   /// One nut for so many boosts, and 8 at the most.
@@ -309,9 +316,11 @@ public struct Run: Codable, Equatable, Sendable {
       tickets.removeAll { $0 == trait }
       let biome = biomes.removeLast()
       let weather = biome.weathers.randomElement(using: &random)!
-      let burden = Burden.allCases.randomElement(using: &random)!
+      let burden = random.happens(Self.burdenShare) ? Burden.allCases.filter(isFelt).randomElement(using: &random) : nil
       plans.append(Plan(seed: random.next(), trait: trait, biome: biome, weather: weather, burden: burden))
     }
+    // There is always one without, or it would not be a choice.
+    if plans.allSatisfy({ $0.burden != nil }) { plans[Int.random(in: plans.indices, using: &random)].burden = nil }
   }
 
   /// Three that can still get better, or four with the best insight, and not what is already bought for the next track.
@@ -321,7 +330,7 @@ public struct Run: Codable, Equatable, Sendable {
     }
     offers = []
     while offers.count < (level(.insight) == Change.highestLevel ? 4 : 3), let change = Change.draw(
-      from: pool, legendary: isLuckier ? Self.burdenLegendary : 0, using: &random)
+      from: pool, luck: isEscaped && random.happens(0.5), legendary: isLuckier ? Self.burdenLegendary : 0, using: &random)
     {
       offers.append(change)
       pool.removeAll { $0 == change }

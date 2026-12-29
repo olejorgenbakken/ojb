@@ -29,7 +29,7 @@ public struct Cue: Equatable, Sendable {
   package enum Gift {
     /// Another road or weather, and nothing for the car.
     case road
-    case speed, safety, distance, weather, nuts
+    case speed, safety, distance, nuts
   }
 
   package var stage = Stage.waiting
@@ -58,7 +58,6 @@ public struct Cue: Equatable, Sendable {
 
   package var jumps: UInt8 = 0
   package var airJumps: UInt8 = 0
-  package var nets: UInt8 = 0
   package var falls: UInt8 = 0
   package var landings: UInt8 = 0
   /// How hard the last landing was. 1 is a jump on level ground.
@@ -72,9 +71,11 @@ public struct Cue: Equatable, Sendable {
   package var boost: Float = 0
   package var times = 1
   package var chain = 0
-  /// Falls that took no part, and falls that put the car ahead.
+  /// Falls that took no part.
   package var shields: UInt8 = 0
-  package var throwsAhead: UInt8 = 0
+  /// Nuts that were picked up, and what they are multiplied by.
+  package var nuts: UInt8 = 0
+  package var multiplier = 1
   /// Choices that came close, and the rarity on each sign. 0 is another road or weather.
   package var signs: UInt8 = 0
   package var left = 0
@@ -120,7 +121,7 @@ public struct Cue: Equatable, Sendable {
     if landed { land(game) }
     if game.tally.falls > fallsSoFar {
       falls &+= 1
-      if game.parts == parts { if game.car.z > z { throwsAhead &+= 1 } else { shields &+= 1 } }
+      if game.parts == parts { shields &+= 1 }
       row = 0
       chain = 0
       isHelped = false
@@ -140,6 +141,8 @@ public struct Cue: Equatable, Sendable {
     pace = Float(game.pace)
     isInAir = !game.isOnPlatform
     parts = game.parts
+    nuts = UInt8(truncatingIfNeeded: game.tally.nuts)
+    multiplier = game.tally.times
     weather = game.track.weather
     strength = Float(max(game.strength(of: .rain), game.strength(of: .dust), game.strength(of: .windy)))
     biome = game.track.biome
@@ -204,8 +207,6 @@ public struct Cue: Equatable, Sendable {
     if !isInAir || landed || isLate {
       hasJumped = true
       jumps &+= 1
-    } else if depth > 1.5, game.climb > 14, game.speed < 15 {
-      nets &+= 1
     } else {
       airJumps &+= 1
     }
@@ -258,7 +259,7 @@ public struct Cue: Equatable, Sendable {
   public mutating func choose(_ option: Run.Option, in run: Run) {
     guard run.canChoose(option) else { return act(.refuse) }
     switch option {
-    case .go, .tracks, .workshop, .track, .burdened, .newRun, .endless: act(.choose)
+    case .go, .tracks, .workshop, .track, .newRun, .endless: act(.choose)
     case .buy: act(.buy)
     case .sell: act(.sell)
     case .repair: act(.repair)
@@ -271,9 +272,8 @@ extension Change {
   /// Only a consumable is given on the road.
   fileprivate var gift: Cue.Gift {
     switch self {
-    case .highway, .fuel, .ramp: .speed
-    case .towing, .garage, .ferry, .chains, .escape: .safety
-    case .shelter: .weather
+    case .highway, .unlimited, .ramp: .speed
+    case .towing, .garage, .shoulder: .safety
     case .castle, .circuit: .nuts
     default: .road
     }

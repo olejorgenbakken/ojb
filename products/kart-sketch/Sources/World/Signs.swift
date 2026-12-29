@@ -20,7 +20,7 @@ public struct Signs: Sendable {
       } else if way.daytime != nil {
         self = .guide
       } else {
-        self = [.road, .easy].contains(way.roadType) ? .guide : .warning
+        self = way.roadType == .escape ? .service : [.road, .easy].contains(way.roadType) ? .guide : .warning
       }
     }
 
@@ -177,7 +177,7 @@ public struct Signs: Sendable {
     addMarkers(game, path: path, dark: dark, to: &drawn)
     guard let choice = game.track.nextChoice else { return drawn }
     let platform = game.track.platforms[choice.leftPlatform]
-    let hasBeam = choice.middlePlatform != nil
+    let hasBeam = choice.isHard
     let z = hasBeam ? game.track.platforms[choice.approach].end - Self.beam.back - 0.12 : platform.start + 3
     let base = platform.top - Self.rock.down
     let places: [(way: Way, x: Double)] =
@@ -188,6 +188,13 @@ public struct Signs: Sendable {
     for (way, x) in places {
       add(way, in: game, path: path, at: [x, base + 7.4, z], ground: hasBeam ? nil : base, dark: dark, to: &drawn)
     }
+    // A small one, down where the escape begins. Whoever sees it can go there.
+    if choice.isEscape, let index = choice.middlePlatform {
+      let secret = game.track.platforms[index]
+      add(
+        choice[.middle], in: game, path: path, at: [secret.centre.x + 1.3, secret.top + 2.1, secret.start + 1.5],
+        ground: secret.top, size: 0.4, dark: dark, to: &drawn)
+    }
     return drawn
   }
 
@@ -197,7 +204,7 @@ public struct Signs: Sendable {
   /// One sign with its plate. `middle` is that of the board, on the track. The posts are 0.2 behind it, and go
   /// down to `ground`, or up to a beam that is `posts.up` above the middle when there is none.
   func add(
-    _ way: Way, in game: Game, path: Path, at middle: SIMD3<Double>, ground: Double?, dark: Float,
+    _ way: Way, in game: Game, path: Path, at middle: SIMD3<Double>, ground: Double?, size: Double = 1, dark: Float,
     to drawn: inout Drawn
   ) {
     let look = Look(way, in: game.track.biome)
@@ -209,7 +216,7 @@ public struct Signs: Sendable {
     /// `up` is from the middle, and `layer` is how many thin sheets are behind it.
     func add(_ mesh: Int, right: Double = 0, up: Double = 0, layer: Double, scale: Float = 1, _ colour: SIMD3<Float>) {
       let place = path.transform(
-        at: middle + [right, up, -layer * 0.06], pitch: -.pi / 2, scale: [scale, scale, scale])
+        at: middle + [right * size, up * size, -layer * 0.06], pitch: -.pi / 2, scale: SIMD3(repeating: scale * Float(size)))
       drawn.signs.append(Batch(mesh: mesh, instances: [Self.face(place, colour, dark: dark)]))
     }
     add(look.rawValue * 2, layer: 0, scale: Self.size, look.edge)
@@ -222,13 +229,13 @@ public struct Signs: Sendable {
       add(Self.bar, right: (Double(bar) - Double(bars - 1) / 2) * 0.56, up: name - 0.44, layer: 1, Self.black)
     }
 
-    let low = ground.map { $0 - middle.y } ?? name - Double(high) / 2
+    let low = ground.map { ($0 - middle.y) / size } ?? name - Double(high) / 2
     // Behind the triangle they end where it is still wide.
     let top = ground == nil ? Self.posts.up : look == .warning ? 0 : Double(Self.size) / 2 - 0.2
     for side in [-Self.posts.out, Self.posts.out] {
       func post(_ from: Double, _ to: Double, wide: Float, grey: Float) {
         let place = path.transform(
-          at: middle + [side, (from + to) / 2, 0.2], scale: [wide, Float(to - from), wide])
+          at: middle + SIMD3(side * size, (from + to) / 2 * size, 0.2), scale: SIMD3(wide, Float(to - from), wide) * Float(size))
         drawn.cylinders.append(Instance(place, grey: grey))
       }
       post(low, top, wide: 0.18, grey: 0.6)

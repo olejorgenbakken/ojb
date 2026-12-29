@@ -210,13 +210,13 @@ func singles(_ style: Style) -> Recording {
   for lost in 0...3 { hold("the car with \(4 - lost) parts") { cue, _ in cue.parts = 4 - lost } }
   play("a fall tears off a part", seconds: 2) { cue in cue.parts -= 1 }
   play("TOWING takes it") { cue in cue.shields &+= 1 }
-  play("CATAPULT throws the car ahead") { cue in cue.throwsAhead &+= 1 }
   hold("missing the road", seconds: 0.5) { $0.isInAir = true; $0.depth = 10 * $1 }
   play("back on the road after a fall") { cue in cue.falls &+= 1; cue.row = 0 }
-  play("ESCAPE throws the car up") { cue in cue.nets &+= 1 }
+  play("a nut", seconds: 0.6) { cue in cue.nuts &+= 1 }
+  play("one more time for all nuts") { cue in cue.multiplier += 1 }
   play("signs, common on the left and rare on the right") { cue in cue.signs &+= 1; (cue.left, cue.right) = (1, 3) }
   let gifts: [(String, Cue.Gift, Int)] = [
-    ("HIGHWAY", .speed, 1), ("TOWING", .safety, 2), ("FERRY", .safety, 4), ("SHELTER", .weather, 1),
+    ("HIGHWAY", .speed, 1), ("TOWING", .safety, 2), 
     ("CASTLE", .nuts, 2), ("another road", .road, 0),
   ]
   for (name, gift, rarity) in gifts {

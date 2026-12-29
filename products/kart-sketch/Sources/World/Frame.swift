@@ -35,6 +35,15 @@ public struct Batch: Sendable {
   }
 }
 
+/// What a picture is for.
+public enum Shot: Sendable {
+  case driving
+  /// Only the car, and a floor.
+  case workshop
+  /// A track to choose, seen from above its start and without what is on the screen while driving.
+  case preview
+}
+
 /// What a part of the world needs to know to draw itself now.
 public struct Moment: Sendable {
   public var game: Game
@@ -46,8 +55,7 @@ public struct Moment: Sendable {
   /// From 0 in daylight to 1 at night. What the player must see shines by itself in the dark.
   public var dark: Float
 
-  /// Only the car and the road it stands on.
-  public var isWorkshop = false
+  public var shot = Shot.driving
 
   /// With Reduce Motion, what moves without a reason in the game stands still.
   public var isStill = false
@@ -126,7 +134,8 @@ public struct World: Sendable {
 
   /// `shape` is the width of the view divided by its height.
   /// In the workshop the car stands still in the middle, and nothing about a track is there.
-  public mutating func frame(_ game: Game, step: Double, sun: Sun, shape: Float, isWorkshop: Bool = false) -> Frame {
+  public mutating func frame(_ game: Game, step: Double, sun: Sun, shape: Float, shot: Shot = .driving) -> Frame {
+    let isWorkshop = shot == .workshop
     // There is more of the track after a choice. What is seen already is the same, and so are the meshes.
     if ways != game.track.ways.count {
       ways = game.track.ways.count
@@ -142,14 +151,14 @@ public struct World: Sendable {
     let fog = sea(game, step: step)
     edges.follow(game, step: step, isStill: isStill)
     camera.isLively = !isStill
-    if isWorkshop {
-      camera.show(game.car, on: path, shape: shape)
-    } else {
-      camera.follow(game, on: path, step: step, shape: shape)
+    switch shot {
+    case .driving: camera.follow(game, on: path, step: step, shape: shape)
+    case .workshop: camera.show(game.car, on: path, shape: shape)
+    case .preview: camera.overlook(game.track, on: path, shape: shape)
     }
     let moment = Moment(
       game: game, path: path, clock: clock, step: step, camera: camera,
-      dark: Float(max(0, min(1, -sun.altitude / 5))), isWorkshop: isWorkshop, isStill: isStill)
+      dark: Float(max(0, min(1, -sun.altitude / 5))), shot: shot, isStill: isStill)
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
@@ -157,7 +166,11 @@ public struct World: Sendable {
         batches.append(batch)
       }
     }
-    let wanted = isWorkshop ? [0, 1] : Blocks.air(game)
+    var wanted = isWorkshop ? [0, 1] : Blocks.air(game)
+    // Thinner than when it is driven, so that the track can be seen through it.
+    if shot == .preview { wanted.x /= 2 }
+    // And in a slope, which has a longer view than the rest of the track.
+    wanted.x *= 1 - 0.5 * Float(game.track.steepness(at: game.car.z) * 10)
     let air = isWorkshop ? wanted : air.map { $0 + (wanted - $0) * Float(min(1, step * 1.5)) } ?? wanted
     self.air = air
     var light = Light(altitude: sun.altitude)
@@ -167,7 +180,7 @@ public struct World: Sendable {
     return Frame(
       camera: camera, light: light, sun: Self.onSlope(sun),
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(clock),
-      haze: air.x, fog: isWorkshop ? .zero : fog, edges: isWorkshop ? Edges() : edges, batches: batches)
+      haze: air.x, fog: isWorkshop ? .zero : fog, edges: shot == .driving ? edges : Edges(), batches: batches)
   }
 
   /// The real sun, or where it is at the time that a way led into.
@@ -202,7 +215,7 @@ public struct World: Sendable {
     }
     let isDown = track.fog.contains { $0.lowerBound < z + 50 && $0.upperBound > z }
     let isThere = track.phenomenon == .fogsea && !isDown
-    let top = ahead.map(\.top).min().map { Float($0 - 3) }
+    let top = ahead.map { Float($0.top) + path.height(at: $0.centre.z) }.min().map { $0 - 3 }
     let from = fog ?? [top ?? 0, isThere ? 1 : 0]
     let share = Float(min(1, step * 1.5))
     let now: SIMD2<Float> = [

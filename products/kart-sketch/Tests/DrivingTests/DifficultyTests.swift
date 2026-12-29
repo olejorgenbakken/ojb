@@ -11,17 +11,20 @@ private enum Buying: CaseIterable {
 private struct Result {
   var falls: [Int] = []
   var isWon = false
+  /// What each finished track gave.
+  var nuts: [Int] = []
+  var isEscaped = 0
 }
 
 /// What helps nearly any car, the best first.
 private let useful: [Change] = [
-  .catapult, .airjump, .steering, .springs, .towing, .garage, .escape, .wings, .twin, .turbo, .spoiler, .chains, .ferry,
+  .airjump, .steering, .springs, .towing, .garage, .wings, .twin, .turbo, .spoiler, .shoulder,
 ]
 
 /// A whole run. `carrying` is on the car from the start, to see what it is worth.
 private func play(
   _ skill: Pilot.Skill, _ buying: Buying, seed: UInt64, carrying: [Change: Int] = [:], isSteeringInAir: Bool = true,
-  isBurdened: Bool = false
+  isBurdened: Bool = false, isGreedy: Bool = false
 ) -> Result {
   var run = Run(seed: seed)
   if !carrying.isEmpty { run = with(carrying, run) }
@@ -32,18 +35,20 @@ private func play(
     var game = run.game()
     var pilot = Pilot(taking: Bool.random(using: &random) ? .left : .right, skill: skill, seed: random.next())
     pilot.isSteeringInAir = isSteeringInAir
+    pilot.isGreedy = isGreedy
     while !game.isStopped { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     run.end(game)
     result.falls.append(game.tally.falls)
+    if game.status == .finished { result.nuts.append(run.pay.reduce(0) { $0 + $1.nuts }) }
     guard run.stage == .workshop else { break }
     if buying != .nothing { while run.canChoose(.repair) { run.choose(.repair) } }
     if buying == .sensible {
       while let one = useful.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
     }
     run.choose(.tracks)
-    let track = Int.random(in: 0..<run.plans.count, using: &random)
-    if isBurdened { run.choose(.burdened(track)) }
-    run.choose(.track(track))
+    // There is always one without a burden, for those who do not want it.
+    let wanted = run.plans.indices.filter { (run.plans[$0].burden != nil) == isBurdened }
+    run.choose(.track((wanted.isEmpty ? Array(run.plans.indices) : wanted).randomElement(using: &random)!))
   }
   result.isWon = run.stage == .won
   return result
@@ -105,7 +110,7 @@ private let environment = ProcessInfo.processInfo.environment
 
 /// Prints a table, in about a minute. `MEASURE=run` is a new car, and `MEASURE=springs:3,airjump:1` starts each
 /// run with those. With `THUMB=lifted` nobody steers in the air, and with
-/// `BURDEN=always` each burden that is offered is taken.
+/// `BURDEN=always` a track with a burden is taken when there is one. With `TIMES=always` the driver goes for all that multiplies.
 @Test(.enabled(if: environment["MEASURE"] != nil))
 func measure() async {
   let count = 150
@@ -115,11 +120,12 @@ func measure() async {
   }
   let isSteeringInAir = environment["THUMB"] != "lifted"
   let isBurdened = environment["BURDEN"] == "always"
+  let isGreedy = environment["TIMES"] == "always"
   print("On the car: \(carrying)")
   for (name, skill) in [("new", Pilot.Skill.new), ("middling", .middling), ("good", .good)] {
     for buying in Buying.allCases {
       let results = await inParallel(count) {
-        play(skill, buying, seed: $0, carrying: carrying, isSteeringInAir: isSteeringInAir, isBurdened: isBurdened)
+        play(skill, buying, seed: $0, carrying: carrying, isSteeringInAir: isSteeringInAir, isBurdened: isBurdened, isGreedy: isGreedy)
       }
       let tracks = 1...Run.tracks
       let reached = tracks.map { track in results.count { $0.falls.count >= track } }
@@ -132,6 +138,8 @@ func measure() async {
         "\(name), \(buying)".padding(toLength: 20, withPad: " ", startingAt: 0),
         "falls", falls.joined(separator: " "),
         "| reached %", reached.map { String($0 * 100 / count) }.joined(separator: " "),
+        "| nuts a track", String(format: "%.1f", Double(results.flatMap(\.nuts).reduce(0, +)) / Double(max(1, results.flatMap(\.nuts).count))),
+        "most", results.flatMap(\.nuts).max() ?? 0,
         "| won %", results.count(where: \.isWon) * 100 / count, "| over on", ends.isEmpty ? "-" : "\(ends[ends.count / 2])")
     }
   }

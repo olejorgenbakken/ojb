@@ -53,7 +53,10 @@ struct Rock {
     let grounds = stride(from: first, to: last, by: 16).map { z in
       let near = track.platforms.filter { $0.start < z + 48 && $0.end > z - 32 }
       let platform = near.map(\.top).min() ?? (z < 0 ? track.platforms[0].top : track.platforms[track.platforms.count - 1].top)
-      return platform - 24
+      // Another way can go down beside this one, and then the bottom is below that too.
+      let middle = path.place([0, 0, z + 8])
+      let lower = taken.filter { (($0 - middle) * [1, 0, 1]).length < 90 }.map { $0.y - middle.y }.min() ?? 0
+      return platform - 24 + Double(min(0, lower))
     }
     for (index, top) in grounds.enumerated() {
       let z = first + Double(index) * 16
@@ -138,7 +141,7 @@ struct Rock {
     // Between two ways, for the signs to stand on.
     for choice in track.choices where choice.end > stretch.from && choice.end <= last {
       // Three hang from a beam over the road, on a post at each side.
-      if choice.middlePlatform != nil {
+      if choice.isHard {
         let approach = track.platforms[choice.approach]
         let (z, up) = (approach.end - Signs.beam.back, approach.top + Signs.beam.up)
         for x in [-Signs.beam.half, Signs.beam.half - 0.35] { stand(x...(x + 0.35), z...(z + 0.35), top: up, grey: 0.45) }

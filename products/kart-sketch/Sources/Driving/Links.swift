@@ -46,7 +46,7 @@ extension Change {
     case .splash: weather.contains(.rain)
     case .lamps: weather.contains(.dust)
     case .sail: weather.contains(.windy)
-    case .nomad, .shelter: weather != .clear
+    case .nomad: weather != .clear
     case .spoiler: trait == .bends
     case .springs, .airjump: trait == .bumps
     default: false

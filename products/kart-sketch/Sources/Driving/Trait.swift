@@ -54,8 +54,8 @@ public struct Plan: Codable, Equatable, Sendable {
   public let trait: Trait?
   public let biome: Biome
   public let weather: Weather
-  /// The one that can be taken along there.
-  public let burden: Burden
+  /// Some tracks have one, and it comes with the track.
+  public internal(set) var burden: Burden?
 
   /// Nuts for finishing it. What is harder gives more.
   func pay(in weather: Weather) -> Int {

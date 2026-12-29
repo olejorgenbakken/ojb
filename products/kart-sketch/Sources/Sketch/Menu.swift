@@ -1,6 +1,8 @@
 import AppKit
 import Driving
 import Observation
+import Metal
+import Sky
 import SwiftUI
 import World
 
@@ -12,6 +14,8 @@ final class Menu {
   private(set) var seen: Set<Achievement>
   private(set) var isShown = true
   private(set) var selected: Run.Option?
+  /// Of the tracks to choose from, in the same order.
+  var previews: [CGImage] = []
   /// Any track, for a car that stands still.
   let standing = Track(seed: 1)
   @ObservationIgnored var choose: (Run.Option) -> Void = { _ in }
@@ -164,6 +168,7 @@ private struct WorkshopView: View {
         NutsView(nuts: run.nuts).font(.title2.weight(.semibold))
       }
       Text(run.earned).font(.callout)
+      if run.isEscaped { Text("Better offers, for the escape").font(.callout) }
       if run.isLuckier { Text("Legendary offers come more often, for the burden").font(.callout) }
     }
     .padding(16)
@@ -325,42 +330,69 @@ private struct TracksView: View {
         SmallButton(menu: menu, option: .workshop) { Text("Workshop") }
       }
       ForEach(run.plans.indices, id: \.self) { card($0) }
-      Text("After a burden, legendary offers come more often in the next workshop").font(.callout)
       car
     }
     .padding(16)
   }
 
+  /// The track itself is behind what is said about it. A touch drives it.
   private func card(_ index: Int) -> some View {
     let plan = run.plans[index]
     let weather = run.weather(of: plan)
-    // Low enough for three to fit on a phone.
-    return VStack(alignment: .leading, spacing: 8) {
-      HStack(alignment: .center, spacing: 8) {
-        SignView(road: plan.trait?.roadType ?? .road, size: 36).accessibilityHidden(true)
-        ForEach(weather.parts, id: \.rawValue) {
-          SignView(weather: $0, in: plan.biome, size: 36).accessibilityHidden(true)
+    return Button {
+      menu.choose(.track(index))
+    } label: {
+      VStack(alignment: .leading, spacing: 4) {
+        HStack(alignment: .top, spacing: 8) {
+          SignView(road: plan.trait?.roadType ?? .road, size: 36).accessibilityHidden(true)
+          ForEach(weather.parts, id: \.rawValue) {
+            SignView(weather: $0, in: plan.biome, size: 36).accessibilityHidden(true)
+          }
+          Spacer(minLength: 0)
+          NutsView(nuts: run.pay(for: plan), isGain: true)
+            .font(.title3.weight(.semibold))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color(white: 0.08))
         }
-        Text(run.title(of: plan)).fontWeight(.semibold)
-        Spacer(minLength: 0)
-        NutsView(nuts: run.pay(for: plan), isGain: true).font(.title3.weight(.semibold))
-      }
-      Text(run.effect(of: plan)).font(.callout)
-      if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout) }
-      HStack(alignment: .top, spacing: 8) {
-        BarButton(menu: menu, option: .track(index)) { Text("Drive") }
-        if run.options.contains(.burdened(index)) {
-          BarButton(menu: menu, option: .burdened(index)) {
-            VStack(spacing: 0) {
-              Text("With \(plan.burden.title)")
-              Text(plan.burden.effect).font(.caption)
-            }
+        Spacer(minLength: 44)
+        VStack(alignment: .leading, spacing: 4) {
+          Text(run.title(of: plan)).font(.title3.weight(.semibold))
+          Text(run.effect(of: plan)).font(.callout)
+          if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout) }
+          if let burden = plan.burden {
+            Text("\(burden.title). \(burden.effect). Legendary offers come more often after it").font(.callout.weight(.semibold))
           }
         }
+        .fixedSize(horizontal: false, vertical: true)
+        .multilineTextAlignment(.leading)
       }
+      .foregroundStyle(.white)
+      .padding(12)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      // Dark enough for the text on any track, and clear where there is none.
+      .background {
+        LinearGradient(
+          stops: [.init(color: .black.opacity(0), location: 0.25), .init(color: .black.opacity(0.8), location: 0.5)],
+          startPoint: .top, endPoint: .bottom)
+      }
+      .background { picture(index) }
+      .clipped()
+      .contentShape(.rect)
+      .padding(5)
+      .border(menu.selected == .track(index) ? Color.primary : .clear, width: 3)
     }
-    .padding(12)
-    .background(Color(nsColor: .controlBackgroundColor))
+    .buttonStyle(.plain)
+    .focusable(false)
+    .accessibilityAddTraits(menu.selected == .track(index) ? .isSelected : [])
+  }
+
+  @ViewBuilder private func picture(_ index: Int) -> some View {
+    if menu.previews.indices.contains(index) {
+      Image(decorative: menu.previews[index], scale: 2).resizable().scaledToFill()
+    } else {
+      Color(white: 0.3)
+    }
   }
 
   private var car: some View {
@@ -495,7 +527,10 @@ func saveMenuPictures(_ folder: String) throws {
   if let first = run.offers.first { menu.select(.buy(first)) }
   try save(MenuView(menu: menu), "workshop-buying")
   run.choose(.tracks)
-  try save(MenuView(menu: Menu(run: run)), "tracks")
+  let tracks = Menu(run: run)
+  let sun = Sun(at: Date(timeIntervalSince1970: 1_780_000_000), from: Place(latitude: 45, longitude: 0))
+  tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: run, at: .midday, sun: sun)) ?? []
+  try save(MenuView(menu: tracks), "tracks")
 
   // The first is what is always there, and the second is with all that can come.
   var next = Run(seed: 12)
@@ -542,7 +577,7 @@ extension Run {
   var lines: [String] {
     switch stage {
     case .ready:
-      return [title(of: plan), effect(of: plan)] + (isBurdened ? ["\(plan.burden.title). \(plan.burden.effect)"] : [])
+      return [title(of: plan), effect(of: plan)] + (plan.burden.map { ["\($0.title). \($0.effect)"] } ?? [])
     case .driving, .workshop, .tracks: return []
     case .over: return [isEndless ? "The last part was lost on track \(number)" : "The last part was lost on track \(number) of \(Self.tracks)"]
     case .won: return [earned, "All \(Self.tracks) tracks are finished", "Endless goes on until no parts are left. Repairs cost more on each track"]
@@ -608,10 +643,10 @@ extension Run.Pay.Reason {
   var title: String {
     switch self {
     case .finish: "Finish"
-    case .noFall: "No falls"
+    case .nuts: "Picked up"
+    case .times: "Multiplied"
     case .hard: "The hard way"
     case .hazards: "Hazards"
-    case .bends: "Bends on the inside"
     case .boosts: "Boosts"
     case .rows: "Landings in a row"
     case .castle: "Castle"

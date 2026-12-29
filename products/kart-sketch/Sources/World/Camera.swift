@@ -58,7 +58,11 @@ public struct Camera: Equatable, Sendable {
     lastParts = game.parts
 
     let y = onTrack.y - jolt
-    look(from: path.place([onTrack.x, y, car.z - 7]), at: path.place([onTrack.x, y - 4.7, car.z + 12]), shape: shape)
+    // Higher up in a slope, to see further down the road.
+    let slope = game.track.steepness(at: car.z) * 10
+    look(
+      from: path.place([onTrack.x, y + 3 * slope, car.z - 7 - 2.5 * slope]),
+      at: path.place([onTrack.x, y - 4.7, car.z + 12]), shape: shape)
   }
 
   /// In the workshop the car is seen from the front and above. It is over the middle of the view, where the
@@ -72,6 +76,15 @@ public struct Camera: Equatable, Sendable {
     look(
       from: path.place(car + [2.8 * away, 5 * away, 5.4 * away]), at: path.place(car + [0.5 * away, 0.2, 0.95 * away]),
       shape: shape)
+  }
+
+  /// Over the start of a track, high enough to see how it goes on.
+  mutating func overlook(_ track: Track, on path: Path, shape: Float) {
+    let edge = SIMD3(0, track.platforms[0].top, track.platforms[0].end)
+    (tilt, widening, lastZ) = (0, 0, .infinity)
+    let height = tan(Float.pi / 6)
+    half = [height * shape, height]
+    look(from: path.place(edge + [0, 21, -22]), at: path.place(edge + [0, 0, 34]), shape: shape)
   }
 
   private mutating func look(from eye: SIMD3<Float>, at target: SIMD3<Float>, shape: Float) {

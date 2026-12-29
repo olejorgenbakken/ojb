@@ -9,7 +9,9 @@ struct Blocks: Part {
     Mesh.roundedBox(radius: 0, steps: 1),
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
-  ] + signs.meshes + [Windsock.ring, spruce, Windsock.disc]
+  ] + signs.meshes + [Windsock.ring, spruce, Windsock.disc, nut]
+  /// One metre across, with its hole up.
+  private static let nut = Mesh.turned([[0.24, 0.17], [0.24, -0.17], [0.24, -0.17], [0.5, -0.17], [0.5, -0.17], [0.5, 0.17], [0.5, 0.17], [0.24, 0.17]], sides: 6)
   let rocks: [Rock]
   private let path: Path
   /// One of the next ways, with other weather than here: where it begins, and which of `rocks` it is.
@@ -55,7 +57,7 @@ struct Blocks: Part {
 
   mutating func batches(at moment: Moment) -> [Batch] {
     let game = moment.game
-    if moment.isWorkshop {
+    if moment.shot == .workshop {
       // A floor as far as can be seen, and the car on it.
       let floor = path.transform(at: game.car - [0, 0.5, 0], scale: [900, 1, 900])
       var (boxes, wheels) = ([Instance(floor, grey: 0.5, castsShadow: false)], [Instance]())
@@ -89,13 +91,26 @@ struct Blocks: Part {
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
-    let window = Windsock.onScreen(moment.camera)
-    let sock = Windsock.drawn(in: window, wind: game.wind, clock: moment.idle, glow: 0.45)
-    wheels.append(sock.pole)
-    plates.append(Batch(mesh: 2 + Self.signs.meshes.count, instances: sock.rings))
-    let disc = Instance(
-      window * Transform(pitch: -.pi / 2), grey: 0.3, glow: 0.7, colour: [0.9, 0.94, 0.97], castsShadow: false)
-    plates.append(Batch(mesh: 4 + Self.signs.meshes.count, instances: [disc]))
+    if moment.shot == .driving {
+      let window = Windsock.onScreen(moment.camera)
+      let sock = Windsock.drawn(in: window, wind: game.wind, clock: moment.idle, glow: 0.45)
+      wheels.append(sock.pole)
+      plates.append(Batch(mesh: 2 + Self.signs.meshes.count, instances: sock.rings))
+      let disc = Instance(
+        window * Transform(pitch: -.pi / 2), grey: 0.3, glow: 0.7, colour: [0.9, 0.94, 0.97], castsShadow: false)
+      plates.append(Batch(mesh: 4 + Self.signs.meshes.count, instances: [disc]))
+    }
+    let left = game.track.pickups.indices.filter { !game.taken.contains($0) && moment.isNear(game.track.pickups[$0].place.z) }
+      .map { game.track.pickups[$0] }
+    let nuts = left.filter { $0.kind == .nut }
+      .map { Self.brass(path.transform(at: $0.place, pitch: .pi / 2, scale: [1.1, 1.1, 1.1])) }
+    plates.append(Batch(mesh: 5 + Self.signs.meshes.count, instances: nuts))
+    // Two bars across each other, as the sign for times.
+    for one in left where one.kind == .times {
+      for roll in [Float.pi / 4, -.pi / 4] {
+        boxes.append(Self.brass(path.transform(at: one.place + [0, 0.75, 0], roll: roll, scale: [1.7, 0.32, 0.3])))
+      }
+    }
     let trees = rocks.flatMap { rock in
       rock.trees.filter { moment.isNear($0.z, behind: 20, ahead: 300) }.map(\.tree)
     }
@@ -103,6 +118,11 @@ struct Blocks: Part {
     return [
       Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: wheels + signs.cylinders),
     ] + plates
+  }
+
+  /// What can be taken has a colour of its own.
+  private static func brass(_ place: Transform) -> Instance {
+    Instance(place, grey: 0.6, glow: 0.45, colour: [0.9, 0.5, 0.06])
   }
 
   private func car(_ game: Game, dark: Float, boxes: inout [Instance], wheels: inout [Instance]) {
@@ -121,7 +141,6 @@ struct Blocks: Part {
       box([0, 0.75 + up + high, -1.3], [1.7, 0.08, 0.4], 0.12)
       for side in [Float(-1), 1] { box([side * 0.55, 0.56 + up + high, -1.3], [0.08, 0.4, 0.2], 0.12) }
     }
-    if game.changes.contains(.catapult) { box([0, 0.12, 0], [2.3, 0.08, 4], 0.95) }
     // Mudguards, lamps ahead, a sail across the wind, and a blanket at the back.
     if game.changes.contains(.splash) { for side in [Float(-1), 1] { box([side * 0.8, 0.82, 0], [0.4, 0.06, 3.1], 0.12) } }
     for lamp in 0..<(game.level(.lamps) * 2) {

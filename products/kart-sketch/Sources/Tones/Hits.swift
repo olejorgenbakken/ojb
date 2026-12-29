@@ -38,11 +38,6 @@ extension Mixer {
       hit(kit.jump, 520, 0.22, side: 0.2, wait: 0.06, octaves: 5)
       hit(.rush, 0, 0.16)
     }
-    if new.nets != old.nets {
-      for bounce in 0..<4 {
-        hit(kit.jump, 210 + 60 * Float(bounce), 0.4 - 0.08 * Float(bounce), wait: 0.07 * Float(bounce), octaves: 4)
-      }
-    }
     if new.boosts != old.boosts { boost(new) }
     if new.falls != old.falls { fall(hadRow: old.row) }
     if new.parts < old.parts, new.stage != .waiting { tearOff() }
@@ -53,12 +48,13 @@ extension Mixer {
       ring(5, 0.3, wait: 0.1)
       ring(7, 0.3, wait: 0.18)
     }
-    if new.throwsAhead != old.throwsAhead {
-      duck = 1
-      flare = 1
-      hit(.rush, 0, 0.6)
-      hit(kit.thud, 170, 0.6, octaves: 1.5)
-      for step in 0..<5 { ring(2 * step, 0.3, side: 0.4 - 0.2 * Float(step), wait: 0.05 * Float(step)) }
+    if new.nuts > old.nuts {
+      ring(new.rung + 3, 0.2)
+      ring(new.rung + 5, 0.16, wait: 0.05)
+    }
+    if new.multiplier > old.multiplier {
+      duck = max(duck, 0.6)
+      for step in 0..<3 { ring(2 * step + min(new.multiplier, 6), 0.34, side: 0.3 - 0.3 * Float(step), wait: 0.06 * Float(step)) }
     }
     if new.signs != old.signs {
       sign(new.left, side: -0.8, wait: 0)
@@ -175,10 +171,6 @@ extension Mixer {
     case .distance:
       hit(.rush, 0, 0.3)
       strike(kit.bass, 5, 0.32, octaves: -1.2)
-    case .weather:
-      hit(.rush, 0, 0.22)
-      ring(4, 0.2, side: -0.5)
-      ring(2, 0.2, side: 0.5, wait: 0.12)
     case .nuts:
       for coin in 0..<4 {
         hit(.coin, 1500 + 350 * Float(coin), 0.2, side: 0.15 * Float(coin), wait: 0.05 * Float(coin))
