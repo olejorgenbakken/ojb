@@ -118,7 +118,7 @@ struct SearchPage: View {
         Button("New food", systemImage: "square.and.pencil") {
           adding = .new(code.isNumber ? "" : words)
         }
-          .tint(.primary)
+        .tint(.primary)
       }
     }
   }
