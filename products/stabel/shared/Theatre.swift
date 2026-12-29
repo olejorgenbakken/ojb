@@ -236,7 +236,7 @@ final class Theatre {
       let optics = camera.camera!
       optics.wantsDepthOfField = ring.isOn
       optics.focusDistance = CGFloat(eye[5])
-      optics.fStop = 0.02
+      optics.fStop = 0.004
       if ring.isOn {
         // The blur is worked out from these, and not from the lens that is set after them.
         (optics.zNear, optics.zFar) = (Double(near), Double(far))
@@ -244,14 +244,17 @@ final class Theatre {
       }
     #endif
   }
-  /// Moves the picture without turning the camera, so the body is not bent.
   private let near: Float = 3, far: Float = 400
+  /// Moves the picture without turning the camera, so the body is not bent.
   private var lens: simd_float4x4 {
-    simd_float4x4(
+    // SceneKit reads how deep a point is from nought to one. Only the blur shows when it is not so,
+    // and without a ring the shadows where two parts meet are set for the way it was.
+    let deep = ring.isOn ? far / (near - far) : (far + near) / (near - far)
+    let from = far * near / (near - far) * (ring.isOn ? 1 : 2)
+    return simd_float4x4(
       columns: (
         SIMD4(1 / (up * slim), 0, 0, 0), SIMD4(0, 1 / up, 0, 0),
-        SIMD4(-eye[6], -eye[7], (far + near) / (near - far), -1),
-        SIMD4(0, 0, 2 * far * near / (near - far), 0)
+        SIMD4(-eye[6], -eye[7], deep, -1), SIMD4(0, 0, from, 0)
       ))
   }
   private var goal: Eye? {
