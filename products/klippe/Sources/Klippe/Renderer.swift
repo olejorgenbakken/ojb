@@ -1,0 +1,599 @@
+import Metal
+import QuartzCore
+import Shapes
+import World
+
+/// Draws the sky and every mesh of the world, with one light and one shadow map. `Preview` does the same
+/// on a machine without a graphics card, so a change here is made in its `Painter` too: the functions
+/// have the same names.
+private let shader = """
+  #include <metal_stdlib>
+  using namespace metal;
+
+  struct Scene {
+    float4x4 camera;
+    float4x4 shadow;  // From the world to the shadow map
+    float4 eye;       // w: how much of the world a pixel covers, one metre away
+    float4 right;     // w: half the width of the view, one metre away
+    float4 up;        // w: half the height
+    float4 forward;
+    float4 sun;       // Towards the sun. w: 1 when it shines
+    float4 light;
+    float4 ambient;
+    float4 zenith;
+    float4 horizon;
+    float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
+    float4 edges;     // Along the edges of the screen: shimmer, burst, and where the shimmer is
+    float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1
+  };
+  struct Vertex { float3 position; float3 normal; };
+  // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow
+  struct Instance { float4x4 transform; float4 look; float4 colour; };
+
+  // Bright light is pressed together, so that lit snow is never quite white and keeps its shapes.
+  static float4 toned(float3 colour) {
+    const float knee = 0.5;
+    float3 pressed = 1 - (1 - knee) * exp((knee - colour) / (1 - knee));
+    return float4(select(colour, pressed, colour > knee), 1);
+  }
+
+  // `at` is from 0 to 1 across and down the view.
+  static float3 edged(float3 colour, float2 at, constant Scene &scene) {
+    float side = min(at.x, 1 - at.x);
+    float wave = 0.55f + 0.3f * sin(at.y * 18 + scene.edges.z) + 0.15f * sin(at.y * 41 + scene.edges.z * 1.7f);
+    float shimmer = scene.edges.x * wave * (1 - smoothstep(0.0f, 0.13f, side));
+    float burst = scene.edges.y * (1 - smoothstep(0.0f, 0.27f, side));
+    return mix(colour, float3(1.0f, 0.55f, 0.08f), saturate(0.85f * shimmer + 0.75f * burst));
+  }
+
+  // The same place, from the middle of a pixel. What a pixel covers says how many there are.
+  static float2 onScreen(float4 position, constant Scene &scene) {
+    return position.xy * scene.eye.w / (2 * float2(scene.right.w, scene.up.w));
+  }
+
+  // Three numbers from 0 to 1 that are always the same for the same square metre.
+  static float3 scatter(float2 at) {
+    int2 cell = int2(floor(at));
+    uint mixed = uint(cell.x) * 374761393u + uint(cell.y) * 668265263u;
+    mixed = (mixed ^ (mixed >> 13)) * 1274126177u;
+    mixed ^= mixed >> 16;
+    return float3(mixed & 1023, (mixed >> 10) & 1023, (mixed >> 20) & 1023) / 1023;
+  }
+
+  static float3 air(float3 ray, constant Scene &scene) {
+    float height = dot(ray, scene.worldUp.xyz);
+    float3 colour = mix(scene.horizon.rgb, scene.zenith.rgb, sqrt(max(height, 0.0f)));
+    // The valley below, in haze.
+    colour *= 1 - 0.4f * saturate(-height * 1.5f);
+    return colour + scene.light.rgb * pow(saturate(dot(ray, scene.sun.xyz)), 60.0f) * 0.4f;
+  }
+
+  // A layer of fog that ends at one height, with nothing in the air above it. `far` is where the ray ends.
+  static float3 fogged(float3 colour, float3 ray, float far, constant Scene &scene) {
+    if (scene.fog.y <= 0 || ray.y >= 0) return colour;
+    float first = max(0.0f, (scene.fog.x - scene.eye.y) / ray.y);
+    float2 on = scene.eye.xz + ray.xz * first;
+    float wave = 1.4f * sin(on.x * 0.11f + on.y * 0.05f) * sin(on.y * 0.07f) + 0.6f * sin(on.x * 0.31f - on.y * 0.19f);
+    float into = far - first - max(0.0f, wave) * 1.5f;
+    if (into <= 0) return colour;
+    float3 bright = scene.horizon.rgb * (0.98f + 0.035f * wave) + scene.light.rgb * 0.16f;
+    float3 seen = mix(bright, air(ray, scene), saturate(first / 500) * 0.6f);
+    return mix(colour, seen, scene.fog.y * (1 - exp(-into * 0.16f)));
+  }
+
+  static float3 sky(float3 ray, constant Scene &scene) {
+    float height = dot(ray, scene.worldUp.xyz);
+    float3 colour = air(ray, scene);
+    colour += scene.light.rgb * smoothstep(0.9990f, 0.9993f, dot(ray, scene.sun.xyz)) * 4
+      * smoothstep(-0.01f, 0.01f, height);
+    float night = saturate(1 - scene.zenith.b / 0.12f) * saturate(height * 4);
+    if (night > 0) {
+      float3 across = ray - scene.worldUp.xyz * height;
+      float2 at = across.xz / (1 + height) * 60;
+      float3 star = scatter(at);
+      if (star.z > 0.88f) {
+        float2 away = at - floor(at) - 0.3f - 0.4f * star.xy;
+        colour += night * (1 - smoothstep(0.03f, 0.1f, length(away))) * (star.z - 0.86f) * 7;
+      }
+    }
+    return colour;
+  }
+
+  struct SkyCorner { float4 position [[position]]; float3 ray; };
+
+  // One triangle that covers the view, as far away as the depth goes.
+  vertex SkyCorner skyCorner(uint vertexID [[vertex_id]], constant Scene &scene [[buffer(0)]]) {
+    float2 at = float2(vertexID == 1 ? 3 : -1, vertexID == 2 ? 3 : -1);
+    SkyCorner out;
+    out.position = float4(at, 1, 1);
+    out.ray = scene.forward.xyz + scene.right.xyz * at.x * scene.right.w
+      + scene.up.xyz * at.y * scene.up.w;
+    return out;
+  }
+
+  fragment float4 skyFill(SkyCorner in [[stage_in]], constant Scene &scene [[buffer(0)]]) {
+    float3 ray = normalize(in.ray);
+    return toned(edged(fogged(sky(ray, scene), ray, 900, scene), onScreen(in.position, scene), scene));
+  }
+
+  // How steep soft, random waves are, across and along.
+  static float2 waves(float2 at) {
+    float2 share = at - floor(at);
+    float2 soft = share * share * (3 - 2 * share);
+    float2 steep = 6 * share * (1 - share);
+    float a = scatter(at).x;
+    float b = scatter(at + float2(1, 0)).x;
+    float c = scatter(at + float2(0, 1)).x;
+    float d = scatter(at + float2(1, 1)).x;
+    return steep * float2(mix(b - a, d - c, soft.y), mix(c - a, d - b, soft.x));
+  }
+
+  // Few grains, each a mirror that catches the sun for a moment as the eye passes.
+  static float glitter(float2 on, float3 ray, float footprint) {
+    const float size = 0.16;
+    float3 grain = scatter(on / size);
+    float turn = grain.z * 7 + dot(ray, float3(23, 17, 19));
+    float shine = smoothstep(0.9f, 1.0f, abs(turn - floor(turn) - 0.5f) * 2);
+    float2 away = on / size - floor(on / size) - 0.25f - 0.5f * grain.xy;
+    float radius = max(0.1f, footprint / size);
+    float spot = 1 - smoothstep(radius * 0.4f, radius, length(away));
+    return 2.5f * shine * spot * saturate(1.5f - footprint / size * 3);
+  }
+
+  // How much of the sun reaches a place, from 0 to 1.
+  static float openness(float3 place, float3 normal, float facing, float softness,
+                        constant Scene &scene, depth2d<float> map) {
+    constexpr sampler nearer(filter::linear, address::clamp_to_edge, compare_func::less_equal);
+    // Looked up a little above the surface, or it would shade itself. More so when the light only
+    // brushes it, since each point of the map then covers a long part of it.
+    float above = 0.04f + 0.16f * sqrt(saturate(1 - facing * facing));
+    float3 at = (scene.shadow * float4(place + normal * above, 1)).xyz;
+    float edge = max(abs(at.x), abs(at.y));
+    if (edge >= 1) return 1;
+    float2 middle = float2(at.x + 1, 1 - at.y) / 2;
+    float open = 0;
+    for (int x = -1; x <= 1; x++) {
+      for (int y = -1; y <= 1; y++) {
+        float2 point = middle + float2(x, y) * softness * 0.7f / float(map.get_width());
+        open += map.sample_compare(nearer, point, at.z - 0.0002f) / 9;
+      }
+    }
+    return mix(open, 1.0f, smoothstep(0.8f, 1.0f, edge));
+  }
+
+  static float haze(float3 place, float distance, float there, constant Scene &scene) {
+    float thick = max(there, scene.worldUp.w);
+    float ahead = distance / (420 - 300 * thick);
+    float below = max(0.0f, scene.eye.y - 12 - place.y) / 30;
+    // The mountains far away are never quite gone in clear weather.
+    return saturate(0.75f + 0.25f * thick) * (1 - exp(-ahead * ahead) * (0.5f + 0.5f * exp(-below)));
+  }
+
+  struct Corner {
+    float4 position [[position]];
+    float3 place;
+    float3 normal;
+    float depth;
+    float4 look [[flat]];
+    float4 colour [[flat]];
+  };
+
+  vertex Corner corner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
+                       constant Scene &scene [[buffer(0)]],
+                       const device Vertex *vertices [[buffer(1)]],
+                       const device Instance *instances [[buffer(2)]]) {
+    Vertex from = vertices[vertexID];
+    Instance instance = instances[instanceID];
+    float3 x = instance.transform[0].xyz;
+    float3 y = instance.transform[1].xyz;
+    float3 z = instance.transform[2].xyz;
+    Corner out;
+    out.place = (instance.transform * float4(from.position, 1)).xyz;
+    // For a scale that differs between the axes, a normal is divided by it twice.
+    out.normal = normalize(x / max(dot(x, x), 1e-12f) * from.normal.x
+      + y / max(dot(y, y), 1e-12f) * from.normal.y + z / max(dot(z, z), 1e-12f) * from.normal.z);
+    out.position = scene.camera * float4(out.place, 1);
+    out.depth = out.position.w;
+    out.look = instance.look;
+    out.colour = instance.colour;
+    return out;
+  }
+
+  fragment float4 fill(Corner in [[stage_in]], constant Scene &scene [[buffer(0)]],
+                       depth2d<float> map [[texture(0)]]) {
+    float3 away = in.place - scene.eye.xyz;
+    float3 ray = normalize(away);
+    float3 surface = normalize(in.normal);
+    float snow = in.look.z;
+    // Sides have neither waves nor glitter, since the light only brushes them.
+    float ground = snow * max(0.0f, surface.y);
+    float2 on = in.place.xz + in.place.y * float2(0.7f, 0.4f);
+    // How much of the world a pixel covers. What is smaller than that would only flicker.
+    float footprint = in.depth * scene.eye.w;
+
+    float3 normal = surface;
+    if (ground > 0) {
+      // The small waves lie across the large ones, so that no pattern is seen in them.
+      float2 small = waves(float2(on.x * 0.8f - on.y * 0.6f, on.x * 0.6f + on.y * 0.8f) * 1.3f)
+        * saturate(1.5f - footprint * 12);
+      float2 slope = waves(on * 0.37f) * 0.07f
+        + float2(small.x * 0.8f + small.y * 0.6f, small.y * 0.8f - small.x * 0.6f) * 0.04f;
+      normal = normalize(surface - float3(slope.x, 0, slope.y) * ground);
+    }
+
+    float3 lit = scene.ambient.rgb * (0.7f + 0.3f * normal.y);
+    float facing = dot(normal, scene.sun.xyz);
+    if (scene.sun.w > 0 && facing > 0) {
+      float open = openness(in.place, surface, facing, 1 + snow, scene, map);
+      // A low sun still has to light the floor enough to see where it ends.
+      lit += scene.light.rgb * sqrt(facing) * open;
+      if (ground > 0) lit += scene.light.rgb * glitter(on, ray, footprint) * ground * open;
+    }
+    // The sky on what turns away from the eye, so that dark things look round.
+    float rim = pow(saturate(1 - abs(dot(normal, ray))), 3.0f) * (1 - max(0.0f, normal.y)) * (1 - snow);
+    // Light of its own is weaker below, or a thing that shines would be flat.
+    float3 own = in.colour.rgb * (in.look.x * lit + in.look.y * (0.65f + 0.35f * normal.y))
+      + scene.horizon.rgb * rim * 0.16f;
+    float3 seen = mix(own, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
+    seen = fogged(seen, ray, length(away), scene);
+    return toned(edged(seen, onScreen(in.position, scene), scene));
+  }
+
+  vertex float4 shadowCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
+                             constant Scene &scene [[buffer(0)]],
+                             const device Vertex *vertices [[buffer(1)]],
+                             const device Instance *instances [[buffer(2)]]) {
+    float4 place = instances[instanceID].transform * float4(vertices[vertexID].position, 1);
+    return scene.shadow * place;
+  }
+  """
+
+/// The same layout as `Scene` in the shader.
+private struct Scene {
+  var camera: Transform
+  var shadow: Transform
+  var eye: SIMD4<Float>
+  var right: SIMD4<Float>
+  var up: SIMD4<Float>
+  var forward: SIMD4<Float>
+  var sun: SIMD4<Float>
+  var light: SIMD4<Float>
+  var ambient: SIMD4<Float>
+  var zenith: SIMD4<Float>
+  var horizon: SIMD4<Float>
+  var worldUp: SIMD4<Float>
+  var edges: SIMD4<Float>
+  var fog: SIMD4<Float>
+
+  init(_ frame: Frame, shadow view: ShadowView, height: Int) {
+    let camera = frame.camera
+    self.camera = camera.matrix
+    shadow = view.matrix
+    eye = SIMD4(camera.eye, camera.half.y * 2 / Float(height))
+    right = SIMD4(camera.right, camera.half.x)
+    up = SIMD4(camera.up, camera.half.y)
+    forward = SIMD4(camera.forward, 0)
+    sun = SIMD4(frame.sun, frame.hasSun ? 1 : 0)
+    light = SIMD4(frame.light.sun, 0)
+    ambient = SIMD4(frame.light.ambient, 0)
+    zenith = SIMD4(frame.light.zenith, 0)
+    horizon = SIMD4(frame.light.horizon, 0)
+    worldUp = SIMD4(frame.worldUp, frame.haze)
+    edges = [frame.edges.shimmer, frame.edges.burst, frame.edges.phase, 0]
+    fog = [frame.fog.x, frame.fog.y, 0, 0]
+  }
+}
+
+enum DrawingError: Error {
+  case noMetal4
+  case outOfMemory
+}
+
+/// Metal 4 keeps nothing alive for the graphics card and orders nothing by itself. So what a frame uses is
+/// only replaced when all frames are done, and each pass says what it waits for.
+@MainActor
+final class Renderer {
+  static let pixelFormat = MTLPixelFormat.bgra8Unorm_srgb
+  private static let samples = 4
+  private static let framesAtOnce = 3
+  /// Twice what the tests of `World` allow. More than this is left out.
+  private static let mostInstances = 8000
+  /// The scene is first in the buffer of a frame, and the instances after it.
+  private static let instancesStart = 512
+
+  /// Where a mesh is in the two buffers that all of them share.
+  private struct Place {
+    var firstIndex: Int
+    var indices: Int
+    var firstVertex: Int
+    var bounds: (middle: SIMD3<Float>, radius: Float)
+  }
+
+  private struct Draw {
+    var mesh: Place
+    var firstInstance: Int
+    var instances: Int
+    /// How many of the first ones have a shadow in the map.
+    var casting: Int
+  }
+
+  let device: any MTLDevice
+  let queue: any MTL4CommandQueue
+  private let commands: any MTL4CommandBuffer
+  private let allocators: [any MTL4CommandAllocator]
+  private let frames: [any MTLBuffer]
+  private let table: any MTL4ArgumentTable
+  private let residency: any MTLResidencySet
+  private let meshPipeline: any MTLRenderPipelineState
+  private let skyPipeline: any MTLRenderPipelineState
+  private let shadowPipeline: any MTLRenderPipelineState
+  private let depth: any MTLDepthStencilState
+  private let shadowMap: any MTLTexture
+  private let done: any MTLSharedEvent
+  private var frame: UInt64 = 0
+
+  private var places: [Place] = []
+  private var vertices: (any MTLBuffer)?
+  private var indices: (any MTLBuffer)?
+  /// The picture and its depth before the samples of each pixel become one.
+  private var colours: (any MTLTexture)?
+  private var depths: (any MTLTexture)?
+
+  init(device: (any MTLDevice)?) throws {
+    guard let device, device.supportsFamily(.metal4), let queue = device.makeMTL4CommandQueue(),
+      let commands = device.makeCommandBuffer(), let done = device.makeSharedEvent()
+    else { throw DrawingError.noMetal4 }
+
+    let library = try device.makeLibrary(source: shader, options: nil)
+    let compiler = try device.makeCompiler(descriptor: MTL4CompilerDescriptor())
+    func pipeline(_ vertexName: String, _ fragmentName: String?) throws
+      -> any MTLRenderPipelineState
+    {
+      func function(_ name: String) -> MTL4LibraryFunctionDescriptor {
+        let function = MTL4LibraryFunctionDescriptor()
+        function.library = library
+        function.name = name
+        return function
+      }
+      let drawing = MTL4RenderPipelineDescriptor()
+      drawing.vertexFunctionDescriptor = function(vertexName)
+      if let fragmentName {
+        drawing.fragmentFunctionDescriptor = function(fragmentName)
+        drawing.colorAttachments[0].pixelFormat = Self.pixelFormat
+        drawing.rasterSampleCount = Self.samples
+      }
+      return try compiler.makeRenderPipelineState(descriptor: drawing)
+    }
+    meshPipeline = try pipeline("corner", "fill")
+    skyPipeline = try pipeline("skyCorner", "skyFill")
+    shadowPipeline = try pipeline("shadowCorner", nil)
+
+    let nearest = MTLDepthStencilDescriptor()
+    nearest.depthCompareFunction = .lessEqual
+    nearest.isDepthWriteEnabled = true
+    let bindings = MTL4ArgumentTableDescriptor()
+    bindings.maxBufferBindCount = 3
+    bindings.maxTextureBindCount = 1
+    table = try device.makeArgumentTable(descriptor: bindings)
+    residency = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
+
+    let map = MTLTextureDescriptor.texture2DDescriptor(
+      pixelFormat: .depth32Float, width: ShadowView.size, height: ShadowView.size, mipmapped: false)
+    map.storageMode = .private
+    map.usage = [.renderTarget, .shaderRead]
+    let size = Self.instancesStart + Self.mostInstances * MemoryLayout<Instance>.stride
+    let frames = (0..<Self.framesAtOnce).compactMap { _ in device.makeBuffer(length: size) }
+    let allocators = (0..<Self.framesAtOnce).compactMap { _ in device.makeCommandAllocator() }
+    guard let depth = device.makeDepthStencilState(descriptor: nearest),
+      let shadowMap = device.makeTexture(descriptor: map),
+      frames.count == Self.framesAtOnce, allocators.count == Self.framesAtOnce
+    else { throw DrawingError.outOfMemory }
+
+    self.device = device
+    self.queue = queue
+    self.commands = commands
+    self.done = done
+    self.depth = depth
+    self.shadowMap = shadowMap
+    self.frames = frames
+    self.allocators = allocators
+    for buffer in frames { residency.addAllocation(buffer) }
+    residency.addAllocation(shadowMap)
+    residency.commit()
+    queue.addResidencySet(residency)
+  }
+
+  /// Puts the meshes of a new track in place of the last ones.
+  func load(_ meshes: [Mesh]) throws {
+    var all = (vertices: [Vertex](), indices: [UInt32]())
+    var places: [Place] = []
+    for mesh in meshes {
+      places.append(
+        Place(
+          firstIndex: all.indices.count, indices: mesh.indices.count, firstVertex: all.vertices.count,
+          bounds: mesh.bounds))
+      all.vertices += mesh.vertices
+      all.indices += mesh.indices
+    }
+    guard
+      let vertices = device.makeBuffer(
+        bytes: all.vertices, length: all.vertices.count * MemoryLayout<Vertex>.stride),
+      let indices = device.makeBuffer(
+        bytes: all.indices, length: all.indices.count * MemoryLayout<UInt32>.stride)
+    else { throw DrawingError.outOfMemory }
+    replace([self.vertices, self.indices], with: [vertices, indices])
+    self.vertices = vertices
+    self.indices = indices
+    self.places = places
+  }
+
+  /// Writes the commands that draw a frame in `target`, which has to be resident. The caller commits them,
+  /// unless there was no memory for them.
+  private func encode(_ frame: Frame, into target: any MTLTexture) -> Bool {
+    guard let vertices, let indices, let samples = samples(for: target) else { return false }
+
+    self.frame += 1
+    waitUntilDone(self.frame - min(self.frame, UInt64(Self.framesAtOnce)))
+    let slot = Int(self.frame % UInt64(Self.framesAtOnce))
+    let draws = fill(frames[slot], with: frame, height: target.height)
+    table.setAddress(frames[slot].gpuAddress, index: 0)
+    table.setAddress(vertices.gpuAddress, index: 1)
+    table.setAddress(frames[slot].gpuAddress + UInt64(Self.instancesStart), index: 2)
+    table.setTexture(shadowMap.gpuResourceID, index: 0)
+
+    allocators[slot].reset()
+    commands.beginCommandBuffer(allocator: allocators[slot])
+    if frame.hasSun, let encoder = commands.makeRenderCommandEncoder(descriptor: shadowPass()) {
+      start(encoder)
+      // What is closer to the sun than the map reaches still casts its shadow.
+      encoder.setDepthClipMode(.clamp)
+      encoder.setRenderPipelineState(shadowPipeline)
+      for one in draws where one.casting > 0 { draw(one, one.casting, in: encoder, from: indices) }
+      encoder.endEncoding()
+    }
+    let pass = pass(into: target, colours: samples.colours, depths: samples.depths)
+    if let encoder = commands.makeRenderCommandEncoder(descriptor: pass) {
+      start(encoder)
+      encoder.setRenderPipelineState(meshPipeline)
+      for one in draws { draw(one, one.instances, in: encoder, from: indices) }
+      // Last, so that only the sky that is seen costs time.
+      encoder.setRenderPipelineState(skyPipeline)
+      encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
+      encoder.endEncoding()
+    }
+    commands.endCommandBuffer()
+    return true
+  }
+
+  func draw(_ frame: Frame, into drawable: any CAMetalDrawable) {
+    guard encode(frame, into: drawable.texture) else { return }
+    queue.waitForDrawable(drawable)
+    queue.commit([commands])
+    queue.signalDrawable(drawable)
+    queue.signalEvent(done, value: self.frame)
+    drawable.present()
+  }
+
+  /// Draws a frame and waits for it. `target` can be read when this returns.
+  func draw(_ frame: Frame, into target: any MTLTexture) {
+    replace([], with: [target])
+    guard encode(frame, into: target) else { return }
+    queue.commit([commands])
+    queue.signalEvent(done, value: self.frame)
+    replace([target], with: [])
+  }
+
+  private func start(_ encoder: any MTL4RenderCommandEncoder) {
+    // Every pass writes to what the pass before it, or the last frame, may still read or write.
+    encoder.barrier(afterQueueStages: .fragment, beforeStages: .fragment, visibilityOptions: .device)
+    encoder.setDepthStencilState(depth)
+    encoder.setArgumentTable(table, stages: [.vertex, .fragment])
+  }
+
+  private func draw(
+    _ one: Draw, _ instances: Int, in encoder: any MTL4RenderCommandEncoder,
+    from indices: any MTLBuffer
+  ) {
+    let start = one.mesh.firstIndex * MemoryLayout<UInt32>.stride
+    encoder.drawIndexedPrimitives(
+      primitiveType: .triangle, indexCount: one.mesh.indices, indexType: .uint32,
+      indexBuffer: indices.gpuAddress + UInt64(start), indexBufferLength: indices.length - start,
+      instanceCount: instances, baseVertex: one.mesh.firstVertex, baseInstance: one.firstInstance)
+  }
+
+  /// Writes the scene and the instances, and returns what to draw.
+  private func fill(_ buffer: any MTLBuffer, with frame: Frame, height: Int) -> [Draw] {
+    let shadow = ShadowView(frame)
+    var scene = Scene(frame, shadow: shadow, height: height)
+    buffer.contents().copyMemory(from: &scene, byteCount: MemoryLayout<Scene>.size)
+    let instances = (buffer.contents() + Self.instancesStart)
+      .bindMemory(to: Instance.self, capacity: Self.mostInstances)
+    var count = 0
+    var draws: [Draw] = []
+    for batch in frame.batches {
+      let shown = batch.instances.prefix(Self.mostInstances - count)
+      let mesh = places[batch.mesh]
+      guard !shown.isEmpty, mesh.indices > 0 else { continue }
+      // The ones with a shadow first and the others from the back, so that the shadow map leaves them out.
+      var (casting, last) = (0, shown.count)
+      for instance in shown {
+        if instance.look.w > 0, shadow.reaches(mesh.bounds, at: instance.transform) {
+          instances[count + casting] = instance
+          casting += 1
+        } else {
+          last -= 1
+          instances[count + last] = instance
+        }
+      }
+      draws.append(Draw(mesh: mesh, firstInstance: count, instances: shown.count, casting: casting))
+      count += shown.count
+    }
+    return draws
+  }
+
+  // MARK: Passes
+
+  private func shadowPass() -> MTL4RenderPassDescriptor {
+    let pass = MTL4RenderPassDescriptor()
+    pass.depthAttachment.texture = shadowMap
+    pass.depthAttachment.loadAction = .clear
+    pass.depthAttachment.clearDepth = 1
+    pass.depthAttachment.storeAction = .store
+    return pass
+  }
+
+  private func pass(
+    into target: any MTLTexture, colours: any MTLTexture, depths: any MTLTexture
+  ) -> MTL4RenderPassDescriptor {
+    let pass = MTL4RenderPassDescriptor()
+    pass.colorAttachments[0].texture = colours
+    pass.colorAttachments[0].resolveTexture = target
+    // The sky covers all of it.
+    pass.colorAttachments[0].loadAction = .dontCare
+    pass.colorAttachments[0].storeAction = .multisampleResolve
+    pass.depthAttachment.texture = depths
+    pass.depthAttachment.loadAction = .clear
+    pass.depthAttachment.clearDepth = 1
+    pass.depthAttachment.storeAction = .dontCare
+    return pass
+  }
+
+  /// Textures of the same size as `target`, made again when that changes.
+  private func samples(
+    for target: any MTLTexture
+  ) -> (colours: any MTLTexture, depths: any MTLTexture)? {
+    if let colours, let depths, colours.width == target.width, colours.height == target.height {
+      return (colours, depths)
+    }
+    func texture(_ format: MTLPixelFormat) -> (any MTLTexture)? {
+      let descriptor = MTLTextureDescriptor()
+      descriptor.textureType = .type2DMultisample
+      descriptor.pixelFormat = format
+      descriptor.width = target.width
+      descriptor.height = target.height
+      descriptor.sampleCount = Self.samples
+      descriptor.storageMode = .private
+      descriptor.usage = .renderTarget
+      return device.makeTexture(descriptor: descriptor)
+    }
+    guard let newColours = texture(Self.pixelFormat), let newDepths = texture(.depth32Float)
+    else { return nil }
+    replace([colours, depths], with: [newColours, newDepths])
+    colours = newColours
+    depths = newDepths
+    return (newColours, newDepths)
+  }
+
+  // MARK: What the graphics card uses
+
+  private func waitUntilDone(_ frame: UInt64) {
+    _ = done.wait(untilSignaledValue: frame, timeoutMS: 5000)
+  }
+
+  private func replace(_ old: [(any MTLAllocation)?], with new: [any MTLAllocation]) {
+    waitUntilDone(frame)
+    for case let one? in old { residency.removeAllocation(one) }
+    for one in new { residency.addAllocation(one) }
+    residency.commit()
+  }
+}
