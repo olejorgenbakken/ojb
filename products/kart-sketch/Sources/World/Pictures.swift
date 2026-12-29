@@ -226,6 +226,10 @@ enum Pictures {
         pen.fill([[0, 0.14], [0.18, 0.38], [0.36, 0.14]])
       case .steps:
         pen.line([[-0.34, -0.26], [-0.12, -0.26], [-0.12, -0.02], [0.1, -0.02], [0.1, 0.22], [0.34, 0.22]], width: 0.12)
+      // For now, until the new set of pictures is here.
+      case .hard:
+        pen.line([[0, 0.34], [0, -0.08]], width: 0.15)
+        pen.disc([0, -0.28], 0.09)
       }
     }
   }

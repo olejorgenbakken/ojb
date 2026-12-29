@@ -17,18 +17,17 @@ struct Blocks: Part {
   init(track: Track, path: Path) {
     self.path = path
     // The way that is driven, and as much as can be seen of the others: those that were not taken, and
-    // both of the next ones.
+    // all of the next ones.
     var stretches = [Stretch(track: track, path: path, from: -.infinity, to: .infinity)]
     func addWay(_ track: Track, from end: Double) {
       stretches.append(Stretch(track: track, path: Path(track), from: end, to: end + Track.seen))
     }
     for (index, side) in track.ways.enumerated() {
-      let other = Track.before(track, choice: index).taking(side == .left ? .right : .left)
-      addWay(other, from: track.choices[index].end)
+      let before = Track.before(track, choice: index)
+      for other in track.choices[index].sides where other != side { addWay(before.taking(other), from: track.choices[index].end) }
     }
     if let choice = track.nextChoice {
-      addWay(track.taking(.left), from: choice.end)
-      addWay(track.taking(.right), from: choice.end)
+      for side in choice.sides { addWay(track.taking(side), from: choice.end) }
     }
     rocks = stretches.indices.map { index in
       Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] })

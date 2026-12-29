@@ -128,9 +128,11 @@ private func floating(_ solids: [Rock.Solid]) -> [Rock.Solid] {
 /// The whole track of a seed and some of the choices, and what is drawn before each of them.
 private func tracks(_ seed: UInt64) -> [Track] {
   let start = Track(seed: seed, biome: Biome.allCases[Int(seed % 4)])
+  // The hard way wherever there is one, for half of them.
   let sides: [Side] = seed % 3 == 0 ? [.left, .right, .left] : seed % 3 == 1 ? [.right, .right, .left] : [.left, .left, .right]
   return sides.reduce(into: [start]) { tracks, side in
-    if tracks.last!.nextChoice != nil { tracks.append(tracks.last!.taking(side)) }
+    guard let choice = tracks.last!.nextChoice else { return }
+    tracks.append(tracks.last!.taking(seed % 2 == 0 && choice.middlePlatform != nil ? .middle : side))
   }
 }
 
@@ -188,7 +190,9 @@ private func tracks(_ seed: UInt64) -> [Track] {
 }
 
 @Test func theOtherWaysAreSeenAndStayTheSame() {
-  let track = (1...50 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.taking(.left).nextChoice != nil }!
+  let track = (1...50 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first {
+    $0.nextChoice?.middlePlatform == nil && $0.taking(.left).nextChoice != nil && $0.taking(.left).nextChoice?.middlePlatform == nil
+  }!
   #expect(Blocks(track: track, path: Path(track)).rocks.count == 3)
   let after = track.taking(.left)
   #expect(Blocks(track: after, path: Path(after)).rocks.count == 4)
@@ -235,6 +239,7 @@ private func tracks(_ seed: UInt64) -> [Track] {
 @Test func theSignsStandOnRock() {
   for seed in 1...10 as ClosedRange<UInt64> {
     let track = Track(seed: seed)
+    guard track.nextChoice!.middlePlatform == nil else { continue }
     let platform = track.platforms[track.nextChoice!.leftPlatform]
     let solids = Blocks(track: track, path: Path(track)).rocks[0].solids
     for x in [-2.6, 2.6] {

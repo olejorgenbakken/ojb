@@ -1,0 +1,104 @@
+import Testing
+
+@testable import Driving
+
+private let hardTracks = (1...400 as ClosedRange<UInt64>).map { Track(seed: $0) }.filter { $0.nextChoice?.middlePlatform != nil }
+
+private func entry(_ track: Track) -> String {
+  let choice = track.nextChoice!
+  let (middle, left) = (track.platforms[choice.middlePlatform!], track.platforms[choice.leftPlatform])
+  return middle.top > left.top ? "high" : middle.start > left.start ? "far" : "narrow"
+}
+
+/// Jumps from each place near the edge, and once more in the air at each time, and says whether it ever got up.
+private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, glides: Bool = false) -> Bool {
+  let choice = track.nextChoice!
+  for before in stride(from: 0.2, to: 9, by: 0.6) {
+    for again in levels[.airjump] == nil ? [0] : Array(stride(from: 10, to: 60, by: 6)) {
+      var game = Game(track: track, changes: Set(levels.keys), levels: levels, parts: parts)
+      game.place(on: choice.approach)
+      let edge = track.platforms[choice.approach].end
+      var ticks = 0
+      while game.tally.falls == 0, game.track.ways.isEmpty, game.car.z < choice.end + 20 {
+        let hasJumped = game.car.z > edge - before
+        if hasJumped { ticks += 1 }
+        let isJumping = hasJumped && (ticks < 5 || (again > 0 && ticks >= again) || (glides && game.climb < 0))
+        let steer = max(-1, min(1, -game.car.x * 3 - game.slide * 0.3 - (game.isOnPlatform ? 0 : game.wind / 10)))
+        game.advance(by: 1.0 / 60, input: Input(steer: steer, jump: isJumping))
+      }
+      if game.track.ways == [.middle] { return true }
+    }
+  }
+  return false
+}
+
+@Test func someTracksHaveOneHardWay() {
+  let share = (1...400 as ClosedRange<UInt64>).count { seed in
+    var track = Track(seed: seed)
+    var hard = track.nextChoice?.middlePlatform == nil ? 0 : 1
+    while track.nextChoice != nil {
+      track = track.taking(.left)
+      if track.nextChoice?.middlePlatform != nil { hard += 1 }
+    }
+    #expect(hard <= 1)
+    return hard == 1
+  }
+  #expect((120...200).contains(share), "\(share)")
+  #expect(Set(hardTracks.map(entry)) == ["high", "far", "narrow"])
+}
+
+@Test func aNewCarOnlyGetsUpOnTheNarrowOnes() {
+  for kind in ["high", "far", "narrow"] {
+    for track in hardTracks.filter({ entry($0) == kind }).prefix(4) {
+      #expect(canGetUp(track, [:]) == (kind == "narrow"), "\(kind)")
+      #expect(canGetUp(track, [.airjump: 1]), "\(kind)")
+    }
+  }
+}
+
+@Test func thereIsMoreThanOneWayToGetUp() {
+  let high = hardTracks.first { entry($0) == "high" }!
+  let far = hardTracks.first { entry($0) == "far" }!
+  #expect(canGetUp(high, [.springs: 2]) && canGetUp(high, [.tripod: 1]) && canGetUp(high, [.bounce: 2]))
+  #expect(canGetUp(high, [:], parts: 2))
+  #expect(canGetUp(far, [.wings: 2], glides: true) && canGetUp(far, [.springs: 3, .turbo: 3]))
+  #expect(!canGetUp(far, [.turbo: 1]) && !canGetUp(high, [.turbo: 3]))
+}
+
+@Test(arguments: [0, 0.5, 1]) func theRestOfItCanBeDrivenByAnyCar(difficulty: Double) {
+  for track in hardTracks {
+    let there = Track(seed: track.seed, difficulty: difficulty)
+    let choice = there.nextChoice!
+    var game = Game(track: there)
+    var pilot = Pilot(taking: .middle)
+    game.place(on: choice.middlePlatform!)
+    while game.status == .driving, game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    #expect(game.status == .finished && game.tally.isHardDone, "seed \(track.seed), z \(game.car.z)")
+  }
+}
+
+@Test func missingItLeadsBackToTheChoice() {
+  let track = hardTracks.first { entry($0) == "high" }!
+  var game = Game(track: track)
+  game.place(on: track.nextChoice!.approach)
+  while game.tally.falls == 0 { game.advance(by: 1.0 / 60, input: Input(steer: max(-1, min(1, -game.car.x)))) }
+  game.advance(by: 1, input: Input())
+  #expect(game.track.ways.isEmpty && game.parts == 3 && game.track.platforms[track.nextChoice!.approach].end > game.car.z)
+}
+
+@Test func itGivesNutsAndABetterOffer() {
+  func workshop(hard: Bool) -> Run {
+    let seed = (1...400 as ClosedRange<UInt64>).first { Track(seed: Run(seed: $0).plan.seed, weather: .clear).nextChoice?.middlePlatform != nil }!
+    var run = Run(seed: seed)
+    run.choose(.go)
+    var game = run.game()
+    var pilot = Pilot(taking: hard ? .middle : .left)
+    if hard { game.place(on: game.track.nextChoice!.middlePlatform!) }
+    while game.status == .driving { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
+    run.end(game)
+    return run
+  }
+  let (hard, easy) = (workshop(hard: true), workshop(hard: false))
+  #expect(hard.pay.contains { $0.reason == .hard && $0.nuts == Run.hardPay } && !easy.pay.contains { $0.reason == .hard })
+  #expect(hard.offers.count == 4 && easy.offers.count == 3 && hard.offers.last!.rarity != .common)
+}

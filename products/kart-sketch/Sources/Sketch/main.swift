@@ -413,18 +413,24 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       ])
       view.addSubview(stats.wind)
       drive.announce = { stats.announce($0) }
-      drive.show = { stats.show($0, run: $1, date: $2, light: $3) }
       let menu = MenuHost(rootView: MenuView(menu: drive.menu))
+      drive.show = { game, run, date, light in
+        stats.show(game, run: run, date: date, light: light)
+        // Nothing about the track is there in the workshop, which covers it.
+        let isCovered = run.stage == .workshop
+        if stats.isHidden != isCovered { (stats.isHidden, stats.wind.isHidden) = (isCovered, isCovered) }
+        let isDriving = run.options.isEmpty
+        if menu.isHidden != isDriving { menu.isHidden = isDriving }
+      }
       menu.translatesAutoresizingMaskIntoConstraints = false
-      // It scrolls when the window is lower than all of it.
-      menu.sizingOptions = .intrinsicContentSize
-      menu.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
+      // It fills the window, and scrolls when that is lower than all of it.
+      menu.sizingOptions = []
       view.addSubview(menu)
       NSLayoutConstraint.activate([
-        menu.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -16),
-        menu.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-        menu.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -32),
-        menu.topAnchor.constraint(greaterThanOrEqualTo: view.topAnchor, constant: 16),
+        menu.topAnchor.constraint(equalTo: view.topAnchor),
+        menu.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+        menu.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+        menu.trailingAnchor.constraint(equalTo: view.trailingAnchor),
       ])
       view.drive = drive
       view.delegate = drive

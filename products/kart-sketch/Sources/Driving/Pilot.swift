@@ -1,7 +1,8 @@
 /// Drives like a careful player: moves over before a jump, and jumps early enough to land on the next
 /// platform. The tests use it to know that a track can be finished, and `Preview` to get somewhere.
 public struct Pilot: Sendable {
-  private let takingLeft: Bool
+  /// The left one where there is no hard way.
+  private let side: Side
   /// How it misses, if it does. Then it also takes the inside of bends, and saves itself with what the car has.
   private let skill: Skill?
   private var random: SeededRandom
@@ -22,10 +23,11 @@ public struct Pilot: Sendable {
   /// Whether it steers in the air, or lifts the thumb there.
   var isSteeringInAir = true
 
-  public init(takingLeft: Bool) { self.init(takingLeft: takingLeft, skill: nil, seed: 0) }
+  public init(takingLeft: Bool) { self.init(taking: takingLeft ? .left : .right) }
+  public init(taking side: Side) { self.init(taking: side, skill: nil, seed: 0) }
 
-  init(takingLeft: Bool, skill: Skill?, seed: UInt64) {
-    (self.takingLeft, self.skill, random) = (takingLeft, skill, SeededRandom(state: seed))
+  init(taking side: Side, skill: Skill?, seed: UInt64) {
+    (self.side, self.skill, random) = (side, skill, SeededRandom(state: seed))
     miss()
   }
 
@@ -62,8 +64,10 @@ public struct Pilot: Sendable {
       ways = game.track.ways.count
       platforms = game.track.platforms
       for (number, choice) in game.track.choices.enumerated().reversed() {
-        let isLeft = number < ways ? game.track.ways[number] == .left : takingLeft
-        platforms.remove(at: isLeft ? choice.rightPlatform : choice.leftPlatform)
+        let taken = number < ways ? game.track.ways[number] : choice.sides.contains(side) ? side : .left
+        for other in choice.sides.map(choice.platform).sorted(by: >) where other != choice.platform(taken) {
+          platforms.remove(at: other)
+        }
       }
     }
     let car = game.car

@@ -5,6 +5,8 @@ public struct Run: Codable, Equatable, Sendable {
   /// What each part costs to put back, and what new offers cost the first time in a workshop.
   public static let repairPrice = 6
   public static let newOffersPrice = 2
+  /// For a hard way.
+  public static let hardPay = 8
   /// How many modifiers there is room for.
   public static let slots = 6
 
@@ -34,7 +36,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
-      case finish, noFall, bends, boosts, rows, treasure, wager
+      case finish, noFall, hard, bends, boosts, rows, treasure, wager
     }
     public let reason: Reason
     public let nuts: Int
@@ -56,6 +58,8 @@ public struct Run: Codable, Equatable, Sendable {
   public private(set) var offers: [Change] = []
   public private(set) var pay: [Pay] = []
   private var timesRenewed = 0
+  /// One more offer in this workshop, for a hard way that was driven to its end. It is never a common one.
+  private var hasExtraOffer = false
   private var random: SeededRandom
 
   /// With some changes from the start, to try them.
@@ -223,6 +227,7 @@ public struct Run: Codable, Equatable, Sendable {
       Pay(reason: .wager, nuts: game.isWagerKept ? [0, 6, 9, 13][game.level(.wager)] : 0),
     ]
     pay = (atTheFinish + onTheWay(game)).filter { $0.nuts > 0 }
+    hasExtraOffer = game.tally.isHardDone
     nuts += pay.reduce(0) { $0 + $1.nuts }
     guard number < Self.tracks || isEndless else {
       stage = .won
@@ -241,6 +246,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// What cannot be lost again before the finish.
   private func onTheWay(_ game: Game) -> [Pay] {
     [
+      Pay(reason: .hard, nuts: game.tally.isHardDone ? Self.hardPay : 0),
       Pay(reason: .bends, nuts: min(4, game.tally.bends)),
       Pay(reason: .boosts, nuts: tolled(game)),
       Pay(reason: .rows, nuts: game.level(.streak) >= Change.highestLevel ? min(8, game.tally.rows) : 0),
@@ -282,6 +288,8 @@ public struct Run: Codable, Equatable, Sendable {
       offers.append(change)
       pool.removeAll { $0 == change }
     }
+    let better = pool.filter { $0.rarity != .common }
+    if hasExtraOffer, let change = Change.draw(from: better, luck: true, using: &random) { offers.append(change) }
   }
 }
 

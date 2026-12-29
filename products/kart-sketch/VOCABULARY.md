@@ -28,7 +28,7 @@ on the screen.
 
 ## Between tracks
 
-The next tracks and the workshop are on one screen, so that what is bought can fit what is ahead. Choosing a
+The next tracks and the workshop are on one screen that fills the window, so that what is bought can fit what is ahead. Choosing a
 track leaves the workshop.
 
 | Name       | What it is                                                      | Swift name       |
@@ -50,6 +50,7 @@ track leaves the workshop.
 | Finish              | More for a harder track.                               |
 | No falls            | The car never missed a platform.                       |
 | Bends on the inside | At least half of a bend was driven on the inside.      |
+| The hard way        | It was driven to its end.                              |
 | Boosts              | Boosts with `TOLL` on the car.                         |
 | Landings in a row   | Each fifth landing in a row, with `STREAK` at level 3. |
 | Treasure            | `TREASURE` on the car.                                 |
@@ -124,19 +125,21 @@ A car with fewer parts jumps higher and turns worse.
 
 ## Choices
 
-| Name       | What it is                                                                                      | Swift name                        |
-| ---------- | ----------------------------------------------------------------------------------------------- | --------------------------------- |
-| choice     | A place where the player takes one of two ways. A track has one to six.                         | `Choice`, `choices`, `nextChoice` |
-| way        | One of the two roads from a choice. They never meet again.                                      | `Way`                             |
-| take       | Driving onto a way, and getting what its sign says.                                             | `take`, `taking`                  |
-| sign       | The road sign that says what a way is.                                                          | `Signs`                           |
-| change     | Anything the car can get: a modifier, a consumable or a loss.                                   | `Change`                          |
-| modifier   | A change that lasts the rest of the run. It is only sold in the workshop, never on the road.    | `Kind.modifier`                   |
-| consumable | A change that lasts one track. A way can give it, and the workshop sells it. Its level is kept. | `Kind.consumable`                 |
-| loss       | A modifier that takes something from the car, and gives something else.                         | `isLoss`                          |
-| level      | How strong a change is, from 1 to 3. Taking it again raises it by 1.                            | `level`, `highestLevel`           |
-| rarity     | How seldom a change is offered.                                                                 | `Rarity`                          |
-| road type  | What the road is like on a way. It has no level and no rarity.                                  | `RoadType`, `roadType`            |
+| Name       | What it is                                                                                                                                                                                       | Swift name                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
+| choice     | A place where the player takes one of two ways, or now and then of three. A track has one to six.                                                                                                | `Choice`, `choices`, `nextChoice`         |
+| way        | One of the roads from a choice. They never meet again.                                                                                                                                           | `Way`                                     |
+| hard way   | A third way between the two, on some tracks. Its start is too high, too far away or very narrow, so not every car gets up on it. It gives 8 nuts at its end, and one more offer in the workshop. | `Side.middle`, `RoadType.hard`, `hardEnd` |
+| beam       | What three signs hang from, over the road.                                                                                                                                                       | `Signs.beam`                              |
+| take       | Driving onto a way, and getting what its sign says.                                                                                                                                              | `take`, `taking`                          |
+| sign       | The road sign that says what a way is.                                                                                                                                                           | `Signs`                                   |
+| change     | Anything the car can get: a modifier, a consumable or a loss.                                                                                                                                    | `Change`                                  |
+| modifier   | A change that lasts the rest of the run. It is only sold in the workshop, never on the road.                                                                                                     | `Kind.modifier`                           |
+| consumable | A change that lasts one track. A way can give it, and the workshop sells it. Its level is kept.                                                                                                  | `Kind.consumable`                         |
+| loss       | A modifier that takes something from the car, and gives something else.                                                                                                                          | `isLoss`                                  |
+| level      | How strong a change is, from 1 to 3. Taking it again raises it by 1.                                                                                                                             | `level`, `highestLevel`                   |
+| rarity     | How seldom a change is offered.                                                                                                                                                                  | `Rarity`                                  |
+| road type  | What the road is like on a way. It has no level and no rarity.                                                                                                                                   | `RoadType`, `roadType`                    |
 
 ## Biomes
 
@@ -254,12 +257,13 @@ They last the rest of the track.
 
 ## Road types
 
-| Sign    | What it is                          | Swift name |
-| ------- | ----------------------------------- | ---------- |
-| `ROAD`  | A road with a little of everything. | `road`     |
-| `EASY`  | Wide platforms and short gaps.      | `easy`     |
-| `BENDS` | Bend after bend.                    | `bends`    |
-| `STEPS` | Steps up, and then a long drop.     | `steps`    |
+| Sign    | What it is                                       | Swift name |
+| ------- | ------------------------------------------------ | ---------- |
+| `ROAD`  | A road with a little of everything.              | `road`     |
+| `EASY`  | Wide platforms and short gaps.                   | `easy`     |
+| `BENDS` | Bend after bend.                                 | `bends`    |
+| `STEPS` | Steps up, and then a long drop.                  | `steps`    |
+| `HARD`  | Harder than anything else, with nuts at its end. | `hard`     |
 
 ## Rarities
 
@@ -289,14 +293,14 @@ A sign shows the rarity as bars, not as a word.
 
 Signs have the shapes and colours of real road signs, and belong to no country.
 
-| Sign                         | What it is for                                       | Swift name   |
-| ---------------------------- | ---------------------------------------------------- | ------------ |
-| blue square                  | A consumable.                                        | `service`    |
-| brown square                 | A consumable that pays nuts: `TREASURE` and `WAGER`. | `attraction` |
-| triangle with a red border   | What asks for care: weather, `BENDS` and `STEPS`.    | `warning`    |
-| wide green sign              | A plain way: `ROAD`, `EASY` and `CLEAR`.             | `guide`      |
-| green square                 | A modifier. Only in the menu and on the dashboard.   | `modifier`   |
-| white square with a red line | A loss. Only in the menu and on the dashboard.       | `loss`       |
+| Sign                         | What it is for                                            | Swift name   |
+| ---------------------------- | --------------------------------------------------------- | ------------ |
+| blue square                  | A consumable.                                             | `service`    |
+| brown square                 | A consumable that pays nuts: `TREASURE` and `WAGER`.      | `attraction` |
+| triangle with a red border   | What asks for care: weather, `BENDS`, `STEPS` and `HARD`. | `warning`    |
+| wide green sign              | A plain way: `ROAD`, `EASY` and `CLEAR`.                  | `guide`      |
+| green square                 | A modifier. Only in the menu and on the dashboard.        | `modifier`   |
+| white square with a red line | A loss. Only in the menu and on the dashboard.            | `loss`       |
 
 The menu says "Track 3 finished", "Run over" or "Run finished".
 

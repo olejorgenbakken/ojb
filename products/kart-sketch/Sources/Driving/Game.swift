@@ -93,6 +93,9 @@ enum Feel {
   }
 
   static let nitroBoost = [6.0, 8, 10]
+  /// How high up a hard way begins, or how far away. Both are more than a new car can do.
+  static let hardRise = 5.0
+  static let hardGap = 24.0
   static let fuelSpeed = [2.0, 3, 4]
   static let bounceJump = [1.2, 2, 2.8]
   /// How far to the side of a platform a landing can miss.
@@ -122,6 +125,8 @@ enum Feel {
   /// How much a bend leans the car, for how sharp it is.
   static let leanInBend = 14.0
   static let fallDepth = 10.0
+  /// This near the middle the car is not over the left or the right way of a choice.
+  static let betweenWays = 3.7
   static let parts = 4
   /// How long everything stands still when a part is torn off.
   static let tearPause = 0.08
@@ -155,6 +160,8 @@ public struct Tally: Equatable, Sendable {
   public var boosts = 0
   /// Times a row was long enough for a boost.
   public var rows = 0
+  /// A hard way was driven to its end.
+  public var isHardDone = false
 }
 
 /// Something that makes the car faster or slower.
@@ -431,10 +438,12 @@ public struct Game: Equatable, Sendable {
   /// Where the car steers by itself when it would land too near a side, and whether it would have missed.
   private var homing: (steer: Double, isRescue: Bool)? {
     let ahead = track.platforms.filter { $0.start > track.platforms[lastPlatform].start && $0.end > car.z }
-    // Two beside each other at a choice: the nearest.
+    // Beside each other at a choice: the nearest to the side, also when the hard one begins further away.
     let nearest = ahead.map(\.start).min()
+    let hard = track.nextChoice?.middlePlatform.map { track.platforms[$0] }
+    let isAtChoice = track.nextChoice.map { track.platforms[$0.leftPlatform].start == nearest } ?? false
     guard !isOnPlatform, changes.contains(.homing),
-      let next = ahead.filter({ $0.start == nearest }).min(by: { abs($0.centre.x - car.x) < abs($1.centre.x - car.x) })
+      let next = ahead.filter({ $0.start == nearest || (isAtChoice && $0 == hard) }).min(by: { abs($0.centre.x - car.x) < abs($1.centre.x - car.x) })
     else { return nil }
     let room = next.size.x / 2 - 0.5
     let slidesTo = car.x + slide / Feel.gripInAir
@@ -540,8 +549,8 @@ public struct Game: Equatable, Sendable {
     lastPhenomenon = track.phenomenon
     if let phenomenon = lastPhenomenon, weatherTime > Feel.timeToSee { phenomena.insert(phenomenon) }
 
-    if let choice = track.nextChoice, car.z >= choice.z, car.y > track.platforms[choice.leftPlatform].top - 1 {
-      let side = car.x < 0 ? Side.left : .right
+    if let end = track.hardEnd, isOnPlatform, car.z >= end { tally.isHardDone = true }
+    if let choice = track.nextChoice, let side = sideTaken(at: choice) {
       track = track.taking(side)
       // The other way is gone, so a fall must not lead back to the choice.
       checkpoint = choice.platform(side)
@@ -552,6 +561,19 @@ public struct Game: Equatable, Sendable {
       let room = (track.platforms.last?.end ?? car.z) - Feel.roomAtEnd - car.z
       brake = speed * speed / (2 * max(1, room))
     }
+  }
+
+  /// The way the car is on, once it cannot get to another.
+  private func sideTaken(at choice: Choice) -> Side? {
+    guard car.z >= choice.z else { return nil }
+    if let middle = choice.middlePlatform {
+      let platform = track.platforms[middle]
+      if isOnPlatform ? lastPlatform == middle : car.y >= platform.top && isOver(platform) { return .middle }
+      // In the air between them it can still land on any of them, or on none.
+      if !isOnPlatform, abs(car.x) < Feel.betweenWays { return nil }
+    }
+    guard car.y > track.platforms[choice.leftPlatform].top - 1 else { return nil }
+    return car.x < 0 ? .left : .right
   }
 
   /// Counts what the driving is paid for.

@@ -17,7 +17,7 @@ public struct Signs: Sendable {
       } else if let weather = way.weather {
         self = weather.isEmpty ? .guide : .warning
       } else {
-        self = way.roadType == .bends || way.roadType == .steps ? .warning : .guide
+        self = [.bends, .steps, .hard].contains(way.roadType) ? .warning : .guide
       }
     }
 
@@ -150,6 +150,9 @@ public struct Signs: Sendable {
   /// ways begin.
   static let rock = (half: 3.8, down: 0.6, from: 1.0, to: 6.0)
 
+  /// What three signs hang from: half its width, how far above the road, and how far before its end.
+  static let beam = (half: 8.2, up: 9.4, back: 6.0)
+
   /// What to draw: cylinders of one metre, and one of each mesh here.
   struct Drawn {
     var cylinders: [Instance] = []
@@ -164,12 +167,16 @@ public struct Signs: Sendable {
     addMarkers(game, path: path, to: &drawn)
     guard let choice = game.track.nextChoice else { return drawn }
     let platform = game.track.platforms[choice.leftPlatform]
-    let z = platform.start + 3
+    let hasBeam = choice.middlePlatform != nil
+    let z = hasBeam ? game.track.platforms[choice.approach].end - Self.beam.back - 0.12 : platform.start + 3
     let base = platform.top - Self.rock.down
+    let places: [(way: Way, x: Double)] =
+      hasBeam
+      ? [(choice.left, -5.2), (choice[.middle], 0), (choice.right, 5.2)] : [(choice.left, -2.6), (choice.right, 2.6)]
     // High enough to drive under, since the plates reach out over the ways.
     let middle = 7.4
     let name = middle - Double(Self.size + Self.plate.y) / 2 - 0.15
-    for (way, x) in [(choice.left, -2.6), (choice.right, 2.6)] {
+    for (way, x) in places {
       let look = Look(way, in: game.track.biome)
       let picture = look.picture
       /// `layer` is how many thin sheets are behind it.
@@ -180,8 +187,8 @@ public struct Signs: Sendable {
         drawn.signs.append(
           Batch(mesh: mesh, instances: [Instance(place, grey: 0.6, glow: 0.4, colour: colour)]))
       }
-      drawn.cylinders.append(
-        Instance(path.transform(at: [x, base + middle / 2 - 0.5, z + 0.2], scale: [0.24, Float(middle) + 1, 0.24]), grey: 0.45))
+      if !hasBeam { drawn.cylinders.append(
+        Instance(path.transform(at: [x, base + middle / 2 - 0.5, z + 0.2], scale: [0.24, Float(middle) + 1, 0.24]), grey: 0.45)) }
       let indices = Self.indices(of: way, in: game)
       add(look.rawValue * 2, up: middle, layer: 0, scale: Self.size, look.board)
       add(look.rawValue * 2 + 1, up: middle, layer: 1, scale: Self.size, look.edge)

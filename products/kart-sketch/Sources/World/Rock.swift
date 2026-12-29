@@ -129,6 +129,14 @@ struct Rock {
 
     // Between two ways, for the signs to stand on.
     for choice in track.choices where choice.end > stretch.from && choice.end <= last {
+      // Three hang from a beam over the road, on a post at each side.
+      if choice.middlePlatform != nil {
+        let approach = track.platforms[choice.approach]
+        let (z, up) = (approach.end - Signs.beam.back, approach.top + Signs.beam.up)
+        for x in [-Signs.beam.half, Signs.beam.half - 0.35] { stand(x...(x + 0.35), z...(z + 0.35), top: up, grey: 0.45) }
+        add([-Signs.beam.half, up, z], [Signs.beam.half, up + 0.4, z + 0.35], grey: 0.45)
+        continue
+      }
       let platform = track.platforms[choice.leftPlatform]
       stand(
         -Signs.rock.half...Signs.rock.half, (platform.start + Signs.rock.from)...(platform.start + Signs.rock.to),

@@ -75,14 +75,22 @@ struct MenuView: View {
             .onChange(of: menu.selected) { if let selected { scroll.scrollTo(selected) } }
         }
       }
-      .frame(maxWidth: 420, alignment: .leading)
+      .frame(maxWidth: isWorkshop ? 640 : 420, alignment: .leading)
+      // The workshop takes all of the window. The others are a box at the bottom, below the road.
+      .frame(maxHeight: isWorkshop ? .infinity : nil, alignment: .top)
+      .padding(isWorkshop ? 8 : 0)
+      .frame(maxWidth: isWorkshop ? .infinity : nil)
       .background(.background)
+      .padding(isWorkshop ? 0 : 16)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
   }
 
+  private var isWorkshop: Bool { menu.run.stage == .workshop }
+
   private var content: some View {
       let run = menu.run
-      return VStack(alignment: .leading, spacing: 8) {
+      return VStack(alignment: .leading, spacing: isWorkshop ? 12 : 8) {
         Text(run.title).font(.title2.weight(.semibold))
         ForEach(run.lines, id: \.self) { Text($0) }
         ForEach(Array(run.options.enumerated()), id: \.element) { index, option in
@@ -251,7 +259,7 @@ func saveMenuPicture(_ path: String) throws {
     if run.number < 4 { run.choose(.track(0)) } else { break }
   }
   let menu = Menu(run: run)
-  let view = MenuView(menu: menu).frame(width: 398).environment(\.colorScheme, .light)
+  let view = MenuView(menu: menu).frame(width: 430, height: 900).environment(\.colorScheme, .light)
   let renderer = ImageRenderer(content: view)
   renderer.scale = 2
   guard let image = renderer.nsImage?.tiffRepresentation,
@@ -330,6 +338,7 @@ extension Run.Pay.Reason {
     switch self {
     case .finish: "Finish"
     case .noFall: "No falls"
+    case .hard: "The hard way"
     case .bends: "Bends on the inside"
     case .boosts: "Boosts"
     case .rows: "Landings in a row"

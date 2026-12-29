@@ -29,7 +29,7 @@ private func play(
   while run.stage == .ready {
     run.choose(.go)
     var game = run.game()
-    var pilot = Pilot(takingLeft: .random(using: &random), skill: skill, seed: random.next())
+    var pilot = Pilot(taking: Bool.random(using: &random) ? .left : .right, skill: skill, seed: random.next())
     pilot.isSteeringInAir = isSteeringInAir
     while !game.isStopped { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     run.end(game)
@@ -66,7 +66,7 @@ private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Do
   let all = await inParallel(count) { seed in
     let track = Track(seed: seed, difficulty: Double(number - 1) / Double(Run.tracks - 1))
     var game = Game(track: track)
-    var pilot = Pilot(takingLeft: seed.isMultiple(of: 2), skill: skill, seed: seed)
+    var pilot = Pilot(taking: seed.isMultiple(of: 2) ? .left : .right, skill: skill, seed: seed)
     while game.status == .driving { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     return Double(game.tally.falls)
   }
