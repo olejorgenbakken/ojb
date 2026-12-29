@@ -55,6 +55,13 @@ struct Blocks: Part {
 
   mutating func batches(at moment: Moment) -> [Batch] {
     let game = moment.game
+    if moment.isWorkshop {
+      // A floor as far as can be seen, and the car on it.
+      let floor = path.transform(at: game.car - [0, 0.5, 0], scale: [900, 1, 900])
+      var (boxes, wheels) = ([Instance(floor, grey: 0.5, castsShadow: false)], [Instance]())
+      car(game, dark: moment.dark, boxes: &boxes, wheels: &wheels)
+      return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: wheels)]
+    }
     var boxes = rocks.indices.flatMap { index in
       // Dust hides the way that has it, also from here.
       let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0

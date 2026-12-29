@@ -48,10 +48,8 @@ jobs:
           print("Symbols missing:", missing)
           exit(missing.isEmpty ? 0 : 1)
           SWIFT
-          swift "$RUNNER_TEMP/symbols.swift" steeringwheel arrow.up.to.line wrench.and.screwdriver.fill infinity \
-            arrow.turn.up.right plus arrow.down.right arrow.down.forward hexagon.fill flag.checkered \
-            arrow.clockwise road.lanes arrow.up stairs minus shippingbox.fill star.fill \
-            bolt.fill link
+          swift "$RUNNER_TEMP/symbols.swift" hexagon.fill flag.checkered infinity arrow.clockwise link bolt.fill \
+            arrowshape.up.fill arrowshape.down.fill arrow.down.forward
       # Says so, and makes nothing, when the machine has no Metal 4.
       - name: Draw some pictures
         run: |
@@ -67,8 +65,10 @@ jobs:
           low z=600 seed=1 altitude=10 biome=peaks weather=rain,windy
           sunset biome=desert z=450 seed=5 altitude=1
           night z=300 seed=7 altitude=-20
+          fog z=130 seed=3 altitude=10 azimuth=100 biome=peaks weather=
+          car workshop=1 z=0 weather=
           PICTURES
-          swift run --package-path products/kart-sketch Sketch --menu "$RUNNER_TEMP/pictures/menu.png"
+          swift run --package-path products/kart-sketch Sketch --menu "$RUNNER_TEMP/pictures"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kart-sketch-pictures

@@ -19,6 +19,9 @@ public struct Weather: OptionSet, Hashable, Codable, Sendable {
     .clear, .rain, .dust, .windy, [.rain, .dust], [.rain, .windy], [.dust, .windy],
   ]
 
+  /// Each kind it has, or clear, as they are on signs.
+  public var parts: [Weather] { isEmpty ? [.clear] : Self.kinds.filter(contains) }
+
   var isPair: Bool { rawValue.nonzeroBitCount > 1 }
 
   /// What it is after a sign for `other`, which comes on top of what is there. Clear takes it all away.

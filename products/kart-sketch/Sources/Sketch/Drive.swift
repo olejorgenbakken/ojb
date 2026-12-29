@@ -10,7 +10,7 @@ import World
 final class Drive: NSObject, MTKViewDelegate {
   var input = Input()
   /// Called for every frame, to show the state of the car.
-  var show: (Game, Run, Date, Light) -> Void = { _, _, _, _ in }
+  var show: (Game, Run, Light) -> Void = { _, _, _ in }
   /// Called when a phenomenon is seen for the first time.
   var announce: (Phenomenon) -> Void = { _ in }
   /// Moves the clock, to see another time of the day.
@@ -134,9 +134,11 @@ final class Drive: NSObject, MTKViewDelegate {
     let sun = Sun(at: date, from: place)
     let size = view.drawableSize
     world.isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    let isWorkshop = run.stage == .workshop
     let frame = world.frame(
-      game, step: time, sun: sun, shape: Float(size.width / max(size.height, 1)))
-    show(game, run, date, frame.light)
+      isWorkshop ? run.shown(with: menu.wanted, on: game.track) : game, step: time, sun: sun,
+      shape: Float(size.width / max(size.height, 1)), isWorkshop: isWorkshop)
+    show(game, run, frame.light)
     if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }
   }
 }

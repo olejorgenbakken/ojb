@@ -46,6 +46,9 @@ public struct Moment: Sendable {
   /// From 0 in daylight to 1 at night. What the player must see shines by itself in the dark.
   public var dark: Float
 
+  /// Only the car and the road it stands on.
+  public var isWorkshop = false
+
   /// With Reduce Motion, what moves without a reason in the game stands still.
   public var isStill = false
 
@@ -122,7 +125,8 @@ public struct World: Sendable {
   }
 
   /// `shape` is the width of the view divided by its height.
-  public mutating func frame(_ game: Game, step: Double, sun: Sun, shape: Float) -> Frame {
+  /// In the workshop the car stands still in the middle, and nothing about a track is there.
+  public mutating func frame(_ game: Game, step: Double, sun: Sun, shape: Float, isWorkshop: Bool = false) -> Frame {
     // There is more of the track after a choice. What is seen already is the same, and so are the meshes.
     if ways != game.track.ways.count {
       ways = game.track.ways.count
@@ -132,14 +136,20 @@ public struct World: Sendable {
       if let before = air { air?.x = max(before.x, Blocks.air(game).x) }
     }
     clock += step
-    let sun = moved(sun, in: game.track, step: step)
+    var sun = moved(sun, in: game.track, step: step)
+    // It is always day in the workshop, so that the car is seen well.
+    if isWorkshop { (sun.altitude, sun.azimuth) = (34, 215) }
     let fog = sea(game, step: step)
     edges.follow(game, step: step, isStill: isStill)
     camera.isLively = !isStill
-    camera.follow(game, on: path, step: step, shape: shape)
+    if isWorkshop {
+      camera.show(game.car, on: path, shape: shape)
+    } else {
+      camera.follow(game, on: path, step: step, shape: shape)
+    }
     let moment = Moment(
       game: game, path: path, clock: clock, step: step, camera: camera,
-      dark: Float(max(0, min(1, -sun.altitude / 5))), isStill: isStill)
+      dark: Float(max(0, min(1, -sun.altitude / 5))), isWorkshop: isWorkshop, isStill: isStill)
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
@@ -147,8 +157,8 @@ public struct World: Sendable {
         batches.append(batch)
       }
     }
-    let wanted = Blocks.air(game)
-    let air = air.map { $0 + (wanted - $0) * Float(min(1, step * 1.5)) } ?? wanted
+    let wanted = isWorkshop ? [0, 1] : Blocks.air(game)
+    let air = isWorkshop ? wanted : air.map { $0 + (wanted - $0) * Float(min(1, step * 1.5)) } ?? wanted
     self.air = air
     var light = Light(altitude: sun.altitude)
     light.sun *= air.y
@@ -157,7 +167,7 @@ public struct World: Sendable {
     return Frame(
       camera: camera, light: light, sun: Self.onSlope(sun),
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(clock),
-      haze: air.x, fog: fog, edges: edges, batches: batches)
+      haze: air.x, fog: isWorkshop ? .zero : fog, edges: isWorkshop ? Edges() : edges, batches: batches)
   }
 
   /// The real sun, or where it is at the time that a way led into.

@@ -4,62 +4,57 @@ import Observation
 import SwiftUI
 import World
 
-/// What is shown when the player is not driving, and which line is selected.
+/// What is shown when the player is not driving, and what is selected.
 @MainActor @Observable
 final class Menu {
   private(set) var run: Run
   /// The phenomena that have been driven through, in all runs.
   private(set) var seen: Set<Phenomenon>
   private(set) var isShown = true
-  private(set) var selected = 0
-  /// What is sold if it is chosen once more.
-  private(set) var selling: Change?
+  private(set) var selected: Run.Option?
   @ObservationIgnored var choose: (Run.Option) -> Void = { _ in }
   @ObservationIgnored var moved: () -> Void = {}
   @ObservationIgnored private var shownAt = ContinuousClock.now
 
   init(run: Run, seen: Set<Phenomenon> = []) {
     (self.run, self.seen) = (run, seen)
-    selected = run.stage == .workshop ? run.plans.count : 0
+    selected = first
   }
+
+  /// In the workshop nothing is, so that the car is seen as it is.
+  private var first: Run.Option? { run.stage == .workshop ? nil : run.options.first }
+
+  /// What is for sale and selected, which the car wears before it is paid for.
+  var wanted: Change? { if case .buy(let change) = selected { change } else { nil } }
 
   func see(_ phenomenon: Phenomenon) { seen.insert(phenomenon) }
 
   func show(_ run: Run) {
     let isNew = run.stage != self.run.stage || !isShown
     self.run = run
-    selling = nil
     isShown = !run.options.isEmpty
-    if isNew {
-      // The first offer, with the tracks above it to read.
-      selected = run.stage == .workshop ? run.plans.count : 0
-      shownAt = .now
-    }
-    selected = min(selected, max(0, run.options.count - 1))
+    if isNew { shownAt = .now }
+    if isNew || !(selected.map(run.options.contains) ?? true) { selected = first }
   }
 
   func move(by step: Int) {
-    guard !run.options.isEmpty else { return }
-    selling = nil
-    selected = (selected + step + run.options.count) % run.options.count
+    let options = run.options
+    guard !options.isEmpty else { return }
+    let now = selected.flatMap { options.firstIndex(of: $0) } ?? (step > 0 ? -1 : 0)
+    selected = options[(now + step + options.count) % options.count]
     moved()
   }
 
   /// Not at once, so that a touch meant for a jump does not choose anything.
   func chooseSelected() {
     guard isShown, ContinuousClock.now - shownAt > .milliseconds(400) else { return }
-    pick(run.options[selected])
+    if let option = selected ?? (run.stage == .workshop ? .tracks : nil) { choose(option) }
   }
 
-  /// Selling cannot be undone, so it takes two.
-  func pick(_ option: Run.Option) {
-    if case .sell(let change) = option, selling != change {
-      selected = run.options.firstIndex(of: option) ?? selected
-      selling = change
-      moved()
-    } else {
-      choose(option)
-    }
+  /// What is bought or sold is only selected by a touch, and done by the button under it.
+  func select(_ option: Run.Option) {
+    selected = selected == option ? nil : option
+    moved()
   }
 }
 
@@ -68,43 +63,53 @@ struct MenuView: View {
 
   var body: some View {
     if menu.isShown {
-      ViewThatFits(in: .vertical) {
-        content
-        ScrollViewReader { scroll in
-          ScrollView { content }
-            .onChange(of: menu.selected) { if let selected { scroll.scrollTo(selected) } }
-        }
+      switch menu.run.stage {
+      case .workshop: WorkshopView(menu: menu)
+      case .tracks: TracksView(menu: menu)
+      case .ready, .driving, .over, .won: BoxView(menu: menu)
       }
-      .frame(maxWidth: isWorkshop ? 640 : 420, alignment: .leading)
-      // The workshop takes all of the window. The others are a box at the bottom, below the road.
-      .frame(maxHeight: isWorkshop ? .infinity : nil, alignment: .top)
-      .padding(isWorkshop ? 8 : 0)
-      .frame(maxWidth: isWorkshop ? .infinity : nil)
-      .background(.background)
-      .padding(isWorkshop ? 0 : 16)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     }
   }
+}
 
-  private var isWorkshop: Bool { menu.run.stage == .workshop }
+// MARK: Before and after a run
 
-  private var content: some View {
-      let run = menu.run
-      return VStack(alignment: .leading, spacing: isWorkshop ? 12 : 8) {
-        Text(run.title).font(.title2.weight(.semibold))
-        ForEach(run.lines, id: \.self) { Text($0) }
-        ForEach(Array(run.options.enumerated()), id: \.element) { index, option in
-          if let heading = run.heading(before: index) {
-            Text(heading).fontWeight(.semibold).padding(.top, 8)
-          }
-          // Those are on the car, below.
-          if !option.isSale { row(option, isSelected: index == menu.selected).id(option) }
+/// A box at the bottom, below the road.
+private struct BoxView: View {
+  let menu: Menu
+
+  var body: some View {
+    let run = menu.run
+    VStack(alignment: .leading, spacing: 10) {
+      Text(run.title).font(.title2.weight(.semibold))
+      ForEach(run.lines, id: \.self) { Text($0) }
+      ForEach(run.options, id: \.self) { option in
+        BarButton(menu: menu, option: option) {
+          Image(systemName: option.symbol)
+          Text(option.title)
         }
-        if !run.changes.isEmpty { owned }
-        if run.stage != .workshop { phenomena }
       }
-      .monospacedDigit()
-      .padding(16)
+      if !run.changes.isEmpty { owned }
+      phenomena
+      if run.stage == .ready { Text("M is sound, T is an hour later, R is a new run").font(.callout) }
+    }
+    .monospacedDigit()
+    .padding(16)
+    .frame(maxWidth: 420, alignment: .leading)
+    .background(.background)
+    .padding(16)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+  }
+
+  private var owned: some View {
+    LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), alignment: .leading)], alignment: .leading, spacing: 4) {
+      ForEach(menu.run.owned, id: \.self) { change in
+        HStack(spacing: 6) {
+          SignView(change: change, size: 22).accessibilityHidden(true)
+          Text("\(change.title) \(menu.run.level(change))").font(.callout)
+        }
+      }
+    }
   }
 
   /// What the player has seen, and what it does. The others are only counted.
@@ -115,186 +120,423 @@ struct MenuView: View {
         Text("\($0.title): \($0.effect)").font(.callout)
       }
     }
-    .padding(.top, 8)
-  }
-
-  private var selected: Run.Option? {
-    menu.run.options.indices.contains(menu.selected) ? menu.run.options[menu.selected] : nil
-  }
-
-  /// Everything on the car. A modifier can be sold.
-  private var owned: some View {
-    let run = menu.run
-    return VStack(alignment: .leading, spacing: 4) {
-      Text(run.ownedTitle).fontWeight(.semibold)
-      if run.stage == .workshop {
-        Text("Choose one twice to sell it").font(.callout)
-      }
-      LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), alignment: .leading)], alignment: .leading, spacing: 2) {
-        ForEach(run.modifiers + Change.allCases.filter { $0.kind == .consumable && run.changes.contains($0) }, id: \.self) {
-          cell($0).id(Run.Option.sell($0))
-        }
-      }
-    }
-    .padding(.top, 8)
-  }
-
-  private func cell(_ change: Change) -> some View {
-    let run = menu.run
-    let isSelected = selected == .sell(change)
-    let canSell = run.canChoose(.sell(change))
-    return Button {
-      menu.pick(.sell(change))
-    } label: {
-      HStack(alignment: .top, spacing: 6) {
-        BadgeView(change: change, size: 22)
-        VStack(alignment: .leading, spacing: 0) {
-          Text(menu.selling == change ? "Sell?" : "\(change.title) \(run.level(change))").fontWeight(.semibold)
-          Text(change.effect)
-        }
-        link(isShown: !isSelected && (selected.map { run.isLinked($0, to: change) } ?? false))
-        Spacer(minLength: 0)
-        if canSell { Text("+\(run.value(of: change))") }
-      }
-      .font(.callout)
-      .padding(4)
-      .foregroundStyle(isSelected ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
-      .background(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.clear))
-      .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-    .focusable(false)
-    .disabled(!canSell)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
-  }
-
-  /// Takes the same room when it is hidden, so that nothing moves.
-  private func link(isShown: Bool) -> some View {
-    Image(systemName: "link")
-      .font(.caption.weight(.bold))
-      .opacity(isShown ? 1 : 0)
-      .accessibilityLabel("Works with the selected line")
-      .accessibilityHidden(!isShown)
-  }
-
-  private func row(_ option: Run.Option, isSelected: Bool) -> some View {
-    let run = menu.run
-    let text = run.text(option)
-    let price = run.price(option)
-    let isLinked = !isSelected && (selected.map { run.isLinked($0, with: option) } ?? false)
-    return Button {
-      menu.pick(option)
-    } label: {
-      HStack(spacing: 10) {
-        if case .buy(let change) = option {
-          BadgeView(change: change, size: 26)
-        } else if let symbol = text.symbol {
-          Image(systemName: symbol).frame(width: 26)
-        }
-        VStack(alignment: .leading, spacing: 0) {
-          Text(text.title).fontWeight(.semibold)
-          if !text.effect.isEmpty { Text(text.effect).font(.callout) }
-          if case .track(let index) = option {
-            Text("Earns \(run.pay(for: run.plans[index])) nuts at the finish").font(.callout)
-            if let choices = run.choices(on: run.plans[index]) { Text("Choices: \(choices)").font(.callout) }
-          }
-        }
-        Spacer(minLength: 4)
-        link(isShown: isLinked)
-        // Only what costs something has a number here. A track is free, and says what it earns below its name.
-        if price > 0 {
-          Text(run.obstacle(option) ?? "\(price) nuts")
-        }
-      }
-      .padding(.horizontal, 8)
-      .padding(.vertical, 5)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .foregroundStyle(isSelected ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
-      .background(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.clear))
-      .contentShape(.rect)
-    }
-    .buttonStyle(.plain)
-    .focusable(false)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 }
 
-/// Leaves the keys to the game, also after a click.
-final class MenuHost: NSHostingView<MenuView> {
-  override var acceptsFirstResponder: Bool { false }
-}
+// MARK: The workshop
 
-/// The same as `Badge`, for the menu.
-private struct BadgeView: View {
-  let change: Change
-  let size: Double
+/// The car stands in the middle, drawn with the world. The slots are around it, and what is for sale is below.
+private struct WorkshopView: View {
+  let menu: Menu
+  private static let slot = 58.0
+
+  private var run: Run { menu.run }
 
   var body: some View {
-    Canvas { context, _ in
-      context.withCGContext { context in
-        context.translateBy(x: 0, y: size)
-        context.scaleBy(x: 1, y: -1)
-        Badge.draw(change, size: size, in: context)
+    VStack(spacing: 0) {
+      heading
+      Spacer(minLength: 8)
+      HStack(alignment: .center) {
+        slots(0..<(Run.slots / 2))
+        Spacer(minLength: 0)
+        slots((Run.slots / 2)..<Run.slots)
+      }
+      Spacer(minLength: 8)
+      repair
+      panel
+    }
+    .foregroundStyle(Color(white: 0.08))
+    .monospacedDigit()
+    .frame(maxWidth: 640)
+    .frame(maxWidth: .infinity)
+    // The car is always seen in daylight, also when the system is dark.
+    .environment(\.colorScheme, .light)
+  }
+
+  private var heading: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      HStack {
+        Text("Workshop").font(.title2.weight(.semibold))
+        Spacer()
+        NutsView(nuts: run.nuts).font(.title2.weight(.semibold))
+      }
+      Text(run.earned).font(.callout)
+      if run.hasBetterOffers { Text("Nothing common is for sale, for the burden").font(.callout) }
+    }
+    .padding(16)
+  }
+
+  private func slots(_ range: Range<Int>) -> some View {
+    let modifiers = run.modifiers
+    return VStack(spacing: 8) {
+      ForEach(range, id: \.self) { index in
+        if index < modifiers.count {
+          slot(modifiers[index])
+        } else {
+          Color.black.opacity(0.1)
+            .frame(width: Self.slot, height: Self.slot + 14)
+            .accessibilityElement()
+            .accessibilityLabel("Free slot")
+        }
       }
     }
-    .frame(width: size, height: size)
-    .accessibilityHidden(true)
+    .padding(.horizontal, 12)
+  }
+
+  private func slot(_ change: Change) -> some View {
+    let option = Run.Option.sell(change)
+    let isSelected = menu.selected == option
+    let isLinked = !isSelected && (menu.selected.map { run.isLinked($0, to: change) } ?? false)
+    return Button {
+      menu.select(option)
+    } label: {
+      VStack(spacing: 4) {
+        SignView(change: change, size: 40)
+        HStack(spacing: 3) {
+          Text("\(run.level(change))").font(.system(size: 13, weight: .semibold))
+          if isLinked { LinkView() }
+        }
+      }
+      .frame(width: Self.slot, height: Self.slot + 14)
+      .modifier(Chosen(isSelected: isSelected))
+    }
+    .buttonStyle(.plain)
+    .focusable(false)
+    .accessibilityLabel("\(change.title) \(run.level(change))")
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  private var repair: some View {
+    HStack(spacing: 12) {
+      PartsView(parts: run.parts)
+      if run.options.contains(.repair) {
+        SmallButton(menu: menu, option: .repair) {
+          Text("Repair")
+          NutsView(nuts: run.price(.repair))
+        }
+      }
+    }
+    .frame(minHeight: 44)
+    .padding(.bottom, 8)
+  }
+
+  private var panel: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      HStack {
+        Text("For sale").fontWeight(.semibold)
+        Spacer()
+        SmallButton(menu: menu, option: .newOffers) {
+          Text("New offers")
+          NutsView(nuts: run.price(.newOffers))
+        }
+      }
+      HStack(alignment: .top, spacing: 8) {
+        ForEach(run.offers, id: \.self) { offer($0) }
+      }
+      about
+      BarButton(menu: menu, option: .tracks, isMain: menu.selected == nil) { Text("Next track") }
+    }
+    .padding(16)
+    .background(Color(white: 0.96))
+  }
+
+  private func offer(_ change: Change) -> some View {
+    let option = Run.Option.buy(change)
+    let isSelected = menu.selected == option
+    let isLinked = !isSelected && (menu.selected.map { run.isLinked($0, with: option) } ?? false)
+    return Button {
+      menu.select(option)
+    } label: {
+      VStack(spacing: 4) {
+        SignView(change: change, size: 48)
+        Text("\(change.title) \(run.nextLevel(change))")
+          .font(.system(size: 13, weight: .semibold))
+          .lineLimit(1)
+          .minimumScaleFactor(0.8)
+        HStack(spacing: 4) {
+          NutsView(nuts: run.price(option)).font(.system(size: 13))
+          if isLinked { LinkView() }
+        }
+      }
+      .padding(.vertical, 8)
+      .padding(.horizontal, 2)
+      .frame(maxWidth: .infinity)
+      .modifier(Chosen(isSelected: isSelected))
+    }
+    .buttonStyle(.plain)
+    .focusable(false)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  /// What the selected one does, and the button for it. It takes the same room when nothing is selected.
+  private var about: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      switch menu.selected {
+      case .buy(let change):
+        Text(change.effect)
+        BarButton(menu: menu, option: .buy(change), isMain: true) {
+          Text(run.obstacle(.buy(change)) ?? "Buy for \(run.price(.buy(change))) nuts")
+        }
+      case .sell(let change):
+        Text("\(change.title) \(run.level(change)). \(change.effect)")
+        BarButton(menu: menu, option: .sell(change), isMain: true) { Text("Sell for \(run.value(of: change)) nuts") }
+      default:
+        Text("Choose something to see what it does")
+      }
+    }
+    .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
   }
 }
 
-/// Draws the menu after four tracks, to be looked at without playing: `Sketch --menu out.png`.
+// MARK: The tracks
+
+/// One card for each track. Nothing says what fits the car.
+private struct TracksView: View {
+  let menu: Menu
+
+  private var run: Run { menu.run }
+
+  var body: some View {
+    ViewThatFits(in: .vertical) {
+      content
+      ScrollView { content }
+    }
+    .monospacedDigit()
+    .frame(maxWidth: 640)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    .background(Color(nsColor: .windowBackgroundColor))
+  }
+
+  private var content: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      HStack {
+        Text("Track \(run.number + 1)").font(.title2.weight(.semibold))
+        Spacer()
+        SmallButton(menu: menu, option: .workshop) { Text("Workshop") }
+      }
+      ForEach(run.plans.indices, id: \.self) { card($0) }
+      Text("A burden is taken off at the finish, and then nothing common is for sale").font(.callout)
+      car
+    }
+    .padding(16)
+  }
+
+  private func card(_ index: Int) -> some View {
+    let plan = run.plans[index]
+    let weather = run.weather(of: plan)
+    return VStack(alignment: .leading, spacing: 10) {
+      HStack(alignment: .center, spacing: 8) {
+        SignView(road: plan.trait?.roadType ?? .road, size: 44).accessibilityHidden(true)
+        ForEach(weather.parts, id: \.rawValue) {
+          SignView(weather: $0, in: plan.biome, size: 44).accessibilityHidden(true)
+        }
+        Spacer()
+        NutsView(nuts: run.pay(for: plan), isGain: true).font(.title3.weight(.semibold))
+      }
+      VStack(alignment: .leading, spacing: 2) {
+        Text(run.title(of: plan)).fontWeight(.semibold)
+        Text(run.effect(of: plan)).font(.callout)
+        if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout) }
+      }
+      HStack(alignment: .top, spacing: 8) {
+        BarButton(menu: menu, option: .track(index)) { Text("Drive") }
+        BarButton(menu: menu, option: .burdened(index)) {
+          VStack(spacing: 0) {
+            Text("With \(plan.burden.title)")
+            Text(plan.burden.effect).font(.caption)
+          }
+        }
+      }
+    }
+    .padding(12)
+    .background(Color(nsColor: .controlBackgroundColor))
+  }
+
+  private var car: some View {
+    HStack(spacing: 10) {
+      PartsView(parts: run.parts)
+      ForEach(run.owned, id: \.self) { change in
+        VStack(spacing: 2) {
+          SignView(change: change, size: 28)
+          LinkView().opacity(menu.selected.map { run.isLinked($0, to: change) } ?? false ? 1 : 0)
+        }
+      }
+    }
+  }
+}
+
+// MARK: Pieces
+
+private struct NutsView: View {
+  let nuts: Int
+  var isGain = false
+
+  var body: some View {
+    HStack(spacing: 4) {
+      Image(systemName: "hexagon.fill").imageScale(.small)
+      Text(isGain ? "+\(nuts)" : "\(nuts)")
+    }
+    .accessibilityElement()
+    .accessibilityLabel("\(nuts) nuts")
+  }
+}
+
+private struct LinkView: View {
+  var body: some View {
+    Image(systemName: "link").font(.caption.weight(.bold)).accessibilityLabel("Works with what is selected")
+  }
+}
+
+/// White on black when it is selected.
+private struct Chosen: ViewModifier {
+  let isSelected: Bool
+
+  func body(content: Content) -> some View {
+    content
+      .foregroundStyle(isSelected ? Color.white : Color(white: 0.08))
+      .background(isSelected ? Color(white: 0.08) : Color.white)
+      .contentShape(.rect)
+  }
+}
+
+/// As wide as there is room for. A touch does it at once.
+private struct BarButton<Label: View>: View {
+  let menu: Menu
+  let option: Run.Option
+  var isMain = false
+  @ViewBuilder let label: Label
+
+  var body: some View {
+    let isFilled = isMain || menu.selected == option
+    Button {
+      menu.choose(option)
+    } label: {
+      HStack(spacing: 8) { label }
+        .fontWeight(.semibold)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 48)
+        .foregroundStyle(isFilled ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
+        .background(isFilled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.primary.opacity(0.1)))
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .focusable(false)
+    .accessibilityAddTraits(menu.selected == option ? .isSelected : [])
+  }
+}
+
+private struct SmallButton<Label: View>: View {
+  let menu: Menu
+  let option: Run.Option
+  @ViewBuilder let label: Label
+
+  var body: some View {
+    let isFilled = menu.selected == option
+    let canChoose = menu.run.canChoose(option)
+    Button {
+      menu.choose(option)
+    } label: {
+      HStack(spacing: 6) { label }
+        .fontWeight(.medium)
+        .padding(.horizontal, 12)
+        .frame(minHeight: 44)
+        .foregroundStyle(isFilled ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
+        .background(isFilled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.primary.opacity(0.1)))
+        .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .focusable(false)
+    .disabled(!canChoose)
+    .accessibilityAddTraits(isFilled ? .isSelected : [])
+  }
+}
+
+/// Draws the screens after four tracks, to be looked at without playing: `Sketch --menu folder`. The workshop has
+/// nothing behind it, since the car is drawn with Metal.
 @MainActor
-func saveMenuPicture(_ path: String) throws {
+func saveMenuPictures(_ folder: String) throws {
+  func save(_ view: some View, _ name: String) throws {
+    let renderer = ImageRenderer(content: view.frame(width: 430, height: 900).environment(\.colorScheme, .light))
+    renderer.scale = 2
+    guard let image = renderer.nsImage?.tiffRepresentation,
+      let data = NSBitmapImageRep(data: image)?.representation(using: .png, properties: [:])
+    else { throw CocoaError(.fileWriteUnknown) }
+    try data.write(to: URL(fileURLWithPath: folder).appending(path: "\(name).png"))
+  }
   var run = Run(seed: 12)
+  var game = run.game()
   while run.number < 5, run.stage == .ready {
+    try save(MenuView(menu: Menu(run: run)), "ready")
     run.choose(.go)
-    var game = run.game()
+    game = run.game()
     var pilot = Pilot(takingLeft: true)
     while !game.isStopped { game.advance(by: 1.0 / 120, input: pilot.input(for: game)) }
     run.end(game)
-    if run.number < 4 { run.choose(.track(0)) } else { break }
+    guard run.number < 4 else { break }
+    if let one = run.offers.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
+    run.choose(.tracks)
+    run.choose(.track(0))
   }
-  let menu = Menu(run: run)
-  let view = MenuView(menu: menu).frame(width: 430, height: 900).environment(\.colorScheme, .light)
-  let renderer = ImageRenderer(content: view)
-  renderer.scale = 2
-  guard let image = renderer.nsImage?.tiffRepresentation,
-    let data = NSBitmapImageRep(data: image)?.representation(using: .png, properties: [:])
-  else { throw CocoaError(.fileWriteUnknown) }
-  try data.write(to: URL(fileURLWithPath: path))
+  let menu = Menu(run: run, seen: [.mudrain])
+  try save(MenuView(menu: menu), "workshop")
+  if let first = run.offers.first { menu.select(.buy(first)) }
+  try save(MenuView(menu: menu), "workshop-buying")
+  run.choose(.tracks)
+  try save(MenuView(menu: Menu(run: run)), "tracks")
+
+  // The first is what is always there, and the second is with all that can come.
+  var next = Run(seed: 12)
+  next.choose(.go)
+  var driven = next.game()
+  let top = Top()
+  driven.advance(by: 1, input: Input())
+  top.show(driven, run: next, isDark: false, now: 0)
+  top.show(driven, run: next, isDark: false, now: 9)
+  try save(TopView(top: top), "top")
+  var pilot = Pilot(takingLeft: true)
+  while driven.tally.boosts == 0, !driven.isStopped { driven.advance(by: 1.0 / 120, input: pilot.input(for: driven)) }
+  top.show(driven, run: next, isDark: false, now: 10)
+  top.announce(.mudrain, now: 10)
+  try save(TopView(top: top), "top-boost")
 }
 
 // The words are the ones in VOCABULARY.md.
 
 extension Run {
+  /// The car as it stands in the workshop, and with what is selected there.
+  func shown(with wanted: Change?, on track: Track) -> Game {
+    guard let wanted else { return Game(track: track, changes: changes, levels: levels, parts: parts) }
+    var levels = levels
+    levels[wanted] = nextLevel(wanted)
+    return Game(track: track, changes: changes.union([wanted]), levels: levels, parts: parts)
+  }
+
+  /// The modifiers first, and then what waits for the next track.
+  var owned: [Change] { modifiers + Change.allCases.filter { $0.kind == .consumable && changes.contains($0) } }
+
   var title: String {
     switch stage {
     case .ready, .driving: isEndless ? "Track \(number)" : "Track \(number) of \(Self.tracks)"
-    case .workshop: "Track \(number) finished"
+    case .workshop: "Workshop"
+    case .tracks: "Track \(number + 1)"
     case .over: "Run over"
     case .won: "Run finished"
     }
   }
 
+  var earned: String { "Track \(number) gave " + pay.map { "\($0.reason.title) \($0.nuts)" }.joined(separator: ", ") }
+
   var lines: [String] {
-    let earned = pay.map { "\($0.reason.title) \($0.nuts)" }.joined(separator: ", ")
     switch stage {
-    case .ready: return ["\(title(of: plan)). \(effect(of: plan))"]
-    case .driving: return []
-    case .workshop: return ["Nuts earned: \(earned)"]
+    case .ready:
+      return [title(of: plan), effect(of: plan)] + (isBurdened ? ["\(plan.burden.title). \(plan.burden.effect)"] : [])
+    case .driving, .workshop, .tracks: return []
     case .over: return [isEndless ? "The last part was lost on track \(number)" : "The last part was lost on track \(number) of \(Self.tracks)"]
-    case .won: return ["Nuts earned: \(earned)", "All \(Self.tracks) tracks are finished"]
+    case .won: return [earned, "All \(Self.tracks) tracks are finished", "Endless goes on until no parts are left. Repairs cost more on each track"]
     }
   }
-
-  /// What stands above the first track and the first thing in the workshop.
-  func heading(before index: Int) -> String? {
-    guard stage == .workshop else { return nil }
-    if index == 0 { return "Next track" }
-    return index == plans.count ? "Workshop, \(nuts) nuts" : nil
-  }
-
-  var ownedTitle: String { "On the car, \(modifiers.count) of \(Self.slots) slots" }
 
   /// Why something for sale cannot be bought.
   func obstacle(_ option: Option) -> String? {
@@ -302,31 +544,44 @@ extension Run {
     return price(option) > nuts ? "\(price(option)) nuts, too few" : nil
   }
 
-  private func title(of plan: Plan) -> String {
+  func title(of plan: Plan) -> String {
     "\(plan.trait?.title ?? RoadType.road.title), \(plan.biome.title), \(weather(of: plan).title(in: plan.biome))"
   }
-  private func effect(of plan: Plan) -> String {
+
+  func effect(of plan: Plan) -> String {
     let weather = weather(of: plan)
     return ([plan.trait.effect, plan.biome.effect] + weather.effects).map { "\($0)." }.joined(separator: " ")
-  }
-
-  func text(_ option: Option) -> (title: String, effect: String, symbol: String?) {
-    switch option {
-    case .go: ("Drive", "", "flag.checkered")
-    case .track(let index): (title(of: plans[index]), effect(of: plans[index]), plans[index].trait.symbol)
-    case .buy(let change): ("\(change.title) \(nextLevel(change))", change.effect, nil)
-    case .repair:
-      ("Repair", "Puts back one part. \(parts) of 4 are left", "wrench.and.screwdriver.fill")
-    case .newOffers: ("New offers", "", "arrow.clockwise")
-    case .sell(let change): ("\(change.title) \(level(change))", change.effect, nil)
-    case .newRun: ("New run", "", "arrow.clockwise")
-    case .endless: ("Endless", "Goes on until no parts are left. Repairs cost more on each track", "infinity")
-    }
   }
 }
 
 extension Run.Option {
-  var isSale: Bool { if case .sell = self { true } else { false } }
+  /// For those in the box before and after a run.
+  var title: String {
+    switch self {
+    case .go: "Drive"
+    case .newRun: "New run"
+    case .endless: "Endless"
+    default: ""
+    }
+  }
+
+  var symbol: String {
+    switch self {
+    case .go: "flag.checkered"
+    case .endless: "infinity"
+    default: "arrow.clockwise"
+    }
+  }
+}
+
+extension Burden {
+  var effect: String {
+    switch self {
+    case .trailer: "Turns slower"
+    case .fragile: "A fall takes two parts"
+    case .crosswind: "The wind pushes harder"
+    }
+  }
 }
 
 extension Run.Pay.Reason {
@@ -356,19 +611,6 @@ extension Trait? {
     case .short: "Over sooner, with fewer choices"
     case .loaded: "Every way gives something"
     case .lucky: "Nothing common on the signs"
-    }
-  }
-
-  var symbol: String {
-    switch self {
-    case nil: "road.lanes"
-    case .easy: "arrow.up"
-    case .bends: "arrow.turn.up.right"
-    case .bumps: "stairs"
-    case .long: "plus"
-    case .short: "minus"
-    case .loaded: "shippingbox.fill"
-    case .lucky: "star.fill"
     }
   }
 }

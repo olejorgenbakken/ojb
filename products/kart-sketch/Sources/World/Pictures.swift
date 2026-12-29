@@ -13,6 +13,8 @@ public enum Pictures {
 
   /// To be filled together, as one path. Up is up.
   public static func shapes(of change: Change) -> [[SIMD2<Float>]] { drawing(of: change).shapes }
+  public static func shapes(of road: RoadType) -> [[SIMD2<Float>]] { drawing(of: road).shapes }
+  public static func shapes(of weather: Weather, in biome: Biome) -> [[SIMD2<Float>]] { drawing(of: weather, in: biome).shapes }
   static func mesh(of change: Change) -> Mesh { drawing(of: change).mesh }
   static func mesh(of road: RoadType) -> Mesh { drawing(of: road).mesh }
   static func mesh(of weather: Weather, in biome: Biome) -> Mesh { drawing(of: weather, in: biome).mesh }

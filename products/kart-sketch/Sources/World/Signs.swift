@@ -58,7 +58,7 @@ public struct Signs: Sendable {
     }
 
     /// How large the picture is, and how far down.
-    var picture: (scale: Float, down: Float) { self == .warning ? (0.74, 0.1) : (1, 0) }
+    public var picture: (scale: Float, down: Float) { self == .warning ? (0.74, 0.1) : (1, 0) }
 
     private static func corners(_ count: Int, from: Float, radius: Float, round: Float) -> [SIMD2<Float>] {
       (0..<count).flatMap { corner -> [SIMD2<Float>] in
