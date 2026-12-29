@@ -830,7 +830,7 @@ final class Gear {
   static func shape(_ g: SCNGeometry, _ ink: Ink, metal: Bool = false, plain: Bool = false)
     -> SCNNode
   {
-    let m = SCNMaterial()
+    let m = plain ? SCNMaterial() : Finish.material
     m.lightingModel = .physicallyBased
     m.diffuse.contents = ink
     m.roughness.contents = metal ? 0.32 : 0.5
@@ -1084,8 +1084,20 @@ final class Gear {
   }
   /// Lets a round part open. Reach is where its edge is, and zero makes all of it go away.
   private static func opens(_ node: SCNNode, _ reach: CGFloat) -> SCNNode {
-    let material = node.geometry!.firstMaterial!
-    let open: [SCNShaderModifierEntryPoint: String] = [
+    let (old, new) = (node.geometry!.firstMaterial!, opening.copy() as! SCNMaterial)
+    new.diffuse.contents = old.diffuse.contents
+    new.roughness.contents = old.roughness.contents
+    new.metalness.contents = old.metalness.contents
+    for key in Finish.keys { new.setValue(old.value(forKey: key), forKey: key) }
+    new.setValue(Float(0), forKey: "open")
+    new.setValue(Float(reach), forKey: "reach")
+    node.geometry!.materials = [new]
+    return node
+  }
+  /// Made once, as `Finish.material` is.
+  private static let opening: SCNMaterial = {
+    let material = Finish.material
+    material.shaderModifiers!.merge([
       .geometry: """
       #pragma varyings
       float3 local;
@@ -1105,12 +1117,9 @@ final class Gear {
       if (left < 0.004) discard_fragment();
       _output.color *= left;
       """,
-    ]
-    material.shaderModifiers = (material.shaderModifiers ?? [:]).merging(open) { $1 }
-    material.setValue(Float(0), forKey: "open")
-    material.setValue(Float(reach), forKey: "reach")
-    return node
-  }
+    ]) { $1 }
+    return material
+  }()
 
   /// How much room it takes. The rope goes up out of the picture and does not count.
   func outline(in node: SCNNode, far: Bool = false) -> [V3] {
