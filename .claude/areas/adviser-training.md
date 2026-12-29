@@ -21,6 +21,10 @@ model is to `adviser-models`. No diagnosis and no treatment: says when it is for
 None of the texts are read by anyone who teaches lifting. What was found is fixed, and `avoided` in
 `Swap.swift` has what is never suggested, by judgement and not by a study.
 
+Not looked at: safety stops in the Smith machine, lunges, step-ups and good mornings with a bar, strongman
+lifts, and `supine-press` and `trap-press`, which have no text and so no warning. `towel-doorframe-row` says
+a fixed post, but its name still says doorframe.
+
 ## Approved words
 
 On stabel.app: "Say where it hurts. The exercises it affects get lighter or are left out for up to seven days."
