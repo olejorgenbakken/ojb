@@ -49,7 +49,7 @@ The location is used to choose the place that is near, if a place is saved with 
 
 The current location stays on the device. The position saved with a place is also on the Apple Watch and in the backup. Removing a place deletes its position from both devices when they next sync. A backup made earlier keeps it until that backup is replaced or deleted.
 
-Earlier versions of the app also use the location to dress the body for the place, the season and the weather. With Dress for the weather turned on there, the location rounded to about 10 km is sent to Apple Weather, which also sees the internet address of the device. The position of the office, if it was saved, is on the iPhone and in its backup. The app deletes it from the iPhone when it is updated.
+Earlier versions of the app also use the location to dress the body for the place, the season and the weather. With Dress for the weather turned on there, the location rounded to about 10 km is sent to Apple Weather, which also sees the internet address of the device. The position of the office, if it was saved, is on the iPhone and in its backup. The app deletes it from the iPhone the first time it is opened after the update.
 
 The Stabel widget can also use location, with permission, to show the next session near a saved place. It continues without location and does not save the current location.
 
