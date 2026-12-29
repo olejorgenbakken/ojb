@@ -270,8 +270,13 @@ After driving with it, the repo owner decided on 2026-12-29:
 - The car is quiet and runs evenly, never choppy, and its sound follows the state of the car.
 - The wind sounds the same on the road and in a jump.
 - Boosts are bigger, and the reward is seen.
-- A long row of landings is a boost for every car, and no nuts. `STREAK` makes it faster, and gives nuts at level 3.
-  That it comes at each fifth landing was proposed to the repo owner, who agreed to the boost.
+- **A boost for landing is bought, and no car has it from the start.** `PISTON` gives it for each fifth landing in a row,
+  each third, and then all. Some modifiers have a fourth level that is seldom offered. For `PISTON` it is a boost that
+  never ends. Proposed: it is legendary, and in one of eight workshops for a car that has level 3.
+- `STREAK` makes boosts bigger in a long row, and gives nuts at level 3.
+- **Modifiers are only bought, and never given on the way.** Some ways give one more level of one the car has, and an
+  escape gives one its highest level. Proposed: that is level 3, the sign shows which one, and a third of the choices
+  have such a way.
 - The nuts the player has, and those collected on this track, are shown while driving.
 
 Proposed, not confirmed: the storm darkens the corners of the screen, notes rise with the row and with boosts,
