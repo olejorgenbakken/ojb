@@ -148,8 +148,8 @@ struct Painter {
     let height = ray.dot(frame.worldUp)
     let light = frame.light
     var colour = mix(light.horizon, light.zenith, max(0, height).squareRoot())
-    // The valley below, in haze.
-    colour *= 1 - 0.4 * saturate(-height * 1.5)
+    // The water far away, from where the world that is drawn ends.
+    colour = mix(colour, frame.water, smoothstep(0.02, 0.3, -ray.y))
     return colour + light.sun * pow(saturate(ray.dot(frame.sun)), 60) * 0.4
   }
 
@@ -157,7 +157,7 @@ struct Painter {
     let height = ray.dot(frame.worldUp)
     var colour = air(ray)
     colour +=
-      frame.light.sun * smoothstep(0.9990, 0.9993, ray.dot(frame.sun)) * 4
+      frame.light.sun * smoothstep(0.9965, 0.9968, ray.dot(frame.sun)) * 1.5
       * smoothstep(-0.01, 0.01, height)
     let night = saturate(1 - frame.light.zenith.z / 0.12) * saturate(height * 4)
     if night > 0 {
@@ -207,8 +207,9 @@ struct Painter {
     }
     // The sky on what turns away from the eye, so that dark things look round.
     let rim = pow(1 - abs(normal.dot(ray)), 3) * (1 - max(0, normal.y)) * (1 - snow)
-    // Light of its own is weaker below, or a thing that shines would be flat.
-    let own = tint.xyz * (look.x * lit + look.y * (0.65 + 0.35 * normal.y)) + light.horizon * rim * 0.16
+    // At night there is little colour in what has no light of its own. That is weaker below, or a thing that shines would be flat.
+    let pale = mix(tint.xyz, SIMD3(repeating: tint.xyz.dot([0.2126, 0.7152, 0.0722])), look.y > 0 ? 0 : frame.dark)
+    let own = pale * look.x * lit + tint.xyz * look.y * (0.65 + 0.35 * normal.y) + light.horizon * rim * 0.16
     return fogged(mix(own, air(ray), haze(place, away.length, tint.w)), ray, away.length)
   }
 
@@ -221,7 +222,7 @@ struct Painter {
     let wave: Float = wide + 0.6 * sin(on.x * 0.31 - on.z * 0.19)
     let into = far - first - max(0, wave) * 1.5
     guard into > 0 else { return colour }
-    let bright = frame.light.horizon * (0.98 + 0.035 * wave) + frame.light.sun * 0.16
+    let bright = frame.light.horizon * (0.8 + 0.03 * wave) + frame.light.sun * 0.1
     let seen = mix(bright, air(ray), saturate(first / 500) * 0.6)
     return mix(colour, seen, frame.fog.y * (1 - exp(-into * 0.16)))
   }

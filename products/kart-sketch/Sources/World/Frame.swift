@@ -44,6 +44,15 @@ public enum Shot: Sendable {
   case preview
 }
 
+/// Where the car fell, and what it left there.
+struct Splash: Sendable {
+  /// In seconds, the fall and all. Long enough for the car to come back to the gap and see it.
+  static let lasts = 7.0
+  var at: SIMD3<Double>
+  var isPart: Bool
+  var since = 0.0
+}
+
 /// What a part of the world needs to know to draw itself now.
 public struct Moment: Sendable {
   public var game: Game
@@ -61,6 +70,7 @@ public struct Moment: Sendable {
   /// What was just taken off, from the car as it was, and how far away it is, from 0 to 1.
   var leaving: [(change: Change, game: Game, share: Float)] = []
   var bench = Bench()
+  var splash: Splash?
 
   /// With Reduce Motion, what moves without a reason in the game stands still.
   public var isStill = false
@@ -91,6 +101,10 @@ public struct Frame: Sendable {
   /// The mountain is drawn flat, and the sky is tilted instead. This is what is really up.
   public var worldUp: SIMD3<Float>
   public var clock: Float
+  /// What is seen below the edge of the sky, lit as it is now.
+  public var water: SIMD3<Float>
+  /// From 0 in daylight to 1 at night, when what the light falls on has little colour left.
+  public var dark: Float
   /// What the weather does to the view: how thick the haze is, from 0 to 1.
   public var haze: Float
   /// The sea of fog: how high up it reaches, and how much it covers, from 0 to 1.
@@ -123,6 +137,8 @@ public struct World: Sendable {
   /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
   private var air: SIMD2<Float>?
   private var fog: SIMD2<Float>?
+  private var splash: Splash?
+  private var last: (car: SIMD3<Double>, falls: Int, parts: Int)?
   /// Where the sun is drawn. It moves when a way leads into another time of the day.
   private var sun: (altitude: Double, azimuth: Double)?
   /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
@@ -177,6 +193,12 @@ public struct World: Sendable {
     moment.arriving = arriving(game, isWorkshop: isWorkshop)
     moment.leaving = departures.map { ($0.change, $0.game, Float(pow((clock - $0.start) / Self.departure, 2))) }
     moment.bench = bench
+    // The car is put back at once, so where it was is what the last frame saw.
+    splash?.since += step
+    if let last, game.tally.falls > last.falls { splash = Splash(at: last.car, isPart: game.parts < last.parts) }
+    if splash.map({ $0.since > Splash.lasts }) ?? false { splash = nil }
+    last = (game.car, game.tally.falls, game.parts)
+    moment.splash = splash
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
@@ -193,11 +215,24 @@ public struct World: Sendable {
     self.air = air
     var light = Light(altitude: sun.altitude)
     light.sun *= air.y
-    // Clouds take the blue out of the sky.
-    light.zenith += (light.horizon * 0.7 - light.zenith) * (1 - air.y)
+    let palette = Palette(game.track.biome)
+    let towards = Self.onSlope(sun)
+    var water = palette.water
+    if isWorkshop {
+      // Nothing but the colour of an evening around the stone.
+      (light.zenith, light.horizon, water) = (Palette.evening, Palette.evening, Palette.evening)
+    } else {
+      // Clouds take the light out of the sky, and the blue.
+      let sky = palette.sky(at: sun.altitude)
+      light.zenith = (sky * 0.65 + light.zenith * 0.35) * air.y + sky * 0.35 * (1 - air.y)
+      light.horizon = sky * (0.35 + 0.65 * air.y)
+      // As bright as the water that is drawn.
+      water += (SIMD3(repeating: water.brightness) - water) * moment.dark
+      water *= light.ambient + light.sun * max(0, towards.y).squareRoot()
+    }
     return Frame(
-      camera: camera, light: light, sun: Self.onSlope(sun),
-      worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(clock),
+      camera: camera, light: light, sun: towards,
+      worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(clock), water: water, dark: isWorkshop ? 0 : moment.dark,
       haze: air.x, fog: isWorkshop ? .zero : fog, edges: shot == .driving ? edges : Edges(), batches: batches)
   }
 
