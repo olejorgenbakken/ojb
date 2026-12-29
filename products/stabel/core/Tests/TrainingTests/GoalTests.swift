@@ -305,5 +305,14 @@ private let areas: [Set<String>] = [
     #expect(back.effect(on: Lift(byID["barbell-squat"]!)) == .out)
     #expect(back.effect(on: Lift(byID["leg-press"] ?? byID["machine-leg-extension"]!)) == .none)
     #expect(knee.effect(on: press) == .none)
+    for id in ["pull-ups", "lat-pulldown", "dips"] {
+      let lift = Lift(byID[id]!)
+      let effects = Pain.Level.allCases.map {
+        Pain(part: "deltoids", level: $0, at: now).effect(on: lift)
+      }
+      #expect(effects == [.lighter, .lighter, .out])
+    }
+    let shoulder = Pain(part: "deltoids", level: .strong, at: now)
+    #expect(shoulder.effect(on: Lift(byID["machine-leg-extension"]!)) == .none)
   }
 }
