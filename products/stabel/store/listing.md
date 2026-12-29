@@ -34,7 +34,7 @@ TRAINING
 - The muscles that come first, and how long a session takes
 - Most exercises shown on a body in 3D, from the sides that matter
 - Exercises that fit the equipment at home, at a hotel or at the gym
-- What was lifted last time, under More during a set, and what was more when the session is done
+- What was lifted last time, under each exercise in the session, and what was more when the session is done
 - A session, progress in an exercise or a whole month to share as a picture, on a photo when wanted
 
 FOOD

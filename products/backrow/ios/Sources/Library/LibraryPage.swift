@@ -3,7 +3,8 @@ import SwiftUI
 
 /// In the order they stand.
 nonisolated enum Shelf: CaseIterable {
-  case savedForLater, films, series, games
+  /// Games are from the first builds, where one could be typed in.
+  case savedForLater, films, series, games, notInterested
 
   var name: String {
     switch self {
@@ -11,19 +12,21 @@ nonisolated enum Shelf: CaseIterable {
     case .films: "Films"
     case .series: "Series"
     case .games: "Games"
+    case .notInterested: "Not interested"
     }
   }
 
   func works(in library: Library) -> [Work] {
-    let shelves = library.shelves
-    let ids =
+    library.titles.filter { title in
       switch self {
-      case .savedForLater: shelves.savedForLater
-      case .films: shelves.films
-      case .series: shelves.series
-      case .games: shelves.games
+      case .savedForLater: title.isSavedForLater
+      case .films: title.isSeen && title.work.kind == .film
+      case .series: title.isSeen && title.work.kind == .series
+      case .games: title.isSeen && title.work.kind == .game
+      case .notInterested: title.isNotInterested
       }
-    return ids.compactMap { library[$0] }
+    }
+    .map(\.work)
   }
 }
 
@@ -36,7 +39,7 @@ struct LibraryPage: View {
     Group {
       if shelves.isEmpty {
         EmptyPage(
-          sentence: "Films, series and games in the diary or saved for later are found here.")
+          sentence: "Films and series that are seen or saved for later are found here.")
       } else {
         ScrollView {
           LazyVStack(alignment: .leading, spacing: 32) {
@@ -90,16 +93,39 @@ private struct ShelfRow: View {
 
 struct ShelfPage: View {
   @Environment(Model.self) private var model
+  @Environment(\.dynamicTypeSize) private var size
   let shelf: Shelf
+  /// What was here when "Mark" was chosen, so that nothing moves while it is corrected.
+  @State private var marking: [Work]?
 
   var body: some View {
-    let works = shelf.works(in: model.library)
-    List(works) { work in
-      NavigationLink(value: Route.title(work)) {
-        TitleRow(work: work, detail: model.library.detail(of: work))
+    let works = marking ?? shelf.works(in: model.library)
+    Group {
+      if let marking {
+        ScrollView {
+          LazyVGrid(columns: .posters(size), alignment: .leading, spacing: 8) {
+            ForEach(marking) { ChoiceCell(work: $0) }
+          }
+          .padding(.horizontal)
+        }
+      } else {
+        List(works) { work in
+          NavigationLink(value: Route.title(work)) {
+            TitleRow(work: work, detail: work.detail)
+          }
+        }
       }
     }
     .navigationTitle(shelf.name)
+    .toolbar {
+      ToolbarItem(placement: .topBarTrailing) {
+        if marking != nil {
+          Button("Done") { marking = nil }
+        } else if !works.isEmpty {
+          Button("Mark") { marking = works }
+        }
+      }
+    }
     .overlay {
       // It does not close, since the page of the last title can be open on top of it.
       if works.isEmpty {

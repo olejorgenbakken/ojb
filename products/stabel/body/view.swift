@@ -38,6 +38,8 @@ import SwiftUI
         edge: [], dark: true)
     }
     theatre.lit = false
+    // The same picture is shown in light and dark.
+    theatre.gleam = Finish.dark / 2
     theatre.fill(
       CGSize(width: 360, height: 360), free: CGRect(x: 14, y: 14, width: 332, height: 332),
       above: nil)
@@ -57,7 +59,7 @@ import SwiftUI
       for (name, make) in Things.all {
         for dark in [false, true] {
           let thing = make(theatre.body)
-          if dark { Things.lighten(thing) }
+          Finish.gleam(thing, dark ? Finish.dark : 0)
           theatre.body.root.parent!.addChildNode(thing)
           let (middle, size) = Things.place(thing, turn: turn, tilt: Side.tilt)
           theatre.near(middle, size: size)

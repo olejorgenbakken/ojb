@@ -826,12 +826,16 @@ final class Gear {
   private var ends: [[SCNNode]] = [[], []]
   private var opened: [SCNNode: Float] = [:]
 
-  static func shape(_ g: SCNGeometry, _ ink: Ink, metal: Bool = false) -> SCNNode {
+  /// Plain is what is not equipment, such as clothes.
+  static func shape(_ g: SCNGeometry, _ ink: Ink, metal: Bool = false, plain: Bool = false)
+    -> SCNNode
+  {
     let m = SCNMaterial()
     m.lightingModel = .physicallyBased
     m.diffuse.contents = ink
     m.roughness.contents = metal ? 0.32 : 0.5
     m.metalness.contents = metal ? 0.7 : 0
+    if !plain { Finish(g, ink.parts, metal: metal).put(on: m, g) }
     g.materials = [m]
     return SCNNode(geometry: g)
   }
@@ -1081,7 +1085,7 @@ final class Gear {
   /// Lets a round part open. Reach is where its edge is, and zero makes all of it go away.
   private static func opens(_ node: SCNNode, _ reach: CGFloat) -> SCNNode {
     let material = node.geometry!.firstMaterial!
-    material.shaderModifiers = [
+    let open: [SCNShaderModifierEntryPoint: String] = [
       .geometry: """
       #pragma varyings
       float3 local;
@@ -1102,6 +1106,7 @@ final class Gear {
       _output.color *= left;
       """,
     ]
+    material.shaderModifiers = (material.shaderModifiers ?? [:]).merging(open) { $1 }
     material.setValue(Float(0), forKey: "open")
     material.setValue(Float(reach), forKey: "reach")
     return node

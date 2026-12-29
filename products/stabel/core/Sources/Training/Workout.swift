@@ -114,13 +114,21 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       let last = entries.indices.filter({ !entries[$0].done.isEmpty })
         .max(by: { entries[$0].done.last!.at < entries[$1].done.last!.at })
     else { return }
-    var removed = entries[last].done.removeLast()
-    removed.ancestors = Array(Set((removed.ancestors ?? []) + [removed.version]))
-    removed.revision = UUID()
-    removed.isRemoved = true
-    entries[last].removed = (entries[last].removed ?? []) + [removed]
+    entries[last].removed =
+      (entries[last].removed ?? []) + [entries[last].done.removeLast().gone]
     at = last
     skipRest(at: now)
+  }
+  /// Takes sets out, wherever they are. What is being done now stays, unless it is done.
+  mutating func remove(_ keys: Set<String>, at now: Date) {
+    for index in entries.indices {
+      let gone = entries[index].done.filter { keys.contains($0.key) }.map(\.gone)
+      guard !gone.isEmpty else { continue }
+      entries[index].done.removeAll { keys.contains($0.key) }
+      entries[index].removed = (entries[index].removed ?? []) + gone
+    }
+    if entries.indices.contains(at), current.isDone { moveOn() }
+    changed = now
   }
   /// The equipment is taken, so the rest of the session comes first.
   mutating func later(at now: Date) {

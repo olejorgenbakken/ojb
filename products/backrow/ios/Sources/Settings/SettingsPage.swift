@@ -4,31 +4,31 @@ import UniformTypeIdentifiers
 
 struct SettingsPage: View {
   @Environment(Model.self) private var model
-  @State private var isConnecting = false
   @State private var isAsking = false
   @State private var file: ExportFile?
   @State private var isExporting = false
 
   var body: some View {
+    @Bindable var model = model
     Form {
-      Section {
-        if model.trakt == .off {
-          Button("Connect Trakt", systemImage: "link") { isConnecting = true }
-            .disabled(model.isChangingAccount)
-        } else {
-          NavigationLink("Trakt", value: Route.trakt)
-        }
-      } header: {
-        Text("Accounts")
-      } footer: {
-        // Trakt asks for these words: https://developer.trakt.tv/docs/api-use-policy
-        Text("Backrow uses Trakt but is not endorsed or certified by Trakt.")
+      Section("Suggestions") {
+        // The tint of the app is white in dark mode, as the knob is.
+        Toggle("Suggestions", isOn: $model.isSuggesting).tint(.green)
+        Text(
+          """
+          To find suggestions, Trakt is asked about films and series that are liked, or seen when \
+          nothing is liked yet. In the posters to choose from, Trakt is sometimes asked for a genre \
+          or a decade that much is marked in. Trakt gets no name, but the internet address of this \
+          \(UIDevice.current.model).
+          """
+        )
+        .foregroundStyle(Color.grey)
+        Text("When this is off, Trakt still gets searches, filters, and which posters are fetched.")
           .foregroundStyle(Color.grey)
       }
       Section("Data") {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
         Button("Delete everything", role: .destructive) { isAsking = true }
-          .disabled(model.isChangingAccount)
           .confirmationDialog(
             "Delete everything", isPresented: $isAsking, titleVisibility: .visible
           ) {
@@ -38,14 +38,16 @@ struct SettingsPage: View {
           } message: {
             Text(
               """
-              The diary and the library are deleted from this \(UIDevice.current.model), and Trakt \
-              is disconnected. Not reversible.
+              Everything here is deleted from this \(UIDevice.current.model). Not reversible.
               """)
           }
       }
+      Section("Source") {
+        // Trakt asks for these words: https://developer.trakt.tv/docs/api-use-policy
+        Text("Backrow uses Trakt but is not endorsed or certified by Trakt.")
+      }
     }
     .navigationTitle("Settings")
-    .sheet(isPresented: $isConnecting) { ConnectSheet() }
     .fileExporter(
       isPresented: $isExporting, document: file, contentType: .json, defaultFilename: "Backrow"
     ) { result in

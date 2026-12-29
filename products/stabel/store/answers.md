@@ -88,7 +88,8 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 >
 > Location and WeatherKit: choose Today, More, Settings, then turn on Dress for the weather. The body
 > in Recovery is dressed for the weather, and Apple Weather with its data sources is shown last on
-> that page. It is off to begin with. Location is also asked for by Choose when near on a place, by Sit at a desk at the
+> that page. It is off to begin with. Location is also asked for by Choose when near on a place, by a yes to
+> the same question after the first session at a place, by Sit at a desk at the
 > office, and by the Stabel widget, and is not sent to any server from there.
 >
 > Other permissions: notifications, for when a rest is over, asked at the first rest. Motion on the
@@ -170,7 +171,7 @@ own colours.
 | 2     | The next session, with Start            |
 | 3     | What is left to eat today               |
 
-- Picture 1 does not say what was lifted last, since that is under More.
+- Picture 1 does not say what was lifted last, since that is under the icons at the top.
 - A picture shows only an exercise that has a movement, and nothing from a real log.
 - Each is looked at beside its words before it is uploaded.
 

@@ -77,6 +77,7 @@ import WatchKit
           guard phase == .active else { return }
           now = .now
           Store.shared.read()
+          Pair.shared.retryTraining()
           Task { await Awake.shared.follow() }
         }
         .onChange(of: Store.shared.nextSet, initial: true) { previous, next in

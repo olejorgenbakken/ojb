@@ -14,6 +14,8 @@ Water logged under Water, the chosen amount per tap and favourite foods are kept
 
 What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is eaten today, and the targets when there is a food plan, are sent from the iPhone to the Apple Watch. The weight, counted repetitions and chosen reps left in the set being done are sent from the Apple Watch to the iPhone, and so is which session is running on the watch. A press from the iPhone sends its chosen numbers and the latest sessions to the watch and receives a receipt of the action performed there. Reps left can be hidden; unanswered sets stay unknown, and old answers are retained.
 
+A set or session that is removed no longer counts. It stays in the training log, marked as removed, so that the other device removes it too.
+
 Training history, sets, pain, the training goal, and places with their position, equipment names, units and weight steps are also sent between the iPhone and the Apple Watch. A pending copy stays on the sending device, out of the backup, until delivery succeeds. What is received waits the same way on the other device until it is saved. This uses Apple's connection between the paired devices, not a server or account. Different versions of a changed set are kept until the correct one is chosen on iPhone. Draft numbers are shared as described above; they become training history when the set is logged. HealthKit can also mirror a watch workout session to the iPhone. Its measurements are not used in the Live Activity.
 
 The iPhone widgets use a separate copy of what they show: the session name, exercise and next set, the last seven days with training or logged food, muscle rest times, and saved place coordinates. For food, it has today's calories, protein, carbs and fat, and the names of meals to suggest, taken from what is usually eaten. Food from Health, and food logged before this distinction was kept, are left out, so the widget can show less than the app.
@@ -35,13 +37,15 @@ Data is asked for in groups, when something in the group is first needed. Each k
 
 Food corrections replace nutrient samples with the same sync identifiers. Removing food replaces its known nutrient values with zero. An older food version and its nutrient samples saved by this device are removed only for food in its log, after a newer version is in Health or is saved successfully. A replacement missing nutrient types or write access keeps the older data and shows the cause. Loose legacy samples are not searched for or automatically removed; they can be removed in Health.
 
+A weighing made in the app can be corrected or removed there, and is then corrected or removed in Health too. When the app can see that Health does not allow it, it says so. While Weight is off, nothing is changed or removed there. A weighing the app reads back after it was installed again is kept by the app once it is corrected. Until it is removed in Health, the app keeps its identifier, without the weight, so that it is not read again. Weight from other apps is never changed.
+
 When food, weight, or sleep and pulse is turned off under Settings, it is neither asked for nor read. With sleep and pulse off when a session starts, the app does not add heart rate to the workout. The watch itself still measures heart rate during a session and saves it in Health.
 
-It is used to fit the training and the food, and to show it. It is never used for ads, never sold, and never sent to anyone. What is saved in Health stays there when the app is deleted, and can be removed in the Health app.
+It is used to fit the training and the food, and to show it. It is never used for ads, never sold, and never sent to anyone. What is saved in Health stays there when the app is deleted, and can be removed in the Health app. So does a workout whose session is removed in the app.
 
 ## Location
 
-The location is used to choose the place that is near, if a place is saved with one. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. The app reads it only while open.
+The location is used to choose the place that is near, if a place is saved with one. After the first session at a place, the app asks whether to save its position, and saves none before a yes. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. The app reads it only while open.
 
 The current location stays on the device, unless Dress for the weather is turned on under Settings. The position saved with a place is also on the Apple Watch and in the backup, and the position of the office is in the backup. Removing a place deletes its position from both devices when they next sync. A backup made earlier keeps it until that backup is replaced or deleted. With Dress for the weather on, Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Settings, Recovery does not read the location.
 

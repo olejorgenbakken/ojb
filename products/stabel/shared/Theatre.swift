@@ -112,6 +112,7 @@ final class Theatre {
   /// Puts the body in the room, or back in the studio.
   private func enter(_ daylight: Daylight?, _ hour: Daylight?) {
     guard daylight != self.daylight || hour != self.hour else { return }
+    defer { shine() }
     self.hour = hour
     if (daylight == nil) != (self.daylight == nil) {
       space?.root.removeFromParentNode()
@@ -137,6 +138,13 @@ final class Theatre {
     key.intensity = CGFloat(look.key)
     key.shadowColor = Ink(white: 0, alpha: daylight.isDark ? 0.6 : 0.4)
     scene.lightingEnvironment.intensity = CGFloat(look.around)
+  }
+
+  /// How much the edges of the equipment catch the light, when it is not as light and dark have it.
+  var gleam: Float? { didSet { shine() } }
+  private func shine() {
+    guard let gear else { return }
+    Finish.gleam(gear.root, gleam ?? ((daylight?.isDark ?? isDark) ? Finish.dark : 0))
   }
 
   // MARK: The camera
@@ -397,6 +405,7 @@ final class Theatre {
         if let gear {
           ring.loads(gear) { gear.load(kg, over: 0.45) }
           gear.clear(from: camera.simdPosition)
+          shine()
         }
         stands?.kg = kg
       }
@@ -444,6 +453,7 @@ final class Theatre {
     if around != nil { Ring.sign(tools) }
     gear = tools
     holder.addChildNode(tools.root)
+    shine()
     let poses: [Float] = move == nil ? [0] : alone ? [still ?? 0] : [0, 0.25, 0.5, 0.75, 1]
     var parts: [[String: V3]] = []
     var room = poses.flatMap { at -> [V3] in
@@ -569,6 +579,7 @@ final class Theatre {
     if space == nil { self.key.shadowColor = Ink(white: 0, alpha: dark ? 0.55 : 0.3) }
     body.paint(colours, edge: edge, dark: dark)
     isDark = dark
+    shine()
     snore?.paint(dark: dark)
     if change == nil, !ring.isTurning { body.fade(0) }
     Ring.paint(dark: dark)

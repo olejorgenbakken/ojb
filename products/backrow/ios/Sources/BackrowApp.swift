@@ -25,10 +25,13 @@ private struct Pages: View {
     @Bindable var model = model
     TabView(selection: $model.tab) {
       Tab("Home", systemImage: "house", value: .home) { HomePage().inStack($model.homePath) }
-      Tab("Library", systemImage: "books.vertical", value: .library) { LibraryPage().inStack() }
+      Tab("Library", systemImage: "books.vertical", value: .library) {
+        LibraryPage().inStack($model.libraryPath)
+      }
       Tab(value: Model.Tab.search, role: .search) { SearchPage(text: text).inStack() }
     }
-    .searchable(text: $text, prompt: "Film, series or game")
+    .task { await model.watchNetwork() }
+    .searchable(text: $text, prompt: "Film or series")
     .tabViewSearchActivation(.searchTabSelection)
     .alert("Not done", isPresented: $model.hasProblem) {
     } message: {
@@ -40,12 +43,10 @@ private struct Pages: View {
 /// A page that is opened from another one.
 nonisolated enum Route: Hashable {
   case title(Work)
-  case days(Work)
   case shelf(Shelf)
-  case moreSeries(Day)
-  case unread
+  case choose
+  case opinions
   case settings
-  case trakt
 }
 
 extension View {
@@ -61,12 +62,10 @@ extension View {
     navigationDestination(for: Route.self) { route in
       switch route {
       case .title(let work): TitlePage(work: work)
-      case .days(let work): DaysPage(work: work)
       case .shelf(let shelf): ShelfPage(shelf: shelf)
-      case .moreSeries(let day): MoreSeriesPage(day: day)
-      case .unread: UnreadPage()
+      case .choose: ChoosePage()
+      case .opinions: OpinionsPage()
       case .settings: SettingsPage()
-      case .trakt: TraktPage()
       }
     }
   }
