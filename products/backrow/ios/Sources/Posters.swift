@@ -41,7 +41,7 @@ final class Posters {
   /// - Parameter address: nothing to look only among those that are kept.
   func wide(_ work: Work, at address: URL?) async -> UIImage? {
     guard let name = name(of: work).map({ "\($0) wide" }) else { return nil }
-    addresses[name] = address
+    if let address { addresses[name] = address }
     return await image(name, askedFor: nil)
   }
 
@@ -88,7 +88,8 @@ final class Posters {
     let before = deletions
     do {
       guard let url = try await address(name, request) else {
-        missing.insert(name)
+        // Without anything to ask, it is not known if there is one.
+        if request != nil { missing.insert(name) }
         return nil
       }
       let data = try await answer(to: URLRequest(url: url))

@@ -11,9 +11,9 @@ struct TitlePage: View {
   @State private var failure: String?
   @State private var tries = 0
   @State private var picture: UIImage?
-  /// The one that Trakt named could not be fetched.
-  @State private var isWithoutPicture = false
   @State private var isWhole = false
+  /// How high what it is about is, whole and as shown.
+  @State private var heights = (whole: 0.0, shown: 0.0)
   @State private var isPastName = false
   /// The answers come where the button was, and a double tap is not one of them.
   @State private var isSettling = false
@@ -25,10 +25,8 @@ struct TitlePage: View {
   private var isWaiting: Bool {
     more == nil && failure == nil && Trakt.details(of: known) != nil
   }
-  /// Also while it is on its way, so that nothing moves when it comes.
-  private var hasPicture: Bool {
-    picture != nil || isWaiting || (more?.details?.picture != nil && !isWithoutPicture)
-  }
+  /// Also while it is on its way, and when it could not be fetched, so that nothing moves.
+  private var hasPicture: Bool { picture != nil || isWaiting || more?.details?.picture != nil }
 
   var body: some View {
     ScrollView {
@@ -72,7 +70,11 @@ struct TitlePage: View {
     }
     .task(id: tries) { await fetch() }
     .task(id: more?.details?.picture) { await fetchPicture() }
-    .onChange(of: model.isOnline) { if model.isOnline, failure != nil { retry() } }
+    .onChange(of: model.isOnline) {
+      guard model.isOnline else { return }
+      if failure != nil { retry() }
+      if more != nil { Task { await fetchPicture() } }
+    }
   }
 
   private var wide: some View {
@@ -227,13 +229,13 @@ struct TitlePage: View {
     }
     let overview = more.details?.overview ?? ""
     let trailer = more.details?.trailerPage
-    // About four lines on the narrowest iPhone.
-    let isLong = overview.count > 180
     if !overview.isEmpty || trailer != nil {
       VStack(alignment: .leading) {
-        if !overview.isEmpty { Text(overview).lineLimit(isLong && !isWhole ? 4 : nil) }
+        if !overview.isEmpty { words(overview) }
         HStack {
-          if isLong, !isWhole { Button("More") { isWhole = true }.buttonStyle(.bordered) }
+          if !isWhole, heights.whole > heights.shown + 1 {
+            Button("More") { isWhole = true }.buttonStyle(.bordered)
+          }
           // `Media` has a `Link` too.
           if let trailer {
             SwiftUI.Link(destination: trailer) { Label("Trailer", systemImage: "play") }
@@ -269,6 +271,24 @@ struct TitlePage: View {
         }
       }
     }
+  }
+
+  /// Four lines at first. The whole text is measured behind them, to know if there is more.
+  private func words(_ overview: String) -> some View {
+    Text(overview).lineLimit(isWhole ? nil : 4)
+      .onGeometryChange(for: Double.self) {
+        $0.size.height
+      } action: {
+        heights.shown = $0
+      }
+      .background(alignment: .top) {
+        Text(overview).fixedSize(horizontal: false, vertical: true).hidden()
+          .onGeometryChange(for: Double.self) {
+            $0.size.height
+          } action: {
+            heights.whole = $0
+          }
+      }
   }
 
   private func part(_ name: String, @ViewBuilder _ content: () -> some View) -> some View {
@@ -381,11 +401,8 @@ struct TitlePage: View {
 
   private func fetchPicture() async {
     if picture != nil { return }
-    let address = more?.details?.picture
-    let found = await model.posters.wide(known, at: address)
-    if Task.isCancelled { return }
-    picture = found
-    isWithoutPicture = found == nil && address != nil
+    let found = await model.posters.wide(known, at: more?.details?.picture)
+    if !Task.isCancelled, let found { picture = found }
   }
 }
 
