@@ -374,6 +374,18 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     active = workout
   }
 
+  /// A session is done today, or as many as were chosen in the last seven days with this one.
+  func hasTrainedEnough(at now: Date, _ calendar: Calendar = .current) -> Bool {
+    let today = calendar.startOfDay(for: now)
+    return workouts.contains { $0.began >= today }
+      || sessionsInWeek(to: now, calendar) >= plans.count
+  }
+  /// How many sessions were done in the last seven days with this one.
+  func sessionsInWeek(to now: Date, _ calendar: Calendar = .current) -> Int {
+    let today = calendar.startOfDay(for: now)
+    let week = calendar.date(byAdding: .day, value: -6, to: today) ?? today
+    return workouts.count { $0.began >= week }
+  }
   /// The next session, with every weight decided. When pain takes most of one, the next comes first.
   func next(in library: [String: Exercise], now: Date) -> Workout {
     let count = plans.count

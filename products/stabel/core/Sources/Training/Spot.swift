@@ -282,6 +282,14 @@ nonisolated extension Log {
     else { return id }
     return to
   }
+  /// How many exercises of a session are others because of the place.
+  func changedHere(in workout: Workout, _ library: [String: Exercise]) -> Int {
+    let done = Set(workout.entries.map(\.lift.id))
+    return parts(of: workout.plan).count { part in
+      let id = fitted(part.id, in: workout.plan, library)
+      return id != part.id && done.contains(id)
+    }
+  }
   /// What there is no equipment for in a session, and what comes nearest here.
   func missing(from workout: Workout, in library: [String: Exercise], now: Date)
     -> [(from: Exercise, to: Exercise)]

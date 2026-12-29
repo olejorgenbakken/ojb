@@ -8,4 +8,6 @@ import SwiftUI
   var shortcutNeedsSession = false
   var shortcutProblem: String?
   var foodShortcut = false
+  /// The tab to go to.
+  var page: Page?
 }

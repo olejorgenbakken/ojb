@@ -200,42 +200,43 @@ struct EatNext: View {
   var count = 2
   private let kitchen = Kitchen.shared
   @State private var selected: Serving?
-  @State private var logged: [Bite] = []
+  /// The last is taken back first, so a second tap by mistake can be too.
+  @State private var logged: [(name: String, bites: [Bite])] = []
   var body: some View {
     let usual = kitchen.diary.usual(at: .now, count)
     let next =
       usual.isEmpty ? kitchen.protein.prefix(count).map { Serving(bites: [$0]) } : usual
-    let canUndo = kitchen.diary.eaten(on: .now).contains { $0.id == logged.first?.id }
-    if !next.isEmpty || canUndo {
+    let eaten = Set(kitchen.diary.eaten(on: .now).map(\.id))
+    let last = logged.last { $0.bites.contains { eaten.contains($0.id) } }
+    if !next.isEmpty || last != nil {
       Section {
-        if canUndo {
-          Undoable(what: "Logged") {
-            kitchen.remove(logged)
-            logged = []
+        if let last {
+          Undoable(what: "Logged \(last.name)") {
+            kitchen.remove(last.bites)
+            logged.removeAll { $0.bites == last.bites }
           }
         }
         ForEach(next, id: \.foods) { plate in
-          Button {
-            selected = plate
-          } label: {
-            Step(
-              mark: kitchen.mark(plate), time: amounts(plate), name: kitchen.name(plate),
-              first: plate.foods == next.first?.foods, last: plate.foods == next.last?.foods
-            ) {
-              Sign("chevron.right")
-            }.contentShape(.rect)
+          HStack(spacing: 12) {
+            Button {
+              selected = plate
+            } label: {
+              Step(
+                mark: kitchen.mark(plate), time: amounts(plate), name: kitchen.name(plate),
+                first: plate.foods == next.first?.foods, last: plate.foods == next.last?.foods
+              ) {}
+              .contentShape(.rect)
+            }.buttonStyle(.plain).accessibilityHint("Opens the meal before it is logged")
+            Button("Log \(kitchen.name(plate))", systemImage: "plus") {
+              withAnimation {
+                let name = kitchen.name(plate)
+                logged.append((name, kitchen.log(Dish(name: name, bites: plate.bites))))
+              }
+            }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle)
+              .tint(.primary)
           }
-          .buttonStyle(.plain)
           .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16))
           .listRowSeparator(.hidden)
-          .accessibilityHint("Opens the meal before it is logged")
-          .swipeActions(edge: .leading) {
-            Button("Log", systemImage: "plus") {
-              withAnimation {
-                logged = kitchen.log(Dish(name: kitchen.name(plate), bites: plate.bites))
-              }
-            }.tint(.food)
-          }
         }
       } header: {
         Head("fork.knife", "Eat next")
@@ -247,7 +248,7 @@ struct EatNext: View {
       }
     }
   }
-  /// What a swipe logs. One food is already named above.
+  /// What the plus logs. One food is already named above.
   private func amounts(_ plate: Serving) -> String {
     let foods = plate.bites.map { bite in
       let grams = "\(bite.grams.formatted(.number.precision(.fractionLength(0...2)))) g"

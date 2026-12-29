@@ -49,6 +49,9 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
       log.agree(to: log.missing(from: before, in: byID, now: now), in: plan, at: now)
       let after = log.session(plan, in: byID, now: now)
       #expect(after.entries.count == before.entries.count)
+      let same = Set(before.entries.map(\.lift.id)).intersection(after.entries.map(\.lift.id))
+      #expect(log.changedHere(in: before, byID) == 0)
+      #expect(log.changedHere(in: after, byID) == after.entries.count - same.count)
       #expect(Set(after.entries.map(\.lift.id)).count == after.entries.count)
       #expect(after.entries.allSatisfy { log.spot.fits(byID[$0.lift.id]!) })
     }
@@ -210,6 +213,32 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
   }
 }
 
+@Test func theNextSessionIsSmallWhenEnoughIsDone() {
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = .gmt
+  let noon = calendar.startOfDay(for: now) + 12 * 3_600
+  func log(_ days: [Double]) -> Log {
+    Log(
+      workouts: days.map {
+        Workout(name: "Legs", plan: 0, began: noon - $0 * 86_400, changed: noon, entries: [])
+      })
+  }
+  #expect(!Log().hasTrainedEnough(at: noon, calendar))
+  #expect(log([0]).hasTrainedEnough(at: noon, calendar))
+  #expect(!log([0]).hasTrainedEnough(at: noon + 86_400, calendar))
+  let count = Log().plans.count
+  let week = (1...count).map { Double($0) }
+  #expect(log([0, 6, 7]).sessionsInWeek(to: noon, calendar) == 2)
+  #expect(log(week).hasTrainedEnough(at: noon, calendar) == (count <= 6))
+  #expect(!log(Array(week.dropLast())).hasTrainedEnough(at: noon, calendar))
+}
+@Test func someAdviceFitsOnlyAnHour() {
+  let weigh = Advice.weigh(days: 7)
+  let sleep = Advice.sleep(hours: 6)
+  #expect(weigh.fits(4) && weigh.fits(10) && !weigh.fits(11) && !weigh.fits(20))
+  #expect(sleep.fits(17) && sleep.fits(3) && !sleep.fits(4) && !sleep.fits(12))
+  #expect(Advice.unwritten.fits(12))
+}
 @Test func theSunIsHighInSummerAndGoneInWinter() throws {
   let oslo = Spot.Point(latitude: 59.91, longitude: 10.75)
   let noon = try Date("2026-06-21T11:17:00Z", strategy: .iso8601)

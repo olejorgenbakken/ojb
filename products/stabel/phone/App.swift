@@ -81,6 +81,11 @@ enum Page: String { case today, training, food, recovery }
           waitsForFood = false
         }
       }
+      .onChange(of: model.page) {
+        guard let page = model.page else { return }
+        tab = page
+        model.page = nil
+      }
       .onChange(of: model.foodShortcut, initial: true) {
         guard model.foodShortcut else { return }
         model.foodShortcut = false
