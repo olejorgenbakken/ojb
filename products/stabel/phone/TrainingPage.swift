@@ -21,7 +21,8 @@ struct Training: View {
     var id: Self { self }
   }
   var body: some View {
-    measured.labelStyle(.row).listSectionSpacing(22)
+    measured
+    .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle("Training").toolbarTitleDisplayMode(.inlineLarge)
     .toolbar { Button("Pain", systemImage: "bandage") { open(.pain) }.tint(.primary) }
     .onAppear { last = focus ?? last }
