@@ -11,12 +11,12 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 
 ## What to watch
 
-| What                     | Limit                                              | Where                                    |
-| ------------------------ | -------------------------------------------------- | ---------------------------------------- |
-| GitHub Actions           | Free on standard machines while the repo is public | <https://github.com/settings/billing>    |
-| Files kept by a workflow | 500 MB in all                                      | The run that made them                   |
-| Token for Cloudflare     | Made on 2026-12-28 to last a year                  | `Websites` turns red, and the sites stay |
-| Xcode Cloud              | 25 hours a month. The repo owner is to turn it off | Checks named "OJBTokens" on `main`       |
+| What                     | Limit                                                                                  | Where                                    |
+| ------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------- |
+| GitHub Actions           | Free on standard machines while the repo is public                                     | <https://github.com/settings/billing>    |
+| Files kept by a workflow | 500 MB in all                                                                          | The run that made them                   |
+| Token for Cloudflare     | Made on 2026-12-28 to last a year                                                      | `Websites` turns red, and the sites stay |
+| Xcode Cloud              | 25 hours a month, for the reserve only. "OJBTokens \| Default" is off since 2026-12-29 | App Store Connect, the tab Xcode Cloud   |
 
 - **If the repo is made private again,** the job `app` in `swift.yml` and the Mac in
   `subscriptions-core.yml` go first. 12 dollars a month are free then, and macOS is 0.062 a minute. Tell
@@ -47,6 +47,8 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 - **GitHub reads a required check only in the newest run of its workflow on a commit.** A push and "ready" in the
   same second can make the runs in the other order. So `check` runs on a draft too, and is never skipped.
   Seen on #205 on 2026-12-29: it was green, and the merge was refused.
+- **`check` on `main` counts only from GitHub Actions,** since the repo owner chose that source on 2026-12-29. Before,
+  any app that may write checks here could have made it green.
 - **When GitHub refuses a green one** with `check` "expected", make it a draft and then ready again. That gives
   a new run on the same commit. `convert_to_draft` and `ready_for_review` are under `pulls/<number>/ccr/` in
   `gh api`. Cancel the new Mac run only when `app` and `test` are green on that same commit. It worked on #205.
@@ -66,3 +68,36 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 - "More wait for the next run" is normal, since a run makes 5 issues at most.
 - A title that begins with `sS` is a name from the compiler. `quality` has a fix in #200.
 - No issue does not mean no crash. Those on the watch can be missing.
+
+## Xcode Cloud
+
+A reserve for Stabel when GitHub has no Mac, by the choice of the repo owner on 2026-12-29. It works: a branch with a test
+that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3 and the same tests as `swift.yml`. It started
+10 to 15 seconds after the push. `adviser-security` said yes to the settings below.
+
+- **It is only for building and testing.** No archive, upload, variable or secret, and no more hours are bought. Apple
+  does not say what happens when the 25 are used. More hours are a plan that the Account Holder buys.
+- **No start for pull requests,** since Apple does not say what it does with a fork.
+- **`products/stabel/ci_scripts/ci_post_clone.sh`** runs the three tests before the build. Only one such folder in the repo
+  is recognised, so Backrow cannot have its own.
+- **The scheme `Subscriptions` is a copy of `Stabel`, and is not left over.** Xcode Cloud offers only the names it had from
+  before, `OJBTokens` and `Subscriptions`, and none can be typed. When `Stabel` is in its list, choose it in the
+  workflow, and delete the copy.
+- **Each push to `mac/` costs hours,** also one that is a mistake. The branch is `mac/<number of the pull request>`. The
+  sessions cannot delete a branch at GitHub, so the repo owner does, when there are many.
+
+The workflow is `Reserve`, under the product OJBTokens in App Store Connect: Restrict Editing on, the project
+`products/stabel/Stabel.xcodeproj` by "Enter a Path", Xcode 27.3, one action that builds the scheme for the iOS
+Simulator, and Branch Changes for branches beginning with `mac/`. No Post-Actions, and no variable, also none shared
+with the product.
+
+### A session uses it when GitHub has dropped `app` for a change that cannot wait
+
+1. Merge `main` into the branch. Xcode Cloud builds the commit alone, and GitHub builds it together with `main`.
+2. Read the whole diff. Only our own code goes there: it runs inside the Apple account.
+3. `git push origin HEAD:refs/heads/mac/<number>` starts it, and nothing at GitHub.
+4. It counts as `app` when its check is green on the newest commit of the pull request. `check` and `test` are still
+   from GitHub. Its own checks stop no merge. Say in the pull request that `app` came from Xcode Cloud, with the link.
+5. When it is red, the check says which step, and not which test. The log is in App Store Connect, which only the repo owner
+   can open, so let `app` at GitHub say what is wrong.
+6. It never counts for an upload. `stabel.yml` tests and builds again before that.

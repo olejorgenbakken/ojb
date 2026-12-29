@@ -282,6 +282,9 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
    who made a change does not approve it.
 4. `coordination` turns on auto-merge, and GitHub merges it when `check` is green.
 
+**A change that somebody using Stabel or Backrow can notice adds its line to `store/notes.md`** in the same pull
+request, under `Next`. `references/language.md` says how, and an upload without it stops (the repo owner, 2026-12-29).
+
 A change to text only, such as docs, is merged by the session that made it.
 
 **A change to advice on training waits for the answer from `adviser-training`, and one on food, weight or
