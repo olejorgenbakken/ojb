@@ -34,6 +34,7 @@ import UserNotifications
   /// over.
   private(set) var isUnread = false
   private var reading: Task<Void, Never>?
+  private var isUnsaved = false
 
   init() {
     defer {
@@ -101,7 +102,8 @@ import UserNotifications
     if wasUnread { load() }
     guard !isUnread else { return }
     let hasMore = mergeReceived()
-    guard wasUnread || hasMore else { return }
+    let hasEnded = endForgotten()
+    guard wasUnread || hasMore || hasEnded else { return }
     if wasUnread {
       Bell.set(for: log.active?.restUntil)
       Pair.shared.sendTraining(log)
@@ -112,6 +114,20 @@ import UserNotifications
       publishRecovery()
       publishTraining()
     #endif
+  }
+  /// What comes from the other device is merged first, since it may have gone on there.
+  private func endForgotten() -> Bool {
+    // Without the library it cannot be seen whether an exercise should be swapped.
+    let library = Library.shared.all
+    guard !library.isEmpty, log.endForgotten(at: .now, in: library) else { return false }
+    hold = nil
+    save()
+    Bell.set(for: nil)
+    return true
+  }
+  /// Tries again to save what could not be saved, or to read what could not be read.
+  func retry() {
+    if isUnread { read() } else { save() }
   }
   func whenRead() async {
     if isUnread { await reading?.value }
@@ -130,7 +146,9 @@ import UserNotifications
     do {
       try files.write(log)
       lastSaveSucceeded = true
-      storageProblem = nil
+      // That the file could not be read whole is not solved by saving, so it is still told.
+      if isUnsaved, problem == storageProblem { problem = nil }
+      (isUnsaved, storageProblem) = (false, nil)
       #if os(watchOS)
         publishRecovery()
         publishTraining()
@@ -138,7 +156,7 @@ import UserNotifications
       if sync { Pair.shared.sendTraining(log) }
     } catch {
       problem = "The last change was not saved. \(error.localizedDescription)"
-      storageProblem = problem
+      (isUnsaved, storageProblem) = (true, problem)
       #if os(watchOS)
         publishRecovery()
         publishTraining()
@@ -409,7 +427,25 @@ import UserNotifications
   var workout: Workout? { log.active ?? next }
   var next: Workout? {
     let library = Library.shared.byID
-    return library.isEmpty || isUnread ? nil : log.next(in: library, now: .now)
+    guard !library.isEmpty, !isUnread else { return nil }
+    if let picked, picked.aim == log.aim, picked.after == log.workouts.last?.id {
+      let workout = log.session(picked.plan, in: library, now: .now)
+      if !workout.entries.isEmpty { return workout }
+    }
+    return log.next(in: library, now: .now)
+  }
+  /// A session that was chosen before its turn. It is not saved, and counts until another is done or
+  /// the goal changes. The one that was skipped comes back within the round.
+  private var picked: (plan: Int, aim: Aim, after: UUID?)?
+  func pick(_ plan: Int) { picked = (plan, log.aim, log.workouts.last?.id) }
+  /// Every session in the round that can be done now, the next one first.
+  var sessions: [Workout] {
+    let library = Library.shared.byID
+    guard !library.isEmpty, !isUnread else { return [] }
+    let count = log.plans.count
+    return (0..<count).map {
+      log.session((log.nextPlan + $0) % count, in: library, now: .now)
+    }.filter { !$0.entries.isEmpty }
   }
   var active: Workout? { log.active }
   /// The rest that is going on. One that is over is no rest.
@@ -507,6 +543,8 @@ import UserNotifications
     }
     log.otherSessions?.removeAll { $0.id == id }
     log.active = pending
+    // It goes on now, so it is not taken as forgotten.
+    log.active?.changed = .now
     prepare()
     save()
   }
@@ -552,6 +590,28 @@ import UserNotifications
     Bell.set(for: log.active?.restUntil)
   }
   func later() { change { $0.later(at: .now) } }
+  func go(to entry: Workout.Entry) {
+    guard log.active?.current != entry else { return }
+    change { $0.go(to: entry, at: .now) }
+    Bell.set(for: log.active?.restUntil)
+  }
+  func leaveOut(_ entry: Workout.Entry) {
+    change(keeps: log.active?.current.lift != entry.lift) { $0.leaveOut(entry, at: .now) }
+    Bell.set(
+      for: hold?.until ?? log.active?.restUntil, saying: hold == nil ? "Rest is over" : "Hold is over"
+    )
+  }
+  func bringBack(_ entry: Workout.Entry, to place: Int) {
+    change(keeps: log.active?.isOver == false) { $0.bringBack(entry, to: place, at: .now) }
+  }
+  /// The exercise that was swapped for the one that is on, when it can be done after all.
+  var swappedOut: Exercise? {
+    guard let workout = log.active, !workout.isOver, let id = workout.current.replaced,
+      !workout.entries.contains(where: { $0.lift.id == id && $0.sets > 0 }),
+      let exercise = Library.shared.byID[id], log.effect(on: Lift(exercise), at: .now) != .out
+    else { return nil }
+    return exercise
+  }
   func swap(to exercise: Exercise) {
     guard let old = log.active?.current.lift else { return }
     let lift = log.spot.lift(exercise, old.way)
@@ -640,7 +700,8 @@ import UserNotifications
     guard let workout = log.active, !workout.isOver,
       let exercise = Library.shared.byID[workout.current.lift.id]
     else { return [] }
-    let used = Set(workout.entries.map(\.lift.id))
+    // The one it can go back to has its own row.
+    let used = Set(workout.entries.map(\.lift.id) + [swappedOut?.id].compactMap(\.self))
     return Array(
       Swap.others(
         for: exercise, workout.current.lift.way, in: Library.shared.all, without: used,
@@ -652,6 +713,8 @@ import UserNotifications
   func open() async {
     read()
     await Library.shared.load()
+    // A forgotten session is ended with the library.
+    read()
     #if DEBUG
       let start = UserDefaults.standard
       if start.bool(forKey: "new") {
@@ -816,6 +879,11 @@ extension Workout {
     var trained = self
     trained.entries.removeAll(where: \.working.isEmpty)
     return trained
+  }
+  /// Until all it trains can be trained hard again. The muscle that takes longest decides.
+  func hours(_ log: Log) -> Int {
+    Muscle.trained.filter { !Set(entries.flatMap(\.lift.main)).isDisjoint(with: $0.parts) }
+      .map { $0.hours(log) }.max() ?? 0
   }
   func rested(_ log: Log) -> Double {
     let rested = log.rested(at: .now)
@@ -1041,7 +1109,7 @@ extension Target {
   /// Why it is this set, as a symbol and as few words as it takes.
   var why: (symbol: String, text: String, isUp: Bool)? {
     switch reason {
-    case .first: ("sparkles", "First time", false)
+    case .first: ("1.circle", "First time", false)
     case .up(let kg): ("arrow.up.right", "+\(kg.formatted()) kg", true)
     case .moreReps: ("arrow.up.right", "+1 rep", true)
     case .same: nil

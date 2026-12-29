@@ -12,7 +12,12 @@ Equipment keeps the unit and weight steps printed on it, separately for each pla
 Suggestions round down to an available step; entered weights keep their exact physical
 value and original unit. Machines, cables and Smith machines have separate histories.
 On iPhone, open More, All logged sets to correct a set. More also holds Last time,
-Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. Finished
+Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. The
+icons at the top open This session: a tap does that exercise now, and a swipe leaves it out, with
+Undo until the session page is hidden. A session with nothing done in it for 12 hours ends when the app opens, with the time of
+its last set. Another session, under More on Today, chooses one before its turn on that device; the one
+that was skipped comes back within the round. The widgets name the
+one whose turn it is. Finished
 sets are editable under Training, All sessions, then the exercise.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
 An untouched slider records no answer. Reps left can be turned off in Shown on either device.
@@ -47,7 +52,7 @@ been verified on physical devices.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
-On Food, water is logged with one tap after choosing an amount. Foods can be made favourites by
+On Food, water is logged with one tap, 250 mL until another amount is chosen. Foods can be made favourites by
 swiping them in Add food, then logged in one tap using their serving. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
 The Add Food shortcut opens food search; the amount is reviewed before logging.
@@ -124,7 +129,7 @@ the rest, since `-session` and `-sets` write to the real file without it. `-sets
 logs four sets, and `-quiet YES` asks for no permission.
 
 Pages open directly: `-tab today|training|food|recovery`, `-session`, `-pain`,
-`-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
+`-changes`, `-shown`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Stabel on the watch, where `-top 5` is food. `-tab training -goal strength` opens
 the goal, `-targets YES` with it opens the targets, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
@@ -240,8 +245,8 @@ month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
-- **Today**: the next session, what to eat next, the last 7 days and what goes together
-- **Training**: the goal, the sessions, strength, steps and cardio
+- **Today**: the next session, what to eat next, what was done so far and the last 7 days
+- **Training**: the goal, the sessions, strength, what goes together with it, steps and cardio
 - **Food**: what was eaten, the food plan and weight
 - **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
   does something new for each visit, dressed for the place, the time, the season and the weather.

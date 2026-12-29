@@ -187,6 +187,14 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   I have logged more on one device than the other, shouldn't the one with the most win?" The other
   waits under All sessions with all its sets. Only a session with a set in the last three hours
   takes over, so a forgotten one waits. Provisional: with as many, the one with the newest set.
+- Provisional, chosen by `coordination` on 2026-12-29 and not confirmed by him: the icons at the top
+  of the session open "This session", where a tap does an exercise now and a swipe leaves it out,
+  with Undo. Swap begins with "Back to" the exercise that was swapped out. A session with nothing
+  done in it for 12 hours ends by itself, at its last set. "Another session" on Today chooses one
+  before its turn, for this time only.
+- Provisional, chosen the same way after he said that there is too much to take a stand on: what
+  goes with strength is under Training and not on Today. Pain is one section in Recovery. A meal
+  without an exact time is in the list of the day, last when the time is unknown.
 - **Training history is shared between phone and watch.** Keep both versions of a conflicting
   edit and ask which is right. Until it is answered, count the set once, use the lower strength
   estimate for the next suggestion, and omit it from records and trends.
@@ -240,7 +248,9 @@ He was asked about these and approved them:
   the background, and not show it in the text field before it finds a combination with the best hit.
   Abstract this logic away from the user totally, and be smart."
 - A swipe logs the last amount actually eaten; tapping opens a review. The amount is shown before
-  the swipe, and the log can be undone.
+  the swipe, and the log can be undone. Provisional, chosen by `coordination` on 2026-12-29: this
+  holds for usual meals too, in Eat next and in Add food. The row names the foods and grams, so
+  the reason that unfolded in it is gone. Water starts at 250 mL per tap.
 - For an unknown meal time, the person may choose morning, midday, evening or unknown. Morning
   starts at 04:00, midday at 10:00 and evening at 16:00. Apple Health receives 08:00, 12:00 or
   18:00 respectively, or the current time if earlier; unknown uses 12:00 or the current time if

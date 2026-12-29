@@ -11,7 +11,7 @@ struct SessionPage: View {
         Section {
           Facts {
             Fact(.symbol("repeat", .brand), "\(workout.sets)", workout.sets == 1 ? "Set" : "Sets")
-            Fact(.symbol("clock", .brand), "\(workout.took) min", "Time")
+            Fact(.symbol("timer", .brand), "\(workout.took) min", "Time")
           }.padding(.vertical, 4)
         }
         Section {

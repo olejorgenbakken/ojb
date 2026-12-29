@@ -101,6 +101,10 @@ struct Ready: View {
     let workout = store.workout
     let rested = workout?.rested(store.log) ?? 1
     ScrollView {
+      if let problem = store.storageProblem {
+        Text(problem).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, 8)
+      }
       HStack(spacing: 4) {
         if let workout {
           VStack(alignment: .leading, spacing: 6) {
@@ -357,8 +361,19 @@ struct SessionPage: View {
           .id(workout.current.lift.id).tag(1)
           .navigationTitle { Text(workout.current.lift.name).foregroundStyle(.white) }
       }
+      if let problem = store.storageProblem {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 8) {
+            Text(problem).font(.footnote).fixedSize(horizontal: false, vertical: true)
+            Button("Retry", systemImage: "arrow.clockwise") { store.retry() }
+          }.frame(maxWidth: .infinity, alignment: .leading)
+        }.navigationTitle("Not saved").tag(2)
+      }
     }
     .tabViewStyle(.page).navigationBarBackButtonHidden()
+    .onChange(of: store.storageProblem, initial: true) { _, problem in
+      if problem != nil { page = 2 } else if page == 2 { page = 0 }
+    }
     .onChange(of: store.active?.id) { old, new in
       if old != nil, new == nil { end() }
     }
@@ -433,6 +448,13 @@ struct SwapList: View {
   var body: some View {
     NavigationStack {
       List {
+        if let old = store.swappedOut {
+          Button("Back to \(old.name)", systemImage: "arrow.uturn.backward") {
+            store.swap(to: old)
+            dismiss()
+            done()
+          }
+        }
         ForEach(store.swaps(3), id: \.exercise.id) { match in
           Button {
             store.swap(to: match.exercise)

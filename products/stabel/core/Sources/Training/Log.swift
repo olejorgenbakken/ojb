@@ -340,10 +340,17 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     guard var workout = active else { return }
     close(workout.id)
     guard workout.hasSets else { return remember(workout.undone) }
-    (workout.ended, workout.changed) = (now, now)
+    (workout.ended, workout.changed) = (now, max(now, workout.changed))
     workout.tidy()
     workouts.append(workout)
     decide(after: workout, now: now, in: library)
+  }
+
+  /// Ends a session that was forgotten, as if Done was tapped after the last set.
+  mutating func endForgotten(at now: Date, in library: [Exercise]) -> Bool {
+    guard let last = active?.forgotten(at: now) else { return false }
+    end(at: last, in: library)
+    return true
   }
 
   private mutating func close(_ id: UUID) {
@@ -555,7 +562,13 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       theirs.isAhead(of: mine)
     {
       waiting[id] = nil
-      waiting[mine.id] = mine
+      if let at = workouts.firstIndex(where: { $0.id == mine.id }) {
+        workouts[at].merge(mine)
+      } else if (closedWorkouts ?? []).contains(mine.id) {
+        keep(closed: mine)
+      } else {
+        waiting[mine.id] = mine
+      }
       active = theirs
     }
     let retained = waiting.values.sorted { $0.id.uuidString < $1.id.uuidString }

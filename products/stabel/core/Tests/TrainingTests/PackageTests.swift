@@ -241,6 +241,12 @@ private let packs: [(String, [(Double, String)], [String])] = [
   ),
   ("tannkrem", [(8, "Solidox"), (4, "Tannkrem"), (3, "Mint")], []),
   ("kattemat", [(8, "Whiskas"), (5, "med laks"), (2, "i saus")], []),
+  ("vegansk burger", [(8, "Vegansk"), (6, "Burger")], ["urger"]),
+  ("svinekoteletter", [(8, "Svinekoteletter")], ["Pork"]),
+  ("hvitløksbaguett", [(8, "Hvitløksbaguett")], ["aguette", "Bread"]),
+  ("pastiller", [(8, "Fisherman's Friend"), (4, "Mint")], []),
+  ("shampoo med eple", [(8, "Head & Shoulders"), (5, "Eple"), (4, "Shampoo")], []),
+  ("dusjsåpe", [(8, "Dove"), (5, "Kokos"), (4, "Dusjsåpe")], []),
   ("batterier", [(8, "Duracell"), (4, "AA")], []),
   ("tyggegummi", [(8, "Extra"), (5, "Sukkerfri tyggegummi"), (4, "Spearmint")], ["hewing gum"]),
 ]

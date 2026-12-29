@@ -43,7 +43,7 @@ private struct TwoDevices {
     clock += Double.random(in: 1...60, using: &dice)
     let me = Int.random(in: 0...1, using: &dice)
     let before = Set(Self.sets(logs[me]).map(\.key))
-    switch Int.random(in: 0...13, using: &dice) {
+    switch Int.random(in: 0...15, using: &dice) {
     case 0...4:
       if let active = logs[me].active {
         guard !active.isOver else { return }
@@ -78,6 +78,20 @@ private struct TwoDevices {
       guard let active = logs[me].active, !active.isOver else { return }
       let id = Bool.random(using: &dice) ? "barbell-bench-press" : "dumbbell-lateral-raise"
       logs[me].active?.swap(to: Lift(byID[id]!), start: active.current.start, at: clock)
+    case 14:
+      guard let active = logs[me].active,
+        let entry = active.entries.filter({ !$0.isDone }).randomElement(using: &dice)
+      else { return }
+      logs[me].active?.go(to: entry, at: clock)
+    case 15:
+      guard let active = logs[me].active,
+        let place = active.entries.indices.filter({ !active.entries[$0].isDone })
+          .randomElement(using: &dice)
+      else { return }
+      logs[me].active?.leaveOut(active.entries[place], at: clock)
+      if Bool.random(using: &dice) {
+        logs[me].active?.bringBack(active.entries[place], to: place, at: clock)
+      }
     case 10...11:
       inbox[1 - me].append(Bool.random(using: &dice) ? logs[me].latest : logs[me])
     default: hear(me)

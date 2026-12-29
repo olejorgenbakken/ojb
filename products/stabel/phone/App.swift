@@ -133,9 +133,6 @@ enum Page: String { case today, training, food, recovery }
       } message: { problem in
         Text(problem)
       }
-      .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("-icons"))) {
-        IconSheet()
-      }
       .sheet(isPresented: $addsFood) { AddFood(confirmBeforeLogging: true) }
       .tabBarMinimizeBehavior(.onScrollDown)
       .tabViewBottomAccessory(isEnabled: Store.shared.active != nil) {
@@ -270,8 +267,9 @@ struct StartToday: AppIntent {
   @MainActor
   func perform() async throws -> IntentResultContainer<Never, Never, Never, IntentDialog> {
     let store = Store.shared
-    store.read()
+    // A forgotten session is ended when it is read with the library, so a new one can start.
     await Library.shared.load()
+    store.read()
     let model = Model.shared
     model.shortcutProblem = store.storageProblem
     guard model.shortcutProblem == nil else {

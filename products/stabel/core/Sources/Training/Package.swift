@@ -102,7 +102,9 @@ nonisolated struct Package: Sendable {
   /// How a food in the table was prepared, which a package seldom says.
   private static let silent = stems([
     "ra", "raw", "uncooked", "torr", "dry", "unspecified", "uspesifisert", "industrially", "made",
-    "kjopt", "norsk", "norwegian", "imported", "importert", "naturell", "plain", "vitamin", "d",
+    "kjopt", "norsk", "norwegian", "imported", "importert", "naturell", "plain", "vitamin",
+    // Said about anything, so it finds nothing alone.
+    "vegansk", "vegan", "vegetar", "vegetarian", "okologisk", "organic",
   ])
   private static let prepared = stems([
     "kokt", "cooked", "boiled", "stekt", "fried", "roasted", "ovnsstekt", "simmered", "prepared",
@@ -144,7 +146,7 @@ nonisolated struct Package: Sendable {
         words.append(("\(share)%", share.formatted() + " %"))
       } else if ["free", "fri", "fritt", "frie"].contains(word), let last = words.popLast() {
         words.append(("!" + last.word, last.shown + " " + shown))
-      } else if small.contains(word) {
+      } else if word.count == 1 || small.contains(word) {
         continue
       } else {
         let ending = ["fritt", "frie", "fri"].first {
@@ -331,7 +333,18 @@ nonisolated struct Package: Sendable {
           best = Rank(
             food: food, score: score, words: words, size: main / largest,
             isWhole: !name.head.isDisjoint(with: held) && !isSpecial && missing < explained * 0.25
-              && explained > told * 0.8)
+              && explained > told * 0.8,
+            isNamed: (name.head.isDisjoint(with: hits)
+              || name.head.subtracting(hits).isSubset(of: Self.silent))
+              && read.contains { one in
+                // "Gulrøtter" has a letter more than "gulrot".
+                let last = one.word.suffix(2)
+                let single = Set(last).count == 1 ? String(one.word.dropLast()) : one.word
+                return words.contains(one.word) && one.weight > largest * 0.5
+                  && [one.word, single].contains {
+                    name.words.contains($0) || name.others.contains($0)
+                  }
+              })
         }
       }
       if let best { ranks.append(best) }
@@ -347,8 +360,10 @@ nonisolated struct Package: Sendable {
     let main = read.filter { first.words.contains($0.word) }.max { $0.worth < $1.worth }?.word
     let close = ranks.prefix { $0.score > first.score * 0.55 }
       .filter { food in main.map(food.words.contains) == true }.prefix(5)
-    // A brand on its own finds the one food in the table that names it.
+    // A brand on its own finds the one food in the table that names it. A part of a word, or of the
+    // name of the food, is not enough: "hvitløksbaguett" is no garlic, and "Dove" no Dover sole.
     if !isCertain, close.count == 1 {
+      guard first.isNamed else { return ([], false, "") }
       let words = frames.flatMap(\.words).filter { first.words.contains($0.word) }
       guard (words.map(\.weight).max() ?? 0) > highest * 0.85 else { return ([], false, "") }
     }
@@ -371,5 +386,7 @@ nonisolated struct Package: Sendable {
     var food: Edible, score: Double, words: Set<String>, size: Double
     /// Nothing much on the package or in the name of the food is left over.
     var isWhole: Bool
+    /// A word was read as it stands in the table, and it is not a part of what the food is called.
+    var isNamed: Bool
   }
 }

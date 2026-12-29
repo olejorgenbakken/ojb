@@ -438,6 +438,87 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
       #expect(phone == first)
     }
   }
+  /// Three exercises without a set.
+  private var three: Workout {
+    var workout = workout(set)
+    workout.entries[0].done = []
+    for lift in [raise, Lift(library.first { ![bench.id, raise.id].contains($0.id) }!)] {
+      var entry = workout.entries[0]
+      entry.lift = lift
+      workout.entries.append(entry)
+    }
+    workout.at = 0
+    return workout
+  }
+  @Test func anotherExerciseCanComeFirst() {
+    var workout = three
+    workout.go(to: workout.entries[2], at: now + 1)
+    #expect(workout.at == 2)
+    for _ in 0..<workout.entries[2].sets {
+      workout.log(kg: 10, reps: 8, left: 2, at: now + 2)
+    }
+    #expect(workout.entries[2].isDone && workout.at == 0)
+    workout.go(to: workout.entries[2], at: now + 3)
+    #expect(workout.at == 0)
+  }
+  @Test func anExerciseThatWasLeftOutStaysOutAndCanComeBack() {
+    let old = three
+    var workout = old
+    workout.leaveOut(old.entries[1], at: now + 1)
+    #expect(workout.entries.map(\.lift) == [old.entries[0].lift, old.entries[2].lift])
+    workout.merge(old)
+    #expect(workout.entries.count == 2)
+    var back = workout
+    back.bringBack(old.entries[1], to: 1, at: now + 2)
+    back.merge(workout)
+    #expect(back.entries == old.entries && back.at == 0)
+    // The last one with something left is not left out.
+    workout.leaveOut(old.entries[0], at: now + 3)
+    #expect(workout.current.lift == old.entries[2].lift)
+    workout.leaveOut(old.entries[2], at: now + 4)
+    #expect(workout.entries.count == 1 && workout.minutesLeft == workout.minutes)
+  }
+  @Test func aWarmupDoesNotBringBackWhatWasLeftOut() {
+    var old = three
+    var warmup = set
+    warmup.isWarmup = true
+    old.entries[1].done = [warmup]
+    var workout = old
+    workout.leaveOut(old.entries[1], at: now + 1)
+    workout.merge(old)
+    #expect(workout.entries.allSatisfy { $0.lift != old.entries[1].lift || $0.sets == 0 })
+    #expect(workout.undoneCount == 2)
+  }
+  @Test func aForgottenSessionEndsAtTheLastSet() throws {
+    let last = try #require(workout(set).entries[0].done.last?.at)
+    var log = Log(active: workout(set))
+    log.active?.changed = last
+    let unended = log
+    let early = log.endForgotten(at: last + 11 * 3600, in: [])
+    #expect(!early && log.active != nil)
+    let late = log.endForgotten(at: last + 13 * 3600, in: [])
+    #expect(late && log.active == nil)
+    #expect(log.workouts.map(\.ended) == [last])
+    // The other ends it too, and it is still one.
+    var other = unended
+    _ = other.endForgotten(at: last + 20 * 3600, in: [])
+    other.merge(log)
+    log.merge(unended)
+    #expect(other.workouts == log.workouts && log.workouts.count == 1 && log.active == nil)
+    // A new one was started where the forgotten one had ended. It does not come back to wait.
+    var ahead = log
+    ahead.active = three
+    ahead.active?.id = UUID()
+    ahead.active?.began = last + 14 * 3600
+    var behind = unended
+    behind.merge(ahead)
+    #expect(behind.active?.id == ahead.active?.id && behind.otherSessions == nil)
+    #expect(behind.workouts.count == 1)
+    // One without a set leaves nothing.
+    var empty = Log(active: three)
+    _ = empty.endForgotten(at: now + 13 * 3600, in: [])
+    #expect(empty.active == nil && empty.workouts.isEmpty)
+  }
   @Test func aNewApparatusMinimumDoesNotKeepImpossiblePlannedReps() {
     let exercise = library.first { $0.load == "machine" }!
     let machine = Apparatus(
@@ -680,6 +761,11 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   }
   @Test func laterKeepsTheExerciseAndGoesToTheNext() {
     var workout = Log().next(in: byID, now: now)
+    var last = workout
+    last.go(to: workout.entries.last!, at: now)
+    let chosen = last.current.lift
+    last.later(at: now)
+    #expect(last.current.lift == workout.current.lift && last.entries.last?.lift == chosen)
     workout.later(at: now)
     #expect(workout.current.lift.id == "dumbbell-incline-bench-press")
     #expect(workout.entries.last?.lift.id == "barbell-bench-press")

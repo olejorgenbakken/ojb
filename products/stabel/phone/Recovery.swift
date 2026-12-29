@@ -36,13 +36,7 @@ struct Recovery: View {
       if Shown.recovery.isOn, Health.isThere || kitchen.body.isRecoveryAsked {
         Nights().listRowSeparator(.hidden)
       }
-      Hurting()
-      Section {
-        Button("Add pain", systemImage: "bandage") { pain = true }.tint(.primary)
-      } footer: {
-        Text("Pain lowers the weight or leaves the exercise out for up to seven days.").foregroundStyle(
-          .secondary)
-      }
+      Hurting { pain = true }
       if Shown.poses.isOn {
         HereRow(
           name: "Sit at a desk at the office", note: "The office is where this is turned on.",
@@ -225,9 +219,11 @@ private struct Rested: View {
 
 /// What still hurts, until it is gone.
 struct Hurting: View {
+  /// Opens the page for a new pain. Without it, nothing is shown when nothing hurts.
+  var add: (() -> Void)?
   private let store = Store.shared
   var body: some View {
-    if !store.log.hurting.isEmpty {
+    if add != nil || !store.log.hurting.isEmpty {
       Section {
         ForEach(store.log.hurting, id: \.key) { pain in
           HStack(spacing: 12) {
@@ -241,8 +237,14 @@ struct Hurting: View {
               .buttonStyle(.bordered).tint(.primary)
           }
         }
+        if let add { Button("Add pain", systemImage: "bandage", action: add).tint(.primary) }
       } header: {
         Head("bandage.fill", "Take care")
+      } footer: {
+        if add != nil {
+          Text("Pain lowers the weight or leaves the exercise out for up to seven days.")
+            .foregroundStyle(.secondary)
+        }
       }
     }
   }

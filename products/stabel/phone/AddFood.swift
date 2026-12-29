@@ -81,20 +81,16 @@ struct AddFood: View {
           }
           if !added.isEmpty {
             Section {
-              HStack {
-                Text("Logged").foregroundStyle(.secondary)
-                Spacer()
-                Button("Undo", systemImage: "arrow.uturn.backward") {
-                  kitchen.remove(added)
-                  if let previousDish,
-                    kitchen.diary.dishes.first(where: { $0.id == previousDish.id })?.last
-                      == added.map(\.id)
-                  {
-                    kitchen.remember(previousDish.last, for: previousDish.id)
-                  }
-                  added = []
-                  previousDish = nil
+              Undoable(what: "Logged") {
+                kitchen.remove(added)
+                if let previousDish,
+                  kitchen.diary.dishes.first(where: { $0.id == previousDish.id })?.last
+                    == added.map(\.id)
+                {
+                  kitchen.remember(previousDish.last, for: previousDish.id)
                 }
+                added = []
+                previousDish = nil
               }
             }
           }
@@ -264,9 +260,21 @@ struct AddFood: View {
             meal(plate, name: kitchen.name(plate))
           }
           .buttonStyle(.plain)
+          .swipeActions(edge: .leading) {
+            if at == nil {
+              Button(confirmBeforeLogging ? "Review" : "Log", systemImage: "plus") {
+                if confirmBeforeLogging {
+                  page = .plate(plate)
+                } else {
+                  added = kitchen.log(Dish(name: kitchen.name(plate), bites: plate.bites))
+                  previousDish = nil
+                }
+              }.tint(.food)
+            }
+          }
         }
       } header: {
-        Head("clock.arrow.circlepath", at == nil ? "Usual now" : "Usual then")
+        Head("repeat", at == nil ? "Usual now" : "Usual then")
       }
     }
     if !protein.isEmpty {
@@ -510,6 +518,8 @@ extension Bite.Approximate.Period {
   }
 }
 extension Serving {
+  /// Where it stands in a day. "Morning" is among the others, and one without a time is last.
+  var hasTime: Bool { bites[0].approximate?.period != .unknown }
   var timeLabel: String {
     bites[0].approximate.map { $0.period.label }
       ?? at.formatted(date: .omitted, time: .shortened)
@@ -893,6 +903,7 @@ struct PackageScanner: View {
   }
   private func look() async {
     let foods = kitchen.foods
+    // Both are too slow for the page, which shows the camera meanwhile.
     var package = await Task.detached { Package(foods) }.value
     var seconds = 0.0
     while !Task.isCancelled {
@@ -904,7 +915,14 @@ struct PackageScanner: View {
         return finish(.init(foods: [food], words: food.name))
       }
       let lines = items.compactMap(\.lines).sorted { $0.top < $1.top }.flatMap(\.lines)
-      if let match = package.read(lines) { return finish(match) }
+      let (next, match) = await Task.detached { [package] in
+        var package = package
+        let match = package.read(lines)
+        return (package, match)
+      }.value
+      guard !Task.isCancelled else { return }
+      package = next
+      if let match { return finish(match) }
       if Package.hasText(lines) {
         seconds += 0.25
         if case .empty = phase { phase = .looking }

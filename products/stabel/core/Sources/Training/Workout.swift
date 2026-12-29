@@ -124,13 +124,48 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
   /// The equipment is taken, so the rest of the session comes first.
   mutating func later(at now: Date) {
-    guard let next = entries.indices.first(where: { $0 > at && !entries[$0].isDone }) else {
-      return
-    }
+    // A later one can be on while an earlier one is left.
+    let left = entries.indices.filter { $0 != at && !entries[$0].isDone }
+    guard let next = left.first(where: { $0 > at }) ?? left.first else { return }
     let entry = entries.remove(at: at)
     entries.append(entry)
-    at = next - 1
+    at = next > at ? next - 1 : next
     changed = now
+  }
+  /// The exercises with something left to do.
+  var undoneCount: Int { entries.count { !$0.isDone } }
+  /// Another exercise comes now. The first that is not done comes after it.
+  mutating func go(to entry: Entry, at now: Date) {
+    guard let index = index(of: entry), index != at, !entries[index].isDone else { return }
+    at = index
+    skipRest(at: now)
+  }
+  /// Leaves one out of this session. The last one is not, since that is to end the session.
+  mutating func leaveOut(_ entry: Entry, at now: Date) {
+    guard let index = index(of: entry), !entries[index].isDone, undoneCount > 1 else { return }
+    leaveOut(at: now) { $0 == entry.lift }
+  }
+  /// Takes one back that was left out, with as many sets as it had.
+  mutating func bringBack(_ entry: Entry, to place: Int, at now: Date) {
+    let wasOver = isOver
+    if let index = index(of: entry) {
+      entries[index].sets = max(entries[index].sets, entry.sets)
+    } else {
+      var entry = entry
+      // What was undone in it is with the first exercise now.
+      entry.removed = nil
+      let index = min(place, entries.count)
+      entries.insert(entry, at: index)
+      if index <= at, entries.count > 1 { at += 1 }
+    }
+    changed = now
+    if wasOver { moveOn() }
+  }
+  private func index(of entry: Entry) -> Int? {
+    let same = entries.indices.filter {
+      entries[$0].lift == entry.lift && entries[$0].replaced == entry.replaced
+    }
+    return same.first { !entries[$0].isDone } ?? same.first
   }
   /// Ends what is left of the exercises that are not to be done. The sets that are done stay.
   mutating func leaveOut(at now: Date, _ isOut: (Lift) -> Bool) {
@@ -181,6 +216,18 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
 
   /// About how long it takes: the sets, the rests, and finding the next equipment.
   var minutes: Int { Int((seconds / 60).rounded()) }
+  /// The same for what is left.
+  var minutesLeft: Int {
+    var left = self
+    for index in left.entries.indices {
+      let entry = entries[index]
+      left.entries[index].sets = max(0, entry.sets - entry.working.count)
+      left.entries[index].start.warmups =
+        entry.working.isEmpty
+        ? max(0, entry.start.warmups - entry.done.count) : 0
+    }
+    return left.minutes
+  }
   var seconds: TimeInterval {
     let kept = entries.filter { $0.sets > 0 }
     return kept.reduce(0) { sum, entry in
@@ -196,6 +243,11 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
 
   /// Stretches are not counted as sets.
   var sets: Int { entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.working.count } }
+  /// When it was over, if nobody ended it: twelve hours after something was last done in it.
+  func forgotten(at now: Date) -> Date? {
+    let last = entries.flatMap(\.done).map(\.at).max() ?? began
+    return now.timeIntervalSince(max(last, changed)) >= 12 * 3600 ? last : nil
+  }
   private var lastDone: Date { entries.flatMap(\.working).map(\.at).max() ?? began }
   /// Whether this is the one to go on with, of two that were started apart. It is the one with the
   /// most sets, unless nothing was done in it for three hours before the last in the other. The time
@@ -227,7 +279,12 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
         $0.lift.id == entry.lift.id && $0.lift.way == entry.lift.way
           && $0.replaced == entry.replaced
       }
-      if index == nil { entries.append(entry) }
+      if index == nil {
+        // One with only a warm-up was left out or swapped, so it is kept with nothing left to do.
+        var entry = entry
+        if entry.working.isEmpty { entry.sets = 0 }
+        entries.append(entry)
+      }
       for key in more { homes[key] = index ?? entries.count - 1 }
     }
     // Pain can leave every exercise out. What was undone still needs one to be with, with nothing
