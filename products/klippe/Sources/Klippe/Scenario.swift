@@ -8,7 +8,7 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
-///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1]
+///   [parts=2] [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
 /// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
@@ -45,7 +45,7 @@ struct Scenario {
     let track = Track(
       seed: UInt64(number("seed", 3)), weather: weather, daytime: daytime, trait: options["trait"].flatMap(Trait.init),
       biome: options["biome"].flatMap(Biome.init) ?? .canyon)
-    var game = Game(track: track, changes: changes, levels: levels)
+    var game = Game(track: track, changes: changes, levels: levels, parts: Int(number("parts", 4)))
     var pilot = Pilot(takingLeft: number("left", 1) == 1)
     var world = World(track: track)
     let step = 1.0 / 60
@@ -67,7 +67,7 @@ struct Scenario {
       }
     }
     // The car stands at the start in the workshop, as in the game.
-    if options["workshop"] != nil { game = Game(track: track, changes: changes, levels: levels) }
+    if options["workshop"] != nil { game = Game(track: track, changes: changes, levels: levels, parts: game.parts) }
     if options["workshop"] != nil { frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop) }
     if let one = options["selecting"].flatMap(Change.init) {
       let wanted = Game(track: track, changes: changes.union([one]), levels: levels)

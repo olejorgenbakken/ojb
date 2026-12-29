@@ -17,6 +17,9 @@ struct Painter {
   private var right: SIMD3<Float>
   private var up: SIMD3<Float>
   private var forward: SIMD3<Float>
+  private var half: SIMD2<Float>
+  /// The middle of the part of the picture that is drawn, from -1 at its left edge to 1.
+  private var aside: Float = 0
 
   /// What is seen in each fine pixel. It gets its colour last, so that nothing hidden costs time.
   private struct Seen {
@@ -36,18 +39,25 @@ struct Painter {
     (self.width, self.height, self.fine) = (width, height, fine)
     (self.frame, self.meshes) = (frame, meshes)
     (eye, right, up, forward) = (frame.camera.eye, frame.camera.right, frame.camera.up, frame.camera.forward)
+    half = frame.camera.half
     seen = Array(repeating: Seen(), count: width * height * fine * fine)
     pixels = Array(repeating: .zero, count: width * height)
     shadow = Array(repeating: .infinity, count: Self.shadowSize * Self.shadowSize)
     shadowView = ShadowView(frame)
   }
 
-  mutating func look(from eye: SIMD3<Float>, at target: SIMD3<Float>) {
+  /// `zoom` is half the height of the view, one metre away, and `roll` tilts it, in radians.
+  mutating func look(from eye: SIMD3<Float>, at target: SIMD3<Float>, zoom: Float? = nil, roll: Float = 0) {
     self.eye = eye
     forward = (target - eye).normalized
-    right = SIMD3(0, 1, 0).cross(forward).normalized
+    let level = SIMD3(0, 1, 0).cross(forward).normalized
+    right = level * cos(roll) - forward.cross(level) * sin(roll)
     up = forward.cross(right)
+    if let zoom { half = [zoom * Float(width) / Float(height), zoom] }
   }
+
+  /// Draws one of `count` pictures that are one wide view when they lie side by side.
+  mutating func slice(_ index: Int, of count: Int) { aside = Float(2 * index + 1 - count) }
 
   mutating func paint() {
     let (vertices, triangles) = placed()
@@ -103,13 +113,12 @@ struct Painter {
   }
 
   private func pixel(_ x: Int, _ y: Int) -> SIMD3<Float> {
-    let half = frame.camera.half
     var sum = SIMD3<Float>.zero
     for part in 0..<(fine * fine) {
       let (column, row) = (x * fine + part % fine, y * fine + part / fine)
       let u = (Float(column) + 0.5) / Float(width * fine) * 2 - 1
       let v = 1 - (Float(row) + 0.5) / Float(height * fine) * 2
-      let ray = forward + right * u * half.x + up * v * half.y
+      let ray = forward + right * (u + aside) * half.x + up * v * half.y
       let here = seen[row * width * fine + column]
       let colour =
         here.depth < .infinity
@@ -185,7 +194,7 @@ struct Painter {
     let ground = snow * max(0, flat.y)
     let on = SIMD2(place.x + place.y * 0.7, place.z + place.y * 0.4)
     // How much of the world a pixel covers. What is smaller than that would only flicker.
-    let footprint = depth * frame.camera.half.y * 2 / 1800
+    let footprint = depth * half.y * 2 / 1800
 
     var normal = flat
     if ground > 0 {
@@ -330,13 +339,13 @@ struct Painter {
 
   private mutating func paint(_ vertices: [Vertex], _ triangles: [Triangle]) {
     let (eye, right, up, forward) = (eye, right, up, forward)
-    let half = frame.camera.half
+    let (half, aside) = (half, aside)
     let (width, height) = (width * fine, height * fine)
     /// Where it is in the picture, and one divided by its depth.
     func point(_ place: SIMD3<Float>, _ depth: Float) -> SIMD3<Float> {
       let from = place - eye
       return [
-        (from.dot(right) / (depth * half.x) + 1) / 2 * Float(width),
+        (from.dot(right) / (depth * half.x) - aside + 1) / 2 * Float(width),
         (1 - from.dot(up) / (depth * half.y)) / 2 * Float(height), 1 / depth,
       ]
     }
