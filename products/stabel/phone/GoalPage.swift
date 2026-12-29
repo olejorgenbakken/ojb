@@ -145,6 +145,9 @@ struct GoalPage: View {
       .sensoryFeedback(.success, trigger: isDone) { !$0 && $1 }
       .onAppear(perform: pretend)
       .task(id: [choice, store.log.aim]) {
+        // Several taps in a row are one choice.
+        if made != nil { try? await Task.sleep(for: .milliseconds(200)) }
+        guard !Task.isCancelled else { return }
         let new = await store.proposal(for: choice)
         guard !Task.isCancelled else { return }
         withAnimation(made == nil ? nil : .default) { made = new }
