@@ -11,6 +11,8 @@ final class Model {
   /// Nothing is said to be missing before the store has been read.
   private(set) var isOpen = false
   private(set) var couldNotOpen = false
+  /// Lines in the diary that are saved and cannot be read.
+  private(set) var unreadLines = 0
   var tab = Tab.home
   /// What went wrong last, for the person to read.
   var problem: String?
@@ -87,6 +89,7 @@ final class Model {
     let all = try await store.all()
     works = Dictionary(all.works.map { ($0.id, $0) }) { _, new in new }
     facts = Dictionary(all.facts.map { ($0.id, $0) }) { _, new in new }
+    unreadLines = all.unread
     await count()
   }
 

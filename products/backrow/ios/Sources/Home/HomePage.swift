@@ -8,12 +8,19 @@ struct HomePage: View {
   var body: some View {
     let diary = model.library.diary
     Group {
-      if diary.pages.isEmpty, model.unread.isEmpty {
+      if diary.pages.isEmpty, model.unread.isEmpty, model.unreadLines == 0 {
         EmptyPage(sentence: "The diary starts with the first film, series or game.")
       } else {
         List {
           Section {
             TraktRow(isConnecting: $isConnecting)
+            if model.unreadLines > 0 {
+              VStack(alignment: .leading) {
+                Text("\(counted(model.unreadLines, "saved line", "saved lines")) could not be read")
+                Text("Nothing is deleted. The export does not have them.")
+                  .foregroundStyle(Color.grey)
+              }
+            }
             if !model.unread.isEmpty {
               NavigationLink(value: Route.unread) {
                 Text(

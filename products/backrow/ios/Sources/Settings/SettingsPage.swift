@@ -11,13 +11,18 @@ struct SettingsPage: View {
 
   var body: some View {
     Form {
-      Section("Accounts") {
+      Section {
         if model.trakt == .off {
           Button("Connect Trakt", systemImage: "link") { isConnecting = true }
             .disabled(model.isChangingAccount)
         } else {
           NavigationLink("Trakt", value: Route.trakt)
         }
+      } header: {
+        Text("Accounts")
+      } footer: {
+        // Trakt asks for these words: https://developer.trakt.tv/docs/api-use-policy
+        Text("Backrow uses Trakt but is not endorsed or certified by Trakt.")
       }
       Section("Data") {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
