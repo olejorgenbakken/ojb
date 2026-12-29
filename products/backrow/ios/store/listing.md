@@ -32,13 +32,15 @@ POSTERS
 
 OPINIONS
 
-- Goes through what is seen, ten at a time: liked, did not like, or no opinion
+- Goes through what is seen, ten at a time: liked, disliked, or no opinion
 - Can be left at any time and taken up later
 
 WHAT TO SEE NEXT
 
 - Films and series like the ones that were liked, with the reason
 - A swipe says seen or not interested, and the next one takes its place
+- A row of posters for each director, genre or decade that much is liked from
+- A like or a dislike on any of them changes what comes next
 - Can be turned off
 
 PAGES
@@ -46,19 +48,21 @@ PAGES
 - What a film or series is about, who made it, and what is like it
 - A person, genre, decade or country opens its titles, with filters
 
-LIBRARY
+HISTORY
 
-- Films and series that are seen, each on a shelf
-- Saved for later, for what is next
-- Search for anything else
-- Many can be corrected at once, on the posters
+- Films and series that are seen, in one long list
+- Search, sorting, and filters for opinion, genre, decade and country
+
+SEARCH
+
+- Titles, people, genres, decades, countries and series of films
 
 PRIVACY
 
 - No Backrow account, no ads and no tracking
 - The library is kept on the device, and is not sent to the developer
 - Everything can be exported to a file, or deleted
-- Trakt gets the text of a search, the filters and groups of the posters, the pages that are opened, the titles that posters and suggestions are fetched for, and the people, genres, decades, countries and lists that suggestions follow
+- Trakt gets the text of a search, the filters and groups of the posters, the pages that are opened, the titles that posters, suggestions and the filters in History are fetched for, and the people, genres, decades, countries and lists that suggestions follow
 
 There is no sync between devices. The library is deleted with the app, so export it first to keep it.
 

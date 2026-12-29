@@ -5,6 +5,29 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Home is now Taste: what to see next, a row of posters for each name that suggestions follow, and titles from the history to like or dislike
+- Library is now History: one long list, with search, sorting and filters
+- "What stood out" on the page of a title: like or dislike the director, the cast, the genre and more
+- Hold a title, a person or a genre to like it, dislike it or take that back
+- Search also finds people, genres, decades, countries and series of films
+
+### Better
+
+- Suggestions weigh everything that is liked and disliked together, and a dislike moves titles down without removing them
+- When a title is marked as seen, a card with Seen, Opinion and What stood out takes the place of the button
+
+### Fixed
+
+- The search field was on every tab, and leaving a search opened it again at the top
+
+### Try first
+
+- Like and dislike some names on Taste. Do the suggestions change as expected?
+- Search for a person, leave the search, and go to another tab. Is the field gone?
+- Filter History by genre, and clear it again
+
 ## 202612291408
 
 ### New

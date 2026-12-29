@@ -20,6 +20,9 @@ public struct Question: Identifiable, Sendable {
   public let request: URLRequest
   private let part: Part
 
+  /// What tells the genres and the country of a title.
+  public static func groups(of work: Work) -> Question? { Question(.groups(work)) }
+
   /// - Parameter fame: what is less known is further back in the longest lists.
   init?(_ part: Part, _ fame: Following.Fame = .mixed) {
     self.part = part
@@ -35,7 +38,7 @@ public struct Question: Identifiable, Sendable {
       switch lead.kind {
       case .title: request = nil
       case .series: request = Int(lead.number).map(Trakt.titles(inList:))
-      case .director, .creator, .composer:
+      case .director, .creator, .composer, .actor, .person:
         request = Int(lead.number).map {
           Trakt.titles(of: Trakt.Person(id: $0, name: lead.name), kind)
         }
@@ -67,10 +70,12 @@ public struct Question: Identifiable, Sendable {
         case .director: "directing"
         case .creator: "created by"
         case .composer: "sound"
+        case .actor: "acting"
         default: nil
         }
-      if let role {
-        titles = try Trakt.titles(kind, in: data).filter { $0.roles.contains(role) }
+      if lead.isPerson {
+        titles = try Trakt.titles(kind, in: data)
+          .filter { title in role.map(title.roles.contains) ?? true }
           .sorted { $0.votes > $1.votes }
       } else {
         titles = try Trakt.listed(kind, in: data).compactMap(\.self)
@@ -78,7 +83,9 @@ public struct Question: Identifiable, Sendable {
       // Without this, a person's short films and what is not made yet come too.
       if lead.kind != .series { titles.removeAll { $0.votes < 100 } }
     }
-    let found = titles.map { Answer.Found(work: $0.work, votes: $0.votes) }
+    let found = titles.map {
+      Answer.Found(work: $0.work, votes: $0.votes, genres: $0.genres, country: $0.country)
+    }
     return (Answer(asked: now, leads: leads, found: found), titles)
   }
 }
@@ -89,6 +96,8 @@ public struct Answer: Codable, Equatable, Sendable {
     let work: Work
     /// How many have rated it at Trakt, which follows how many have seen it.
     let votes: Int
+    var genres: [String] = []
+    var country: String?
   }
 
   public let asked: Date

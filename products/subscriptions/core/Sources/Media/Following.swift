@@ -5,7 +5,10 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     case series
     /// One film or series, and what is like it.
     case title
-    case director, creator, composer, genre, decade, country
+    case director, creator, composer, actor
+    /// Somebody who is found by name, with all they worked on.
+    case person
+    case genre, decade, country
   }
 
   public var id: String { "\(kind.rawValue) \(number)" }
@@ -19,6 +22,15 @@ public struct Lead: Codable, Hashable, Identifiable, Sendable {
     self.number = number
     self.name = name
   }
+
+  public init(decade year: Int) {
+    self.init(.decade, String(year / 10 * 10), "\(year / 10 * 10)s")
+  }
+
+  var isPerson: Bool { [.director, .creator, .composer, .actor, .person].contains(kind) }
+
+  /// The same for all that one person does, so that a thumb is about the person.
+  var key: String { isPerson ? "person \(number)" : id }
 }
 
 /// A lead, and the titles in the library that it comes from.
@@ -33,51 +45,49 @@ public struct Followed: Equatable, Identifiable, Sendable {
   }
 }
 
+public enum Thumb: String, Codable, Sendable { case up, down }
+
 /// What the person has said that suggestions should follow. Only what is changed is here.
 public struct Following: Codable, Equatable, Sendable {
-  public enum Level: String, CaseIterable, Codable, Sendable {
-    case more, normal, less, off
-
-    /// Of five suggestions.
-    var most: Int {
-      switch self {
-      case .more: 3
-      case .normal: 2
-      case .less: 1
-      case .off: 0
-      }
-    }
-  }
-
   /// Which of the liked titles count.
   public enum Reach: String, CaseIterable, Codable, Sendable { case lately, mixed, whole }
   public enum Fame: String, CaseIterable, Codable, Sendable { case wellKnown, mixed, lesserKnown }
 
-  public struct Change: Codable, Equatable, Sendable {
+  public struct Change: Codable, Equatable, Identifiable, Sendable {
+    public var id: String { lead.key }
     public let lead: Lead
-    public let level: Level
+    public let thumb: Thumb
   }
 
   public var reach = Reach.mixed
   public var fame = Fame.mixed
+  /// The last changed first.
   public private(set) var changes: [Change] = []
 
   public init() {}
 
-  public subscript(lead: Lead) -> Level {
-    get { changes.first { $0.lead.id == lead.id }?.level ?? .normal }
+  public subscript(lead: Lead) -> Thumb? {
+    get { changes.first { $0.id == lead.key }?.thumb }
     set {
-      let change = Change(lead: lead, level: newValue)
-      let place = changes.firstIndex { $0.lead.id == lead.id }
-      if newValue == .normal {
-        if let place { changes.remove(at: place) }
-      } else if let place {
-        changes[place] = change
-      } else {
-        changes.append(change)
-      }
+      changes.removeAll { $0.id == lead.key }
+      if let newValue { changes.insert(Change(lead: lead, thumb: newValue), at: 0) }
     }
   }
 
-  public mutating func setAllToNormal() { changes = [] }
+  private enum CodingKeys: CodingKey { case reach, fame, changes }
+
+  /// Build 202612291408 had four levels and not a thumb.
+  public init(from decoder: any Decoder) throws {
+    struct Line: Decodable {
+      let lead: Lead
+      let thumb: Thumb?
+      let level: String?
+    }
+    let parts = try decoder.container(keyedBy: CodingKeys.self)
+    reach = try parts.decode(Reach.self, forKey: .reach)
+    fame = try parts.decode(Fame.self, forKey: .fame)
+    changes = try parts.decode([Line].self, forKey: .changes).map {
+      Change(lead: $0.lead, thumb: $0.thumb ?? ($0.level == "more" ? .up : .down))
+    }
+  }
 }

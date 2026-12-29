@@ -5,6 +5,9 @@ import Media
 struct More {
   var details: Trakt.Details?
   var people: [Trakt.Credit] = []
+  /// Who made it and who is in it, and the series of films it is in.
+  var names: [Lead] = []
+  var series: Lead?
   var similar: [Trakt.Listed] = []
   var studios: [String] = []
   var seasons: [Trakt.Season] = []
@@ -19,12 +22,15 @@ struct More {
   /// - Throws: only when there is nothing to show for it.
   static func fetch(_ work: Work) async throws -> More {
     async let details = Web.part(Trakt.details(of: work), Trakt.details(in:))
-    async let people = Web.part(Trakt.people(of: work), Trakt.people(in:))
+    async let people = Web.part(Trakt.people(of: work)) {
+      (try Trakt.people(in: $0), try Trakt.makers(of: work.kind, in: $0, cast: 10))
+    }
     async let similar = Web.part(Trakt.related(to: work)) {
       try Trakt.listed(work.kind, in: $0).compactMap(\.self)
     }
     async let studios = Web.part(Trakt.studios(of: work), Trakt.studios(in:))
     async let seasons = Web.part(Trakt.seasons(of: work), Trakt.seasons(in:))
+    async let series = Web.part(Trakt.officialLists(of: work), Trakt.seriesOfFilms(in:))
     var more = More()
     var failures: [any Error] = []
     func read<Part>(_ part: Result<Part?, any Error>) -> Part? {
@@ -34,7 +40,8 @@ struct More {
       }
     }
     more.details = read(await details)
-    more.people = read(await people) ?? []
+    (more.people, more.names) = read(await people) ?? ([], [])
+    more.series = read(await series) ?? nil
     more.similar = read(await similar) ?? []
     more.studios = read(await studios) ?? []
     more.seasons = read(await seasons) ?? []

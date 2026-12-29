@@ -121,7 +121,7 @@ struct NarrowingTests {
     #expect(options.kinds == [.film, .series])
     #expect(options.decades == [1990, 2000, 2010])
     #expect(options.countries == ["no", "fr"])
-    #expect(options.states == [.seen, .notSeen, .liked])
+    #expect(options.states == [.seen, .notSeen, .liked, .unanswered])
     #expect(Narrowing().options(in: [], library).states.isEmpty)
   }
 

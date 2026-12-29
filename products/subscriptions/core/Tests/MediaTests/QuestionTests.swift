@@ -41,6 +41,12 @@ struct QuestionTests {
       try read(.makers(film), crew).leads
         == [Lead(.director, "1", "One"), Lead(.composer, "4", "Two")])
     #expect(try read(.makers(show), crew).leads == [Lead(.creator, "5", "Three")])
+    let cast = (1...4).map {
+      #"{"characters": ["A"], "person": {"name": "P\#($0)", "ids": {"trakt": \#($0)}}}"#
+    }
+    #expect(
+      try read(.makers(film), #"{"cast": [\#(cast.joined(separator: ","))]}"#).leads
+        == [Lead(.actor, "1", "P1"), Lead(.actor, "2", "P2"), Lead(.actor, "3", "P3")])
     #expect(try read(.makers(film), "{}").leads.isEmpty)
   }
 
@@ -69,5 +75,17 @@ struct QuestionTests {
     let found = try read(.list(Lead(.director, "7", "D"), .film), career).found
     #expect(found.map(\.work.title) == ["F2", "F1"])
     #expect(found.map(\.votes) == [5000, 200])
+  }
+
+  @Test func `what a person did in any role`() throws {
+    let career = """
+      {"cast": [{"movie": {"title": "F1", "ids": {"trakt": 1}, "votes": 200}}],
+        "crew": {"sound": [{"movie": {"title": "F2", "ids": {"trakt": 2}, "votes": 300}}]}}
+      """
+    let titles = { (kind: Lead.Kind) in
+      try read(.list(Lead(kind, "7", "D"), .film), career).found.map(\.work.title)
+    }
+    #expect(try titles(.person) == ["F2", "F1"])
+    #expect(try titles(.actor) == ["F1"])
   }
 }
