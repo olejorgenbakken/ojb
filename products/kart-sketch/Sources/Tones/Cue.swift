@@ -8,12 +8,12 @@ public struct Cue: Equatable, Sendable {
   var lean: Float = 0
   /// Metres a second to the right.
   var wind: Float = 0
-  /// Metres to the avalanche.
+  /// Metres to the storm.
   var behind: Float = 1000
   var isInAir = false
   var isInBend = false
   var status = Status.driving
-  /// What is on the sled. A sound is played when one of them changes.
+  /// What is on the car. A sound is played when one of them changes.
   var parts = 0
   var gifts = 0
   var losses = 0
@@ -33,9 +33,9 @@ public struct Cue: Equatable, Sendable {
     speed = Float(game.speed / 24)
     lean = Float(game.lean)
     wind = Float(game.wind)
-    behind = Float(game.sled.z - game.avalanche)
-    isInAir = !game.isOnFloor
-    isInBend = game.track.curvature(at: game.sled.z) != 0
+    behind = Float(game.car.z - game.storm)
+    isInAir = !game.isOnPlatform
+    isInBend = game.track.curvature(at: game.car.z) != 0
     status = game.status
     parts = game.parts
     losses = game.changes.count(where: \.isLoss)

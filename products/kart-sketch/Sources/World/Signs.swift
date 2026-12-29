@@ -2,320 +2,157 @@ import Driving
 import Foundation
 import Shapes
 
-/// A sign for each of the two ways ahead, on the rock between them. A square one is a modifier and a round
-/// one a consumable, a dark one is a loss, and the bars under it are its rarity, from one to four. A grey
-/// one without bars is only what the road is like that way.
-struct Signs {
-  /// One for each change and each route.
+/// A road sign for each of the two ways ahead, on the rock between them. Above is a picture, and under it a
+/// plate with the name and the level it will have, and then its rarity, from one to four bars. The shape
+/// and the colour say what it is before the name can be read.
+public struct Signs: Sendable {
+  /// What a sign is about, each with a shape and colours of its own.
+  public enum Look: Int, CaseIterable, Sendable {
+    case modifier, loss, consumable, road
+
+    init(_ way: Way) {
+      self = way.change.map(Look.init) ?? .road
+    }
+
+    public init(_ change: Change) {
+      self = change.isLoss ? .loss : change.kind == .modifier ? .modifier : .consumable
+    }
+
+    /// One metre across.
+    var outline: [SIMD2<Float>] {
+      switch self {
+      case .modifier, .loss: Pen.rounded([1, 1], radius: 0.14)
+      case .consumable: Pen.arc(.zero, [0.54, 0.54], 0, 360)
+      case .road: Self.hexagon
+      }
+    }
+
+    /// Six sides with soft corners, a point at the left and the right.
+    private static let hexagon: [SIMD2<Float>] = (0..<6).flatMap { corner -> [SIMD2<Float>] in
+      let angle = Float(corner) * 60
+      let middle = Pen.arc(.zero, [0.5, 0.5], angle, angle + 1)[0]
+      return Pen.arc(middle, [0.1, 0.1], angle - 30, angle + 30)
+    }
+
+    public var board: SIMD3<Float> {
+      switch self {
+      case .modifier: [0.02, 0.36, 0.33]
+      case .loss: [0.95, 0.93, 0.9]
+      case .consumable: [1, 0.68, 0.1]
+      case .road: [0.27, 0.22, 0.56]
+      }
+    }
+
+    /// The line around, the picture and the name.
+    public var ink: SIMD3<Float> {
+      switch self {
+      case .modifier, .road: [0.98, 0.97, 0.94]
+      case .loss: [0.74, 0.08, 0.07]
+      case .consumable: [0.1, 0.07, 0.05]
+      }
+    }
+  }
+
+  /// For each look a board and its line, the plate and its line, a bar, the pictures, and then a name for
+  /// each level of each change and for each kind of road and weather.
   let meshes: [Mesh]
-  private static let routes = Change.allCases.count
+  private static let plateMesh = Look.allCases.count * 2
+  private static let pictures = plateMesh + 3
+  private static let roads = Change.allCases.count
+  private static let weathers = roads + RoadType.allCases.count
+  private static let names = pictures + weathers + Weather.allCases.count
+  private static let roadNames = names + roads * Change.highestLevel
+
+  private static let plate: SIMD2<Float> = [5, 1.1]
 
   init() {
+    func filled(_ outline: [SIMD2<Float>]) -> Mesh {
+      var pen = Pen(width: 0)
+      pen.fill(outline)
+      return pen.mesh
+    }
+    func lined(_ outline: [SIMD2<Float>], width: Float) -> Mesh {
+      var pen = Pen(width: width)
+      pen.line(outline, isClosed: true)
+      return pen.mesh
+    }
     meshes =
-      Change.allCases.map { Self.picture(Self.drawing(of: $0)) }
-      + Driving.Route.allCases.map { Self.picture(Self.drawing(of: $0)) }
+      Look.allCases.flatMap { look in
+        [filled(look.outline), lined(look.outline.map { $0 * 0.9 }, width: look == .loss ? 0.06 : 0.03)]
+      } + [
+        filled(Pen.rounded(Self.plate, radius: 0.25)),
+        lined(Pen.rounded(Self.plate - 0.2, radius: 0.17), width: 0.07),
+        filled(Pen.rounded([2, 0.24], radius: 0.12)),
+      ] + Change.allCases.map(Pictures.mesh) + RoadType.allCases.map(Pictures.mesh)
+      + Weather.allCases.map(Pictures.mesh)
+      + Change.allCases.flatMap { change in
+        (1...Change.highestLevel).map { Letters.mesh("\(change.title) \($0)") }
+      } + RoadType.allCases.map { Letters.mesh($0.title) } + Weather.allCases.map { Letters.mesh($0.title) }
+  }
+
+  /// Which picture and which name.
+  static func indices(of way: Way, in game: Game) -> (picture: Int, name: Int) {
+    if let change = way.change {
+      let index = Change.allCases.firstIndex(of: change)!
+      return (pictures + index, names + index * Change.highestLevel + game.nextLevel(change) - 1)
+    }
+    let index =
+      way.weather.map { RoadType.allCases.count + Weather.allCases.firstIndex(of: $0)! }
+      ?? RoadType.allCases.firstIndex(of: way.roadType)!
+    return (pictures + roads + index, roadNames + index)
   }
 
   /// Metres before the signs where they begin to rise out of the rock, and where all of them is there.
   private static let seen = (from: 80.0, to: 62.0)
-  private static let size: Float = 3.4
+  private static let size: Float = 3.2
   /// The rock they stand on: half its width, how far below the road, and from where to where after the
   /// ways begin.
   static let rock = (half: 3.8, down: 0.6, from: 1.0, to: 6.0)
 
-  /// What to draw: boxes and cylinders of one metre, and pictures.
+  /// What to draw: cylinders of one metre, and one of each mesh here.
   struct Drawn {
-    var boxes: [Instance] = []
     var cylinders: [Instance] = []
-    var pictures: [Batch] = []
+    var signs: [Batch] = []
   }
 
-  func drawn(_ game: Game, path: Path, isCalm: Bool) -> Drawn {
+  func drawn(_ game: Game, path: Path, isStill: Bool) -> Drawn {
     var drawn = Drawn()
-    guard let fork = game.track.nextFork else { return drawn }
-    let floor = game.track.floors[fork.leftFloor]
-    let z = floor.start + 3
-    let away = z - game.sled.z
+    guard let choice = game.track.nextChoice else { return drawn }
+    let platform = game.track.platforms[choice.leftPlatform]
+    let z = platform.start + 3
+    let away = z - game.car.z
     guard away < Self.seen.from else { return drawn }
-    let share = isCalm ? 1 : min(1, (Self.seen.from - away) / (Self.seen.from - Self.seen.to))
+    let share = isStill ? 1 : min(1, (Self.seen.from - away) / (Self.seen.from - Self.seen.to))
     // Out of the rock, slower at the end.
-    let base = floor.top - Self.rock.down - 7 * (1 - share) * (1 - share)
-    for (way, x) in [(fork.left, -1.9), (fork.right, 1.9)] {
-      func place(_ up: Double, _ near: Double, _ scale: SIMD3<Float>, isUpright: Bool = false) -> Transform {
-        path.transform(at: [x, base + up, z - near], pitch: isUpright ? -.pi / 2 : 0, scale: scale)
+    let base = platform.top - Self.rock.down - 9 * (1 - share) * (1 - share)
+    // High enough to drive under, since the plates reach out over the ways.
+    let middle = 7.4
+    let name = middle - Double(Self.size + Self.plate.y) / 2 - 0.15
+    for (way, x) in [(choice.left, -2.6), (choice.right, 2.6)] {
+      let look = Look(way)
+      /// `layer` is how many thin sheets are behind it.
+      func add(_ mesh: Int, up: Double, layer: Double, scale: Float = 1, _ colour: SIMD3<Float>) {
+        let place = path.transform(
+          at: [x, base + up, z - layer * 0.06], pitch: -.pi / 2, scale: [scale, 1, scale])
+        // Some light of its own, or it could not be read with the sun behind it.
+        drawn.signs.append(
+          Batch(mesh: mesh, instances: [Instance(place, grey: 0.6, glow: 0.4, colour: colour)]))
       }
-      // Some light of its own, or it could not be read with the sun behind it.
-      func painted(_ place: Transform, _ grey: Float) -> Instance {
-        Instance(place, grey: grey * 0.6, glow: grey * 0.4)
-      }
-      let middle = 4.7
-      let isLoss = way.change?.isLoss ?? false
-      let board: Float = way.change == nil ? 0.4 : isLoss ? 0.05 : 0.95
-      let picture: Float = way.change == nil || isLoss ? 0.98 : 0.04
-      drawn.boxes.append(Instance(place(middle / 2 - 0.5, -0.15, [0.3, Float(middle) + 1, 0.2]), grey: 0.2))
-      let across = Self.size
-      if way.change?.kind == .consumable {
-        drawn.cylinders.append(painted(place(middle, 0, [across, 0.16, across], isUpright: true), board))
-      } else {
-        drawn.boxes.append(painted(place(middle, 0, [across, across, 0.16]), board))
-      }
-      let index = way.change.map { Change.allCases.firstIndex(of: $0)! }
-        ?? Self.routes + Driving.Route.allCases.firstIndex(of: way.route)!
-      drawn.pictures.append(
-        Batch(
-          mesh: index,
-          instances: [painted(place(middle, 0.1, [across, 1, across], isUpright: true), picture)]))
+      drawn.cylinders.append(
+        Instance(path.transform(at: [x, base + middle / 2 - 0.5, z + 0.2], scale: [0.24, Float(middle) + 1, 0.24]), grey: 0.45))
+      let indices = Self.indices(of: way, in: game)
+      add(look.rawValue * 2, up: middle, layer: 0, scale: Self.size, look.board)
+      add(look.rawValue * 2 + 1, up: middle, layer: 1, scale: Self.size, look.ink)
+      add(indices.picture, up: middle, layer: 1, scale: Self.size, look.ink)
+      add(Self.plateMesh, up: name, layer: 0, look.board)
+      add(Self.plateMesh + 1, up: name, layer: 1, look.ink)
+      add(indices.name, up: name, layer: 1, scale: 0.57, look.ink)
       for bar in 0..<(way.change?.rarity.rawValue ?? 0) {
-        let up = middle - Double(across) / 2 - 0.3 - Double(bar) * 0.42
-        drawn.boxes.append(painted(place(up, 0, [2, 0.24, 0.16]), 0.95))
+        add(
+          Self.plateMesh + 2, up: name - Double(Self.plate.y) / 2 - 0.3 - Double(bar) * 0.4, layer: 0,
+          [0.98, 0.97, 0.94])
       }
     }
     return drawn
-  }
-
-  /// Flat, facing up: each piece is (left, near, width, length).
-  private static func sheet(_ pieces: [(Float, Float, Float, Float)]) -> Mesh {
-    var mesh = Mesh()
-    for (x, z, width, length) in pieces {
-      let corners: [SIMD3<Float>] = [[x, 0, z], [x + width, 0, z], [x + width, 0, z + length], [x, 0, z + length]]
-      mesh.add(triangle: corners[0], corners[1], corners[2], normal: [0, 1, 0])
-      mesh.add(triangle: corners[0], corners[2], corners[3], normal: [0, 1, 0])
-    }
-    return mesh
-  }
-
-  private static func picture(_ drawing: String) -> Mesh {
-    let rows = drawing.split(separator: "\n").map(Array.init)
-    let pixel: Float = 0.72 / 9
-    var pieces: [(Float, Float, Float, Float)] = []
-    for (row, line) in rows.enumerated() {
-      for (column, sign) in line.enumerated() where sign == "#" {
-        pieces.append((Float(column) * pixel - 0.36, 0.36 - Float(row + 1) * pixel, pixel, pixel))
-      }
-    }
-    return sheet(pieces)
-  }
-
-  static func drawing(of route: Driving.Route) -> String {
-    switch route {
-    case .plain, .easy: """
-      #.......#
-      #...#...#
-      #...#...#
-      #.......#
-      #...#...#
-      #...#...#
-      #.......#
-      #...#...#
-      #...#...#
-      """
-    case .winding: """
-      ....####.
-      .......##
-      .......##
-      ..#####..
-      ##.......
-      ##.......
-      ..#####..
-      .......##
-      .......##
-      """
-    case .stairs: """
-      ......###
-      ......#..
-      ......#..
-      ...####..
-      ...#.....
-      ...#.....
-      ####.....
-      #........
-      #........
-      """
-    }
-  }
-
-  /// Nine by nine, large enough to be read in a second.
-  static func drawing(of change: Change) -> String {
-    switch change {
-    // Arrows ahead.
-    case .engine: """
-      ....#....
-      ...###...
-      ..#####..
-      .###.###.
-      ##..#..##
-      ...###...
-      ..#####..
-      .###.###.
-      ##.....##
-      """
-    // A wheel.
-    case .tyres: """
-      ..#####..
-      .#######.
-      ###...###
-      ##..#..##
-      ##.###.##
-      ##..#..##
-      ###...###
-      .#######.
-      ..#####..
-      """
-    // A coil.
-    case .springs: """
-      #########
-      .......##
-      ..######.
-      ##.......
-      .#######.
-      .......##
-      ..######.
-      ##.......
-      #########
-      """
-    // A weight.
-    case .noBallast: """
-      ...###...
-      ..#...#..
-      ..#...#..
-      .#######.
-      .#######.
-      #########
-      #########
-      #########
-      #########
-      """
-    // Two jumps.
-    case .feather: """
-      .........
-      .##......
-      #..#.....
-      #..#.###.
-      ...##...#
-      ...#....#
-      ...#....#
-      #########
-      #########
-      """
-    // Wings.
-    case .sail: """
-      ....#....
-      ....#....
-      ...###...
-      .#######.
-      #########
-      ##..#..##
-      ....#....
-      ...###...
-      ..#.#.#..
-      """
-    // Three wheels.
-    case .noSki: """
-      ##.###.##
-      ##.###.##
-      ##.###.##
-      ...###...
-      ...###...
-      ...###...
-      ...###.##
-      ...###.##
-      ...###.##
-      """
-    // A bend.
-    case .spoiler: """
-      .....#...
-      .....##..
-      .#######.
-      #########
-      ###..##..
-      ##...#...
-      ##.......
-      ##.......
-      ##.......
-      """
-    // A car on a wave.
-    case .stormRider: """
-      ...####..
-      ..######.
-      ..#....#.
-      .........
-      ##....##.
-      ###..####
-      #########
-      #########
-      #########
-      """
-    // Wind with a line across.
-    case .calm: """
-      #......##
-      .#....##.
-      ####.##..
-      ....##...
-      ...##....
-      ..##.####
-      .##......
-      ##..###..
-      #........
-      """
-    // Back.
-    case .headStart: """
-      ....#...#
-      ...##..##
-      ..##..##.
-      .##..##..
-      ##..##...
-      .##..##..
-      ..##..##.
-      ...##..##
-      ....#...#
-      """
-    case .shield: """
-      #########
-      #########
-      #########
-      #########
-      #########
-      .#######.
-      .#######.
-      ..#####..
-      ....#....
-      """
-    // One more.
-    case .sparePart: """
-      ...###...
-      ...###...
-      ...###...
-      #########
-      #########
-      #########
-      ...###...
-      ...###...
-      ...###...
-      """
-    // A parachute.
-    case .softFall: """
-      ..#####..
-      .#######.
-      #########
-      #.#.#.#.#
-      .#..#..#.
-      ..#.#.#..
-      ...###...
-      ...###...
-      ...###...
-      """
-    // Pause.
-    case .stillStorm: """
-      .........
-      .###.###.
-      .###.###.
-      .###.###.
-      .###.###.
-      .###.###.
-      .###.###.
-      .###.###.
-      .........
-      """
-    }
   }
 }

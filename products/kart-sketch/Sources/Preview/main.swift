@@ -6,10 +6,10 @@ import World
 // snow are the same as in the app, line by line, but the app decides.
 //
 //   swift run -c release Preview out.png [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430]
-//     [height=900] [left=1] [changes=feather,noSki] [steer=1] [orbit=x,y,z] [jump=1]
+//     [height=900] [left=1] [changes=airjump,tripod] [steer=1] [orbit=x,y,z] [jump=1]
 //     [frames=24] [fine=2]
 //
-// `Scenario` says what most of them do. `orbit` puts the camera at a place from the sled, looking at it.
+// `Scenario` says what most of them do. `orbit` puts the camera at a place from the car, looking at it.
 // `fine=1` is quicker, with rough edges.
 
 let scenario = Scenario(CommandLine.arguments.dropFirst(2))
@@ -22,8 +22,8 @@ if let orbit = scenario.options["orbit"]?.split(separator: ",").compactMap({ Flo
 {
   let path = Path(scenario.track)
   painter.look(
-    from: path.place(scenario.game.sled) + SIMD3(orbit[0], orbit[1], orbit[2]),
-    at: path.place(scenario.game.sled + [0, 0.8, 0]))
+    from: path.place(scenario.game.car) + SIMD3(orbit[0], orbit[1], orbit[2]),
+    at: path.place(scenario.game.car + [0, 0.8, 0]))
 }
 painter.paint()
 try painter.png().write(to: URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "out.png"))

@@ -3,18 +3,22 @@ import Foundation
 import Shapes
 import Sky
 
-/// One drawing of a mesh. 80 bytes, laid out as `float4x4` and `float4` in Metal.
+/// One drawing of a mesh. 96 bytes, laid out as `float4x4` and two `float4` in Metal.
 public struct Instance: Equatable, Sendable {
   public var transform: Transform
   /// Grey from 0 to 1, light of its own, how much it is snow from 0 to 1 (soft and glittering), and 1
   /// when it casts a shadow.
   public var look: SIMD4<Float>
+  /// Red, green and blue, which the grey is multiplied with. The last number is not used.
+  public var colour: SIMD4<Float>
 
   public init(
-    _ transform: Transform, grey: Float, glow: Float = 0, snow: Float = 0, castsShadow: Bool = true
+    _ transform: Transform, grey: Float, glow: Float = 0, snow: Float = 0, colour: SIMD3<Float> = .one,
+    castsShadow: Bool = true
   ) {
     self.transform = transform
     look = [grey, glow, snow, castsShadow ? 1 : 0]
+    self.colour = SIMD4(colour, 1)
   }
 }
 
@@ -42,14 +46,14 @@ public struct Moment: Sendable {
   public var dark: Float
 
   /// With Reduce Motion, what moves without a reason in the game stands still.
-  public var isCalm = false
+  public var isStill = false
 
   /// The clock for such movement.
-  var idle: Double { isCalm ? 0 : clock }
+  var idle: Double { isStill ? 0 : clock }
 
   /// Whether something at this place along the track can be seen.
   public func isNear(_ z: Double, behind: Double = 30, ahead: Double = 260) -> Bool {
-    z > game.sled.z - behind && z < game.sled.z + ahead
+    z > game.car.z - behind && z < game.car.z + ahead
   }
 }
 
@@ -87,8 +91,10 @@ public struct World: Sendable {
   private let firstMesh: [Int]
   private var camera = Camera()
   private var clock = 0.0
+  /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
+  private var air: SIMD2<Float>?
   /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
-  public var isCalm = false
+  public var isStill = false
 
   public init(track: Track) {
     path = Path(track)
@@ -116,11 +122,11 @@ public struct World: Sendable {
       parts = [Blocks(track: game.track, path: path)]
     }
     clock += step
-    camera.isLively = !isCalm
+    camera.isLively = !isStill
     camera.follow(game, on: path, step: step, shape: shape)
     let moment = Moment(
       game: game, path: path, clock: clock, step: step, camera: camera,
-      dark: Float(max(0, min(1, -sun.altitude / 5))), isCalm: isCalm)
+      dark: Float(max(0, min(1, -sun.altitude / 5))), isStill: isStill)
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
@@ -128,10 +134,17 @@ public struct World: Sendable {
         batches.append(batch)
       }
     }
+    let wanted = Blocks.air(game)
+    let air = air.map { $0 + (wanted - $0) * Float(min(1, step * 1.5)) } ?? wanted
+    self.air = air
+    var light = Light(altitude: sun.altitude)
+    light.sun *= air.y
+    // Clouds take the blue out of the sky.
+    light.zenith += (light.horizon * 0.7 - light.zenith) * (1 - air.y)
     return Frame(
-      camera: camera, light: Light(altitude: sun.altitude), sun: Self.onSlope(sun),
+      camera: camera, light: light, sun: Self.onSlope(sun),
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(clock),
-      haze: Blocks.haze(game), batches: batches)
+      haze: air.x, batches: batches)
   }
 
   /// The track starts to the south, so the sun rises on the left and is ahead at midday.

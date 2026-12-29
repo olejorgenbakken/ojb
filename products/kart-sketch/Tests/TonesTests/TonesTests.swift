@@ -87,7 +87,7 @@ private func run(seed: UInt64, letsGoAt far: Double = 0.7) -> (take: Take, facts
   var facts: [Fact] = []
   var after = 0
   while after < 240, take.left.count < Int(Band.rate) * 120 {
-    let isCareful = game.sled.z < 1200 * far
+    let isCareful = game.car.z < 1200 * far
     game.advance(by: 1.0 / 60, input: isCareful ? pilot.input(for: game) : Input())
     let old = cue
     cue.follow(game)

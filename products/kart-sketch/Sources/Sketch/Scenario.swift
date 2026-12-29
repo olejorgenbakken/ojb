@@ -7,10 +7,10 @@ import World
 /// both draw the same one.
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
-///   [changes=feather,noSki] [steer=1] [jump=1] [frames=24] [gap=8]
+///   [changes=airjump,tripod] [weather=rain] [level=1] [steer=1] [jump=1] [frames=24] [gap=8]
 ///
-/// `z` is how far down the track, or `fork=1` with `before=10` metres before the road where that choice is. `steer` holds the sled over for the last `frames`, and `jump` starts a
-/// jump there. `gap` is how far behind the avalanche is for the last 30 metres.
+/// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
+/// jump there. `gap` is how far behind the storm is for the last 30 metres.
 struct Scenario {
   let options: [String: String]
   let track: Track
@@ -36,25 +36,26 @@ struct Scenario {
     sun.altitude = number("altitude", 20)
     sun.azimuth = number("azimuth", 150)
 
-    let track = Track(seed: UInt64(number("seed", 3)), without: changes)
-    var game = Game(track: track, changes: changes)
+    let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, Int(number("level", 1))) })
+    let track = Track(seed: UInt64(number("seed", 3)), without: changes, weather: options["weather"].flatMap(Weather.init))
+    var game = Game(track: track, changes: changes, levels: levels)
     var pilot = Pilot(takingLeft: number("left", 1) == 1)
     var world = World(track: track)
     let step = 1.0 / 60
-    let fork = Int(number("fork", 0)) - 1
+    let choice = Int(number("choice", 0)) - 1
     let side = number("left", 1) == 1 ? Side.left : .right
-    let there = (0..<max(0, fork)).reduce(track) { track, _ in track.taking(side) }
+    let there = (0..<max(0, choice)).reduce(track) { track, _ in track.taking(side) }
     let goal =
-      there.forks.indices.contains(fork)
-      ? there.floors[there.forks[fork].approach].start - number("before", 10) : number("z", 200)
+      there.choices.indices.contains(choice)
+      ? there.platforms[there.choices[choice].approach].start - number("before", 10) : number("z", 200)
     var frame = world.frame(game, step: 0, sun: sun, shape: shape)
     let gap = options["gap"].flatMap(Double.init)
     func drive(_ input: Input) {
-      if let gap, game.sled.z > goal - 30 { game.avalanche = game.sled.z - gap }
+      if let gap, game.car.z > goal - 30 { game.storm = game.car.z - gap }
       game.advance(by: step, input: input)
       frame = world.frame(game, step: step, sun: sun, shape: shape)
     }
-    while game.sled.z < goal, game.status == .driving { drive(pilot.input(for: game)) }
+    while game.car.z < goal, game.status == .driving { drive(pilot.input(for: game)) }
     if options["steer"] != nil || options["jump"] != nil {
       for _ in 0..<Int(number("frames", 24)) {
         drive(Input(steer: number("steer", 0), jump: options["jump"] != nil))
@@ -67,7 +68,7 @@ struct Scenario {
   var summary: String {
     let instances = frame.batches.reduce(0) { $0 + $1.instances.count }
     let triangles = frame.batches.reduce(0) { $0 + $1.instances.count * world.meshes[$1.mesh].triangles }
-    return "z \(Int(game.sled.z)), parts \(game.parts), batches \(frame.batches.count), "
+    return "z \(Int(game.car.z)), parts \(game.parts), batches \(frame.batches.count), "
       + "instances \(instances), triangles \(triangles)"
   }
 

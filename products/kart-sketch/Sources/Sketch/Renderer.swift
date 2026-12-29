@@ -26,7 +26,7 @@ private let shader = """
   };
   struct Vertex { float3 position; float3 normal; };
   // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow
-  struct Instance { float4x4 transform; float4 look; };
+  struct Instance { float4x4 transform; float4 look; float4 colour; };
 
   // Bright light is pressed together, so that lit snow is never quite white and keeps its shapes.
   static float4 toned(float3 colour) {
@@ -135,7 +135,7 @@ private let shader = """
     float ahead = distance / (420 - 300 * scene.worldUp.w);
     float below = max(0.0f, scene.eye.y - 12 - place.y) / 30;
     // The mountains far away are never quite gone in clear weather.
-    return (0.75f + 0.25f * scene.worldUp.w) * (1 - exp(-ahead * ahead) * (0.5f + 0.5f * exp(-below)));
+    return saturate(0.75f + 0.25f * scene.worldUp.w) * (1 - exp(-ahead * ahead) * (0.5f + 0.5f * exp(-below)));
   }
 
   struct Corner {
@@ -144,6 +144,7 @@ private let shader = """
     float3 normal;
     float depth;
     float4 look [[flat]];
+    float4 colour [[flat]];
   };
 
   vertex Corner corner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
@@ -163,6 +164,7 @@ private let shader = """
     out.position = scene.camera * float4(out.place, 1);
     out.depth = out.position.w;
     out.look = instance.look;
+    out.colour = instance.colour;
     return out;
   }
 
@@ -199,7 +201,7 @@ private let shader = """
     // The sky on what turns away from the eye, so that dark things look round.
     float rim = pow(saturate(1 - abs(dot(normal, ray))), 3.0f) * (1 - max(0.0f, normal.y)) * (1 - snow);
     // Light of its own is weaker below, or a thing that shines would be flat.
-    float3 own = in.look.x * lit + in.look.y * (0.65f + 0.35f * normal.y)
+    float3 own = in.colour.rgb * (in.look.x * lit + in.look.y * (0.65f + 0.35f * normal.y))
       + scene.horizon.rgb * rim * 0.16f;
     return toned(mix(own, air(ray, scene), haze(in.place, length(away), scene)));
   }

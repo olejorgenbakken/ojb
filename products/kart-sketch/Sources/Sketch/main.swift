@@ -2,6 +2,7 @@ import AppKit
 import Driving
 import MetalKit
 import Sky
+import World
 
 private enum Key {
   static let left: UInt16 = 123
@@ -51,41 +52,50 @@ final class GameView: MTKView {
 extension Change {
   var symbol: String {
     switch self {
-    case .engine: "chevron.up"
-    case .tyres: "steeringwheel"
+    case .turbo: "chevron.up"
+    case .steering: "steeringwheel"
     case .springs: "arrow.up.to.line"
-    case .noBallast: "scalemass.fill"
-    case .feather: "chevron.up.2"
-    case .sail: "paperplane.fill"
-    case .noSki: "circle.slash"
+    case .paper: "scalemass.fill"
+    case .airjump: "chevron.up.2"
+    case .wings: "paperplane.fill"
+    case .tripod: "circle.slash"
     case .spoiler: "arrow.turn.up.right"
-    case .stormRider: "tornado"
+    case .catapult: "tornado"
+    case .splash: "drop.fill"
+    case .lamps: "headlight.high.beam.fill"
+    case .sail: "sailboat.fill"
+    case .nomad: "mountain.2.fill"
     case .calm: "wind"
-    case .headStart: "backward.fill"
+    case .escape: "backward.fill"
     case .shield: "shield.fill"
-    case .sparePart: "plus"
-    case .softFall: "arrow.uturn.backward"
-    case .stillStorm: "pause.fill"
+    case .parts: "plus"
+    case .crane: "arrow.uturn.backward"
+    case .anchor: "pause.fill"
     }
   }
 
-  var name: String {
+  /// What it does, for the list after a track, where there is time to read.
+  var effect: String {
     switch self {
-    case .engine: "More speed"
-    case .tyres: "Turns better"
+    case .turbo: "Higher top speed"
+    case .steering: "Turns better"
     case .springs: "Jumps higher"
-    case .noBallast: "Weight lost"
-    case .feather: "One more jump in the air"
-    case .sail: "Glides while jump is held"
-    case .noSki: "One wheel lost"
-    case .spoiler: "More speed from bends"
-    case .stormRider: "Rides the storm once a track"
-    case .calm: "No wind on this track"
-    case .headStart: "The storm falls back"
-    case .shield: "Saves one part"
-    case .sparePart: "One more part"
-    case .softFall: "Full speed after a fall"
-    case .stillStorm: "The storm stands still"
+    case .paper: "Gains speed faster, wind pushes harder"
+    case .airjump: "One more jump in the air for each level"
+    case .wings: "Glides while jump is held"
+    case .tripod: "Jumps higher, turns worse"
+    case .spoiler: "Bends give more speed, for longer"
+    case .catapult: "The storm throws the car ahead"
+    case .splash: "No sliding in rain, faster from level 2"
+    case .lamps: "Shows more of the road in dust"
+    case .sail: "Turns side wind into speed"
+    case .nomad: "More speed in all weather except clear"
+    case .calm: "Weaker weather and wind, none at level 3"
+    case .escape: "The storm falls back at once"
+    case .shield: "The storm takes a shield, not a part"
+    case .parts: "One more part for each level"
+    case .crane: "Keeps speed after a fall"
+    case .anchor: "Slows the storm, stops it at level 3"
     }
   }
 }
@@ -95,59 +105,48 @@ private func image(_ symbol: String, name: String, size: Double) -> NSImage? {
     .withSymbolConfiguration(.init(pointSize: size, weight: .medium))
 }
 
-/// What the car has, dark on white, or has lost, white on black with a line across. As on the road, a
-/// modifier is square and a consumable is round.
-final class ChangeView: NSView {
+/// A small sign for something the car has or has lost, with the shape and colours it had on the road.
+final class Badge: NSView {
   private let picture = NSImageView()
-  private let strike = CAShapeLayer()
-  private(set) var change: Change?
 
-  init(size: Double) {
+  init(_ change: Change, size: Double) {
     super.init(frame: NSRect(x: 0, y: 0, width: size, height: size))
+    let look = Signs.Look(change)
+    func colour(_ parts: SIMD3<Float>) -> NSColor {
+      NSColor(red: Double(parts.x), green: Double(parts.y), blue: Double(parts.z), alpha: 1)
+    }
     wantsLayer = true
+    layer?.backgroundColor = colour(look.board).cgColor
+    layer?.cornerRadius = look == .consumable ? size / 2 : size * 0.14
+    layer?.borderColor = colour(look.ink).cgColor
+    layer?.borderWidth = look == .loss ? 2 : 0
     picture.frame = bounds
     picture.imageAlignment = .alignCenter
+    picture.image = image(change.symbol, name: change.title, size: size * 0.46)
+    picture.contentTintColor = colour(look.ink)
     addSubview(picture)
-    let line = CGMutablePath()
-    line.move(to: CGPoint(x: size * 0.2, y: size * 0.2))
-    line.addLine(to: CGPoint(x: size * 0.8, y: size * 0.8))
-    strike.path = line
-    strike.lineWidth = size * 0.07
-    strike.lineCap = .round
-    strike.strokeColor = NSColor.white.cgColor
-    strike.zPosition = 1
-    layer?.addSublayer(strike)
   }
 
   required init?(coder: NSCoder) { nil }
-
-  func show(_ change: Change) {
-    guard self.change != change else { return }
-    self.change = change
-    picture.image = image(change.symbol, name: change.name, size: bounds.width * 0.46)
-    picture.contentTintColor = NSColor(white: change.isLoss ? 1 : 0.08, alpha: 1)
-    layer?.backgroundColor = NSColor(white: change.isLoss ? 0.08 : 1, alpha: 1).cgColor
-    strike.isHidden = !change.isLoss
-    layer?.cornerRadius = change.kind == .consumable ? bounds.width / 2 : 0
-  }
 }
 
-/// The state of the sled, at the top of the window.
-final class StatsView: NSStackView {
+/// The state of the car, at the top of the window.
+final class Dashboard: NSStackView {
   private var values: [NSTextField] = []
   private var icons: [NSImageView] = []
   private let message = NSTextField(labelWithString: "")
   private let owned = NSStackView()
-  private var shownChanges: Set<Change> = []
+  private var shown: [Change: Int] = [:]
+  private var isListed = false
 
   init() {
     super.init(frame: .zero)
     let row = NSStackView()
     row.distribution = .fillEqually
     let names = [
-      ("gauge.with.needle", "Speed"), ("steeringwheel", "Steering"),
+      ("gauge.with.needle", "Speed"), ("steeringwheel", "Turning"),
       ("arrow.up.to.line", "Jump height"), ("wrench.and.screwdriver.fill", "Parts left"),
-      ("tornado", "Metres to the storm"), ("wind", "Wind"),
+      ("tornado", "Distance to the storm"), ("wind", "Wind"),
     ]
     for (symbol, name) in names {
       let icon = NSImageView()
@@ -178,37 +177,54 @@ final class StatsView: NSStackView {
     if message.textColor != colour {
       for value in values { value.textColor = colour }
       for icon in icons { icon.contentTintColor = colour }
+      // Drawn again in the new colour.
+      shown = [:]
     }
     let wind = Int(abs(game.wind).rounded())
     let clock = date.formatted(date: .omitted, time: .shortened)
     let end =
       switch game.status {
       case .driving: ""
-      case .finished: "Down. Press R for the next track, with what you have\n"
+      case .finished: "Track finished. Press R for the next track\n"
       case .over: "No parts left. Press R for a new run\n"
       }
-    let shown = [
+    let texts = [
       "\(Int(game.speed * 3.6))",
-      "\(Int((game.steering * 100).rounded()))%",
+      "\(Int((game.turning * 100).rounded()))%",
       String(format: "%.1f", game.jumpHeight),
       "\(game.parts)",
-      "\(max(0, Int(game.sled.z - game.avalanche)))",
+      "\(max(0, Int(game.car.z - game.storm)))",
       wind == 0 ? "0" : game.wind > 0 ? "\(wind) →" : "← \(wind)",
-      "\(end)Track \(seed), \(clock). Press T for an hour later, M for sound",
+      "\(end)\(game.track.weather.title). Track \(seed), \(clock). Press T for an hour later, M for sound",
     ]
-    for (field, text) in zip(values, shown) where field.stringValue != text {
+    for (field, text) in zip(values, texts) where field.stringValue != text {
       field.stringValue = text
     }
-    if shownChanges != game.changes {
-      shownChanges = game.changes
-      for view in owned.arrangedSubviews { view.removeFromSuperview() }
-      for change in Change.allCases where game.changes.contains(change) {
-        let view = ChangeView(size: 32)
-        view.show(change)
-        view.widthAnchor.constraint(equalToConstant: 32).isActive = true
-        view.heightAnchor.constraint(equalToConstant: 32).isActive = true
-        owned.addArrangedSubview(view)
-      }
+    showOwned(game)
+  }
+
+  /// A sign with its level for each while driving, and with the name and what it does after the track.
+  private func showOwned(_ game: Game) {
+    let levels = game.levels.filter { game.changes.contains($0.key) }
+    let isListed = game.status != .driving
+    guard levels != shown || isListed != self.isListed else { return }
+    shown = levels
+    self.isListed = isListed
+    for view in owned.arrangedSubviews { view.removeFromSuperview() }
+    owned.orientation = isListed ? .vertical : .horizontal
+    owned.alignment = isListed ? .leading : .centerY
+    for change in Change.allCases {
+      guard let level = levels[change] else { continue }
+      let sign = Badge(change, size: 24)
+      sign.widthAnchor.constraint(equalToConstant: 24).isActive = true
+      sign.heightAnchor.constraint(equalToConstant: 24).isActive = true
+      let text = NSTextField(
+        labelWithString: isListed ? "\(change.title) \(level)  \(change.effect)" : "\(level)")
+      text.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+      text.textColor = message.textColor
+      let one = NSStackView(views: [sign, text])
+      one.spacing = isListed ? 8 : 4
+      owned.addArrangedSubview(one)
     }
   }
 }
@@ -222,7 +238,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let view = GameView(frame: frame, device: MTLCreateSystemDefaultDevice())
     do {
       let drive = try Drive(view: view)
-      let stats = StatsView()
+      let stats = Dashboard()
       stats.translatesAutoresizingMaskIntoConstraints = false
       view.addSubview(stats)
       NSLayoutConstraint.activate([

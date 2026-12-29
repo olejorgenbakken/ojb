@@ -9,7 +9,7 @@ import World
 @MainActor
 final class Drive: NSObject, MTKViewDelegate {
   var input = Input()
-  /// Called for every frame, to show the state of the sled.
+  /// Called for every frame, to show the state of the car.
   var show: (Game, UInt64, Date, Light) -> Void = { _, _, _, _ in }
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
@@ -44,12 +44,15 @@ final class Drive: NSObject, MTKViewDelegate {
   func restart() {
     let changes = game.status == .finished ? game.kept : []
     let newSeed = UInt64.random(in: 1...9999)
-    let track = Track(seed: newSeed, without: changes)
+    // A consumable is gone, but has its level the next time.
+    let levels = game.status == .finished ? game.levels : [:]
+    let highest = game.status == .finished ? game.highest : []
+    let track = Track(seed: newSeed, without: highest)
     let newWorld = World(track: track)
     // Without room for the new track, the last one goes on.
     guard (try? renderer.load(newWorld.meshes)) != nil else { return }
     seed = newSeed
-    game = Game(track: track, changes: changes)
+    game = Game(track: track, changes: changes, levels: levels)
     world = newWorld
     // The time it took to make the track is not driven.
     lastTime = CACurrentMediaTime()
@@ -71,7 +74,7 @@ final class Drive: NSObject, MTKViewDelegate {
     let date = Date.now.addingTimeInterval(Double(hoursAhead) * 3600)
     let sun = Sun(at: date, from: place)
     let size = view.drawableSize
-    world.isCalm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    world.isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     let frame = world.frame(
       game, step: time, sun: sun, shape: Float(size.width / max(size.height, 1)))
     show(game, seed, date, frame.light)

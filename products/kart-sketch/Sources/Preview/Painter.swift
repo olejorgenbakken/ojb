@@ -23,6 +23,7 @@ struct Painter {
     var depth = Float.infinity
     var normal = SIMD3<Float>.zero
     var look = SIMD4<Float>.zero
+    var colour = SIMD4<Float>.one
   }
   private var seen: [Seen]
   private var pixels: [SIMD3<Float>]
@@ -63,6 +64,7 @@ struct Painter {
   private struct Triangle {
     var corners: SIMD3<UInt32>
     var look: SIMD4<Float>
+    var colour: SIMD4<Float>
   }
 
   /// Every triangle of every instance, in its place in the world.
@@ -79,7 +81,7 @@ struct Painter {
           triangles.append(
             Triangle(
               corners: [all.indices[index], all.indices[index + 1], all.indices[index + 2]],
-              look: instance.look))
+              look: instance.look, colour: instance.colour))
         }
       }
     }
@@ -111,7 +113,7 @@ struct Painter {
       let here = seen[row * width * fine + column]
       sum += toned(
         here.depth < .infinity
-          ? colour(eye + ray * here.depth, here.normal, here.look, here.depth)
+          ? colour(eye + ray * here.depth, here.normal, here.look, here.colour, here.depth)
           : sky(ray.normalized))
     }
     return sum / Float(fine * fine)
@@ -160,7 +162,7 @@ struct Painter {
   // MARK: Surfaces
 
   private func colour(
-    _ place: SIMD3<Float>, _ flat: SIMD3<Float>, _ look: SIMD4<Float>, _ depth: Float
+    _ place: SIMD3<Float>, _ flat: SIMD3<Float>, _ look: SIMD4<Float>, _ tint: SIMD4<Float>, _ depth: Float
   ) -> SIMD3<Float> {
     let light = frame.light
     let away = place - eye
@@ -193,7 +195,7 @@ struct Painter {
     // The sky on what turns away from the eye, so that dark things look round.
     let rim = pow(1 - abs(normal.dot(ray)), 3) * (1 - max(0, normal.y)) * (1 - snow)
     // Light of its own is weaker below, or a thing that shines would be flat.
-    let own = look.x * lit + look.y * (0.65 + 0.35 * normal.y) + light.horizon * rim * 0.16
+    let own = tint.xyz * (look.x * lit + look.y * (0.65 + 0.35 * normal.y)) + light.horizon * rim * 0.16
     return mix(own, air(ray), haze(place, away.length))
   }
 
@@ -201,7 +203,7 @@ struct Painter {
     let ahead = far / (420 - 300 * frame.haze)
     let below = max(0, eye.y - 12 - place.y) / 30
     // The mountains far away are never quite gone in clear weather.
-    return (0.75 + 0.25 * frame.haze) * (1 - exp(-ahead * ahead) * (0.5 + 0.5 * exp(-below)))
+    return saturate(0.75 + 0.25 * frame.haze) * (1 - exp(-ahead * ahead) * (0.5 + 0.5 * exp(-below)))
   }
 
   /// How much of the sun reaches a place, from 0 to 1.
@@ -316,14 +318,14 @@ struct Painter {
     inBands(&seen, width: width, height: height) { seen, rows in
       func paint(
         _ a: SIMD3<Float>, _ b: SIMD3<Float>, _ c: SIMD3<Float>, _ na: SIMD3<Float>,
-        _ nb: SIMD3<Float>, _ nc: SIMD3<Float>, _ look: SIMD4<Float>
+        _ nb: SIMD3<Float>, _ nc: SIMD3<Float>, _ look: SIMD4<Float>, _ colour: SIMD4<Float>
       ) {
         Self.cover(a, b, c, width, rows) { x, y, one, two, three in
           let depth = 1 / (a.z * one + b.z * two + c.z * three)
           let at = y * width + x
           guard depth < seen[at].depth else { return }
           let normal = na * (a.z * one) + nb * (b.z * two) + nc * (c.z * three)
-          seen[at] = Seen(depth: depth, normal: normal.normalized, look: look)
+          seen[at] = Seen(depth: depth, normal: normal.normalized, look: look, colour: colour)
         }
       }
       for triangle in triangles {
@@ -333,7 +335,7 @@ struct Painter {
           let (a, b, c) = (corners[0], corners[1], corners[2])
           paint(
             points[a], points[b], points[c], vertices[a].normal, vertices[b].normal,
-            vertices[c].normal, triangle.look)
+            vertices[c].normal, triangle.look, triangle.colour)
         } else if hidden < 3 {
           // It goes past the camera, so what is behind is cut off.
           var cut: [(SIMD3<Float>, SIMD3<Float>)] = []
@@ -352,7 +354,7 @@ struct Painter {
           for index in 1..<(cut.count - 1) {
             paint(
               cut[0].0, cut[index].0, cut[index + 1].0, cut[0].1, cut[index].1, cut[index + 1].1,
-              triangle.look)
+              triangle.look, triangle.colour)
           }
         }
       }

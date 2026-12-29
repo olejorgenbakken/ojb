@@ -86,7 +86,7 @@ struct Mixer {
     wanted[0] = cue.isInAir ? 0 : 0.55 * speed * speed.squareRoot() * (0.7 + 0.45 * lean)
     wanted[1] = speed * (cue.isInAir ? 0.12 : 0.03)
     wanted[2] = abs(cue.wind) / 5 * (isDriving ? cue.isInAir ? 0.55 : 0.2 : 0.1)
-    // It rolls on over the sled at the end, and comes to rest.
+    // It rolls on over the car at the end, and comes to rest.
     wanted[3] =
       isDriving
       ? 0.25 * near + 3.2 * near * near : cue.status == .over ? 3.2 * max(0, 1 - sinceEnd / 3) : 0
@@ -257,7 +257,7 @@ extension Mixer {
 
   // MARK: The music
 
-  /// What is heard in this sixteenth. More things join as the avalanche comes nearer.
+  /// What is heard in this sixteenth. More things join as the storm comes nearer.
   private mutating func play(_ cue: Cue) {
     let touch = 1 + 0.15 * noise.next()
     if sixteenth % 8 == 0 { hit(.tub, 98, 0.3 * touch, isMusic: true) }
