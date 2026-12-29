@@ -63,12 +63,12 @@ extension Patterns {
         p.leg = leg
         p.fist = 0.3
         p.reach = 1
-        p.arm = holding(leg, shin: 0.7, x: both ? 0.6 : 0.75)
+        p.arm = holding(leg, shin: both ? 0.7 : 1.2, x: both ? 0.6 : 0.9)
         if !both {
           p.other {
             $0.leg = Leg(flex: 2, out: 3, knee: 4, ankle: 20)
             // Written for the left side, so the other leg lies at −x.
-            $0.arm = holding(leg, shin: 0.7, x: -1.3)
+            $0.arm = holding(leg, shin: 0.4, x: -1.45)
           }
         }
         return p
@@ -136,10 +136,13 @@ extension Patterns {
         p.other { $0.leg = Leg(flex: 2, out: 2 - 8 * down, knee: 4, ankle: 20) }
         return p
       }
-      return eased(
+      var m = eased(
         pose(0), pose(1), ["gluteal", "lower-back"], ["obliques"], turn: 0.5,
         sides: [Side(turn: 0.1, tilt: 0.7), Side(turn: -1.2, tilt: 0.4)],
         parts: [Part(form: .box(V3(12, 0.08, 20)), at: V3(0, Room.floor - 0.02, 0))])
+      // The seat is round, so it rolls over it.
+      m.keys = [(0.5, pose(0.5))]
+      return m
     },
     // The soles together and the knees falling out.
     "open": { w in
@@ -215,7 +218,7 @@ extension Patterns {
         p.leg = Leg(flex: -24 * up, out: 4, knee: 3, ankle: 42)
         p.fist = -1
         p.arm = .at(
-          V3(2.5, Room.floor + 0.36, 5 - 0.1 * up), elbow: V3(0.5, 0.6, -1), grip: V3(0, 0, 1),
+          V3(2.5, Room.floor + 0.36, 5.2 - 0.3 * up), elbow: V3(0.5, 0.6, -1), grip: V3(0, 0, 1),
           palm: V3(0, -1, 0))
         return p
       }
@@ -409,7 +412,7 @@ extension Patterns {
         p.hips = up.hips + V3(0, -0.05 * t, 0.9 * t)
         p.fist = 0
         p.arm = .near(
-          V3(1.6, 2.2 + 1.7 * t, -1.95 - 0.1 * t), elbow: V3(0.9, 0, -1), grip: V3(-0.3, -1, 0.1),
+          V3(1.6, 2.2 + 1.7 * t, -2.2 - 0.2 * t), elbow: V3(0.9, 0, -1), grip: V3(-0.3, -1, 0.1),
           palm: V3(0, 0, 1))
         return p
       }

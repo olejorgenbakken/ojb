@@ -5,177 +5,136 @@ import Testing
 
 struct LibraryTests {
   let now = Date(timeIntervalSince1970: 1_798_500_000)
-  let day = Day(year: 2026, month: 12, day: 28)
   let film = Work(
     id: "trakt film 1", kind: .film, title: "The Film", year: 2017, numbers: [.imdb: "tt1"])
   let series = Work(id: "trakt series 2", kind: .series, title: "The Series")
 
-  func library(_ facts: [Fact] = [], _ works: [Work] = []) -> Library {
-    Library(facts: facts, works: works, today: day, calendar: Calendar(identifier: .gregorian))
+  /// What is saved, changed as the store does it.
+  struct Saved {
+    var works: [Work] = []
+    var facts: [Fact.ID: Fact] = [:]
+    var library: Library { Library(facts: Array(facts.values), works: works) }
+
+    mutating func make(_ change: Library.Change) {
+      works += change.works
+      for id in change.gone { facts[id] = nil }
+      for fact in change.facts { facts[fact.id] = fact }
+    }
+  }
+
+  func trakt(_ event: Fact.Event, _ work: Work) -> Saved {
+    let fact = Fact(event, work.id, source: .service(.trakt), account: "me", changed: now)
+    return Saved(works: [work], facts: [fact.id: fact])
   }
 
   @Test func `one that is found is known by its number`() {
     let mine = Work(id: "mine", kind: .film, year: 2017, numbers: [.imdb: "tt1"])
-    let known = library([], [mine]).known(film)
-    #expect(known?.id == "mine")
-    #expect(library([], [mine]).known(series) == nil)
-    #expect(library([], [mine, film])["trakt film 1"]?.title == "The Film")
+    #expect(Library(facts: [], works: [mine]).known(film)?.id == "mine")
+    #expect(Library(facts: [], works: [mine]).known(series) == nil)
+    #expect(Library(facts: [], works: [mine, film])["trakt film 1"]?.work.title == "The Film")
   }
 
-  @Test func `a game that is typed in twice is one game`() {
-    func typed(_ id: String, _ title: String, _ kind: Work.Kind = .game) -> Work {
-      Work(id: id, kind: kind, title: title)
-    }
-    let first = library().adding(
-      .played(minutes: 30), to: typed("a", "Paper Mountains"), on: day, now: now)
-    let after = library([first.fact], first.works)
-    let second = after.adding(
-      .played(minutes: nil), to: typed("b", "paper mountains"), on: day, now: now + 1)
-    #expect(second.works.isEmpty)
-    #expect(second.fact.work == "a")
-    #expect(after.known(typed("c", "Paper Mountains", .film)) == nil)
-    // One with a number is another thing, however alike the names are.
-    let numbered = Work(
-      id: "d", kind: .game, title: "Paper Mountains", numbers: [.imdb: "tt9"])
-    #expect(after.known(numbered) == nil)
+  @Test func `a tap is seen, and one more takes it back and leaves nothing`() {
+    var saved = Saved()
+    saved.make(saved.library.marking(film, seen: true, now: now))
+    #expect(saved.library.known(film)?.isSeen == true)
+    #expect(saved.library.known(film)?.times == 1)
+    saved.make(saved.library.answering(.like, about: film, now: now))
+    saved.make(saved.library.marking(film, seen: false, now: now + 1))
+    #expect(saved.facts.isEmpty)
+    #expect(saved.library.known(film)?.isSeen == false)
+    // One that is not there is not saved by saying no.
+    #expect(Saved().library.marking(film, seen: false, now: now) == Library.Change())
   }
 
-  @Test func `the next episode is after the last one that is watched`() {
-    #expect(library().nextEpisode(of: series) == (1, 1))
-    let episodes = [(1, 9), (2, 3), (2, 1)].map {
-      library().episode($0.1, season: $0.0, of: series)
-    }
-    let facts = episodes.dropLast().map {
-      Fact(id: $0.id, work: $0.id, event: .watched(), day: day, source: .person, added: now)
-    }
-    let wanted = library().episode(1, season: 3, of: series)
-    let all = library(facts, [series, wanted] + episodes)
-    #expect(all.nextEpisode(of: series) == (2, 4))
+  @Test func `what Trakt says is seen can be taken back here, and stays so when it is read again`()
+  {
+    var saved = trakt(.seen(times: 3), film)
+    #expect(saved.library.known(film)?.times == 3)
+    saved.make(saved.library.marking(film, seen: false, now: now + 1))
+    #expect(saved.library.known(film)?.isSeen == false)
+    #expect(saved.library.known(film)?.times == nil)
+    let again = Fact(
+      .seen(times: 4), film.id, source: .service(.trakt), account: "me", changed: now + 2)
+    saved.facts[again.id] = again
+    #expect(saved.library.known(film)?.isSeen == false)
+    saved.make(saved.library.marking(film, seen: true, now: now + 3))
+    // Counted once more by hand, it is still what Trakt has.
+    #expect(saved.library.known(film)?.times == 4)
   }
 
-  @Test func `the last rating counts`() {
-    func rated(_ rating: Double, _ later: Double) -> Fact {
-      Fact(
-        id: "\(rating)", work: film.id, event: .rated(outOfTen: rating), day: day,
-        time: now + later, source: .service(.trakt), added: now)
-    }
-    #expect(library([rated(8, 1), rated(3, 0)], [film]).rating(of: film) == 8)
-    #expect(library([], [film]).rating(of: film) == nil)
-  }
-
-  @Test func `an episode has its own days`() {
-    let episode = library().episode(3, season: 1, of: series)
-    let mine = library().adding(.watched(), to: episode, series: series, on: day, now: now)
-    let trakt = Fact(
-      id: "t", work: episode.id, event: .watched(), day: Day(year: 2020, month: 1, day: 1),
-      source: .service(.trakt), added: now)
-    let lines = library([trakt, mine.fact], mine.works).lines(of: episode)
-    #expect(lines.map(\.day) == [day, Day(year: 2020, month: 1, day: 1)])
-    #expect(lines.map(\.entry.byHand) == [[mine.fact], []])
-    let undated = Fact(
-      id: "u", work: episode.id, event: .watched(), day: nil, source: .service(.trakt), added: now)
-    #expect(library([undated], mine.works).undated(episode) == 1)
-    #expect(library([undated], mine.works).undated(series) == 1)
-  }
-
-  @Test func `a line knows what was added by hand, and is there without it`() {
-    let mine = library().adding(.watched(), to: film, on: day, now: now)
-    let trakt = Fact(
-      id: "t", work: film.id, event: .watched(), day: day, source: .service(.trakt), added: now)
-    let both = library([mine.fact, trakt], [film]).lines(of: film)
-    #expect(both.map(\.entry.byHand) == [[mine.fact]])
-    #expect(both.map(\.entry.isAtService) == [true])
-    #expect(library([mine.fact], [film]).lines(of: film).map(\.entry.isAtService) == [false])
-    #expect(library([trakt], [film]).lines(of: film).map(\.entry.byHand) == [[]])
-  }
-
-  @Test func `what is behind a line has the same order each time`() {
-    let game = Work(id: "g", kind: .game, title: "Paper Mountains")
-    let facts = (0..<5).map { number in
-      Fact(
-        id: "\(9 - number)", work: "g", event: .played(minutes: 10), day: day, source: .person,
-        added: now + Double(number))
-    }
-    #expect(library(facts.reversed(), [game]).lines(of: game).map(\.entry.byHand) == [facts])
-  }
-
-  @Test func `too many minutes do not end the app`() {
-    let games = ["a", "b"].map { Work(id: $0, kind: .game, title: $0) }
-    let facts = ["a", "a", "b"].enumerated().map { number, work in
-      Fact(
-        id: "\(number)", work: work, event: .played(minutes: .max), day: day, source: .person,
-        added: now)
-    }
-    #expect(library(facts, games).diary.week.minutes == .max)
-  }
-
-  @Test func `one that is watched later the same day is done, and so is an episode`() {
-    let episode = Work(
-      id: "e", kind: .episode, episode: Work.Episode(series: series.id, season: 1, number: 1))
-    func fact(_ event: Fact.Event, _ work: Work, hour: Double, added: Double) -> Fact {
-      Fact(
-        id: "\(event) \(work.id)", work: work.id, event: event, day: day,
-        time: now + hour * 3600, source: .service(.trakt), added: now + added)
-    }
-    // The history is read before the watchlist, so what is saved is always added last.
-    for work in [film, episode] {
-      let works = [series, work]
-      let watched = fact(.watched(), work, hour: 2, added: 0)
-      #expect(
-        library([watched, fact(.wanted, work, hour: 1, added: 1)], works)
-          .shelves.savedForLater.isEmpty)
-      #expect(
-        library([watched, fact(.wanted, work, hour: 3, added: 1)], works)
-          .shelves.savedForLater == [work.id])
+  @Test func `one that is seen is no longer for later, until it is saved again`() {
+    for start in [Saved(), trakt(.wanted, film)] {
+      var saved = start
+      if saved.facts.isEmpty {
+        saved.make(saved.library.saving(film, forLater: true, now: now))
+      }
+      #expect(saved.library.known(film)?.isSavedForLater == true)
+      saved.make(saved.library.marking(film, seen: true, now: now + 1))
+      #expect(saved.library.known(film)?.isSavedForLater == false)
+      saved.make(saved.library.saving(film, forLater: true, now: now + 2))
+      #expect(saved.library.known(film)?.isSavedForLater == true)
+      #expect(saved.library.known(film)?.isSeen == true)
+      saved.make(saved.library.saving(film, forLater: false, now: now + 3))
+      #expect(saved.library.known(film)?.isSavedForLater == false)
     }
   }
 
-  @Test func `adding the same day again means once more`() {
-    let first = library().adding(.watched(), to: film, on: day, now: now)
-    #expect(first.works == [film])
-    #expect(first.fact.event == .watched(again: false))
-    let after = library([first.fact], first.works)
-    let second = after.adding(.watched(), to: film, on: day, now: now + 1)
-    #expect(second.works.isEmpty)
-    #expect(second.fact.event == .watched(again: true))
-    #expect(library([first.fact, second.fact], [film]).lines(of: film).count == 2)
+  @Test func `taking back a tap brings back what was for later`() {
+    var saved = trakt(.wanted, film)
+    saved.make(saved.library.marking(film, seen: true, now: now + 1))
+    saved.make(saved.library.marking(film, seen: false, now: now + 2))
+    #expect(saved.library.known(film)?.isSavedForLater == true)
   }
 
-  @Test func `an episode added by hand is the same as the one from Trakt`() {
-    let added = library()
-    let episode = added.episode(3, season: 1, of: series)
-    let mine = added.adding(.watched(), to: episode, series: series, on: day, now: now)
-    #expect(mine.works == [series, episode])
-    let theirs = Work(
-      id: "trakt episode 9", kind: .episode,
-      episode: Work.Episode(series: series.id, season: 1, number: 3), numbers: [.trakt: "9"])
-    let fact = Fact(
-      id: "t", work: theirs.id, event: .watched(), day: day, source: .service(.trakt), added: now)
-    let both = library([mine.fact, fact], mine.works + [theirs])
-    #expect(both.lines(of: series).map(\.entry.event) == [.episodes(1)])
-    #expect(both.episode(3, season: 1, of: series).id == both[theirs.id]?.id)
+  @Test func `only what is seen is asked about, and once`() {
+    var saved = trakt(.wanted, series)
+    saved.make(saved.library.marking(film, seen: true, now: now))
+    #expect(saved.library.unanswered.map(\.id) == [film.id])
+    saved.make(saved.library.answering(.pass, about: film, now: now + 1))
+    #expect(saved.library.unanswered.isEmpty)
+    saved.make(saved.library.answering(.like, about: film, now: now + 2))
+    #expect(saved.library.known(film)?.opinion == .like)
+    saved.make(saved.library.answering(nil, about: film, now: now + 3))
+    #expect(saved.library.unanswered.map(\.id) == [film.id])
   }
 
-  @Test func `saving for later and taking it away`() {
-    let saved = library().adding(.wanted, to: film, on: day, now: now)
-    #expect(library([saved.fact], [film]).isSavedForLater(film))
-    let away = library([saved.fact], [film]).adding(.unwanted, to: film, on: day, now: now + 1)
-    #expect(!library([saved.fact, away.fact], [film]).isSavedForLater(film))
-    #expect(!library([saved.fact], [film]).isWantedAtService(film))
+  @Test func `the same film from two sources is one title`() {
+    let theirs = Work(id: "other", kind: .film, numbers: [.imdb: "tt1"])
+    var saved = trakt(.seen(times: 2), film)
+    saved.works.append(theirs)
+    for (event, later) in [(Fact.Event.answered(.like), 1.0), (.answered(.dislike), 2)] {
+      let fact = Fact(event, theirs.id, source: .person, changed: now + later)
+      saved.facts[fact.id] = fact
+    }
+    #expect(saved.library.titles.count == 1)
+    #expect(saved.library.known(film)?.opinion == .dislike)
+    #expect(saved.library.known(theirs)?.times == 2)
+    // An answer about each of them from before they were joined is one answer afterwards.
+    saved.make(saved.library.answering(nil, about: film, now: now + 3))
+    #expect(saved.library.known(film)?.opinion == nil)
   }
 
-  @Test func `one that is saved after it was watched the same day stands there`() {
-    let watched = library().adding(.watched(), to: film, on: day, now: now).fact
-    let saved = library().adding(.wanted, to: film, on: day, now: now + 1).fact
-    #expect(library([watched, saved], [film]).isSavedForLater(film))
+  @Test func `the last changed is first`() {
+    var saved = Saved()
+    saved.make(saved.library.marking(film, seen: true, now: now))
+    saved.make(saved.library.marking(series, seen: true, now: now + 1))
+    #expect(saved.library.titles.map(\.id) == [series.id, film.id])
+    saved.make(saved.library.answering(.like, about: film, now: now + 2))
+    #expect(saved.library.titles.map(\.id) == [film.id, series.id])
   }
 
-  @Test func `one without a date is counted and has no line`() {
-    let fact = Fact(
-      id: "t", work: film.id, event: .watched(), day: nil, source: .service(.trakt), added: now)
-    let library = library([fact], [film])
-    #expect(library.diary.undated == [film.id: 1])
-    #expect(library.lines(of: film).isEmpty)
-    #expect(library.shelves.films == [film.id])
+  @Test func `the file has each title once, with no date and no account`() throws {
+    var saved = trakt(.seen(times: 3), film)
+    saved.make(saved.library.answering(.like, about: film, now: now))
+    let text = String(decoding: try saved.library.export(), as: UTF8.self)
+    let lines = try #require(
+      try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[String: Any]])
+    #expect(lines.count == 1)
+    #expect(
+      Set(lines[0].keys) == [
+        "kind", "title", "year", "numbers", "isSeen", "times", "isSavedForLater", "opinion",
+      ])
+    #expect(lines[0]["times"] as? Int == 3)
   }
 }

@@ -102,7 +102,7 @@ extension Patterns {
       for i in [0, 1] {
         poses[i].rests = nil
         poses[i].lean = -108
-        poses[i].hips = V3(0, -4.8, -0.2)
+        poses[i].hips = V3(0, -4.68, -0.17)
         poses[i].foot = V3(1.5, -5.6, 5.1)
       }
       m.parts = decline
@@ -196,7 +196,7 @@ extension Patterns {
       for i in [0, 1] {
         poses[i].rests = nil
         poses[i].lean = i == 0 ? -108 : -34
-        poses[i].hips = V3(0, i == 0 ? -4.7 : -4.2, i == 0 ? -0.2 : 0)
+        poses[i].hips = V3(0, i == 0 ? -4.66 : -4.65, i == 0 ? -0.2 : 0)
         poses[i].foot = V3(1.5, -5.6, 5.1)
       }
       m.parts = decline
@@ -386,7 +386,7 @@ extension Patterns {
       p.bend = bend
       p.leg = leg
       if place == "chair" {
-        p.hips = V3(0, 0.4, 0)
+        p.hips = V3(0, 0.4, 0.12)
         p.arm = .at(
           V3(2.3, 3.1, 3.4), elbow: V3(0.1, -1, -0.4), grip: V3(0, 0.35, 1), palm: V3(-1, 0, 0),
           along: V3(0, 1, -0.3))
@@ -412,7 +412,7 @@ extension Patterns {
     var top: Pose
     switch how {
     case "straight": top = pose(-20 * still, 14, Leg(flex: 88, knee: 5, ankle: 25))
-    case "toes": top = pose(-52 * still, 32, Leg(flex: 128, knee: 6, ankle: 25))
+    case "toes": top = pose(-52 * still, 32, Leg(flex: 109, knee: 6, ankle: 25))
     default: top = pose(-24 * still, 24, Leg(flex: 102, knee: 105, ankle: 15))
     }
     var m = Move(
@@ -834,7 +834,8 @@ extension Patterns {
       // Over the thighs on the way across.
       var over = p
       over.twist = 0
-      over.arm.hand = V3(tool == "ball" ? 1.75 : 0.6, 5.7, tool == "ball" ? 4.6 : 4)
+      over.arm.hand = V3(
+        tool == "ball" ? 1.75 : 0.6, tool == "ball" ? 5.7 : 6.05, tool == "ball" ? 4.6 : 4)
       if tool == "ball" {
         for i in [0, 1] {
           var side = p
@@ -846,7 +847,7 @@ extension Patterns {
         over.arm.grip = V3(0, 0, 1)
         over.fist = 0.3
       } else {
-        m.from.arm.hand = V3(0.6, 5.6, 4)
+        m.from.arm.hand = V3(0.6, 5.95, 4)
         m.to = m.from.mirrored
       }
       m.keys = [(0.5, over)]
@@ -913,7 +914,7 @@ extension Patterns {
     switch tool {
     case "cable", "band":
       let (parts, end) = tool == "band" ? Room.post(left: 11, y: y) : Room.tower(left: 11, y: y)
-      m.parts = parts + Room.held("close", to: end, band: tool == "band")
+      m.parts = shifted(parts + Room.held("close", to: end, band: tool == "band"), V3(0, 0, 4))
     default:
       m.kit = kit(tool)
       m.weight = 6
@@ -947,7 +948,7 @@ extension Patterns {
     }
     let y = point(b.pose, V3(0, 5, 0)).y
     let (parts, end) = band ? Room.post(left: 11, y: y) : Room.tower(left: 11, y: y)
-    m.parts += parts + Room.held("close", to: end, band: band)
+    m.parts += shifted(parts + Room.held("close", to: end, band: band), V3(0, 0, 4))
     m.weight = 12
     m.more = [Side(turn: 1.55), Side(turn: -0.5)]
     return m
