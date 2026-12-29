@@ -164,6 +164,12 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
         #expect(wrong.isDisjoint(with: week.compactMap { $0.to?.id }))
       }
     }
+    // It is held with a plate in front, and does not say how.
+    let legs = Swap.others(
+      for: byID["machine-leg-extension"]!, in: library, onlyOtherEquipment: false,
+      at: .usual(.home))
+    #expect(!legs.contains { $0.exercise.id == "braced-squat" })
+    #expect(legs.first?.exercise.how != nil, "\(legs.first?.exercise.id ?? "")")
   }
   @Test func equipmentThatComesOffersTheWeekAgain() {
     var log = Log()
