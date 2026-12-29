@@ -37,25 +37,12 @@ struct Recovery: View {
         Nights().listRowSeparator(.hidden)
       }
       Hurting { pain = true }
-      if Shown.poses.isOn {
-        HereRow(
-          name: "Sit at a desk at the office", note: "The office is where this is turned on.",
-          isOn: office != nil
-        ) { point in
-          office = point.flatMap { try? JSONEncoder().encode($0) }
-          here = point ?? here
-        }
-        HereRow(
-          name: "Dress for the weather",
-          note: Outside.shared.isMissing
-            ? "The weather was not found. The body dresses for the season."
-            : "Apple Weather gets the location to about 10 km. Without it the body dresses for the season.",
-          isOn: dressesForWeather, source: dressesForWeather ? Outside.shared.source : nil
-        ) { point in
-          dressesForWeather = point != nil
-          guard let point else { return Outside.shared.forget() }
-          here = point
-          Task { await Outside.shared.look(at: point) }
+      // Apple asks for this where its weather is used.
+      if Shown.poses.isOn, dressesForWeather, let source = Outside.shared.source {
+        Section {
+          Outside.Source(of: source)
+          Text("The clothes are chosen from modified Apple Weather data.")
+            .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
         }
       }
     }
@@ -84,49 +71,6 @@ extension Log {
   fileprivate var ready: Double {
     let all = Muscle.trained
     return Double(all.filter { $0.hours(self) == 0 }.count) / Double(max(1, all.count))
-  }
-}
-
-/// A switch that needs to know where the phone is when it is turned on.
-private struct HereRow: View {
-  var name: String, note: String, isOn: Bool
-  var source: WeatherAttribution?
-  /// Gets the place, or nil when it is turned off.
-  var turn: (Spot.Point?) -> Void
-  @Environment(\.openURL) private var open
-  @State private var finding = false
-  @State private var problem: String?
-  var body: some View {
-    Section {
-      Toggle(name, isOn: saved).tint(.brandText).disabled(finding)
-      if let source {
-        Outside.Source(of: source)
-        Text("The clothes are chosen from modified Apple Weather data.")
-          .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-      }
-      if let problem {
-        Button(problem) { open(URL(string: UIApplication.openSettingsURLString)!) }
-      }
-    } footer: {
-      Text(note).foregroundStyle(.secondary)
-    }
-  }
-  private var saved: Binding<Bool> {
-    Binding {
-      isOn || finding
-    } set: { on in
-      problem = nil
-      guard on else { return turn(nil) }
-      finding = true
-      Task {
-        do throws(Here.Problem) {
-          turn(try await Here.find(asks: true))
-        } catch {
-          problem = error.text
-        }
-        finding = false
-      }
-    }
   }
 }
 

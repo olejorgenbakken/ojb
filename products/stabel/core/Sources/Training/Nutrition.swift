@@ -117,6 +117,10 @@ nonisolated struct Bite: Codable, Hashable, Identifiable, Sendable {
   var nutrients: Nutrients { food.per100 * (grams / 100) }
 }
 
+nonisolated extension Edible {
+  /// The food without how it was made.
+  var short: String { String(name.prefix { $0 != "," }) }
+}
 /// What was eaten together. It always holds something.
 nonisolated struct Serving: Hashable, Identifiable, Sendable {
   var bites: [Bite]
@@ -124,6 +128,15 @@ nonisolated struct Serving: Hashable, Identifiable, Sendable {
   var at: Date { bites[0].at }
   var nutrients: Nutrients { bites.reduce(Nutrients()) { $0 + $1.nutrients } }
   var foods: Set<String> { Set(bites.map(\.food.id)) }
+  /// What is in it.
+  var name: String {
+    bites.enumerated().map { at, bite in
+      let name = bite.food.short
+      // "BBQ sauce" keeps its capitals.
+      guard at > 0, name.dropFirst().first?.isUppercase == false else { return name }
+      return name.prefix(1).lowercased() + name.dropFirst()
+    }.formatted(.list(type: .and))
+  }
 
   /// What was eaten within half an hour of each other is one meal.
   static func all(_ bites: [Bite]) -> [Serving] {

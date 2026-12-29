@@ -12,8 +12,6 @@ struct PlatePage: View {
   @State private var name = ""
   @State private var dish: Dish?
   @State private var repeating: Dish?
-  @State private var favouriteFood: Edible?
-  @State private var favouriteGrams = ""
   @State private var favouriteChange: (food: Edible, wasFavourite: Bool)?
   init(_ plate: Serving) {
     (ids, at, originalTime) = (Set(plate.bites.map(\.id)), plate.at, plate.timeLabel)
@@ -112,29 +110,6 @@ struct PlatePage: View {
     }
     .sheet(item: $dish) { DishSheet(dish: $0) {} }
     .sheet(item: $repeating) { DishSheet(dish: $0, saveNew: false) {} }
-    .alert(
-      "Serving for favourite",
-      isPresented: Binding(
-        get: { favouriteFood != nil },
-        set: { if !$0 { favouriteFood = nil } }
-      ),
-      presenting: favouriteFood
-    ) { food in
-      TextField("Grams", text: $favouriteGrams).keyboardType(.decimalPad)
-      Button("Cancel", role: .cancel) {}
-      Button("Save") {
-        if let grams = Double(favouriteGrams.replacingOccurrences(of: ",", with: ".")),
-          grams.isFinite, grams > 0
-        {
-          kitchen.favourite(food, portion: .init(name: "portion", grams: grams))
-          if kitchen.diary.favourites.contains(food.id) { favouriteChange = (food, false) }
-        } else {
-          kitchen.problem = "Serving was not saved. Enter a weight greater than zero."
-        }
-      }
-    } message: { food in
-      Text("Enter the weight of one serving of \(food.name) in grams.")
-    }
     .alert("Save meal", isPresented: $naming) {
       TextField("Name", text: $name)
       Button("Cancel", role: .cancel) {}
@@ -144,21 +119,14 @@ struct PlatePage: View {
         }
       }
     } message: {
-      Text("It can be logged again with one tap.")
+      Text("It is under Again on the Food page.")
     }
   }
   private func toggleFavourite(_ food: Edible) {
-    if kitchen.diary.favourites.contains(food.id) {
-      kitchen.unfavourite(food)
-      if !kitchen.diary.favourites.contains(food.id) { favouriteChange = (food, true) }
-    } else if food.isPlainWater {
-      kitchen.favourite(food)
-    } else if kitchen.diary.favouritePortion(of: food) != nil {
-      kitchen.favourite(food)
-      if kitchen.diary.favourites.contains(food.id) { favouriteChange = (food, false) }
-    } else {
-      favouriteGrams = ""
-      favouriteFood = food
+    let wasFavourite = kitchen.diary.favourites.contains(food.id)
+    if wasFavourite { kitchen.unfavourite(food) } else { kitchen.favourite(food) }
+    if kitchen.diary.favourites.contains(food.id) != wasFavourite {
+      favouriteChange = (food, wasFavourite)
     }
   }
 }

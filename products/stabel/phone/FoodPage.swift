@@ -3,7 +3,6 @@ import SwiftUI
 
 struct Food: View {
   private let kitchen = Kitchen.shared
-  @Environment(\.dynamicTypeSize) private var size
   @State private var adding: AddFood.Start? =
     ProcessInfo.processInfo.arguments.contains("-add") ? .search : nil
   @State private var planning = ProcessInfo.processInfo.arguments.contains("-plan-food")
@@ -11,8 +10,6 @@ struct Food: View {
   @State private var waterAmount = ""
   @State private var lastWater: Diary.Water?
   @State private var removedWater: Diary.Water?
-  @State private var lastFavourite: Bite?
-  @State private var removedFavourite: Edible?
   var body: some View {
     let diary = kitchen.diary
     let end = Shown.weight.isOn ? kitchen.arrival(at: .now) : nil
@@ -29,9 +26,8 @@ struct Food: View {
           Section { today(diary) }.listRowSeparator(.hidden)
         }
         water(diary)
-        favourites(diary)
+        AgainSection(limit: 5)
         ShiftSection()
-        EatNext()
         Plates(day: .now, title: "Today")
         FoodWeek()
         Section {
@@ -187,58 +183,6 @@ struct Food: View {
       }
     }
   }
-  @ViewBuilder private func favourites(_ diary: Diary) -> some View {
-    let foods = kitchen.favourites
-    if !foods.isEmpty || removedFavourite != nil {
-      Section {
-        ForEach(foods) { food in
-          if let portion = diary.favouritePortion(of: food) {
-            Button {
-              lastFavourite = kitchen.logFavourite(food)
-            } label: {
-              FoodRow(food: food, grams: portion.grams)
-            }
-            .accessibilityHint("Log one serving")
-            .swipeActions {
-              Button("Remove favourite", systemImage: "star.slash") {
-                kitchen.unfavourite(food)
-                if !kitchen.diary.favourites.contains(food.id) { removedFavourite = food }
-              }
-            }
-            .accessibilityAction(named: Text("Remove favourite")) {
-              kitchen.unfavourite(food)
-              if !kitchen.diary.favourites.contains(food.id) { removedFavourite = food }
-            }
-          } else {
-            Text("\(food.name): set a serving in Add food.").foregroundStyle(.secondary)
-          }
-        }
-        if let removedFavourite {
-          Button("Undo favourite removal", systemImage: "arrow.uturn.backward") {
-            kitchen.favourite(removedFavourite)
-            if kitchen.diary.favourites.contains(removedFavourite.id) {
-              self.removedFavourite = nil
-            }
-          }
-        }
-        if let lastFavourite,
-          diary.bites.contains(where: { $0.id == lastFavourite.id && !$0.isGone })
-        {
-          Button("Undo favourite", systemImage: "arrow.uturn.backward") {
-            kitchen.remove([lastFavourite])
-            self.lastFavourite = nil
-          }
-        }
-      } header: {
-        if size.isAccessibilitySize {
-          Text("Favourites").font(.sans(20, .title3, bold: true))
-            .foregroundStyle(Color.primary).textCase(nil)
-        } else {
-          Head("star.fill", "Favourites")
-        }
-      }
-    }
-  }
   /// Said only when the food takes the body another way than the training needs.
   private var fits: Label<Text, Image>? {
     guard !kitchen.careNeedsAnswer, Shown.food.isOn, Shown.weight.isOn,
@@ -365,6 +309,134 @@ struct EatNext: View {
     }.joined(separator: ", ")
     return Shown.calories.isOn
       ? foods + "\n\(Int(plate.nutrients.kcal.rounded()).formatted()) kcal" : foods
+  }
+}
+
+/// Food that is eaten again: the favourites, what is usual at this hour and the saved meals. A tap
+/// opens it, and a swipe logs what the row says.
+struct AgainSection: View {
+  var at: Date?
+  var approximate: Bite.Approximate?
+  /// Leaves only the saved meals with these words in their name.
+  var search = ""
+  /// A swipe opens it too.
+  var confirms = false
+  var limit: Int?
+  var done: () -> Void = {}
+  private let kitchen = Kitchen.shared
+  @State private var opened: Again?
+  @State private var showsAll = false
+  @State private var logged: (bites: [Bite], dish: Dish)?
+  @State private var unpinned: Edible?
+  var body: some View {
+    let all = kitchen.again(at: at ?? .now).filter {
+      search.isEmpty || $0.kind == .saved && $0.dish.name.localizedStandardContains(search)
+    }
+    let isLong = !showsAll && all.count > limit ?? .max
+    let canUndo = kitchen.diary.eaten(on: .now).contains { $0.id == logged?.bites.first?.id }
+    if !all.isEmpty || canUndo || unpinned != nil {
+      Section {
+        if canUndo, let logged {
+          Undoable(what: "Logged") {
+            kitchen.remove(logged.bites)
+            // What was eaten before it is the last time again, unless it was logged once more.
+            if kitchen.diary.dishes.first(where: { $0.id == logged.dish.id })?.last
+              == logged.bites.map(\.id)
+            {
+              kitchen.remember(logged.dish.last, for: logged.dish.id)
+            }
+            self.logged = nil
+          }
+        }
+        if let unpinned {
+          Undoable(what: "Favourite removed") {
+            kitchen.favourite(unpinned)
+            if kitchen.diary.favourites.contains(unpinned.id) { self.unpinned = nil }
+          }
+        }
+        ForEach(isLong ? Array(all.prefix(limit ?? 0)) : all, content: row)
+        if isLong {
+          Button("Show all \(all.count)", systemImage: "chevron.down") {
+            withAnimation { showsAll = true }
+          }.tint(.primary)
+        }
+      } header: {
+        Head("repeat", "Again")
+      }
+      .sheet(item: $opened) { again in
+        if again.kind == .favourite {
+          AmountSheet(
+            food: again.bites[0].food, grams: again.bites[0].grams, at: at,
+            approximate: approximate, done: done)
+        } else {
+          DishSheet(
+            dish: again.dish, at: at, approximate: approximate, saveNew: again.kind == .saved,
+            done: done)
+        }
+      }
+    }
+  }
+  private func row(_ again: Again) -> some View {
+    Button {
+      opened = again
+    } label: {
+      AgainRow(again: again)
+    }
+    .buttonStyle(.plain)
+    .swipeActions(edge: .leading) {
+      if at == nil {
+        Button(confirms ? "Review" : "Log", systemImage: "plus") {
+          if confirms {
+            opened = again
+          } else {
+            var dish = again.dish
+            dish.bites = again.bites
+            withAnimation { logged = (kitchen.log(dish), again.dish) }
+          }
+        }.tint(.food)
+      }
+    }
+    .swipeActions {
+      if again.kind == .favourite {
+        Button("Remove favourite", systemImage: "star.slash") {
+          let food = again.bites[0].food
+          withAnimation { kitchen.unfavourite(food) }
+          if !kitchen.diary.favourites.contains(food.id) { unpinned = food }
+        }
+      }
+    }
+  }
+}
+private struct AgainRow: View {
+  var again: Again
+  private let kitchen = Kitchen.shared
+  init(again: Again) { self.again = again }
+  var body: some View {
+    let plate = Serving(bites: again.bites)
+    HStack(alignment: .top, spacing: 12) {
+      Icon(kitchen.mark(plate), size: 52)
+      VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Text(again.dish.name).fontWeight(.medium)
+          if again.kind != .usual {
+            Image(systemName: again.kind == .favourite ? "star.fill" : "bookmark.fill")
+              .imageScale(.small).foregroundStyle(.secondary)
+              .accessibilityLabel(again.kind == .favourite ? "Favourite" : "Saved meal")
+          }
+        }
+        Group {
+          // Opening it shows what was saved.
+          if again.bites != again.dish.bites { Text("Last time") }
+          ForEach(plate.bites) { bite in
+            let grams = "\(bite.grams.formatted(.number.precision(.fractionLength(0...2)))) g"
+            Text(bite.food.name == again.dish.name ? grams : "\(bite.food.name), \(grams)")
+          }
+          if Shown.calories.isOn {
+            Text("\(Int(plate.nutrients.kcal.rounded()).formatted()) kcal")
+          }
+        }.font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      }.monospacedDigit()
+    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
   }
 }
 

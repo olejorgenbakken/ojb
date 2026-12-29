@@ -310,7 +310,7 @@ struct Today: View {
             Button("Another session", systemImage: "arrow.left.arrow.right") { picking = true }
           }
           Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }
-          Button("Shown", systemImage: "eye") { choosing = true }
+          Button("Settings", systemImage: "gearshape") { choosing = true }
         }.tint(.primary)
       }
       .sheet(item: $adding) { AddFood(start: $0) }
@@ -321,7 +321,7 @@ struct Today: View {
           kitchen.review(store.log)
         }
       } content: {
-        ShownPage()
+        SettingsPage()
       }
       .sheet(isPresented: $pain) { PainSheet() }
       .sheet(isPresented: $picking) { SessionPicker() }
@@ -680,9 +680,7 @@ struct Training: View {
       }
       Week()
       StrengthSection()
-      if Kitchen.shared.isOpen, !Findings.Factor.shown.isEmpty {
-        PatternSection().listRowSeparator(.hidden)
-      }
+      if Kitchen.shared.isOpen { PatternSection() }
       Walk()
       CardioSection()
     }

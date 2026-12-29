@@ -1,14 +1,13 @@
 import SwiftUI
 
-/// What the app has learned about strength, sleep and food from the sessions so far.
+/// What the app has learned about strength, sleep and food from the sessions so far. There is nothing here until
+/// there is a pattern.
 struct PatternSection: View {
   private let kitchen = Kitchen.shared
   var body: some View {
-    let patterns = kitchen.patterns
-    let findings = patterns.findings.filter { Findings.Factor.shown.contains($0.factor) }
-    let known = Findings.Factor.shown.map(patterns.known).max() ?? 0
-    Section {
-      if !findings.isEmpty {
+    let findings = kitchen.patterns.findings.filter { Findings.Factor.shown.contains($0.factor) }
+    if let most = findings.map(\.sessions).max() {
+      Section {
         ForEach(findings) { one in
           HStack(spacing: 14) {
             Icon(one.factor.mark, size: 44)
@@ -18,26 +17,13 @@ struct PatternSection: View {
             }
           }.accessibilityElement(children: .combine)
         }
-      } else if known < Findings.least {
-        VStack(alignment: .leading, spacing: 8) {
-          Text(
-            "\(Shown.food.isOn ? "Log food" : "Sleep with the watch")\(Shown.food.isOn && Shown.recovery.isOn ? " and sleep with the watch" : "") on training days to see what goes with strength."
-          )
-          ProgressView(value: Double(known), total: Double(Findings.least))
-          Text("\(known) of \(Findings.least) sessions").font(.sans(15, .subheadline))
-            .foregroundStyle(.secondary)
-        }
-      } else {
-        Text("No clear pattern yet in \(known) sessions.").foregroundStyle(.secondary)
-      }
-    } header: {
-      Head("sparkle.magnifyingglass", "What goes with strength")
-    } footer: {
-      if let most = findings.map(\.sessions).max() {
+      } header: {
+        Head("sparkle.magnifyingglass", "What goes with strength")
+      } footer: {
         Text(
           "Learned on this iPhone from \(most) sessions. It shows what goes together, not what causes it."
         ).foregroundStyle(.secondary)
-      }
+      }.listRowSeparator(.hidden)
     }
   }
 }

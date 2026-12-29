@@ -131,17 +131,14 @@ import SwiftUI
     let byID = Dictionary(foods.map { ($0.id, $0) }) { first, _ in first }
     return diary.favourites.compactMap { byID[$0] }
   }
-  func favourite(_ food: Edible, portion: Edible.Portion? = nil) {
+  func again(at date: Date) -> [Again] { diary.again(at: date, favourites: favourites) }
+  func favourite(_ food: Edible) {
     guard !isUnread else { return }
     guard !food.isPlainWater else {
       problem = "Water is logged under Water on the Food page."
       return
     }
     let before = diary
-    if let portion {
-      let others = diary.portions(of: food).filter { $0 != portion }
-      diary.set([portion] + others, for: food)
-    }
     if !diary.favourites.contains(food.id) { diary.favourites.append(food.id) }
     if !save() { diary = before }
   }
@@ -150,22 +147,6 @@ import SwiftUI
     let before = diary
     diary.favourites.removeAll { $0 == food.id }
     if !save() { diary = before }
-  }
-  func logFavourite(_ food: Edible) -> Bite? {
-    guard !isUnread, let portion = diary.favouritePortion(of: food) else { return nil }
-    guard !food.isPlainWater else {
-      problem = "Water is logged under Water on the Food page."
-      return nil
-    }
-    let before = diary
-    let bite = Bite(food, portion.grams, at: .now)
-    diary.put([bite], at: bite.at)
-    guard save() else {
-      diary = before
-      return nil
-    }
-    Task { await share(asks: true) }
-    return bite
   }
   func chooseWaterAmount(_ ml: Int) {
     guard !isUnread, ml > 0 else { return }
@@ -517,9 +498,7 @@ import SwiftUI
     }
     #if DEBUG
       if isPretending, diary.favourites.isEmpty,
-        let food = table.first(where: {
-          !$0.isPlainWater && diary.favouritePortion(of: $0) != nil
-        })
+        let food = table.first(where: { !$0.isPlainWater })
       {
         diary.favourites = [food.id]
       }
@@ -596,11 +575,7 @@ import SwiftUI
       diary = .example(until: .now)
       diary.waterAmount = 250
       diary.water = [.init(at: .now, ml: 250)]
-      if let food = diary.bites.map(\.food).first(where: {
-        diary.favouritePortion(of: $0) != nil
-      }) {
-        diary.favourites = [food.id]
-      }
+      diary.favourites = diary.bites.prefix(1).map(\.food.id)
       body = .example
     }
   #endif
@@ -619,20 +594,6 @@ extension Findings.Factor {
       case .gap: Shown.food.isOn
       }
     }
-  }
-}
-extension Edible {
-  /// The food without how it was made.
-  var short: String { String(name.prefix { $0 != "," }) }
-}
-extension Serving {
-  var name: String {
-    bites.enumerated().map { at, bite in
-      let name = bite.food.short
-      // "BBQ sauce" keeps its capitals.
-      guard at > 0, name.dropFirst().first?.isUppercase == false else { return name }
-      return name.prefix(1).lowercased() + name.dropFirst()
-    }.formatted(.list(type: .and))
   }
 }
 extension Meals {

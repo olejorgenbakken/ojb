@@ -11,7 +11,7 @@ nonisolated private let logger = Logger(subsystem: "ojb.stabel", category: "awak
 /// while the screen is on, and nothing is saved.
 ///
 /// The watch measures heart rate in every workout, and no setting stops that. When sleep and pulse
-/// are off under Shown, the app neither asks for it nor puts it in the workout.
+/// are off under Settings, the app neither asks for it nor puts it in the workout.
 @Observable final class Awake: NSObject, HKWorkoutSessionDelegate {
   static let shared = Awake()
   /// The workout ended before the training did, and nobody has been told yet.
