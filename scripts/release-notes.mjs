@@ -29,12 +29,29 @@ export function sections(markdown) {
   );
 }
 
+/** The headings there are two of. The first of them would be lost without a word. */
+export function twice(markdown) {
+  const names = [...markdown.matchAll(/^## (.+?)\s*$/gm)].map(
+    ([, name]) => name,
+  );
+  return names.filter((name, at) => names.indexOf(name) !== at);
+}
+
+// Apple refuses "<" and emoji here, and only after the build is uploaded.
+const refused =
+  /https?:|www\.|#\d|[—·`*<~]|\]\(|\p{Extended_Pictographic}|bug fixes and improvements/iu;
+
 /** What is wrong with a text, one line for each. */
 export function faults(text) {
   const lines = text.split("\n").filter(Boolean);
   const names = lines.filter((line) => !/^(?:- |\d+\. )/.test(line));
   const order = names.map((name) => groups.indexOf(name));
+  const tries = text.split(/^Try first$/m)[1]?.match(/^(?:- |\d+\. )/gm) ?? [];
+  const bytes = Buffer.byteLength(text);
   return [
+    ...(lines.length > 0 && names[0] !== lines[0]
+      ? [`The first line has to be one of ${groups.join(", ")}.`]
+      : []),
     ...names
       .filter((name) => !groups.includes(name))
       .map((name) => `"${name}" is not one of ${groups.join(", ")}.`),
@@ -48,12 +65,13 @@ export function faults(text) {
       ? [`The order is ${groups.join(", ")}, each once.`]
       : []),
     ...lines
-      .filter((line) => /https?:|#\d|[—·`*]/.test(line))
-      .map(
-        (line) => `A link, an issue number, a dash or markup is in: ${line}`,
-      ),
-    ...(text.length > longest
-      ? [`It is ${text.length} characters, and Apple takes ${longest}.`]
+      .filter((line) => refused.test(line))
+      .map((line) => `This cannot be sent, or says nothing: ${line}`),
+    ...(tries.length > 5
+      ? ['There are more than five under "Try first".']
+      : []),
+    ...(bytes > longest
+      ? [`It is ${bytes} bytes, and Apple takes ${longest}.`]
       : []),
   ];
 }
@@ -85,12 +103,15 @@ const textsOf = (build) =>
   );
 
 async function check(app, next) {
-  if (!/^- /m.test(next)) {
+  if (changes(next).length === 0) {
     stop(
       'There is nothing under "Next". Write what is new since the last build.',
     );
   }
-  const last = await newest(app.id, "&filter[processingState]=VALID");
+  const last = await newest(
+    app.id,
+    "&filter[processingState]=VALID,PROCESSING",
+  );
   const sent = last ? await textsOf(last) : [];
   const again = sent.flatMap(({ attributes }) =>
     repeated(next, attributes.whatsNew ?? ""),
@@ -144,12 +165,17 @@ if (import.meta.main) {
   if (!Object.hasOwn(files, product) || !["check", "send"].includes(what)) {
     stop("Use check or send, and then stabel or backrow.");
   }
-  const notes = sections(
-    readFileSync(join(import.meta.dirname, "..", files[product]), "utf8"),
+  const markdown = readFileSync(
+    join(import.meta.dirname, "..", files[product]),
+    "utf8",
   );
-  const wrong = [...notes].flatMap(([name, text]) =>
-    faults(text).map((fault) => `${name}: ${fault}`),
-  );
+  const notes = sections(markdown);
+  const wrong = [
+    ...twice(markdown).map((name) => `There are two of "## ${name}".`),
+    ...[...notes].flatMap(([name, text]) =>
+      faults(text).map((fault) => `${name}: ${fault}`),
+    ),
+  ];
   if (wrong.length > 0) {
     stop(...wrong);
   }

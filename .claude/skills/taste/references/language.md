@@ -92,8 +92,8 @@ before updating to keep them`.
 They are in `store/notes.md` of the app, with the coming build under `Next`:
 
 1. **The pull request that makes the change adds its line** under `Next`. `quality` looks for it.
-2. **An upload stops when `Next` is empty**, is not written as above, or repeats what the last build said. The
-   rest goes to `What to Test` by itself.
+2. **An upload stops when `Next` is empty**, repeats what the last build said, or has the wrong groups, a link
+   or an emoji. Whether a line is true and clear is read by a person. The text goes to `What to Test` by itself.
 3. **After the upload, `Next` gets the number of the build as its heading**, and a new `Next` is put above it.
    Whoever started the upload does it.
 4. **A mistake is corrected under the number**, and `notes` in the workflow `App release` sends it again

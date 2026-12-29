@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { faults, files, repeated, sections } from "./release-notes.mjs";
+import { faults, files, repeated, sections, twice } from "./release-notes.mjs";
 
 const written = `# Release notes
 
@@ -39,6 +39,12 @@ test("what a reader cannot use is refused", () => {
   assert.equal(faults("Fixed\n\n- One\n\nNew\n\n- Two").length, 1);
   assert.equal(faults("New\n\n- One, see #12").length, 1);
   assert.equal(faults(`New\n\n- ${"a".repeat(4000)}`).length, 1);
+  assert.equal(faults("New\n\n- Weights < 5 kg").length, 1);
+  assert.equal(faults("New\n\n- Faster 🎉").length, 1);
+  assert.equal(faults("- One").length, 1);
+  assert.equal(faults(`Try first\n\n${"- Look\n".repeat(6)}`).length, 1);
+  assert.deepEqual(faults("New\n\n- “Mark” on 3 shelves, at 100%"), []);
+  assert.deepEqual(twice(`${written}\n## Next\n`), ["Next"]);
 });
 
 test("a change is told about once, and what to try can be the same", () => {
@@ -49,9 +55,12 @@ test("a change is told about once, and what to try can be the same", () => {
 
 for (const [app, file] of Object.entries(files)) {
   test(`the notes of ${app} can be sent`, () => {
-    const notes = sections(
-      readFileSync(join(import.meta.dirname, "..", file), "utf8"),
+    const markdown = readFileSync(
+      join(import.meta.dirname, "..", file),
+      "utf8",
     );
+    const notes = sections(markdown);
+    assert.deepEqual(twice(markdown), []);
     assert.ok(notes.has("Next"));
     for (const text of notes.values()) {
       assert.deepEqual(faults(text), []);
