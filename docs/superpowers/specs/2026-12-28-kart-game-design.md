@@ -87,6 +87,18 @@ Decided by the repo owner on 2026-12-29.
 - The workshop has the car in the middle. The choice of track is a screen of its own, where a burden can be taken along
   for better offers in the next workshop.
 
+- Two naive players and an icon expert went through the 56 signs. 19 are clear at once, 30 may be learned by trying, and 7
+  were too unclear. Decided for those: `CHAINS` is `SHOULDER` and `FUEL` is `UNLIMITED`, both with new pictures. `FERRY`,
+  `CATAPULT` and `SHELTER` are removed, since a fall should cost something and weather is a natural danger. `TOWING` is
+  legendary. `CIRCUIT` shows nuts in three layers. `HARD` stays a riddle.
+- **`ESCAPE` is a secret way** on some tracks, behind a choice. It is a shortcut with fewer nuts, and makes good offers more
+  likely in the next workshop.
+- **Nuts are picked up on the road, and `×` multiplies them** at the finish. A fall takes the multiplier back to 1. This
+  replaces the pay for no falls, bends and boosts. Proposed: how many there are, at most 5 times, that `TOWING` also saves
+  the multiplier, and that nuts from hazards, `HARD`, `TOLL` and `STREAK` are multiplied too.
+- **The tracks to choose from show themselves.** Each has a picture of its own seed behind it, and a touch drives it.
+- **A burden comes with some tracks** and is not a choice beside them. Proposed: 4 of 10 tracks, and always one without.
+- **The road itself goes down on `SLOPE`**, 10 metres in 100, with a longer view. That helps a car with much speed.
 - `SLOPE` gives 2 nuts and `NARROW` 4. The first track has no phenomenon that needs luck.
 - After a burden, legendary offers come more often in the next workshop. Not much, but enough.
 - A car that is too fast for the platforms is not held back. It skips over them as a flat stone does on water, and that
@@ -232,7 +244,7 @@ Proposed, not confirmed, and in the sketch:
 - **The boost is what ties changes together.** Some changes give boosts, some make them bigger or more, and
   some turn them into nuts or push the storm back. Others raise other changes, or change the tracks ahead.
 - **A track has a trait, weather and pay.** What is harder pays more.
-- **Nuts are earned** for finishing, for no falls, for bends on the inside and for escapes from the storm.
+- **Nuts are earned** for finishing, and picked up on the road, where `×` multiplies them.
 - **The workshop** has three offers, a repair of one part, and new offers that cost more each time. A common
   change costs 6 nuts, an uncommon 10, a rare 16 and a legendary 24. A loss is free.
 - **What the car does for the player earns nothing.** A helped jump or landing gives no boost and does not
