@@ -404,9 +404,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     -> Change.Kind?
   {
     // Elsewhere it is the place that decides, and a place has its own swaps.
-    guard spot.id == usual.id, !changes.contains(where: { $0.answer == .waiting }) else {
-      return nil
-    }
+    // A goal with fewer sessions can be chosen while the last one of the old week is on.
+    guard plans.indices.contains(plan), spot.id == usual.id,
+      !changes.contains(where: { $0.answer == .waiting })
+    else { return nil }
     let known = Set((plans[plan].parts + parts(of: plan)).map(\.id))
     let byID = Dictionary(library.map { ($0.id, $0) }) { first, _ in first }
     // The heavy and the fast ones stay: strength is best at what was trained.
@@ -589,7 +590,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       return
     }
     back.changed = now
-    back.ended = back.ended ?? now
+    // Undo can come hours later, and the session is no longer for that.
+    back.ended =
+      back.ended ?? mine?.ended ?? back.entries.flatMap(\.done).map(\.at).max() ?? now
     if let index = workouts.firstIndex(where: { $0.id == old.id }) {
       workouts[index].merge(back)
     } else {
