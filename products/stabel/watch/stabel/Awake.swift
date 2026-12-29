@@ -174,7 +174,13 @@ nonisolated private let logger = Logger(subsystem: "ojb.stabel", category: "awak
         ?? log.workouts.contains(where: { $0.id == old.workout.id })
     else { return old.builder.discardWorkout() }
     do {
-      let end = old.session.endDate ?? .now
+      var end = old.session.endDate ?? .now
+      // One that was forgotten was over long before now.
+      if let ended = log.workouts.first(where: { $0.id == old.workout.id })?.ended,
+        end.timeIntervalSince(ended) > 3600
+      {
+        end = ended
+      }
       if old.session.state != .ended { old.session.stopActivity(with: end) }
       try await old.builder.endCollection(at: end)
       var metadata = Health.mark(old.workout.id, changed: old.workout.began)

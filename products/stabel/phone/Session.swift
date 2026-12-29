@@ -7,6 +7,7 @@ struct Session: View {
   @State private var swapping = false
   @State private var pain = false
   @State private var ending = false
+  @State private var ordering = false
 
   var body: some View {
     NavigationStack {
@@ -19,12 +20,28 @@ struct Session: View {
           }
         }
       }
+      .safeAreaInset(edge: .top) {
+        if let problem = store.storageProblem {
+          VStack(alignment: .leading, spacing: 8) {
+            Label(problem, systemImage: "exclamationmark.triangle.fill")
+              .fixedSize(horizontal: false, vertical: true)
+            Button("Retry", systemImage: "arrow.clockwise") { store.retry() }
+              .buttonStyle(.bordered).tint(.primary)
+          }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20)
+        }
+      }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button("Hide", systemImage: "chevron.down") { model.training = false }.tint(.primary)
         }
         if let workout = store.active, !workout.isOver, !ending {
-          ToolbarItem(placement: .principal) { Order(workout: workout) }
+          ToolbarItem(placement: .principal) {
+            Button {
+              ordering = true
+            } label: {
+              Order(workout: workout)
+            }.buttonStyle(.plain).accessibilityHint("Shows this session")
+          }
         }
         ToolbarItem(placement: .primaryAction) {
           if ending, store.active?.isOver == false {
@@ -35,6 +52,7 @@ struct Session: View {
         }
       }
       .sheet(isPresented: $swapping) { SwapSheet() }
+      .sheet(isPresented: $ordering) { OrderSheet().tint(.brandText) }
       .sheet(isPresented: $pain, onDismiss: leave) { PainSheet().tint(.brandText) }
       .onChange(of: store.active == nil, leave)
       .onAppear {
@@ -119,6 +137,86 @@ private struct Order: View {
     }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("Exercise \(workout.at + 1) of \(workout.entries.count)")
+  }
+}
+
+/// Every exercise in the session. A tap does one now, and a swipe leaves it out.
+private struct OrderSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  private let store = Store.shared
+  @State private var left: [(entry: Workout.Entry, place: Int)] = []
+  var body: some View {
+    NavigationStack {
+      List {
+        if let workout = store.active, !workout.isOver {
+          Section {
+            ForEach(Array(workout.entries.enumerated()).filter { $0.element.sets > 0 }, id: \.offset) {
+              index, entry in
+              row(entry, isNow: index == workout.at)
+                .swipeActions {
+                  if !entry.isDone, workout.undoneCount > 1 {
+                    Button("Leave out", systemImage: "minus.circle") {
+                      withAnimation {
+                        left.append((entry, index))
+                        store.leaveOut(entry)
+                      }
+                    }.tint(.gray)
+                  }
+                }
+            }
+          } header: {
+            Text("About \(workout.minutesLeft) min left").foregroundStyle(.secondary)
+          }
+          if !left.isEmpty {
+            Section {
+              ForEach(Array(left.enumerated()), id: \.offset) { index, one in
+                HStack {
+                  Text(one.entry.lift.name)
+                  Spacer(minLength: 12)
+                  Button("Undo") {
+                    withAnimation {
+                      store.bringBack(one.entry, to: one.place)
+                      left.remove(at: index)
+                    }
+                  }.buttonStyle(.bordered).tint(.primary)
+                    .accessibilityLabel("Undo, \(one.entry.lift.name)")
+                }
+              }
+            } header: {
+              Text("Left out").foregroundStyle(.secondary)
+            }
+          }
+        }
+      }
+      .navigationTitle("This session").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+      }
+    }.presentationDetents([.medium, .large])
+      .onChange(of: store.active?.isOver ?? true) { _, isOver in
+        if isOver { dismiss() }
+      }
+  }
+  private func row(_ entry: Workout.Entry, isNow: Bool) -> some View {
+    Button {
+      withAnimation { store.go(to: entry) }
+      dismiss()
+    } label: {
+      HStack(spacing: 14) {
+        ExercisePicture(entry.lift, 52)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(entry.lift.name).fontWeight(.medium)
+          Text("\(entry.working.count) of \(entry.sets) sets").font(.sans(15, .subheadline))
+            .foregroundStyle(.secondary)
+        }
+        Spacer(minLength: 0)
+        if entry.isDone {
+          Image(systemName: "checkmark").foregroundStyle(.secondary).accessibilityLabel("Done")
+        } else if isNow {
+          Text("Now").foregroundStyle(.secondary)
+        }
+      }.contentShape(.rect)
+    }.foregroundStyle(.primary).disabled(entry.isDone)
   }
 }
 
@@ -375,6 +473,12 @@ private struct SwapSheet: View {
   var body: some View {
     NavigationStack {
       List {
+        if search.isEmpty, let old = store.swappedOut {
+          Button("Back to \(old.name)", systemImage: "arrow.uturn.backward") {
+            withAnimation { store.swap(to: old) }
+            dismiss()
+          }
+        }
         ForEach(found, id: \.exercise.id) { match in
           Button {
             withAnimation { store.swap(to: match.exercise) }

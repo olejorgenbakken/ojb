@@ -12,7 +12,10 @@ Equipment keeps the unit and weight steps printed on it, separately for each pla
 Suggestions round down to an available step; entered weights keep their exact physical
 value and original unit. Machines, cables and Smith machines have separate histories.
 On iPhone, open More, All logged sets to correct a set. More also holds Last time,
-Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. Finished
+Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. The
+icons at the top open This session: a tap does that exercise now, and a swipe leaves it out until it
+is undone. A session with nothing done in it for 12 hours ends when the app opens, with the time of
+its last set. Finished
 sets are editable under Training, All sessions, then the exercise.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
 An untouched slider records no answer. Reps left can be turned off in Shown on either device.
@@ -124,7 +127,7 @@ the rest, since `-session` and `-sets` write to the real file without it. `-sets
 logs four sets, and `-quiet YES` asks for no permission.
 
 Pages open directly: `-tab today|training|food|recovery`, `-session`, `-pain`,
-`-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
+`-changes`, `-shown`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Stabel on the watch, where `-top 5` is food. `-tab training -goal strength` opens
 the goal, `-targets YES` with it opens the targets, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and

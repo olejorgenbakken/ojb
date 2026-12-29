@@ -101,7 +101,8 @@ import UserNotifications
     if wasUnread { load() }
     guard !isUnread else { return }
     let hasMore = mergeReceived()
-    guard wasUnread || hasMore else { return }
+    let hasEnded = endForgotten()
+    guard wasUnread || hasMore || hasEnded else { return }
     if wasUnread {
       Bell.set(for: log.active?.restUntil)
       Pair.shared.sendTraining(log)
@@ -112,6 +113,18 @@ import UserNotifications
       publishRecovery()
       publishTraining()
     #endif
+  }
+  /// What comes from the other device is merged first, since it may have gone on there.
+  private func endForgotten() -> Bool {
+    guard log.endForgotten(at: .now, in: Library.shared.all) else { return false }
+    hold = nil
+    save()
+    Bell.set(for: nil)
+    return true
+  }
+  /// Tries again to save what could not be saved, or to read what could not be read.
+  func retry() {
+    if isUnread { read() } else { save() }
   }
   func whenRead() async {
     if isUnread { await reading?.value }
@@ -130,6 +143,7 @@ import UserNotifications
     do {
       try files.write(log)
       lastSaveSucceeded = true
+      if problem == storageProblem { problem = nil }
       storageProblem = nil
       #if os(watchOS)
         publishRecovery()
@@ -507,6 +521,8 @@ import UserNotifications
     }
     log.otherSessions?.removeAll { $0.id == id }
     log.active = pending
+    // It goes on now, so it is not taken as forgotten.
+    log.active?.changed = .now
     prepare()
     save()
   }
@@ -552,6 +568,25 @@ import UserNotifications
     Bell.set(for: log.active?.restUntil)
   }
   func later() { change { $0.later(at: .now) } }
+  func go(to entry: Workout.Entry) {
+    change { $0.go(to: entry, at: .now) }
+    Bell.set(for: log.active?.restUntil)
+  }
+  func leaveOut(_ entry: Workout.Entry) {
+    change { $0.leaveOut(entry, at: .now) }
+    Bell.set(for: log.active?.restUntil)
+  }
+  func bringBack(_ entry: Workout.Entry, to place: Int) {
+    change { $0.bringBack(entry, to: place, at: .now) }
+  }
+  /// The exercise that was swapped for the one that is on, when it can be done after all.
+  var swappedOut: Exercise? {
+    guard let workout = log.active, !workout.isOver, let id = workout.current.replaced,
+      !workout.entries.contains(where: { $0.lift.id == id && $0.sets > 0 }),
+      let exercise = Library.shared.byID[id], log.effect(on: Lift(exercise), at: .now) != .out
+    else { return nil }
+    return exercise
+  }
   func swap(to exercise: Exercise) {
     guard let old = log.active?.current.lift else { return }
     let lift = log.spot.lift(exercise, old.way)
@@ -640,7 +675,8 @@ import UserNotifications
     guard let workout = log.active, !workout.isOver,
       let exercise = Library.shared.byID[workout.current.lift.id]
     else { return [] }
-    let used = Set(workout.entries.map(\.lift.id))
+    // The one it can go back to has its own row.
+    let used = Set(workout.entries.map(\.lift.id) + [swappedOut?.id].compactMap(\.self))
     return Array(
       Swap.others(
         for: exercise, workout.current.lift.way, in: Library.shared.all, without: used,

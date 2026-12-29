@@ -187,6 +187,10 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   I have logged more on one device than the other, shouldn't the one with the most win?" The other
   waits under All sessions with all its sets. Only a session with a set in the last three hours
   takes over, so a forgotten one waits. Provisional: with as many, the one with the newest set.
+- Provisional, chosen by `coordination` on 2026-12-29 and not confirmed by him: the icons at the top
+  of the session open "This session", where a tap does an exercise now and a swipe leaves it out,
+  with Undo. Swap begins with "Back to" the exercise that was swapped out. A session with nothing
+  done in it for 12 hours ends by itself, at its last set.
 - **Training history is shared between phone and watch.** Keep both versions of a conflicting
   edit and ask which is right. Until it is answered, count the set once, use the lower strength
   estimate for the next suggestion, and omit it from records and trends.

@@ -340,10 +340,17 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     guard var workout = active else { return }
     close(workout.id)
     guard workout.hasSets else { return remember(workout.undone) }
-    (workout.ended, workout.changed) = (now, now)
+    (workout.ended, workout.changed) = (now, max(now, workout.changed))
     workout.tidy()
     workouts.append(workout)
     decide(after: workout, now: now, in: library)
+  }
+
+  /// Ends a session that was forgotten, as if Done was tapped after the last set.
+  mutating func endForgotten(at now: Date, in library: [Exercise]) -> Bool {
+    guard let last = active?.forgotten(at: now) else { return false }
+    end(at: last, in: library)
+    return true
   }
 
   private mutating func close(_ id: UUID) {
