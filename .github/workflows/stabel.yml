@@ -73,7 +73,9 @@ jobs:
       - name: Measure how long a picture takes
         if: ${{ !cancelled() && inputs.to == 'preview' }}
         working-directory: products/stabel/body
-        run: TIME=1 bash film.sh "Squat" "Lat pulldown" "Curl"
+        run: |
+          BLUR=1 bash film.sh "Squat" "Lat pulldown" "Curl"
+          TIME=1 bash film.sh "Squat" "Lat pulldown" "Curl"
       # The body is already baked and measured on Linux.
       - name: Take the pictures for the lists
         if: ${{ !cancelled() && inputs.to == 'preview' }}

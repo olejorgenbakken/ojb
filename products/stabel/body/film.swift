@@ -49,6 +49,39 @@ import SwiftUI
           uniqueKeysWithValues: move.main.map { ($0, brand) } + move.helps.map { ($0, helps) }),
         edge: [], dark: isDark)
     }
+    if asks["BLUR"] != nil {
+      // The same picture with one thing changed at a time, to find a blur that is seen.
+      show(1, ring: true)
+      for _ in 0..<240 { theatre.tick(1 / 60) }
+      let optics = theatre.camera.camera!
+      for (name, stop, keeps) in [
+        ("off", 0.0, true), ("a-0.12", 0.12, true), ("b-0.02", 0.02, true),
+        ("c-0.004", 0.004, true),
+        ("d-0.0008", 0.0008, true), ("e-0.12-own", 0.12, false), ("f-0.02-own", 0.02, false),
+        ("g-0.004-own", 0.004, false), ("h-0.0008-own", 0.0008, false),
+      ] {
+        // A new camera has SceneKit's own lens.
+        let used = keeps ? optics : SCNCamera()
+        if !keeps {
+          (used.zNear, used.zFar) = (3, 400)
+          used.fieldOfView = optics.fieldOfView
+          used.focusDistance = optics.focusDistance
+        }
+        used.wantsDepthOfField = stop > 0
+        if stop > 0 { used.fStop = CGFloat(stop) }
+        theatre.camera.camera = used
+        SCNTransaction.flush()
+        for again in 0..<2 {
+          let image = renderer.snapshot(
+            atTime: Double(again), with: size, antialiasingMode: .multisampling4X
+          ).cgImage(forProposedRect: nil, context: nil, hints: nil)!
+          try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!
+            .write(to: URL(filePath: "build/blur-\(name).png"))
+        }
+        print(name, used.fStop, used.focusDistance, used.fieldOfView, used.focalLength)
+      }
+      return
+    }
     if asks["TIME"] != nil {
       try Self.time(theatre, renderer) { show(1, ring: $0) }
       return
