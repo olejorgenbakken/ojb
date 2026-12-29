@@ -11,13 +11,14 @@ struct TurningArea: NSViewRepresentable {
   func updateNSView(_ view: Area, context: Context) {}
 
   final class Area: NSView {
-    private let menu: Menu
+    /// A view has a `menu` already.
+    private let workshop: Menu
     private var last = 0.0
     /// The speed of the hand, in points a second.
     private var speed = CGVector.zero
 
     init(menu: Menu) {
-      self.menu = menu
+      workshop = menu
       super.init(frame: .zero)
     }
 
@@ -28,13 +29,13 @@ struct TurningArea: NSViewRepresentable {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-      if event.clickCount == 2 { return menu.orbit.reset() }
+      if event.clickCount == 2 { return workshop.orbit.reset() }
       (last, speed) = (event.timestamp, .zero)
-      menu.orbit.hold()
+      workshop.orbit.hold()
     }
 
     override func mouseDragged(with event: NSEvent) {
-      menu.orbit.drag(event.deltaX, event.deltaY)
+      workshop.orbit.drag(event.deltaX, event.deltaY)
       let time = max(0.004, event.timestamp - last)
       speed.dx += (event.deltaX / time - speed.dx) * 0.4
       speed.dy += (event.deltaY / time - speed.dy) * 0.4
@@ -45,20 +46,20 @@ struct TurningArea: NSViewRepresentable {
       guard event.clickCount < 2 else { return }
       // A hand that has stopped does not throw.
       let isThrown = event.timestamp - last < 0.06
-      menu.orbit.release(isThrown ? speed.dx : 0, isThrown ? speed.dy : 0)
+      workshop.orbit.release(isThrown ? speed.dx : 0, isThrown ? speed.dy : 0)
     }
 
     override func scrollWheel(with event: NSEvent) {
       // A trackpad goes on by itself when it is let go.
       if event.hasPreciseScrollingDeltas {
-        menu.orbit.drag(event.scrollingDeltaX, event.scrollingDeltaY)
+        workshop.orbit.drag(event.scrollingDeltaX, event.scrollingDeltaY)
       } else {
-        menu.orbit.pinch(1 + event.scrollingDeltaY * 0.05)
+        workshop.orbit.pinch(1 + event.scrollingDeltaY * 0.05)
       }
     }
 
-    override func magnify(with event: NSEvent) { menu.orbit.pinch(1 + event.magnification) }
-    override func smartMagnify(with event: NSEvent) { menu.orbit.reset() }
+    override func magnify(with event: NSEvent) { workshop.orbit.pinch(1 + event.magnification) }
+    override func smartMagnify(with event: NSEvent) { workshop.orbit.reset() }
   }
 }
 #else
