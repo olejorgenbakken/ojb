@@ -77,12 +77,16 @@ In App Store Connect, under the product that is there, OJBTokens: Xcode Cloud, M
 4. Start Conditions: remove those that are there. Add Branch Changes and Manual Start, both only for branches
    beginning with `mac/`.
 5. Actions: remove Archive. Add Build for iOS, the scheme `Stabel`, iOS Simulator. No Post-Actions.
+   No variable, and none shared with the product.
 6. Save, and start no build on `main`.
+
+7. Start the first build by hand on a `mac/` branch, and look in its log for the three tests. **No green counts
+   before that,** since a build where the script was not found is green too, and a session cannot read the log.
 
 ### A session uses it when GitHub has dropped `app` for a change that cannot wait
 
 1. Merge `main` into the branch. Xcode Cloud builds the commit alone, and GitHub builds it together with `main`.
-2. `git push origin HEAD:refs/heads/mac/<name>` starts it, and nothing at GitHub. Never a commit from a stranger. Delete
+2. `git push origin HEAD:refs/heads/mac/<name>` starts it, and nothing at GitHub. Only our own
+   code, after the whole diff is read: it runs inside the Apple account. Delete
    the branch after.
-3. It counts as `app` when its check is green on the newest commit of the pull request and its log shows the three
-   tests. `check` and `test` are still from GitHub. Its own checks stop no merge.
+3. It counts as `app` when its check is green on the newest commit of the pull request. `check` and `test` are still from GitHub. Its own checks stop no merge.

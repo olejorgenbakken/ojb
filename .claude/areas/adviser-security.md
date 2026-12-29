@@ -17,7 +17,7 @@ A yes is for the commit. Later changes are read from it: `git diff <commit> orig
 | `stabel.yml`, `stabel-crashes.yml`, `websites.yml`                         | `f449e6e`                      |
 | The same with the keys in environments, #223                               | `c2286db`                      |
 | `ci`, `swift`, `subscriptions`, `subscriptions-core`, `open-data`: no keys | `f449e6e`                      |
-| Xcode Cloud as a reserve: simulator only, `mac/` or by hand, no secret     | the settings in `ci.md`        |
+| Xcode Cloud as a reserve: simulator only, `mac/` or by hand, no secret     | `52db286`, settings in `ci.md` |
 | Backrow: sign-in to Trakt, renewal, Keychain, store                        | `c7a0459`, in #249             |
 | Backrow: the sync with iCloud and the first start of an app                | not written, read before merge |
 
