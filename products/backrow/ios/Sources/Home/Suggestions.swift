@@ -23,7 +23,9 @@ extension Model {
     isLooking = true
     defer { isLooking = false }
     // What was said before is shown until there is something newer.
-    if seeds.isEmpty { seeds = library.seeds(related.mapValues(\.works)).chosen.map(\.id) }
+    if seeds.isEmpty {
+      seeds = library.seeds(related.mapValues(\.works), isAsking: false).chosen.map(\.id)
+    }
     var answers = related.filter(\.value.isFresh).mapValues(\.works)
     while isSuggesting, let next = library.seeds(answers).next,
       let request = Trakt.related(to: next.work)
@@ -53,7 +55,7 @@ extension Model {
       related[next.id] = Related(asked: .now, works: works)
       answers[next.id] = works
     }
-    let found = library.seeds(answers)
+    let found = library.seeds(answers, isAsking: false)
     seeds = found.chosen.map(\.id)
     related = related.filter { found.asked.contains($0.key) }
     if isExample { return }

@@ -47,6 +47,28 @@ struct SuggestionTests {
     #expect(walk(library, [:]).chosen.isEmpty)
   }
 
+  @Test func `without a connection the old ones stay when more are liked`() {
+    let old = ["f3": [film(103)], "f4": [film(104)]]
+    let library = library(liked: Array(1...20))
+    #expect(library.seeds(old).next?.id == "f1")
+    let seeds = library.seeds(old, isAsking: false)
+    #expect(seeds.chosen.map(\.id) == ["f3", "f4"])
+    #expect(seeds.asked == ["f3", "f4"])
+    #expect(seeds.next == nil)
+  }
+
+  @Test func `a disliked series does not hide a film with the same name`() {
+    let series = Work(id: "s1", kind: .series, title: "Example", numbers: [.trakt: "1"])
+    let facts = [
+      Fact(.seen(times: 1), "s1", source: .person, changed: now),
+      Fact(.answered(.dislike), "s1", source: .person, changed: now),
+      Fact(.seen(times: 1), "f1", source: .person, changed: now),
+    ]
+    let library = Library(facts: facts, works: [series, film(1)])
+    let related = ["f1": [named(10, "Example 2")]]
+    #expect(library.suggestions(related, from: ["f1"], year: 2026).map(\.id) == ["f10"])
+  }
+
   @Test func `the newest is first, and the others are mixed`() {
     let library = library(liked: [1, 11, 12, 21, 22])
     let apart = Dictionary(

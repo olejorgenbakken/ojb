@@ -32,7 +32,7 @@ Trakt is a service for films and series. Posters, search, suggestions and the pa
 - the version of the app and the system, and the language, which the system sends with a request
 - the number that Trakt has given Backrow, which is the same for everybody
 
-These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. The library is not sent as a whole, and Trakt is not told why it is asked. The titles and groups asked about can still show what is seen and liked.
+These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. The library is not sent as a list, and Trakt is not told why it is asked. When few titles are marked as seen, all of them can be asked about. The titles and groups asked about can still show what is seen and liked.
 
 "Suggestions" under Settings is on from the start. When it is off, Trakt is not asked for titles like those that are seen or liked, or for a genre or decade that much is marked in. Searches, filters, the pages that are opened and the numbers of posters are still sent. The page of a title asks what is like it, also then.
 

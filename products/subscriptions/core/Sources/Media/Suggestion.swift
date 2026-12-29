@@ -19,8 +19,10 @@ extension Library {
   /// Walks what is liked, and then what is seen without an opinion, until five are chosen or ten are
   /// asked about.
   ///
-  /// - Parameter related: what Trakt says is like each title, for those it has been asked about.
-  public func seeds(_ related: [Work.ID: [Work]]) -> Seeds {
+  /// - Parameters:
+  ///   - related: what Trakt says is like each title, for those it has been asked about.
+  ///   - isAsking: false to choose only from those, when Trakt cannot be asked.
+  public func seeds(_ related: [Work.ID: [Work]], isAsking: Bool = true) -> Seeds {
     let known = titles.filter { $0.isSeen && Trakt.details(of: $0.work) != nil }
     var seeds = Seeds()
     var (reached, names) = (Set<Work.ID>(), Set<String>())
@@ -31,6 +33,7 @@ extension Library {
       let name = title.work.seriesName
       if reached.contains(title.id) || name.map(names.contains) == true { continue }
       if seeds.asked.count == 10 { break }
+      if !isAsking, related[title.id] == nil { continue }
       seeds.asked.append(title.id)
       guard let works = related[title.id] else {
         seeds.next = title
@@ -62,16 +65,19 @@ extension Library {
   public func suggestions(
     _ related: [Work.ID: [Work]], from seeds: [Work.ID], year: Int
   ) -> [Suggestion] {
-    let liked = Set(titles.filter { $0.opinion == .like }.compactMap(\.work.seriesName))
-    let hidden = Set(titles.filter { $0.opinion == .dislike }.compactMap(\.work.seriesName))
-      .subtracting(liked)
+    // A film and a series can have the same name by chance.
+    let name = { (work: Work) in work.seriesName.map { "\(work.kind) \($0)" } }
+    let names = { (opinion: Fact.Opinion) in
+      Set(titles.filter { $0.opinion == opinion }.compactMap { name($0.work) })
+    }
+    let hidden = names(.dislike).subtracting(names(.like))
     var (found, ids) = ([Suggestion](), Set<Work.ID>())
     let seeds = seeds.compactMap { self[$0] }.filter { $0.isSeen && $0.opinion != .dislike }
     for _ in 0..<2 {
       for seed in seeds where found.count < 5 {
         let best = (related[seed.id] ?? []).first { work in
           !ids.contains(work.id) && !found.contains { $0.work.sharesSeries(with: work) }
-            && work.seriesName.map(hidden.contains) != true
+            && name(work).map(hidden.contains) != true
             && work.year ?? year <= year && !hasSaid(work)
         }
         guard let best else { continue }
