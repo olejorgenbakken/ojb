@@ -6,43 +6,34 @@
     "title": "Muscle is built between sessions, too.",
     "text": "A strength training app for iPhone and Apple Watch.",
     "note": "Free. Not yet in the App Store.",
-    "alt": "Stabel Today screen with a planned workout and recovery summary.",
+    "alt": "Today in Stabel, with the next session, its exercises and the button Start.",
     "launch": ["-tab", "today"]
   },
   {
     "name": "training",
     "place": "story",
     "device": "iphone",
-    "title": "Every set has context.",
-    "text": "See what you lifted last time. Set effort, then confirm the set.",
-    "alt": "Workout set with weight and repetition controls in Stabel.",
+    "title": "The weight is ready when you are.",
+    "text": "Stabel suggests weight and reps. Change them if you want, and confirm when the set is done.",
+    "alt": "A warm-up set of barbell bench press in Stabel, 20 kg and 8 reps.",
     "launch": ["-tab", "training", "-session"]
   },
   {
     "name": "watch",
     "place": "story",
     "device": "watch",
-    "title": "Your session, on your wrist.",
-    "text": "Train on Watch. Open today's plan from a face widget; correct reps with the Digital Crown.",
-    "note": "Wrist motion drives rep counting.",
-    "alt": "Stabel counting repetitions during an Apple Watch workout.",
+    "title": "Your watch counts the reps.",
+    "text": "Train from your wrist. If the count is off, turn the Digital Crown.",
+    "note": "Apple Watch counts from how your wrist moves. When your hands stay still, the planned number stays.",
+    "alt": "Stabel on Apple Watch, with 3 reps counted in a warm-up set.",
     "launch": ["-show", "session", "-move", "YES"]
-  },
-  {
-    "name": "machine",
-    "place": "highlight",
-    "device": "iphone",
-    "title": "History for each machine",
-    "text": "A new machine starts from a cautious estimate.",
-    "alt": "Incline machine chest press exercise page in Stabel.",
-    "launch": ["-tab", "training", "-exercise", "incline-machine-chest-press"]
   },
   {
     "name": "technique",
     "place": "highlight",
     "device": "iphone",
     "title": "Technique in 3D",
-    "text": "Rotate through the angles that matter.",
+    "text": "See most exercises on a 3D body, and turn it with a finger.",
     "alt": "Barbell bench press exercise page in Stabel.",
     "launch": ["-tab", "training", "-exercise", "barbell-bench-press"]
   },
@@ -51,7 +42,7 @@
     "place": "highlight",
     "device": "iphone",
     "title": "Recovery, muscle by muscle",
-    "text": "See rest estimates and easier weeks.",
+    "text": "See which muscles are rested, estimated from the sets you logged.",
     "alt": "Stabel Recovery screen with muscle rest estimates.",
     "launch": [
       "-tab",
@@ -68,8 +59,8 @@
     "name": "food",
     "place": "highlight",
     "device": "iphone",
-    "title": "Food belongs in the plan",
-    "text": "Search or scan. Track vitamins and minerals.",
+    "title": "Food is part of the plan",
+    "text": "Search or scan what you eat, and see what is in it. Vitamins and minerals are shown when they are known.",
     "alt": "Logged meal with calories and nutrients in Stabel.",
     "launch": ["-tab", "food", "-show", "plate"]
   },
@@ -78,8 +69,8 @@
     "place": "highlight",
     "device": "iphone",
     "title": "Pain changes the plan",
-    "text": "Lower the load or skip that lift for a week.",
-    "alt": "Pain options open over Stabel Today.",
+    "text": "Say where it hurts. The exercises it affects get lighter or are left out for up to seven days.",
+    "alt": "The page Where does it hurt? in Stabel, with a body to tap.",
     "launch": ["-tab", "today", "-pain", "YES"]
   },
   {
@@ -104,9 +95,9 @@
     "name": "equipment",
     "place": "highlight",
     "device": "iphone",
-    "title": "Use the kit you have",
-    "text": "Plans fit home, hotel or gym equipment.",
+    "title": "Use the equipment you have",
+    "text": "Save home, a hotel or a gym, and the plan fits what is there.",
     "alt": "The places to train in Stabel: a gym, with home, hotel and gym to add.",
-    "launch": ["-tab", "training", "-at", "gym", "-place", "YES"]
+    "launch": ["-tab", "today", "-at", "gym", "-place", "YES"]
   }
 ]

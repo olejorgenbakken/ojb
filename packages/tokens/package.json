@@ -14,6 +14,7 @@
     "./soft.css": "./src/voice/soft.css",
     "./playful.css": "./src/voice/playful.css",
     "./stabel.css": "./src/voice/stabel.css",
+    "./backrow.css": "./src/voice/backrow.css",
     "./stabel-mark.svg": "./src/voice/stabel-mark.svg",
     "./stabel-icon.svg": "./src/voice/stabel-icon.svg",
     "./base.css": "./src/base/base.css"

@@ -113,21 +113,30 @@ private func food(_ id: String, _ iron: Double? = nil, kcal: Double = 100) -> Ed
     diary.set(bread.portions, for: bread)
     #expect(diary.servings.isEmpty)
   }
-  @Test func favouriteUsesAnExplicitServing() {
+  @Test func whatIsEatenAgainIsOneListWithTheFavouritesFirst() {
     var diary = Diary()
-    #expect(diary.favouritePortion(of: bread)?.grams == 80)
-    var noPortion = bread
-    noPortion.portions = [.init(name: "package", grams: 400)]
-    #expect(diary.favouritePortion(of: noPortion) == nil)
-    diary.set([.init(name: "slice", grams: 55)], for: noPortion)
-    #expect(diary.favouritePortion(of: noPortion)?.grams == 55)
-    diary.set(noPortion.portions + [.init(name: "my bowl", grams: 120)], for: noPortion)
-    #expect(diary.favouritePortion(of: noPortion)?.grams == 120)
-    diary.set([.init(name: "package", grams: 400)], for: noPortion)
-    #expect(diary.favouritePortion(of: noPortion) == nil)
-    diary.set(
-      [.init(name: "portion", grams: 90), .init(name: "my bowl", grams: 120)], for: bread)
-    #expect(diary.favouritePortion(of: bread)?.grams == 90)
+    let (soup, rice) = (food("soup"), food("rice"))
+    // A serving that was chosen for a favourite still counts until it is eaten.
+    diary.set([.init(name: "portion", grams: 90)], for: bread)
+    let toast = Dish(name: "Toast", bites: [Bite(bread, 40, at: now)])
+    let dinner = Dish(name: "Dinner", bites: [Bite(soup, 300, at: now), Bite(rice, 80, at: now)])
+    for dish in [toast, dinner, Dish(name: "Bowl", bites: [Bite(rice, 60, at: now)])] {
+      diary.save(dish)
+    }
+    var all = diary.again(at: now, favourites: [bread])
+    #expect(all.map(\.dish.name) == ["Bread", "Bowl", "Dinner", "Toast"])
+    #expect(all.map(\.kind) == [.favourite, .saved, .saved, .saved])
+    #expect(all[0].bites.map(\.grams) == [90])
+    // What is usual now comes before the other meals, under the name it is saved with.
+    diary.log(Bite(soup, 250, at: now - 2 * Diary.day))
+    diary.log(Bite(rice, 70, at: now - 2 * Diary.day))
+    diary.log(Bite(bread, 35, at: now - Diary.day))
+    diary.log(Bite(food("egg"), 60, at: now - 3 * Diary.day))
+    all = diary.again(at: now, favourites: [bread])
+    #expect(all.count == 5 && all[0].bites.map(\.grams) == [35])
+    #expect(Set(all[1...3].map(\.dish.name)) == ["Toast", "Dinner", "egg"])
+    #expect(all[4].dish.name == "Bowl")
+    #expect(Set(all.map(\.id)).count == 5)
   }
   @Test func waterWithEnergyIsNotPlainWater() {
     var water = Edible(id: "water", name: "Water", per100: Nutrients(), kind: "water")

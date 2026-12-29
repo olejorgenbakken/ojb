@@ -32,18 +32,24 @@ extension Move {
     idle("Showing its back", turn: 2.75, lower: 1.4, stay: 1.2, lift: 1) {
       var a = stand()
       a.fist = 1
-      a.arm = .near(V3(4.6, 7.9, 0.5), elbow: V3(1, -0.5, 0), grip: V3(-0.1, 1, 0), palm: V3(-1, 0, 0))
+      a.arm = .near(
+        V3(4.6, 7.9, 0.5), elbow: V3(1, -0.5, 0), grip: V3(-0.1, 1, 0), palm: V3(-1, 0, 0))
       var b = a
       a.look = -20
-      b.arm = .near(V3(3.45, 8.25, 0.5), elbow: V3(1, -0.2, 0), grip: V3(-0.25, 1, 0), palm: V3(-1, 0, 0))
+      b.arm = .near(
+        V3(3.45, 8.25, 0.5), elbow: V3(1, -0.2, 0), grip: V3(-0.25, 1, 0), palm: V3(-1, 0, 0))
       (b.bend, b.look, b.twist) = (-6, 50, 8)
       return (a, b)
     },
     idle("Disco dancing", lower: 0.95, loops: true) {
       var p = stand(shift: -0.6, dip: 0.35)
       (p.side, p.look, p.head, p.fist) = (-8, 28, -14, 0.8)
-      p.arm = .near(V3(4.5, 10.2, 0.9), elbow: V3(0.6, -0.4, -0.6), grip: V3(0.5, 1, 0), palm: V3(0, 0, 1))
-      p.other { ($0.arm, $0.fist) = (onHip, 0.4) }
+      p.arm = .near(
+        V3(4.5, 10.2, 0.9), elbow: V3(0.6, -0.4, -0.6), grip: V3(0.5, 1, 0), palm: V3(0, 0, 1))
+      p.other {
+        ($0.arm, $0.fist) = (onHip, 0.4)
+        $0.arm.hand!.x += 0.12
+      }
       return (p, p.mirrored)
     }.with(boombox(V3(-5.4, Room.floor, 0.2))),
     idle("Playing air guitar", lower: 0.42, stay: 0.02, lift: 0.42) {
@@ -52,10 +58,14 @@ extension Move {
         (p.lean, p.bend, p.head, p.twist) = (-6, -4, -6 + 26 * t, -10)
         p.hips.z = 0.6
         p.fist = 0.75
-        p.arm = .near(V3(5.3, 5, 2.3), elbow: V3(0.5, -1, -0.2), grip: V3(-0.2, 0.7, 0.7), palm: V3(-0.6, 0.4, -0.6))
+        p.arm = .near(
+          V3(5.3, 5, 2.3), elbow: V3(0.5, -1, -0.2), grip: V3(-0.2, 0.7, 0.7),
+          palm: V3(-0.6, 0.4, -0.6))
         p.other {
           $0.fist = 0.55
-          $0.arm = .near(V3(1.1, 2.9 - 1.1 * t, 2.35), elbow: V3(1, 0.1, -0.5), grip: V3(-0.8, -0.5, 0.1), palm: V3(0, -0.2, -1))
+          $0.arm = .near(
+            V3(1.1, 2.9 - 1.1 * t, 2.35), elbow: V3(1, 0.1, -0.5), grip: V3(-0.8, -0.5, 0.1),
+            palm: V3(0, -0.2, -1))
         }
         return p
       }
@@ -65,7 +75,9 @@ extension Move {
       let pose = { (t: Float) -> Pose in
         var p = stand(shift: 0.4)
         (p.side, p.tilt, p.fist) = (-3, -8, -0.4)
-        p.arm = .near(V3(3.5 + 1.2 * t, 8.4, 0.9), elbow: V3(0.6, -1, -0.2), grip: V3(-0.35 + 0.8 * t, 1, 0), palm: V3(0, 0, 1))
+        p.arm = .near(
+          V3(3.5 + 1.2 * t, 8.4, 0.9), elbow: V3(0.6, -1, -0.2), grip: V3(-0.35 + 0.8 * t, 1, 0),
+          palm: V3(0, 0, 1))
         p.other { ($0.arm, $0.fist) = (.loose, 0.22) }
         return p
       }
@@ -78,7 +90,8 @@ extension Move {
         p.hips = V3(-0.1 + 0.3 * t, -0.15, 0)
         (p.side, p.tilt, p.fist) = (-9 + 18 * t, 7 - 14 * t, -0.3)
         let arm = { (up: Float) in
-          Arm.near(V3(7, 5.9 + up, 0.5), elbow: V3(0, 0, -1), grip: V3(1, 0.2, 0), palm: V3(0, -1, 0))
+          Arm.near(
+            V3(7, 5.9 + up, 0.5), elbow: V3(0, 0, -1), grip: V3(1, 0.2, 0), palm: V3(0, -1, 0))
         }
         p.arm = arm(1.4 - 2.4 * t)
         p.other {
@@ -95,9 +108,12 @@ extension Move {
         (p.lean, p.bend, p.head) = (46 * t, 16 * t, 14 * t)
         p.hips += V3(0, -0.35, -1.5) * t
         p.fist = 0
-        p.arm = .near(V3(-0.6, 3.1, 1.9), elbow: V3(1, -0.2, 0.2), grip: V3(-1, 0.1, 0), palm: V3(0, 0, -1))
+        p.arm = .near(
+          V3(-0.6, 3.1, 1.9), elbow: V3(1, -0.2, 0.2), grip: V3(-1, 0.1, 0), palm: V3(0, 0, -1))
         p.other {
-          $0.arm = .near(V3(4.6 + 1.2 * t, 2.4 + 3 * t, -0.2), elbow: V3(0, -0.3, -1), grip: V3(1, -0.4 + 0.4 * t, 0.2), palm: V3(0, 0.3, 1))
+          $0.arm = .near(
+            V3(4.6 + 1.2 * t, 2.4 + 3 * t, -0.2), elbow: V3(0, -0.3, -1),
+            grip: V3(1, -0.4 + 0.4 * t, 0.2), palm: V3(0, 0.3, 1))
         }
         return p
       }
@@ -107,7 +123,8 @@ extension Move {
       let pose = { (t: Float) -> Pose in
         var p = stand(shift: -0.45)
         (p.head, p.look, p.fist) = (24, 14, 0.8)
-        p.arm = .near(V3(0.9, 5, 3), elbow: V3(1, -0.6, 0), grip: V3(-1, 0.1, 0.1), palm: V3(0, -1, 0.1))
+        p.arm = .near(
+          V3(0.9, 5, 3), elbow: V3(1, -0.6, 0), grip: V3(-1, 0.1, 0.1), palm: V3(0, -1, 0.1))
         (p.toe, p.ball) = (-16 * t, 0)
         p.other { ($0.arm, $0.fist, $0.toe) = (onHip, 0.4, 0) }
         return p
@@ -129,7 +146,9 @@ extension Move {
         (p.out, p.toe, p.lean) = (64, 15, -6)
         (p.bend, p.head, p.shrug) = (5, 6 - 8 * t, 0.12 * t)
         p.fist = 0.3
-        p.arm = .at(V3(3.6, -5.55, 2.4), elbow: V3(0.7, -0.4, -1), grip: V3(0.4, -0.15, 1), palm: V3(0, 1, 0.2))
+        p.arm = .at(
+          V3(3.6, -5.55, 2.4), elbow: V3(0.7, -0.4, -1), grip: V3(0.4, -0.15, 1),
+          palm: V3(0, 1, 0.2))
         p.other { $0.foot = V3(0.9, -7, 3.1) }
         return p
       }
@@ -147,7 +166,9 @@ extension Move {
         p.other {
           $0.leg = Leg(flex: 6, out: -12, knee: 8, ankle: 25)
           $0.fist = 0.1
-          $0.arm = .near(V3(1.75, 8.05, 0.6), elbow: V3(1, 0.3, 0), grip: V3(-0.6, 0.8, -0.1), palm: V3(-0.8, -0.6, 0))
+          $0.arm = .near(
+            V3(1.75, 8.05, 0.6), elbow: V3(1, 0.3, 0), grip: V3(-0.6, 0.8, -0.1),
+            palm: V3(-0.8, -0.6, 0))
         }
         return p
       }
@@ -171,7 +192,8 @@ extension Move {
         p.hips = V3(0, p.foot.y + 7.46 - 0.12, p.foot.z + 0.2)
         (p.bend, p.head, p.fist) = (-10 * t, 6 - 26 * t, 1)
         p.arm = .near(
-          V3(2.2 + 1.6 * t, 7.1 + 3.4 * t, 1.5 - 1.5 * t), elbow: V3(1, 0.1, -0.2), grip: V3(-0.3 + 0.5 * t, 1, 0.1),
+          V3(2.2 + 1.6 * t, 7.1 + 3.4 * t, 1.5 - 1.5 * t), elbow: V3(1, 0.1, -0.2),
+          grip: V3(-0.3 + 0.5 * t, 1, 0.1),
           palm: V3(-0.4, 0, 1))
         return p
       }
@@ -192,7 +214,9 @@ extension Move {
       let pose = { (t: Float) -> Pose in
         var p = stand(shift: -0.45)
         (p.tilt, p.look, p.head, p.fist) = (-12, -16, -4, 0.35)
-        p.arm = .near(V3(1.9, 8.75 + 0.35 * t, 0.2), elbow: V3(1, 0.1, 0.2), grip: V3(-0.8, 0.55, 0), palm: V3(-0.5, -1, 0))
+        p.arm = .near(
+          V3(1.9, 8.75 + 0.35 * t, 0.2), elbow: V3(1, 0.1, 0.2), grip: V3(-0.8, 0.55, 0),
+          palm: V3(-0.5, -1, 0))
         p.other { ($0.arm, $0.fist) = (onHip, 0.4) }
         return p
       }
@@ -230,7 +254,9 @@ extension Move {
   private static func dumbbell(_ at: V3) -> [Part] {
     let at = V3(at.x, Room.floor + 0.55, at.z)
     return [Part(form: .roll(0.15, 1.6), at: at, look: .steel)]
-      + [-0.75, 0.75].map { Part(form: .wheel(0.55, 0.6), at: at + V3($0, 0, 0), look: .dark, rests: true) }
+      + [-0.75, 0.75].map {
+        Part(form: .wheel(0.55, 0.6), at: at + V3($0, 0, 0), look: .dark, rests: true)
+      }
   }
   /// Round and upright.
   private static func post(_ radius: Float, _ at: V3, _ high: Float, _ look: Part.Look) -> Part {
@@ -246,7 +272,8 @@ extension Move {
     }
     return [
       Part(form: .box(V3(3.8, 2, 1.1)), at: at + V3(0, 1, 0), look: .frame),
-      front(-1.15, 0.9, 0.62, .white), front(1.15, 0.9, 0.62, .white), front(0, 1.35, 0.24, .yellow),
+      front(-1.15, 0.9, 0.62, .white), front(1.15, 0.9, 0.62, .white),
+      front(0, 1.35, 0.24, .yellow),
       Part(form: .roll(0.12, 2.8), at: at + V3(0, 2.5, 0), look: .steel),
     ] + [-1.25, 1.25].map { post(0.1, at + V3($0, 1.9, 0), 0.6, .steel) }
   }

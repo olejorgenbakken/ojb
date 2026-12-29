@@ -35,7 +35,9 @@ Four axes, and he named all four:
 
 A voice without a hue is grey, and its `--brand` is the text colour. A component
 can therefore ask for `--brand`, `--on-brand` and `--font-display` in every
-voice. Only `stabel` has colours of its own, and none has a display font.
+voice. Today `stabel` and `backrow` have colours of their own, and none has a display
+font. A product with a brand gets a voice with its colours, made here and tested like
+the others. Stated.
 
 ## What a voice never owns
 
@@ -79,6 +81,10 @@ changes, and a 420ms overshoot for a correct answer.
 **`stabel`** — Stabel, the app for building muscle, everywhere it is seen: iPhone,
 watch, icon, website and App Store. See the next section.
 
+**`backrow`** — `soft` with coral, `#FF7955`, stated, and final when it is checked on a real screen. Outside the app coral is only in the icon, and the typeface is Instrument Sans, stated on 2026-12-28. Coral is a fill, the same in light
+and dark, with near black on it. `--brand-text` is the text colour, day and night, stated:
+coral that can be read is too close to the red of `--danger`. The app reads it as `Color("backrow/brand", bundle: .tokens)`.
+
 _The radius-from-space-scale reading and the two durations are derived from his
 answers rather than stated as numbers: he chose "one step", "two steps", "short
 and functional" and "celebration with overshoot". Flagged as such. Any of the
@@ -121,7 +127,7 @@ anywhere else.
   yellow is near black in both modes. Tests measure every pair.
 - **Everything around it is plain.** The website has near white and near black
   pages, the apps have the pages of the system, and the room around the 3D body
-  follows the mode and the time of day (`stabel.md`). A warm grey beside the yellow is seen as brown.
+  follows the mode and the time of day (`stabel-body.md`). A warm grey beside the yellow is seen as brown.
 - **The 3D body is always lit with the yellow itself**, by day too.
 - **The mark is three plates: training on top, food in the middle, recovery
   below.** It is never turned, outlined, shaded or filled with a gradient, and
@@ -174,11 +180,11 @@ ever gave, and it is the reason motion is a token rather than a prohibition.
 - **The playful voice's hue** is not decided. The question was asked wrongly the
   first time — as though each app picked a colour — and the answer was that a
   voice carries the colour language and an app does not choose. So the hue is one decision belonging here, and it has not been made. Until it is, the voices
-  share one palette, except `stabel`.
+  share one palette, except `stabel` and `backrow`.
 - **The display font** for the playful voice, likewise. The axis is decided; no
   font has been named, and this skill does not name fonts he has not chosen.
 
-- **The native targets emit `quiet` colour only.** Radius and motion belong to
+- **The native targets emit `quiet` colour, and Backrow's coral on Apple.** Radius and motion belong to
   the platform on iOS and Android (`platforms.md`), and the grey voices
   share a palette, so a per-voice asset catalog would be a byte-identical copy.
   It stops being a copy the day the hue is decided.

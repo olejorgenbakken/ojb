@@ -1,0 +1,87 @@
+import Media
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct SettingsPage: View {
+  @Environment(Model.self) private var model
+  @State private var isAsking = false
+  @State private var file: ExportFile?
+  @State private var isExporting = false
+
+  var body: some View {
+    @Bindable var model = model
+    Form {
+      Section("Suggestions") {
+        // The tint of the app is white in dark mode, as the knob is.
+        Toggle("Suggestions", isOn: $model.isSuggesting).tint(.green)
+        Text(
+          """
+          To find suggestions, Trakt is asked up to 40 questions at a time, about films and series \
+          that are liked, or seen without an opinion, and about the people, genres, decades, \
+          countries and lists they lead to. In the posters to choose from, Trakt is sometimes \
+          asked for a genre or a decade that much is marked in. Trakt gets no name, but the \
+          internet address of this \(UIDevice.current.model).
+          """
+        )
+        .foregroundStyle(Color.grey)
+        Text(
+          "When this is off, Trakt still gets searches, filters, the pages that are opened, and which posters are fetched."
+        )
+        .foregroundStyle(Color.grey)
+      }
+      Section("Data") {
+        Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
+        Button("Delete everything", role: .destructive) { isAsking = true }
+          .confirmationDialog(
+            "Delete everything", isPresented: $isAsking, titleVisibility: .visible
+          ) {
+            Button("Delete everything", role: .destructive) {
+              Task { await model.deleteEverything() }
+            }
+          } message: {
+            Text(
+              """
+              Everything here is deleted from this \(UIDevice.current.model). Not reversible.
+              """)
+          }
+      }
+      Section("Source") {
+        // Trakt asks for these words: https://developer.trakt.tv/docs/api-use-policy
+        Text("Backrow uses Trakt but is not endorsed or certified by Trakt.")
+      }
+    }
+    .navigationTitle("Settings")
+    .fileExporter(
+      isPresented: $isExporting, document: file, contentType: .json, defaultFilename: "Backrow"
+    ) { result in
+      file = nil
+      if case .failure(let error) = result {
+        model.problem = "Not exported. \(Model.reason(error))"
+      }
+    }
+  }
+
+  private func export() async {
+    do {
+      file = ExportFile(data: try await model.export())
+      isExporting = true
+    } catch {
+      model.problem = "Not exported. \(Model.reason(error))"
+    }
+  }
+}
+
+private nonisolated struct ExportFile: FileDocument {
+  static let readableContentTypes = [UTType.json]
+  let data: Data
+
+  init(data: Data) { self.data = data }
+
+  init(configuration: ReadConfiguration) throws {
+    data = configuration.file.regularFileContents ?? Data()
+  }
+
+  func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+    FileWrapper(regularFileWithContents: data)
+  }
+}

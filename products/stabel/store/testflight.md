@@ -72,10 +72,17 @@ Store says it is taken, a working name will do, since it can be changed before t
 
 Run `setup` again. It says "Ready for the first upload" when nothing is missing.
 
+Backrow uses the same membership and key. It needs steps 4 to 7 once, with the app `backrow` in Run
+workflow, the bundle ID `ojb.backrow` and the SKU `backrow`. It has no capabilities to turn on.
+
 ## 6. Upload a build
 
 At <https://github.com/olejorgenbakken/ojb/actions/workflows/stabel.yml>, choose Run workflow
 and `testflight`. Apple needs some minutes after it is done before the build can be installed.
+
+The upload stops when `notes.md` has nothing new under `Next`. The job `notes` sends it to TestFlight when Apple
+has the build. Then give `Next` the number of the build as its heading, and start a new one above it. To correct
+the text later, choose `notes`, which sends it again without a build.
 
 ## 7. Install it
 
@@ -90,10 +97,10 @@ The iPhone needs iOS 27, and the watch watchOS 27.
 
 A build works for 90 days. Repeat step 6 for a new one, and TestFlight offers the update.
 
-**Before anyone else is invited,** turn off the workflow
-[Stabel crashes](https://github.com/olejorgenbakken/ojb/actions/workflows/stabel-crashes.yml), and read
-[#191](https://github.com/olejorgenbakken/ojb/issues/191). It reads full crash reports every day, and may
-only do that while the repo owner is the only tester.
+The workflow [Stabel crashes](https://github.com/olejorgenbakken/ojb/actions/workflows/stabel-crashes.yml)
+is turned off, since the repo is public and so are its logs and the list it makes. **It stays off when anyone
+else tests.** Before it is turned on for others, read [#191](https://github.com/olejorgenbakken/ojb/issues/191),
+and either keep the list in a private place or say in `privacy.md` that it is public.
 
 ## 8. Try the widgets on a locked iPhone
 
@@ -110,10 +117,10 @@ The simulator does not show whether the watch app and the watch face share the a
 
 1. Add the Stabel, Training and Recovery complications, and open the app on the watch once.
 2. Log a set, and look at the watch face. Training shows the next set with its weight, and Recovery counts
-   the muscles that are recovering. "Read failed" while the watch is unlocked means that the app group is
+   the muscles that are recovering. "Open Stabel to see recovery" after the app was opened means that the app group is
    wrong for `ojb.stabel.watchkitapp` or `ojb.stabel.watchkitapp.face`. Go back to
    step 4, and upload a new build.
-3. Turn off Sleep and pulse under Shown. Recovery says that it is hidden, and Training stays.
+3. Turn off Sleep and pulse under Settings on the iPhone. Recovery shows only the logo, and Training stays.
 4. Take off the watch so that it locks, and look again. Restart it, and look before and after the passcode.
 5. Look the next morning, before the app is opened. Training shows only the name of the session.
 

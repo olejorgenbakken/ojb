@@ -246,7 +246,7 @@ private let areas: [Set<String>] = [
     var file = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Log())) as! [String: Any]
     file["chosen"] = nil
     let log = try JSONDecoder().decode(Log.self, from: JSONSerialization.data(withJSONObject: file))
-    #expect(log.aim == Aim())
+    #expect(log.aim.asks(Aim()))
   }
 }
 
@@ -285,6 +285,18 @@ private let areas: [Set<String>] = [
 }
 
 @Suite struct Joints {
+  @Test func itIsKnownHowManyWorkWhereThatIsClear() {
+    for id in ["smith-press", "paused-squats", "upright-row-w-dumbbells", "dumbbell-hip-thrust"] {
+      #expect(byID[id]?.joints == "compound", "\(id)")
+    }
+    #expect(byID["butterfly-reverse"]?.joints == "isolation")
+    // A source says so, and the rule does not.
+    #expect(byID["jm-press"]?.joints == "compound")
+    // Held, a stretch, and one that is not what its family is.
+    for id in ["front-plank", "toe-touch", "reverse-nordic-curl"] {
+      #expect(byID[id] != nil && byID[id]?.joints == nil, "\(id)")
+    }
+  }
   @Test func painStopsWhatBendsTheJointAndNotOnlyWhatTrainsBesideIt() {
     let knee = Pain(part: "knees", isLeft: true, level: .strong, at: now)
     let back = Pain(part: "lower-back", isLeft: nil, level: .strong, at: now)
@@ -293,5 +305,17 @@ private let areas: [Set<String>] = [
     #expect(back.effect(on: Lift(byID["barbell-squat"]!)) == .out)
     #expect(back.effect(on: Lift(byID["leg-press"] ?? byID["machine-leg-extension"]!)) == .none)
     #expect(knee.effect(on: press) == .none)
+    for id in [
+      "pull-ups", "lat-pulldown", "dips", "cable-rope-overhead-triceps-extension",
+      "hanging-leg-raise",
+    ] {
+      let lift = Lift(byID[id]!)
+      let effects = Pain.Level.allCases.map {
+        Pain(part: "deltoids", level: $0, at: now).effect(on: lift)
+      }
+      #expect(effects == [.lighter, .lighter, .out])
+    }
+    let shoulder = Pain(part: "deltoids", level: .strong, at: now)
+    #expect(shoulder.effect(on: Lift(byID["machine-leg-extension"]!)) == .none)
   }
 }

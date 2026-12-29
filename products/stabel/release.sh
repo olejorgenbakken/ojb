@@ -4,9 +4,17 @@
 # release.sh archive builds what is uploaded, without uploading it.
 # release.sh testflight and store sign and upload. Only .github/workflows/stabel.yml runs them,
 # since the key is in the secrets there. Safe to run again: the build number is the time.
+# A second word is the app: stabel, which is the default, or backrow.
 set -euo pipefail
 cd "$(dirname "$0")"
+root=$(cd ../.. && pwd)
 to=${1:-check}
+case ${2:-stabel} in
+stabel) product=Stabel ;;
+backrow) product=Backrow && cd ../backrow/ios ;;
+*) echo "The app is stabel or backrow." >&2 && exit 1 ;;
+esac
+here=${PWD#"$root/"}
 bad=0
 say() {
   echo "- $*"
@@ -23,7 +31,7 @@ stop() {
 }
 failed() {
   grep -E 'error:' "$2" | sort -u | head -10 >&2 || tail -40 "$2" >&2
-  stop "$1 All of it is in products/stabel/$2"
+  stop "$1 All of it is in $here/$2"
 }
 case $to in
 check | archive | preview) ;;
@@ -39,18 +47,18 @@ esac
 out=build/release
 rm -rf "$out"
 mkdir -p "$out"
-case $to in check | store) ./fits.sh ;; esac
+case $to-$product in check-Stabel | store-Stabel) ./fits.sh ;; esac
 
 if [ "$to" = preview ]; then
   echo "Building for the simulator"
-  xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
+  xcodebuild -project "$product.xcodeproj" -scheme "$product" -configuration Debug \
     -destination 'generic/platform=iOS Simulator' -derivedDataPath build/xcode -quiet \
     ARCHS=arm64 build >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
-  app=build/xcode/Build/Products/Debug-iphonesimulator/Stabel.app
-  [ -d "$app/Watch/StabelWatch.app" ] || stop "The watch app is not in the iPhone app."
+  app=build/xcode/Build/Products/Debug-iphonesimulator/$product.app
+  [ "$product" != Stabel ] || [ -d "$app/Watch/StabelWatch.app" ] || stop "The watch app is not in the iPhone app."
   # Packed here, since GitHub drops the right to run a file.
-  ditto -c -k --keepParent "$app" "$out/Stabel.zip"
-  echo "Ready: products/stabel/$out/Stabel.zip"
+  ditto -c -k --keepParent "$app" "$out/$product.zip"
+  echo "Ready: $here/$out/$product.zip"
   exit 0
 fi
 
@@ -58,14 +66,14 @@ sdk=$(xcrun --sdk iphoneos --show-sdk-version)
 [ "${sdk%%.*}" -ge 26 ] || say "The SDK is $sdk, and Apple takes 26 or later. Update Xcode."
 
 echo "Building without signing"
-archive=$out/Stabel.xcarchive
-xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Release \
+archive=$out/$product.xcarchive
+xcodebuild -project "$product.xcodeproj" -scheme "$product" -configuration Release \
   -destination generic/platform=iOS -derivedDataPath build/xcode -quiet \
   -archivePath "$archive" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d%H%M)" \
   archive >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
-app=$archive/Products/Applications/Stabel.app
+app=$archive/Products/Applications/$product.app
 watch=$app/Watch/StabelWatch.app
-[ -d "$watch" ] || say "The watch app is not in the iPhone app."
+[ "$product" != Stabel ] || [ -d "$watch" ] || say "The watch app is not in the iPhone app."
 [ "$(find "$app/Watch" -maxdepth 1 -name '*.app' 2>/dev/null | wc -l)" -le 1 ] ||
   say "There is more than one watch app, and Apple takes one."
 
@@ -109,10 +117,10 @@ while read -r one; do
 done < <(find "$app" -name '*.appex' -type d)
 # The camera is reached through more than one framework.
 if [ -n "$(value "$app" NSCameraUsageDescription)" ] &&
-  ! grep -qE '/(AVFoundation|VisionKit)\.framework/' <<<"$(otool -L "$app/Stabel")"; then
-  later "Stabel has NSCameraUsageDescription, but does not use the camera yet."
+  ! grep -qE '/(AVFoundation|VisionKit)\.framework/' <<<"$(otool -L "$app/$product")"; then
+  later "$product has NSCameraUsageDescription, but does not use the camera yet."
 fi
-[ -f "$app/privacy.md" ] || say "The privacy text is not in the app."
+[ "$product" != Stabel ] || [ -f "$app/privacy.md" ] || say "The privacy text is not in the app."
 
 part() { awk -v want="## $1" '/^## / { on = ($0 == want); next } on' store/listing.md | sed '/^$/d'; }
 fits() {
@@ -121,19 +129,23 @@ fits() {
   [ -n "$text" ] || { later "$1 is empty in store/listing.md."; return; }
   [ "$(printf %s "$text" | wc -m)" -le "$2" ] || later "$1 is longer than $2 characters."
 }
-fits Name 30
-fits Subtitle 30
-fits "Promotional text" 170
-fits Keywords 100
-fits Description 4000
-for page in "Marketing URL" "Support URL" "Privacy policy URL"; do
-  url=$(part "$page")
-  if [ -z "$url" ]; then
-    later "$page is empty in store/listing.md."
-  elif ! curl -fsSL --max-time 20 -o /dev/null "$url"; then
-    later "$page does not answer: $url"
-  fi
-done
+if [ -f store/listing.md ]; then
+  fits Name 30
+  fits Subtitle 30
+  fits "Promotional text" 170
+  fits Keywords 100
+  fits Description 4000
+  for page in "Marketing URL" "Support URL" "Privacy policy URL"; do
+    url=$(part "$page")
+    if [ -z "$url" ]; then
+      later "$page is empty in store/listing.md."
+    elif ! curl -fsSL --max-time 20 -o /dev/null "$url"; then
+      later "$page does not answer: $url"
+    fi
+  done
+else
+  later "There is no $here/store/listing.md."
+fi
 
 [ "$bad" = 0 ] || stop "Not ready. Nothing is uploaded."
 echo "Ready"
@@ -141,7 +153,7 @@ echo "Ready"
 
 # An archive without a signature has no entitlements, and the export takes them from it. Signing
 # the archive itself would make a new development certificate on every clean machine.
-xcodebuild -project Stabel.xcodeproj -alltargets -configuration Release -showBuildSettings -json \
+xcodebuild -project "$product.xcodeproj" -alltargets -configuration Release -showBuildSettings -json \
   2>/dev/null >"$out/settings.json"
 while read -r one; do
   rights=$(jq -r --arg name "$(basename "$one")" 'first(.[].buildSettings
@@ -166,4 +178,7 @@ xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out" \
   -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" \
   -authenticationKeyIssuerID "$ASC_ISSUER_ID" >"$out/upload.txt" 2>&1 ||
   failed "Nothing is uploaded. products/stabel/store/testflight.md has what has to exist first." "$out/upload.txt"
-echo "Build $(value "$app" CFBundleVersion) is uploaded. Apple needs some minutes before it is in TestFlight."
+build=$(value "$app" CFBundleVersion)
+[ -n "$build" ] || stop "It is uploaded, but its number was not found, so the release notes are not sent."
+echo "Build $build is uploaded. Apple needs some minutes before it is in TestFlight."
+echo "build=$build" >>"$GITHUB_OUTPUT"

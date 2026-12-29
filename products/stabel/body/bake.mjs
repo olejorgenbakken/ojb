@@ -50,6 +50,15 @@ for (const name of HALVES) {
   const [, up, source] = S.find((b) => b[0] === name);
   S.push([name.slice(0, -1) + "Half" + name.at(-1), up, source]);
 }
+// Turns a third as much about its own length as the upper arm does. The skin near the shoulder
+// follows it, so an arm that turns out is not wrung in one place.
+for (const s of ["L", "R"]) {
+  S.push(["armRoll" + s, "clav" + s, "upperarm01." + s]);
+}
+// The seat has its own, which draws it in when the hip bends: see `solve`.
+for (const s of ["L", "R"]) {
+  S.push(["hipsSeat" + s, "hips", "upperleg01." + s]);
+}
 const id = Object.fromEntries(S.map((b, i) => [b[0], i]));
 const map = (b) => {
   const s = b.endsWith(".L") ? "L" : "R",
@@ -116,11 +125,8 @@ for (const [b, l] of Object.entries(W)) {
 // the height stays, and the arm takes the hand with it.
 const heads = Object.fromEntries(S.map((b) => [b[0], head(b[2])]));
 for (const s of ["L", "R"]) {
-  heads["thigh" + s] = heads[`thighHalf${s}`] = [
-    1.05 * (s === "L" ? 1 : -1),
-    0.95,
-    0,
-  ];
+  heads["thigh" + s] = [1.05 * (s === "L" ? 1 : -1), 0.95, 0];
+  heads[`thighHalf${s}`] = heads[`hipsSeat${s}`] = heads["thigh" + s];
 }
 const LONGER = { arm: 0.26, knee: 0.2 };
 const share = (p, a, b) => {
@@ -130,7 +136,7 @@ const share = (p, a, b) => {
 const old = structuredClone(heads);
 const moved = (bone, p) => {
   const s = bone.at(-1),
-    limb = bone.replace(/(\d*|Half)[LR]$/, "");
+    limb = bone.replace(/(\d*|Half|Roll)[LR]$/, "");
   const at = (n) => old[n + s];
   if (/^(arm|fore|twist|hand|finger)$/.test(limb)) {
     const way = mul(norm(sub(at("fore"), at("arm"))), LONGER.arm);
@@ -246,7 +252,54 @@ for (const f of F) {
     tri.push(a[0], a[2], a[3]);
   }
 }
-const parts = w.map((own) => {
+const next = V.map(() => new Set());
+for (const f of F) {
+  f.forEach((q, i) => {
+    const other = f[(i + 1) % f.length][0];
+    next[q[0]].add(other);
+    next[other].add(q[0]);
+  });
+}
+// A number or a place for each point, drawn towards those around it.
+const spread = (all, rounds) => {
+  for (let round = 0; round < rounds; round++) {
+    all = all.map((own, i) => {
+      const near = [...next[i]];
+      return near.length === 0
+        ? own
+        : own.map(
+            (x, k) =>
+              x / 2 +
+              near.reduce((sum, j) => sum + all[j][k], 0) / near.length / 2,
+          );
+    });
+  }
+  return all;
+};
+// The source is flat from the hip joint down. Here the seat reaches a round line from the small of
+// the back to the fold over the thigh, and this is how far each point moves, and which way.
+const away = spread(N, 8).map(norm);
+const fuller = spread(
+  smooth.map(([x, y, z], i) => {
+    const up = (y - 0.7) / (y > 0.7 ? 1.5 : 1.2);
+    const left = Math.max(0, 1 - up * up);
+    if (!F_BODY.has(i) || left === 0) {
+      return [0];
+    }
+    const line = -0.45 - 0.11 * (y + 0.65) - 0.69 * left ** (up > 0 ? 1 : 0.65);
+    const gap = z - line;
+    return [
+      ((gap + Math.hypot(gap, 0.1)) / 2) *
+        Math.min(1, 4 * left) *
+        hill(Math.abs(x), 0.8, 0.68) *
+        ramp(-away[i][2], 0, 0.75),
+    ];
+  }),
+  4,
+).map(([much], i) =>
+  mul(norm([0.55 * away[i][0], 0.2 * away[i][1], away[i][2]]), much),
+);
+const parts = w.map((own, i) => {
   const all = { ...own };
   for (const name of HALVES) {
     const me = id[name],
@@ -259,6 +312,43 @@ const parts = w.map((own) => {
       all[up] -= both / 2;
       all[half] = both;
     }
+  }
+  for (const s of ["L", "R"]) {
+    const mine = all[id["arm" + s]] ?? 0;
+    const down = ramp(
+      share(V[i], heads["arm" + s], heads["fore" + s]),
+      0.1,
+      0.9,
+    );
+    if (mine > 0) {
+      all[id["armRoll" + s]] = mine * (1 - down);
+      all[id["arm" + s]] = mine * down;
+    }
+  }
+  const p = V[i];
+  // How far the seat bone draws the point in when the hip is bent all the way, of 1.5: see `solve`.
+  // It is what was filled out and a little more, and the most on both sides of each half, so each
+  // of them is round from behind.
+  const x = Math.abs(p[0]);
+  const sides =
+    0.95 *
+    (1 - hill(x, 0.8, 0.55)) *
+    hill(p[1], -0.1, 0.9) *
+    ramp(-away[i][2], -0.2, 0.6) *
+    (F_BODY.has(i) ? 1 - ramp(x, 1.8, 2.3) : 0);
+  const seated = Math.min(
+    0.95,
+    (1.25 * Math.hypot(...fuller[i]) + sides) / 1.5,
+  );
+  if (seated > 0) {
+    const sum = Object.values(all).reduce((one, two) => one + two, 0);
+    for (const bone of Object.keys(all)) {
+      all[bone] *= 1 - seated;
+    }
+    // In the middle both sides draw at it.
+    const left = ramp(p[0], -0.4, 0.4);
+    all[id.hipsSeatL] = seated * sum * left;
+    all[id.hipsSeatR] = seated * sum * (1 - left);
   }
   return all;
 });
@@ -342,14 +432,14 @@ const curve = (P) => {
 };
 const Z = {
   chest: curve([
-    [0.09, 5.6],
-    [0.7, 5.85],
-    [1.7, 5.75],
-    [2.2, 5.3],
-    [2.0, 4.75],
+    [0.07, 5.6],
+    [0.7, 5.88],
+    [1.7, 5.8],
+    [2.2, 5.35],
+    [2.02, 4.78],
     [1.5, 4.25],
-    [0.75, 4.12],
-    [0.09, 4.35],
+    [0.75, 4.08],
+    [0.07, 4.3],
   ]),
   trap: curve([
     [0.04, 7.1],
@@ -363,19 +453,35 @@ const Z = {
   ]),
   lat: curve([
     [0.12, 3.35],
-    [0.5, 4.25],
-    [1.0, 5.1],
-    [1.6, 5.55],
-    [2.1, 5.1],
+    [0.45, 4.1],
+    [0.95, 4.65],
+    [1.55, 4.95],
+    [2.05, 5.0],
     [1.95, 4.2],
     [1.55, 3.3],
     [0.85, 2.6],
     [0.3, 2.4],
   ]),
+  // The blade, and the muscle under it that runs out into the arm.
+  blade: curve([
+    [0.55, 4.45],
+    [0.95, 5.15],
+    [1.5, 5.7],
+    [2.1, 5.55],
+    [1.75, 5.12],
+    [1.1, 4.75],
+  ]),
+  teres: curve([
+    [1.0, 4.65],
+    [1.7, 5.1],
+    [2.2, 5.35],
+    [2.2, 5.0],
+    [1.6, 4.9],
+  ]),
   low: curve([
-    [0.07, 3.0],
-    [0.3, 2.4],
-    [0.62, 2.2],
+    [0.07, 3.4],
+    [0.3, 2.9],
+    [0.62, 2.3],
     [0.68, 1.75],
     [0.4, 1.4],
     [0.07, 1.15],
@@ -417,42 +523,40 @@ const nearest = (t, a, places, reach) => {
 const part = (name, which = 0) => M[name] * 8 + which;
 const LIMBS = {
   arm: [
-    [part("deltoids", 0), 0.08, 80, 0.44, 42],
-    [part("deltoids", 1), 0.06, 22, 0.36, 44],
-    [part("deltoids", 2), 0.06, 138, 0.36, 44],
-    [part("biceps"), 0.62, 2, 0.35, 62],
-    [part("triceps", 0), 0.55, 140, 0.4, 48],
-    [part("triceps", 1), 0.55, 212, 0.42, 50],
+    [part("deltoids", 0), 0.08, 84, 0.45, 36],
+    [part("deltoids", 1), 0.06, 28, 0.4, 40],
+    [part("deltoids", 2), 0.06, 140, 0.38, 40],
+    [part("biceps", 0), 0.62, -2, 0.36, 52],
+    // The brachialis, which shows between the two others on the outside.
+    [part("biceps", 1), 0.74, 62, 0.26, 22],
+    [part("triceps", 0), 0.5, 128, 0.42, 46],
+    [part("triceps", 1), 0.5, 206, 0.44, 50],
   ],
   fore: [
-    [part("forearm", 0), 0.3, 40, 0.36, 72],
-    [part("forearm", 1), 0.3, 185, 0.34, 78],
-    [part("forearm", 2), 0.3, 300, 0.36, 50],
+    [part("forearm", 0), 0.24, 30, 0.36, 44],
+    [part("forearm", 1), 0.34, 100, 0.42, 40],
+    [part("forearm", 2), 0.36, 180, 0.4, 44],
+    [part("forearm", 3), 0.28, 285, 0.38, 62],
   ],
   thigh: [
-    [part("quadriceps", 0), 0.47, 12, 0.42, 34],
-    [part("quadriceps", 1), 0.5, 70, 0.43, 42],
-    [part("quadriceps", 2), 0.68, -34, 0.31, 34],
+    [part("quadriceps", 0), 0.45, 10, 0.42, 28],
+    [part("quadriceps", 1), 0.52, 62, 0.42, 40],
+    [part("quadriceps", 2), 0.74, -38, 0.25, 34],
     [part("adductors"), 0.24, -82, 0.34, 42],
-    [part("hamstring", 0), 0.58, 146, 0.38, 38],
-    [part("hamstring", 1), 0.58, 210, 0.38, 38],
+    [part("hamstring", 0), 0.56, 146, 0.38, 38],
+    [part("hamstring", 1), 0.56, 212, 0.38, 38],
   ],
   shin: [
-    [part("calves", 0), 0.27, 134, 0.25, 54],
-    [part("calves", 1), 0.29, 226, 0.28, 52],
-    [part("tibialis"), 0.42, 36, 0.36, 30],
+    [part("calves", 0), 0.25, 140, 0.24, 48],
+    [part("calves", 1), 0.28, 222, 0.27, 50],
+    // The soleus, on each side under the two heads of the calf.
+    [part("calves", 2), 0.52, 112, 0.26, 20],
+    [part("calves", 3), 0.54, 256, 0.26, 20],
+    [part("tibialis"), 0.4, 40, 0.38, 28],
   ],
 };
 // The seat curves round the hip, where an outline drawn from behind would tear. So it is measured
 // around the body, and evened out over the skin. Above nought is inside.
-const next = V.map(() => new Set());
-for (const f of F) {
-  f.forEach((q, i) => {
-    const other = f[(i + 1) % f.length][0];
-    next[q[0]].add(other);
-    next[other].add(q[0]);
-  });
-}
 let seat = V.map(([side, y, z]) => {
   const x = Math.abs(side),
     around = (Math.atan2(x, 0.1 - z) * 180) / Math.PI,
@@ -472,9 +576,9 @@ for (let round = 0; round < 5; round++) {
   });
 }
 const obl = curve([
-  [1.0, 3.85],
-  [1.6, 3.95],
-  [2.3, 3.7],
+  [1.0, 3.2],
+  [1.5, 3.3],
+  [2.3, 3.3],
   [2.3, 1.9],
   [1.9, 1.3],
   [1.35, 1.15],
@@ -493,16 +597,16 @@ function muscle(p, n, b, seated) {
   }
   if (/fore|twist/.test(bone)) {
     const [t, a] = cyl(R, q);
-    return nearest(t, a, LIMBS.fore, 1.25);
+    return nearest(t, a, LIMBS.fore, 1.3);
   }
   const arm = y > 4.4 ? x > 1.72 + 0.24 * (6.3 - y) : bone === "arm";
   if (arm) {
     const [t, a] = cyl(A, q);
-    return nearest(t, a, LIMBS.arm, 1.5);
+    return nearest(t, a, LIMBS.arm, 1.6);
   }
   if (
     nz > 0.25 &&
-    ((x - 1.5) / 0.46) ** 2 + ((y + 3.05 + LONGER.knee) / 0.5) ** 2 < 1
+    ((x - 1.5) / 0.44) ** 2 + ((y + 3.05 + LONGER.knee) / 0.42) ** 2 < 1
   ) {
     return part("knees");
   }
@@ -522,14 +626,14 @@ function muscle(p, n, b, seated) {
       a > 60 || a < -150
         ? LIMBS.thigh
         : LIMBS.thigh.filter(([m]) => m >> 3 !== across);
-    return nearest(t, a, places, 1.35);
+    return nearest(t, a, places, 1.4);
   }
   if (bone === "shin") {
     const [t, a] = cyl(SH, q);
     if ((t / 0.075) ** 2 + (a / 48) ** 2 < 1) {
       return part("knees");
     }
-    return nearest(t, a, LIMBS.shin, 1.25);
+    return nearest(t, a, LIMBS.shin, 1.3);
   }
   if (nz <= 0.12 || (y > 5.95 && z < 0.35)) {
     if (inside(Z.trap, x, y)) {
@@ -540,7 +644,7 @@ function muscle(p, n, b, seated) {
     return part("neck");
   }
   if (nz > -0.1 && z > 0 && inside(Z.chest, x, y)) {
-    return part("chest");
+    return part("chest", y > 5.62 - 0.2 * x ? 1 : 0);
   }
   if (
     nz > 0.2 &&
@@ -554,12 +658,33 @@ function muscle(p, n, b, seated) {
     );
   }
   if (nz <= 0.1) {
-    if (inside(Z.lat, x, y)) {
-      return part("upper-back");
+    if (inside(Z.teres, x, y)) {
+      return part("upper-back", 2);
+    }
+    if (inside(Z.blade, x, y)) {
+      return part("upper-back", 1);
     }
     if (inside(Z.low, x, y)) {
       return part("lower-back");
     }
+    if (inside(Z.lat, x, y)) {
+      return part("upper-back");
+    }
+  }
+  // Four fingers on the ribs, slanting down and forward.
+  const finger = y - (x - 1.2) * 0.55;
+  if (
+    z > -0.35 &&
+    nz > -0.35 &&
+    x > 1 + 0.12 * (4.2 - y) &&
+    x < 2.1 &&
+    finger > 3.05 &&
+    finger < 4.45
+  ) {
+    return part(
+      "obliques",
+      1 + Math.min(3, Math.floor((4.45 - finger) / 0.35)),
+    );
   }
   if (z > -0.9 && inside(obl, x, y) && !(nz < 0 && x < 1.25)) {
     return part("obliques");
@@ -621,25 +746,11 @@ for (let i = 0; i < tri.length; i += 3) {
 writeFileSync("muscles.bin", img);
 writeFileSync("muscles.txt", names.join("\n"));
 
-// How far it is to the nearest border, which gives every muscle its swell and its furrow. A border
-// between two muscles is a furrow. Where a muscle ends in a tendon, or one of its heads meets
-// another, the skin dips less: that border counts as already this many points away.
-const TENDON = 7;
-const between = {
-  chest: 2,
-  deltoids: 9,
-  abs: 4,
-  quadriceps: 1.5,
-  triceps: 2,
-  hamstring: 2.5,
-  calves: 1.5,
-  forearm: 6,
-  trapezius: 5,
-  "upper-back": 3,
-  "lower-back": 3,
-  neck: 8,
-  gluteal: 4,
-};
+// How far it is to the nearest border, which gives every muscle its swell and its furrow. Where one
+// of its heads meets another, or where it ends without a neighbour, the skin dips less: that border
+// counts as already this many points away.
+const TENDON = 3,
+  HEAD = 4;
 // The seat is one round mass that runs into the hip and the lower back. Only under it is a fold.
 const ROUND = 13,
   FOLD = 6;
@@ -760,22 +871,41 @@ const far = distances((x, y, i, j) => {
     if (both.has("gluteal")) {
       return both.has("hamstring") ? FOLD : ROUND;
     }
-    return one &&
-      two &&
-      !names[one & 63].startsWith("neck") &&
-      !names[two & 63].startsWith("neck")
-      ? 0.5
-      : TENDON;
+    // The neck runs into the shoulders without an edge.
+    if (both.has("neck")) {
+      return 1e3;
+    }
+    return one && two ? 0.5 : TENDON;
   }
-  return one === two && headAt(x, y) === headAt(i, j)
-    ? 1e3
-    : (between[names[one & 63]] ?? 0.5);
+  return one === two && headAt(x, y) === headAt(i, j) ? 1e3 : HEAD;
 });
-const edge = distances((x, y, i, j) => {
-  const [one, two] = [label(x, y), label(i, j)];
-  return one === two ? 1e3 : one && two ? 1.5 : 0.5;
+// Each part rises steeply from its border and is round on top, however wide it is. How wide is
+// measured: nine in ten of its points lie nearer the border than this.
+const partAt = (i) =>
+  img[((i / HALF) | 0) * 2 * Q + (i % HALF) * 2] * 8 +
+  headOf[((i / HALF) | 0) * 2 * Q + (i % HALF) * 2];
+const depths = new Map();
+far.forEach((d, i) => {
+  if (d < 1e3) {
+    const own = partAt(i);
+    (depths.get(own) ?? depths.set(own, []).get(own)).push(d);
+  }
 });
-let swell = far.map((d) => 1 - Math.exp(-d / 15));
+const wide = new Map(
+  [...depths].map(([own, all]) => {
+    const line = all.toSorted((a, b) => a - b);
+    // Between the muscles, and on the neck, the skin is flat.
+    const isFlat = ["none", "neck"].includes(names[(own >> 3) & 63]);
+    return [
+      own,
+      isFlat ? 10 : Math.max(8, line[Math.floor(line.length * 0.9)]),
+    ];
+  }),
+);
+let swell = far.map((d, i) => {
+  const t = 1 - Math.min(1, d / (wide.get(partAt(i)) ?? 1));
+  return Math.sqrt(1 - t * t);
+});
 const known = Uint8Array.from({ length: HALF * HALF }, (_, i) =>
   covered(i % HALF, Math.floor(i / HALF)) ? 1 : 0,
 );
@@ -808,8 +938,38 @@ const soften = (from, step) => {
   }
   return to;
 };
-for (let round = 0; round < 3; round++) {
+for (let round = 0; round < 1; round++) {
   swell = join(soften(join(soften(swell, 1)), HALF));
+}
+// How far in from where its muscle ends every point is, for the edge of the colour. What another
+// muscle has counts as below nought, so evening it out takes the steps of the points away.
+const belongs = Uint8Array.from(known, (_, i) =>
+  label(i % HALF, Math.floor(i / HALF)),
+);
+let edge = distances((x, y, i, j) => (label(x, y) === label(i, j) ? 1e3 : 0.5));
+edge = join(edge.map((d) => Math.min(d, 20)));
+join(belongs);
+for (let round = 0; round < 3; round++) {
+  for (const step of [1, HALF]) {
+    const from = edge;
+    edge = join(
+      from.map((d, i) => {
+        if (!known[i]) {
+          return d;
+        }
+        let sum = 0,
+          count = 0;
+        for (let k = -3; k <= 3; k++) {
+          const j = i + k * step;
+          if (known[j]) {
+            sum += belongs[j] === belongs[i] ? from[j] : -from[j];
+            count++;
+          }
+        }
+        return sum / count;
+      }),
+    );
+  }
 }
 // Carries on past the edge of each piece of skin, so no seam shows where two pieces meet.
 for (let round = 0; round < 8; round++) {
@@ -831,8 +991,7 @@ writeFileSync(
   "swell.bin",
   Uint8Array.from([
     ...swell.map((v) => 255 * v),
-    // How far it is to where the muscle ends, for its colour.
-    ...edge.map((d) => 255 * (1 - Math.exp(-d / 11))),
+    ...edge.map((d) => 255 * Math.min(1, Math.max(0, (d + 4) / 20))),
   ]),
 );
 
@@ -844,16 +1003,16 @@ const growth = {
   obliques: 0.05,
   deltoids: 0.4,
   biceps: 0.26,
-  triceps: 0.28,
-  forearm: 0.13,
-  trapezius: 0.22,
-  "upper-back": 0.3,
-  "lower-back": 0.07,
-  gluteal: 0.06,
-  quadriceps: 0.28,
-  hamstring: 0.17,
-  adductors: 0.08,
-  calves: 0.2,
+  triceps: 0.2,
+  forearm: 0.07,
+  trapezius: 0.14,
+  "upper-back": 0.2,
+  "lower-back": 0.05,
+  gluteal: 0.03,
+  quadriceps: 0.13,
+  hamstring: 0.06,
+  adductors: 0.03,
+  calves: 0.17,
   tibialis: 0.06,
 };
 const amount = V.map(() => [0, 0]);
@@ -872,38 +1031,18 @@ for (let round = 0; round < 4; round++) {
       : own / 2 + near.reduce((sum, j) => sum + more[j], 0) / near.length / 2;
   });
 }
-let grown = smooth.map((p, i) => plus(p, mul(N[i], more[i])));
-// The source is flat from the hip joint down. The seat is fullest at the height of that joint, falls
-// slowly towards the back and quickly towards the thigh, and its two sides meet in the middle.
+let grown = smooth.map((p, i) => plus(plus(p, mul(N[i], more[i])), fuller[i]));
 grown = grown.map((p, i) => {
   if (!F_BODY.has(i) || p[2] > 0.1) {
     return p;
   }
   const x = Math.abs(p[0]);
-  const high = ramp(p[1], -0.38, 0.25) * (1 - ramp(p[1], 0.72, 1.95));
   const behind = ramp(-p[2], -0.1, 0.35);
-  const full = 0.38 * high + 0.3 * hill(p[1], 0.36, 0.42);
-  const out = full * behind * ramp(x, 0, 0.4) * (1 - ramp(x, 0.9, 1.85));
-  const inward = 0.1 * high * behind * hill(x, 0.35, 0.25);
+  const inward = 0.16 * hill(p[1], 0.45, 0.8) * behind * hill(x, 0.35, 0.25);
   // The waist runs into the hip in one line, without a step above the thigh.
   const hip = 0.16 * hill(p[1], 1.25, 0.6) * ramp(x, 0.9, 1.5);
-  return plus(p, [Math.sign(p[0]) * (hip - inward), 0, -out]);
+  return plus(p, [Math.sign(p[0]) * (hip - inward), 0, 0]);
 });
-for (let round = 0; round < 5; round++) {
-  grown = grown.map((p, i) => {
-    const much =
-      0.5 * ramp(seat[i], -0.3, 0.3) * ramp(Math.abs(p[0]), 0.1, 0.4);
-    if (!much || !F_BODY.has(i)) {
-      return p;
-    }
-    const near = [...next[i]];
-    const mean = mul(
-      near.reduce((sum, j) => plus(sum, grown[j]), [0, 0, 0]),
-      1 / near.length,
-    );
-    return plus(p, mul(sub(mean, p), much));
-  });
-}
 // Takes the folds of the throat away, and the edge where the head meets it.
 const throat = grown.map(
   (p, i) =>
@@ -922,6 +1061,40 @@ for (let round = 0; round < 14; round++) {
       1 / near.length,
     );
     return plus(p, mul(sub(mean, p), 0.6 * throat[i]));
+  });
+}
+// Hands that hold weights and feet that carry them: fuller on the back of the hand, where nothing
+// is held, and broader feet with round toes. The sole stays where it is.
+const pulled = (bones) =>
+  V.map((_, i) => bones.reduce((sum, n) => sum + (w[i][id[n]] ?? 0), 0));
+for (const s of ["L", "R"]) {
+  const hand = pulled(["hand" + s]),
+    toes = pulled(["toe" + s]),
+    foot = pulled(["foot" + s, "toe" + s]);
+  const knuckles = norm(sub(heads["finger51" + s], heads["finger21" + s])),
+    reach = sub(heads["finger31" + s], heads["hand" + s]);
+  const palm = mul(norm(cross(knuckles, reach)), s === "L" ? 1 : -1);
+  const ankle = heads["foot" + s][0];
+  for (let round = 0; round < 3; round++) {
+    grown = grown.map((p, i) => {
+      const near = [...next[i]];
+      if (toes[i] < 0.5 || near.length === 0) {
+        return p;
+      }
+      const mean = mul(
+        near.reduce((sum, j) => plus(sum, grown[j]), [0, 0, 0]),
+        1 / near.length,
+      );
+      return plus(p, mul(sub(mean, p), 0.35));
+    });
+  }
+  grown = grown.map((p, i) => {
+    const back = ramp(-dot(N[i], palm), 0.5, 0.95);
+    const full = plus(p, mul(N[i], 0.03 * hand[i] * back));
+    full[0] += (full[0] - ankle) * 0.05 * foot[i] * ramp(-p[1], 7.3, 7.7);
+    // Nothing goes lower than the sole does already.
+    full[1] = Math.max(full[1], foot[i] > 0.5 ? Math.min(p[1], -8.18) : -9);
+    return full;
   });
 }
 const facing = V.map(() => [0, 0, 0]);

@@ -20,7 +20,7 @@ the change touches, answer:
 - **What goes to the other device?** Look for `Pair.shared.send` and `hear`, and at what is read
   from Health on each side.
 - **What leaves the device?** Look for `URLRequest`. Note who gets it, what is in it and when.
-- **What happens when it is refused, or turned off under Shown?** It is then neither asked for nor
+- **What happens when it is refused, or turned off in Settings?** It is then neither asked for nor
   read, and the app still works.
 
 ## 2. Compare with each place that makes a claim
@@ -62,4 +62,4 @@ replace steps 1 and 2.
 
 Say in the pull request which claims were compared, and what was not tried with real Health data.
 When it is unclear what the text should promise, ask the session that owns `store/`, listed in
-`CLAUDE.md`.
+`.claude/areas/`.

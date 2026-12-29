@@ -13,6 +13,15 @@ private struct ContextEntry: TimelineEntry {
   var nearAt: Date?
   var locationUnavailable: Bool
   var isLocked = false
+
+  /// What it shows.
+  var link: WidgetLink {
+    switch data?.relevance(at: date, nearby: nearAt != nil) {
+    case .food: .food
+    case .recovery: .recovery
+    default: .session
+    }
+  }
 }
 
 private struct ContextProvider: TimelineProvider {
@@ -161,7 +170,7 @@ private struct ContextWidget: Widget {
               line: data.recoveryTonight(at: entry.date) ?? "The weights are resting too.",
               detail: data.training.map { "Next session: \($0.name)" })
           case .recovery(let recovering):
-            AreaLabel("Recovery", "figure", .recovery)
+            AreaLabel("Recovery", "bed.double", .recovery)
             Text(
               recovering == 0 ? "All muscles rested" :
                 "\(recovering) \(recovering == 1 ? "muscle" : "muscles") recovering"
@@ -184,6 +193,7 @@ private struct ContextWidget: Widget {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .containerBackground(.background, for: .widget)
+      .widgetURL(entry.link.url)
     }
     .configurationDisplayName("Stabel")
     .description("Training, food or recovery for the moment.")

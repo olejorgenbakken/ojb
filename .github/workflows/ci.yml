@@ -19,8 +19,9 @@ concurrency:
 
 jobs:
   check:
-    # Nothing runs on a draft, which cannot be merged. It costs nothing until it is ready.
-    if: ${{ !github.event.pull_request.draft }}
+    # On a draft too, and never skipped: main asks for `check`, GitHub counts a skipped job as green, and
+    # with another name a draft pushed and made ready at once could not be merged.
+    # Linux is free while the repo is public. If it is made private, this counts too.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -35,6 +36,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       # One that fails does not hide the others.
+      - if: ${{ !cancelled() }}
+        run: pnpm check:addresses
       - if: ${{ !cancelled() }}
         run: pnpm check:taste
       - if: ${{ !cancelled() }}
@@ -51,3 +54,6 @@ jobs:
       - name: Try the personal website in a browser
         if: ${{ !cancelled() }}
         run: pnpm --filter @ojb/home-web test:e2e
+      - name: Try the Stabel website in a browser
+        if: ${{ !cancelled() }}
+        run: pnpm --filter @ojb/stabel-web test:e2e

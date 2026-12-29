@@ -18,15 +18,15 @@ The general-practice skills — `visual-design`, `accessibility`,
 matter of taste. Where they disagree with this document, **this document wins**,
 without discussion. The specific places they will disagree:
 
-| General advice                                | What applies here instead                                  |
-| --------------------------------------------- | ---------------------------------------------------------- |
-| Use an accent colour to direct attention      | None outside `stabel`. Hierarchy is type, weight and space |
-| Subtle shadows and radius make UI feel modern | No shadows ever; radius is the voice's (`voices.md`)       |
-| Motion gives feedback and continuity          | The voice decides, and `quiet` does not move               |
-| Prefer Baseline Widely Available features     | Bleeding edge, no fallbacks, no polyfills                  |
-| Write friendly, reassuring microcopy          | Impersonal, technical, no pleasantries                     |
-| Translate errors into plain language          | Exact cause, error code, stack trace                       |
-| Use colour to separate chart series           | Pattern and shape only                                     |
+| General advice                                | What applies here instead                               |
+| --------------------------------------------- | ------------------------------------------------------- |
+| Use an accent colour to direct attention      | Only a brand's own. Hierarchy is type, weight and space |
+| Subtle shadows and radius make UI feel modern | No shadows ever; radius is the voice's (`voices.md`)    |
+| Motion gives feedback and continuity          | The voice decides, and `quiet` does not move            |
+| Prefer Baseline Widely Available features     | Bleeding edge, no fallbacks, no polyfills               |
+| Write friendly, reassuring microcopy          | Impersonal, technical, no pleasantries                  |
+| Translate errors into plain language          | Exact cause, error code, stack trace                    |
+| Use colour to separate chart series           | Pattern or shape always, colour where it helps          |
 
 ## The four laws
 
@@ -95,64 +95,64 @@ unavoidable, is in `references/global-first.md`.
 
 ## The absolutes, in one place
 
-| Decision        | Value                                                               |
-| --------------- | ------------------------------------------------------------------- |
-| Typeface        | Instrument Sans, everything                                         |
-| Serif           | Instrument Serif, pull quotes and accents only                      |
-| Mono            | Commit Mono, only where code appears                                |
-| Weights         | Two: regular, and medium or semibold                                |
-| Type scale      | Fluid, `clamp()`                                                    |
-| Measure         | 65–70 characters, line-height ~1.6                                  |
-| Colour          | Greyscale in every voice but `stabel`, which has a brand colour     |
-| Colour format   | OKLCH with relative colour syntax                                   |
-| Modes           | Light and dark, equal, OS-driven                                    |
-| Pure values     | White yes, pure black never                                         |
-| Red             | Text and icons only, never a fill                                   |
-| Focus           | `currentColor` outline with offset                                  |
-| Radius          | The voice decides. `0` in `quiet`                                   |
-| Shadows         | None                                                                |
-| Surfaces        | Flat. No web gradients; Stabel homepage bento tiles use `--surface` |
-| Borders         | Floating layers, form fields, tables — nowhere else                 |
-| Spacing         | `em`, `ch`, `lh` — never px                                         |
-| Density         | Airy, everywhere                                                    |
-| Animation       | The voice decides. None in `quiet`; reduced motion always wins      |
-| Charts          | Pattern and shape, not colour                                       |
-| Icons           | Instead of a word they say as clearly. Lucide, SF Symbols on Apple  |
-| Imagery         | Full colour, so things are recognised. Never illustrations          |
-| Brand           | A logo is encouraged, whole and checked                             |
-| Loading         | Still shapes where the content will be. No spinner, no motion       |
-| Empty           | One sentence, a main action, and secondary ones when relevant       |
-| Language        | English, in everything written                                      |
-| Voice           | Impersonal, technical, no pronouns                                  |
-| UI punctuation  | No middle dot between facts, no em dash                             |
-| Browser support | Bleeding edge, no fallbacks                                         |
-| Defaults        | The platform's own are the root; override a stated difference only  |
-| Amount of code  | The least that delivers the capability; three questions first       |
-| Platforms       | Web, iOS, macOS, Android, TUI, CLI; platform wins on form only      |
-| Layout          | `products/<product>/<platform>`, plus shared `packages/`            |
-| Framework       | Solid                                                               |
-| Runtime         | Node with pnpm                                                      |
-| Monorepo        | Moon                                                                |
-| Languages       | TypeScript, Rust, Go, Python                                        |
-| TypeScript      | Strictest available flags                                           |
-| Errors in code  | Typed unions, exhaustive match                                      |
-| Testing         | Pyramid                                                             |
-| Lint            | oxlint with the Cloudflare preset, and Prettier                     |
-| Commits         | Conventional, plus Changesets                                       |
-| Exports         | Named only, subpath per feature                                     |
-| Versioning      | Strict semver                                                       |
-| Docs            | TSDoc and types, generated by TypeDoc                               |
-| CSS selectors   | Element and ARIA or data attribute, inside `@scope`                 |
-| Inline styles   | None, including custom properties                                   |
-| Resolution      | Highest level that can hold it, first time it is needed             |
-| Local exception | Allowed, but debt: owner plus a removal condition                   |
-| Docs site       | One for the whole repo, styled with `@ojb/tokens`                   |
-| Export tags     | `@since`, stability, typechecked `@example` — all three             |
-| CLI output      | Text by default, `--json` for machines                              |
-| Accessibility   | WCAG 2.2 AA floor, AAA contrast on text                             |
-| Voices          | A product picks one; it never picks values. Closed set              |
-| Data            | Postgres owns the logic; the schema is the vocabulary               |
-| RLS             | Enabled in the statement that creates the table                     |
+| Decision        | Value                                                              |
+| --------------- | ------------------------------------------------------------------ |
+| Typeface        | Instrument Sans. San Francisco in the apps Stabel and Backrow      |
+| Serif           | Instrument Serif, pull quotes and accents only                     |
+| Mono            | Commit Mono, only where code appears                               |
+| Weights         | Two: regular, and medium or semibold                               |
+| Type scale      | Fluid, `clamp()`                                                   |
+| Measure         | 65–70 characters, line-height ~1.6                                 |
+| Colour          | Greyscale. A brand has its colours, used where they make sense     |
+| Colour format   | OKLCH with relative colour syntax                                  |
+| Modes           | Light and dark, equal, OS-driven                                   |
+| Pure values     | White yes, pure black never                                        |
+| Red             | Text and icons only, never a fill                                  |
+| Focus           | `currentColor` outline with offset                                 |
+| Radius          | The voice decides. `0` in `quiet`                                  |
+| Shadows         | None                                                               |
+| Surfaces        | One flat colour. Blur and gradients only with a job, on pictures   |
+| Borders         | Floating layers, form fields, tables — nowhere else                |
+| Spacing         | `em`, `ch`, `lh` — never px                                        |
+| Density         | Airy, everywhere                                                   |
+| Animation       | The voice decides. None in `quiet`; reduced motion always wins     |
+| Charts          | Pattern, shape or a label, and colour where it helps               |
+| Icons           | Instead of a word they say as clearly. Lucide, SF Symbols on Apple |
+| Imagery         | Full colour, so things are recognised. Never illustrations         |
+| Brand           | A logo is encouraged, whole and checked                            |
+| Loading         | Still shapes where the content will be. No spinner, no motion      |
+| Empty           | One sentence, a main action, and secondary ones when relevant      |
+| Language        | English, in everything written                                     |
+| Voice           | Impersonal, technical. "You" only where it makes text clearer      |
+| UI punctuation  | No middle dot between facts, no em dash                            |
+| Browser support | Bleeding edge, no fallbacks                                        |
+| Defaults        | The platform's own are the root; override a stated difference only |
+| Amount of code  | The least that delivers the capability; three questions first      |
+| Platforms       | Web, iOS, macOS, Android, TUI, CLI; platform wins on form only     |
+| Layout          | `products/<product>/<platform>`, plus shared `packages/`           |
+| Framework       | Solid                                                              |
+| Runtime         | Node with pnpm                                                     |
+| Monorepo        | Moon                                                               |
+| Languages       | TypeScript, Rust, Go, Python                                       |
+| TypeScript      | Strictest available flags                                          |
+| Errors in code  | Typed unions, exhaustive match                                     |
+| Testing         | Pyramid                                                            |
+| Lint            | oxlint with the Cloudflare preset, and Prettier                    |
+| Commits         | Conventional, plus Changesets                                      |
+| Exports         | Named only, subpath per feature                                    |
+| Versioning      | Strict semver                                                      |
+| Docs            | TSDoc and types, generated by TypeDoc                              |
+| CSS selectors   | Element and ARIA or data attribute, inside `@scope`                |
+| Inline styles   | None, including custom properties                                  |
+| Resolution      | Highest level that can hold it, first time it is needed            |
+| Local exception | Allowed, but debt: owner plus a removal condition                  |
+| Docs site       | One for the whole repo, styled with `@ojb/tokens`                  |
+| Export tags     | `@since`, stability, typechecked `@example` — all three            |
+| CLI output      | Text by default, `--json` for machines                             |
+| Accessibility   | WCAG 2.2 AA floor, AAA contrast on text                            |
+| Voices          | A product picks one; it never picks values. Closed set             |
+| Data            | Postgres owns the logic. Backrow has no server                     |
+| RLS             | Enabled in the statement that creates the table                    |
 
 ## References
 
@@ -171,11 +171,11 @@ reasoning.
 - `references/language.md` — English, impersonal voice, error message form, docs and commits
 - `references/stack.md` — modernity policy, Solid, Moon, pnpm, the native-API list
 - `references/code.md` — feature folders, TypeScript flags, typed errors, testing
-- `references/accessibility.md` — AA floor, AAA text contrast, the four verification gates
+- `references/accessibility.md` — AA floor, AAA text contrast, the three verification gates
 - `references/icons-and-imagery.md` — Lucide, pictures in colour, and what a brand needs before it ships
 - `references/cli.md` — text-by-default output, dense help, semantic colour, exit codes
 - `references/api.md` — named subpath exports, strict semver, TSDoc and TypeDoc
-- `references/stabel.md` — the training and food app: HIG first, yellow, area colours, the 3D body, one watch app
+- `references/stabel.md` — the training and food app: HIG first, yellow, area colours, and the list of its eleven `stabel-*.md`: which to read for what
 - `references/docs-site.md` — one site, `@since` and stability tags, typechecked examples, the theme
 
 ## Enforcement

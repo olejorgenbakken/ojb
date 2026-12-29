@@ -7,9 +7,13 @@ import os
 @MainActor final class Surfaces {
   struct Input: Hashable {
     var log: Log
+    /// The plan of the next session.
+    var next: Int
     var hidden: Set<Shown>
     var food: Diary?
     var preserveFood: Bool
+    /// The set to do now, with the weight and repetitions that were chosen.
+    var set: NextSet?
 
     /// Nothing while the log cannot be read, so what is shown outside the app stays.
     static var current: Self? { Store.shared.isUnread ? nil : forLog(Store.shared.log) }
@@ -25,7 +29,10 @@ import os
         food = nil
         preserveFood = false
       }
-      return Self(log: log, hidden: Shown.off, food: food, preserveFood: preserveFood)
+      return Self(
+        log: log, next: log.pickedPlan ?? log.nextPlan, hidden: Shown.off, food: food,
+        preserveFood: preserveFood,
+        set: log.active?.shown(Store.shared.nextSet))
     }
   }
 
@@ -93,14 +100,21 @@ import os
     }
     let current = input.log.active.flatMap { $0.isOver ? nil : $0 }
     let state = current.map { workout in
-      WorkoutActivity.ContentState(
+      let rest = workout.restUntil.map { $0 > .now } ?? false
+      return WorkoutActivity.ContentState(
         exercise: workout.current.lift.name,
-        set: workout.current.lift.text(kg: workout.target.kg, reps: workout.target.reps),
+        set: Self.text(input.set, in: workout),
         number: workout.current.working.count + 1,
-        restFrom: workout.restFrom,
-        restUntil: workout.restUntil)
+        restFrom: rest ? workout.restFrom : nil,
+        restUntil: rest ? workout.restUntil : nil,
+        key: workout.current.lift.way == .stretch ? nil : workout.planned?.set)
     }
     await Self.activity(workoutID: current?.id, state: state)
+  }
+
+  private static func text(_ set: NextSet?, in workout: Workout) -> String {
+    let target = workout.target
+    return workout.current.lift.asked(kg: set?.kg ?? target.kg, reps: set?.reps ?? target.reps)
   }
 
   private func save(_ input: Input) {
@@ -112,8 +126,8 @@ import os
     let name: String?
     if let active {
       name = active.name
-    } else if !log.isNew, !plans.isEmpty, plans.indices.contains(log.nextPlan) {
-      name = plans[log.nextPlan].name
+    } else if !log.isNew, !plans.isEmpty, plans.indices.contains(input.next) {
+      name = plans[input.next].name
     } else {
       name = nil
     }
@@ -121,7 +135,7 @@ import os
       WidgetData.Training(
         name: name,
         exercise: current?.current.lift.name,
-        set: current.map { $0.current.lift.text(kg: $0.target.kg, reps: $0.target.reps) }
+        set: current.map { Self.text(input.set, in: $0) }
       )
     }
     let calendar = Calendar.current

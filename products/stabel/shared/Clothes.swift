@@ -45,7 +45,8 @@ extension Wear {
   private static func top(sleeve: Float, hem: Float, neck: Float = 1.25) -> (Patch) -> Float {
     { p in
       let body = min(
-        p.at.y - hem, simd_distance(p.at, V3(0, 7, 0.2)) - neck, 4 * (6.95 - p.at.y - 0.3 * max(0, p.at.z - 0.5)))
+        p.at.y - hem, simd_distance(p.at, V3(0, 7, 0.2)) - neck,
+        4 * (6.95 - p.at.y - 0.3 * max(0, p.at.z - 0.5)))
       return simd_mix(body, min(body + 3, sleeve - p.along), p.arm)
     }
   }
@@ -72,18 +73,24 @@ extension Wear {
   fileprivate var cloth: Cloth? {
     switch self {
     case .shorts:
-      Cloth(ink: dark, trim: grey, out: Self.hang(-2.4, by: 0.22), cut: Self.legs(to: -2.4, waist: 1.7))
+      Cloth(
+        ink: dark, trim: grey, out: Self.hang(-2.4, by: 0.22), cut: Self.legs(to: -2.4, waist: 1.95)
+      )
     case .swimShorts:
       Cloth(
-        ink: yellow, trim: white, out: Self.hang(-1.5, by: 0.24), cut: Self.legs(to: -1.5, waist: 1.3))
+        ink: yellow, trim: white, out: Self.hang(-1.5, by: 0.24),
+        cut: Self.legs(to: -1.5, waist: 1.8))
     case .trousers:
-      Cloth(ink: dark, trim: grey, out: Self.hang(-7, by: 0.4), cut: Self.legs(to: -7.1, waist: 1.7))
+      Cloth(
+        ink: dark, trim: grey, out: Self.hang(-7, by: 0.4), cut: Self.legs(to: -7.1, waist: 1.95))
     case .pyjamaTrousers:
       Cloth(
         ink: white, trim: light, stripe: light, out: Self.hang(-7, by: 0.3),
-        cut: Self.legs(to: -7, waist: 1.6))
+        cut: Self.legs(to: -7, waist: 1.9))
     case .tee:
-      Cloth(ink: white, trim: light, smooth: 200, close: 0.12, out: Self.loose(0.2), cut: Self.top(sleeve: 1.9, hem: 0.5))
+      Cloth(
+        ink: white, trim: light, smooth: 200, close: 0.12, out: Self.loose(0.2),
+        cut: Self.top(sleeve: 1.9, hem: 0.5))
     case .tank:
       Cloth(
         ink: yellow, trim: white, wide: 0.12, smooth: 200, out: Self.loose(0.15),
@@ -131,7 +138,8 @@ extension Wear {
         ink: grey, trim: yellow, wide: 0.36, out: { p in 0.15 + 0.2 * Self.ramp(p.at.y, 8.6, 9.2) },
         cut: Self.hat(8.45))
     case .cap, .rainHat:
-      Cloth(ink: yellow, out: { p in 0.14 + 0.16 * Self.ramp(p.at.y, 8.6, 9.2) }, cut: Self.hat(8.55))
+      Cloth(
+        ink: yellow, out: { p in 0.14 + 0.16 * Self.ramp(p.at.y, 8.6, 9.2) }, cut: Self.hat(8.55))
     case .nightcap:
       Cloth(
         ink: white, trim: light, wide: 0.3, stripe: light, smooth: 30,
@@ -147,7 +155,7 @@ extension Wear {
       _ shape: SCNGeometry, _ ink: Ink, _ at: V3, turned: V3 = .zero, scale: V3 = V3(1, 1, 1),
       on bone: String = "head"
     ) {
-      let part = Gear.shape(shape, ink)
+      let part = Gear.shape(shape, ink, plain: true)
       if ink != dark { shape.firstMaterial!.roughness.contents = 0.95 }
       (part.simdPosition, part.simdEulerAngles, part.simdScale) = (at, turned, scale)
       all.append((bone, part))
@@ -162,7 +170,9 @@ extension Wear {
           SCNBox(width: 0.06, height: 0.07, length: 1.1, chamferRadius: 0.02), dark,
           V3(0.7 * side, 8.16, 0.85))
       }
-      add(SCNBox(width: 0.24, height: 0.07, length: 0.07, chamferRadius: 0.02), dark, V3(0, 8.17, 1.5))
+      add(
+        SCNBox(width: 0.24, height: 0.07, length: 0.07, chamferRadius: 0.02), dark, V3(0, 8.17, 1.5)
+      )
     case .cap:
       add(
         SCNCylinder(radius: 0.72, height: 0.07), yellow, V3(0, 8.66, 1.3), turned: V3(0.2, 0, 0),
@@ -308,10 +318,10 @@ private struct Skin {
       place.along = along(place.at)
       return cloth.cut(place)
     }
-    for i in places.indices where cover[i] > 0 { top[i] = now[same[i]] }
     var up = [V3](repeating: .zero, count: now.count)
     var numbers: [Int: UInt32] = [:]
-    var corners: [UInt32] = [], chosen: [Int] = []
+    var corners: [UInt32] = []
+    var chosen: [Int] = []
     for f in stride(from: 0, to: body.faces.count, by: 3) {
       let three = (0..<3).map { same[Int(body.faces[f + $0])] }
       guard three.contains(where: { cover[$0] > 0 }) else { continue }
@@ -326,6 +336,8 @@ private struct Skin {
       }
     }
     guard !chosen.isEmpty else { return nil }
+    // Also the corners just outside the edge, which the faces at the edge reach.
+    for i in places.indices where numbers[same[i]] != nil { top[i] = now[same[i]] }
     let source = { (semantic: SCNGeometrySource.Semantic, parts: Int, values: [Float]) in
       SCNGeometrySource(
         data: values.withUnsafeBytes { Data($0) }, semantic: semantic, vectorCount: chosen.count,

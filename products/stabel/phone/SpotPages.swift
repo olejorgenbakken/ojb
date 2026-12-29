@@ -6,32 +6,42 @@ struct SpotList: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.dynamicTypeSize) private var textSize
   @State private var path: [Spot] = []
+  @State private var gone: (spot: Spot, isHere: Bool)?
   private let store = Store.shared
   var body: some View {
     NavigationStack(path: $path) {
       List {
-        if !store.log.spots.isEmpty {
-          Section {
-            ForEach(store.log.spots) { spot in
-              HStack(spacing: 14) {
-                Button {
-                  withAnimation { store.choose(spot) }
-                  dismiss()
-                } label: {
-                  HStack(spacing: 14) {
-                    Icon(.symbol(spot.kind.symbol, .brand), solid: spot.id == store.log.spot.id)
-                    Text(spot.name).fontWeight(.medium)
-                    Spacer()
-                  }.contentShape(.rect)
-                }.buttonStyle(.plain)
-                  .accessibilityAddTraits(spot.id == store.log.spot.id ? .isSelected : [])
-                Button("Edit \(spot.name)", systemImage: "info.circle") { path = [spot] }
-                  .labelStyle(.iconOnly).buttonStyle(.borderless).font(.title3)
-              }
+        if let gone {
+          Undoable(what: "Removed \(gone.spot.name)") {
+            store.bringBack(gone.spot, isHere: gone.isHere)
+            self.gone = nil
+          }
+        }
+        Section {
+          ForEach(store.log.choices) { spot in
+            HStack(spacing: 14) {
+              Button {
+                withAnimation { store.choose(spot) }
+                dismiss()
+              } label: {
+                HStack(spacing: 14) {
+                  Icon(.symbol(spot.kind.symbol, .brand), solid: spot.id == store.log.spot.id)
+                  Text(spot.name).fontWeight(.medium)
+                  Spacer()
+                }.contentShape(.rect)
+              }.buttonStyle(.plain)
+                .accessibilityAddTraits(spot.id == store.log.spot.id ? .isSelected : [])
+              Button("Edit \(spot.name)", systemImage: "info.circle") { path = [spot] }
+                .labelStyle(.iconOnly).buttonStyle(.borderless).font(.title3)
             }
-            .onDelete { rows in
-              let gone = rows.map { store.log.spots[$0] }
-              withAnimation { gone.forEach(store.remove) }
+            // The gym one began with is the way back, and is not saved before it is chosen.
+            .deleteDisabled(!store.log.spots.contains { $0.id == spot.id })
+          }
+          .onDelete { rows in
+            guard let spot = rows.first.map({ store.log.choices[$0] }) else { return }
+            withAnimation {
+              gone = (spot, spot.id == store.log.spot.id)
+              store.remove(spot)
             }
           }
         }
@@ -59,7 +69,7 @@ struct SpotList: View {
       }
       .onAppear {
         if UserDefaults.standard.string(forKey: "place") == "edit", path.isEmpty {
-          path = Array(store.log.spots.prefix(1))
+          path = Array(store.log.choices.prefix(1))
         }
       }
     }
@@ -117,8 +127,9 @@ private struct SpotPage: View {
                   ExercisePicture(Lift(exercise), 44).accessibilityHidden(true)
                 }
                 VStack(alignment: .leading) {
-                  Text(Library.name(swap.to))
-                  Text("Instead of \(Library.name(swap.from))")
+                  let isOut = swap.to == Spot.leftOut
+                  Text(isOut ? "Left out" : Library.name(swap.to))
+                  Text(isOut ? Library.name(swap.from) : "Instead of \(Library.name(swap.from))")
                     .font(.sans(13, .caption)).foregroundStyle(.secondary)
                 }
               }.accessibilityElement(children: .combine)
@@ -128,6 +139,25 @@ private struct SpotPage: View {
             }
           } header: {
             Text("Swapped here").foregroundStyle(.secondary)
+          }
+        }
+        if let lacks = spot.lacks, !lacks.isEmpty {
+          Section {
+            ForEach(lacks.sorted { Library.name($0) < Library.name($1) }, id: \.self) { id in
+              Ends {
+                Text(Library.name(id))
+              } end: {
+                Button("Undo") {
+                  withAnimation {
+                    spot.lacks?.remove(id)
+                    for plan in spot.swaps.keys { spot.swaps[plan]?[id] = nil }
+                  }
+                }.buttonStyle(.bordered).tint(.primary)
+                  .accessibilityLabel("Undo, \(Library.name(id))")
+              }
+            }
+          } header: {
+            Text("Not here").foregroundStyle(.secondary)
           }
         }
         Section {
@@ -263,13 +293,98 @@ extension Spot {
   }
 }
 
+/// Whether a place is to be chosen when near it. It is asked once for each place, after a session there,
+/// and nothing about where it is is looked up or saved before a yes.
+struct NearQuestion: View {
+  var spot: Spot
+  @Environment(\.openURL) private var open
+  @State private var isOpen: Bool
+  @State private var finding = false
+  @State private var problem: Here.Problem?
+  private let store = Store.shared
+  init(spot: Spot) {
+    self.spot = spot
+    _isOpen = State(initialValue: Self.asks(spot))
+  }
+  var body: some View {
+    if isOpen {
+      VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 1) {
+          Text("Choose \(spot.name) when near it?").fontWeight(.medium)
+          Text(problem?.text ?? "Its position is then saved on iPhone and Apple Watch.")
+            .font(.sans(15, .subheadline)).foregroundStyle(.primary.opacity(0.8))
+        }.accessibilityElement(children: .combine)
+        Answers {
+          Button {
+            withAnimation { isOpen = false }
+            Self.close(spot)
+          } label: {
+            Text("No").frame(maxWidth: .infinity)
+          }
+          Button {
+            if problem == .denied {
+              open(URL(string: UIApplication.openSettingsURLString)!)
+            } else {
+              find()
+            }
+          } label: {
+            Text(
+              finding
+                ? "Finding"
+                : problem == nil ? "Yes" : problem == .denied ? "Open Settings" : "Retry"
+            ).frame(maxWidth: .infinity)
+          }.disabled(finding)
+        }.buttonStyle(.bordered).tint(.primary)
+      }
+    }
+  }
+  private func find() {
+    (finding, problem) = (true, nil)
+    Self.close(spot)
+    Task {
+      do throws(Here.Problem) {
+        let point = try await Here.find(asks: true)
+        // The gym that counts until a place is saved becomes one here.
+        if var saved = store.log.spots.first(where: { $0.id == spot.id }) {
+          saved.point = point
+          store.save(saved)
+        } else {
+          var gym = Spot.usual(spot.kind)
+          gym.point = point
+          Self.close(store.added(gym))
+        }
+        withAnimation { isOpen = false }
+      } catch {
+        problem = error
+      }
+      finding = false
+    }
+  }
+  static func asks(_ spot: Spot) -> Bool {
+    let status = CLLocationManager().authorizationStatus
+    return spot.point == nil && status != .denied && status != .restricted
+      && !asked.contains(key(spot))
+  }
+  /// It has been asked, and is not asked again.
+  static func close(_ spot: Spot) {
+    UserDefaults.standard.set(Array(Set(asked + [key(spot)])), forKey: "askedNear")
+  }
+  private static var asked: [String] {
+    UserDefaults.standard.stringArray(forKey: "askedNear") ?? []
+  }
+  /// The gym that counts until a place is saved is a new one each time the app opens.
+  private static func key(_ spot: Spot) -> String {
+    Store.shared.log.spots.contains { $0.id == spot.id } ? spot.id.uuidString : "none"
+  }
+}
+
 /// Where the phone is. It is only asked for when a place is to be chosen by it.
 enum Here {
   enum Problem: Error {
     case denied, unknown
     var text: String {
       switch self {
-      case .denied: "Location is off. Turn it on in Settings."
+      case .denied: "Location is off. Turn it on in iPhone Settings."
       case .unknown: "The location was not found."
       }
     }

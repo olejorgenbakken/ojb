@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchConnectivity
+import os
 
 #if os(watchOS)
   import Synchronization
@@ -23,8 +24,15 @@ import WatchConnectivity
   private var opened: Date?
   private var onTraining: (() -> Void)?
   private var trainingInFlight: URL?
+  /// The latest session, until the other app has answered that it came.
+  private var untold: Data?
+  private var isRetelling = false
   private(set) var trainingError: String?
-  var onTrainingError: ((String) -> Void)? {
+  /// How many times in a row the file did not get there.
+  private var failures = 0
+  private var retrying: Task<Void, Never>?
+  /// Nothing when what was wrong is over.
+  var onTrainingError: ((String?) -> Void)? {
     didSet {
       if let trainingError { onTrainingError?(trainingError) }
     }
@@ -44,6 +52,8 @@ import WatchConnectivity
 
   func sendTraining(_ log: Log) {
     guard !Self.isPretending else { return }
+    untold = try? JSONEncoder().encode(log.latest)
+    tellLatest()
     do {
       let data = try JSONEncoder().encode(log)
       let directory = try trainingDirectory
@@ -53,6 +63,30 @@ import WatchConnectivity
       retryTraining()
     } catch {
       reportTrainingError("Training snapshot write failed: \(error)")
+    }
+  }
+
+  /// The other app has it at once when it can be reached. A file can take minutes. It is what counts,
+  /// and is sent again when it fails, so an error here is no loss.
+  private func tellLatest() {
+    guard !Self.isPretending, WCSession.isSupported() else { return }
+    let session = WCSession.default
+    guard session.activationState == .activated, session.isReachable, let data = untold else {
+      return
+    }
+    session.sendMessage(["name": "latest", "data": data]) { @Sendable _ in
+      Task { @MainActor in if self.untold == data { self.untold = nil } }
+    } errorHandler: { @Sendable error in
+      Logger(subsystem: "ojb.stabel", category: "pair")
+        .error("The latest session was not told: \(error.localizedDescription, privacy: .public)")
+      // Still in reach, nothing else would send it again before the next change.
+      Task { @MainActor in
+        guard !self.isRetelling else { return }
+        self.isRetelling = true
+        try? await Task.sleep(for: .seconds(5))
+        self.isRetelling = false
+        self.tellLatest()
+      }
     }
   }
 
@@ -70,6 +104,10 @@ import WatchConnectivity
     }
     let session = WCSession.default
     guard session.activationState == .activated else { return }
+    #if os(iOS)
+      // It waits until there is a watch with the app.
+      guard session.isPaired, session.isWatchAppInstalled else { return }
+    #endif
     guard trainingInFlight == nil else { return }
     if let transfer = session.outstandingFileTransfers.first(where: {
       $0.file.metadata?[trainingKey] as? String == trainingKind
@@ -95,6 +133,17 @@ import WatchConnectivity
     }
   }
 
+  /// Sooner the first times, and then every five minutes while the app runs.
+  private func retryLater() {
+    retrying?.cancel()
+    let wait = min(300, 5 * pow(4, Double(failures - 1)))
+    retrying = Task {
+      try? await Task.sleep(for: .seconds(wait))
+      guard !Task.isCancelled else { return }
+      retryTraining()
+    }
+  }
+
   private func reportTrainingError(_ message: String) {
     trainingError = message
     onTrainingError?(message)
@@ -111,8 +160,16 @@ import WatchConnectivity
         return
       }
       if let error {
-        reportTrainingError("Training transfer failed: \(error)")
+        failures += 1
+        // One that fails now and then gets there by itself, so only what lasts is told.
+        if failures >= 3 { reportTrainingError("Training transfer failed: \(error)") }
+        retryLater()
       } else {
+        failures = 0
+        if trainingError != nil {
+          trainingError = nil
+          onTrainingError?(nil)
+        }
         let pending = directory.appendingPathComponent("pending.json")
         if try Data(contentsOf: pending) == Data(contentsOf: file) {
           try FileManager.default.removeItem(at: pending)
@@ -138,7 +195,8 @@ import WatchConnectivity
       let session = WCSession.default
       var quiet = 0
       while quiet < 2, !Task.isCancelled {
-        let settled = session.activationState == .activated && !session.hasContentPending
+        let settled =
+          session.activationState == .activated && !session.hasContentPending
           && receivingTraining.withLock { $0 == 0 }
         quiet = settled ? quiet + 1 : 0
         if quiet < 2 { try? await Task.sleep(for: .milliseconds(100)) }
@@ -241,6 +299,14 @@ extension Pair: WCSessionDelegate {
       }
       take(values)
       flush()
+      tellLatest()
+      retryTraining()
+    }
+  }
+  /// What was logged out of reach is told as soon as the other app is there.
+  nonisolated func sessionReachabilityDidChange(_ session: WCSession) {
+    Task { @MainActor in
+      tellLatest()
       retryTraining()
     }
   }
@@ -300,14 +366,17 @@ extension Pair: WCSessionDelegate {
 
 extension Shown {
   private struct Told: Codable {
-    var off: [String], chosen: Date
+    var off: [String], dates: [String: Date]
   }
   /// Phone and watch follow each other from here on.
   static func connect() {
     Pair.shared.hear("shown") { (told: Told) in
-      guard told.chosen > chosen ?? .distantPast else { return }
-      withAnimation { for one in allCases { one.set(!told.off.contains(one.rawValue)) } }
-      chosen = told.chosen
+      withAnimation {
+        for one in allCases {
+          guard let date = told.dates[one.rawValue] else { continue }
+          one.hear(!told.off.contains(one.rawValue), at: date)
+        }
+      }
       #if os(iOS)
         Surfaces.shared.update(.current)
       #elseif os(watchOS)
@@ -315,8 +384,10 @@ extension Shown {
       #endif
     }
     onChoice = {
-      guard let chosen else { return }
-      Pair.shared.send(Told(off: off.map(\.rawValue), chosen: chosen), as: "shown")
+      let dates = allCases.compactMap { one in one.changed.map { (one.rawValue, $0) } }
+      guard !dates.isEmpty else { return }
+      Pair.shared.send(
+        Told(off: off.map(\.rawValue), dates: Dictionary(uniqueKeysWithValues: dates)), as: "shown")
       #if os(iOS)
         Surfaces.shared.update(.current)
       #elseif os(watchOS)

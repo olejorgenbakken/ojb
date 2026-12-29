@@ -1,0 +1,206 @@
+import Media
+import SwiftUI
+
+/// The titles of a person, of a genre, a decade or a country, or like another one. A tap opens the
+/// title, and after "Mark" it means seen.
+struct TitlesPage: View {
+  @Environment(Model.self) private var model
+  @Environment(\.dynamicTypeSize) private var size
+  let listing: Listing
+  @State private var titles: [Trakt.Listed]?
+  @State private var failure: String?
+  @State private var tries = 0
+  @State private var chosen = Narrowing()
+  /// How it was when "Mark" was chosen, so that nothing moves while it is on.
+  @State private var before: Library?
+
+  var body: some View {
+    let library = before ?? model.library
+    let all = titles ?? []
+    let left = chosen.titles(in: all, library)
+    let seen = left.filter { library.known($0.work)?.isSeen == true }
+    let rest = left.filter { library.known($0.work)?.isSeen != true }
+    ScrollView {
+      LazyVGrid(columns: .posters(size), alignment: .leading, spacing: 8) {
+        if titles == nil, failure == nil { waiting }
+        section("Seen", seen)
+        section("Not seen", rest)
+      }
+      .padding(.horizontal)
+      words(all, hasLeft: !left.isEmpty)
+    }
+    .navigationTitle(listing.name)
+    .navigationSubtitle(titles == nil ? "" : count(all))
+    .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItemGroup(placement: .topBarTrailing) {
+        if !all.isEmpty {
+          filter(chosen.options(in: all, library))
+          if before == nil {
+            Button("Mark") { before = model.library }
+          } else {
+            Button("Done") { before = nil }
+          }
+        }
+      }
+    }
+    .task(id: tries) { await fetch() }
+    .onChange(of: model.isOnline) { if model.isOnline, failure != nil { retry() } }
+  }
+
+  @ViewBuilder private func section(_ name: String, _ titles: [Trakt.Listed]) -> some View {
+    if !titles.isEmpty {
+      Section {
+        ForEach(titles) { title in
+          if before != nil {
+            ChoiceCell(work: title.work)
+          } else {
+            NavigationLink(value: Route.title(title.work)) { SeenPoster(work: title.work) }
+              .buttonStyle(.plain)
+          }
+        }
+      } header: {
+        Text(name).font(.title2.weight(.semibold)).padding(.top)
+          .accessibilityAddTraits(.isHeader)
+      }
+    }
+  }
+
+  /// Still shapes where the posters will be.
+  private var waiting: some View {
+    ForEach(0..<12, id: \.self) { _ in
+      RoundedRectangle(cornerRadius: 8).fill(Color(.secondarySystemFill))
+        .aspectRatio(size.isAccessibilitySize ? 5 : 2 / 3, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+  }
+
+  @ViewBuilder private func words(_ all: [Trakt.Listed], hasLeft: Bool) -> some View {
+    VStack(alignment: .leading) {
+      if let failure {
+        Text("The titles come from Trakt. \(failure)")
+        // Without a connection they come by themselves when it is back.
+        if model.isOnline { Button("Retry") { retry() }.buttonStyle(.glass) }
+      } else if titles?.isEmpty == true {
+        Text("Trakt has no titles here.")
+      } else if !all.isEmpty, !hasLeft {
+        // The last one was marked while the filter was on.
+        Text("No titles match.")
+        Button("Clear filters") { chosen = Narrowing() }.buttonStyle(.glass)
+      } else if case .group = listing, !all.isEmpty {
+        Text("The most watched at Trakt. There can be more.").foregroundStyle(Color.grey)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding()
+  }
+
+  private func count(_ all: [Trakt.Listed]) -> String {
+    let seen = all.count { model.library.known($0.work)?.isSeen == true }
+    return "\(seen.formatted()) of \(all.count.formatted()) seen"
+  }
+
+  private func filter(_ options: Narrowing.Options) -> some View {
+    Menu {
+      choice("Kind", \.kind, options.kinds.sorted { $0.name < $1.name }) {
+        $0 == .film ? "Films" : $0.name
+      }
+      choice("Seen", \.state, Narrowing.State.allCases.filter(options.states.contains)) { state in
+        switch state {
+        case .seen: "Seen"
+        case .notSeen: "Not seen"
+        case .liked: "Liked"
+        }
+      }
+      choice("Role", \.role, options.roles.sorted()) { $0.localizedCapitalized }
+      choice("Genre", \.genre, options.genres.sorted()) { Trakt.Group.name(ofSlug: $0) }
+      choice("Decade", \.decade, options.decades.sorted(by: >)) { "\($0)s" }
+      choice(
+        "Country", \.country,
+        options.countries.sorted {
+          Trakt.Group.name(ofCountry: $0) < Trakt.Group.name(ofCountry: $1)
+        }
+      ) { Trakt.Group.name(ofCountry: $0) }
+      if isFiltered {
+        Button("Clear filters", systemImage: "xmark") { chosen = Narrowing() }
+      }
+    } label: {
+      Label(
+        "Filter",
+        systemImage: isFiltered
+          ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease")
+    }
+    .accessibilityValue(isFiltered ? "On" : "Off")
+  }
+
+  private var isFiltered: Bool { chosen != Narrowing() }
+
+  /// Left out when there is nothing to choose between.
+  @ViewBuilder private func choice<Value: Hashable>(
+    _ name: String, _ part: WritableKeyPath<Narrowing, Value?>, _ values: [Value],
+    _ word: @escaping (Value) -> String
+  ) -> some View {
+    if values.count > 1 || chosen[keyPath: part] != nil {
+      Picker(
+        name,
+        selection: Binding(get: { chosen[keyPath: part] }, set: { chosen[keyPath: part] = $0 })
+      ) {
+        Text("Any").tag(Value?.none)
+        ForEach(values, id: \.self) { Text(word($0)).tag(Optional($0)) }
+      }
+      .pickerStyle(.menu)
+    }
+  }
+
+  private func retry() {
+    failure = nil
+    tries += 1
+  }
+
+  private func fetch() async {
+    // The page is shown again when one that was opened from it is closed.
+    guard titles == nil else { return }
+    do {
+      let found = try await listing.fetch()
+      model.posters.remember(found)
+      titles = found
+      failure = nil
+    } catch {
+      if !Task.isCancelled { failure = Model.reason(error) }
+    }
+  }
+}
+
+/// Everybody who worked on a title.
+struct PeoplePage: View {
+  let people: [Trakt.Credit]
+
+  var body: some View {
+    List(people) { PersonRow(credit: $0) }
+      .navigationTitle("People")
+      .navigationSubtitle(people.count.formatted())
+  }
+}
+
+struct PersonRow: View {
+  let credit: Trakt.Credit
+
+  var body: some View {
+    NavigationLink(value: Route.titles(.person(credit.person))) { PersonWords(credit: credit) }
+  }
+}
+
+struct PersonWords: View {
+  let credit: Trakt.Credit
+
+  var body: some View {
+    VStack(alignment: .leading) {
+      Text(credit.person.name)
+      if !credit.work.isEmpty {
+        Text(credit.work.joined(separator: ", ")).font(.subheadline).foregroundStyle(Color.grey)
+          .lineLimit(2)
+      }
+    }
+    .accessibilityElement(children: .combine)
+  }
+}

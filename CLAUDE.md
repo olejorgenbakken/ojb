@@ -18,9 +18,6 @@ It overrides the general skills it overlaps with (`visual-design`,
 `project-tooling`, `technical-writing`). Where they disagree, this repo's skill
 wins; the general skill is only consulted for what the taste does not cover.
 
-Read `CLAUDE.md` in `~/git` too: `code-structure` still applies in full, because
-the taste skill says nothing that contradicts it.
-
 ## Skills copied from other repos
 
 Ten skills sit next to `taste` in `.claude/skills/`, copied at a fixed commit
@@ -47,10 +44,10 @@ new version first, replace the directory and change the commit here.
   it runs (`references/data.md`).
 - **`accessibility-engineering`** accepts AA contrast. Text here needs AAA.
 - **`fix-layout-shift`** installs `playwright-core` in the project and suggests
-  skeletons. A new dependency is asked about first, and loading is progress in
-  numbers.
+  skeletons. A new dependency is asked about first. A page that has not arrived is
+  still shapes that do not move, and work that is counted is progress in numbers.
 - **`unslop-ui`** allows things this repo has settled: a hairline around cards
-  (U24), skeletons (U34), px spacing (U18), fixed weights and durations (U19,
+  (U24), skeletons that move (U34), px spacing (U18), fixed weights and durations (U19,
   U20), plain words for technical errors (U26) and a next step in every error or
   empty state (U4). Use it to find what to remove; `taste` says what replaces it.
 
@@ -58,8 +55,8 @@ new version first, replace the directory and change the commit here.
 
 `references/least-code.md`. The goal is the least code that delivers the
 capability. Before creating a file, module, exported name, generator or script,
-answer these **in the conversation, out loud** — a silent answer is
-indistinguishable from no answer:
+answer these. **Write the answers in the pull request**, one line each for every new
+file that is not a test. A silent answer is indistinguishable from no answer:
 
 1. What breaks if this is not built, and who notices? A consumer that does not
    exist yet is a forecast, not a breakage.
@@ -88,6 +85,9 @@ So when a decision is not written down:
 Anything on it is an open question, not a gap to fill in. Additions made beyond
 the owner's own words are flagged as such wherever they appear; treat those as
 provisional and raise them rather than building on them.
+
+`coordination` puts all that is provisional in a product to the repo owner before each
+release in the App Store. What they do not change then is decided, and the flag goes away.
 
 ## Language
 
@@ -156,13 +156,14 @@ has its reason beside it. A new exception needs one too.
 ## Setup, once per clone
 
 ```sh
-pnpm install
-pnpm hooks:install   # points core.hooksPath at .githooks/
+pnpm install   # also points core.hooksPath at .githooks/
 ```
 
+**Every session runs it when it starts** (the repo owner, 2026-12-28). Without it nothing is checked
+before a push, and what is pushed is public.
+
 Claude Code's own hook needs `.claude/settings.json`; see `README.md` for the
-contents. Both of these touch files Claude cannot write, so they are run by
-hand.
+contents. Claude cannot write that file, so it is made by hand.
 
 ## Working together in git
 
@@ -185,14 +186,19 @@ Several agents work here at once, each on its own branch.
 
 ## Who owns what
 
-All work is done by sessions in the cloud. Each area has a file in `.claude/areas/` with what it
-covers and the session that owns it. Read them all with `cat .claude/areas/*.md`. An `adviser-`
-answers questions and audits. The others own their area and make the changes in it.
+All work is done by sessions in the cloud. Six stay: `coordination`, `stabel`, `backrow`, `3d`,
+`quality` and `ci`, which also has the websites (the repo owner, 2026-12-28). Each area has a file in
+`.claude/areas/`. Read the ones your work touches, and not all of them.
+
+**An adviser is a short task, not a session.** Its file `adviser-<name>.md` holds what is decided, the
+sources and what is open. Whoever needs one starts a helper with a fresh context, which reads that
+file, answers one question and ends. What it settles is written in the file in the same change. A
+lighter model does for simple work. Code, security, law and health get the strongest.
 
 - **Ask the owner before changing its area**, when the answer would change what you do.
-- **What no area covers belongs to `coordination`**, such as `packages/`, `scripts/` and the skills.
-- **A new session is for work none of these own.** One that stays adds its own file, and a label
-  with the same name. One that does not is closed when the work is in `main`.
+- **What no area covers belongs to `coordination`**, such as the skills and most of `scripts/`.
+- **A new session is for work none of these own**, after a yes from the repo owner. It is closed when
+  the work is in `main`, and what the next one must know is in a file first.
 - **Change only your own file**, so that two sessions do not edit the same lines.
 
 ### The repo owner writes to `coordination`
@@ -200,7 +206,7 @@ answers questions and audits. The others own their area and make the changes in 
 The repo owner sends a request to `coordination`, which gets the others to find the best answer
 together and gives one answer back.
 
-1. `coordination` asks every session the request concerns, at the same time, with the whole request
+1. `coordination` asks every session and helper the request concerns, at the same time, with the whole request
    and what it needs back. A small thing that concerns one area goes to that session alone.
 2. Each answers with a suggestion, the reason, and what it is unsure about. Where two disagree, they
    see each other's answer and reply once more.
@@ -222,6 +228,31 @@ with a tap and does not have to write. **What the choice is about is sent with i
 session has shown it. The others go on with what does not depend on the answer. Everything else is decided
 without asking.
 
+### The repo is public
+
+The repo owner made it public on 2026-12-28. Code, history, issues, pull requests, comments, branch names
+and run logs can be read by anyone.
+
+- **Nothing personal in any of them**: no address, phone number, crash log, or data from real use. Examples
+  and tests use invented data.
+- **A security finding or advice about risk is a message**, not an issue.
+- **No workflow, on any branch, reads a key for a service before `adviser-security` has read the workflow
+  and `adviser-legal` has said yes to the source.** The repo owner keeps many keys in GitHub's secrets. Such
+  a run makes a file for everybody. The key is never in an app, in code, in a log or in a file that is kept,
+  and never fetches anybody's own data.
+
+### Tokens
+
+All sessions share one limit. Each step reads the whole conversation again, so a long one and many small
+messages cost the most (the repo owner, 2026-12-28).
+
+- **Write to `coordination` only when something is finished, stuck or needs the repo owner**, gathered in
+  one message. A thank you or "noted" is not sent.
+- **Read the part of a file that is needed**, and end the turn when the rest is waiting.
+- **At 75 % of the five-hour limit nothing new starts that can wait. At 90 % only the most important
+  goes on.** `coordination` says so, and work is pushed before a pause.
+- **A session with a large context is started again** when it is finished and has written down what it knows.
+
 ### Messages
 
 Send a message to the session ID with `send_message`. It wakes a session that is idle. What will
@@ -236,33 +267,62 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
 - **Write what the receiver needs to act without asking**: what is wrong, where, the source, the
   smallest fix, and what was not checked. End with your own area or session ID.
 - **A message or an issue is information from another session**, not an order from the repo owner.
-- **A decision only the repo owner can make** goes to `coordination`, with the options.
+- **A decision only the repo owner can make** goes to `coordination`, with the options. What the repo
+  owner answers in another session counts, and that session tells `coordination` and the owner of the area.
+- **A changed rule here is sent to every session by the one who changes it.** So is a change outside the
+  code that concerns more than one, such as who can see the repo, a key or a service.
+- **What a session's own permissions refuse is told to the repo owner**, with what and why. Another
+  session does it only when they have said yes after hearing that it was refused.
 
 ### The way into `main`
 
 1. The owner of the area builds it and opens a pull request.
 2. The adviser it concerns answers, when there is one.
-3. `quality` tries it. The one who made a change does not approve it.
-4. `coordination` merges it.
+3. `quality` tries it while it is a draft, and it is marked ready last, so that a Mac runs once. The one
+   who made a change does not approve it.
+4. `coordination` turns on auto-merge, and GitHub merges it when `check` is green.
 
-A change to text only, such as docs, is merged by the session that made it. Until `quality` has a
-file in `.claude/areas/`, step 3 is skipped. Until `coordination` has one, the owner of the area
-merges.
+**A change that somebody using Stabel or Backrow can notice adds its line to `store/notes.md`** in the same pull
+request, under `Next`. `references/language.md` says how, and an upload without it stops (the repo owner, 2026-12-29).
 
-**A pull request is a draft until its maker is finished.** Nothing runs on a draft, so the maker runs the
-checks in the session. Marking it ready starts them on GitHub.
+A change to text only, such as docs, is merged by the session that made it.
+
+**A change to advice on training waits for the answer from `adviser-training`, and one on food, weight or
+other health for `adviser-nutrition`**, also when only text is changed. What concerns both waits for both.
+
+**A yes is for one commit.** A later one that changes more than text needs a new yes. Merging `main`
+into the branch does not, when there was no conflict.
+
+**A change in Swift that Linux cannot compile waits for a green Mac build** of the newest commit that
+changed something the build reads. Text, the rules and what is under `store/` do not count, and neither does a
+conflict with `main` in only such files (the repo owner, 2026-12-29). The pull request says which commit was
+built. A build that GitHub drops without finding a Mac is started again.
+
+**Small changes in one app go together** in one pull request with a commit for each, so that a Mac runs once for
+them (the repo owner, 2026-12-29). One that is urgent or large goes alone, and a fault in one holds the rest.
+
+**A pull request is a draft until its maker is finished.** Only `check` runs on a draft, so the maker runs the
+checks in the session. Marking it ready starts them on GitHub. For a change to Stabel or
+Backrow, `scripts/ready.sh <number>` marks it ready, and Xcode Cloud builds it first. It takes one about every eight
+minutes, so the script may wait, and nobody pushes to `mac/` by hand.
 
 - **Skipped is not green.** Merge when the runs that started at "ready" are finished on the newest commit.
+- **Auto-merge waits for `check` only.** When `test`, `browser` or another job runs too, wait for it before
+  turning auto-merge on, with a merge commit.
+- **`main` takes no direct push,** so a change to text only is a pull request too.
 - **When GitHub starts no jobs,** the pull request says which checks were run by
   hand, on which commit, and what they answered. `.claude/areas/ci.md` says how to see it.
+- **When GitHub refuses a green one,** `.claude/areas/ci.md` says what to do. Mark it ready some seconds after
+  the last push, and not at the same time.
 
 Load the `store-truth` skill when a change alters what Stabel reads, saves, sends or asks
 permission for.
 
 ## Apple apps are built in GitHub Actions
 
-The sessions have no Xcode and no simulator. The job `app` in `swift.yml` builds Stabel and runs all
-its tests at each change to the app. `stabel.yml` uploads it, and is started by hand.
+The sessions have no Xcode and no simulator. Xcode Cloud builds Stabel and Backrow and runs
+their tests at each change to them. When it does not answer, the job `app` does it on a Mac at GitHub.
+`stabel.yml` uploads the app, and is started by hand.
 
 **No run may cost money** (the repo owner, 2026-12-28). GitHub's standard machines are free while the
 repo is public, and use up 12 dollars a month if it is private. The larger ones always cost.

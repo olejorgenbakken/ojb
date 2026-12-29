@@ -1,0 +1,106 @@
+# Release notes for Stabel
+
+What is under "Next" goes to TestFlight with the next upload. How it is written, and what is done after an
+upload, is in `language.md` in the `taste` skill, under Release notes.
+
+## Next
+
+### New
+
+- In a session on iPhone the next exercise comes in from the side as the last one goes out
+- Done and Skip rest on the Lock Screen and in the Dynamic Island, with Undo in the app
+- Log several foods in a row: the search comes back after each one, with Undo for the last
+- A saved meal can make several portions, and one portion is logged
+
+### Better
+
+- New plans train the abs and the shoulders directly, and a plan that is followed stays as it is until another choice is made in the goal
+- Some short plans take longer, and the goal says how long
+- What comes first gets more sets in more plans, and the goal says when it gets none
+- Sessions keep to the length the goal shows when the weights have grown, with warm-ups counted
+- New size plans train calves, hamstrings and triceps more in a stretched position
+- A set for one arm, leg or side at a time says so, and is timed as both
+- A swap for a place is the exercise most like it: a flat bench press stays flat
+- When a place has nothing like an exercise, its sets go to another for the same muscle, and are left out when that one is heavy
+- The filter Strength shows big lifts with weights only, and Power also the lifts done fast
+- Equipment stays dark in dark mode, with light on its edges
+- The edges of the muscles and the outline of the body are smooth from close by
+- Machines look like the ones in a gym, with their weights on them
+- Elliptical and Stair climber move the feet as the machines do
+- New pictures of the exercises and the equipment, where steel, leather and rubber can be told apart
+
+### Fixed
+
+- With pain in a shoulder, pull-ups, dips, rows and pulldowns are made easier, and left out when the pain is strong
+- 15 exercises that need a bench or a pull-up bar are no longer offered without one
+- Hamstring curl told about a machine, and is done with a dumbbell on a bench
+- Dumbbell leg curl says when to stop, and what to do when the dumbbell slips
+
+### Try first
+
+1. Lock the iPhone in a session, and tap Done and Skip rest
+2. Change what comes first in the goal, and see if it gets more sets
+3. In dark mode, follow an exercise with a machine for ten minutes, and go to the next and back. Does the phone get warm, or the change uneven?
+4. Open Stair climber, and see if the steps go down evenly under the feet
+5. Add weight to a barbell while the figure moves, and see if the new plates look like the others
+
+## 202612291123
+
+### New
+
+- Today keeps the same order all day, and the next session shows what it starts with
+- Less time today: tap the minutes on the session and the app chooses what to leave out
+- When something in the session cannot be done at the place, the app asks before the start: Swap and start, or Start without swapping
+- A swap can be for this time only, or for every session at that place
+- Type the weight with a tap on the number on iPhone
+- Change the next weight during the rest, on iPhone and Apple Watch
+- The plates for each side of the bar, when the place says what the bar weighs
+- Heaviest here: say that a weight is the heaviest at the place, and the app asks for more reps instead
+- 53 kinds of equipment to choose from for a place, with cardio machines in their own group
+- Undo after a tap on pain, which brings back exercises, sets and weights
+- Remove a set or a whole session afterwards, with Undo
+- Correct or remove an earlier weighing
+- Move a whole meal to another time
+- The app can offer to choose a place when near it, after a session there
+
+### Better
+
+- The 3D body has new muscles, light, equipment and movements, and bars and cables go around the body
+- The body on Training shows the sets of the week, and rest is in Recovery
+- Again gathers favourites, usual meals and saved meals in one list
+- Water shows how much of the target, with a plus and Undo, and a tap on the row opens the history
+- A plus in Eat next logs what the row shows
+- One question at a time on Today, and the rest under Changes
+- This session shows last time and the logged sets under each exercise
+- The watch has four pages instead of six, and names the next exercise in the rest
+- Another session and the chosen place follow to the other device
+- Two gyms can be told apart on the watch by their names
+- Today says why a session is lighter, after pain or after weeks away
+- The first time after pain is lighter, and then the weight from before comes back
+- Today says First time when an exercise has not been done before
+- A widget opens what it shows, without ending the session
+- Shown is now called Settings, with the switches for the office and the weather
+- 344 more exercises get reps, rest and a first weight by how many joints they use
+- iPhone and Apple Watch try to sync again by themselves
+- The same swap made twice is offered for good
+- A removed place can be brought back with Undo
+
+### Fixed
+
+- Pain lowered the weight again each time it was told, and now it is lowered once
+- An exercise left out for pain came back heavier than before
+- After the heaviest weight there is, the next set asked for far too few reps
+- The Lock Screen showed the planned weight after it was changed by hand
+- A widget named another session than the one chosen with Another session
+- Equipment added to the first gym was forgotten
+- During a session, Today warned that the muscles just trained were tired
+- Exercises were offered without the machine or bench they need, and a rack can now be unticked for a place
+- Leg curls that need a partner were suggested at home
+
+### Try first
+
+1. Start a session at a hotel or at home, and answer the question about swapping
+2. Tap the weight in the rest, on iPhone and on Apple Watch
+3. In a session, open Pain without lifting, choose Shoulder and Mild, and tap Undo right after
+4. Look at the equipment of a place, and untick what is not there, above all the rack at home
+5. Tap each widget, also while a session is on

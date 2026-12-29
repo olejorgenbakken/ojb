@@ -31,9 +31,12 @@ final class Body {
   static let map = [UInt8](data("muscles"))
   static let side = 2048
   /// How far every point is from the nearest furrow, at half the size of the map. After that comes
-  /// how far it is from where its muscle ends.
+  /// how far in it is from where its muscle ends: twenty points in all, and four of them are outside.
   static let swell = [UInt8](data("swell"))
   static let half = 1024
+
+  /// The skin that is drawn. Every body has the same one.
+  private static var fine: Fine?
 
   let root = SCNNode()
   private(set) var bones: [String: SCNNode] = [:]
@@ -47,7 +50,7 @@ final class Body {
   private var left: Float = 0
   private(set) var points: [V3] = [], normals: [V3] = [], pulls: [SIMD4<Float>] = [],
     pullers: [SIMD4<UInt8>] = []
-  private var places: [SIMD2<Float>] = []
+  private(set) var places: [SIMD2<Float>] = []
   private(set) var faces: [UInt32] = []
   /// How thick the left leg is all the way around, from the line between its joints: eight rings
   /// from the top of the bone to its end, sixteen directions each, the first one straight ahead.
@@ -69,6 +72,21 @@ final class Body {
       all[bone] = rings
     }
     return all
+  }()
+  /// How far the head reaches forward and back from its joint, in rows this far apart from below
+  /// the chin and up.
+  static let row: Float = 0.1, chin: Float = -1.5
+  private(set) lazy var face: [(front: Float, back: Float)] = {
+    var rows = [(front: Float, back: Float)](repeating: (-.infinity, .infinity), count: 50)
+    let mine = UInt8(order.firstIndex(of: "head")!)
+    for (i, point) in points.enumerated() {
+      let most = (0..<4).max { pulls[i][$0] < pulls[i][$1] }!
+      let at = point - rest["head"]!
+      let row = Int(((at.y - Self.chin) / Self.row).rounded())
+      guard pullers[i][most] == mine, rows.indices.contains(row) else { continue }
+      rows[row] = (max(rows[row].front, at.z), min(rows[row].back, at.z))
+    }
+    return rows
   }()
 
   static func data(_ name: String) -> Data {
@@ -113,34 +131,15 @@ final class Body {
         raw.loadUnaligned(fromByteOffset: first + $0 * 4, as: UInt32.self)
       }
     }
-    var at = 8
-    func take(_ bytes: Int) -> Data {
-      defer { at += bytes }
-      return all.subdata(in: at..<at + bytes)
-    }
-    func source(_ semantic: SCNGeometrySource.Semantic, _ parts: Int, float: Bool = true)
-      -> SCNGeometrySource
-    {
-      let size = float ? 4 : 1
-      return SCNGeometrySource(
-        data: take(count * parts * size), semantic: semantic, vectorCount: count,
-        usesFloatComponents: float, componentsPerVector: parts, bytesPerComponent: size,
-        dataOffset: 0, dataStride: parts * size)
-    }
-    let shape = [source(.vertex, 3), source(.normal, 3), source(.texcoord, 2)]
-    let weights = source(.boneWeights, 4)
-    let indices = source(.boneIndices, 4, float: false)
-    at = (at + 3) / 4 * 4
-    let skin = SCNGeometry(
-      sources: shape,
-      elements: [
-        SCNGeometryElement(
-          data: take(corners * 4), primitiveType: .triangles, primitiveCount: corners / 3,
-          bytesPerIndex: 4)
-      ])
+    let fine = Self.fine ?? Fine(self)
+    Self.fine = fine
+    let skin = SCNGeometry(sources: fine.shape, elements: [fine.faces])
     material.lightingModel = .physicallyBased
-    material.roughness.contents = 0.85
-    material.metalness.contents = 0.0
+    // The skin is as rough everywhere and is not metal, so these two hold where each muscle ends and
+    // which of them are marked. Neither is changed as a colour would be.
+    material.roughness.contents = Self.ends
+    material.roughness.mipFilter = .linear
+    material.metalness.mipFilter = .linear
     material.isDoubleSided = true
     material.normal.contents = Self.relief
     material.normal.mipFilter = .linear
@@ -148,19 +147,12 @@ final class Body {
     material.diffuse.mipFilter = .linear
     // The skin does not shine, so the place for that holds the colours it had before.
     material.emission.mipFilter = .linear
-    material.shaderModifiers = [
-      .surface: """
-      #pragma arguments
-      float left;
-      #pragma body
-      _surface.diffuse = mix(_surface.diffuse, _surface.emission, left);
-      _surface.emission = float4(0);
-      """
-    ]
+    material.shaderModifiers = [.surface: Self.ink]
+    material.setValue(Self.light(0.72), forKey: "bare")
     skin.materials = [material]
     let node = SCNNode(geometry: skin)
     node.name = "skin"
-    node.skinner = bind(skin, weights, indices)
+    node.skinner = bind(skin, fine.weights, fine.indices)
     root.addChildNode(node)
     paint([:])
     fade(0)
@@ -181,30 +173,60 @@ final class Body {
     return skinner
   }
 
-  /// Colours the muscles on the skin itself. The colour gives way towards the edge of each muscle.
-  func paint(_ colours: [String: Ink], edge: Swift.Set<String> = [], dark: Bool = true) {
-    let skin = Ink(white: dark ? 0.62 : 0.66, alpha: 1).parts * 255
+  /// How much light a grey gives, which a shader works with.
+  private static func light(_ grey: Float) -> Float { pow((grey + 0.055) / 1.055, 2.4) }
+  /// Finds the edges for each point of the screen and not in a picture, so they are as sharp from
+  /// close by. The colour reaches almost to the edge of each muscle, and a line goes around those
+  /// that are chosen.
+  private static let ink = """
+    #pragma arguments
+    float left;
+    float bare;
+    float line;
+    #pragma body
+    float deep = _surface.roughness * 20.0;
+    float soft = max(fwidth(deep), 0.001);
+    float3 ink = mix(_surface.diffuse.rgb, _surface.emission.rgb, left);
+    float mark = _surface.metalness * 3.0;
+    float across = (_surface.diffuseTexcoord.x + _surface.diffuseTexcoord.y) * 1024.0 / 7.0;
+    float stripe = saturate((abs(fract(across * 0.5) - 0.5) * 2.0 - 0.5) / max(fwidth(across), 0.001) + 0.5);
+    if (mark > 1.5) { ink *= mix(float3(1.0), float3(0.24, 0.12, 0.13), stripe); }
+    ink = mix(float3(bare), ink, saturate((deep - 6.4) / soft + 0.5));
+    float seam = (1.0 - _surface.ambientOcclusion) / 0.3;
+    ink *= pow(1.0 - 0.34 * seam, 2.2);
+    if (mark > 0.5 && (mark < 1.5 || mark > 2.5)) {
+      ink = mix(ink, float3(line), saturate((deep - 6.2) / soft + 0.5) * saturate((10.6 - deep) / soft + 0.5));
+    }
+    _surface.diffuse = float4(ink, 1.0);
+    _surface.emission = float4(0.0);
+    _surface.roughness = 0.85;
+    _surface.metalness = 0.0;
+    """
+
+  /// Colours the muscles on the skin itself. Those in `edge` get a line around them, and those in
+  /// `hurt` get stripes.
+  func paint(
+    _ colours: [String: Ink], edge: Swift.Set<String> = [], hurt: Swift.Set<String> = [],
+    dark: Bool = true
+  ) {
     // The low bits say which muscle, bit 6 says the left side.
-    let table = (0..<128).map { i -> V3? in
-      guard i & 63 < Self.muscles.count else { return nil }
+    let names = (0..<128).map { i -> [String] in
+      guard i & 63 < Self.muscles.count else { return [] }
       let name = Self.muscles[i & 63]
-      return (colours[name] ?? colours[(i & 64 > 0 ? "left " : "right ") + name]).map { $0.parts * 255 }
+      return [name, (i & 64 > 0 ? "left " : "right ") + name]
     }
-    let edges = (0..<128).map {
-      $0 & 63 < Self.muscles.count && edge.contains(Self.muscles[$0 & 63])
+    let inks = names.map { both -> UInt32 in
+      let c = (both.lazy.compactMap { colours[$0] }.first?.parts ?? V3(repeating: 0.72)) * 255
+      return UInt32(c.x) | UInt32(c.y) << 8 | UInt32(c.z) << 16 | 0xff00_0000
     }
-    let line = V3(repeating: dark ? 255 : 20)
-    material.diffuse.contents = Self.picture { at, x, y in
-      let i = Int(Self.map[(y * Self.side + x) * 2])
-      let deep = Float(Self.swell[at]) / 255
-      let inner = Float(Self.swell[at + Self.half * Self.half]) / 255
-      var ink = skin
-      if let colour = table[i] {
-        ink = simd_mix(skin, colour, V3(repeating: min(1, max(0, inner - 0.15) * 3)))
-      }
-      if edges[i], inner < 0.42 { ink = line } else { ink *= 1 - 0.34 * Self.seam(deep) }
-      return ink
+    let marks = names.map { both -> UInt8 in
+      (both.contains(where: edge.contains) ? 85 : 0)
+        + (both.contains(where: hurt.contains) ? 170 : 0)
     }
+    material.diffuse.contents = Self.picture(Self.spots.map { inks[Int($0)] })
+    material.metalness.contents =
+      marks.allSatisfy { $0 == 0 } ? 0.0 : Self.field(Self.spots.map { marks[Int($0)] })
+    material.setValue(dark ? 1 : Self.light(0.08), forKey: "line")
   }
 
   /// Remembers the colours it has, before it gets new ones. Halfway it keeps those seen the most.
@@ -217,15 +239,16 @@ final class Body {
     material.setValue(left, forKey: "left")
   }
 
-  private static func picture(_ ink: (Int, Int, Int) -> V3) -> CGImage {
-    var pixels = [UInt32](repeating: 0, count: half * half)
-    for y in 0..<half {
-      for x in 0..<half {
-        let c = simd_clamp(ink(y * half + x, x, y), .zero, V3(repeating: 255))
-        pixels[y * half + x] =
-          UInt32(c.x) | UInt32(c.y) << 8 | UInt32(c.z) << 16 | 0xff00_0000
-      }
-    }
+  /// Which muscle every point of the pictures belongs to.
+  private static let spots = (0..<half * half).map {
+    map[$0 / half * 2 * side + $0 % half * 2]
+  }
+  private static let ends = field(Array(swell[(half * half)...]))
+  /// Numbers and not colours, as they are. A picture that says it is linear is changed by SceneKit.
+  private static func field(_ numbers: [UInt8]) -> CGImage {
+    picture(numbers.map { UInt32($0) * 0x01_0101 | 0xff00_0000 })
+  }
+  private static func picture(_ pixels: [UInt32]) -> CGImage {
     let data = pixels.withUnsafeBytes { Data($0) }
     return CGImage(
       width: half, height: half, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: half * 4,
@@ -235,22 +258,24 @@ final class Body {
       intent: .defaultIntent)!
   }
   /// The slopes of every muscle, so light falls on them as on something modelled.
-  private static let relief = picture { at, x, y in
-    guard x > 1, y > 1, x < half - 2, y < half - 2 else { return V3(128, 128, 255) }
-    let h = { (i: Int, j: Int) in Float(swell[at + i + j * half]) / 255 }
-    let across = h(2, 0) + h(1, 0) - h(-1, 0) - h(-2, 0)
-    let down = h(0, 2) + h(0, 1) - h(0, -1) - h(0, -2)
-    let n = simd_normalize(V3(-across * 1.5, down * 1.5, 1))
-    return (n * 0.5 + 0.5) * 255
-  }
+  private static let relief = picture(
+    (0..<half * half).map { at in
+      let (y, x) = at.quotientAndRemainder(dividingBy: half)
+      guard x > 1, y > 1, x < half - 2, y < half - 2 else { return 0xffff_8080 }
+      let h = { (i: Int, j: Int) in Float(swell[at + i + j * half]) / 255 }
+      let across = h(2, 0) + h(1, 0) - h(-1, 0) - h(-2, 0)
+      let down = h(0, 2) + h(0, 1) - h(0, -1) - h(0, -2)
+      let n = simd_normalize(V3(-across * 2, down * 2, 1))
+      let c = (n * 0.5 + 0.5) * 255
+      return UInt32(c.x) | UInt32(c.y) << 8 | UInt32(c.z) << 16 | 0xff00_0000
+    })
   /// How near the border between two muscles. It is narrow, so the border is a line and not a shadow.
   private static func seam(_ deep: Float) -> Float {
     let x = max(0, 1 - deep / 0.3)
     return x * x * (3 - 2 * x)
   }
-  private static let furrows = picture { at, _, _ in
-    V3(repeating: 255 * (1 - 0.3 * seam(Float(swell[at]) / 255)))
-  }
+  private static let furrows = field(
+    swell[..<(half * half)].map { UInt8(255 * (1 - 0.3 * seam(Float($0) / 255))) })
 
   /// Where points of the skin are now, with the bones where they are.
   private func skinned(_ chosen: some Sequence<Int>, bones place: (SCNNode) -> simd_float4x4)
@@ -295,6 +320,13 @@ final class Body {
     points.indices.map { i in
       order[Int(pullers[i][(0..<4).max { pulls[i][$0] < pulls[i][$1] }!])]
     }
+  }
+
+  /// Which muscle each point of the skin belongs to.
+  private(set) lazy var flesh: [String] = places.map { place in
+    let x = min(Self.side - 1, max(0, Int(place.x * Float(Self.side))))
+    let y = min(Self.side - 1, max(0, Int(place.y * Float(Self.side))))
+    return Self.muscles[Int(Self.map[(y * Self.side + x)]) & 63]
   }
 
   /// The muscle a line through the room meets first, and whether it is on the left.

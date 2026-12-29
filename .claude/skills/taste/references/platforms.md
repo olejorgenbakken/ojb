@@ -20,6 +20,7 @@ Stated. When the taste collides with a platform convention:
 | Corners and radius                                                     | The platform |
 | Shadows and elevation                                                  | The platform |
 | The look of a native control — switch, picker, sheet, tab bar, nav bar | The platform |
+| Glass and materials in bars and buttons                                | The platform |
 | Typeface, weights, type scale, measure, leading                        | The taste    |
 | Colour, modes, the absence of an accent                                | The taste    |
 | Spacing scale and density                                              | The taste    |
@@ -39,8 +40,13 @@ taste applying only to web, TUI and CLI, and then it would not be one taste.
 
 ## Navigation
 
-Stated. **Each platform navigates the way it is good at.** The app is called Media.
-It has three places, the same on every platform:
+Stated. **Each platform navigates the way it is good at.**
+
+**Backrow has Home, Library and Search**, in the system's own tab bar on iPhone. Its
+pages are in [its own issue](https://github.com/olejorgenbakken/ojb/issues/211).
+
+The rest of this section is about the old media app, called Media, until Backrow has
+replaced it. It has three places, the same on every platform:
 
 | Place   | What is there                                                                        |
 | ------- | ------------------------------------------------------------------------------------ |
@@ -160,6 +166,23 @@ appearances. Dynamic Type must keep working, so the type scale maps onto text
 styles rather than replacing them with fixed sizes. A `List` looks like a
 `List`.
 
+**An app looks as native as possible, always.** Stated, about the buttons in Backrow: they
+are the system's own, with Liquid Glass, and not drawn to look like something else. So a
+control is the one SwiftUI gives, a brand's colour is its tint, and one of our own is made
+only when the system has none. Backrow has San Francisco, for the same reason: its own
+branding is made whole, and in the app Apple's things are used as far as they go. So its pages, groups and text have
+Apple's own colours too, as in Stabel, and only the coral is from the voice. Second text is
+darker than Apple's, since text needs AAA (`accessibility.md`). The drawing of an app on the
+web says that it cannot show this.
+
+Glass is the system's own, and only for controls and navigation. Cards, rows and text
+never stand on it. That is
+[Apple's rule](https://developer.apple.com/design/human-interface-guidelines/materials),
+and so is a standard material where content needs a layer over a picture or the 3D body.
+Text on such a layer still has the solid plate from `accessibility.md`, and blur on the
+picture itself follows `form-space-motion.md`. The limits in this paragraph are from
+`adviser-apple`, not the owner's own words.
+
 **Android.** Material's elevation and shape scale. The greyscale palette goes
 in as a `ColorScheme` built from the generated colour resources; the shape scale
 does not get zeroed.
@@ -204,7 +227,7 @@ why a seed change needs `pnpm generate:tokens` in the same commit.
 
 ## Platform-provided motion is not authored animation
 
-"Nothing animates" forbids animation **you write**. A navigation push on iOS, a
+The voice decides about animation **you write**, and `quiet` has none. A navigation push on iOS, a
 Material ripple, a `<dialog>` opening — those are how the platform behaves, not
 styles anyone chose, and Law 3 says leave them. Do not disable them, and do not
 add to them.

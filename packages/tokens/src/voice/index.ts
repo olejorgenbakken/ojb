@@ -7,5 +7,5 @@
  */
 
 export type { DisplayFont, Motion, Voice, VoiceName } from "./source.ts";
-export { STILL, VOICES } from "./source.ts";
+export { BACKROW_PALETTE, STILL, VOICES } from "./source.ts";
 export { STABEL_ICON, STABEL_MARK, STABEL_PALETTE } from "./stabel.ts";

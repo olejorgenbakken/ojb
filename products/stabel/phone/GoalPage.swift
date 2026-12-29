@@ -9,12 +9,15 @@ struct GoalPage: View {
   private let store = Store.shared
   @State private var choice = Store.shared.log.aim
   @State private var done: Change?
+  /// What the last choice came to. The one before it stays until the next is ready.
+  @State private var made: Proposal?
+  @State private var isOptimizing = false
   @State private var path = NavigationPath()
   private var minutes: Int { choice.minutes ?? Fit.usual }
   var body: some View {
     // An assumed goal already fits, but it can still be confirmed.
-    let isDone = store.isOptimized(choice) && !store.log.isNew
-    let plan = GoalPlan(aim: store.fitted(choice), isDone: isDone)
+    let isDone = made?.choice == choice && made?.isFitted == true && !store.log.isNew
+    let plan = made.map { GoalPlan(made: $0) }
     NavigationStack(path: $path) {
       List {
         Section {
@@ -36,6 +39,12 @@ struct GoalPage: View {
           }.padding(.vertical, 4).listRowInsets(.horizontal, 8)
         } header: {
           Head("star.fill", "Comes first", isEven ? "All the same" : nil)
+        } footer: {
+          if let plan, !plan.unmoved.isEmpty {
+            Text(
+              "No more sets for \(plan.unmoved.map(\.name.localizedLowercase).formatted(.list(type: .or))) in this plan."
+            ).foregroundStyle(.secondary)
+          }
         }
         Section {
           Toggle(isOn: $choice.stretches.animation()) {
@@ -54,7 +63,7 @@ struct GoalPage: View {
                 if !size.isAccessibilitySize { Icon(.symbol("figure.stand", .brand), size: 40) }
                 VStack(alignment: .leading, spacing: 1) {
                   Text("Balance").fontWeight(.medium)
-                  Text("Fewer falls from 65").font(.sans(15, .subheadline))
+                  Text("Practice for balance, advised from 65").font(.sans(15, .subheadline))
                     .foregroundStyle(.secondary)
                 }
               }
@@ -81,11 +90,16 @@ struct GoalPage: View {
             }
           }
         } footer: {
-          if plan.new.minutes > minutes {
-            Text("\(plan.new.minutes) min is as short as it gets. Less would be too little.")
-              .foregroundStyle(.secondary)
-          } else if plan.new.minutes <= minutes - 10 {
+          if let plan, plan.new.minutes > minutes {
+            Text(
+              "\(plan.isGrowing ? "With heavier weights, " : "")\(plan.new.minutes) min is as short as it gets. Less would be too little."
+            ).foregroundStyle(.secondary)
+          } else if let plan, plan.new.minutes <= minutes - 10 {
             Text("More sets than this give little.").foregroundStyle(.secondary)
+          }
+          if let plan, plan.isGrowing {
+            Text("\(plan.first) min now, and up to \(plan.new.minutes) min as the weights grow.")
+              .foregroundStyle(.secondary)
           }
           if choice.balance == true, days.wrappedValue < 3 {
             Text("Balance needs three days a week, so practise it once more on another day.")
@@ -96,12 +110,15 @@ struct GoalPage: View {
             HStack(spacing: 14) {
               Icon(.symbol("calendar", .brand), size: 40)
               VStack(alignment: .leading, spacing: 1) {
-                Text(plan.summary).fontWeight(.medium)
-                Text("\(plan.new.sessions.count) sessions, \(plan.new.sets) sets")
-                  .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+                Text(plan?.summary ?? "Your week").fontWeight(.medium)
+                Text(
+                  "\(plan?.new.sessions.count ?? days.wrappedValue) sessions, \(plan?.new.sets ?? 80) sets"
+                ).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+                  .redacted(reason: plan == nil ? .placeholder : [])
+                  .accessibilityHidden(plan == nil)
               }.contentTransition(.numericText())
             }
-          }
+          }.disabled(plan == nil)
           NavigationLink(value: "targets") {
             HStack(spacing: 14) {
               Icon(.symbol("target", .brand), size: 40)
@@ -123,10 +140,18 @@ struct GoalPage: View {
       .navigationDestination(for: String.self) { page in
         if page == "targets" { targets } else { plan }
       }
-      .safeAreaBar(edge: .bottom) { button(plan.aim, isDone: isDone) }
+      .safeAreaBar(edge: .bottom) { button(isDone: isDone) }
       .sensoryFeedback(.selection, trigger: choice)
       .sensoryFeedback(.success, trigger: isDone) { !$0 && $1 }
       .onAppear(perform: pretend)
+      .task(id: [choice, store.log.aim]) {
+        // Several taps in a row are one choice.
+        if made != nil { try? await Task.sleep(for: .milliseconds(200)) }
+        guard !Task.isCancelled else { return }
+        let new = await store.proposal(for: choice)
+        guard !Task.isCancelled else { return }
+        withAnimation(made == nil ? nil : .default) { made = new }
+      }
     }
   }
   private var targets: TargetsPage { TargetsPage(goal: choice.goal) }
@@ -152,7 +177,7 @@ struct GoalPage: View {
       choice.balance = $0
     }
   }
-  private func button(_ aim: Aim, isDone: Bool) -> some View {
+  private func button(isDone: Bool) -> some View {
     HStack(spacing: 12) {
       if isDone, let done {
         Button("Undo", systemImage: "arrow.uturn.backward") {
@@ -165,9 +190,25 @@ struct GoalPage: View {
           .font(.sans(19, .headline)).controlSize(.large)
       }
       Button {
-        withAnimation {
-          done = store.optimize(to: aim)
-          Kitchen.shared.review(store.log)
+        guard !isOptimizing else { return }
+        isOptimizing = true
+        Task {
+          defer { isOptimizing = false }
+          // Pressed before the last choice is worked out, it waits for that one.
+          let asked = choice
+          var plan: Proposal
+          if let made, made.choice == asked {
+            plan = made
+          } else {
+            plan = await store.proposal(for: asked)
+          }
+          guard asked == choice else { return }
+          withAnimation {
+            done = store.optimize(to: plan.aim)
+            Kitchen.shared.review(store.log)
+            (plan.isFitted, plan.now, plan.changes) = (true, plan.new, [])
+            made = plan
+          }
         }
       } label: {
         Label(
@@ -205,16 +246,17 @@ struct GoalPage: View {
 
 /// The week a goal gives, what it changes from the one that is followed, and why.
 private struct GoalPlan: View {
-  var aim: Aim, isDone: Bool
-  let new: Outlook, now: Outlook, changes: [Fitting]
-  init(aim: Aim, isDone: Bool) {
-    let (log, library) = (Store.shared.log, Library.shared.byID)
-    self.aim = aim
-    self.isDone = isDone
-    now = log.outlook(log.aim, in: library, now: .now)
-    new = isDone ? now : log.outlook(aim, in: library, now: .now)
-    changes = isDone ? [] : log.fittings(aim, in: library, now: .now)
-  }
+  let made: Proposal
+  private var aim: Aim { made.aim }
+  private var isDone: Bool { made.isFitted }
+  private var now: Outlook { made.now }
+  private var changes: [Fitting] { made.changes }
+  var new: Outlook { made.new }
+  var unmoved: [Area] { made.unmoved }
+  /// The longest session with the weights there are today.
+  var first: Int { new.sessions.map(\.minutes).max() ?? 0 }
+  /// Heavier weights need more warming up, by so much that it is worth saying.
+  var isGrowing: Bool { first <= new.minutes - 5 }
   var summary: String {
     let count = changes.reduce(0) { $0 + $1.parts.count }
     return count == 0 ? "Your week" : count == 1 ? "1 change" : "\(count) changes"
@@ -459,7 +501,7 @@ struct Study: Identifiable {
   static let heavy = Study(
     "ACSM, 2026", position, "Over 80 % of your best, first in the session, two days a week.")
   static let few = Study(
-    "Pelland and others, 2025", dose, "Two heavy sets a week do most. After five, more do little.")
+    "Pelland and others, 2025", dose, "The first sets in a week do most for strength. From five, more add little.")
   static let fast = Study(
     "ACSM, 2026", position, "30 to 70 % of your best, lifted fast, with few repetitions.")
   static let stretching = Study(
@@ -470,7 +512,7 @@ struct Study: Identifiable {
     "The same sets give the same growth, whatever number of days they are spread over.")
   static let balance = Study(
     "Sherrington and others, 2020", "10.1136/bjsports-2019-101512",
-    "Exercise for balance gives about a quarter fewer falls from the age of 60.")
+    "Programmes of balance exercise gave about a quarter fewer falls from the age of 60. A minute on each leg is our own judgement.")
   static let often = Study(
     "WHO, 2020", "10.1136/bjsports-2020-102955",
     "From 65, balance and strength on three days a week or more.")

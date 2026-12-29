@@ -1,15 +1,19 @@
 # Colour
 
-There is no palette. There is a lightness axis, and one named exception.
-Stabel has colours of its own, in `stabel.md`.
+There is no palette. There is a lightness axis, and the colours of a brand.
+
+**Colour can always be used where the brand makes it make sense.** Stated on
+2026-12-28. Stabel has its colours in `stabel.md`, and Backrow has coral, `#FF7955`,
+which is a fill and never text.
+A brand's colours are tokens in a voice, never written by hand in an app. What
+follows is for a product without a brand.
 
 **Saturation is the voice's**, not this file's — `voices.md`. Everything below
 describes `quiet` and `soft`, which are both grey. `stabel` has a palette and a
 `--brand`, stated, and `voices.md` has it. How saturated a playful product may be, and toward
 which hue, is an open question and deliberately unanswered: a voice carries the
-colour language, and an app does not choose a colour. Two things on this page
-are **not** a voice's to change at all: the contrast floors, and the rule that
-no accent, success, warning or info token ever exists.
+colour language, and an app does not choose a colour. The contrast floors on this page
+are **not** a voice's to change at all.
 
 ## Stated
 
@@ -35,8 +39,9 @@ no accent, success, warning or info token ever exists.
   decoratively.
 - **Focus is a `currentColor` outline** with an offset. It needs no accent
   colour and works identically in both modes.
-- **Chart series are distinguished by pattern and shape** — hatching, dashing,
-  marker shape — never by colour. This survives print and colour blindness.
+- **Chart series are distinguished by pattern, shape or a label**: hatching, dashing,
+  marker shape. This survives print and colour blindness. **Colour may be used too, where it
+  makes the chart better.** Stated on 2026-12-28. It is never the only thing that tells two apart.
 
 ## How to implement
 
@@ -125,8 +130,8 @@ mode instead of flipping these two means the derivation is wrong.
   fill: currentColor;
 }
 
-/* Works wherever the text stands on the page. A control with a fill and
-   inverted text sets outline-color: var(--fg). 2px is WCAG 2.4.13. */
+/* Works wherever the text stands on the page. A control with a fill
+   sets outline-color: var(--fg). 2px is WCAG 2.4.13. */
 :focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;

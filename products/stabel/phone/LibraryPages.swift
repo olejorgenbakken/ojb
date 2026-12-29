@@ -4,7 +4,7 @@ enum Place: Hashable {
   case library(String?)
   case family(Family)
   case exercise(Exercise)
-  case weight, sessions
+  case weight, sessions, recovery
 }
 
 extension View {
@@ -13,6 +13,7 @@ extension View {
       switch place {
       case .weight: WeightPage()
       case .sessions: SessionsPage()
+      case .recovery: Recovery()
       case .library(let muscle): LibraryPage(muscle: muscle)
       case .family(let family): FamilyPage(family: family)
       case .exercise(let exercise): ExercisePage(exercise: exercise)
@@ -213,8 +214,9 @@ struct ExercisePage: View {
         Section {
           LabeledContent(
             "Equipment",
-            value: ([exercise.equipment] + exercise.needs.map(Exercise.equipment)).joined(
-              separator: ", "))
+            // A machine is among what it needs, by its own name.
+            value: ((exercise.load == "machine" ? [] : [exercise.equipment])
+              + exercise.needs.map(Exercise.equipment)).joined(separator: ", "))
           if let movement = exercise.movement {
             LabeledContent("Movement", value: Exercise.movement(movement))
           }
@@ -335,7 +337,7 @@ struct Credits: View {
       Section {
         ForEach(Study.all) { StudyRow(study: $0) }
       } header: {
-        Text("Goals and swaps").foregroundStyle(.secondary)
+        Text("Goals, sets and swaps").foregroundStyle(.secondary)
       }
       Section {
         ForEach(Study.food) { StudyRow(study: $0) }
