@@ -470,7 +470,8 @@ are chosen by us from common practice, not measured on anyone:
   it, at most once a month. A break starts the 16 weeks over, and does not lead to an easy week.
   Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
 - A week is made easier when most exercises get weaker
-- Pain lowers the weight to 90% of what was lifted before it, or leaves the exercise out, for up to seven days.
+- Pain lowers the weight to 90% of what was lifted before it, or leaves the exercise out, for up to seven days. For
+  a knee or a shoulder, what moves the joint counts too, such as a pull-up.
   It is 90% of the same weight each time, and never more than the last time it hurt. In the middle of an
   exercise, the sets that are left go to 90% of the last one, once in a session. What has nothing lighter has
   one set fewer

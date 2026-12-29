@@ -101,13 +101,17 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
   /// No exercise trains a knee, but some train what pulls on it and more of them bend it.
   fileprivate var muscles: Set<String> { part == "knees" ? ["quadriceps"] : [part] }
 
+  /// What moves a joint is not always what trains the muscle over it: a pull-up says nothing about the
+  /// shoulder, but moves it a long way.
+  private var joint: String? { ["knees": "knee", "deltoids": "shoulder"][part] }
+
   /// Mild pain takes weight off. Moderate pain leaves out what trains it, and strong pain leaves
   /// out everything that uses it.
   func effect(on lift: Lift) -> Effect {
     let trains = !muscles.isDisjoint(with: lift.main)
     let helps =
       !muscles.isDisjoint(with: lift.helps)
-      || part == "knees" && lift.way != .stretch && lift.bends?.contains("knee") == true
+      || lift.way != .stretch && joint.map { lift.bends?.contains($0) == true } ?? false
       || part == "lower-back" && lift.way != .stretch && lift.isHardOnBack == true
     guard trains || helps else { return .none }
     switch level {
