@@ -60,8 +60,10 @@ public struct Camera: Equatable, Sendable {
     let y = onTrack.y - jolt
     // Higher up in a slope, to see further down the road.
     let slope = game.track.steepness(at: car.z) * 10
+    // As much further back as the view is narrower, so that the car is as large on every screen.
+    let away = Double(Self.narrowing(shape) - 1)
     look(
-      from: path.place([onTrack.x, y + 3 * slope, car.z - 7 - 2.5 * slope]),
+      from: path.place([onTrack.x, y + 3 * slope + 0.5 * away, car.z - 7 - 2.5 * slope - 7 * away]),
       at: path.place([onTrack.x, y - 4.7, car.z + 12]), shape: shape)
   }
 
@@ -72,15 +74,19 @@ public struct Camera: Equatable, Sendable {
     half = [tan(.pi / 6) * shape, tan(.pi / 6)]
     let share = Float(max(0.1, bench.room.upperBound - bench.room.lowerBound))
     let across: Float = game.changes.contains(.wings) ? 1.9 + 0.6 * Float(game.level(.wings)) : 2
-    let away = max(2.3 / (half.y * share), across / half.x) * Float(bench.view.zoom)
+    let aside = Float(max(0.1, bench.across.upperBound - bench.across.lowerBound))
+    let away = max(2.3 / (half.y * share), across / (half.x * aside)) * Float(bench.view.zoom)
     let (yaw, pitch) = (Float(bench.view.yaw) + path.heading(at: game.car.z), Float(bench.view.pitch))
     let out = SIMD3(sin(yaw) * cos(pitch), sin(pitch), cos(yaw) * cos(pitch))
     let level = -out
     // From the angle, so that it never flips.
     right = [-cos(yaw), 0, sin(yaw)]
-    let lower = atan((1 - Float(bench.room.lowerBound + bench.room.upperBound)) * half.y)
-    forward = level * Float(cos(lower)) - level.cross(right) * Float(sin(lower))
-    up = forward.cross(right)
+    let turn = atan((1 - Float(bench.across.lowerBound + bench.across.upperBound)) * half.x)
+    let lower = atan((1 - Float(bench.room.lowerBound + bench.room.upperBound)) * half.y * Float(cos(turn)))
+    let ahead = level * Float(cos(lower)) - level.cross(right) * Float(sin(lower))
+    up = ahead.cross(right)
+    forward = ahead * Float(cos(turn)) + right * Float(sin(turn))
+    right = right * Float(cos(turn)) - ahead * Float(sin(turn))
     eye = path.place(game.car) + [0, 0.8, 0] + out * away
     setMatrix()
   }
@@ -94,13 +100,17 @@ public struct Camera: Equatable, Sendable {
     look(from: path.place(edge + [0, 21, -22]), at: path.place(edge + [0, 0, 34]), shape: shape)
   }
 
+  /// How many times narrower the view is than 60 degrees up and down gives. Past 16 to 10 it is never wider than 85 degrees, or
+  /// all that is far away would be small. A screen wider than any phone gets more at the sides again.
+  private static func narrowing(_ shape: Float) -> Float { max(1, tan(.pi / 6) * min(shape, 2.2) / 0.924) }
+
   private mutating func look(from eye: SIMD3<Float>, at target: SIMD3<Float>, shape: Float) {
     self.eye = eye
     forward = (target - eye).normalized
     let level = SIMD3(0, 1, 0).cross(forward).normalized
     right = level * Float(cos(tilt)) - forward.cross(level) * Float(sin(tilt))
     up = forward.cross(right)
-    let height = tan((Float.pi / 3 + Float(widening)) / 2)
+    let height = tan((Float.pi / 3 + Float(widening)) / 2) / Self.narrowing(shape)
     half = [height * shape, height]
     setMatrix()
   }
