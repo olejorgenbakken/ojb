@@ -63,6 +63,7 @@ import SwiftUI
         ("deltoids-near", "deltoids", 2.4, 0), ("hamstring", "hamstring", 1, 0),
         ("hamstring-near", "hamstring", 2.4, -0.4),
       ]
+      for shade in [true, false] { theatre.camera.camera!.screenSpaceAmbientOcclusionIntensity = shade ? 1.4 : 0
       for (name, part, near, up) in views {
         theatre.focus(nil)
         theatre.paint(
@@ -82,8 +83,14 @@ import SwiftUI
           antialiasingMode: .multisampling4X)
         try NSBitmapImageRep(data: image.tiffRepresentation!)!
           .representation(using: .png, properties: [:])!
-          .write(to: URL(filePath: "build/close-\(name)-\(isDark ? "dark" : "light").png"))
+          .write(to: URL(filePath: "build/close-\(name)-\(isDark ? "dark" : "light")\(shade ? "" : "-off").png"))
+        theatre.reset()
       }
+      }
+      return
+    }
+    if asks["BENCH"] != nil {
+      try Bench.run(theatre, renderer, moves, dark: isDark) { show($0, ring: true) }
       return
     }
     if asks["TIME"] != nil {
@@ -209,5 +216,256 @@ import SwiftUI
     let text = lines.joined(separator: "\n")
     print(text)
     try text.write(to: URL(filePath: "build/time.txt"), atomically: true, encoding: .utf8)
+  }
+}
+
+/// What each thing costs, one at a time and all together, and how it looks.
+enum Bench {
+  static func walk(_ root: SCNNode, _ act: (SCNNode) -> Void) {
+    act(root)
+    root.childNodes.forEach { walk($0, act) }
+  }
+  static func run(
+    _ theatre: Theatre, _ renderer: SCNRenderer, _ moves: [Move], dark: Bool, _ show: (Int) -> Void
+  ) throws {
+    var lines: [String] = []
+    func say(_ text: String) {
+      lines.append(text)
+      print(text)
+      try? lines.joined(separator: "\n").write(
+        to: URL(filePath: "build/time.txt"), atomically: true, encoding: .utf8)
+    }
+    let device = renderer.device!, queue = device.makeCommandQueue()!
+    probe(device, say)
+    let (wide, high) = (1206, 2622)
+    func target(_ format: MTLPixelFormat, _ samples: Int) -> MTLTexture {
+      let what = MTLTextureDescriptor.texture2DDescriptor(
+        pixelFormat: format, width: wide, height: high, mipmapped: false)
+      (what.usage, what.storageMode, what.sampleCount) = (.renderTarget, .private, samples)
+      what.textureType = samples > 1 ? .type2DMultisample : .type2D
+      return device.makeTexture(descriptor: what)!
+    }
+    var targets: [Int: (MTLTexture, MTLTexture)] = [:]
+    for n in [1, 2, 4] where device.supportsTextureSampleCount(n) { targets[n] = (target(.bgra8Unorm_srgb, n), target(.depth32Float, n)) }
+    let flat = targets[1]!.0
+    say("samples: \(targets.keys.sorted())")
+    func draw(_ asked: Int) -> (gpu: Double, cpu: Double) {
+      let samples = targets[asked] == nil ? 1 : asked
+      let pass = MTLRenderPassDescriptor()
+      pass.colorAttachments[0].texture = targets[samples]!.0
+      pass.colorAttachments[0].loadAction = .clear
+      pass.colorAttachments[0].storeAction = samples > 1 ? .multisampleResolve : .store
+      if samples > 1 { pass.colorAttachments[0].resolveTexture = flat }
+      pass.depthAttachment.texture = targets[samples]!.1
+      (pass.depthAttachment.loadAction, pass.depthAttachment.clearDepth) = (.clear, 1)
+      theatre.tick(1 / 60)
+      SCNTransaction.flush()
+      let work = queue.makeCommandBuffer()!, from = Date()
+      renderer.render(
+        atTime: 0, viewport: CGRect(x: 0, y: 0, width: wide, height: high), commandBuffer: work,
+        passDescriptor: pass)
+      let cpu = -from.timeIntervalSinceNow * 1000
+      work.commit()
+      work.waitUntilCompleted()
+      return ((work.gpuEndTime - work.gpuStartTime) * 1000, cpu)
+    }
+    let camera = theatre.camera.camera!
+    var key: SCNLight!
+    walk(theatre.scene.rootNode) { if $0.light?.castsShadow == true { key = $0.light } }
+    var samples = 4
+    func shade(_ on: Bool) { camera.screenSpaceAmbientOcclusionIntensity = on ? 1.4 : 0 }
+    func shadow(_ side: Int, _ count: Int) {
+      key.shadowMapSize = CGSize(width: side, height: side)
+      key.shadowSampleCount = count
+    }
+    func sided(_ both: Bool) {
+      walk(theatre.body.root) { if $0.name == "skin" { $0.geometry!.firstMaterial!.isDoubleSided = both } }
+    }
+    func segments(_ less: Bool) {
+      walk(theatre.scene.rootNode) { node in
+        switch node.geometry {
+        case let g as SCNCylinder: g.radialSegmentCount = less ? 32 : 72
+        case let g as SCNTube: g.radialSegmentCount = less ? 32 : 72
+        case let g as SCNCapsule: (g.radialSegmentCount, g.capSegmentCount) = less ? (20, 8) : (48, 24)
+        case let g as SCNTorus: (g.ringSegmentCount, g.pipeSegmentCount) = less ? (36, 12) : (72, 24)
+        default: break
+        }
+      }
+    }
+    // All the equipment as one thing for each material. It cannot move, so this is only the most there is to win.
+    var joined: [(SCNNode, SCNNode)] = []
+    func join(_ on: Bool) {
+      if on {
+        let table = theatre.body.root.parent!
+        for node in table.childNodes where node !== theatre.body.root && !node.isHidden {
+          let one = node.flattenedClone()
+          table.addChildNode(one)
+          node.isHidden = true
+          joined.append((node, one))
+        }
+      } else {
+        for (node, one) in joined {
+          one.removeFromParentNode()
+          node.isHidden = false
+        }
+        joined = []
+      }
+    }
+    let all: [(String, () -> Void, () -> Void)] = [
+      ("as today", {}, {}),
+      ("no shade in the picture", { shade(false) }, { shade(true) }),
+      ("shadow 1024 with 16", { shadow(1024, 16) }, { shadow(2048, 32) }),
+      ("shadow 1024 with 8", { shadow(1024, 8) }, { shadow(2048, 32) }),
+      ("no shadow", { key.castsShadow = false }, { key.castsShadow = true }),
+      ("antialiasing 2", { samples = 2 }, { samples = 4 }),
+      ("antialiasing none", { samples = 1 }, { samples = 4 }),
+      ("skin on one side", { sided(false) }, { sided(true) }),
+      ("equipment in one piece", { join(true) }, { join(false) }),
+      (
+        "no shade, shadow 1024 with 16, one side",
+        {
+          shade(false)
+          shadow(1024, 16)
+          sided(false)
+        },
+        {
+          shade(true)
+          shadow(2048, 32)
+          sided(true)
+        }
+      ),
+    ]
+    for (i, move) in moves.enumerated() {
+      show(i)
+      for _ in 0..<240 { theatre.tick(1 / 60) }
+      var (nodes, corners) = (0, 0)
+      walk(theatre.scene.rootNode) {
+        if let g = $0.geometry, !$0.isHidden {
+          nodes += 1
+          corners += g.elements.reduce(0) { $0 + $1.primitiveCount }
+        }
+      }
+      say("\(move.name): \(nodes) things, \(corners) triangles, milliseconds on the chip and to ask for it")
+      var found = [[(Double, Double)]](repeating: [], count: all.count + 1)
+      for _ in 0..<5 {
+        for (n, one) in all.enumerated() {
+          one.1()
+          for _ in 0..<6 { _ = draw(samples) }
+          for _ in 0..<14 { found[n].append(draw(samples)) }
+          one.2()
+        }
+      }
+      func middle(_ all: [Double]) -> Double { all.sorted()[all.count / 2] }
+      for (n, one) in all.enumerated() {
+        say("  \(String(format: "%5.2f %5.2f", middle(found[n].map(\.0)), middle(found[n].map(\.1))))  \(one.0)")
+      }
+      segments(true)
+      for _ in 0..<10 { _ = draw(4) }
+      let few = (0..<60).map { _ in draw(4) }
+      say("  \(String(format: "%5.2f %5.2f", middle(few.map(\.0)), middle(few.map(\.1))))  fewer corners on what is round")
+      segments(false)
+    }
+    // What the tap waits for.
+    say("The tap, milliseconds: all of it, of that the equipment, its room, five poses with the body's room, the first picture")
+    for round in 0..<2 {
+      for (i, move) in moves.enumerated() {
+        func took(_ act: () -> Void) -> Double {
+          let from = Date()
+          act()
+          return -from.timeIntervalSinceNow * 1000
+        }
+        let whole = took { show(i) }
+        let first = draw(4).cpu
+        var gear: Gear!
+        let made = took { gear = Gear(move, kg: move.kg) }
+        let holder = theatre.body.root.parent!
+        let room = took { _ = gear.outline(in: holder) }
+        let body = Body()
+        let poses = took {
+          for at in [0, 0.25, 0.5, 0.75, 1] as [Float] {
+            body.stand(move, at: at)
+            _ = body.outline(in: body.root)
+          }
+        }
+        let ink = took { body.paint(["chest": NSColor(srgbRed: 1, green: CGFloat(i) / 9, blue: CGFloat(round), alpha: 1)]) }
+        say(
+          "  \(move.name): "
+            + [whole, made, room, poses, first].map { String(format: "%.1f", $0) }.joined(separator: ", ")
+            + ", colours " + String(format: "%.1f", ink))
+        for _ in 0..<240 { theatre.tick(1 / 60) }
+      }
+    }
+    // How it looks.
+    for (i, move) in moves.enumerated() {
+      show(i)
+      for _ in 0..<270 { theatre.tick(1 / 60) }
+      for (name, on, off) in [
+        all[0], all[1], all[2], all[3], ("one side", { sided(false) }, { sided(true) }), all[9],
+      ] {
+        on()
+        SCNTransaction.flush()
+        try save(renderer, .multisampling4X, "\(move.name) \(name)", dark)
+        off()
+      }
+      try save(renderer, .multisampling2X, "\(move.name) antialiasing 2", dark)
+      segments(true)
+      SCNTransaction.flush()
+      try save(renderer, .multisampling4X, "\(move.name) fewer corners", dark)
+      segments(false)
+    }
+  }
+  static func save(
+    _ renderer: SCNRenderer, _ smooth: SCNAntialiasingMode, _ name: String, _ dark: Bool
+  ) throws {
+    let image = renderer.snapshot(
+      atTime: 0, with: CGSize(width: 1180, height: 1920), antialiasingMode: smooth)
+    let file = (name + (dark ? " dark" : " light")).replacingOccurrences(of: " ", with: "-")
+      .replacingOccurrences(of: ",", with: "").lowercased()
+    try NSBitmapImageRep(data: image.tiffRepresentation!)!
+      .representation(using: .png, properties: [:])!
+      .write(to: URL(filePath: "build/bench-\(file).png"))
+  }
+  /// Whether numbers in a picture come out of the material as they went in.
+  static func probe(_ device: MTLDevice, _ say: (String) -> Void) {
+    func picture(_ value: UInt8, _ space: CFString, _ bytes: Int) -> CGImage {
+      CGImage(
+        width: 8, height: 8, bitsPerComponent: 8, bitsPerPixel: 8 * bytes, bytesPerRow: 8 * bytes,
+        space: CGColorSpace(name: space)!,
+        bitmapInfo: CGBitmapInfo(
+          rawValue: (bytes == 1 ? CGImageAlphaInfo.none : .noneSkipLast).rawValue),
+        provider: CGDataProvider(data: Data(repeating: value, count: 64 * bytes) as CFData)!,
+        decode: nil, shouldInterpolate: true, intent: .defaultIntent)!
+    }
+    for slot in ["roughness", "metalness", "ambientOcclusion"] {
+      for (name, space, bytes) in [
+        ("three colours", CGColorSpace.sRGB, 4), ("linear grey", CGColorSpace.linearGray, 1),
+      ] {
+        var out: [String] = []
+        for value in [51, 85, 128, 170, 230] as [UInt8] {
+          let scene = SCNScene(), plane = SCNPlane(width: 4, height: 4), material = SCNMaterial()
+          material.lightingModel = .physicallyBased
+          (material.value(forKey: slot) as! SCNMaterialProperty).contents = picture(value, space, bytes)
+          // What it is, as light that nothing else adds to.
+          material.shaderModifiers = [
+            .fragment: "_output.color = float4(float3(_surface.\(slot)), 1.0);"
+          ]
+          plane.materials = [material]
+          scene.rootNode.addChildNode(SCNNode(geometry: plane))
+          let eye = SCNNode()
+          eye.camera = SCNCamera()
+          eye.position.z = 2
+          scene.rootNode.addChildNode(eye)
+          let one = SCNRenderer(device: device)
+          (one.scene, one.pointOfView) = (scene, eye)
+          let image = one.snapshot(
+            atTime: 0, with: CGSize(width: 16, height: 16), antialiasingMode: .none)
+          let seen = NSBitmapImageRep(data: image.tiffRepresentation!)!.colorAt(x: 8, y: 8)!
+            .usingColorSpace(.sRGB)!.redComponent
+          let light = seen <= 0.04045 ? seen / 12.92 : pow((seen + 0.055) / 1.055, 2.4)
+          out.append(String(format: "%.2f>%.2f", Double(value) / 255, light))
+        }
+        say("\(slot), \(name): " + out.joined(separator: " "))
+      }
+    }
   }
 }
