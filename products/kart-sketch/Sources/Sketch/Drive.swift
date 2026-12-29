@@ -11,8 +11,6 @@ final class Drive: NSObject, MTKViewDelegate {
   var input = Input()
   /// Called for every frame, to show the state of the sled.
   var show: (Game, UInt64, Date, Light) -> Void = { _, _, _, _ in }
-  /// Called for every frame, with what the ways ahead give or take, and where to show it.
-  var showSigns: ([Sign]) -> Void = { _ in }
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
 
@@ -22,7 +20,6 @@ final class Drive: NSObject, MTKViewDelegate {
   private var seed: UInt64
   private var game: Game
   private var world: World
-  private var path: Path
   private var lastTime = CACurrentMediaTime()
 
   private let place: Place = {
@@ -40,14 +37,12 @@ final class Drive: NSObject, MTKViewDelegate {
     let track = Track(seed: seed)
     game = Game(track: track)
     world = World(track: track)
-    path = Path(track)
     super.init()
     try renderer.load(world.meshes)
   }
 
   func restart() {
-    // What was given and taken lasts until a run is over.
-    let changes = game.status == .finished ? game.changes : []
+    let changes = game.status == .finished ? game.kept : []
     let newSeed = UInt64.random(in: 1...9999)
     let track = Track(seed: newSeed, without: changes)
     let newWorld = World(track: track)
@@ -56,7 +51,6 @@ final class Drive: NSObject, MTKViewDelegate {
     seed = newSeed
     game = Game(track: track, changes: changes)
     world = newWorld
-    path = Path(track)
     // The time it took to make the track is not driven.
     lastTime = CACurrentMediaTime()
   }
@@ -81,36 +75,6 @@ final class Drive: NSObject, MTKViewDelegate {
     let frame = world.frame(
       game, step: time, sun: sun, shape: Float(size.width / max(size.height, 1)))
     show(game, seed, date, frame.light)
-    showSigns(signs(camera: frame.camera, size: view.bounds.size))
     if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }
   }
-
-  /// Large from far away, since there is little time to choose.
-  private func signs(camera: Camera, size: CGSize) -> [Sign] {
-    guard let fork = game.nextFork else { return [] }
-    let start = game.track.floors[fork.leftFloor].start
-    guard start - game.sled.z < 260, start > game.sled.z else { return [] }
-    let ways = [(fork.leftFloor, fork.left, -1.0), (fork.rightFloor, fork.right, 1.0)]
-    let middle = point([0, game.track.floors[fork.leftFloor].top + 4, start])
-    return ways.map { index, change, side in
-      let floor = game.track.floors[index]
-      var at = point([floor.centre.x, floor.top + 4, start])
-      // Never so close that they cover each other.
-      at.x = middle.x + side * max(44, abs(at.x - middle.x))
-      return Sign(change: change, at: at)
-    }
-
-    func point(_ onTrack: SIMD3<Double>) -> CGPoint {
-      let seen = camera.matrix * SIMD4(path.place(onTrack), 1)
-      return CGPoint(
-        x: size.width * Double(seen.x / seen.w + 1) / 2,
-        y: size.height * Double(seen.y / seen.w + 1) / 2)
-    }
-  }
-}
-
-struct Sign {
-  var change: Change
-  /// In the view, from the lower left.
-  var at: CGPoint
 }

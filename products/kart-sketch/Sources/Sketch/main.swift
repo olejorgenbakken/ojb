@@ -51,19 +51,41 @@ final class GameView: MTKView {
 extension Change {
   var symbol: String {
     switch self {
+    case .engine: "chevron.up"
+    case .tyres: "steeringwheel"
+    case .springs: "arrow.up.to.line"
+    case .noBallast: "scalemass.fill"
     case .feather: "chevron.up.2"
     case .sail: "paperplane.fill"
     case .noSki: "circle.slash"
-    case .noBallast: "scalemass.fill"
+    case .spoiler: "arrow.turn.up.right"
+    case .stormRider: "tornado"
+    case .calm: "wind"
+    case .headStart: "backward.fill"
+    case .shield: "shield.fill"
+    case .sparePart: "plus"
+    case .softFall: "arrow.uturn.backward"
+    case .stillStorm: "pause.fill"
     }
   }
 
   var name: String {
     switch self {
+    case .engine: "More speed"
+    case .tyres: "Turns better"
+    case .springs: "Jumps higher"
+    case .noBallast: "Weight lost"
     case .feather: "One more jump in the air"
     case .sail: "Glides while jump is held"
     case .noSki: "One wheel lost"
-    case .noBallast: "Weight lost"
+    case .spoiler: "More speed from bends"
+    case .stormRider: "Rides the storm once a track"
+    case .calm: "No wind on this track"
+    case .headStart: "The storm falls back"
+    case .shield: "Saves one part"
+    case .sparePart: "One more part"
+    case .softFall: "Full speed after a fall"
+    case .stillStorm: "The storm stands still"
     }
   }
 }
@@ -73,7 +95,8 @@ private func image(_ symbol: String, name: String, size: Double) -> NSImage? {
     .withSymbolConfiguration(.init(pointSize: size, weight: .medium))
 }
 
-/// What a way gives, dark on white, or what it takes, white on black with a line across.
+/// What the car has, dark on white, or has lost, white on black with a line across. As on the road, a
+/// modifier is square and a consumable is round.
 final class ChangeView: NSView {
   private let picture = NSImageView()
   private let strike = CAShapeLayer()
@@ -82,7 +105,6 @@ final class ChangeView: NSView {
   init(size: Double) {
     super.init(frame: NSRect(x: 0, y: 0, width: size, height: size))
     wantsLayer = true
-    layer?.cornerRadius = size / 2
     picture.frame = bounds
     picture.imageAlignment = .alignCenter
     addSubview(picture)
@@ -106,6 +128,7 @@ final class ChangeView: NSView {
     picture.contentTintColor = NSColor(white: change.isLoss ? 1 : 0.08, alpha: 1)
     layer?.backgroundColor = NSColor(white: change.isLoss ? 0.08 : 1, alpha: 1).cgColor
     strike.isHidden = !change.isLoss
+    layer?.cornerRadius = change.kind == .consumable ? bounds.width / 2 : 0
   }
 }
 
@@ -207,19 +230,6 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         stats.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
         stats.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
       ])
-      let signs = [ChangeView(size: 80), ChangeView(size: 80)]
-      for sign in signs {
-        sign.isHidden = true
-        view.addSubview(sign, positioned: .below, relativeTo: stats)
-      }
-      drive.showSigns = { shown in
-        for (index, sign) in signs.enumerated() {
-          sign.isHidden = index >= shown.count
-          guard index < shown.count else { continue }
-          sign.show(shown[index].change)
-          sign.setFrameOrigin(NSPoint(x: shown[index].at.x - 40, y: shown[index].at.y - 40))
-        }
-      }
       drive.show = { stats.show($0, seed: $1, date: $2, light: $3) }
       view.drive = drive
       view.delegate = drive

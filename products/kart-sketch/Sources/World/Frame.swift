@@ -81,7 +81,8 @@ public struct World: Sendable {
   public static let slope: Float = 0.2
 
   public let meshes: [Mesh]
-  private let path: Path
+  private var path: Path
+  private var ways: Int
   private var parts: [any Part]
   private let firstMesh: [Int]
   private var camera = Camera()
@@ -91,6 +92,7 @@ public struct World: Sendable {
 
   public init(track: Track) {
     path = Path(track)
+    ways = track.ways.count
     let kinds: [any Part.Type] = [Blocks.self]
     parts = []
     var meshes: [Mesh] = []
@@ -107,6 +109,12 @@ public struct World: Sendable {
 
   /// `shape` is the width of the view divided by its height.
   public mutating func frame(_ game: Game, step: Double, sun: Sun, shape: Float) -> Frame {
+    // There is more of the track after a choice. What is seen already is the same, and so are the meshes.
+    if ways != game.track.ways.count {
+      ways = game.track.ways.count
+      path = Path(game.track)
+      parts = [Blocks(track: game.track, path: path)]
+    }
     clock += step
     camera.isLively = !isCalm
     camera.follow(game, on: path, step: step, shape: shape)

@@ -32,6 +32,13 @@ enum Feel {
   static let secondJumpWithoutSki = 15.0
   static let steeringWithoutSki = 0.75
   static let jumpWithoutSki = 2.0
+  static let engineSpeed = 1.5
+  static let tyreSteering = 1.2
+  static let springJump = 1.2
+  static let spoilerSpeed = 7.0
+  static let spoilerLoss = 2.5
+  /// Metres the storm falls back at once.
+  static let headStart = 30.0
   /// What is left of `gravity` on the way down with a sail, and the same without ballast.
   static let sailGravity = 0.6
   static let sailGravityWithoutBallast = 0.4
@@ -88,7 +95,7 @@ public struct Game: Equatable, Sendable {
   public var avalanche = -Feel.lead
   public private(set) var status = Status.driving
 
-  /// What the ways down have given and taken so far in the run.
+  /// What it has now, both for the run and for this track.
   public internal(set) var changes: Set<Change>
 
   /// Metres a second upwards.
@@ -112,16 +119,23 @@ public struct Game: Equatable, Sendable {
   private var lastFloor = 0
   private var checkpoint = 0
   private var unspent = 0.0
-  private var hasPassedFork = false
+  private var hasRiddenStorm = false
 
   public init(track: Track, changes: Set<Change> = []) {
     self.track = track
     self.changes = changes
   }
 
-  private var lost: Double { Double(Feel.parts - parts) }
+  /// What is left for the next track.
+  public var kept: Set<Change> { changes.filter { $0.kind == .modifier } }
+
+  private var lost: Double { Double(max(0, Feel.parts - parts)) }
+  /// Without what a bend gives.
+  var topSpeed: Double { Feel.topSpeed + (changes.contains(.engine) ? Feel.engineSpeed : 0) }
+  private var extraSpeed: Double { changes.contains(.spoiler) ? Feel.spoilerSpeed : Feel.extraSpeed }
   private var jumpSpeed: Double {
     Feel.jump + Feel.jumpGain * lost + (changes.contains(.noSki) ? Feel.jumpWithoutSki : 0)
+      + (changes.contains(.springs) ? Feel.springJump : 0)
   }
   private var acceleration: Double {
     Feel.acceleration * (changes.contains(.noBallast) ? 2 : 1)
@@ -129,16 +143,17 @@ public struct Game: Equatable, Sendable {
 
   /// How the wind pushes in the next jump, or in this one: metres a second to the right.
   public var wind: Double {
-    guard track.winds.indices.contains(lastFloor) else { return 0 }
+    guard track.winds.indices.contains(lastFloor), !changes.contains(.calm) else { return 0 }
     let wind = track.winds[lastFloor] * (changes.contains(.noBallast) ? 2 : 1)
     return max(-Feel.strongestWind, min(Feel.strongestWind, wind))
   }
 
-  /// How well the sled turns, from 0 to 1.
+  /// How well the sled turns. 1 is a whole one without better tyres.
   public var steering: Double {
     max(
       Feel.leastSteering,
-      (1 - Feel.sideLoss * lost) * (changes.contains(.noSki) ? Feel.steeringWithoutSki : 1))
+      (1 - Feel.sideLoss * lost) * (changes.contains(.noSki) ? Feel.steeringWithoutSki : 1)
+        * (changes.contains(.tyres) ? Feel.tyreSteering : 1))
   }
   /// How high one jump is, in metres.
   public var jumpHeight: Double { jumpSpeed * jumpSpeed / (2 * Feel.gravity) }
@@ -176,17 +191,17 @@ public struct Game: Equatable, Sendable {
 
     let side = sideInBend
     switch side {
-    case .inside where speed >= Feel.topSpeed:
-      speed = min(Feel.topSpeed + Feel.extraSpeed, speed + Feel.extraGain * time)
+    case .inside where speed >= topSpeed:
+      speed = min(topSpeed + extraSpeed, speed + Feel.extraGain * time)
     case .outside where speed > Feel.outsideSpeed:
       speed = max(Feel.outsideSpeed, speed - Feel.outsideLoss * time)
     case .outside:
       speed = min(Feel.outsideSpeed, speed + acceleration * time)
     default:
       speed =
-        speed > Feel.topSpeed
-        ? max(Feel.topSpeed, speed - Feel.extraLoss * time)
-        : min(Feel.topSpeed, speed + acceleration * time)
+        speed > topSpeed
+        ? max(topSpeed, speed - (changes.contains(.spoiler) ? Feel.spoilerLoss : Feel.extraLoss) * time)
+        : min(topSpeed, speed + acceleration * time)
     }
     var gravity = Feel.gravity * (climb > 0 ? Feel.risingGravity : Feel.fallingGravity)
     if input.jump, climb < 0, !isOnFloor, changes.contains(.sail) {
@@ -224,14 +239,17 @@ public struct Game: Equatable, Sendable {
     land(from: before)
     if sled.y < track.floors[lastFloor].top - Feel.fallDepth { putBack() }
 
-    avalanche += Feel.avalancheSpeed * time
+    if !changes.contains(.stillStorm) { avalanche += Feel.avalancheSpeed * time }
     // Not while falling, so that a fall costs one part at the most.
-    if avalanche >= sled.z, sled.y >= track.floors[lastFloor].top { tearOffPart() }
-    if let fork = track.fork, !hasPassedFork, isOnFloor, sled.z >= fork.z {
-      hasPassedFork = true
-      changes.insert(sled.x < 0 ? fork.left : fork.right)
+    if avalanche >= sled.z, sled.y >= track.floors[lastFloor].top { meetStorm() }
+    if let fork = track.nextFork, sled.z >= fork.z, sled.y > track.floors[fork.leftFloor].top - 1 {
+      let side = sled.x < 0 ? Side.left : .right
+      track = track.taking(side)
+      // The other way is gone, so a fall must not lead back to the choice.
+      checkpoint = fork.floor(side)
+      if let change = fork[side].change { take(change) }
     }
-    if status == .driving, sled.z >= track.length { status = .finished }
+    if status == .driving, track.nextFork == nil, sled.z >= track.length { status = .finished }
   }
 
   private mutating func jump(at speed: Double) {
@@ -241,15 +259,30 @@ public struct Game: Equatable, Sendable {
     sinceTouch = .infinity
   }
 
-  /// The fork that is still ahead, if there is one.
-  public var nextFork: Fork? { hasPassedFork ? nil : track.fork }
+  private mutating func take(_ change: Change) {
+    changes.insert(change)
+    if change == .sparePart { parts += 1 }
+    if change == .headStart { avalanche -= Feel.headStart }
+  }
 
-  private enum Side {
+  private mutating func meetStorm() {
+    if changes.contains(.stormRider), !hasRiddenStorm {
+      hasRiddenStorm = true
+      avalanche = sled.z - Feel.lead
+      speed = topSpeed + extraSpeed
+    } else if changes.remove(.shield) != nil {
+      avalanche = sled.z - Feel.lead
+    } else {
+      tearOffPart()
+    }
+  }
+
+  private enum Third {
     case inside, middle, outside
   }
 
   /// Which third of the floor the sled is on in a bend, and nothing when it is not in one.
-  private var sideInBend: Side? {
+  private var sideInBend: Third? {
     let curvature = track.curvature(at: sled.z)
     guard isOnFloor, curvature != 0 else { return nil }
     let floor = track.floors[lastFloor]
@@ -305,7 +338,7 @@ public struct Game: Equatable, Sendable {
     lastFloor = checkpoint
     let floor = track.floors[checkpoint]
     sled = [floor.centre.x, floor.top, max(floor.start + 1, 0)]
-    speed = 0
+    speed = changes.contains(.softFall) ? topSpeed : 0
     drift = 0
     rest(on: floor)
   }

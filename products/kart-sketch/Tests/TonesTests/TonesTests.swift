@@ -79,16 +79,15 @@ private struct Fact {
 
 /// A careful player for most of the way, who then lets go: every kind of thing happens.
 private func run(seed: UInt64, letsGoAt far: Double = 0.7) -> (take: Take, facts: [Fact]) {
-  let track = Track(seed: seed)
-  var game = Game(track: track)
-  var pilot = Pilot(track, takingLeft: seed % 2 == 0)
+  var game = Game(track: Track(seed: seed))
+  var pilot = Pilot(takingLeft: seed % 2 == 0)
   let band = Band()
   var cue = Cue()
   var take = Take()
   var facts: [Fact] = []
   var after = 0
   while after < 240, take.left.count < Int(Band.rate) * 120 {
-    let isCareful = game.sled.z < track.length * far
+    let isCareful = game.sled.z < 1200 * far
     game.advance(by: 1.0 / 60, input: isCareful ? pilot.input(for: game) : Input())
     let old = cue
     cue.follow(game)

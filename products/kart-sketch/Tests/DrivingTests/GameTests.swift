@@ -157,30 +157,79 @@ private let tooWide = track([(-10, 100), (160, 500)])
   #expect(lengths.count == 100)
 }
 
-private func isFinishedWithoutAFall(
-  _ track: Track, takingLeft: Bool, changes: Set<Change> = []
-) -> Bool {
+/// How it went on the ways that were taken, or nothing after a fall.
+private func finishing(_ track: Track, takingLeft: Bool, changes: Set<Change> = []) -> Track? {
   var game = Game(track: track, changes: changes)
-  var pilot = Pilot(track, takingLeft: takingLeft)
+  var pilot = Pilot(takingLeft: takingLeft)
   while game.status == .driving {
     game.advance(by: tick, input: pilot.input(for: game))
-    if game.parts < 4 || (game.sled.z > 40 && game.speed < 24) { return false }
+    if game.parts < 4 || (game.sled.z > 40 && game.speed < 24) { return nil }
   }
-  return game.status == .finished
+  return game.status == .finished ? game.track : nil
 }
 
 @Test(arguments: 1...300)
 func everyTrackCanBeFinished(seed: UInt64) {
-  let track = Track(seed: seed)
-  #expect(isFinishedWithoutAFall(track, takingLeft: seed % 2 == 0))
-  #expect(track.length > 1000 && track.length < 1500)
+  for takingLeft in [true, false] {
+    let track = finishing(Track(seed: seed), takingLeft: takingLeft)
+    #expect(track != nil, "left \(takingLeft)")
+    if let track { #expect(track.length > 1100 && track.length < 1700 && track.ways.count == 3) }
+  }
 }
 
 @Test(arguments: 1...300)
 func everyTrackCanBeFinishedAfterTwoLosses(seed: UInt64) {
   let losses: Set<Change> = [.noSki, .noBallast]
-  let track = Track(seed: seed, without: losses)
-  #expect(isFinishedWithoutAFall(track, takingLeft: seed % 2 == 0, changes: losses))
+  #expect(finishing(Track(seed: seed, without: losses), takingLeft: seed % 2 == 0, changes: losses) != nil)
+}
+
+@Test(arguments: 1...100)
+func aWayGoesOnFromTheSamePlace(seed: UInt64) {
+  let track = Track(seed: seed)
+  let fork = track.nextFork!
+  let (left, right) = (track.taking(.left), track.taking(.right))
+  for one in [left, right] {
+    #expect(Array(one.floors.prefix(track.floors.count)) == track.floors)
+    #expect(Array(one.winds.prefix(track.winds.count)) == track.winds)
+    #expect(one.forks[0] == fork)
+  }
+  let count = track.floors.count
+  #expect(left.floors[count...] != right.floors[count...])
+  // They bend away from each other, and not back while the other can be seen.
+  func turns(_ track: Track) -> [Double] {
+    track.bends.filter { $0.start > fork.end && $0.start < fork.end + Track.seen }.map(\.sharpest)
+  }
+  #expect(!turns(left).isEmpty && turns(left).allSatisfy { $0 < 0 })
+  #expect(!turns(right).isEmpty && turns(right).allSatisfy { $0 > 0 })
+}
+
+@Test func aFallAfterAChoiceLeadsBackToTheWayThatWasTaken() {
+  var game = Game(track: Track(seed: 3))
+  let fork = game.track.nextFork!
+  game.place(on: fork.rightFloor)
+  while game.track.ways.isEmpty { game.advance(by: tick, input: Input()) }
+  // Off the end, without a jump.
+  while game.sled.y >= game.track.floors[fork.rightFloor].top { game.advance(by: tick, input: Input()) }
+  while !game.isOnFloor { game.advance(by: tick, input: Input()) }
+  #expect(game.track.ways == [.right] && game.sled.x == 6.5)
+}
+
+@Test func someWaysAreOnlyAnotherKindOfTrack() {
+  let forks = (1...400 as ClosedRange<UInt64>).map { Track(seed: $0).nextFork! }
+  #expect(forks.allSatisfy { $0.left.change != nil || $0.right.change != nil })
+  #expect(forks.allSatisfy { ($0.left.change == nil) == ($0.left.route != .plain) })
+  let routes = forks.flatMap { [$0.left, $0.right] }.filter { $0.change == nil }.map(\.route)
+  #expect((140...260).contains(routes.count))
+  #expect(Set(routes) == [.easy, .winding, .stairs])
+}
+
+/// Everything that is not a loss makes a track no harder, alone and all at once.
+@Test(arguments: Change.allCases)
+func everyTrackCanBeFinishedWithEachChange(change: Change) {
+  let finished = (1...40 as ClosedRange<UInt64>).count {
+    finishing(Track(seed: $0, without: [change]), takingLeft: $0 % 2 == 0, changes: [change]) != nil
+  }
+  #expect(finished == 40)
 }
 
 @Test func windPushesOnlyInTheAir() {
@@ -206,23 +255,25 @@ func everyTrackCanBeFinishedAfterTwoLosses(seed: UInt64) {
 
 @Test func theWayTakenDecidesWhatChanges() {
   let track = Track(seed: 3)
-  let fork = track.fork!
-  #expect(fork.left != fork.right)
-  for (index, change) in [(fork.leftFloor, fork.left), (fork.rightFloor, fork.right)] {
+  let fork = track.nextFork!
+  for side in [Side.left, .right] {
     var game = Game(track: track)
-    game.place(on: index)
+    game.place(on: fork.floor(side))
     game.advance(by: 2, input: Input())
-    #expect(game.changes == [change])
+    #expect(game.track.ways == [side])
+    #expect(game.changes == Set([fork[side].change].compactMap { $0 }))
   }
 }
 
 @Test func nothingIsOfferedTwice() {
   let taken: Set<Change> = [.feather, .sail]
   for seed in UInt64(1)...50 {
-    let fork = Track(seed: seed, without: taken).fork
-    #expect(fork.map { !taken.contains($0.left) && !taken.contains($0.right) } ?? false)
+    let forks = Track(seed: seed, without: taken, ways: [.left, .right]).forks
+    let offers = forks.flatMap { [$0.left, $0.right] }.compactMap(\.change)
+    #expect(forks.count == 3)
+    #expect(Set(offers).count == offers.count && taken.isDisjoint(with: offers))
   }
-  #expect(Track(seed: 1, without: Set(Change.allCases)).fork == nil)
+  #expect(Track(seed: 1, without: Set(Change.allCases)).forks.isEmpty)
 }
 
 @Test func aSailFloatsWhileJumpIsHeld() {
@@ -328,4 +379,92 @@ func aLandingThatJustMissesIsMovedIn(miss: Double, lands: Bool) {
   #expect(game.sled == torn)
   game.advance(by: 0.1, input: Input(steer: 1))
   #expect(game.sled.z > torn.z)
+}
+
+@Test func theRarestIsSeldomOffered() {
+  var counts: [Change.Rarity: Int] = [:]
+  for seed in 1...2000 as ClosedRange<UInt64> {
+    let fork = Track(seed: seed).forks[0]
+    if let change = fork.left.change { counts[change.rarity, default: 0] += 1 }
+  }
+  // Of about 1500.
+  #expect((950...1150).contains(counts[.common]!))
+  #expect((290...430).contains(counts[.uncommon]!))
+  #expect((50...120).contains(counts[.rare]!))
+  #expect((1...20).contains(counts[.legendary, default: 0]))
+  for kind in [Change.Kind.modifier, .consumable] {
+    #expect(Set(Change.allCases.filter { $0.kind == kind }.map(\.rarity)).count == 4)
+  }
+}
+
+@Test func onlyModifiersAreKeptForTheNextTrack() {
+  let game = Game(track: straight, changes: [.engine, .calm, .noSki, .shield])
+  #expect(game.kept == [.engine, .noSki])
+}
+
+/// Stands in the way of the storm until something is gone.
+private func caught(_ changes: Set<Change>, times: Int = 1) -> Game {
+  var game = Game(track: straight, changes: changes)
+  game.advance(by: 3, input: Input())
+  for _ in 0..<times {
+    // It is slower than the car.
+    game.avalanche = game.sled.z + 1
+    game.advance(by: 0.2, input: Input())
+  }
+  return game
+}
+
+@Test func theShieldTakesOneMeetingWithTheStorm() {
+  #expect(caught([]).parts == 3)
+  #expect(caught([.shield]).parts == 4)
+  #expect(caught([.shield]).changes.isEmpty)
+  #expect(caught([.shield], times: 2).parts == 3)
+}
+
+@Test func theStormIsRiddenOnceOnATrack() {
+  let once = caught([.stormRider])
+  #expect(once.parts == 4 && once.speed > 26)
+  #expect(caught([.stormRider], times: 2).parts == 3)
+}
+
+@Test func aStillStormStandsStill() {
+  var game = Game(track: straight, changes: [.stillStorm])
+  let storm = game.avalanche
+  game.advance(by: 5, input: Input())
+  #expect(game.avalanche == storm)
+}
+
+@Test func aSpareAndAHeadStartWorkAtOnce() {
+  func taking(_ change: Change) -> (before: Game, after: Game) {
+    var track = Track(seed: 3)
+    track.forks[0].left.change = change
+    var game = Game(track: track)
+    game.place(on: track.forks[0].leftFloor)
+    var before = game
+    while !game.changes.contains(change) {
+      before = game
+      game.advance(by: tick, input: Input())
+    }
+    return (before, game)
+  }
+  #expect(taking(.sparePart).after.parts == 5)
+  let start = taking(.headStart)
+  #expect(start.before.avalanche - start.after.avalanche > 29)
+}
+
+@Test func whatIsBetterIsBetter() {
+  func game(_ changes: Set<Change>) -> Game {
+    var game = Game(track: straight, changes: changes)
+    game.advance(by: 4, input: Input())
+    return game
+  }
+  #expect(game([.engine]).speed == 25.5)
+  #expect(game([.tyres]).steering > 1)
+  #expect(game([.springs]).jumpHeight > game([]).jumpHeight + 0.3)
+  var windy = straight
+  windy.winds = [3]
+  #expect(Game(track: windy, changes: [.calm]).wind == 0)
+  var fallen = Game(track: straight, changes: [.softFall])
+  fallen.place(on: 0)
+  #expect(fallen.speed == 24)
 }

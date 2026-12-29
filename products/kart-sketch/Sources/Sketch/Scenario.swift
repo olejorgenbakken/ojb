@@ -9,7 +9,7 @@ import World
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=feather,noSki] [steer=1] [jump=1] [frames=24] [gap=8]
 ///
-/// `z` is how far down the track. `steer` holds the sled over for the last `frames`, and `jump` starts a
+/// `z` is how far down the track, or `fork=1` with `before=10` metres before the road where that choice is. `steer` holds the sled over for the last `frames`, and `jump` starts a
 /// jump there. `gap` is how far behind the avalanche is for the last 30 metres.
 struct Scenario {
   let options: [String: String]
@@ -31,20 +31,22 @@ struct Scenario {
     func number(_ name: String, _ fallback: Double) -> Double { Self.number(options, name, fallback) }
 
     let shape = Float(number("width", 430) / number("height", 900))
-    let named: [String: Change] = [
-      "feather": .feather, "sail": .sail, "noSki": .noSki, "noBallast": .noBallast,
-    ]
-    let changes = Set((options["changes"] ?? "").split(separator: ",").compactMap { named[String($0)] })
+    let changes = Set((options["changes"] ?? "").split(separator: ",").compactMap { Change(rawValue: String($0)) })
     var sun = Sun(at: .now, from: Place(latitude: 60, longitude: 10))
     sun.altitude = number("altitude", 20)
     sun.azimuth = number("azimuth", 150)
 
     let track = Track(seed: UInt64(number("seed", 3)), without: changes)
     var game = Game(track: track, changes: changes)
-    var pilot = Pilot(track, takingLeft: number("left", 1) == 1)
+    var pilot = Pilot(takingLeft: number("left", 1) == 1)
     var world = World(track: track)
     let step = 1.0 / 60
-    let goal = number("z", 200)
+    let fork = Int(number("fork", 0)) - 1
+    let side = number("left", 1) == 1 ? Side.left : .right
+    let there = (0..<max(0, fork)).reduce(track) { track, _ in track.taking(side) }
+    let goal =
+      there.forks.indices.contains(fork)
+      ? there.floors[there.forks[fork].approach].start - number("before", 10) : number("z", 200)
     var frame = world.frame(game, step: 0, sun: sun, shape: shape)
     let gap = options["gap"].flatMap(Double.init)
     func drive(_ input: Input) {

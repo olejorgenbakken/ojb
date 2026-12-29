@@ -7,7 +7,7 @@ import Testing
 
 /// What the sled, the avalanche and the camera are at, without the rest of the world.
 struct Scene {
-  let path: Path
+  var path: Path
   var game: Game
   var camera = Camera()
   var clock = 0.0
@@ -19,7 +19,9 @@ struct Scene {
   }
 
   mutating func advance(_ input: Input, by step: Double = 1.0 / 60) -> Moment {
+    let ways = game.track.ways.count
     game.advance(by: step, input: input)
+    if ways != game.track.ways.count { path = Path(game.track) }
     clock += step
     camera.follow(game, on: path, step: step, shape: 0.48)
     return Moment(game: game, path: path, clock: clock, step: step, camera: camera, dark: 1)
@@ -31,7 +33,7 @@ struct Scene {
 func everyFrameCanBeDrawn(seed: UInt64) {
   let track = Track(seed: seed)
   var game = Game(track: track)
-  var pilot = Pilot(track, takingLeft: seed % 2 == 0)
+  var pilot = Pilot(takingLeft: seed % 2 == 0)
   var world = World(track: track)
   var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
   sun.altitude = 20
@@ -62,12 +64,12 @@ func theSledStaysInThePicture(steer: Double) {
   for seed in 1...8 as ClosedRange<UInt64> {
     var scene = Scene(seed: seed)
     let track = scene.game.track
-    var pilot = Pilot(track, takingLeft: true)
+    var pilot = Pilot(takingLeft: true)
     while scene.game.status == .driving {
       var input = pilot.input(for: scene.game)
       let sled = scene.game.sled
       // Only so far that there is time to get back before the jump.
-      let isInBend = track.bends.contains { $0.start < sled.z && sled.z < $0.end }
+      let isInBend = scene.game.track.bends.contains { $0.start < sled.z && sled.z < $0.end }
       if steer != 0, isInBend { input.steer = steer }
       let moment = scene.advance(input)
       // A fall may leave the picture for a moment.
@@ -97,7 +99,7 @@ func theSledStaysInThePicture(steer: Double) {
 }
 
 /// From the ground and up through all that touches: what is not reached floats.
-private func floating(_ solids: [Blocks.Solid]) -> [Blocks.Solid] {
+private func floating(_ solids: [Rock.Solid]) -> [Rock.Solid] {
   let sorted = solids.sorted { $0.low.z < $1.low.z }
   let longest = sorted.map { $0.high.z - $0.low.z }.max() ?? 0
   var isHeld = sorted.map(\.isGround)
@@ -123,31 +125,120 @@ private func floating(_ solids: [Blocks.Solid]) -> [Blocks.Solid] {
   return sorted.indices.filter { !isHeld[$0] }.map { sorted[$0] }
 }
 
+/// The whole track of a seed and some of the choices, and what is drawn before each of them.
+private func tracks(_ seed: UInt64) -> [Track] {
+  let start = Track(seed: seed, without: seed % 2 == 0 ? [.noSki] : [])
+  let sides: [Side] = seed % 3 == 0 ? [.left, .right, .left] : seed % 3 == 1 ? [.right, .right, .left] : [.left, .left, .right]
+  return sides.reduce(into: [start]) { $0.append($0.last!.taking($1)) }
+}
+
 @Test(arguments: 0..<4) func nothingFloats(part: UInt64) {
-  for seed in (part * 25 + 1)...(part * 25 + 25) {
-    let track = Track(seed: seed, without: seed % 2 == 0 ? [.noSki] : [])
-    let solids = Blocks(track: track, path: Path(track)).solids
-    #expect(floating(solids).isEmpty, "seed \(seed)")
-    // Each floor of the rules has rock or a bridge under all of it.
-    for floor in track.floors {
-      for z in stride(from: floor.start + 0.1, to: floor.end, by: 1) {
-        let isThere = solids.contains {
-          !$0.isGround && abs($0.high.y - floor.top) < 0.01 && $0.low.z <= z && $0.high.z >= z
+  for seed in (part * 4 + 1)...(part * 4 + 4) {
+    for track in tracks(seed) {
+      let blocks = Blocks(track: track, path: Path(track))
+      for rock in blocks.rocks { #expect(floating(rock.solids).isEmpty, "seed \(seed)") }
+      // Each floor of the rules has rock or a bridge under all of it.
+      for floor in track.floors {
+        let under = blocks.rocks[0].solids.filter {
+          !$0.isGround && abs($0.high.y - floor.top) < 0.01
             && $0.low.x <= floor.centre.x - floor.size.x / 2 + 0.01
             && $0.high.x >= floor.centre.x + floor.size.x / 2 - 0.01
         }
-        #expect(isThere, "seed \(seed), z \(z)")
+        for z in stride(from: floor.start + 0.1, to: floor.end, by: 1) {
+          let isThere = under.contains { $0.low.z <= z && $0.high.z >= z }
+          #expect(isThere, "seed \(seed), z \(z)")
+        }
       }
     }
   }
 }
 
+/// Also where the rock of one way stands close to another.
+@Test(arguments: 0..<4) func nothingStandsInTheWay(part: UInt64) {
+  for seed in (part * 3 + 1)...(part * 3 + 3) {
+    for track in tracks(seed) {
+      let path = Path(track)
+      let blocks = Blocks(track: track, path: path).rocks.flatMap(\.still).map(\.block.transform)
+      for floor in track.floors {
+        let middle = path.place([0, floor.top, floor.centre.z])
+        let near = blocks.filter { block in
+          let away = block.w.xyz - middle
+          let reach = Float(floor.size.z) + 30 + (block.x.xyz.length + block.z.xyz.length) / 2
+          return away.x * away.x + away.z * away.z < reach * reach
+        }
+        for z in stride(from: floor.start + 1, to: floor.end + 8, by: 4) {
+          // Where the car is, and where the camera is behind it.
+          for at in [SIMD3(floor.centre.x, floor.top + 1, z), [floor.centre.x * 0.8, floor.top + 5, z]] {
+            let place = path.place(at)
+            let isInside = near.contains { block in
+              let away = place - block.w.xyz
+              func isWithin(_ side: SIMD3<Float>) -> Bool { abs(away.dot(side)) < side.dot(side) / 2 }
+              return isWithin(block.x.xyz) && isWithin(block.z.xyz) && isWithin(block.y.xyz)
+            }
+            #expect(!isInside, "seed \(seed), ways \(track.ways), z \(z)")
+          }
+        }
+      }
+    }
+  }
+}
+
+@Test func theOtherWaysAreSeenAndStayTheSame() {
+  let track = Track(seed: 3)
+  #expect(Blocks(track: track, path: Path(track)).rocks.count == 3)
+  let after = track.taking(.left)
+  #expect(Blocks(track: after, path: Path(after)).rocks.count == 4)
+  // Near the choice, all that was there before is there after.
+  let end = track.nextFork!.end
+  let new = Set(Blocks(track: after, path: Path(after)).rocks.flatMap(\.still).map { "\($0.block)" })
+  let old = Blocks(track: track, path: Path(track)).rocks.flatMap(\.still)
+  let near = old.filter { $0.z > end - 80 && $0.z < end + 80 }
+  let gone = near.count { !new.contains("\($0.block)") }
+  #expect(near.count > 200 && gone == 0)
+}
+
 @Test func aFloatingBlockIsFound() {
-  let ground = Blocks.Solid(low: [-9, -9, -9], high: [9, 0, 9], isGround: true)
-  let pillar = Blocks.Solid(low: [-1, -1, -1], high: [1, 5, 1])
-  let deck = Blocks.Solid(low: [-4, 5, -4], high: [4, 6, 4])
-  let loose = Blocks.Solid(low: [-4, 7, -4], high: [4, 8, 4])
+  let ground = Rock.Solid(low: [-9, -9, -9], high: [9, 0, 9], isGround: true)
+  let pillar = Rock.Solid(low: [-1, -1, -1], high: [1, 5, 1])
+  let deck = Rock.Solid(low: [-4, 5, -4], high: [4, 6, 4])
+  let loose = Rock.Solid(low: [-4, 7, -4], high: [4, 8, 4])
   #expect(floating([deck, ground, pillar]).isEmpty)
   #expect(floating([deck, ground]).count == 1)
   #expect(floating([deck, ground, pillar, loose]).count == 1)
+}
+
+@Test func theSignsForAChoiceComeJustBeforeIt() {
+  for drawing in Change.allCases.map(Signs.drawing) + Driving.Route.allCases.map(Signs.drawing) {
+    let rows = drawing.split(separator: "\n")
+    #expect(rows.count == 9 && rows.allSatisfy { $0.count == 9 }, "\(drawing)")
+  }
+  let signs = Signs()
+  var game = Game(track: Track(seed: 3))
+  var pilot = Pilot(takingLeft: true)
+  var seen: [Int: ClosedRange<Double>] = [:]
+  while game.status == .driving {
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    guard !signs.drawn(game, path: Path(game.track), isCalm: false).pictures.isEmpty else { continue }
+    let away = game.track.nextFork!.z - game.sled.z
+    let fork = game.track.ways.count
+    seen[fork] = min(away, seen[fork]?.lowerBound ?? away)...max(away, seen[fork]?.upperBound ?? away)
+  }
+  #expect(seen.count == 3)
+  // Four seconds before the choice is made, at the most.
+  #expect(seen.values.allSatisfy { $0.upperBound < 24 * 4 && $0.lowerBound < 1 })
+}
+
+@Test func theSignsStandOnRock() {
+  for seed in 1...10 as ClosedRange<UInt64> {
+    let track = Track(seed: seed)
+    let floor = track.floors[track.nextFork!.leftFloor]
+    let solids = Blocks(track: track, path: Path(track)).rocks[0].solids
+    for x in [-1.9, 1.9] {
+      let isThere = solids.contains {
+        $0.low.x < x - 0.2 && $0.high.x > x + 0.2 && $0.low.z < floor.start + 2.8 && $0.high.z > floor.start + 3.3
+          && abs($0.high.y - (floor.top - Signs.rock.down)) < 0.01
+      }
+      #expect(isThere, "seed \(seed)")
+    }
+  }
 }

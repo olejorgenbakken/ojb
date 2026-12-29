@@ -49,7 +49,9 @@ jobs:
           SWIFT
           swift "$RUNNER_TEMP/symbols.swift" chevron.up.2 paperplane.fill circle.slash \
             scalemass.fill gauge.with.needle steeringwheel arrow.up.to.line \
-            wrench.and.screwdriver.fill tornado wind
+            wrench.and.screwdriver.fill tornado wind \
+            chevron.up arrow.turn.up.right backward.fill shield.fill plus \
+            arrow.uturn.backward pause.fill
       # Says so, and makes nothing, when the machine has no Metal 4.
       - name: Draw some pictures
         run: |
