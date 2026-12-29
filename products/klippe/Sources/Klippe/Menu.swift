@@ -119,7 +119,6 @@ private struct BoxView: View {
   let menu: Menu
   @State private var isGivingUp = false
   @State private var isAskingForCode = false
-  @State private var isWrongCode = false
   @State private var code = ""
 
   var body: some View {
@@ -194,15 +193,10 @@ private struct BoxView: View {
     .alert("Enter a code", isPresented: $isAskingForCode) {
       TextField("Code", text: $code).autocorrectionDisabled()
       Button("Cancel", role: .cancel) {}
-      Button("Start") {
-        if let run = Run(code: code) { menu.restartWith(run) } else { isWrongCode = true }
-      }
+      Button("Start") { if let run = Run(code: code) { menu.restartWith(run) } }
+        .disabled(Run(code: code) == nil)
     } message: {
-      Text("The same code gives the same run.")
-    }
-    .alert("\(code) is not a code", isPresented: $isWrongCode) {
-    } message: {
-      Text("A code has 6 letters and digits.")
+      Text("A code has 6 letters and digits. The same code gives the same run.")
     }
   }
 
