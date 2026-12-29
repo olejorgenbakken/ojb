@@ -50,7 +50,7 @@ been verified on physical devices.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
-On Food, water is logged with one tap after choosing an amount. Foods can be made favourites by
+On Food, water is logged with one tap, 250 mL until another amount is chosen. Foods can be made favourites by
 swiping them in Add food, then logged in one tap using their serving. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
 The Add Food shortcut opens food search; the amount is reviewed before logging.

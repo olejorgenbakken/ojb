@@ -244,7 +244,9 @@ He was asked about these and approved them:
   the background, and not show it in the text field before it finds a combination with the best hit.
   Abstract this logic away from the user totally, and be smart."
 - A swipe logs the last amount actually eaten; tapping opens a review. The amount is shown before
-  the swipe, and the log can be undone.
+  the swipe, and the log can be undone. Provisional, chosen by `coordination` on 2026-12-29: this
+  holds for usual meals too, in Eat next and in Add food. The row names the foods and grams, so
+  the reason that unfolded in it is gone. Water starts at 250 mL per tap.
 - For an unknown meal time, the person may choose morning, midday, evening or unknown. Morning
   starts at 04:00, midday at 10:00 and evening at 16:00. Apple Health receives 08:00, 12:00 or
   18:00 respectively, or the current time if earlier; unknown uses 12:00 or the current time if

@@ -32,7 +32,7 @@ struct PlatePage: View {
       if let problem = kitchen.problem {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
-      if !gone.isEmpty { Removed { kitchen.restore(gone) } }
+      if !gone.isEmpty { Undoable(what: "Removed") { kitchen.restore(gone) } }
       if let change = favouriteChange {
         Section {
           LabeledContent(change.wasFavourite ? "Favourite removed" : "Favourite added") {
@@ -193,11 +193,12 @@ struct AllNutrients: View {
     }
   }
 }
-private struct Removed: View {
-  var undo: () -> Void
+/// What was just done, with a way back.
+struct Undoable: View {
+  var what: String, undo: () -> Void
   var body: some View {
     HStack {
-      Text("Removed").foregroundStyle(.secondary)
+      Text(what).foregroundStyle(.secondary)
       Spacer()
       Button("Undo", systemImage: "arrow.uturn.backward") { withAnimation(.default, undo) }
         .buttonStyle(.bordered).tint(.primary)
@@ -217,7 +218,7 @@ struct Plates: View {
     if !known.isEmpty || !removed.isEmpty || plates.isEmpty {
       Section {
         if !removed.isEmpty {
-          Removed {
+          Undoable(what: "Removed") {
             kitchen.restore(removed)
             removed = []
           }
@@ -361,9 +362,13 @@ struct DishSheet: View {
   var body: some View {
     NavigationStack {
       List {
-        Section {
-          TextField(dish.bites.isEmpty ? "Name" : Serving(bites: dish.bites).name, text: $dish.name)
+        if saveNew {
+          Section {
+            TextField(
+              dish.bites.isEmpty ? "Name" : Serving(bites: dish.bites).name, text: $dish.name
+            )
             .accessibilityLabel("Name")
+          }
         }
         foods
         if !dish.bites.isEmpty { amount }
@@ -392,7 +397,8 @@ struct DishSheet: View {
       }
       .listSectionSpacing(22).contentMargins(.top, 8, for: .scrollContent)
       .scrollDismissesKeyboard(.interactively)
-      .navigationTitle(isNew ? "New meal" : "Saved meal").navigationBarTitleDisplayMode(.inline)
+      .navigationTitle(!saveNew ? "Log meal" : isNew ? "New meal" : "Saved meal")
+      .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
       }

@@ -150,8 +150,8 @@ private struct OrderSheet: View {
       List {
         if let workout = store.active, !workout.isOver {
           Section {
-            ForEach(Array(workout.entries.enumerated()).filter { $0.element.sets > 0 }, id: \.offset) {
-              index, entry in
+            let entries = Array(workout.entries.enumerated()).filter { $0.element.sets > 0 }
+            ForEach(entries, id: \.offset) { index, entry in
               row(entry, isNow: index == workout.at)
                 .swipeActions {
                   if !entry.isDone, workout.undoneCount > 1 {

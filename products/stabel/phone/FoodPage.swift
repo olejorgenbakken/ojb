@@ -161,7 +161,8 @@ struct Food: View {
       if let target {
         LabeledContent("Drinks target", value: "\(target.formatted()) mL")
       }
-      if let amount = diary.waterAmount, amount > 0 {
+      let amount = diary.waterAmount ?? 250
+      if amount > 0 {
         Button("Log \(amount.formatted()) mL water", systemImage: "drop.fill") {
           lastWater = kitchen.logWater(amount)
         }
@@ -174,8 +175,8 @@ struct Food: View {
           }
         }
       }
-      Button(diary.waterAmount == nil ? "Choose water amount" : "Change water amount") {
-        waterAmount = diary.waterAmount.map(String.init) ?? ""
+      Button("Change amount") {
+        waterAmount = String(amount)
         choosingWater = true
       }
     } header: {
@@ -309,24 +310,41 @@ struct EatNext: View {
   var count = 2
   private let kitchen = Kitchen.shared
   @State private var selected: Serving?
+  @State private var logged: [Bite] = []
   var body: some View {
     let usual = kitchen.diary.usual(at: .now, count)
     let next =
       usual.isEmpty ? kitchen.protein.prefix(count).map { Serving(bites: [$0]) } : usual
-    if !next.isEmpty {
+    let canUndo = kitchen.diary.eaten(on: .now).contains { $0.id == logged.first?.id }
+    if !next.isEmpty || canUndo {
       Section {
+        if canUndo {
+          Undoable(what: "Logged") {
+            kitchen.remove(logged)
+            logged = []
+          }
+        }
         ForEach(next, id: \.foods) { plate in
-          Step(
-            mark: kitchen.mark(plate),
-            time: Shown.calories.isOn
-              ? "\(Int(plate.nutrients.kcal.rounded()).formatted()) kcal" : nil,
-            name: kitchen.name(plate),
-            why: why(plate, isUsual: !usual.isEmpty), first: plate.foods == next.first?.foods,
-            last: plate.foods == next.last?.foods
-          ) {
-            Button("Review", systemImage: "chevron.right") { selected = plate }
-              .labelStyle(.iconOnly)
-              .accessibilityLabel("Review \(kitchen.name(plate))")
+          Button {
+            selected = plate
+          } label: {
+            Step(
+              mark: kitchen.mark(plate), time: amounts(plate), name: kitchen.name(plate),
+              first: plate.foods == next.first?.foods, last: plate.foods == next.last?.foods
+            ) {
+              Sign("chevron.right")
+            }.contentShape(.rect)
+          }
+          .buttonStyle(.plain)
+          .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16))
+          .listRowSeparator(.hidden)
+          .accessibilityHint("Opens the meal before it is logged")
+          .swipeActions(edge: .leading) {
+            Button("Log", systemImage: "plus") {
+              withAnimation {
+                logged = kitchen.log(Dish(name: kitchen.name(plate), bites: plate.bites))
+              }
+            }.tint(.food)
           }
         }
       } header: {
@@ -339,14 +357,14 @@ struct EatNext: View {
       }
     }
   }
-  private func why(_ plate: Serving, isUsual: Bool) -> [(String, String)] {
-    let usual = isUsual ? [("repeat", "Usual now")] : []
-    guard Shown.nutrients.isOn else { return usual }
-    let left = kitchen.remaining(at: .now)?.protein ?? 0
-    let protein = Int(plate.nutrients.protein.rounded())
-    let share =
-      left >= 1 ? "\(protein) of \(Int(left.rounded())) g protein" : "\(protein) g protein"
-    return [("target", share)] + (isUsual ? usual : [("leaf", "Much protein")])
+  /// What a swipe logs. One food is already named above.
+  private func amounts(_ plate: Serving) -> String {
+    let foods = plate.bites.map { bite in
+      let grams = "\(bite.grams.formatted(.number.precision(.fractionLength(0...2)))) g"
+      return plate.bites.count == 1 ? grams : "\(bite.food.name) \(grams)"
+    }.joined(separator: ", ")
+    return Shown.calories.isOn
+      ? foods + "\n\(Int(plate.nutrients.kcal.rounded()).formatted()) kcal" : foods
   }
 }
 

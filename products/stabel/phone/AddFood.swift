@@ -81,20 +81,16 @@ struct AddFood: View {
           }
           if !added.isEmpty {
             Section {
-              HStack {
-                Text("Logged").foregroundStyle(.secondary)
-                Spacer()
-                Button("Undo", systemImage: "arrow.uturn.backward") {
-                  kitchen.remove(added)
-                  if let previousDish,
-                    kitchen.diary.dishes.first(where: { $0.id == previousDish.id })?.last
-                      == added.map(\.id)
-                  {
-                    kitchen.remember(previousDish.last, for: previousDish.id)
-                  }
-                  added = []
-                  previousDish = nil
+              Undoable(what: "Logged") {
+                kitchen.remove(added)
+                if let previousDish,
+                  kitchen.diary.dishes.first(where: { $0.id == previousDish.id })?.last
+                    == added.map(\.id)
+                {
+                  kitchen.remember(previousDish.last, for: previousDish.id)
                 }
+                added = []
+                previousDish = nil
               }
             }
           }
@@ -264,6 +260,18 @@ struct AddFood: View {
             meal(plate, name: kitchen.name(plate))
           }
           .buttonStyle(.plain)
+          .swipeActions(edge: .leading) {
+            if at == nil {
+              Button(confirmBeforeLogging ? "Review" : "Log", systemImage: "plus") {
+                if confirmBeforeLogging {
+                  page = .plate(plate)
+                } else {
+                  added = kitchen.log(Dish(name: kitchen.name(plate), bites: plate.bites))
+                  previousDish = nil
+                }
+              }.tint(.food)
+            }
+          }
         }
       } header: {
         Head("clock.arrow.circlepath", at == nil ? "Usual now" : "Usual then")

@@ -133,9 +133,6 @@ enum Page: String { case today, training, food, recovery }
       } message: { problem in
         Text(problem)
       }
-      .sheet(isPresented: .constant(ProcessInfo.processInfo.arguments.contains("-icons"))) {
-        IconSheet()
-      }
       .sheet(isPresented: $addsFood) { AddFood(confirmBeforeLogging: true) }
       .tabBarMinimizeBehavior(.onScrollDown)
       .tabViewBottomAccessory(isEnabled: Store.shared.active != nil) {

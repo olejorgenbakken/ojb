@@ -184,12 +184,11 @@ struct Head: View {
     }.textCase(nil)
   }
 }
-/// One thing in the day, tied to the ones before and after it. The reason is one tap away.
+/// One thing in the day, tied to the ones before and after it.
 struct Step<Side: View>: View {
-  var mark: Mark, time: String?, name: String, why: [(String, String)] = []
+  var mark: Mark, time: String?, name: String
   var solid = false, first = false, last = false, status: Status?
   @ViewBuilder var side: Side
-  @State private var open = false
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     HStack(alignment: .top, spacing: 14) {
@@ -207,31 +206,11 @@ struct Step<Side: View>: View {
             Rectangle().fill(.primary.opacity(0.18)).frame(width: 3).padding(.top, 60)
           }
         }
-      VStack(alignment: .leading, spacing: 8) {
-        Ends {
-          if why.isEmpty {
-            title
-          } else {
-            Button {
-              withAnimation { open.toggle() }
-            } label: {
-              HStack(spacing: 8) {
-                title
-                Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
-                  .foregroundStyle(.secondary).rotationEffect(.degrees(open ? 180 : 0))
-              }.contentShape(.rect)
-            }.buttonStyle(.plain).accessibilityValue(open ? "Open" : "Closed")
-              .accessibilityHint("Shows why")
-          }
-        } end: {
-          side
-        }.padding(.vertical, 6).frame(minHeight: 60)
-        if open {
-          HStack(spacing: 18) { ForEach(why, id: \.1) { Label($0.1, systemImage: $0.0) } }
-            .labelIconToTitleSpacing(6).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-            .padding(.bottom, 12)
-        }
-      }
+      Ends {
+        title
+      } end: {
+        side
+      }.padding(.vertical, 6).frame(minHeight: 60)
     }
     .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16)).listRowSeparator(.hidden)
   }
@@ -244,31 +223,6 @@ struct Step<Side: View>: View {
     }
   }
 }
-/// Logs a meal. The plus becomes a tick before the row moves.
-struct LogButton: View {
-  var log: () -> Void
-  @State private var done = false
-  var body: some View {
-    Button {
-      withAnimation {
-        done = true
-      } completion: {
-        withAnimation {
-          log()
-          done = false
-        }
-      }
-    } label: {
-      Label("Log", systemImage: done ? "checkmark" : "plus").labelStyle(.iconOnly).fontWeight(
-        .semibold
-      ).contentTransition(.symbolEffect(.replace)).frame(minWidth: 20, minHeight: 22)
-    }
-    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-    .mainButton(.borderedProminent).buttonBorderShape(.circle)
-    .sensoryFeedback(.success, trigger: done) { !$0 && $1 }
-  }
-}
-
 struct Today: View {
   private let store = Store.shared
   private let kitchen = Kitchen.shared
@@ -1226,46 +1180,5 @@ struct PainSheet: View {
         if let first = store.log.hurting.first { (part, isLeft) = (first.part, first.isLeft) }
       }
     }
-  }
-}
-
-/// Every icon there is, for looking at them together.
-struct IconSheet: View {
-  var body: some View {
-    NavigationStack {
-      List {
-        Section("One symbol, one colour") {
-          grid(Topic.allCases.map { (.topic($0), $0.rawValue.capitalized, nil) })
-        }
-        Section("Exercises show the muscle") {
-          grid(
-            (Muscle.all.map(\.name) + ["Knees"]).map {
-              (.muscle($0), $0, nil)
-            })
-        }
-        Section("Food shows the meal") {
-          grid(
-            [Meals.breakfast, .lunch, .snack, .dinner, .evening].map {
-              (.meal($0), $0.rawValue.capitalized, nil)
-            })
-        }
-        Section("State has its own shape") {
-          grid([
-            (.topic(.sleep), "Good", .good), (.muscle("Lower back"), "Near limit", .near),
-            (.topic(.food), "Less", .less), (.topic(.food), "More", .more),
-          ])
-        }
-      }.navigationTitle("Icons").navigationBarTitleDisplayMode(.inline)
-    }
-  }
-  private func grid(_ all: [(Mark, String, Status?)]) -> some View {
-    LazyVGrid(columns: Array(repeating: GridItem(), count: 4), spacing: 14) {
-      ForEach(all, id: \.1) { mark, name, status in
-        VStack(spacing: 6) {
-          Icon(mark, size: 52, status: status)
-          Text(name).font(.caption).foregroundStyle(.secondary)
-        }
-      }
-    }.padding(.vertical, 6)
   }
 }
