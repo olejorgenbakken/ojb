@@ -175,6 +175,26 @@ private func fit(_ aim: Aim, _ minutes: Int) -> Aim {
     other.workouts = [log.session(0, in: byID, now: now)]
     #expect(log.plans == new && other.plans == new)
   }
+  /// A new watch can begin a session before the log has come to it.
+  @Test func anEmptyDeviceDoesNotChangeThePlan() {
+    var old = Log()
+    old.workouts = [old.session(0, in: byID, now: now - 40 * 86_400)]
+    let week = Program.before(for: Aim())
+    #expect(old.plans == week)
+    var empty = Log()
+    empty.keepPlan()
+    empty.active = empty.session(0, in: byID, now: now)
+    var (one, two) = (old, empty)
+    one.merge(empty)
+    two.merge(old)
+    #expect(one.plans == week && two.plans == week)
+    // A goal that is chosen is later than both.
+    var chosen = old
+    chosen.follow(chosen.fitted(Aim(goal: .strength), in: byID, now: now), at: now)
+    chosen.merge(two)
+    two.merge(chosen)
+    #expect(chosen.aim.goal == .strength && two.aim == chosen.aim)
+  }
   /// The plan is made once, and says the same as each part asked for alone.
   @Test func aProposalIsWhatIsFollowed() {
     let choice = Aim(goal: .strength, focus: [.back], minutes: 60, days: 4)

@@ -5,6 +5,23 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202612291408
+
+### New
+
+- Suggestions also follow directors, composers, genres, decades, countries and series of films, and say which
+- Each name can be set to More, Normal, Less or Off, under "What suggestions follow" on Home and on the page of a suggestion
+- Suggestions can lean towards what was liked lately or the whole library, and towards well known or lesser known titles
+
+### Better
+
+- A series of films is known also when its name is not in the titles, such as James Bond
+
+### Try first
+
+- Set a name to Off and another to More under "What suggestions follow", and go back. Does Home follow?
+- Read the reasons for the suggestions. Do they make sense?
+
 ## 202612291313
 
 ### New

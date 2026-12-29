@@ -99,6 +99,15 @@ nonisolated struct Proposal: Sendable {
 nonisolated extension Log {
   var aim: Aim { chosen ?? (isNew ? Self.first : Aim()) }
   private static let first = Aim(fitted: Program.plans(for: Aim()))
+  /// The goal to join with another device. Someone who has trained without choosing one follows the
+  /// week they began with, and it wins over the one an empty device assumes.
+  var followed: Aim? {
+    if let chosen { return chosen }
+    guard let first = (workouts + [active].compactMap(\.self)).map(\.began).min() else {
+      return nil
+    }
+    return Aim(fitted: Program.before(for: Aim()), since: first)
+  }
   /// The first session is about to begin, so the plan it is from is the one to keep.
   mutating func keepPlan() {
     if isNew { chosen = aim }

@@ -11,7 +11,6 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Done and Skip rest on the Lock Screen and in the Dynamic Island, with Undo in the app
 - Log several foods in a row: the search comes back after each one, with Undo for the last
 - A saved meal can make several portions, and one portion is logged
-
 - Search finds every exercise and food in one tab, with suggestions before anything is typed
 
 ### Better

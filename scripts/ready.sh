@@ -19,26 +19,23 @@ git merge -q --no-edit origin/main || { git merge --abort; stop "There is a conf
 head=$(git rev-parse HEAD)
 git diff --quiet "origin/main...$head" -- products/stabel products/backrow products/subscriptions/core packages/tokens &&
   stop "It changes neither Stabel nor Backrow. Mark it ready as before."
-# Xcode Cloud drops a push that comes less than about seven minutes after the last one it took, and says nothing.
-while :; do
-  git fetch -q origin 'refs/heads/mac/*:refs/remotes/origin/mac/*'
-  last=$(git for-each-ref --sort=-committerdate --count=1 --format='%(committerdate:unix)' refs/remotes/origin/mac)
-  wait=$((${last:-0} + 480 - $(date +%s)))
-  [ $wait -gt 0 ] || break
-  # Two that wait do not send at the same time.
-  wait=$((wait + RANDOM % 60))
-  echo "Another one was sent to Xcode Cloud. Waiting $wait seconds."
-  sleep $wait
+# Xcode Cloud drops some pushes without a word, above all those that come less than seven minutes after another. So the same
+# files are sent as a new commit until it has taken one. It goes before the branch, since GitHub then looks for the answer.
+parent=$(git ls-remote -q origin "refs/heads/mac/$number" | cut -f1)
+[ -z "$parent" ] || git fetch -q origin "$parent"
+taken=0
+for try in {1..10}; do
+  parent=$(git commit-tree "$head^{tree}" -p "${parent:-origin/main}" -m "chore: the files of pull request $number, for xcode cloud")
+  git push -q origin "$parent:refs/heads/mac/$number"
+  sleep $((70 + RANDOM % 20))
+  taken=$(gh api "$repo/commits/$parent/status" --jq '[.statuses[] | select(.context == "OJBTokens | Reserve")] | length') || taken=0
+  [ "$taken" = 0 ] || break
+  echo "Xcode Cloud has not taken number $try"
 done
-# The same files as a new commit, so that its date is when it was sent, and a dropped one can be sent again.
-# It goes first, since GitHub looks for it when the other one arrives.
-parent=$(git rev-parse -q --verify "origin/mac/$number") || parent=origin/main
-one=$(git commit-tree "$head^{tree}" -p "$parent" -m "chore: the files of pull request $number, for xcode cloud")
-git push -q origin "$one:refs/heads/mac/$number"
 git push -q origin "$head:refs/heads/$branch"
-if [ "$draft" = true ]; then
-  # GitHub needs a moment between the push and "ready".
-  sleep 10
-  gh api -X POST "$repo/pulls/$number/ccr/ready_for_review" >/dev/null
-fi
-echo "${head:0:8} is ready, and with Xcode Cloud"
+# "Ready" is what makes GitHub ask for the answer, so one that is ready already is made a draft first.
+[ "$draft" = true ] || gh api -X POST "$repo/pulls/$number/ccr/convert_to_draft" >/dev/null
+# GitHub needs a moment between the push and "ready".
+sleep 10
+gh api -X POST "$repo/pulls/$number/ccr/ready_for_review" >/dev/null
+[ "$taken" = 0 ] && echo "${head:0:8} is ready, and a Mac at GitHub builds it" || echo "${head:0:8} is ready, and with Xcode Cloud"

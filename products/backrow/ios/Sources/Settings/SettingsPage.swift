@@ -16,10 +16,11 @@ struct SettingsPage: View {
         Toggle("Suggestions", isOn: $model.isSuggesting).tint(.green)
         Text(
           """
-          To find suggestions, Trakt is asked about up to ten films and series that are liked, new \
-          and old, or seen without an opinion when those are not enough. In the posters to choose from, Trakt is sometimes asked for a genre \
-          or a decade that much is marked in. Trakt gets no name, but the internet address of this \
-          \(UIDevice.current.model).
+          To find suggestions, Trakt is asked up to 40 questions at a time, about films and series \
+          that are liked, or seen without an opinion, and about the people, genres, decades, \
+          countries and lists they lead to. In the posters to choose from, Trakt is sometimes \
+          asked for a genre or a decade that much is marked in. Trakt gets no name, but the \
+          internet address of this \(UIDevice.current.model).
           """
         )
         .foregroundStyle(Color.grey)

@@ -34,7 +34,7 @@ second step. No upload is made without a yes.
   genre or decade much is marked in. Posters, searches and chosen filters go to Trakt also when it is off.
 - **The answers in [issue 333](https://github.com/olejorgenbakken/ojb/issues/333)** are built with the switch. An opinion
   is kept when a title is marked as not seen (`keptOpinion`), "Not interested" and "Saved for later" take the place of
-  each other, and what Trakt said is like a title is kept for a day in the cache, and longer without a connection.
+  each other, and what Trakt answered for suggestions is kept in the cache for 30 days.
 - **The detail pages** ([issue 329](https://github.com/olejorgenbakken/ojb/issues/329)): `Listing` says what the titles on a
   page have in common, and all of them are fetched at once, so that `Narrowing` only offers filters that leave
   something. A group is therefore the 100 most watched films and as many series, which is provisional. A tap opens, and
@@ -47,11 +47,23 @@ second step. No upload is made without a yes.
 - **A page always has a view.** `onAppear` and `task` are not called on a `Group` with nothing in it, so the page of
   opinions was empty in build 202612290926, the first that the repo owner tried after the change. It compiled, and no
   test here opens a page.
-- **Varied suggestions, [issue 360](https://github.com/olejorgenbakken/ojb/issues/360), part 1:** `Library.seeds` walks what
-  is liked until five titles that do not lead to each other are chosen or ten are asked about, and
-  `Library.suggestions` picks from them in turn. A series of films is no field at Trakt, so `seriesName` reads it from the
-  title. In one list a name inside another counts as the same, such as "Spider-Man" in "The Amazing Spider-Man", which is
-  provisional. It was tried on Trakt's real answers with two invented libraries.
+- **Suggestions, [issue 360](https://github.com/olejorgenbakken/ojb/issues/360).** The repo owner chose option C on
+  2026-12-29: each name (`Lead`) is set to More, Normal, Less or Off, on the page of a suggestion and on "What
+  suggestions follow", with two choices of what they lean towards. `Library.questions` says what to ask Trakt,
+  `follow` which names count, and `suggestions` picks from them in turn. It was tried on Trakt's real answers with two
+  invented libraries: 20 to 25 questions, and five suggestions from five names.
+  - A series of films has an official list at Trakt, called "… Collection". `seriesOfFilms` takes the longest one of
+    at most 40 films, since prizes and Criterion have lists too. `seriesName` reads the title when there is none. A name
+    inside another counts as the same there, such as "Spider-Man" in "The Amazing Spider-Man", which is provisional.
+  - A composer is followed for films only: 19 of 22 had at least five other films, and 2 of 9 for series.
+  - How known a title is, is its `votes` at Trakt, compared inside each list. "Lesser known" asks for page 5 of a genre or
+    decade. Fewer than 100 votes is left out.
+  - Kept in `UserDefaults`, and only what is changed, so the database keeps its form. Export and "Delete
+    everything" have it too.
+  - Provisional: all words on that page and in the reasons, seven titles asked about, ten names shown, three of the
+    newest under "Mixed", genre and decade only from two titles, and the United States never as a country.
+  - `adviser-legal` said yes on 2026-12-29, when only changed names are saved, answers are deleted after 30 days, pages
+    that are opened do not use that cache, and no list is copied into the library. The privacy text has its words.
 - **The page of a title, [issue 361](https://github.com/olejorgenbakken/ojb/issues/361):** layout 1, in `TitlePage`. The wide
   picture is `images.fanart` at Trakt, kept in the cache as the posters are. Twenty of them were looked at on
   2026-12-29: none had the title in it, and several are light at the top, so it fades there. The answers stand in the order
@@ -61,7 +73,7 @@ second step. No upload is made without a yes.
   they stand in the page.
 - **No answer yet on:** iPad, Mac, dark mode, the largest text and VoiceOver.
 - **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are saved and never
-  linked to. No list of a studio's titles is found, and no field for a series of films. This network refuses
+  linked to. No list of a studio's titles is found. This network refuses
   `developer.trakt.tv`, and auto mode stopped a helper from reading it through Firecrawl.
 - **Before the App Store:** `adviser-legal` settles if the 18 years and personal use in Trakt's terms reach
   the people who use the app.
