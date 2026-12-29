@@ -8,6 +8,9 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths: &paths
       - "products/subscriptions/core/**"
+      - "products/backrow/ios/**"
+      - "packages/tokens/apple/**"
+      - "products/stabel/release.sh"
       - ".github/workflows/subscriptions-core.yml"
   push:
     branches: [main]
@@ -39,3 +42,20 @@ jobs:
       - if: runner.os == 'macOS'
         run: echo "DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer" >> "$GITHUB_ENV"
       - run: swift test --package-path products/subscriptions/core
+
+  app:
+    # Not on main, where it would build the same again.
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the app for a simulator
+        run: products/stabel/release.sh preview backrow
+      - name: Build what is uploaded, without signing
+        if: ${{ !cancelled() }}
+        run: products/stabel/release.sh archive backrow

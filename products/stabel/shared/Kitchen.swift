@@ -75,7 +75,7 @@ import SwiftUI
       }
     } catch {
       problem =
-        "Your food cannot be opened now. Unlock the device and try again. \(error.localizedDescription)"
+        "Food could not be read. Retrying. \(error.localizedDescription)"
       storageProblem = problem
     }
   }
@@ -131,17 +131,14 @@ import SwiftUI
     let byID = Dictionary(foods.map { ($0.id, $0) }) { first, _ in first }
     return diary.favourites.compactMap { byID[$0] }
   }
-  func favourite(_ food: Edible, portion: Edible.Portion? = nil) {
+  func again(at date: Date) -> [Again] { diary.again(at: date, favourites: favourites) }
+  func favourite(_ food: Edible) {
     guard !isUnread else { return }
     guard !food.isPlainWater else {
       problem = "Water is logged under Water on the Food page."
       return
     }
     let before = diary
-    if let portion {
-      let others = diary.portions(of: food).filter { $0 != portion }
-      diary.set([portion] + others, for: food)
-    }
     if !diary.favourites.contains(food.id) { diary.favourites.append(food.id) }
     if !save() { diary = before }
   }
@@ -150,22 +147,6 @@ import SwiftUI
     let before = diary
     diary.favourites.removeAll { $0 == food.id }
     if !save() { diary = before }
-  }
-  func logFavourite(_ food: Edible) -> Bite? {
-    guard !isUnread, let portion = diary.favouritePortion(of: food) else { return nil }
-    guard !food.isPlainWater else {
-      problem = "Water is logged under Water on the Food page."
-      return nil
-    }
-    let before = diary
-    let bite = Bite(food, portion.grams, at: .now)
-    diary.put([bite], at: bite.at)
-    guard save() else {
-      diary = before
-      return nil
-    }
-    Task { await share(asks: true) }
-    return bite
   }
   func chooseWaterAmount(_ ml: Int) {
     guard !isUnread, ml > 0 else { return }
@@ -196,11 +177,13 @@ import SwiftUI
     diary.water.append(water)
     if !save() { diary = before }
   }
-  func find(_ text: String, package: Bool = false) -> [Edible] {
-    let mine = Set(diary.bites.map(\.food.id))
+  /// The ones that were kept, and the table.
+  var foods: [Edible] {
     let kept = Set(diary.foods.map(\.id))
-    return (diary.foods + table.filter { !kept.contains($0.id) }).search(
-      text, before: mine, kinds, package: package)
+    return diary.foods + table.filter { !kept.contains($0.id) }
+  }
+  func find(_ text: String) -> [Edible] {
+    foods.search(text, before: Set(diary.bites.map(\.food.id)), kinds)
   }
   /// The icon for what it is, or else what stands for food.
   func mark(_ food: Edible) -> Mark {
@@ -420,7 +403,7 @@ import SwiftUI
     diary.weigh(new)
     save()
     Task {
-      await health("Your weight was not saved in Apple Health.") {
+      await health("Weight was not saved in Apple Health.") {
         guard Shown.weight.isOn, try await Health.mayWrite(.weight, asks: true) else { return }
         try await Health.write(new)
       }
@@ -515,9 +498,7 @@ import SwiftUI
     }
     #if DEBUG
       if isPretending, diary.favourites.isEmpty,
-        let food = table.first(where: {
-          !$0.isPlainWater && diary.favouritePortion(of: $0) != nil
-        })
+        let food = table.first(where: { !$0.isPlainWater })
       {
         diary.favourites = [food.id]
       }
@@ -594,41 +575,25 @@ import SwiftUI
       diary = .example(until: .now)
       diary.waterAmount = 250
       diary.water = [.init(at: .now, ml: 250)]
-      if let food = diary.bites.map(\.food).first(where: {
-        diary.favouritePortion(of: $0) != nil
-      }) {
-        diary.favourites = [food.id]
-      }
+      diary.favourites = diary.bites.prefix(1).map(\.food.id)
       body = .example
     }
   #endif
 }
 
 extension Findings.Factor {
-  /// Carbohydrate and energy are counted for each kg, so they need the weight too.
+  /// Energy is counted for each kg, so it needs the weight too.
   static var shown: [Self] {
     allCases.filter {
       switch $0 {
       case .sleep: Shown.recovery.isOn
-      case .carbs: Shown.nutrients.isOn && Shown.weight.isOn
+      // More of it over days or weeks did not make people stronger in most studies
+      // (10.3390/nu14040856).
+      case .carbs: false
       case .energy: Shown.calories.isOn && Shown.weight.isOn
       case .gap: Shown.food.isOn
       }
     }
-  }
-}
-extension Edible {
-  /// The food without how it was made.
-  var short: String { String(name.prefix { $0 != "," }) }
-}
-extension Serving {
-  var name: String {
-    bites.enumerated().map { at, bite in
-      let name = bite.food.short
-      // "BBQ sauce" keeps its capitals.
-      guard at > 0, name.dropFirst().first?.isUppercase == false else { return name }
-      return name.prefix(1).lowercased() + name.dropFirst()
-    }.formatted(.list(type: .and))
   }
 }
 extension Meals {

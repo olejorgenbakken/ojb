@@ -11,15 +11,11 @@ public struct Fact: Codable, Hashable, Identifiable, Sendable {
     case heard(times: Int)
     case rated(outOfTen: Double)
     case wanted
+    /// The person took it away from what is saved for later. It is a fact of its own, since the one
+    /// from the service comes back each time the service is read.
+    case unwanted
     /// What the person said of a title, also one they have not seen. Not a rating.
     case answered(Answer)
-    /// An opinion from before the quick answers, kept as it was written.
-    case judged(Verdict, reason: String?)
-  }
-
-  public enum Verdict: String, Codable, Sendable {
-    case favorite, liked, neutral, disliked
-    case notRecommended = "do_not_recommend"
   }
 
   /// The answer itself, and not what it counts for in the profile.

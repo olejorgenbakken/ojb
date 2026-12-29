@@ -17,6 +17,7 @@ import WatchKit
 
   @WKApplicationDelegateAdaptor private var recovery: Recovery
   @State private var training = false
+  @State private var placing = false
   @State private var wantsRecovery = false
   @State private var page = UserDefaults.standard.integer(forKey: "top")
   /// What the phone sent last.
@@ -28,18 +29,18 @@ import WatchKit
     WindowGroup {
       NavigationStack {
         TabView(selection: $page) {
-          Ready { training = true }.tag(0)
+          Ready {
+            training = true
+          } place: {
+            placing = true
+          }.tag(0)
           if let question = Store.shared.question { Question(change: question).tag(2) }
           Rested().tag(1)
           if Shown.food.isOn, let left = food?.seen(at: now) { Food(left: left).tag(5) }
-          Places().tag(3)
-          List { Shown.Switches([.food, .calories, .nutrients, .body, .repsLeft]) }.tag(4)
-            .navigationTitle(
-              "Shown"
-            )
         }.tabViewStyle(.verticalPage)
           .defaultScrollAnchor(.top)
           .navigationDestination(isPresented: $training) { SessionPage { training = false } }
+          .navigationDestination(isPresented: $placing) { Places() }
       }.tint(.brandText)
         .task {
           Pair.shared.hear("food") { (left: FoodLeft) in food = left }
@@ -62,6 +63,7 @@ import WatchKit
         }
         // From the watch face. A tap there may be a mistake, so it does not start anything.
         .onOpenURL { url in
+          placing = false
           if url.host == "recovery" {
             wantsRecovery = true
             training = false
@@ -84,6 +86,7 @@ import WatchKit
           }
         }
         .onChange(of: Store.shared.active?.id) {
+          placing = false
           training = !wantsRecovery && Store.shared.active != nil
           Task { await Awake.shared.follow() }
         }
@@ -94,13 +97,17 @@ import WatchKit
   }
 }
 struct Ready: View {
-  var start: () -> Void
+  var start: () -> Void, place: () -> Void
   @Environment(\.dynamicTypeSize) private var textSize
   private let store = Store.shared
   var body: some View {
     let workout = store.workout
     let rested = workout?.rested(store.log) ?? 1
     ScrollView {
+      if let problem = store.storageProblem {
+        Text(problem).font(.footnote).frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, 8)
+      }
       HStack(spacing: 4) {
         if let workout {
           VStack(alignment: .leading, spacing: 6) {
@@ -136,6 +143,11 @@ struct Ready: View {
       .padding(.horizontal, 8)
     }.scrollBounceBehavior(.basedOnSize)
       .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Place, \(store.log.spot.kind.name)", systemImage: store.log.spot.kind.symbol) {
+            place()
+          }.labelStyle(.iconOnly)
+        }
         ToolbarItemGroup(placement: .bottomBar) {
           // Everything is rested before the first session, so the goal it was made for is shown.
           if store.log.isNew {
@@ -357,8 +369,19 @@ struct SessionPage: View {
           .id(workout.current.lift.id).tag(1)
           .navigationTitle { Text(workout.current.lift.name).foregroundStyle(.white) }
       }
+      if let problem = store.storageProblem {
+        ScrollView {
+          VStack(alignment: .leading, spacing: 8) {
+            Text(problem).font(.footnote).fixedSize(horizontal: false, vertical: true)
+            Button("Retry", systemImage: "arrow.clockwise") { store.retry() }
+          }.frame(maxWidth: .infinity, alignment: .leading)
+        }.navigationTitle("Not saved").tag(2)
+      }
     }
     .tabViewStyle(.page).navigationBarBackButtonHidden()
+    .onChange(of: store.storageProblem, initial: true) { _, problem in
+      if problem != nil { page = 2 } else if page == 2 { page = 0 }
+    }
     .onChange(of: store.active?.id) { old, new in
       if old != nil, new == nil { end() }
     }
@@ -377,11 +400,11 @@ struct SessionPage: View {
         }
       }
     }
-    .alert("Workout ended", isPresented: Bindable(Awake.shared).isLost) {
+    .alert("Counting needs the screen on", isPresented: Bindable(Awake.shared).isLost) {
     } message: {
       Text(
         (Awake.shared.cause.map { "\($0.localizedDescription)\n" } ?? "")
-          + "Your sets are kept. Repetitions now count only while the screen is on.")
+          + "All sets are kept. Repetitions are counted only while the screen is on.")
     }
     .task(id: counting) {
       (count, store.felt) = (.planned, nil)
@@ -433,6 +456,13 @@ struct SwapList: View {
   var body: some View {
     NavigationStack {
       List {
+        if let old = store.swappedOut {
+          Button("Back to \(old.name)", systemImage: "arrow.uturn.backward") {
+            store.swap(to: old)
+            dismiss()
+            done()
+          }
+        }
         ForEach(store.swaps(3), id: \.exercise.id) { match in
           Button {
             store.swap(to: match.exercise)
@@ -587,7 +617,7 @@ struct SetPage: View {
             .handGestureShortcut(.primaryAction)
           }
           if isAsked, store.log.hasNeverAnswered {
-            Text("Left: reps still possible").font(.sans(13, .caption)).foregroundStyle(.secondary)
+            Text("Reps left: how many more were possible").font(.sans(13, .caption)).foregroundStyle(.secondary)
           }
         }
         // What does not fit goes below, never up under the title.

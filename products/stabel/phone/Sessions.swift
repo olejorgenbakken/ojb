@@ -8,16 +8,10 @@ struct SessionPage: View {
     if let workout = store.log.workouts.first(where: { $0.id == id }) {
       let gains = workout.gains(after: store.log)
       List {
-        if workout.finishConflict == true {
-          Section {
-            Text("A set arrived after this session ended. All sets are kept below.")
-            Button("Keep this finished session") { store.acceptFinish(id) }
-          }
-        }
         Section {
           Facts {
             Fact(.symbol("repeat", .brand), "\(workout.sets)", workout.sets == 1 ? "Set" : "Sets")
-            Fact(.symbol("clock", .brand), "\(workout.took) min", "Time")
+            Fact(.symbol("timer", .brand), "\(workout.took) min", "Time")
           }.padding(.vertical, 4)
         }
         Section {
@@ -136,7 +130,7 @@ struct SetEditor: View {
         }
       } footer: {
         Text(
-          "Changing the recorded unit reinterprets the entered number. The time and warm-up status stay unchanged."
+          "A new unit keeps the number: 60 kg becomes 60 lb."
         ).foregroundStyle(.secondary)
       }
       if let problem = store.problem {

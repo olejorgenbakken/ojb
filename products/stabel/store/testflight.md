@@ -72,6 +72,9 @@ Store says it is taken, a working name will do, since it can be changed before t
 
 Run `setup` again. It says "Ready for the first upload" when nothing is missing.
 
+Backrow uses the same membership and key. It needs steps 4 to 7 once, with the app `backrow` in Run
+workflow, the bundle ID `ojb.backrow` and the SKU `backrow`. It has no capabilities to turn on.
+
 ## 6. Upload a build
 
 At <https://github.com/olejorgenbakken/ojb/actions/workflows/stabel.yml>, choose Run workflow
@@ -110,10 +113,10 @@ The simulator does not show whether the watch app and the watch face share the a
 
 1. Add the Stabel, Training and Recovery complications, and open the app on the watch once.
 2. Log a set, and look at the watch face. Training shows the next set with its weight, and Recovery counts
-   the muscles that are recovering. "Read failed" while the watch is unlocked means that the app group is
+   the muscles that are recovering. "Open Stabel to see recovery" after the app was opened means that the app group is
    wrong for `ojb.stabel.watchkitapp` or `ojb.stabel.watchkitapp.face`. Go back to
    step 4, and upload a new build.
-3. Turn off Sleep and pulse under Shown. Recovery says that it is hidden, and Training stays.
+3. Turn off Sleep and pulse under Settings on the iPhone. Recovery shows only the logo, and Training stays.
 4. Take off the watch so that it locks, and look again. Restart it, and look before and after the passcode.
 5. Look the next morning, before the app is opened. Training shows only the name of the session.
 
