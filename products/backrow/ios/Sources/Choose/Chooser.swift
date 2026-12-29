@@ -85,8 +85,9 @@ final class Chooser {
     var choices = all[question] ?? Choices(question.kinds.kinds, in: question.filter)
     let count = choices.batches.count
     while choices.batches.count == count, !choices.isAtEnd {
+      // Which group is asked for tells Trakt something of what is marked.
       let marked = choices.batches.flatMap(\.titles).filter {
-        model.library.known($0.work)?.isSeen == true
+        model.isSuggesting && model.library.known($0.work)?.isSeen == true
       }
       let group = choices.next(marked: Set(marked.map(\.id)))
       while case let pages = choices.missing(from: group), !pages.isEmpty {
@@ -108,13 +109,11 @@ final class Chooser {
     if group == Trakt.Group() { return "Most watched" }
     let genre = group.genre.map { slug in
       genres.first { $0.slug == slug }?.name
-        ?? slug.replacing("-", with: " ").localizedCapitalized
+        ?? Trakt.Group.name(ofSlug: slug)
     }
-    let parts = [genre, group.decade.map { "\($0)s" }, group.country.map(Self.name(ofCountry:))]
-    return "Popular: \(parts.compactMap(\.self).joined(separator: ", "))"
-  }
-
-  static func name(ofCountry code: String) -> String {
-    Locale(identifier: "en").localizedString(forRegionCode: code) ?? code.uppercased()
+    let parts = [
+      genre, group.decade.map { "\($0)s" }, group.country.map(Trakt.Group.name(ofCountry:)),
+    ]
+    return "Most watched: \(parts.compactMap(\.self).joined(separator: ", "))"
   }
 }

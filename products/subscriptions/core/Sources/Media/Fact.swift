@@ -13,6 +13,8 @@ public struct Fact: Codable, Hashable, Identifiable, Sendable {
     case wanted
     /// The same, for what is saved for later.
     case notWanted
+    /// Asked not to be suggested. It and what is saved for later take the place of each other.
+    case notInterested
     case rated(outOfTen: Double)
     case answered(Opinion)
 
@@ -20,7 +22,7 @@ public struct Fact: Codable, Hashable, Identifiable, Sendable {
     var name: String {
       switch self {
       case .seen, .notSeen: "seen"
-      case .wanted, .notWanted: "wanted"
+      case .wanted, .notWanted, .notInterested: "wanted"
       case .rated: "rated"
       case .answered: "answered"
       }

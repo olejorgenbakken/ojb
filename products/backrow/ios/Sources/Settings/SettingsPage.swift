@@ -9,7 +9,25 @@ struct SettingsPage: View {
   @State private var isExporting = false
 
   var body: some View {
+    @Bindable var model = model
     Form {
+      Section("Suggestions") {
+        // The tint of the app is white in dark mode, as the knob is.
+        Toggle("Suggestions", isOn: $model.isSuggesting).tint(.green)
+        Text(
+          """
+          To find suggestions, Trakt is asked about films and series that are liked, or seen when \
+          nothing is liked yet. In the posters to choose from, Trakt is sometimes asked for a genre \
+          or a decade that much is marked in. Trakt gets no name, but the internet address of this \
+          \(UIDevice.current.model).
+          """
+        )
+        .foregroundStyle(Color.grey)
+        Text(
+          "When this is off, Trakt still gets searches, filters, the pages that are opened, and which posters are fetched."
+        )
+        .foregroundStyle(Color.grey)
+      }
       Section("Data") {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
         Button("Delete everything", role: .destructive) { isAsking = true }
