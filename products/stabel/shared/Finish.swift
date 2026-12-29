@@ -15,7 +15,8 @@ enum Finish: Float {
     } else if far > 0.2 {
       self = .cast
     } else if far > 0.1 {
-      self = .cord
+      // A rope is laid, and an elastic band is smooth.
+      self = shape is SCNCapsule ? .cord : .rubber
     } else if ink.x < 0.25 {
       self = box.map { min($0.width, $0.height, $0.length) > 0.2 } ?? false ? .leather : .rubber
     } else {
