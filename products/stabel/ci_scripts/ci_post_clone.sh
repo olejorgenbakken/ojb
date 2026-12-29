@@ -9,12 +9,14 @@ if [ "${CI_XCODEBUILD_ACTION:-}" != build ]; then
   set -e
   [ "${CI_BRANCH:-}" = main ] || { echo "An upload only comes from main." && exit 1; }
   case ${CI_XCODE_SCHEME:-} in
-  Stabel) app=stabel notes=store/notes.md tests=(core .) ;;
+  Stabel) app=stabel notes=store/notes.md tests=(.) ;;
   Backrow) app=backrow notes=../backrow/ios/store/notes.md tests=(../subscriptions/core) ;;
   *) echo "The scheme is Stabel or Backrow." && exit 1 ;;
   esac
   awk '/^## /{ on = $0 == "## Next" } on && /^- /{ found = 1 } END { exit !found }' "$notes" ||
     { echo "There is nothing under Next in $notes." && exit 1; }
+  # Optimised, since they take two minutes more without.
+  [ $app != stabel ] || xcrun swift test --package-path core -Xswiftc -O
   for one in "${tests[@]}" ../../packages/tokens/apple; do
     xcrun swift test --package-path "$one"
   done
