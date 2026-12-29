@@ -325,7 +325,7 @@ private func tracks(_ seed: UInt64) -> [Track] {
 /// The shimmer grows on the inside of a bend, a boost bursts and fades.
 @Test func theEdgesShowWhatHappens() {
   let track = Track(seed: 3)
-  let game = Game(track: track, changes: [.nitro])
+  let game = Game(track: track, changes: [.highway])
   var edges = Edges()
   edges.follow(game, step: 1.0 / 60, isStill: false)
   #expect(edges.burst > 0.8 && edges.shimmer == 0)

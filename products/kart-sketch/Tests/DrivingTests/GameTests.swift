@@ -260,7 +260,7 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
     })
   let roadTypes = choices.flatMap { [$0.left, $0.right] }.filter { $0.change == nil && $0.weather == nil }.map(\.roadType)
   #expect((130...210).contains(roadTypes.count), "\(roadTypes.count)")
-  #expect(Set(roadTypes) == [.easy, .bends, .steps])
+  #expect(Set(roadTypes) == [.easy, .bends, .bumps])
 }
 
 /// With one part left, so that the car turns the worst and jumps the highest.
@@ -309,8 +309,8 @@ func everyTrackCanBeFinishedWithEachChange(change: Change, level: Int) {
 
 @Test func moreLevelsAreMoreOfIt() {
   #expect(Game(track: straight, changes: [.turbo], levels: [.turbo: 3]).topSpeed == 27.5)
-  #expect(fallen([.shield], times: 3, level: 3).parts == 4)
-  #expect(fallen([.shield], times: 4, level: 3).parts == 3)
+  #expect(fallen([.towing], times: 3, level: 3).parts == 4)
+  #expect(fallen([.towing], times: 4, level: 3).parts == 3)
   #expect(fallen([.catapult], times: 2, level: 2).parts == 4)
   var game = Game(track: straight, changes: [.airjump], levels: [.airjump: 3])
   var jumps = 0
@@ -494,7 +494,7 @@ func aLandingThatJustMissesIsMovedIn(miss: Double, lands: Bool) {
 }
 
 @Test func onlyModifiersAreKeptForTheNextTrack() {
-  let game = Game(track: straight, changes: [.turbo, .calm, .tripod, .shield])
+  let game = Game(track: straight, changes: [.turbo, .shelter, .tripod, .towing])
   #expect(game.kept == [.turbo, .tripod])
 }
 
@@ -513,9 +513,9 @@ private func fallen(_ changes: Set<Change>, times: Int = 1, level: Int = 1) -> G
 
 @Test func aShieldTakesOneFall() {
   #expect(fallen([]).parts == 3)
-  #expect(fallen([.shield]).parts == 4)
-  #expect(fallen([.shield]).changes.isEmpty)
-  #expect(fallen([.shield], times: 2).parts == 3)
+  #expect(fallen([.towing]).parts == 4)
+  #expect(fallen([.towing]).changes.isEmpty)
+  #expect(fallen([.towing], times: 2).parts == 3)
 }
 
 @Test func theCatapultAndTheCranePutTheCarAhead() {
@@ -524,14 +524,14 @@ private func fallen(_ changes: Set<Change>, times: Int = 1, level: Int = 1) -> G
   #expect(once.parts == 4 && once.car.z > 150 && once.speed == 24 && once.isOnPlatform)
   let twice = fallen([.catapult], times: 2)
   #expect(twice.parts == 3 && twice.car.z > 150 && twice.car.z < 200)
-  #expect(fallen([.crane], times: 3).parts == 4 && fallen([.crane], times: 4).parts == 3)
-  #expect(fallen([.crane], times: 6, level: 3).parts == 4)
+  #expect(fallen([.ferry], times: 3).parts == 4 && fallen([.ferry], times: 4).parts == 3)
+  #expect(fallen([.ferry], times: 6, level: 3).parts == 4)
 }
 
 /// Before a choice there is no side to be put on.
 @Test func nothingPutsTheCarPastAChoice() {
   for seed in 1...40 as ClosedRange<UInt64> {
-    var game = Game(track: Track(seed: seed), changes: [.crane], levels: [.crane: 3])
+    var game = Game(track: Track(seed: seed), changes: [.ferry], levels: [.ferry: 3])
     var falls = 0
     while game.track.ways.isEmpty, falls < 30, game.status == .driving {
       game.advance(by: tick, input: Input())
@@ -556,7 +556,7 @@ private func fallen(_ changes: Set<Change>, times: Int = 1, level: Int = 1) -> G
     }
     return (before, game)
   }
-  #expect(taking(.parts).after.parts == 5)
+  #expect(taking(.garage).after.parts == 5)
 }
 
 @Test func whatIsBetterIsBetter() {
@@ -570,8 +570,8 @@ private func fallen(_ changes: Set<Change>, times: Int = 1, level: Int = 1) -> G
   #expect(game([.springs]).jumpHeight > game([]).jumpHeight + 0.3)
   var windy = straight
   windy.winds = [3]
-  #expect(Game(track: windy, changes: [.calm]).wind == 1.5)
-  #expect(Game(track: windy, changes: [.calm], levels: [.calm: 3]).wind == 0)
+  #expect(Game(track: windy, changes: [.shelter]).wind == 1.5)
+  #expect(Game(track: windy, changes: [.shelter], levels: [.shelter: 3]).wind == 0)
 }
 
 @Test(arguments: Weather.allCases, [Set<Change>(), [.sail, .nomad, .splash], [.tripod, .paper]])
@@ -623,7 +623,7 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
   #expect(game(.windy, [.sail]).topSpeed > game(.clear, [.sail]).topSpeed)
   #expect(game(.clear, [.nomad]).topSpeed == 24 && game(.dust, [.nomad]).topSpeed == 27)
   for weather in Weather.allCases {
-    let calm = game(weather, [.calm])
+    let calm = game(weather, [.shelter])
     #expect(calm.wind == 0 && calm.dust == 0 && calm.grip == game(.clear).grip && calm.lift == 0)
   }
 }

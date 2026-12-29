@@ -209,15 +209,15 @@ func singles(_ style: Style) -> Recording {
   hold("time goes slower with FOCUS") { cue, _ in cue.pace = 0.55 }
   for lost in 0...3 { hold("the car with \(4 - lost) parts") { cue, _ in cue.parts = 4 - lost } }
   play("a fall tears off a part", seconds: 2) { cue in cue.parts -= 1 }
-  play("SHIELD takes it") { cue in cue.shields &+= 1 }
+  play("TOWING takes it") { cue in cue.shields &+= 1 }
   play("CATAPULT throws the car ahead") { cue in cue.throwsAhead &+= 1 }
   hold("missing the road", seconds: 0.5) { $0.isInAir = true; $0.depth = 10 * $1 }
   play("back on the road after a fall") { cue in cue.falls &+= 1; cue.row = 0 }
-  play("NET throws the car up") { cue in cue.nets &+= 1 }
+  play("ESCAPE throws the car up") { cue in cue.nets &+= 1 }
   play("signs, common on the left and rare on the right") { cue in cue.signs &+= 1; (cue.left, cue.right) = (1, 3) }
   let gifts: [(String, Cue.Gift, Int)] = [
-    ("NITRO", .speed, 1), ("SHIELD", .safety, 2), ("CRANE", .safety, 4), ("CALM", .weather, 1),
-    ("TREASURE", .nuts, 2), ("another road", .road, 0),
+    ("HIGHWAY", .speed, 1), ("TOWING", .safety, 2), ("FERRY", .safety, 4), ("SHELTER", .weather, 1),
+    ("CASTLE", .nuts, 2), ("another road", .road, 0),
   ]
   for (name, gift, rarity) in gifts {
     play("take " + name) { cue in cue.gifts &+= 1; cue.gift = gift; cue.rarity = rarity }

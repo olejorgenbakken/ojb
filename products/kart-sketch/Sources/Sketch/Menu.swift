@@ -338,8 +338,8 @@ extension Run.Pay.Reason {
     case .bends: "Bends on the inside"
     case .boosts: "Boosts"
     case .rows: "Landings in a row"
-    case .treasure: "Treasure"
-    case .wager: "Wager"
+    case .castle: "Castle"
+    case .circuit: "Circuit"
     }
   }
 }
@@ -350,7 +350,7 @@ extension Trait? {
     case nil: "A little of everything"
     case .easy: "Wide platforms and short gaps"
     case .bends: "Bend after bend"
-    case .steps: "Steps up and long drops"
+    case .bumps: "Steps up and long drops"
     case .long: "Further than most, with more choices"
     case .short: "Over sooner, with fewer choices"
     case .loaded: "Every way gives something"
@@ -363,7 +363,7 @@ extension Trait? {
     case nil: "road.lanes"
     case .easy: "arrow.up"
     case .bends: "arrow.turn.up.right"
-    case .steps: "stairs"
+    case .bumps: "stairs"
     case .long: "plus"
     case .short: "minus"
     case .loaded: "shippingbox.fill"

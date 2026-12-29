@@ -46,7 +46,7 @@ enum Feel {
   static let spoilerSpeed = [9.0, 10.5, 12]
   static let spoilerLoss = [2.5, 2, 1.5]
   /// What is left of the weather and the wind.
-  static let calm = [0.5, 0.25, 0]
+  static let shelter = [0.5, 0.25, 0]
   static let rainSpeed = [0.0, 1, 2]
   /// What is left of the dust.
   static let lampsDust = [0.8, 0.6, 0.35]
@@ -92,21 +92,21 @@ enum Feel {
     topSpeed * (jump + (jump * jump - 2 * gravity * rise).squareRoot()) / gravity
   }
 
-  static let nitroBoost = [6.0, 8, 10]
+  static let highwayBoost = [6.0, 8, 10]
   /// How high up a hard way begins, or how far away. Both are more than a new car can do.
   static let hardRise = 5.0
   static let hardGap = 24.0
   static let fuelSpeed = [2.0, 3, 4]
-  static let bounceJump = [1.2, 2, 2.8]
+  static let rampJump = [1.2, 2, 2.8]
   /// How far to the side of a platform a landing can miss.
-  static let glueHelp = [0.8, 1.2, 1.6]
-  /// The net is this far below the road, throws the car this high above it, and takes speed, so that the
+  static let chainsHelp = [0.8, 1.2, 1.6]
+  /// The escape ramp is this far below the road, throws the car this high above it, and takes speed, so that the
   /// car comes down on the platform it missed.
-  static let netDepth = 2.2
-  static let netHeight = 1.5
-  static let netSpeed = 14.0
-  /// Falls that the crane saves the car from.
-  static let craneLifts = [3, 5, Int.max]
+  static let escapeDepth = 2.2
+  static let escapeHeight = 1.5
+  static let escapeSpeed = 14.0
+  /// Falls that the ferry saves the car from.
+  static let ferryLifts = [3, 5, Int.max]
   static let speedAfterEdge = 8.0
   /// The car is put back on the last platform that is at least this long, so it can get up to speed.
   static let checkpointLength = 40.0
@@ -219,7 +219,7 @@ public struct Game: Equatable, Sendable {
   private var throwsLeft = 0
   private var liftsLeft = 0
   private var shieldsLeft = 0
-  private var netsLeft = 0
+  private var escapesLeft = 0
   private var fallsBeforeWager = 0
   private var hopsLeft = 0
   /// The car has done something for the player since the last landing.
@@ -263,7 +263,7 @@ public struct Game: Equatable, Sendable {
     airJumpsLeft = level(.airjump)
     hopsLeft = hops
     // A flying start.
-    if changes.contains(.nitro) { speed = topSpeed }
+    if changes.contains(.highway) { speed = topSpeed }
     for change in Change.allCases where changes.contains(change) { start(change) }
   }
 
@@ -326,7 +326,7 @@ public struct Game: Equatable, Sendable {
   private var bendSpeed: Double { value(.spoiler, Feel.spoilerSpeed, without: Feel.bendSpeed) }
   private var jumpSpeed: Double {
     Feel.jump + Feel.jumpGain * lost + value(.tripod, Feel.tripodJump, without: 0)
-      + value(.springs, Feel.springsJump, without: 0) + value(.bounce, Feel.bounceJump, without: 0)
+      + value(.springs, Feel.springsJump, without: 0) + value(.ramp, Feel.rampJump, without: 0)
   }
   private var acceleration: Double {
     Feel.acceleration * value(.paper, Feel.paperAcceleration, without: 1)
@@ -334,7 +334,7 @@ public struct Game: Equatable, Sendable {
 
   /// How strong the weather is, from 0 to 1.
   public func strength(of weather: Weather, on way: Track? = nil) -> Double {
-    (way ?? track).weather.contains(weather) ? value(.calm, Feel.calm, without: 1) : 0
+    (way ?? track).weather.contains(weather) ? value(.shelter, Feel.shelter, without: 1) : 0
   }
   /// How much of the road is hidden, from 0 to 1.
   public var dust: Double { dust(on: track) }
@@ -353,7 +353,7 @@ public struct Game: Equatable, Sendable {
     guard track.winds.indices.contains(platform) else { return 0 }
     let isWindy = track.weather.contains(.windy)
     let wind = track.winds[platform] * track.biome.wind * value(.paper, Feel.paperWind, without: 1)
-      * value(.calm, Feel.calm, without: 1) * (isWindy ? Feel.windyWind : 1)
+      * value(.shelter, Feel.shelter, without: 1) * (isWindy ? Feel.windyWind : 1)
     // The car can always steer against it, and still cross to the next platform.
     let most = min(isWindy ? Feel.strongestWindy : Feel.strongestWind, Feel.sideSpeed * turning - Feel.leastAcross)
     return max(-most, min(most, wind))
@@ -541,7 +541,7 @@ public struct Game: Equatable, Sendable {
     count(side, metres: speed * time)
 
     land(from: before)
-    bounceOnNet()
+    throwBackUp()
     if car.y < track.platforms[lastPlatform].top - Feel.fallDepth {
       fall()
     }
@@ -608,28 +608,28 @@ public struct Game: Equatable, Sendable {
   private mutating func start(_ change: Change) {
     let level = level(change)
     switch change {
-    case .parts: parts += level
-    case .crane: liftsLeft = Feel.craneLifts[level - 1]
-    case .shield: shieldsLeft = level
-    case .net: netsLeft = level
-    case .nitro: boost(by: Feel.nitroBoost[level - 1])
-    case .wager: fallsBeforeWager = tally.falls
+    case .garage: parts += level
+    case .ferry: liftsLeft = Feel.ferryLifts[level - 1]
+    case .towing: shieldsLeft = level
+    case .escape: escapesLeft = level
+    case .highway: boost(by: Feel.highwayBoost[level - 1])
+    case .circuit: fallsBeforeWager = tally.falls
     default: break
     }
   }
 
-  /// Whether the car has a wager and has not fallen since.
-  public var isWagerKept: Bool { changes.contains(.wager) && tally.falls == fallsBeforeWager }
+  /// Whether the car has `circuit` and has not fallen since.
+  public var isWagerKept: Bool { changes.contains(.circuit) && tally.falls == fallsBeforeWager }
 
   /// Back up from below, over the platforms near the car. Not while it is still on its way down to one.
-  private mutating func bounceOnNet() {
-    guard netsLeft > 0, climb < 0, !isOnPlatform else { return }
+  private mutating func throwBackUp() {
+    guard escapesLeft > 0, climb < 0, !isOnPlatform else { return }
     let near = track.platforms.filter { $0.start < car.z + 24 && $0.end > car.z }.map(\.top)
-    guard let lowest = near.min(), let highest = near.max(), car.y < lowest - Feel.netDepth else { return }
-    netsLeft -= 1
-    if netsLeft == 0 { changes.remove(.net) }
-    climb = (2 * Feel.gravity * Feel.risingGravity * (highest + Feel.netHeight - car.y)).squareRoot()
-    speed = min(speed, Feel.netSpeed)
+    guard let lowest = near.min(), let highest = near.max(), car.y < lowest - Feel.escapeDepth else { return }
+    escapesLeft -= 1
+    if escapesLeft == 0 { changes.remove(.escape) }
+    climb = (2 * Feel.gravity * Feel.risingGravity * (highest + Feel.escapeHeight - car.y)).squareRoot()
+    speed = min(speed, Feel.escapeSpeed)
     airJumpsLeft = level(.airjump)
   }
 
@@ -642,11 +642,11 @@ public struct Game: Equatable, Sendable {
       putAhead()
     } else if liftsLeft > 0 {
       liftsLeft -= 1
-      if liftsLeft == 0 { changes.remove(.crane) }
+      if liftsLeft == 0 { changes.remove(.ferry) }
       putAhead()
     } else if shieldsLeft > 0 {
       shieldsLeft -= 1
-      if shieldsLeft == 0 { changes.remove(.shield) }
+      if shieldsLeft == 0 { changes.remove(.towing) }
       putBack()
     } else {
       parts -= 1
@@ -700,7 +700,7 @@ public struct Game: Equatable, Sendable {
     let wasInAir = !isOnPlatform
     isOnPlatform = false
     for (index, platform) in track.platforms.enumerated() where car.y <= platform.top {
-      let help = wasInAir && before >= platform.top ? value(.glue, Feel.glueHelp, without: Feel.landingHelp) : 0
+      let help = wasInAir && before >= platform.top ? value(.chains, Feel.chainsHelp, without: Feel.landingHelp) : 0
       guard isOver(platform, margin: help) else { continue }
       if before >= platform.top {
         guard climb <= 0 else { continue }

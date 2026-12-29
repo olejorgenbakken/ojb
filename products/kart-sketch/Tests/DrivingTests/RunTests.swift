@@ -123,7 +123,7 @@ private func workshop(_ seed: UInt64, parts: Int = 4) throws -> Run {
     let game = run.game()
     #expect(game.changes == [offers[0]])
     #expect(game.level(offers[0]) == 1)
-    #expect(game.parts == (offers[0] == .parts ? 5 : 4))
+    #expect(game.parts == (offers[0] == .garage ? 5 : 4))
   }
 }
 
@@ -294,7 +294,7 @@ private func workshop(with changes: [Change], levels: [Change: Int] = [:]) throw
   var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(try workshop(5))) as! [String: Any]
   saved["changes"] = changes.map(\.rawValue)
   saved["levels"] = levels.flatMap { [$0.key.rawValue, $0.value] as [Any] }
-  saved["offers"] = ["turbo", "nomad", "calm"]
+  saved["offers"] = ["turbo", "nomad", "shelter"]
   return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
 }
 
@@ -305,7 +305,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   #expect(run.canChoose(.track(0)))
   // No room for another, but for a level more and for what lasts one track.
   #expect(!run.canChoose(.buy(.nomad)))
-  #expect(run.canChoose(.buy(.turbo)) && run.canChoose(.buy(.calm)))
+  #expect(run.canChoose(.buy(.turbo)) && run.canChoose(.buy(.shelter)))
   run.choose(.sell(.paper))
   #expect(run.canChoose(.buy(.nomad)))
 }
@@ -343,11 +343,11 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
       return game
     }
     #expect(driving([]).tally.falls == 1)
-    let saved = driving([.net])
+    let saved = driving([.escape])
     #expect(saved.tally.falls == 0 && saved.car.y == 0, "gap \(gap)")
     #expect(saved.car.z > 210 + gap && saved.car.z < 224 + gap)
     // It is used up.
-    #expect(!saved.changes.contains(.net))
+    #expect(!saved.changes.contains(.escape))
   }
 }
 
@@ -355,18 +355,18 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   var game = Game(
     track: Track(
       platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 220]), Box(centre: [0, -4.5, 500], size: [8, 1, 564])],
-      length: 700), changes: [.net])
+      length: 700), changes: [.escape])
   while game.car.z < 300 { game.advance(by: 1.0 / 120, input: Input()) }
-  #expect(game.changes.contains(.net) && game.car.y == -4 && game.tally.falls == 0)
+  #expect(game.changes.contains(.escape) && game.car.y == -4 && game.tally.falls == 0)
 }
 
 @Test func consumablesDoWhatTheySay() {
   func game(_ change: Change, level: Int = 1) -> Game { Game(track: road, changes: [change], levels: [change: level]) }
   #expect(game(.fuel).topSpeed == 26 && game(.fuel, level: 3).topSpeed == 28)
-  #expect(game(.bounce).jumpHeight > Game(track: road).jumpHeight)
+  #expect(game(.ramp).jumpHeight > Game(track: road).jumpHeight)
   // A flying start, and one boost.
-  #expect(game(.nitro).speed == 30 && game(.nitro, level: 3).speed == 34 && game(.nitro).tally.boosts == 1)
-  #expect(game(.wager).isWagerKept && !Game(track: road).isWagerKept)
+  #expect(game(.highway).speed == 30 && game(.highway, level: 3).speed == 34 && game(.highway).tally.boosts == 1)
+  #expect(game(.circuit).isWagerKept && !Game(track: road).isWagerKept)
   // How far to the side the next platform can begin, in tenths of a metre, for a car that drives straight.
   func reach(_ change: Change?, level: Int = 1) -> Int {
     (0...40).last { tenths in
@@ -380,7 +380,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
       return game.tally.falls == 0
     } ?? -1
   }
-  let reaches = [reach(nil), reach(.glue), reach(.glue, level: 2), reach(.glue, level: 3)]
+  let reaches = [reach(nil), reach(.chains), reach(.chains, level: 2), reach(.chains, level: 3)]
   #expect(zip(reaches, reaches.dropFirst()).allSatisfy { $0 < $1 }, "\(reaches)")
 }
 
@@ -390,10 +390,10 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
     run.choose(.go)
     let box = Box(centre: [0, -0.5, 100], size: [8, 1, 220])
     run.end(finished(Game(track: Track(platforms: [box], length: 60), changes: [change], levels: [change: level])))
-    return run.pay.first { $0.reason == .treasure || $0.reason == .wager }?.nuts ?? 0
+    return run.pay.first { $0.reason == .castle || $0.reason == .circuit }?.nuts ?? 0
   }
-  #expect(pay(.treasure, level: 1) == 4 && pay(.treasure, level: 3) == 9)
-  #expect(pay(.wager, level: 1) == 6 && pay(.wager, level: 3) == 13 && pay(.fuel, level: 1) == 0)
+  #expect(pay(.castle, level: 1) == 4 && pay(.castle, level: 3) == 9)
+  #expect(pay(.circuit, level: 1) == 6 && pay(.circuit, level: 3) == 13 && pay(.fuel, level: 1) == 0)
 }
 
 /// Each fifth landing in a row is a boost for every car. `streak` makes it bigger, and gives a nut at level 3.
@@ -437,5 +437,5 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   #expect(effects([.brink: 1]).isEmpty && effects([.brink: 1], parts: 1) == [.change(.brink)])
   #expect(effects([.hoarder: 1]).isEmpty && effects([.hoarder: 1], nuts: 9) == [.change(.hoarder)])
   #expect(effects([.splash: 1], weather: .rain).isEmpty && effects([.splash: 2], weather: .rain) == [.change(.splash)])
-  #expect(effects([.nitro: 1]) == [.boost])
+  #expect(effects([.highway: 1]) == [.boost])
 }

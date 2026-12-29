@@ -8,7 +8,7 @@ extension Change {
   /// What it makes more of.
   private var gives: Set<Topic> {
     switch self {
-    case .piston, .spoiler, .echo, .rocket, .nitro: [.boost]
+    case .piston, .spoiler, .echo, .rocket, .highway: [.boost]
     case .airjump: [.airJump]
     case .paper: [.wind, .lightness]
     case .monsoon: [.rain, .nuts]
@@ -46,9 +46,9 @@ extension Change {
     case .splash: weather.contains(.rain)
     case .lamps: weather.contains(.dust)
     case .sail: weather.contains(.windy)
-    case .nomad, .calm: weather != .clear
+    case .nomad, .shelter: weather != .clear
     case .spoiler: trait == .bends
-    case .springs, .airjump: trait == .steps
+    case .springs, .airjump: trait == .bumps
     default: false
     }
   }

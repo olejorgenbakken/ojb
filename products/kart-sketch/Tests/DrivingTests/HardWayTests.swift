@@ -59,7 +59,7 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
 @Test func thereIsMoreThanOneWayToGetUp() {
   let high = hardTracks.first { entry($0) == "high" }!
   let far = hardTracks.first { entry($0) == "far" }!
-  #expect(canGetUp(high, [.springs: 2]) && canGetUp(high, [.tripod: 1]) && canGetUp(high, [.bounce: 2]))
+  #expect(canGetUp(high, [.springs: 2]) && canGetUp(high, [.tripod: 1]) && canGetUp(high, [.ramp: 2]))
   #expect(canGetUp(high, [:], parts: 2))
   #expect(canGetUp(far, [.wings: 2], glides: true) && canGetUp(far, [.springs: 3, .turbo: 3]))
   #expect(!canGetUp(far, [.turbo: 1]) && !canGetUp(high, [.turbo: 3]))

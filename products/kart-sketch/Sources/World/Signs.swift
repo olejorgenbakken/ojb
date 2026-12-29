@@ -18,7 +18,7 @@ public struct Signs: Sendable {
       } else if let weather = way.weather {
         self = weather.isEmpty ? .guide : .warning
       } else {
-        self = [.bends, .steps, .hard].contains(way.roadType) ? .warning : .guide
+        self = [.bends, .bumps, .hard].contains(way.roadType) ? .warning : .guide
       }
     }
 
@@ -27,7 +27,7 @@ public struct Signs: Sendable {
         switch change {
         case _ where change.isLoss: .loss
         case _ where change.kind == .modifier: .modifier
-        case .treasure, .wager: .attraction
+        case .castle, .circuit: .attraction
         default: .service
         }
     }

@@ -53,15 +53,15 @@ track leaves the workshop.
 | The hard way        | It was driven to its end.                              |
 | Boosts              | Boosts with `TOLL` on the car.                         |
 | Landings in a row   | Each fifth landing in a row, with `STREAK` at level 3. |
-| Treasure            | `TREASURE` on the car.                                 |
-| Wager               | `WAGER` on the car, and no fall after it was taken.    |
+| Castle              | `CASTLE` on the car.                                   |
+| Circuit             | `CIRCUIT` on the car, and no fall after it was taken.  |
 
 | Trait    | Effect line                          | Swift name |
 | -------- | ------------------------------------ | ---------- |
 | `ROAD`   | A little of everything               | no trait   |
 | `EASY`   | Wide platforms and short gaps        | `easy`     |
 | `BENDS`  | Bend after bend                      | `bends`    |
-| `STEPS`  | Steps up and long drops              | `steps`    |
+| `BUMPS`  | Steps up and long drops              | `bumps`    |
 | `LONG`   | Further than most, with more choices | `long`     |
 | `SHORT`  | Over sooner, with fewer choices      | `short`    |
 | `LOADED` | Every way gives something            | `loaded`   |
@@ -242,19 +242,19 @@ Combinations with a loss:
 
 They last the rest of the track.
 
-| Sign       | What it is                                                                                     | Effect line                               | Rarity    | Swift name |
-| ---------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------- | --------- | ---------- |
-| `CALM`     | The weather and the wind get weaker.                                                           | Weaker weather and wind, none at level 3  | Common    | `calm`     |
-| `SHIELD`   | One shield for each level. A fall takes a shield before a part.                                | A fall takes a shield, not a part         | Uncommon  | `shield`   |
-| `PARTS`    | Spare parts.                                                                                   | One more part for each level              | Uncommon  | `parts`    |
-| `CRANE`    | A crane that puts the car ahead after a fall, and no part is lost: 3 times, 5 times or always. | Lifts the car ahead after a fall          | Legendary | `crane`    |
-| `NITRO`    | A bottle of speed.                                                                             | One big boost at once                     | Common    | `nitro`    |
-| `FUEL`     | Better fuel.                                                                                   | Higher top speed for one track            | Common    | `fuel`     |
-| `GLUE`     | Glue on the wheels.                                                                            | Lands even when it just misses the side   | Common    | `glue`     |
-| `NET`      | A net under the road, once for each level.                                                     | Throws the car back up after a miss       | Uncommon  | `net`      |
-| `BOUNCE`   | Wheels that bounce.                                                                            | Jumps higher for one track                | Uncommon  | `bounce`   |
-| `TREASURE` | A chest that is opened at the finish.                                                          | More nuts at the finish                   | Uncommon  | `treasure` |
-| `WAGER`    | A bet on not falling.                                                                          | Nuts at the finish if the car never falls | Rare      | `wager`    |
+| Sign      | What it is                                                                                        | Effect line                                  | Rarity    | Swift name |
+| --------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------- | --------- | ---------- |
+| `SHELTER` | A roof. The weather and the wind get weaker.                                                      | Weaker weather and wind, none at level 3     | Common    | `shelter`  |
+| `TOWING`  | A tow truck for each level. It takes the fall before a part does.                                 | Towed back after a fall, and no part is lost | Uncommon  | `towing`   |
+| `GARAGE`  | A garage with spare parts.                                                                        | One more part for each level                 | Uncommon  | `garage`   |
+| `FERRY`   | A ferry that carries the car ahead after a fall, and no part is lost: 3 times, 5 times or always. | Carries the car ahead after a fall           | Legendary | `ferry`    |
+| `HIGHWAY` | Speed up, as when a highway begins.                                                               | One big boost at once                        | Common    | `highway`  |
+| `FUEL`    | Better fuel.                                                                                      | Higher top speed for one track               | Common    | `fuel`     |
+| `CHAINS`  | Snow chains on the wheels.                                                                        | Lands even when it just misses the side      | Common    | `chains`   |
+| `ESCAPE`  | An escape ramp under the road, once for each level.                                               | Throws the car back up after a miss          | Uncommon  | `escape`   |
+| `RAMP`    | A ramp for each jump.                                                                             | Jumps higher for one track                   | Uncommon  | `ramp`     |
+| `CASTLE`  | A sight that pays at the finish.                                                                  | More nuts at the finish                      | Uncommon  | `castle`   |
+| `CIRCUIT` | A clean lap.                                                                                      | Nuts at the finish if the car never falls    | Rare      | `circuit`  |
 
 ## Road types
 
@@ -263,7 +263,7 @@ They last the rest of the track.
 | `ROAD`  | A road with a little of everything.              | `road`     |
 | `EASY`  | Wide platforms and short gaps.                   | `easy`     |
 | `BENDS` | Bend after bend.                                 | `bends`    |
-| `STEPS` | Steps up, and then a long drop.                  | `steps`    |
+| `BUMPS` | Steps up, and then a long drop.                  | `bumps`    |
 | `HARD`  | Harder than anything else, with nuts at its end. | `hard`     |
 
 ## Rarities
@@ -300,8 +300,8 @@ level and the bars.
 | Sign                         | What it is for                                            | Swift name   |
 | ---------------------------- | --------------------------------------------------------- | ------------ |
 | blue square                  | A consumable.                                             | `service`    |
-| brown square                 | A consumable that pays nuts: `TREASURE` and `WAGER`.      | `attraction` |
-| triangle with a red border   | What asks for care: weather, `BENDS`, `STEPS` and `HARD`. | `warning`    |
+| brown square                 | A consumable that pays nuts: `CASTLE` and `CIRCUIT`.      | `attraction` |
+| triangle with a red border   | What asks for care: weather, `BENDS`, `BUMPS` and `HARD`. | `warning`    |
 | wide green sign              | A plain way: `ROAD`, `EASY` and `CLEAR`.                  | `guide`      |
 | green square                 | A modifier. Only in the menu and on the dashboard.        | `modifier`   |
 | white square with a red line | A loss. Only in the menu and on the dashboard.            | `loss`       |

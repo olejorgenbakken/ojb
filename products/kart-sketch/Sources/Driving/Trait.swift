@@ -2,7 +2,7 @@
 public enum Trait: String, CaseIterable, Codable, Sendable {
   case easy
   case bends
-  case steps
+  case bumps
   /// More choices than most, and fewer.
   case long
   case short
@@ -18,7 +18,7 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
     switch self {
     case .easy: .easy
     case .bends: .bends
-    case .steps: .steps
+    case .bumps: .bumps
     case .long, .short, .loaded, .lucky: .road
     }
   }
@@ -28,7 +28,7 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
     switch trait {
     case .long: [4, 5, 5, 6]
     case .short: [1, 1, 2]
-    case nil, .easy, .bends, .steps, .loaded, .lucky: [1, 2, 2, 3, 3, 3, 4, 4, 5]
+    case nil, .easy, .bends, .bumps, .loaded, .lucky: [1, 2, 2, 3, 3, 3, 4, 4, 5]
     }
   }
 
@@ -50,7 +50,7 @@ public struct Plan: Codable, Equatable, Sendable {
       case nil: 5
       case .easy, .short, .loaded, .lucky: 3
       case .bends: 5
-      case .steps: 6
+      case .bumps: 6
       case .long: 7
       }
     return road + [Weather.rain, .dust, .windy].count(where: weather.contains)

@@ -33,7 +33,7 @@ public enum RoadType: String, CaseIterable, Sendable {
   /// Bend after bend.
   case bends
   /// Steps up and long drops.
-  case steps
+  case bumps
   /// Harder than anything else, and with nuts at its end. Not every car can get up on it.
   case hard
 
@@ -202,7 +202,7 @@ public struct Track: Equatable, Sendable {
       let easier = roadType == .easy ? 1.5 : 0
       let isNarrow = roadType == .road && hard > 0.4 && random.happens(character.narrow)
       let isStaircase =
-        roadType == .steps || (roadType == .road && !isNarrow && random.happens(character.stairs))
+        roadType == .bumps || (roadType == .road && !isNarrow && random.happens(character.stairs))
       // Metres from where a jump can first reach the next platform, to the edge.
       let slack = 9 + easier - 7.1 * hard
       let jumps = roadType == .bends ? 1...2 : character.jumps
@@ -232,7 +232,7 @@ public struct Track: Equatable, Sendable {
       let bend = bends ? Double.random(in: 32...62, using: &random) : 0
       maker.add(
         length: bends ? bend + 32 : Double.random(in: 45...80, using: &random), gap: Feel.jumpLength(rise: 0) - slack,
-        rise: roadType == .steps ? -4 : isStaircase ? -2 : 0, width: 7)
+        rise: roadType == .bumps ? -4 : isStaircase ? -2 : 0, width: 7)
       if bends {
         let isRight = maker.turnsRight(using: &random)
         let sharpest = 1 / Double.random(in: 45...80, using: &random)
@@ -318,7 +318,7 @@ public struct Track: Equatable, Sendable {
       if Bool.random(using: &random) {
         return Way(weather: biome.weathers.filter { $0 != weather }.randomElement(using: &random)!)
       }
-      let roadTypes: [RoadType] = [.easy, .easy, .bends, .steps]
+      let roadTypes: [RoadType] = [.easy, .easy, .bends, .bumps]
       return Way(roadType: roadTypes.randomElement(using: &random)!)
     }
     let gifts = trait == .loaded ? 2 : [0, 1, 1, 1, 2, 2].randomElement(using: &random)!

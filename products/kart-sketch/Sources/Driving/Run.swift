@@ -36,7 +36,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
-      case finish, noFall, hard, bends, boosts, rows, treasure, wager
+      case finish, noFall, hard, bends, boosts, rows, castle, circuit
     }
     public let reason: Reason
     public let nuts: Int
@@ -224,7 +224,7 @@ public struct Run: Codable, Equatable, Sendable {
     let atTheFinish = [
       Pay(reason: .finish, nuts: finish),
       Pay(reason: .noFall, nuts: game.tally.falls == 0 ? 3 : 0),
-      Pay(reason: .wager, nuts: game.isWagerKept ? [0, 6, 9, 13][game.level(.wager)] : 0),
+      Pay(reason: .circuit, nuts: game.isWagerKept ? [0, 6, 9, 13][game.level(.circuit)] : 0),
     ]
     pay = (atTheFinish + onTheWay(game)).filter { $0.nuts > 0 }
     hasExtraOffer = game.tally.isHardDone
@@ -250,7 +250,7 @@ public struct Run: Codable, Equatable, Sendable {
       Pay(reason: .bends, nuts: min(4, game.tally.bends)),
       Pay(reason: .boosts, nuts: tolled(game)),
       Pay(reason: .rows, nuts: game.level(.streak) >= Change.highestLevel ? min(8, game.tally.rows) : 0),
-      Pay(reason: .treasure, nuts: [0, 4, 6, 9][game.level(.treasure)]),
+      Pay(reason: .castle, nuts: [0, 4, 6, 9][game.level(.castle)]),
     ]
   }
 

@@ -180,26 +180,26 @@ public enum Pictures {
           pen.line([wheel + SIMD2(0, 0.08), wheel - SIMD2(0, 0.08)], width: 0.13)
         }
       // A windsock that hangs down.
-      case .calm:
+      case .shelter:
         pen.line([[-0.2, 0.34], [-0.2, -0.34]], width: 0.07)
         pen.line([[-0.2, 0.3], [0.1, 0.3]], width: 0.07)
         pen.fill([[-0.04, 0.24], [0.24, 0.24], [0.22, 0.08], [-0.02, 0.08]])
         pen.fill([[-0.01, 0.03], [0.21, 0.03], [0.19, -0.11], [0.01, -0.11]])
         pen.fill([[0.02, -0.16], [0.18, -0.16], [0.16, -0.3], [0.04, -0.3]])
-      case .shield:
+      case .towing:
         pen.fill([[-0.27, 0.3], [0.27, 0.3], [0.27, 0], [0.17, -0.2], [0, -0.35], [-0.17, -0.2], [-0.27, 0]])
       // One more.
-      case .parts:
+      case .garage:
         pen.line([[-0.26, 0], [0.26, 0]], width: 0.15)
         pen.line([[0, -0.26], [0, 0.26]], width: 0.15)
-      case .crane:
+      case .ferry:
         pen.line([[-0.34, 0.26], [0.34, 0.26]])
         pen.line([[-0.14, 0.34], [-0.14, -0.32]])
         pen.line([[-0.3, -0.32], [0.02, -0.32]])
         pen.line([[0.24, 0.26], [0.24, 0.04]], width: 0.065)
         pen.fill([[0.1, 0.04], [0.38, 0.04], [0.38, -0.16], [0.1, -0.16]])
       // A bottle, and speed.
-      case .nitro:
+      case .highway:
         pen.fill(Pen.rounded([0.3, 0.46], radius: 0.1).map { $0 + SIMD2(-0.14, -0.12) })
         pen.line([[-0.14, 0.1], [-0.14, 0.24]], width: 0.1)
         pen.line([[-0.24, 0.28], [-0.04, 0.28]], width: 0.08)
@@ -211,7 +211,7 @@ public enum Pictures {
         pen.fill([[-0.24, -0.28], [0.08, -0.28], [0.08, 0.04], [-0.24, 0.04]])
         pen.line([[0.1, -0.04], [0.2, -0.04], [0.2, -0.2], [0.32, -0.2], [0.32, 0.14], [0.2, 0.28]], width: 0.065)
       // A tube on its side, and a drop from it.
-      case .glue:
+      case .chains:
         func turned(_ points: [SIMD2<Float>]) -> [SIMD2<Float>] {
           points.map { [($0.x + $0.y) * 0.63 - 0.03, ($0.y - $0.x) * 0.63 + 0.05] }
         }
@@ -220,23 +220,23 @@ public enum Pictures {
         pen.fill(turned([[0.1, -0.05], [0.24, -0.035], [0.24, 0.035], [0.1, 0.05]]))
         pen.disc([0.22, -0.27], 0.085)
         pen.fill([[0.144, -0.232], [0.22, -0.1], [0.296, -0.232]])
-      case .net:
+      case .escape:
         for at in [Float(-0.24), 0, 0.24] {
           pen.line([[at, -0.32], [at, 0.32]], width: 0.075)
           pen.line([[-0.32, at], [0.32, at]], width: 0.075)
         }
       // A ball that has been down on the ground.
-      case .bounce:
+      case .ramp:
         pen.line([[-0.32, 0.24], [-0.1, -0.18], [0.08, 0.06]])
         pen.disc([0.2, 0.21], 0.14)
         pen.line([[-0.32, -0.32], [0.32, -0.32]])
       // A chest.
-      case .treasure:
+      case .castle:
         pen.line([[-0.3, -0.26], [0.3, -0.26], [0.3, 0.04], [-0.3, 0.04]], isClosed: true)
         pen.line(Pen.arc([0, 0.04], [0.3, 0.24], 180, 0))
         pen.disc([0, -0.04], 0.09)
       // A die.
-      case .wager:
+      case .circuit:
         pen.line(Pen.rounded([0.58, 0.58], radius: 0.08), isClosed: true)
         for at: SIMD2<Float> in [[-0.14, 0.14], [0.14, 0.14], [0, 0], [-0.14, -0.14], [0.14, -0.14]] { pen.disc(at, 0.055) }
       }
@@ -260,7 +260,7 @@ public enum Pictures {
           [[-0.18, -0.34]] + Pen.arc([0, -0.17], [0.18, 0.16], 180, 90).map { $0 }
             + Pen.arc([0, 0.15], [0.18, 0.16], -90, 0) + [[0.18, 0.18]], width: 0.12)
         pen.fill([[0, 0.14], [0.18, 0.38], [0.36, 0.14]])
-      case .steps:
+      case .bumps:
         pen.line([[-0.34, -0.26], [-0.12, -0.26], [-0.12, -0.02], [0.1, -0.02], [0.1, 0.22], [0.34, 0.22]], width: 0.12)
       // For now, until the new set of pictures is here.
       case .hard:

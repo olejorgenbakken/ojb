@@ -271,10 +271,10 @@ extension Change {
   /// Only a consumable is given on the road.
   fileprivate var gift: Cue.Gift {
     switch self {
-    case .nitro, .fuel, .bounce: .speed
-    case .shield, .parts, .crane, .glue, .net: .safety
-    case .calm: .weather
-    case .treasure, .wager: .nuts
+    case .highway, .fuel, .ramp: .speed
+    case .towing, .garage, .ferry, .chains, .escape: .safety
+    case .shelter: .weather
+    case .castle, .circuit: .nuts
     default: .road
     }
   }
