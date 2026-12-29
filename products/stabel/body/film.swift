@@ -56,15 +56,15 @@ import SwiftUI
       show(1, ring: true)
       for _ in 0..<240 { theatre.tick(1 / 60) }
       let optics = theatre.camera.camera!
-      let shade = optics.screenSpaceAmbientOcclusionIntensity
-      for (name, stop, dark) in [
-        ("off", 0.0, 1.0), ("a-0.006", 0.006, 1), ("b-0.004", 0.004, 1), ("c-0.0025", 0.0025, 1),
-        ("d-0.004-half-shade", 0.004, 0.5), ("e-0.004-no-shade", 0.004, 0),
+      let right = optics.focusDistance
+      for (name, stop, near) in [
+        ("off", 0.0, 1.0), ("a-0.004", 0.004, 1), ("b-0.0025", 0.0025, 1), ("c-0.006", 0.006, 1),
+        ("d-nearer", 0.004, 0.8), ("e-further", 0.004, 1.25),
       ] {
         let used = optics
         used.wantsDepthOfField = stop > 0
         if stop > 0 { used.fStop = CGFloat(stop) }
-        used.screenSpaceAmbientOcclusionIntensity = shade * CGFloat(dark)
+        used.focusDistance = right * CGFloat(near)
         SCNTransaction.flush()
         for again in 0..<2 {
           let image = renderer.snapshot(

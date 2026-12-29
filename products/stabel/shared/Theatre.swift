@@ -243,7 +243,10 @@ final class Theatre {
     #if !os(watchOS)
       let optics = camera.camera!
       optics.wantsDepthOfField = ring.isOn
-      optics.focusDistance = CGFloat(eye[5])
+      // With a lens of its own SceneKit takes a point at z to be at 1 / (2 / z - 1 / far), so it is
+      // told to look there. Seen in two runs, with the depth from -1 to 1 and from 0 to 1.
+      let away = eye[5] * (1 + ring.back)
+      optics.focusDistance = CGFloat(1 / (2 / away - 1 / far))
       optics.fStop = 0.004
       if ring.isOn {
         // The blur is worked out from these, and not from the lens that is set after them.
