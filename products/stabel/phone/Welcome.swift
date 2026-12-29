@@ -87,7 +87,8 @@ struct Welcome: View {
     Task {
       await decide()
       isDeciding = false
-      path.append(.session)
+      // Not when Back or something else was chosen meanwhile, since there is no session to show then.
+      if path.last == .shown, result != nil { path.append(.session) }
     }
   }
   /// The first session as it would be, before anything is saved.
