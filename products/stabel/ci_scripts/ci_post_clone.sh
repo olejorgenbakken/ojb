@@ -28,8 +28,9 @@ code=$?
 [ $code != 0 ] || exit 0
 # The check at GitHub would only say that this failed. It shows what does not compile, so the errors are put in the app.
 export LC_ALL=C
-errors=$(grep -E 'error:|✘' "$log" | sed "s|$(cd ../.. && pwd)/||g" | tr '"\\' "''" | sort -u | head -20)
+errors=$(grep -aE 'error:|✘' "$log" | sed "s|$(cd ../.. && pwd)/||g" | tr '"\\' "''" | tr -d '\r' |
+  awk '!seen[$0]++' | head -20)
 [ -n "$errors" ] && [ -f phone/App.swift ] || exit $code
 # ci_post_xcodebuild.sh makes it red also if the app compiles.
 touch ci_scripts/failed || exit $code
-sed 's/.*/#error("&")/' <<<"$errors" >>phone/App.swift || exit $code
+{ echo && sed 's/.*/#error("&")/' <<<"$errors"; } >>phone/App.swift || exit $code
