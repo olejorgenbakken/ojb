@@ -49,8 +49,7 @@ The iPhone needs iOS 27 and Metal 4, which is iPhone 12 or later.
 
 ## Mac
 
-Not in TestFlight yet. It needs a sandbox, another signature and its own way through `release.sh`. On a Mac
-the game is started with `swift run KlippeMac` in `products/klippe`.
+Not in TestFlight, chosen by the repo owner on 2026-12-29. It is run as `README.md` says.
 
 ## Not tried yet
 

@@ -9,8 +9,8 @@ Session: `session_01Y4CEwYYKYt4xX9wQeza9QZ`
 ## Where it is
 
 - **It is played to find out what is fun.** All is grey blocks until the look below is built.
-- **iPhone first, in TestFlight, and then Mac**, chosen by the repo owner on 2026-12-29. The identifier is `ojb.klippe`, and
-  can not be changed after the first upload.
+- **Only iPhone in TestFlight for now**, chosen by the repo owner on 2026-12-29. On a Mac it is run as `README.md` says.
+  The identifier is `ojb.klippe`, and cannot be changed after the first upload.
 - **On a phone, a drag steers and a lift jumps**, also chosen then. It is easy to change after it is tried.
 
 ## What it is called and looks like
