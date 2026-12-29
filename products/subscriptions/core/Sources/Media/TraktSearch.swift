@@ -13,7 +13,10 @@ extension Trakt {
     let query = text.map { special.contains($0) ? "\\\($0)" : String($0) }.joined()
     return request(
       "search/movie,show",
-      [URLQueryItem(name: "query", value: query), URLQueryItem(name: "limit", value: "20")])
+      [
+        URLQueryItem(name: "query", value: query), URLQueryItem(name: "limit", value: "20"),
+        URLQueryItem(name: "extended", value: "full"),
+      ])
   }
 
   /// What the search found, the best match first.
