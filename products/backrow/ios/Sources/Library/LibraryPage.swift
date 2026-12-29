@@ -76,7 +76,7 @@ private struct ShelfRow: View {
           LazyHStack(spacing: 12) {
             ForEach(works.prefix(20)) { work in
               NavigationLink(value: Route.title(work)) {
-                Poster(work: work, width: 92, hasTitle: true)
+                Poster(work: work, width: 92, isOnShelf: true)
               }
               .buttonStyle(.plain)
             }

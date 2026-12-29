@@ -19,6 +19,8 @@ final class Model {
     set { if !newValue { problem = nil } }
   }
 
+  @ObservationIgnored let posters = Posters()
+
   // Trakt.swift
   var trakt = TraktState.off
   var unread: [String?] = []
@@ -105,9 +107,11 @@ final class Model {
     guard let store, isOpen else { throw AccountFailure.notOpen }
     if facts.isEmpty { return }
     let works = try await store.delete(facts)
+    let gone = works.compactMap { self.works[$0] }
     for work in works { self.works[work] = nil }
     for fact in facts { self.facts[fact] = nil }
     await count()
+    try posters.delete(gone)
   }
 
   /// Takes away what the person added by hand.
@@ -170,20 +174,20 @@ final class Model {
   }
 
   func disconnectTrakt(deleting: Bool) async {
-    await leaveTrakt(orSay: "Not disconnected.") { store in
+    await leaveTrakt(orSay: "Not disconnected.", deletingPosters: deleting) { store in
       try await store.disconnect(.trakt, deleting: deleting, now: .now)
     }
   }
 
   func deleteEverything() async {
-    await leaveTrakt(orSay: "Not deleted.") { store in
+    await leaveTrakt(orSay: "Not deleted.", deletingPosters: true) { store in
       try await store.deleteEverything(now: .now)
     }
   }
 
   /// Nothing says that it is done before it is.
   private func leaveTrakt(
-    orSay failure: String, _ change: (Store) async throws -> Void
+    orSay failure: String, deletingPosters: Bool, _ change: (Store) async throws -> Void
   ) async {
     let store: Store
     do {
@@ -199,6 +203,7 @@ final class Model {
       if !isExample { try Keychain.delete(.trakt) }
       try await change(store)
       try await load()
+      if deletingPosters { try posters.deleteAll() }
     } catch {
       problem = "\(failure) \(error)"
     }
