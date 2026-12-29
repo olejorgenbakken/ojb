@@ -12,7 +12,7 @@ extension Change {
     case .airjump: [.airJump]
     case .paper: [.wind, .lightness]
     case .monsoon: [.rain, .nuts]
-    case .toll: [.nuts]
+    case .toll, .streak: [.nuts]
     case .shield, .catapult: [.nearStorm]
     default: []
     }

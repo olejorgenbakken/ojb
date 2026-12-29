@@ -303,6 +303,7 @@ extension Run.Pay.Reason {
     case .bends: "Bends on the inside"
     case .escapes: "Escapes from the storm"
     case .boosts: "Boosts"
+    case .rows: "Landings in a row"
     case .treasure: "Treasure"
     case .wager: "Wager"
     }

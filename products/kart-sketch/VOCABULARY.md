@@ -45,15 +45,16 @@ track leaves the workshop.
 | trait      | What sets a track apart.                                        | `Trait`          |
 | difficulty | How hard a track is, from 0 on the first to 1 on the last.      | `difficulty`     |
 
-| Reason                 | What it is                                          |
-| ---------------------- | --------------------------------------------------- |
-| Finish                 | More for a harder track.                            |
-| No falls               | The car never missed a platform.                    |
-| Bends on the inside    | At least half of a bend was driven on the inside.   |
-| Escapes from the storm | The storm was very near and took nothing.           |
-| Boosts                 | Boosts with `TOLL` on the car.                      |
-| Treasure               | `TREASURE` on the car.                              |
-| Wager                  | `WAGER` on the car, and no fall after it was taken. |
+| Reason                 | What it is                                             |
+| ---------------------- | ------------------------------------------------------ |
+| Finish                 | More for a harder track.                               |
+| No falls               | The car never missed a platform.                       |
+| Bends on the inside    | At least half of a bend was driven on the inside.      |
+| Escapes from the storm | The storm was very near and took nothing.              |
+| Boosts                 | Boosts with `TOLL` on the car.                         |
+| Landings in a row      | Each fifth landing in a row, with `STREAK` at level 3. |
+| Treasure               | `TREASURE` on the car.                                 |
+| Wager                  | `WAGER` on the car, and no fall after it was taken.    |
 
 | Trait    | Effect line                          | Swift name |
 | -------- | ------------------------------------ | ---------- |
@@ -99,6 +100,7 @@ track leaves the workshop.
 | top speed    | The highest speed without help from a bend.                                         | `topSpeed`                                   |
 | bend speed   | The speed above top speed that the inside of a bend gives.                          | `bendSpeed`, `bendGain`, `bendLoss`          |
 | boost        | A short burst of speed above top speed. A bend on the inside is one too.            | `boost`                                      |
+| row          | Landings after each other without a fall. Each fifth one is a boost for every car.  | `row`, `rowSteps`, `rowBoost`                |
 | row          | Landings since the last fall.                                                       | `row`                                        |
 | acceleration | How fast the speed comes back.                                                      | `acceleration`                               |
 | jump         | Leaving a platform upwards.                                                         | `jump`                                       |
@@ -172,19 +174,19 @@ They last the rest of the run.
 
 ### Modifiers that work on others
 
-| Sign      | What it is                            | Effect line                              | Rarity    | Swift name |
-| --------- | ------------------------------------- | ---------------------------------------- | --------- | ---------- |
-| `PISTON`  | Pushes the car ahead when it lands.   | Each landing is a boost                  | Common    | `piston`   |
-| `HOARDER` | Nuts that are kept make the car fast. | Faster with unspent nuts, up to 30       | Common    | `hoarder`  |
-| `ROCKET`  | A rocket for jumps in the air.        | Each air jump is a boost                 | Uncommon  | `rocket`   |
-| `SCRAP`   | What is left of lost parts.           | Bigger boosts for each lost part         | Uncommon  | `scrap`    |
-| `TOLL`    | A gate that pays.                     | Boosts earn nuts                         | Uncommon  | `toll`     |
-| `MONSOON` | Brings rain along.                    | Rain on every track, and more nuts       | Uncommon  | `monsoon`  |
-| `STREAK`  | Landings in a row.                    | Bigger boosts for landings in a row      | Rare      | `streak`   |
-| `DYNAMO`  | Turns boosts against the storm.       | Each boost pushes the storm back         | Rare      | `dynamo`   |
-| `SURFER`  | Rides in front of the storm.          | Faster near the storm                    | Rare      | `surfer`   |
-| `ECHO`    | Repeats boosts.                       | Each boost comes again                   | Legendary | `echo`     |
-| `TWIN`    | Doubles what others are.              | Raises common modifiers, then rarer ones | Legendary | `twin`     |
+| Sign      | What it is                            | Effect line                                              | Rarity    | Swift name |
+| --------- | ------------------------------------- | -------------------------------------------------------- | --------- | ---------- |
+| `PISTON`  | Pushes the car ahead when it lands.   | Each landing is a boost                                  | Common    | `piston`   |
+| `HOARDER` | Nuts that are kept make the car fast. | Faster with unspent nuts, up to 30                       | Common    | `hoarder`  |
+| `ROCKET`  | A rocket for jumps in the air.        | Each air jump is a boost                                 | Uncommon  | `rocket`   |
+| `SCRAP`   | What is left of lost parts.           | Bigger boosts for each lost part                         | Uncommon  | `scrap`    |
+| `TOLL`    | A gate that pays.                     | Boosts earn nuts                                         | Uncommon  | `toll`     |
+| `MONSOON` | Brings rain along.                    | Rain on every track, and more nuts                       | Uncommon  | `monsoon`  |
+| `STREAK`  | Landings in a row.                    | Bigger boosts for landings in a row, and nuts at level 3 | Rare      | `streak`   |
+| `DYNAMO`  | Turns boosts against the storm.       | Each boost pushes the storm back                         | Rare      | `dynamo`   |
+| `SURFER`  | Rides in front of the storm.          | Faster near the storm                                    | Rare      | `surfer`   |
+| `ECHO`    | Repeats boosts.                       | Each boost comes again                                   | Legendary | `echo`     |
+| `TWIN`    | Doubles what others are.              | Raises common modifiers, then rarer ones                 | Legendary | `twin`     |
 
 ### Modifiers that change how it is played
 

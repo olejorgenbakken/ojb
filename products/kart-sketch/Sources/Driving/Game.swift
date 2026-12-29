@@ -58,6 +58,9 @@ enum Feel {
   static let pistonBoost = [3.0, 4.5, 6]
   static let rocketBoost = [3.0, 4.5, 6]
   static let mostBoost = 10.0
+  /// So many landings in a row are a boost for every car, and so are as many more.
+  static let rowLength = 5
+  static let rowBoost = 4.0
   /// How much bigger each lost part makes them, and each landing in a row up to `longestStreak`.
   static let scrapGain = [0.3, 0.45, 0.6]
   static let streakGain = [0.05, 0.075, 0.1]
@@ -159,6 +162,8 @@ public struct Tally: Equatable, Sendable {
   /// Times the storm was very near and took nothing.
   public var escapes = 0
   public var boosts = 0
+  /// Times a row was long enough for a boost.
+  public var rows = 0
 }
 
 public enum Status: Sendable {
@@ -216,6 +221,8 @@ public struct Game: Equatable, Sendable {
   public private(set) var pace = 1.0
   /// Landings without a fall.
   private(set) var row = 0
+  /// Landings towards the next boost, from 0 to `rowLength`, which is where it came.
+  public var rowSteps: Int { row == 0 ? 0 : (row - 1) % Feel.rowLength + 1 }
   private let nuts: Int
   /// Metres on the inside of the bend it is in.
   private var inside = 0.0
@@ -348,7 +355,8 @@ public struct Game: Equatable, Sendable {
   /// How much further one jump goes than with a new car, on level ground and at top speed.
   var extraReach: Double {
     // What is left of a boost at the next edge, or what it gives for half of a jump.
-    let landing = max(0, boost(value(.piston, Feel.pistonBoost, without: 0), row: Feel.longestStreak) - 2)
+    let size = value(.piston, Feel.pistonBoost, without: 0) + Feel.rowBoost
+    let landing = max(0, boost(size, row: Feel.longestStreak) - 2)
     let air = boost(value(.rocket, Feel.rocketBoost, without: 0), row: Feel.longestStreak) / 2
     let speed = topSpeed + min(Feel.mostBoost, landing + air) + value(.surfer, Feel.surferSpeed, without: 0) / 2
     return max(0, (speed * jumpSpeed - Feel.topSpeed * Feel.jump) * 2 / Feel.gravity)
@@ -633,8 +641,14 @@ public struct Game: Equatable, Sendable {
       if wasInAir {
         impact = max(impact, -climb)
         slide *= Feel.sideAfterLanding
-        if !isHelped { row += 1 }
-        if changes.contains(.piston), !isHelped { boost(by: value(.piston, Feel.pistonBoost, without: 0)) }
+        if !isHelped {
+          row += 1
+          let isLong = row.isMultiple(of: Feel.rowLength)
+          if isLong { tally.rows += 1 }
+          if isLong || changes.contains(.piston) {
+            boost(by: value(.piston, Feel.pistonBoost, without: 0) + (isLong ? Feel.rowBoost : 0))
+          }
+        }
         if !isOver(platform) {
           car.x = platform.centre.x + (car.x > platform.centre.x ? 0.5 : -0.5) * platform.size.x
           slide = 0

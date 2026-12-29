@@ -245,7 +245,7 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
   for _ in 0..<jumps {
     game.advance(by: 1.0 / 120, input: Input(jump: true))
     while !game.isOnPlatform { game.advance(by: 1.0 / 120, input: Input()) }
-    gain = game.speed - before
+    gain = max(0, game.speed - before)
     game.advance(by: 1.5, input: Input())
   }
   return (gain, game)
@@ -413,4 +413,18 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   }
   #expect(pay(.treasure, level: 1) == 4 && pay(.treasure, level: 3) == 9)
   #expect(pay(.wager, level: 1) == 6 && pay(.wager, level: 3) == 13 && pay(.fuel, level: 1) == 0)
+}
+
+/// Each fifth landing in a row is a boost for every car. `streak` makes it bigger, and gives a nut at level 3.
+@Test func aLongRowIsABoostForEveryCar() {
+  #expect(jumping([:], jumps: 4).gain == 0)
+  let plain = jumping([:], jumps: 5)
+  #expect(plain.gain > 3.8 && plain.game.tally.rows == 1 && plain.game.rowSteps == 5)
+  #expect(jumping([:], jumps: 6).game.rowSteps == 1)
+  let gains = (1...3).map { jumping([.streak: $0], jumps: 5).gain }
+  #expect(plain.gain < gains[0] && gains[0] < gains[1] && gains[1] < gains[2])
+  let run = Run(seed: 1)
+  #expect(run.collected(in: jumping([:], jumps: 10).game) == 0)
+  #expect(run.collected(in: jumping([.streak: 2], jumps: 10).game) == 0)
+  #expect(run.collected(in: jumping([.streak: 3], jumps: 10).game) == 2)
 }

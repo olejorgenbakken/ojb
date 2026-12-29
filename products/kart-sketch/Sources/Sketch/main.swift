@@ -131,7 +131,7 @@ extension Change {
     case .piston: "Each landing is a boost"
     case .rocket: "Each air jump is a boost"
     case .scrap: "Bigger boosts for each lost part"
-    case .streak: "Bigger boosts for landings in a row"
+    case .streak: "Bigger boosts for landings in a row, and nuts at level 3"
     case .dynamo: "Each boost pushes the storm back"
     case .echo: "Each boost comes again"
     case .toll: "Boosts earn nuts"
@@ -199,7 +199,10 @@ final class Dashboard: NSStackView {
   private let nuts = NSTextField(labelWithString: "")
   private let collected = NSTextField(labelWithString: "")
   private let nut = NSImageView()
+  /// Landings in a row towards the next boost.
+  private let steps = NSStackView()
   private var lastCollected = 0
+  private var shownSteps = -1
   private let owned = NSStackView()
   private var shown: [Change: Int] = [:]
 
@@ -235,8 +238,16 @@ final class Dashboard: NSStackView {
     collected.wantsLayer = true
     values += [nuts, collected]
     icons.append(nut)
-    let bank = NSStackView(views: [nut, nuts, collected])
+    for _ in 0..<5 {
+      let dot = NSImageView()
+      steps.addArrangedSubview(dot)
+      icons.append(dot)
+    }
+    steps.spacing = 4
+    steps.setAccessibilityLabel("Landings in a row towards a boost")
+    let bank = NSStackView(views: [nut, nuts, collected, steps])
     bank.spacing = 8
+    bank.setCustomSpacing(24, after: collected)
     owned.orientation = .vertical
     owned.spacing = 8
     orientation = .vertical
@@ -271,12 +282,22 @@ final class Dashboard: NSStackView {
       "\(run.nuts)",
       isDriving ? "+\(run.collected(in: game))" : "",
     ]
+    showSteps(isDriving ? game.rowSteps : 0)
     showCollected(isDriving ? run.collected(in: game) : 0)
     for (field, text) in zip(values, texts) where field.stringValue != text {
       field.stringValue = text
     }
     // The menu has them with their names.
     showOwned(run.stage == .driving ? game.changes : [], in: game)
+  }
+
+  private func showSteps(_ now: Int) {
+    guard now != shownSteps else { return }
+    shownSteps = now
+    for (index, view) in steps.arrangedSubviews.enumerated() {
+      (view as? NSImageView)?.image = image(index < now ? "circle.fill" : "circle", name: "Landing", size: 11)
+    }
+    steps.setAccessibilityValue(now)
   }
 
   /// Makes it jump when there is one more.
