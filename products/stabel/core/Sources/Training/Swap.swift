@@ -37,7 +37,9 @@ nonisolated enum Swap {
     "floor-glute-ham-raise", "natural-glute-ham-raise", "eccentric-nordic-assisted",
     "band-terminal-knee-extension", "glute-bridge-single-arm-press", "glute-bridge",
     "heel-elevated-dumbbell-front-squat", "dumbbell-side-squat",
-    "dumbbell-decline-crunch-behind-head",
+    "dumbbell-decline-crunch-behind-head", "freehand-jump-squat",
+    // They need a machine or a bar that the library does not say.
+    "pendulum-squat-2", "mixed-grip-chin",
     "prone-manual-hamstring", "nordic-curl", "nordic-hamstring-curl", "board-press",
     "weighted-sissy-squat", "wide-grip-barbell-bench-press", "reverse-grip-barbell-bench-press",
     // The same as dumbbell-leg-curl, and kept for what is saved.

@@ -153,6 +153,18 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(!There(plan: 0, from: press, to: dumbbells).isLess)
     #expect(!There(plan: 0, from: ups, to: ups).isLess)
   }
+  @Test func withNothingThereNobodyIsAskedToJumpOrToFindAMachine() {
+    var spot = Spot.usual(.home)
+    spot.has = []
+    let wrong: Set = ["freehand-jump-squat", "pendulum-squat-2", "mixed-grip-chin"]
+    for goal in Goal.allCases {
+      for days in 2...5 {
+        let week = Log(chosen: Aim(goal: goal, days: days)).week(at: spot, in: byID, now: now)
+        #expect(week.contains { $0.isOther && $0.to != nil })
+        #expect(wrong.isDisjoint(with: week.compactMap { $0.to?.id }))
+      }
+    }
+  }
   @Test func equipmentThatComesOffersTheWeekAgain() {
     var log = Log()
     var hotel = Spot.usual(.hotel)
