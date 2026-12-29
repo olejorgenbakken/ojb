@@ -4,14 +4,14 @@
 set -eu
 cd "$(dirname "$0")/.."
 git fetch -q --depth 1 origin main
-# When git cannot tell, it is changed.
+# When git cannot tell, it is changed. All that is under `paths` in swift.yml and subscriptions-core.yml must fit here.
 changed() { ! git diff --quiet FETCH_HEAD HEAD -- "$@"; }
 backrow=no
-if changed :/products/backrow :/products/subscriptions/core :/packages/tokens/apple :/products/stabel/release.sh \
-  :/products/stabel/ci_scripts :/.github/workflows/subscriptions-core.yml; then
+if changed :/products/backrow :/products/subscriptions/core :/packages/tokens :/products/stabel/release.sh \
+  :/products/stabel/ci_scripts :/.github/workflows; then
   backrow=yes
 fi
-if [ $backrow = no ] || changed :/products/stabel :/packages/tokens; then
+if [ $backrow = no ] || changed :/products/stabel :/packages/tokens :/.github/workflows; then
   xcrun swift test --package-path core -Xswiftc -O
   xcrun swift test --package-path .
   xcrun swift test --package-path ../../packages/tokens/apple
