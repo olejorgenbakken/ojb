@@ -32,7 +32,7 @@ added to your app".
 - Search History is "information about searches performed in the app". A search does go to Trakt, but
   Trakt's code is not in the app, so Trakt is not a partner as Apple defines it.
 - Suggestions send Trakt the numbers of titles that were liked. The same holds for them: Trakt is not a partner
-  as Apple defines it, and the privacy page says it. `adviser-legal` has not read this yet.
+  as Apple defines it, and the privacy page says it. `adviser-legal` reads it the same way, 2026-12-29. `adviser-apple` has the last word.
 - Trakt can keep the text of a search. The label has no place for that, so the privacy page and the
   description say it.
 
@@ -62,8 +62,7 @@ The answers about content are provisional.
 | Gambling, also simulated, contests, loot boxes | None                                   |
 
 Apple calculates the rating, which should be 13+. With graphic sexual content the app is Unrated, and cannot
-be in the App Store. So look for such posters in the search before answering. Trakt asks for 18 years in its own terms, so the app must work without it,
-and does.
+be in the App Store. So look for such posters in the search before answering. Trakt asks for 18 years in its own terms. If that reaches people without an account there is open, <https://github.com/olejorgenbakken/ojb/issues/157>.
 
 ## Content rights
 
@@ -113,6 +112,7 @@ From April 2027, apps built with the iOS 27.1 SDK or later also need iPhone Duo 
 ## What is missing before the App Store
 
 - The privacy page is published, and Settings links to it (rule 5.1.1).
+- The first page with posters says that Trakt is asked, and what about, before anything is marked.
 - A support page and an e-mail address, and the address in `privacy.md`.
 - The app says that searches, filters and liked titles go to Trakt (rule 5.1.2). A reading of the rule, for the repo owner.
 - `privacy.md` says how Trakt protects what it gets (rule 5.1.1), and how long crash reports are kept.

@@ -4,7 +4,7 @@ Backrow has no account of its own, no ads and no tracking. The app sends nothing
 
 ## Who is responsible
 
-Ole Jørgen Bakken makes Backrow, and is responsible for what is received by e-mail and in crash reports. The address is [address].
+Ole Jørgen Bakken makes Backrow, and is responsible for what is received by e-mail and in crash reports. The address is [address]. Ole Jørgen Bakken also decides what the app sends to Trakt, but does not receive it. Trakt is responsible for what it does with it.
 
 ## What stays on the device
 
@@ -20,13 +20,15 @@ Trakt is a service for films and series. Posters, search and suggestions come fr
 
 - the text of a search, while it is typed
 - the genre, decade and country that posters are chosen from. When no filter is chosen, the app sometimes asks for a genre or a decade that much is marked in
-- the numbers of films and series that were liked, or are seen when nothing is liked yet, to find others like them. This happens when Home is shown
+- the numbers of up to five films and series at a time that were liked, or are seen when nothing is liked yet, to find others like them. This happens when Home is shown
 - the number of a film or series when its poster is needed and is not on the device
 - the internet address of the device, as every web page does
 - the version of the app and the system, and the language, which the system sends with a request
 - the number that Trakt has given Backrow, which is the same for everybody
 
-These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. What is marked and answered is not sent, but the two points above can tell something about it.
+These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. The library is not sent as a whole, and Trakt is not told why it is asked. The titles and groups asked about can still show what is seen and liked.
+
+This rests on a legitimate interest, article 6 (1) f of the GDPR: to show the posters, searches and suggestions the app is for. Trakt can handle it outside the EEA.
 
 What Trakt does with this, and for how long it is kept, is in its own privacy policy, app.trakt.tv/privacy.
 
