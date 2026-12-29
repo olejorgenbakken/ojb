@@ -64,6 +64,13 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   exactly.** This is measured, and the build stops when a movement is wrong.
 - **All exercises get a movement**, and it has to be right and look natural. One without shows
   its muscles, not a movement that is nearly right, which is derived.
+- **The equipment is dark in light and dark mode alike**, decided 2026-12-29. In dark mode it is not
+  made light to be seen: its edges catch the light. The body and the equipment stand in the same light.
+- **The pictures of the equipment have texture**: knurled steel, leather with a seam, rubber, painted
+  frames and cast plates. It fades out when the picture is small. A figure that moves goes without it,
+  since it made a squat about a sixth slower to draw.
+- **The equipment looks like what gyms have**, and like one gym: the same tubes, pads and weights, in
+  the sizes that makers give, on a foot that does not tip. No maker's mark, and nothing yellow.
 - **The body moves from one exercise to the next** instead of being swapped. The old equipment draws
   back, the body moves with its muscles changing colour on the way, and the new equipment grows
   around it. It takes about two seconds and nothing bounces.

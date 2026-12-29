@@ -1222,9 +1222,10 @@
   "Return upright and switch sides"
  ],
  "own/movekit/hamstring-curl": [
-  "Position yourself on the leg curl machine with the pad against your lower legs",
-  "Bend your knees to move the pad toward your glutes",
-  "Return slowly"
+  "Lie face down on a bench and hold a dumbbell securely between your feet",
+  "Bend your knees to raise the dumbbell, and stop before your shins are upright",
+  "Lower slowly without dropping the weight",
+  "If the dumbbell slips, let it fall without reaching back for it"
  ],
  "own/wger/958": [
   "Face the anchor holding the suspension handles and lean back with arms extended",
@@ -2252,8 +2253,9 @@
  ],
  "own/movekit/dumbbell-leg-curl": [
   "Lie face down on a bench and hold a dumbbell securely between your feet",
-  "Bend your knees to raise the dumbbell toward your glutes",
-  "Lower slowly without dropping the weight"
+  "Bend your knees to raise the dumbbell, and stop before your shins are upright",
+  "Lower slowly without dropping the weight",
+  "If the dumbbell slips, let it fall without reaching back for it"
  ],
  "own/movekit/dumbbell-neutral-high-incline-bench-press": [
   "Sit on a steeply inclined bench with a dumbbell in each hand and palms facing each other",

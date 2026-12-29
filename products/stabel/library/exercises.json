@@ -23389,8 +23389,9 @@
   "level": "beginner",
   "how": [
    "Lie face down on a bench and hold a dumbbell securely between your feet",
-   "Bend your knees to raise the dumbbell toward your glutes",
-   "Lower slowly without dropping the weight"
+   "Bend your knees to raise the dumbbell, and stop before your shins are upright",
+   "Lower slowly without dropping the weight",
+   "If the dumbbell slips, let it fall without reaching back for it"
   ],
   "howFrom": {
    "source": "movekit",
@@ -31087,9 +31088,9 @@
    "calves",
    "gluteal"
   ],
-  "load": "machine",
+  "load": "dumbbell",
   "needs": [
-   "Leg curl"
+   "bench"
   ],
   "joints": "isolation",
   "movement": "knee-flexion",
@@ -31100,9 +31101,10 @@
   "back": 0,
   "level": "intermediate",
   "how": [
-   "Position yourself on the leg curl machine with the pad against your lower legs",
-   "Bend your knees to move the pad toward your glutes",
-   "Return slowly"
+   "Lie face down on a bench and hold a dumbbell securely between your feet",
+   "Bend your knees to raise the dumbbell, and stop before your shins are upright",
+   "Lower slowly without dropping the weight",
+   "If the dumbbell slips, let it fall without reaching back for it"
   ],
   "howFrom": {
    "source": "movekit",

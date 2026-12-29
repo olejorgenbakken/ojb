@@ -1095,7 +1095,8 @@ extension Patterns {
     if !floor { m.parts.append(Room.box(V3(5.4, rise, 2), V3(0, 0, 1.75))) }
     l.on(&m)
     copyArms(&m, l)
-    if smith { m.parts += Room.guides(point(m.to, onBack.hand!).z) }
+    // It is seen from behind, so the posts stand in front.
+    if smith { m.parts += Room.guides(point(m.to, onBack.hand!).z, back: 5) }
     return m
   }
   static func shin(_ w: inout Words) -> Move? {
