@@ -52,8 +52,8 @@ extension Change {
   var symbol: String {
     switch self {
     case .feather: "chevron.up.2"
-    case .sail: "sailboat.fill"
-    case .noSki: "figure.skiing.downhill"
+    case .sail: "paperplane.fill"
+    case .noSki: "circle.slash"
     case .noBallast: "scalemass.fill"
     }
   }
@@ -61,9 +61,9 @@ extension Change {
   var name: String {
     switch self {
     case .feather: "One more jump in the air"
-    case .sail: "Sail"
-    case .noSki: "One ski lost"
-    case .noBallast: "Ballast lost"
+    case .sail: "Glides while jump is held"
+    case .noSki: "One wheel lost"
+    case .noBallast: "Weight lost"
     }
   }
 }
@@ -124,7 +124,7 @@ final class StatsView: NSStackView {
     let names = [
       ("gauge.with.needle", "Speed"), ("steeringwheel", "Steering"),
       ("arrow.up.to.line", "Jump height"), ("wrench.and.screwdriver.fill", "Parts left"),
-      ("mountain.2.fill", "Metres to the avalanche"), ("wind", "Wind"),
+      ("tornado", "Metres to the storm"), ("wind", "Wind"),
     ]
     for (symbol, name) in names {
       let icon = NSImageView()
@@ -231,7 +231,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let window = NSWindow(
       contentRect: frame, styleMask: [.titled, .closable, .resizable, .miniaturizable],
       backing: .buffered, defer: false)
-    window.title = "Mountain sketch"
+    window.title = "Car sketch"
     window.contentView = view
     window.delegate = self
     window.center()

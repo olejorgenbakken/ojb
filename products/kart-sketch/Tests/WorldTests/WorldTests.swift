@@ -5,6 +5,27 @@ import Testing
 
 @testable import World
 
+/// What the sled, the avalanche and the camera are at, without the rest of the world.
+struct Scene {
+  let path: Path
+  var game: Game
+  var camera = Camera()
+  var clock = 0.0
+
+  init(seed: UInt64) {
+    let track = Track(seed: seed)
+    path = Path(track)
+    game = Game(track: track)
+  }
+
+  mutating func advance(_ input: Input, by step: Double = 1.0 / 60) -> Moment {
+    game.advance(by: step, input: input)
+    clock += step
+    camera.follow(game, on: path, step: step, shape: 0.48)
+    return Moment(game: game, path: path, clock: clock, step: step, camera: camera, dark: 1)
+  }
+}
+
 /// Drives a whole track and looks at every tenth frame.
 @Test(arguments: [1, 2, 3] as [UInt64])
 func everyFrameCanBeDrawn(seed: UInt64) {
@@ -55,4 +76,23 @@ func theSledStaysInThePicture(steer: Double) {
       #expect(abs(seen.x / seen.w) < 0.8 && abs(seen.y / seen.w) < 0.98, "seed \(seed), z \(sled.z)")
     }
   }
+}
+
+@Test func lostPartsAndChangesAreSeen() {
+  let track = Track(seed: 1)
+  func drawn(_ game: Game) -> Int {
+    var world = World(track: track)
+    let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+    return world.frame(game, step: 0, sun: sun, shape: 0.48).batches.reduce(0) { $0 + $1.instances.count }
+  }
+  let whole = drawn(Game(track: track))
+  for change in Change.allCases {
+    let count = drawn(Game(track: track, changes: [change]))
+    #expect(change.isLoss ? count < whole : count > whole)
+  }
+  var game = Game(track: track)
+  // Standing still, the storm takes a part.
+  while game.parts == 4, game.status == .driving { game.avalanche = game.sled.z; game.advance(by: 1.0 / 60, input: Input()) }
+  #expect(game.parts < 4)
+  #expect(drawn(game) != whole)
 }

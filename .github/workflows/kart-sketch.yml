@@ -47,9 +47,9 @@ jobs:
           print("Symbols missing:", missing)
           exit(missing.isEmpty ? 0 : 1)
           SWIFT
-          swift "$RUNNER_TEMP/symbols.swift" chevron.up.2 sailboat.fill figure.skiing.downhill \
+          swift "$RUNNER_TEMP/symbols.swift" chevron.up.2 paperplane.fill circle.slash \
             scalemass.fill gauge.with.needle steeringwheel arrow.up.to.line \
-            wrench.and.screwdriver.fill mountain.2.fill wind
+            wrench.and.screwdriver.fill tornado wind
       # Says so, and makes nothing, when the machine has no Metal 4.
       - name: Draw some pictures
         run: |

@@ -10,36 +10,27 @@ private let shader = """
   #include <metal_stdlib>
   using namespace metal;
 
-  // How a material takes the light: see `Finish` in Material.swift.
-  struct Finish { float tint, rim, gloss, size, blur, mirror, softness, unused; };
-  // place: its middle, and its radius. light: its colour, and how far it reaches.
-  struct Lamp { float4 place; float4 light; };
   struct Scene {
     float4x4 camera;
     float4x4 shadow;  // From the world to the shadow map
     float4 eye;       // w: how much of the world a pixel covers, one metre away
     float4 right;     // w: half the width of the view, one metre away
     float4 up;        // w: half the height
-    float4 forward;   // w: how many lamps light what is around them
-    float4 shine;     // Towards what lights the mountain. w: how much of it gives shadows
-    float4 sun;       // Towards the sun. w: from 0 in daylight to 1 at night
+    float4 forward;
+    float4 sun;       // Towards the sun. w: 1 when it shines
     float4 light;
     float4 ambient;
     float4 zenith;
     float4 horizon;
-    float4 hazy;      // The colour of haze
     float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
-    Finish finish[16];
-    Lamp lamps[64];
   };
-  // paint: its own colour, in light, in shade and in spots. finish: the material, and light of its own
-  struct Vertex { float3 position; float3 normal; uint4 paint; float2 uv; float value; uchar4 finish; };
-  // look: how much it keeps its own colours, how light its paint is, and 1 when it casts a shadow
-  struct Instance { float4x4 transform; uint4 paint; float4 look; };
+  struct Vertex { float3 position; float3 normal; };
+  // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow
+  struct Instance { float4x4 transform; float4 look; };
 
   // Bright light is pressed together, so that lit snow is never quite white and keeps its shapes.
   static float4 toned(float3 colour) {
-    const float knee = 0.9;
+    const float knee = 0.5;
     float3 pressed = 1 - (1 - knee) * exp((knee - colour) / (1 - knee));
     return float4(select(colour, pressed, colour > knee), 1);
   }
@@ -53,26 +44,30 @@ private let shader = """
     return float3(mixed & 1023, (mixed >> 10) & 1023, (mixed >> 20) & 1023) / 1023;
   }
 
-  constexpr sampler brushes(filter::linear, mip_filter::linear, address::repeat, max_anisotropy(4));
-
-  static float3 sky(float3 ray, constant Scene &scene, texture2d_array<float> paintings) {
+  static float3 air(float3 ray, constant Scene &scene) {
     float height = dot(ray, scene.worldUp.xyz);
-    float3 colour = mix(scene.horizon.rgb, scene.zenith.rgb, smoothstep(-0.05f, 0.17f, height));
-    // A few wide strokes of what is above in what is below, and the other way round.
-    float2 around = float2(atan2(ray.x, ray.z) * 1.1f, height * 3);
-    float stroke = paintings.sample(brushes, around, \(Material.air.rawValue), level(0)).r * 2 - 1;
-    colour = mix(colour, stroke > 0 ? scene.horizon.rgb : scene.zenith.rgb,
-                 abs(stroke) * 0.22f * saturate(height * 12));
+    float3 colour = mix(scene.horizon.rgb, scene.zenith.rgb, sqrt(max(height, 0.0f)));
     // The valley below, in haze.
-    colour = mix(colour, scene.hazy.rgb, 1 - smoothstep(-0.04f, 0.02f, height));
-    float near = dot(ray, scene.sun.xyz);
-    float day = 1 - scene.sun.w;
-    float3 warm = mix(scene.horizon.rgb, float3(1, 0.93f, 0.75f), 0.6f);
-    colour = mix(colour, warm,
-                 day * (0.35f * pow(saturate(near), 14.0f) + 0.4f * pow(saturate(near), 160.0f)));
-    // Large, with a clear edge.
-    return mix(colour, float3(1, 0.96f, 0.82f),
-               day * smoothstep(0.9986f, 0.9988f, near) * smoothstep(-0.01f, 0.01f, height));
+    colour *= 1 - 0.4f * saturate(-height * 1.5f);
+    return colour + scene.light.rgb * pow(saturate(dot(ray, scene.sun.xyz)), 60.0f) * 0.4f;
+  }
+
+  static float3 sky(float3 ray, constant Scene &scene) {
+    float height = dot(ray, scene.worldUp.xyz);
+    float3 colour = air(ray, scene);
+    colour += scene.light.rgb * smoothstep(0.9990f, 0.9993f, dot(ray, scene.sun.xyz)) * 4
+      * smoothstep(-0.01f, 0.01f, height);
+    float night = saturate(1 - scene.zenith.b / 0.12f) * saturate(height * 4);
+    if (night > 0) {
+      float3 across = ray - scene.worldUp.xyz * height;
+      float2 at = across.xz / (1 + height) * 60;
+      float3 star = scatter(at);
+      if (star.z > 0.88f) {
+        float2 away = at - floor(at) - 0.3f - 0.4f * star.xy;
+        colour += night * (1 - smoothstep(0.03f, 0.1f, length(away))) * (star.z - 0.86f) * 7;
+      }
+    }
+    return colour;
   }
 
   struct SkyCorner { float4 position [[position]]; float3 ray; };
@@ -87,20 +82,32 @@ private let shader = """
     return out;
   }
 
-  fragment float4 skyFill(SkyCorner in [[stage_in]], constant Scene &scene [[buffer(0)]],
-                          texture2d_array<float> paintings [[texture(1)]]) {
-    return toned(sky(normalize(in.ray), scene, paintings));
+  fragment float4 skyFill(SkyCorner in [[stage_in]], constant Scene &scene [[buffer(0)]]) {
+    return toned(sky(normalize(in.ray), scene));
+  }
+
+  // How steep soft, random waves are, across and along.
+  static float2 waves(float2 at) {
+    float2 share = at - floor(at);
+    float2 soft = share * share * (3 - 2 * share);
+    float2 steep = 6 * share * (1 - share);
+    float a = scatter(at).x;
+    float b = scatter(at + float2(1, 0)).x;
+    float c = scatter(at + float2(0, 1)).x;
+    float d = scatter(at + float2(1, 1)).x;
+    return steep * float2(mix(b - a, d - c, soft.y), mix(c - a, d - b, soft.x));
   }
 
   // Few grains, each a mirror that catches the sun for a moment as the eye passes.
   static float glitter(float2 on, float3 ray, float footprint) {
-    float3 grain = scatter(on);
+    const float size = 0.16;
+    float3 grain = scatter(on / size);
     float turn = grain.z * 7 + dot(ray, float3(23, 17, 19));
-    float shine = smoothstep(0.8f, 1.0f, abs(turn - floor(turn) - 0.5f) * 2);
-    float2 away = on - floor(on) - 0.1f - 0.8f * grain.xy;
-    float radius = max(0.02f, footprint);
+    float shine = smoothstep(0.9f, 1.0f, abs(turn - floor(turn) - 0.5f) * 2);
+    float2 away = on / size - floor(on / size) - 0.25f - 0.5f * grain.xy;
+    float radius = max(0.1f, footprint / size);
     float spot = 1 - smoothstep(radius * 0.4f, radius, length(away));
-    return 1.5f * shine * spot * saturate(1.5f - footprint * 18);
+    return 2.5f * shine * spot * saturate(1.5f - footprint / size * 3);
   }
 
   // How much of the sun reaches a place, from 0 to 1.
@@ -117,18 +124,18 @@ private let shader = """
     float open = 0;
     for (int x = -1; x <= 1; x++) {
       for (int y = -1; y <= 1; y++) {
-        float2 point = middle + float2(x, y) * softness / float(map.get_width());
+        float2 point = middle + float2(x, y) * softness * 0.7f / float(map.get_width());
         open += map.sample_compare(nearer, point, at.z - 0.0002f) / 9;
       }
     }
     return mix(open, 1.0f, smoothstep(0.8f, 1.0f, edge));
   }
 
-  // None on the next two floors, and never so much that the mountains far away are gone.
   static float haze(float3 place, float distance, constant Scene &scene) {
-    float ahead = max(0.0f, distance - 45) / (260 - 170 * scene.worldUp.w);
-    float below = max(0.0f, scene.eye.y - 14 - place.y) / 30;
-    return (0.33f + 0.5f * scene.worldUp.w) * (1 - exp(-ahead * ahead - below));
+    float ahead = distance / (420 - 300 * scene.worldUp.w);
+    float below = max(0.0f, scene.eye.y - 12 - place.y) / 30;
+    // The mountains far away are never quite gone in clear weather.
+    return (0.75f + 0.25f * scene.worldUp.w) * (1 - exp(-ahead * ahead) * (0.5f + 0.5f * exp(-below)));
   }
 
   struct Corner {
@@ -136,15 +143,7 @@ private let shader = """
     float3 place;
     float3 normal;
     float depth;
-    float2 uv;
-    half3 base;
-    half3 light;
-    half3 shade;
-    half3 spot;
-    half value;
-    half glow;
-    half2 look [[flat]];
-    ushort material [[flat]];
+    float4 look [[flat]];
   };
 
   vertex Corner corner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
@@ -163,122 +162,46 @@ private let shader = """
       + y / max(dot(y, y), 1e-12f) * from.normal.y + z / max(dot(z, z), 1e-12f) * from.normal.z);
     out.position = scene.camera * float4(out.place, 1);
     out.depth = out.position.w;
-    out.uv = from.uv;
-    // A mesh without a paint of its own takes the one of the copy.
-    uint4 paint = from.paint.x >> 24 == 0 ? instance.paint : from.paint;
-    out.base = half3(unpack_unorm4x8_srgb_to_float(paint.x).rgb);
-    out.light = half3(unpack_unorm4x8_srgb_to_float(paint.y).rgb);
-    out.shade = half3(unpack_unorm4x8_srgb_to_float(paint.z).rgb);
-    out.spot = half3(unpack_unorm4x8_srgb_to_float(paint.w).rgb);
-    out.value = from.value + instance.look.y;
-    out.glow = from.finish.y / 255.0f;
-    out.look = half2(instance.look.xy);
-    out.material = from.finish.x;
+    out.look = instance.look;
     return out;
   }
 
-  // What a surface looks like in the light: see "Places and light" and "Materials" in `STYLE.md`.
   fragment float4 fill(Corner in [[stage_in]], constant Scene &scene [[buffer(0)]],
-                       depth2d<float> map [[texture(0)]],
-                       texture2d_array<float> paintings [[texture(1)]]) {
-    Finish finish = scene.finish[in.material];
+                       depth2d<float> map [[texture(0)]]) {
     float3 away = in.place - scene.eye.xyz;
     float3 ray = normalize(away);
-    float3 normal = normalize(in.normal);
+    float3 surface = normalize(in.normal);
+    float snow = in.look.z;
+    // Sides have neither waves nor glitter, since the light only brushes them.
+    float ground = snow * max(0.0f, surface.y);
+    float2 on = in.place.xz + in.place.y * float2(0.7f, 0.4f);
     // How much of the world a pixel covers. What is smaller than that would only flicker.
     float footprint = in.depth * scene.eye.w;
-    // The strokes: from -1 for shade to 1 for light, and how much of the spot.
-    float2 brush = paintings.sample(brushes, in.uv, in.material).rg * float2(2, 1) - float2(1, 0);
-    float direct = scene.shine.w;
-    float keeps = in.look.x;
-    float own = in.glow;
 
-    // A flat floor in the sun always gets all of the light, however low the sun is.
-    float facing = dot(normal, scene.shine.xyz);
-    float share = max(0.0f, facing / scene.shine.y);
-    float strong = share < 1 ? sqrt(share) : 1.15f - 0.15f / share;
-    float open = 1;
-    if (direct > 0 && facing > 0) {
-      open = openness(in.place, normal, facing, 0.7f + 0.35f * finish.softness, scene, map);
-    }
-    float sunny = 1 - direct + direct * strong * open;
-
-    // Where the paint goes: above 0 towards its light, and below towards its shade.
-    float value = in.value + brush.x;
-    // Brass mirrors a light sky, a dark line where the mountain begins, and light snow.
-    float mirrored = dot(ray - normal * 2 * dot(ray, normal), scene.worldUp.xyz);
-    value += finish.mirror * (0.7f * smoothstep(0.05f, 0.12f, mirrored)
-      - 1.1f * (1 - smoothstep(0.1f, 0.35f, abs(mirrored + 0.2f))));
-    // What is not lit goes towards its own shade colour and is not only darker. What keeps its own
-    // colours has a light that follows the camera instead, so it always has a side in light and one in
-    // shade.
-    float side = dot(normal, scene.right.xyz * -0.44f + scene.up.xyz * 0.75f - scene.forward.xyz * 0.5f);
-    float lightness = mix(min(sunny, 1.0f), saturate(0.55f + 0.55f * side), keeps);
-    value += (1 - finish.softness) * (1 - own) * (0.5f * lightness - 0.4f);
-    value = clamp(value, -1.0f, 1.0f);
-
-    // On snow, shade is the sunlight that does not get there.
-    float3 sun = scene.light.rgb * sunny * (1 - finish.softness * max(0.0f, -value));
-    float3 below = (scene.ambient.rgb + scene.light.rgb) * 0.15f * (0.5f - 0.5f * normal.y);
-    float3 lit = scene.ambient.rgb * (0.8f + 0.2f * normal.y) + sun + below;
-    // Only what is pale takes all of the colour of the light, or turquoise would be grey at sunset. And
-    // the pale would be grey in shade without it.
-    float strength = dot(lit, float3(0.2126f, 0.7152f, 0.0722f));
-    float3 base = float3(in.base);
-    float pale = min3(base.r, base.g, base.b) / max(max3(base.r, base.g, base.b), 0.001f);
-    float3 shown = mix(float3(strength), lit, max(finish.tint, pale));
-    shown = mix(shown, float3(0.8f + 0.25f * side), keeps);
-    shown = mix(shown, float3(1), own);
-
-    float3 light = float3(in.light);
-    float3 colour = value > 0 ? mix(base, light, value) : mix(base, float3(in.shade), -value);
-    colour = mix(colour, float3(in.spot), brush.y) * shown;
-    for (int index = 0; index < int(scene.forward.w); index++) {
-      Lamp one = scene.lamps[index];
-      float3 to = one.place.xyz - in.place;
-      float far = length(to);
-      float near = saturate(1 - far / one.light.w);
-      colour += base * one.light.rgb
-        * (scene.sun.w * near * near * (0.6f + 0.6f * max(0.0f, dot(normal, to) / far)));
+    float3 normal = surface;
+    if (ground > 0) {
+      // The small waves lie across the large ones, so that no pattern is seen in them.
+      float2 small = waves(float2(on.x * 0.8f - on.y * 0.6f, on.x * 0.6f + on.y * 0.8f) * 1.3f)
+        * saturate(1.5f - footprint * 12);
+      float2 slope = waves(on * 0.37f) * 0.07f
+        + float2(small.x * 0.8f + small.y * 0.6f, small.y * 0.8f - small.x * 0.6f) * 0.04f;
+      normal = normalize(surface - float3(slope.x, 0, slope.y) * ground);
     }
 
-    // A highlight has an edge, and snow has single grains of it when the sun is low.
-    float3 middle = normalize(scene.shine.xyz - ray);
-    float shine = finish.gloss * smoothstep(finish.size, finish.size + finish.blur, dot(normal, middle));
-    colour = mix(colour, light * max(strength, keeps), shine * direct * open);
-    if (finish.softness > 0 && direct > 0) {
-      float low = (1 - smoothstep(0.25f, 0.5f, scene.shine.y)) * direct * open;
-      colour += scene.light.rgb * glitter(in.place.xz, ray, footprint) * low * max(0.0f, normal.y);
+    float3 lit = scene.ambient.rgb * (0.7f + 0.3f * normal.y);
+    float facing = dot(normal, scene.sun.xyz);
+    if (scene.sun.w > 0 && facing > 0) {
+      float open = openness(in.place, surface, facing, 1 + snow, scene, map);
+      // A low sun still has to light the floor enough to see where it ends.
+      lit += scene.light.rgb * sqrt(facing) * open;
+      if (ground > 0) lit += scene.light.rgb * glitter(on, ray, footprint) * ground * open;
     }
-    float edge = pow(saturate(1 - abs(dot(normal, ray))), 3.0f) * (1 - max(0.0f, normal.y));
-    colour = mix(colour, scene.horizon.rgb, edge * finish.rim * (1 - own));
-    // What shines is seen through it.
-    return toned(mix(colour, scene.hazy.rgb, haze(in.place, length(away), scene) * (1 - max(own, keeps))));
-  }
-
-  struct Glow { float4 position [[position]]; float2 at; float3 light [[flat]]; };
-
-  // A square in front of each lamp, three times as wide.
-  vertex Glow glowCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
-                         constant Scene &scene [[buffer(0)]]) {
-    Lamp lamp = scene.lamps[instanceID];
-    float3 from = lamp.place.xyz - scene.eye.xyz;
-    float deep = dot(from, scene.forward.xyz);
-    float far = deep - lamp.place.w;
-    Glow out;
-    out.at = float2(vertexID & 1 ? 1 : -1, vertexID & 2 ? 1 : -1);
-    float3 aside = (scene.right.xyz * out.at.x + scene.up.xyz * out.at.y) * 3 * lamp.place.w;
-    out.position = scene.camera * float4(scene.eye.xyz + from * (far / deep) + aside, 1);
-    out.light = lamp.light.rgb * (0.3f * (1 - haze(lamp.place.xyz, length(from), scene)));
-    // Behind the camera there is none.
-    if (far <= 0.1f) out.position = float4(0, 0, -1, 1);
-    return out;
-  }
-
-  // The soft light around a lamp, on top of all else.
-  fragment float4 glowFill(Glow in [[stage_in]]) {
-    float near = saturate(1 - length(in.at));
-    return float4(in.light * near * near, 1);
+    // The sky on what turns away from the eye, so that dark things look round.
+    float rim = pow(saturate(1 - abs(dot(normal, ray))), 3.0f) * (1 - max(0.0f, normal.y)) * (1 - snow);
+    // Light of its own is weaker below, or a thing that shines would be flat.
+    float3 own = in.look.x * lit + in.look.y * (0.65f + 0.35f * normal.y)
+      + scene.horizon.rgb * rim * 0.16f;
+    return toned(mix(own, air(ray, scene), haze(in.place, length(away), scene)));
   }
 
   vertex float4 shadowCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
@@ -290,7 +213,7 @@ private let shader = """
   }
   """
 
-/// The first part of `Scene` in the shader. The table of `Finish` comes after it, and then the lamps.
+/// The same layout as `Scene` in the shader.
 private struct Scene {
   var camera: Transform
   var shadow: Transform
@@ -298,48 +221,27 @@ private struct Scene {
   var right: SIMD4<Float>
   var up: SIMD4<Float>
   var forward: SIMD4<Float>
-  var shine: SIMD4<Float>
   var sun: SIMD4<Float>
   var light: SIMD4<Float>
   var ambient: SIMD4<Float>
   var zenith: SIMD4<Float>
   var horizon: SIMD4<Float>
-  var haze: SIMD4<Float>
   var worldUp: SIMD4<Float>
 
-  static let mostMaterials = 16
-  static let finishes = Material.allCases.map(\.finish)
-
   init(_ frame: Frame, shadow view: ShadowView, height: Int) {
-    let (camera, light) = (frame.camera, frame.light)
+    let camera = frame.camera
     self.camera = camera.matrix
     shadow = view.matrix
     eye = SIMD4(camera.eye, camera.half.y * 2 / Float(height))
     right = SIMD4(camera.right, camera.half.x)
     up = SIMD4(camera.up, camera.half.y)
-    // By day a lamp does not light anything, so then no time is spent on it.
-    forward = SIMD4(camera.forward, light.dark > 0 ? Float(min(frame.lamps.count, Frame.lit)) : 0)
-    shine = SIMD4(frame.shine, light.direct)
-    sun = SIMD4(frame.sun, light.dark)
-    self.light = SIMD4(light.sun, 0)
-    ambient = SIMD4(light.ambient, 0)
-    zenith = SIMD4(light.zenith, 0)
-    horizon = SIMD4(light.horizon, 0)
-    haze = SIMD4(light.haze, 0)
+    forward = SIMD4(camera.forward, 0)
+    sun = SIMD4(frame.sun, frame.hasSun ? 1 : 0)
+    light = SIMD4(frame.light.sun, 0)
+    ambient = SIMD4(frame.light.ambient, 0)
+    zenith = SIMD4(frame.light.zenith, 0)
+    horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
-  }
-
-  func write(to place: UnsafeMutableRawPointer, lamps: [Lamp]) {
-    place.storeBytes(of: self, as: Scene.self)
-    let finishes = place + MemoryLayout<Scene>.stride
-    Self.finishes.withUnsafeBytes {
-      UnsafeMutableRawBufferPointer(start: finishes, count: $0.count).copyMemory(from: $0)
-    }
-    lamps.withUnsafeBytes {
-      UnsafeMutableRawBufferPointer(
-        start: finishes + Self.mostMaterials * MemoryLayout<Finish>.stride, count: $0.count
-      ).copyMemory(from: $0)
-    }
   }
 }
 
@@ -358,7 +260,7 @@ final class Renderer {
   /// Twice what the tests of `World` allow. More than this is left out.
   private static let mostInstances = 8000
   /// The scene is first in the buffer of a frame, and the instances after it.
-  private static let instancesStart = 4096
+  private static let instancesStart = 512
 
   /// Where a mesh is in the two buffers that all of them share.
   private struct Place {
@@ -386,13 +288,8 @@ final class Renderer {
   private let meshPipeline: any MTLRenderPipelineState
   private let skyPipeline: any MTLRenderPipelineState
   private let shadowPipeline: any MTLRenderPipelineState
-  private let glowPipeline: any MTLRenderPipelineState
   private let depth: any MTLDepthStencilState
-  /// For what is seen through: hidden by what is in front of it, and hides nothing.
-  private let seenThrough: any MTLDepthStencilState
   private let shadowMap: any MTLTexture
-  /// The strokes of every material, one behind the other.
-  private let paintings: any MTLTexture
   private let done: any MTLSharedEvent
   private var frame: UInt64 = 0
 
@@ -410,7 +307,7 @@ final class Renderer {
 
     let library = try device.makeLibrary(source: shader, options: nil)
     let compiler = try device.makeCompiler(descriptor: MTL4CompilerDescriptor())
-    func pipeline(_ vertexName: String, _ fragmentName: String?, adds: Bool = false) throws
+    func pipeline(_ vertexName: String, _ fragmentName: String?) throws
       -> any MTLRenderPipelineState
     {
       func function(_ name: String) -> MTL4LibraryFunctionDescriptor {
@@ -425,27 +322,19 @@ final class Renderer {
         drawing.fragmentFunctionDescriptor = function(fragmentName)
         drawing.colorAttachments[0].pixelFormat = Self.pixelFormat
         drawing.rasterSampleCount = Self.samples
-        if adds {
-          drawing.colorAttachments[0].blendingState = .enabled
-          drawing.colorAttachments[0].sourceRGBBlendFactor = .one
-          drawing.colorAttachments[0].destinationRGBBlendFactor = .one
-        }
       }
       return try compiler.makeRenderPipelineState(descriptor: drawing)
     }
     meshPipeline = try pipeline("corner", "fill")
     skyPipeline = try pipeline("skyCorner", "skyFill")
-    glowPipeline = try pipeline("glowCorner", "glowFill", adds: true)
     shadowPipeline = try pipeline("shadowCorner", nil)
 
     let nearest = MTLDepthStencilDescriptor()
     nearest.depthCompareFunction = .lessEqual
     nearest.isDepthWriteEnabled = true
-    let through = MTLDepthStencilDescriptor()
-    through.depthCompareFunction = .lessEqual
     let bindings = MTL4ArgumentTableDescriptor()
     bindings.maxBufferBindCount = 3
-    bindings.maxTextureBindCount = 2
+    bindings.maxTextureBindCount = 1
     table = try device.makeArgumentTable(descriptor: bindings)
     residency = try device.makeResidencySet(descriptor: MTLResidencySetDescriptor())
 
@@ -457,9 +346,7 @@ final class Renderer {
     let frames = (0..<Self.framesAtOnce).compactMap { _ in device.makeBuffer(length: size) }
     let allocators = (0..<Self.framesAtOnce).compactMap { _ in device.makeCommandAllocator() }
     guard let depth = device.makeDepthStencilState(descriptor: nearest),
-      let seenThrough = device.makeDepthStencilState(descriptor: through),
       let shadowMap = device.makeTexture(descriptor: map),
-      let paintings = Self.paintings(for: device),
       frames.count == Self.framesAtOnce, allocators.count == Self.framesAtOnce
     else { throw SketchError.outOfMemory }
 
@@ -468,39 +355,13 @@ final class Renderer {
     self.commands = commands
     self.done = done
     self.depth = depth
-    self.seenThrough = seenThrough
     self.shadowMap = shadowMap
-    self.paintings = paintings
     self.frames = frames
     self.allocators = allocators
     for buffer in frames { residency.addAllocation(buffer) }
     residency.addAllocation(shadowMap)
-    residency.addAllocation(paintings)
     residency.commit()
     queue.addResidencySet(residency)
-  }
-
-  private static func paintings(for device: any MTLDevice) -> (any MTLTexture)? {
-    let all = Painting.all
-    let descriptor = MTLTextureDescriptor()
-    descriptor.textureType = .type2DArray
-    descriptor.pixelFormat = .rg8Unorm
-    descriptor.width = Painting.size
-    descriptor.height = Painting.size
-    descriptor.arrayLength = all.count
-    descriptor.mipmapLevelCount = all[0].levels.count
-    descriptor.storageMode = .shared
-    descriptor.usage = .shaderRead
-    guard let texture = device.makeTexture(descriptor: descriptor) else { return nil }
-    for (slice, painting) in all.enumerated() {
-      for (level, points) in painting.levels.enumerated() {
-        let size = Painting.size >> level
-        texture.replace(
-          region: MTLRegionMake2D(0, 0, size, size), mipmapLevel: level, slice: slice, withBytes: points,
-          bytesPerRow: size * MemoryLayout<SIMD2<UInt8>>.stride, bytesPerImage: 0)
-      }
-    }
-    return texture
   }
 
   /// Puts the meshes of a new track in place of the last ones.
@@ -540,11 +401,10 @@ final class Renderer {
     table.setAddress(vertices.gpuAddress, index: 1)
     table.setAddress(frames[slot].gpuAddress + UInt64(Self.instancesStart), index: 2)
     table.setTexture(shadowMap.gpuResourceID, index: 0)
-    table.setTexture(paintings.gpuResourceID, index: 1)
 
     allocators[slot].reset()
     commands.beginCommandBuffer(allocator: allocators[slot])
-    if frame.hasShadows, let encoder = commands.makeRenderCommandEncoder(descriptor: shadowPass()) {
+    if frame.hasSun, let encoder = commands.makeRenderCommandEncoder(descriptor: shadowPass()) {
       start(encoder)
       // What is closer to the sun than the map reaches still casts its shadow.
       encoder.setDepthClipMode(.clamp)
@@ -560,12 +420,6 @@ final class Renderer {
       // Last, so that only the sky that is seen costs time.
       encoder.setRenderPipelineState(skyPipeline)
       encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
-      if !frame.lamps.isEmpty {
-        encoder.setRenderPipelineState(glowPipeline)
-        encoder.setDepthStencilState(seenThrough)
-        encoder.drawPrimitives(
-          primitiveType: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: frame.lamps.count)
-      }
       encoder.endEncoding()
     }
     commands.endCommandBuffer()
@@ -611,7 +465,8 @@ final class Renderer {
   /// Writes the scene and the instances, and returns what to draw.
   private func fill(_ buffer: any MTLBuffer, with frame: Frame, height: Int) -> [Draw] {
     let shadow = ShadowView(frame)
-    Scene(frame, shadow: shadow, height: height).write(to: buffer.contents(), lamps: frame.lamps)
+    var scene = Scene(frame, shadow: shadow, height: height)
+    buffer.contents().copyMemory(from: &scene, byteCount: MemoryLayout<Scene>.size)
     let instances = (buffer.contents() + Self.instancesStart)
       .bindMemory(to: Instance.self, capacity: Self.mostInstances)
     var count = 0
@@ -623,7 +478,7 @@ final class Renderer {
       // The ones with a shadow first and the others from the back, so that the shadow map leaves them out.
       var (casting, last) = (0, shown.count)
       for instance in shown {
-        if instance.look.z > 0, shadow.reaches(mesh.bounds, at: instance.transform) {
+        if instance.look.w > 0, shadow.reaches(mesh.bounds, at: instance.transform) {
           instances[count + casting] = instance
           casting += 1
         } else {
