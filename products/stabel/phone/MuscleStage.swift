@@ -182,6 +182,8 @@ struct MuscleStage: View {
     @objc func tap(_ tap: UITapGestureRecognizer) {
       guard let view else { return }
       let (p, stage) = (tap.location(in: view), now.stage)
+      // An icon under the same finger has chosen already.
+      guard stage.focus == before else { return }
       func at(_ z: Float) -> V3 { V3(view.unprojectPoint(SCNVector3(Float(p.x), Float(p.y), z))) }
       guard let (name, isLeft) = theatre.body.hit(from: at(0), to: at(1)) else {
         if before != nil { stage.focus = nil }

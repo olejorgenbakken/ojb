@@ -20,6 +20,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Fixed
 
 - Choosing how strong the pain is no longer closes the app
+- Choosing equipment during a session no longer closes the app
 - A muscle that is tapped on Training stays open the first time
 - The icons by the body come back to the same places on small iPhones when a muscle is closed
 - A change of goal at the wrong moment in the welcome no longer opens the last page without a session

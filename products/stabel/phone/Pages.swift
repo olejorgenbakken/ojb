@@ -908,7 +908,7 @@ struct PainSheet: View {
   /// What can hurt: each side first, since a tap on the body means a side, and then all of the part.
   private static let parts = Muscle.all.flatMap(\.parts) + ["knees", "neck"]
   private static let places: [(part: String, isLeft: Bool?)] =
-    parts.filter(Pain.hasSides).flatMap { [($0, true), ($0, false)] } + parts.map { ($0, nil) }
+    parts.filter { Pain.hasSides($0) }.flatMap { [($0, true), ($0, false)] } + parts.map { ($0, nil) }
   private static let keys = places.map {
     [Pain(part: $0.part, isLeft: $0.isLeft, level: .mild, at: .now).key]
   }

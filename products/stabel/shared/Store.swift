@@ -316,7 +316,9 @@ import UserNotifications
     {
       let selected = spot.lift(exercise, lift.way)
       log.active?.entries[index].lift = selected
-      log.active?.entries[index].start = log.start(selected, now: .now)
+      // Not in one line, for the same reason as in `hurts`.
+      let start = log.start(selected, now: .now)
+      log.active?.entries[index].start = start
       log.active?.changed = .now
       prepare()
     }
