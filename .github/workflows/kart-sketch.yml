@@ -1,4 +1,4 @@
-# Compiles the kart sketch on a Mac. Only on the sketch's own branch, and never merged. There are few Macs,
+# Compiles the kart game on a Mac, and tests it. Only on the game's own branch. There are few Macs,
 # so it only runs for a push whose newest commit has the line `Mac-build: yes`.
 name: Kart sketch
 
@@ -26,6 +26,9 @@ jobs:
           persist-credentials: false
       - run: swift build --package-path products/kart-sketch
       - run: swift test -c release -Xswiftc -enable-testing --package-path products/kart-sketch
+      # What is uploaded, without a signature. It also looks for the icon and the privacy manifest.
+      - name: Build the app for iPhone
+        run: products/stabel/release.sh archive kart
       # The app compiles its shaders when it starts, so a mistake in them is not seen by the build.
       - name: Compile the shaders
         run: |

@@ -1,4 +1,4 @@
-# Builds Stabel or Backrow, and signs and uploads it when asked. Only by hand, and uploads only from main.
+# Builds Stabel, Backrow or the kart game, and signs and uploads it when asked. Only by hand, and uploads only from main.
 name: App release
 
 on:
@@ -11,6 +11,7 @@ on:
         options:
           - stabel
           - backrow
+          - kart
       to:
         description: Where the build goes
         type: choice
@@ -85,7 +86,7 @@ jobs:
         if: inputs.to == 'preview'
         with:
           name: ${{ inputs.app }}-simulator
-          path: products/${{ inputs.app == 'backrow' && 'backrow/ios' || 'stabel' }}/build/release/*.zip
+          path: products/${{ inputs.app == 'backrow' && 'backrow/ios' || inputs.app == 'kart' && 'kart-sketch/ios' || 'stabel' }}/build/release/*.zip
           if-no-files-found: error
           retention-days: 1
       # All of them, since some need Apple's own frameworks and are left out on Linux. A red one stops
@@ -99,6 +100,10 @@ jobs:
       - name: Test the core of Backrow
         if: inputs.app == 'backrow' && (inputs.to == 'testflight' || inputs.to == 'store')
         run: xcrun swift test --package-path products/subscriptions/core
+      # Optimised, since they drive many tracks.
+      - name: Test the rules of the kart game
+        if: inputs.app == 'kart' && (inputs.to == 'testflight' || inputs.to == 'store')
+        run: xcrun swift test -c release -Xswiftc -enable-testing --package-path products/kart-sketch
       - name: Test the tokens
         if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
         run: xcrun swift test --package-path packages/tokens/apple
