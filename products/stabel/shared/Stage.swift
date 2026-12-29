@@ -120,7 +120,10 @@ struct Stage: View {
     theatre.fill(size, free: free ?? all.insetBy(dx: Self.spill, dy: Self.spill), above: above)
   }
   fileprivate func set(_ theatre: Theatre, _ still: Float?, dark: Bool, _ ink: (Color) -> UIColor) {
-    let around = beside.map { beside in
+    // The ring costs the most to draw, so a phone that is warm or saves power goes without it.
+    let device = ProcessInfo.processInfo
+    let spares = device.isLowPowerModeEnabled || device.thermalState.rawValue >= 2
+    let around = (spares ? nil : beside).map { beside in
       let waits = beside.map { one in
         one.flatMap { one in
           one.move.map { Ring.Figure(move: $0, kg: one.kg ?? $0.kg) }

@@ -318,7 +318,8 @@ Provisional, chosen while he was away and not confirmed by him:
   (#281) and for the mark in the floor and the surroundings, classy (#282). How it looks is not
   confirmed: the one before and the one after wait behind, whole with their equipment, grey and out
   of focus. Only the one in front has yellow muscles and coloured plates. The next one comes in
-  before the last one leaves. With reduced motion there is no turning.
+  before the last one leaves. With reduced motion there is no turning. A phone that
+  is warm or saves power shows only the one in front, as before.
 - **There each one stands on a round platform of rubber with the mark pressed into its front.** It is
   the exception from no decoration, together with a small plate with the mark on the cable tower.
   Only the platform in front is sharp enough to read. The mark is never yellow, and never on a wall,
