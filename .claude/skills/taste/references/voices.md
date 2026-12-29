@@ -127,7 +127,7 @@ anywhere else.
   yellow is near black in both modes. Tests measure every pair.
 - **Everything around it is plain.** The website has near white and near black
   pages, the apps have the pages of the system, and the room around the 3D body
-  follows the mode and the time of day (`stabel.md`). A warm grey beside the yellow is seen as brown.
+  follows the mode and the time of day (`stabel-body.md`). A warm grey beside the yellow is seen as brown.
 - **The 3D body is always lit with the yellow itself**, by day too.
 - **The mark is three plates: training on top, food in the middle, recovery
   below.** It is never turned, outlined, shaded or filled with a gradient, and

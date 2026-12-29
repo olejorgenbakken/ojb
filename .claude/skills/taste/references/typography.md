@@ -6,7 +6,7 @@ instruments every voice has, so every typographic decision is load-bearing.
 
 The sizes in `rem`, `clamp()` and `ch` are for the web. On Apple's platforms the
 scale follows Dynamic Type (`platforms.md`). The apps Stabel and Backrow have
-San Francisco instead of Instrument Sans (`stabel.md`, `platforms.md`).
+San Francisco instead of Instrument Sans (`stabel-brand.md`, `platforms.md`).
 
 ## Stated
 
