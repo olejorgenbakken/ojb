@@ -71,6 +71,9 @@ enum Feel {
   /// For each fifth nut, up to 30 of them.
   static let hoarderSpeed = [0.25, 0.4, 0.55]
   static let mostHoarded = 30
+  /// Seconds before an edge that the first strip is, and where the three are in that time. Nothing comes after the edge.
+  static let rumbleTime = [0.3, 0.45, 0.6]
+  static let rumbleStrips = [1, 0.5, 0.2]
   /// So many boosts that take the car past `skipSpeed` give a nut.
   static let radarBoosts = [5, 4, 3]
 
@@ -281,7 +284,8 @@ public struct Game: Equatable, Sendable {
   private var pause = 0.0
   private var airJumpsLeft = 0
   private var jumpWasHeld = false
-  private var lastPlatform = 0
+  /// The one the car is on, or left last.
+  public private(set) var lastPlatform = 0
   private var checkpoint = 0
   private var unspent = 0.0
   /// How far the thumb went since the last step.
@@ -382,6 +386,18 @@ public struct Game: Equatable, Sendable {
   /// Metres to the next choice, for one that is better.
   public var toChoice: Double? {
     level(.lamps) < 2 ? nil : track.nextChoice.map { max(0, track.platforms[$0.leftPlatform].start - car.z) }
+  }
+
+  /// Where on a platform the strips are, the first one first. None where there is nothing to jump over. They are as far from
+  /// the edge as the car goes at top speed, so that they do not move when a boost ends.
+  public func strips(on platform: Box) -> [Double] {
+    guard level(.rumble) > 0, track.platforms.contains(where: { $0.start > platform.end }) else { return [] }
+    return Feel.rumbleStrips.map { platform.end - $0 * value(.rumble, Feel.rumbleTime, without: 0) * topSpeed }
+  }
+
+  /// How many of them the car has reached, from 0 to 3, and 0 again in the air. Each one more is to be felt.
+  public var rumble: Int {
+    isOnPlatform ? strips(on: track.platforms[lastPlatform]).count { $0 <= car.z } : 0
   }
 
   /// How many parts there is room for.

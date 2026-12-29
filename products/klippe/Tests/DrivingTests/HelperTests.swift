@@ -72,3 +72,24 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
 @Test func theBestHelpersAreTheRarest() {
   #expect(Change.hopper.rarity == .legendary && Change.homing.rarity == .legendary)
 }
+
+/// Three times before each edge, closer and closer, and nothing after it or where the road ends.
+@Test(arguments: 1...3) func theEdgeIsFeltBeforeItComes(level: Int) {
+  let road = [Box(centre: [0, -0.5, 30], size: [8, 1, 70]), Box(centre: [0, -0.5, 170], size: [8, 1, 180])]
+  var game = Game(track: Track(platforms: road, length: 240), changes: [.rumble], levels: [.rumble: level])
+  #expect(game.strips(on: road[0]).count == 3 && game.strips(on: road[1]).isEmpty)
+  var (felt, clock): ([Double], Double) = ([], 0)
+  while game.isOnPlatform {
+    let before = game.rumble
+    game.advance(by: 1.0 / 120, input: Input())
+    clock += 1.0 / 120
+    if game.rumble > before { felt.append(clock) }
+  }
+  #expect(felt.count == 3 && game.rumble == 0)
+  #expect(abs(clock - felt[0] - [0.3, 0.45, 0.6][level - 1]) < 0.03 && felt[1] - felt[0] > felt[2] - felt[1])
+  while !game.isStopped, game.tally.falls == 0, game.car.z < 200 {
+    game.advance(by: 1.0 / 120, input: Input())
+    if game.isOnPlatform, game.car.z > 80 { #expect(game.rumble == 0) }
+  }
+  #expect(Game(track: Track(platforms: road, length: 240)).strips(on: road[0]).isEmpty)
+}

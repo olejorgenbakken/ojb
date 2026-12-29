@@ -174,6 +174,16 @@ struct Blocks: Part {
         boxes.append(Instance(place, grey: 1, colour: palette.road * 0.12 + palette.edge * 0.88, castsShadow: false))
       }
     }
+    // Painted as the line along the road, since the dark one is where to jump. Those the car has reached shine.
+    for (index, platform) in game.track.platforms.enumerated() where moment.isNear(platform.end, behind: 10, ahead: 120) {
+      for (strip, z) in game.strips(on: platform).enumerated() where z > platform.start + 1 {
+        let isLit = strip < game.rumble && index == game.lastPlatform
+        boxes.append(
+          Instance(
+            path.transform(at: [platform.centre.x, platform.top + 0.03, z], scale: [Float(platform.size.x) * 0.9, 0.04, 0.45]),
+            grey: 1, glow: isLit ? 0.9 : 0, colour: isLit ? Nut.brass : Palette(game.track.biome).strata[0], castsShadow: false))
+      }
+    }
     let (splash, lost) = splash(moment)
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
     // Their meshes come after the box and the wheel.
@@ -340,7 +350,7 @@ struct Blocks: Part {
       box([0, 0.76 + up + high, 0.25], [0.8, 0.1, 0.6], green, of: .camper, from: top)
     }
     // One small machine on the bonnet for each that works on what the others do.
-    let machines = [Change.piston, .rocket, .scrap, .streak, .dynamo, .echo, .radar, .toll, .magnet, .priority, .junction, .hoarder, .brink, .monsoon, .hopper, .homing]
+    let machines = [Change.piston, .rocket, .scrap, .streak, .dynamo, .echo, .radar, .toll, .magnet, .priority, .junction, .hoarder, .brink, .monsoon, .rumble, .hopper, .homing]
       .filter(game.changes.contains)
     for (index, machine) in machines.enumerated() {
       let across = (Float(index) - Float(machines.count - 1) / 2) * min(0.3, 1.4 / Float(machines.count))

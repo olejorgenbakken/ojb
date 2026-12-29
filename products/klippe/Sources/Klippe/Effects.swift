@@ -14,6 +14,7 @@ extension Change {
     case .splash: "Faster in all weather except clear"
     case .lamps: "Shows how many choices are left"
     case .sail: "Turns side wind into speed"
+    case .rumble: "The edge is felt just before it comes"
     case .camper: "Higher × after new places"
     case .magnet: "Pulls nuts and × to the car"
     case .priority: "Keeps some × after a fall"

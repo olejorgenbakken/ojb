@@ -155,6 +155,12 @@ public enum Pictures {
         pen.line([[0, 0.3], [0.07, 0.42]], width: 0.05)
         pen.line([[0, 0.3], [-0.07, 0.42]], width: 0.05)
       // A horseshoe with its ends up, and a gap before each of them.
+      // Three strips, closer and closer to the edge.
+      case .rumble:
+        for (low, half) in [(Float(-0.4), Float(0.4)), (-0.1, 0.34), (0.1, 0.3)] {
+          pen.fill([[-half, low], [half, low], [half - 0.02, low + 0.1], [-half + 0.02, low + 0.1]])
+        }
+        pen.fill([[-0.26, 0.24], [0.26, 0.24], [0.22, 0.4], [-0.22, 0.4]])
       case .magnet:
         pen.fill(from: Pen.arc([0, -0.06], [0.32, 0.32], 180, 360), to: Pen.arc([0, -0.06], [0.14, 0.14], 180, 360))
         for side in [Float(-1), 1] {

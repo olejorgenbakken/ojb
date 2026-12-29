@@ -21,6 +21,8 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   case lamps
   /// Turns the wind from the side into speed.
   case sail
+  /// The edge coming near is felt, in strips on the road before it.
+  case rumble
   /// The multiplier starts higher for the places it has been to in the run.
   case camper
 
@@ -96,7 +98,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
 
   public var rarity: Rarity {
     switch self {
-    case .turbo, .steering, .springs, .splash, .lamps, .piston, .magnet, .hoarder: .common
+    case .turbo, .steering, .springs, .splash, .lamps, .rumble, .piston, .magnet, .hoarder: .common
     case .airjump, .wings, .tripod, .garage, .sail, .rocket, .scrap, .radar, .toll, .monsoon, .camper, .junction: .uncommon
     case .spoiler, .priority, .streak, .dynamo, .brink, .echo: .rare
     case .towing, .hopper, .homing: .legendary
