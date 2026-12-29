@@ -11,27 +11,9 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Done and Skip rest on the Lock Screen and in the Dynamic Island, with Undo in the app
 - Log several foods in a row: the search comes back after each one, with Undo for the last
 - A saved meal can make several portions, and one portion is logged
-- Search finds every exercise and food in one tab, with suggestions before anything is typed
 
 ### Better
 
-- Training and Recovery are one page: each muscle is ready, done, resting or hurts, with an icon by the body
-- A tap on a muscle zooms in on it, and shows its sets, strength and rest
-- The tabs are Today, Training, Food and Search
-- The body no longer dresses for the weather, and the location is used for places only
-- Food is logged from Search, Food and Eat next, and the plus on Today is gone
-- With Food off, the weight is in The day on Today
-- Place is chosen beside Start on Today only
-- Muscles on the watch are ready, done, resting or hurt, with sets or hours in place of percent
-- New plans train the abs and the shoulders directly, and a plan that is followed stays as it is until another choice is made in the goal
-- Some short plans take longer, and the goal says how long
-- What comes first gets more sets in more plans, and the goal says when it gets none
-- Sessions keep to the length the goal shows when the weights have grown, with warm-ups counted
-- New size plans train calves, hamstrings and triceps more in a stretched position
-- A set for one arm, leg or side at a time says so, and is timed as both
-- A swap for a place is the exercise most like it: a flat bench press stays flat
-- When a place has nothing like an exercise, its sets go to another for the same muscle, and are left out when that one is heavy
-- The filter Strength shows big lifts with weights only, and Power also the lifts done fast
 - Equipment stays dark in dark mode, with light on its edges
 - The edges of the muscles and the outline of the body are smooth from close by
 - Toes, armpits and the neck of the figure are no longer nearly black
@@ -42,18 +24,16 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Fixed
 
-- With pain in a shoulder, pull-ups, dips, rows and pulldowns are made easier, and left out when the pain is strong
-- 15 exercises that need a bench or a pull-up bar are no longer offered without one
 - Hamstring curl told about a machine, and is done with a dumbbell on a bench
 - Dumbbell leg curl says when to stop, and what to do when the dumbbell slips
 
 ### Try first
 
 1. Lock the iPhone in a session, and tap Done and Skip rest
-2. Tap muscles on the body in Training, zoom with two fingers, and see if the icons stand by the right muscle
+2. Log three foods in a row
 3. In dark mode, follow an exercise with a machine for ten minutes, and go to the next and back. Does the phone get warm, or the change uneven?
-4. Tap Search and write an exercise, then a food, and log the food
-5. Change what comes first in the goal, and see if it gets more sets
+4. Open Stair climber, and see if the steps go down evenly under the feet
+5. Add weight to a barbell while the figure moves, and see if the new plates look like the others
 
 ## 202612291123
 
