@@ -6,11 +6,11 @@ import Tones
 @MainActor
 final class Sound {
   private let engine = AVAudioEngine()
-  /// The one value that decides the character of the sound. `--sound toybox` or `--sound pulse` tries another.
+  /// The one value that decides the character of the sound. The repo owner chose `toybox`, and `--sound gravel` or `--sound pulse` tries another.
   private static let style: Style = {
     let words = CommandLine.arguments
-    guard let index = words.firstIndex(of: "--sound"), words.indices.contains(index + 1) else { return .gravel }
-    return Style(rawValue: words[index + 1]) ?? .gravel
+    guard let index = words.firstIndex(of: "--sound"), words.indices.contains(index + 1) else { return .toybox }
+    return Style(rawValue: words[index + 1]) ?? .toybox
   }()
   private let band = Band(style: Sound.style)
   private var cue = Cue()

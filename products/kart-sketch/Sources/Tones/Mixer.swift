@@ -280,7 +280,9 @@ struct Mixer {
     played *= levels[Level.music]
     let back = echo[echoAt]
     // The other side answers. What is too faint to hear is dropped, since tiny numbers are slow.
-    let kept = (played + hits * 0.4) * 0.2 + SIMD2(back.y, back.x) * 0.3
+    let sent: SIMD2<Float> = (played + hits * 0.4) * 0.2
+    let answer: SIMD2<Float> = SIMD2(back.y, back.x) * 0.3
+    let kept = sent + answer
     echo[echoAt] = (kept * kept).max() < 1e-14 ? .zero : kept
     echoAt = echoAt + 1 == echo.count ? 0 : echoAt + 1
 
