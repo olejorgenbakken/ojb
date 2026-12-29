@@ -87,7 +87,13 @@ Decided by the repo owner on 2026-12-29.
 - The workshop has the car in the middle. The choice of track is a screen of its own, where a burden can be taken along
   for better offers in the next workshop.
 
-**Proposed:** `SLOPE` gives 2 nuts and `NARROW` 4. A burden gives 4 nuts and one more offer that is not common. The burdens are `TRAILER`, `FRAGILE` and `CROSSWIND`, one for each track.
+- `SLOPE` gives 2 nuts and `NARROW` 4. The first track has no phenomenon that needs luck.
+- After a burden, legendary offers come more often in the next workshop. Not much, but enough.
+- A car that is too fast for the platforms is not held back. It skips over them as a flat stone does on water, and that
+  is an achievement.
+- Pictures that no real sign shows are as simple as an emoji.
+
+**Proposed:** 45 of 1000 offers are legendary after a burden, and 5 of 1000 without. The achievement is `SKIPSTONE`. The burdens are `TRAILER`, `FRAGILE` and `CROSSWIND`, one for each track.
 
 ## Intent
 
