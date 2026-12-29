@@ -299,6 +299,11 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     lift.weights = Weights(from: 2, to: 20, step: 2)
     let next = Coach.next(lift, after: Done(kg: 20, reps: 22, left: left, at: now))
     #expect(next.kg == 20 && (21...22).contains(next.reps))
+    // The next session is no easier, also after a last set with none left.
+    let sets = [(22, 2), (20, 1), (18, 0)].map { Done(kg: 20, reps: $0.0, left: $0.1, at: now) }
+    let did = Exposure(date: now, sets: sets, way: way, limit: 20)
+    let after = Coach.start(lift, [did], now: now + 2 * 86_400)
+    #expect(after.kg == 20 && after.reps == 18)
     // With a heavier one there, the range counts as before.
     lift.weights = Weights(from: 2, to: 40, step: 2)
     #expect(

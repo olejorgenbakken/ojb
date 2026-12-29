@@ -122,12 +122,20 @@ public final class SCNPlane: SCNGeometry {
     super.init()
   }
 }
-/// Only clothes and the Z's are made of these, and they are not measured.
+/// Clothes, the Z's and soft corners are made of these, and they are not measured.
 public final class SCNCone: SCNGeometry {
   public init(topRadius: CGFloat, bottomRadius: CGFloat, height: CGFloat) { super.init() }
 }
 public final class SCNTorus: SCNGeometry {
-  public init(ringRadius: CGFloat, pipeRadius: CGFloat) { super.init() }
+  public var ringRadius: CGFloat, pipeRadius: CGFloat
+  public var ringSegmentCount = 48, pipeSegmentCount = 24
+  public init(ringRadius: CGFloat, pipeRadius: CGFloat) {
+    (self.ringRadius, self.pipeRadius) = (ringRadius, pipeRadius)
+    super.init()
+  }
+  override var reach: SIMD3<Float> {
+    SIMD3(Float(ringRadius + pipeRadius), Float(pipeRadius), Float(ringRadius + pipeRadius))
+  }
 }
 public final class SCNText: SCNGeometry {
   public var font: NSFont?, flatness: CGFloat = 0.6, chamferRadius: CGFloat = 0

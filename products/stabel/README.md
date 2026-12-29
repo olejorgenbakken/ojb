@@ -759,7 +759,7 @@ source names a muscle is left out. A rebuild reads the checked-in
 exercise disappears, splits or joins another, rather than changing the IDs used
 by workout logs.
 
-`library/moves.mjs` ties an exercise to its movement, 1,384 of 1,850. Rules read the name and
+`library/moves.mjs` ties an exercise to its movement, 1,386 of 1,850. Rules read the name and
 the equipment, `EXACT` and `SHOWS` name the ones the rules cannot. Exercises that are done the
 same way share one. A movement that `body/fit.sh` stops is not used, and `library/checked.json`
 has the result. An exercise without a movement shows its muscles, never one that is nearly right.
@@ -976,6 +976,9 @@ the top of `body/fit.swift`, and are wider for a movement made from a pattern.
 It runs on Linux too, with Docker: `body/linux/` has the small part of Apple's frameworks that the
 check needs. It places and measures, and draws nothing, so pictures and films still need a Mac. The
 whole library gave the same 891 answers there as on a Mac.
+A bar and a cable are also looked for inside the body, since no point of the skin is ever deep in
+something that thin. A cable keeps a centimetre away from the head, and nothing but a pad goes into it.
+
 `bash body/fit.sh -library` measures every movement the library asks for. It cannot say whether
 a position is the right one for the exercise, so look at a new movement before it is used. It does not measure an upper arm against the trunk, or
 parts that fold against each other, such as a thigh and the belly. Fingers close around `Grip.radius`, so everything held has that

@@ -361,6 +361,9 @@ Provisional, chosen while he was away and not confirmed by him:
   Provisional: a muscle has its full colour at 80% of the sets the plan gives in a week, and at no
   fewer than four for one that mostly helps. The text says "most of the planned sets", not "enough",
   since 80% is a judgement. In an easy week it says that instead of a count.
+- **The seat is round and full when it stands, and tight in a deep squat.** He turned down one that
+  was pointed or flat when standing, and one that hung under the thighs. How is derived: the muscle
+  is drawn in as the hip bends.
 - **It is never cut by the frame it is in.**
 - **It stands in an empty room with no decoration.** There is only the body and what it
   trains with. Detailed rooms were built and turned down: they looked uncanny and random.
