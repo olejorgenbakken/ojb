@@ -140,7 +140,8 @@ The repo owner chose on 2026-12-29:
 - **A way gives a consumable, or is only another kind of track**, such as an easier one. It never changes the
   car for longer than the track. What does, a modifier, is bought in the workshop.
 - **All of them have the same rarities.**
-- **Signs that stand on the terrain** show them, not long before the choice, and nothing hovers in the view.
+- **Signs that stand on the terrain** show them, and nothing hovers in the view. They stand there all the time
+  and never rise out of the ground.
 - **Every platform is connected to the ground.**
 - **No track tells what the next is like.** How long it is, how the terrain is made, and how many and how good
   consumables it gives are random.
