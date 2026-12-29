@@ -18,13 +18,13 @@ Training history, sets, pain, the training goal, and places with their position,
 
 The iPhone widgets use a separate copy of what they show: the session name, exercise and next set, the last seven days with training or logged food, muscle rest times, and saved place coordinates. For food, it has today's calories, protein, carbs and fat, and the names of meals to suggest, taken from what is usually eaten. Food from Health, and food logged before this distinction was kept, are left out, so the widget can show less than the app.
 
-The settings under Shown also apply to this copy. With Food off, it has no food. With Calories off, it has no calories. With Protein, carbs and fat off, it has none of those amounts. With Sleep and pulse off, it has no muscle rest times.
+The switches under Settings also apply to this copy. With Food off, it has no food. With Calories off, it has no calories. With Protein, carbs and fat off, it has none of those amounts. With Sleep and pulse off, it has no muscle rest times.
 
 This copy is not included in the device backup. During a session, a Live Activity can show the exercise, next set and rest timer on the Lock Screen and in the Dynamic Island. Others may be able to see the exercise and weight there.
 
 The Apple Watch keeps its own copy of muscle rest times for the Recovery complication. The times are estimated from logged sets, not Health data. The copy contains no sets, weights or pain, is excluded from backup, and has no rest times when Sleep and pulse is off. Others may see the estimate on the watch face.
 
-For the Training complication, the watch also keeps a separate copy of the session name, exercise and next set, including weight. This copy is excluded from backup. Others may see it on the watch face. Shown has no switch for this training information.
+For the Training complication, the watch also keeps a separate copy of the session name, exercise and next set, including weight. This copy is excluded from backup. Others may see it on the watch face. Settings has no switch for this training information.
 
 ## Health
 
@@ -35,7 +35,7 @@ Data is asked for in groups, when something in the group is first needed. Each k
 
 Food corrections replace nutrient samples with the same sync identifiers. Removing food replaces its known nutrient values with zero. An older food version and its nutrient samples saved by this device are removed only for food in its log, after a newer version is in Health or is saved successfully. A replacement missing nutrient types or write access keeps the older data and shows the cause. Loose legacy samples are not searched for or automatically removed; they can be removed in Health.
 
-When food, weight, or sleep and pulse is turned off under Shown, it is neither asked for nor read. With sleep and pulse off when a session starts, the app does not add heart rate to the workout. The watch itself still measures heart rate during a session and saves it in Health.
+When food, weight, or sleep and pulse is turned off under Settings, it is neither asked for nor read. With sleep and pulse off when a session starts, the app does not add heart rate to the workout. The watch itself still measures heart rate during a session and saves it in Health.
 
 It is used to fit the training and the food, and to show it. It is never used for ads, never sold, and never sent to anyone. What is saved in Health stays there when the app is deleted, and can be removed in the Health app.
 
@@ -43,7 +43,7 @@ It is used to fit the training and the food, and to show it. It is never used fo
 
 The location is used to choose the place that is near, if a place is saved with one. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. The app reads it only while open.
 
-The current location stays on the device, unless Dress for the weather is turned on under Recovery. The position saved with a place is also on the Apple Watch and in the backup, and the position of the office is in the backup. Removing a place deletes its position from both devices when they next sync. A backup made earlier keeps it until that backup is replaced or deleted. With Dress for the weather on, Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Shown, Recovery does not read the location.
+The current location stays on the device, unless Dress for the weather is turned on under Settings. The position saved with a place is also on the Apple Watch and in the backup, and the position of the office is in the backup. Removing a place deletes its position from both devices when they next sync. A backup made earlier keeps it until that backup is replaced or deleted. With Dress for the weather on, Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Settings, Recovery does not read the location.
 
 The Stabel widget can also use location, with permission, to show the next session near a saved place. It continues without location and does not save the current location.
 
@@ -66,7 +66,7 @@ A picture of a session, an exercise or a month is added to Photos when Save Imag
 ## What is sent
 
 - A barcode that is looked up is sent to Open Food Facts with the name and e-mail address of the app, without a name or account. A picture of the product is fetched from there when its page is opened
-- When Dress for the weather is on, the location rounded to about 10 km is sent to Apple Weather when Recovery is opened
+- When Dress for the weather is on, the location rounded to about 10 km is sent to Apple Weather when it is turned on and when Recovery is opened
 - When Tip the developer is opened, the names and prices are fetched from the App Store. A tip is paid to Apple with the Apple Account of the device. The developer sees the amounts and the countries in Apple's sales reports, and not who paid. The app keeps no record of it
 - The food table is fetched from Matvaretabellen, by the Norwegian Food Safety Authority, about once a month and only over Wi-Fi
 - A picture of a session, an exercise or a month leaves the app only when it is shared, and goes to the one it is shared with. A session shows its name and length, the exercises and the number of sets. An exercise shows its name, how much the estimate has gone up, in kilos or repetitions, a line of it and the first and last date. A month shows the number of sessions and sets, and the sets for each muscle. With Show body, the muscles that were trained are on it. The weights themselves are on it only when Show weights is turned on. A photo is on it only when one was added, and where and when the photo was taken does not go along. Food, recovery, pulse, body weight, pain and place are never on it

@@ -7,6 +7,8 @@ import os
 @MainActor final class Surfaces {
   struct Input: Hashable {
     var log: Log
+    /// The plan of the next session.
+    var next: Int
     var hidden: Set<Shown>
     var food: Diary?
     var preserveFood: Bool
@@ -25,7 +27,9 @@ import os
         food = nil
         preserveFood = false
       }
-      return Self(log: log, hidden: Shown.off, food: food, preserveFood: preserveFood)
+      return Self(
+        log: log, next: Store.shared.pickedPlan ?? log.nextPlan, hidden: Shown.off, food: food,
+        preserveFood: preserveFood)
     }
   }
 
@@ -112,8 +116,8 @@ import os
     let name: String?
     if let active {
       name = active.name
-    } else if !log.isNew, !plans.isEmpty, plans.indices.contains(log.nextPlan) {
-      name = plans[log.nextPlan].name
+    } else if !log.isNew, !plans.isEmpty, plans.indices.contains(input.next) {
+      name = plans[input.next].name
     } else {
       name = nil
     }

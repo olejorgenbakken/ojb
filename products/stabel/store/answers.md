@@ -81,14 +81,14 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > Health: the watch app starts a strength workout for each session, when Health is allowed, so
 > repetitions are counted with the wrist down. Background mode: workout-processing. The workout is
 > saved when the session ends with at least one set that is not a warm-up. Heart rate is left out
-> when Sleep and pulse is off under Shown. iPhone reads weight, height, birth date and sex to fit
+> when Sleep and pulse is off under Settings. iPhone reads weight, height, birth date and sex to fit
 > the food plan, steps, sleep, resting pulse and heart rate variation for recovery and advice, and
 > workouts from other apps and VO2 max to count cardio. It reads and saves what was eaten, and saves
 > weight. All can be refused, and the app still works.
 >
-> Location and WeatherKit: choose Recovery, then turn on Dress for the weather. The body is dressed
-> for the weather, and Apple Weather with its data sources is shown under the switch. It is off to
-> begin with. Location is also asked for by Choose when near on a place, by Sit at a desk at the
+> Location and WeatherKit: choose Today, More, Settings, then turn on Dress for the weather. The body
+> in Recovery is dressed for the weather, and Apple Weather with its data sources is shown last on
+> that page. It is off to begin with. Location is also asked for by Choose when near on a place, by Sit at a desk at the
 > office, and by the Stabel widget, and is not sent to any server from there.
 >
 > Other permissions: notifications, for when a rest is over, asked at the first rest. Motion on the
@@ -126,7 +126,7 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > It starts a session, logs the current set or skips rest. On Apple Watch Ultra, select Stabel
 > under Workout in Action Button settings.
 >
-> Tips: choose Today, More, Shown, then Tip the developer at the bottom. The three in-app purchases
+> Tips: choose Today, More, Settings, then Tip the developer at the bottom. The three in-app purchases
 > unlock nothing, so there is nothing to restore.
 >
 > Method: the studies behind goals, sets and swaps are under Training, Exercises, Sources, and how the
@@ -137,11 +137,11 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 
 | Rule         | What it asks                                | Where                                                                                                                        |
 | ------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 1.4.1        | Say how figures are found, and see a doctor | Sources, in the food plan too, and the notes under Today, Shown and in the food plan                                         |
+| 1.4.1        | Say how figures are found, and see a doctor | Sources, in the food plan too, and the notes under Today, Settings and in the food plan                                      |
 | 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                                               |
 | 2.5.4        | Background modes only for their purpose     | `watch/stabel/Awake.swift`                                                                                                   |
-| 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, More, Shown, Tip the developer                                                     |
-| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, More, Shown, Privacy                                                                        |
+| 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, More, Settings, Tip the developer                                                  |
+| 5.1.1        | Privacy policy in the app and the listing   | `privacy.md`, shown under Today, More, Settings, Privacy                                                                     |
 | 5.1.2, 5.1.3 | Health data never for ads or in iCloud      | No server and no advertising. Weight, height, birth date and sex read from Health are left out of the file that is backed up |
 
 ## Pictures

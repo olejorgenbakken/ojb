@@ -16,7 +16,7 @@ What is free in the first release stays free. Which feature could cost something
 
 ## The tip jar
 
-"Tip the developer" is the last thing under Today, More, Shown (`phone/TipPage.swift`), and is not mentioned elsewhere in
+"Tip the developer" is the last thing under Today, More, Settings (`phone/TipPage.swift`), and is not mentioned elsewhere in
 the app. It is hidden when payments are turned off on the device. It uses in-app purchase, since that is how Apple lets a developer be tipped (3.1.1).
 
 The amounts and the place were suggested to him, and he said to build it. They are provisional.

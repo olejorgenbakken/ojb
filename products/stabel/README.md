@@ -16,11 +16,11 @@ Equipment and Swap exercise; the logging screen keeps the current set controls a
 icons at the top open This session: a tap does that exercise now, and a swipe leaves it out, with
 Undo until the session page is hidden. A session with nothing done in it for 12 hours ends when the app opens, with the time of
 its last set. Another session, under More on Today, chooses one before its turn on that device; the one
-that was skipped comes back within the round. The widgets name the
-one whose turn it is. Finished
+that was skipped comes back within the round. The widgets on
+iPhone name the chosen one. Finished
 sets are editable under Training, All sessions, then the exercise.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
-An untouched slider records no answer. Reps left can be turned off in Shown on either device.
+An untouched slider records no answer. Reps left can be turned off under Settings on the phone.
 Debug example and new-user launches do not read or synchronize saved training,
 including previously queued training transfers, or exchange shared display choices.
 `Store.lastSaveSucceeded` reports
@@ -52,8 +52,9 @@ been verified on physical devices.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
-On Food, water is logged with one tap, 250 mL until another amount is chosen. Foods can be made favourites by
-swiping them in Add food, then logged in one tap using their serving. Water logged under Water is
+On Food, water is logged with one tap, 250 mL until another amount is chosen. What is eaten again is one list,
+**Again**, on Food and in Add food: the favourites first, then what is usual at this hour, then the other
+saved meals. A swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
 The Add Food shortcut opens food search; the amount is reviewed before logging.
 
@@ -164,8 +165,8 @@ bezels and shows Apple's licence, so run it in a terminal.
 
 ## What can be left out
 
-**Shown**, in the More menu on Today, opens a switch for each thing in `shared/Shown.swift`, with what
-goes when it is off. The second page of the welcome has four of them. Everything is on until it
+**Settings**, in the More menu on Today, has a switch under Shown for each thing in `shared/Shown.swift`, with
+what goes when it is off, and the two switches for the body in Recovery. The second page of the welcome has four of them. Everything is on until it
 is turned off, and what is off is gone from every page, with nothing about it left.
 
 | Off                    | What goes                                                           |
@@ -180,8 +181,8 @@ is turned off, and what is off is gone from every page, with nothing about it le
 | Poses and clothes      | What the body does and wears under Recovery, and its two switches   |
 
 Sets without reps left use completed repetitions for weight suggestions; no answer is guessed
-from watch timing. Reps left is not offered during welcome. The phone and the watch have the same
-switches: a choice on one is sent to the other by `shared/Pair.swift`, and the newest wins. It
+from watch timing. Reps left is not offered during welcome. The switches are on
+the phone, and a choice is sent to the watch by `shared/Pair.swift`, where the newest wins. It
 arrives also when the other app is closed, the next time that one opens. Other values can be sent
 the same way, each under its own name. Delivery has not been tried between a real phone and
 watch: the simulators said that the watch app was not installed.
@@ -192,7 +193,7 @@ What is new or moved in the app is checked against these:
   page for one. That includes what VoiceOver says and a reason that names it.
 - **Not used either**: what is off is not asked for, not read from Health, not learned from, not
   part of any advice and not sent to the watch.
-- **While it is open**: a switch can be turned on the other device, so a page or tab that goes
+- **While it is open**: a switch can be turned while the watch is used, so a page or tab that goes
   leaves the person somewhere that is still there.
 - **On again**: what was chosen comes back, and is read again.
 - **Look at it off**: open it with `-weight NO` and so on, not only with everything on.
@@ -246,8 +247,8 @@ month, with `-tab training -show sessions -sharing YES`.
 ## The pages
 
 - **Today**: the next session, what to eat next, what was done so far and the last 7 days
-- **Training**: the goal, the sessions, strength, what goes together with it, steps and cardio
-- **Food**: what was eaten, the food plan and weight
+- **Training**: the goal, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
+- **Food**: what was eaten, what is eaten again, the food plan and weight
 - **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
   does something new for each visit, dressed for the place, the time, the season and the weather.
   Most of it is calm, a few things are rare, and Z's rise only when it sleeps. A tap stands it up
@@ -829,7 +830,7 @@ changes earlier meals too, unless that is turned off.
   but not as a known time in suggestions or the time since eating before training. Health and other
   apps show an approximate time as though it were exact.
 - **Servings**: each food can have its own, such as a bowl. Its amount is then counted in it.
-- **Saved meals**: found under Add food, logged with one tap, and opened to change what is in
+- **Saved meals**: found under Again, logged with a swipe, and opened to change what is in
   them or how much to log. They are on the phone only, not on the watch.
 - **Log again**: open an earlier meal to review its foods, amounts and a new time before logging it
   again. The earlier meal stays unchanged.
@@ -849,7 +850,7 @@ changes earlier meals too, unless that is turned off.
 session was. The first times with an exercise are left out while every set has 4 or more left, since the
 weights are careful then and climb fast. It is a Bayesian regression that starts at no effect. It speaks from 20 sessions,
 when it is very sure, since it looks again after every session, when the direction is the one expected, and when it predicted later
-sessions better than no model. It shows what goes together, not what causes it, and never
+sessions better than no model. Training says nothing about it until then. It shows what goes together, not what causes it, and never
 changes the plan. Carbohydrate the day before is not used, since
 [none of seven studies](https://doi.org/10.3390/nu14040856) over 2 to 7 days found a benefit. That energy the week
 before and a recent meal help is our own judgement.
@@ -859,7 +860,7 @@ before and a recent meal help is our own judgement.
 The code is in `shared/Health.swift`. It reads weight, height, birth date, sex, steps,
 workouts, VO₂ max, sleep, pulse and heart rate variability, and writes food and weight. The watch gets
 what is left to eat from the phone, and does not read food from Health. Each kind is asked for where it is first
-used, and what is turned off under Shown is neither asked for nor read.
+used, and what is turned off under Settings is neither asked for nor read.
 
 Food writes only the nutrient types allowed in Health. With all food writes refused, the food
 log still works locally without repeated errors, and previously allowed food reads continue.

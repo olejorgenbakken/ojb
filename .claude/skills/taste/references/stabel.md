@@ -46,7 +46,7 @@ each one means. The icons are in `shared/Icons.swift`.
 - **The app is free, with nothing locked and no subscription.** His words: "theres no db to support,
   so no reason to ask for money. I would rather have a tip jar, or/and a one time payment for a
   feature that takes a lot of time or effort". He asked for the tip jar on 2026-12-28.
-  Provisional: three amounts, last under Shown and mentioned nowhere else.
+  Provisional: three amounts, last under Settings and mentioned nowhere else.
   `store/pricing.md` has the rest.
 - **The camera is approved for scanning barcodes on food.**
 - **Privacy and the note about seeing a doctor are on the page for what is shown.** Approved.
@@ -193,7 +193,8 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   done in it for 12 hours ends by itself, at its last set. "Another session" on Today chooses one
   before its turn, for this time only.
 - Provisional, chosen the same way after he said that there is too much to take a stand on: what
-  goes with strength is under Training and not on Today. Pain is one section in Recovery. A meal
+  goes with strength is under Training and not on Today. The repo owner decided on the same day that it
+  shows only when there is a pattern, and is counted in the background until then. Pain is one section in Recovery. A meal
   without an exact time is in the list of the day, last when the time is unknown.
 - **Training history is shared between phone and watch.** Keep both versions of a conflicting
   edit and ask which is right. Until it is answered, count the set once, use the lower strength
@@ -207,7 +208,7 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **The logging screen keeps the 3D figure and the current set controls.** Previous-session
   information, logged sets, equipment, exercise switching and editing belong under More.
   Approved: "Flytt også «Last» til «More»" and "Behold 3D-figuren synlig".
-- **Reps left can be hidden on either device.** An unanswered set stays unknown; no value
+- **Reps left can be hidden, on the phone for both devices.** An unanswered set stays unknown; no value
   is selected in advance. Existing answers are kept when hidden. Approved as the alternative
   to timing-derived RiR: "ellers la brukeren velge om RiR skal vises eller ikke".
   The training agent rejected timing-derived RiR: the current watch counter measures neither
@@ -228,6 +229,11 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **Targets are connected to the main training goal, and change with what the app learns.**
   Water, macros and all other targets that make sense: "vannmål, makromål, og alle andre mål som
   gir mening å ha er koblet til hovedmålet man setter for trening, og endrer seg dynamisk".
+- **Food that is eaten again is one list, called Again**, in place of Favourites and Eat next on Food and
+  Saved meals and Usual now in Add food. Favourites are pinned at the top, saved meals are in it, and
+  nothing a person has saved is lost. Decided on 2026-12-29. Provisional: what is usual at this hour comes
+  after the favourites, Food shows five until all are asked for, Today keeps its two under Eat next, and a
+  favourite no longer asks for a serving, as the row shows the amount that was eaten last.
 - **Servings can be edited, foods can be changed after they are logged, and meals can be saved.**
 - **A food shows everything known about it**, not only the macros.
 
@@ -249,7 +255,7 @@ He was asked about these and approved them:
   Abstract this logic away from the user totally, and be smart."
 - A swipe logs the last amount actually eaten; tapping opens a review. The amount is shown before
   the swipe, and the log can be undone. Provisional, chosen by `coordination` on 2026-12-29: this
-  holds for usual meals too, in Eat next and in Add food. The row names the foods and grams, so
+  holds for usual meals too, in Eat next and in Again. The row names the foods and grams, so
   the reason that unfolded in it is gone. Water starts at 250 mL per tap.
 - For an unknown meal time, the person may choose morning, midday, evening or unknown. Morning
   starts at 04:00, midday at 10:00 and evening at 16:00. Apple Health receives 08:00, 12:00 or
@@ -374,12 +380,15 @@ off what is hard for someone who is sensitive about their body. He has approved 
 - Seven switches: food, calories, nutrients, weight, sleep and pulse, the body, and its poses and
   clothes. All are on to begin with. They are separate, because someone may want protein without
   calories. Reps left came later as the eighth, and is described with the training rules above.
-- The page is called Shown, and has the privacy note and the note about seeing a doctor.
+- The page is called Settings, and has the privacy note and the note about seeing a doctor. Shown is the
+  heading over what is turned on and off. The switches for the office and the weather are there too, and
+  not in Recovery. Decided on 2026-12-29.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.
 - **What is off is not used either.** It is not read from Health, and with weight off the app
   does not offer weight loss or ask for weighing.
-- **The phone and the watch have the same settings.** The newest choice wins, on either.
+- **The phone and the watch have the same settings.** They are changed on the iPhone, decided on
+  2026-12-29.
 
 Offered and not chosen: a figure with a more ordinary build.
 
@@ -413,7 +422,7 @@ How is provisional:
 - A photo of one's own can be put behind it. It is the one tap that replaces Strava's transparent
   sticker, which has to be saved and placed by hand.
 - The choice of body is remembered. Weights are off each time, so they are never shared by habit.
-- With Body off under Shown there is no switch for it.
+- With Body off under Settings there is no switch for it.
 - Few exercises, and "And 2 more" for the rest, since a story is seen for seconds.
 - Food, recovery, pulse, body weight, pain and place are never on it, and neither are exercise
   pictures.
@@ -438,8 +447,11 @@ month. They use the same page and the same picture. How is provisional:
 **One app, Stabel.** The crown changes the number, a double tap takes the likely answer, and
 the watch taps the wrist when a rest is over. There was a Food app too, and he chose to remove it.
 
+**It has four pages at most: Today, a suggested swap, Recovery and Food.** The place is an icon on Today, and
+the switches are changed on the iPhone. Decided on 2026-12-29.
+
 **Food is one page in it, only to look at**: what is left today of calories, protein, carbs and
-fat. What is off under Shown is not there. How is provisional:
+fat. What is off under Settings is not there. How is provisional:
 
 - The phone sends the figures, and only those that are on. The watch does not read food from Health.
 - There is no page until the phone has sent something, or when there is no plan and nothing eaten.

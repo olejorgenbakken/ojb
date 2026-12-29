@@ -116,7 +116,7 @@ The simulator does not show whether the watch app and the watch face share the a
    the muscles that are recovering. "Open Stabel to see recovery" after the app was opened means that the app group is
    wrong for `ojb.stabel.watchkitapp` or `ojb.stabel.watchkitapp.face`. Go back to
    step 4, and upload a new build.
-3. Turn off Sleep and pulse under Shown. Recovery shows only the logo, and Training stays.
+3. Turn off Sleep and pulse under Settings on the iPhone. Recovery shows only the logo, and Training stays.
 4. Take off the watch so that it locks, and look again. Restart it, and look before and after the passcode.
 5. Look the next morning, before the app is opened. Training shows only the name of the session.
 

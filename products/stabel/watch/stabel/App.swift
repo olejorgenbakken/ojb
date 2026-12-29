@@ -17,6 +17,7 @@ import WatchKit
 
   @WKApplicationDelegateAdaptor private var recovery: Recovery
   @State private var training = false
+  @State private var placing = false
   @State private var wantsRecovery = false
   @State private var page = UserDefaults.standard.integer(forKey: "top")
   /// What the phone sent last.
@@ -28,18 +29,18 @@ import WatchKit
     WindowGroup {
       NavigationStack {
         TabView(selection: $page) {
-          Ready { training = true }.tag(0)
+          Ready {
+            training = true
+          } place: {
+            placing = true
+          }.tag(0)
           if let question = Store.shared.question { Question(change: question).tag(2) }
           Rested().tag(1)
           if Shown.food.isOn, let left = food?.seen(at: now) { Food(left: left).tag(5) }
-          Places().tag(3)
-          List { Shown.Switches([.food, .calories, .nutrients, .body, .repsLeft]) }.tag(4)
-            .navigationTitle(
-              "Shown"
-            )
         }.tabViewStyle(.verticalPage)
           .defaultScrollAnchor(.top)
           .navigationDestination(isPresented: $training) { SessionPage { training = false } }
+          .navigationDestination(isPresented: $placing) { Places() }
       }.tint(.brandText)
         .task {
           Pair.shared.hear("food") { (left: FoodLeft) in food = left }
@@ -62,6 +63,7 @@ import WatchKit
         }
         // From the watch face. A tap there may be a mistake, so it does not start anything.
         .onOpenURL { url in
+          placing = false
           if url.host == "recovery" {
             wantsRecovery = true
             training = false
@@ -84,6 +86,7 @@ import WatchKit
           }
         }
         .onChange(of: Store.shared.active?.id) {
+          placing = false
           training = !wantsRecovery && Store.shared.active != nil
           Task { await Awake.shared.follow() }
         }
@@ -94,7 +97,7 @@ import WatchKit
   }
 }
 struct Ready: View {
-  var start: () -> Void
+  var start: () -> Void, place: () -> Void
   @Environment(\.dynamicTypeSize) private var textSize
   private let store = Store.shared
   var body: some View {
@@ -140,6 +143,11 @@ struct Ready: View {
       .padding(.horizontal, 8)
     }.scrollBounceBehavior(.basedOnSize)
       .toolbar {
+        ToolbarItem(placement: .topBarTrailing) {
+          Button("Place, \(store.log.spot.kind.name)", systemImage: store.log.spot.kind.symbol) {
+            place()
+          }.labelStyle(.iconOnly)
+        }
         ToolbarItemGroup(placement: .bottomBar) {
           // Everything is rested before the first session, so the goal it was made for is shown.
           if store.log.isNew {

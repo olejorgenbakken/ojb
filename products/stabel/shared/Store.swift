@@ -428,16 +428,36 @@ import UserNotifications
   var next: Workout? {
     let library = Library.shared.byID
     guard !library.isEmpty, !isUnread else { return nil }
-    if let picked, picked.aim == log.aim, picked.after == log.workouts.last?.id {
-      let workout = log.session(picked.plan, in: library, now: .now)
+    if let plan = pickedPlan {
+      let workout = log.session(plan, in: library, now: .now)
       if !workout.entries.isEmpty { return workout }
     }
     return log.next(in: library, now: .now)
   }
-  /// A session that was chosen before its turn. It is not saved, and counts until another is done or
-  /// the goal changes. The one that was skipped comes back within the round.
-  private var picked: (plan: Int, aim: Aim, after: UUID?)?
-  func pick(_ plan: Int) { picked = (plan, log.aim, log.workouts.last?.id) }
+  /// A session that was chosen before its turn. It counts until another is done or the goal changes.
+  /// The one that was skipped comes back within the round. It is kept, since a widget or a shortcut can
+  /// start it after the app was closed.
+  private nonisolated struct Picked: Codable {
+    var plan: Int, aim: Aim, after: UUID?
+  }
+  private var picked: Picked? = UserDefaults.standard.data(forKey: "picked").flatMap {
+    try? JSONDecoder().decode(Picked.self, from: $0)
+  }
+  /// It is the plan's place in the round, when what was chosen still counts.
+  var pickedPlan: Int? {
+    guard let picked, picked.aim == log.aim, picked.after == log.workouts.last?.id,
+      log.plans.indices.contains(picked.plan)
+    else { return nil }
+    return picked.plan
+  }
+  func pick(_ plan: Int) {
+    let chosen = Picked(plan: plan, aim: log.aim, after: log.workouts.last?.id)
+    picked = chosen
+    #if DEBUG
+      if isPretending { return }
+    #endif
+    UserDefaults.standard.set(try? JSONEncoder().encode(chosen), forKey: "picked")
+  }
   /// Every session in the round that can be done now, the next one first.
   var sessions: [Workout] {
     let library = Library.shared.byID
