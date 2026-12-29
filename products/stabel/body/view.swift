@@ -11,7 +11,7 @@ import SwiftUI
     renderer.scene = theatre.scene
     renderer.pointOfView = theatre.camera
     let brand = NSColor(Color.brand).usingColorSpace(.sRGB)!
-    let helps = brand.blended(withFraction: 0.5, of: .gray)!
+    let helps = NSColor(Color.helping).usingColorSpace(.sRGB)!
     let near = NSColor(Color.near).usingColorSpace(.sRGB)!
 
     func shoot(_ name: String, _ side: Int) {
@@ -53,7 +53,8 @@ import SwiftUI
       return
     }
     for move in Move.all { shoot(pose(move), 360) }
-    theatre.show(nil, still: 0)
+    // At once, since nobody moves the clock here.
+    theatre.show(nil, still: 0, calm: true)
     let groups: [(String, [String], V3, Float, Float)] = [
       ("Chest", ["chest"], V3(0, 5, 0), 2.9, 0.25),
       ("Shoulders", ["deltoids"], V3(0.3, 5.6, 0), 3.2, 0.5),
