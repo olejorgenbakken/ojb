@@ -141,6 +141,5 @@ deep water with a line of pale stone.
 
 ## App Store
 
-- The pictures are made with an App Store expert (chosen by the repo owner on 2026-12-29). The draft in
-  `ios/store/pictures` is not chosen.
+- The pictures show the homemade car up close, with short, plain words (chosen by the repo owner on 2026-12-29).
 - Nothing is shown that the game does not have.

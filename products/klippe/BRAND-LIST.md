@@ -53,10 +53,10 @@ written, and drawn in a browser with the same sizes. A Mac has to build them and
 
 ## 5. Icon and store
 
-| What             | Now                                   | Should be                                              | Files                  |
-| ---------------- | ------------------------------------- | ------------------------------------------------------ | ---------------------- |
-| Icon             | The right one, in one layer           | Seen on an iPhone in light, dark, clear and tinted     | `AppIcon.icon`         |
-| Pictures         | A frame and words that are not chosen | New ones, made with an App Store expert                | `ios/store/pictures`   |
-| Texts            | A first draft                         | Read by the repo owner, and compared with the build    | `ios/store/listing.md` |
-| Preview film     | None                                  | 15 to 20 seconds: a leap, a fall, the workshop, a leap | needs an iPhone        |
-| Privacy, answers | None                                  | After `adviser-legal` and `adviser-apple`              | `ios/store`            |
+| What             | Now                         | Should be                                               | Files                  |
+| ---------------- | --------------------------- | ------------------------------------------------------- | ---------------------- |
+| Icon             | The right one, in one layer | Seen on an iPhone in light, dark, clear and tinted      | `AppIcon.icon`         |
+| Pictures         | None                        | The car up close, taken on an iPhone where it is played | `ios/store`            |
+| Texts            | A first draft               | Read by the repo owner, and compared with the build     | `ios/store/listing.md` |
+| Preview film     | None                        | 15 to 20 seconds: a leap, a fall, the workshop, a leap  | needs an iPhone        |
+| Privacy, answers | None                        | After `adviser-legal` and `adviser-apple`               | `ios/store`            |
