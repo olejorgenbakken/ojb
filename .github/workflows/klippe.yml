@@ -64,7 +64,8 @@ jobs:
           exit(missing.isEmpty ? 0 : 1)
           SWIFT
           swift "$RUNNER_TEMP/symbols.swift" hexagon.fill flag.checkered infinity arrow.clockwise link bolt.fill \
-            arrowshape.up.fill arrowshape.down.fill arrow.down.forward car.fill hourglass
+            arrowshape.up.fill arrowshape.down.fill arrow.down.forward car.fill hourglass \
+            gearshape.fill pause.fill
       # Says so, and makes nothing, when the machine has no Metal 4.
       - name: Draw some pictures
         run: |

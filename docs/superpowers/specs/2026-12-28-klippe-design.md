@@ -341,12 +341,12 @@ iPhone. The rest is **proposed**.
 - **Lifting to jump was tried first and taken away.** The car lost its steering just when the wind took it. In
   simulated runs, 16 of 100 good players got past the first track without steering in the air, and 99 with it.
 
-| Device   | Steer               | Jump              |
-| -------- | ------------------- | ----------------- |
-| Phone    | Drag with one thumb | Flick up          |
-| Mac      | Arrow keys          | Space             |
-| Apple TV | Swipe on the remote | Click             |
-| Gamepad  | Left stick          | The bottom button |
+| Device   | Steer                  | Jump                            |
+| -------- | ---------------------- | ------------------------------- |
+| Phone    | Drag with one thumb    | Tap with the other, or flick up |
+| Mac      | Arrow keys, or A and D | Space, Up or W                  |
+| Apple TV | Swipe on the remote    | Click                           |
+| Gamepad  | Left stick             | The bottom button               |
 
 Mac and TV show the same track in landscape, with the kart and its parts beside it.
 

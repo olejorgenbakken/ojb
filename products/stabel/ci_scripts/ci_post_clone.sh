@@ -6,13 +6,16 @@ ran() {
   "$@" >/tmp/one.txt 2>&1
   local code=$?
   echo "[$code] $((SECONDS - start)) s: $*"
-  [ $code = 0 ] && grep -aE 'Test run with|^Ready|Shaders:' /tmp/one.txt || grep -aE 'error:|^- |Not ready|failed' /tmp/one.txt | sort -u | head -25
+  [ $code = 0 ] && grep -aE 'Test run with|^Ready|Shaders:' /tmp/one.txt || grep -aE 'error:|^- |Not ready|failed' /tmp/one.txt | sort -u | head -40
   [ $code = 0 ] || [ -n "$(grep -aE 'error:|^- ' /tmp/one.txt)" ] || tail -15 /tmp/one.txt
 }
 {
   ran ./release.sh archive klippe
   app=../klippe/ios/build/release/Klippe.xcarchive/Products/Applications/Klippe.app
   find "$app" \( -name '*.ttf' -o -name '*.car' -o -name '*.metallib' \) -exec stat -f '%HT %z bytes %N' {} + | sed 's|.*Klippe.app/|&|; s|../klippe/ios/build/release/Klippe.xcarchive/Products/Applications/||'
+  for key in UISupportedInterfaceOrientations UISupportedInterfaceOrientations~iphone UISupportedInterfaceOrientations~ipad UIDeviceFamily UIApplicationSceneManifest UILaunchScreen UIRequiresFullScreen; do
+    echo "plist $key: $(plutil -extract "$key" json -o - "$app/Info.plist" 2>/dev/null || echo none)"
+  done
   xcrun assetutil --info "$app/Assets.car" | grep -cE '"Name" : "logo"' | sed 's/^/logo in Assets.car: /'
   ran xcrun swift build --package-path ../klippe
   ran xcrun swift test -c release -Xswiftc -enable-testing --package-path ../klippe
@@ -27,9 +30,9 @@ guard let device = MTLCreateSystemDefaultDevice() else { print("Shaders: this ma
 do { print("Shaders:", try device.makeLibrary(source: source, options: nil).functionNames.sorted()) }
 catch { print("error: shader \(error.localizedDescription)"); exit(1) }
 SWIFT
-  ran xcrun swift /tmp/check.swift /tmp/shader.metal $(grep -rhoE '(systemName|systemImage|symbol): "[a-z0-9.]+"' ../klippe/Sources | sed 's/.*"\(.*\)"/\1/' | sort -u) $(grep -A1 'symbols.swift. hexagon' ../../.github/workflows/klippe.yml | tr -s ' \\' '\n' | grep -E '^[a-z]+(\.[a-z]+)*$' | grep -v swift)
+  ran xcrun swift /tmp/check.swift /tmp/shader.metal $(grep -rhoE '(systemName|systemImage|symbol): "[a-z0-9.]+"' ../klippe/Sources | sed 's/.*"\(.*\)"/\1/' | sort -u) $(grep -A2 'symbols.swift. hexagon' ../../.github/workflows/klippe.yml | tr -s ' \\' '\n' | grep -E '^[a-z]+(\.[a-z]+)*$' | grep -v swift)
 } >/tmp/said.txt
-LC_ALL=C sed "s|$(cd ../.. && pwd)/||g" /tmp/said.txt | LC_ALL=C tr -d '\r"\\' | LC_ALL=C sed 's/[^ -~]//g; /^ *$/d; s/.*/#error("&")/' | head -60 >>phone/App.swift
+LC_ALL=C sed "s|$(cd ../.. && pwd)/||g" /tmp/said.txt | LC_ALL=C tr -d '\r"\\' | LC_ALL=C sed 's/[^ -~]//g; /^ *$/d; s/.*/#error("&")/' | head -90 >>phone/App.swift
 touch ci_scripts/failed
 exit 0
 # Xcode Cloud runs this before it builds Stabel. It tests Stabel, and tests and builds Backrow, whichever is changed.

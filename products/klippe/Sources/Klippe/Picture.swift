@@ -42,9 +42,9 @@ struct Preview {
 
 extension Renderer {
   /// Tracks to choose from, each seen from above its start. The meshes of the renderer are replaced.
-  func previews(of games: [Game], sun: Sun) throws -> [Preview] {
+  func previews(of games: [Game], sun: Sun, areHigh: Bool) throws -> [Preview] {
     // As wide as the widest card and as high as the highest, in points of two pixels.
-    let (width, height) = (1280, 960)
+    let (width, height) = areHigh ? (960, 1440) : (1280, 960)
     return try games.map { game in
       var world = World(track: game.track)
       try load(world.meshes)

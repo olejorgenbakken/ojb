@@ -165,6 +165,8 @@ public struct Bench: Sendable {
   public var view: Orbit.View
   /// Where there is room for the car, as shares of the height from the top.
   public var room: ClosedRange<Double>
+  /// And of the width from the left.
+  public var across: ClosedRange<Double> = 0...1
   /// What is selected, and the car with it.
   public var selected: Change?
   public var wanted: Game?

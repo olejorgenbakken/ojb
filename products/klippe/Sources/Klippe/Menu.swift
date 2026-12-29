@@ -11,7 +11,14 @@ final class Menu {
   private(set) var run: Run
   /// What has been achieved, in all runs.
   private(set) var seen: Set<Achievement>
-  private(set) var isShown = true
+  var settings: PlayerSettings { didSet { settings.save(to: .standard) } }
+  /// Over the road, until the player drives on.
+  private(set) var isPaused = false
+  private(set) var isSettingUp = false
+  /// It asks whether the run is to end.
+  var isGivingUp = false
+  /// It is driven with fingers on the screen, and not with keys.
+  var hasHands = false
   private(set) var selected: Run.Option?
   private(set) var isNight = false
   /// The tracks to choose from as they will be, and the pictures of them.
@@ -28,11 +35,21 @@ final class Menu {
   @ObservationIgnored var moved: () -> Void = {}
   @ObservationIgnored var restart: () -> Void = {}
   @ObservationIgnored var restartWith: (Run) -> Void = { _ in }
+  @ObservationIgnored var resumed: () -> Void = {}
   @ObservationIgnored private var shownAt = ContinuousClock.now
+  @ObservationIgnored private var volumeBefore = 1.0
 
-  init(run: Run, seen: Set<Achievement> = []) {
-    (self.run, self.seen) = (run, seen)
+  init(run: Run, seen: Set<Achievement> = [], settings: PlayerSettings = PlayerSettings()) {
+    (self.run, self.seen, self.settings) = (run, seen, settings)
     selected = first
+  }
+
+  var isShown: Bool { run.stage != .driving || isPaused || isSettingUp }
+  var isDriving: Bool { !isShown }
+
+  /// The numbers at the top are not there with the workshop, the logo, or a box that is as high as they are.
+  func hidesNumbers(isWide: Bool) -> Bool {
+    isSettingUp || [.workshop, .tracks].contains(run.stage) || isShown && (isWide || run.stage == .ready && run.number == 1)
   }
 
   /// In the workshop nothing is, so that the car is seen as it is.
@@ -55,15 +72,75 @@ final class Menu {
   func see(_ achievement: Achievement) { seen.insert(achievement) }
 
   func show(_ run: Run) {
-    let isNew = run.stage != self.run.stage || !isShown
+    let isNew = run.stage != self.run.stage
     self.run = run
-    isShown = !run.options.isEmpty
+    if run.stage != .driving { isPaused = false }
     if isNew { shownAt = .now }
     if isNew || !(selected.map(run.options.contains) ?? true) { selected = first }
   }
 
-  func move(by step: Int) {
-    let options = run.options
+  // MARK: Pause, settings and giving up
+
+  func pause() { if isDriving { isPaused = true } }
+
+  func resume() {
+    isPaused = false
+    resumed()
+  }
+
+  func showSettings() {
+    pause()
+    isSettingUp = true
+  }
+
+  func hideSettings() { isSettingUp = false }
+
+  /// One step back, and from the road to the pause.
+  func goBack() {
+    if isSettingUp { hideSettings() } else if isPaused { resume() } else { pause() }
+  }
+
+  /// Asks first, when there is something to lose.
+  func askForNewRun() {
+    guard ![.over, .won].contains(run.stage), run.stage != .ready || run.number > 1 else { return restart() }
+    pause()
+    isGivingUp = true
+  }
+
+  func toggleSound() {
+    if settings.volume > 0 { (volumeBefore, settings.volume) = (settings.volume, 0) } else { settings.volume = volumeBefore }
+  }
+
+  // MARK: Choosing
+
+  func press(_ key: Key) {
+    let doesIt = key == .space || key == .enter
+    if isSettingUp {
+      if doesIt { hideSettings() }
+      if key == .left || key == .right { settings.volume = max(0, min(1, settings.volume + (key == .left ? -0.1 : 0.1))) }
+    } else if isPaused {
+      if doesIt { resume() }
+    } else {
+      switch key {
+      case .up: move(by: -1)
+      case .down: move(by: 1)
+      case .left: move(by: -1, isSideways: true)
+      case .right: move(by: 1, isSideways: true)
+      case .space, .enter: chooseSelected()
+      // A quarter of a turn takes two.
+      case .a: orbit.turn(by: -.pi / 4)
+      case .d: orbit.turn(by: .pi / 4)
+      case .delete: removeSelected()
+      default: break
+      }
+    }
+  }
+
+  /// What is on the car lies side by side, and has the arrows to the sides for itself.
+  private func move(by step: Int, isSideways: Bool = false) {
+    let cards = run.owned.map(Run.Option.remove)
+    let isOnCar = run.stage == .workshop && isSideways
+    let options = run.options.filter { cards.contains($0) == isOnCar }
     guard !options.isEmpty else { return }
     let now = selected.flatMap { options.firstIndex(of: $0) } ?? (step > 0 ? -1 : 0)
     selected = options[(now + step + options.count) % options.count]
@@ -95,17 +172,28 @@ final class Menu {
 }
 
 struct MenuView: View {
-  let menu: Menu
+  @Bindable var menu: Menu
 
   var body: some View {
-    Group {
-      if menu.isShown {
-        switch menu.run.stage {
-        case .workshop: WorkshopView(menu: menu)
-        case .tracks: TracksView(menu: menu)
-        case .ready, .driving, .over, .won: BoxView(menu: menu)
+    GeometryReader { space in
+      Group {
+        if menu.isSettingUp {
+          SettingsView(menu: menu)
+        } else if menu.isShown {
+          switch menu.run.stage {
+          case .workshop: WorkshopView(menu: menu)
+          case .tracks: TracksView(menu: menu)
+          case .ready, .driving, .over, .won: BoxView(menu: menu)
+          }
         }
       }
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .environment(\.fit, Fit(width: space.size.width, height: space.size.height))
+    }
+    .confirmationDialog("Give up this run?", isPresented: $menu.isGivingUp, titleVisibility: .visible) {
+      Button("Give up", role: .destructive) { menu.restart() }
+    } message: {
+      Text("The nuts and all that is on the car are lost.")
     }
     // The hour of the game, and not what the system is set to.
     .environment(\.colorScheme, menu.isNight ? .dark : .light)
@@ -114,18 +202,39 @@ struct MenuView: View {
 
 // MARK: Before and after a run
 
-/// A box at the bottom, below the road. The way on is always seen, and what does not fit under it scrolls.
+/// A box at the bottom, below the road, or beside the car on a wide screen. The way on is always seen, and what does not
+/// fit under it scrolls.
 private struct BoxView: View {
   let menu: Menu
-  @State private var isGivingUp = false
+  @Environment(\.fit) private var fit
   @State private var isAskingForCode = false
-  @State private var isWrongCode = false
   @State private var code = ""
 
   var body: some View {
+    VStack {
+      #if os(iOS)
+        if menu.run.stage == .ready, menu.run.number == 1 {
+          logo
+          if !fit.isWide { Spacer() }
+        }
+      #endif
+      box
+    }
+    .padding(16)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: fit.isWide ? .bottomLeading : .bottom)
+  }
+
+  /// Narrow enough to stand beside the car.
+  private var width: Double { (fit.isWide ? 300 : 420) * fit.scale }
+
+  private var box: some View {
     let run = menu.run
-    VStack(alignment: .leading, spacing: 10) {
-      Text(run.title).font(.display(22, .title2))
+    return VStack(alignment: .leading, spacing: 10) {
+      Text(menu.isPaused ? "Paused" : run.title).displayFont(22, .title2)
+      if menu.isPaused {
+        Text(run.title)
+        WideButton(isMain: true, act: menu.resume) { Text("Drive on") }
+      }
       ForEach(run.lines, id: \.self) { Text($0) }
       ForEach(run.options, id: \.self) { option in
         BarButton(menu: menu, option: option) {
@@ -137,92 +246,78 @@ private struct BoxView: View {
         details
         ScrollView { details }
       }
-      #if os(iOS)
-        if run.stage == .ready, run.number > 1 { givingUp }
-      #endif
-      if run.stage != .ready || run.number == 1 { codes }
+      links
     }
-    .font(.text())
+    .textFont()
     .monospacedDigit()
     .foregroundStyle(.words)
     .padding(16)
-    .frame(maxWidth: 420, alignment: .leading)
+    .frame(maxWidth: width, alignment: .leading)
     .background(.page, in: corners)
-    .padding(16)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-    // Asset catalogs are only in the app for iPhone.
-    #if os(iOS)
-      .overlay(alignment: .top) { if run.stage == .ready, run.number == 1 { logo } }
-    #endif
   }
 
-  private var logo: some View {
-    Image("logo").resizable().scaledToFit().accessibilityLabel("Klippe")
-      .padding(16)
-      .frame(maxWidth: 420)
-      .background(.page, in: corners)
-      .padding(16)
-  }
+  // Asset catalogs are only in the app for iPhone.
+  #if os(iOS)
+    private var logo: some View {
+      Image("logo").resizable().scaledToFit().accessibilityLabel("Klippe")
+        .padding(16)
+        // Low on a phone on its side, where the box needs the height.
+        .frame(maxWidth: width, maxHeight: fit.isWide ? CGFloat(88 * fit.scale) : nil)
+        .background(.page, in: corners)
+    }
+  #endif
 
   private var details: some View {
     VStack(alignment: .leading, spacing: 10) {
-      if menu.run.stage == .ready { Text(Self.help).font(.text(16, .callout)) }
+      if menu.run.stage == .ready || menu.isPaused { Text(help).textFont(16, .callout) }
       if !menu.run.changes.isEmpty { owned }
       achievements
     }
     .frame(maxWidth: .infinity, alignment: .leading)
   }
 
-  #if os(macOS)
-    private static let help = "M is sound, T is an hour later, R is a new run"
-  #else
-    private static let help = "Drag to steer, also in the air. Flick up to jump."
-  #endif
+  private var help: String {
+    if !menu.hasHands { return "← and → steer, also in the air. Space jumps, and Esc pauses." }
+    return menu.settings.controls == .twoThumbs
+      ? "Drag with one thumb to steer, also in the air. Tap with the other to jump." : "Drag to steer, also in the air. Flick up to jump."
+  }
 
   /// The run that is over can be sent to somebody, and one that was sent can be driven.
-  private var codes: some View {
-    HStack(spacing: 20) {
-      if menu.run.stage != .ready, let code = menu.run.code {
+  private var links: some View {
+    let isOver = [.over, .won].contains(menu.run.stage)
+    return HStack(spacing: 20) {
+      if isOver, let code = menu.run.code {
         ShareLink(item: code) { Text("Share \(code)").underline() }
           .accessibilityLabel("Share the code \(code)")
       }
-      Button { isAskingForCode = true } label: { Text("Enter a code").underline() }
+      if isOver || menu.run.stage == .ready && menu.run.number == 1 {
+        Button { isAskingForCode = true } label: { Text("Enter a code").underline() }
+      } else {
+        Button(action: menu.askForNewRun) { Text("Give up this run").underline() }
+      }
+      Button(action: menu.showSettings) { Text("Settings").underline() }
     }
+    .lineLimit(1)
+    .minimumScaleFactor(0.7)
     .buttonStyle(.plain)
     .focusable(false)
     .frame(minHeight: 44)
     .alert("Enter a code", isPresented: $isAskingForCode) {
       TextField("Code", text: $code).autocorrectionDisabled()
       Button("Cancel", role: .cancel) {}
-      Button("Start") {
-        if let run = Run(code: code) { menu.restartWith(run) } else { isWrongCode = true }
-      }
+      Button("Start") { if let run = Run(code: code) { menu.restartWith(run) } }
+        .disabled(Run(code: code) == nil)
     } message: {
-      Text("The same code gives the same run.")
+      Text("A code has 6 letters and digits. The same code gives the same run.")
     }
-    .alert("\(code) is not a code", isPresented: $isWrongCode) {
-    } message: {
-      Text("A code has 6 letters and digits.")
-    }
-  }
-
-  private var givingUp: some View {
-    Button { isGivingUp = true } label: { Text("Give up this run").underline() }
-      .buttonStyle(.plain)
-      .frame(minHeight: 44)
-      .confirmationDialog("Give up this run?", isPresented: $isGivingUp, titleVisibility: .visible) {
-        Button("Give up", role: .destructive) { menu.restart() }
-      } message: {
-        Text("The nuts and all that is on the car are lost.")
-      }
   }
 
   private var owned: some View {
-    LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), alignment: .leading)], alignment: .leading, spacing: 4) {
+    LazyVGrid(columns: [GridItem(.adaptive(minimum: 120 * fit.scale), alignment: .leading)], alignment: .leading, spacing: 4) {
       ForEach(menu.run.owned, id: \.self) { change in
         HStack(spacing: 6) {
           SignView(change: change, size: 22).accessibilityHidden(true)
-          Text("\(change.title) \(menu.run.level(change))").font(.text(16, .callout))
+          Text("\(change.title) \(menu.run.level(change))").textFont(16, .callout)
         }
       }
     }
@@ -231,9 +326,9 @@ private struct BoxView: View {
   /// What the player has achieved, and what it is. The others are only counted.
   private var achievements: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text("Achievements, \(menu.seen.count) of \(Achievement.allCases.count)").font(.text(isStrong: true))
+      Text("Achievements, \(menu.seen.count) of \(Achievement.allCases.count)").textFont(isStrong: true)
       ForEach(Achievement.allCases.filter(menu.seen.contains), id: \.self) {
-        Text("\($0.title): \($0.effect)").font(.text(16, .callout))
+        Text("\($0.title): \($0.effect)").textFont(16, .callout)
       }
     }
   }
@@ -241,9 +336,11 @@ private struct BoxView: View {
 
 // MARK: The workshop
 
-/// The car stands at the top, drawn with the world. Under it is all that is on it, and what is for sale is below.
+/// The car stands at the top, drawn with the world. Under it is all that is on it, and what is for sale is below, or beside
+/// it on a wide screen.
 private struct WorkshopView: View {
   let menu: Menu
+  @Environment(\.fit) private var fit
   @Environment(\.accessibilityReduceMotion) private var isStill
   /// Where each offer and each card on the car is, so that what is bought can go from one to the other.
   @State private var offered: [Change: CGRect] = [:]
@@ -262,41 +359,41 @@ private struct WorkshopView: View {
 
   // Two cards are seen, and a part of a third. On a phone they are lower, so that there is room for the car.
   #if os(macOS)
-    private static let card = CGSize(width: 170, height: 94)
-    private static let offerHeight = 68.0
+    private static let lowCard = CGSize(width: 170, height: 94)
+    private static let lowOffer = 68.0
     private static let removing = "Double-click removes"
   #else
-    private static let card = CGSize(width: 160, height: 88)
-    private static let offerHeight = 64.0
+    private static let lowCard = CGSize(width: 160, height: 88)
+    private static let lowOffer = 64.0
     private static let removing = "Double-tap removes"
   #endif
+
+  private var card: CGSize { CGSize(width: Self.lowCard.width * fit.scale, height: Self.lowCard.height * fit.scale) }
+  private var offerHeight: Double { Self.lowOffer * fit.scale }
 
   private var run: Run { menu.run }
 
   var body: some View {
-    VStack(spacing: 0) {
-      heading
-      hand
-        .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.room = $0 }
-      // On a page, since the stone behind the car is both light and dark.
-      VStack(spacing: 0) {
-        state
-        owned
-        panel
+    Group {
+      if fit.isWide {
+        HStack(spacing: 0) {
+          car { state; owned }
+          panel
+            .frame(width: 376 * fit.scale)
+            .frame(maxHeight: .infinity)
+            .foregroundStyle(.words)
+            .background(.page)
+        }
+      } else {
+        car { state; owned; panel }.frame(maxWidth: 640 * fit.scale)
       }
-      .foregroundStyle(.words)
-      .background(.page)
-      .layoutPriority(1)
     }
     .overlay(alignment: .topLeading) { movingCard }
     .coordinateSpace(.named(Self.space))
-    .font(.text())
+    .textFont()
     // The car is always seen in daylight, with an evening behind it.
     .foregroundStyle(Color.deepWater)
     .monospacedDigit()
-    .frame(maxWidth: 640)
-    .frame(maxWidth: .infinity)
     .onChange(of: run) { old, new in
       guard old.stage == .workshop, new.stage == .workshop,
         let change = new.owned.first(where: { (new.levels[$0] ?? 0) > (old.levels[$0] ?? 0) || !old.changes.contains($0) })
@@ -305,6 +402,20 @@ private struct WorkshopView: View {
     }
     .onChange(of: menu.selected) {
       if case .remove(let change) = menu.selected { withAnimation(isStill ? nil : .smooth) { shown = change } }
+    }
+  }
+
+  /// The car, and what is under it on a page, since the stone behind the car is both light and dark.
+  private func car(@ViewBuilder under: () -> some View) -> some View {
+    VStack(spacing: 0) {
+      heading
+      hand
+        .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.room = $0 }
+      VStack(spacing: 0, content: under)
+        .foregroundStyle(.words)
+        .background(.page)
+        .layoutPriority(1)
     }
   }
 
@@ -362,13 +473,22 @@ private struct WorkshopView: View {
   private var heading: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack {
-        Text("Workshop").font(.display(22, .title2))
+        Text("Workshop").displayFont(22, .title2)
         Spacer()
-        NutsView(nuts: run.nuts).font(.display(22, .title2))
+        NutsView(nuts: run.nuts).displayFont(22, .title2)
+        Button(action: menu.showSettings) {
+          Image(systemName: "gearshape.fill").textFont(20, .title2).frame(width: 44, height: 44).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .focusable(false)
+        .accessibilityLabel("Settings")
+        // As large as a finger, and no higher than the line.
+        .padding(-10)
+        .padding(.leading, 10)
       }
-      Text(run.earned).font(.text(16, .callout))
-      if run.isEscaped { Text("Better offers, for the escape").font(.text(16, .callout)) }
-      if run.isLuckier { Text("Legendary offers come more often, for the burden").font(.text(16, .callout)) }
+      Text(run.earned).textFont(16, .callout)
+      if run.isEscaped { Text("Better offers, for the escape").textFont(16, .callout) }
+      if run.isLuckier { Text("Legendary offers come more often, for the burden").textFont(16, .callout) }
     }
     .padding(16)
   }
@@ -376,15 +496,24 @@ private struct WorkshopView: View {
   /// All that is on the car, side by side, with the same words as when it was for sale.
   private var owned: some View {
     VStack(alignment: .leading, spacing: 8) {
-      HStack {
-        Text("On the car").font(.text(isStrong: true))
-        Text("\(run.modifiers.count) of \(Run.slots) slots").font(.text(16, .callout))
-        Spacer()
-        if !run.owned.isEmpty { Text(Self.removing).font(.text(16, .callout)) }
+      if !fit.isWide {
+        HStack {
+          Text("On the car").textFont(isStrong: true)
+          slots
+          Spacer()
+          removing
+        }
+        .padding(.horizontal, 16)
       }
-      .padding(.horizontal, 16)
-      if menu.isPicture {
-        cards.frame(width: 430, alignment: .leading).clipped()
+      if fit.isWide, fit.scale > 1 {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: card.width, maximum: card.width), spacing: 8)], alignment: .leading, spacing: 8) {
+          eachCard
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 16)
+      } else if menu.isPicture {
+        Color.clear.frame(height: card.height).overlay(alignment: .leading) { cards.fixedSize() }.clipped()
+          .padding(.bottom, fit.isWide ? 12 : 0)
       } else {
         ScrollView(.horizontal) { cards }
           .scrollIndicators(.hidden)
@@ -392,32 +521,36 @@ private struct WorkshopView: View {
           .scrollClipDisabled()
           .scrollTargetBehavior(.viewAligned)
           .scrollPosition(id: $shown, anchor: .leading)
+          .padding(.bottom, fit.isWide ? 12 : 0)
       }
     }
     .padding(.top, 12)
   }
 
+  private var slots: some View { Text("\(run.modifiers.count) of \(Run.slots) slots").textFont(16, .callout) }
+  @ViewBuilder private var removing: some View { if !run.owned.isEmpty { Text(Self.removing).textFont(16, .callout) } }
+
   private var cards: some View {
-    HStack(spacing: 8) {
-      if run.owned.isEmpty {
-        Text("Nothing yet").font(.text(16, .callout)).frame(height: Self.card.height)
-      }
-      ForEach(run.owned, id: \.self) { card($0) }
-    }
-    .scrollTargetLayout()
-    .padding(.horizontal, 16)
-    .animation(isStill ? nil : .smooth, value: run.owned)
+    HStack(spacing: 8) { eachCard }
+      .scrollTargetLayout()
+      .padding(.horizontal, 16)
+      .animation(isStill ? nil : .smooth, value: run.owned)
+  }
+
+  @ViewBuilder private var eachCard: some View {
+    if run.owned.isEmpty { Text("Nothing yet").textFont(16, .callout).frame(height: card.height) }
+    ForEach(run.owned, id: \.self) { ownedCard($0) }
   }
 
   private func rarity(_ change: Change) -> Change.Rarity {
     (run.levels[change] ?? 1) > Change.highestLevel ? .legendary : change.rarity
   }
 
-  private func card(_ change: Change) -> some View {
+  private func ownedCard(_ change: Change) -> some View {
     let option = Run.Option.remove(change)
     let isSelected = menu.selected == option
     return OwnedCard(change: change, level: run.level(change), rarity: rarity(change))
-      .frame(width: Self.card.width, height: Self.card.height, alignment: .topLeading)
+      .frame(width: card.width, height: card.height, alignment: .topLeading)
       .modifier(Chosen(isSelected: isSelected))
       .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { places[change] = $0 }
       // Its place is empty until the card from the shop is there.
@@ -441,8 +574,16 @@ private struct WorkshopView: View {
           NutsView(nuts: run.price(.repair))
         }
       }
+      if fit.isWide {
+        // As much of it as there is room for.
+        ViewThatFits(in: .horizontal) {
+          HStack(spacing: 12) { slots; removing }.fixedSize()
+          slots.fixedSize()
+          Color.clear.frame(width: 0, height: 0)
+        }
+      }
       Spacer(minLength: 0)
-      numbers
+      numbers.layoutPriority(1)
     }
     .frame(minHeight: 44)
     .padding(.horizontal, 16)
@@ -452,13 +593,13 @@ private struct WorkshopView: View {
   private var numbers: some View {
     let car = run.shown(with: menu.wanted, on: menu.standing)
     let turning = Int((car.turning * 100).rounded())
-    return Text("Turning \(turning)%\nJump height \(car.jumpHeight, specifier: "%.1f") m").font(.text(16, .callout)).multilineTextAlignment(.trailing)
+    return Text("Turning \(turning)%\nJump height \(car.jumpHeight, specifier: "%.1f") m").textFont(16, .callout).multilineTextAlignment(.trailing)
   }
 
   private var panel: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text("For sale").font(.text(isStrong: true))
+        Text("For sale").textFont(isStrong: true)
         Spacer()
         SmallButton(menu: menu, option: .newOffers) {
           Text("New offers")
@@ -470,6 +611,7 @@ private struct WorkshopView: View {
         shelf
         ScrollView { shelf.padding(5) }.padding(-5)
       }
+      .frame(maxHeight: fit.isWide ? .infinity : nil, alignment: .top)
       HStack(spacing: 8) {
         deal
         BarButton(menu: menu, option: .tracks, isMain: menu.selected == nil) { Text("Next track") }
@@ -486,8 +628,8 @@ private struct WorkshopView: View {
           offer(change)
         } else {
           Text("Sold")
-            .font(.text(16, .callout))
-            .frame(maxWidth: .infinity, minHeight: Self.offerHeight, maxHeight: Self.offerHeight)
+            .textFont(16, .callout)
+            .frame(maxWidth: .infinity, minHeight: offerHeight, maxHeight: offerHeight)
             .overlay { corners.strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])) }
         }
       }
@@ -501,7 +643,7 @@ private struct WorkshopView: View {
       menu.select(option)
     } label: {
       ChangeCard(change: change, level: run.nextLevel(change), rarity: run.rarity(of: change), price: run.price(option))
-        .frame(maxWidth: .infinity, minHeight: Self.offerHeight, maxHeight: Self.offerHeight, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: offerHeight, maxHeight: offerHeight, alignment: .leading)
         .modifier(Chosen(isSelected: isSelected))
     }
     .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { offered[change] = $0 }
@@ -518,7 +660,7 @@ private struct WorkshopView: View {
         Text(run.obstacle(.buy(change)) ?? "Buy for \(run.price(.buy(change))) nuts").lineLimit(1).minimumScaleFactor(0.8)
       }
     default:
-      Text("Nothing selected").frame(maxWidth: .infinity, minHeight: 48)
+      Text("Nothing selected").frame(maxWidth: .infinity, minHeight: 48 * fit.scale)
     }
   }
 }
@@ -528,6 +670,7 @@ private struct WorkshopView: View {
 /// A list of two or three tracks. Nothing says what fits the car, and there is no way back to the workshop.
 private struct TracksView: View {
   let menu: Menu
+  @Environment(\.fit) private var fit
 
   private var run: Run { menu.run }
 
@@ -536,21 +679,27 @@ private struct TracksView: View {
       content
       ScrollView { content }
     }
-    .font(.text())
+    .textFont()
     .monospacedDigit()
     .foregroundStyle(.words)
-    .frame(maxWidth: 640)
+    .frame(maxWidth: fit.isWide ? .infinity : CGFloat(640 * fit.scale))
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     .background(.page)
   }
 
   private var content: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text(run.title).font(.display(32, .largeTitle))
-      ForEach(run.plans.indices, id: \.self) { track($0) }
+      Text(run.title).displayFont(32, .largeTitle)
+      if fit.isWide {
+        HStack(spacing: 12) { tracks }
+      } else {
+        tracks
+      }
     }
     .padding(16)
   }
+
+  private var tracks: some View { ForEach(run.plans.indices, id: \.self) { track($0) } }
 
   /// The track itself is behind what is said about it. A touch drives it.
   private func track(_ index: Int) -> some View {
@@ -558,17 +707,38 @@ private struct TracksView: View {
     return Button {
       menu.choose(.track(index))
     } label: {
-      HStack(alignment: .top, spacing: 12) {
-        VStack(alignment: .leading, spacing: 0) {
-          name(index)
-          Spacer(minLength: 16)
-          wind(index)
+      Group {
+        if fit.isWide {
+          VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 0) {
+              name(index)
+              Spacer(minLength: 8)
+              sock(index)
+            }
+            Spacer(minLength: 16)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: fact, maximum: fact), spacing: 6)], alignment: .leading, spacing: 6) {
+              facts(index)
+              weather(index)
+            }
+          }
+        } else {
+          HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+              name(index)
+              Spacer(minLength: 16)
+              VStack(alignment: .leading, spacing: 8) {
+                sock(index)
+                HStack(spacing: 6) { weather(index) }
+              }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            LazyVGrid(columns: [GridItem(.fixed(fact), spacing: 6), GridItem(.fixed(fact))], spacing: 6) { facts(index) }
+              .frame(width: fact * 2 + 6)
+          }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        facts(index)
       }
       .padding(12)
-      .frame(maxWidth: .infinity, alignment: .leading)
+      .frame(maxWidth: .infinity, maxHeight: fit.isWide ? .infinity : nil, alignment: .leading)
       .background { picture(index) }
       .clipShape(corners)
       .contentShape(corners)
@@ -586,45 +756,45 @@ private struct TracksView: View {
     let plan = run.plans[index]
     let ink = menu.previews.indices.contains(index) ? menu.previews[index].ink : .light
     return VStack(alignment: .leading, spacing: 10) {
-      Text(plan.biome.title)
+      Text(plan.biome.title).lineLimit(1).minimumScaleFactor(0.7)
       NutView(size: 36, gain: run.pay(for: plan))
-      if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.text(16, .callout, isStrong: true)) }
+      if let choices = run.choices(on: plan) { Text("Choices: \(choices)").textFont(16, .callout, isStrong: true) }
     }
-    .font(.display(20, .title2))
+    .displayFont(20, .title2)
     .foregroundStyle(ink == .light ? Color.paleStone : Color.deepWater)
   }
 
-  /// The windsock by itself, and the weather under it.
-  private func wind(_ index: Int) -> some View {
-    let plan = run.plans[index]
-    let size = 54.0
-    return VStack(alignment: .leading, spacing: 8) {
-      if let wind = game(index)?.strongestWind {
-        WindsockView(size: size) { wind } around: { EmptyView() }
-          .padding(.leading, wind < 0 ? size * (Windsock.reach - 0.5) : 0)
-          .padding(.bottom, size * 0.5)
-          .accessibilityElement()
-          .accessibilityLabel("Wind to the \(wind < 0 ? "left" : "right"), \(Int(abs(wind).rounded())) metres a second")
-      }
-      HStack(spacing: 6) {
-        ForEach(run.weather(of: plan).parts, id: \.rawValue) { part in
-          FactCard(name: part.title(in: plan.biome)) { SignView(weather: part, in: plan.biome, size: factSign) }
-        }
-      }
+  /// The windsock by itself. It has room for the sock on the side it blows to, when that is out of the card.
+  @ViewBuilder private func sock(_ index: Int) -> some View {
+    if let wind = game(index)?.strongestWind {
+      let size = 54 * fit.scale
+      let room = size * (Windsock.reach - 0.5)
+      WindsockView(size: size) { wind } around: { EmptyView() }
+        .padding(.leading, wind < 0 ? room : 0)
+        .padding(.trailing, wind > 0 && fit.isWide ? room : 0)
+        .padding(.bottom, size * 0.5)
+        .accessibilityElement()
+        .accessibilityLabel("Wind to the \(wind < 0 ? "left" : "right"), \(Int(abs(wind).rounded())) metres a second")
     }
   }
 
-  /// The rest, two beside each other. What each does is learned on the way.
-  private func facts(_ index: Int) -> some View {
+  private func weather(_ index: Int) -> some View {
     let plan = run.plans[index]
-    return LazyVGrid(columns: [GridItem(.fixed(factWidth), spacing: 6), GridItem(.fixed(factWidth))], spacing: 6) {
-      FactCard(name: plan.trait?.title ?? RoadType.road.title) { SignView(road: plan.trait?.roadType ?? .road, size: factSign) }
-      if let daytime = game(index)?.track.daytime {
-        FactCard(name: daytime.title) { SignView(daytime: daytime, size: factSign) }
-      }
-      if let burden = plan.burden { FactCard(name: burden.title) { SignView(burden: burden, size: factSign) } }
+    return ForEach(run.weather(of: plan).parts, id: \.rawValue) { part in
+      FactCard(name: part.title(in: plan.biome)) { SignView(weather: part, in: plan.biome, size: factSign) }
     }
-    .frame(width: factWidth * 2 + 6)
+  }
+
+  private var fact: Double { factWidth * fit.scale }
+
+  /// What each does is learned on the way.
+  @ViewBuilder private func facts(_ index: Int) -> some View {
+    let plan = run.plans[index]
+    FactCard(name: plan.trait?.title ?? RoadType.road.title) { SignView(road: plan.trait?.roadType ?? .road, size: factSign) }
+    if let daytime = game(index)?.track.daytime {
+      FactCard(name: daytime.title) { SignView(daytime: daytime, size: factSign) }
+    }
+    if let burden = plan.burden { FactCard(name: burden.title) { SignView(burden: burden, size: factSign) } }
   }
 
   @ViewBuilder private func picture(_ index: Int) -> some View {
@@ -646,15 +816,16 @@ private let factWidth = 84.0
 private struct FactCard<Sign: View>: View {
   let name: String
   @ViewBuilder let sign: Sign
+  @Environment(\.fit) private var fit
 
   var body: some View {
     VStack(spacing: 4) {
       sign.accessibilityHidden(true)
-      Text(name).font(.text(12, .caption, isStrong: true)).lineLimit(1).minimumScaleFactor(0.8)
+      Text(name).textFont(12, .caption, isStrong: true).lineLimit(1).minimumScaleFactor(0.8)
     }
     .foregroundStyle(Color.deepWater)
     .padding(6)
-    .frame(width: factWidth, height: 58)
+    .frame(width: factWidth * fit.scale, height: 58 * fit.scale)
     .background(Color.paleStone, in: corners)
   }
 }
@@ -691,8 +862,8 @@ private struct ChangeCard: View {
           Spacer(minLength: 0)
           if let price { NutsView(nuts: price) }
         }
-        .font(.display(15))
-        Text(change.effect(at: level)).font(.text(16, .callout)).lineLimit(1).minimumScaleFactor(0.8)
+        .displayFont(15)
+        Text(change.effect(at: level)).textFont(16, .callout).lineLimit(1).minimumScaleFactor(0.8)
         KindView(change: change, rarity: rarity)
       }
       .multilineTextAlignment(.leading)
@@ -717,7 +888,7 @@ private struct KindView: View {
         Text(change.kind.title)
       }
     }
-    .font(.text(12, .caption))
+    .textFont(12, .caption)
     .lineLimit(1)
   }
 }
@@ -732,9 +903,9 @@ private struct OwnedCard: View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 6) {
         SignView(change: change, size: 26).accessibilityHidden(true)
-        Text("\(change.title) \(level)").font(.display(13)).lineLimit(1).minimumScaleFactor(0.8)
+        Text("\(change.title) \(level)").displayFont(13).lineLimit(1).minimumScaleFactor(0.8)
       }
-      Text(change.effect(at: level)).font(.text(12, .caption)).lineLimit(2, reservesSpace: true)
+      Text(change.effect(at: level)).textFont(12, .caption).lineLimit(2, reservesSpace: true)
       KindView(change: change, rarity: rarity).minimumScaleFactor(0.8)
     }
     .multilineTextAlignment(.leading)
@@ -745,11 +916,12 @@ private struct OwnedCard: View {
 /// One for a common change and four for a legendary one, as on the plate of a sign.
 private struct BarsView: View {
   let count: Int
+  @Environment(\.fit) private var fit
 
   var body: some View {
     HStack(spacing: 3) {
       ForEach(0..<count, id: \.self) { _ in
-        Rectangle().frame(width: 4, height: 10).transformEffect(.init(a: 1, b: 0, c: -0.3, d: 1, tx: 1.5, ty: 0))
+        Rectangle().frame(width: 4 * fit.scale, height: 10 * fit.scale).transformEffect(.init(a: 1, b: 0, c: -0.3, d: 1, tx: 1.5, ty: 0))
       }
     }
     .accessibilityHidden(true)
@@ -757,7 +929,7 @@ private struct BarsView: View {
 }
 
 /// A card of pale stone, with a ring around it when it is selected.
-private struct Chosen: ViewModifier {
+struct Chosen: ViewModifier {
   let isSelected: Bool
 
   func body(content: Content) -> some View {
@@ -793,7 +965,29 @@ private struct Filled: ViewModifier {
   }
 }
 
-/// As wide as there is room for. A touch does it at once.
+/// As wide as there is room for.
+struct WideButton<Label: View>: View {
+  var isMain = false
+  let act: @MainActor () -> Void
+  @ViewBuilder let label: Label
+  @Environment(\.fit) private var fit
+
+  var body: some View {
+    Button(action: act) {
+      HStack(spacing: 8) { label }
+        .displayFont(17)
+        .multilineTextAlignment(.center)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .frame(maxWidth: .infinity, minHeight: 48 * fit.scale)
+        .modifier(Filled(isMain: isMain))
+    }
+    .buttonStyle(.plain)
+    .focusable(false)
+  }
+}
+
+/// One of the choices of the run. A touch does it at once.
 private struct BarButton<Label: View>: View {
   let menu: Menu
   let option: Run.Option
@@ -801,21 +995,8 @@ private struct BarButton<Label: View>: View {
   @ViewBuilder let label: Label
 
   var body: some View {
-    let isFilled = isMain || menu.selected == option
-    Button {
-      menu.choose(option)
-    } label: {
-      HStack(spacing: 8) { label }
-        .font(.display(17))
-        .multilineTextAlignment(.center)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .frame(maxWidth: .infinity, minHeight: 48)
-        .modifier(Filled(isMain: isFilled))
-    }
-    .buttonStyle(.plain)
-    .focusable(false)
-    .accessibilityAddTraits(menu.selected == option ? .isSelected : [])
+    WideButton(isMain: isMain || menu.selected == option) { menu.choose(option) } label: { label }
+      .accessibilityAddTraits(menu.selected == option ? .isSelected : [])
   }
 }
 
@@ -823,6 +1004,7 @@ private struct SmallButton<Label: View>: View {
   let menu: Menu
   let option: Run.Option
   @ViewBuilder let label: Label
+  @Environment(\.fit) private var fit
 
   var body: some View {
     let isFilled = menu.selected == option
@@ -831,9 +1013,9 @@ private struct SmallButton<Label: View>: View {
       menu.choose(option)
     } label: {
       HStack(spacing: 6) { label }
-        .font(.text(isStrong: true))
+        .textFont(isStrong: true)
         .padding(.horizontal, 12)
-        .frame(minHeight: 44)
+        .frame(minHeight: 44 * fit.scale)
         .modifier(Filled(isMain: isFilled))
     }
     .buttonStyle(.plain)
@@ -849,12 +1031,16 @@ private struct SmallButton<Label: View>: View {
   @MainActor
   func saveMenuPictures(_ folder: String) throws {
     func save(_ view: some View, _ name: String) throws {
-      let renderer = ImageRenderer(content: view.frame(width: 430, height: 900))
-      renderer.scale = 2
-      guard let image = renderer.nsImage?.tiffRepresentation,
-        let data = NSBitmapImageRep(data: image)?.representation(using: .png, properties: [:])
-      else { throw CocoaError(.fileWriteUnknown) }
-      try data.write(to: URL(fileURLWithPath: folder).appending(path: "\(name).png"))
+      // Upright, a phone on its side, and a window on a Mac.
+      for (width, height) in [(430.0, 900.0), (756, 381), (1440, 872)] {
+        let renderer = ImageRenderer(content: view.frame(width: width, height: height))
+        renderer.scale = 2
+        guard let image = renderer.nsImage?.tiffRepresentation,
+          let data = NSBitmapImageRep(data: image)?.representation(using: .png, properties: [:])
+        else { throw CocoaError(.fileWriteUnknown) }
+        let size = width < height ? "" : "-\(Int(width))"
+        try data.write(to: URL(fileURLWithPath: folder).appending(path: "\(name)\(size).png"))
+      }
     }
     var run = Run(seed: 12)
     var game = run.game()
@@ -877,11 +1063,16 @@ private struct SmallButton<Label: View>: View {
     try save(MenuView(menu: menu), "workshop-buying")
     menu.show(isNight: true)
     try save(MenuView(menu: menu), "workshop-night")
+    menu.show(isNight: false)
+    menu.showSettings()
+    try save(MenuView(menu: menu), "settings-keys")
+    menu.hasHands = true
+    try save(MenuView(menu: menu), "settings")
     run.choose(.tracks)
     let tracks = Menu(run: run)
     let sun = Sun(at: Date(timeIntervalSince1970: 1_780_000_000), from: Place(latitude: 45, longitude: 0))
     tracks.games = run.plans.indices.map { run.preview(of: $0) }
-    tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: tracks.games, sun: sun)) ?? []
+    tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: tracks.games, sun: sun, areHigh: false)) ?? []
     try save(MenuView(menu: tracks), "tracks")
     tracks.show(isNight: true)
     try save(MenuView(menu: tracks), "tracks-night")
@@ -892,12 +1083,12 @@ private struct SmallButton<Label: View>: View {
     var driven = next.game()
     let top = Top()
     driven.advance(by: 1, input: Input())
-    top.show(driven, run: next, isDark: false, now: 0)
-    top.show(driven, run: next, isDark: false, now: 9)
+    top.show(driven, run: next, now: 0)
+    top.show(driven, run: next, now: 9)
     try save(TopView(top: top), "top")
     var pilot = Pilot(takingLeft: true)
     while driven.tally.boosts == 0, !driven.isStopped { driven.advance(by: 1.0 / 120, input: pilot.input(for: driven)) }
-    top.show(driven, run: next, isDark: false, now: 10)
+    top.show(driven, run: next, now: 10)
     top.announce(.skipstone, now: 10)
     try save(TopView(top: top), "top-boost")
   }
