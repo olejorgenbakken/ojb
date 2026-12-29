@@ -3,6 +3,28 @@
 # A red one stops the build. Only one such folder in the repo is recognised, so both are here.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit
+# A build for the simulator is only a test. Anything else is an upload, so it ends red at once when something is wrong, and
+# does all that stabel.yml does before it signs. The scheme says which app it is.
+if [ "${CI_XCODEBUILD_ACTION:-}" != build ]; then
+  set -e
+  # A pull request from a fork can have a branch that is called main too.
+  [ "${CI_BRANCH:-}" = main ] && [ -z "${CI_PULL_REQUEST_NUMBER:-}" ] ||
+    { echo "An upload only comes from main." && exit 1; }
+  case ${CI_XCODE_SCHEME:-} in
+  Stabel) app=stabel notes=store/notes.md tests=(.) ;;
+  Backrow) app=backrow notes=../backrow/ios/store/notes.md tests=(../subscriptions/core) ;;
+  *) echo "The scheme is Stabel or Backrow." && exit 1 ;;
+  esac
+  awk '/^## /{ on = $0 == "## Next" } on && /^- /{ found = 1 } END { exit !found }' "$notes" ||
+    { echo "There is nothing under Next in $notes." && exit 1; }
+  # Optimised, since they take two minutes more without.
+  [ $app != stabel ] || xcrun swift test --package-path core -Xswiftc -O
+  for one in "${tests[@]}" ../../packages/tokens/apple; do
+    xcrun swift test --package-path "$one"
+  done
+  ./release.sh archive $app
+  exit
+fi
 log=$(mktemp) || exit
 (
   set -e
@@ -15,7 +37,10 @@ log=$(mktemp) || exit
     backrow=yes
   fi
   if [ $backrow = no ] || changed :/products/stabel :/packages/tokens :/.github/workflows; then
-    xcrun swift test --package-path core -Xswiftc -O
+    # Linux has run nearly all of these. The rest give the same answer until something they read is changed.
+    if changed :/products/stabel/core :/products/stabel/library :/products/stabel/reps :/products/stabel/ci_scripts :/.github/workflows; then
+      xcrun swift test --package-path core -Xswiftc -O
+    fi
     xcrun swift test --package-path .
     xcrun swift test --package-path ../../packages/tokens/apple
   fi

@@ -70,7 +70,7 @@ At <https://appstoreconnect.apple.com/apps>, choose +, then New App. Platform is
 `ojb.stabel`, and the SKU can be `stabel`. The name is the one in `listing.md`. If the App
 Store says it is taken, a working name will do, since it can be changed before the first release.
 
-Run `setup` again. It says "Ready for the first upload" when nothing is missing.
+Run `setup` again. It says "Ready to upload" when nothing is missing.
 
 Backrow uses the same membership and key. It needs steps 4 to 7 once, with the app `backrow` in Run
 workflow, the bundle ID `ojb.backrow` and the SKU `backrow`. It has no capabilities to turn on.

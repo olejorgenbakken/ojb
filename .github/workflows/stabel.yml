@@ -37,6 +37,8 @@ jobs:
     timeout-minutes: 5
     # Only main can use it, and the keys are only there.
     environment: apple
+    outputs:
+      after: ${{ steps.register.outputs.after }}
     steps:
       # The upload needs this job, so it stops here too.
       - name: Stop what is started on a branch
@@ -56,6 +58,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
       - name: Register the identifiers
+        id: register
         run: node scripts/register-stabel.mjs "$APP"
         env:
           APP: ${{ inputs.app }}
@@ -121,6 +124,7 @@ jobs:
         run: products/stabel/release.sh "$TO" "$APP"
         env:
           TO: ${{ inputs.to }}
+          AFTER: ${{ needs.register.outputs.after }}
           APPLE_TEAM_ID: 23JFSYA236
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
