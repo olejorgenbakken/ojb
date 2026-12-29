@@ -39,8 +39,9 @@ struct Pen {
     _ middle: SIMD2<Float>, _ radius: SIMD2<Float>, _ from: Float, _ to: Float
   ) -> [SIMD2<Float>] {
     let steps = max(2, Int(abs(to - from) / 15))
-    return (0...steps).map { step in
-      let angle = (from + (to - from) * Float(step) / Float(steps)) * .pi / 180
+    return (0...steps).map { (step: Int) -> SIMD2<Float> in
+      let degrees: Float = from + (to - from) * Float(step) / Float(steps)
+      let angle: Float = degrees * .pi / 180
       return middle + radius * SIMD2(cos(angle), sin(angle))
     }
   }

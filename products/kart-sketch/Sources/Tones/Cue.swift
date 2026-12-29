@@ -188,10 +188,13 @@ public struct Cue: Equatable, Sendable {
       edge = Float(max(0, 1 - (here.end - car.z) / (0.45 * game.speed)))
     }
     let curvature = game.track.curvature(at: car.z)
-    let inwards = (car.x - here.centre.x) * (curvature > 0 ? 1 : -1) / here.size.x
+    let aside: Double = (car.x - here.centre.x) / here.size.x
+    let inwards = curvature > 0 ? aside : -aside
     // The same thirds as in the game, and more the further into one.
     if curvature != 0, abs(inwards) > 1.0 / 6 {
-      bend = Float((0.4 + 0.6 * min(1, (abs(inwards) * 6 - 1) / 2)) * (inwards > 0 ? 1 : -1))
+      let depth: Double = min(1, (abs(inwards) * 6 - 1) / 2)
+      let strength: Double = 0.4 + 0.6 * depth
+      bend = Float(inwards > 0 ? strength : -strength)
     }
   }
 

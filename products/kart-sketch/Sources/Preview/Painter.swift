@@ -321,10 +321,13 @@ struct Painter {
         _ nb: SIMD3<Float>, _ nc: SIMD3<Float>, _ look: SIMD4<Float>, _ colour: SIMD4<Float>
       ) {
         Self.cover(a, b, c, width, rows) { x, y, one, two, three in
-          let depth = 1 / (a.z * one + b.z * two + c.z * three)
+          let nearness: Float = a.z * one + b.z * two + c.z * three
+          let depth = 1 / nearness
           let at = y * width + x
           guard depth < seen[at].depth else { return }
-          let normal = na * (a.z * one) + nb * (b.z * two) + nc * (c.z * three)
+          var normal: SIMD3<Float> = na * (a.z * one)
+          normal += nb * (b.z * two)
+          normal += nc * (c.z * three)
           seen[at] = Seen(depth: depth, normal: normal.normalized, look: look, colour: colour)
         }
       }
