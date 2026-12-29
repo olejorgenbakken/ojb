@@ -5,19 +5,20 @@ import Shapes
 import Sky
 import World
 
-/// Runs the game and draws it, and starts a new track when asked to.
+/// Runs the game and draws it, and takes the run from track to track.
 @MainActor
 final class Drive: NSObject, MTKViewDelegate {
   var input = Input()
   /// Called for every frame, to show the state of the car.
-  var show: (Game, UInt64, Date, Light) -> Void = { _, _, _, _ in }
+  var show: (Game, Run, Date, Light) -> Void = { _, _, _, _ in }
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
 
   private let renderer: Renderer
   private let sound = Sound()
-  /// Shown on the screen, so that a track can be talked about.
-  private var seed: UInt64
+  let menu: Menu
+  private static let key = "run"
+  private var run: Run
   private var game: Game
   private var world: World
   private var lastTime = CACurrentMediaTime()
@@ -33,29 +34,54 @@ final class Drive: NSObject, MTKViewDelegate {
     renderer = try Renderer(device: view.device)
     view.colorPixelFormat = Renderer.pixelFormat
     if let layer = view.layer as? CAMetalLayer { renderer.queue.addResidencySet(layer.residencySet) }
-    seed = .random(in: 1...9999)
-    let track = Track(seed: seed)
-    game = Game(track: track)
-    world = World(track: track)
+    run = Self.saved() ?? Run(seed: .random(in: 1...9999))
+    menu = Menu(run: run)
+    game = run.game()
+    world = World(track: game.track)
     super.init()
     try renderer.load(world.meshes)
+    menu.choose = { [weak self] in self?.choose($0) }
   }
 
+  /// Does what the player chose, and saves it. A track that is left before its end starts again.
+  func choose(_ option: Run.Option) {
+    guard run.canChoose(option) else { return }
+    var next = run
+    next.choose(option)
+    // Without room for the new track, nothing is chosen.
+    if next.stage == .ready, !load(next) { return }
+    run = next
+    if run.stage != .driving { save() }
+    menu.show(run)
+  }
+
+  /// Gives up the run it is on.
   func restart() {
-    let changes = game.status == .finished ? game.kept : []
-    let newSeed = UInt64.random(in: 1...9999)
-    // A consumable is gone, but has its level the next time.
-    let levels = game.status == .finished ? game.levels : [:]
-    let highest = game.status == .finished ? game.highest : []
-    let track = Track(seed: newSeed, without: highest)
-    let newWorld = World(track: track)
-    // Without room for the new track, the last one goes on.
-    guard (try? renderer.load(newWorld.meshes)) != nil else { return }
-    seed = newSeed
-    game = Game(track: track, changes: changes, levels: levels)
+    let next = Run(seed: .random(in: 1...9999))
+    guard load(next) else { return }
+    run = next
+    save()
+    menu.show(run)
+  }
+
+  private func load(_ run: Run) -> Bool {
+    let newGame = run.game()
+    let newWorld = World(track: newGame.track)
+    guard (try? renderer.load(newWorld.meshes)) != nil else { return false }
+    game = newGame
     world = newWorld
     // The time it took to make the track is not driven.
     lastTime = CACurrentMediaTime()
+    return true
+  }
+
+  private func save() {
+    UserDefaults.standard.set(try? JSONEncoder().encode(run), forKey: Self.key)
+  }
+
+  /// Nothing when there is no run, or when it was saved by a version with other rules.
+  private static func saved() -> Run? {
+    UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(Run.self, from: $0) }
   }
 
   func toggleSound() { sound.toggle() }
@@ -68,7 +94,14 @@ final class Drive: NSObject, MTKViewDelegate {
     // Whole steps, so that a small difference between frames is not seen as a stutter.
     let time = ((now - lastTime) * 120).rounded() / 120
     lastTime += time
-    game.advance(by: time, input: input)
+    if run.stage == .driving {
+      game.advance(by: time, input: input)
+      if game.isStopped {
+        run.end(game)
+        save()
+        menu.show(run)
+      }
+    }
     sound.update(game: game, step: time)
 
     let date = Date.now.addingTimeInterval(Double(hoursAhead) * 3600)
@@ -77,7 +110,7 @@ final class Drive: NSObject, MTKViewDelegate {
     world.isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     let frame = world.frame(
       game, step: time, sun: sun, shape: Float(size.width / max(size.height, 1)))
-    show(game, seed, date, frame.light)
+    show(game, run, date, frame.light)
     if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }
   }
 }

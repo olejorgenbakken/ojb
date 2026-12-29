@@ -15,14 +15,49 @@ on the screen.
 
 ## The run
 
-| Name         | What it is                                                         | Swift name              |
-| ------------ | ------------------------------------------------------------------ | ----------------------- |
-| run          | All tracks from the first until no parts are left.                 | `Run` when it is needed |
-| track        | One drive from start to finish. The game will save between tracks. | `Track`                 |
-| track number | The number that makes the same track again.                        | `seed`                  |
-| finish       | The end of a track.                                                | `Track.length`          |
-| finished     | The car reached the finish.                                        | `Status.finished`       |
-| run over     | The storm took the last part.                                      | `Status.over`           |
+| Name         | What it is                                                                       | Swift name                  |
+| ------------ | -------------------------------------------------------------------------------- | --------------------------- |
+| run          | All tracks from the first until no parts are left, or until track 8 is finished. | `Run`                       |
+| track        | One drive from start to finish. The run is saved between tracks.                 | `Track`                     |
+| track number | The number that makes the same track again.                                      | `seed`                      |
+| start        | Where a track begins, under a beam with squares.                                 | `Stage.ready`               |
+| finish       | Where a track ends, under the same beam.                                         | `Track.length`              |
+| finished     | The car reached the finish.                                                      | `Status.finished`           |
+| run over     | The storm took the last part.                                                    | `Status.over`, `Stage.over` |
+| run finished | Track 8 is finished.                                                             | `Stage.won`                 |
+
+## Between tracks
+
+The player chooses the next track first, and then buys for it in the workshop.
+
+| Name       | What it is                                        | Swift name       |
+| ---------- | ------------------------------------------------- | ---------------- |
+| nut        | What driving earns and the workshop takes.        | `nuts`           |
+| pay        | The nuts for one track, one line for each reason. | `Pay`            |
+| workshop   | Where nuts are spent before the next track.       | `Stage.workshop` |
+| offer      | One change that can be bought.                    | `offers`         |
+| new offers | Three others, for nuts. It costs more each time.  | `newOffers`      |
+| repair     | Puts back one part.                               | `repair`         |
+| trait      | What sets a track apart.                          | `Trait`          |
+
+| Reason                 | What it is                                        |
+| ---------------------- | ------------------------------------------------- |
+| Finish                 | More for a harder track.                          |
+| No falls               | The car never missed a platform.                  |
+| Bends on the inside    | At least half of a bend was driven on the inside. |
+| Escapes from the storm | The storm was very near and took nothing.         |
+
+| Trait    | Effect line                        | Swift name |
+| -------- | ---------------------------------- | ---------- |
+| `ROAD`   | A little of everything             | no trait   |
+| `EASY`   | Wide platforms and short gaps      | `easy`     |
+| `BENDS`  | Bend after bend                    | `bends`    |
+| `STEPS`  | Steps up and long drops            | `steps`    |
+| `LONG`   | Four choices on the way            | `long`     |
+| `SHORT`  | Two choices on the way             | `short`    |
+| `RUSH`   | The storm is faster                | `rush`     |
+| `LOADED` | Every way gives or takes something | `loaded`   |
+| `LUCKY`  | Nothing common on the signs        | `lucky`    |
 
 ## The road
 
@@ -73,19 +108,19 @@ A car with fewer parts jumps higher and turns worse.
 
 ## Choices
 
-| Name       | What it is                                                                      | Swift name                        |
-| ---------- | ------------------------------------------------------------------------------- | --------------------------------- |
-| choice     | A place where the player takes one of two ways. A track has three.              | `Choice`, `choices`, `nextChoice` |
-| way        | One of the two roads from a choice. They never meet again.                      | `Way`                             |
-| take       | Driving onto a way, and getting what its sign says.                             | `take`, `taking`                  |
-| sign       | The road sign that says what a way is.                                          | `Signs`                           |
-| change     | Anything a way gives or takes: a modifier, a consumable or a loss.              | `Change`                          |
-| modifier   | A change that lasts the rest of the run.                                        | `Kind.modifier`                   |
-| consumable | A change that lasts the rest of the track. Its level is kept for the next time. | `Kind.consumable`                 |
-| loss       | A modifier that takes something from the car, and gives something else.         | `isLoss`                          |
-| level      | How strong a change is, from 1 to 3. Taking it again raises it by 1.            | `level`, `highestLevel`           |
-| rarity     | How seldom a change is offered.                                                 | `Rarity`                          |
-| road type  | What the road is like on a way. It has no level and no rarity.                  | `RoadType`, `roadType`            |
+| Name       | What it is                                                                                      | Swift name                        |
+| ---------- | ----------------------------------------------------------------------------------------------- | --------------------------------- |
+| choice     | A place where the player takes one of two ways. A track has three, or two or four with a trait. | `Choice`, `choices`, `nextChoice` |
+| way        | One of the two roads from a choice. They never meet again.                                      | `Way`                             |
+| take       | Driving onto a way, and getting what its sign says.                                             | `take`, `taking`                  |
+| sign       | The road sign that says what a way is.                                                          | `Signs`                           |
+| change     | Anything a way gives or takes: a modifier, a consumable or a loss.                              | `Change`                          |
+| modifier   | A change that lasts the rest of the run.                                                        | `Kind.modifier`                   |
+| consumable | A change that lasts the rest of the track. Its level is kept for the next time.                 | `Kind.consumable`                 |
+| loss       | A modifier that takes something from the car, and gives something else.                         | `isLoss`                          |
+| level      | How strong a change is, from 1 to 3. Taking it again raises it by 1.                            | `level`, `highestLevel`           |
+| rarity     | How seldom a change is offered.                                                                 | `Rarity`                          |
+| road type  | What the road is like on a way. It has no level and no rarity.                                  | `RoadType`, `roadType`            |
 
 ## Weather
 
@@ -166,6 +201,7 @@ A sign shows the rarity as bars, not as a word.
 
 | Name                  | What it is                                                  | Swift name              |
 | --------------------- | ----------------------------------------------------------- | ----------------------- |
+| menu                  | The box at the bottom when the player is not driving.       | `Menu`                  |
 | dashboard             | The row of numbers at the top.                              | `Dashboard`             |
 | Speed                 | Kilometres an hour.                                         | "Speed"                 |
 | Turning               | 100% is a whole car without changes.                        | "Turning"               |
@@ -180,20 +216,19 @@ A sign and a badge have the same shape and colours: a modifier is a green square
 circle, and a loss a white square with red lines. Only a sign can be a purple hexagon, for a road type or
 weather.
 
-| When                  | Message                                    |
-| --------------------- | ------------------------------------------ |
-| The track is finished | Track finished. Press R for the next track |
-| The run is over       | No parts left. Press R for a new run       |
+The menu says "Track 3 finished", "Workshop", "Run over" or "Run finished".
 
 ## Keys
 
-| Key         | What it does                                             | Swift name               |
-| ----------- | -------------------------------------------------------- | ------------------------ |
-| Left, Right | Steer                                                    | `Key.left`, `Key.right`  |
-| Space       | Jump. Hold to glide with `WINGS`.                        | `Key.space`              |
-| R           | Next track after a finish. At any other time, a new run. | `Key.r`, `restart()`     |
-| T           | Move the clock one hour ahead                            | `Key.t`, `hoursAhead`    |
-| M           | Sound on or off                                          | `Key.m`, `toggleSound()` |
+| Key          | What it does                      | Swift name               |
+| ------------ | --------------------------------- | ------------------------ |
+| Left, Right  | Steer                             | `Key.left`, `Key.right`  |
+| Space        | Jump. Hold to glide with `WINGS`. | `Key.space`              |
+| Up, Down     | Move in the menu                  | `menu.move`              |
+| Space, Enter | Choose in the menu                | `menu.chooseSelected`    |
+| R            | A new run                         | `Key.r`, `restart()`     |
+| T            | Move the clock one hour ahead     | `Key.t`, `hoursAhead`    |
+| M            | Sound on or off                   | `Key.m`, `toggleSound()` |
 
 ## Words not to use
 

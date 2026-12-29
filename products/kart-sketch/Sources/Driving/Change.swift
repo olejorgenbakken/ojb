@@ -1,6 +1,6 @@
 /// What a way down can give or take. A modifier lasts for the rest of the run, and a consumable for the
 /// rest of the track it was taken on. Both are drawn from the same rarities.
-public enum Change: String, CaseIterable, Sendable {
+public enum Change: String, CaseIterable, Codable, Sendable {
   // Modifiers.
   /// A little more top speed.
   case turbo
@@ -89,8 +89,10 @@ public enum Change: String, CaseIterable, Sendable {
   public var isLoss: Bool { self == .tripod || self == .paper }
 
   /// Draws a rarity first and then one of it. When that rarity has nothing left, one from the nearest
-  /// more common one, and only then from a rarer.
-  static func draw(from pool: [Change], using random: inout SeededRandom) -> Change? {
+  /// more common one, and only then from a rarer. With `luck`, what would be common is uncommon.
+  static func draw(
+    from pool: [Change], luck: Bool = false, using random: inout SeededRandom
+  ) -> Change? {
     var left = Int.random(in: 0..<1000, using: &random)
     var wanted = Rarity.common
     for rarity in Rarity.allCases {
@@ -98,6 +100,7 @@ public enum Change: String, CaseIterable, Sendable {
       if left < rarity.share { break }
       left -= rarity.share
     }
+    if luck { wanted = max(wanted, .uncommon) }
     let order = Rarity.allCases.filter { $0 <= wanted }.reversed() + Rarity.allCases.filter { $0 > wanted }
     for rarity in order {
       if let change = pool.filter({ $0.rarity == rarity }).randomElement(using: &random) { return change }

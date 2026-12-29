@@ -1,5 +1,5 @@
 /// One kind at a time. It is steady, and changes only between tracks or with a way whose sign says so.
-public enum Weather: String, CaseIterable, Sendable {
+public enum Weather: String, CaseIterable, Codable, Sendable {
   case clear
   /// The road is slippery.
   case rain

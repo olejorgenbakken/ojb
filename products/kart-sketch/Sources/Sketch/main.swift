@@ -7,6 +7,9 @@ import World
 private enum Key {
   static let left: UInt16 = 123
   static let right: UInt16 = 124
+  static let down: UInt16 = 125
+  static let up: UInt16 = 126
+  static let enter: UInt16 = 36
   static let space: UInt16 = 49
   static let r: UInt16 = 15
   static let t: UInt16 = 17
@@ -24,6 +27,18 @@ final class GameView: MTKView {
     if event.keyCode == Key.r, !event.isARepeat { drive?.restart() }
     if event.keyCode == Key.t { drive?.hoursAhead += 1 }
     if event.keyCode == Key.m, !event.isARepeat { drive?.toggleSound() }
+    if let menu = drive?.menu, menu.isShown {
+      // What is held here must not steer or jump when the track starts.
+      switch event.keyCode {
+      case Key.up, Key.left: menu.move(by: -1)
+      case Key.down, Key.right: menu.move(by: 1)
+      case Key.space, Key.enter: if !event.isARepeat { menu.chooseSelected() }
+      default: break
+      }
+      return
+    }
+    // A key that chose in the menu is not a jump until it is pressed again.
+    if event.isARepeat { return }
     held.insert(event.keyCode)
     send()
   }
@@ -172,7 +187,7 @@ final class Dashboard: NSStackView {
 
   required init?(coder: NSCoder) { nil }
 
-  func show(_ game: Game, seed: UInt64, date: Date, light: Light) {
+  func show(_ game: Game, run: Run, date: Date, light: Light) {
     let colour = NSColor(white: light.isDark ? 1 : 0.08, alpha: 1)
     if message.textColor != colour {
       for value in values { value.textColor = colour }
@@ -182,31 +197,25 @@ final class Dashboard: NSStackView {
     }
     let wind = Int(abs(game.wind).rounded())
     let clock = date.formatted(date: .omitted, time: .shortened)
-    let end =
-      switch game.status {
-      case .driving: ""
-      case .finished: "Track finished. Press R for the next track\n"
-      case .over: "No parts left. Press R for a new run\n"
-      }
+    let isDriving = run.stage == .driving || run.stage == .ready
     let texts = [
       "\(Int(game.speed * 3.6))",
       "\(Int((game.turning * 100).rounded()))%",
       String(format: "%.1f", game.jumpHeight),
-      "\(game.parts)",
+      "\(isDriving ? game.parts : run.parts)",
       "\(max(0, Int(game.car.z - game.storm)))",
       wind == 0 ? "0" : game.wind > 0 ? "\(wind) →" : "← \(wind)",
-      "\(end)\(game.track.weather.title). Track \(seed), \(clock). Press T for an hour later, M for sound",
+      "\(game.track.weather.title). Track number \(run.plan.seed % 10_000), \(clock). Press T for an hour later, M for sound, R for a new run",
     ]
     for (field, text) in zip(values, texts) where field.stringValue != text {
       field.stringValue = text
     }
-    showOwned(game)
+    let levels = isDriving ? game.levels.filter { game.changes.contains($0.key) } : run.levels.filter { run.changes.contains($0.key) }
+    showOwned(levels, isListed: !isDriving)
   }
 
   /// A sign with its level for each while driving, and with the name and what it does after the track.
-  private func showOwned(_ game: Game) {
-    let levels = game.levels.filter { game.changes.contains($0.key) }
-    let isListed = game.status != .driving
+  private func showOwned(_ levels: [Change: Int], isListed: Bool) {
     guard levels != shown || isListed != self.isListed else { return }
     shown = levels
     self.isListed = isListed
@@ -246,7 +255,15 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         stats.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
         stats.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
       ])
-      drive.show = { stats.show($0, seed: $1, date: $2, light: $3) }
+      drive.show = { stats.show($0, run: $1, date: $2, light: $3) }
+      let menu = MenuHost(rootView: MenuView(menu: drive.menu))
+      menu.translatesAutoresizingMaskIntoConstraints = false
+      view.addSubview(menu)
+      NSLayoutConstraint.activate([
+        menu.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -16),
+        menu.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+        menu.widthAnchor.constraint(lessThanOrEqualTo: view.widthAnchor, constant: -32),
+      ])
       view.drive = drive
       view.delegate = drive
     } catch {

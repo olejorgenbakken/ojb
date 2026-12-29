@@ -86,6 +86,9 @@ public struct Track: Equatable, Sendable {
   private var seed: UInt64 = 0
   private var taken: Set<Change> = []
   private var firstWeather: Weather?
+  /// What sets this track apart from the others, if anything does.
+  public private(set) var trait: Trait?
+  private var room = 0.0
 
   public init(platforms: [Box], length: Double) {
     self.platforms = platforms
@@ -107,20 +110,25 @@ public struct Track: Equatable, Sendable {
 
   /// The same track, and what comes after that way.
   public func taking(_ side: Side) -> Track {
-    Track(seed: seed, without: taken, ways: ways + [side], weather: firstWeather)
+    Track(seed: seed, without: taken, ways: ways + [side], weather: firstWeather, trait: trait,
+      room: room)
   }
 
   /// The same track before one of its choices was made.
   public static func before(_ track: Track, choice: Int) -> Track {
     Track(
       seed: track.seed, without: track.taken, ways: Array(track.ways.prefix(choice)),
-      weather: track.firstWeather)
+      weather: track.firstWeather, trait: track.trait, room: track.room)
   }
 
   /// A track of its own for each seed and the ways taken, and always the same one for the same. It gets harder
   /// towards the end, and can always be finished without what a way down can give. `taken` is not
-  /// offered. `weather` is what it starts with, or else that is random too.
-  public init(seed: UInt64, without taken: Set<Change> = [], ways: [Side] = [], weather firstWeather: Weather? = nil) {
+  /// offered. `weather` is what it starts with, or else that is random too. `room` is
+  /// how many metres longer the platforms are, for a car that jumps further than a new one.
+  public init(
+    seed: UInt64, without taken: Set<Change> = [], ways: [Side] = [], weather firstWeather: Weather? = nil,
+    trait: Trait? = nil, room: Double = 0
+  ) {
     var random = SeededRandom(state: seed)
     // One direction all the way down, and a strength that rises or falls slowly.
     let direction = Bool.random(using: &random) ? 1.0 : -1.0
@@ -130,22 +138,24 @@ public struct Track: Equatable, Sendable {
     let drawn = Weather.draw(using: &random)
     var weather = firstWeather ?? drawn
 
-    var maker = Maker(weather: weather)
+    var maker = Maker(weather: weather, room: room)
     maker.add(length: 80, gap: 0, width: 8)
     var pool = Change.allCases.filter { !taken.contains($0) }
-    var roadType = RoadType.road
+    let ownRoad = trait?.roadType ?? .road
+    var roadType = ownRoad
     // One stretch before each choice and one after the last.
     var stretches = 0
-    while pool.isEmpty && maker.choices.isEmpty ? maker.z < 1050 : stretches < 4 {
+    while pool.isEmpty && maker.choices.isEmpty ? maker.z < 1050 : stretches <= (trait?.choices ?? 3) {
       if stretches > maker.choices.count, !pool.isEmpty {
         let index = maker.choices.count
-        let offers = Self.offers(from: &pool, in: weather, using: &random)
+        let offers = Self.offers(from: &pool, in: weather, trait: trait, using: &random)
         maker.addChoice(left: offers.0, right: offers.1)
         guard index < ways.count else { break }
         // Each way is random on its own from here.
         let side = ways[index]
         random = SeededRandom(state: random.next() ^ (side == .left ? 0x5EED : 0xF00D))
-        roadType = maker.choices[index][side].roadType
+        let next = maker.choices[index][side].roadType
+        roadType = next == .road ? ownRoad : next
         weather = maker.choices[index][side].weather ?? weather
         maker.weather = weather
         maker.part(side, using: &random)
@@ -186,7 +196,8 @@ public struct Track: Equatable, Sendable {
     if isWhole { maker.add(length: 90, gap: 11, width: 7) }
     self.init(platforms: maker.platforms, length: isWhole ? maker.z - 40 : maker.z)
     (self.seed, self.taken, self.ways) = (seed, taken, ways)
-    (self.weather, self.firstWeather) = (weather, firstWeather)
+    (self.weather, self.firstWeather, self.trait) = (weather, firstWeather, trait)
+    self.room = room
     bends = maker.bends
     choices = maker.choices
     winds = platforms.map { direction * (from + (to - from) * min(1, $0.end / 1400)) }
@@ -194,10 +205,10 @@ public struct Track: Equatable, Sendable {
 
   /// One way always gives or takes something. The other does too, or is only another road or weather.
   private static func offers(
-    from pool: inout [Change], in weather: Weather, using random: inout SeededRandom
+    from pool: inout [Change], in weather: Weather, trait: Trait?, using random: inout SeededRandom
   ) -> (Way, Way) {
     func draw() -> Way? {
-      guard let change = Change.draw(from: pool, using: &random) else { return nil }
+      guard let change = Change.draw(from: pool, luck: trait == .lucky, using: &random) else { return nil }
       pool.removeAll { $0 == change }
       return Way(change: change)
     }
@@ -209,13 +220,14 @@ public struct Track: Equatable, Sendable {
       return Way(roadType: roadTypes.randomElement(using: &random)!)
     }
     let one = draw() ?? Way()
-    let isRoad = Bool.random(using: &random)
+    let isRoad = Bool.random(using: &random) && trait != .loaded
     let other = (isRoad ? nil : draw()) ?? road()
     return Bool.random(using: &random) ? (one, other) : (other, one)
   }
 
   private struct Maker {
     var weather: Weather
+    let room: Double
     var platforms: [Box] = []
     var bends: [Bend] = []
     var choices: [Choice] = []
@@ -277,7 +289,7 @@ public struct Track: Equatable, Sendable {
         / Feel.gravity * (weather == .heat ? Feel.airTime(lift: Feel.heatLift) : 1)
       // Longer in heat, where the higher jumps that a change can give grow the most.
       // Long enough to land on after a jump from the very edge, and to jump again.
-      let length = max(length, reach - gap + 1) + (weather == .heat ? 5 : 0)
+      let length = max(length, reach - gap + 1) + (weather == .heat ? 5 : 0) + room
       // Not more to the side than the car can turn in the air.
       let last = platforms.last?.centre.x ?? 0
       let x = max(last - 3.5, min(last + 3.5, x))
@@ -291,7 +303,7 @@ public struct Track: Equatable, Sendable {
 }
 
 /// SplitMix64. The system's own generator cannot be given a seed.
-public struct SeededRandom: RandomNumberGenerator, Sendable {
+public struct SeededRandom: RandomNumberGenerator, Codable, Equatable, Sendable {
   private var state: UInt64
 
   public init(state: UInt64) { self.state = state }

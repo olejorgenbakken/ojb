@@ -112,6 +112,28 @@ struct Rock {
       }
     }
 
+    // The start and the finish: squares across the road, and a beam on two posts above it.
+    var gates = [(z: 6.0, platform: track.platforms[0])]
+    if track.nextChoice == nil, let end = track.platforms.last { gates.append((track.length, end)) }
+    for (z, platform) in gates where z >= stretch.from && z < last {
+      let (left, right) = (platform.centre.x - platform.size.x / 2, platform.centre.x + platform.size.x / 2)
+      let top = platform.top
+      for x in [left, right - 0.3] {
+        add([x, top - 0.5, z], [x + 0.3, top + 8.4, z + 0.3], grey: 0.06)
+      }
+      let wide = platform.size.x / 8
+      for row in 0..<2 {
+        for column in 0..<8 {
+          let x = left + Double(column) * wide
+          let grey: Float = (row + column).isMultiple(of: 2) ? 0.95 : 0.06
+          let up = top + 7 + Double(row) * 0.7
+          add([x, up, z + 0.05], [x + wide, up + 0.7, z + 0.25], grey: grey)
+          let along = z + Double(row) * wide
+          add([x, top - 0.1, along], [x + wide, top + 0.03, along + wide], grey: grey, casts: false)
+        }
+      }
+    }
+
     // Between two ways, for the signs to stand on.
     for choice in track.choices where choice.end > stretch.from && choice.end <= last {
       let platform = track.platforms[choice.leftPlatform]

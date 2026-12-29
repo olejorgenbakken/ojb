@@ -52,7 +52,9 @@ jobs:
             wrench.and.screwdriver.fill tornado wind \
             chevron.up arrow.turn.up.right backward.fill shield.fill plus \
             arrow.uturn.backward pause.fill \
-            drop.fill headlight.high.beam.fill sailboat.fill mountain.2.fill
+            drop.fill headlight.high.beam.fill sailboat.fill mountain.2.fill \
+            flag.checkered arrow.clockwise arrow.right road.lanes arrow.up stairs minus \
+            shippingbox.fill star.fill
       # Says so, and makes nothing, when the machine has no Metal 4.
       - name: Draw some pictures
         run: |
@@ -63,6 +65,7 @@ jobs:
             swift run --package-path products/kart-sketch Sketch \
               --picture "$RUNNER_TEMP/pictures/$name.png" $options < /dev/null
           done <<'PICTURES'
+          start z=0 altitude=30
           day z=220 altitude=50
           low z=600 seed=1 altitude=10 gap=6
           sunset z=450 seed=5 altitude=1

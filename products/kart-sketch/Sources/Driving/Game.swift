@@ -92,6 +92,11 @@ enum Feel {
   static let parts = 4
   /// How long everything stands still when a part is torn off.
   static let tearPause = 0.08
+  /// The car stops this far before the road ends.
+  static let roomAtEnd = 8.0
+  /// An escape is when the storm was nearer than the first, and then falls back to the second.
+  static let narrow = 6.0
+  static let escaped = 14.0
 }
 
 public struct Input: Equatable, Sendable {
@@ -105,6 +110,15 @@ public struct Input: Equatable, Sendable {
   }
 }
 
+/// What the driving is paid for when the track is finished.
+public struct Tally: Equatable, Sendable {
+  public var falls = 0
+  /// Bends that were driven on the inside for at least half of the way.
+  public var bends = 0
+  /// Times the storm was very near and took nothing.
+  public var escapes = 0
+}
+
 public enum Status: Sendable {
   case driving, finished, over
 }
@@ -116,10 +130,11 @@ public struct Game: Equatable, Sendable {
   /// The middle of the car's underside.
   public private(set) var car: SIMD3<Double> = [0, 0, 0]
   public private(set) var speed = 0.0
-  public private(set) var parts = Feel.parts
+  public private(set) var parts: Int
   /// How far along the track the storm is. It can be moved, to see it up close in a picture.
   public var storm = -Feel.distance
   public private(set) var status = Status.driving
+  public private(set) var tally = Tally()
 
   /// What it has now, both for the run and for this track.
   public internal(set) var changes: Set<Change>
@@ -150,9 +165,21 @@ public struct Game: Equatable, Sendable {
   /// How many more times the storm takes nothing.
   private var throwsLeft = 0
   private var shieldsLeft = 0
+  /// Metres on the inside of the bend it is in.
+  private var inside = 0.0
+  private var isNarrow = false
+  /// How fast the speed falls after the finish.
+  private var brake = 0.0
+  /// How much faster than usual the storm is.
+  private let stormGain: Double
 
-  /// What has no level yet is at the first.
-  public init(track: Track, changes: Set<Change> = [], levels: [Change: Int] = [:]) {
+  /// What has no level yet is at the first. `parts` is what is left from the track before.
+  public init(
+    track: Track, changes: Set<Change> = [], levels: [Change: Int] = [:], parts: Int = 4,
+    stormGain: Double = 0
+  ) {
+    self.parts = parts
+    self.stormGain = stormGain
     self.track = track
     self.changes = changes
     self.levels = levels
@@ -160,6 +187,8 @@ public struct Game: Equatable, Sendable {
     throwsLeft = level(.catapult)
     shieldsLeft = level(.shield)
     airJumpsLeft = level(.airjump)
+    self.parts += level(.parts)
+    if changes.contains(.escape) { storm -= Feel.escape[level(.escape) - 1] }
   }
 
   /// What is left for the next track.
@@ -227,15 +256,37 @@ public struct Game: Equatable, Sendable {
   /// How high one jump is, in metres.
   public var jumpHeight: Double { jumpSpeed * jumpSpeed / (2 * Feel.gravity) }
 
+  /// How much further one jump goes than with a new car, on level ground and at top speed.
+  var extraReach: Double {
+    max(0, (topSpeed * jumpSpeed - Feel.topSpeed * Feel.jump) * 2 / Feel.gravity)
+  }
+
   /// Runs whole steps, and keeps what is left of the time for the next call.
   public mutating func advance(by seconds: Double, input: Input) {
-    guard status == .driving else { return }
+    guard status != .over else { return }
     unspent += seconds
     // The margin is for rounding, so that 0.5 seconds is 60 steps.
-    while unspent > Self.step - 1e-9, status == .driving {
+    while unspent > Self.step - 1e-9, status != .over {
       unspent -= Self.step
-      step(input)
+      if status == .finished { rollOut() } else { step(input) }
     }
+  }
+
+  /// Past the finish the car lands, brakes and stops, and the storm has given up.
+  public var isStopped: Bool { status == .over || (status == .finished && speed == 0) }
+
+  private mutating func rollOut() {
+    let time = Self.step
+    speed = max(0, speed - brake * time)
+    car.z += speed * time
+    impact = max(0, impact - 30 * time)
+    lean -= lean * 6 * time
+    guard !isOnPlatform, let last = track.platforms.last else { return }
+    climb -= Feel.gravity * time
+    car.y += climb * time
+    guard climb < 0, car.y <= last.top else { return }
+    impact = -climb
+    rest(on: last)
   }
 
   private mutating func step(_ input: Input) {
@@ -306,11 +357,15 @@ public struct Game: Equatable, Sendable {
       car.x = inside
     }
     car.z += speed * time
+    count(side, metres: speed * time)
 
     land(from: before)
-    if car.y < track.platforms[lastPlatform].top - Feel.fallDepth { putBack() }
+    if car.y < track.platforms[lastPlatform].top - Feel.fallDepth {
+      tally.falls += 1
+      putBack()
+    }
 
-    storm += Feel.stormSpeed * value(.anchor, Feel.anchoredStorm, without: 1) * time
+    storm += (Feel.stormSpeed + stormGain) * value(.anchor, Feel.anchoredStorm, without: 1) * time
     // Not while falling, so that a fall costs one part at the most.
     if storm >= car.z, car.y >= track.platforms[lastPlatform].top { stormReachesCar() }
     if let choice = track.nextChoice, car.z >= choice.z, car.y > track.platforms[choice.leftPlatform].top - 1 {
@@ -320,7 +375,29 @@ public struct Game: Equatable, Sendable {
       checkpoint = choice.platform(side)
       if let change = choice[side].change { take(change) }
     }
-    if status == .driving, track.nextChoice == nil, car.z >= track.length { status = .finished }
+    if status == .driving, track.nextChoice == nil, car.z >= track.length {
+      status = .finished
+      let room = (track.platforms.last?.end ?? car.z) - Feel.roomAtEnd - car.z
+      brake = speed * speed / (2 * max(1, room))
+    }
+  }
+
+  /// Counts what the driving is paid for.
+  private mutating func count(_ side: Third?, metres: Double) {
+    if side == .inside { inside += metres }
+    if side == nil, inside > 0 {
+      // The bend that just ended, or the one it jumped from.
+      if let bend = track.bends.last(where: { $0.start < car.z }), inside >= bend.length / 2 {
+        tally.bends += 1
+      }
+      inside = 0
+    }
+    let distance = car.z - storm
+    if distance < Feel.narrow { isNarrow = true }
+    if isNarrow, distance > Feel.escaped {
+      isNarrow = false
+      tally.escapes += 1
+    }
   }
 
   private mutating func jump(at speed: Double) {
@@ -344,6 +421,8 @@ public struct Game: Equatable, Sendable {
   }
 
   private mutating func stormReachesCar() {
+    // It was not an escape.
+    isNarrow = false
     if throwsLeft > 0 {
       throwsLeft -= 1
       storm = car.z - Feel.distance

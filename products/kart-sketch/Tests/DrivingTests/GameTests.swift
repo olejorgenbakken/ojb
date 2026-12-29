@@ -88,11 +88,12 @@ private let tooWide = track([(-10, 100), (160, 500)])
 
 @Test func finishes() {
   var game = Game(track: track([(-10, 200)], length: 100))
-  game.advance(by: 10, input: Input())
+  game.advance(by: 15, input: Input())
   #expect(game.status == .finished)
+  #expect(game.isStopped)
   let end = game
   game.advance(by: 1, input: Input(steer: 1, jump: true))
-  #expect(game == end)
+  #expect(game.car == end.car && game.storm == end.storm)
 }
 
 @Test func slowFrameGivesTheSameResult() {
