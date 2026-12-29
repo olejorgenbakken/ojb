@@ -67,10 +67,6 @@ if [ "$to" = preview ]; then
     grep -E '^ *[0-9]+ [A-Z][A-Za-z]+ .*\(in target' "$out/build.txt" |
       sed -E 's/^( *[0-9]+ [A-Za-z]+) .*in target .([A-Za-z]+).*/\1 \2/' | uniq -c -f1 | awk 'NR <= 400' || true
   }
-  # Does the shared scheme work, and are the others still made by Xcode?
-  scheme=$product.xcodeproj/xcshareddata/xcschemes/$product.xcscheme
-  mv "$scheme" /tmp/ && xcodebuild -project "$product.xcodeproj" -list
-  mv "/tmp/$product.xcscheme" "$scheme" && xcodebuild -project "$product.xcodeproj" -list
   measure "Not optimised, file by file" SWIFT_OPTIMIZATION_LEVEL=-Onone SWIFT_COMPILATION_MODE=singlefile
   measure "As it is"
   app=build/xcode/Build/Products/Debug-iphonesimulator/$product.app
