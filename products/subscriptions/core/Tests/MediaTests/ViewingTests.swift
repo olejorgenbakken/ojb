@@ -38,6 +38,14 @@ struct ViewingTests {
     #expect(ids(facts) == [["again"], ["t"]])
   }
 
+  @Test func `once more than two at Trakt is three`() {
+    let facts = [
+      fact("t1", from: .service(.trakt), added: 1), fact("t2", from: .service(.trakt), added: 2),
+      fact("again", again: true, added: 3),
+    ]
+    #expect(ids(facts) == [["again"], ["t2"], ["t1"]])
+  }
+
   @Test func `two at Trakt are the first and the one watched again`() {
     let facts = [
       fact("p", added: 1), fact("again", again: true, added: 2),
