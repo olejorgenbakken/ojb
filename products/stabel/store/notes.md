@@ -16,6 +16,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 - Equipment stays dark in dark mode, with light on its edges
 - The edges of the muscles and the outline of the body are smooth from close by
+- Toes, armpits and the neck of the figure are no longer nearly black
+- The figure takes less work to show, on iPhone and Apple Watch
 - Machines look like the ones in a gym, with their weights on them
 - Elliptical and Stair climber move the feet as the machines do
 - New pictures of the exercises and the equipment, where steel, leather and rubber can be told apart
