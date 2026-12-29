@@ -87,18 +87,18 @@ yet.**
 In App Store Connect, under the product that is there, OJBTokens: Xcode Cloud, Manage Workflows, add one.
 
 1. General: the name `Reserve`, and Restrict Editing on.
-2. The project is `products/stabel/Stabel.xcodeproj`, and the scheme `Stabel`. **If the page does not let one choose the
-   project, stop here.** The other way is Xcode on a Mac: open that project, Report navigator, Cloud, Get Started, choose
-   Stabel, Next, Edit Workflow.
+2. The project is not in the list. Choose "Enter a Path", and write `products/stabel/Stabel.xcodeproj`. The scheme is
+   `Stabel`. The repo owner saw the field on 2026-12-29. If Apple does not take it, the other way is Xcode on a Mac: open
+   that project, Report navigator, Cloud, Get Started, choose Stabel, Next, Edit Workflow.
 3. Environment: the newest released Xcode and macOS.
 4. Start Conditions: remove those that are there. Add Branch Changes and Manual Start, both only for branches
    beginning with `mac/`.
 5. Actions: remove Archive. Add Build for iOS, the scheme `Stabel`, iOS Simulator. No Post-Actions.
    No variable, and none shared with the product.
 6. Save, and start no build on `main`.
-
-7. Start the first build by hand on a `mac/` branch, and look in its log for the three tests. **No green counts
-   before that,** since a build where the script was not found is green too, and a session cannot read the log.
+7. The first build is the test, on the branch `mac/first`. In its log, look for: the project and the scheme are found;
+   `ci_post_clone.sh` ran, with four lines "Test run with ... passed"; and which Xcode it has, 27.3 or not. **No green
+   counts before that,** since a build where the script was not found is green too, and a session cannot read the log.
 
 ### A session uses it when GitHub has dropped `app` for a change that cannot wait
 
