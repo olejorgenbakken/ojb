@@ -83,11 +83,15 @@ struct HomePage: View {
 
   @ViewBuilder private var suggestions: some View {
     let suggestions = model.suggestions
-    if !suggestions.isEmpty {
+    let followed = model.followed
+    // What is off is on no page but its own, so the way there stays.
+    let isFollowing = !followed.isEmpty || !model.following.changes.isEmpty
+    let isSettled = model.isSuggesting && !model.isLooking && model.suggestionsFailed == nil
+    if !suggestions.isEmpty || (isFollowing && isSettled) {
       Section("What to see next") {
         ForEach(suggestions) { suggestion in
           NavigationLink(value: Route.title(suggestion.work)) {
-            TitleRow(work: suggestion.work, detail: suggestion.reason)
+            TitleRow(work: suggestion.work, detail: Text(suggestion))
           }
           // To the same sides as an opinion. The next one takes its place.
           .swipeActions(edge: .leading) {
@@ -103,6 +107,15 @@ struct HomePage: View {
             .tint(Color(.darkGray))
           }
         }
+        if suggestions.isEmpty {
+          let isOff = followed.allSatisfy { model.following[$0.lead] == .off }
+          Text(
+            isOff
+              ? "Everything suggestions follow is off."
+              : "Nothing new from what suggestions follow."
+          )
+        }
+        NavigationLink("What suggestions follow", value: Route.following)
       }
     } else if model.isLooking {
       Section("What to see next") {
