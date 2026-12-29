@@ -1,6 +1,10 @@
 # Privacy
 
-Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. From these reports, the version, the system version and the place in the app that failed are kept with the app's code at GitHub, without anything that says whose device it was. This is kept as long as the app is developed. The reports themselves are not kept there. A tip is paid to Apple, as described under What is sent.
+Stabel has no account, no ads and no tracking. The app sends nothing to the developer. Apple shows the developer crash reports and usage numbers from people who share them with app developers. From people who test through TestFlight, Apple always shares these, with the device model and any feedback, and the name and email address if they were invited by email. A tip is paid to Apple, as described under What is sent.
+
+## Who is responsible
+
+Ole Jørgen Bakken makes Stabel and is responsible for what is received by e-mail, through the website and in crash reports. The address is help@stabel.app.
 
 ## What stays on the device
 
@@ -91,7 +95,7 @@ Add photo. The app gets only the photo that is chosen, and does not keep it.
 
 ## What is sent
 
-- A barcode that is looked up is sent to Open Food Facts with the name of the app, without a name or account. A picture of the product is fetched from there when its page is opened
+- A barcode that is looked up is sent to Open Food Facts with the name and e-mail address of the app, without a name or account. A picture of the product is fetched from there when its page is opened
 - When Dress for the weather is on, the location rounded to about 10 km is sent to Apple Weather when Recovery is opened
 - When Tip the developer is opened, the names and prices are fetched from the App Store. A tip is paid to Apple with the Apple Account of the device. The developer sees the amounts and the countries in Apple's sales reports, and not who paid. The app keeps no record of it
 - The food table is fetched from Matvaretabellen, by the Norwegian Food Safety Authority, about once a month and only over Wi-Fi
@@ -101,6 +105,17 @@ Searching for food by name happens on the device.
 
 The App Store, Apple Weather, Open Food Facts and Matvaretabellen see the internet address of the device, as every web page does.
 
+## E-mail and the website
+
+- An e-mail to help@stabel.app is used to answer it. Cloudflare in the US receives it and passes it on to a private Gmail account, where Google keeps it under its own privacy policy, policies.google.com/privacy. The answer can come from another address than help@stabel.app. The text and the address it came from are deleted within three months after the last message. Leave out information about health that is not needed for the answer
+- The website, stabel.app, has no account, cookies or tracking. It is hosted by Cloudflare in the US, which gets the internet address of the visitor to deliver the pages and keep them safe. Cloudflare decides how long it keeps the internet address, and says so in its privacy policy, cloudflare.com/privacypolicy
+
+What Cloudflare handles in the US, for e-mail and the website, rests on the EU-U.S. Data Privacy Framework, and on the European Commission's standard contractual clauses if that no longer applies. Both are in Cloudflare's data processing addendum, cloudflare.com/cloudflare-customer-dpa. Google can also handle the e-mail in the US. It takes part in the same framework, policies.google.com/privacy/frameworks.
+
+E-mail, the website and crash reports all rest on a legitimate interest, article 6 (1) f of the GDPR: to answer the one who writes, to run a safe website, and to find and fix faults in the app. Anyone can ask at help@stabel.app to see, correct or delete what is kept about them, or to have its use limited. Anyone can also object to the use, at the same address. A complaint can be sent to Datatilsynet, the Norwegian Data Protection Authority, or to the authority in the country where one lives.
+
 ## Changing a choice
 
 Access to Health, location, movement, the camera and Photos is changed in Settings.
+
+Last changed 28 December 2026.
