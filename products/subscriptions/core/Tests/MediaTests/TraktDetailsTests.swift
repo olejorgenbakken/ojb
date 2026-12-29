@@ -69,6 +69,14 @@ struct TraktDetailsTests {
     #expect(seasons.map(\.number) == [1, 2, 0])
     #expect(try Trakt.studios(in: json(#"[{"name":"Tall Window"}]"#)) == ["Tall Window"])
   }
+
+  @Test func `a studio or a season that cannot be read does not take the others with it`() throws {
+    let studios = try Trakt.studios(in: json(#"[{"name":null},{"name":"Tall Window"},null]"#))
+    #expect(studios == ["Tall Window"])
+    let seasons = try Trakt.seasons(
+      in: json(#"[{"episode_count":3},{"number":1,"episode_count":8}]"#))
+    #expect(seasons.map(\.number) == [1])
+  }
 }
 
 struct NarrowingTests {

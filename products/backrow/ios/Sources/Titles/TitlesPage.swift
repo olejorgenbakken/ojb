@@ -27,7 +27,7 @@ struct TitlesPage: View {
         section("Not seen", rest)
       }
       .padding(.horizontal)
-      words(all)
+      words(all, hasLeft: !left.isEmpty)
     }
     .navigationTitle(listing.name)
     .navigationSubtitle(titles == nil ? "" : count(all))
@@ -75,7 +75,7 @@ struct TitlesPage: View {
     }
   }
 
-  @ViewBuilder private func words(_ all: [Trakt.Listed]) -> some View {
+  @ViewBuilder private func words(_ all: [Trakt.Listed], hasLeft: Bool) -> some View {
     VStack(alignment: .leading) {
       if let failure {
         Text("The titles come from Trakt. \(failure)")
@@ -83,6 +83,10 @@ struct TitlesPage: View {
         if model.isOnline { Button("Retry") { retry() }.buttonStyle(.glass) }
       } else if titles?.isEmpty == true {
         Text("Trakt has no titles here.")
+      } else if !all.isEmpty, !hasLeft {
+        // The last one was marked while the filter was on.
+        Text("No titles match.")
+        Button("Clear filters") { chosen = Narrowing() }.buttonStyle(.glass)
       } else if case .group = listing, !all.isEmpty {
         Text("The most watched at Trakt. There can be more.").foregroundStyle(Color.grey)
       }

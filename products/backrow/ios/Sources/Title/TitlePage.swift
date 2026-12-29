@@ -45,9 +45,10 @@ struct TitlePage: View {
       }
       if let more {
         about(more)
-      } else if let failure {
+      }
+      if let failure {
         Section {
-          Text("The rest comes from Trakt. \(failure)")
+          Text("\(more == nil ? "The rest comes from Trakt." : "Some is missing.") \(failure)")
           if model.isOnline {
             Button("Retry", systemImage: "arrow.clockwise") { retry() }
           }
@@ -84,7 +85,9 @@ struct TitlePage: View {
 
   /// What it is about first, and then what leads onward. A part with nothing in it is not there.
   @ViewBuilder private func about(_ more: More) -> some View {
-    if more.isEmpty { Text("Trakt has nothing more about this one.").foregroundStyle(Color.grey) }
+    if more.isEmpty, more.missing == nil {
+      Text("Trakt has nothing more about this one.").foregroundStyle(Color.grey)
+    }
     if let overview = more.details?.overview, !overview.isEmpty { Text(overview) }
     if !more.similar.isEmpty {
       Section("Similar") {
@@ -168,12 +171,13 @@ struct TitlePage: View {
 
   private func fetch() async {
     // Only once, also when the page is shown again after one that was opened from it.
-    guard more == nil, Trakt.details(of: known) != nil else { return }
+    guard more == nil || more?.missing != nil, Trakt.details(of: known) != nil else { return }
     do {
       let found = try await More.fetch(known)
+      if Task.isCancelled { return }
       model.posters.remember(found.similar)
       more = found
-      failure = nil
+      failure = found.missing.map(Model.reason)
     } catch {
       if !Task.isCancelled { failure = Model.reason(error) }
     }

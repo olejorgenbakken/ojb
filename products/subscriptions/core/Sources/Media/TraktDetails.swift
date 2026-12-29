@@ -116,13 +116,14 @@ extension Trakt {
 
   public static func studios(in answer: Data) throws -> [String] {
     struct Studio: Decodable { let name: String }
-    return try decoder.decode([Studio].self, from: answer).map(\.name)
+    return try decoder.decode([Lenient<Studio>].self, from: answer).compactMap(\.value?.name)
   }
 
   /// Those with episodes, and what stands outside them last.
   public static func seasons(in answer: Data) throws -> [Season] {
     struct Line: Decodable { let number: Int, episodeCount: Int? }
-    let seasons = try decoder.decode([Line].self, from: answer).compactMap { line in
+    let lines = try decoder.decode([Lenient<Line>].self, from: answer).compactMap(\.value)
+    let seasons = lines.compactMap { line in
       line.episodeCount.flatMap { $0 > 0 ? Season(number: line.number, episodes: $0) : nil }
     }
     return seasons.sorted {
