@@ -52,6 +52,11 @@ second step. No upload is made without a yes.
   `Library.suggestions` picks from them in turn. A series of films is no field at Trakt, so `seriesName` reads it from the
   title. In one list a name inside another counts as the same, such as "Spider-Man" in "The Amazing Spider-Man", which is
   provisional. It was tried on Trakt's real answers with two invented libraries.
+- **The page of a title, [issue 361](https://github.com/olejorgenbakken/ojb/issues/361):** layout 1, in `TitlePage`. The wide
+  picture is `images.fanart` at Trakt, kept in the cache as the posters are. Twenty of them were looked at on
+  2026-12-29: none had the title in it, and several are light at the top, so it fades there. The answers stand in the order
+  of the sketch, to the same sides as a swipe. Taps on them do not count for half a second, since they come where
+  "Mark as seen" was. Provisional: that half second, four people before "All people", and genres in one row to scroll.
 - **No bar at the bottom of a page in a tab.** The buttons of a title overlapped at the bottom in the same build, so
   they stand in the page.
 - **No answer yet on:** iPad, Mac, dark mode, the largest text and VoiceOver.

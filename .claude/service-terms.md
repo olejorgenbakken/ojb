@@ -138,6 +138,9 @@ Can be used. Page, 2026-12-28, except where marked: <https://developer.trakt.tv/
   "There is no fixed maximum cache duration or required refresh interval under this policy." Pictures
   "must be cached". iCloud is not mentioned. Reading: the person's own
   iCloud is fine, being theirs and not passed on
+- **Pictures:** "Images returned by the API may be displayed in free and paid apps and must be cached" (search,
+  2026-12-29). It names no kind, so the wide ones (`fanart`) are as the posters. Nothing was found about cropping. The
+  file is kept as it came, and cropped and faded only when it is drawn
 - **Recommendations:** "You may use related titles and other permitted API results to support
   recommendations within your app, including personalized recommendations based on titles a user follows or
   enjoys." The policy says nothing about AI, models or training
