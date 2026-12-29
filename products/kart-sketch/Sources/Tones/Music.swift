@@ -47,20 +47,13 @@ extension Mixer {
     }
   }
 
-  /// The heart of the storm: two beats close together, and then without a rest. It says how near the storm
-  /// is, so it is there without music too.
+  /// The heart of the storm: soft and deep, and twice as often when it is near. It says how near the storm is,
+  /// so it is there without music too.
   private mutating func beat(_ cue: Cue, at sixteenth: Int) {
     guard cue.behind < 24 else { return }
     let near = 1 - max(0, cue.behind) / 24
-    let every = cue.behind < 7 ? 2 : cue.behind < 14 ? 4 : 8
-    let isSecond = every > 2 && sixteenth % every == 1
-    guard sixteenth % every == 0 || isSecond else { return }
-    let level = (0.16 + 0.34 * near) * (isSecond ? 0.6 : 1)
-    hit(.heart, 118 + 30 * near, level, octaves: -0.6)
-    // A half step above the note of the bar pulls at it.
-    if cue.behind < 7, sixteenth % 4 == 0 {
-      hit(kit.bass, Self.hertz(root + (sixteenth % 8 == 0 ? 0 : 1)), 0.2, side: 0.1)
-    }
+    guard sixteenth % (cue.behind < 12 ? 4 : 8) == 0 else { return }
+    hit(.heart, 92, 0.14 + 0.36 * near, octaves: -0.4)
   }
 
   /// Each weather has its own height, in semitones.
@@ -79,7 +72,7 @@ extension Material {
   /// Most of it is an octave or two above, or a phone would play nothing of it.
   fileprivate static var heart: Material {
     Material(
-      ratios: [1, 2, 3, 4.1], levels: [0.8, 0.7, 0.4, 0.15], seconds: [0.26, 0.2, 0.12, 0.06],
-      puff: 0.12, puffSeconds: 0.03, dullness: 0.92)
+      ratios: [1, 2, 3, 4], levels: [0.9, 0.7, 0.35, 0.1], seconds: [0.42, 0.34, 0.24, 0.14],
+      puff: 0.02, puffSeconds: 0.05, dullness: 0.96, attack: 0.02)
   }
 }

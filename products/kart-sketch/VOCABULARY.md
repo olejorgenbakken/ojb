@@ -34,6 +34,7 @@ track leaves the workshop.
 | Name       | What it is                                                      | Swift name       |
 | ---------- | --------------------------------------------------------------- | ---------------- |
 | nut        | What driving earns and the workshop takes.                      | `nuts`           |
+| collected  | Nuts from the track so far. They count at the finish.           | `collected`      |
 | pay        | The nuts for one track, one line for each reason.               | `Pay`            |
 | workshop   | Where nuts are spent before the next track.                     | `Stage.workshop` |
 | offer      | One change that can be bought.                                  | `offers`         |
@@ -73,6 +74,9 @@ track leaves the workshop.
 | road       | All the car can drive on.                            | none                                    |
 | platform   | One piece of the road, with a gap before the next.   | `platform`, `platforms`, `lastPlatform` |
 | gap        | The open space between two platforms.                | `gap`                                   |
+| edges      | What is shown along the sides of the screen.         | `Edges`                                 |
+| shimmer    | Light along the edges on the inside of a bend.       | `shimmer`                               |
+| burst      | Light along the edges when a boost comes.            | `burst`                                 |
 | edge       | Where a platform ends.                               | `edge`                                  |
 | slack      | Metres before the edge where a jump can first begin. | `slack`                                 |
 | rest       | A long platform, where nobody has to jump for a bit. | none                                    |

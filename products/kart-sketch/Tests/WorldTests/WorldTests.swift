@@ -284,3 +284,23 @@ private func tracks(_ seed: UInt64) -> [Track] {
     #expect((across.max()! - across.min()!) * 0.57 < 4.7, "\(title)")
   }
 }
+
+/// The shimmer grows on the inside of a bend, a boost bursts and fades, and the storm darkens the corners.
+@Test func theEdgesShowWhatHappens() {
+  let track = Track(seed: 3)
+  var game = Game(track: track, changes: [.nitro])
+  var edges = Edges()
+  edges.follow(game, step: 1.0 / 60, isStill: false)
+  #expect(edges.burst > 0.8 && edges.shimmer == 0)
+  for _ in 0..<120 { edges.follow(game, step: 1.0 / 60, isStill: false) }
+  #expect(edges.burst < 0.05)
+  game.storm = game.car.z - 26
+  for _ in 0..<120 { edges.follow(game, step: 1.0 / 60, isStill: false) }
+  #expect(edges.storm < 0.01)
+  game.storm = game.car.z - 3
+  for _ in 0..<120 { edges.follow(game, step: 1.0 / 60, isStill: false) }
+  #expect(edges.storm > 0.8)
+  let phase = edges.phase
+  edges.follow(game, step: 1.0 / 60, isStill: true)
+  #expect(edges.phase == phase)
+}

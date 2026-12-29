@@ -43,7 +43,7 @@ enum Feel {
   /// What is left of `gravity` on the way down with `wings`, and how much of that with `paper`.
   static let glideGravity = [0.6, 0.5, 0.42]
   static let paperGlide = 2.0 / 3
-  static let spoilerSpeed = [7.0, 8, 9]
+  static let spoilerSpeed = [9.0, 10.5, 12]
   static let spoilerLoss = [2.5, 2, 1.5]
   /// What is left of the weather and the wind.
   static let calm = [0.5, 0.25, 0]
@@ -55,9 +55,9 @@ enum Feel {
   static let nomadSpeed = [1.5, 2.25, 3]
 
   // Boosts. All that is above top speed is lost again as after a bend.
-  static let pistonBoost = [2.0, 3, 4]
-  static let rocketBoost = [2.0, 3, 4]
-  static let mostBoost = 7.0
+  static let pistonBoost = [3.0, 4.5, 6]
+  static let rocketBoost = [3.0, 4.5, 6]
+  static let mostBoost = 10.0
   /// How much bigger each lost part makes them, and each landing in a row up to `longestStreak`.
   static let scrapGain = [0.3, 0.45, 0.6]
   static let streakGain = [0.05, 0.075, 0.1]
@@ -91,7 +91,7 @@ enum Feel {
 
   /// Metres the storm falls back at once.
   static let escape = [30.0, 45, 60]
-  static let nitroBoost = [4.0, 5.5, 7]
+  static let nitroBoost = [6.0, 8, 10]
   static let fuelSpeed = [2.0, 3, 4]
   static let bounceJump = [1.2, 2, 2.8]
   /// How far to the side of a platform a landing can miss.
@@ -109,8 +109,8 @@ enum Feel {
   /// How fast a bend pulls the car outwards, for each metre a second and for how sharp it is.
   static let pull = 5.0
   /// The most speed the inside of a bend gives, how fast it comes, and how fast it goes again.
-  static let bendSpeed = 5.0
-  static let bendGain = 5.0
+  static let bendSpeed = 7.0
+  static let bendGain = 7.0
   static let bendLoss = 4.5
   /// What the speed falls to on the outside of a bend, and how fast.
   static let outsideSpeed = 18.0
@@ -277,6 +277,14 @@ public struct Game: Equatable, Sendable {
       + Double(min(nuts, Feel.mostHoarded) / 5) * value(.hoarder, Feel.hoarderSpeed, without: 0)
       + max(0, 1 - (car.z - storm) / Feel.surferDistance) * value(.surfer, Feel.surferSpeed, without: 0)
   }
+  /// How much of the biggest boost the car has now, from 0 to 1.
+  public var boosted: Double { max(0, min(1, (speed - topSpeed) / Feel.mostBoost)) }
+  /// How much of what a bend must be driven on the inside for its boost is done, from 0 to 1.
+  public var bendShare: Double {
+    guard inside > 0, let bend = track.bends.last(where: { $0.start < car.z }) else { return 0 }
+    return min(1, inside / (bend.length / 2))
+  }
+
   private var bendSpeed: Double { value(.spoiler, Feel.spoilerSpeed, without: Feel.bendSpeed) }
   private var jumpSpeed: Double {
     Feel.jump + Feel.jumpGain * lost + value(.tripod, Feel.tripodJump, without: 0)

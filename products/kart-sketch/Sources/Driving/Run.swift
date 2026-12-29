@@ -206,16 +206,12 @@ public struct Run: Codable, Equatable, Sendable {
       stage = .over
       return
     }
-    let lines = [
+    let atTheFinish = [
       Pay(reason: .finish, nuts: finish),
       Pay(reason: .noFall, nuts: game.tally.falls == 0 ? 3 : 0),
-      Pay(reason: .bends, nuts: min(4, game.tally.bends)),
-      Pay(reason: .escapes, nuts: min(4, 2 * game.tally.escapes)),
-      Pay(reason: .boosts, nuts: tolled(game)),
-      Pay(reason: .treasure, nuts: [0, 4, 6, 9][game.level(.treasure)]),
       Pay(reason: .wager, nuts: game.isWagerKept ? [0, 6, 9, 13][game.level(.wager)] : 0),
     ]
-    pay = lines.filter { $0.nuts > 0 }
+    pay = (atTheFinish + onTheWay(game)).filter { $0.nuts > 0 }
     nuts += pay.reduce(0) { $0 + $1.nuts }
     guard number < Self.tracks else {
       stage = .won
@@ -226,6 +222,19 @@ public struct Run: Codable, Equatable, Sendable {
     renewOffers()
     stage = .workshop
   }
+
+  /// What cannot be lost again before the finish.
+  private func onTheWay(_ game: Game) -> [Pay] {
+    [
+      Pay(reason: .bends, nuts: min(4, game.tally.bends)),
+      Pay(reason: .escapes, nuts: min(4, 2 * game.tally.escapes)),
+      Pay(reason: .boosts, nuts: tolled(game)),
+      Pay(reason: .treasure, nuts: [0, 4, 6, 9][game.level(.treasure)]),
+    ]
+  }
+
+  /// Nuts collected so far on the track. They are the player's when the track is finished.
+  public func collected(in game: Game) -> Int { onTheWay(game).reduce(0) { $0 + $1.nuts } }
 
   /// One nut for so many boosts, and 8 at the most.
   private func tolled(_ game: Game) -> Int {

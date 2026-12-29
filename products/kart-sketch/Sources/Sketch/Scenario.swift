@@ -8,6 +8,7 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain] [trait=long] [level=1] [steer=1] [jump=1] [frames=24] [gap=8]
+///   [shimmer=0.8] [burst=1]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
 /// jump there. `gap` is how far behind the storm is for the last 30 metres.
@@ -62,6 +63,9 @@ struct Scenario {
         drive(Input(steer: number("steer", 0), jump: options["jump"] != nil))
       }
     }
+    // What is seen along the edges can be asked for, since the pilot stays in the middle of a bend.
+    frame.edges.shimmer = Float(number("shimmer", Double(frame.edges.shimmer)))
+    frame.edges.burst = Float(number("burst", Double(frame.edges.burst)))
     (self.options, self.track, self.game, self.world, self.frame) = (options, track, game, world, frame)
   }
 

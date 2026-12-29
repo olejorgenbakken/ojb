@@ -383,7 +383,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   #expect(game(.fuel).topSpeed == 26 && game(.fuel, level: 3).topSpeed == 28)
   #expect(game(.bounce).jumpHeight > Game(track: road).jumpHeight)
   // A flying start, and one boost.
-  #expect(game(.nitro).speed == 28 && game(.nitro, level: 3).speed == 31 && game(.nitro).tally.boosts == 1)
+  #expect(game(.nitro).speed == 30 && game(.nitro, level: 3).speed == 34 && game(.nitro).tally.boosts == 1)
   #expect(game(.wager).isWagerKept && !Game(track: road).isWagerKept)
   // How far to the side the next platform can begin, in tenths of a metre, for a car that drives straight.
   func reach(_ change: Change?, level: Int = 1) -> Int {

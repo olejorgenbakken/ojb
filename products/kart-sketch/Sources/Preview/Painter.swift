@@ -111,12 +111,30 @@ struct Painter {
       let v = 1 - (Float(row) + 0.5) / Float(height * fine) * 2
       let ray = forward + right * u * half.x + up * v * half.y
       let here = seen[row * width * fine + column]
-      sum += toned(
+      let colour =
         here.depth < .infinity
-          ? colour(eye + ray * here.depth, here.normal, here.look, here.colour, here.depth)
-          : sky(ray.normalized))
+        ? colour(eye + ray * here.depth, here.normal, here.look, here.colour, here.depth)
+        : sky(ray.normalized)
+      sum += toned(edged(colour, [(u + 1) / 2, (1 - v) / 2]))
     }
     return sum / Float(fine * fine)
+  }
+
+  /// `at` is from 0 to 1 across and down the view.
+  private func edged(_ colour: SIMD3<Float>, _ at: SIMD2<Float>) -> SIMD3<Float> {
+    let edges = frame.edges
+    let side = min(at.x, 1 - at.x)
+    let near = edges.storm
+    let corners: Float = (1 - smoothstep(0.05, 0.5, side)) * smoothstep(0.15, 0.9, at.y)
+    let below: Float = smoothstep(0.82, 1.05, at.y)
+    let dust = frame.light.horizon * SIMD3<Float>(0.1, 0.062, 0.033)
+    let dusty = mix(colour, dust, near * saturate(corners + below))
+    let slow: Float = 0.3 * sin(at.y * 18 + edges.phase)
+    let quick: Float = 0.15 * sin(at.y * 41 + edges.phase * 1.7)
+    let wave: Float = 0.55 + slow + quick
+    let shimmer: Float = edges.shimmer * wave * (1 - smoothstep(0, 0.13, side))
+    let burst: Float = edges.burst * (1 - smoothstep(0, 0.27, side))
+    return mix(dusty, [1, 0.55, 0.08], saturate(0.85 * shimmer + 0.75 * burst))
   }
 
   /// Bright light is pressed together, so that lit snow is never quite white and keeps its shapes.

@@ -109,10 +109,12 @@ extension Mixer {
     let size = 0.5 + 0.5 * cue.boost
     duck = max(duck, 0.6 + 0.4 * cue.boost)
     flare = max(flare, 0.3 + 0.7 * cue.boost)
-    hit(.rush, 0, 0.3 * size)
+    // It is pushed: a low blow under a long breath of air.
+    hit(.rush, 0, 0.5 * size)
+    hit(kit.deep, 92, 0.6 * size, octaves: -0.9)
     for time in 0..<cue.times {
       let wait = 0.085 * Float(time)
-      let level = 0.34 * size * (1 - 0.14 * Float(time))
+      let level = 0.44 * size * (1 - 0.14 * Float(time))
       let side: Float = time % 2 == 0 ? -0.25 : 0.45
       let step = cue.rung + time
       ring(step, level, side: side, wait: wait)

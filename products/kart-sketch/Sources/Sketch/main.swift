@@ -196,6 +196,10 @@ final class Dashboard: NSStackView {
   private var values: [NSTextField] = []
   private var icons: [NSImageView] = []
   private let message = NSTextField(labelWithString: "")
+  private let nuts = NSTextField(labelWithString: "")
+  private let collected = NSTextField(labelWithString: "")
+  private let nut = NSImageView()
+  private var lastCollected = 0
   private let owned = NSStackView()
   private var shown: [Change: Int] = [:]
 
@@ -223,11 +227,21 @@ final class Dashboard: NSStackView {
     message.font = .systemFont(ofSize: 13)
     message.alignment = .center
     values.append(message)
+    nut.image = image("hexagon.fill", name: "Nuts", size: 20)
+    nuts.font = .monospacedDigitSystemFont(ofSize: 24, weight: .medium)
+    nuts.setAccessibilityLabel("Nuts")
+    collected.font = .monospacedDigitSystemFont(ofSize: 24, weight: .medium)
+    collected.setAccessibilityLabel("Nuts collected on this track")
+    collected.wantsLayer = true
+    values += [nuts, collected]
+    icons.append(nut)
+    let bank = NSStackView(views: [nut, nuts, collected])
+    bank.spacing = 8
     owned.orientation = .vertical
     owned.spacing = 8
     orientation = .vertical
     spacing = 12
-    for view in [row, owned, message] { addArrangedSubview(view) }
+    for view in [row, bank, owned, message] { addArrangedSubview(view) }
     row.widthAnchor.constraint(equalTo: widthAnchor).isActive = true
   }
 
@@ -254,12 +268,25 @@ final class Dashboard: NSStackView {
       "\(max(0, Int(game.car.z - game.storm)))",
       wind == 0 ? "0" : game.wind > 0 ? "\(wind) →" : "← \(wind)",
       "\(left)\(ahead)\(game.track.weather.title). Track number \(run.plan.seed % 10_000), \(clock). Press T for an hour later, M for sound, R for a new run",
+      "\(run.nuts)",
+      isDriving ? "+\(run.collected(in: game))" : "",
     ]
+    showCollected(isDriving ? run.collected(in: game) : 0)
     for (field, text) in zip(values, texts) where field.stringValue != text {
       field.stringValue = text
     }
     // The menu has them with their names.
     showOwned(run.stage == .driving ? game.changes : [], in: game)
+  }
+
+  /// Makes it jump when there is one more.
+  private func showCollected(_ now: Int) {
+    defer { lastCollected = now }
+    guard now > lastCollected, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+    let jump = CAKeyframeAnimation(keyPath: "transform.translation.y")
+    jump.values = [0, 10, 0, 4, 0]
+    jump.duration = 0.45
+    collected.layer?.add(jump, forKey: "jump")
   }
 
   /// A sign with its level for each, in rows.

@@ -27,13 +27,13 @@ struct Mixer {
   /// Which level belongs to which of the things that are always there.
   private enum Level {
     static let engine = 0, wheels = 1, rattle = 2, rush = 3, wind = 4, storm = 5, sand = 6, rain = 7
-    static let skid = 8, edge = 9, inside = 10, depth = 11, whistle = 12, heat = 13, music = 14, all = 15
+    static let skid = 8, edge = 9, depth = 11, whistle = 12, heat = 13, music = 14, all = 15
   }
   private var wanted = SIMD16<Float>.zero
   private var levels = SIMD16<Float>.zero
   /// Which tone in `hums` is which.
   private enum Hum {
-    static let engine = 0, edge = 1, gate = 2, inside = 3, putt = 4, depth = 5, whistle = 6, heat = 7
+    static let engine = 0, edge = 1, gate = 2, putt = 4, depth = 5, whistle = 6, heat = 7
   }
   private var hums = Hums()
   private var hertz: SIMD8<Float> = [30, 600, 16, 150, 10, 700, 600, 1900]
@@ -125,13 +125,13 @@ struct Mixer {
   private mutating func level(_ cue: Cue) {
     let isMoving = cue.stage == .driving || cue.stage == .finished
     let speed = isMoving ? cue.speed : 0
-    let near = max(0, 1 - cue.behind / 30)
+    let near = Self.nearness(cue)
     let lost = Float(max(0, 4 - cue.parts))
     let onRoad: Float = cue.isInAir ? 0 : 1
     let wet = cue.weather == .rain ? cue.strength : 0
     let load = 0.75 + 0.25 * min(1, abs(cue.lean)) + 0.5 * flare
     // The engine steps back for what helps the player drive.
-    let room = 1 - 0.45 * max(cue.edge, duck)
+    let room = 1 - 0.45 * max(0.3 * cue.edge, duck)
 
     wanted[Level.engine] = isMoving ? kit.engine.level * (0.5 + 0.5 * speed) * load * (cue.isInAir ? 0.75 : 1) * room : 0
     if cue.stage == .waiting { wanted[Level.engine] = 0.3 * kit.engine.level }
@@ -145,32 +145,32 @@ struct Mixer {
     wanted[Level.wind] = isMoving ? push * (cue.isInAir ? 0.4 : 0.07 + 0.28 * cue.edge) : 0.05 * push
     wanted[Level.whistle] = isMoving ? 0.035 * push * push * (cue.isInAir ? 1 : cue.edge) : 0
 
-    // It rolls on over the car at the end, and comes to rest. Large lumps turn over, each in its own time.
-    let lumps = 0.7 + 0.18 * sin(clock * 10.5) + 0.12 * sin(clock * 7.3) + 0.1 * sin(clock * 5.7)
+    // It rolls on over the car at the end, and comes to rest. It swells slowly, and is never torn up.
+    let swell = 0.88 + 0.08 * sin(clock * 1.7) + 0.04 * sin(clock * 0.9)
     let closeness =
       switch cue.stage {
-      case .driving: 0.12 * near + 1.1 * near * near
+      case .driving: 0.3 * near + 1.1 * near * near
       case .over: 1.2 * max(0, 1 - sinceEnd / 3)
       case .waiting, .finished, .workshop: Float(0)
       }
-    wanted[Level.storm] = closeness * lumps
-    wanted[Level.sand] = 0.16 * closeness * closeness * (1.4 - lumps)
+    wanted[Level.storm] = closeness * swell
+    wanted[Level.sand] = 0.22 * closeness * closeness
 
     wanted[Level.rain] = wet * (isMoving ? 0.035 + 0.045 * onRoad * speed : 0.025)
     wanted[Level.heat] = cue.weather == .heat ? 0.006 * cue.strength * (0.6 + 0.4 * sin(clock * 0.9)) : 0
     wanted[Level.skid] = max(0, -cue.bend) * 0.2 * speed
-    wanted[Level.inside] = max(0, cue.bend) * 0.05 * min(1, speed)
-    wanted[Level.edge] = cue.edge > 0 ? 0.08 + 0.24 * cue.edge : 0
+    // Only a hint. The inside of a bend is seen, and not heard.
+    wanted[Level.edge] = 0.09 * cue.edge
     // At once when it is clear that the road is missed.
     wanted[Level.depth] = isMoving ? 0.14 * min(1, max(0, cue.depth - 0.4)) : 0
     let calm: Float = cue.stage == .workshop ? 1.3 : 1
-    let quiet = (1 - 0.65 * duck) * (1 - 0.25 * cue.edge) * (cue.depth > 0.4 ? 0.4 : 1)
+    let quiet = (1 - 0.65 * duck) * (1 - 0.5 * near * near) * (cue.depth > 0.4 ? 0.4 : 1)
     wanted[Level.music] = cue.hasMusic ? calm * quiet : 0
   }
 
   private mutating func tune(_ cue: Cue) {
     let speed = cue.speed
-    let near = max(0, 1 - cue.behind / 30)
+    let near = Self.nearness(cue)
     let wet = cue.weather == .rain ? cue.strength : 0
     let note = Self.hertz(root + 12)
     let edge = kit.scale[3]
@@ -180,8 +180,6 @@ struct Mixer {
     towards[Hum.edge] = note * exp2((edge + 5 * cue.edge) / 12) * 2
     // As stones under the wheels, faster the closer it is.
     towards[Hum.gate] = 11 + 13 * cue.edge
-    let rise = exp2(max(0, speed - 1) * 1.6)
-    towards[Hum.inside] = note * rise / 2
     towards[Hum.putt] = towards[Hum.engine] / 4
     towards[Hum.depth] = 900 * exp2(-0.16 * cue.depth)
     // Higher from the right, for a phone that plays both sides as one.
@@ -197,11 +195,14 @@ struct Mixer {
     rush.tune(420 + 500 * speed, width: 1.2)
     // Too little to be mistaken for a stronger wind.
     wind.tune(520 + 60 * abs(cue.wind) + 40 * sin(clock * 1.3) + 25 * sin(clock * 3.1), width: 0.5)
-    // High enough when it is near for the speaker of a phone, which has nothing below about 250.
-    rumble.tune((130 + 330 * near) * pitch, width: 1)
-    sand.tune(3200, width: 0.8)
+    // Deep all the way. The air in it is what the speaker of a phone has, which has nothing below about 250.
+    rumble.tune((110 + 90 * near) * pitch, width: 1.2)
+    sand.tune((330 + 170 * near) * pitch, width: 1.1)
     skid.tune((1050 + 250 * abs(cue.lean)) * pitch, width: 0.35)
   }
+
+  /// How near the storm is, from 0 to 1. It begins behind the car at the start of a track.
+  private static func nearness(_ cue: Cue) -> Float { max(0, 1 - max(0, cue.behind) / 32) }
 
   /// How fast the engine turns. It has gears, so that it has something to do when the speed comes back.
   private func turns(_ cue: Cue) -> Float {
@@ -259,17 +260,14 @@ struct Mixer {
     var help = from * (wind.band.x * levels[Level.wind] + hums.up[Hum.whistle] * levels[Level.whistle])
     let gate = max(0, hums.up[Hum.gate])
     let edge = hums.overtones(of: Hum.edge)
-    let stones = 0.5 * edge.x + 0.2 * edge.z + 1.7 * wheels.band.x
+    let stones = 0.3 * edge.x + 1.2 * wheels.band.x
     help += SIMD2(repeating: stones * gate * gate * levels[Level.edge])
-    // The note of the bar and a fifth above it.
-    let inside = hums.overtones(of: Hum.inside)
-    help += SIMD2(repeating: (inside.y + 0.6 * inside.z) * levels[Level.inside])
     let depth = hums.overtones(of: Hum.depth)
     help += SIMD2(repeating: (depth.x + 0.25 * depth.y) * levels[Level.depth])
 
     rumble.next(other)
     sand.next(one)
-    let storm = rumble.low * levels[Level.storm] + sand.band * (levels[Level.sand] * max(0, 1 + 16 * grain.low.x))
+    let storm = rumble.low * levels[Level.storm] + sand.band * levels[Level.sand]
 
     var hits = SIMD2<Float>.zero
     var played = SIMD2<Float>.zero

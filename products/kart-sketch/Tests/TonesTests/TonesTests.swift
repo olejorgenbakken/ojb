@@ -233,7 +233,7 @@ private func driving(
     ("poor landing", { $0.landings &+= 1; $0.landing = 1; $0.clean = 0 }),
     ("boost", { $0.boosts &+= 1; $0.boost = 0.5 }), ("fall", { $0.falls &+= 1 }),
     ("missing", { $0.isInAir = true; $0.depth = 3 }),
-    ("part", { $0.parts -= 1 }), ("shield", { $0.shields &+= 1 }), ("edge", { $0.edge = 1 }), ("over", { $0.stage = .over }),
+    ("part", { $0.parts -= 1 }), ("shield", { $0.shields &+= 1 }), ("over", { $0.stage = .over }),
   ]
   for (name, change) in changes {
     let (before, after) = hear(style, change)
@@ -438,4 +438,34 @@ private func plainTrack() -> Track {
     return helped
   }
   #expect(landings([.homing]) == [true, false])
+}
+
+/// A hint before an edge, and nothing at all for the inside of a bend, which is seen along the screen.
+@Test(arguments: Style.allCases) func theEdgeIsAHintAndTheInsideIsSilent(style: Style) {
+  let edge = hear(style) { $0.edge = 1 }
+  #expect(edge.after.onPhone.level < 1.3 * edge.before.onPhone.level)
+  let inside = hear(style) { $0.bend = 1 }
+  #expect(inside.after.level < 1.1 * inside.before.level)
+}
+
+/// The storm swells and does not chop, is deep, and is heard long before it is there.
+@Test(arguments: Style.allCases) func theStormIsSoftAndComesCloser(style: Style) {
+  func storm(_ behind: Float) -> Take {
+    var cue = driving(0, behind: behind)
+    cue.hasMusic = false
+    return Band(style: style).play(cue, seconds: 4)
+  }
+  let takes = [1000, 22, 12, 4].map { storm($0) }
+  let levels = takes.map { $0.part(1, 4).onPhone.level }
+  #expect(zip(levels, levels.dropFirst()).allSatisfy { $1 > 1.25 * $0 }, "\(levels)")
+  let near = takes[3].part(1, 4).left
+  let windows = stride(from: 0, to: near.count - 2400, by: 2400).map { start -> Float in
+    near[start..<(start + 2400)].reduce(0) { $0 + $1 * $1 }
+  }
+  let average = windows.reduce(0, +) / Float(windows.count)
+  #expect((windows.max() ?? 0) < 4 * average, "\(windows.map { $0 / average })")
+  // How fast it changes from sample to sample says how sharp it is.
+  let changes = zip(near, near.dropFirst()).reduce(Float(0)) { $0 + ($1.1 - $1.0) * ($1.1 - $1.0) }
+  let sharpness = (changes / near.reduce(0) { $0 + $1 * $1 }).squareRoot() * Float(Band.rate) / (2 * .pi)
+  #expect(sharpness < 900, "\(sharpness)")
 }

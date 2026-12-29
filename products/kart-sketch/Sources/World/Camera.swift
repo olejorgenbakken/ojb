@@ -52,8 +52,9 @@ public struct Camera: Equatable, Sendable {
     let hit = game.parts < lastParts ? 0.3 : game.impact / 14 * 0.12
     jolt += ((isLively ? hit : 0) - jolt) * share(hit > jolt ? 40 : 14)
     tilt += ((isLively ? 2.4 * curvature : 0) - tilt) * share(4)
-    // Only above 24 m/s, the most without the inside of a bend. It widens 6 degrees at the most.
-    widening += ((isLively ? max(0, game.speed - 24) * 0.02 : 0) - widening) * share(4)
+    // At once with a boost, and slowly back. It widens 14 degrees at the most.
+    let wider = isLively ? 0.08 * min(1, max(0, game.speed - 24) / 5) + 0.17 * game.boosted : 0
+    widening += (wider - widening) * share(wider > widening ? 9 : 3)
     // Higher when the storm is near, to see over it.
     let nearness = max(0, min(1, (14 - (car.z - game.storm)) / 10))
     lift += (0.7 * nearness - lift) * share(4)

@@ -225,7 +225,8 @@ public struct Cue: Equatable, Sendable {
   private mutating func followBoost(_ game: Game) {
     boosts &+= 1
     times = min(4, game.tally.boosts - boostsSoFar)
-    boost = Float(max(0, min(1, (game.speed - fullSpeed) / 7)))
+    // A bend gives its speed on the way, so what the car has counts, and not only what came now.
+    boost = Float(game.boosted)
     chain = game.car.z - boostedAt < 55 ? chain + 1 : 0
     boostedAt = game.car.z
   }

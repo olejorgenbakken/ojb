@@ -23,6 +23,7 @@ private let shader = """
     float4 zenith;
     float4 horizon;
     float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
+    float4 edges;     // Along the edges of the screen: shimmer, burst, storm, and where the shimmer is
   };
   struct Vertex { float3 position; float3 normal; };
   // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow
@@ -33,6 +34,25 @@ private let shader = """
     const float knee = 0.5;
     float3 pressed = 1 - (1 - knee) * exp((knee - colour) / (1 - knee));
     return float4(select(colour, pressed, colour > knee), 1);
+  }
+
+  // `at` is from 0 to 1 across and down the view.
+  static float3 edged(float3 colour, float2 at, constant Scene &scene) {
+    float side = min(at.x, 1 - at.x);
+    float near = scene.edges.z;
+    float corners = (1 - smoothstep(0.05f, 0.5f, side)) * smoothstep(0.15f, 0.9f, at.y);
+    float below = smoothstep(0.82f, 1.05f, at.y);
+    float3 dust = scene.horizon.rgb * float3(0.1f, 0.062f, 0.033f);
+    colour = mix(colour, dust, near * saturate(corners + below));
+    float wave = 0.55f + 0.3f * sin(at.y * 18 + scene.edges.w) + 0.15f * sin(at.y * 41 + scene.edges.w * 1.7f);
+    float shimmer = scene.edges.x * wave * (1 - smoothstep(0.0f, 0.13f, side));
+    float burst = scene.edges.y * (1 - smoothstep(0.0f, 0.27f, side));
+    return mix(colour, float3(1.0f, 0.55f, 0.08f), saturate(0.85f * shimmer + 0.75f * burst));
+  }
+
+  // The same place, from the middle of a pixel. What a pixel covers says how many there are.
+  static float2 onScreen(float4 position, constant Scene &scene) {
+    return position.xy * scene.eye.w / (2 * float2(scene.right.w, scene.up.w));
   }
 
   // Three numbers from 0 to 1 that are always the same for the same square metre.
@@ -83,7 +103,7 @@ private let shader = """
   }
 
   fragment float4 skyFill(SkyCorner in [[stage_in]], constant Scene &scene [[buffer(0)]]) {
-    return toned(sky(normalize(in.ray), scene));
+    return toned(edged(sky(normalize(in.ray), scene), onScreen(in.position, scene), scene));
   }
 
   // How steep soft, random waves are, across and along.
@@ -203,7 +223,8 @@ private let shader = """
     // Light of its own is weaker below, or a thing that shines would be flat.
     float3 own = in.colour.rgb * (in.look.x * lit + in.look.y * (0.65f + 0.35f * normal.y))
       + scene.horizon.rgb * rim * 0.16f;
-    return toned(mix(own, air(ray, scene), haze(in.place, length(away), scene)));
+    float3 seen = mix(own, air(ray, scene), haze(in.place, length(away), scene));
+    return toned(edged(seen, onScreen(in.position, scene), scene));
   }
 
   vertex float4 shadowCorner(uint vertexID [[vertex_id]], uint instanceID [[instance_id]],
@@ -229,6 +250,7 @@ private struct Scene {
   var zenith: SIMD4<Float>
   var horizon: SIMD4<Float>
   var worldUp: SIMD4<Float>
+  var edges: SIMD4<Float>
 
   init(_ frame: Frame, shadow view: ShadowView, height: Int) {
     let camera = frame.camera
@@ -244,6 +266,7 @@ private struct Scene {
     zenith = SIMD4(frame.light.zenith, 0)
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
+    edges = [frame.edges.shimmer, frame.edges.burst, frame.edges.storm, frame.edges.phase]
   }
 }
 

@@ -76,6 +76,7 @@ public struct Frame: Sendable {
   public var clock: Float
   /// What the weather does to the view: how thick the haze is, from 0 to 1.
   public var haze: Float
+  public var edges: Edges
   public var batches: [Batch]
 }
 
@@ -91,6 +92,7 @@ public struct World: Sendable {
   private let firstMesh: [Int]
   private var camera = Camera()
   private var clock = 0.0
+  private var edges = Edges()
   /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
   private var air: SIMD2<Float>?
   /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
@@ -122,6 +124,7 @@ public struct World: Sendable {
       parts = [Blocks(track: game.track, path: path)]
     }
     clock += step
+    edges.follow(game, step: step, isStill: isStill)
     camera.isLively = !isStill
     camera.follow(game, on: path, step: step, shape: shape)
     let moment = Moment(
@@ -144,7 +147,7 @@ public struct World: Sendable {
     return Frame(
       camera: camera, light: light, sun: Self.onSlope(sun),
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(clock),
-      haze: air.x, batches: batches)
+      haze: air.x, edges: edges, batches: batches)
   }
 
   /// The track starts to the south, so the sun rises on the left and is ahead at midday.
