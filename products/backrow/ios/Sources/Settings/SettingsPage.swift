@@ -4,31 +4,15 @@ import UniformTypeIdentifiers
 
 struct SettingsPage: View {
   @Environment(Model.self) private var model
-  @State private var isConnecting = false
   @State private var isAsking = false
   @State private var file: ExportFile?
   @State private var isExporting = false
 
   var body: some View {
     Form {
-      Section {
-        if model.trakt == .off {
-          Button("Connect Trakt", systemImage: "link") { isConnecting = true }
-            .disabled(model.isChangingAccount)
-        } else {
-          NavigationLink("Trakt", value: Route.trakt)
-        }
-      } header: {
-        Text("Accounts")
-      } footer: {
-        // Trakt asks for these words: https://developer.trakt.tv/docs/api-use-policy
-        Text("Backrow uses Trakt but is not endorsed or certified by Trakt.")
-          .foregroundStyle(Color.grey)
-      }
       Section("Data") {
         Button("Export", systemImage: "square.and.arrow.up") { Task { await export() } }
         Button("Delete everything", role: .destructive) { isAsking = true }
-          .disabled(model.isChangingAccount)
           .confirmationDialog(
             "Delete everything", isPresented: $isAsking, titleVisibility: .visible
           ) {
@@ -38,14 +22,16 @@ struct SettingsPage: View {
           } message: {
             Text(
               """
-              Everything here is deleted from this \(UIDevice.current.model), and Trakt is \
-              disconnected. Not reversible.
+              Everything here is deleted from this \(UIDevice.current.model). Not reversible.
               """)
           }
       }
+      Section("Source") {
+        // Trakt asks for these words: https://developer.trakt.tv/docs/api-use-policy
+        Text("Backrow uses Trakt but is not endorsed or certified by Trakt.")
+      }
     }
     .navigationTitle("Settings")
-    .sheet(isPresented: $isConnecting) { ConnectSheet() }
     .fileExporter(
       isPresented: $isExporting, document: file, contentType: .json, defaultFilename: "Backrow"
     ) { result in

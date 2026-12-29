@@ -76,20 +76,14 @@
       #expect(Set(all.facts) == Set(facts))
     }
 
-    @Test func `the same from a service changes nothing, and something new takes its place`()
-      async throws
-    {
+    @Test func `something new takes the place of the last`() async throws {
       try await store.save([film], [fact(film), fact(film, .wanted, .person)])
-      try await store.save([film], [fact(film, at: 9), fact(film, .notWanted, .person, at: 9)])
-      #expect(
-        Set(try await store.all().facts) == [fact(film), fact(film, .notWanted, .person, at: 9)])
       var renamed = film
       renamed.title = "The Film"
-      try await store.save([renamed], [fact(film, .seen(times: 2), at: 9)])
+      try await store.save([renamed], [fact(film, .notWanted, .person, at: 9)])
       let all = try await store.all()
       #expect(all.works == [renamed])
-      #expect(all.facts.contains(fact(film, .seen(times: 2), at: 9)))
-      #expect(all.facts.count == 2)
+      #expect(Set(all.facts) == [fact(film), fact(film, .notWanted, .person, at: 9)])
     }
 
     @Test func `what cannot be read is counted and kept, and stops nothing else`() async throws {
@@ -101,10 +95,10 @@
       try await store.spoil(work: "s")
       #expect(try await store.all().facts == [facts[0]])
       #expect(try await store.all().unread == 2)
-      // Fetched again, it is still not written over.
-      try await store.save([series, film], facts)
+      // Found again, it is still not written over.
+      try await store.save([series], [])
       #expect(try await store.all().unread == 2)
-      try await store.deleteEverything(now: now)
+      try await store.deleteEverything()
       #expect(try await store.all().unread == 0)
     }
 
@@ -169,15 +163,6 @@
       #expect(try await store.contents().filter { $0.contains("\"day\"") }.count == 1)
     }
 
-    @Test func `disconnecting deletes what only the service gave`() async throws {
-      try await store.save(
-        [series, film], [fact(film), fact(series), fact(series, .wanted, .person)])
-      try await store.disconnect(.trakt, deleting: true, now: now)
-      let all = try await store.all()
-      #expect(all.works == [series])
-      #expect(all.facts == [fact(series, .wanted, .person)])
-    }
-
     @Test func `what is taken away takes only its own works with it`() async throws {
       try await store.save(
         [series, film], [fact(film), fact(series), fact(series, .wanted, .person)])
@@ -187,42 +172,13 @@
       #expect(try await store.all().works.isEmpty)
     }
 
-    @Test func `disconnecting can keep what was fetched`() async throws {
-      try await store.save([film], [fact(film)])
-      try await store.disconnect(.trakt, deleting: false, now: now)
-      #expect(try await store.all().facts.count == 1)
-      #expect(try await store.off() == [.trakt: now])
-    }
-
-    @Test func `an answer on its way when the person disconnects is not saved`() async throws {
-      try await store.disconnect(.trakt, deleting: true, now: now)
-      await #expect(throws: Store.Failure.off(.trakt)) {
-        try await store.save([film], [fact(film)])
-      }
-      #expect(try await store.all().works.isEmpty)
-      try await store.connect(.trakt)
-      try await store.save([film], [fact(film)])
-      #expect(try await store.all().facts.count == 1)
-    }
-
-    @Test func `nothing comes back after everything is deleted`() async throws {
+    @Test func `nothing is left after everything is deleted`() async throws {
       try await store.save([film], [fact(film), fact(film, .wanted, .person)])
-      try await store.deleteEverything(now: now)
-      await #expect(throws: Store.Failure.off(.trakt)) {
-        try await store.save([film], [fact(film)])
-      }
+      try await store.deleteEverything()
       let all = try await store.all()
       #expect(all.works.isEmpty && all.facts.isEmpty)
-      // Every service alike, so it does not tell which was used.
-      #expect(try await store.off().count == Service.allCases.count)
-    }
-
-    @Test func `a choice to delete stands until the service is connected`() async throws {
-      try await store.disconnect(.trakt, deleting: true, now: now)
-      try await store.disconnect(.trakt, deleting: false, now: now)
-      #expect(try await store.emptied() == [.trakt])
-      try await store.connect(.trakt)
-      #expect(try await store.emptied().isEmpty)
+      try await store.save([film], [fact(film, .seen(times: 1), .person)])
+      #expect(try await store.all().facts.count == 1)
     }
 
     @Test func `it is there after the app is started again`() async throws {
@@ -232,14 +188,6 @@
       let file = folder.appending(path: "media.store")
       try await Store.open(file).save([film], [fact(film)])
       #expect(try await Store.open(file).all().facts == [fact(film)])
-    }
-
-    @Test func `keeping first and deleting afterwards deletes`() async throws {
-      try await store.save([film], [fact(film)])
-      try await store.disconnect(.trakt, deleting: false, now: now)
-      try await store.disconnect(.trakt, deleting: true, now: now)
-      #expect(try await store.all().facts.isEmpty)
-      #expect(try await store.off().count == 1)
     }
 
     @Test(.timeLimit(.minutes(2))) func `a large library is saved and read`() async throws {

@@ -8,11 +8,6 @@
   /// only what a row is found by.
   @ModelActor
   public actor Store {
-    public enum Failure: Error, Equatable {
-      /// The person has disconnected the service, perhaps while it was being read.
-      case off(Service)
-    }
-
     /// - Parameter file: where it is saved, or nothing to keep it in memory for a test.
     ///   The folder must be there.
     ///
@@ -49,15 +44,9 @@
       return (works, facts, saved.count - facts.count)
     }
 
-    /// Saves all of it or nothing. A fact takes the place of the one with the same name, unless a
-    /// service says the same as before.
+    /// Saves all of it or nothing. A fact takes the place of the one with the same name.
     public func save(_ works: [Work], _ facts: [Fact]) throws {
       try change {
-        let off = Set(try modelContext.fetch(FetchDescriptor<SavedSource>()).map(\.service))
-        for case .service(let service) in Set(facts.map(\.source))
-        where off.contains(service.rawValue) {
-          throw Failure.off(service)
-        }
         let encoder = JSONEncoder()
         let decoder = JSONDecoder()
         let newWorks = Dictionary(works.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
@@ -85,10 +74,7 @@
         for fact in newFacts.values {
           let content = try encoder.encode(fact)
           if let saved = savedFacts[fact.id] {
-            let known = try? decoder.decode(Fact.self, from: saved.content)
-            if fact.source == .person || (known != nil && known?.event != fact.event) {
-              saved.content = content
-            }
+            saved.content = content
           } else {
             modelContext.insert(SavedFact(fact, content))
           }
@@ -110,85 +96,37 @@
       }
     }
 
-    /// The services that are off, and since when.
-    public func off() throws -> [Service: Date] {
-      Dictionary(
-        uniqueKeysWithValues: try modelContext.fetch(FetchDescriptor<SavedSource>())
-          .compactMap { source in Service(rawValue: source.service).map { ($0, source.since) } })
-    }
-
-    /// The services whose facts every device deletes.
-    func emptied() throws -> Set<Service> {
-      Set(
-        try modelContext.fetch(FetchDescriptor<SavedSource>()).filter(\.isEmptied)
-          .compactMap { Service(rawValue: $0.service) })
-    }
-
-    /// Turns a service off. What it gave is kept or deleted, as the person chose.
-    public func disconnect(_ service: Service, deleting: Bool, now: Date) throws {
-      try change {
-        let name = service.rawValue
-        try turnOff(service, isEmptied: deleting, now: now)
-        if deleting { _ = try deleteFacts { $0.service == name } }
-      }
-    }
-
     /// Deletes facts, and the works that only they were about.
     ///
     /// - Returns: the works that are deleted.
     public func delete(_ facts: Set<Fact.ID>) throws -> Set<Work.ID> {
-      var works: Set<Work.ID> = []
-      try change { works = try deleteFacts { facts.contains($0.name) } }
-      return works
-    }
-
-    private func deleteFacts(where isGone: (SavedFact) -> Bool) throws -> Set<Work.ID> {
-      var used: Set<Work.ID> = []
-      for fact in try modelContext.fetch(FetchDescriptor<SavedFact>()) {
-        if isGone(fact) {
-          modelContext.delete(fact)
-        } else {
-          used.insert(fact.work)
-        }
-      }
       var gone: Set<Work.ID> = []
-      for work in try modelContext.fetch(FetchDescriptor<SavedWork>())
-      where !used.contains(work.name) {
-        gone.insert(work.name)
-        modelContext.delete(work)
+      try change {
+        var used: Set<Work.ID> = []
+        for fact in try modelContext.fetch(FetchDescriptor<SavedFact>()) {
+          if facts.contains(fact.name) {
+            modelContext.delete(fact)
+          } else {
+            used.insert(fact.work)
+          }
+        }
+        for work in try modelContext.fetch(FetchDescriptor<SavedWork>())
+        where !used.contains(work.name) {
+          gone.insert(work.name)
+          modelContext.delete(work)
+        }
       }
       return gone
     }
 
-    /// Turns a service on again.
-    public func connect(_ service: Service) throws {
-      try change {
-        for source in try modelContext.fetch(FetchDescriptor<SavedSource>())
-        where source.service == service.rawValue {
-          modelContext.delete(source)
-        }
-      }
-    }
-
-    /// Deletes everything, and turns every service off so that an answer on its way is not saved.
-    public func deleteEverything(now: Date) throws {
+    public func deleteEverything() throws {
       try change {
         for row in try modelContext.fetch(FetchDescriptor<SavedWork>()) { modelContext.delete(row) }
         for row in try modelContext.fetch(FetchDescriptor<SavedFact>()) { modelContext.delete(row) }
-        for service in Service.allCases { try turnOff(service, isEmptied: true, now: now) }
+        for row in try modelContext.fetch(FetchDescriptor<SavedSource>()) {
+          modelContext.delete(row)
+        }
       }
-    }
-
-    private func turnOff(_ service: Service, isEmptied: Bool, now: Date) throws {
-      let sources = try modelContext.fetch(FetchDescriptor<SavedSource>())
-      guard let known = sources.first(where: { $0.service == service.rawValue }) else {
-        modelContext.insert(
-          SavedSource(service: service.rawValue, since: now, isEmptied: isEmptied))
-        return
-      }
-      known.since = now
-      // Another device can have been away since the person chose to delete.
-      known.isEmptied = known.isEmptied || isEmptied
     }
 
     /// The first builds had a diary, with a fact for each day and works for the episodes. Each title
@@ -334,12 +272,11 @@
     }
   }
 
-  /// A service that is off. One that is on has no row.
+  /// Not used any more, and here for the same reason as `series` above.
   @Model
   final class SavedSource {
     @Attribute(.unique) var service: String
     var since: Date
-    /// The other devices delete what it gave too.
     var isEmptied: Bool
 
     init(service: String, since: Date, isEmptied: Bool) {

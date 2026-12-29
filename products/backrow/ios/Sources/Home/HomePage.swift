@@ -3,15 +3,14 @@ import SwiftUI
 
 struct HomePage: View {
   @Environment(Model.self) private var model
-  @State private var isConnecting = false
 
   var body: some View {
     Group {
-      if model.library.titles.isEmpty, model.unread.isEmpty, model.unreadLines == 0 {
+      if model.library.titles.isEmpty, model.unreadLines == 0 {
         EmptyPage(sentence: "Home starts with films and series already seen.")
       } else {
         List {
-          if hasNews { news }
+          if model.unreadLines > 0 { unread }
           let unanswered = model.library.unanswered.count
           let isFirst = !model.library.titles.contains { $0.opinion != nil }
           // Until something is answered, this is what the page is for.
@@ -29,7 +28,6 @@ struct HomePage: View {
             Button("Choose more from posters", systemImage: "plus") { model.showChoices() }
           }
           if unanswered > 0, !isFirst { opinions(unanswered, isFirst: false) }
-          if model.trakt == .off { connect }
         }
       }
     }
@@ -39,37 +37,15 @@ struct HomePage: View {
         NavigationLink(value: Route.settings) { Label("Settings", systemImage: "gearshape") }
       }
     }
-    .sheet(isPresented: $isConnecting) { ConnectSheet() }
     .task(id: model.library.seeds.map(\.id)) { await model.fetchSuggestions() }
   }
 
-  private var news: some View {
+  private var unread: some View {
     Section {
-      if hasTraktNews { TraktRow(isConnecting: $isConnecting) }
-      if model.unreadLines > 0 {
-        VStack(alignment: .leading) {
-          Text("\(counted(model.unreadLines, "saved line", "saved lines")) could not be read")
-          Text("Nothing is deleted. The export is without this.").foregroundStyle(Color.grey)
-        }
+      VStack(alignment: .leading) {
+        Text("\(counted(model.unreadLines, "saved line", "saved lines")) could not be read")
+        Text("Nothing is deleted. The export is without this.").foregroundStyle(Color.grey)
       }
-      if !model.unread.isEmpty {
-        NavigationLink(value: Route.unread) {
-          Text("\(counted(model.unread.count, "title", "titles")) from Trakt could not be read")
-        }
-      }
-    }
-  }
-
-  private var hasNews: Bool {
-    hasTraktNews || !model.unread.isEmpty || model.unreadLines > 0
-  }
-
-  /// The daily fetch is not news, and neither is being offline.
-  private var hasTraktNews: Bool {
-    switch model.trakt {
-    case .off, .connected: false
-    case .fetching, .stopped(reason: _, isOffline: true, fetched: _): !model.hasFetchedTrakt
-    case .stopped, .ended, .leaving: true
     }
   }
 
@@ -101,16 +77,6 @@ struct HomePage: View {
       Section("What to see next") {
         Text("The suggestions come from Trakt. \(reason)")
         Button("Retry", systemImage: "arrow.clockwise") { Task { await model.fetchSuggestions() } }
-      }
-    }
-  }
-
-  private var connect: some View {
-    Section {
-      VStack(alignment: .leading) {
-        Text("Trakt").font(.headline)
-        Text("Fetch films and series already seen there").foregroundStyle(Color.grey)
-        Button("Connect", systemImage: "link") { isConnecting = true }
       }
     }
   }

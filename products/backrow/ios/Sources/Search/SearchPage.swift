@@ -92,15 +92,11 @@ struct SearchPage: View {
     do {
       // Not for each letter. A new letter ends this and begins again.
       try await Task.sleep(for: .milliseconds(300))
-      let answer = try await Web.ask(Trakt.search(for: name))
-      guard answer.status == 200 else {
-        throw Trakt.Access.Failure.refused(status: answer.status)
-      }
-      let works = try Trakt.found(in: answer.body)
+      let titles = try Trakt.listed(in: await Web.data(for: Trakt.search(for: name)))
+        .compactMap(\.self)
       if Task.isCancelled { return }
-      // A search is good without pictures too.
-      model.posters.remember((try? Trakt.posters(in: answer.body)) ?? [:], of: works)
-      found = .works(works)
+      model.posters.remember(titles)
+      found = .works(titles.map(\.work))
       answered = question
     } catch {
       if Task.isCancelled { return }

@@ -6,9 +6,7 @@ import SwiftUI
 struct ChoosePage: View {
   @Environment(Model.self) private var model
   @Environment(\.dynamicTypeSize) private var size
-  @AppStorage("hasClosedTraktHint") private var hasClosedTrakt = false
   @State private var chooser = Chooser()
-  @State private var isConnecting = false
 
   private var columns: [GridItem] {
     size.isAccessibilitySize
@@ -21,7 +19,6 @@ struct ChoosePage: View {
   var body: some View {
     let choices = chooser.choices
     ScrollView {
-      if model.trakt == .off, !hasClosedTrakt { trakt }
       LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
         ForEach(choices.batches) { batch in
           Section {
@@ -57,20 +54,8 @@ struct ChoosePage: View {
         }
       }
     }
-    .sheet(isPresented: $isConnecting) { ConnectSheet() }
     .onAppear { chooser.open(model.library) }
     .task { await chooser.fetchGenres() }
-  }
-
-  private var trakt: some View {
-    HStack {
-      Text("Seen titles can be fetched from Trakt.").font(.subheadline)
-      Spacer()
-      Button("Connect") { isConnecting = true }.buttonStyle(.glass)
-      Button("Close", systemImage: "xmark") { hasClosedTrakt = true }
-        .labelStyle(.iconOnly).buttonStyle(.plain).frame(minWidth: 44, minHeight: 44)
-    }
-    .padding(.horizontal)
   }
 
   /// Still shapes where the next ones will be. The first of them to be seen asks for more.

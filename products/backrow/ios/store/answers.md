@@ -76,28 +76,23 @@ displayed in free and paid apps and must be cached".
 - Trakt's logo is not used.
 - "API access does not grant ownership of images", so posters are only shown in the app. They are never in
   App Store pictures or on a website.
-- What came from Trakt goes if Backrow stops using it, except the person's own history, ratings and lists.
+- What came from Trakt goes if Backrow stops using it.
 
 ## Notes for review
 
 > No account is needed. The app opens on a grid of posters.
 >
-> To try it without an account at Trakt: tap some posters, choose Done, and say what was liked. Home then has
+> To try it: tap some posters, choose Done, and say what was liked. Home then has
 > suggestions, and Library has what was marked. For a game, choose Search, type a name, choose the row that adds
 > it by hand, then the game, and mark it as played.
 >
 > Trakt is a service for films and series, trakt.tv. Posters, search and suggestions come from its public interface.
-> An account there can be connected under Settings, and is not needed for anything else in the app. The
-> app then reads the history, ratings and watchlist, and changes nothing at Trakt. "Delete what was
-> fetched" is asked when disconnecting.
+> There is no sign-in, and nothing is read from an account there.
 >
 > There is no account with Backrow, so there is none to delete. Settings has Export and Delete
 > everything.
 >
 > Backrow uses Trakt but is not endorsed or certified by Trakt.
-
-An account at Trakt for the reviewer is written in App Store Connect before the app is sent in, and never here.
-Rule 2.1 asks for one when an app has a sign-in.
 
 ## Pictures
 
@@ -122,5 +117,5 @@ From April 2027, apps built with the iOS 27.1 SDK or later also need iPhone Duo 
 - A support page and an e-mail address, and the address in `privacy.md`.
 - The app says that searches, filters and liked titles go to Trakt (rule 5.1.2). A reading of the rule, for the repo owner.
 - `privacy.md` says how Trakt protects what it gets (rule 5.1.1), and how long crash reports are kept.
-- Trakt has given Production access, <https://github.com/olejorgenbakken/ojb/issues/157>.
+- What Trakt's terms ask for without a sign-in, <https://github.com/olejorgenbakken/ojb/issues/157>.
 - The rest of <https://github.com/olejorgenbakken/ojb/issues/315>.

@@ -45,13 +45,6 @@ LIBRARY
 - Saved for later, for what is next
 - Games, and anything the search does not find, added by hand
 
-TRAKT
-
-- An account at Trakt can be connected, but is not needed
-- Fetches films and series seen, ratings and the watchlist
-- Changes nothing at Trakt
-- Disconnected at any time, with a choice to keep or delete what was fetched
-
 PRIVACY
 
 - No Backrow account, no ads and no tracking

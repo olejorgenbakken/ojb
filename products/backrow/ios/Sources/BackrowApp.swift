@@ -44,9 +44,7 @@ nonisolated enum Route: Hashable {
   case choose
   case chosen
   case opinions
-  case unread
   case settings
-  case trakt
 }
 
 extension View {
@@ -66,9 +64,7 @@ extension View {
       case .choose: ChoosePage()
       case .chosen: ChosenPage()
       case .opinions: OpinionsPage()
-      case .unread: UnreadPage()
       case .settings: SettingsPage()
-      case .trakt: TraktPage()
       }
     }
   }

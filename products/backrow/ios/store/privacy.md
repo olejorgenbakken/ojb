@@ -12,11 +12,11 @@ The library is kept on the device: titles, if they are seen and how many times, 
 
 A backup of the device includes the library. With iCloud Backup, that backup is kept by Apple.
 
-Posters are kept in a cache on the device, outside the backup. They stay until the system needs the room, "Delete what was fetched" or "Delete everything" is chosen, or the app is deleted. "Keep what was fetched" keeps them. A poster seen in the grid, a search or a suggestion is kept in the same way, also when the title is not marked.
+Posters are kept in a cache on the device, outside the backup. They stay until the system needs the room, "Delete everything" is chosen, or the app is deleted. A poster seen in the grid, a search or a suggestion is kept in the same way, also when the title is not marked.
 
 ## What is sent to Trakt
 
-Trakt is a service for films and series. Posters, search and suggestions come from Trakt, also without an account there. The app asks Trakt directly, and Trakt gets:
+Trakt is a service for films and series. Posters, search and suggestions come from Trakt. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets:
 
 - the text of a search, while it is typed
 - the genre, decade and country that posters are chosen from. When no filter is chosen, the app sometimes asks for a genre or a decade that much is marked in
@@ -30,33 +30,11 @@ These requests have no name, account or cookie in them. They still come from the
 
 What Trakt does with this, and for how long it is kept, is in its own privacy policy, app.trakt.tv/privacy.
 
-## When Trakt is connected
-
-Connecting is voluntary. The sign-in is done on a page from Trakt, and the app never sees the password. The app then reads:
-
-- films and episodes watched. The times are in the answer, and are not kept
-- ratings
-- the watchlist
-- the settings of the account, from which only its number is kept, so that two accounts are not mixed
-
-It is used to fill the library, and to find suggestions as described above. It is read when Trakt is connected, when "Fetch now" is chosen, and when the app is opened for the first time in a day. A fetch that stopped is tried again when the app is opened or the device is online. What is removed at Trakt is then removed here too, unless something in the list could not be read. Nothing is changed at Trakt.
-
-The sign-in is kept in the Keychain, on this device only.
-
-## Disconnecting
-
-"Disconnect" is under Settings, Trakt. The sign-in is then ended at Trakt and deleted from the device. When Trakt cannot be reached, the app says so, and the sign-in is ended in the settings at Trakt.
-
-- "Keep what was fetched" keeps the library as it is
-- "Delete what was fetched" deletes what came from Trakt. A title with something said by hand stays, with its year
-
-A backup from before still has what was deleted, until that backup is replaced or deleted. To have something deleted at Trakt, ask Trakt.
-
 ## Exporting and deleting
 
-"Export" under Settings makes a file with everything in the library. The file has no dates, and no number of an account. It goes only where it is saved.
+"Export" under Settings makes a file with everything in the library. The file has no dates. It goes only where it is saved.
 
-"Delete everything" under Settings deletes the library and the posters, and disconnects Trakt. Deleting the app deletes the library and the posters. The sign-in can stay in the Keychain, is not used again, and is deleted if Backrow is installed and opened again. It is not ended at Trakt. Disconnect first, or end it in the settings at Trakt.
+"Delete everything" under Settings deletes the library and the posters. Deleting the app does the same. A backup from before still has what was deleted, until that backup is replaced or deleted. To have something deleted at Trakt, ask Trakt.
 
 ## Links
 

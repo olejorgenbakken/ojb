@@ -22,8 +22,12 @@ second step. No upload is made without a yes.
 - **Built, in [pull request 330](https://github.com/olejorgenbakken/ojb/pull/330):** the storage, the move from
   the diary, the grid, the opinions, the new Home and the texts for the App Store. `Library` joins what is
   saved into `Title`, a `Library.Change` says what each tap saves, and `Choices` picks the next posters.
-- **Next:** the detail pages. Parts 6 and 7 of the sketches show them. Open: what a tap does on a poster on
-  the page of a person or a genre.
+- **No sign-in to Trakt and no import in the first version** (the repo owner, 2026-12-29). Trakt is the source of
+  lists, search, facts and posters. Commit `f57cf7c` is the last that had the sign-in, the token, the reading
+  of history, ratings and watchlist, and their tests. What the first builds fetched stays as seen, and the
+  token is deleted when the store is opened.
+- **Next:** the detail pages. Parts 6 and 7 of the sketches show them. A tap on a poster there opens the title, "Mark" turns the
+  posters into the marking grid, and every list can be filtered by what it holds (the repo owner, in #329).
 - **Not tried:** the move with a real library, Trakt's real answers to the lists, and anything on a screen.
 - **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are
   saved and never linked to. The most watched films may not be filterable, so a group is called popular. No

@@ -14,7 +14,7 @@ final class Posters {
   private var fetching: [String: Task<UIImage?, Never>] = [:]
   /// Those without one, until the next start.
   private var missing: Set<String> = []
-  /// Where they are, when a search has told.
+  /// Where they are, when a list or a search has told.
   private var addresses: [String: URL] = [:]
   private var pausedUntil = Date.distantPast
   /// One that is on its way when all are deleted is not saved.
@@ -23,12 +23,6 @@ final class Posters {
   /// Without waiting, so that one that has been seen does not blink.
   func known(_ work: Work) -> UIImage? {
     name(of: work).flatMap { memory.object(forKey: $0 as NSString) }
-  }
-
-  func remember(_ posters: [Work.ID: URL], of works: [Work]) {
-    for work in works {
-      if let name = name(of: work), let url = posters[work.id] { addresses[name] = url }
-    }
   }
 
   func remember(_ titles: [Trakt.Listed]) {
@@ -92,7 +86,7 @@ final class Posters {
       try data.write(to: file(name), options: .atomic)
       return image
     } catch {
-      // The one from a search can be old, and Trakt then has another.
+      // The one from a list can be old, and Trakt then has another.
       addresses[name] = nil
       // The grey shape with the title says enough, and it is tried again the next time it is seen.
       return known(work)
@@ -109,11 +103,13 @@ final class Posters {
 
   private func answer(to request: URLRequest) async throws -> Data {
     if pausedUntil > .now { throw Paused() }
-    let answer = try await Web.ask(request)
-    // Trakt lets everybody ask a thousand times in five minutes.
-    if answer.status == 429 { pausedUntil = .now + 300 }
-    guard answer.status == 200 else { throw Trakt.Access.Failure.refused(status: answer.status) }
-    return answer.body
+    do {
+      return try await Web.data(for: request)
+    } catch let error as Web.Refused {
+      // Trakt lets everybody ask a certain number of times in five minutes.
+      if error.status == 429 { pausedUntil = .now + 300 }
+      throw error
+    }
   }
 
   @concurrent private static func read(_ file: URL) async -> UIImage? {

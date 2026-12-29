@@ -4,7 +4,7 @@ public import Foundation
   public import FoundationNetworking
 #endif
 
-/// Trakt's public lists. They need no sign-in, so they say nothing about who is asking.
+/// Trakt's public lists.
 extension Trakt {
   /// A title in one of the lists, with what tells which groups it is in.
   public struct Listed: Equatable, Identifiable, Sendable {
@@ -61,40 +61,45 @@ extension Trakt {
       [URLQueryItem(name: "extended", value: "full"), URLQueryItem(name: "limit", value: "20")])
   }
 
-  /// What is in a list. One that cannot be read is left out, since there are many others.
+  /// What is in a list, or what a search found. One that cannot be read is left out, since there are many others.
   ///
-  /// - Parameter kind: what was asked for, since some lists do not say it.
+  /// - Parameter kind: what was asked for, since some lists do not say it. A search does.
   /// - Returns: nothing at all only when the list is at its end.
-  public static func listed(_ kind: Work.Kind, in answer: Data) throws -> [Listed?] {
+  public static func listed(_ kind: Work.Kind? = nil, in answer: Data) throws -> [Listed?] {
     try decoder.decode([Entry].self, from: answer).map { entry in
-      entry.title.map {
-        Listed(
-          work: Work($0.media, kind: kind), genres: $0.genres ?? [], poster: $0.pictures.poster)
-      }
+      guard let title = entry.title, let kind = entry.kind ?? kind else { return nil }
+      return Listed(
+        work: Work(title.media, kind: kind), genres: title.genres ?? [],
+        poster: title.pictures.poster)
     }
   }
 
   private struct Entry: Decodable {
     struct Title: Decodable {
-      let media: Item.Media
+      let media: Media
       let genres: [String]?
       let pictures: Pictures
 
       init(from decoder: any Decoder) throws {
-        media = try Item.Media(from: decoder)
+        media = try Media(from: decoder)
         genres = try? decoder.container(keyedBy: Key.self).decode([String].self, forKey: .genres)
         pictures = try Pictures(from: decoder)
       }
     }
     enum Key: CodingKey { case movie, show, genres }
+    let kind: Work.Kind?
     let title: Title?
 
-    /// The title itself in some lists, and with a count beside it in others.
+    /// The title itself in some lists, and with a count or its kind beside it in others.
     init(from decoder: any Decoder) {
       let parts = try? decoder.container(keyedBy: Key.self)
-      title =
-        (try? parts?.decode(Title.self, forKey: .movie))
-        ?? (try? parts?.decode(Title.self, forKey: .show)) ?? (try? Title(from: decoder))
+      if let movie = try? parts?.decode(Title.self, forKey: .movie) {
+        (kind, title) = (.film, movie)
+      } else if let show = try? parts?.decode(Title.self, forKey: .show) {
+        (kind, title) = (.series, show)
+      } else {
+        (kind, title) = (nil, try? Title(from: decoder))
+      }
     }
   }
 }
