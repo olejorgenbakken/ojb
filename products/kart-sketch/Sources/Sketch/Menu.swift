@@ -10,6 +10,8 @@ final class Menu {
   private(set) var run: Run
   private(set) var isShown = true
   private(set) var selected = 0
+  /// What is sold if it is chosen once more.
+  private(set) var selling: Change?
   @ObservationIgnored var choose: (Run.Option) -> Void = { _ in }
   @ObservationIgnored private var shownAt = ContinuousClock.now
 
@@ -21,6 +23,7 @@ final class Menu {
   func show(_ run: Run) {
     let isNew = run.stage != self.run.stage || !isShown
     self.run = run
+    selling = nil
     isShown = !run.options.isEmpty
     if isNew {
       // The first offer, with the tracks above it to read.
@@ -32,13 +35,24 @@ final class Menu {
 
   func move(by step: Int) {
     guard !run.options.isEmpty else { return }
+    selling = nil
     selected = (selected + step + run.options.count) % run.options.count
   }
 
   /// Not at once, so that a touch meant for a jump does not choose anything.
   func chooseSelected() {
     guard isShown, ContinuousClock.now - shownAt > .milliseconds(400) else { return }
-    choose(run.options[selected])
+    pick(run.options[selected])
+  }
+
+  /// Selling cannot be undone, so it takes two.
+  func pick(_ option: Run.Option) {
+    if case .sell(let change) = option, selling != change {
+      selected = run.options.firstIndex(of: option) ?? selected
+      selling = change
+    } else {
+      choose(option)
+    }
   }
 }
 
@@ -55,7 +69,8 @@ struct MenuView: View {
           if let heading = run.heading(before: index) {
             Text(heading).fontWeight(.semibold).padding(.top, 8)
           }
-          row(option, isSelected: index == menu.selected)
+          // Those are on the car, below.
+          if !option.isSale { row(option, isSelected: index == menu.selected) }
         }
         if !run.changes.isEmpty { owned }
       }
@@ -70,23 +85,49 @@ struct MenuView: View {
     menu.run.options.indices.contains(menu.selected) ? menu.run.options[menu.selected] : nil
   }
 
-  /// Everything on the car. What works with the selected line has a link.
+  /// Everything on the car. What works with the selected line has a link, and a modifier can be sold.
   private var owned: some View {
     let run = menu.run
-    return VStack(alignment: .leading, spacing: 8) {
-      Text("On the car").fontWeight(.semibold)
-      LazyVGrid(columns: [GridItem(.adaptive(minimum: 118), alignment: .leading)], alignment: .leading, spacing: 6) {
-        ForEach(Change.allCases.filter(run.changes.contains), id: \.self) { change in
-          HStack(spacing: 6) {
-            BadgeView(change: change, size: 22)
-            Text("\(change.title) \(run.level(change))").font(.callout)
-            link(isShown: selected.map { run.isLinked($0, to: change) } ?? false)
-          }
-          .help(change.effect)
+    return VStack(alignment: .leading, spacing: 4) {
+      Text(run.ownedTitle).fontWeight(.semibold)
+      if run.stage == .workshop {
+        Text(run.isTooFull ? "Too many for the next track. Sell \(run.modifiers.count - Run.slots)" : "Choose one twice to sell it")
+          .font(.callout)
+      }
+      LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), alignment: .leading)], alignment: .leading, spacing: 2) {
+        ForEach(run.modifiers + Change.allCases.filter { $0.kind == .consumable && run.changes.contains($0) }, id: \.self) {
+          cell($0)
         }
       }
     }
     .padding(.top, 8)
+  }
+
+  private func cell(_ change: Change) -> some View {
+    let run = menu.run
+    let isSelected = selected == .sell(change)
+    let canSell = run.canChoose(.sell(change))
+    return Button {
+      menu.pick(.sell(change))
+    } label: {
+      HStack(spacing: 6) {
+        BadgeView(change: change, size: 22)
+        Text(menu.selling == change ? "Sell?" : "\(change.title) \(run.level(change))")
+        link(isShown: !isSelected && (selected.map { run.isLinked($0, to: change) } ?? false))
+        Spacer(minLength: 0)
+        if canSell { Text("+\(run.value(of: change))") }
+      }
+      .font(.callout)
+      .padding(4)
+      .foregroundStyle(isSelected ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
+      .background(isSelected ? AnyShapeStyle(.primary) : AnyShapeStyle(.clear))
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
+    .focusable(false)
+    .disabled(!canSell)
+    .help(change.effect)
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
   /// Takes the same room when it is hidden, so that nothing moves.
@@ -104,7 +145,7 @@ struct MenuView: View {
     let price = run.price(option)
     let isLinked = !isSelected && (selected.map { run.isLinked($0, with: option) } ?? false)
     return Button {
-      menu.choose(option)
+      menu.pick(option)
     } label: {
       HStack(spacing: 10) {
         if case .buy(let change) = option {
@@ -121,7 +162,7 @@ struct MenuView: View {
         if case .track(let index) = option {
           Text("+\(run.pay(for: run.plans[index])) nuts")
         } else if price > 0 {
-          Text(run.canChoose(option) ? "\(price) nuts" : "\(price) nuts, too few")
+          Text(run.obstacle(option) ?? "\(price) nuts")
         }
       }
       .padding(.horizontal, 8)
@@ -216,6 +257,14 @@ extension Run {
     return index == plans.count ? "Workshop, \(nuts) nuts" : nil
   }
 
+  var ownedTitle: String { "On the car, \(modifiers.count) of \(Self.slots) slots" }
+
+  /// Why something for sale cannot be bought.
+  func obstacle(_ option: Option) -> String? {
+    if case .buy(let change) = option, !hasRoom(for: change) { return "No free slot" }
+    return price(option) > nuts ? "\(price(option)) nuts, too few" : nil
+  }
+
   private func title(of plan: Plan) -> String {
     "\(plan.trait?.title ?? RoadType.road.title), \(weather(of: plan).title)"
   }
@@ -231,9 +280,14 @@ extension Run {
     case .repair:
       ("Repair", "Puts back one part. \(parts) of 4 are left", "wrench.and.screwdriver.fill")
     case .newOffers: ("New offers", "", "arrow.clockwise")
+    case .sell(let change): ("\(change.title) \(level(change))", change.effect, change.symbol)
     case .newRun: ("New run", "", "arrow.clockwise")
     }
   }
+}
+
+extension Run.Option {
+  var isSale: Bool { if case .sell = self { true } else { false } }
 }
 
 extension Run.Pay.Reason {

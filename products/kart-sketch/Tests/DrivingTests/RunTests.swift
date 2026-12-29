@@ -46,7 +46,9 @@ func everyRunCanBeWon(seed: UInt64, isBuying: Bool) {
       while isBuying, let best = run.offers.filter({ run.canChoose(.buy($0)) }).max(by: { one, two in
         run.changes.count { one.isLinked(to: $0) } < run.changes.count { two.isLinked(to: $0) }
       }) { run.choose(.buy(best)) }
+      while run.isTooFull { run.choose(.sell(run.modifiers.min { $0.rarity < $1.rarity }!)) }
       run.choose(.track(run.plans.count - 1))
+      #expect(run.modifiers.count <= Run.slots)
     }
   }
   #expect(run.stage == .won, "Lost track \(run.number), \(run.plan), \(run.levels)")
@@ -317,4 +319,44 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
   for change in [Change.scrap, .streak, .dynamo, .echo, .toll, .hoarder, .surfer, .rocket, .twin] {
     #expect(Change.allCases.count { change.isLinked(to: $0) } >= 2, "\(change)")
   }
+}
+
+/// In the first workshop with these on the car, at the first level.
+private func workshop(with changes: [Change], levels: [Change: Int] = [:]) throws -> Run {
+  var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(try workshop(5))) as! [String: Any]
+  saved["changes"] = changes.map(\.rawValue)
+  saved["levels"] = levels.flatMap { [$0.key.rawValue, $0.value] as [Any] }
+  saved["offers"] = ["turbo", "nomad", "calm"]
+  return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
+}
+
+private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .paper]
+
+@Test func thereIsRoomForSixModifiers() throws {
+  var run = try workshop(with: six)
+  #expect(!run.isTooFull && run.canChoose(.track(0)))
+  // No room for another, but for a level more and for what lasts one track.
+  #expect(!run.canChoose(.buy(.nomad)))
+  #expect(run.canChoose(.buy(.turbo)) && run.canChoose(.buy(.calm)))
+  run.choose(.sell(.paper))
+  #expect(run.canChoose(.buy(.nomad)))
+}
+
+@Test func whatIsTakenOnATrackIsTooMuchForTheNext() throws {
+  var run = try workshop(with: six + [.sail])
+  #expect(run.isTooFull && !run.canChoose(.track(0)))
+  let before = run
+  run.choose(.track(0))
+  #expect(run == before)
+  run.choose(.sell(.sail))
+  run.choose(.track(0))
+  #expect(run.stage == .ready)
+}
+
+@Test func sellingGivesHalfAndForgetsTheLevel() throws {
+  var run = try workshop(with: [.turbo, .airjump, .paper], levels: [.turbo: 3])
+  #expect(run.value(of: .turbo) == 9 && run.value(of: .airjump) == 5 && run.value(of: .paper) == 0)
+  run.choose(.sell(.turbo))
+  #expect(run.nuts == 509 && !run.changes.contains(.turbo) && run.nextLevel(.turbo) == 1)
+  #expect(!run.canChoose(.sell(.turbo)))
 }

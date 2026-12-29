@@ -31,15 +31,17 @@ on the screen.
 The next tracks and the workshop are on one screen, so that what is bought can fit what is ahead. Choosing a
 track leaves the workshop.
 
-| Name       | What it is                                        | Swift name       |
-| ---------- | ------------------------------------------------- | ---------------- |
-| nut        | What driving earns and the workshop takes.        | `nuts`           |
-| pay        | The nuts for one track, one line for each reason. | `Pay`            |
-| workshop   | Where nuts are spent before the next track.       | `Stage.workshop` |
-| offer      | One change that can be bought.                    | `offers`         |
-| new offers | Three others, for nuts. It costs more each time.  | `newOffers`      |
-| repair     | Puts back one part.                               | `repair`         |
-| trait      | What sets a track apart.                          | `Trait`          |
+| Name       | What it is                                                      | Swift name       |
+| ---------- | --------------------------------------------------------------- | ---------------- |
+| nut        | What driving earns and the workshop takes.                      | `nuts`           |
+| pay        | The nuts for one track, one line for each reason.               | `Pay`            |
+| workshop   | Where nuts are spent before the next track.                     | `Stage.workshop` |
+| offer      | One change that can be bought.                                  | `offers`         |
+| new offers | Three others, for nuts. It costs more each time.                | `newOffers`      |
+| repair     | Puts back one part.                                             | `repair`         |
+| slot       | Room for one modifier. The car has 6, and a loss takes one too. | `slots`          |
+| sell       | Takes a modifier off the car, for half of what its levels cost. | `sell`           |
+| trait      | What sets a track apart.                                        | `Trait`          |
 
 | Reason                 | What it is                                        |
 | ---------------------- | ------------------------------------------------- |
