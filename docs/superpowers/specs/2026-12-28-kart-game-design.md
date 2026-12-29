@@ -242,7 +242,7 @@ three next tracks that each have something of their own, and upgrades between tr
   that shows it.
 - **Some of the best upgrades change how the game is played**, such as jumping by itself, landing well by
   itself, or showing what works together. The very good ones are very seldom, and they balance the difficulty.
-- **The car has room for 6 modifiers.** To get another, one must be sold.
+- **The car has room for 6 modifiers.** To get another, one must be taken off.
 
 Proposed, not confirmed, and in the sketch:
 
@@ -258,7 +258,7 @@ Proposed, not confirmed, and in the sketch:
 - **What the car does for the player earns nothing.** A helped jump or landing gives no boost and does not
   count in the row, so playing precisely stays worth it. The five are `HOPPER`, `HOMING`, `FOCUS`, `INSIGHT` (the last two were later removed)
   and `SCOUT`.
-- **A loss takes a slot too**, and a consumable does not. Selling gives half of what the levels cost.
+- **A loss takes a slot too**, and a consumable does not.
 - **Platforms are longer for a car that jumps further**, or good changes would make it jump past them.
 - **The run is saved** at the finish, after each choice and before the start. A track that is left before its
   end starts again.
@@ -281,6 +281,10 @@ After driving with it, the repo owner decided on 2026-12-29:
   never ends. Proposed: it is legendary, and in one of eight workshops for a car that has level 3.
 - **Nuts from the way are multiplied by 0.5 at first**, and each `×` adds 0.5, up to 5. `TOLL` puts more of them on the way
   and no longer pays for boosts.
+- **There is one nut.** The same 3D nut is on the road, at the top, in the prices and on the tracks. What is gained and what
+  it is multiplied by lie over its edge as filled circles, like the marks on the muscles in Stabel.
+- **The car in the workshop is turned by hand:** drag or swipe, pinch for closer, and a double click for how it was. It turns
+  by itself to where a selected part belongs, and a dark frame shows the place. The hand always wins.
 - **Nothing is sold back.** A double-click takes something off the car, for no nuts.
 - **All that is on the car is a row of small cards under it**, two at a time and a part of a third. What is bought goes from the
   shop to that row, and the part itself comes to the car from the side where it belongs.
