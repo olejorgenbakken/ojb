@@ -31,7 +31,7 @@ added to your app".
 - The developer has no server, and gets nothing.
 - Search History is "information about searches performed in the app". A search does go to Trakt, but
   Trakt's code is not in the app, so Trakt is not a partner as Apple defines it.
-- Suggestions send Trakt the numbers of titles that were liked. The same holds for them: Trakt is not a partner
+- Suggestions send Trakt the numbers of titles that were liked or seen, and an opened page sends its number or group. The same holds for them: Trakt is not a partner
   as Apple defines it, and the privacy page says it. `adviser-legal` reads it the same way, 2026-12-29. `adviser-apple` has the last word.
 - Trakt can keep the text of a search. The label has no place for that, so the privacy page and the
   description say it.
@@ -86,7 +86,7 @@ displayed in free and paid apps and must be cached".
 > To try it: tap some posters, choose Done, and say what was liked. Home then has
 > suggestions, and Library has what was marked.
 >
-> Trakt is a service for films and series, trakt.tv. Posters, search and suggestions come from its public interface.
+> Trakt is a service for films and series, trakt.tv. Posters, search, suggestions and the pages about titles and people come from its public interface.
 > There is no sign-in, and nothing is read from an account there. Settings says what it is asked about, and
 > has a switch for suggestions.
 >
