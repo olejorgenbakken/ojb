@@ -252,22 +252,53 @@ for (const f of F) {
     tri.push(a[0], a[2], a[3]);
   }
 }
-// The source is flat from the hip joint down. Each side of the seat is part of a ball that is a
-// little higher than it is deep. This is how far back a point goes to reach it, with a soft change
-// to what is around.
-const BALL = { at: [0.8, 0.73, -0.1], wide: [1.2, 1.28, 1.36], soft: 0.16 };
-const fullness = ([x, y, z]) => {
-  const left =
-    1 -
-    ((Math.abs(x) - BALL.at[0]) / BALL.wide[0]) ** 2 -
-    ((y - BALL.at[1]) / BALL.wide[1]) ** 2;
-  const gap = BALL.wide[2] * Math.sqrt(Math.max(0, left)) - BALL.at[2] + z;
-  return (
-    ((gap + Math.hypot(gap, BALL.soft)) / 2) *
-    ramp(-z, -0.1, 0.35) *
-    ramp(left, 0, 0.85)
-  );
+const next = V.map(() => new Set());
+for (const f of F) {
+  f.forEach((q, i) => {
+    const other = f[(i + 1) % f.length][0];
+    next[q[0]].add(other);
+    next[other].add(q[0]);
+  });
+}
+// A number or a place for each point, drawn towards those around it.
+const spread = (all, rounds) => {
+  for (let round = 0; round < rounds; round++) {
+    all = all.map((own, i) => {
+      const near = [...next[i]];
+      return near.length === 0
+        ? own
+        : own.map(
+            (x, k) =>
+              x / 2 +
+              near.reduce((sum, j) => sum + all[j][k], 0) / near.length / 2,
+          );
+    });
+  }
+  return all;
 };
+// The source is flat from the hip joint down. Here the seat reaches a round line from the small of
+// the back to the fold over the thigh, and this is how far each point moves, and which way.
+const away = spread(N, 8).map(norm);
+const fuller = spread(
+  smooth.map(([x, y, z], i) => {
+    const up = (y - 0.7) / (y > 0.7 ? 1.5 : 1.2);
+    const left = Math.max(0, 1 - up * up);
+    if (!F_BODY.has(i) || left === 0) {
+      return [0];
+    }
+    const line = -0.45 - 0.11 * (y + 0.65) - 0.69 * left ** (up > 0 ? 1 : 0.65);
+    const gap = z - line;
+    return [
+      ((gap + Math.hypot(gap, 0.1)) / 2) *
+        Math.min(1, 4 * left) *
+        hill(Math.abs(x), 0.8, 0.68) *
+        ramp(-away[i][2], 0, 0.75),
+    ];
+  }),
+  4,
+).map(([much], i) =>
+  mul(norm([0.55 * away[i][0], 0.2 * away[i][1], away[i][2]]), much),
+);
 const parts = w.map((own, i) => {
   const all = { ...own };
   for (const name of HALVES) {
@@ -295,8 +326,20 @@ const parts = w.map((own, i) => {
     }
   }
   const p = V[i];
-  // The more it was filled out, the more it is drawn in again.
-  const seated = F_BODY.has(i) ? Math.min(1, fullness(p) / 0.9) : 0;
+  // How far the seat bone draws the point in when the hip is bent all the way, of 1.5: see `solve`.
+  // It is what was filled out and a little more, and the most on both sides of each half, so each
+  // of them is round from behind.
+  const x = Math.abs(p[0]);
+  const sides =
+    0.95 *
+    (1 - hill(x, 0.8, 0.55)) *
+    hill(p[1], -0.1, 0.9) *
+    ramp(-away[i][2], -0.2, 0.6) *
+    (F_BODY.has(i) ? 1 - ramp(x, 1.8, 2.3) : 0);
+  const seated = Math.min(
+    0.95,
+    (1.25 * Math.hypot(...fuller[i]) + sides) / 1.5,
+  );
   if (seated > 0) {
     const sum = Object.values(all).reduce((one, two) => one + two, 0);
     for (const bone of Object.keys(all)) {
@@ -514,14 +557,6 @@ const LIMBS = {
 };
 // The seat curves round the hip, where an outline drawn from behind would tear. So it is measured
 // around the body, and evened out over the skin. Above nought is inside.
-const next = V.map(() => new Set());
-for (const f of F) {
-  f.forEach((q, i) => {
-    const other = f[(i + 1) % f.length][0];
-    next[q[0]].add(other);
-    next[other].add(q[0]);
-  });
-}
 let seat = V.map(([side, y, z]) => {
   const x = Math.abs(side),
     around = (Math.atan2(x, 0.1 - z) * 180) / Math.PI,
@@ -971,33 +1006,18 @@ for (let round = 0; round < 4; round++) {
       : own / 2 + near.reduce((sum, j) => sum + more[j], 0) / near.length / 2;
   });
 }
-let grown = smooth.map((p, i) => plus(p, mul(N[i], more[i])));
+let grown = smooth.map((p, i) => plus(plus(p, mul(N[i], more[i])), fuller[i]));
 grown = grown.map((p, i) => {
   if (!F_BODY.has(i) || p[2] > 0.1) {
     return p;
   }
   const x = Math.abs(p[0]);
   const behind = ramp(-p[2], -0.1, 0.35);
-  const inward = 0.1 * hill(p[1], 0.35, 0.7) * behind * hill(x, 0.35, 0.25);
+  const inward = 0.16 * hill(p[1], 0.45, 0.8) * behind * hill(x, 0.35, 0.25);
   // The waist runs into the hip in one line, without a step above the thigh.
   const hip = 0.16 * hill(p[1], 1.25, 0.6) * ramp(x, 0.9, 1.5);
-  return plus(p, [Math.sign(p[0]) * (hip - inward), 0, -fullness(p)]);
+  return plus(p, [Math.sign(p[0]) * (hip - inward), 0, 0]);
 });
-for (let round = 0; round < 10; round++) {
-  grown = grown.map((p, i) => {
-    const much =
-      0.5 * ramp(seat[i], -0.3, 0.3) * ramp(Math.abs(p[0]), 0.1, 0.4);
-    if (!much || !F_BODY.has(i)) {
-      return p;
-    }
-    const near = [...next[i]];
-    const mean = mul(
-      near.reduce((sum, j) => plus(sum, grown[j]), [0, 0, 0]),
-      1 / near.length,
-    );
-    return plus(p, mul(sub(mean, p), much));
-  });
-}
 // Takes the folds of the throat away, and the edge where the head meets it.
 const throat = grown.map(
   (p, i) =>

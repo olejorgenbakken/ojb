@@ -220,7 +220,7 @@ extension Body {
   }
 
   /// How far the seat is drawn in when the hip is bent all the way.
-  private static let seat = V3(0, 0.05, 0.58)
+  private static let seat = V3(0, 0, 1.5)
 
   /// Works out every joint for one pose.
   func solve(_ pose: Pose) -> Set {
@@ -491,7 +491,7 @@ extension Body {
     for s in ["L", "R"] {
       let (hips, thigh) = (world["hips"]!, world["thigh" + s]!)
       let down = (hips.inverse * thigh).act(V3(0, -1, 0))
-      let bent = max(0, min(1, atan2(down.z, -down.y) / 1.7))
+      let bent = max(0, min(1, atan2(down.z, -down.y) / 1.3))
       let half = simd_slerp(hips, thigh, 0.5)
       put("hipsSeat" + s, half)
       place["hipsSeat" + s]! += half.act(Self.seat * bent * bent * (3 - 2 * bent))
