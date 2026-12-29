@@ -54,7 +54,7 @@ struct GoalPage: View {
                 if !size.isAccessibilitySize { Icon(.symbol("figure.stand", .brand), size: 40) }
                 VStack(alignment: .leading, spacing: 1) {
                   Text("Balance").fontWeight(.medium)
-                  Text("Fewer falls from 65").font(.sans(15, .subheadline))
+                  Text("Practice for balance, advised from 65").font(.sans(15, .subheadline))
                     .foregroundStyle(.secondary)
                 }
               }

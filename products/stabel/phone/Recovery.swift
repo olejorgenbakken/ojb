@@ -200,7 +200,7 @@ private struct Rested: View {
     } header: {
       if !Shown.body.isOn { head(ready.count, of: all.count) }
     } footer: {
-      Text("Our own estimate from the sets of the last ten days. No study gives the hours.").foregroundStyle(.secondary)
+      Text("Our own estimate from the sets of the last ten days.").foregroundStyle(.secondary)
     }.listRowSeparator(.hidden)
   }
   private func isSunny(_ date: Date) -> Bool {

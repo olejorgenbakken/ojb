@@ -779,7 +779,7 @@ Bedtime is a standard deviation over 14 days, and the study shows what goes toge
 Cardio is what was recorded as a workout in any app, apart from strength and calm sessions. A
 brisk walk that was not recorded is unknown, so the app advises on cardio only when some was
 recorded in the last four weeks. Hard is 6 METs or more. Without METs a run is hard and the rest
-is easy. Someone under 18, or who answered yes about pregnancy, breastfeeding or eating disorders,
+is moderate. Someone under 18, or who answered yes about pregnancy, breastfeeding or eating disorders,
 gets no advice to move more.
 
 What the weight says counts by how sure it is, since weight
@@ -837,14 +837,14 @@ changes earlier meals too, unless that is turned off.
 
 ## Patterns
 
-`core/Sources/Training/Findings.swift` learns, on the phone, how sleep, carbohydrate the day
-before, energy the week before and hours since the last meal go together with how strong a
+`core/Sources/Training/Findings.swift` learns, on the phone, how sleep, energy the week before and hours since the last meal go together with how strong a
 session was. The first times with an exercise are left out while every set has 4 or more left, since the
 weights are careful then and climb fast. It is a Bayesian regression that starts at no effect. It speaks from 20 sessions,
 when it is very sure, since it looks again after every session, when the direction is the one expected, and when it predicted later
 sessions better than no model. It shows what goes together, not what causes it, and never
-changes the plan. Carbohydrate is learned from but not shown, since
-[more of it over days or weeks](https://doi.org/10.3390/nu14040856) did not make people stronger in most studies.
+changes the plan. Carbohydrate the day before is not used, since
+[none of seven studies](https://doi.org/10.3390/nu14040856) over 2 to 7 days found a benefit. That energy the week
+before and a recent meal help is our own judgement.
 
 ## Apple Health
 
