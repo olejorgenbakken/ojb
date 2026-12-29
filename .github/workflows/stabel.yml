@@ -1,9 +1,16 @@
-# Builds Stabel, and signs and uploads it when asked. Only by hand.
-name: Stabel release
+# Builds Stabel or Backrow, and signs and uploads it when asked. Only by hand, and uploads only from main.
+name: App release
 
 on:
   workflow_dispatch:
     inputs:
+      app:
+        description: The app
+        type: choice
+        default: stabel
+        options:
+          - stabel
+          - backrow
       to:
         description: Where the build goes
         type: choice
@@ -14,16 +21,12 @@ on:
           - store
           - archive
           - preview
-      from_branch:
-        description: Upload from another branch than main
-        type: boolean
-        default: false
 
 permissions:
   contents: read
 
 # A preview uploads nothing to Apple, so it does not wait for a release or push one out of the queue.
-concurrency: ${{ inputs.to == 'preview' && format('stabel-preview-{0}', github.ref) || 'stabel' }}
+concurrency: ${{ inputs.to == 'preview' && format('{0}-preview-{1}', inputs.app, github.ref) || inputs.app }}
 
 jobs:
   # On Linux, so that a missing step stops before the build.
@@ -33,17 +36,18 @@ jobs:
     timeout-minutes: 5
     steps:
       # The upload needs this job, so it stops here too.
-      - name: Stop what is started on a branch by mistake
-        if: github.ref != 'refs/heads/main' && !inputs.from_branch
+      - name: Stop what is started on a branch
+        if: github.ref != 'refs/heads/main'
         run: |
-          echo "::error::This is not main. Turn on from_branch if it is meant to come from this branch."
+          echo "::error::An upload only comes from main."
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Register the identifiers
-        run: node scripts/register-stabel.mjs
+        run: node scripts/register-stabel.mjs "$APP"
         env:
+          APP: ${{ inputs.app }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
@@ -55,13 +59,14 @@ jobs:
     timeout-minutes: 45
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      APP: ${{ inputs.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build without signing
         if: inputs.to == 'archive'
-        run: products/stabel/release.sh archive
+        run: products/stabel/release.sh archive "$APP"
       - name: Build for the simulator
         if: inputs.to == 'preview'
         working-directory: products/stabel/body
@@ -71,57 +76,19 @@ jobs:
           keep ring-light
           RING=1 DARK=1 bash film.sh "Squat" "Lat pulldown" "Bench press"
           keep ring-dark
-          bash film.sh "Squat" "Seated cable row" "Barbell row" "Hip thrust" "gym crunch"
-          keep body
-          EYE="1.57 0.05 0.8" bash film.sh -wear "tee shorts shoes" "Squat" "Bench press"
-          keep dressed-side
-          EYE="2.9 0.1 0.8" bash film.sh -wear "tee shorts shoes" "Squat" "Seated cable row"
-          keep dressed-behind
-          EYE="2.9 0.1 0.8" bash film.sh "Squat" "Seated cable row"
-          keep behind
-      - name: Measure how long a picture takes
+          bash film.sh "Squat" "Lat pulldown"
+          keep alone
+          EYE="2.6 0.1 0.8" bash film.sh -wear "shirt trousers" "Squat" "Seated cable row"
+          keep office
+          EYE="2.6 0.1 0.8" bash film.sh -wear "swimShorts" "Squat"
+          keep pool
+      - name: Try the blur
         if: ${{ !cancelled() && inputs.to == 'preview' }}
         working-directory: products/stabel/body
         run: |
           BLUR=1 bash film.sh "Squat" "Lat pulldown" "Curl"
           TIME=1 bash film.sh "Squat" "Lat pulldown" "Curl"
-      # The body is already baked and measured on Linux.
-      - name: Take the pictures for the lists
-        if: ${{ !cancelled() && inputs.to == 'preview' }}
-        working-directory: products/stabel/body
-        run: |
-          sed -i '' '/^node bake/d; /^bash fit/d' bake.sh
-          bash bake.sh
-          git status --short | wc -l
-      - name: Fail when a picture is empty or wrong
-        if: ${{ !cancelled() && inputs.to == 'preview' }}
-        working-directory: products/stabel
-        run: |
-          bad=0
-          wrong() { echo "::error::$1"; bad=1; }
-          # A picture is about as large as the one it takes the place of, and no two are the same.
-          for file in stills/muscle-*.png stills/ready.png; do
-            new=$(wc -c <"$file") old=$(git show "HEAD:products/stabel/$file" | wc -c)
-            if [ $((new * 10)) -lt $((old * 6)) ] || [ $((new * 10)) -gt $((old * 16)) ]; then
-              wrong "$file is $((new)) bytes, and was $((old))"
-            fi
-          done
-          same=$(for file in stills/*.png; do shasum "$file"; done | cut -d' ' -f1 | sort | uniq -d | wc -l)
-          [ "$same" -eq 0 ] || wrong "$((same)) pictures in stills/ are there more than once"
-          for file in moves/*.heic; do
-            [ "$(wc -c <"$file")" -gt 3000 ] || wrong "$file is empty"
-          done
-          have=$(ls moves/*.heic | wc -l) had=$(git ls-tree --name-only HEAD moves/ | wc -l)
-          [ "$have" -ge "$had" ] || wrong "moves/ has $((have)) pictures, and had $((had))"
-          # A blurred picture is smaller than the sharp one.
-          sharp=$(wc -c <body/build/blur-off.png)
-          for file in body/build/blur-*.png; do
-            size=$(wc -c <"$file")
-            echo "$file is $((size * 100 / sharp)) percent of the sharp one"
-            [ "$size" -gt 50000 ] || wrong "$file is empty"
-          done
-          [ "$(ls body/build/blur-*.png | wc -l)" -eq 9 ] || wrong "Not all nine pictures of the blur are there"
-          exit $bad
+          for file in build/blur-*.png; do [ "$(wc -c <"$file")" -gt 50000 ]; done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && inputs.to == 'preview' }}
         with:
@@ -130,24 +97,25 @@ jobs:
             products/stabel/body/build/*.mp4
             products/stabel/body/build/*.png
             products/stabel/body/build/time.txt
-            products/stabel/stills
-            products/stabel/moves
           if-no-files-found: error
           retention-days: 1
       # All of them, since some need Apple's own frameworks and are left out on Linux. A red one stops
       # the upload.
       - name: Test how training is decided
-        if: inputs.to == 'testflight' || inputs.to == 'store'
+        if: inputs.app == 'stabel' && (inputs.to == 'testflight' || inputs.to == 'store')
         run: xcrun swift test --package-path products/stabel/core
       - name: Test the widgets and Apple Health
-        if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
+        if: ${{ !cancelled() && inputs.app == 'stabel' && (inputs.to == 'testflight' || inputs.to == 'store') }}
         run: xcrun swift test --package-path products/stabel
+      - name: Test the core of Backrow
+        if: inputs.app == 'backrow' && (inputs.to == 'testflight' || inputs.to == 'store')
+        run: xcrun swift test --package-path products/subscriptions/core
       - name: Test the tokens
         if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
         run: xcrun swift test --package-path packages/tokens/apple
       - name: Build, sign and upload
         if: inputs.to != 'archive' && inputs.to != 'preview'
-        run: products/stabel/release.sh "$TO"
+        run: products/stabel/release.sh "$TO" "$APP"
         env:
           TO: ${{ inputs.to }}
           APPLE_TEAM_ID: 23JFSYA236

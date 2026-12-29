@@ -162,9 +162,14 @@ nonisolated struct Intake: Hashable, Sendable {
   var isLeast: Bool { known < 0.98 }
 
   static func of(_ nutrient: Nutrient, in bites: [Bite]) -> Self {
+    of(bites) { $0.more?[nutrient] }
+  }
+  static func fibre(in bites: [Bite]) -> Self { of(bites, \.per100.fibre) }
+  /// `per100` is nothing for a food that does not say.
+  private static func of(_ bites: [Bite], _ per100: (Edible) -> Double?) -> Self {
     let kcal = bites.reduce(0) { $0 + max(1, $1.nutrients.kcal) }
     return bites.reduce(into: Self()) { sum, bite in
-      guard let one = bite.food.more?[nutrient] else { return }
+      guard let one = per100(bite.food) else { return }
       sum.amount += one * bite.grams / 100
       sum.known += max(1, bite.nutrients.kcal) / kcal
     }

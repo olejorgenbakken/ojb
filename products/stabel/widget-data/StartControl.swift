@@ -4,16 +4,16 @@ import Foundation
 enum WorkoutDestination: String, AppEnum {
   case today
 
-  static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Workout")
+  static let typeDisplayRepresentation = TypeDisplayRepresentation(name: "Session")
   static let caseDisplayRepresentations: [WorkoutDestination: DisplayRepresentation] = [
     .today: "Today"
   ]
 }
 
 struct OpenWorkout: OpenIntent {
-  static let title: LocalizedStringResource = "Start Workout"
+  static let title: LocalizedStringResource = "Start Session"
 
-  @Parameter(title: "Workout")
+  @Parameter(title: "Session")
   var target: WorkoutDestination
 
   init() { target = .today }

@@ -70,9 +70,8 @@ test("the first link skips the menu", async ({ page }) => {
   await page.keyboard.press("Tab");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Tab");
-  await expect(
-    page.getByRole("main").getByRole("link", { name: "help@stabel.app" }),
-  ).toBeFocused();
+  // The phone number, when the build has one, and the e-mail address when not.
+  await expect(page.getByRole("main").getByRole("link").first()).toBeFocused();
 });
 
 // The build makes the 404 page in place of one that is missing, and does not stop.

@@ -70,6 +70,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// The one that was ended or thrown away last, so an old copy from the other device stays gone.
   var closed: UUID?
   var closedWorkouts: [UUID]?
+  /// Sets that were undone in a session that was not kept.
+  var undone: [Done]?
   /// The goal. Files from before there was a choice have none.
   var chosen: Aim?
   /// The places there are to train, and the one that is used now. Older files have none.
@@ -162,7 +164,12 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     pains.append(pain)
     active?.changed = pain.at
     guard var workout = active, !workout.isOver else { return }
+    let undone = workout.undone
     if !pain.isGone { workout.leaveOut(at: pain.at) { pain.effect(on: $0) == .out } }
+    guard !workout.entries.isEmpty else {
+      close(workout.id)
+      return remember(undone)
+    }
     // The weights that are left today go down, or back up when it is gone.
     for index in workout.entries.indices where workout.entries[index].done.isEmpty {
       let lift = workout.entries[index].lift
@@ -331,16 +338,26 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// Ends the session. One without a set is not kept.
   mutating func end(at now: Date, in library: [Exercise]) {
     guard var workout = active else { return }
-    active = nil
-    closed = workout.id
-    closedWorkouts = Array(Set((closedWorkouts ?? []) + [workout.id]))
-      .sorted { $0.uuidString < $1.uuidString }
-    workout.entries.removeAll { $0.working.isEmpty }
-    guard !workout.entries.isEmpty else { return }
-    (workout.ended, workout.changed, workout.at) = (now, now, 0)
-    (workout.restFrom, workout.restUntil) = (nil, nil)
+    close(workout.id)
+    guard workout.hasSets else { return remember(workout.undone) }
+    (workout.ended, workout.changed) = (now, max(now, workout.changed))
+    workout.tidy()
     workouts.append(workout)
     decide(after: workout, now: now, in: library)
+  }
+
+  /// Ends a session that was forgotten, as if Done was tapped after the last set.
+  mutating func endForgotten(at now: Date, in library: [Exercise]) -> Bool {
+    guard let last = active?.forgotten(at: now) else { return false }
+    end(at: last, in: library)
+    return true
+  }
+
+  private mutating func close(_ id: UUID) {
+    active = nil
+    closed = id
+    closedWorkouts = Array(Set((closedWorkouts ?? []) + [id]))
+      .sorted { $0.uuidString < $1.uuidString }
   }
 
   /// The times when the weights there were did not decide.
@@ -361,12 +378,15 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       }
     }
   }
-  /// Changes the program when the figures ask for it.
+  /// Changes the program when the figures ask for it. The change has the ID of the session, so it is
+  /// one also when both devices ended it.
   private mutating func decide(after workout: Workout, now: Date, in library: [Exercise]) {
     guard !workout.isEasy else { return }
     let ids = Set(workouts.suffix(10).flatMap { $0.entries.map(\.lift.id) })
     if Coach.needsEasyWeek(ids.map(free), now: now) {
-      changes.append(Change(date: now, kind: .easyWeek(until: now + 7 * Self.day), answer: .yes))
+      changes.append(
+        Change(
+          id: workout.id, date: now, kind: .easyWeek(until: now + 7 * Self.day), answer: .yes))
       return
     }
     dropQuestions()
@@ -404,7 +424,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       else { continue }
       changes.append(
         Change(
-          date: now, kind: .swap(plan: workout.plan, from: old.id, to: new.id), goal: aim.goal))
+          id: workout.id, date: now, kind: .swap(plan: workout.plan, from: old.id, to: new.id),
+          goal: aim.goal))
       return
     }
   }
@@ -457,15 +478,6 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     return true
   }
 
-  mutating func acceptFinish(_ id: UUID, now: Date) -> Bool {
-    guard let index = workouts.firstIndex(where: { $0.id == id }) else { return false }
-    workouts[index].finishConflict = false
-    workouts[index].acceptedFinish = workouts[index].entries.flatMap(\.done).map(\.key)
-    workouts[index].ended = workouts[index].ended ?? now
-    workouts[index].changed = now
-    return true
-  }
-
   /// Joins independent sets and retains concurrent revisions for a later choice.
   mutating func merge(_ other: Log) {
     for workout in other.workouts {
@@ -480,6 +492,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       if let at = changes.firstIndex(where: { $0.id == change.id }) {
         // An answer from a person counts more than that the question went away.
         let mine = changes[at]
+        if change.date < mine.date {
+          (changes[at].date, changes[at].kind) = (change.date, change.kind)
+        }
         if mine.answer == .waiting || mine.isGone == true && change.answer != .waiting
           || change.answer == .no && change.isGone != true
         {
@@ -492,18 +507,13 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     changes.sort { $0.date < $1.date }
     if let theirs = other.chosen, theirs.since > aim.since { chosen = theirs }
     for spot in other.places ?? [] {
-      let mine = places?.first { $0.id == spot.id }
-      var merged = spot.changed > mine?.changed ?? .distantPast ? spot : mine ?? spot
-      let all = (mine?.machines ?? []) + (spot.machines ?? [])
-      let machines = Dictionary(
-        all.map { ($0.id, $0) },
-        uniquingKeysWith: {
-          $0.changed >= $1.changed ? $0 : $1
-        }
-      ).values.sorted { $0.id.uuidString < $1.id.uuidString }
-      merged.machines = machines.isEmpty ? nil : machines
-      save(merged, at: merged.changed)
+      if let at = places?.firstIndex(where: { $0.id == spot.id }) {
+        places?[at].merge(spot)
+      } else {
+        places = (places ?? []) + [spot]
+      }
     }
+    forgetPositions()
     for pain in other.pains {
       let mine = pains.firstIndex { $0.part == pain.part && $0.isLeft == pain.isLeft }
       if let mine {
@@ -511,6 +521,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       } else {
         pains.append(pain)
       }
+    }
+    pains.sort {
+      ($0.at, "\($0.part) \($0.isLeft as Any)") < ($1.at, "\($1.part) \($1.isLeft as Any)")
     }
     let closedIDs = Array(
       Set(
@@ -543,27 +556,60 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         keep(closed: incoming)
       }
     }
+    // One was started on each. The one with the most sets goes on, on both, and the other waits. One
+    // that was forgotten does not take over.
+    if let mine = active, let id = other.active?.id, let theirs = waiting[id],
+      theirs.isAhead(of: mine)
+    {
+      waiting[id] = nil
+      if let at = workouts.firstIndex(where: { $0.id == mine.id }) {
+        workouts[at].merge(mine)
+      } else if (closedWorkouts ?? []).contains(mine.id) {
+        keep(closed: mine)
+      } else {
+        waiting[mine.id] = mine
+      }
+      active = theirs
+    }
     let retained = waiting.values.sorted { $0.id.uuidString < $1.id.uuidString }
     otherSessions = retained.isEmpty ? nil : retained
-    if let current = active, let index = workouts.firstIndex(where: { $0.id == current.id }) {
-      workouts[index].merge(current)
+    if let current = active {
+      if let index = workouts.firstIndex(where: { $0.id == current.id }) {
+        workouts[index].merge(current)
+        active = nil
+      } else if closedWorkouts?.contains(current.id) == true {
+        keep(closed: current)
+        active = nil
+      }
     }
-    if let current = active, workouts.contains(where: { $0.id == current.id }) {
-      active = nil
-    } else if let current = active, closedWorkouts?.contains(current.id) == true {
-      keep(closed: current)
-      active = nil
+    remember(other.undone ?? [])
+    for index in workouts.indices.reversed() {
+      let keys = Set(workouts[index].entries.flatMap(\.done).map(\.key))
+      let gone = (undone ?? []).filter { keys.contains($0.key) }
+      if !gone.isEmpty {
+        var copy = workouts[index]
+        copy.entries[0].removed = gone
+        workouts[index].merge(copy)
+      }
+      guard !workouts[index].hasSets else { continue }
+      remember(workouts[index].undone)
+      closedWorkouts = Array(Set((closedWorkouts ?? []) + [workouts[index].id]))
+        .sorted { $0.uuidString < $1.uuidString }
+      workouts.remove(at: index)
     }
   }
   /// The session was ended on a device that had none of its sets, so it was not kept there.
   private mutating func keep(closed session: Workout) {
+    guard session.hasSets else { return remember(session.undone) }
     var workout = session
-    workout.entries.removeAll { $0.working.isEmpty }
-    guard !workout.entries.isEmpty else { return }
-    (workout.ended, workout.at) = (workout.changed, 0)
-    (workout.restFrom, workout.restUntil) = (nil, nil)
+    workout.ended = workout.entries.flatMap(\.done).map(\.at).max()
+    workout.tidy()
     workouts.append(workout)
     workouts.sort { $0.began < $1.began }
+  }
+  private mutating func remember(_ sets: [Done]) {
+    let all = Dictionary(((undone ?? []) + sets).map { ($0.key, $0) }) { $0.merged(with: $1) }
+    undone = all.isEmpty ? nil : all.values.sorted { $0.key < $1.key }
   }
 }
 
@@ -640,7 +686,8 @@ nonisolated extension Log {
       workout.entries.flatMap { entry in entry.working.map { (entry.lift, $0) } }
     }
   }
-  /// From 0 to 1. An estimate: ten sets empty a muscle, and most of it is back after three days.
+  /// From 0 to 1. Our own judgement: ten sets empty a muscle, and most of it is back after
+  /// three days.
   func rested(at now: Date) -> [String: Double] {
     var tired: [String: Double] = [:]
     for (lift, done) in worked

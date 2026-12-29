@@ -102,9 +102,12 @@ struct WeekGrid: View {
     _ mark: Mark, _ name: String, _ days: [Date], sum: String? = nil, _ answer: (Date) -> Answer
   ) -> Row {
     let answers = days.map(answer)
-    return Row(
-      mark: mark, name: name, answers: answers,
-      sum: sum ?? "\(answers.count { $0 == .met }) of 7 days")
+    let known = answers.count { $0 != .unknown }
+    let counted =
+      known == 0
+      ? "No known days"
+      : "\(answers.count { $0 == .met }) of \(known) known \(known == 1 ? "day" : "days")"
+    return Row(mark: mark, name: name, answers: answers, sum: sum ?? counted)
   }
   private func sign(_ answer: Answer) -> some View {
     Group {
@@ -136,7 +139,7 @@ extension View {
   }
 }
 
-/// Steps a day against what most of the health there is in walking takes.
+/// Steps a day against the goal for now.
 struct Walk: View {
   private let kitchen = Kitchen.shared
   var body: some View {
@@ -154,12 +157,12 @@ struct Walk: View {
               goal < kitchen.diary.mostSteps
                 ? "Next is \(goal.formatted()), on the way to \(kitchen.diary.mostSteps.formatted())"
                 : goal > 7000
-                  ? "\(goal.formatted()) a day helps when losing weight"
-                  : "\(goal.formatted()) a day gives most of the health in walking"
+                  ? "\(goal.formatted()) a day goes with keeping lost weight off"
+                  : "\(goal.formatted()) a day goes with a much lower risk of early death"
             )
             .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
           }
-          if average == nil, Health.isThere {
+          if average == nil, Health.isThere, !kitchen.body.isStepsAsked {
             Spacer(minLength: 4)
             Button("Read") { Task { await kitchen.connect(.facts) } }.buttonStyle(.bordered)
               .tint(.primary).accessibilityLabel("Read steps from Apple Health")
@@ -167,6 +170,12 @@ struct Walk: View {
         }
       } header: {
         Head("figure.walk", "Walk", average == nil ? nil : "7 days")
+      } footer: {
+        if average == nil, kitchen.body.isStepsAsked {
+          Text(
+            "Apple Health gave no steps. What it may share is in Settings, under Privacy and Security, Health."
+          ).foregroundStyle(.secondary)
+        }
       }
     }
   }
@@ -193,7 +202,7 @@ struct CardioSection: View {
             ).fontWeight(.medium)
             Text(
               cardio.isKnown(at: .now)
-                ? "\(week.easy) min easy, \(week.hard) min hard. Hard counts twice"
+                ? "\(week.easy) min moderate, \(week.hard) min hard. Hard counts twice"
                 : kitchen.body.isCardioAsked
                   ? "Apple Health gave no walks, runs or rides from the last four weeks"
                   : "Walks, runs and rides from any app count"

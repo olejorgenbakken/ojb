@@ -11,7 +11,7 @@ nonisolated private let logger = Logger(subsystem: "ojb.stabel", category: "awak
 /// while the screen is on, and nothing is saved.
 ///
 /// The watch measures heart rate in every workout, and no setting stops that. When sleep and pulse
-/// are off under Shown, the app neither asks for it nor puts it in the workout.
+/// are off under Settings, the app neither asks for it nor puts it in the workout.
 @Observable final class Awake: NSObject, HKWorkoutSessionDelegate {
   static let shared = Awake()
   /// The workout ended before the training did, and nobody has been told yet.
@@ -66,7 +66,10 @@ nonisolated private let logger = Logger(subsystem: "ojb.stabel", category: "awak
       await recover()
     }
     if let running, running.workout.id != Store.shared.active?.id { await close(running) }
-    guard let workout = Store.shared.active, workout.id.uuidString != lost else { return false }
+    // One that was forgotten is ended as soon as the library is read.
+    guard let workout = Store.shared.active, workout.id.uuidString != lost,
+      workout.forgotten(at: .now) == nil
+    else { return false }
     if running == nil { await begin(workout) }
     return running != nil
   }
@@ -166,13 +169,25 @@ nonisolated private let logger = Logger(subsystem: "ojb.stabel", category: "awak
     running = nil
     defer { old.session.end() }
     let log = Store.shared.log
-    let now = log.active.flatMap { $0.id == old.workout.id ? $0 : nil }
+    // It waits when one with more sets came from the iPhone.
+    let now = ([log.active].compactMap(\.self) + (log.otherSessions ?? []))
+      .first { $0.id == old.workout.id }
     guard
       now?.entries.contains(where: { !$0.working.isEmpty })
         ?? log.workouts.contains(where: { $0.id == old.workout.id })
     else { return old.builder.discardWorkout() }
     do {
-      let end = old.session.endDate ?? .now
+      var end = old.session.endDate ?? .now
+      // One that was forgotten was over long before now.
+      if let ended = log.workouts.first(where: { $0.id == old.workout.id })?.ended,
+        end.timeIntervalSince(ended) > 3600
+      {
+        end = ended
+      }
+      // It began after the last set, so there is nothing in it.
+      guard end > old.session.startDate ?? .distantPast else {
+        return old.builder.discardWorkout()
+      }
       if old.session.state != .ended { old.session.stopActivity(with: end) }
       try await old.builder.endCollection(at: end)
       var metadata = Health.mark(old.workout.id, changed: old.workout.began)

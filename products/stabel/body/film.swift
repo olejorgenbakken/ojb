@@ -56,22 +56,15 @@ import SwiftUI
       show(1, ring: true)
       for _ in 0..<240 { theatre.tick(1 / 60) }
       let optics = theatre.camera.camera!
-      for (name, stop, keeps) in [
-        ("off", 0.0, true), ("a-0.12", 0.12, true), ("b-0.02", 0.02, true),
-        ("c-0.004", 0.004, true),
-        ("d-0.01", 0.01, true), ("e-0.12-own", 0.12, false), ("f-0.02-own", 0.02, false),
-        ("g-0.004-own", 0.004, false), ("h-0.01-own", 0.01, false),
+      let shade = optics.screenSpaceAmbientOcclusionIntensity
+      for (name, stop, dark) in [
+        ("off", 0.0, 1.0), ("a-0.006", 0.006, 1), ("b-0.004", 0.004, 1), ("c-0.0025", 0.0025, 1),
+        ("d-0.004-half-shade", 0.004, 0.5), ("e-0.004-no-shade", 0.004, 0),
       ] {
-        // A new camera has SceneKit's own lens.
-        let used = keeps ? optics : SCNCamera()
-        if !keeps {
-          (used.zNear, used.zFar) = (3, 400)
-          used.fieldOfView = optics.fieldOfView
-          used.focusDistance = optics.focusDistance
-        }
+        let used = optics
         used.wantsDepthOfField = stop > 0
         if stop > 0 { used.fStop = CGFloat(stop) }
-        theatre.camera.camera = used
+        used.screenSpaceAmbientOcclusionIntensity = shade * CGFloat(dark)
         SCNTransaction.flush()
         for again in 0..<2 {
           let image = renderer.snapshot(

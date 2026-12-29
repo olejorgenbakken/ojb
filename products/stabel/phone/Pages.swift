@@ -184,12 +184,11 @@ struct Head: View {
     }.textCase(nil)
   }
 }
-/// One thing in the day, tied to the ones before and after it. The reason is one tap away.
+/// One thing in the day, tied to the ones before and after it.
 struct Step<Side: View>: View {
-  var mark: Mark, time: String?, name: String, why: [(String, String)] = []
+  var mark: Mark, time: String?, name: String
   var solid = false, first = false, last = false, status: Status?
   @ViewBuilder var side: Side
-  @State private var open = false
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     HStack(alignment: .top, spacing: 14) {
@@ -207,31 +206,11 @@ struct Step<Side: View>: View {
             Rectangle().fill(.primary.opacity(0.18)).frame(width: 3).padding(.top, 60)
           }
         }
-      VStack(alignment: .leading, spacing: 8) {
-        Ends {
-          if why.isEmpty {
-            title
-          } else {
-            Button {
-              withAnimation { open.toggle() }
-            } label: {
-              HStack(spacing: 8) {
-                title
-                Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
-                  .foregroundStyle(.secondary).rotationEffect(.degrees(open ? 180 : 0))
-              }.contentShape(.rect)
-            }.buttonStyle(.plain).accessibilityValue(open ? "Open" : "Closed")
-              .accessibilityHint("Shows why")
-          }
-        } end: {
-          side
-        }.padding(.vertical, 6).frame(minHeight: 60)
-        if open {
-          HStack(spacing: 18) { ForEach(why, id: \.1) { Label($0.1, systemImage: $0.0) } }
-            .labelIconToTitleSpacing(6).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-            .padding(.bottom, 12)
-        }
-      }
+      Ends {
+        title
+      } end: {
+        side
+      }.padding(.vertical, 6).frame(minHeight: 60)
     }
     .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16)).listRowSeparator(.hidden)
   }
@@ -244,31 +223,6 @@ struct Step<Side: View>: View {
     }
   }
 }
-/// Logs a meal. The plus becomes a tick before the row moves.
-struct LogButton: View {
-  var log: () -> Void
-  @State private var done = false
-  var body: some View {
-    Button {
-      withAnimation {
-        done = true
-      } completion: {
-        withAnimation {
-          log()
-          done = false
-        }
-      }
-    } label: {
-      Label("Log", systemImage: done ? "checkmark" : "plus").labelStyle(.iconOnly).fontWeight(
-        .semibold
-      ).contentTransition(.symbolEffect(.replace)).frame(minWidth: 20, minHeight: 22)
-    }
-    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-    .mainButton(.borderedProminent).buttonBorderShape(.circle)
-    .sensoryFeedback(.success, trigger: done) { !$0 && $1 }
-  }
-}
-
 struct Today: View {
   private let store = Store.shared
   private let kitchen = Kitchen.shared
@@ -278,6 +232,7 @@ struct Today: View {
   @State private var log = false
   @State private var adding: AddFood.Start?
   @State private var choosing = false
+  @State private var picking = false
   @State private var path = NavigationPath()
   var body: some View {
     NavigationStack(path: $path) {
@@ -286,18 +241,18 @@ struct Today: View {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
         if let workout = store.workout {
-          UpNext(workout: workout) { path.append(Place.exercise($0)) }
+          UpNext(workout: workout, isPicking: $picking) { path.append(Place.exercise($0)) }
         }
         if Shown.food.isOn, kitchen.isOpen, kitchen.plan == nil, !isFoodLater {
           Section {
             IconRow {
               Icon(.topic(.food), size: 44)
               VStack(alignment: .leading, spacing: 1) {
-                Text(kitchen.careNeedsAnswer ? "Review food safety answer" : "Set up food")
+                Text(kitchen.careNeedsAnswer ? "One answer is missing" : "Set up food")
                   .fontWeight(.medium)
                 Text(
                   kitchen.careNeedsAnswer
-                    ? "Answer before food-plan advice resumes"
+                    ? "The food plan waits for it"
                     : "How much to eat for what you train for"
                 )
                 .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
@@ -312,7 +267,7 @@ struct Today: View {
               Button {
                 planning = true
               } label: {
-                Text(kitchen.careNeedsAnswer ? "Review" : "Set up").frame(maxWidth: .infinity)
+                Text(kitchen.careNeedsAnswer ? "Answer" : "Set up").frame(maxWidth: .infinity)
               }.mainButton(.borderedProminent)
             }
           }
@@ -340,7 +295,6 @@ struct Today: View {
           DaySoFar()
           if Shown.food.isOn, kitchen.diary.isBegun { EatNext() }
           WeekGrid()
-          if !Findings.Factor.shown.isEmpty { PatternSection().listRowSeparator(.hidden) }
         }
       }
       .listSectionSpacing(22)
@@ -352,8 +306,11 @@ struct Today: View {
           Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
         }
         Menu("More", systemImage: "ellipsis") {
+          if store.active == nil, !store.sessions.isEmpty {
+            Button("Another session", systemImage: "arrow.left.arrow.right") { picking = true }
+          }
           Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }
-          Button("Shown", systemImage: "eye") { choosing = true }
+          Button("Settings", systemImage: "gearshape") { choosing = true }
         }.tint(.primary)
       }
       .sheet(item: $adding) { AddFood(start: $0) }
@@ -364,9 +321,10 @@ struct Today: View {
           kitchen.review(store.log)
         }
       } content: {
-        ShownPage()
+        SettingsPage()
       }
       .sheet(isPresented: $pain) { PainSheet() }
+      .sheet(isPresented: $picking) { SessionPicker() }
       .sheet(isPresented: $log) { Changes() }
       .sheet(isPresented: $planning) { FoodPlanPage() }
       .task {
@@ -410,11 +368,10 @@ struct DaySoFar: View {
       Shown.recovery.isOn
       ? kitchen.body.sleep.days.last { calendar.isDateInToday($0.date) }?.value : nil
     let plates = Shown.food.isOn ? Serving.all(diary.eaten(on: .now)) : []
-    let approximate = plates.filter { $0.bites[0].approximate != nil }
     let events =
-      (plates.filter { $0.bites[0].approximate == nil }.map(Event.ate)
+      (plates.filter(\.hasTime).map(Event.ate)
       + store.log.workouts.filter { calendar.isDateInToday($0.began) }.map(Event.trained))
-      .sorted { $0.date < $1.date }
+      .sorted { $0.date < $1.date } + plates.filter { !$0.hasTime }.map(Event.ate)
     if left != nil || night != nil || !events.isEmpty {
       Section {
         if left != nil || night != nil {
@@ -463,29 +420,49 @@ struct DaySoFar: View {
         Head("clock", "So far")
       }
     }
-    if !approximate.isEmpty {
-      Section {
-        ForEach(approximate) { plate in
-          NavigationLink {
-            PlatePage(plate)
-          } label: {
-            Step(
-              mark: kitchen.mark(plate), time: plate.timeLabel, name: kitchen.name(plate),
-              solid: true, first: plate.id == approximate.first?.id,
-              last: plate.id == approximate.last?.id, status: .good
-            ) { KcalText(plate.nutrients.kcal) }
-          }
-        }
-      } header: {
-        Head("clock", "Time not exact")
-      }
-    }
   }
   private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 }
+/// The sessions in the round, and when what they train is rested. The choice is for this time only.
+private struct SessionPicker: View {
+  @Environment(\.dismiss) private var dismiss
+  private let store = Store.shared
+  var body: some View {
+    let now = store.next?.plan
+    NavigationStack {
+      List(store.sessions, id: \.plan) { workout in
+        let hours = workout.hours(store.log)
+        Button {
+          withAnimation { store.pick(workout.plan) }
+          dismiss()
+        } label: {
+          HStack {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(workout.name).fontWeight(.medium)
+              Text("\(workout.minutes) min").foregroundStyle(.secondary)
+              Text(hours == 0 ? "Rested" : "Rested in about \(hours) h").foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 12)
+            if workout.plan == now {
+              Image(systemName: "checkmark").foregroundStyle(Color.brandText)
+                .accessibilityHidden(true)
+            }
+          }.contentShape(.rect)
+        }.foregroundStyle(.primary)
+          .accessibilityAddTraits(workout.plan == now ? .isSelected : [])
+      }
+      .navigationTitle("Another session").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+      }
+    }.presentationDetents([.medium, .large])
+  }
+}
+
 /// The session to do now, with everything decided.
 struct UpNext: View {
   var workout: Workout
+  @Binding var isPicking: Bool
   var open: (Exercise) -> Void
   @Environment(Model.self) private var model
   private let store = Store.shared
@@ -508,14 +485,22 @@ struct UpNext: View {
           if workout.isEasy { Text("Easy week").foregroundStyle(.secondary) }
           let rested = workout.rested(store.log)
           if rested <= 0.8, !store.log.isNew {
-            Label {
-              Text(
-                "\(workout.groups.first ?? "Chest") \("\(Int((rested * 100).rounded())) %".whole) rested"
-              ).fixedSize(horizontal: false, vertical: true)
+            let percent = "\(Int((rested * 100).rounded())) %".whole
+            let warning = Label {
+              Text("\(workout.groups.first ?? "Chest") \(percent) rested")
+                .fixedSize(horizontal: false, vertical: true)
             } icon: {
-              Image(systemName: "exclamationmark.circle.fill")
-                .foregroundStyle(.black, Color.near)
+              Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.black, Color.near)
             }.labelIconToTitleSpacing(6)
+            if store.active == nil {
+              Button {
+                isPicking = true
+              } label: {
+                warning.frame(minHeight: 44).contentShape(.rect)
+              }.buttonStyle(.plain).accessibilityHint("Shows the other sessions")
+            } else {
+              warning
+            }
           }
           if store.log.isNew {
             // Everything is rested the first time, so what the session rests on is said instead.
@@ -695,6 +680,7 @@ struct Training: View {
       }
       Week()
       StrengthSection()
+      if Kitchen.shared.isOpen { PatternSection() }
       Walk()
       CardioSection()
     }
@@ -1187,6 +1173,10 @@ struct PainSheet: View {
             }.listRowSeparator(.hidden)
             if known?.level == .strong {
               Label("Have it examined.", systemImage: "stethoscope")
+            } else {
+              Text(
+                "Have it examined if it is strong, came from a fall, or is still there after a few weeks."
+              ).foregroundStyle(.secondary)
             }
             ForEach(changed, id: \.0.id) { lift, effect in
               HStack(spacing: 14) {
@@ -1201,7 +1191,7 @@ struct PainSheet: View {
               }
             }
             if let known {
-              Button("It is gone", systemImage: "checkmark") {
+              Button("Pain is gone", systemImage: "checkmark") {
                 withAnimation {
                   store.healed(known)
                   part = nil
@@ -1222,46 +1212,5 @@ struct PainSheet: View {
         if let first = store.log.hurting.first { (part, isLeft) = (first.part, first.isLeft) }
       }
     }
-  }
-}
-
-/// Every icon there is, for looking at them together.
-struct IconSheet: View {
-  var body: some View {
-    NavigationStack {
-      List {
-        Section("One symbol, one colour") {
-          grid(Topic.allCases.map { (.topic($0), $0.rawValue.capitalized, nil) })
-        }
-        Section("Exercises show the muscle") {
-          grid(
-            (Muscle.all.map(\.name) + ["Knees"]).map {
-              (.muscle($0), $0, nil)
-            })
-        }
-        Section("Food shows the meal") {
-          grid(
-            [Meals.breakfast, .lunch, .snack, .dinner, .evening].map {
-              (.meal($0), $0.rawValue.capitalized, nil)
-            })
-        }
-        Section("State has its own shape") {
-          grid([
-            (.topic(.sleep), "Good", .good), (.muscle("Lower back"), "Near limit", .near),
-            (.topic(.food), "Less", .less), (.topic(.food), "More", .more),
-          ])
-        }
-      }.navigationTitle("Icons").navigationBarTitleDisplayMode(.inline)
-    }
-  }
-  private func grid(_ all: [(Mark, String, Status?)]) -> some View {
-    LazyVGrid(columns: Array(repeating: GridItem(), count: 4), spacing: 14) {
-      ForEach(all, id: \.1) { mark, name, status in
-        VStack(spacing: 6) {
-          Icon(mark, size: 52, status: status)
-          Text(name).font(.caption).foregroundStyle(.secondary)
-        }
-      }
-    }.padding(.vertical, 6)
   }
 }

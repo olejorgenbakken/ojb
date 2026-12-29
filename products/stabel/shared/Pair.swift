@@ -26,6 +26,7 @@ import os
   private var trainingInFlight: URL?
   /// The latest session, until the other app has answered that it came.
   private var untold: Data?
+  private var isRetelling = false
   private(set) var trainingError: String?
   var onTrainingError: ((String) -> Void)? {
     didSet {
@@ -74,6 +75,14 @@ import os
     } errorHandler: { @Sendable error in
       Logger(subsystem: "ojb.stabel", category: "pair")
         .error("The latest session was not told: \(error.localizedDescription, privacy: .public)")
+      // Still in reach, nothing else would send it again before the next change.
+      Task { @MainActor in
+        guard !self.isRetelling else { return }
+        self.isRetelling = true
+        try? await Task.sleep(for: .seconds(5))
+        self.isRetelling = false
+        self.tellLatest()
+      }
     }
   }
 
@@ -329,14 +338,17 @@ extension Pair: WCSessionDelegate {
 
 extension Shown {
   private struct Told: Codable {
-    var off: [String], chosen: Date
+    var off: [String], dates: [String: Date]
   }
   /// Phone and watch follow each other from here on.
   static func connect() {
     Pair.shared.hear("shown") { (told: Told) in
-      guard told.chosen > chosen ?? .distantPast else { return }
-      withAnimation { for one in allCases { one.set(!told.off.contains(one.rawValue)) } }
-      chosen = told.chosen
+      withAnimation {
+        for one in allCases {
+          guard let date = told.dates[one.rawValue] else { continue }
+          one.hear(!told.off.contains(one.rawValue), at: date)
+        }
+      }
       #if os(iOS)
         Surfaces.shared.update(.current)
       #elseif os(watchOS)
@@ -344,8 +356,10 @@ extension Shown {
       #endif
     }
     onChoice = {
-      guard let chosen else { return }
-      Pair.shared.send(Told(off: off.map(\.rawValue), chosen: chosen), as: "shown")
+      let dates = allCases.compactMap { one in one.changed.map { (one.rawValue, $0) } }
+      guard !dates.isEmpty else { return }
+      Pair.shared.send(
+        Told(off: off.map(\.rawValue), dates: Dictionary(uniqueKeysWithValues: dates)), as: "shown")
       #if os(iOS)
         Surfaces.shared.update(.current)
       #elseif os(watchOS)

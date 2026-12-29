@@ -12,20 +12,29 @@ Equipment keeps the unit and weight steps printed on it, separately for each pla
 Suggestions round down to an available step; entered weights keep their exact physical
 value and original unit. Machines, cables and Smith machines have separate histories.
 On iPhone, open More, All logged sets to correct a set. More also holds Last time,
-Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. Finished
+Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. The
+icons at the top open This session: a tap does that exercise now, and a swipe leaves it out, with
+Undo until the session page is hidden. A session with nothing done in it for 12 hours ends when the app opens, with the time of
+its last set. Another session, under More on Today, chooses one before its turn on that device; the one
+that was skipped comes back within the round. The widgets on
+iPhone name the chosen one. Finished
 sets are editable under Training, All sessions, then the exercise.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
-An untouched slider records no answer. Reps left can be turned off in Shown on either device.
+An untouched slider records no answer. Reps left can be turned off under Settings on the phone.
 Debug example and new-user launches do not read or synchronize saved training,
 including previously queued training transfers, or exchange shared display choices.
 `Store.lastSaveSucceeded` reports
 the latest local save independently of sync; `storageProblem` holds a read or write
 failure and clears after a successful save.
 
-Sync keeps independent sets from both devices. Conflicting revisions count once and
+Both devices end with the same training, in whatever order and however often what they send comes.
+`SyncTests` tries that on a thousand random courses. Sets that come after a session was ended are
+kept in it, and one that was undone stays so. Sync keeps independent sets from both devices. Conflicting revisions count once and
 use the lower strength for the next suggestion, but not for records or trends. Choose
-the correct version under All sessions after finishing. Different running sessions are
-kept separately. The watch sends the current set's weight, repetitions and chosen reps left
+the correct version under All sessions after finishing. Of two sessions
+that were started apart, the one with the most sets goes on, on both devices, unless it had no set
+in the three hours before the last one in the other. The other waits under
+All sessions with its sets. The watch sends the current set's weight, repetitions and chosen reps left
 to the phone. A forwarded Action press sends the phone's chosen numbers to the watch. The last
 outgoing snapshot is retained across disconnection; Sync training retries it. When the other app
 can be reached, the latest session also goes at once as a message, since a file can take minutes.
@@ -33,18 +42,19 @@ A message from the watch opens the iPhone app in the background. One from the iP
 the watch app. Example data is never sent. Delivery has not been verified on a real paired iPhone
 and watch.
 
-The iPhone shortcut Next Workout Action can be assigned to the Action button. It starts the
+The iPhone shortcut Next Set or Skip Rest can be assigned to the Action button. It starts the
 next session, logs a set, skips rest or advances a stretch. If the watch is running a session,
 it performs the action and returns a receipt; a paired watch that cannot be reached prevents
 the phone from logging blindly. An unanswered press is not retried. On Apple Watch Ultra the
-first Workout Action-button press starts the session, and later presses take the next step.
+first Action-button press starts the session, and later presses take the next step.
 Repeated Action presses within one second of an action are ignored. These controls have not
 been verified on physical devices.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
-On Food, water is logged with one tap after choosing an amount. Foods can be made favourites by
-swiping them in Add food, then logged in one tap using their serving. Water logged under Water is
+On Food, water is logged with one tap, 250 mL until another amount is chosen. What is eaten again is one list,
+**Again**, on Food and in Add food: the favourites first, then what is usual at this hour, then the other
+saved meals. A swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
 The Add Food shortcut opens food search; the amount is reviewed before logging.
 
@@ -120,7 +130,7 @@ the rest, since `-session` and `-sets` write to the real file without it. `-sets
 logs four sets, and `-quiet YES` asks for no permission.
 
 Pages open directly: `-tab today|training|food|recovery`, `-session`, `-pain`,
-`-changes`, `-shown`, `-icons`, `-add`, `-tab training -library all` and
+`-changes`, `-shown`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
 Stabel on the watch, where `-top 5` is food. `-tab training -goal strength` opens
 the goal, `-targets YES` with it opens the targets, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
@@ -155,8 +165,8 @@ bezels and shows Apple's licence, so run it in a terminal.
 
 ## What can be left out
 
-**Shown**, in the More menu on Today, opens a switch for each thing in `shared/Shown.swift`, with what
-goes when it is off. The second page of the welcome has four of them. Everything is on until it
+**Settings**, in the More menu on Today, has a switch under Shown for each thing in `shared/Shown.swift`, with
+what goes when it is off, and the two switches for the body in Recovery. The second page of the welcome has four of them. Everything is on until it
 is turned off, and what is off is gone from every page, with nothing about it left.
 
 | Off                    | What goes                                                           |
@@ -171,8 +181,8 @@ is turned off, and what is off is gone from every page, with nothing about it le
 | Poses and clothes      | What the body does and wears under Recovery, and its two switches   |
 
 Sets without reps left use completed repetitions for weight suggestions; no answer is guessed
-from watch timing. Reps left is not offered during welcome. The phone and the watch have the same
-switches: a choice on one is sent to the other by `shared/Pair.swift`, and the newest wins. It
+from watch timing. Reps left is not offered during welcome. The switches are on
+the phone, and a choice is sent to the watch by `shared/Pair.swift`, where the newest wins. It
 arrives also when the other app is closed, the next time that one opens. Other values can be sent
 the same way, each under its own name. Delivery has not been tried between a real phone and
 watch: the simulators said that the watch app was not installed.
@@ -183,7 +193,7 @@ What is new or moved in the app is checked against these:
   page for one. That includes what VoiceOver says and a reason that names it.
 - **Not used either**: what is off is not asked for, not read from Health, not learned from, not
   part of any advice and not sent to the watch.
-- **While it is open**: a switch can be turned on the other device, so a page or tab that goes
+- **While it is open**: a switch can be turned while the watch is used, so a page or tab that goes
   leaves the person somewhere that is still there.
 - **On again**: what was chosen comes back, and is read again.
 - **Look at it off**: open it with `-weight NO` and so on, not only with everything on.
@@ -236,9 +246,9 @@ month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
-- **Today**: the next session, what to eat next, the last 7 days and what goes together
-- **Training**: the goal, the sessions, strength, steps and cardio
-- **Food**: what was eaten, the food plan and weight
+- **Today**: the next session, what to eat next, what was done so far and the last 7 days
+- **Training**: the goal, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
+- **Food**: what was eaten, what is eaten again, the food plan and weight
 - **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
   does something new for each visit, dressed for the place, the time, the season and the weather.
   Most of it is calm, a few things are rare, and Z's rise only when it sleeps. A tap stands it up
@@ -287,7 +297,8 @@ gh workflow run stabel.yml -f to=testflight
 `store` sends one that can be submitted, and stops at whatever `check` finds. `setup` tries the key
 and registers the identifiers in the Xcode project with Apple, which the uploads do too, so a new
 extension needs nothing by hand. `archive` builds
-without uploading, to test the workflow. All of them are only started by hand.
+without uploading, to test the workflow. All of them are only started by hand, and what uploads stops
+unless it starts on `main`. With `-f app=backrow` they do the same for Backrow.
 
 `preview` builds a branch for the simulator, with the watch app inside, and keeps it for one day.
 Use it to try a pull request before it is merged:
@@ -299,8 +310,7 @@ unzip Stabel.zip
 xcrun simctl install "Shared iPhone" Stabel.app
 ```
 
-It cannot be installed on an iPhone. For that, start `testflight` with the same `--ref` and
-`-f from_branch=true`. Without it, `setup`, `testflight` and `store` stop unless they start on `main`.
+It cannot be installed on an iPhone. That takes `testflight`, after the merge.
 
 - `store/testflight.md`: what has to exist before the first upload, and how it gets to the iPhone
   and the watch
@@ -424,13 +434,14 @@ are chosen by us from common practice, not measured on anyone:
   over 3 months, and 30 % less over a year. After five years it starts as a new exercise.
   Over 3 months the sets are halved too, unless something else has trained the same muscles.
   [More is lost the longer the break](https://doi.org/10.1111/sms.12047), and
-  [the muscles get sore again](https://doi.org/10.1111/sms.70381), but no study gives a curve,
-  so the steps are our own judgement
+  in the one study of the thigh, the muscles
+  [got as sore as the first time](https://doi.org/10.1111/sms.70381) after 12 weeks. No study gives
+  a curve, so the steps are our own judgement
 - After 16 weeks where the strength in an exercise is flat or falling, the app asks whether to swap
   it, at most once a month. A break starts the 16 weeks over, and does not lead to an easy week.
   Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
 - A week is made easier when most exercises get weaker
-- Pain lowers the weight, or leaves the exercise out, for seven days
+- Pain lowers the weight, or leaves the exercise out, for up to seven days
 
 Except for the swap and what "Optimize to goal" does, the app does this by itself. It always says why, and
 every change can be undone.
@@ -443,13 +454,13 @@ A new goal starts with the next session. One button, "Optimize to goal", makes e
 the goal, the priorities and the length need. What changes can be read before it is pressed,
 and all of it can be undone at once.
 
-| Goal        | What the plan does                                              | From                                                                                                    |
-| ----------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Size        | About ten sets or more a week for a muscle, light or heavy      | [ACSM 2026](https://doi.org/10.1249/mss.0000000000003897)                                               |
-| Strength    | 3 to 5 heavy repetitions, first in the session, two days a week | ACSM 2026 and [Pelland 2025](https://doi.org/10.1007/s40279-025-02344-w)                                |
-| Power       | 3 fast repetitions, far below the heaviest weight               | ACSM 2026                                                                                               |
-| Balance     | A minute on each leg after the session                          | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955), three days a week from 65    |
-| Flexibility | Holds of 60 seconds after the session                           | [Ingram 2024](https://doi.org/10.1007/s40279-024-02143-9), about half of the most that is known to help |
+| Goal        | What the plan does                                              | From                                                                                                                                |
+| ----------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Size        | About ten sets or more a week for a muscle, light or heavy      | [ACSM 2026](https://doi.org/10.1249/mss.0000000000003897)                                                                           |
+| Strength    | 3 to 5 heavy repetitions, first in the session, two days a week | ACSM 2026 and [Pelland 2025](https://doi.org/10.1007/s40279-025-02344-w)                                                            |
+| Power       | 3 fast repetitions, far below the heaviest weight               | ACSM 2026                                                                                                                           |
+| Balance     | A minute on each leg after the session                          | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955), three days a week from 65. How long is our own judgement |
+| Flexibility | Holds of 60 seconds after the session                           | [Ingram 2024](https://doi.org/10.1007/s40279-024-02143-9), about half of the most that is known to help                             |
 
 A muscle that helps counts as half a set, as in Pelland. There is no goal for endurance,
 because ACSM found too few comparisons to build one on.
@@ -499,7 +510,7 @@ not counted as different. How much each trait counts is our own judgement and is
 measured.
 
 The first weight after a swap is 85 % of what the old exercise says, or 70 % to a front squat
-or an incline bench press, where [less](https://doi.org/10.1080/02640414.2014.984240)
+or an incline bench press, where [less](https://doi.org/10.3389/fphys.2025.1727141)
 [is lifted](https://doi.org/10.1515/hukin-2017-0047). It is only worked out between
 exercises named as alike in `Swap.alike`, such as a bench press and an incline one. It is
 used when the old one was done in the last 21 days, and not with pain, in an easy week or
@@ -745,17 +756,17 @@ energy. Say what is our own judgement. Give no advice where the source does not 
 for someone under 18, pregnant or ill, or with an eating disorder. Put the source here and in
 the app, and test the limit.
 
-| What          | Rule                                                                 | From                                                                                                                      |
-| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| Losing weight | Half a percent a week, at most 500 kcal under a day                  | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                      |
-| Protein       | 1.6 g for each kilo a day, 2.0 when losing                           | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [Refalo and others](https://doi.org/10.1519/SSC.0000000000000888) |
-| Fibre         | 25 to 35 g a day                                                     | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                       |
-| Steps         | Up to 7 000 a day, 8 500 when losing                                 | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>)                                                        |
-| Water         | 2 L a day for men, 1.6 L for women, 0.5 L more for each hour trained | [EFSA](https://doi.org/10.2903/j.efsa.2010.1459), [ACSM](https://doi.org/10.1249/mss.0b013e31802ca597)                    |
-| Sleep         | Advice under 7 hours                                                 | [Craven and others](https://doi.org/10.1007/s40279-022-01706-y)                                                           |
-| Bedtime       | Advice when it moves more than 90 minutes                            | [Huang and others](https://doi.org/10.1016/j.jacc.2019.12.054)                                                            |
-| Cardio        | Up to 150 easy minutes a week, a hard one counts twice               | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955)                                                 |
-| Strength      | Advice under 2 sessions a week                                       | [American College of Sports Medicine](https://doi.org/10.1249/mss.0000000000003897)                                       |
+| What          | Rule                                                                 | From                                                                                                                                        |
+| ------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Losing weight | Half a percent a week, at most 500 kcal under a day                  | The 500 from [Murphy and Koehler](https://doi.org/10.1111/sms.14075)                                                                        |
+| Protein       | 1.6 g for each kilo a day, 2.0 when losing                           | [Morton](https://doi.org/10.1136/bjsports-2017-097608), [Refalo and others](https://doi.org/10.1519/SSC.0000000000000888)                   |
+| Fibre         | 25 to 35 g a day                                                     | [Nordic recommendations 2023](https://doi.org/10.6027/nord2023-003)                                                                         |
+| Steps         | Up to 7 000 a day, 8 500 when losing                                 | [Ding and others](<https://doi.org/10.1016/s2468-2667(25)00164-1>), [Saadeddine and others](https://doi.org/10.3390/ijerph23040522)         |
+| Water         | 2 L a day for men, 1.6 L for women, 0.5 L more for each hour trained | [EFSA](https://doi.org/10.2903/j.efsa.2010.1459), [ACSM](https://doi.org/10.1249/mss.0b013e31802ca597). The half litre is our own judgement |
+| Sleep         | Advice under 7 hours                                                 | [AASM and SRS](https://doi.org/10.5665/sleep.4716)                                                                                          |
+| Bedtime       | Advice when it moves more than 90 minutes                            | [Huang and others](https://doi.org/10.1016/j.jacc.2019.12.054)                                                                              |
+| Cardio        | Up to 150 moderate minutes a week, a hard one counts twice           | [World Health Organization](https://doi.org/10.1136/bjsports-2020-102955)                                                                   |
+| Strength      | Advice under 2 sessions a week                                       | [American College of Sports Medicine](https://doi.org/10.1249/mss.0000000000003897)                                                         |
 
 The 2.0 when losing is 1.9 rounded up, where those who lifted on average kept their fat-free mass in
 [Refalo and others](https://doi.org/10.1519/SSC.0000000000000888). They call it exploratory, and
@@ -775,7 +786,7 @@ Bedtime is a standard deviation over 14 days, and the study shows what goes toge
 Cardio is what was recorded as a workout in any app, apart from strength and calm sessions. A
 brisk walk that was not recorded is unknown, so the app advises on cardio only when some was
 recorded in the last four weeks. Hard is 6 METs or more. Without METs a run is hard and the rest
-is easy. Someone under 18, or who answered yes about pregnancy, breastfeeding or eating disorders,
+is moderate. Someone under 18, or who answered yes about pregnancy, breastfeeding or eating disorders,
 gets no advice to move more.
 
 What the weight says counts by how sure it is, since weight
@@ -806,8 +817,11 @@ New food can read a nutrition label with the phone's camera. The text is read on
 the image and recognized text are not kept or sent. Values are shown for review and only fill
 empty fields. Reading a label with a real camera has not yet been checked.
 
-A name selected on a package can also be used to search foods already on the phone. No image or
-text is sent for this search. The selected text can be edited, or saved as the name of a new food.
+Find from package searches the foods already on the phone with what the camera reads, and nothing is
+chosen by hand. `Package.swift` weighs large text, text that is seen in many frames and rare words
+the most, and answers when one food, or at most five, stand out for about a second. No image or text
+is sent. The largest text can be saved as the name of a new food. This has not been tried on a real
+package.
 
 What is logged keeps its own figures, so a newer table never changes an old day. Everything
 logged can be changed afterwards: the food, the amount, the time and the figures. A correction
@@ -817,7 +831,7 @@ changes earlier meals too, unless that is turned off.
   but not as a known time in suggestions or the time since eating before training. Health and other
   apps show an approximate time as though it were exact.
 - **Servings**: each food can have its own, such as a bowl. Its amount is then counted in it.
-- **Saved meals**: found under Add food, logged with one tap, and opened to change what is in
+- **Saved meals**: found under Again, logged with a swipe, and opened to change what is in
   them or how much to log. They are on the phone only, not on the watch.
 - **Log again**: open an earlier meal to review its foods, amounts and a new time before logging it
   again. The earlier meal stays unchanged.
@@ -833,20 +847,21 @@ changes earlier meals too, unless that is turned off.
 
 ## Patterns
 
-`core/Sources/Training/Findings.swift` learns, on the phone, how sleep, carbohydrate the day
-before, energy the week before and hours since the last meal go together with how strong a
+`core/Sources/Training/Findings.swift` learns, on the phone, how sleep, energy the week before and hours since the last meal go together with how strong a
 session was. The first times with an exercise are left out while every set has 4 or more left, since the
 weights are careful then and climb fast. It is a Bayesian regression that starts at no effect. It speaks from 20 sessions,
-when it is very sure, since it looks again after every session, when the direction agrees with research, and when it predicted later
-sessions better than no model. It shows what goes together, not what causes it, and never
-changes the plan.
+when it is very sure, since it looks again after every session, when the direction is the one expected, and when it predicted later
+sessions better than no model. Training says nothing about it until then. It shows what goes together, not what causes it, and never
+changes the plan. Carbohydrate the day before is not used, since
+[none of seven studies](https://doi.org/10.3390/nu14040856) over 2 to 7 days found a benefit. That energy the week
+before and a recent meal help is our own judgement.
 
 ## Apple Health
 
 The code is in `shared/Health.swift`. It reads weight, height, birth date, sex, steps,
 workouts, VO₂ max, sleep, pulse and heart rate variability, and writes food and weight. The watch gets
 what is left to eat from the phone, and does not read food from Health. Each kind is asked for where it is first
-used, and what is turned off under Shown is neither asked for nor read.
+used, and what is turned off under Settings is neither asked for nor read.
 
 Food writes only the nutrient types allowed in Health. With all food writes refused, the food
 log still works locally without repeated errors, and previously allowed food reads continue.

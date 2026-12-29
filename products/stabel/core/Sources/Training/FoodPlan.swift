@@ -54,7 +54,8 @@ nonisolated struct Person: Codable, Hashable, Sendable {
     sex.map(value) ?? (value(.female) + value(.male)) / 2
   }
   /// What to drink in a day, in ml: four fifths of the water that is enough for most adults, as the
-  /// rest is in the food (10.2903/j.efsa.2010.1459), and half a litre for each hour of training.
+  /// rest is in the food (10.2903/j.efsa.2010.1459), and half a litre for each hour of training,
+  /// which is our own judgement.
   /// How much is sweated differs much from one to another (10.1249/mss.0b013e31802ca597), so more
   /// than an extra litre is not advised without knowing it.
   func water(trained minutes: Double, needsCare: Bool, at now: Date) -> Int? {
@@ -146,7 +147,8 @@ nonisolated struct FoodPlan: Codable, Hashable, Sendable {
   var burned: Int, isLearned: Bool
   var since: Date
 
-  /// The energy in a kilo of body weight (10.1038/sj.ijo.0803720).
+  /// The energy in a kilo of body weight. It fits people with more than about 30 kg of body fat, and
+  /// is too high for lean ones (10.1038/sj.ijo.0803720). The app does not know the body fat.
   static let perKg = 7700.0
   /// How much the weight should move in a week.
   var pace: Double { Double(kcal - burned) * 7 / Self.perKg }

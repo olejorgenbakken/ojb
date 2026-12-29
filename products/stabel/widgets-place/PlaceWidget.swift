@@ -161,7 +161,7 @@ private struct ContextWidget: Widget {
               line: data.recoveryTonight(at: entry.date) ?? "The weights are resting too.",
               detail: data.training.map { "Next session: \($0.name)" })
           case .recovery(let recovering):
-            AreaLabel("Recovery", "figure", .recovery)
+            AreaLabel("Recovery", "bed.double", .recovery)
             Text(
               recovering == 0 ? "All muscles rested" :
                 "\(recovering) \(recovering == 1 ? "muscle" : "muscles") recovering"
