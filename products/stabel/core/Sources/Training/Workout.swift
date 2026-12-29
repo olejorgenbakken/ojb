@@ -196,21 +196,22 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
 
   /// Stretches are not counted as sets.
   var sets: Int { entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.working.count } }
-  /// Whether this is the one to go on with, of two that were started apart.
+  private var lastDone: Date { entries.flatMap(\.working).map(\.at).max() ?? began }
+  /// Whether this is the one to go on with, of two that were started apart. It is the one with the
+  /// most sets, unless nothing was done in it for three hours before the last in the other. The time
+  /// is not read from the clock, so both devices choose the same.
   func isAhead(of other: Workout) -> Bool {
-    func rank(_ workout: Workout) -> (Int, Date, String) {
-      let last = workout.entries.flatMap(\.working).map(\.at).max()
-      return (workout.sets, last ?? workout.began, workout.id.uuidString)
-    }
-    return rank(self) > rank(other)
+    let (mine, theirs) = (lastDone, other.lastDone)
+    guard abs(mine.timeIntervalSince(theirs)) <= 3 * 3600 else { return mine > theirs }
+    return (sets, mine, id.uuidString) > (other.sets, theirs, other.id.uuidString)
   }
 
   /// The order and the place in the session are from the one that was changed last. Every set from
   /// both is in it, once.
   mutating func merge(_ other: Workout) {
     precondition(id == other.id)
-    func rank(_ workout: Workout) -> (Date, String) {
-      (workout.changed, workout.entries.map(\.lift.id).joined(separator: " "))
+    func rank(_ workout: Workout) -> (Date, String, Int) {
+      (workout.changed, workout.entries.map(\.lift.id).joined(separator: " "), workout.at)
     }
     let (new, old) = rank(other) > rank(self) ? (other, self) : (self, other)
     let ends = [new.ended, old.ended].compactMap { $0 }
