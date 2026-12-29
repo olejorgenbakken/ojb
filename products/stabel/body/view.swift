@@ -47,6 +47,7 @@ import SwiftUI
       paint(move.main, brand, move.helps)
       theatre.face(move.turn)
       theatre.show(move, still: move.bench == nil ? 0.8 : 0.7, alone: true)
+      Finish.grain(theatre.scene.rootNode)
       return "move-" + move.name.lowercased().replacingOccurrences(of: " ", with: "-")
     }
     let names = CommandLine.arguments.dropFirst()
@@ -59,6 +60,7 @@ import SwiftUI
       for (name, make) in Things.all {
         for dark in [false, true] {
           let thing = make(theatre.body)
+          Finish.grain(thing)
           Finish.gleam(thing, dark ? Finish.dark : 0)
           theatre.body.root.parent!.addChildNode(thing)
           let (middle, size) = Things.place(thing, turn: turn, tilt: Side.tilt)
