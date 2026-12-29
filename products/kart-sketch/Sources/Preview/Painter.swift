@@ -70,7 +70,9 @@ struct Painter {
     var all = Mesh()
     var triangles: [Triangle] = []
     for batch in frame.batches {
-      for instance in batch.instances {
+      let bounds = meshes[batch.mesh].bounds
+      for var instance in batch.instances {
+        if !shadowView.reaches(bounds, at: instance.transform) { instance.look.w = 0 }
         let first = all.indices.count
         all.add(meshes[batch.mesh], at: instance.transform)
         for index in stride(from: first, to: all.indices.count, by: 3) {

@@ -20,6 +20,17 @@ public struct Mesh: Equatable, Sendable {
 
   public var triangles: Int { indices.count / 3 }
 
+  /// A ball that holds all of it.
+  public var bounds: (middle: SIMD3<Float>, radius: Float) {
+    guard var low = vertices.first?.position else { return (.zero, 0) }
+    var high = low
+    for vertex in vertices {
+      low = pointwiseMin(low, vertex.position)
+      high = pointwiseMax(high, vertex.position)
+    }
+    return ((low + high) / 2, (high - low).length / 2)
+  }
+
   public mutating func add(_ other: Mesh, at place: Transform = Transform()) {
     let first = UInt32(vertices.count)
     // For a scale that differs between the axes, a normal is divided by it twice.

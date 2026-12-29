@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# Only the newest push matters, and there are few Macs.
+concurrency:
+  group: kart-sketch
+  cancel-in-progress: true
+
 jobs:
   build:
     runs-on: xcode-27
@@ -49,10 +54,17 @@ jobs:
       - name: Draw some pictures
         run: |
           mkdir -p "$RUNNER_TEMP/pictures"
-          for sun in 50 10 1 -20; do
+          while read -r name options; do
+            # One word for each option.
+            # shellcheck disable=SC2086
             swift run --package-path products/kart-sketch Sketch \
-              --picture "$RUNNER_TEMP/pictures/sun$sun.png" z=220 altitude=$sun
-          done
+              --picture "$RUNNER_TEMP/pictures/$name.png" $options < /dev/null
+          done <<'PICTURES'
+          day z=220 altitude=50
+          low z=600 seed=1 altitude=10 gap=6
+          sunset z=450 seed=5 altitude=1
+          night z=300 seed=7 altitude=-20
+          PICTURES
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: kart-sketch-pictures

@@ -32,6 +32,13 @@ struct ShadowView {
       [a.x, b.x, c.x, 0], [a.y, b.y, c.y, 0], [a.z, b.z, c.z, 0],
       [-x / Self.reach, -y / Self.reach, 0.5 - c.dot(middle), 1])
   }
+
+  /// Whether the shadow of something can fall inside the map. Most of the mountain is outside it.
+  func reaches(_ bounds: (middle: SIMD3<Float>, radius: Float), at place: Transform) -> Bool {
+    let at = matrix * (place * SIMD4(bounds.middle, 1))
+    let size = max(place.x.xyz.length, place.y.xyz.length, place.z.xyz.length)
+    return max(abs(at.x), abs(at.y)) < 1 + bounds.radius * size / Self.reach
+  }
 }
 
 extension Frame {

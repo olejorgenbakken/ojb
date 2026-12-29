@@ -24,7 +24,11 @@ func savePicture(_ arguments: ArraySlice<String>) throws {
   descriptor.storageMode = .shared
   guard let target = renderer.device.makeTexture(descriptor: descriptor)
   else { throw SketchError.outOfMemory }
-  renderer.draw(scenario.frame, into: target)
+  // Many times, to know how long one takes when nothing waits for a screen.
+  let times = 60
+  let took = ContinuousClock().measure {
+    for _ in 0..<times { renderer.draw(scenario.frame, into: target) }
+  }
 
   var pixels = [UInt8](repeating: 0, count: width * height * 4)
   target.getBytes(
@@ -44,5 +48,5 @@ func savePicture(_ arguments: ArraySlice<String>) throws {
   else { throw SketchError.outOfMemory }
   CGImageDestinationAddImage(output, image, nil)
   guard CGImageDestinationFinalize(output) else { throw CocoaError(.fileWriteUnknown) }
-  print("\(file.path): \(scenario.summary)")
+  print("\(file.path): \(scenario.summary), \(took / times) for each frame")
 }

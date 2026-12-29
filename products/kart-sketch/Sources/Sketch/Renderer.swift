@@ -208,8 +208,6 @@ private let shader = """
                              constant Scene &scene [[buffer(0)]],
                              const device Vertex *vertices [[buffer(1)]],
                              const device Instance *instances [[buffer(2)]]) {
-    // Outside the map, all corners in one point, when it casts no shadow.
-    if (instances[instanceID].look.w == 0) return float4(2, 2, 0, 1);
     float4 place = instances[instanceID].transform * float4(vertices[vertexID].position, 1);
     return scene.shadow * place;
   }
@@ -230,10 +228,10 @@ private struct Scene {
   var horizon: SIMD4<Float>
   var worldUp: SIMD4<Float>
 
-  init(_ frame: Frame, height: Int) {
+  init(_ frame: Frame, shadow view: ShadowView, height: Int) {
     let camera = frame.camera
     self.camera = camera.matrix
-    shadow = ShadowView(frame).matrix
+    shadow = view.matrix
     eye = SIMD4(camera.eye, camera.half.y * 2 / Float(height))
     right = SIMD4(camera.right, camera.half.x)
     up = SIMD4(camera.up, camera.half.y)
@@ -269,13 +267,15 @@ final class Renderer {
     var firstIndex: Int
     var indices: Int
     var firstVertex: Int
+    var bounds: (middle: SIMD3<Float>, radius: Float)
   }
 
   private struct Draw {
     var mesh: Place
     var firstInstance: Int
     var instances: Int
-    var castsShadow: Bool
+    /// How many of the first ones have a shadow in the map.
+    var casting: Int
   }
 
   let device: any MTLDevice
@@ -371,7 +371,8 @@ final class Renderer {
     for mesh in meshes {
       places.append(
         Place(
-          firstIndex: all.indices.count, indices: mesh.indices.count, firstVertex: all.vertices.count))
+          firstIndex: all.indices.count, indices: mesh.indices.count, firstVertex: all.vertices.count,
+          bounds: mesh.bounds))
       all.vertices += mesh.vertices
       all.indices += mesh.indices
     }
@@ -408,14 +409,14 @@ final class Renderer {
       // What is closer to the sun than the map reaches still casts its shadow.
       encoder.setDepthClipMode(.clamp)
       encoder.setRenderPipelineState(shadowPipeline)
-      for one in draws where one.castsShadow { draw(one, in: encoder, from: indices) }
+      for one in draws where one.casting > 0 { draw(one, one.casting, in: encoder, from: indices) }
       encoder.endEncoding()
     }
     let pass = pass(into: target, colours: samples.colours, depths: samples.depths)
     if let encoder = commands.makeRenderCommandEncoder(descriptor: pass) {
       start(encoder)
       encoder.setRenderPipelineState(meshPipeline)
-      for one in draws { draw(one, in: encoder, from: indices) }
+      for one in draws { draw(one, one.instances, in: encoder, from: indices) }
       // Last, so that only the sky that is seen costs time.
       encoder.setRenderPipelineState(skyPipeline)
       encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)
@@ -451,34 +452,41 @@ final class Renderer {
   }
 
   private func draw(
-    _ one: Draw, in encoder: any MTL4RenderCommandEncoder, from indices: any MTLBuffer
+    _ one: Draw, _ instances: Int, in encoder: any MTL4RenderCommandEncoder,
+    from indices: any MTLBuffer
   ) {
     let start = one.mesh.firstIndex * MemoryLayout<UInt32>.stride
     encoder.drawIndexedPrimitives(
       primitiveType: .triangle, indexCount: one.mesh.indices, indexType: .uint32,
       indexBuffer: indices.gpuAddress + UInt64(start), indexBufferLength: indices.length - start,
-      instanceCount: one.instances, baseVertex: one.mesh.firstVertex, baseInstance: one.firstInstance)
+      instanceCount: instances, baseVertex: one.mesh.firstVertex, baseInstance: one.firstInstance)
   }
 
   /// Writes the scene and the instances, and returns what to draw.
   private func fill(_ buffer: any MTLBuffer, with frame: Frame, height: Int) -> [Draw] {
-    var scene = Scene(frame, height: height)
+    let shadow = ShadowView(frame)
+    var scene = Scene(frame, shadow: shadow, height: height)
     buffer.contents().copyMemory(from: &scene, byteCount: MemoryLayout<Scene>.size)
-    let instances = buffer.contents() + Self.instancesStart
+    let instances = (buffer.contents() + Self.instancesStart)
+      .bindMemory(to: Instance.self, capacity: Self.mostInstances)
     var count = 0
     var draws: [Draw] = []
     for batch in frame.batches {
       let shown = batch.instances.prefix(Self.mostInstances - count)
-      guard !shown.isEmpty, places[batch.mesh].indices > 0 else { continue }
-      shown.withUnsafeBytes { bytes in
-        guard let from = bytes.baseAddress else { return }
-        (instances + count * MemoryLayout<Instance>.stride)
-          .copyMemory(from: from, byteCount: bytes.count)
+      let mesh = places[batch.mesh]
+      guard !shown.isEmpty, mesh.indices > 0 else { continue }
+      // The ones with a shadow first and the others from the back, so that the shadow map leaves them out.
+      var (casting, last) = (0, shown.count)
+      for instance in shown {
+        if instance.look.w > 0, shadow.reaches(mesh.bounds, at: instance.transform) {
+          instances[count + casting] = instance
+          casting += 1
+        } else {
+          last -= 1
+          instances[count + last] = instance
+        }
       }
-      draws.append(
-        Draw(
-          mesh: places[batch.mesh], firstInstance: count, instances: shown.count,
-          castsShadow: shown.contains { $0.look.w > 0 }))
+      draws.append(Draw(mesh: mesh, firstInstance: count, instances: shown.count, casting: casting))
       count += shown.count
     }
     return draws

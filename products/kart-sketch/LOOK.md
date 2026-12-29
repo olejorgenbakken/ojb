@@ -95,7 +95,7 @@ What gives Jak and Daxter, Sly Cooper and Ratchet & Clank their feeling, turned 
 - **Lumps, not dust.** Balls of 0.08 to 0.35, at most 60 at once, that shrink to nothing. No see-through sheets.
 - Each has a cause: skis 6 a second, a bend 25 from the outer ski, a landing a ring of 12 to 20 by `impact`. All are gone in 0.6 s.
 - Nothing rises above 1.5 in the middle of the picture, and nothing flies ahead of the contraption.
-- **A round shadow straight below in the air**, whatever the sun does. Full width on the floor, 60% at the top of the jump, darker as it nears. It is how to know where it lands.
+- **A round shadow straight below in the air**, whatever the sun does. Full width on the floor, where the sled almost hides it, and 60% and darker at the top of the jump. It is how to know where it lands.
 - A fast inside line gives a clean, thin spray, and the outside a heavy, slow one. The player learns the rule without words.
 
 ## Weather and sky
@@ -118,14 +118,14 @@ What gives Jak and Daxter, Sly Cooper and Ratchet & Clank their feeling, turned 
 
 - Behind and above, as now: 7 back, 5 up. The next landing is always in the picture at take-off.
 - It follows sideways with a delay and takes 70% of the movement, so the contraption moves in the picture and the world does not swing.
-- Up and down it follows floors and not jumps: at most 30% of the height of a jump. Then a jump looks high, and the landing stays still.
+- Up and down it follows floors and not jumps: 45% of the height of a jump. Then a jump looks high, and the sled does not cover the landing.
 - Turns at most 40 degrees a second. Tilts at most 3 degrees in a bend. The view widens at most 6 degrees with the extra speed, over 0.5 s.
-- Shake only at a hard landing and a lost part: 0.05 m, gone in 0.2 s, never sideways.
+- Shake only at a landing, 0.12 m, and a lost part, 0.3 m. Down and never sideways, and soon gone.
 
 ## Driving feel
 
-- **Late and early touches count:** a jump until 0.08 s after the edge (2 m), and a touch up to 0.12 s before landing (3 m) is kept. Neither is in `Game` today. **[S]** for the first, from Crash.
-- **Help towards the floor:** a landing that misses by less than 0.3 is moved in. It is not shown, and it does not help against the wind.
+- **Late and early touches count:** a jump until 0.08 s after the edge (2 m), and a touch up to 0.12 s before landing (3 m) is kept. **[S]** for the first, from Crash.
+- **Help towards the floor:** a landing that misses by less than 0.3 is moved in. It is not shown.
 - A jump on level ground takes 0.7 s, 2.45 high and 17 long. Keep it the same every time: precise jumps need a rhythm that is learned.
 - Teach by order: each new thing comes once alone on a wide floor, then with a gap, then together. Two to four jumps, then a rest.
 - Back in control within 1 s after a fall. No text, no question.
