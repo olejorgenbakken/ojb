@@ -222,6 +222,10 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   settled with `adviser-training` and is in the README.
 - **Sync tries again by itself**, also when the app opens and after a failed transfer. An error that lasts
   is still shown. Decided on 2026-12-29. Provisional: it lasts when three in a row have failed.
+- **A tap on pain can be undone**, on both devices: "2 exercises left out" and Undo. Sets logged in between
+  are kept, and a session that was closed opens again. Decided on 2026-12-29. Provisional: "Lighter after
+  pain" on Today, asked for by `adviser-training`, and that it stands until another session starts.
+- **The Lock Screen shows the weight that was chosen**, and not the planned one. A fault, fixed on 2026-12-29.
 - **Said no to on 2026-12-29, so not to be proposed again:** a finished session that saves itself ("Done"
   stays), carrying the time from one food to the next when an earlier day is filled in, and a choice to
   take a break.

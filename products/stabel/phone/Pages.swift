@@ -514,6 +514,9 @@ struct UpNext: View {
             horizontal: false, vertical: true)
           minutes(time)
           if workout.isEasy { Text("Easy week").foregroundStyle(.secondary) }
+          if store.log.isAfterPain(workout, at: .now) {
+            Text("Lighter after pain").foregroundStyle(.secondary)
+          }
           let rested = workout.rested(store.log)
           if rested <= 0.8, !store.log.isNew {
             let percent = "\(Int((rested * 100).rounded())) %".whole
@@ -1214,6 +1217,9 @@ struct PainSheet: View {
               Text(
                 "Have it examined if it is strong, came from a fall, or is still there after a few weeks."
               ).foregroundStyle(.secondary)
+            }
+            if let pained = store.pained, known != nil {
+              Undoable(what: pained.what) { store.undoPain() }
             }
             ForEach(changed, id: \.0.id) { lift, effect in
               HStack(spacing: 14) {

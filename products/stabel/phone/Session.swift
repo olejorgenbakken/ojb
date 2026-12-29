@@ -138,6 +138,7 @@ private struct OrderSheet: View {
       List {
         if let workout = store.active, !workout.isOver {
           RemovedSets(workout: workout)
+          if let pained = store.pained { Undoable(what: pained.what) { store.undoPain() } }
           Section {
             let entries = Array(workout.entries.enumerated()).filter { $0.element.sets > 0 }
             ForEach(entries, id: \.offset) { index, entry in

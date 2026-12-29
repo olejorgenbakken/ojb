@@ -267,6 +267,7 @@ import UserNotifications
     guard !isUnread else { return }
     var merged = log
     merged.merge(incoming)
+    merged.forget(at: .now)
     guard merged != log else { return }
     take(merged)
     save(sync: false)
@@ -552,6 +553,7 @@ import UserNotifications
     lastSaveSucceeded = false
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
     log.active = next
+    pained = nil
     prepare()
     save()
   }
@@ -712,12 +714,40 @@ import UserNotifications
     Bell.set(for: nil)
   }
   func end() {
+    pained = nil
     log.end(at: .now, in: Library.shared.all)
     save()
     Bell.set(for: nil)
   }
+  /// What was told last about pain, with what was there before it. Undo stands until something else is
+  /// told, or another session starts or ends.
+  struct Pained {
+    var pain: Pain, old: Pain?, before: Workout?
+    /// How many exercises it took out of the session, and whether it made some lighter.
+    var out: Int, isLighter: Bool
+    var what: String {
+      switch out {
+      case 0: isLighter ? "Lighter today" : "\(pain.name), \(pain.level.name.lowercased())"
+      case 1: "1 exercise left out"
+      default: "\(out) exercises left out"
+      }
+    }
+  }
+  private(set) var pained: Pained?
   func hurts(_ part: String, isLeft: Bool?, _ level: Pain.Level) {
-    log.hurts(Pain(part: part, isLeft: isLeft, level: level, at: .now))
+    let before = log.active.flatMap { $0.isOver ? nil : $0 }
+    let pain = Pain(part: part, isLeft: isLeft, level: level, at: .now)
+    let old = log.pains.first { $0.part == part && $0.isLeft == isLeft }
+    log.hurts(pain)
+    let (was, now) = (before?.entries ?? [], log.active?.entries ?? [])
+    let left = Set(now.filter { !$0.isDone }.map(\.lift))
+    pained = Pained(
+      pain: pain, old: old, before: before,
+      out: was.count { !$0.isDone && !left.contains($0.lift) },
+      isLighter: now.contains { entry in
+        entry.start.most != nil
+          && was.contains { $0.lift == entry.lift && $0.start.most == nil }
+      })
     // The session is over when it left nothing to do.
     if log.active == nil {
       hold = nil
@@ -726,7 +756,15 @@ import UserNotifications
     prepare()
     save()
   }
+  func undoPain() {
+    guard let last = pained else { return }
+    pained = nil
+    log.undo(last.pain, to: last.old, last.before, at: .now)
+    prepare()
+    save()
+  }
   func healed(_ pain: Pain) {
+    pained = nil
     var pain = pain
     (pain.isGone, pain.at) = (true, .now)
     log.hurts(pain)

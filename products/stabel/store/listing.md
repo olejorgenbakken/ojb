@@ -47,7 +47,7 @@ RECOVERY
 
 - How rested each muscle is, estimated from the sets that are logged
 - Sleep and pulse from Health, when that is allowed
-- Pain lowers the weight or leaves the exercise out for up to seven days
+- Pain lowers the weight or leaves the exercise out for up to seven days, and the first time after is lighter
 - A body that dresses for the season, or for the weather when that is allowed
 
 APPLE WATCH

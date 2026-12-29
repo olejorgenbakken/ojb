@@ -451,7 +451,17 @@ are chosen by us from common practice, not measured on anyone:
   it, at most once a month. A break starts the 16 weeks over, and does not lead to an easy week.
   Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
 - A week is made easier when most exercises get weaker
-- Pain lowers the weight, or leaves the exercise out, for up to seven days
+- Pain lowers the weight to 90% of what was lifted before it, or leaves the exercise out, for up to seven days.
+  It is 90% of the same weight each time, and never more than the last time it hurt. In the middle of an
+  exercise, the sets that are left go to 90% of the last one, once in a session. What has nothing lighter has
+  one set fewer
+- The first time after pain is 90% too, and Today says "Lighter after pain". The next goes back to the weight
+  from before when every set had enough repetitions with 2 or more left. It is the full weight at once only
+  when the pain was said to be gone and the exercise was done at 90% while it hurt. After more than three
+  weeks of pain, it goes on from the last weight. What is lifted with pain counts neither as weaker nor as
+  standing still. No study was found behind these figures: they are our own judgement
+- What was told about pain can be undone, on both devices, until another session starts or something else is
+  told. Exercises, sets and weights are as before, and the sets done since are kept
 
 Except for the swap and what "Optimize to goal" does, the app does this by itself. It always says why, and
 every change can be undone.
@@ -909,7 +919,8 @@ saved to Health is read from there again.
 
 Pain is left out too. `LogFiles` keeps it in `NotInBackup/pain.json`, and moves what an older
 `training.json` had there. The folder the watch and the phone send from is left out as well, since
-what is sent holds pain. Pain does not follow to a new phone through a backup.
+what is sent holds pain. Pain that is over is kept for nine weeks, so that the weights from before it are
+found, and is then deleted. Pain does not follow to a new phone through a backup.
 
 A log that cannot be opened is not a broken one. iPhone and Apple Watch lock the files from a restart
 until the first unlock, and the app may be started before that. `Store.isUnread` is then true: nothing

@@ -144,11 +144,14 @@ nonisolated struct Exposure: Sendable {
   var way: Way?
   /// The heaviest there was, when that is what was lifted. It says little about how much is possible.
   var limit: Double?
+  /// All of it was done with pain, or it was the first time after it.
+  var isHurt = false
   /// What is lifted besides the weight, when that is one's own body.
   var body = 0.0
   /// Whether strength is only from the repetitions that were done, as when what was left is unknown.
   /// It is then the least it can be.
   var isFromRepsDone = false
+  var kg: Double { sets.map(\.kg).max() ?? 0 }
   var isLeftUnknown: Bool { sets.contains { $0.left == nil } }
   var strength: Double {
     let isDone = isFromRepsDone || isLeftUnknown

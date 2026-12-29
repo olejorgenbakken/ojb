@@ -120,6 +120,9 @@ struct Ready: View {
               Label("Easy", systemImage: "leaf.fill").labelIconToTitleSpacing(4)
                 .foregroundStyle(.secondary)
             }
+            if store.log.isAfterPain(workout, at: .now) {
+              Text("Lighter after pain").font(.footnote).foregroundStyle(.secondary)
+            }
           }.layoutPriority(1)
           Spacer(minLength: 0)
           // Large text needs the whole width.
@@ -142,6 +145,8 @@ struct Ready: View {
         }
       }
       .padding(.horizontal, 8)
+      // Pain can end the session, and what was told is then taken back here.
+      PainUndo {}
     }.scrollBounceBehavior(.basedOnSize)
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
@@ -497,33 +502,68 @@ struct SwapList: View {
     }
   }
 }
+/// What the last word about pain did, and the way back.
+struct PainUndo: View {
+  var done: () -> Void
+  private let store = Store.shared
+  var body: some View {
+    if let pained = store.pained {
+      VStack(alignment: .leading, spacing: 6) {
+        Text(pained.what).fixedSize(horizontal: false, vertical: true)
+        Button("Undo", systemImage: "arrow.uturn.backward") {
+          withAnimation { store.undoPain() }
+          done()
+        }
+      }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+}
 /// Where, and then how much. The side is told on the phone.
 struct PainList: View {
   var done: () -> Void
   @Environment(\.dismiss) private var dismiss
+  @State private var told = false
   private let parts = [
     "deltoids", "lower-back", "knees", "biceps", "triceps", "forearm", "chest", "upper-back",
     "neck", "quadriceps", "hamstring", "calves",
   ]
   var body: some View {
     NavigationStack {
-      List(parts, id: \.self) { part in
-        let pain = Pain(part: part, level: .mild, at: .now)
-        NavigationLink {
-          List(Pain.Level.allCases, id: \.self) { level in
-            Button(level.name) {
-              Store.shared.hurts(part, isLeft: nil, level)
-              dismiss()
-              done()
+      List {
+        // Told, and still in the session: the way back is the first thing here.
+        PainUndo {
+          dismiss()
+          done()
+        }
+        ForEach(parts, id: \.self) { part in
+          let pain = Pain(part: part, level: .mild, at: .now)
+          NavigationLink {
+            List(Pain.Level.allCases, id: \.self) { level in
+              Button(level.name) {
+                Store.shared.hurts(part, isLeft: nil, level)
+                told = true
+              }
+            }.navigationTitle(pain.name)
+          } label: {
+            HStack {
+              Icon(pain.mark, size: 30)
+              Text(pain.name)
             }
-          }.navigationTitle(pain.name)
-        } label: {
-          HStack {
-            Icon(pain.mark, size: 30)
-            Text(pain.name)
           }
         }
       }.navigationTitle("Pain")
+        .navigationDestination(isPresented: $told) {
+          ScrollView {
+            PainUndo {
+              dismiss()
+              done()
+            }
+            Button("Done") {
+              dismiss()
+              done()
+            }
+          }.navigationBarBackButtonHidden()
+        }
     }
   }
 }

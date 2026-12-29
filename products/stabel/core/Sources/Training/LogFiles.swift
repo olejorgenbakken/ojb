@@ -32,6 +32,7 @@ nonisolated struct LogFiles: Sendable {
     // only written over once the pain is safe.
     let isOld = log.forgetPositions() || !log.pains.isEmpty
     if let pains: [Pain] = try decoded(hurt, from: pain) { log.merge(Log(pains: pains)) }
+    log.forget(at: now)
     if isOld { try? write(log) }
     return (log, problem)
   }
@@ -71,6 +72,7 @@ nonisolated struct LogFiles: Sendable {
       }
     }
     if done.isEmpty { return problem }
+    merged.forget(at: now)
     try save(merged)
     log = merged
     for file in done { try? FileManager.default.removeItem(at: file) }

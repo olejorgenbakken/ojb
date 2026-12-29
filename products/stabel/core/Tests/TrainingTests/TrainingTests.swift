@@ -805,7 +805,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     log.end(at: now, in: library)
     #expect(!log.next(in: byID, now: now).entries.contains { $0.lift.main.contains("quadriceps") })
   }
-  @Test func sayingItIsGoneTakesNothingOutAndBringsTheWeightBack() throws {
+  @Test func sayingItIsGoneTakesNothingOutAndLeavesTheWeightToday() throws {
     var log = Log.example(in: byID, until: now)
     log.active = log.next(in: byID, now: now)
     let before = try #require(log.active)
@@ -813,7 +813,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     log.hurts(Pain(part: part, level: .mild, at: now))
     #expect(log.active!.entries[0].start.kg < before.entries[0].start.kg)
     log.hurts(Pain(part: part, level: .mild, at: now, isGone: true))
-    #expect(log.active!.entries.map(\.start.kg) == before.entries.map(\.start.kg))
+    #expect(log.active!.entries[0].start.kg < before.entries[0].start.kg)
     #expect(log.active!.entries.count == before.entries.count)
   }
   @Test func painInTheMiddleOfASessionKeepsTheSetsThatAreDone() {
