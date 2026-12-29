@@ -744,11 +744,14 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
       workout.log(kg: target.kg, reps: target.reps, left: 2, at: clock)
     }
     #expect(workout.isOver && workout.restUntil == nil)
-    let pair = order.filter { ["dumbbell-curl", "cable-rope-pushdown"].contains($0) }
+    let pair = order.filter {
+      ["dumbbell-curl", "cable-rope-overhead-triceps-extension"].contains($0)
+    }
     #expect(
       pair == [
-        "dumbbell-curl", "cable-rope-pushdown", "dumbbell-curl", "cable-rope-pushdown",
-        "dumbbell-curl", "cable-rope-pushdown",
+        "dumbbell-curl", "cable-rope-overhead-triceps-extension", "dumbbell-curl",
+        "cable-rope-overhead-triceps-extension", "dumbbell-curl",
+        "cable-rope-overhead-triceps-extension",
       ])
   }
   @Test func undoTakesBackTheLastSetEvenInAnotherExercise() {
@@ -974,7 +977,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let log = trained(Array(repeating: 80, count: 18), says: .waiting)
     #expect(log.changes.map(\.answer) == [.waiting])
     for plan in Program.plans(for: Aim()).indices {
-      #expect(log.parts(of: plan) == Program.plans(for: Aim())[plan].parts)
+      #expect(log.parts(of: plan) == Program.before(for: Aim())[plan].parts)
     }
     let kept = trained(Array(repeating: 80, count: 30), says: .no).changes.map(\.kind)
     #expect(Set(kept).count == kept.count)

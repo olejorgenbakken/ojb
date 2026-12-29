@@ -64,6 +64,7 @@ const TIED = {
   "Chest press": ["machine-chest-press", "seated-bench-press"],
   "ab-wheel": ["ab-roller", "ab-wheel", "leg-wheel"],
   "adjustable-bench": [
+    "helms-row",
     "single-arm-dumbbell-preacher-curl-on-an-incline-bench-backrest",
   ],
   "back-extension-bench": [
@@ -75,6 +76,7 @@ const TIED = {
     "roman-chair-crunch",
     "single-leg-back-extension",
   ],
+  "pull-up-bar": ["ice-cream-maker"],
   "dip-bars": ["captain-s-chair-oblique-knee-raise"],
   "jump-rope": ["fast-skipping", "jump-rope", "skipping-standard"],
   slider: ["floor-glider-hamstring-curls"],
@@ -114,7 +116,24 @@ const FLAT = new Set([
 ]);
 
 /** The text says to lie on a bench, and the source does not list it. */
-const ON_A_BENCH = new Set(["board-press", "hamstring-curl", "larsen-press"]);
+const ON_A_BENCH = new Set([
+  "around-the-worlds",
+  "bent-arm-dumbbell-pullover",
+  "board-press",
+  "close-grip-dumbbell-press",
+  "dumbbell-hex-press",
+  "dumbbell-hip-thrust",
+  "dumbbell-lying-rear-lateral-raise",
+  "dumbbell-triceps-extension-pronated-grip",
+  "hamstring-curl",
+  "kroc-row",
+  "larsen-press",
+  "lying-rear-delt-raise",
+  "lying-supine-dumbbell-curl",
+  "single-arm-heavy-row",
+  "single-leg-hip-thrust",
+  "straight-arm-dumbbell-pullover",
+]);
 
 /** The bar starts from the floor, from a clean, or is held at the chest. */
 const FROM_THE_FLOOR = new Set([

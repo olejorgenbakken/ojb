@@ -26,6 +26,10 @@ import { missing } from "./pictures.mjs";
 const here = new URL(".", import.meta.url);
 
 /** Instructions by source id; own/ entries are written independently. */
+// What was read by hand, where the sources are wrong or say nothing.
+const corrected = JSON.parse(
+  await readFile(new URL("corrected.json", here), "utf8"),
+);
 const short = JSON.parse(await readFile(new URL("short.json", here), "utf8"));
 const previous = JSON.parse(
   await readFile(new URL("exercises.json", here), "utf8"),
@@ -587,12 +591,37 @@ for (const exercise of exercises) {
   }
   exercise.load = LOADED[exercise.id] ?? exercise.load;
   exercise.needs = equipmentFor(exercise);
+  if (corrected.oneSided.includes(exercise.id)) {
+    exercise.oneSided = true;
+  }
+  if (corrected.bothSides.includes(exercise.id)) {
+    exercise.oneSided = undefined;
+  }
+  Object.assign(exercise, corrected.facts[exercise.id]);
+  // The movement does not say that the arms are overhead, or hold the body up.
+  const isOverhead =
+    exercise.movement === "elbow-extension" && exercise.length === "long";
+  if (isOverhead || corrected.shoulders.includes(exercise.id)) {
+    exercise.bends = [...new Set(["shoulder", ...(exercise.bends ?? [])])];
+  }
+  exercise.helps = corrected.helps[exercise.id] ?? exercise.helps;
 }
 
-for (const id of [...Object.keys({ ...MOVES, ...LOADED }), ...tiedIds]) {
+for (const id of [
+  ...Object.keys({
+    ...MOVES,
+    ...LOADED,
+    ...corrected.helps,
+    ...corrected.facts,
+  }),
+  ...corrected.oneSided,
+  ...corrected.bothSides,
+  ...corrected.shoulders,
+  ...tiedIds,
+]) {
   if (!taken.has(id)) {
     throw new Error(
-      `"${id}" is in words.mjs or equipment.mjs, but is not in the library`,
+      `"${id}" is in words.mjs, equipment.mjs or corrected.json, but is not in the library`,
     );
   }
 }

@@ -101,13 +101,17 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
   /// No exercise trains a knee, but some train what pulls on it and more of them bend it.
   fileprivate var muscles: Set<String> { part == "knees" ? ["quadriceps"] : [part] }
 
+  /// What moves a joint is not always what trains the muscle over it: a pull-up says nothing about the
+  /// shoulder, but moves it a long way.
+  private var joint: String? { ["knees": "knee", "deltoids": "shoulder"][part] }
+
   /// Mild pain takes weight off. Moderate pain leaves out what trains it, and strong pain leaves
   /// out everything that uses it.
   func effect(on lift: Lift) -> Effect {
     let trains = !muscles.isDisjoint(with: lift.main)
     let helps =
       !muscles.isDisjoint(with: lift.helps)
-      || part == "knees" && lift.way != .stretch && lift.bends?.contains("knee") == true
+      || lift.way != .stretch && joint.map { lift.bends?.contains($0) == true } ?? false
       || part == "lower-back" && lift.way != .stretch && lift.isHardOnBack == true
     guard trains || helps else { return .none }
     switch level {
@@ -432,12 +436,29 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       ?? all.max { $0.entries.count < $1.entries.count }!
   }
   func session(_ plan: Int, in library: [String: Exercise], now: Date) -> Workout {
+    var workout = whole(plan, in: library, now: now)
+    var all: [Workout.Entry] = []
+    for entry in workout.entries {
+      // One that has nothing like it here gives its sets to another for the same muscle.
+      if let index = all.firstIndex(where: { $0.lift.id == entry.lift.id }) {
+        let most = entry.lift.way == nil && all[index].lift.way == nil ? Fit.sets : Fit.heavy
+        all[index].sets = max(all[index].sets, min(most, all[index].sets + entry.sets))
+      } else {
+        all.append(entry)
+      }
+    }
+    workout.entries = all
+    return workout
+  }
+  /// One entry for each part of the plan, also when two of them are the same exercise here.
+  func whole(_ plan: Int, in library: [String: Exercise], now: Date) -> Workout {
     let easy = isEasy(at: now)
     var warm: Set<String> = []
     let entries = zip(plans[plan].parts, parts(of: plan)).compactMap {
       original, part -> Workout.Entry? in
-      let id = fitted(part.id, in: plan, library)
-      guard let exercise = library[id] else { return nil }
+      guard let id = fitted(part.id, in: plan, library), let exercise = library[id] else {
+        return nil
+      }
       let lift = spot.lift(exercise, part.way)
       guard effect(on: lift, at: now) < .out else { return nil }
       let start = start(
@@ -451,7 +472,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       if entry.cannotBeLighter { entry.sets = max(1, entry.sets - 1) }
       // A muscle that has been warmed up is warm.
       if !warm.isDisjoint(with: lift.main) { entry.start.warmups = min(1, start.warmups) }
-      warm.formUnion(lift.main)
+      // What was lifted fast is too light to warm up for something heavy.
+      if lift.way != .fast { warm.formUnion(lift.main) }
       return entry
     }
     return Workout(
@@ -732,7 +754,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     guard !recent else { return }
     // What has been asked about before stays out: a swap may be undone, and each needs its own place.
     let used = Set(
-      (Program.plans(for: aim) + plans).flatMap { $0.parts.map(\.id) }
+      ((aim.fitted == nil ? [] : Program.plans(for: aim)) + plans).flatMap { $0.parts.map(\.id) }
         + changes.filter { $0.isGone != true }.flatMap { change -> [String] in
           if case .swap(_, let from, let to) = change.kind { [from, to] } else { [] }
         })
@@ -870,6 +892,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
   /// Joins independent sets and retains concurrent revisions for a later choice.
   mutating func merge(_ other: Log) {
+    let (mine, theirs) = (followed, other.followed)
     for workout in other.workouts {
       if let at = workouts.firstIndex(where: { $0.id == workout.id }) {
         workouts[at].merge(workout)
@@ -896,7 +919,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       }
     }
     changes.sort { $0.date < $1.date }
-    if let theirs = other.chosen, theirs.since > aim.since { chosen = theirs }
+    if chosen != nil || other.chosen != nil {
+      chosen = mine
+      if let theirs, mine.map({ theirs.since > $0.since }) ?? true { chosen = theirs }
+    }
     // The other device can have an older app.
     var other = other
     other.updatePlaces()
