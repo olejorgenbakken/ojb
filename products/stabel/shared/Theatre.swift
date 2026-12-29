@@ -400,7 +400,7 @@ final class Theatre {
     shown = key
     let next = move ?? .standing
     var cuts = first || alone || calm || still != nil && move != nil
-    if !cuts, let around, let stands, let gear {
+    if !cuts, ring.isOn, let around, let stands, let gear {
       // The ring takes over the one in front as it is, and the next one comes round whole.
       ring.turn(
         from: stands, body, gear, side: eye[0], middle: holder.simdPivot.columns.3.z, to: next,
@@ -502,6 +502,7 @@ final class Theatre {
     }
     if ring.settle(around, body), let move {
       body.stand(move, at: still ?? 0, gear: tools)
+      if change != nil { go(on: 0) }
     }
   }
 
