@@ -1,0 +1,57 @@
+# Stabel: the first launch and Settings
+
+Part of `stabel.md`, which says who stated it and has the list of the other files.
+
+## The first launch
+
+- **What the app is used for is chosen in the welcome**, and it says what happens when something is
+  off.
+- **The welcome is short, and a feature is set up when it is first met.** He asked for both to be
+  looked into.
+- **Weight, height, age and sex are filled in from Health**, so a person types less, and it must work
+  when Health is refused.
+
+Provisional, how it was done and not confirmed by him:
+
+- It opens on what the app is for, in yellow, with the logo. It asks for nothing and is not counted.
+- Three pages follow: goal and place, what is shown, and the first session.
+- Sessions a week, the longest session and what comes first are changed on the session itself, which
+  follows at once.
+- Weight, height, age and sex moved from the welcome to the food plan, the only place that uses them.
+- Everything is still on to begin with. Calories and nutrients are chosen with the first food plan.
+- What is on takes no room before it is set up, other than the one place that offers it.
+- One line for each switch says what goes when it is off, before it is turned off.
+
+## What a person can leave out
+
+He asked for the app to be more personal without losing what it is for, and for a way to turn
+off what is hard for someone who is sensitive about their body. He has approved these:
+
+- Seven switches: food, calories, nutrients, weight, sleep and pulse, the body, and its poses and
+  clothes. All are on to begin with. They are separate, because someone may want protein without
+  calories. Reps left came later as the eighth, and is described in `stabel-session.md`.
+- The page is called Settings, and has the privacy note and the note about seeing a doctor. Shown is the
+  heading over what is turned on and off. The switches for the office and the weather are there too, and
+  not in Recovery. Decided on 2026-12-29.
+- The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
+  letters.
+- **What is off is not used either.** It is not read from Health, and with weight off the app
+  does not offer weight loss or ask for weighing.
+- **The phone and the watch have the same settings.** They are changed on the iPhone, decided on
+  2026-12-29.
+
+Offered and not chosen: a figure with a more ordinary build.
+
+How the rest works was chosen while he was away, so it is provisional:
+
+- What is off is gone everywhere, also from VoiceOver and from reasons. No empty place, no
+  "hidden", and the app never offers to turn it on again.
+- The page does not ask why, and there is no "sensitive" mode, since that would name the person
+  instead of the choice.
+- The switches come before the first body in the welcome, so it is never shown to someone who turns it off.
+- Training is unchanged by the switches except Reps left: sets without an answer use completed
+  repetitions for progression. Previously recorded answers are retained.
+- A plan for losing or gaining becomes one that keeps the weight while weight is off, and comes
+  back when it is on again. The app does not change the plan in between.
+- A new food plan needs one weight. It is typed once when none is known, and then never shown.
+- Height, sex and age are only read for food. Steps have no switch and are always read.

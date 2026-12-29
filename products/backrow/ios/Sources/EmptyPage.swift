@@ -18,6 +18,9 @@ struct EmptyPage: View {
         }
       } else if model.isOpen {
         nothing
+      } else {
+        // The title and the tasks of the page need a view to be on.
+        Color.clear
       }
     }
   }

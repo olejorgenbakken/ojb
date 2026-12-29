@@ -101,7 +101,7 @@ As of 28 December 2026. Remove a line when it is done.
   15 January 2027, and check that it sets no cookies.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
-- **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.
+- **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel*.md`.
 
 ### Only a real iPhone and Apple Watch can prove
 
