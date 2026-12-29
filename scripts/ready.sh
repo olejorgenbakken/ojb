@@ -36,9 +36,9 @@ parent=$(git rev-parse -q --verify "origin/mac/$number") || parent=origin/main
 one=$(git commit-tree "$head^{tree}" -p "$parent" -m "chore: the files of pull request $number, for xcode cloud")
 git push -q origin "$one:refs/heads/mac/$number"
 git push -q origin "$head:refs/heads/$branch"
-if [ "$draft" = true ]; then
-  # GitHub needs a moment between the push and "ready".
-  sleep 10
-  gh api -X POST "$repo/pulls/$number/ccr/ready_for_review" >/dev/null
-fi
+# "Ready" is what makes GitHub ask for the answer, so one that is ready already is made a draft first.
+[ "$draft" = true ] || gh api -X POST "$repo/pulls/$number/ccr/convert_to_draft" >/dev/null
+# GitHub needs a moment between the push and "ready".
+sleep 10
+gh api -X POST "$repo/pulls/$number/ccr/ready_for_review" >/dev/null
 echo "${head:0:8} is ready, and with Xcode Cloud"

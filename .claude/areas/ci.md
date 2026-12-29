@@ -110,7 +110,8 @@ with the product.
    than 25 minutes, or when `main` has something new that the build reads. Xcode Cloud builds the commit alone, and GitHub
    together with `main`. What the build reads is `paths` in `swift.yml` and `subscriptions-core.yml`, and nowhere else.
 4. **A push can go without any answer.** GitHub then takes over after two minutes. Run `ready.sh` again to send the same
-   files once more.
+   files once more, also after a fix. It makes the pull request a draft and ready again, since GitHub asks for the answer
+   only then, and a new push to one that is ready starts a Mac at once.
 5. An answer that comes after GitHub has started changes nothing in that run. The first green one counts, so the change
    can be merged on it when the pull request says so, with the link.
 6. Only `success` counts. A red one is `action_required` at GitHub, and not `failure`. Its check has the lines that do not
