@@ -16,4 +16,5 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Drive three tracks. Is it easy to land where you want with one thumb, and does it ever jump by mistake?
 - Buy something in the workshop. Is there room for the car, and is it clear where the part goes?
 - Turn the car, pinch it and tap it twice. Does it follow the finger?
+- Leave the app in the middle of a track and come back. Does the car wait until you touch the screen?
 - Turn off the silent mode and drive with sound. Does it fit?

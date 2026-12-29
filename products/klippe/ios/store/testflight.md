@@ -45,7 +45,7 @@ The iPhone needs iOS 27 and Metal 4, which is iPhone 12 or later.
 > sign, pick up nuts, and spend them on the car in the workshop.
 >
 > Everything is grey blocks for now, since it is how it plays that is tried. The run is saved between
-> tracks, and only on this phone. A later build can begin a new run.
+> tracks. A later build can begin a new run.
 
 ## Mac
 

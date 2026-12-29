@@ -15,7 +15,7 @@ A yes is for the commit. Later changes are read from it: `git diff <commit> orig
 | What                                                                       | Read at                                   |
 | -------------------------------------------------------------------------- | ----------------------------------------- |
 | `stabel.yml`, `stabel-crashes.yml`, `websites.yml`                         | `f449e6e`                                 |
-| The same with the keys in environments, #223                               | `c2286db`                                 |
+| The same with the keys in environments, #223                               | `477ed8f`                                 |
 | `stabel.yml` with the app as an input, #322                                | `255b487`                                 |
 | `restart-macs.yml`, #348: can write to Actions, no key                     | `d33bfee`                                 |
 | `ci`, `swift`, `subscriptions`, `subscriptions-core`, `open-data`: no keys | `f449e6e`                                 |
@@ -24,7 +24,7 @@ A yes is for the commit. Later changes are read from it: `git diff <commit> orig
 | `xcode-cloud.yml` for both apps, Backrow at Xcode Cloud, `ready.sh`, #368  | `a0770db`, two small findings fixed after |
 | Xcode Cloud that shows its errors as `#error`, #376                        | `60c0a84`, two small findings fixed after |
 | `xcode-cloud.yml` that compares only what the build reads, #375            | `71d2a28`, two small findings fixed after |
-| Klippe as a third app, #384                                                | `2efb0f8`                                 |
+| Klippe as a third app, and `klippe.yml` without a key, #384                | `b1706da`                                 |
 | Backrow: sign-in to Trakt, renewal, Keychain, store                        | `c7a0459`, in #249                        |
 | Backrow: the sync with iCloud and the first start of an app                | not written, read before merge            |
 

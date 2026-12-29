@@ -37,7 +37,7 @@ final class Top {
   /// How long something new is shown, in seconds.
   private static let time = 2.0
 
-  func show(_ game: Game, run: Run, isDark: Bool, now: Double) {
+  func show(_ game: Game, run: Run, isDark: Bool, isResting: Bool = false, now: Double) {
     let isDriving = run.stage == .driving
     set(\.isDark, isDark)
     set(\.speed, Int((game.speed * 3.6).rounded()))
@@ -69,7 +69,12 @@ final class Top {
     let left = game.choicesLeft.map { "Choices left: \($0)" }
     let ahead = game.toChoice.map { "\(Int($0 / 10) * 10) m to the next" }
     set(\.scouted, isDriving ? [left, ahead].compactMap { $0 }.joined(separator: "\n") : "")
-    if now >= newsUntil { set(\.news, "") }
+    if isResting {
+      newsUntil = 0
+      set(\.news, "Touch to drive on")
+    } else if now >= newsUntil {
+      set(\.news, "")
+    }
   }
 
   /// Something that was achieved for the first time.
