@@ -879,10 +879,6 @@ const far = distances((x, y, i, j) => {
   }
   return one === two && headAt(x, y) === headAt(i, j) ? 1e3 : HEAD;
 });
-const edge = distances((x, y, i, j) => {
-  const [one, two] = [label(x, y), label(i, j)];
-  return one === two ? 1e3 : one && two ? 1.5 : 0.5;
-});
 // Each part rises steeply from its border and is round on top, however wide it is. How wide is
 // measured: nine in ten of its points lie nearer the border than this.
 const partAt = (i) =>
@@ -945,6 +941,36 @@ const soften = (from, step) => {
 for (let round = 0; round < 1; round++) {
   swell = join(soften(join(soften(swell, 1)), HALF));
 }
+// How far in from where its muscle ends every point is, for the edge of the colour. What another
+// muscle has counts as below nought, so evening it out takes the steps of the points away.
+const belongs = Uint8Array.from(known, (_, i) =>
+  label(i % HALF, Math.floor(i / HALF)),
+);
+let edge = distances((x, y, i, j) => (label(x, y) === label(i, j) ? 1e3 : 0.5));
+edge = join(edge.map((d) => Math.min(d, 20)));
+join(belongs);
+for (let round = 0; round < 3; round++) {
+  for (const step of [1, HALF]) {
+    const from = edge;
+    edge = join(
+      from.map((d, i) => {
+        if (!known[i]) {
+          return d;
+        }
+        let sum = 0,
+          count = 0;
+        for (let k = -3; k <= 3; k++) {
+          const j = i + k * step;
+          if (known[j]) {
+            sum += belongs[j] === belongs[i] ? from[j] : -from[j];
+            count++;
+          }
+        }
+        return sum / count;
+      }),
+    );
+  }
+}
 // Carries on past the edge of each piece of skin, so no seam shows where two pieces meet.
 for (let round = 0; round < 8; round++) {
   const found = [];
@@ -965,8 +991,7 @@ writeFileSync(
   "swell.bin",
   Uint8Array.from([
     ...swell.map((v) => 255 * v),
-    // How far it is to where the muscle ends, for its colour.
-    ...edge.map((d) => 255 * (1 - Math.exp(-d / 11))),
+    ...edge.map((d) => 255 * Math.min(1, Math.max(0, (d + 4) / 20))),
   ]),
 );
 

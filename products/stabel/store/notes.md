@@ -34,6 +34,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - When a place has nothing like an exercise, its sets go to another for the same muscle, and are left out when that one is heavy
 - The filter Strength shows big lifts with weights only, and Power also the lifts done fast
 - Equipment stays dark in dark mode, with light on its edges
+- The edges of the muscles and the outline of the body are smooth from close by
 - Machines look like the ones in a gym, with their weights on them
 - Elliptical and Stair climber move the feet as the machines do
 - New pictures of the exercises and the equipment, where steel, leather and rubber can be told apart
