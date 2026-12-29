@@ -217,7 +217,7 @@ public struct World: Sendable {
     light.sun *= air.y
     let palette = Palette(game.track.biome)
     let towards = Self.onSlope(sun)
-    var water = palette.water
+    var water = palette.ground
     if isWorkshop {
       // Nothing but the colour of an evening around the stone.
       (light.zenith, light.horizon, water) = (Palette.evening, Palette.evening, Palette.evening)

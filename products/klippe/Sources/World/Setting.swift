@@ -1,0 +1,50 @@
+import Driving
+
+/// What makes one biome look like nothing but itself. All that tells them apart is here and in `Palette`: how far down the
+/// ground is, what carries the road, and what stands beside it.
+protocol Setting {
+  /// Metres from the lowest platform near it down to the ground.
+  var depth: Double { get }
+  /// How far to the side the ground is seen, in metres.
+  var reach: Double { get }
+  /// Rings spread on it, around what stands in it and what falls into it.
+  var isWater: Bool { get }
+  /// All that holds one platform up, from `under` and down into the ground.
+  func carry(_ platform: Platform, on site: inout Site)
+  /// What nobody drives on.
+  func surround(_ site: inout Site)
+}
+
+/// A platform as what is under it sees it.
+struct Platform {
+  let box: Box
+  let index: Int
+  /// The lower side of the stone that is driven on.
+  let under: Double
+  var left: Double { box.centre.x - box.size.x / 2 }
+  var right: Double { box.centre.x + box.size.x / 2 }
+  var wide: Double { box.size.x }
+
+  /// The middle of each of the pieces it is divided into, and how long they are.
+  func pieces(about length: Double) -> (middles: [Double], length: Double) {
+    let count = max(1, Int((box.size.z / length).rounded()))
+    let length = box.size.z / Double(count)
+    let first = box.start + length / 2
+    return ((0..<count).map { first + length * Double($0) }, length)
+  }
+
+  /// From near its beginning to near its end.
+  func posts(about gap: Double, in end: Double = 0.8) -> [Double] {
+    let spans = max(1, Int((box.size.z / gap).rounded()))
+    let (first, gap) = (box.start + end, (box.size.z - 2 * end) / Double(spans))
+    return (0...spans).map { first + gap * Double($0) }
+  }
+}
+
+extension Biome {
+  var setting: any Setting {
+    switch self {
+    case .canyon, .desert, .forest, .peaks: Canyon()
+    }
+  }
+}

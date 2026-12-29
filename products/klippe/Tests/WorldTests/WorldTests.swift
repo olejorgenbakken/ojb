@@ -82,10 +82,12 @@ func theSledStaysInThePicture(steer: Double) {
 
 @Test func lostPartsAndChangesAreSeen() {
   let track = Track(seed: 1, daytime: .evening)
-  func drawn(_ game: Game) -> [Instance] {
+  // The boxes with soft edges are the car, and nothing else.
+  func drawn(_ game: Game, isOnlyCar: Bool = false) -> [Instance] {
     var world = World(track: track)
     let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
-    return world.frame(game, step: 0, sun: sun, shape: 0.48).batches.flatMap(\.instances)
+    let batches = world.frame(game, step: 0, sun: sun, shape: 0.48).batches
+    return batches.filter { !isOnlyCar || $0.mesh == Blocks.soft }.flatMap(\.instances)
   }
   let whole = drawn(Game(track: track))
   for change in Change.allCases {
@@ -95,7 +97,7 @@ func theSledStaysInThePicture(steer: Double) {
   // Nobody jumps, so the car falls.
   while game.parts == 4, game.status == .driving { game.advance(by: 1.0 / 60, input: Input()) }
   #expect(game.parts < 4)
-  #expect(drawn(game).count < whole.count)
+  #expect(drawn(game, isOnlyCar: true).count < drawn(Game(track: track), isOnlyCar: true).count)
 }
 
 /// From the ground and up through all that touches: what is not reached floats.

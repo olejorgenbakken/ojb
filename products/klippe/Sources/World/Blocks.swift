@@ -9,13 +9,21 @@ struct Blocks: Part {
     Mesh.roundedBox(radius: 0, steps: 1),
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
-  ] + signs.meshes + [spruce, Nut.mesh, flatStone, rings, .roundedBox(radius: 0.07, steps: 1)]
+  ] + signs.meshes + [spruce, Nut.mesh, flatStone, rings, .roundedBox(radius: 0.07, steps: 1), corner]
   /// Where each of the last ones is.
   static let tree = 2 + signs.meshes.count
   private static let nut = tree + 1
   static let stone = tree + 2
   static let ring = tree + 3
-  private static let soft = tree + 4
+  static let soft = tree + 4
+  private static let floor = tree + 5
+
+  /// Half a square of the ground, one metre along two of its sides.
+  private static let corner: Mesh = {
+    var mesh = Mesh()
+    mesh.add(triangle: [0, 0, 0], [1, 0, 0], [0, 0, 1], normal: [0, 1, 0])
+    return mesh
+  }()
 
   /// A box of one metre with its corners cut and its sides a little uneven. Turned either way, they never line up.
   private static let flatStone: Mesh = {
@@ -56,6 +64,7 @@ struct Blocks: Part {
   private static let spruce = Mesh.turned([[0.7, 0], [1, 0.02], [0.45, 0.4], [0.78, 0.4], [0.32, 0.7], [0.55, 0.7], [0.01, 1]], sides: 7)
 
   let rocks: [Rock]
+  let ground: Ground
   private let path: Path
   /// One of the next ways, with other weather than here: where it begins, and which of `rocks` it is.
   private struct Way {
@@ -91,9 +100,12 @@ struct Blocks: Part {
         }
       }
     }
+    let setting = track.biome.setting
+    let ground = Ground(stretches, depth: setting.depth, reach: setting.reach, colour: Palette(track.biome).ground)
     rocks = stretches.indices.map { index in
-      Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] })
+      Rock(stretches[index], beside: stretches.indices.filter { $0 != index }.map { stretches[$0] }, on: ground)
     }
+    self.ground = ground
     var random = SeededRandom(state: 1)
     drops = (0..<260).map { _ in .random(in: 0...1, using: &random) }
   }
@@ -132,6 +144,12 @@ struct Blocks: Part {
         still[one.mesh, default: []].append(block)
       }
     }
+    // Further back too, since what is beside the road ahead can belong to a part of it that is behind a bend.
+    let floor = ground.still.filter { moment.isNear($0.z, behind: 90, ahead: 400) }.map { one in
+      var block = one.block
+      block.look.x *= wet
+      return block
+    }
     var boxes = still.removeValue(forKey: 0) ?? []
     boxes += weather(moment)
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
@@ -144,7 +162,7 @@ struct Blocks: Part {
       // The body and the two axles, so that it is the shadow of the car and not a hole.
       for (along, size) in [(0.0, SIMD3<Float>(1.4, 0.04, 3)), (-1.05, [1.95, 0.04, 0.74]), (1.05, [1.95, 0.04, 0.74])] {
         let place = path.transform(at: [game.car.x, below + 0.04, game.car.z + along], scale: size)
-        boxes.append(Instance(place, grey: 1, colour: palette.road * 0.12 + palette.water * 0.88, castsShadow: false))
+        boxes.append(Instance(place, grey: 1, colour: palette.road * 0.12 + palette.edge * 0.88, castsShadow: false))
       }
     }
     let (splash, lost) = splash(moment)
@@ -165,7 +183,7 @@ struct Blocks: Part {
         boxes.append(Self.brass(path.transform(at: one.place + [0, 0.75, 0], roll: roll, scale: [1.7, 0.32, 0.3])))
       }
     }
-    plates += [Batch(mesh: Self.ring, instances: splash), Batch(mesh: Self.soft, instances: lost)]
+    plates += [Batch(mesh: Self.floor, instances: floor), Batch(mesh: Self.ring, instances: splash), Batch(mesh: Self.soft, instances: lost)]
     // In the same order each time.
     plates += still.sorted { $0.key < $1.key }.map { Batch(mesh: $0.key, instances: $0.value) }
     return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: signs.cylinders)] + plates
@@ -175,7 +193,8 @@ struct Blocks: Part {
   /// What was lost falls into the water, and the rings spread from there and fade.
   private func splash(_ moment: Moment) -> (rings: [Instance], lost: [Instance]) {
     guard let splash = moment.splash else { return ([], []) }
-    let (at, water, palette) = (splash.at, rocks[0].water(at: splash.at.z), Palette(moment.game.track.biome))
+    let (at, water, palette) = (
+      splash.at, ground.height(at: path.place(splash.at)) - Double(path.height(at: splash.at.z)), Palette(moment.game.track.biome))
     let fall = 0.7
     guard splash.since > fall else {
       let share = splash.since / fall
@@ -184,7 +203,7 @@ struct Blocks: Part {
       return ([], splash.isPart ? [Instance(turned, grey: 1, colour: Palette.stone)] : [])
     }
     let share = Float((splash.since - fall) / (Splash.lasts - fall))
-    let colour = Palette.stone + (palette.water - Palette.stone) * share * share
+    let colour = Palette.stone + (palette.ground - Palette.stone) * share * share
     let wide = 0.8 + 13 * share.squareRoot()
     let place = path.transform(at: [at.x, water + 0.15, at.z], scale: [wide, 1, wide])
     return ([Instance(place, grey: 1, colour: colour, castsShadow: false)], [])
@@ -240,7 +259,7 @@ struct Blocks: Part {
         for axis in 0..<3 {
           thin[axis] = SIMD4(axes[axis].normalized * (axis == along ? axes[axis].length + thick : thick), 0)
         }
-        return Instance(Transform(thin[0], thin[1], thin[2], SIMD4(middle, 1)), grey: 1, colour: Palette(.canyon).water, castsShadow: false)
+        return Instance(Transform(thin[0], thin[1], thin[2], SIMD4(middle, 1)), grey: 1, colour: Palette(.canyon).edge, castsShadow: false)
       }
     }
   }

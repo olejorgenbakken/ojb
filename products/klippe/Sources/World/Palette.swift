@@ -9,7 +9,10 @@ struct Palette {
   let strata: [SIMD3<Float>]
   /// On top of the rock that nobody drives on.
   let cap: SIMD3<Float>
-  let water: SIMD3<Float>
+  /// The ground, which is water in most places.
+  let ground: SIMD3<Float>
+  /// Where to jump, and the shadow of the car: the darkest there is.
+  let edge: SIMD3<Float>
   let ring: SIMD3<Float>
   /// Where it meets the water: at night, with the sun low, a little higher as in the morning, and high.
   private let sky: [SIMD3<Float>]
@@ -19,21 +22,22 @@ struct Palette {
     switch biome {
     case .canyon:
       (road, strata) = (SIMD3(hex: 0xFBF1E2), colours([0xDC8C72, 0xC06556, 0x984656, 0x5C3456]))
-      (cap, water, ring) = (SIMD3(hex: 0xCC7A62), SIMD3(hex: Brand.deepWater), SIMD3(hex: 0x6E5A82))
+      (cap, ground, ring) = (SIMD3(hex: 0xCC7A62), SIMD3(hex: Brand.deepWater), SIMD3(hex: 0x6E5A82))
       sky = colours([0x1E1D3A, 0xE09A82, 0xD2A66C, 0x86BECD])
     case .desert:
       (road, strata) = (SIMD3(hex: 0xFFF1D2), colours([0xDD8650, 0xC2603F, 0x93424A, 0x6A2F48]))
-      (cap, water, ring) = (SIMD3(hex: 0xD07A4A), SIMD3(hex: 0x5C2A45), SIMD3(hex: 0x8F4A5C))
+      (cap, ground, ring) = (SIMD3(hex: 0xD07A4A), SIMD3(hex: 0x5C2A45), SIMD3(hex: 0x8F4A5C))
       sky = colours([0x241C38, 0xE79A5C, 0xDAA080, 0x8FBBBF])
     case .forest:
       (road, strata) = (SIMD3(hex: 0xF6F0DC), colours([0x9A8F6A, 0x6F7358, 0x4C5F52, 0x33474A]))
-      (cap, water, ring) = (SIMD3(hex: 0x6E8A5C), SIMD3(hex: 0x18323A), SIMD3(hex: 0x4A6E70))
+      (cap, ground, ring) = (SIMD3(hex: 0x6E8A5C), SIMD3(hex: 0x18323A), SIMD3(hex: 0x4A6E70))
       sky = colours([0x14233A, 0xD69A76, 0xA9B582, 0x88B4AD])
     case .peaks:
       (road, strata) = (SIMD3(hex: 0xFFF6E2), colours([0x8198A4, 0x5F7481, 0x465A68, 0x34454F]))
-      (cap, water, ring) = (SIMD3(hex: 0x9DB0BA), SIMD3(hex: 0x263B4A), SIMD3(hex: 0x587385))
+      (cap, ground, ring) = (SIMD3(hex: 0x9DB0BA), SIMD3(hex: 0x263B4A), SIMD3(hex: 0x587385))
       sky = colours([0x1A2138, 0xC795A2, 0xA3A6C8, 0x93A9B4])
     }
+    edge = ground
   }
 
   /// What the car is made of, and the marks on it. The same in all places.
