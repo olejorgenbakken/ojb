@@ -492,6 +492,19 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(rain(dry).sky < 0.05)
 }
 
+/// The car lands, and the wind is another in the next jump. Nothing in the air may be thrown about by it.
+@Test func theWeatherDoesNotJumpWithTheCar() {
+  var game = Game(track: Track(seed: 4, weather: [.rain, .windy], biome: .peaks))
+  var (pilot, air) = (Pilot(takingLeft: true), Air())
+  air.follow(game, step: 60, isStill: false)
+  while game.car.z < 500, game.status == .driving {
+    let before = air
+    game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+    air.follow(game, step: 1.0 / 60, isStill: false)
+    #expect(abs(air.ground - before.ground) < 0.06 && abs(air.lean - before.lean) < 0.02 && abs(air.blown - before.blown) < 0.2)
+  }
+}
+
 @Test func theSunFollowsTheWayAndTheFogLiesBelowTheRoad() {
   func frames(_ track: Track, _ seconds: Int) -> [Frame] {
     var world = World(track: track)

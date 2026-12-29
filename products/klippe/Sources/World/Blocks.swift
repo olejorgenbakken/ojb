@@ -309,10 +309,8 @@ struct Blocks: Part {
   private func car(_ game: Game, arriving: [Change: Float] = [:], dark: Float = 0, air: Air = Air()) -> [Piece] {
     var pieces: [Piece] = []
     // The nose follows the jump.
-    // It leans against a strong wind in the air.
-    let against = game.isOnPlatform ? 0 : Float(air.wind * air.windy) * 0.02
     let nose = game.isOnPlatform ? 0 : Float(-atan2(game.climb, max(game.speed, 1))) * 0.6
-    let place = path.transform(at: game.car, pitch: nose, roll: Float(game.lean) * 0.12 + against)
+    let place = path.transform(at: game.car, pitch: nose, roll: Float(game.lean) * 0.12 + Float(air.lean))
     /// Not further than that, since the eye is on the same side.
     func off(_ change: Change?, _ side: SIMD3<Float>) -> SIMD3<Float> { side * 6 * (change.flatMap { arriving[$0] } ?? 0) }
     func box(
@@ -439,7 +437,7 @@ struct Blocks: Part {
   private func weather(_ moment: Moment) -> [Instance] {
     let (game, clock) = (moment.game, moment.idle)
     let (air, biome) = (moment.air, game.track.biome)
-    let platform = game.track.platforms.last { $0.start <= game.car.z }?.top ?? 0
+    let platform = air.ground
     /// The same place in the world again and again, `width` metres apart.
     func around(_ place: Double, _ width: Double) -> Double { place - (place / width).rounded(.down) * width }
     /// How many, how far they have moved each way, how large, how high up they reach, and how far down they begin.
@@ -557,7 +555,6 @@ struct Blocks: Part {
 
   /// Two pillars of dust that turn, one on each side of the road: soft lumps on top of each other, wider further up.
   private func dustPillars(_ moment: Moment) -> [Instance] {
-    let platform = moment.game.track.platforms.last { $0.start <= moment.game.car.z }?.top ?? 0
     return [-1.0, 1].flatMap { side in
       (0..<14).map { index in
         let up = Double(index) / 13
@@ -566,7 +563,7 @@ struct Blocks: Part {
         let z = moment.game.car.z + 74 + side * 14 + sin(turn) * wide * 0.16
         let x = side * (19 + 2 * sin(moment.idle * 0.4 + side + up)) + cos(turn) * wide * 0.16
         var one = Instance(
-          path.transform(at: [x, platform - 8 + 36 * up, z], turn: Float(turn), scale: [Float(wide), 4.6, Float(wide)]),
+          path.transform(at: [x, moment.air.ground - 8 + 36 * up, z], turn: Float(turn), scale: [Float(wide), 4.6, Float(wide)]),
           grey: 0.7, colour: Palette.sand * 0.8, castsShadow: false)
         one.colour.w = 0.6 + 0.35 * Float(up)
         return one

@@ -61,8 +61,10 @@ struct Air: Sendable {
   var (rain, dust, windy) = (0.0, 0.0, 0.0)
   /// Metres a second to the right, and how far it has blown.
   var (wind, blown) = (0.0, 0.0)
-  /// How much snow and dust lies on the car.
-  var (snow, dirt) = (0.0, 0.0)
+  /// How much snow and dust lies on the car, and how far it leans against the wind, in radians.
+  var (snow, dirt, lean) = (0.0, 0.0, 0.0)
+  /// How high the road is. What falls does not jump with the car from one platform to the next.
+  var ground = 0.0
 
   /// Somebody who drives into a way has seen its weather already, so half of it is there at once.
   mutating func enter(_ game: Game) {
@@ -79,6 +81,8 @@ struct Air: Sendable {
     ease(&wind, to: game.wind, over: 0.4)
     if !isStill { blown += wind * step }
     ease(&snow, to: game.track.biome == .peaks ? rain : 0, over: 8)
+    ease(&lean, to: game.isOnPlatform ? 0 : game.wind * windy * 0.02, over: 0.2)
+    ease(&ground, to: game.track.platforms.last { $0.start <= game.car.z }?.top ?? 0, over: 1)
     // Rain washes it off.
     ease(&dirt, to: dust * (1 - 0.8 * rain), over: 8)
   }
