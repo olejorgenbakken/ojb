@@ -70,6 +70,7 @@ jobs:
           RING=1 bash film.sh "Squat" "Lat pulldown" "Cable fly" "Curl" "Lat pulldown" && keep ring-light
           RING=1 DARK=1 bash film.sh "Squat" "Lat pulldown" "Bench press" && keep ring-dark
           bash film.sh "Squat" "Seated cable row" "Barbell row" "Hip thrust" "gym crunch" && keep body
+          bash film.sh -wear "tee shorts shoes" "Squat" && keep dressed
       - name: Measure how long a picture takes
         if: ${{ !cancelled() && inputs.to == 'preview' }}
         working-directory: products/stabel/body
