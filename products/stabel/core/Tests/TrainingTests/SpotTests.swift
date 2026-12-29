@@ -236,8 +236,9 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     var active = try #require(log.active)
     #expect(active.target.kg == 30 && active.target.reps > lift.reps.upperBound)
     #expect(active.current.lift.isCapped(active.target))
-    active.log(kg: 30, reps: active.target.reps, left: 4, at: now)
-    #expect(active.target.kg == 30)
+    let reps = active.target.reps
+    active.log(kg: 30, reps: reps, left: 2, at: now)
+    #expect(active.target.kg == 30 && active.target.reps == reps)
     #expect(log.spot.lift(byID["dumbbell-curl"]!).heaviest == 30)
     #expect(log.spot.lift(byID["barbell-bench-press"]!).heaviest == .infinity)
     // It reaches the other device, and is read again from the file.
@@ -246,6 +247,13 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(other.spot.tops == ["dumbbell": 30])
     let read = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(log))
     #expect(read == log)
+    // With pain it is lighter, and not more repetitions.
+    var hurt = log
+    hurt.active?.entries[0].start = start
+    hurt.active?.entries[0].start.most = 36
+    hurt.cap(lift, at: 30, byID, now: now)
+    #expect(hurt.active?.target.kg == 30 && hurt.active?.current.start.most == 30)
+    #expect(hurt.active?.target.reps == start.reps)
     log.cap(lift, at: nil, byID, now: now + 1)
     #expect(log.active?.target.kg == 40 && log.spot.tops == nil)
   }

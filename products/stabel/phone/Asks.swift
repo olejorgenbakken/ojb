@@ -87,9 +87,7 @@ struct AskSection: View {
     case .place: Head(store.log.spot.kind.symbol, "Not at \(store.log.spot.name)")
     case .care, .food: Head("fork.knife", "Food")
     case .swap(let change):
-      Head(
-        "arrow.left.arrow.right", "Swap?",
-        change.isRepeated == true ? "\(change.why). Change the plan?" : change.why)
+      Head("arrow.left.arrow.right", "Swap?", change.asks(in: store.log))
     case .changed(let change): Head("arrow.triangle.2.circlepath", "Changed", change.why)
     case .ate(let shift): Head("arrow.triangle.2.circlepath", "Changed", shift.reason.name)
     }

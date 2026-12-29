@@ -293,7 +293,8 @@ struct Question: View {
             }
           }.accessibilityElement(children: .ignore)
             .accessibilityLabel("Swap \(Library.name(from)) for \(Library.name(to))")
-          Text(change.why).font(.footnote)
+          Text(change.asks(in: store.log)).font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(.secondary)
           HStack {
             Button("Keep") { withAnimation { store.answer(change, .no) } }.tint(.gray)

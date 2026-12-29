@@ -1048,9 +1048,6 @@ struct Question: View {
         Sign("arrow.right")
         side(to)
       }.listRowSeparator(.hidden)
-      if let place = store.log.spots.first(where: { $0.id == change.place }) {
-        Text("At \(place.name)").foregroundStyle(.secondary).listRowSeparator(.hidden)
-      }
       Answers {
         Button {
           withAnimation { store.answer(change, .no) }

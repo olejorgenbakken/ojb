@@ -329,9 +329,13 @@ nonisolated extension Log {
     where workout.entries[index].lift.stock == lift.stock && !workout.entries[index].isDone {
       let old = workout.entries[index]
       guard let exercise = library[old.lift.id] else { continue }
-      workout.entries[index].lift = spot.lift(exercise, old.lift.way)
-      if old.done.isEmpty, old.start.most == nil {
-        let new = workout.entries[index].lift
+      let new = spot.lift(exercise, old.lift.way)
+      workout.entries[index].lift = new
+      if let most = old.start.most {
+        // It hurts, so it is no more repetitions.
+        workout.entries[index].start.most = min(most, new.heaviest)
+        workout.entries[index].start.kg = min(old.start.kg, new.heaviest)
+      } else if old.done.isEmpty {
         if kg == nil {
           let replaced = old.replaced.flatMap { library[$0] }.map { Lift($0) }
           workout.entries[index].start = start(new, replacing: replaced, now: now)
@@ -341,6 +345,7 @@ nonisolated extension Log {
           (workout.entries[index].start.kg, workout.entries[index].start.reps) = (
             target.kg, target.reps
           )
+          if target.kg < old.start.kg { workout.entries[index].start.gain = 0 }
         }
         workout.entries[index].start.warmups = min(
           old.start.warmups, workout.entries[index].start.warmups)

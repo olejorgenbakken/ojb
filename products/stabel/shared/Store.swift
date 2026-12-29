@@ -1443,6 +1443,12 @@ extension Area {
   var name: String { Muscle.title(rawValue) }
 }
 extension Change {
+  /// The reason, and what a yes to a swap made by hand does.
+  func asks(in log: Log) -> String {
+    guard isRepeated == true else { return why }
+    let place = log.spots.first { $0.id == self.place }?.name
+    return "\(why). \(place.map { "Swap at \($0) every time?" } ?? "Change the plan?")"
+  }
   var why: String {
     switch kind {
     case .swap: isRepeated == true ? "Swapped twice in a row" : "No clear gain in 16 weeks"
