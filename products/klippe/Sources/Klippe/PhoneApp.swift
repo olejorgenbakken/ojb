@@ -91,12 +91,17 @@ private final class TouchView: MTKView {
     guard thumb == nil, let first = touches.first else { return }
     thumb = first
     drive?.goOn()
-    drive?.thumb?.touch(at: first.location(in: self).x)
+    let place = first.location(in: self)
+    drive?.thumb?.touch(x: place.x, y: place.y, at: first.timestamp)
   }
 
   override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
     guard let thumb, touches.contains(thumb) else { return }
-    drive?.thumb?.move(to: thumb.location(in: self).x)
+    // All that the screen has seen since the last frame, so that a quick flick is not cut short.
+    for one in event?.coalescedTouches(for: thumb) ?? [thumb] {
+      let place = one.location(in: self)
+      drive?.thumb?.move(x: place.x, y: place.y, at: one.timestamp)
+    }
   }
 
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -107,7 +112,7 @@ private final class TouchView: MTKView {
 
   override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
     thumb = nil
-    drive?.thumb?.cancel()
+    drive?.thumb?.lift()
   }
 }
 #endif

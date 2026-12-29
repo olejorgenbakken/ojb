@@ -149,7 +149,7 @@ private struct BoxView: View {
   #if os(macOS)
     private static let help = "M is sound, T is an hour later, R is a new run"
   #else
-    private static let help = "Drag to steer and lift to jump. Hold again to steer in the air."
+    private static let help = "Drag to steer, also in the air. Flick up to jump."
   #endif
 
   private var givingUp: some View {
