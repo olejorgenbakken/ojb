@@ -209,21 +209,25 @@ private func tracks(_ seed: UInt64) -> [Track] {
   #expect(floating([deck, ground, pillar, loose]).count == 1)
 }
 
-@Test func theSignsForAChoiceComeJustBeforeIt() {
+@Test func theSignsStandStillUntilTheChoiceIsMade() {
   let signs = Signs()
   var game = Game(track: Track(seed: 3))
   var pilot = Pilot(takingLeft: true)
-  var seen: [Int: ClosedRange<Double>] = [:]
+  var places: [Int: Transform] = [:]
   while game.status == .driving {
     game.advance(by: 1.0 / 60, input: pilot.input(for: game))
-    guard !signs.drawn(game, path: Path(game.track), isStill: false).signs.isEmpty else { continue }
-    let away = game.track.nextChoice!.z - game.car.z
     let choice = game.track.ways.count
-    seen[choice] = min(away, seen[choice]?.lowerBound ?? away)...max(away, seen[choice]?.upperBound ?? away)
+    let first = signs.drawn(game, path: Path(game.track)).signs.first?.instances[0].transform
+    #expect((first != nil) == (game.track.nextChoice != nil))
+    guard let first else { continue }
+    if places[choice] == nil, choice > 0 {
+      // New ones are first there so far ahead that nobody sees them come.
+      #expect(game.track.nextChoice!.z - game.car.z > 150)
+    }
+    #expect(places[choice] == nil || places[choice] == first)
+    places[choice] = first
   }
-  #expect(seen.count == game.track.choices.count)
-  // Four seconds before the choice is made, at the most.
-  #expect(seen.values.allSatisfy { $0.upperBound < 24 * 4 && $0.lowerBound < 1 })
+  #expect(places.count == game.track.choices.count)
 }
 
 @Test func theSignsStandOnRock() {

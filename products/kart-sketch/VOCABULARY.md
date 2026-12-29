@@ -183,13 +183,13 @@ They last the rest of the run.
 What the car does for the player earns nothing: a jump or a landing it helped with is no boost, and does not
 count in the row.
 
-| Sign      | What it is                                                                             | Effect line                                 | Rarity    | Swift name |
-| --------- | -------------------------------------------------------------------------------------- | ------------------------------------------- | --------- | ---------- |
-| `HOPPER`  | Jumps at the edge, 1, 2 or any number of times between two rests.                      | Jumps by itself when you forget             | Legendary | `hopper`   |
-| `HOMING`  | Aims for the next platform in the air.                                                 | Steers to the next platform when you do not | Legendary | `homing`   |
-| `FOCUS`   | Time goes slower when it matters.                                                      | Slows time before jumps and landings        | Rare      | `focus`    |
-| `INSIGHT` | A link marks what works together. Level 2 adds the tracks, and level 3 a fourth offer. | Shows in the workshop what works together   | Rare      | `insight`  |
-| `SCOUT`   | Looks ahead. Level 3 shows the choices on the next tracks too.                         | Shows choices left, and signs earlier       | Uncommon  | `scout`    |
+| Sign      | What it is                                                                                           | Effect line                                 | Rarity    | Swift name |
+| --------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------- | ---------- |
+| `HOPPER`  | Jumps at the edge, 1, 2 or any number of times between two rests.                                    | Jumps by itself when you forget             | Legendary | `hopper`   |
+| `HOMING`  | Aims for the next platform in the air.                                                               | Steers to the next platform when you do not | Legendary | `homing`   |
+| `FOCUS`   | Time goes slower when it matters.                                                                    | Slows time before jumps and landings        | Rare      | `focus`    |
+| `INSIGHT` | A link marks what works together. Level 2 adds the tracks, and level 3 a fourth offer.               | Shows in the workshop what works together   | Rare      | `insight`  |
+| `SCOUT`   | Looks ahead. Level 2 adds the metres to the next choice, and level 3 the choices on the next tracks. | Shows how many choices are left             | Uncommon  | `scout`    |
 
 ### Losses
 
@@ -264,6 +264,22 @@ hexagons for a road type or weather.
 
 The menu says "Track 3 finished", "Run over" or "Run finished".
 
+## Sound
+
+What is heard, and when, is the same in every style.
+
+| Name   | What it is                                                                               | Swift name         |
+| ------ | ---------------------------------------------------------------------------------------- | ------------------ |
+| cue    | What the sound knows about the run.                                                      | `Cue`              |
+| style  | The character of the sound. One of the three below.                                      | `Style`            |
+| gravel | A worn rally car, with dry drums and struck metal.                                       | `Style.gravel`     |
+| toybox | A small car of wood, warm and round.                                                     | `Style.toybox`     |
+| pulse  | A lean machine, where the engine is the bass.                                            | `Style.pulse`      |
+| ring   | The note of a landing or a boost. It is higher the longer the row and the chain are.     | `ring`, `Cue.rung` |
+| chain  | Boosts right after each other.                                                           | `Cue.chain`        |
+| clean  | How far a landing was from missing. A poor one has no ring, only stones and loose parts. | `Cue.clean`        |
+| heart  | The beat of the storm. It is faster the nearer the storm is.                             | `Mixer.beat`       |
+
 ## Keys
 
 | Key          | What it does                      | Swift name               |
@@ -275,6 +291,8 @@ The menu says "Track 3 finished", "Run over" or "Run finished".
 | R            | A new run                         | `Key.r`, `restart()`     |
 | T            | Move the clock one hour ahead     | `Key.t`, `hoursAhead`    |
 | M            | Sound on or off                   | `Key.m`, `toggleSound()` |
+
+`--sound toybox` or `--sound pulse` on the command line tries another style.
 
 ## Words not to use
 

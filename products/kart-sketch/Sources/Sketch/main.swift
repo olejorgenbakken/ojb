@@ -142,7 +142,7 @@ extension Change {
     case .hopper: "Jumps by itself when you forget"
     case .homing: "Steers to the next platform when you do not"
     case .focus: "Slows time before jumps and landings"
-    case .scout: "Shows choices left, and signs earlier"
+    case .scout: "Shows how many choices are left"
     case .insight: "Shows in the workshop what works together"
     case .calm: "Weaker weather and wind, none at level 3"
     case .escape: "The storm falls back at once"
@@ -245,6 +245,7 @@ final class Dashboard: NSStackView {
     let clock = date.formatted(date: .omitted, time: .shortened)
     let isDriving = run.stage == .driving || run.stage == .ready
     let left = isDriving ? game.choicesLeft.map { "Choices left: \($0). " } ?? "" : ""
+    let ahead = isDriving ? game.toChoice.map { "\(Int($0 / 10) * 10) m to the next. " } ?? "" : ""
     let texts = [
       "\(Int(game.speed * 3.6))",
       "\(Int((game.turning * 100).rounded()))%",
@@ -252,7 +253,7 @@ final class Dashboard: NSStackView {
       "\(isDriving ? game.parts : run.parts)",
       "\(max(0, Int(game.car.z - game.storm)))",
       wind == 0 ? "0" : game.wind > 0 ? "\(wind) →" : "← \(wind)",
-      "\(left)\(game.track.weather.title). Track number \(run.plan.seed % 10_000), \(clock). Press T for an hour later, M for sound, R for a new run",
+      "\(left)\(ahead)\(game.track.weather.title). Track number \(run.plan.seed % 10_000), \(clock). Press T for an hour later, M for sound, R for a new run",
     ]
     for (field, text) in zip(values, texts) where field.stringValue != text {
       field.stringValue = text

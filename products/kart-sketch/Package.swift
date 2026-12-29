@@ -8,6 +8,7 @@ var targets: [Target] = [
   .target(name: "Tones", dependencies: ["Driving"]),
   .target(name: "World", dependencies: ["Driving", "Shapes", "Sky"]),
   .executableTarget(name: "Preview", dependencies: ["World"]),
+  .executableTarget(name: "Listen", dependencies: ["Tones"]),
   .testTarget(name: "DrivingTests", dependencies: ["Driving"]),
   .testTarget(name: "SkyTests", dependencies: ["Sky"]),
   .testTarget(name: "TonesTests", dependencies: ["Tones"]),

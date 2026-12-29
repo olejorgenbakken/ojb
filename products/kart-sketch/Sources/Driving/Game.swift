@@ -206,7 +206,7 @@ public struct Game: Equatable, Sendable {
   private var fallsBeforeWager = 0
   private var hopsLeft = 0
   /// The car has done something for the player since the last landing.
-  private(set) var isHelped = false
+  public private(set) var isHelped = false
   /// How fast time goes, and 1 is as fast as it does outside the game.
   public private(set) var pace = 1.0
   /// Landings without a fall.
@@ -256,6 +256,11 @@ public struct Game: Equatable, Sendable {
   private var hops: Int { level(.hopper) == 0 ? 0 : Feel.hops[level(.hopper) - 1] }
   /// Choices that are not made yet, for a car with a scout.
   public var choicesLeft: Int? { level(.scout) == 0 ? nil : track.allChoices - track.ways.count }
+
+  /// Metres to the next choice, for one that is better.
+  public var toChoice: Double? {
+    level(.scout) < 2 ? nil : track.nextChoice.map { max(0, track.platforms[$0.leftPlatform].start - car.z) }
+  }
 
   private var lost: Double { Double(max(0, Feel.parts - parts)) }
   /// Without what a bend gives.
@@ -372,8 +377,8 @@ public struct Game: Equatable, Sendable {
     pace += (wanted - pace) * 12 * Self.step
   }
 
-  /// Where the car steers by itself, and only when it would miss.
-  private var homing: Double? {
+  /// Where the car steers by itself when it would land too near a side, and whether it would have missed.
+  private var homing: (steer: Double, isRescue: Bool)? {
     let ahead = track.platforms.filter { $0.start > track.platforms[lastPlatform].start && $0.end > car.z }
     // Two beside each other at a choice: the nearest.
     let nearest = ahead.map(\.start).min()
@@ -385,7 +390,8 @@ public struct Game: Equatable, Sendable {
     let wanted = max(next.centre.x - room, min(next.centre.x + room, slidesTo))
     guard wanted != slidesTo else { return nil }
     let most = value(.homing, Feel.homingSteer, without: 0)
-    return max(-most, min(most, ((wanted - slidesTo) * 5 - wind / 10) / turning))
+    let steer = max(-most, min(most, ((wanted - slidesTo) * 5 - wind / 10) / turning))
+    return (steer, abs(slidesTo - next.centre.x) > next.size.x / 2)
   }
 
   private mutating func step(_ input: Input) {
@@ -448,8 +454,8 @@ public struct Game: Equatable, Sendable {
 
     var steer = max(-1, min(1, input.steer))
     if abs(steer) < 0.1, let homing {
-      steer = homing
-      isHelped = true
+      steer = homing.steer
+      if homing.isRescue { isHelped = true }
     }
     let curvature = track.curvature(at: car.z)
     let leanTo = max(-1, min(1, steer + Feel.leanInBend * curvature))

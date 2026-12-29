@@ -6,7 +6,13 @@ import Tones
 @MainActor
 final class Sound {
   private let engine = AVAudioEngine()
-  private let band = Band()
+  /// The one value that decides the character of the sound. `--sound toybox` or `--sound pulse` tries another.
+  private static let style: Style = {
+    let words = CommandLine.arguments
+    guard let index = words.firstIndex(of: "--sound"), words.indices.contains(index + 1) else { return .gravel }
+    return Style(rawValue: words[index + 1]) ?? .gravel
+  }()
+  private let band = Band(style: Sound.style)
   private var cue = Cue()
   private var untilStart = 0.0
 
@@ -43,6 +49,16 @@ final class Sound {
     }
     cue.follow(game)
     band.send(cue)
+  }
+
+  /// For what the player tries to choose, before the run does it. A choice that cannot be made is heard too.
+  func choose(_ option: Run.Option, in run: Run) {
+    cue.choose(option, in: run)
+  }
+
+  /// For what is not chosen, as moving in the menu.
+  func act(_ action: Cue.Action) {
+    cue.act(action)
   }
 
   func toggle() {

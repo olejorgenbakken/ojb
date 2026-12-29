@@ -2,51 +2,283 @@ import Driving
 
 /// What the sound needs to know about the run. Only plain numbers, so that it can be copied on the audio
 /// thread without a lock or an allocation.
+///
+/// What is always there is a value. What happens once is counted, so that nothing is lost when the audio
+/// thread does not see every cue, and the counts wrap around.
 public struct Cue: Equatable, Sendable {
-  /// From 0 to 1 at the normal top speed, and a little more on the inside of a bend.
-  var speed: Float = 0
-  var lean: Float = 0
-  /// Metres a second to the right.
-  var wind: Float = 0
-  /// Metres to the storm.
-  var behind: Float = 1000
-  var isInAir = false
-  var isInBend = false
-  var status = Status.driving
-  /// What is on the car. A sound is played when one of them changes.
-  var parts = 0
-  var gifts = 0
-  var losses = 0
-  /// How many so far. They wrap around.
-  var jumps: UInt8 = 0
-  var landings: UInt8 = 0
-  /// How hard the last landing was. 1 is a jump on level ground.
-  var landing: Float = 0
-  public var isOn = true
+  package enum Stage {
+    /// At the start, with the engine running.
+    case waiting
+    case driving
+    /// Past the finish, until the car stops.
+    case finished
+    case workshop
+    case over
+  }
 
+  /// What the player does in the menu.
+  public enum Action: Sendable {
+    case move, choose, buy, sell, repair, newOffers
+    /// It costs too much, or there is no slot for it.
+    case refuse
+    /// The last track is finished.
+    case win
+  }
+
+  /// What a way gives, by what it does for the car.
+  package enum Gift {
+    /// Another road or weather, and nothing for the car.
+    case road
+    case speed, safety, distance, weather, nuts
+  }
+
+  package var stage = Stage.waiting
+  /// From 0 to 1 at the normal top speed, and more after a boost.
+  package var speed: Float = 0
+  package var lean: Float = 0
+  /// Metres a second to the right.
+  package var wind: Float = 0
+  /// Metres to the storm.
+  package var behind: Float = 1000
+  package var pace: Float = 1
+  package var isInAir = false
+  /// From 0 to 1 right before the end of a platform with a gap after it.
+  package var edge: Float = 0
+  /// From -1 on the outside of a bend to 1 on the inside, and 0 in the middle and on straight road.
+  package var bend: Float = 0
+  /// Metres below the road it has missed.
+  package var depth: Float = 0
+  package var parts = 0
+  /// Landings since the last fall that the car did not help with.
+  package var row = 0
+  package var weather = Weather.clear
+  /// How strong the weather is, from 0 to 1.
+  package var strength: Float = 0
+
+  package var jumps: UInt8 = 0
+  package var airJumps: UInt8 = 0
+  package var nets: UInt8 = 0
+  package var falls: UInt8 = 0
+  package var landings: UInt8 = 0
+  /// How hard the last landing was. 1 is a jump on level ground.
+  package var landing: Float = 0
+  /// How far it was from missing, from 0 to 1.
+  package var clean: Float = 1
+  /// The last jump or landing was the car's own doing.
+  package var isHelped = false
+  package var boosts: UInt8 = 0
+  /// How big the last boost was, from 0 to 1, how many times it came, and how many came right before it.
+  package var boost: Float = 0
+  package var times = 1
+  package var chain = 0
+  /// Times a shield was taken and not a part, and times the storm threw the car ahead.
+  package var shields: UInt8 = 0
+  package var throwsAhead: UInt8 = 0
+  /// Choices that came close, and the rarity on each sign. 0 is another road or weather.
+  package var signs: UInt8 = 0
+  package var left = 0
+  package var right = 0
+  package var gifts: UInt8 = 0
+  package var gift = Gift.road
+  package var rarity = 0
+  package var actions: UInt8 = 0
+  package var action = Action.move
+  public var isOn = true
+  /// Off when the player has other music on. What helps to drive is heard all the same.
+  public var hasMusic = true
+
+  // What it was in the last frame.
+  private var z = 0.0
   private var climb = 0.0
   private var impact = 0.0
+  private var fullSpeed = 0.0
+  private var distance = 1000.0
+  private var fallsSoFar = 0
+  private var boostsSoFar = 0
+  private var boostedAt = -1000.0
+  private var ways = 0
+  private var signsSeen = 0
+  private var hasJumped = false
+  /// The platform it is on, or was on last.
+  private var road = Box(centre: .zero, size: .one)
 
   public init() {}
 
+  /// How high the note of the last landing or boost is, in steps of the scale.
+  package var rung: Int { min(row, 10) + min(chain, 4) }
+
   public mutating func follow(_ game: Game) {
+    // It is only there at the start of a track.
+    if game.car.z == 0 { begin(game) }
+    let landed = game.impact > impact + 1
+    followRoad(game)
+    // Kept after the landing, where the game forgets it, until the car is in the air again.
+    if !game.isOnPlatform { isHelped = game.isHelped || (isInAir && isHelped) }
+    // Only a jump makes it climb this much faster from one frame to the next.
+    if game.climb > 5, game.climb > climb + 5 { followJump(game, landed: landed) }
+    if landed { land(game) }
+    if game.tally.falls > fallsSoFar {
+      falls &+= 1
+      row = 0
+      chain = 0
+      isHelped = false
+    }
+    if game.tally.boosts > boostsSoFar, game.car.z > 0 { followBoost(game) }
+    followStorm(game)
+    followChoices(game)
+
+    stage =
+      switch game.status {
+      case .driving: game.car.z == 0 ? .waiting : .driving
+      case .finished: game.isStopped ? .workshop : .finished
+      case .over: .over
+      }
     speed = Float(game.speed / 24)
     lean = Float(game.lean)
     wind = Float(game.wind)
-    behind = Float(game.car.z - game.storm)
+    pace = Float(game.pace)
     isInAir = !game.isOnPlatform
-    isInBend = game.track.curvature(at: game.car.z) != 0
-    status = game.status
     parts = game.parts
-    losses = game.changes.count(where: \.isLoss)
-    gifts = game.changes.count - losses
-    // Only a jump makes it climb this much faster from one frame to the next.
-    if game.climb > 5, game.climb > climb + 5 { jumps &+= 1 }
-    if game.impact > impact + 1 {
-      landings &+= 1
-      landing = Float(min(1.6, game.impact / 14))
-    }
+    weather = game.track.weather
+    strength = Float(game.strength(of: weather))
+
+    z = game.car.z
     climb = game.climb
     impact = game.impact
+    fullSpeed = game.speed
+    distance = game.car.z - game.storm
+    behind = Float(distance)
+    fallsSoFar = game.tally.falls
+    if z > 0 { boostsSoFar = game.tally.boosts }
+    ways = game.track.ways.count
+  }
+
+  /// Nothing from the track before counts on this one.
+  private mutating func begin(_ game: Game) {
+    row = 0
+    chain = 0
+    isHelped = false
+    (climb, impact, fullSpeed) = (0, 0, game.speed)
+    (fallsSoFar, boostsSoFar, ways, signsSeen) = (0, 0, 0, 0)
+    boostedAt = -1000
+    distance = game.car.z - game.storm
+    isInAir = false
+    road = game.track.platforms.first ?? road
+  }
+
+  /// Where the car is on the road, or how far below it.
+  private mutating func followRoad(_ game: Game) {
+    let car = game.car
+    let platforms = game.track.platforms
+    (edge, bend, depth) = (0, 0, 0)
+    guard game.isOnPlatform else {
+      // The lowest it can still land on. What it jumped from counts too, when the next is higher.
+      let ahead = platforms.filter { $0.start < car.z + 24 && $0.end > car.z }.map(\.top).min()
+      if let ahead { depth = Float(max(0, min(road.top, ahead) - car.y)) }
+      return
+    }
+    guard
+      let here = platforms.first(where: {
+        $0.top == car.y && $0.start <= car.z && $0.end >= car.z && abs($0.centre.x - car.x) <= $0.size.x / 2 + 0.01
+      })
+    else { return }
+    road = here
+    hasJumped = false
+    if game.status == .driving, game.speed > 0, platforms.contains(where: { $0.start > here.end + 1 }) {
+      edge = Float(max(0, 1 - (here.end - car.z) / (0.45 * game.speed)))
+    }
+    let curvature = game.track.curvature(at: car.z)
+    let inwards = (car.x - here.centre.x) * (curvature > 0 ? 1 : -1) / here.size.x
+    // The same thirds as in the game, and more the further into one.
+    if curvature != 0, abs(inwards) > 1.0 / 6 {
+      bend = Float((0.4 + 0.6 * min(1, (abs(inwards) * 6 - 1) / 2)) * (inwards > 0 ? 1 : -1))
+    }
+  }
+
+  private mutating func followJump(_ game: Game, landed: Bool) {
+    // A jump a moment after the edge counts as one from the road in the game too.
+    let isLate = !hasJumped && z > road.end && game.car.z - road.end < 0.11 * game.speed
+    if !isInAir || landed || isLate {
+      hasJumped = true
+      jumps &+= 1
+    } else if depth > 1.5, game.climb > 14, game.speed < 15 {
+      nets &+= 1
+    } else {
+      airJumps &+= 1
+    }
+  }
+
+  private mutating func land(_ game: Game) {
+    landings &+= 1
+    landing = Float(min(1.6, game.impact / 14))
+    let side = road.size.x / 2 - abs(game.car.x - road.centre.x)
+    // From the side, and from the start of the platform.
+    clean = Float(max(0, min(1, side / 0.8, (game.car.z - road.start) / 1.5)))
+    // It hit the front of it, and lost its speed.
+    if game.speed < fullSpeed - 6 { clean = 0 }
+    if !isHelped { row += 1 }
+  }
+
+  private mutating func followBoost(_ game: Game) {
+    boosts &+= 1
+    times = min(4, game.tally.boosts - boostsSoFar)
+    boost = Float(max(0, min(1, (game.speed - fullSpeed) / 7)))
+    chain = game.car.z - boostedAt < 55 ? chain + 1 : 0
+    boostedAt = game.car.z
+  }
+
+  private mutating func followStorm(_ game: Game) {
+    guard game.parts == parts, game.track.ways.count == ways, distance < 3, game.car.z - game.storm > 25 else { return }
+    // It throws the car faster than any bend does.
+    if game.level(.catapult) > 0, game.speed > 28 { throwsAhead &+= 1 } else { shields &+= 1 }
+  }
+
+  private mutating func followChoices(_ game: Game) {
+    let track = game.track
+    if let choice = track.nextChoice, track.choices.count > signsSeen,
+      game.car.z > track.platforms[choice.approach].start
+    {
+      signsSeen = track.choices.count
+      signs &+= 1
+      left = choice.left.change?.rarity.rawValue ?? 0
+      right = choice.right.change?.rarity.rawValue ?? 0
+    }
+    guard track.ways.count > ways, let side = track.ways.last else { return }
+    let change = track.choices[track.ways.count - 1][side].change
+    gifts &+= 1
+    gift = change?.gift ?? .road
+    rarity = change?.rarity.rawValue ?? 0
+  }
+
+  /// The player did something in the menu.
+  public mutating func act(_ action: Action) {
+    self.action = action
+    actions &+= 1
+  }
+
+  /// The player tried to choose this, before the run does it.
+  public mutating func choose(_ option: Run.Option, in run: Run) {
+    guard run.canChoose(option) else { return act(.refuse) }
+    switch option {
+    case .go, .track, .newRun: act(.choose)
+    case .buy: act(.buy)
+    case .sell: act(.sell)
+    case .repair: act(.repair)
+    case .newOffers: act(.newOffers)
+    }
+  }
+}
+
+extension Change {
+  /// Only a consumable is given on the road.
+  fileprivate var gift: Cue.Gift {
+    switch self {
+    case .nitro, .fuel, .bounce: .speed
+    case .shield, .parts, .crane, .glue, .net: .safety
+    case .escape, .anchor: .distance
+    case .calm: .weather
+    case .treasure, .wager: .nuts
+    default: .road
+    }
   }
 }

@@ -48,10 +48,12 @@ final class Drive: NSObject, MTKViewDelegate {
     super.init()
     try renderer.load(world.meshes)
     menu.choose = { [weak self] in self?.choose($0) }
+    menu.moved = { [weak self] in self?.sound.act(.move) }
   }
 
   /// Does what the player chose, and saves it. A track that is left before its end starts again.
   func choose(_ option: Run.Option) {
+    sound.choose(option, in: run)
     guard run.canChoose(option) else { return }
     var next = run
     next.choose(option)
@@ -105,6 +107,7 @@ final class Drive: NSObject, MTKViewDelegate {
       game.advance(by: time, input: input)
       if game.isStopped {
         run.end(game)
+        if run.stage == .won { sound.act(.win) }
         save()
         menu.show(run)
       }

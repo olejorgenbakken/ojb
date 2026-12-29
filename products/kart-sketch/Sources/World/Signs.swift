@@ -102,8 +102,6 @@ public struct Signs: Sendable {
     return (pictures + roads + index, roadNames + index)
   }
 
-  /// Metres before the signs where they begin to rise out of the rock, and where all of them is there.
-  private static let seen = (from: 80.0, to: 62.0)
   private static let size: Float = 3.2
   /// The rock they stand on: half its width, how far below the road, and from where to where after the
   /// ways begin.
@@ -115,17 +113,13 @@ public struct Signs: Sendable {
     var signs: [Batch] = []
   }
 
-  func drawn(_ game: Game, path: Path, isStill: Bool) -> Drawn {
+  /// They stand where they are all the time, as signs do.
+  func drawn(_ game: Game, path: Path) -> Drawn {
     var drawn = Drawn()
     guard let choice = game.track.nextChoice else { return drawn }
     let platform = game.track.platforms[choice.leftPlatform]
     let z = platform.start + 3
-    let away = z - game.car.z
-    let from = Self.seen.from + 30 * Double(game.level(.scout))
-    guard away < from else { return drawn }
-    let share = isStill ? 1 : min(1, (from - away) / (Self.seen.from - Self.seen.to))
-    // Out of the rock, slower at the end.
-    let base = platform.top - Self.rock.down - 9 * (1 - share) * (1 - share)
+    let base = platform.top - Self.rock.down
     // High enough to drive under, since the plates reach out over the ways.
     let middle = 7.4
     let name = middle - Double(Self.size + Self.plate.y) / 2 - 0.15
