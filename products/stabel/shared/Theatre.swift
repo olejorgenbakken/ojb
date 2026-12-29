@@ -146,8 +146,8 @@ final class Theatre {
   /// How much the edges of the equipment catch the light, when it is not as light and dark have it.
   var gleam: Float? { didSet { shine() } }
   private func shine() {
-    guard let gear else { return }
-    Finish.gleam(gear.root, gleam ?? ((daylight?.isDark ?? isDark) ? Finish.dark : 0))
+    let much = gleam ?? ((daylight?.isDark ?? isDark) ? Finish.dark : 0)
+    for root in [gear?.root, ring.root] { root.map { Finish.gleam($0, much) } }
   }
 
   // MARK: The camera
@@ -344,6 +344,7 @@ final class Theatre {
       body.fade(ring.pale)
       if !ring.isTurning, ring.settle(beside, body), let playing, let gear {
         body.stand(playing, after: clock, gear: gear)
+        shine()
       }
     } else if travels {
       go(on: dt)
@@ -424,6 +425,7 @@ final class Theatre {
       }
       if ring.settle(around, body), let move, let gear {
         body.stand(move, at: still ?? 0, gear: gear)
+        shine()
         look()
       }
       return
@@ -538,6 +540,7 @@ final class Theatre {
     if ring.settle(around, body), let move {
       body.stand(move, at: still ?? 0, gear: tools)
       if change != nil { go(on: 0) }
+      shine()
       look()
     }
   }
