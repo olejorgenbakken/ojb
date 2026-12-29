@@ -44,7 +44,7 @@ struct Part {
     case tread(V3, step: V3)
   }
   enum Axle { case across, upright }
-  enum Look { case pad, dark, frame, moves, steel, band, cloth, white, yellow }
+  enum Look { case pad, dark, frame, moves, steel, band }
   var form: Form, on = Spot.room, at: V3, tilt: Float = 0, look = Look.pad
   /// One on each side. Otherwise one in the middle.
   var pair = false
@@ -149,11 +149,8 @@ final class Machine {
   private static func shape(_ geometry: SCNGeometry, _ look: Part.Look) -> SCNNode {
     switch look {
     case .pad, .dark: Gear.shape(geometry, Ink(white: 0.2, alpha: 1))
-    case .cloth: Gear.shape(geometry, Ink(white: 0.62, alpha: 1))
     case .frame: Gear.shape(geometry, Ink(white: 0.34, alpha: 1))
     case .moves: Gear.shape(geometry, Ink(white: 0.56, alpha: 1))
-    case .white: Gear.shape(geometry, Ink(white: 0.92, alpha: 1))
-    case .yellow: Gear.shape(geometry, Ink(red: 0.98, green: 0.93, blue: 0.1, alpha: 1))
     case .band: Gear.shape(geometry, Ink(red: 0.62, green: 0.5, blue: 0.36, alpha: 1))
     case .steel: Gear.shape(geometry, Gear.steel, metal: true)
     }

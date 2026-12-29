@@ -92,7 +92,8 @@ jobs:
     needs: register
     if: inputs.to == 'testflight' || inputs.to == 'store'
     runs-on: xcode-27
-    timeout-minutes: 30
+    # The tests and the build take 16, and waiting for an Apple that does not answer took 11.
+    timeout-minutes: 45
     environment: apple
     outputs:
       build: ${{ steps.upload.outputs.build }}

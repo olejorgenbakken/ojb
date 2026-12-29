@@ -252,6 +252,7 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
   /// An exercise with the weights there are here.
   func lift(_ exercise: Exercise, _ way: Way? = nil) -> Lift {
     var lift = Lift(exercise, way)
+    if lift.separatesMachines { lift.place = id }
     let isPlain = ["band", "suspension"].contains(exercise.load)
     lift.weights =
       isPlain || kind != .gym && exercise.load == "body" ? Weights.none : weights[exercise.load]
@@ -291,6 +292,26 @@ nonisolated extension Log {
   mutating func updatePlaces() {
     for index in (places ?? []).indices { places?[index].update() }
   }
+  /// The chosen gym, or the biggest, once there is one that is saved. Says if
+  /// it was decided now.
+  @discardableResult mutating func findOrigin(at now: Date) -> Bool {
+    let gyms = spots.filter { $0.kind == .gym }
+    guard origin == nil, !gyms.isEmpty else { return false }
+    origin = Origin(place: (gyms.first { $0.id == spot.id } ?? biggest).id, since: now)
+    return true
+  }
+  /// The gym with the most to train with, and the same one on both devices.
+  var biggest: Spot {
+    spots.filter { $0.kind == .gym }
+      .max { ($0.has.count, $1.id.uuidString) < ($1.has.count, $0.id.uuidString) } ?? .gym
+  }
+  /// The place a set was done at. One that does not say was done at the usual gym, and so was one at
+  /// the gym one began with, until that is saved.
+  func home(of place: UUID?) -> UUID {
+    let isKnown = { (id: UUID) in (places ?? []).contains { $0.id == id } }
+    if let place, place != Spot.gym.id || isKnown(place) { return place }
+    return origin?.place ?? Spot.gym.id
+  }
   var spots: [Spot] { (places ?? []).filter { !$0.isGone } }
   /// A gym with everything, until something else is said. One that was saved is not forgotten, and it is
   /// the same one on both devices.
@@ -304,6 +325,7 @@ nonisolated extension Log {
   mutating func save(_ spot: Spot, at now: Date) {
     var spot = spot
     spot.change(from: places?.first { $0.id == spot.id }, at: now)
+    if origin == nil, spot.kind == .gym { origin = Origin(place: spot.id, since: now) }
     places = (places ?? []).filter { $0.id != spot.id } + [spot]
     // What was swapped is asked about again when it can no longer be done, and `session` sees to it.
   }

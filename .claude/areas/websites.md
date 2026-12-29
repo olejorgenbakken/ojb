@@ -6,7 +6,9 @@ backrow.download. `ci` owns them, and how they are built and hosted. Its session
 ## Decided
 
 - **No tracking, cookies or analytics, and no script on any page.** `script-src 'none'` in `_headers` stays
-  on both sites for good (`ci`). It is what stops the scripts that Cloudflare adds by itself.
+  on both sites for good (`ci`). It is what keeps the privacy text true: Cloudflare puts its script against bots
+  (`challenge-platform`) in both pages, which cannot be turned off on the free plan, and this line stops it. So it is not
+  loosened, not even for one script, before the privacy text has been changed. `Websites` is red when it is gone.
 - **What a page says about an app** is checked by the owner of that app. Words come from `adviser-writing`,
   advice on training or health waits for its adviser, and a change to a privacy text for `adviser-legal`.
 - **`store/privacy.md` is shown both in the app and at `/privacy`.** So a change is live on the website at
@@ -35,11 +37,6 @@ build does not stop at a link to a missing page: it makes the 404 page there ins
 
 ## Open
 
-- **Web Analytics** was turned off on 2026-12-28, but its script was still in the pages of stabel.app at
-  00:08 UTC on 2026-12-29. The header stops it, so nothing is sent. lmfaole.party does not have it. Other
-  places to look: Speed, Real user monitoring, and Web Analytics, Manage site. Others have seen it stay:
-  <https://community.cloudflare.com/t/web-analytics-beacon-injected-on-a-pages-custom-domain-with-no-site-configured/982594>.
-  `Websites` warns while it is there, and is red when `script-src 'none'` is gone.
 - **#279, new words on the front page.** After the merge, look at stabel.app: seven cards and no gap.
 - **#186:** when Vercel is no longer the way back, remove `vercel.json` and the redirect in
   `vite.config.ts`. Until then the way back is the page from 15:45 UTC on 2026-12-28.

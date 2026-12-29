@@ -28,6 +28,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     var most: Double?
     /// Lighter since it is long ago.
     var isAway: Bool?
+    /// The first time on this cable, after another one.
+    var isNewCable: Bool?
   }
   var id = UUID()
   var name: String, plan: Int, began: Date, changed: Date
@@ -69,7 +71,9 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
         ? next : Target(kg: most, reps: lift.reps.lowerBound, reason: .easy)
     }
     if isEasy, lift.isHard { return Target(kg: last.kg, reps: lift.reps.lowerBound, reason: .easy) }
-    return Coach.next(lift, after: last, isFirst: entry.start.isFirst)
+    return Coach.next(
+      lift, after: last, isFirst: entry.start.isFirst,
+      isHalf: entry.start.isNewCable == true && entry.currentWorking.count == 1)
   }
 
   mutating func log(kg: Double, reps: Int, left: Int?, felt: Felt? = nil, at now: Date) {
@@ -77,7 +81,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     var set = Done(kg: kg, reps: reps, left: left, at: now, isWarmup: warming, felt: felt)
     set.id = UUID()
     set.revision = UUID()
-    set.machine = current.lift.machine
+    (set.machine, set.place) = (current.lift.machine, current.lift.place)
     set.unit = current.lift.unit
     set.enteredWeight = current.lift.unit.value(kg)
     entries[at].done.append(set)
@@ -341,6 +345,15 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     let (new, old) = rank(other) > rank(self) ? (other, self) : (self, other)
     let ends = [new.ended, old.ended].compactMap { $0 }
     self = new
+    // An older app leaves out the place.
+    for index in entries.indices where entries[index].lift.place == nil {
+      let entry = entries[index]
+      entries[index].lift.place =
+        old.entries.first {
+          $0.lift.id == entry.lift.id && $0.lift.way == entry.lift.way
+            && $0.replaced == entry.replaced
+        }?.lift.place
+    }
     var homes: [String: Int] = [:]
     for (index, entry) in entries.enumerated() {
       for set in entry.done { homes[set.key] = index }
@@ -375,8 +388,14 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     for index in entries.indices {
       let all = sets.values.filter { (homes[$0.key] ?? 0) == index }
       let isGone = { (set: Done) in set.isRemoved == true && set.alternatives == nil }
+      let place = entries[index].lift.separatesMachines ? entries[index].lift.place : nil
       entries[index].done = all.filter { !isGone($0) }
         .sorted { ($0.at, $0.key) < ($1.at, $1.key) }
+        .map {
+          var set = $0
+          set.place = set.place ?? place
+          return set
+        }
       let removed = all.filter(isGone).sorted { $0.key < $1.key }
       entries[index].removed = removed.isEmpty ? nil : removed
     }
