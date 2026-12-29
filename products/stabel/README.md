@@ -290,7 +290,8 @@ gh workflow run stabel.yml -f to=testflight
 `store` sends one that can be submitted, and stops at whatever `check` finds. `setup` tries the key
 and registers the identifiers in the Xcode project with Apple, which the uploads do too, so a new
 extension needs nothing by hand. `archive` builds
-without uploading, to test the workflow. All of them are only started by hand.
+without uploading, to test the workflow. All of them are only started by hand, and what uploads stops
+unless it starts on `main`. With `-f app=backrow` they do the same for Backrow.
 
 `preview` builds a branch for the simulator, with the watch app inside, and keeps it for one day.
 Use it to try a pull request before it is merged:
@@ -302,8 +303,7 @@ unzip Stabel.zip
 xcrun simctl install "Shared iPhone" Stabel.app
 ```
 
-It cannot be installed on an iPhone. For that, start `testflight` with the same `--ref` and
-`-f from_branch=true`. Without it, `setup`, `testflight` and `store` stop unless they start on `main`.
+It cannot be installed on an iPhone. That takes `testflight`, after the merge.
 
 - `store/testflight.md`: what has to exist before the first upload, and how it gets to the iPhone
   and the watch

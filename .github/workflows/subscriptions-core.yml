@@ -10,6 +10,7 @@ on:
       - "products/subscriptions/core/**"
       - "products/backrow/ios/**"
       - "packages/tokens/apple/**"
+      - "products/stabel/release.sh"
       - ".github/workflows/subscriptions-core.yml"
   push:
     branches: [main]
@@ -46,7 +47,7 @@ jobs:
     # Not on main, where it would build the same again.
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
     runs-on: xcode-27
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
     steps:
@@ -54,7 +55,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build the app for a simulator
-        run: >-
-          xcodebuild -project products/backrow/ios/Backrow.xcodeproj -scheme Backrow
-          -destination 'generic/platform=iOS Simulator' -derivedDataPath build/backrow
-          -quiet ARCHS=arm64 build
+        run: products/stabel/release.sh preview backrow
+      - name: Build what is uploaded, without signing
+        if: ${{ !cancelled() }}
+        run: products/stabel/release.sh archive backrow
