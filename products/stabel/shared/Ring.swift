@@ -1,8 +1,9 @@
 import SceneKit
 import simd
 
-/// The exercises before and after the one that is shown. They stand whole and still in a ring
-/// behind it, and the ring turns when the exercise changes, so nothing is taken apart.
+/// The exercises before and after the one that is shown. They stand whole and still far behind it.
+/// When the exercise changes the ring draws in, turns and goes out again, so the camera can stand
+/// where it is and nothing is taken apart.
 final class Ring {
   /// One that waits, and how much it lifts.
   struct Figure {
@@ -15,20 +16,27 @@ final class Ring {
   }
   let root = SCNNode()
   /// Two stand behind, a third of the way round on each side.
-  private static let radius: Float = 14, step: Float = 2 * .pi / 3, seconds: Float = 1.6
-  /// How far out the ring goes in the middle of a turn, so that wide machines do not meet.
+  private static let step: Float = 2 * .pi / 3, seconds: Float = 1.6
+  /// How wide and how deep it is: while an exercise is shown, and in the middle of a turn.
+  private static let far = SIMD2<Float>(17, 47), near = SIMD2<Float>(11, 28)
+  /// How much further out the ring goes in a turn, so that wide machines do not meet.
   private var wider: Float = 0
   /// How far ahead the one that comes is, so that there is always a whole one to look at.
-  private static let ahead: Float = 0.15
+  private static let ahead: Float = 0.02
   /// Each stands on a round platform of rubber, this wide and this high.
   static let wide: Float = 8.6, high: Float = 0.3
 
   /// A body with its equipment, and how much is left of its colours.
   private final class Statue {
     let key: String, node = SCNNode(), side: Float, reach: Float
+    /// Where it stands on the floor, before the camera has moved.
+    var at = V3.zero
+    /// How much of it is seen, where another takes its place.
+    var seen: Float = 1
     private let skin: SCNMaterial, tools: Colours
     init(_ key: String, _ body: Body, _ gear: Gear, side: Float, middle: Float?) {
       (self.key, self.side) = (key, side)
+      node.name = key
       let cast = body.cast(in: body.root)
       skin = cast.geometry!.firstMaterial!
       tools = Colours(gear.root)
@@ -80,19 +88,54 @@ final class Ring {
   private var ways: [Way] = [], clock: Float = 0, sign: Float = 1
   private var comes: Colours?
   /// Under the one in front.
-  private let floor = Ring.platform()
+  let floor = Ring.platform()
   /// How far round the one in front is from its place, and how much of its colour it lacks.
   private(set) var angle: Float = 0, pale: Float = 0
   private(set) var isTurning = false
   var isOn: Bool { floor.parent != nil }
-  /// The camera steps back in the middle of a turn, so both are seen.
-  var back: Float { isTurning ? 0.26 * sin(.pi * min(1, clock / Self.seconds)) : 0 }
+  /// How much of a turn is done.
+  var done: Float { isTurning ? min(1, clock / Self.seconds) : 1 }
+  static func ease(_ x: Float) -> Float {
+    let x = max(0, min(1, x))
+    return x * x * x * (10 - 15 * x + 6 * x * x)
+  }
 
   /// Where on the ring this is now. The one in front is at zero.
-  func place(_ angle: Float) -> V3 {
-    let out = isTurning ? wider * sin(.pi * min(1, clock / Self.seconds)) : 0
-    return (Self.radius + out) * V3(sin(angle), 0, cos(angle) - 1)
+  func place(_ angle: Float) -> V3 { place(angle, done, wider) }
+  private func place(_ angle: Float, _ done: Float, _ wider: Float) -> V3 {
+    let drawn = Self.ease(done / 0.35) * (1 - Self.ease((done - 0.55) / 0.45))
+    // The one that leaves goes straight back, so the two are never beside each other.
+    let left = -sign * angle / Self.step
+    let deep = left <= 0 ? 1 : max(0, left - 1)
+    let near =
+      SIMD2(Self.near.x, Self.far.y + (Self.near.y - Self.far.y) * deep) + wider * SIMD2(1, 3)
+    let size = Self.far + (near - Self.far) * drawn
+    return V3(sin(angle) * size.x, 0, (cos(angle) - 1) * size.y)
   }
+  /// How far round the one that comes and the one that leaves are.
+  private static func round(_ done: Float) -> (first: Float, then: Float) {
+    (ease(done / (1 - ahead)), ease((done - ahead) / (1 - ahead)))
+  }
+  /// Where a camera stands, and how far down it looks.
+  struct View {
+    var at: V3, tilt: Float
+  }
+  /// Keeps those that wait where they were in the picture when the camera moves, and on the floor.
+  /// Seen from much higher up they have no such place, and fade out. Returns how much is seen.
+  func hold(from home: View, to now: View) -> Float {
+    let turn = Turn(angle: home.tilt - now.tilt, axis: V3(1, 0, 0))
+    let floor = V3(0, Space.ground, 0)
+    let on = 1 - simd_smoothstep(0.03, 0.12, abs(now.tilt - home.tilt))
+    for one in isTurning ? ways.map(\.statue) : [next, last].compactMap({ $0 }) where one !== left {
+      let way = turn.act(one.at + floor - home.at)
+      let much = way.y < 0 ? (Space.ground - now.at.y) / way.y : 1
+      one.node.simdPosition = now.at + way * much - floor * much
+      one.node.simdScale = V3(repeating: much)
+      one.node.opacity = CGFloat(one.seen * on)
+    }
+    return on
+  }
+
   /// How far from its middle an exercise goes, with all of the machine.
   private static func reach(_ skin: [V3], _ gear: Gear, in node: SCNNode, middle: Float) -> Float {
     let all = skin + gear.outline(in: node, far: true)
@@ -229,10 +272,19 @@ final class Ring {
   /// The equipment of the one that comes, which gets its colours on the way.
   func brings(_ body: Body, _ gear: Gear, in holder: SCNNode, middle: Float) {
     comes = Colours(gear.root)
-    // Halfway they are as near as they come, 1.3 times the radius apart.
     let reach = Self.reach(body.outline(in: holder), gear, in: holder, middle: middle)
-    let apart = ((left?.reach ?? 0) + reach + 0.6) / 1.3
-    wider = max(0, min(0.7 * Self.radius, apart - Self.radius))
+    let apart = (left?.reach ?? 0) + reach + 0.6
+    let nearest = { (wider: Float) in
+      (0...40).map { step in
+        let done = Float(step) / 40
+        let (first, then) = Self.round(done)
+        return simd_distance(
+          self.place(self.sign * Self.step * (1 - first), done, wider),
+          self.place(-self.sign * Self.step * then, done, wider))
+      }.min()!
+    }
+    wider = 0
+    while wider < 10, nearest(wider) < apart { wider += 0.5 }
     go(on: 0)
   }
   /// Changes the weight. In a turn the equipment lacks some of its colours, so it gets them back
@@ -245,7 +297,8 @@ final class Ring {
     comes?.pale(pale)
   }
   private func put(_ one: Statue, _ angle: Float) {
-    one.node.simdPosition = place(angle)
+    one.at = place(angle)
+    one.node.simdPosition = one.at
     one.node.simdEulerAngles.y = angle
     if one.node.parent == nil { root.addChildNode(one.node) }
   }
@@ -257,11 +310,8 @@ final class Ring {
   func go(on seconds: Float) {
     clock += seconds
     let x = clock / Self.seconds
-    let ease = { (x: Float) -> Float in
-      let x = max(0, min(1, x))
-      return x * x * x * (10 - 15 * x + 6 * x * x)
-    }
-    let (first, then) = (ease(x / (1 - Self.ahead)), ease((x - Self.ahead) / (1 - Self.ahead)))
+    let ease = Self.ease
+    let (first, then) = Self.round(min(1, x))
     angle = sign * Self.step * (1 - first)
     pale = 1 - ease(x * 2 - 1)
     comes?.pale(pale)
@@ -271,8 +321,8 @@ final class Ring {
     for way in ways {
       put(way.statue, way.from + (way.to - way.from) * then)
       guard let goes = way.goes else { continue }
-      let part = CGFloat(max(0, min(1, (then - 0.35) / 0.3)))
-      way.statue.node.opacity = goes ? 1 - part : part
+      let part = max(0, min(1, (then - 0.35) / 0.3))
+      way.statue.seen = goes ? 1 - part : part
     }
     guard x >= 1 else { return }
     for way in ways where way.goes == true { way.statue.node.removeFromParentNode() }

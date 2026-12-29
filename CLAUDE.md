@@ -282,6 +282,9 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
    who made a change does not approve it.
 4. `coordination` turns on auto-merge, and GitHub merges it when `check` is green.
 
+**A change that somebody using Stabel or Backrow can notice adds its line to `store/notes.md`** in the same pull
+request, under `Next`. `references/language.md` says how, and an upload without it stops (the repo owner, 2026-12-29).
+
 A change to text only, such as docs, is merged by the session that made it.
 
 **A change to advice on training waits for the answer from `adviser-training`, and one on food, weight or
@@ -294,6 +297,9 @@ into the branch does not, when there was no conflict.
 changed something the build reads. Text, the rules and what is under `store/` do not count, and neither does a
 conflict with `main` in only such files (the repo owner, 2026-12-29). The pull request says which commit was
 built. A build that GitHub drops without finding a Mac is started again.
+
+**Small changes in one app go together** in one pull request with a commit for each, so that a Mac runs once for
+them (the repo owner, 2026-12-29). One that is urgent or large goes alone, and a fault in one holds the rest.
 
 **A pull request is a draft until its maker is finished.** Only `check` runs on a draft, so the maker runs the
 checks in the session. Marking it ready starts them on GitHub.

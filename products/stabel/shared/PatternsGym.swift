@@ -153,7 +153,7 @@ extension Patterns {
     // The pad is behind the seat, which is full when the body stands.
     var pads = carriage()
     pads[0].at.z -= 0.08
-    m.parts += pads + track(m)
+    m.parts += pads + track(m) + [Room.rail(m.from.hips.z - 1, m.from.foot.z + 2)]
     m.weight = 60
     m.turn = 0.8
     return m
@@ -216,6 +216,10 @@ extension Patterns {
     let hub = V3(1.05, Room.seat - 1.35, 0)
     var wheel = Part(form: .wheel(0.5, 0.5), at: hub, look: .steel, pair: true)
     (wheel.axle, wheel.yaw) = (true, 0)
+    var link = Part(
+      form: .stick(0.15, to: .joint("foot"), V3(0, -0.88, -0.6)), on: .limb("thigh"),
+      at: V3(x / 2, -3.3, -2.4), look: .frame, pair: true)
+    link.axle = true
     m.parts =
       Room.chair(back: -14, long: 2.6) + seatHandles + [
         Part(form: .box(V3(0.5, 1.8, 1.5)), on: .limb("thigh"), at: V3(x, -3.3, 0), pair: true),
@@ -228,8 +232,12 @@ extension Patterns {
         Part(
           form: .box(V3(0.34, 3.6, 0.34)), on: .limb("thigh"), at: V3(0, -1.6, -2.4), look: .frame,
           pair: true),
-        wheel, Room.beam(V3(-1.05, hub.y, hub.z), hub, axle: true),
-        Room.beam(V3(-1.4, Room.low, 5.4), V3(1.4, Room.low, 5.4)), Room.rail(1, 5.4),
+        // The feet stand on a step that goes out with the leg.
+        Part(
+          form: .box(V3(1.7, 0.2, 2.6)), on: .joint("foot"), at: V3(0, -0.88, 0.6), look: .frame,
+          pair: true),
+        link, wheel, Room.beam(V3(-1.05, hub.y, hub.z), hub, axle: true),
+        Room.beam(V3(-1.8, Room.low, 2.2), V3(1.8, Room.low, 2.2)), Room.rail(1, 2.2),
       ] + Room.column(-6.6, travel: 2, out: 1)
     return m
   }
@@ -278,10 +286,10 @@ extension Patterns {
   }()
   private static let rail: [Part] = [
     Part(
-      form: .stick(Grip.radius, to: .room, V3(-3, 2.2, 4.9)), at: V3(3, 2.2, 4.9), look: .frame),
-    Room.beam(V3(3, 2.2, 4.9), V3(3, Room.low, 4.9), pair: true),
-    Room.beam(V3(3, Room.low, -3), V3(3, Room.low, 6), pair: true),
-    Room.beam(V3(-3, Room.low, 6), V3(3, Room.low, 6)),
+      form: .stick(Grip.radius, to: .room, V3(-3.2, 2.2, 4.9)), at: V3(3.2, 2.2, 4.9), look: .frame),
+    Room.beam(V3(3.2, 2.2, 4.9), V3(3.2, Room.low, 4.9), pair: true),
+    Room.beam(V3(3.2, Room.low, -3), V3(3.2, Room.low, 6), pair: true),
+    Room.beam(V3(-3.2, Room.low, 6), V3(3.2, Room.low, 6)),
   ]
   private static func standingCurl() -> Move? {
     var low = braced
@@ -313,29 +321,37 @@ extension Patterns {
       ]
     return m
   }
+  /// The chest on a pad, and one foot against a plate at the end of a lever.
   private static func kickback() -> Move? {
+    // The knee keeps its angle, so the foot goes in a circle about the hip.
     var low = braced
-    low.leg = Leg(flex: 78, out: 0, knee: 84, ankle: 0)
+    low.leg = Leg(flex: 72, out: 0, knee: 66, ankle: 0)
     var top = low
-    top.leg = Leg(flex: -4, out: 0, knee: 38, ankle: 0)
+    top.leg = Leg(flex: -4, out: 0, knee: 66, ankle: 0)
     var m = Move(
       name: "", from: low, to: top, main: ["gluteal"], helps: ["hamstring"], turn: 2, lower: 1.4,
       lift: 2.1)
     m.more = [Side(turn: 1.55), Side(turn: 2.8)]
     m.weight = 30
     let hip = Room.hip(low.lean, low.hips)
-    let x = hip.x + 2
-    var hub = Part(form: .wheel(0.42, 0.4), at: V3(x, hip.y, hip.z), look: .steel)
-    hub.axle = true
+    let hub = V3(hip.x + 2, hip.y, hip.z)
+    let sole = V3(0, -1.05, 0.3)
+    let arm = Part.Spot.arm(hub, about: .across, to: .limb("footL"), sole)
+    let leg: Float = 8
+    var wheel = Part(form: .wheel(0.42, 0.4), at: hub, look: .steel)
+    wheel.axle = true
+    let chest = point(low, V3(0, 3.6, 2.02))
     m.parts =
       rail + [
-        Part(form: .roll(0.5, 2.4), on: .limb("thighL"), at: V3(0.75, -3, -0.95)),
         Part(
-          form: .box(V3(0.3, 3.2, 0.4)), on: .limb("thighL"), at: V3(2, -1.5, -0.48), tilt: 17.5,
-          look: .frame),
-        hub, Room.beam(V3(x + 0.3, hip.y, hip.z), V3(x + 1.7, hip.y, hip.z), axle: true),
-        Room.beam(V3(x + 1.7, hip.y, hip.z), V3(x + 1.7, Room.low, hip.z)),
-        Room.beam(V3(2.9, Room.low, hip.z), V3(x + 1.7, Room.low, hip.z)),
+          form: .box(V3(3.1, 0.3, 1.9)), on: .limb("footL"), at: V3(1.05, -1.05, 0.3), look: .frame),
+        Part(form: .box(V3(0.34, 0.34, leg)), on: arm, at: V3(0, 0, leg / 2), look: .frame),
+        wheel, Room.beam(hub + V3(0.3, 0, 0), hub + V3(1.5, 0, 0), axle: true),
+        Room.beam(hub + V3(1.5, 0, 0), V3(hub.x + 1.5, Room.low, hub.z)),
+        Room.beam(V3(2.9, Room.low, hub.z), V3(hub.x + 1.5, Room.low, hub.z)),
+        Part(form: .box(V3(2.4, 3.4, 0.6)), at: chest, tilt: 20),
+        Room.beam(chest + V3(0, -0.2, 0.3), V3(0, chest.y - 1, 4.9), 0.4),
+        Room.beam(V3(0, 2.2, 4.9), V3(0, Room.low, 4.9), 0.4),
       ] + Room.column(8.4, travel: 2, out: -1)
     return m
   }
@@ -406,7 +422,10 @@ extension Patterns {
     var wheel = Part(form: .wheel(0.45, 0.4), at: hub, look: .steel, pair: true)
     wheel.axle = true
     m.parts =
-      Room.chair(long: 3) + [
+      Room.chair(back: -6, long: 3) + [
+        Part(form: .roll(0.42, 5.8), at: V3(0, -6.1, 4.95), look: .dark),
+        Room.beam(V3(2.9, -6.1, 4.95), V3(2.9, Room.low, 4.95), 0.3, pair: true),
+        Room.beam(V3(-2.9, Room.low, 4.95), V3(2.9, Room.low, 4.95), 0.3),
         Part(
           form: .stick(Grip.radius, to: arm, V3(0, 0, reach)), on: .fist, at: V3(0.8, 0, 0),
           look: .frame, pair: true),
@@ -437,6 +456,14 @@ extension Patterns {
         tilt: atan2(arm.z, arm.y) * 180 / .pi, look: .frame, pair: true),
       hub, Room.beam(V3(4.75, -4.3, -4.2), V3(4.75, Room.low, -4.2), pair: true, axle: true),
       Room.beam(V3(-4.75, Room.low, -4.2), V3(4.75, Room.low, -4.2)),
+    ]
+    m.parts += [
+      Part(
+        form: .wheel(1.9, 0.5), on: .limb("chest"), at: V3(4.85, pad.y, pad.z), look: .dark,
+        pair: true),
+      Part(
+        form: .box(V3(6, 0.1, 4)), at: V3(0, Room.floor + 0.03, m.from.foot.z + 0.6), look: .frame),
+      Room.rail(-4.2, m.from.foot.z - 1),
     ]
     m.weight = 60
     return m

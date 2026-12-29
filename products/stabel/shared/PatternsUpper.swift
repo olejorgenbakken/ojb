@@ -308,7 +308,8 @@ extension Patterns {
       let up = (a + c) / 2
       let off = b.bench == nil ? Float(6.6) : -6.6
       lever(
-        &m, a, c, off: a.z < c.z ? off : -off, post: b.bench == nil ? -4.4 : up.z - 9, travel: -2)
+        &m, a, c, off: a.z < c.z ? -off : off, post: b.bench == nil ? -4.4 : up.z - 9,
+        travel: (c - a).sum() > 0 ? 2 : -2)
     case "cable", "band":
       let isBand = tool == "band"
       let height = point(b.pose, V3(3, 4.4, 0)).y
@@ -786,6 +787,7 @@ extension Patterns {
       Room.chair() + [
         Part(form: .box(V3(2, 3.2, 0.6)), at: chest, tilt: 2),
         Room.beam(chest + V3(0, 0, 0.3), V3(0, chest.y, 9), 0.4),
+        Room.rail(1.2, 9),
       ]
     lever(&m, from, to, off: 6.4, post: 9, travel: 2)
     return m

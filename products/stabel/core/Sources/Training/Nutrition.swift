@@ -228,4 +228,15 @@ nonisolated enum Advice: Hashable, Sendable {
   case train(sessions: Int)
   case cardio(minutes: Int, target: Int)
   case steps(average: Int, target: Int)
+
+  /// The hours are our own judgement. Most of the advice is on a week, and fits any hour.
+  func fits(_ hour: Int) -> Bool {
+    switch self {
+    case .weigh: (4..<11).contains(hour)
+    case .sleep, .bedtime: Self.isEvening(hour)
+    default: true
+    }
+  }
+  /// Until the night is over.
+  static func isEvening(_ hour: Int) -> Bool { hour >= 17 || hour < 4 }
 }

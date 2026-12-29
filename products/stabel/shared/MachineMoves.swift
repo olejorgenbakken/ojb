@@ -734,12 +734,10 @@ extension Move {
         Room.beam(V3(-axle.x, Room.low, axle.z), V3(axle.x, Room.low, axle.z)),
         Part(form: .box(V3(5, 1, 1.6)), at: V3(0, -7.7, 5.4), look: .frame),
         Room.rail(1.2, 9),
-        // Its weight is a plate on the lever.
-        Part(form: .roll(0.24, 1.6), on: lever, at: V3(0, 1.1, reach * 0.42), look: .steel),
-        Part(form: .wheel(1.7, 0.5), on: lever, at: V3(0, 1.1, reach * 0.42), look: .dark),
+        // Its weight is a plate on each side, where nothing is in the way.
+        Part(form: .roll(0.24, 10), on: lever, at: V3(0, 0, reach * 0.42), look: .steel),
         Part(
-          form: .box(V3(0.34, 1.1, 0.34)), on: lever, at: V3(0, 0.6, reach * 0.42), look: .frame),
-        Part(form: .roll(0.17, 6), on: lever, at: V3(0, 0, reach * 0.42), look: .frame),
+          form: .wheel(1.7, 0.5), on: arm, at: V3(1.1, 0, reach * 0.42), look: .dark, pair: true),
       ]
     return m
   }()

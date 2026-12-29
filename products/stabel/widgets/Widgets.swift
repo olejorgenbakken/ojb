@@ -85,6 +85,7 @@ private struct TrainingWidget: Widget {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .containerBackground(.background, for: .widget)
+      .widgetURL(WidgetLink.session.url)
     }
     .configurationDisplayName("Training")
     .description("The next session or current set.")
@@ -124,6 +125,7 @@ private struct RecoveryWidget: Widget {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .containerBackground(.background, for: .widget)
+      .widgetURL(WidgetLink.recovery.url)
     }
     .configurationDisplayName("Recovery")
     .description("Muscle rest estimated from training.")
@@ -179,6 +181,7 @@ private struct FoodWidget: Widget {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .containerBackground(.background, for: .widget)
+      .widgetURL(WidgetLink.food.url)
     }
     .configurationDisplayName("Food")
     .description("Food logged on this iPhone and a usual meal.")
@@ -245,6 +248,7 @@ private struct WeekWidget: Widget {
       }
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
       .containerBackground(.background, for: .widget)
+      .widgetURL(WidgetLink.training.url)
     }
     .configurationDisplayName("7 days")
     .description("Training and food logged over the last seven days.")

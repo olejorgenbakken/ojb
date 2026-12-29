@@ -153,7 +153,6 @@ public final class SCNCamera {
   public var screenSpaceAmbientOcclusionDepthThreshold: CGFloat = 0
   public var projectionTransform = SCNMatrix4()
   public var zNear: Double = 1, zFar: Double = 100, fieldOfView: CGFloat = 60
-  public var wantsDepthOfField = false, focusDistance: CGFloat = 0, fStop: CGFloat = 0
   public init() {}
 }
 public final class SCNLight {
@@ -166,6 +165,8 @@ public final class SCNLight {
   public init() {}
 }
 public final class SCNScene {
+  public var fogStartDistance: CGFloat = 0, fogEndDistance: CGFloat = 0, fogDensityExponent: CGFloat = 1
+  public var fogColor: Any = 0
   public let rootNode = SCNNode()
   public let background = SCNMaterialProperty(), lightingEnvironment = SCNMaterialProperty()
   public init() {}

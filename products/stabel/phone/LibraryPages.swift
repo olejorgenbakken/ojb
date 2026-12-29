@@ -213,8 +213,9 @@ struct ExercisePage: View {
         Section {
           LabeledContent(
             "Equipment",
-            value: ([exercise.equipment] + exercise.needs.map(Exercise.equipment)).joined(
-              separator: ", "))
+            // A machine is among what it needs, by its own name.
+            value: ((exercise.load == "machine" ? [] : [exercise.equipment])
+              + exercise.needs.map(Exercise.equipment)).joined(separator: ", "))
           if let movement = exercise.movement {
             LabeledContent("Movement", value: Exercise.movement(movement))
           }
