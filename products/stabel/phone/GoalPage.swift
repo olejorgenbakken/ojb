@@ -17,7 +17,7 @@ struct GoalPage: View {
   var body: some View {
     // An assumed goal already fits, but it can still be confirmed.
     let isDone = made?.choice == choice && made?.isFitted == true && !store.log.isNew
-    let plan = made.map(GoalPlan.init)
+    let plan = made.map { GoalPlan(made: $0) }
     NavigationStack(path: $path) {
       List {
         Section {
@@ -42,7 +42,7 @@ struct GoalPage: View {
         } footer: {
           if let plan, !plan.unmoved.isEmpty {
             Text(
-              "No more sets for \(plan.unmoved.map(\.name.localizedLowercase), format: .list(type: .or)) in this plan."
+              "No more sets for \(plan.unmoved.map(\.name.localizedLowercase).formatted(.list(type: .or))) in this plan."
             ).foregroundStyle(.secondary)
           }
         }
@@ -195,9 +195,14 @@ struct GoalPage: View {
         Task {
           defer { isOptimizing = false }
           // Pressed before the last choice is worked out, it waits for that one.
-          var plan = made
-          if plan?.choice != choice { plan = await store.proposal(for: choice) }
-          guard var plan, plan.choice == choice else { return }
+          let asked = choice
+          var plan: Proposal
+          if let made, made.choice == asked {
+            plan = made
+          } else {
+            plan = await store.proposal(for: asked)
+          }
+          guard asked == choice else { return }
           withAnimation {
             done = store.optimize(to: plan.aim)
             Kitchen.shared.review(store.log)
