@@ -137,3 +137,26 @@ private let touched: Thumb = {
   #expect(airTime(true).time > airTime(false).time + 0.1)
   #expect(!airTime(true).isRisingAgain)
 }
+
+/// Against the wind the thumb is beside the road when the car lands on it.
+@Test(arguments: [-1.0, 1]) func aLandingKeepsTheCarOnTheRoad(side: Double) {
+  let far = Box(centre: [0, -0.5, 60], size: [5, 1, 80])
+  var game = Game(track: Track(platforms: [Box(centre: [0, -0.5, 0], size: [5, 1, 20]), far], length: 200))
+  var hasJumped = false
+  while !game.isOnPlatform || !hasJumped || game.car.z < 90 {
+    let jumps = !hasJumped && game.car.z > 8
+    // The thumb goes 2.4 metres aside in the air, and a little more after it saw that the car would land.
+    let moved = hasJumped && !game.isOnPlatform ? side * 0.05 : 0
+    game.advance(by: 1.0 / 60, input: Input(jump: jumps, moved: moved))
+    if jumps { hasJumped = true }
+    guard game.tally.falls == 0 else { break }
+  }
+  #expect(game.tally.falls == 0 && abs(game.car.x) < 2.5)
+}
+
+@Test func betterSteeringHoldsAgainstTheWind() {
+  let track = Track(seed: 3, weather: .windy)
+  let plain = Game(track: track)
+  let better = Game(track: track, changes: [.steering], levels: [.steering: 3])
+  #expect(abs(better.push) < abs(plain.push) && better.wind == plain.wind)
+}

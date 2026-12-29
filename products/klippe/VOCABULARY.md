@@ -226,7 +226,7 @@ They last the rest of the run.
 | Sign       | What it is                                  | Effect line                             | Rarity   | Swift name |
 | ---------- | ------------------------------------------- | --------------------------------------- | -------- | ---------- |
 | `TURBO`    | A stronger engine.                          | Higher top speed                        | Common   | `turbo`    |
-| `STEERING` | Better steering.                            | Turns better                            | Common   | `steering` |
+| `STEERING` | Better steering.                            | Turns better, wind pushes less          | Common   | `steering` |
 | `SPRINGS`  | Springs under the car.                      | Jumps higher                            | Common   | `springs`  |
 | `AIRJUMP`  | A jump without a road under it.             | One more jump in the air for each level | Uncommon | `airjump`  |
 | `WINGS`    | Wings that make the car glide.              | Glides while jump is held               | Uncommon | `wings`    |

@@ -21,7 +21,7 @@ enum Feel {
   static let risingGravity = 0.8
   static let fallingGravity = 1.286
   /// A jump still counts this long after the edge, and this long before landing.
-  static let lateTouch = 0.08
+  static let lateTouch = 0.12
   static let earlyTouch = 0.12
   /// A landing that misses the side of a platform by less than this is moved in on it.
   static let landingHelp = 0.3
@@ -107,6 +107,11 @@ enum Feel {
   /// How high up a hard way begins, or how far away. Both are more than a new car can do.
   static let hardRise = 5.0
   static let hardGap = 24.0
+  /// What a car has to do for them, in metres. It can climb the last two of the front of a platform.
+  static let reachUp = 3.2
+  static let reachAcross = 20.5
+  /// How far from the side of a platform the thumb aims at least, right after a landing.
+  static let landedAside = 1.0
   static let unlimitedSpeed = [2.0, 3, 4]
   static let rampJump = [1.2, 2, 2.8]
   /// How far to the side of a platform a landing can miss.
@@ -220,6 +225,8 @@ public enum Status: Sendable {
 }
 
 public struct Game: Equatable, Sendable {
+  /// How long after the edge a jump still counts as one from the road.
+  public static let lateTouch = Feel.lateTouch
   private static let step = 1.0 / 120
 
   public private(set) var track: Track
@@ -453,6 +460,9 @@ public struct Game: Equatable, Sendable {
     return max(-most, min(most, wind))
   }
 
+  /// How much of the wind that moves the car. Better steering holds against it.
+  var push: Double { wind / value(.steering, Feel.steeringTurning, without: 1) }
+
   /// How well the car turns. 1 is a whole one without better tyres.
   public var turning: Double {
     max(
@@ -485,6 +495,15 @@ public struct Game: Equatable, Sendable {
         tally.mended += 1
       }
     }
+  }
+
+  /// What it can do for a hard way, with all its jumps and as it is now.
+  var reach: Track.Reach {
+    let again = Double(level(.airjump)) * (changes.contains(.tripod) ? Feel.tripodAirJump : Feel.airJump)
+    let glide = value(.wings, Feel.glideGravity, without: 1) * (level(.wings) > 0 && changes.contains(.paper) ? Feel.paperGlide : 1)
+    return Track.Reach(
+      up: jumpHeight + again * again / (2 * Feel.gravity) / max(1, Double(level(.airjump))),
+      across: topSpeed * (jumpSpeed + again) * 2 / Feel.gravity * Feel.airTime(lift: 1 - glide))
   }
 
   /// How much further one jump goes than with a new car, on level ground and at top speed.
@@ -542,7 +561,7 @@ public struct Game: Equatable, Sendable {
     let wanted = max(next.centre.x - room, min(next.centre.x + room, slidesTo))
     guard wanted != slidesTo else { return nil }
     let most = value(.homing, Feel.homingSteer, without: 0)
-    let steer = max(-most, min(most, ((wanted - slidesTo) * 5 - wind / 10) / turning))
+    let steer = max(-most, min(most, ((wanted - slidesTo) * 5 - push / 10) / turning))
     return (steer, abs(slidesTo - next.centre.x) > next.size.x / 2)
   }
 
@@ -552,7 +571,7 @@ public struct Game: Equatable, Sendable {
       aim = car.x
       return false
     }
-    if isOnPlatform { (drift, strayed, hasAimed) = (0, 0, false) } else { drift += (wind - drift) * Feel.gripInAir * time }
+    if isOnPlatform { (drift, strayed, hasAimed) = (0, 0, false) } else { drift += (push - drift) * Feel.gripInAir * time }
     strayed += moved
     if abs(strayed) > Feel.leastAim { hasAimed = true }
     aim = max(car.x - Feel.mostAhead, min(car.x + Feel.mostAhead, aim + moved + drift * time))
@@ -624,7 +643,7 @@ public struct Game: Equatable, Sendable {
     if let skippingTo {
       if isAiming { (aim, steer) = (car.x, 0) }
       let slidesTo = car.x + slide / Feel.gripInAir
-      let help = ((track.platforms[skippingTo].centre.x - slidesTo) * 5 - wind / 10) / turning
+      let help = ((track.platforms[skippingTo].centre.x - slidesTo) * 5 - push / 10) / turning
       steer = max(-1, min(1, help + steer * Feel.skipSteer))
     } else if isAiming ? !hasAimed : abs(steer) < 0.1, let homing {
       steer = homing.steer
@@ -637,7 +656,7 @@ public struct Game: Equatable, Sendable {
     lean = max(-1, min(1, lean + leanSpeed * time))
 
     // Outwards in a bend, and with the wind in the air.
-    let pushed = isOnPlatform ? -Feel.pull * curvature * speed : wind
+    let pushed = isOnPlatform ? -Feel.pull * curvature * speed : push
     slide +=
       (steer * Feel.sideSpeed * turning + pushed - slide)
       * (isOnPlatform ? grip : Feel.gripInAir) * time
@@ -826,6 +845,11 @@ public struct Game: Equatable, Sendable {
         }
       }
       rest(on: platform)
+      if wasInAir, sideInBend == nil {
+        // The thumb was where the car had to go against the wind, and that can be beside the road now.
+        let edge = max(0, platform.size.x / 2 - Feel.landedAside)
+        aim = max(platform.centre.x - edge, min(platform.centre.x + edge, aim))
+      }
       lastPlatform = index
       if platform.size.z >= Feel.checkpointLength {
         checkpoint = index

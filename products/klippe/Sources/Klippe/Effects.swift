@@ -5,7 +5,7 @@ extension Change {
   var effect: String {
     switch self {
     case .turbo: "Higher top speed"
-    case .steering: "Turns better"
+    case .steering: "Turns better, wind pushes less"
     case .springs: "Jumps higher"
     case .paper: "Gains speed faster, wind pushes harder"
     case .airjump: "One more jump in the air for each level"

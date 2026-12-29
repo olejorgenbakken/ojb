@@ -170,6 +170,7 @@ public struct Track: Equatable, Sendable {
   /// What sets this track apart from the others, if anything does.
   public private(set) var trait: Trait?
   private var room = 0.0
+  private var reach = Reach()
   public private(set) var difficulty = 0.0
 
   public init(platforms: [Box], length: Double) {
@@ -206,7 +207,7 @@ public struct Track: Equatable, Sendable {
   /// The same track, and what comes after that way.
   public func taking(_ side: Side) -> Track {
     Track(seed: seed, ways: ways + [side], weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, room: room,
-      difficulty: difficulty)
+      reach: reach, difficulty: difficulty)
   }
 
   /// The same track before one of its choices was made.
@@ -214,18 +215,18 @@ public struct Track: Equatable, Sendable {
     Track(
       seed: track.seed, ways: Array(track.ways.prefix(choice)),
       weather: track.firstWeather, daytime: track.firstDaytime, trait: track.trait, biome: track.biome, room: track.room,
-      difficulty: track.difficulty)
+      reach: track.reach, difficulty: track.difficulty)
   }
 
   /// A track of its own for each seed and the ways taken, and always the same one for the same. It gets harder
   /// towards the end, and can always be finished without what a way can give.
   /// Nothing on it changes the car for longer than the track. How long it is, what the road is like and how
   /// much it gives are random too. `weather` is what it starts with, or else that is random as well. `room`
-  /// is how many metres longer the platforms are, for a car that jumps further than a new one. `difficulty`
+  /// is how many metres longer the platforms are, for a car that jumps further than a new one. `reach` is what the car can do. `difficulty`
   /// is 0 on the first track of a run and 1 on the last.
   public init(
     seed: UInt64, ways: [Side] = [], weather firstWeather: Weather? = nil, daytime firstDaytime: Daytime = .midday,
-    trait: Trait? = nil, biome: Biome = .canyon, room: Double = 0, difficulty: Double = 0
+    trait: Trait? = nil, biome: Biome = .canyon, room: Double = 0, reach: Reach = Reach(), difficulty: Double = 0
   ) {
     var random = SeededRandom(state: seed)
     // One direction all the way down, and a strength that rises or falls slowly.
@@ -243,7 +244,7 @@ public struct Track: Equatable, Sendable {
     maker.add(length: 80, gap: 0, width: 8)
     var count = Trait.choices(trait).randomElement(using: &random)!
     let character = Character(using: &random)
-    let middleWay = MiddleWay(seed: seed, choices: count)
+    let middleWay = MiddleWay(seed: seed, choices: count, reach: reach)
     var pool: [Change] = []
     var raises = SeededRandom(state: seed ^ 0x7A15)
     let ownRoad = trait?.roadType ?? .road
@@ -349,6 +350,7 @@ public struct Track: Equatable, Sendable {
     bends = maker.bends
     choices = maker.choices
     self.hardEnd = hardEnd
+    self.reach = reach
     pickups = Self.pickups(on: platforms, choices: choices, seed: seed)
     winds = platforms.map { direction * (from + (to - from) * min(1, $0.end / 1400)) }
   }
@@ -384,6 +386,14 @@ public struct Track: Equatable, Sendable {
     return all
   }
 
+  /// How high and how far one car gets without a boost. Whoever does not say so gets all kinds of hard ways.
+  public struct Reach: Equatable, Sendable {
+    var up = Double.infinity
+    var across = Double.infinity
+
+    public init(up: Double = .infinity, across: Double = .infinity) { (self.up, self.across) = (up, across) }
+  }
+
   /// A hard way or an escape on some tracks, at one of the choices. It is random on its own, so that the rest of the
   /// track is the same with and without it.
   private struct MiddleWay {
@@ -400,12 +410,15 @@ public struct Track: Equatable, Sendable {
     let choice: Int
     let entry: Entry
 
-    init?(seed: UInt64, choices: Int) {
+    init?(seed: UInt64, choices: Int, reach: Reach) {
       var random = SeededRandom(state: seed ^ 0xDA7E)
       let share = Double.random(in: 0..<1, using: &random)
       if share < 0.4 {
         choice = .random(in: 0..<choices, using: &random)
-        entry = [.high, .far, .narrow].randomElement(using: &random)!
+        let drawn = [Entry.high, .far, .narrow].randomElement(using: &random)!
+        let canReach = drawn == .high ? reach.up >= Feel.reachUp : drawn == .far ? reach.across >= Feel.reachAcross : true
+        // There is always a hard way, but not one that only looks possible.
+        entry = canReach ? drawn : .narrow
       } else if share < 0.65, choices > 1 {
         // There has to be something left to go past.
         choice = .random(in: 0..<(choices - 1), using: &random)

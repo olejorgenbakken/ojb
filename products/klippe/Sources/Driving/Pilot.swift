@@ -108,11 +108,11 @@ public struct Pilot: Sendable {
     lane = here.centre.x
     if isUp {
       // A car that turns better is easier to put right.
-      lane = next.centre.x + aside * (1 + abs(game.wind) / 10) / game.turning
+      lane = next.centre.x + aside * (1 + abs(game.push) / 10) / game.turning
       if skill != nil, hasJumped { jump = isSaving(itselfIn: game, over: next) }
     } else if here.end - car.z < 14 {
       let edge = here.size.x / 2 - 0.5
-      lane += max(-edge, min(edge, next.centre.x - game.wind * time - here.centre.x))
+      lane += max(-edge, min(edge, next.centre.x - game.push * time - here.centre.x))
     } else if skill != nil {
       let curvature = game.track.curvature(at: car.z)
       if curvature != 0 { lane += (curvature > 0 ? 1 : -1) * here.size.x / 3 }
@@ -128,7 +128,7 @@ public struct Pilot: Sendable {
     if reacting.left > 0 { lane = reacting.lane }
     // Where it would slide to with the thumb lifted, or in the air held just against the wind.
     let slidesTo = car.x + game.slide / (isUp ? Feel.gripInAir : game.grip)
-    let steer = ((lane - slidesTo) * 5 - (isUp ? game.wind : 0) / 10) / game.turning
+    let steer = ((lane - slidesTo) * 5 - (isUp ? game.push : 0) / 10) / game.turning
     if isDragging {
       let most = Self.thumbSpeed * seconds
       return Input(jump: jump, moved: max(-most, min(most, lane - game.aim)))

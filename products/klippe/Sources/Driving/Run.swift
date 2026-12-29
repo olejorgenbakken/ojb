@@ -99,15 +99,16 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// The track, with the car as it is now.
   public func game(at daytime: Daytime = .midday) -> Game {
-    func game(room: Double) -> Game {
+    func game(room: Double, reach: Track.Reach = Track.Reach()) -> Game {
       Game(
         track: Track(
           seed: plan.seed, weather: weather(of: plan), daytime: daytime, trait: plan.trait, biome: plan.biome, room: room,
-          difficulty: difficulty),
+          reach: reach, difficulty: difficulty),
         changes: changes, levels: levels, parts: parts, nuts: nuts, burden: plan.burden)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
-    return game(room: game(room: 0).extraReach)
+    let car = game(room: 0)
+    return game(room: car.extraReach, reach: car.reach)
   }
 
   /// One of the tracks to choose from, as it will be when it is chosen.

@@ -420,8 +420,8 @@ private func height(touching delay: Double) -> Double {
 }
 
 @Test func aTouchRightAfterTheEdgeIsStillAJump() {
-  #expect(height(touching: 0.05) > 2)
-  #expect(height(touching: 0.1) < 0)
+  #expect(height(touching: 0.1) > 2)
+  #expect(height(touching: 0.14) < 1)
 }
 
 @Test(arguments: [(0.1, true), (0.2, false)])

@@ -4,7 +4,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   // Modifiers.
   /// A little more top speed.
   case turbo
-  /// Turns better.
+  /// Turns better, and the wind pushes less.
   case steering
   /// Jumps higher.
   case springs
