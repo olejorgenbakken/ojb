@@ -73,7 +73,7 @@ struct MuscleStage: View {
 
   private final class Hands: Clock, UIGestureRecognizerDelegate {
     private var now: Screened, moved = CGPoint.zero
-    private var isHeld = false, isFilled = false, wasZoomed = false
+    private var isFilled = false, wasZoomed = false
     /// Nil when the icons have to be placed anew.
     private var isPlaced: Bool?
     init(_ now: Screened) {
