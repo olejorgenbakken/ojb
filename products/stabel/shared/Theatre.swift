@@ -62,9 +62,10 @@ final class Theatre {
     key.type = .directional
     key.intensity = 950
     key.castsShadow = true
-    key.shadowMapSize = CGSize(width: 2048, height: 2048)
+    // Twice as large with twice the samples took a fifth longer to draw, and could not be told apart.
+    key.shadowMapSize = CGSize(width: 1024, height: 1024)
     key.shadowRadius = 14
-    key.shadowSampleCount = 32
+    key.shadowSampleCount = 16
     key.shadowColor = Ink(white: 0, alpha: 0.55)
     key.shadowBias = 0.6
     key.automaticallyAdjustsShadowProjection = false

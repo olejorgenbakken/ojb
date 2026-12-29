@@ -53,7 +53,7 @@ struct LibraryTests {
     saved.make(saved.library.marking(film, seen: false, now: now + 1))
     #expect(saved.library.known(film)?.opinion == nil)
     #expect(saved.library.known(film)?.keptOpinion == .like)
-    #expect(saved.library.seeds([:]).asked.isEmpty)
+    #expect(saved.library.questions([:], Following(), tried: [], year: 2026).isEmpty)
     // It is on no page, so the app says what it says to a new person.
     #expect(saved.library.isEmpty)
     saved.make(saved.library.marking(film, seen: true, now: now + 2))
@@ -160,9 +160,13 @@ struct LibraryTests {
   @Test func `the file has each title once, with no date and no account`() throws {
     var saved = trakt(.seen(times: 3), film)
     saved.make(saved.library.answering(.like, about: film, now: now))
-    let text = String(decoding: try saved.library.export(), as: UTF8.self)
-    let lines = try #require(
-      try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [[String: Any]])
+    var following = Following()
+    following[Lead(.director, "7", "A Director")] = .less
+    let text = String(decoding: try saved.library.export(following), as: UTF8.self)
+    let file = try #require(
+      try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
+    #expect(text.contains("A Director") && text.contains("less"))
+    let lines = try #require(file["titles"] as? [[String: Any]])
     #expect(lines.count == 1)
     #expect(
       Set(lines[0].keys) == [
