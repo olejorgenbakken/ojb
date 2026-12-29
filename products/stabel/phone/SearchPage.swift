@@ -21,7 +21,7 @@ struct SearchPage: View {
         if Shown.food.isOn, let problem = kitchen.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
-        if let logged, logged.isThere {
+        if hasFood, let logged, logged.isThere {
           Section {
             Undoable(what: "Logged") {
               logged.undo()
@@ -45,6 +45,8 @@ struct SearchPage: View {
       .sheet(item: $eating) { AmountSheet(food: $0, done: tell) }
     }
     .task { await library.load() }
+    // The next visit is about something else.
+    .onDisappear { logged = nil }
   }
   @ViewBuilder private var suggestions: some View {
     if hasFood { EatNext(isUsual: true) }
@@ -113,7 +115,9 @@ struct SearchPage: View {
         Text("Nothing found for “\(words)”").foregroundStyle(.secondary)
       }
       if hasFood, foods.isEmpty {
-        Button("New food", systemImage: "square.and.pencil") { adding = .new(words) }
+        Button("New food", systemImage: "square.and.pencil") {
+          adding = .new(code.isNumber ? "" : words)
+        }
           .tint(.primary)
       }
     }
