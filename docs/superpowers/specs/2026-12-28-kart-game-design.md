@@ -132,6 +132,20 @@ The repo owner chose on 2026-12-29:
 
 A mountain that puts the rider to bed and a hotel down a mountain were turned down.
 
+## Choices on the way
+
+The repo owner chose on 2026-12-29:
+
+- **Several choices on each track.** Each is two clear ways that never meet again.
+- **A way gives a modifier or a consumable, or is only another kind of track**, such as an easier one. A
+  modifier lasts for the run, and a consumable for the track it was taken on.
+- **All of them have the same rarities.**
+- **Signs that stand on the terrain** show them, not long before the choice, and nothing hovers in the view.
+- **Every platform is connected to the ground.**
+
+Proposed, not confirmed: three choices on a track, one way of the two always gives or takes something, the
+rarities are 70, 24, 5.5 and 0.5 percent, and the first 15 things to find.
+
 ## Look
 
 The repo owner chose:
