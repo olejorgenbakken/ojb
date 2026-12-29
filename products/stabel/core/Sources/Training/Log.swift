@@ -892,6 +892,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
   /// Joins independent sets and retains concurrent revisions for a later choice.
   mutating func merge(_ other: Log) {
+    let (mine, theirs) = (followed, other.followed)
     for workout in other.workouts {
       if let at = workouts.firstIndex(where: { $0.id == workout.id }) {
         workouts[at].merge(workout)
@@ -918,7 +919,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       }
     }
     changes.sort { $0.date < $1.date }
-    if let theirs = other.chosen, chosen == nil || theirs.since > aim.since { chosen = theirs }
+    if chosen != nil || other.chosen != nil {
+      chosen = mine
+      if let theirs, mine.map({ theirs.since > $0.since }) ?? true { chosen = theirs }
+    }
     // The other device can have an older app.
     var other = other
     other.updatePlaces()
