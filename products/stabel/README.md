@@ -716,7 +716,7 @@ source names a muscle is left out. A rebuild reads the checked-in
 exercise disappears, splits or joins another, rather than changing the IDs used
 by workout logs.
 
-`library/moves.mjs` ties an exercise to its movement, 1,385 of 1,850. Rules read the name and
+`library/moves.mjs` ties an exercise to its movement, 1,386 of 1,850. Rules read the name and
 the equipment, `EXACT` and `SHOWS` name the ones the rules cannot. Exercises that are done the
 same way share one. A movement that `body/fit.sh` stops is not used, and `library/checked.json`
 has the result. An exercise without a movement shows its muscles, never one that is nearly right.
