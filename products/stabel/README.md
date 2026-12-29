@@ -510,7 +510,8 @@ are chosen by us from common practice, not measured on anyone:
     uses it is left out until it is said which exercises hurt. Pain does not end by itself
   - What was left out comes back at 80, 90 and 100% of the weight from before, and what was lighter at 90 and
     100%. Each is done again until every set had enough repetitions, with 2 or more left when that is known.
-    After more than three weeks it goes on from the first of them. The steps are our own judgement
+    After more than three weeks,
+    what was left out goes on from 80%, and what was lighter from its last weight. The steps are our own judgement
   - With Same or Worse two weeks after it began or was better, or with Worse twice, it says to see a doctor
 - What was told about pain can be undone, on both devices, until another session starts or something else is
   told. Exercises, sets and weights are as before, and the sets done since are kept
