@@ -83,9 +83,10 @@ that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3
   whichever is changed. Only one such folder in the repo is recognised, so Backrow cannot have its own, and a change to
   Backrow alone builds Stabel too. All that is under `paths` in `swift.yml` and `subscriptions-core.yml` must be in it: what
   is only in one of them gets green without being built.
-- **It takes one push about every 7 minutes,** and drops the others without a word. So it was in 11 of 12 pushes from 11
-  to 12:30 UTC on 2026-12-29, and earlier that day it took them closer. Apple does not write about it. `ready.sh` waits
-  until 8 minutes after the last one, so send nothing to `mac/` by hand.
+- **It drops some pushes without a word,** and Apple does not write about it. From 11 to 14 UTC on 2026-12-29 it took none
+  that came less than 7 minutes after the last one it took, and dropped 2 of 14 that came later. The reason for those two
+  is not known, and earlier that day it took them closer. What is in the push does not explain it. `ready.sh` waits until 8
+  minutes after the last one, so send nothing to `mac/` by hand.
 - **A new scheme is not offered at once.** The workflow lists only names it has seen in a build, and none can be typed. `Stabel`
   came into the list after some builds under the old name `Subscriptions`, from a copy of the scheme.
 - **Each push to `mac/` costs hours,** also one that is a mistake. The branch is `mac/<number of the pull request>`. The
