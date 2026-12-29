@@ -110,7 +110,8 @@ struct NaturePlaces {
     if hasHut {
       // Towards the player, who then sees the door and the window.
       let turn = path.heading(at: onTrack.z) + Float(number(-0.45, 0.45))
-      add(.hut, place, z: onTrack.z, turn: turn, scale: [chance(0.5) ? 1 : -1, Float(number(0.9, 1.3)), 1] * Float(number(1, 1.15)))
+      let shape = SIMD3<Float>(chance(0.5) ? 1 : -1, Float(number(0.9, 1.3)), 1)
+      add(.hut, place, z: onTrack.z, turn: turn, scale: shape * Float(number(1, 1.15)))
     }
     if stretch == .village, !hasHut, !isWide, chance(0.4) {
       add(.snowman, place, z: onTrack.z, scale: .one * Float(number(0.8, 1)))
