@@ -172,7 +172,7 @@ public struct Tally: Equatable, Sendable {
   public var rows = 0
   /// A hard way was driven to its end.
   public var isHardDone = false
-  /// Ways with a hazard that were driven to their end.
+  /// Nuts from hazards that were driven to their end.
   public var hazards = 0
 }
 
@@ -576,7 +576,7 @@ public struct Game: Equatable, Sendable {
     lastPhenomenon = track.phenomenon
     if let phenomenon = lastPhenomenon, weatherTime > Feel.timeToSee { phenomena.insert(phenomenon) }
 
-    if isOnPlatform { tally.hazards = max(tally.hazards, track.hazardEnds.count { car.z >= $0 }) }
+    if isOnPlatform { tally.hazards = max(tally.hazards, track.hazards.reduce(0) { $0 + (car.z >= $1.end ? $1.nuts : 0) }) }
     if let end = track.hardEnd, isOnPlatform, car.z >= end { tally.isHardDone = true }
     if let choice = track.nextChoice, let side = sideTaken(at: choice) {
       track = track.taking(side)

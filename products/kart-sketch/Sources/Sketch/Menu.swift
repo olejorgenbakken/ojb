@@ -164,7 +164,7 @@ private struct WorkshopView: View {
         NutsView(nuts: run.nuts).font(.title2.weight(.semibold))
       }
       Text(run.earned).font(.callout)
-      if run.hasBetterOffers { Text("Nothing common is for sale, for the burden").font(.callout) }
+      if run.hasBurdenOffer { Text("One better offer, for the burden").font(.callout) }
     }
     .padding(16)
   }
@@ -240,8 +240,12 @@ private struct WorkshopView: View {
           NutsView(nuts: run.price(.newOffers))
         }
       }
-      HStack(alignment: .top, spacing: 8) {
-        ForEach(run.offers, id: \.self) { offer($0) }
+      // Six are too many for one row.
+      let perRow = run.offers.count > 5 ? 3 : 5
+      ForEach(Array(stride(from: 0, to: run.offers.count, by: perRow)), id: \.self) { first in
+        HStack(alignment: .top, spacing: 8) {
+          ForEach(run.offers[first..<min(first + perRow, run.offers.count)], id: \.self) { offer($0) }
+        }
       }
       about
       BarButton(menu: menu, option: .tracks, isMain: menu.selected == nil) { Text("Next track") }
@@ -325,7 +329,7 @@ private struct TracksView: View {
         SmallButton(menu: menu, option: .workshop) { Text("Workshop") }
       }
       ForEach(run.plans.indices, id: \.self) { card($0) }
-      Text("A burden is taken off at the finish, and then nothing common is for sale").font(.callout)
+      Text("A burden gives \(Run.burdenPay) nuts at the finish, and one better offer").font(.callout)
       car
     }
     .padding(16)
@@ -349,10 +353,12 @@ private struct TracksView: View {
       if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout) }
       HStack(alignment: .top, spacing: 8) {
         BarButton(menu: menu, option: .track(index)) { Text("Drive") }
-        BarButton(menu: menu, option: .burdened(index)) {
-          VStack(spacing: 0) {
-            Text("With \(plan.burden.title)")
-            Text(plan.burden.effect).font(.caption)
+        if run.options.contains(.burdened(index)) {
+          BarButton(menu: menu, option: .burdened(index)) {
+            VStack(spacing: 0) {
+              Text("With \(plan.burden.title)")
+              Text(plan.burden.effect).font(.caption)
+            }
           }
         }
       }
@@ -598,6 +604,7 @@ extension Run.Pay.Reason {
     switch self {
     case .finish: "Finish"
     case .noFall: "No falls"
+    case .burden: "Burden"
     case .hard: "The hard way"
     case .hazards: "Hazards"
     case .bends: "Bends on the inside"

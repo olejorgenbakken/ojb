@@ -753,10 +753,25 @@ func aTrackCanBeFinishedInAPhenomenon(phenomenon: Phenomenon, biome: Biome, dayt
         game.advance(by: tick, input: pilot.input(for: game))
         if game.isOnSlope { fastest = max(fastest, game.topSpeed) }
       }
-      #expect(game.tally.hazards == 1 && game.tally.falls == 0, "\(roadType) \(seed)")
+      #expect(game.tally.hazards == (roadType == .slope ? 2 : 4) && game.tally.falls == 0, "\(roadType) \(seed)")
       #expect(roadType == .slope ? fastest >= 28 : fastest == 0)
       if roadType == .narrow { #expect(game.track.platforms.contains { $0.size.x == 2.5 }) }
     }
   }
   #expect(seen.count == 2)
+}
+
+/// The ways at a choice are as long as the car needs, also when what the sign gives makes it faster in the air.
+@Test func aVeryFastCarLandsOnTheWays() {
+  let changes: Set<Change> = [.turbo, .springs, .highway, .fuel, .tripod, .ramp]
+  let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, 3) })
+  func game(_ seed: UInt64, room: Double) -> Game {
+    Game(track: Track(seed: seed, weather: .clear, daytime: .evening, room: room), changes: changes, levels: levels, parts: 1)
+  }
+  for seed in UInt64(1)...40 {
+    var game = game(seed, room: game(seed, room: 0).extraReach)
+    var pilot = Pilot(taking: .right)
+    while !game.isStopped { game.advance(by: tick, input: pilot.input(for: game)) }
+    #expect(game.tally.falls == 0, "\(seed)")
+  }
 }

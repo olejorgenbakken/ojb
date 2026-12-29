@@ -114,14 +114,19 @@ public struct Track: Equatable, Sendable {
   /// It has had a way into another time than the real one.
   public private(set) var hasOwnDaytime = false
   private var isLucky = false
+  /// Whether what needs luck can be seen on it.
+  static func hasLuck(_ seed: UInt64) -> Bool {
+    var random = SeededRandom(state: seed ^ 0x10CC)
+    return random.happens(0.5)
+  }
   public var phenomenon: Phenomenon? { Phenomenon(weather, in: biome, at: daytime, isLucky: isLucky) }
   /// The platforms where warm air lifts the car in the jump from them.
   public private(set) var warm: Set<Int> = []
   /// Where the road is down in the sea of fog, and where it slopes.
   public private(set) var fog: [ClosedRange<Double>] = []
   public private(set) var slopes: [ClosedRange<Double>] = []
-  /// Where each hazard is done.
-  public private(set) var hazardEnds: [Double] = []
+  /// Where each hazard is done, and the nuts it gives.
+  public private(set) var hazards: [Hazard] = []
   /// How many choices there are in all, also those that are not made yet.
   public private(set) var allChoices = 0
   /// The ways that are taken so far.
@@ -191,8 +196,7 @@ public struct Track: Equatable, Sendable {
     var weather = firstWeather ?? drawn
     var hardEnd: Double?
     var daytime = firstDaytime
-    var isLucky = SeededRandom(state: seed ^ 0x10CC)
-    let hasLuck = isLucky.happens(0.5)
+    let hasLuck = Self.hasLuck(seed)
 
     var maker = Maker(isHot: biome == .desert, room: room)
     maker.add(length: 80, gap: 0, width: 8)
@@ -276,7 +280,7 @@ public struct Track: Equatable, Sendable {
       let rest = maker.platforms.last?.start ?? maker.z
       if isSlope { maker.slopes.append((stretchStart - 40)...(rest + 2)) }
       if isInFog { maker.fog.append((stretchStart - 80)...maker.z) }
-      if roadType.isHazard { maker.hazardEnds.append(rest) }
+      if roadType.isHazard { maker.hazards.append(Hazard(end: rest, nuts: roadType == .narrow ? 4 : 2)) }
       if bends {
         let isRight = maker.turnsRight(using: &random)
         let sharpest = 1 / Double.random(in: 45...80, using: &random)
@@ -292,7 +296,7 @@ public struct Track: Equatable, Sendable {
     allChoices = count
     (self.daytime, self.firstDaytime, self.isLucky) = (daytime, firstDaytime, hasLuck)
     hasOwnDaytime = zip(maker.choices, ways).contains { $0[$1].daytime != nil }
-    (warm, fog, slopes, hazardEnds) = (maker.warm, maker.fog, maker.slopes, maker.hazardEnds)
+    (warm, fog, slopes, hazards) = (maker.warm, maker.fog, maker.slopes, maker.hazards)
     (self.weather, self.firstWeather, self.trait) = (weather, firstWeather, trait)
     (self.biome, self.room, self.difficulty) = (biome, room, difficulty)
     bends = maker.bends
@@ -390,7 +394,7 @@ public struct Track: Equatable, Sendable {
     var warm: Set<Int> = []
     var fog: [ClosedRange<Double>] = []
     var slopes: [ClosedRange<Double>] = []
-    var hazardEnds: [Double] = []
+    var hazards: [Hazard] = []
     /// How far the track has turned from where it started, in radians.
     var heading = 0.0
     var z = 0.0
@@ -404,10 +408,12 @@ public struct Track: Equatable, Sendable {
       add(length: 60, gap: 9, width: 8)
       let approach = platforms.count - 1
       let start = z + 9
+      // As much longer as all others are for a car that jumps far.
+      let length = 30 + room
       for x in [-6.5, 6.5] {
-        platforms.append(Box(centre: [x, top - 0.5, start + 15], size: [5, 1, 30]))
+        platforms.append(Box(centre: [x, top - 0.5, start + length / 2], size: [5, 1, length]))
       }
-      z = start + 30
+      z = start + length
       if let hard {
         let up = hard == .high ? Feel.hardRise : 0
         let on = hard == .far ? start + (Feel.hardGap - 9) * (isHot ? Feel.airTime(lift: Feel.heatLift) : 1) : start
@@ -431,7 +437,7 @@ public struct Track: Equatable, Sendable {
       }
       let way = side == .left ? -1.0 : 1.0
       parted = (side, z)
-      let from = Box(centre: [way * 6.5, top - 0.5, z - 15], size: [5, 1, 30])
+      let from = Box(centre: [way * 6.5, top - 0.5, z - 15 - room / 2], size: [5, 1, 30 + room])
       platforms.append(from)
       add(length: 84, gap: 9, rise: -down, x: way * 8.5, width: 6)
       platforms.remove(at: platforms.count - 2)
@@ -492,4 +498,10 @@ public struct SeededRandom: RandomNumberGenerator, Codable, Equatable, Sendable 
     mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
     return mixed ^ (mixed >> 31)
   }
+}
+
+/// A `SLOPE` or a `NARROW`, once it is behind the car.
+public struct Hazard: Equatable, Sendable {
+  public let end: Double
+  public let nuts: Int
 }

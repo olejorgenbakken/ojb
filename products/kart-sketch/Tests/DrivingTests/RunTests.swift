@@ -50,7 +50,9 @@ func everyRunCanBeWon(seed: UInt64, isBuying: Bool) {
       run.choose(.repair)
       while isBuying, let one = run.offers.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
       run.choose(.tracks)
-      run.choose(isBurdened ? .burdened(run.plans.count - 1) : .track(run.plans.count - 1))
+      let last = run.plans.count - 1
+      // It is not there when the car would not feel it.
+      run.choose(isBurdened && run.options.contains(.burdened(last)) ? .burdened(last) : .track(last))
       #expect(run.modifiers.count <= Run.slots)
     }
   }
@@ -455,20 +457,48 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   #expect(effects([.highway: 1]) == [.boost])
 }
 
-@Test func aBurdenGivesBetterOffersOnce() throws {
+@Test func aBurdenGivesNutsAndABetterOfferOnce() throws {
   var run = try workshop(5)
   run.choose(.tracks)
-  run.choose(.burdened(0))
+  let index = try #require(run.plans.indices.first { run.options.contains(.burdened($0)) })
+  run.choose(.burdened(index))
   #expect(run.isBurdened && run.game().burden == run.plan.burden)
   drive(&run)
-  #expect(run.hasBetterOffers && run.offers.count >= 3 && run.offers.allSatisfy { $0.rarity != .common })
+  #expect(run.hasBurdenOffer && run.pay.contains { $0.reason == .burden && $0.nuts == Run.burdenPay })
+  let count = run.offers.count
+  #expect(count >= 4 && run.offers.last?.rarity != .common)
   run.choose(.newOffers)
-  #expect(run.offers.allSatisfy { $0.rarity != .common })
+  #expect(run.offers.count == count && run.offers.last?.rarity != .common)
   run.choose(.tracks)
   run.choose(.track(0))
   #expect(!run.isBurdened && run.game().burden == nil)
   drive(&run)
-  #expect(!run.hasBetterOffers)
+  #expect(!run.hasBurdenOffer && !run.pay.contains { $0.reason == .burden })
+}
+
+/// One that is not felt would be nuts for nothing.
+@Test func aBurdenIsOnlyOfferedWhenItIsFelt() {
+  var seen: Set<Burden> = []
+  for seed in UInt64(1)...30 {
+    var run = Run(seed: seed, trying: [.shelter])
+    run.choose(.go)
+    drive(&run)
+    guard run.stage == .workshop else { continue }
+    run.choose(.tracks)
+    for (index, plan) in run.plans.enumerated() where run.options.contains(.burdened(index)) {
+      seen.insert(plan.burden)
+      #expect(plan.burden != .fragile || run.parts > 1)
+    }
+  }
+  #expect(seen.count == 3)
+}
+
+@Test func theFirstTrackHasNothingThatNeedsLuck() {
+  for seed in UInt64(1)...60 {
+    for daytime in [Daytime.night, .morning, .midday, .evening] {
+      #expect(Run(seed: seed).game(at: daytime).track.phenomenon == nil)
+    }
+  }
 }
 
 @Test func eachBurdenMakesItHarder() {

@@ -32,33 +32,34 @@ The workshop and the tracks are two screens, and the player goes back and forth 
 middle with its slots around it, and the car wears what is selected before it is paid for. The tracks have a card each.
 Driving one ends the visit.
 
-| Name       | What it is                                                                                      | Swift name       |
-| ---------- | ----------------------------------------------------------------------------------------------- | ---------------- |
-| nut        | What driving earns and the workshop takes.                                                      | `nuts`           |
-| collected  | Nuts from the track so far. They count at the finish.                                           | `collected`      |
-| pay        | The nuts for one track, one line for each reason.                                               | `Pay`            |
-| workshop   | Where nuts are spent before the next track.                                                     | `Stage.workshop` |
-| tracks     | Where the next track is chosen.                                                                 | `Stage.tracks`   |
-| burden     | What can be taken along on a track to make it harder. Then nothing common is for sale after it. | `Burden`         |
-| offer      | One change that can be bought.                                                                  | `offers`         |
-| new offers | Three others, for nuts. It costs more each time.                                                | `newOffers`      |
-| repair     | Puts back one part.                                                                             | `repair`         |
-| slot       | Room for one modifier. The car has 6, and a loss takes one too.                                 | `slots`          |
-| sell       | Takes a modifier off the car, for half of what its levels cost.                                 | `sell`           |
-| trait      | What sets a track apart.                                                                        | `Trait`          |
-| difficulty | How hard a track is, from 0 on the first to 1 on the last.                                      | `difficulty`     |
+| Name       | What it is                                                                                                                                           | Swift name       |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| nut        | What driving earns and the workshop takes.                                                                                                           | `nuts`           |
+| collected  | Nuts from the track so far. They count at the finish.                                                                                                | `collected`      |
+| pay        | The nuts for one track, one line for each reason.                                                                                                    | `Pay`            |
+| workshop   | Where nuts are spent before the next track.                                                                                                          | `Stage.workshop` |
+| tracks     | Where the next track is chosen.                                                                                                                      | `Stage.tracks`   |
+| burden     | What can be taken along on a track to make it harder, for 4 nuts and one more offer that is not common. It is only there when the car would feel it. | `Burden`         |
+| offer      | One change that can be bought.                                                                                                                       | `offers`         |
+| new offers | Three others, for nuts. It costs more each time.                                                                                                     | `newOffers`      |
+| repair     | Puts back one part.                                                                                                                                  | `repair`         |
+| slot       | Room for one modifier. The car has 6, and a loss takes one too.                                                                                      | `slots`          |
+| sell       | Takes a modifier off the car, for half of what its levels cost.                                                                                      | `sell`           |
+| trait      | What sets a track apart.                                                                                                                             | `Trait`          |
+| difficulty | How hard a track is, from 0 on the first to 1 on the last.                                                                                           | `difficulty`     |
 
-| Reason              | What it is                                                 |
-| ------------------- | ---------------------------------------------------------- |
-| Finish              | More for a harder track.                                   |
-| No falls            | The car never missed a platform.                           |
-| Bends on the inside | At least half of a bend was driven on the inside.          |
-| The hard way        | It was driven to its end.                                  |
-| Hazards             | 3 for each `SLOPE` or `NARROW` that was driven to its end. |
-| Boosts              | Boosts with `TOLL` on the car.                             |
-| Landings in a row   | Each fifth landing in a row, with `STREAK` at level 3.     |
-| Castle              | `CASTLE` on the car.                                       |
-| Circuit             | `CIRCUIT` on the car, and no fall after it was taken.      |
+| Reason              | What it is                                                             |
+| ------------------- | ---------------------------------------------------------------------- |
+| Finish              | More for a harder track.                                               |
+| No falls            | The car never missed a platform.                                       |
+| Bends on the inside | At least half of a bend was driven on the inside.                      |
+| The hard way        | It was driven to its end.                                              |
+| Hazards             | 2 for each `SLOPE` and 4 for each `NARROW` that was driven to its end. |
+| Burden              | 4, for a burden that was taken along to the finish.                    |
+| Boosts              | Boosts with `TOLL` on the car.                                         |
+| Landings in a row   | Each fifth landing in a row, with `STREAK` at level 3.                 |
+| Castle              | `CASTLE` on the car.                                                   |
+| Circuit             | `CIRCUIT` on the car, and no fall after it was taken.                  |
 
 | Trait    | Effect line                          | Swift name |
 | -------- | ------------------------------------ | ---------- |
