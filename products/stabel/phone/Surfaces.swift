@@ -100,12 +100,14 @@ import os
     }
     let current = input.log.active.flatMap { $0.isOver ? nil : $0 }
     let state = current.map { workout in
-      WorkoutActivity.ContentState(
+      let rest = workout.restUntil.map { $0 > .now } ?? false
+      return WorkoutActivity.ContentState(
         exercise: workout.current.lift.name,
         set: Self.text(input.set, in: workout),
         number: workout.current.working.count + 1,
-        restFrom: workout.restFrom,
-        restUntil: workout.restUntil)
+        restFrom: rest ? workout.restFrom : nil,
+        restUntil: rest ? workout.restUntil : nil,
+        key: workout.current.lift.way == .stretch ? nil : workout.planned?.set)
     }
     await Self.activity(workoutID: current?.id, state: state)
   }

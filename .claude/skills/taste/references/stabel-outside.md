@@ -56,6 +56,10 @@ The owner chose these for Siri, widgets and the Lock Screen:
   about night or sleep. The hours (00:00 to 06:00) and the wording are not the owner's own.
 - A Live Activity shows the rest time and next set, including the load. The load is marked for
   the system to hide when its privacy setting requires it.
+- **The Live Activity has "Skip rest" in a rest and "Done" else.** Undo is in the app, and repetitions left stay
+  unanswered. Decided on 2026-12-29. Provisional: the button is beside the set, and under it when there is no
+  room; it says that it may be out of date after 15 minutes without a rest, and no longer two minutes after
+  one; a stretch has no button; and "Set logged" with Undo stands on the session page until the next thing is done.
 - In a widget only the icon has the colour of its area. In the Dynamic Island the logo is yellow, and
   the smallest view shows the rest, or else the number of the set. Settled by the advisers, not by
   the owner.

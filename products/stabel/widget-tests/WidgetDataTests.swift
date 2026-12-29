@@ -4,17 +4,17 @@ import Testing
 
 struct WidgetDataTests {
   #if canImport(ActivityKit)
-  @Test func activityStaysCurrentThroughLongOrExtendedRest() {
+  @Test func activityIsDrawnAgainWhenTheRestIsOver() {
     let now = Date(timeIntervalSinceReferenceDate: 1_000)
     var state = WorkoutActivity.ContentState(
       exercise: "Squat", set: "50 kg", restFrom: now, restUntil: nil)
-    #expect(state.staleDate(at: now) == now.addingTimeInterval(120))
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(900))
     state.restUntil = now.addingTimeInterval(180)
-    #expect(state.staleDate(at: now) == now.addingTimeInterval(300))
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(180))
     state.restUntil = now.addingTimeInterval(300)
-    #expect(state.staleDate(at: now) == now.addingTimeInterval(420))
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(300))
     state.restUntil = now.addingTimeInterval(-30)
-    #expect(state.staleDate(at: now) == now.addingTimeInterval(120))
+    #expect(state.staleDate(at: now) == now.addingTimeInterval(900))
   }
   #endif
 

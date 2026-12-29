@@ -41,9 +41,12 @@ struct AddFood: View {
   @State private var package: Package.Match?
   @FocusState private var isTyping: Bool
   @AccessibilityFocusState private var focus: String?
-  @State private var added: [Bite] = []
+  @State private var added: Logged?
   @State private var favouriteChange: (food: Edible, wasFavourite: Bool)?
   var body: some View {
+    ScrollViewReader { content($0) }
+  }
+  @ViewBuilder private func content(_ list: ScrollViewProxy) -> some View {
     let found = isFromPackage ? package?.foods ?? [] : kitchen.find(search)
     let code = search.filter { !$0.isWhitespace }
     NavigationStack {
@@ -74,12 +77,12 @@ struct AddFood: View {
               }
             }
           }
-          if !added.isEmpty {
+          if let added, added.isThere {
             Section {
               Undoable(what: "Logged") {
-                kitchen.remove(added)
-                added = []
-              }
+                added.undo()
+                self.added = nil
+              }.id("logged")
             }
           }
           if !isFromPackage, Products.url(code) != nil {
@@ -88,8 +91,8 @@ struct AddFood: View {
           } else {
             if !isFromPackage {
               AgainSection(
-                at: at, approximate: approximate, search: search, confirms: confirmBeforeLogging
-              ) { dismiss() }
+                at: at, approximate: approximate, search: search, confirms: confirmBeforeLogging,
+                done: next)
             }
             if search.isEmpty {
               suggested
@@ -134,6 +137,9 @@ struct AddFood: View {
         prompt: "Food or barcode"
       )
       .searchFocused($isTyping)
+      .onChange(of: added?.bites.first?.id) {
+        withAnimation { list.scrollTo("logged", anchor: .top) }
+      }
       .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
@@ -167,9 +173,9 @@ struct AddFood: View {
             self.page = .form(.init(id: "own:" + UUID().uuidString, name: name))
           }
         case .amount(let food, let grams):
-          AmountSheet(food: food, grams: grams, at: at, approximate: approximate) { dismiss() }
+          AmountSheet(food: food, grams: grams, at: at, approximate: approximate, done: next)
         case .dish(let dish):
-          DishSheet(dish: dish, at: at, approximate: approximate) { dismiss() }
+          DishSheet(dish: dish, at: at, approximate: approximate, done: next)
         case .form(let draft):
           FoodForm(draft: draft) { food in
             kitchen.keep(food)
@@ -288,7 +294,12 @@ struct AddFood: View {
     }
   }
   private func log(_ food: Edible, _ grams: Double) {
-    added = [kitchen.log(food, grams)]
+    next(Logged(bites: [kitchen.log(food, grams)]))
+  }
+  /// Back to an empty search, since a meal is often more than one food.
+  private func next(_ logged: Logged) {
+    (search, package, problem) = ("", nil, nil)
+    withAnimation { added = logged }
   }
   /// What is known here already is not looked up again.
   private func look(up code: String) async {
@@ -407,7 +418,7 @@ struct AmountSheet: View {
   var bite: Bite?
   var at: Date?
   var approximate: Bite.Approximate?
-  var done: () -> Void
+  var done: (Logged) -> Void = { _ in }
   @Environment(\.dismiss) private var dismiss
   var body: some View {
     NavigationStack {
@@ -422,7 +433,7 @@ struct AmountSheet: View {
 /// How much of a food, in grams or in servings, with all that can be changed about it.
 struct AmountPage: View {
   private var bite: Bite?
-  private var done: () -> Void
+  private var done: (Logged) -> Void
   /// Takes the amount instead of the log, for a food in a saved meal.
   private var commit: ((Edible, Double) -> Void)?
   @Environment(\.dismiss) private var dismiss
@@ -440,7 +451,7 @@ struct AmountPage: View {
   init(
     food: Edible, grams: Double? = nil, bite: Bite? = nil, at: Date? = nil,
     approximate: Bite.Approximate? = nil,
-    done: @escaping () -> Void = {}, commit: ((Edible, Double) -> Void)? = nil
+    done: @escaping (Logged) -> Void = { _ in }, commit: ((Edible, Double) -> Void)? = nil
   ) {
     let diary = Kitchen.shared.diary
     let grams = grams ?? bite?.grams ?? diary.grams(of: food)
@@ -544,7 +555,6 @@ struct AmountPage: View {
             Button("Remove", systemImage: "trash", role: .destructive) {
               kitchen.remove([bite])
               dismiss()
-              done()
             }
           }
         }
@@ -571,7 +581,6 @@ struct AmountPage: View {
         Button {
           guard save() else { return }
           dismiss()
-          done()
         } label: {
           Label(bite == nil && commit == nil ? "Log" : "Save", systemImage: "checkmark")
             .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity, minHeight: 44)
@@ -621,7 +630,8 @@ struct AmountPage: View {
         )
         kitchen.put([bite])
       } else {
-        kitchen.log(food, grams, at: time.date, approximate: time.approximate)
+        let new = kitchen.log(food, grams, at: time.date, approximate: time.approximate)
+        done(Logged(bites: [new]))
       }
     }
     return true
