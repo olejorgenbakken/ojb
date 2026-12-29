@@ -1,15 +1,33 @@
 import Driving
 import Shapes
 
-/// The pictures on the signs, from -0.36 to 0.36 both ways, simple enough to be known at a glance.
-enum Pictures {
-  private static func draw(_ draw: (inout Pen) -> Void) -> Mesh {
+/// The pictures on the signs and the badges, from -0.36 to 0.36 both ways, simple enough to be known at a
+/// glance and at 22 points: filled, with lines of 0.065 or more and gaps of 0.05. A bolt is a boost or thunder,
+/// a hexagon with a hole is nuts, four squares are parts, and an arrow is something that moves.
+public enum Pictures {
+  private static func draw(_ draw: (inout Pen) -> Void) -> Pen {
     var pen = Pen(width: 0.085)
     draw(&pen)
-    return pen.mesh
+    return pen
   }
 
-  static func mesh(of change: Change) -> Mesh {
+  /// To be filled together, as one path. Up is up.
+  public static func shapes(of change: Change) -> [[SIMD2<Float>]] { drawing(of: change).shapes }
+  static func mesh(of change: Change) -> Mesh { drawing(of: change).mesh }
+  static func mesh(of road: RoadType) -> Mesh { drawing(of: road).mesh }
+  static func mesh(of weather: Weather, in biome: Biome) -> Mesh { drawing(of: weather, in: biome).mesh }
+
+  private static func nut(_ middle: SIMD2<Float>, _ radius: Float) -> [SIMD2<Float>] {
+    stride(from: Float(30), to: 390, by: 60).map { middle + Pen.arc(.zero, [radius, radius], $0, $0 + 1)[0] }
+  }
+
+  /// A warning that pays: the point under the mark is a nut.
+  static func hard(_ pen: inout Pen) {
+    pen.fill([[-0.11, 0.36], [0.11, 0.36], [0.055, -0.04], [-0.055, -0.04]])
+    pen.line(nut([0, -0.235], 0.105), width: 0.085, isClosed: true)
+  }
+
+  private static func drawing(of change: Change) -> Pen {
     draw { pen in
       switch change {
       // Arrows ahead.
@@ -35,10 +53,14 @@ enum Pictures {
         for side in [Float(-1), 1] {
           pen.fill([[0, 0.14], [side * 0.38, 0.24], [side * 0.32, 0.02], [0, -0.12]])
         }
-      // Out of a bend.
+      // A wing over the back of a car.
       case .spoiler:
-        pen.line([[-0.22, -0.32], [-0.22, -0.06]] + Pen.arc([0.02, -0.06], [0.24, 0.24], 180, 90) + [[0.14, 0.18]])
-        pen.fill([[0.12, 0.36], [0.36, 0.18], [0.12, 0]])
+        pen.line([[-0.3, 0.2], [0.3, 0.2]], width: 0.13)
+        for side in [Float(-1), 1] {
+          pen.line([[side * 0.33, 0.3], [side * 0.33, 0.06]], width: 0.07)
+          pen.line([[side * 0.14, 0.16], [side * 0.14, -0.08]], width: 0.07)
+        }
+        pen.fill([[-0.28, -0.08], [0.28, -0.08], [0.34, -0.3], [-0.34, -0.3]])
       case .catapult:
         pen.line([[-0.32, -0.3], [0.32, -0.3]])
         pen.line([[0.12, -0.28], [-0.24, 0.04]])
@@ -71,39 +93,42 @@ enum Pictures {
         pen.fill([[-0.12, -0.12], [0.12, -0.12], [0.12, 0.14], [0, 0.36], [-0.12, 0.14]])
         for side in [Float(-1), 1] { pen.fill([[side * 0.14, 0.02], [side * 0.28, -0.2], [side * 0.14, -0.12]]) }
         pen.line([[0, -0.22], [0, -0.33]])
-      // A nut with a piece gone.
+      // A nut with a piece on its way off.
       case .scrap:
-        pen.line(Pen.arc(.zero, [0.27, 0.27], 60, 330), width: 0.13)
-        pen.line([[0.12, 0.08], [0.32, 0.28]], width: 0.06)
+        let corners = nut([-0.04, -0.04], 0.26)
+        pen.line([(corners[0] + corners[5]) / 2, corners[5], corners[4], corners[3], corners[2], corners[1]], width: 0.14)
+        pen.fill([[0.12, 0.34], [0.34, 0.3], [0.3, 0.1]])
       // Higher and higher.
       case .streak:
         for (index, x) in [Float(-0.27), -0.09, 0.09, 0.27].enumerated() {
           pen.line([[x, -0.28], [x, -0.18 + Float(index) * 0.16]], width: 0.11)
         }
-      // A bolt.
+      // A boost, and one more part.
       case .dynamo:
-        pen.fill([[0.1, 0.36], [-0.22, -0.06], [0.02, -0.06]])
-        pen.fill([[-0.1, -0.36], [0.22, 0.06], [-0.02, 0.06]])
+        pen.fill([[-0.05, 0.36], [-0.34, -0.06], [-0.12, -0.06]])
+        pen.fill([[-0.21, -0.36], [0.08, 0.06], [-0.14, 0.06]])
+        pen.line([[0.08, -0.18], [0.36, -0.18]], width: 0.1)
+        pen.line([[0.22, -0.32], [0.22, -0.04]], width: 0.1)
       // The same again, weaker each time.
       case .echo:
         pen.disc([-0.24, 0], 0.09)
         for radius in [Float(0.22), 0.38, 0.54] { pen.line(Pen.arc([-0.24, 0], [radius, radius], -40, 40)) }
-      // A gate that opens.
+      // A gate that opens for a nut.
       case .toll:
         pen.line([[-0.24, -0.32], [-0.24, 0.06]], width: 0.13)
         pen.line([[-0.24, 0.04], [0.3, 0.26]])
-        pen.disc([0.14, -0.16], 0.13)
-      // A pile.
+        pen.line(nut([0.12, -0.16], 0.13), width: 0.09, isClosed: true)
+      // A pile of nuts.
       case .hoarder:
-        for at: SIMD2<Float> in [[-0.22, -0.2], [0, -0.2], [0.22, -0.2], [-0.11, 0], [0.11, 0], [0, 0.2]] {
-          pen.disc(at, 0.09)
+        for middle: SIMD2<Float> in [[0, 0.17], [-0.19, -0.16], [0.19, -0.16]] {
+          pen.line(nut(middle, 0.13), width: 0.09, isClosed: true)
         }
-      // A car at the end of the road.
+      // One part left of four.
       case .brink:
-        pen.fill([[-0.36, -0.06], [0.06, -0.06], [-0.02, -0.36], [-0.36, -0.36]])
-        pen.fill(Pen.rounded([0.34, 0.16], radius: 0.05).map { $0 + SIMD2(-0.06, 0.13) })
-        pen.disc([-0.16, 0.02], 0.07)
-        pen.disc([0.05, 0.02], 0.07)
+        for middle: SIMD2<Float> in [[-0.18, 0.18], [0.18, 0.18], [0.18, -0.18]] {
+          pen.line(Pen.rounded([0.2, 0.2], radius: 0.02).map { $0 + middle }, width: 0.065, isClosed: true)
+        }
+        pen.fill(Pen.rounded([0.27, 0.27], radius: 0.03).map { $0 - 0.18 })
       case .twin:
         for x in [Float(-0.17), 0.17] {
           pen.line([[x, -0.28], [x, 0.1]], width: 0.12)
@@ -111,9 +136,10 @@ enum Pictures {
         }
       // Over a gap.
       case .hopper:
-        pen.line([[-0.36, -0.26], [-0.14, -0.26]])
-        pen.line([[0.14, -0.26], [0.36, -0.26]])
-        pen.line(Pen.arc([0, -0.1], [0.22, 0.36], 180, 0))
+        pen.line([[-0.36, -0.28], [-0.12, -0.28]])
+        pen.line([[0.12, -0.28], [0.36, -0.28]])
+        pen.line(Pen.arc([0, -0.1], [0.22, 0.36], 180, 20))
+        pen.fill([[0.08, 0.04], [0.36, 0.04], [0.22, -0.17]])
       // A platform in the sights.
       case .homing:
         pen.line(Pen.arc([0, 0], [0.24, 0.24], 0, 360))
@@ -153,47 +179,57 @@ enum Pictures {
         for wheel: SIMD2<Float> in [[-0.24, 0.19], [0.24, 0.19], [0.24, -0.19]] {
           pen.line([wheel + SIMD2(0, 0.08), wheel - SIMD2(0, 0.08)], width: 0.13)
         }
-      // It dies down.
+      // A windsock that hangs down.
       case .calm:
-        for (index, half) in [Float(0.3), 0.19, 0.07].enumerated() {
-          let up = 0.2 - Float(index) * 0.2
-          pen.line([[-half, up], [half, up]])
-        }
+        pen.line([[-0.2, 0.34], [-0.2, -0.34]], width: 0.07)
+        pen.line([[-0.2, 0.3], [0.1, 0.3]], width: 0.07)
+        pen.fill([[-0.04, 0.24], [0.24, 0.24], [0.22, 0.08], [-0.02, 0.08]])
+        pen.fill([[-0.01, 0.03], [0.21, 0.03], [0.19, -0.11], [0.01, -0.11]])
+        pen.fill([[0.02, -0.16], [0.18, -0.16], [0.16, -0.3], [0.04, -0.3]])
       case .shield:
         pen.fill([[-0.27, 0.3], [0.27, 0.3], [0.27, 0], [0.17, -0.2], [0, -0.35], [-0.17, -0.2], [-0.27, 0]])
       // One more.
       case .parts:
         pen.line([[-0.26, 0], [0.26, 0]], width: 0.15)
         pen.line([[0, -0.26], [0, 0.26]], width: 0.15)
-      // A hook.
       case .crane:
-        pen.line([[-0.2, 0.33], [0.2, 0.33]])
-        pen.line([[0, 0.33], [0, 0.09]] + Pen.arc([0, -0.12], [0.2, 0.2], 90, -160))
-      // A bottle with a flame.
+        pen.line([[-0.34, 0.26], [0.34, 0.26]])
+        pen.line([[-0.14, 0.34], [-0.14, -0.32]])
+        pen.line([[-0.3, -0.32], [0.02, -0.32]])
+        pen.line([[0.24, 0.26], [0.24, 0.04]], width: 0.065)
+        pen.fill([[0.1, 0.04], [0.38, 0.04], [0.38, -0.16], [0.1, -0.16]])
+      // A bottle, and speed.
       case .nitro:
-        pen.fill(Pen.rounded([0.26, 0.4], radius: 0.08).map { $0 + SIMD2(0, -0.14) })
-        pen.fill([[-0.13, 0.12], [0.13, 0.12], [0, 0.37]])
-      // A can with a spout.
+        pen.fill(Pen.rounded([0.3, 0.46], radius: 0.1).map { $0 + SIMD2(-0.14, -0.12) })
+        pen.line([[-0.14, 0.1], [-0.14, 0.24]], width: 0.1)
+        pen.line([[-0.24, 0.28], [-0.04, 0.28]], width: 0.08)
+        for up in [Float(-0.2), 0.02] { pen.line([[0.1, up], [0.22, up + 0.13], [0.34, up]], width: 0.08) }
+      // A pump.
       case .fuel:
-        pen.line([[-0.24, -0.3], [0.2, -0.3], [0.2, 0.16], [-0.24, 0.16]], isClosed: true)
-        pen.line([[-0.18, -0.24], [0.14, 0.1]], width: 0.06)
-        pen.line([[0.2, 0.16], [0.33, 0.33]])
-        pen.line([[-0.16, 0.3], [0.04, 0.3]])
-      // A drop between two things.
+        pen.line([[-0.24, -0.28], [-0.24, 0.3], [0.08, 0.3], [0.08, -0.28]], isClosed: true)
+        pen.line([[-0.32, -0.32], [0.16, -0.32]])
+        pen.fill([[-0.24, -0.28], [0.08, -0.28], [0.08, 0.04], [-0.24, 0.04]])
+        pen.line([[0.1, -0.04], [0.2, -0.04], [0.2, -0.2], [0.32, -0.2], [0.32, 0.14], [0.2, 0.28]], width: 0.065)
+      // A tube on its side, and a drop from it.
       case .glue:
-        pen.line([[-0.3, 0.26], [0.3, 0.26]], width: 0.13)
-        pen.line([[-0.3, -0.26], [0.3, -0.26]], width: 0.13)
-        for x in [Float(-0.18), 0, 0.18] { pen.line([[x, 0.2], [x, -0.2]], width: 0.07) }
+        func turned(_ points: [SIMD2<Float>]) -> [SIMD2<Float>] {
+          points.map { [($0.x + $0.y) * 0.63 - 0.03, ($0.y - $0.x) * 0.63 + 0.05] }
+        }
+        pen.line(turned([[-0.34, -0.16], [-0.34, 0.16]]), width: 0.08)
+        pen.fill(turned([[-0.25, -0.18], [0.06, -0.135], [0.12, -0.05], [0.12, 0.05], [0.06, 0.135], [-0.25, 0.18]]))
+        pen.fill(turned([[0.1, -0.05], [0.24, -0.035], [0.24, 0.035], [0.1, 0.05]]))
+        pen.disc([0.22, -0.27], 0.085)
+        pen.fill([[0.144, -0.232], [0.22, -0.1], [0.296, -0.232]])
       case .net:
         for at in [Float(-0.24), 0, 0.24] {
-          pen.line([[at, -0.32], [at, 0.32]], width: 0.06)
-          pen.line([[-0.32, at], [0.32, at]], width: 0.06)
+          pen.line([[at, -0.32], [at, 0.32]], width: 0.075)
+          pen.line([[-0.32, at], [0.32, at]], width: 0.075)
         }
-      // A ball that leaves the ground.
+      // A ball that has been down on the ground.
       case .bounce:
-        pen.disc([0.16, 0.2], 0.13)
-        pen.line(Pen.arc([-0.12, -0.24], [0.2, 0.36], 170, 40))
-        pen.line([[-0.34, -0.32], [0.34, -0.32]])
+        pen.line([[-0.32, 0.24], [-0.1, -0.18], [0.08, 0.06]])
+        pen.disc([0.2, 0.21], 0.14)
+        pen.line([[-0.32, -0.32], [0.32, -0.32]])
       // A chest.
       case .treasure:
         pen.line([[-0.3, -0.26], [0.3, -0.26], [0.3, 0.04], [-0.3, 0.04]], isClosed: true)
@@ -207,14 +243,14 @@ enum Pictures {
     }
   }
 
-  static func mesh(of road: RoadType) -> Mesh {
+  private static func drawing(of road: RoadType) -> Pen {
     draw { pen in
       switch road {
       // A road ahead.
       case .road:
         pen.line([[-0.28, -0.32], [-0.13, 0.32]])
         pen.line([[0.28, -0.32], [0.13, 0.32]])
-        for up in [Float(-0.26), -0.02, 0.2] { pen.line([[0, up], [0, up + 0.08]], width: 0.06) }
+        for up in [Float(-0.26), -0.02, 0.2] { pen.line([[0, up], [0, up + 0.08]], width: 0.07) }
       // Straight ahead.
       case .easy:
         pen.line([[0, -0.32], [0, 0.08]], width: 0.15)
@@ -234,7 +270,7 @@ enum Pictures {
     }
   }
 
-  static func mesh(of weather: Weather, in biome: Biome) -> Mesh {
+  private static func drawing(of weather: Weather, in biome: Biome) -> Pen {
     draw { pen in
       func sun(_ middle: SIMD2<Float>, _ size: Float) {
         pen.disc(middle, 0.15 * size)
@@ -251,14 +287,14 @@ enum Pictures {
           }
         }
       }
-      func flake(_ middle: SIMD2<Float>, _ size: Float) {
+      func flake(_ middle: SIMD2<Float>, _ size: Float, line: Float) {
         for angle in stride(from: Float(30), to: 390, by: 60) {
           let way = Pen.arc(.zero, [size, size], angle, angle + 1)[0]
           let across = SIMD2(-way.y, way.x)
-          pen.line([middle, middle + way * 0.34], width: 0.065 * size)
+          pen.line([middle, middle + way * 0.34], width: line)
           pen.line(
             [middle + way * 0.32 + across * 0.1, middle + way * 0.2, middle + way * 0.32 - across * 0.1],
-            width: 0.055 * size)
+            width: line)
         }
       }
       func bolt() {
@@ -285,27 +321,29 @@ enum Pictures {
         for x in [Float(-0.2), 0, 0.2] { pen.line([[x + 0.04, -0.08], [x - 0.04, -0.3]], width: 0.09) }
       case .thunder: bolt()
       case .rainbow:
-        for radius in [Float(0.34), 0.22, 0.1] { pen.line(Pen.arc([0, -0.16], [radius, radius], 0, 180), width: 0.075) }
-      case .snow: flake(.zero, 1)
+        for radius in [Float(0.35), 0.225, 0.1] { pen.line(Pen.arc([0, -0.16], [radius, radius], 0, 180), width: 0.075) }
+      case .snow: flake(.zero, 1, line: 0.065)
       case .blizzard:
-        flake([0.1, 0.1], 0.72)
-        pen.line([[-0.34, -0.2], [0.24, -0.2]], width: 0.065)
-        pen.line([[-0.2, -0.32], [0.34, -0.32]], width: 0.065)
+        flake([0, 0.11], 0.78, line: 0.06)
+        pen.line([[-0.36, -0.22], [0.2, -0.22]], width: 0.075)
+        pen.line([[-0.2, -0.35], [0.36, -0.35]], width: 0.075)
       case nil:
         if weather.contains(.rain) {
           // A car that slides, as seen from behind.
-          pen.fill([[-0.24, 0.02], [0.14, 0.12], [0.1, 0.28], [-0.28, 0.18]])
-          pen.fill([[-0.18, 0.2], [0.02, 0.25], [-0.03, 0.36], [-0.17, 0.32]])
-          pen.line([[-0.2, 0.02], [-0.18, -0.04]], width: 0.09)
-          pen.line([[0.08, 0.1], [0.1, 0.04]], width: 0.09)
-          for x in [Float(-0.16), 0.12] {
-            pen.line([[x, -0.1], [x + 0.1, -0.18], [x - 0.04, -0.26], [x + 0.08, -0.34]], width: 0.06)
+          func turned(_ points: [SIMD2<Float>]) -> [SIMD2<Float>] {
+            points.map { [$0.x * 0.97 - $0.y * 0.24, $0.x * 0.24 + $0.y * 0.97 + 0.13] }
+          }
+          pen.fill(turned(Pen.rounded([0.5, 0.17], radius: 0.05)))
+          pen.line(turned([[-0.17, 0.08], [-0.11, 0.2], [0.11, 0.2], [0.17, 0.08]]), width: 0.07)
+          for x in [Float(-0.17), 0.17] {
+            pen.fill(turned([[x - 0.055, -0.06], [x + 0.055, -0.06], [x + 0.055, -0.15], [x - 0.055, -0.15]]))
+            pen.line([[x + 0.03, -0.14], [x - 0.05, -0.2], [x + 0.05, -0.28], [x - 0.03, -0.34]], width: 0.07)
           }
         } else if weather.contains(.dust) {
           dots(0...3)
         } else if weather.contains(.windy) {
           // A windsock.
-          pen.line([[-0.28, 0.34], [-0.28, -0.34]], width: 0.06)
+          pen.line([[-0.31, 0.34], [-0.31, -0.34]], width: 0.075)
           pen.fill([[-0.24, 0.32], [-0.08, 0.3], [-0.08, 0.02], [-0.24, 0]])
           pen.fill([[-0.03, 0.29], [0.11, 0.27], [0.11, 0.05], [-0.03, 0.03]])
           pen.fill([[0.16, 0.26], [0.34, 0.23], [0.34, 0.09], [0.16, 0.06]])

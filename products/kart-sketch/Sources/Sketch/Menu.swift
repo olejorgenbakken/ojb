@@ -188,8 +188,8 @@ struct MenuView: View {
       HStack(spacing: 10) {
         if case .buy(let change) = option {
           BadgeView(change: change, size: 26)
-        } else {
-          Image(systemName: text.symbol).frame(width: 26)
+        } else if let symbol = text.symbol {
+          Image(systemName: symbol).frame(width: 26)
         }
         VStack(alignment: .leading, spacing: 0) {
           Text(text.title).fontWeight(.semibold)
@@ -230,19 +230,15 @@ private struct BadgeView: View {
   let size: Double
 
   var body: some View {
-    let look = Signs.Look(change)
-    let shape = RoundedRectangle(cornerRadius: size * 0.14)
-    Image(systemName: change.symbol)
-      .font(.system(size: size * 0.46, weight: .medium))
-      .foregroundStyle(Self.colour(look.ink))
-      .frame(width: size, height: size)
-      .background(Self.colour(look.board), in: shape)
-      .overlay { shape.strokeBorder(Self.colour(look.ink), lineWidth: look == .loss ? 2 : 0) }
-      .accessibilityHidden(true)
-  }
-
-  private static func colour(_ parts: SIMD3<Float>) -> Color {
-    Color(red: Double(parts.x), green: Double(parts.y), blue: Double(parts.z))
+    Canvas { context, _ in
+      context.withCGContext { context in
+        context.translateBy(x: 0, y: size)
+        context.scaleBy(x: 1, y: -1)
+        Badge.draw(change, size: size, in: context)
+      }
+    }
+    .frame(width: size, height: size)
+    .accessibilityHidden(true)
   }
 }
 
@@ -314,15 +310,15 @@ extension Run {
     return ([plan.trait.effect, plan.biome.effect] + weather.effects).map { "\($0)." }.joined(separator: " ")
   }
 
-  func text(_ option: Option) -> (title: String, effect: String, symbol: String) {
+  func text(_ option: Option) -> (title: String, effect: String, symbol: String?) {
     switch option {
     case .go: ("Drive", "", "flag.checkered")
     case .track(let index): (title(of: plans[index]), effect(of: plans[index]), plans[index].trait.symbol)
-    case .buy(let change): ("\(change.title) \(nextLevel(change))", change.effect, change.symbol)
+    case .buy(let change): ("\(change.title) \(nextLevel(change))", change.effect, nil)
     case .repair:
       ("Repair", "Puts back one part. \(parts) of 4 are left", "wrench.and.screwdriver.fill")
     case .newOffers: ("New offers", "", "arrow.clockwise")
-    case .sell(let change): ("\(change.title) \(level(change))", change.effect, change.symbol)
+    case .sell(let change): ("\(change.title) \(level(change))", change.effect, nil)
     case .newRun: ("New run", "", "arrow.clockwise")
     case .endless: ("Endless", "Goes on until no parts are left. Repairs cost more on each track", "infinity")
     }

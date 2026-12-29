@@ -1,19 +1,57 @@
 import Shapes
 
-/// Capital letters and digits, drawn with one round line each, like on a road sign.
+/// Capital letters and digits, made like those on road signs: narrow, open and far apart, with one width of
+/// line and ends that are cut flat.
 enum Letters {
+  private static let width: Float = 0.155
+  /// From the middle of a line at the bottom to the middle of one at the top.
+  private static let high = 1 - width
+
   /// Centred, facing up, one metre high.
   static func mesh(_ text: String) -> Mesh {
-    var pen = Pen(width: 0.17)
+    var pen = Pen(width: width)
     let letters = text.map { drawn[$0] ?? [] }
-    let widths = letters.map { $0.joined().map(\.x).max() ?? 0.2 }
-    let gap: Float = 0.3
+    let widths = letters.map { $0.joined().map(\.x).max() ?? 0.1 }
+    let gap: Float = 0.33
     var left = -(widths.reduce(0, +) + gap * Float(text.count - 1)) / 2
     for (letter, width) in zip(letters, widths) {
-      for line in letter { pen.line(line.map { $0 * SIMD2(1, 0.83) + SIMD2(left, -0.415) }) }
+      for line in letter { add(line.map { [$0.x + left, ($0.y - 0.5) * high] }, to: &pen) }
       left += width + gap
     }
     return pen.mesh
+  }
+
+  private static func add(_ line: [SIMD2<Float>], to pen: inout Pen) {
+    let half = width / 2
+    for index in line.indices.dropFirst() {
+      var (from, to) = (line[index - 1], line[index])
+      let along = to - from
+      let way = along / (along * along).sum().squareRoot()
+      // A line that ends at the top or the bottom goes past it, and is cut there.
+      if index == 1, abs(from.y) > high / 2 - 0.001 { from -= way * abs(way.y) * width }
+      if index == line.count - 1, abs(to.y) > high / 2 - 0.001 { to += way * abs(way.y) * width }
+      let side = SIMD2(-way.y, way.x) * half
+      pen.fill(cut([from + side, to + side, to - side, from - side]))
+      guard index < line.count - 1 else { continue }
+      let next = line[index + 1] - line[index]
+      if way.x * way.y == 0, (way * next).sum() == 0 {
+        let corners: [SIMD2<Float>] = [[-half, -half], [half, -half], [half, half], [-half, half]]
+        pen.fill(corners.map { $0 + line[index] })
+      } else {
+        pen.disc(line[index], half)
+      }
+    }
+  }
+
+  /// What is within the height of the letters.
+  private static func cut(_ shape: [SIMD2<Float>]) -> [SIMD2<Float>] {
+    [Float(1), -1].reduce(shape) { shape, way in
+      zip(shape, shape.dropFirst() + shape.prefix(1)).flatMap { from, to -> [SIMD2<Float>] in
+        let (over, next) = (from.y * way - 0.5, to.y * way - 0.5)
+        let kept = over <= 0 ? [from] : []
+        return over * next < 0 ? kept + [from + (to - from) * over / (over - next)] : kept
+      }
+    }
   }
 
   private static func arc(

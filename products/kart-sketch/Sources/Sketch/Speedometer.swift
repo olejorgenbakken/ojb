@@ -82,9 +82,10 @@ final class Speedometer: NSView {
 }
 
 extension SpeedEffect {
-  var symbol: String {
+  /// None for a change, which has a badge.
+  var symbol: String? {
     switch self {
-    case .change(let change): change.symbol
+    case .change: nil
     case .boost: "bolt.fill"
     case .inside: "arrow.turn.up.right"
     case .outside: "arrow.down.right"

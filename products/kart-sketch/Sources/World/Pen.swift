@@ -4,18 +4,44 @@ import Shapes
 /// Draws flat, smooth shapes for a sign: lines with round ends, circles and filled corners. Up is away
 /// along z, so that a shape lies on its back until it is raised.
 struct Pen {
-  private(set) var mesh = Mesh()
+  /// Every shape so far, each bulging outwards and counterclockwise, so that they can also be filled as one path.
+  private(set) var shapes: [[SIMD2<Float>]] = []
   private let width: Float
 
   init(width: Float) { self.width = width }
 
   /// Filled, for a shape that bulges outwards all the way around.
   mutating func fill(_ corners: [SIMD2<Float>]) {
-    for index in corners.indices.dropFirst(2) {
-      mesh.add(
-        triangle: Self.flat(corners[0]), Self.flat(corners[index - 1]), Self.flat(corners[index]),
-        normal: [0, 1, 0])
+    let area = zip(corners, corners.dropFirst() + corners.prefix(1)).reduce(Float(0)) { sum, side in
+      sum + side.0.x * side.1.y - side.1.x * side.0.y
     }
+    shapes.append(area < 0 ? corners.reversed() : corners)
+  }
+
+  var mesh: Mesh {
+    var mesh = Mesh()
+    for corners in shapes {
+      for index in corners.indices.dropFirst(2) {
+        mesh.add(
+          triangle: Self.flat(corners[0]), Self.flat(corners[index - 1]), Self.flat(corners[index]),
+          normal: [0, 1, 0])
+      }
+    }
+    return mesh
+  }
+
+  /// A sheet of metal with this outline. The back is never seen, so it is not there.
+  static func sheet(_ outline: [SIMD2<Float>], thick: Float) -> Mesh {
+    var pen = Pen(width: 0)
+    pen.fill(outline)
+    var mesh = pen.mesh
+    for (from, to) in zip(outline, outline.dropFirst() + outline.prefix(1)) where from != to {
+      let normal = SIMD3(to.y - from.y, 0, from.x - to.x).normalized
+      let (a, b, down) = (flat(from), flat(to), SIMD3<Float>(0, thick, 0))
+      mesh.add(triangle: a, b, b - down, normal: normal)
+      mesh.add(triangle: a, b - down, a - down, normal: normal)
+    }
+    return mesh
   }
 
   mutating func disc(_ middle: SIMD2<Float>, _ radius: Float) {
