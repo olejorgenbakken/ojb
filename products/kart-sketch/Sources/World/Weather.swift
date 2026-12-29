@@ -165,11 +165,11 @@ public struct Weather: Part {
       let middle = moment.path.place([side * 22, moment.game.sled.y + 26, z])
       return (0..<7).flatMap { index -> [Instance] in
         let own = Self.scatter(index, 13 + flock)
-        let angle = Float(moment.clock * 0.35 + Double(index) * 0.32 + own * 0.2) * Float(-side)
+        let angle = Float(moment.idle * 0.35 + Double(index) * 0.32 + own * 0.2) * Float(-side)
         let out = Float(14 + 5 * own)
-        let at = middle + [sin(angle) * out, Float(4 * own + sin(moment.clock + own * 6)), cos(angle) * out]
+        let at = middle + [sin(angle) * out, Float(4 * own + sin(moment.idle + own * 6)), cos(angle) * out]
         // Some strokes, and then they glide.
-        let beat = moment.clock * 7 + own * 9
+        let beat = moment.idle * 7 + own * 9
         let flap = Float(sin(beat) * max(0, min(1, sin(beat / 9) * 2 + 0.6))) * 0.6 + 0.15
         let body = Transform(at: at, turn: angle + .pi / 2 * Float(-side), roll: 0.25 * Float(side))
         let size = 1.6 * (1 - moment.dark)

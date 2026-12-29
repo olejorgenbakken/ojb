@@ -10,8 +10,7 @@ struct Surface {
   private let isClosed: Bool
 
   /// Every row has as many points. In a closed surface, the last point of a row meets the first.
-  /// `inside` is for a surface that would have its normals the wrong way.
-  init(_ rows: [[SIMD3<Float>]], isClosed: Bool = false, inside: Bool = false) {
+  init(_ rows: [[SIMD3<Float>]], isClosed: Bool = false) {
     let across = rows.first?.count ?? 0
     var normals: [SIMD3<Float>] = []
     for row in rows.indices {
@@ -20,7 +19,7 @@ struct Surface {
         let after = isClosed ? (column + 1) % across : min(across - 1, column + 1)
         let side = rows[row][after] - rows[row][before]
         let along = rows[min(rows.count - 1, row + 1)][column] - rows[max(0, row - 1)][column]
-        let normal = along.cross(side) * (inside ? -1 : 1)
+        let normal = along.cross(side)
         normals.append(normal.length > 1e-6 ? normal.normalized : [0, 1, 0])
       }
     }

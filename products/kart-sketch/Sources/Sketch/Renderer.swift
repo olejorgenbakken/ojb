@@ -134,7 +134,8 @@ private let shader = """
   static float haze(float3 place, float distance, constant Scene &scene) {
     float ahead = distance / (420 - 300 * scene.worldUp.w);
     float below = max(0.0f, scene.eye.y - 12 - place.y) / 30;
-    return 1 - exp(-ahead * ahead) * (0.5f + 0.5f * exp(-below));
+    // The mountains far away are never quite gone in clear weather.
+    return (0.75f + 0.25f * scene.worldUp.w) * (1 - exp(-ahead * ahead) * (0.5f + 0.5f * exp(-below)));
   }
 
   struct Corner {

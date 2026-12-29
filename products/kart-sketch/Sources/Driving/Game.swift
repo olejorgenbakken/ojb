@@ -77,7 +77,6 @@ public enum Status: Sendable {
 }
 
 public struct Game: Equatable, Sendable {
-  public static let sledSize: SIMD3<Double> = [1.6, 1, 2.4]
   private static let step = 1.0 / 120
 
   public private(set) var track: Track
@@ -85,8 +84,8 @@ public struct Game: Equatable, Sendable {
   public private(set) var sled: SIMD3<Double> = [0, 0, 0]
   public private(set) var speed = 0.0
   public private(set) var parts = Feel.parts
-  /// How far along the track the avalanche is.
-  public private(set) var avalanche = -Feel.lead
+  /// How far along the track the avalanche is. It can be moved, to see it up close in a picture.
+  public var avalanche = -Feel.lead
   public private(set) var status = Status.driving
 
   /// What the ways down have given and taken so far in the run.

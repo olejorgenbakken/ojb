@@ -143,7 +143,7 @@ public struct Spray: Part {
   }
 
   /// Straight below whatever the sun does, so that it always says where the sled will land. Smaller and
-  /// lighter the higher the sled is, and cut where the floor ends.
+  /// darker the higher the sled is, and cut where the floor ends.
   private func shadow(_ game: Game, _ path: Path) -> [Instance] {
     let sled = game.sled
     let below = game.track.floors.last {
@@ -153,8 +153,9 @@ public struct Spray: Part {
     guard let below else { return [] }
     let high = min(1, (sled.y - below.top) / 2.5)
     let size = 1 - 0.4 * high
+    // Almost hidden by the sled on the floor, where the sun gives it a shadow too, and clear in the air.
     // The light rim shows it on the dark band at an edge.
-    return [(1.08 + 0.12 * high, 0.5, 0.03), (1, 0.15 + 0.1 * high, 0.045)].map { wide, grey, up in
+    return [(1.08 + 0.12 * high, 0.6, 0.03), (1, 0.4 - 0.1 * high, 0.045)].map { wide, grey, up in
       let reach = SIMD2(0.85, 1.3) * size * wide
       let left = max(sled.x - reach.x, below.centre.x - below.size.x / 2)
       let right = min(sled.x + reach.x, below.centre.x + below.size.x / 2)

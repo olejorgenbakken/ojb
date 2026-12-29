@@ -9,6 +9,7 @@ private enum Key {
   static let space: UInt16 = 49
   static let r: UInt16 = 15
   static let t: UInt16 = 17
+  static let m: UInt16 = 46
 }
 
 final class GameView: MTKView {
@@ -21,6 +22,7 @@ final class GameView: MTKView {
     guard !event.modifierFlags.contains(.command) else { return super.keyDown(with: event) }
     if event.keyCode == Key.r, !event.isARepeat { drive?.restart() }
     if event.keyCode == Key.t { drive?.hoursAhead += 1 }
+    if event.keyCode == Key.m, !event.isARepeat { drive?.toggleSound() }
     held.insert(event.keyCode)
     send()
   }
@@ -169,7 +171,7 @@ final class StatsView: NSStackView {
       "\(game.parts)",
       "\(max(0, Int(game.sled.z - game.avalanche)))",
       wind == 0 ? "0" : game.wind > 0 ? "\(wind) →" : "← \(wind)",
-      "\(end)Track \(seed), \(clock). Press T for an hour later",
+      "\(end)Track \(seed), \(clock). Press T for an hour later, M for sound",
     ]
     for (field, text) in zip(values, shown) where field.stringValue != text {
       field.stringValue = text

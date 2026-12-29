@@ -36,13 +36,13 @@ struct NaturePlaces {
   private(set) var cables: [Cable] = []
   private let path: Path
   private let view: OpenView
-  private var dice: Dice
+  private var dice: SeededRandom
 
   init(track: Track, path: Path) {
     self.path = path
     view = OpenView(track: track, path: path)
     // The same track always gets the same mountain.
-    dice = Dice(state: track.floors.reduce(track.length.bitPattern) { ($0 &* 31) ^ $1.centre.x.bitPattern })
+    dice = SeededRandom(state: track.floors.reduce(track.length.bitPattern) { ($0 &* 31) ^ $1.centre.x.bitPattern })
     let order = Stretch.allCases.shuffled(using: &dice)
     let count = Int((track.length + 100) / Self.stretchLength) + 1
 
@@ -63,13 +63,14 @@ struct NaturePlaces {
       }
     }
     for index in 0..<count {
-      let stretch = order[index % order.count]
       for z in stride(from: Double(index) * Self.stretchLength, to: Double(index + 1) * Self.stretchLength, by: 7) {
+        // The run always ends in a village, and nothing stands close beyond it, where the valley opens.
+        let stretch = z > track.length - 50 ? .village : order[index % order.count]
         let top = (track.floors.last { $0.start <= z } ?? track.floors[0]).top
         // Out over a bend there is only air, so that the valley opens now and then.
         let bend = track.bends.first { $0.start - 10 < z && z < $0.end + 10 }
         for side in [-1.0, 1] {
-          let isOpen = bend.map { $0.sharpest * side < 0 } ?? false
+          let isOpen = bend.map { $0.sharpest * side < 0 } ?? (z > track.length + 35)
           if !isOpen, chance(stretch.nearness) {
             addRock(
               [side * number(6.5, 14), top - number(0.5, 6), z + number(0, 7)],
@@ -252,18 +253,5 @@ struct OpenView {
       let away = there - along * share
       return (away * away).sum() < radius * radius && from.y + (to.y - from.y) * share < foot.y + height
     }
-  }
-}
-
-/// SplitMix64. The one in `Driving` is private to it.
-private struct Dice: RandomNumberGenerator {
-  var state: UInt64
-
-  mutating func next() -> UInt64 {
-    state &+= 0x9E37_79B9_7F4A_7C15
-    var mixed = state
-    mixed = (mixed ^ (mixed >> 30)) &* 0xBF58_476D_1CE4_E5B9
-    mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
-    return mixed ^ (mixed >> 31)
   }
 }

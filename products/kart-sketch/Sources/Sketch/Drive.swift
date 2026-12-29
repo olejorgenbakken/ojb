@@ -1,3 +1,4 @@
+import AppKit
 import Driving
 import MetalKit
 import Shapes
@@ -60,6 +61,8 @@ final class Drive: NSObject, MTKViewDelegate {
     lastTime = CACurrentMediaTime()
   }
 
+  func toggleSound() { sound.toggle() }
+
   func mtkView(_ view: MTKView, drawableSizeWillChange size: CGSize) {}
 
   func draw(in view: MTKView) {
@@ -74,6 +77,7 @@ final class Drive: NSObject, MTKViewDelegate {
     let date = Date.now.addingTimeInterval(Double(hoursAhead) * 3600)
     let sun = Sun(at: date, from: place)
     let size = view.drawableSize
+    world.isCalm = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     let frame = world.frame(
       game, step: time, sun: sun, shape: Float(size.width / max(size.height, 1)))
     show(game, seed, date, frame.light)

@@ -198,7 +198,8 @@ struct Painter {
   private func haze(_ place: SIMD3<Float>, _ far: Float) -> Float {
     let ahead = far / (420 - 300 * frame.haze)
     let below = max(0, eye.y - 12 - place.y) / 30
-    return 1 - exp(-ahead * ahead) * (0.5 + 0.5 * exp(-below))
+    // The mountains far away are never quite gone in clear weather.
+    return (0.75 + 0.25 * frame.haze) * (1 - exp(-ahead * ahead) * (0.5 + 0.5 * exp(-below)))
   }
 
   /// How much of the sun reaches a place, from 0 to 1.

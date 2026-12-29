@@ -54,12 +54,12 @@ struct Ground: Sendable {
     let free = smooth((out - 11) / 50)
     ground += (hills(world / 46) - 0.5) * 44 * free
     ground += (hills(world / 17) - 0.5) * 6 * free
-    // The run begins and ends on open snow.
-    let open = max(smooth(-along / 25 + 0.2), smooth((along - length - 30) / 25))
+    // The run begins on open snow.
+    let open = smooth(-along / 25 + 0.2)
     let drifts = hills(world / 26) * 7 * smooth((out - 7) / 25)
     ground += (max(-1.2, ground * 0.6) + drifts - ground) * open
-    // Below the finish it falls away to the valley.
-    ground -= 200 * smooth((along - length - 90) / 260)
+    // At the finish it falls away, and the whole valley is seen.
+    ground -= 250 * smooth((along - length - 10) / 200)
 
     // Rock lies in steps, and the snow stays on them.
     let step: Float = 17

@@ -41,6 +41,12 @@ public struct Moment: Sendable {
   /// From 0 in daylight to 1 at night. What the player must see shines by itself in the dark.
   public var dark: Float
 
+  /// With Reduce Motion, what moves without a reason in the game stands still.
+  public var isCalm = false
+
+  /// The clock for such movement.
+  var idle: Double { isCalm ? 0 : clock }
+
   /// Whether something at this place along the track can be seen.
   public func isNear(_ z: Double, behind: Double = 30, ahead: Double = 260) -> Bool {
     z > game.sled.z - behind && z < game.sled.z + ahead
@@ -80,6 +86,8 @@ public struct World: Sendable {
   private let firstMesh: [Int]
   private var camera = Camera()
   private var clock = 0.0
+  /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
+  public var isCalm = false
 
   public init(track: Track) {
     path = Path(track)
@@ -102,10 +110,11 @@ public struct World: Sendable {
   /// `shape` is the width of the view divided by its height.
   public mutating func frame(_ game: Game, step: Double, sun: Sun, shape: Float) -> Frame {
     clock += step
+    camera.isLively = !isCalm
     camera.follow(game, on: path, step: step, shape: shape)
     let moment = Moment(
       game: game, path: path, clock: clock, step: step, camera: camera,
-      dark: Float(max(0, min(1, (4 - sun.altitude) / 10))))
+      dark: Float(max(0, min(1, -sun.altitude / 5))), isCalm: isCalm)
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {

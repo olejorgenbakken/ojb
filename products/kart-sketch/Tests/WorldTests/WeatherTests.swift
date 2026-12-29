@@ -73,7 +73,6 @@ func movingSnowKeepsToItsShare(seed: UInt64) {
     }
     most = SIMD2(max(most.x, sum.x), max(most.y, sum.y))
   }
-  print("seed \(seed): \(most.x) instances, \(most.y) triangles")
   #expect(most.x <= 2500)
   #expect(most.y <= 60_000)
 }

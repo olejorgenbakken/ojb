@@ -46,7 +46,7 @@ public struct Terrain: Part {
 
   public mutating func batches(at moment: Moment) -> [Batch] {
     let sled = moment.game.sled.z
-    let near = pieces.filter { $0.end > sled - 40 && $0.start < sled + 760 }.map { piece in
+    let near = pieces.filter { $0.end > sled - 40 && $0.start < sled + Double(Camera.far) }.map { piece in
       Batch(mesh: piece.mesh, instances: [Self.instance(of: piece.material, dark: moment.dark)])
     }
     return near

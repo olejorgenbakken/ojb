@@ -7,10 +7,10 @@ import World
 /// both draw the same one.
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
-///   [changes=feather,noSki] [steer=1] [jump=1] [frames=24]
+///   [changes=feather,noSki] [steer=1] [jump=1] [frames=24] [gap=8]
 ///
 /// `z` is how far down the track. `steer` holds the sled over for the last `frames`, and `jump` starts a
-/// jump there.
+/// jump there. `gap` is how far behind the avalanche is for the last 30 metres.
 struct Scenario {
   let options: [String: String]
   let track: Track
@@ -46,7 +46,9 @@ struct Scenario {
     let step = 1.0 / 60
     let goal = number("z", 200)
     var frame = world.frame(game, step: 0, sun: sun, shape: shape)
+    let gap = options["gap"].flatMap(Double.init)
     func drive(_ input: Input) {
+      if let gap, game.sled.z > goal - 30 { game.avalanche = game.sled.z - gap }
       game.advance(by: step, input: input)
       frame = world.frame(game, step: step, sun: sun, shape: shape)
     }

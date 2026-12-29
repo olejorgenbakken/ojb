@@ -66,7 +66,7 @@ public struct Nature: Part {
       var width: Float = 0.52
       for ring in 0..<5 {
         let down = Self.droop(strength, ring: ring)
-        let time = Float(moment.clock) * (5 + 7 * strength) + Float(floor.end)
+        let time = Float(moment.idle) * (5 + 7 * strength) + Float(floor.end)
         let flutter = sin(time - Float(ring) * 0.9) * (0.05 + 0.03 * Float(ring))
         let angle = max(-0.2, down + flutter)
         let roll = side > 0 ? -angle : .pi + angle
@@ -106,7 +106,7 @@ public struct Nature: Part {
     case .fir, .stoop:
       let isFir = thing.kind == .fir
       // All lean the way the wind blows, each on a beat of its own.
-      let slow = Float(moment.clock) * 2.4 + thing.beat
+      let slow = Float(moment.idle) * 2.4 + thing.beat
       let lean = breeze * 0.012 + sin(slow) * (0.015 + abs(breeze) * 0.006)
       place = Transform(at: thing.foot, turn: moment.path.heading(at: thing.z), roll: -lean)
         * Transform(turn: thing.turn, roll: 0.05, scale: thing.scale * grown)
@@ -170,7 +170,7 @@ public struct Nature: Part {
   private mutating func addSmoke(from top: SIMD4<Float>, _ beat: Float, _ moment: Moment) {
     let across = moment.path.heading(at: moment.game.sled.z)
     for index in 0..<6 {
-      let age = (Float(moment.clock) * 0.2 + beat + Float(index) / 6).truncatingRemainder(dividingBy: 1)
+      let age = (Float(moment.idle) * 0.2 + beat + Float(index) / 6).truncatingRemainder(dividingBy: 1)
       let drift = breeze * age * 1.1
       let place = top.xyz + SIMD3(cos(across) * drift, age * 2.6, -sin(across) * drift)
       // Largest in the middle of its life, and nothing at both ends. A light of its own keeps it from
@@ -194,7 +194,7 @@ public struct Nature: Part {
           pitch: -asin(along.y / along.length), scale: [1, 1, along.length]), grey: 0.18)
     }
     let along = cable.to - cable.from
-    let swing = sin(Float(moment.clock) * 1.3 + cable.from.x) * 0.05 + breeze * 0.03
+    let swing = sin(Float(moment.idle) * 1.3 + cable.from.x) * 0.05 + breeze * 0.03
     let cabin = Transform(at: middle, turn: atan2(along.x, along.z), roll: swing)
     draw(.cabin, cabin, grey: 0.3)
     draw(.cabinSnow, cabin, grey: 0.75, snow: 1)

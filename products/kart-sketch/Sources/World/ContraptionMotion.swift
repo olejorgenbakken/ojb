@@ -72,7 +72,7 @@ struct ContraptionMotion {
     self.last = game
     let step = Float(moment.step)
     guard step > 0 else { return }
-    let clock = Float(moment.clock)
+    let clock = Float(moment.idle)
     let isDriving = game.status == .driving
     let climb = isDriving ? Float(game.climb) : 0
     let speed = isDriving ? Float(game.speed) : 0
