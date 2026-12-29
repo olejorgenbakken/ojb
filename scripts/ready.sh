@@ -9,17 +9,19 @@ stop() {
   exit 1
 }
 [[ $number =~ ^[0-9]+$ ]] || stop "Say the number of the pull request."
-read -r from branch < <(gh api "$repo/pulls/$number" --jq '"\(.head.repo.full_name) \(.head.ref)"')
+read -r from branch draft < <(gh api "$repo/pulls/$number" --jq '"\(.head.repo.full_name) \(.head.ref) \(.draft)"')
 [ "$from" = olejorgenbakken/ojb ] || stop "Pull request $number is not from this repo."
 [ "$(git branch --show-current)" = "$branch" ] || stop "Pull request $number is on $branch."
 git diff --quiet HEAD || stop "There are changes that are not committed."
 git fetch -q origin main
 git merge -q --no-edit origin/main || { git merge --abort; stop "There is a conflict with main."; }
-git diff --name-only origin/main...HEAD | grep -qE '^(products/stabel|packages/tokens)/' ||
+git diff --quiet origin/main...HEAD -- products/stabel packages/tokens &&
   stop "It does not change Stabel. Mark it ready as before."
 git push -q origin "HEAD:refs/heads/$branch"
 git push -q origin "HEAD:refs/heads/mac/$number"
-# GitHub needs a moment between the push and "ready".
-sleep 10
-gh api -X POST "$repo/pulls/$number/ccr/ready_for_review" >/dev/null
+if [ "$draft" = true ]; then
+  # GitHub needs a moment between the push and "ready".
+  sleep 10
+  gh api -X POST "$repo/pulls/$number/ccr/ready_for_review" >/dev/null
+fi
 echo "$(git rev-parse --short HEAD) is ready, and with Xcode Cloud"

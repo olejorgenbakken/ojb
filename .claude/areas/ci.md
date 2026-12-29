@@ -109,6 +109,9 @@ with the product.
    can open. GitHub's `app` then has the log.
 6. It never counts for an upload. `stabel.yml` tests and builds again before that.
 
+Two things it does not see. It is green also when the watch app is missing in the iPhone app, which `release.sh` finds
+before an upload. And when `DEVELOPER_DIR` in the workflows gets a newer Xcode, the repo owner changes it in `Reserve` the same day.
+
 Whoever reads a change looks for `swift.yml`, `ci_post_clone.sh` and the schemes in it. A change there can make `app` green
 without a build.
 

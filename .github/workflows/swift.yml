@@ -89,7 +89,7 @@ jobs:
           # It builds the commit alone, so nothing under `paths` above can be new in main. The last one that fits decides.
           mapfile -t paths < <(yq '.on.pull_request.paths[]' .github/workflows/swift.yml)
           [ -n "${paths[*]}" ]
-          git merge-base HEAD origin/main >/dev/null
+          new=$(git -c core.quotePath=false diff --no-renames --name-only HEAD...origin/main)
           while read -r file; do
             read=no
             for path in "${paths[@]}"; do
@@ -98,7 +98,7 @@ jobs:
               if [[ $file == ${fits//\*\*\//*} ]]; then [[ $path == !* ]] && read=no || read=yes; fi
             done
             [ $read = no ] || { echo "A Mac at GitHub builds it, since $file is new in main."; exit 0; }
-          done < <(git -c core.quotePath=false diff --no-renames --name-only HEAD...origin/main)
+          done <<<"$new"
           for ((waited = 0; waited < 1500; waited += 15)); do
             answers=$(gh api "$CHECKS" --jq '.check_runs[] | select(.app.slug == "xcode-cloud" and (.name | startswith("OJBTokens | Reserve |"))) | .conclusion // "waiting"') || answers=waiting
             case $answers in
