@@ -83,26 +83,16 @@ jobs:
         working-directory: products/stabel/body
         run: |
           keep() { for kind in mp4 png; do mv "build/film.$kind" "build/$1.$kind"; done; }
-          RING=1 bash film.sh "Squat" "Lat pulldown" "Cable fly"
+          export RING=1
+          SECS="3 9 5" bash film.sh "Squat" "Bench press" "Lat pulldown"
           keep ring-light
-          RING=1 DARK=1 bash film.sh "Squat" "Lat pulldown" "Bench press"
+          DARK=1 SECS="3 9 5" bash film.sh "Squat" "Bench press" "Lat pulldown"
           keep ring-dark
-      - name: Try the blur
-        if: ${{ !cancelled() && inputs.to == 'preview' }}
-        working-directory: products/stabel/body
-        run: |
-          BLUR=1 bash film.sh "Squat" "Lat pulldown" "Curl"
-          for file in build/blur-*.png; do [ "$(wc -c <"$file")" -gt 50000 ]; done
-      - name: Take one picture and the time
-        if: ${{ !cancelled() && inputs.to == 'preview' }}
-        run: |
-          git fetch --depth 1 origin claude/3d-take
-          git worktree add ../take FETCH_HEAD
-          cd ../take/products/stabel/body
-          rm ../moves/move-calf-smith.heic
-          bash pictures.sh
-          build/Viewer.app/Contents/MacOS/Viewer -time | tee "$GITHUB_WORKSPACE/products/stabel/body/build/time.txt"
-          cp ../moves/move-calf-smith.heic "$GITHUB_WORKSPACE/products/stabel/body/build/"
+          SECS="3 5 5" bash film.sh "Lat pulldown" "Leg press" "Cable fly"
+          keep machines-light
+          DARK=1 SECS="3 5 5" bash film.sh "Lat pulldown" "Leg press" "Cable fly"
+          keep machines-dark
+          TIME=1 bash film.sh "Lat pulldown" "Leg press" "Cable fly"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && inputs.to == 'preview' }}
         with:

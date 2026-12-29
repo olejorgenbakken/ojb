@@ -51,32 +51,6 @@ import SwiftUI
           uniqueKeysWithValues: move.main.map { ($0, brand) } + move.helps.map { ($0, helps) }),
         edge: [], dark: isDark)
     }
-    if asks["BLUR"] != nil {
-      // The same picture with one thing changed at a time, to find a blur that is seen.
-      show(1, ring: true)
-      for _ in 0..<240 { theatre.tick(1 / 60) }
-      let optics = theatre.camera.camera!
-      let right = optics.focusDistance
-      for (name, stop, near) in [
-        ("off", 0.0, 1.0), ("a-0.004", 0.004, 1), ("b-0.0025", 0.0025, 1), ("c-0.006", 0.006, 1),
-        ("d-nearer", 0.004, 0.8), ("e-further", 0.004, 1.25),
-      ] {
-        let used = optics
-        used.wantsDepthOfField = stop > 0
-        if stop > 0 { used.fStop = CGFloat(stop) }
-        used.focusDistance = right * CGFloat(near)
-        SCNTransaction.flush()
-        for again in 0..<2 {
-          let image = renderer.snapshot(
-            atTime: Double(again), with: size, antialiasingMode: .multisampling4X
-          ).cgImage(forProposedRect: nil, context: nil, hints: nil)!
-          try NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])!
-            .write(to: URL(filePath: "build/blur-\(name).png"))
-        }
-        print(name, used.fStop, used.focusDistance, used.fieldOfView, used.focalLength)
-      }
-      return
-    }
     if asks["TIME"] != nil {
       try Self.time(theatre, renderer) { show(1, ring: $0) }
       return
@@ -106,13 +80,18 @@ import SwiftUI
     }
     let (w, h) = (wide / 3, high / 3)
     let sheet = canvas(nil, w * across, h * moves.count, 0)
+    // SECS="2 10 4" is how long each is shown.
+    let secs = (asks["SECS"] ?? "").split(separator: " ").compactMap { Int($0) }
+    var shot = 0
 
     for row in moves.indices {
       show(row, ring: isRing)
-      for n in 0..<each * rate {
+      let last = secs.indices.contains(row) ? secs[row] : each
+      for n in 0..<last * rate {
         for _ in 0..<2 { theatre.tick(1 / Double(rate * 2)) }
         SCNTransaction.flush()
-        let time = CMTime(value: CMTimeValue(row * each * rate + n), timescale: CMTimeScale(rate))
+        let time = CMTime(value: CMTimeValue(shot), timescale: CMTimeScale(rate))
+        shot += 1
         let image = renderer.snapshot(
           atTime: time.seconds, with: size, antialiasingMode: .multisampling4X
         ).cgImage(forProposedRect: nil, context: nil, hints: nil)!
@@ -122,7 +101,7 @@ import SwiftUI
             .draw(image, in: CGRect(origin: .zero, size: size))
         }
         try await frames.append(CVReadOnlyPixelBuffer(buffer), with: time)
-        let (column, rest) = n.quotientAndRemainder(dividingBy: rate / 5)
+        let (column, rest) = n.quotientAndRemainder(dividingBy: max(1, last * rate / across))
         if rest == 0, column < across {
           sheet.draw(
             image, in: CGRect(x: column * w, y: (moves.count - 1 - row) * h, width: w, height: h))
@@ -152,26 +131,9 @@ import SwiftUI
     }
     let (colour, depth) = (texture(.bgra8Unorm_srgb), texture(.depth32Float))
     var lines = ["\(device.name), \(wide) x \(high), milliseconds, the middle one of 60"]
-    for bodies in [1, 3, 5] {
+    for bodies in [1, 3, 1, 3] {
       show(bodies > 1)
       for _ in 0..<240 { theatre.tick(1 / 60) }
-      if bodies == 5 {
-        // Two more like the ones that wait.
-        var found: [SCNNode] = []
-        theatre.scene.rootNode.enumerateHierarchy { node, _ in
-          if let disc = node.geometry as? SCNCylinder, Float(disc.radius) == Ring.wide,
-            let statue = node.parent, abs(statue.simdPosition.z) > 1, statue.parent != nil
-          {
-            found.append(statue)
-          }
-        }
-        for statue in found {
-          let more = statue.clone()
-          more.simdPosition.x *= 2
-          statue.parent!.addChildNode(more)
-        }
-        lines.append("  copies made: \(found.count)")
-      }
       for blur in bodies == 1 ? [false] : [false, true] {
         theatre.camera.camera!.wantsDepthOfField = blur
         SCNTransaction.flush()

@@ -418,7 +418,6 @@ final class Theatre {
         if let gear {
           ring.loads(gear) { gear.load(kg, over: 0.45) }
           gear.clear(from: camera.simdPosition)
-          shine()
         }
         shine()
         stands?.kg = kg
