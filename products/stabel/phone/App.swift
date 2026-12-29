@@ -347,6 +347,16 @@ struct NextWorkoutAction: LiveActivityIntent {
 
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
+    let did = try await press()
+    return .result(dialog: IntentDialog(stringLiteral: did.spoken))
+  }
+}
+
+extension LiveActivityIntent {
+  /// Does what comes next in the session, or only what the button said. That is not done when the set
+  /// was logged or the rest ended in the meantime, and the button is then drawn again.
+  @MainActor
+  func press(_ wish: Wish? = nil) async throws -> Store.Step {
     let store = Store.shared
     store.read()
     if let problem = store.storageProblem { try await openApp(problem) }
@@ -354,7 +364,12 @@ struct NextWorkoutAction: LiveActivityIntent {
     try Task.checkCancellation()
     if let problem = store.storageProblem { try await openApp(problem) }
 
-    let pressed: Pressed<Store.Step> = await store.press()
+    func isAllowed() -> Bool { wish.map { store.active?.allows($0, at: .now) == true } ?? true }
+    guard isAllowed() else {
+      await Surfaces.shared.updateAndWait(.forLog(store.log))
+      return .ignored
+    }
+    let pressed: Pressed<Store.Step> = await store.press(wish)
     let result: Store.Step
     switch pressed {
     case .there(let did):
@@ -365,7 +380,7 @@ struct NextWorkoutAction: LiveActivityIntent {
     case .here:
       if let problem = store.storageProblem { try await openApp(problem) }
       try Task.checkCancellation()
-      result = store.step()
+      result = isAllowed() ? store.step() : .ignored
     case .silent:
       try await openApp("The watch cannot be confirmed. Open Stabel before logging a set.")
     case .away:
@@ -380,8 +395,11 @@ struct NextWorkoutAction: LiveActivityIntent {
     case .failed:
       try await openApp(result.spoken)
     default:
-      if result.wasSaved { await Surfaces.shared.updateAndWait(.forLog(store.log)) }
-      return .result(dialog: IntentDialog(stringLiteral: result.spoken))
+      if wish != nil, result == .logged { store.noteLoggedOutside() }
+      if result.wasSaved || wish != nil {
+        await Surfaces.shared.updateAndWait(.forLog(store.log))
+      }
+      return result
     }
   }
 

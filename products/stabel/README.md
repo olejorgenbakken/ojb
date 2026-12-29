@@ -65,6 +65,12 @@ first Action-button press starts the session, and later presses take the next st
 Repeated Action presses within one second of an action are ignored. These controls have not
 been verified on physical devices.
 
+The Live Activity has one button, "Skip rest" in a rest and "Done" else. It names the set it was drawn for,
+and does nothing but draw itself again when that set was logged or the rest ended in the meantime, also on
+the watch. A set logged there has no repetitions left unless they were chosen before, and the session page
+says "Set logged" with Undo until something is done after it. A stretch has no button, since it counts down in
+the app. iOS only lets a button act when the iPhone is unlocked.
+
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
 On Food, water is one row, such as "750 of 2,000 mL", with a plus that logs 250 mL until another amount is
@@ -112,8 +118,8 @@ As of 28 December 2026. Remove a line when it is done.
 - **Restart:** the logs survive the app starting before the first unlock.
 - **Widgets:** on a locked iPhone, after midnight and after a restart.
 - **Watch face:** Stabel, Training and Recovery in every size, and that they update by themselves.
-- **Live Activity:** the Lock Screen and its margins, the Dynamic Island, and a long rest with the
-  iPhone locked.
+- **Live Activity:** the Lock Screen and its margins, the Dynamic Island, a long rest with the
+  iPhone locked, that "Skip rest" becomes "Done" when the rest is over, and both with the watch training.
 - **Camera:** barcodes, nutrition labels and package text on Norwegian packs.
 - **Health:** real data with access given, refused and partly given, and no food counted twice.
 - **Accessibility:** VoiceOver and Reduce Motion on both, and Voice Control on iPhone. Do not declare

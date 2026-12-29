@@ -5,6 +5,12 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- Done and Skip rest on the Lock Screen and in the Dynamic Island, with Undo in the app
+- Log several foods in a row: the search comes back after each one, with Undo for the last
+- A saved meal can make several portions, and one portion is logged
+
 ### Better
 
 - Equipment stays dark in dark mode, with light on its edges
@@ -19,9 +25,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-1. Follow an exercise with a machine for ten minutes in dark mode, and feel if the phone gets warm
-2. Open Stair climber, and see if the steps go down evenly under the feet
-3. Add weight to a barbell while the figure moves, and see if the new plates look like the others
+1. Lock the iPhone in a session, and tap Done and Skip rest
+2. Log three foods in a row
+3. Follow an exercise with a machine for ten minutes in dark mode, and feel if the phone gets warm
+4. Open Stair climber, and see if the steps go down evenly under the feet
+5. Add weight to a barbell while the figure moves, and see if the new plates look like the others
 
 ## 202612291123
 

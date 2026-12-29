@@ -409,7 +409,7 @@ import UserNotifications
 
   #if os(iOS)
     /// Sends a press to the watch when it is running the app. What is done there is seen here too.
-    func press<Did: Codable & Sendable>() async -> Pressed<Did> {
+    func press<Did: Codable & Sendable>(_ wish: Wish? = nil) async -> Pressed<Did> {
       guard !isUnread else { return .silent }
       let watch = await Pair.shared.watch()
       guard !Task.isCancelled else { return .away }
@@ -420,8 +420,10 @@ import UserNotifications
       }
       let base = nextSet.map { mine in told.flatMap { $0.set == mine.set ? $0 : nil } }
       let press = Press(
-        log: log.latest, set: nextSet, base: base ?? log.active?.planned, until: .now + 2)
-      let answer: Receipt<Did>? = await Pair.shared.ask(press, as: "press")
+        log: log.latest, set: nextSet, base: base ?? log.active?.planned, until: .now + 2,
+        wish: wish)
+      // An older app on the watch would not see the wish, and do whatever came next.
+      let answer: Receipt<Did>? = await Pair.shared.ask(press, as: wish == nil ? "press" : "wish")
       guard let answer else { return .unsure }
       receive(answer.log)
       if let set = answer.set { hear(set) }
@@ -431,18 +433,23 @@ import UserNotifications
     /// `step` is done at once, with nothing in between, on the set that is the newest on both. It is
     /// not done when no session was going on here, also when the iPhone has one.
     func answerPresses<Did: Codable & Sendable>(with step: @escaping () -> Did) {
-      Pair.shared.answer("press") { [self] (press: Press) -> Receipt<Did>? in
+      let answer: (Press) -> Receipt<Did>? = { [self] press in
         read()
         guard !isUnread, .now < press.until else { return nil }
         let mine = log.active?.id
         receive(press.log)
         guard let mine, log.active?.id == mine else { return Receipt(log: log.latest) }
+        // It was done here in the meantime, so the iPhone only needs to know.
+        if let wish = press.wish, log.active?.allows(wish, at: .now) != true {
+          return Receipt(log: log.latest, set: nextSet)
+        }
         if let set = nextSet.map(press.applied) {
           (kg, reps, felt, left) = (set.kg, set.reps, set.felt, set.left)
         }
         let did = step()
         return Receipt(did: did, log: log.latest, set: nextSet)
       }
+      for name in ["press", "wish"] { Pair.shared.answer(name, answer) }
     }
   #endif
 
@@ -610,6 +617,17 @@ import UserNotifications
     lastStep = .now
     return result
   }
+  /// How many sets there were after one was logged outside the app. Undo stands until something is
+  /// done after it.
+  private var outside: (session: UUID, sets: Int)?
+  var isLoggedOutside: Bool {
+    guard let outside, let active = log.active else { return false }
+    return active.id == outside.session
+      && active.entries.reduce(0) { $0 + $1.done.count } == outside.sets
+  }
+  func noteLoggedOutside() {
+    outside = log.active.map { ($0.id, $0.entries.reduce(0) { $0 + $1.done.count }) }
+  }
   func resume(_ id: UUID) {
     guard log.active == nil, let pending = log.otherSessions?.first(where: { $0.id == id }) else {
       problem =
@@ -629,6 +647,7 @@ import UserNotifications
     Bell.set(for: log.active?.restUntil)
   }
   func undo() {
+    outside = nil
     change { $0.undo(at: .now) }
     Bell.set(for: nil)
   }

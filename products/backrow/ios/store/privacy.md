@@ -12,7 +12,7 @@ The library is kept on the device: titles, if they are seen and how many times, 
 
 A backup of the device includes the library. With iCloud Backup, that backup is kept by Apple.
 
-Posters are kept in a cache on the device, outside the backup. They stay until the system needs the room, "Delete everything" is chosen, or the app is deleted. A poster seen in the grid, a search, a suggestion or on a page that is opened is kept in the same way, also when the title is not marked.
+Posters, and the wide pictures on the pages of titles, are kept in a cache on the device, outside the backup. They stay until the system needs the room, "Delete everything" is chosen, or the app is deleted. A poster seen in the grid, a search, a suggestion or on a page that is opened is kept in the same way, also when the title is not marked.
 
 What Trakt last said is like the titles it was asked about for suggestions is kept in the same cache, so that suggestions can be shown without a connection. Until new ones are fetched, it can include a title that is no longer liked or seen. It is deleted when suggestions are turned off, and with "Delete everything".
 
@@ -20,7 +20,7 @@ Whether suggestions are on is also kept, and stays after "Delete everything".
 
 ## What is sent to Trakt
 
-Trakt is a service for films and series. Posters, search, suggestions and the pages about titles and people come from Trakt. What Trakt says on such a page is not saved, apart from the posters. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets:
+Trakt is a service for films and series. Posters, search, suggestions and the pages about titles and people come from Trakt. What Trakt says on such a page is not saved, apart from the pictures. There is no sign-in, and the app reads nothing from an account there. It asks Trakt directly, and Trakt gets:
 
 - the text of a search, while it is typed
 - the genre, decade and country that posters are chosen from. When no filter is chosen and suggestions are on, the app sometimes asks for a genre or a decade that much is marked in
@@ -44,7 +44,7 @@ What Trakt does with this, and for how long it is kept, is in its own privacy po
 
 "Export" under Settings makes a file with everything in the library. The file has no dates. It goes only where it is saved.
 
-"Delete everything" under Settings deletes the library, the posters and the last suggestions. Deleting the app does the same. A backup from before still has what was deleted, until that backup is replaced or deleted. To have something deleted at Trakt, ask Trakt.
+"Delete everything" under Settings deletes the library, the pictures and the last suggestions. Deleting the app does the same. A backup from before still has what was deleted, until that backup is replaced or deleted. To have something deleted at Trakt, ask Trakt.
 
 ## Links
 
