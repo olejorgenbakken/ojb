@@ -540,6 +540,7 @@ import UserNotifications
   func start() {
     lastSaveSucceeded = false
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
+    log.keepPlan()
     log.active = next
     pained = nil
     prepare()
@@ -670,9 +671,16 @@ import UserNotifications
   func fitted(_ choice: Aim) -> Aim {
     isOptimized(choice) ? log.aim : log.fitted(choice, in: Library.shared.byID, now: .now)
   }
-  func isOptimized(_ choice: Aim) -> Bool {
+  private func isOptimized(_ choice: Aim) -> Bool {
     log.isFitted(choice, in: Library.shared.byID, now: .now)
   }
+  /// What a goal comes to. It is worked out away from the screen, since it can take a second.
+  func proposal(for choice: Aim) async -> Proposal {
+    await Self.proposal(for: choice, log, Library.shared.byID)
+  }
+  @concurrent private nonisolated static func proposal(
+    for choice: Aim, _ log: Log, _ library: [String: Exercise]
+  ) async -> Proposal { log.proposal(for: choice, in: library, now: .now) }
   /// The next sessions follow the goal. One that is going on is finished as it began.
   func optimize(to aim: Aim) -> Change? {
     log.follow(aim, at: .now)
@@ -826,21 +834,22 @@ import UserNotifications
     save()
   }
   /// What the next session needs that is not here, and what would do instead.
-  var missing: [(from: Exercise, to: Exercise)] {
+  var missing: [(from: Exercise, to: Exercise?)] {
     guard log.active == nil, let next else { return [] }
     return log.missing(from: next, in: Library.shared.byID, now: .now)
   }
   /// "More sets of" when nothing here does the same, so what the session has gets its sets.
   func name(
-    of swap: (from: Exercise, to: Exercise), among swaps: [(from: Exercise, to: Exercise)]
+    of swap: (from: Exercise, to: Exercise?), among swaps: [(from: Exercise, to: Exercise?)]
   ) -> String {
-    guard let next, log.addsSets(swap, among: swaps, in: next) else { return swap.to.name }
-    return "More sets of \(swap.to.name)"
+    guard let to = swap.to else { return "Left out" }
+    guard let next, log.addsSets(swap, among: swaps, in: next) else { return to.name }
+    return "More sets of \(to.name)"
   }
   func question(about count: Int) -> String {
     "\(count) \(count == 1 ? "exercise has" : "exercises have") no equipment at \(log.spot.name)"
   }
-  func agree(to swaps: [(from: Exercise, to: Exercise)]) {
+  func agree(to swaps: [(from: Exercise, to: Exercise?)]) {
     guard let next else { return }
     log.agree(to: swaps, in: next.plan, at: .now)
     save()

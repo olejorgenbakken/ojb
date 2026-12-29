@@ -47,6 +47,8 @@ public final class CGContext {
   public func makeImage() -> CGImage? { CGImage() }
   public func setFillColor(_ colour: CGColor) {}
   public func fill(_ rect: CGRect) {}
+  public func addPath(_ path: CGPath) {}
+  public func fillPath() {}
   public func saveGState() {}
   public func restoreGState() {}
   public func translateBy(x: CGFloat, y: CGFloat) {}
@@ -56,6 +58,7 @@ public final class CGContext {
     endRadius: CGFloat, options: [Int]
   ) {}
 }
+public final class CGPath { public init() {} }
 public final class CGColor {
   public init(srgbRed: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {}
 }

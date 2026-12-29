@@ -60,8 +60,9 @@ private func fit(_ aim: Aim, _ minutes: Int) -> Aim {
   @Test(arguments: [Area.chest, .quads, .hamstrings, .glutes, .back, .shoulders])
   func whatIsChosenChangesThePlan(area: Area) {
     let aim = Aim(goal: .strength, focus: [area], minutes: 75, days: 2)
-    let week = Log().outlook(Log().fitted(aim, in: byID, now: now), in: byID, now: now)
-    #expect(Log().unmoved(aim, week, in: byID, now: now).isEmpty && week.minutes <= 75)
+    let made = Log().proposal(for: aim, in: byID, now: now)
+    let week = made.new
+    #expect(made.unmoved.isEmpty && week.minutes <= 75)
     for session in week.sessions {
       #expect(Set(session.entries.map(\.lift.id)).count == session.entries.count)
     }
@@ -137,6 +138,8 @@ private func fit(_ aim: Aim, _ minutes: Int) -> Aim {
   }
   @Test func oneMinuteTooMuchIsOneSet() {
     let short = fit(Aim(), 60)
+    var log = log
+    log.chosen = Aim(fitted: Program.plans(for: Aim()))
     let changes = log.fittings(short, in: byID, now: now)
     #expect(changes.count == 1)
     #expect(changes[0].from == 61 && changes[0].to <= 60)
@@ -146,8 +149,41 @@ private func fit(_ aim: Aim, _ minutes: Int) -> Aim {
     var log = log
     log.chosen = Aim(goal: .strength)
     let aim = fit(Aim(goal: .strength), 60)
-    #expect(aim.fitted == nil)
+    #expect(aim.fitted == Program.plans(for: aim))
     #expect(log.fittings(aim, in: byID, now: now).isEmpty)
+  }
+  /// An older app stored no plans for the usual week, so the week it had is the one that is followed.
+  @Test func aPlanFromAnOlderAppIsTheSameAfterTheUsualOnesChange() {
+    var log = Log()
+    log.chosen = Aim(since: now)
+    #expect(log.plans[0].parts.contains { $0.id == "cable-rope-pushdown" })
+    #expect(log.plans[1].parts.contains { $0.id == "machine-seated-calf-raise" })
+    #expect(log.plans[4].parts.contains { $0.id == "lying-leg-curl" })
+    let old = log.plans
+    log.follow(log.fitted(Aim(goal: .strength), in: byID, now: now), at: now)
+    #expect(log.chosen?.fitted != nil)
+    log.answer(log.changes.last!.id, .no, at: now)
+    #expect(log.plans == old)
+  }
+  @Test func aNewPersonGetsTheNewWeekAndKeepsIt() {
+    var log = Log()
+    let new = log.plans
+    #expect(new == Program.plans(for: Aim()) && new != Program.before(for: Aim()))
+    log.keepPlan()
+    var other = Log()
+    other.merge(log)
+    other.workouts = [log.session(0, in: byID, now: now)]
+    #expect(log.plans == new && other.plans == new)
+  }
+  /// The plan is made once, and says the same as each part asked for alone.
+  @Test func aProposalIsWhatIsFollowed() {
+    let choice = Aim(goal: .strength, focus: [.back], minutes: 60, days: 4)
+    let made = log.proposal(for: choice, in: byID, now: now)
+    #expect(made.aim == log.fitted(choice, in: byID, now: now) && !made.isFitted)
+    var next = log
+    next.follow(made.aim, at: now)
+    let again = next.proposal(for: next.aim, in: byID, now: now)
+    #expect(again.isFitted && again.changes.isEmpty && again.unmoved == made.unmoved)
   }
   @Test func moreTimeIsMoreSetsUntilTheyGiveLittle() {
     let old = log.outlook(Aim(), in: byID, now: now)

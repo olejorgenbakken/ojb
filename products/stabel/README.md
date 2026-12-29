@@ -298,7 +298,8 @@ Training comes first, and food and recovery support it. They are never added up 
   a small one of each movement for the lists. With `all` it takes every one again, and the equipment
   alone, light and dark, from `body/things.swift` into `phone/kit/`. `body/film.sh` films them.
   `shared/Theatre.swift` is its light and camera, for the apps and the pictures alike, and
-  `shared/Space.swift` is the empty room and its light
+  `shared/Space.swift` is the empty room and its light, and
+  `shared/Platform.swift` is what the exercises stand on during a session on the phone
 
 ## Release
 
@@ -550,7 +551,10 @@ have dumbbells for the bench press, since warming up for a second heavy bar take
 
 The wanted length is chosen with the goal, from 30 to 90 minutes and 60 to begin with.
 `Fit.swift` finds what to change, the page shows it, and nothing changes before it is
-accepted. What was accepted is stored, so a plan never changes by itself later.
+accepted. What was accepted is stored, so a plan never changes by itself later. Someone who has begun
+without choosing a goal keeps the week they began with, and a goal from before every plan was stored
+keeps the usual week as it was then (`Program.before`). The better exercises come when
+something else is chosen in the goal. All of it is worked out once for each choice, away from the screen
 
 - Growth follows the square root of the sets in a week (Pelland 2025), so what is lost for
   each minute saved can be calculated. The least costly change is made first
@@ -578,7 +582,9 @@ and one without an explanation comes after the good matches that have one.
 
 When the best match at a place is under 0.6, nothing there does the same, such as a leg extension at a
 hotel. Then the exercise is left out, and its sets go to another in the session with the same main muscle,
-up to five sets for one exercise. Without one the best match is used. The limit is our own judgement.
+up to five sets for one exercise. Heavy sets are not a place for them: when only a heavy exercise is left
+the sets are left out, and "Left out" says so. When the week then has under four sets for the muscle, the
+heavy one gets up to four. Without any the best match is used. The limit is our own judgement.
 
 The first weight after a swap is 85 % of what the old exercise says, or 70 % to a front squat
 or an incline bench press, where [less](https://doi.org/10.3389/fphys.2025.1727141)

@@ -127,8 +127,9 @@ private struct SpotPage: View {
                   ExercisePicture(Lift(exercise), 44).accessibilityHidden(true)
                 }
                 VStack(alignment: .leading) {
-                  Text(Library.name(swap.to))
-                  Text("Instead of \(Library.name(swap.from))")
+                  let isOut = swap.to == Spot.leftOut
+                  Text(isOut ? "Left out" : Library.name(swap.to))
+                  Text(isOut ? Library.name(swap.from) : "Instead of \(Library.name(swap.from))")
                     .font(.sans(13, .caption)).foregroundStyle(.secondary)
                 }
               }.accessibilityElement(children: .combine)
