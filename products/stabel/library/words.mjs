@@ -310,6 +310,8 @@ export const TRAINS = {
   "wger/1519": ["triceps"],
   "wger/1603": ["hamstring"],
   "wger/2757": ["obliques"],
+  "wger/2676": ["neck"],
+  "wger/1717": ["neck"],
   "free-exercise-db/Lower_Back_Curl": ["lower-back"],
   "free-exercise-db/Smith_Machine_Reverse_Calf_Raises": ["tibialis"],
 };
