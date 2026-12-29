@@ -55,3 +55,20 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # What visitors get, with what Cloudflare adds. Red says that a site is wrong now, and not the code.
+      - name: See that both websites answer right
+        run: |
+          bad=0
+          wrong() { echo "::error::$*"; bad=1; }
+          for site in https://stabel.app https://lmfaole.party; do
+            page=$(curl -sS --retry 5 --retry-all-errors --max-time 20 -i -H "Accept: text/html" "$site/") || wrong "$site does not answer"
+            head=$(tr -d '\r' <<<"$page" | sed '/^$/q')
+            grep -q '^HTTP/[0-9.]* 200' <<<"$head" || wrong "$site/ is not 200"
+            grep -qi "^content-security-policy: script-src 'none'$" <<<"$head" || wrong "$site lets scripts run"
+            ! grep -qi '^set-cookie:' <<<"$head" || wrong "$site sets a cookie"
+            ! grep -q cloudflareinsights <<<"$page" || echo "::warning::$site has the script for Web Analytics, which is stopped"
+            [ "$(curl -sS -o /dev/null -w '%{http_code}' "$site/not-a-page")" = 404 ] || wrong "$site/not-a-page is not 404"
+            to=$(curl -sS -o /dev/null -w '%{redirect_url}' "https://www.${site#https://}/a?b=1")
+            [ "$to" = "$site/a?b=1" ] || wrong "www goes to $to"
+          done
+          exit "$bad"
