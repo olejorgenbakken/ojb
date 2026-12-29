@@ -37,8 +37,8 @@ Apple takes the payment, and the app sends nothing about it to the developer.
 - Category: Health & Fitness
 - Content rights: yes, the app has content from others, and has the right to use it. The licences
   are shown in the app
-  - Exercises, under Training, Exercises, Sources: MoveKit (CC BY 4.0), free-exercise-db (public
-    domain) and wger (CC BY-SA). The library made from them is published under CC BY-SA 4.0 on
+  - Exercises, under Training, a muscle, Chest exercises or the like, Sources: MoveKit (CC BY 4.0),
+    free-exercise-db (public domain) and wger (CC BY-SA). The library made from them is published under CC BY-SA 4.0 on
     stabel.app/library, with the author of each exercise from wger
   - Food, under Food, Food plan, Sources: Matvaretabellen (CC BY 4.0), and Open Food
     Facts, with its data under ODbL and its pictures under CC BY-SA
@@ -126,8 +126,8 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > Tips: choose Today, More, Settings, then Tip the developer at the bottom. The three in-app purchases
 > unlock nothing, so there is nothing to restore.
 >
-> Method: the studies behind goals, sets and swaps are under Training, Exercises, Sources, and how the
-> food plan is made is in the food plan, under Sources. Both link to the studies. The app
+> Method: the studies behind goals, sets and swaps are under Training: tap a muscle, then Chest
+> exercises or the like, then Sources. How the food plan is made is in the food plan, under Sources. Both link to the studies. The app
 > gives no diagnosis or treatment.
 
 ## Where Apple's rules are met

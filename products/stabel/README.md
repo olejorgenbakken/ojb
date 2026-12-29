@@ -156,7 +156,7 @@ products/stabel/run.sh watch
 the rest, since `-session` and `-sets` write to the real file without it. `-sets 4`
 logs four sets, and `-quiet YES` asks for no permission.
 
-Pages open directly: `-tab today|training|food|search|recovery`, `-session`, `-pain`,
+Pages open directly: `-tab today|training|food|search`, `-session`, `-pain`,
 `-changes`, `-shown`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-tab search -look press` for a search, `-show session` and `-top 1` in
 Stabel on the watch, where `-top 5` is food. `-tab training -goal strength` opens

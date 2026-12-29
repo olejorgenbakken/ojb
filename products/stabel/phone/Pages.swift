@@ -981,6 +981,12 @@ struct PainSheet: View {
             }
           } header: {
             Head("bandage.fill", picked.name, known == nil ? nil : "7 days")
+          } footer: {
+            if !changed.isEmpty {
+              Text(
+                "Pain lowers the weight or leaves the exercise out for up to seven days. The first time after can be lighter."
+              ).foregroundStyle(.secondary)
+            }
           }
         }
       }
