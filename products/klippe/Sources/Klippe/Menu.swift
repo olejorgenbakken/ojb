@@ -13,6 +13,7 @@ final class Menu {
   private(set) var seen: Set<Achievement>
   private(set) var isShown = true
   private(set) var selected: Run.Option?
+  private(set) var isNight = false
   /// The tracks to choose from as they will be, and the pictures of them.
   var games: [Game] = []
   var previews: [Preview] = []
@@ -46,6 +47,9 @@ final class Menu {
     default: nil
     }
   }
+
+  /// Only when it changes, so that nothing is drawn again for no reason.
+  func show(isNight: Bool) { if isNight != self.isNight { self.isNight = isNight } }
 
   func see(_ achievement: Achievement) { seen.insert(achievement) }
 
@@ -93,13 +97,17 @@ struct MenuView: View {
   let menu: Menu
 
   var body: some View {
-    if menu.isShown {
-      switch menu.run.stage {
-      case .workshop: WorkshopView(menu: menu)
-      case .tracks: TracksView(menu: menu)
-      case .ready, .driving, .over, .won: BoxView(menu: menu)
+    Group {
+      if menu.isShown {
+        switch menu.run.stage {
+        case .workshop: WorkshopView(menu: menu)
+        case .tracks: TracksView(menu: menu)
+        case .ready, .driving, .over, .won: BoxView(menu: menu)
+        }
       }
     }
+    // The hour of the game, and not what the system is set to.
+    .environment(\.colorScheme, menu.isNight ? .dark : .light)
   }
 }
 
@@ -131,10 +139,10 @@ private struct BoxView: View {
     }
     .font(.text())
     .monospacedDigit()
-    .foregroundStyle(Color.paleStone)
+    .foregroundStyle(.words)
     .padding(16)
     .frame(maxWidth: 420, alignment: .leading)
-    .background(Color.deepWater, in: corners)
+    .background(.page, in: corners)
     .padding(16)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
     // Asset catalogs are only in the app for iPhone.
@@ -147,7 +155,7 @@ private struct BoxView: View {
     Image("logo").resizable().scaledToFit().accessibilityLabel("Klippe")
       .padding(16)
       .frame(maxWidth: 420)
-      .background(Color.deepWater, in: corners)
+      .background(.page, in: corners)
       .padding(16)
   }
 
@@ -239,25 +247,24 @@ private struct WorkshopView: View {
       hand
         .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.room = $0 }
-      // On the water, since the rock behind the car is both light and dark.
+      // On a page, since the stone behind the car is both light and dark.
       VStack(spacing: 0) {
         state
         owned
         panel
       }
-      .foregroundStyle(Color.paleStone)
-      .background(Color.deepWater)
+      .foregroundStyle(.words)
+      .background(.page)
       .layoutPriority(1)
     }
     .overlay(alignment: .topLeading) { movingCard }
     .coordinateSpace(.named(Self.space))
     .font(.text())
+    // The car is always seen in daylight, with an evening behind it.
     .foregroundStyle(Color.deepWater)
     .monospacedDigit()
     .frame(maxWidth: 640)
     .frame(maxWidth: .infinity)
-    // The car is always seen in daylight, also when the system is dark.
-    .environment(\.colorScheme, .light)
     .onChange(of: run) { old, new in
       guard old.stage == .workshop, new.stage == .workshop,
         let change = new.owned.first(where: { (new.levels[$0] ?? 0) > (old.levels[$0] ?? 0) || !old.changes.contains($0) })
@@ -499,10 +506,10 @@ private struct TracksView: View {
     }
     .font(.text())
     .monospacedDigit()
-    .foregroundStyle(Color.paleStone)
+    .foregroundStyle(.words)
     .frame(maxWidth: 640)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    .background(Color.deepWater)
+    .background(.page)
   }
 
   private var content: some View {
@@ -730,14 +737,27 @@ private struct Chosen: ViewModifier {
   }
 }
 
-/// Around what is selected, with the water between them.
+/// Around what is selected, with the page between them.
 private struct Ring: ViewModifier {
   let isShown: Bool
 
   func body(content: Content) -> some View {
     content.overlay {
-      if isShown { RoundedRectangle(cornerRadius: 16).inset(by: -3.5).stroke(Color.lichen, lineWidth: 3) }
+      if isShown { RoundedRectangle(cornerRadius: 16).inset(by: -3.5).stroke(.edge, lineWidth: 3) }
     }
+  }
+}
+
+/// The ground of a button. Lichen is as light as the page is by day, so the main one has an edge.
+private struct Filled: ViewModifier {
+  let isMain: Bool
+
+  func body(content: Content) -> some View {
+    content
+      .foregroundStyle(Color.deepWater)
+      .background(isMain ? Color.lichen : Color.paleStone, in: corners)
+      .overlay { if isMain { corners.strokeBorder(.edge, lineWidth: 2) } }
+      .contentShape(corners)
   }
 }
 
@@ -759,9 +779,7 @@ private struct BarButton<Label: View>: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: 48)
-        .foregroundStyle(Color.deepWater)
-        .background(isFilled ? Color.lichen : Color.paleStone, in: corners)
-        .contentShape(corners)
+        .modifier(Filled(isMain: isFilled))
     }
     .buttonStyle(.plain)
     .focusable(false)
@@ -784,9 +802,7 @@ private struct SmallButton<Label: View>: View {
         .font(.text(isStrong: true))
         .padding(.horizontal, 12)
         .frame(minHeight: 44)
-        .foregroundStyle(Color.deepWater)
-        .background(isFilled ? Color.lichen : Color.paleStone, in: corners)
-        .contentShape(corners)
+        .modifier(Filled(isMain: isFilled))
     }
     .buttonStyle(.plain)
     .focusable(false)
@@ -801,7 +817,7 @@ private struct SmallButton<Label: View>: View {
   @MainActor
   func saveMenuPictures(_ folder: String) throws {
     func save(_ view: some View, _ name: String) throws {
-      let renderer = ImageRenderer(content: view.frame(width: 430, height: 900).environment(\.colorScheme, .light))
+      let renderer = ImageRenderer(content: view.frame(width: 430, height: 900))
       renderer.scale = 2
       guard let image = renderer.nsImage?.tiffRepresentation,
         let data = NSBitmapImageRep(data: image)?.representation(using: .png, properties: [:])
@@ -827,12 +843,16 @@ private struct SmallButton<Label: View>: View {
     try save(MenuView(menu: menu), "workshop")
     if let first = run.offers.first { menu.select(.buy(first)) }
     try save(MenuView(menu: menu), "workshop-buying")
+    menu.show(isNight: true)
+    try save(MenuView(menu: menu), "workshop-night")
     run.choose(.tracks)
     let tracks = Menu(run: run)
     let sun = Sun(at: Date(timeIntervalSince1970: 1_780_000_000), from: Place(latitude: 45, longitude: 0))
     tracks.games = run.plans.indices.map { run.preview(of: $0) }
     tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: tracks.games, sun: sun)) ?? []
     try save(MenuView(menu: tracks), "tracks")
+    tracks.show(isNight: true)
+    try save(MenuView(menu: tracks), "tracks-night")
 
     // The first is what is always there, and the second is with all that can come.
     var next = Run(seed: 12)

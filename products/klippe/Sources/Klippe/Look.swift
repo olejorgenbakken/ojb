@@ -7,9 +7,24 @@ extension Color {
   static let paleStone = Color(Brand.paleStone)
   static let lichen = Color(Brand.lichen)
 
-  private init(_ hex: UInt32) {
+  fileprivate init(_ hex: UInt32) {
     self.init(red: Double(hex >> 16) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)
   }
+}
+
+/// A colour of the menus that follows the hour of the game. `MenuView` says which hour it is.
+struct HourStyle: ShapeStyle {
+  let colour: KeyPath<Brand.Menu, UInt32> & Sendable
+
+  func resolve(in environment: EnvironmentValues) -> Color {
+    Color((environment.colorScheme == .dark ? Brand.Menu.night : .day)[keyPath: colour])
+  }
+}
+
+extension ShapeStyle where Self == HourStyle {
+  static var page: HourStyle { HourStyle(colour: \.page) }
+  static var words: HourStyle { HourStyle(colour: \.words) }
+  static var edge: HourStyle { HourStyle(colour: \.edge) }
 }
 
 extension Font {

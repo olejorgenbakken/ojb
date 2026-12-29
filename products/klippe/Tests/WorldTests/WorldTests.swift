@@ -1,3 +1,4 @@
+import Foundation
 import Driving
 import Shapes
 import Sky
@@ -564,24 +565,23 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
 /// Words on the sky are seven times as light or as dark as it is, and the rest of the picture is as it was.
 @Test func wordsOnTheSkyCanAlwaysBeRead() {
   let (width, height) = (160, 120)
-  func check(_ colour: @escaping (Int) -> SIMD3<Double>, _ expected: Ink? = nil) {
-    var pixels = (0..<height).flatMap { y in
-      (0..<width).flatMap { x in [colour(x).x, colour(x).y, colour(x).z, 1].map { UInt8($0 * 255) } }
+  func check(_ colour: @escaping (Int) -> SIMD3<Double>) {
+    for ink in [Ink.light, .dark] {
+      var pixels = (0..<height).flatMap { y in
+        (0..<width).flatMap { x in [colour(x).x, colour(x).y, colour(x).z, 1].map { UInt8($0 * 255) } }
+      }
+      let before = pixels
+      ink.prepare(&pixels, width: width, height: height)
+      let words = brightness(ink == .light ? Brand.paleStone : Brand.deepWater)
+      for at in stride(from: 0, to: width * 48 * 4, by: 4) {
+        let sky = Ink.brightness(SIMD3(Double(pixels[at]), Double(pixels[at + 1]), Double(pixels[at + 2])) / 255)
+        let (light, dark) = (max(sky, words), min(sky, words))
+        if (light + 0.05) / (dark + 0.05) < 6.9 { Issue.record("\(ink) on \(sky)"); return }
+      }
+      #expect(pixels.suffix(width * 30 * 4) == before.suffix(width * 30 * 4))
     }
-    let before = pixels
-    let ink = Ink.prepare(&pixels, width: width, height: height)
-    if let expected { #expect(ink == expected) }
-    let words = brightness(ink == .light ? Brand.paleStone : Brand.deepWater)
-    for at in stride(from: 0, to: width * 48 * 4, by: 4) {
-      let sky = Ink.brightness(SIMD3(Double(pixels[at]), Double(pixels[at + 1]), Double(pixels[at + 2])) / 255)
-      let (light, dark) = (max(sky, words), min(sky, words))
-      if (light + 0.05) / (dark + 0.05) < 6.9 { Issue.record("\(ink) on \(sky)"); return }
-    }
-    #expect(pixels.suffix(width * 30 * 4) == before.suffix(width * 30 * 4))
   }
-  check({ _ in [0.05, 0.05, 0.05] }, .light)
-  check({ _ in [0.95, 0.9, 0.85] }, .dark)
-  for grey in stride(from: 0.0, through: 1, by: 0.1) { check { _ in [grey, grey * 0.8, 1 - grey] } }
+  for grey in stride(from: 0.0, through: 1, by: 0.05) { check { _ in [grey, grey * 0.8, 1 - grey] } }
   // Snow beside a dark wall.
   check { $0 % 40 < 20 ? [0.95, 0.95, 0.95] : [0.1, 0.1, 0.1] }
 }
@@ -596,9 +596,33 @@ private func brightness(_ hex: UInt32) -> Double {
   for (words, behind) in [
     (Brand.paleStone, Brand.deepWater), (Brand.deepWater, Brand.paleStone), (Brand.deepWater, Brand.lichen),
     (Brand.deepWater, Brand.evening),
-  ] {
-    let (one, other) = (brightness(words), brightness(behind))
-    #expect((max(one, other) + 0.05) / (min(one, other) + 0.05) >= 7)
+  ] { #expect(contrast(words, behind) >= 7) }
+  for menu in [Brand.Menu.day, .night] {
+    #expect(contrast(menu.words, menu.page) >= 7)
+    // As clear by day as by night.
+    #expect(contrast(menu.edge, menu.page) >= 7)
+  }
+}
+
+private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
+  let (one, other) = (brightness(one), brightness(other))
+  return (max(one, other) + 0.05) / (min(one, other) + 0.05)
+}
+
+/// The menus are dark when the world is, also when a sign made it night, and in the workshop where the car is lit.
+@Test func theMenusFollowTheHourOfTheGame() {
+  var sun = Sun(at: Date(timeIntervalSince1970: 1_780_000_000), from: Place(latitude: 45, longitude: 0))
+  for (altitude, daytime, isNight) in [(40.0, nil, false), (-20, nil, true), (3, nil, false), (40, Daytime.night, true), (-20, .midday, false)] {
+    (sun.altitude, sun.azimuth) = (altitude, 200)
+    let track = daytime.map { goal in
+      (1...400 as ClosedRange<UInt64>).lazy.flatMap { seed in [Side.left, .right].map { Track(seed: seed, daytime: .evening).taking($0) } }
+        .first { $0.hasOwnDaytime && $0.daytime == goal }!
+    } ?? Track(seed: 1)
+    var world = World(track: track)
+    for shot in [Shot.driving, .workshop] {
+      _ = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.5, shot: shot)
+      #expect(world.isNight == isNight, "\(altitude) \(shot)")
+    }
   }
 }
 

@@ -4,16 +4,17 @@ In this order. A row goes away when it is in `main`. Nothing here goes in the fi
 
 ## 1. The places
 
-The six places are built, with their rules. What is left:
+The six places are built, with their rules, and are approved for TestFlight by the repo owner on 2026-12-29. What is left:
 
-| What           | Now                                                | Should be                                        | Files          |
-| -------------- | -------------------------------------------------- | ------------------------------------------------ | -------------- |
-| Sound of sea   | The notes and the echo of the game, tuned lower    | Waves against piles, and a bell on a buoy        | `Tones`        |
-| Sound of roofs | The same, tuned higher                             | A town far below, and a clock that strikes       | `Tones`        |
-| Canyon         | Layers and deep water                              | Perhaps an arch over the road. Not chosen        | `Canyon.swift` |
-| Machines       | Two colours on the bonnet, hard to tell apart      | A shape for each                                 | `Blocks.swift` |
-| The edge       | Holds. The icon and the logo say that it gives way | A question to the repo owner, with pictures      | `Blocks.swift` |
-| On an iPhone   | Drawn on Linux by a copy of the shader             | Seen on a screen, with the time each frame takes |                |
+| What           | Now                                                | Should be                                        | Files           |
+| -------------- | -------------------------------------------------- | ------------------------------------------------ | --------------- |
+| Sound of sea   | The notes and the echo of the game, tuned lower    | Waves against piles, and a bell on a buoy        | `Tones`         |
+| Sound of roofs | The same, tuned higher                             | A town far below, and a clock that strikes       | `Tones`         |
+| Canyon         | Layers and deep water                              | Perhaps an arch over the road. Not chosen        | `Canyon.swift`  |
+| Forest, night  | Greyer than the other places                       | More of its own green, without a darker road     | `Palette.swift` |
+| Machines       | Two colours on the bonnet, hard to tell apart      | A shape for each                                 | `Blocks.swift`  |
+| The edge       | Holds. The icon and the logo say that it gives way | A question to the repo owner, with pictures      | `Blocks.swift`  |
+| On an iPhone   | Drawn on Linux by a copy of the shader             | Seen on a screen, with the time each frame takes |                 |
 
 ## 2. The start of a run
 
@@ -33,6 +34,7 @@ written, and drawn in a browser with the same sizes. A Mac has to build them and
 | Type              | Both fonts are used, and not San Francisco                       | `Look.swift`, `main.swift` |
 | Workshop          | Room for the car on the smallest iPhone, and the ring is not cut | `Menu.swift`               |
 | Long names        | `UNLIMITED 3` on a small card, and all at the largest text size  | `Menu.swift`               |
+| Day and night     | The page changes with the hour of the game, and the logo with it | `Look.swift`, `Menu.swift` |
 | Cards of tracks   | Title and nuts can be read on each sky                           | `Menu.swift`, `Ink.swift`  |
 | Top while driving | Text can be read over rock and in fog. It has no help there now  | `Top.swift`                |
 | Speed ring        | Its five colours are not from here. Keep calm to hot, in fewer   | `Top.swift`                |
@@ -51,11 +53,10 @@ written, and drawn in a browser with the same sizes. A Mac has to build them and
 
 ## 5. Icon and store
 
-| What              | Now                                               | Should be                                              | Files                       |
-| ----------------- | ------------------------------------------------- | ------------------------------------------------------ | --------------------------- |
-| Icon              | The right one, in one layer                       | Seen on an iPhone in light, dark, clear and tinted     | `AppIcon.icon`              |
-| Pictures          | A frame, words and a script, tried with a drawing | Five true screens of 1320 x 2868                       | `ios/store/pictures`        |
-| Texts             | A first draft                                     | Read by the repo owner, and compared with the build    | `ios/store/listing.md`      |
-| Preview film      | None                                              | 15 to 20 seconds: a leap, a fall, the workshop, a leap | needs an iPhone             |
-| Notes, TestFlight | "Everything is grey blocks"                       | Changed in the same pull request as the world          | `notes.md`, `testflight.md` |
-| Privacy, answers  | None                                              | After `adviser-legal` and `adviser-apple`              | `ios/store`                 |
+| What             | Now                                   | Should be                                              | Files                  |
+| ---------------- | ------------------------------------- | ------------------------------------------------------ | ---------------------- |
+| Icon             | The right one, in one layer           | Seen on an iPhone in light, dark, clear and tinted     | `AppIcon.icon`         |
+| Pictures         | A frame and words that are not chosen | New ones, made with an App Store expert                | `ios/store/pictures`   |
+| Texts            | A first draft                         | Read by the repo owner, and compared with the build    | `ios/store/listing.md` |
+| Preview film     | None                                  | 15 to 20 seconds: a leap, a fall, the workshop, a leap | needs an iPhone        |
+| Privacy, answers | None                                  | After `adviser-legal` and `adviser-apple`              | `ios/store`            |

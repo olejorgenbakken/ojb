@@ -416,7 +416,7 @@ struct Painter {
   }
 
   /// A PNG without compression. With words on it, the sky is prepared for them.
-  func png(isUnderWords: Bool = false) -> Data {
+  func png(under words: Ink? = nil) -> Data {
     // Blue, green, red and one that is not used, as in the app.
     var shown = [UInt8](repeating: 0, count: width * height * 4)
     for index in 0..<(width * height) {
@@ -426,7 +426,7 @@ struct Painter {
         shown[index * 4 + 2 - channel] = UInt8(one * 255 + 0.5)
       }
     }
-    if isUnderWords { _ = Ink.prepare(&shown, width: width, height: height) }
+    words?.prepare(&shown, width: width, height: height)
     var raw: [UInt8] = []
     raw.reserveCapacity(height * (width * 3 + 1))
     for y in 0..<height {

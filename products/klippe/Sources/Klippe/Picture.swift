@@ -49,8 +49,8 @@ extension Renderer {
       var world = World(track: game.track)
       try load(world.meshes)
       let frame = world.frame(game, step: 0, sun: sun, shape: Float(width) / Float(height), shot: .preview)
-      var ink = Ink.light
-      let image = try image(of: frame, width: width, height: height) { ink = Ink.prepare(&$0, width: width, height: height) }
+      let ink = Ink(isNight: world.isNight)
+      let image = try image(of: frame, width: width, height: height) { ink.prepare(&$0, width: width, height: height) }
       return Preview(image: image, ink: ink)
     }
   }

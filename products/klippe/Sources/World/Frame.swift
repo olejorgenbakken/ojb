@@ -123,6 +123,9 @@ public struct World: Sendable {
   /// How steep the mountain is, in radians.
   public static let slope: Float = 0.2
 
+  /// Whether it is night in the game. The car in the workshop is lit as by day, so what is drawn does not tell.
+  public var isNight: Bool { sun.map { Daytime(altitude: $0.altitude, azimuth: $0.azimuth) == .night } ?? false }
+
   public let meshes: [Mesh]
   private var path: Path
   private var ways: Int

@@ -21,9 +21,9 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
 
 | Name       | Value     | For                                               | Text on it |
 | ---------- | --------- | ------------------------------------------------- | ---------- |
-| Deep water | `#2C2440` | Pages and panels, text on what is pale, the water | Pale stone |
+| Deep water | `#2C2440` | Pages by night, text on what is pale, the water   | Pale stone |
 | Pale stone | `#F3E7D6` | Cards, second buttons, text on deep water         | Deep water |
-| Evening    | `#F0C3AE` | The sky in the icon and in the workshop           | Deep water |
+| Evening    | `#F0C3AE` | Pages by day, the sky in the icon and workshop    | Deep water |
 | Lichen     | `#C9D24A` | The car, the main button, the ring of a selection | Deep water |
 | Rock       | `#A9637A` | Layers of rock                                    | Never      |
 | Brass      | `#E3A733` | The nut, and nothing else                         | Never      |
@@ -31,7 +31,18 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
 - Every pair above has at least 7 to 1. `Brand.swift` has the colours, and a test counts them.
 - **(proposed)** One main button in lichen on each screen, or none. What is selected has a ring, so that it is not
   told by colour alone.
-- **(proposed)** The menus look the same day and night. The world has the light, and the menus are what stays.
+- **The menus are light by day and dark by night** (chosen by the repo owner on 2026-12-29). It is night when it is
+  night in the game, also when a sign made it so, and all pages follow the same rule. `Brand.Menu` has both sets:
+
+  |                                       | Morning, midday, evening | Night      |
+  | ------------------------------------- | ------------------------ | ---------- |
+  | The page                              | Evening                  | Deep water |
+  | Text on the page                      | Deep water               | Pale stone |
+  | Ring of a selection, edge of the main | Deep water               | Lichen     |
+
+  Cards, signs and the nut are the same in both. The car in the workshop is always seen in daylight. Words on the
+  picture of a track follow the hour too, and the sky is made lighter or darker under them.
+
 - Signs keep the colours of real road signs, and are the only strong red, blue and green.
 
 ## Type
@@ -46,8 +57,8 @@ In a picture for the icon, the logo or the store, the car is in the air, tips ov
 
 ## The logo
 
-The name in four layers of rock, where the last letter falls under the car. `logo-light.svg` in `ios/store/pictures`
-is for what is pale, and `logo.svg` in `ios/App/Assets.xcassets` for deep water and night.
+The name in four layers of rock, where the last letter falls under the car. In `ios/App/Assets.xcassets`,
+`logo-light.svg` is for what is pale and by day, and `logo.svg` for deep water and night.
 
 - **(proposed)** Clear space: the height of the first layer of the K on all sides. The file has less.
 - **(proposed)** At least 120 points wide with the car. Smaller than that, use the icon.
@@ -109,11 +120,17 @@ deep water with a line of pale stone.
 
 ## The menus
 
-- Panels of deep water and cards of pale stone, as in the drawing the repo owner chose. **(proposed)** Corners of 12
+- Cards of pale stone on the page of the hour. **(proposed)** Corners of 12
   points. No shadows, and no lines around cards.
 - Text is never right on the rock. On the sky it is, when `Ink` has made sure that it can be read.
 - An empty place in the shop has a dashed line, and nothing moves up.
 - There are at most three things for sale, and one window at the top while driving.
+
+## Words
+
+- **Plain** (chosen by the repo owner on 2026-12-29). They say what a thing does or what happened, without jokes and
+  without a voice of their own: "Drive", "Sold", "Run over".
+- Nothing is written after a fall. The part that is lost and the parts that are left are seen.
 
 ## Motion and sound
 
@@ -124,7 +141,6 @@ deep water with a line of pale stone.
 
 ## App Store
 
-- Pictures are true screens from the build that is submitted, in the frame in `ios/store/pictures`. Nothing is
-  drawn in that the game does not show.
-- **(proposed)** The first shows a leap, and the second a fall. The workshop comes third.
-- **(proposed)** Words are at most six, in Dela Gothic One, and say what the player does.
+- The pictures are made with an App Store expert (chosen by the repo owner on 2026-12-29). The draft in
+  `ios/store/pictures` is not chosen.
+- Nothing is shown that the game does not have.
