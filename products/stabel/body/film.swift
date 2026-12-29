@@ -35,6 +35,8 @@ import SwiftUI
 
     // RING=1 has the ones before and after standing behind, and DARK=1 is dark. TIME=1 measures.
     let asks = ProcessInfo.processInfo.environment
+    // EYE="2.7 0.2 1" looks from there, as -eye does in the app.
+    if let eye = asks["EYE"] { UserDefaults.standard.register(defaults: ["eye": eye]) }
     let (isRing, isDark) = (asks["RING"] != nil, asks["DARK"] != nil)
     func waits(_ row: Int) -> Ring.Figure? {
       moves.indices.contains(row) ? Ring.Figure(move: moves[row], kg: moves[row].kg) : nil
