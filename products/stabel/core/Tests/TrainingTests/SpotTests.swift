@@ -14,7 +14,7 @@ private func at(_ kind: Spot.Kind) -> Log {
   var log = Log()
   let spot = Spot.usual(kind)
   log.save(spot, at: now)
-  log.choose(spot.id)
+  log.choose(spot.id, at: now)
   return log
 }
 private let curl = byID["dumbbell-curl"]!
@@ -26,9 +26,107 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
 @Suite struct Spots {
   @Test func everyMachineInTheLibraryIsOneThatCanBeChosen() {
     let kit = Set(Spot.kit.flatMap(\.all))
-    for exercise in library where exercise.load == "machine" && exercise.kind == .strength {
-      #expect(Spot.needs(exercise).allSatisfy(kit.contains), "\(exercise.name)")
+    #expect(kit.count == 53)
+    for exercise in library where exercise.load == "machine" && exercise.id != "versaclimber" {
+      #expect(Spot.needs(exercise).count == 1 && kit.contains(Spot.needs(exercise)[0]))
     }
+  }
+  /// As a place was saved before the list was made longer.
+  private func old(_ kind: Spot.Kind, _ has: [String]) throws -> Log {
+    var log = Log()
+    log.save(Spot.usual(kind), at: now)
+    var file = try JSONSerialization.jsonObject(with: JSONEncoder().encode(log)) as! [String: Any]
+    var places = file["places"] as! [[String: Any]]
+    places[0]["edition"] = nil
+    places[0]["has"] = has
+    file["places"] = places
+    return try JSONDecoder().decode(Log.self, from: JSONSerialization.data(withJSONObject: file))
+  }
+  @Test func aPlaceThatWasSavedKeepsItsExercises() throws {
+    var home = try old(.home, ["dumbbell", "barbell", "bench"])
+    home.updatePlaces()
+    for id in [
+      "barbell-bench-press", "barbell-squat", "dumbbell-incline-bench-press",
+      "dumbbell-preacher-curl", "back-extension", "ab-roller", "jump-rope", "dumbbell-bench-press",
+    ] { #expect(home.spots[0].fits(byID[id]!), "\(id)") }
+    #expect(!home.spots[0].fits(byID["treadmill-run"]!))
+    var gym = try old(.gym, ["barbell", "Glute machine", "Row"])
+    gym.updatePlaces()
+    #expect(gym.spots[0].fits(byID["machine-hip-thrust"]!))
+    #expect(gym.spots[0].fits(byID["treadmill-run"]!))
+    #expect(!gym.spots[0].fits(byID["machine-leg-press"]!))
+  }
+  @Test func whatIsTakenAwayAfterwardsStaysAwayAlsoFromAnOlderWatch() throws {
+    let before = try old(.home, ["dumbbell", "bench"])
+    var phone = before
+    phone.updatePlaces()
+    var spot = phone.spots[0]
+    spot.has.remove("ab-wheel")
+    phone.save(spot, at: now + 1)
+    phone.updatePlaces()
+    #expect(!phone.spots[0].has.contains("ab-wheel"))
+    // The watch still has the older app, and sends the place as it was.
+    phone.merge(before)
+    #expect(!phone.spots[0].has.contains("ab-wheel"))
+    #expect(phone.spots[0].has.contains("adjustable-bench"))
+  }
+  @Test func aBenchThatCanBeRaisedIsAlsoFlat() {
+    var hotel = Spot.usual(.hotel)
+    hotel.has.remove("bench")
+    #expect(hotel.fits(byID["dumbbell-bench-press"]!))
+    hotel.has = ["dumbbell", "bench"]
+    #expect(!hotel.fits(byID["dumbbell-incline-bench-press"]!))
+  }
+  @Test func aBarOnTheBackOrOverTheChestNeedsARack() throws {
+    var home = Spot.usual(.home)
+    home.has.formUnion(["barbell", "bench"])
+    home.has.remove("squat-rack")
+    let ids = [
+      "barbell-bench-press", "barbell-floor-press", "larsen-press", "barbell-lunges",
+      "nordic-hamstring-curl", "board-press",
+    ]
+    for id in ids { _ = try #require(byID[id]) }
+    for exercise in library where exercise.kind == .strength {
+      let others = Swap.others(for: exercise, in: library, onlyOtherEquipment: false, at: home)
+      #expect(!others.contains { ids.contains($0.exercise.id) }, "\(exercise.id)")
+    }
+  }
+  @Test func whatTheHandsAreOnIsNeededAndNotLifted() throws {
+    let home = Spot.usual(.home)
+    let pushUp = try #require(byID["dumbbell-push-up"])
+    #expect(home.fits(pushUp))
+    #expect(Spot.needs(pushUp) == ["dumbbell"])
+    let start = at(.home).start(home.lift(pushUp), now: now)
+    #expect(start.kg == 0)
+    let handles = library.filter {
+      $0.family == "Push-up" && ["dumbbell", "kettlebell"].contains($0.load)
+    }
+    #expect(handles.isEmpty)
+  }
+  @Test func aLegCurlOnAMachineIsNotForHome() throws {
+    let curl = try #require(byID["hamstring-curl"])
+    #expect(Spot.needs(curl) == ["Leg curl"])
+    #expect(!Spot.usual(.home).fits(curl))
+  }
+  @Test func aLegCurlAtHomeNeedsNobodyToHoldTheFeet() throws {
+    let found = Swap.others(
+      for: byID["lying-leg-curl"]!, in: library, onlyOtherEquipment: false, at: .usual(.home)
+    ).map(\.id)
+    let held: Set = [
+      "floor-glute-ham-raise", "natural-glute-ham-raise", "eccentric-nordic-assisted",
+      "prone-manual-hamstring",
+    ]
+    #expect(held.isSubset(of: byID.keys))
+    #expect(held.isDisjoint(with: found))
+    // These need a machine, or do not say how they are done.
+    let first = try #require(found.first)
+    #expect(!["single-leg-hamstring-curl", "hamstring-kicks", "hamstring-chokes"].contains(first))
+  }
+  @Test func aHipExerciseIsNotForTheFrontOfTheThigh() {
+    let others = Swap.others(
+      for: byID["machine-leg-extension"]!, in: library, onlyOtherEquipment: false,
+      at: .usual(.hotel))
+    #expect(!others.contains { $0.id == "supine-hip-abduction" })
   }
   @Test func theGymHasWhatThePlansAskFor() {
     for goal in Goal.allCases {
@@ -49,6 +147,9 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
       log.agree(to: log.missing(from: before, in: byID, now: now), in: plan, at: now)
       let after = log.session(plan, in: byID, now: now)
       #expect(after.entries.count == before.entries.count)
+      let same = Set(before.entries.map(\.lift.id)).intersection(after.entries.map(\.lift.id))
+      #expect(log.changedHere(in: before, byID) == 0)
+      #expect(log.changedHere(in: after, byID) == after.entries.count - same.count)
       #expect(Set(after.entries.map(\.lift.id)).count == after.entries.count)
       #expect(after.entries.allSatisfy { log.spot.fits(byID[$0.lift.id]!) })
     }
@@ -84,6 +185,62 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(log.spot.id == gym.id)
     log.arrive(at: home.point!)
     #expect(log.spot.id == home.id)
+  }
+  @Test func whatIsAddedToTheFirstGymIsFoundAgain() throws {
+    var log = Log()
+    var gym = log.spot
+    gym.machines = [
+      Apparatus(
+        name: "Row 1", exercise: "seated-row", unit: .lb,
+        weights: .init(from: 10, to: 200, step: 10), changed: now)
+    ]
+    log.save(gym, at: now)
+    let read = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(log))
+    #expect(read.here == nil && read.spot.machines?.count == 1)
+    #expect(read.choices.map(\.name) == ["Gym"])
+  }
+  @Test func theWayBackToTheFirstGymIsInTheList() {
+    var log = at(.hotel)
+    #expect(log.choices.map(\.name) == ["Gym", "Hotel"])
+    log.choose(log.choices[0].id, at: now + 1)
+    #expect(log.spot.id == Spot.gym.id && log.choices.count == 2)
+    log.remove(log.spot, at: now + 2)
+    log.choose(Spot.gym.id, at: now + 3)
+    #expect(log.spot.id == Spot.gym.id && log.spots.count == 2)
+  }
+  @Test func theLatestChoiceCountsOnBothDevices() {
+    var phone = at(.home)
+    var watch = Log()
+    watch.merge(phone)
+    #expect(watch.spot.id == phone.spot.id)
+    let hotel = Spot.usual(.hotel)
+    watch.save(hotel, at: now + 1)
+    watch.choose(hotel.id, at: now + 1)
+    phone.merge(watch)
+    #expect(phone.spot.id == hotel.id)
+    watch.choose(Spot.gym.id, at: now + 2)
+    phone.choose(hotel.id, at: now + 3)
+    (phone, watch) = (merged(phone, watch), merged(watch, phone))
+    #expect(phone.spot.id == hotel.id && watch.spot.id == hotel.id)
+  }
+  private func merged(_ log: Log, _ other: Log) -> Log {
+    var log = log
+    log.merge(other)
+    return log
+  }
+  @Test func aRemovedPlaceComesBackWithWhatItHad() {
+    var phone = at(.home)
+    var home = phone.spot
+    home.point = .init(latitude: 59.91, longitude: 10.75)
+    home.swaps = [0: ["a": "b"]]
+    phone.save(home, at: now)
+    var watch = phone
+    phone.remove(home, at: now + 1)
+    watch.merge(phone)
+    phone.save(home, at: now + 2)
+    phone.choose(home.id, at: now + 2)
+    watch.merge(phone)
+    #expect(watch.spot.swaps == home.swaps && watch.spot.point == home.point)
   }
   @Test func aRemovedPlaceStaysGoneAfterItIsJoined() {
     var phone = at(.home)
@@ -134,6 +291,123 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     spot.weights["dumbbell"] = Weights(from: 2, to: 10, step: 2)
     return spot.lift(curl)
   }
+  @Test func whatCannotBeDoneAtAPlaceIsAnotherThingInEverySessionThere() throws {
+    var log = Log()
+    let old = try #require(log.parts(of: 0).first { $0.way == nil })
+    let known = Set(log.plans.flatMap(\.parts).map(\.id))
+    let new = try #require(
+      Swap.others(for: byID[old.id]!, in: library, without: known, at: .gym).first?.exercise)
+    log.lack(old.id, use: new.id, byID, at: now)
+    #expect(log.changedHere(in: log.session(0, in: byID, now: now), byID) == 1)
+    for plan in log.plans.indices {
+      let ids = log.session(plan, in: byID, now: now).entries.map(\.lift.id)
+      #expect(!ids.contains(old.id))
+      #expect(ids.contains(new.id) == log.parts(of: plan).contains { $0.id == old.id })
+    }
+    // The plan is as it was, so another place has the old one.
+    var other = log
+    var spot = Spot.usual(.gym, now: now)
+    spot.name = "Other"
+    other.save(spot, at: now)
+    other.choose(spot.id, at: now)
+    #expect(other.session(0, in: byID, now: now).entries.contains { $0.lift.id == old.id })
+    log.unlack(old.id, at: now + 1)
+    #expect(
+      log.session(0, in: byID, now: now).entries.map(\.lift.id) == log.parts(of: 0).map(\.id))
+  }
+  @Test func theHeaviestHereCountsForTheRestOfTheSessionAndCanBeTakenBack() throws {
+    var log = Log()
+    let press = byID["dumbbell-bench-press"]!
+    let sets = (1...3).map { Done(kg: 40, reps: 10, left: 2, at: now - 86_400 + Double($0)) }
+    let lift = log.spot.lift(press)
+    var entry = Workout.Entry(lift: lift, sets: 3, together: nil, start: log.start(lift, now: now))
+    entry.done = sets
+    log.workouts = [
+      Workout(name: "Chest", plan: 0, began: now - 86_400, changed: now, entries: [entry])
+    ]
+    let start = log.start(lift, now: now)
+    #expect(start.kg == 40)
+    log.active = Workout(
+      name: "Chest", plan: 0, began: now, changed: now,
+      entries: [Workout.Entry(lift: lift, sets: 3, together: nil, start: start)])
+    log.cap(lift, at: 30, byID, now: now)
+    var active = try #require(log.active)
+    #expect(active.target.kg == 30 && active.target.reps > lift.reps.upperBound)
+    #expect(active.current.lift.isCapped(active.target))
+    let reps = active.target.reps
+    active.log(kg: 30, reps: reps, left: 2, at: now)
+    #expect(active.target.kg == 30 && active.target.reps == reps)
+    #expect(log.spot.lift(byID["dumbbell-curl"]!).heaviest == 30)
+    #expect(log.spot.lift(byID["barbell-bench-press"]!).heaviest == .infinity)
+    // It reaches the other device, and is read again from the file.
+    var other = Log()
+    other.merge(log)
+    #expect(other.spot.tops == ["dumbbell": 30])
+    let read = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(log))
+    #expect(read == log)
+    // With pain it is lighter, and not more repetitions.
+    var hurt = log
+    hurt.active?.entries[0].start = start
+    hurt.active?.entries[0].start.most = 36
+    hurt.cap(lift, at: 30, byID, now: now)
+    #expect(hurt.active?.target.kg == 30 && hurt.active?.current.start.most == 30)
+    #expect(hurt.active?.target.reps == start.reps)
+    log.cap(lift, at: nil, byID, now: now + 1)
+    #expect(log.active?.target.kg == 40 && log.spot.tops == nil)
+  }
+  @Test func anOlderWatchDoesNotTakeAwayWhatItDoesNotKnow() throws {
+    var log = at(.gym)
+    log.lack("barbell-bench-press", use: "dumbbell-bench-press", byID, at: now + 60)
+    log.cap(log.spot.lift(byID["dumbbell-curl"]!), at: 30, byID, now: now + 120)
+    let mine = log.spot
+    #expect(mine.lacks == ["barbell-bench-press"] && mine.tops?.isEmpty == false)
+    // The older app does not keep these two, or when they were said.
+    var fields = try #require(
+      JSONSerialization.jsonObject(with: JSONEncoder().encode(mine)) as? [String: Any])
+    var dates = try #require(fields["dates"] as? [String: Any])
+    for name in ["lacks", "tops"] { (fields[name], dates[name]) = (nil, nil) }
+    fields["dates"] = dates
+    var old = try JSONDecoder().decode(
+      Spot.self, from: JSONSerialization.data(withJSONObject: fields))
+    old.changed = now + 600
+    var spot = mine
+    spot.merge(old)
+    #expect(spot.lacks == mine.lacks && spot.tops == mine.tops)
+    old.merge(mine)
+    #expect(old.lacks == mine.lacks && old.tops == mine.tops)
+  }
+  @Test func whatIsUsedInsteadIsHere() {
+    var log = at(.gym)
+    log.lack("barbell-bench-press", use: "dumbbell-bench-press", byID, at: now + 60)
+    log.lack("machine-chest-press", use: "barbell-bench-press", byID, at: now + 120)
+    #expect(log.spot.lacks == ["machine-chest-press"])
+  }
+  @Test func theSessionThatWasChosenCountsOnBothDevicesUntilOneIsDone() throws {
+    var (phone, watch) = (Log(), Log())
+    phone.pick(2, at: now)
+    watch.pick(1, at: now - 1)
+    let sent = watch
+    watch.merge(phone)
+    phone.merge(sent)
+    #expect(watch.pickedPlan == 2 && phone.pickedPlan == 2)
+    watch.active = watch.session(2, in: byID, now: now)
+    let target = try #require(watch.active?.target)
+    watch.active?.log(kg: target.kg, reps: target.reps, left: 2, at: now + 60)
+    watch.end(at: now + 120, in: [])
+    #expect(watch.pickedPlan == nil && watch.nextPlan == 3 % watch.plans.count)
+  }
+  @Test func itIsSaidWhyASessionIsLighterAfterABreak() throws {
+    var log = Log(active: Log().session(0, in: byID, now: now))
+    let target = try #require(log.active?.target)
+    log.active?.at = 0
+    log.active?.entries[0].done = [Done(kg: max(target.kg, 40), reps: 8, left: 2, at: now)]
+    log.end(at: now + 60, in: [])
+    func weeks(_ days: Double) -> Int? {
+      let then = now + days * 86_400
+      return log.weeksAway(before: log.session(0, in: byID, now: then), at: then)
+    }
+    #expect(weeks(7) == nil && weeks(20) == nil && weeks(37) == 5)
+  }
   @Test func neverMoreThanTheHeaviestAndThenMoreRepetitions() {
     let target = Coach.start(light, [did(18, 12)], now: now)
     #expect(target.kg == 10)
@@ -142,6 +416,28 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(next.kg == 10 && next.reps == 21)
     let easy = Coach.next(light, after: Done(kg: 10, reps: 20, left: 4, at: now))
     #expect(easy.kg == 10 && easy.reps == 22)
+  }
+  /// The next set in the same session, and not only the next session.
+  @Test(arguments: [Way.heavy, nil], [2, 1, nil])
+  func theRepetitionsStayUpWhenThereIsNothingHeavier(_ way: Way?, _ left: Int?) {
+    var lift = Lift(byID["dumbbell-bench-press"]!, way)
+    lift.weights = Weights(from: 2, to: 20, step: 2)
+    let next = Coach.next(lift, after: Done(kg: 20, reps: 22, left: left, at: now))
+    #expect(next.kg == 20 && (21...22).contains(next.reps))
+    // The next session is no easier, also after a last set with none left.
+    let sets = [(22, 2), (20, 1), (18, 0)].map { Done(kg: 20, reps: $0.0, left: $0.1, at: now) }
+    let did = Exposure(date: now, sets: sets, way: way, limit: 20)
+    let after = Coach.start(lift, [did], now: now + 2 * 86_400)
+    #expect(after.kg == 20 && after.reps == 18)
+    // With a heavier one there, the range counts as before.
+    lift.weights = Weights(from: 2, to: 40, step: 2)
+    #expect(
+      Coach.next(lift, after: Done(kg: 20, reps: 22, left: 2, at: now)).reps
+        == lift.reps.upperBound)
+    // So it does when the step is too large.
+    var light = Lift(curl)
+    light.weights = Weights(from: 4, to: 20, step: 4)
+    #expect(Coach.next(light, after: Done(kg: 4, reps: 22, left: 2, at: now)).reps == 22)
   }
   @Test func aJourneyDoesNotMakeTheGymLighter() {
     let history = [did(18, 12), did(10, 20, limit: 10)]
@@ -154,6 +450,32 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
   }
 }
 
+@Test func theNextSessionIsSmallWhenEnoughIsDone() {
+  var calendar = Calendar(identifier: .gregorian)
+  calendar.timeZone = .gmt
+  let noon = calendar.startOfDay(for: now) + 12 * 3_600
+  func log(_ days: [Double]) -> Log {
+    Log(
+      workouts: days.map {
+        Workout(name: "Legs", plan: 0, began: noon - $0 * 86_400, changed: noon, entries: [])
+      })
+  }
+  #expect(!Log().hasTrainedEnough(at: noon, calendar))
+  #expect(log([0]).hasTrainedEnough(at: noon, calendar))
+  #expect(!log([0]).hasTrainedEnough(at: noon + 86_400, calendar))
+  let count = Log().plans.count
+  let week = (1...count).map { Double($0) }
+  #expect(log([0, 6, 7]).sessionsInWeek(to: noon, calendar) == 2)
+  #expect(log(week).hasTrainedEnough(at: noon, calendar) == (count <= 6))
+  #expect(!log(Array(week.dropLast())).hasTrainedEnough(at: noon, calendar))
+}
+@Test func someAdviceFitsOnlyAnHour() {
+  let weigh = Advice.weigh(days: 7)
+  let sleep = Advice.sleep(hours: 6)
+  #expect(weigh.fits(4) && weigh.fits(10) && !weigh.fits(11) && !weigh.fits(20))
+  #expect(sleep.fits(17) && sleep.fits(3) && !sleep.fits(4) && !sleep.fits(12))
+  #expect(Advice.unwritten.fits(12))
+}
 @Test func theSunIsHighInSummerAndGoneInWinter() throws {
   let oslo = Spot.Point(latitude: 59.91, longitude: 10.75)
   let noon = try Date("2026-06-21T11:17:00Z", strategy: .iso8601)
@@ -166,7 +488,9 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
   let january = try Date("2026-01-10T12:00:00Z", strategy: .iso8601)
   let december = try Date("2026-12-10T12:00:00Z", strategy: .iso8601)
   let october = try Date("2026-10-10T12:00:00Z", strategy: .iso8601)
-  let (oslo, sydney) = (TimeZone(identifier: "Europe/Oslo")!, TimeZone(identifier: "Australia/Sydney")!)
+  let (oslo, sydney) = (
+    TimeZone(identifier: "Europe/Oslo")!, TimeZone(identifier: "Australia/Sydney")!
+  )
   #expect(Season(at: january, latitude: 59.9) == .winter)
   #expect(Season(at: december, latitude: 59.9) == .winter)
   #expect(Season(at: october, latitude: 59.9) == .autumn)

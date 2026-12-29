@@ -56,6 +56,12 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
   var point: Point?
   /// What is done here in place of what there is no equipment for, by session.
   var swaps: [Int: [String: String]] = [:]
+  /// Exercises that cannot be done here, whatever equipment there is.
+  var lacks: Set<String>?
+  /// The heaviest there is, by `Lift.stock`.
+  var tops: [String: Double]?
+  /// Which list of equipment `has` is from. Places from before the second have none.
+  private var edition: Int?
   var changed: Date
   var isGone = false
   /// When each part was changed last. Places from before this have only `changed`.
@@ -76,10 +82,13 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
     [
       Part("name", \.name), Part("kind", \.kind), Part("has", \.has), Part("weights", \.weights),
       Part("selected", \.selectedMachines), Part("point", \.point), Part("swaps", \.swaps),
-      Part("gone", \.isGone),
+      Part("lacks", \.lacks), Part("tops", \.tops), Part("gone", \.isGone),
     ]
   }
-  private func date(of part: Part) -> Date { dates?[part.name] ?? changed }
+  /// A part without a date in a place that has dates was not known to an older app, and says nothing.
+  private func date(of part: Part) -> Date {
+    dates.map { $0[part.name] ?? .distantPast } ?? changed
+  }
 
   /// Dates what is different from how the place was.
   fileprivate mutating func change(from old: Spot?, at now: Date) {
@@ -106,7 +115,7 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
     changed = max(mine.changed, other.changed)
   }
 
-  /// Everything there is to choose from, in the order it is shown.
+  /// Everything there is to choose from, in the order it is shown. A place keeps these names.
   static let kit: [(name: String, all: [String])] = [
     (
       "Weights",
@@ -115,36 +124,38 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
         "landmine", "sled",
       ]
     ),
-    ("Stands", ["bench", "pull-up-bar", "dip-bars", "box"]),
-    ("Machines", ["cable", "smith"] + machines.map(\.name)),
+    (
+      "Stands",
+      [
+        "bench", "adjustable-bench", "preacher-bench", "back-extension-bench", "squat-rack",
+        "pull-up-bar", "dip-bars", "box",
+      ]
+    ),
+    (
+      "Machines",
+      [
+        "cable", "smith", "Leg press", "Hack squat", "Leg extension", "Leg curl", "Calf raise",
+        "Hip machine", "Hip thrust", "Glute machine", "Chest press", "Fly", "Shoulder press",
+        "Lateral raise", "Row", "Pulldown", "Assisted pull-up", "Arm curl", "Triceps machine",
+        "Back extension", "Ab machine",
+      ]
+    ),
+    (
+      "Cardio",
+      [
+        "Treadmill", "Exercise bike", "Air bike", "Rowing machine", "Elliptical", "Stair climber",
+        "Ski erg",
+      ]
+    ),
     (
       "Small things",
-      ["band", "suspension", "ball", "foam-roller", "slider", "ropes", "wrist-roller"]
+      [
+        "band", "suspension", "ball", "foam-roller", "slider", "ropes", "jump-rope", "ab-wheel",
+      ]
     ),
   ]
-  /// One machine does several of the families in the library.
-  private static let machines: [(name: String, families: Set<String>)] = [
-    ("Leg press", ["Leg press"]),
-    ("Hack squat", ["Squat", "Lunge", "Deadlift", "Romanian deadlift"]),
-    ("Leg extension", ["Leg extension"]),
-    ("Leg curl", ["Leg curl"]),
-    ("Calf raise", ["Calf raise"]),
-    ("Hip machine", ["Hip abduction", "Hip adduction", "Single-leg side glute press"]),
-    ("Glute machine", ["Glute drive", "Kickback", "Machine glute extension", "Hip thrust"]),
-    ("Chest press", ["Chest press"]),
-    ("Fly", ["Fly", "Butterfly reverse", "Rear delt raise"]),
-    ("Shoulder press", ["Shoulder press"]),
-    ("Lateral raise", ["Lateral raise"]),
-    ("Row", ["Row", "Shrug"]),
-    ("Pulldown", ["Pulldown", "Pullover"]),
-    ("Assisted pull-up", ["Pull-up", "Dip"]),
-    ("Arm curl", ["Preacher curl", "Curl"]),
-    ("Triceps machine", ["Triceps extension", "Triceps on machine"]),
-    ("Back extension", ["Back extension"]),
-    ("Ab machine", ["Crunch", "Selectorized torso rotation machine", "Side bend"]),
-  ]
-  /// Found anywhere, or a part of what it is used with.
-  private static let everywhere: Set<String> = ["wall", "towel", "stick", "backpack", "rack"]
+  /// Found anywhere.
+  private static let everywhere: Set<String> = ["wall", "towel", "stick", "backpack"]
   /// These come in sizes that are worth knowing.
   static let weighed = ["dumbbell", "barbell", "kettlebell"]
   static func usual(_ kit: String) -> Weights {
@@ -160,35 +171,56 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
     let has: Set<String>
     switch kind {
     case .home: has = ["dumbbell", "band"]
-    case .hotel: has = ["dumbbell", "bench", "ball"]
+    case .hotel:
+      has = [
+        "dumbbell", "bench", "adjustable-bench", "ball", "Treadmill", "Exercise bike", "Elliptical",
+      ]
     case .gym:
-      has = Set(
-        ["barbell", "dumbbell", "ez-bar", "cable", "smith", "foam-roller", "ball", "slider"]
-          + kit[1].all + machines.map(\.name))
+      let rare = ["kettlebell", "trap-bar", "plate", "medicine-ball", "landmine", "sled"]
+      has = Set(kit.flatMap(\.all)).subtracting(rare + ["band", "suspension", "ropes"])
     }
     return Spot(
       name: kind.rawValue.prefix(1).uppercased() + kind.rawValue.dropFirst(), kind: kind, has: has,
-      weights: kind == .gym ? [:] : ["dumbbell": usual("dumbbell")], changed: now)
+      weights: kind == .gym ? [:] : ["dumbbell": usual("dumbbell")], edition: 2,
+      changed: now)
   }
-  static let gym = usual(.gym)
+  /// A place from before the list was made longer keeps every exercise it had, so it gets what was one
+  /// thing with another or was taken for granted. A gym gets what else is new.
+  fileprivate mutating func update() {
+    guard edition == nil else { return }
+    edition = 2
+    if has.contains("barbell") { has.insert("squat-rack") }
+    if has.contains("bench") {
+      has.formUnion(["adjustable-bench", "preacher-bench", "back-extension-bench"])
+    }
+    if has.contains("Glute machine") { has.insert("Hip thrust") }
+    has.formUnion(["jump-rope", "ab-wheel"])
+    if kind == .gym {
+      has.formUnion(Self.kit.first { $0.name == "Cardio" }!.all)
+      has.formUnion(["preacher-bench", "back-extension-bench"])
+    }
+  }
+  /// The one to begin with. It has the same identity on both devices and each time the app starts, so
+  /// what is added to it is found again.
+  static let gym = {
+    var gym = usual(.gym)
+    gym.id = UUID(uuidString: "57ABE100-0000-4000-8000-000000000001")!
+    return gym
+  }()
 
   /// What an exercise needs, as `kit` calls it.
   static func needs(_ exercise: Exercise) -> [String] {
-    let held: [String] =
-      switch exercise.load {
-      case "body": []
-      case "machine": [machine(exercise)]
-      default: [exercise.load]
+    // Which machine it is stands with the rest.
+    (["body", "machine"].contains(exercise.load) ? [] : [exercise.load])
+      + exercise.needs.filter { !everywhere.contains($0) }
+  }
+  func fits(_ exercise: Exercise) -> Bool {
+    lacks?.contains(exercise.id) != true
+      && Self.needs(exercise).allSatisfy {
+        // One that can be raised can be flat too.
+        has.contains($0) || $0 == "bench" && has.contains("adjustable-bench")
       }
-    return held + exercise.needs.filter { !everywhere.contains($0) }
   }
-  private static func machine(_ exercise: Exercise) -> String {
-    let name = exercise.name.lowercased()
-    // A calf raise can be done in a leg press.
-    if name.contains("leg press") { return "Leg press" }
-    return machines.first { $0.families.contains(exercise.family) }?.name ?? exercise.family
-  }
-  func fits(_ exercise: Exercise) -> Bool { Self.needs(exercise).allSatisfy(has.contains) }
   /// Where there are weights enough, the body alone is not what the app asks for.
   func offers(_ exercise: Exercise) -> Bool {
     fits(exercise) && !(kind == .gym && exercise.load == "body")
@@ -208,15 +240,26 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
         to: machine.unit.kilograms(machine.weights.to),
         step: machine.unit.kilograms(machine.weights.step))
     }
+    lift.top = tops?[lift.stock]
     return lift
   }
 }
 
 /// The places that are saved, and the one that counts now.
 nonisolated extension Log {
+  /// Asked for when a log is read, from the file or the other device.
+  mutating func updatePlaces() {
+    for index in (places ?? []).indices { places?[index].update() }
+  }
   var spots: [Spot] { (places ?? []).filter { !$0.isGone } }
-  /// A gym with everything, until something else is said.
-  var spot: Spot { spots.first { $0.id == here } ?? .gym }
+  /// A gym with everything, until something else is said. One that was saved is not forgotten, and it is
+  /// the same one on both devices.
+  var spot: Spot {
+    spots.first { $0.id == here } ?? spots.first { $0.id == Spot.gym.id }
+      ?? spots.filter { $0.kind == .gym }.min { $0.id.uuidString < $1.id.uuidString } ?? .gym
+  }
+  /// The places to choose from. The gym one began with is there until there is another.
+  var choices: [Spot] { spots.contains { $0.kind == .gym } ? spots : [.gym] + spots }
 
   mutating func save(_ spot: Spot, at now: Date) {
     var spot = spot
@@ -224,12 +267,18 @@ nonisolated extension Log {
     places = (places ?? []).filter { $0.id != spot.id } + [spot]
     // What was swapped is asked about again when it can no longer be done, and `session` sees to it.
   }
-  mutating func choose(_ id: UUID?) { here = id }
+  /// The latest choice counts, on both devices.
+  mutating func choose(_ id: UUID?, at now: Date = .now) {
+    if let id, id == Spot.gym.id, places?.contains(where: { $0.id == id && !$0.isGone }) != true {
+      save(.gym, at: now)
+    }
+    (here, chose) = (id, now)
+  }
   mutating func remove(_ spot: Spot, at now: Date) {
     var spot = spot
     spot.isGone = true
     save(spot, at: now)
-    if here == spot.id { here = nil }
+    if here == spot.id { (here, chose) = (nil, now) }
     if seen == spot.id { seen = nil }
     forgetPositions()
   }
@@ -249,21 +298,98 @@ nonisolated extension Log {
       .filter { $0.1 < 200 }.min { $0.1 < $1.1 }?.0
   }
   /// Chooses the place that is near. One chosen by hand stays until somewhere else is reached.
-  mutating func arrive(at point: Spot.Point) {
+  mutating func arrive(at point: Spot.Point, _ now: Date = .now) {
     let near = near(point)?.id
     guard let near, near != seen else {
       if near == nil { seen = nil }
       return
     }
-    (seen, here) = (near, near)
+    (seen, here, chose) = (near, near, now)
   }
 
   /// What is done here for a part of a session. The part itself when nothing else is agreed.
   func fitted(_ id: String, in plan: Int, _ library: [String: Exercise]) -> String {
-    guard let to = spot.swaps[plan]?[id], let exercise = library[to], spot.fits(exercise),
-      library[id].map(spot.fits) != true
+    guard library[id].map(spot.fits) != true else { return agreed(id, in: plan, library) ?? id }
+    guard let to = spot.swaps[plan]?[id], let exercise = library[to], spot.fits(exercise)
     else { return id }
     return to
+  }
+  /// What was agreed for this place after the same swap was made twice.
+  private func agreed(_ id: String, in plan: Int, _ library: [String: Exercise]) -> String? {
+    changes.last { change in
+      guard case .swap(plan, id, let to) = change.kind else { return false }
+      return change.place == spot.id && change.answer == .yes && (change.goal ?? .size) == aim.goal
+        && library[to].map(spot.fits) == true && !parts(of: plan).contains { $0.id == to }
+    }.flatMap { if case .swap(_, _, let to) = $0.kind { to } else { nil } }
+  }
+  /// The exercise cannot be done at this place, and this is done in place of it in every session.
+  mutating func lack(_ old: String, use new: String, _ library: [String: Exercise], at now: Date) {
+    var spot = spot
+    for plan in plans.indices {
+      let parts = parts(of: plan).map(\.id)
+      for id in parts where fitted(id, in: plan, library) == old && !parts.contains(new) {
+        spot.swaps[plan, default: [:]][id] = new
+      }
+    }
+    spot.lacks = (spot.lacks ?? []).subtracting([new]).union([old])
+    choose(saving: spot, at: now)
+  }
+  /// It can be done here after all.
+  mutating func unlack(_ id: String, at now: Date) {
+    var spot = spot
+    guard spot.lacks?.remove(id) != nil else { return }
+    for plan in spot.swaps.keys { spot.swaps[plan]?[id] = nil }
+    choose(saving: spot, at: now)
+  }
+  /// The heaviest there is here of what an exercise is done with, or nothing when it is not. What is
+  /// left of the session follows.
+  mutating func cap(_ lift: Lift, at kg: Double?, _ library: [String: Exercise], now: Date) {
+    var spot = spot
+    var tops = spot.tops ?? [:]
+    tops[lift.stock] = kg
+    spot.tops = tops.isEmpty ? nil : tops
+    choose(saving: spot, at: now)
+    guard var workout = active else { return }
+    for index in workout.entries.indices
+    where workout.entries[index].lift.stock == lift.stock && !workout.entries[index].isDone {
+      let old = workout.entries[index]
+      guard let exercise = library[old.lift.id] else { continue }
+      let new = spot.lift(exercise, old.lift.way)
+      workout.entries[index].lift = new
+      if let most = old.start.most {
+        // It hurts, so it is no more repetitions.
+        workout.entries[index].start.most = min(most, new.heaviest)
+        workout.entries[index].start.kg = min(old.start.kg, new.heaviest)
+      } else if old.done.isEmpty {
+        if kg == nil {
+          let replaced = old.replaced.flatMap { library[$0] }.map { Lift($0) }
+          workout.entries[index].start = start(new, replacing: replaced, now: now)
+        } else {
+          let target = Coach.fitted(
+            Target(kg: old.start.kg, reps: old.start.reps, reason: .same), to: new)
+          (workout.entries[index].start.kg, workout.entries[index].start.reps) = (
+            target.kg, target.reps
+          )
+          if target.kg < old.start.kg { workout.entries[index].start.gain = 0 }
+        }
+        workout.entries[index].start.warmups = min(
+          old.start.warmups, workout.entries[index].start.warmups)
+      }
+    }
+    workout.changed = now
+    active = workout
+  }
+  private mutating func choose(saving spot: Spot, at now: Date) {
+    save(spot, at: now)
+    (here, chose) = (spot.id, now)
+  }
+  /// How many exercises of a session are others because of the place.
+  func changedHere(in workout: Workout, _ library: [String: Exercise]) -> Int {
+    let done = Set(workout.entries.map(\.lift.id))
+    return parts(of: workout.plan).count { part in
+      let id = fitted(part.id, in: workout.plan, library)
+      return id != part.id && done.contains(id)
+    }
   }
   /// What there is no equipment for in a session, and what comes nearest here.
   func missing(from workout: Workout, in library: [String: Exercise], now: Date)
@@ -298,7 +424,7 @@ nonisolated extension Log {
       spot.swaps[plan, default: [:]][id] = swap.to.id
     }
     save(spot, at: now)
-    here = spot.id
+    (here, chose) = (spot.id, now)
   }
 }
 

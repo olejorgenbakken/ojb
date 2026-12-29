@@ -5,6 +5,7 @@ import {
   EMPTY,
   FAMILIES,
   JOINED,
+  LOADED,
   LOADS,
   MOVES,
   MUSCLES,
@@ -17,6 +18,7 @@ import {
   USUAL,
   namedNeeds,
 } from "./words.mjs";
+import { equipmentFor, tiedIds } from "./equipment.mjs";
 import { facts, LEVELS } from "./facts.mjs";
 import { checked, moveOf } from "./moves.mjs";
 import { missing } from "./pictures.mjs";
@@ -536,7 +538,7 @@ const exercises = [...new Set(group.values())]
         ...list.flatMap((r) => r.needs),
         ...namedNeeds(name, load),
       ]),
-      joints: first("joints"),
+      joints: first("joints") ?? more.joints,
       movement: more.movement,
       bends: more.bends,
       support: more.support,
@@ -575,11 +577,23 @@ for (const exercise of exercises) {
   if (move && !exercise.move) {
     unchecked.add(move);
   }
+  // After the movement, which shows what the hands are on.
+  if (
+    exercise.family === "Push-up" &&
+    ["dumbbell", "kettlebell"].includes(exercise.load)
+  ) {
+    exercise.needs.unshift(exercise.load);
+    exercise.load = "body";
+  }
+  exercise.load = LOADED[exercise.id] ?? exercise.load;
+  exercise.needs = equipmentFor(exercise);
 }
 
-for (const id of Object.keys(MOVES)) {
+for (const id of [...Object.keys({ ...MOVES, ...LOADED }), ...tiedIds]) {
   if (!taken.has(id)) {
-    throw new Error(`"${id}" has a movement, but is not in the library`);
+    throw new Error(
+      `"${id}" is in words.mjs or equipment.mjs, but is not in the library`,
+    );
   }
 }
 await writeFile(
