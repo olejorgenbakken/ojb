@@ -5,8 +5,6 @@ let rate = Float(Band.rate)
 let controlStep = 32
 
 /// What something sounds like when it is hit: four tones that die away, and a puff of noise.
-///
-/// The kinds are computed and not stored, because the first use of a stored one takes a lock.
 struct Material {
   var ratios: SIMD4<Float> = [1, 2, 3, 4]
   var levels: SIMD4<Float> = .zero
@@ -17,36 +15,42 @@ struct Material {
   /// How dull the noise is, from 0 to 1, and whether what is left above is heard instead.
   var dullness: Float = 0.9
   var isBright = false
+  /// Seconds until it is as loud as it gets. Never 0, so that nothing starts with a click.
+  var attack: Float = 0.0025
 
-  static var tub: Material {
-    Material(
-      ratios: [1, 2.3, 3.9, 5.6], levels: [1, 0.5, 0.3, 0.12], seconds: [0.45, 0.3, 0.2, 0.1],
-      puff: 0.5, puffSeconds: 0.12)
+  /// The same thing with something soft around it: only the lowest tone, and short.
+  var muffled: Material {
+    var material = self
+    material.levels *= [1, 0.25, 0, 0]
+    material.seconds *= 0.6
+    material.puff *= 0.5
+    material.dullness = 0.95
+    return material
   }
-  static var string: Material {
-    Material(
-      ratios: [1, 2, 3.01, 4.03], levels: [1, 0.55, 0.3, 0.15], seconds: [0.8, 0.5, 0.3, 0.15],
-      puff: 0.15, puffSeconds: 0.02, dullness: 0.7)
-  }
-  static var bottle: Material {
-    Material(
-      ratios: [1, 2.9, 5.2, 8.1], levels: [1, 0.2, 0.08, 0.03], seconds: [0.9, 0.25, 0.12, 0.05],
-      puff: 0.08, puffSeconds: 0.02, dullness: 0.6)
-  }
+
+  // What is the same in every style. They are computed and not stored, because the first use of a stored
+  // one takes a lock.
+
   static var bucket: Material {
     Material(
-      ratios: [1, 1.52, 2.41, 3.37], levels: [0.8, 0.7, 0.5, 0.3], seconds: [0.5, 0.4, 0.25, 0.15],
+      ratios: [1, 1.52, 2.41, 3.37], levels: [0.8, 0.7, 0.5, 0.3], seconds: [0.4, 0.3, 0.2, 0.12],
       puff: 0.4, puffSeconds: 0.03, dullness: 0.5)
   }
-  /// The tones of a metal bar that nothing holds.
-  static var spoon: Material {
-    Material(
-      ratios: [1, 2.76, 5.4, 8.93], levels: [0.6, 0.5, 0.3, 0.2],
-      seconds: [0.09, 0.07, 0.05, 0.04],
-      puff: 0.3, puffSeconds: 0.02, isBright: true)
+  /// Air that is pushed aside.
+  static var rush: Material {
+    Material(puff: 1, puffSeconds: 0.45, dullness: 0.6, attack: 0.04)
   }
-  static var washboard: Material {
-    Material(puff: 1, puffSeconds: 0.07, dullness: 0.75, isBright: true)
+  /// Dust and stones thrown up by the wheels.
+  static var scrape: Material {
+    Material(puff: 1, puffSeconds: 0.16, dullness: 0.45, attack: 0.006)
+  }
+  static var coin: Material {
+    Material(
+      ratios: [1, 1.34, 2.7, 3.9], levels: [0.6, 0.5, 0.2, 0.1], seconds: [0.35, 0.3, 0.12, 0.06],
+      puff: 0.1, puffSeconds: 0.004, dullness: 0.2)
+  }
+  static var drop: Material {
+    Material(levels: [1, 0.1, 0, 0], seconds: [0.05, 0.03, 0.02, 0.02], puff: 0.1, puffSeconds: 0.004)
   }
 }
 
@@ -69,8 +73,11 @@ struct Voice {
   private var smoothing: Float = 0
   private var isBright = false
   private var dull: Float = 0
-  /// Rises to 1 in a few milliseconds, so that nothing starts with a click.
+  /// Rises to 1, at first by `attack` of what is left for each sample.
   private var rise: Float = 0
+  private var attack: Float = 1
+  /// How fast time goes, which moves the pitch.
+  private var pace: Float = 1
   private var sides = SIMD2<Float>.zero
 
   init() {}
@@ -78,8 +85,10 @@ struct Voice {
   /// `side` is from -1, left, to 1, right, and `octaves` how much the pitch rises in a second.
   init(
     _ material: Material, hertz: Float, level: Float, side: Float, wait seconds: Float,
-    octaves: Float, isMusic: Bool
+    octaves: Float, isMusic: Bool, pace: Float = 1
   ) {
+    self.pace = pace
+    attack = 1 - exp(-1 / (material.attack * rate))
     isPlaying = true
     self.isMusic = isMusic
     wait = Int(seconds * rate)
@@ -100,16 +109,17 @@ struct Voice {
 
   private mutating func tune() {
     for index in 0..<4 {
-      let angle = 2 * .pi * min(hertz[index], 20_000) / rate
+      let angle = 2 * .pi * min(hertz[index] * pace, 20_000) / rate
       turnAcross[index] = cos(angle) * fade[index]
       turnUp[index] = sin(angle) * fade[index]
     }
   }
 
-  mutating func control() {
+  mutating func control(pace: Float) {
     guard isPlaying, wait == 0 else { return }
-    if bend != 1 {
+    if bend != 1 || pace != self.pace {
       hertz *= bend
+      self.pace = pace
       tune()
     }
     if puff < 1e-4, (across * across + up * up).max() < 1e-8 { isPlaying = false }
@@ -125,7 +135,7 @@ struct Voice {
     up = before * turnUp + up * turnAcross
     dull += (noise - dull) * smoothing
     puff *= puffFade
-    rise += (1 - rise) * 0.015
+    rise += (1 - rise) * attack
     return sides * (rise * (up.sum() + puff * (isBright ? noise - dull : dull)))
   }
 }
@@ -167,5 +177,39 @@ struct Noise {
     state ^= state >> 17
     state ^= state << 5
     return Float(Int32(bitPattern: state)) / 2_147_483_648
+  }
+}
+
+/// Eight tones that never stop, only get louder and quieter. Each is a point that turns.
+struct Hums {
+  private var across = SIMD8<Float>(repeating: 1)
+  private(set) var up = SIMD8<Float>.zero
+  private var turnAcross = SIMD8<Float>(repeating: 1)
+  private var turnUp = SIMD8<Float>.zero
+
+  mutating func tune(_ hertz: SIMD8<Float>) {
+    // Rounding makes the circle a little larger or smaller, so it is put right.
+    let size = (across * across + up * up).squareRoot()
+    across /= size
+    up /= size
+    for index in 0..<8 {
+      let angle = 2 * .pi * hertz[index] / rate
+      turnAcross[index] = cos(angle)
+      turnUp[index] = sin(angle)
+    }
+  }
+
+  mutating func next() {
+    let before = across
+    across = before * turnAcross - up * turnUp
+    up = before * turnUp + up * turnAcross
+  }
+
+  /// The same tone and those of 2, 3 and 4 times its pitch.
+  func overtones(of index: Int) -> SIMD4<Float> {
+    let (cosine, sine) = (across[index], up[index])
+    let sine2 = 2 * sine * cosine
+    let cosine2 = 1 - 2 * sine * sine
+    return [sine, sine2, sine2 * cosine + cosine2 * sine, 2 * sine2 * cosine2]
   }
 }

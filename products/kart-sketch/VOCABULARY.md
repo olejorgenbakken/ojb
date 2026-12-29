@@ -264,6 +264,22 @@ hexagons for a road type or weather.
 
 The menu says "Track 3 finished", "Run over" or "Run finished".
 
+## Sound
+
+What is heard, and when, is the same in every style.
+
+| Name   | What it is                                                                               | Swift name         |
+| ------ | ---------------------------------------------------------------------------------------- | ------------------ |
+| cue    | What the sound knows about the run.                                                      | `Cue`              |
+| style  | The character of the sound. One of the three below.                                      | `Style`            |
+| gravel | A worn rally car, with dry drums and struck metal.                                       | `Style.gravel`     |
+| toybox | A small car of wood, warm and round.                                                     | `Style.toybox`     |
+| pulse  | A lean machine, where the engine is the bass.                                            | `Style.pulse`      |
+| ring   | The note of a landing or a boost. It is higher the longer the row and the chain are.     | `ring`, `Cue.rung` |
+| chain  | Boosts right after each other.                                                           | `Cue.chain`        |
+| clean  | How far a landing was from missing. A poor one has no ring, only stones and loose parts. | `Cue.clean`        |
+| heart  | The beat of the storm. It is faster the nearer the storm is.                             | `Mixer.beat`       |
+
 ## Keys
 
 | Key          | What it does                      | Swift name               |
@@ -275,6 +291,8 @@ The menu says "Track 3 finished", "Run over" or "Run finished".
 | R            | A new run                         | `Key.r`, `restart()`     |
 | T            | Move the clock one hour ahead     | `Key.t`, `hoursAhead`    |
 | M            | Sound on or off                   | `Key.m`, `toggleSound()` |
+
+`--sound toybox` or `--sound pulse` on the command line tries another style.
 
 ## Words not to use
 
