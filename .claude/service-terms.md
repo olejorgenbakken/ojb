@@ -138,6 +138,9 @@ Can be used. Page, 2026-12-28, except where marked: <https://developer.trakt.tv/
   "There is no fixed maximum cache duration or required refresh interval under this policy." Pictures
   "must be cached". iCloud is not mentioned. Reading: the person's own
   iCloud is fine, being theirs and not passed on
+- **Pictures:** "Images returned by the API may be displayed in free and paid apps and must be cached" (search,
+  2026-12-29). It names no kind, so the wide ones (`fanart`) are as the posters. Nothing was found about cropping. The
+  file is kept as it came, and cropped and faded only when it is drawn
 - **Recommendations:** "You may use related titles and other permitted API results to support
   recommendations within your app, including personalized recommendations based on titles a user follows or
   enjoys." The policy says nothing about AI, models or training
@@ -249,8 +252,17 @@ Can be used. Page, 2026-12-28: <https://www.wikidata.org/wiki/Wikidata:Licensing
 
 ### IGDB
 
-Cannot be used without a server. Search, 2026-12-28, by both advisers: <https://api-docs.igdb.com/>.
-Access is made with a secret, which cannot be inside an app. Free for non-commercial use.
+Cannot be used without a server. With one, not settled. Search, 2026-12-29, since none of the pages could be
+read from here: <https://api-docs.igdb.com/>, <https://www.igdb.com/faq>, <https://www.igdb.com/partners> and
+<https://legal.twitch.com/legal/developer-agreement/>
+
+- **Key:** only app tokens, made with a secret that cannot be inside an app. A public client cannot make them
+- **Income:** free for non-commercial use. The page on partners asks for a partnership when income is made or
+  intended, and the FAQ is less strict. Ask IGDB first, through that page
+- **Storing:** IGDB prefers it, but Twitch's agreement seems to say 24 hours. Ask first
+- **Must:** name IGDB.com, visible and in a fixed place
+- **Limits:** 4 requests a second, for all users together
+- **Not found:** iCloud, rights to covers, recommendations, machine learning
 
 ### RAWG
 

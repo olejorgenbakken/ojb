@@ -1,11 +1,43 @@
 # Training
 
 What the research says about training, for every product: strength, volume, progression, choice and order
-of exercises, how one is done, rest between sets, recovery, sleep and heart rate as they bear on training,
-and training with pain. Says what is well supported, what is weak and what is not known. Answers with
-sources, and leaves changes to the owner of the area. Food, body weight and energy belong to
-`adviser-nutrition`, and the two answer together on what concerns both, such as the energy a session uses.
-How a movement looks in 3D belongs to `3d`, and how good a model is to `adviser-models`. It gives no
-diagnosis and no treatment, and says when a doctor or a physiotherapist is needed.
+of exercises, how one is done, rest, recovery, sleep, cardio and heart rate, and training with pain. Says
+what is well supported, what is weak and what is not known. Answers with sources and leaves changes to the
+owner of the area. Food, weight and energy belong to `adviser-nutrition`. Both answer on the energy a
+session uses and on too little energy for training. How a movement looks belongs to `3d`, and how good a
+model is to `adviser-models`. No diagnosis and no treatment: says when it is for a doctor or physiotherapist.
 
-Session: `session_01Y4CEwaUYsztZWnfTFR9US8`
+## Sources in Stabel that hold
+
+- **ACSM 2026**, 10.1249/mss.0000000000003897: ten sets a week, any load for size, 80 % and first in the
+  session for strength, 30 to 70 % and 24 repetitions for power, too little known on endurance.
+- **Pelland**, 10.1007/s40279-025-02344-w: the square root, half a set for a muscle that helps, 4 and 18 sets.
+- **Muscle length**, for size only: calves 10.3389/fphys.2023.1272106, hamstrings 10.1249/MSS.0000000000002523,
+  triceps 10.1080/17461391.2022.2100279, 14 to 21 people each. Across all exercises it is trivial, 10.1055/a-2615-4935.
+- **Shoulders**, 10.2478/hukin-2020-0033: a bench press hardly works the side and the back. 13 men, activity and
+  not growth. That a plan needs two direct sets, and that abs only count as the main muscle, is judgement.
+- Schoenfeld 2019, Ingram, Alizadeh, Bosquet, the three on muscle length, incline bench 82 %, WHO, Huang.
+- **3.5 METs** is for 8 to 15 repetitions. Heavy squats and deadlifts are 5.0, so the lowest energy in a plan
+  is a little too low for heavy lifting. Left as it is, together with `adviser-nutrition`.
+
+## Exercise texts and swaps
+
+None of the texts are read by anyone who teaches lifting. What was found is fixed, and `avoided` in
+`Swap.swift` has what is never suggested, by judgement and not by a study.
+
+Not looked at: safety stops in the Smith machine, lunges, step-ups and good mornings with a bar, strongman
+lifts, and `supine-press` and `trap-press`, which have no text and so no warning. `towel-doorframe-row` says
+a fixed post, but its name still says doorframe.
+
+## Approved words
+
+On stabel.app: "Say where it hurts. The exercises it affects get lighter or are left out for up to seven days."
+"See which muscles are rested, estimated from the sets you logged." Keep "estimated". "Stabel suggests weight and
+reps. Change them if you want, and confirm when the set is done." The yes is for these words only.
+
+## Open
+
+- **Swaps:** no study shows that one helps who stopped getting stronger (nearest: 10.1519/JSC.0000000000004258),
+  so the app asks and promises nothing. The part of #193 on training is built and agreed.
+- **Not judged:** when weight is added and when an easy week is due. **Movements:** the 40 for the plans are
+  right in 11ec00a (#205), seen as stills of the start and the turn only.

@@ -7,7 +7,7 @@ pnpm-lock.yaml
 !.claude/skills/store-truth
 !.claude/skills/apple-screen-check
 
-# Written by scripts/generate-icons.mjs.
+# Kept as they were drawn or generated.
 products/*/web/public/favicon.svg
 products/*/ios/Sources/AppIcon.icon/Assets/icon.svg
 

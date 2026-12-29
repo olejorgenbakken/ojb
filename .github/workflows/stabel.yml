@@ -1,9 +1,16 @@
-# Builds Stabel, and signs and uploads it when asked. Only by hand.
-name: Stabel release
+# Builds Stabel or Backrow, and signs and uploads it when asked. Only by hand, and uploads only from main.
+name: App release
 
 on:
   workflow_dispatch:
     inputs:
+      app:
+        description: The app
+        type: choice
+        default: stabel
+        options:
+          - stabel
+          - backrow
       to:
         description: Where the build goes
         type: choice
@@ -14,81 +21,114 @@ on:
           - store
           - archive
           - preview
-      from_branch:
-        description: Upload from another branch than main
-        type: boolean
-        default: false
+          - notes
 
 permissions:
   contents: read
 
-# A preview uploads nothing to Apple, so it does not wait for a release or push one out of the queue.
-concurrency: ${{ inputs.to == 'preview' && format('stabel-preview-{0}', github.ref) || 'stabel' }}
+# A preview and notes upload no build, so they do not wait for a release or push one out of the queue.
+concurrency: ${{ (inputs.to == 'preview' || inputs.to == 'notes') && format('{0}-{1}-{2}', inputs.app, inputs.to, github.ref) || inputs.app }}
 
 jobs:
   # On Linux, so that a missing step stops before the build.
   register:
-    if: inputs.to != 'archive' && inputs.to != 'preview'
+    if: inputs.to != 'archive' && inputs.to != 'preview' && inputs.to != 'notes'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       # The upload needs this job, so it stops here too.
-      - name: Stop what is started on a branch by mistake
-        if: github.ref != 'refs/heads/main' && !inputs.from_branch
+      - name: Stop what is started on a branch
+        if: github.ref != 'refs/heads/main'
         run: |
-          echo "::error::This is not main. Turn on from_branch if it is meant to come from this branch."
+          echo "::error::An upload only comes from main."
           exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Register the identifiers
-        run: node scripts/register-stabel.mjs
+      - name: Read the release notes
+        if: inputs.to == 'testflight' || inputs.to == 'store'
+        run: node scripts/release-notes.mjs check "$APP"
         env:
+          APP: ${{ inputs.app }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      - name: Register the identifiers
+        run: node scripts/register-stabel.mjs "$APP"
+        env:
+          APP: ${{ inputs.app }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
 
   release:
     needs: register
-    if: ${{ !cancelled() && (inputs.to == 'archive' || inputs.to == 'preview' || (inputs.to != 'setup' && needs.register.result == 'success')) }}
+    if: ${{ !cancelled() && (inputs.to == 'archive' || inputs.to == 'preview' || (inputs.to != 'setup' && inputs.to != 'notes' && needs.register.result == 'success')) }}
     runs-on: xcode-27
     timeout-minutes: 30
+    outputs:
+      build: ${{ steps.upload.outputs.build }}
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      APP: ${{ inputs.app }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Build without signing
         if: inputs.to == 'archive'
-        run: products/stabel/release.sh archive
+        run: products/stabel/release.sh archive "$APP"
       - name: Build for the simulator
         if: inputs.to == 'preview'
-        run: products/stabel/release.sh preview
+        run: products/stabel/release.sh preview "$APP"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: inputs.to == 'preview'
         with:
-          name: stabel-simulator
-          path: products/stabel/build/release/Stabel.zip
+          name: ${{ inputs.app }}-simulator
+          path: products/${{ inputs.app == 'backrow' && 'backrow/ios' || 'stabel' }}/build/release/*.zip
           if-no-files-found: error
           retention-days: 1
       # All of them, since some need Apple's own frameworks and are left out on Linux. A red one stops
       # the upload.
       - name: Test how training is decided
-        if: inputs.to == 'testflight' || inputs.to == 'store'
+        if: inputs.app == 'stabel' && (inputs.to == 'testflight' || inputs.to == 'store')
         run: xcrun swift test --package-path products/stabel/core
       - name: Test the widgets and Apple Health
-        if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
+        if: ${{ !cancelled() && inputs.app == 'stabel' && (inputs.to == 'testflight' || inputs.to == 'store') }}
         run: xcrun swift test --package-path products/stabel
+      - name: Test the core of Backrow
+        if: inputs.app == 'backrow' && (inputs.to == 'testflight' || inputs.to == 'store')
+        run: xcrun swift test --package-path products/subscriptions/core
       - name: Test the tokens
         if: ${{ !cancelled() && (inputs.to == 'testflight' || inputs.to == 'store') }}
         run: xcrun swift test --package-path packages/tokens/apple
       - name: Build, sign and upload
+        id: upload
         if: inputs.to != 'archive' && inputs.to != 'preview'
-        run: products/stabel/release.sh "$TO"
+        run: products/stabel/release.sh "$TO" "$APP"
         env:
           TO: ${{ inputs.to }}
           APPLE_TEAM_ID: 23JFSYA236
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+
+  # On Linux, since it waits for Apple. When it fails, the build is uploaded all the same, and only
+  # this job is run again. Started alone, it sends the notes of the newest build once more.
+  notes:
+    needs: release
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (inputs.to == 'notes' || needs.release.outputs.build != '') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Send the release notes to TestFlight
+        run: node scripts/release-notes.mjs send "$APP" "$BUILD"
+        env:
+          APP: ${{ inputs.app }}
+          BUILD: ${{ needs.release.outputs.build }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}

@@ -81,7 +81,7 @@ changes, and a 420ms overshoot for a correct answer.
 **`stabel`** — Stabel, the app for building muscle, everywhere it is seen: iPhone,
 watch, icon, website and App Store. See the next section.
 
-**`backrow`** — `soft` with coral, `#FF7955`, stated, and final when it is checked on a real screen. Coral is a fill, the same in light
+**`backrow`** — `soft` with coral, `#FF7955`, stated, and final when it is checked on a real screen. Outside the app coral is only in the icon, and the typeface is Instrument Sans, stated on 2026-12-28. Coral is a fill, the same in light
 and dark, with near black on it. `--brand-text` is the text colour, day and night, stated:
 coral that can be read is too close to the red of `--danger`. The app reads it as `Color("backrow/brand", bundle: .tokens)`.
 
@@ -127,7 +127,7 @@ anywhere else.
   yellow is near black in both modes. Tests measure every pair.
 - **Everything around it is plain.** The website has near white and near black
   pages, the apps have the pages of the system, and the room around the 3D body
-  follows the mode and the time of day (`stabel.md`). A warm grey beside the yellow is seen as brown.
+  follows the mode and the time of day (`stabel-body.md`). A warm grey beside the yellow is seen as brown.
 - **The 3D body is always lit with the yellow itself**, by day too.
 - **The mark is three plates: training on top, food in the middle, recovery
   below.** It is never turned, outlined, shaded or filled with a gradient, and

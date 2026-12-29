@@ -26,7 +26,7 @@ without discussion. The specific places they will disagree:
 | Prefer Baseline Widely Available features     | Bleeding edge, no fallbacks, no polyfills               |
 | Write friendly, reassuring microcopy          | Impersonal, technical, no pleasantries                  |
 | Translate errors into plain language          | Exact cause, error code, stack trace                    |
-| Use colour to separate chart series           | Pattern and shape only                                  |
+| Use colour to separate chart series           | Pattern or shape always, colour where it helps          |
 
 ## The four laws
 
@@ -116,7 +116,7 @@ unavoidable, is in `references/global-first.md`.
 | Spacing         | `em`, `ch`, `lh` — never px                                        |
 | Density         | Airy, everywhere                                                   |
 | Animation       | The voice decides. None in `quiet`; reduced motion always wins     |
-| Charts          | Pattern and shape, not colour                                      |
+| Charts          | Pattern, shape or a label, and colour where it helps               |
 | Icons           | Instead of a word they say as clearly. Lucide, SF Symbols on Apple |
 | Imagery         | Full colour, so things are recognised. Never illustrations         |
 | Brand           | A logo is encouraged, whole and checked                            |
@@ -175,7 +175,7 @@ reasoning.
 - `references/icons-and-imagery.md` — Lucide, pictures in colour, and what a brand needs before it ships
 - `references/cli.md` — text-by-default output, dense help, semantic colour, exit codes
 - `references/api.md` — named subpath exports, strict semver, TSDoc and TypeDoc
-- `references/stabel.md` — the training and food app: HIG first, yellow, area colours, the 3D body, one watch app
+- `references/stabel.md` — the training and food app: HIG first, yellow, area colours, and the list of its eleven `stabel-*.md`: which to read for what
 - `references/docs-site.md` — one site, `@since` and stability tags, typechecked examples, the theme
 
 ## Enforcement

@@ -1,0 +1,28 @@
+# Stabel: Today
+
+Part of `stabel.md`, which says who stated it and has the list of the other files.
+
+- **The card of the next session begins with the first exercise**: the name of the session, the minutes
+  as a button, one line when something differs, "Starts with Barbell bench press, 80 kg × 8" with its
+  picture, the rest of the exercises as small pictures that can be opened, Start with one tap, and the
+  place with its icon and name. A long name is cut. Decided on 2026-12-29 from four sketches. It has no
+  big body, and only the first exercise has its name and weight on it. The weight is the one the session
+  would use now, and it is away while a session goes on.
+- **The card says what the place changed**: "3 of 6 changed for Hotel". Decided on 2026-12-29.
+- **Today has the same order all day**: the session, Take care, The day, Eat next, one thing to answer,
+  Helps most now, 7 days. Only the card of the session changes size. Decided on 2026-12-29, with these:
+  - The card gets small when a session is done today, or as many as were chosen are done in seven days:
+    the finished session, and "Next: Legs" with a quiet Start. Large again the next day.
+  - In a session it shows "About 22 min left" and Continue. The exercises and the warning are away.
+  - "The day" stands right under the session. A tap on sleep opens Recovery, and one on food opens Food.
+  - One thing to answer at a time, and "2 more" opens the rest in Changes. An Undo counts in that number.
+  - Helps most now fits the hour: weighing in the morning, sleep in the evening.
+  - A visible plus on the rows of Eat next logs what the row shows, with Undo. A tap opens the meal.
+  - Eat next stays when little is left of the day.
+  - Provisional: with the largest text Start comes before the exercises, so it is not below the edge. The
+    small card says "3 sessions in 7 days" when nothing is done today. A tap on "Next: Legs" shows the whole card, the hours are 04 to 11 for weighing and 17 to
+    04 for sleep, and the order of what is asked is the place, a missing answer on food, a swap, food setup,
+    and then what changed.
+- **Less time today** is chosen by a tap on the minutes on Today, for this session only. What is left out is
+  shown, with Undo, the plan does not change, and the same exercises are not cut each time. Decided on
+  2026-12-29. Provisional: the times are 20, 30, 40 and so on, it lasts the day, and it is on iPhone only.

@@ -355,7 +355,7 @@ extension Patterns {
         p.knee = V3(0.1, 1, 0.3)
         p.fist = -1
         p.head = 8
-        p.arm = flat(1.9, -2.25, back: true)
+        p.arm = flat(1.9, -3.3, back: true)
         return p
       }
       return eased(
@@ -385,7 +385,7 @@ extension Patterns {
         parts: [
           Room.mat(-4, 10),
           Part(
-            form: .stick(0.09, to: .joint("footL"), V3(0, -0.6, 0.6)), on: .hand, at: .zero,
+            form: .stick(0.09, to: .joint("footL"), V3(0.55, 0.9, 0.6)), on: .hand, at: .zero,
             look: .band, pair: true),
         ])
     },
@@ -629,7 +629,7 @@ extension Patterns {
         p.hips = V3(0, -0.12 - 0.45 * t, -0.95 * t)
         p.fist = kit == .none ? 0 : 1
         let x: Float =
-          kit == .bell ? -0.42 : (kit == .dumbbells ? 0.24 : kit == .none ? 0.16 - 0.14 * t : 0.1)
+          kit == .bell ? -0.36 : (kit == .dumbbells ? 0.24 : kit == .none ? 0.16 - 0.14 * t : 0.1)
         let ahead = kit == .bell ? 0.75 - 0.5 * t : 0.42 - 0.34 * t
         p.arm = Arm(
           upper: V3(x, -1, ahead), fore: V3(x, -1, ahead), elbow: V3(0.6, 0, -1),
@@ -835,11 +835,11 @@ extension Patterns {
         p.leg = leg
         p.fist = 0.3
         p.reach = 1
-        p.arm = holding(leg, shin: 0.7, x: 0.75)
+        p.arm = holding(leg, shin: 1.2, x: 0.9)
         p.other {
           $0.leg = nil
           $0.foot = V3(1.2, -7.46, 0.1)
-          $0.arm = holding(leg, shin: 0.7, x: -1.3)
+          $0.arm = holding(leg, shin: 0.4, x: -1.45)
         }
         return p
       }
@@ -905,7 +905,7 @@ extension Patterns {
         p.head = 4 - 14 * t
         p.hips = V3(0, -0.9 - 4.45 * t, -1.2 - 0.5 * t)
         p.foot = V3(2.1, -7.46, 0)
-        p.knee = V3(0.45, 0, 1)
+        p.knee = V3(0.6, 0, 1)
         p.out = 12
         p.fist = 0.3
         p.arm = .at(

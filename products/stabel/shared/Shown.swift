@@ -13,7 +13,7 @@ enum Shown: String, CaseIterable, Identifiable {
     nonmutating set {
       set(newValue)
       // The other device's clock may be ahead, and this choice is still the newest.
-      Self.chosen = max(.now, (Self.chosen ?? .distantPast).addingTimeInterval(0.001))
+      changed = max(.now, (changed ?? .distantPast).addingTimeInterval(0.001))
       Self.onChoice()
     }
   }
@@ -30,10 +30,25 @@ enum Shown: String, CaseIterable, Identifiable {
     }
   }
 
-  /// When something was last turned on or off, on either device. The newest wins.
-  static var chosen: Date? {
-    get { UserDefaults.standard.object(forKey: "shownChosen") as? Date }
-    set { UserDefaults.standard.set(newValue, forKey: "shownChosen") }
+  /// When this was last turned on or off, on either device. The newest wins. Before each had its own
+  /// date there was one for all.
+  private(set) var changed: Date? {
+    get {
+      let all = UserDefaults.standard.dictionary(forKey: "shownDates")
+      return all?[rawValue] as? Date
+        ?? UserDefaults.standard.object(forKey: "shownChosen") as? Date
+    }
+    nonmutating set {
+      var all = UserDefaults.standard.dictionary(forKey: "shownDates") ?? [:]
+      all[rawValue] = newValue
+      UserDefaults.standard.set(all, forKey: "shownDates")
+    }
+  }
+  /// The choice from the other device, when it is the newest.
+  func hear(_ on: Bool, at date: Date) {
+    guard date > changed ?? .distantPast else { return }
+    set(on)
+    changed = date
   }
   /// Tells the other device, once `connect` is called.
   static var onChoice: () -> Void = {}
@@ -65,7 +80,7 @@ enum Shown: String, CaseIterable, Identifiable {
     case .calories: "Off: the food plan is still made, without showing calories"
     case .nutrients: "Off: the food plan is still made, without showing grams"
     case .weight: "Off: no weighing, and food can only aim to keep the weight"
-    case .recovery: "Off: no advice on sleep, no link to strength, and no pulse in workouts"
+    case .recovery: "Off: no advice on sleep, no link to strength, no pulse in workouts, and no muscle rest in widgets"
     case .body: "Off: muscles are named, not drawn. Exercises still show how they are done"
     case .repsLeft:
       "Off: no reps-left question. Sets without an answer use completed reps for weight suggestions"
@@ -85,35 +100,30 @@ enum Shown: String, CaseIterable, Identifiable {
     }
   }
 
-  /// One switch for each.
-  struct Switches: View {
-    var of: [Shown]
-    @Environment(\.dynamicTypeSize) private var textSize
-    init(_ of: [Shown] = Shown.allCases) { self.of = of }
-    var body: some View {
-      ForEach(of.filter { $0.whole?.isOn != false }) { one in
-        Toggle(
-          isOn: Binding {
-            one.isOn
-          } set: { on in
-            withAnimation { one.isOn = on }
-          }
-        ) {
-          HStack(spacing: 14) {
-            #if os(iOS)
+  #if os(iOS)
+    /// One switch for each. They are on the phone only, and count on the watch too.
+    struct Switches: View {
+      var of: [Shown]
+      init(_ of: [Shown] = Shown.allCases) { self.of = of }
+      var body: some View {
+        ForEach(of.filter { $0.whole?.isOn != false }) { one in
+          Toggle(
+            isOn: Binding {
+              one.isOn
+            } set: { on in
+              withAnimation { one.isOn = on }
+            }
+          ) {
+            HStack(spacing: 14) {
               Icon(one.mark)
               VStack(alignment: .leading, spacing: 1) {
                 Text(one.name).fontWeight(.medium)
                 Text(one.without).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               }
-            #else
-              // It grows with the text, and would leave too little width for the name.
-              Icon(one.mark, size: textSize.isAccessibilitySize ? 22 : 40)
-              Text(one.name).fontWeight(.medium)
-            #endif
-          }
-        }.tint(.brandText)
+            }
+          }.tint(.brandText)
+        }
       }
     }
-  }
+  #endif
 }

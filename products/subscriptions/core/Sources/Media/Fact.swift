@@ -1,31 +1,38 @@
 public import Foundation
 
-/// One thing that happened, from one source. Facts are never joined when they are saved, so a wrong
-/// match can be undone.
+/// One thing a source says of a title. There is one for each title, source and kind of event, so a
+/// new one takes the place of the last. Facts from two sources are never joined when they are saved,
+/// so a wrong match can be undone.
 public struct Fact: Codable, Hashable, Identifiable, Sendable {
-  /// Each has its own unit, so that they cannot be added together.
   public enum Event: Codable, Hashable, Sendable {
-    /// `again` when the person added one more on the same day on purpose.
-    case watched(again: Bool = false)
-    case played(minutes: Int?)
-    case heard(times: Int)
-    case rated(outOfTen: Double)
+    /// Watched or played. For a series it is how many times an episode of it was watched.
+    case seen(times: Int)
+    /// What the person said of one that a service says is seen. It is a fact of its own, since the
+    /// one from the service comes back each time the service is read.
+    case notSeen
     case wanted
-    /// What the person said of a title, also one they have not seen. Not a rating.
-    case answered(Answer)
-    /// An opinion from before the quick answers, kept as it was written.
-    case judged(Verdict, reason: String?)
+    /// The same, for what is saved for later.
+    case notWanted
+    /// Asked not to be suggested. It and what is saved for later take the place of each other.
+    case notInterested
+    case rated(outOfTen: Double)
+    case answered(Opinion)
+
+    /// Two events with the same name take the place of each other.
+    var name: String {
+      switch self {
+      case .seen, .notSeen: "seen"
+      case .wanted, .notWanted, .notInterested: "wanted"
+      case .rated: "rated"
+      case .answered: "answered"
+      }
+    }
   }
 
-  public enum Verdict: String, Codable, Sendable {
-    case favorite, liked, neutral, disliked
-    case notRecommended = "do_not_recommend"
-  }
-
-  /// The answer itself, and not what it counts for in the profile.
-  public enum Answer: String, Codable, Sendable {
+  /// The answer itself, and not what it counts for in the suggestions.
+  public enum Opinion: String, Codable, Sendable {
     case like, dislike
-    /// No opinion, not seen or neutral.
+    /// Asked, and without an opinion.
     case pass
   }
 
@@ -34,48 +41,30 @@ public struct Fact: Codable, Hashable, Identifiable, Sendable {
     case service(Service)
   }
 
-  /// The same on every device: made from the source and its own number, or random when a person
-  /// added it. It is not encrypted in iCloud, so it must not say what or when.
+  /// The same on every device. It says in clear what it is about, so in iCloud it is never the name
+  /// of a record.
   public let id: String
   public let work: Work.ID
-  public var event: Event
-  /// Nothing when the source does not know when. Trakt then says 1970.
-  public var day: Day?
-  /// Only when the source has it.
-  public var time: Date?
+  public let event: Event
   public let source: Source
-  public let added: Date
+  /// When it was saved here. It only tells which is the newest, and is not shown.
+  public let changed: Date
 
+  /// - Parameter account: the one at the service, so that two never share a fact.
   public init(
-    id: String, work: Work.ID, event: Event, day: Day?, time: Date? = nil, source: Source,
-    added: Date
+    _ event: Event, _ work: Work.ID, source: Source, account: String? = nil, changed: Date
   ) {
-    self.id = id
+    let origin =
+      switch source {
+      case .person: "person"
+      case .service(let service): "\(service.rawValue) \(account ?? "")"
+      }
+    id = "\(origin) \(event.name) \(work)"
     self.work = work
     self.event = event
-    self.day = day
-    self.time = time
     self.source = source
-    self.added = added
-  }
-}
-
-/// A day where the person was, without a time or a time zone.
-public struct Day: Codable, Comparable, Hashable, Sendable {
-  public let year: Int, month: Int, day: Int
-
-  public init(year: Int, month: Int, day: Int) {
-    self.year = year
-    self.month = month
-    self.day = day
+    self.changed = changed
   }
 
-  public init(_ date: Date, in calendar: Calendar) {
-    let parts = calendar.dateComponents([.year, .month, .day], from: date)
-    self.init(year: parts.year ?? 0, month: parts.month ?? 0, day: parts.day ?? 0)
-  }
-
-  public static func < (one: Day, other: Day) -> Bool {
-    (one.year, one.month, one.day) < (other.year, other.month, other.day)
-  }
+  func isNewer(than other: Fact) -> Bool { (changed, id) > (other.changed, other.id) }
 }

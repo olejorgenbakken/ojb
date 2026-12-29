@@ -18,13 +18,14 @@ nonisolated extension Diary {
   }
   /// What is used in a day. It starts at the equation and moves to what the weight says: what was
   /// eaten, less what the body put on. Each counts by how sure it is.
-  func burned(_ activity: Person.Activity, at now: Date) -> Burned? {
+  /// `forgets` is when what was learned before came from a weighing that was wrong.
+  func burned(_ activity: Person.Activity, forgets: Bool = false, at now: Date) -> Burned? {
     guard let kg, let guess = person.burns(kg, activity, at: now) else { return nil }
     // Half of all are within a tenth of the equation at best (10.1038/s41598-024-66767-7).
     let doubt = guess * 0.1
     let before =
       plan.flatMap { plan in
-        plan.isLearned
+        plan.isLearned && !forgets
           ? Burned(kcal: Double(plan.burned), isLearned: true, spread: doubt) : nil
       } ?? Burned(kcal: guess, isLearned: false, spread: doubt)
     // The first week of a new plan is mostly water.
@@ -110,16 +111,17 @@ nonisolated extension Diary {
   /// that goes to it in a day.
   func draft(
     _ course: FoodPlan.Course, goal: Double?, _ activity: Person.Activity, training: Double = 0,
-    at now: Date
+    forgets: Bool = false, at now: Date
   ) -> FoodPlan? {
     guard person.isAdult(at: now), let kg, let rests = person.rests(kg, at: now),
-      let burned = burned(activity, at: now), course != .lose || canLose(at: now)
+      let burned = burned(activity, forgets: forgets, at: now), course != .lose || canLose(at: now)
     else { return nil }
     let perDay = FoodPlan.perKg / 7
     let kcal =
       switch course {
       case .keep: burned.kcal
-      // Half a percent a week, and at most 500 kcal, as more costs muscle (10.1111/sms.14075).
+      // Half a percent a week, and at most 500 kcal, as more costs lean mass
+      // (10.1111/sms.14075).
       // Never under what is used at rest and in training, to stay clear of too little energy
       // (10.1136/bjsports-2023-106994). That limit is our own judgement.
       case .lose:
@@ -187,6 +189,54 @@ nonisolated extension Diary {
     let step = max(-250, min(250, new.kcal - plan.kcal))
     shift(to(plan.kcal + step), .pace(was: was, wanted: plan.pace), at: now)
   }
+  /// Works the plan out again when an earlier weighing was corrected, without waiting for the two
+  /// weeks. The course and the goal stay. `date` is when the weighing was. The limits are our own
+  /// judgement: a wrong figure can move what was learned by hundreds of kcal, and less food than
+  /// before comes in the usual steps.
+  mutating func correct(
+    weighedAt date: Date, by kilos: Double? = nil, _ activity: Person.Activity,
+    training: Double = 0, isWeaker: Bool, at now: Date
+  ) {
+    guard isKept != true, !person.isWaiting, let chosen, let kg else { return }
+    // The goal was only reached by the wrong figure. It has to be gone, as one that is taken back is
+    // not made again when the goal is reached.
+    if let last = shifts.last, case .reached(let goal) = last.reason, !last.isOff,
+      last.date >= max(chosen.since, now - 14 * Self.day)
+    {
+      let isLosing = last.from.course == .lose
+      let then = trend.last { $0.date <= last.date }?.value ?? kg
+      let isReached = { (kg: Double) in isLosing ? kg <= goal : kg >= goal }
+      if !isReached(then), !isReached(kg), !isLosing || canLose(at: now) { shifts.removeLast() }
+    }
+    // So little moves nothing. What was learned meanwhile would be told as if it did.
+    if let kilos, abs(kilos) < 1 { return }
+    // More than one correction in a day is one change, from what the plan was before them.
+    if let last = shifts.last, last.reason == .corrected, !last.isOff,
+      Calendar.current.isDate(last.date, inSameDayAs: now)
+    {
+      shifts.removeLast()
+    }
+    guard let plan else { return }
+    // `decide` does this one.
+    if let goal = plan.goal, plan.course == .lose ? kg <= goal : kg >= goal { return }
+    let forgets = date <= plan.since && date >= plan.since - 28 * Self.day
+    guard
+      let new = draft(
+        plan.course, goal: plan.goal, activity, training: training, forgets: forgets, at: now),
+      let spread = burned(activity, forgets: forgets, at: now)?.spread
+    else { return }
+    let more = new.kcal - plan.kcal
+    let isEnough =
+      new.isLearned
+      ? Double(abs(more)) >= max(100, Self.sure * spread)
+      : abs(more) >= 100 || abs(new.protein - plan.protein) >= 10
+    guard isEnough, more >= 0 || !isWeaker else { return }
+    let step = new.isLearned || plan.isLearned ? max(-250, more) : more
+    let to = FoodPlan(
+      plan.course, goal: plan.goal, kcal: Double(plan.kcal + step), burned: Double(new.burned),
+      isLearned: new.isLearned, kg: kg, person: person, since: now)
+    shift(to, .corrected, at: now)
+  }
   private mutating func shift(_ to: FoodPlan, _ reason: Shift.Reason, at now: Date) {
     guard let plan else { return }
     shifts.append(Shift(date: now, from: plan, to: to, reason: reason, changed: now))
@@ -207,16 +257,14 @@ nonisolated extension Diary {
   func mayMove(at now: Date) -> Bool {
     needsCare != true && person.age(at: now) ?? 18 >= 18
   }
-  /// Most of the gain comes by 7 000 a day (10.1016/s2468-2667(25)00164-1), and about 8 500 helps
-  /// when losing weight (10.3390/ijerph23040522).
+  /// Most of the gain comes by 7 000 a day (10.1016/s2468-2667(25)00164-1), and about 8 500 goes
+  /// with keeping lost weight off (10.3390/ijerph23040522).
   var mostSteps: Int { plan?.course == .lose ? 8500 : 7000 }
   /// The steps to go for now. For one who walks less it is what was reached on four of ten days in
   /// the two weeks before this one, as a goal that follows what is done gave more steps than one
   /// that stands still (10.1371/journal.pone.0082901).
   func stepGoal(_ steps: Vital, at now: Date) -> Int {
-    let old = steps.days.filter {
-      $0.date > now - 21 * Self.day && $0.date <= now - 7 * Self.day
-    }.map(\.value).sorted()
+    let old = steps.values(14, at: now, skipping: 7).sorted()
     guard old.count >= 7 else { return mostSteps }
     let reached = old[Int((Double(old.count) * 0.6).rounded(.up)) - 1]
     return min(mostSteps, max(1000, (Int(reached / 500) + 1) * 500))
@@ -254,7 +302,7 @@ nonisolated extension Diary {
     if let plan, let eaten, eaten.protein < Double(plan.protein) * 0.85 {
       all.append(.protein(average: Int(eaten.protein), target: plan.protein))
     }
-    if let hours = sleep.average(7, at: now), hours < 7 {
+    if let hours = sleep.average(7, at: now, withToday: true), hours < 7 {
       all.append(.sleep(hours: hours))
     } else if let spread = bed.spread(at: now), spread > Self.irregular {
       all.append(.bedtime(minutes: Int((spread * 60).rounded())))
@@ -267,8 +315,14 @@ nonisolated extension Diary {
     if mayMove, let average = steps.average(7, at: now), average < Double(stepGoal) {
       all.append(.steps(average: Int(average), target: stepGoal))
     }
-    if let plan, let fibre = eaten?.fibre, fibre < Double(plan.fibre) * 0.75 {
-      all.append(.fibre(average: Int(fibre), target: plan.fibre))
+    // Nothing is said when much of the food does not say its fibre.
+    let (bites, days) = week(at: now)
+    let fibre = Intake.fibre(in: bites)
+    if let plan, eaten != nil, fibre.known >= 0.9 {
+      let average = fibre.amount / Double(days)
+      if average < Double(plan.fibre) * 0.75 {
+        all.append(.fibre(average: Int(average), target: plan.fibre))
+      }
     }
     return all
   }

@@ -12,6 +12,8 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   var water: [Water] = []
   var waterAmount: Int?
   var weighings: [Weighing] = []
+  /// Those that were removed here and may still be in Health.
+  var removedWeighings: [UUID]?
   /// Products that were scanned and foods that were typed in.
   var foods: [Edible] = []
   /// Meals that were saved.
@@ -228,13 +230,28 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   }
   mutating func weigh(_ weighing: Weighing) {
     weighings.removeAll { $0.id == weighing.id }
+    removedWeighings?.removeAll { $0 == weighing.id }
     weighings.append(weighing)
     weighings.sort { $0.at < $1.at }
+  }
+  mutating func unweigh(_ weighing: Weighing) {
+    weighings.removeAll { $0.id == weighing.id }
+    removedWeighings = (removedWeighings ?? []).filter { $0 != weighing.id } + [weighing.id]
+  }
+  /// The weighing nearest in time, when it is near enough to compare with and far from `kg`.
+  func farFrom(_ kg: Double, _ weighing: Weighing) -> Weighing? {
+    let others = weighings.filter {
+      $0.id != weighing.id && abs($0.at.timeIntervalSince(weighing.at)) <= 14 * Self.day
+    }
+    let near = others.min {
+      abs($0.at.timeIntervalSince(weighing.at)) < abs($1.at.timeIntervalSince(weighing.at))
+    }
+    return near.flatMap { abs($0.kg - kg) > $0.kg * 0.05 ? $0 : nil }
   }
   /// What Health has from a date takes the place of what it had.
   mutating func read(_ others: [Weighing], from: Date) {
     let own = weighings.filter { !$0.isFromHealth || $0.at < from }
-    let known = Set(own.map(\.id))
+    let known = Set(own.map(\.id) + (removedWeighings ?? []))
     weighings = (own + others.filter { !known.contains($0.id) }).sorted { $0.at < $1.at }
   }
 
@@ -258,6 +275,7 @@ nonisolated struct Diary: Codable, Hashable, Sendable {
   }
   private mutating func takeBody(from other: Self) {
     (person, weighings) = (other.person, other.weighings)
+    removedWeighings = other.removedWeighings
     (chosen, shifts, aim, isKept) = (other.chosen, other.shifts, other.aim, other.isKept)
   }
 
@@ -282,7 +300,9 @@ nonisolated extension Diary {
       person: try read(.person, Person()), bites: try read(.bites, []),
       water: try read(.water, []),
       waterAmount: try all.decodeIfPresent(Int.self, forKey: .waterAmount),
-      weighings: try read(.weighings, []), foods: try read(.foods, []),
+      weighings: try read(.weighings, []),
+      removedWeighings: try all.decodeIfPresent([UUID].self, forKey: .removedWeighings),
+      foods: try read(.foods, []),
       dishes: try read(.dishes, []), servings: try read(.servings, [:]),
       favourites: try read(.favourites, []),
       chosen: try all.decodeIfPresent(FoodPlan.self, forKey: .chosen),

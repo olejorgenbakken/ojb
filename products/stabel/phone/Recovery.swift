@@ -36,32 +36,13 @@ struct Recovery: View {
       if Shown.recovery.isOn, Health.isThere || kitchen.body.isRecoveryAsked {
         Nights().listRowSeparator(.hidden)
       }
-      Hurting()
-      Section {
-        Button("Add pain", systemImage: "bandage") { pain = true }.tint(.primary)
-      } footer: {
-        Text("Pain lowers the weight or leaves the exercise out for seven days.").foregroundStyle(
-          .secondary)
-      }
-      if Shown.poses.isOn {
-        HereRow(
-          name: "Sit at a desk at the office", note: "The office is where this is turned on.",
-          isOn: office != nil
-        ) { point in
-          office = point.flatMap { try? JSONEncoder().encode($0) }
-          here = point ?? here
-        }
-        HereRow(
-          name: "Dress for the weather",
-          note: Outside.shared.isMissing
-            ? "The weather was not found. The body dresses for the season."
-            : "Apple Weather gets the location to about 10 km. Without it the body dresses for the season.",
-          isOn: dressesForWeather, source: dressesForWeather ? Outside.shared.source : nil
-        ) { point in
-          dressesForWeather = point != nil
-          guard let point else { return Outside.shared.forget() }
-          here = point
-          Task { await Outside.shared.look(at: point) }
+      Hurting { pain = true }
+      // Apple asks for this where its weather is used.
+      if Shown.poses.isOn, dressesForWeather, let source = Outside.shared.source {
+        Section {
+          Outside.Source(of: source)
+          Text("The clothes are chosen from modified Apple Weather data.")
+            .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
         }
       }
     }
@@ -90,49 +71,6 @@ extension Log {
   fileprivate var ready: Double {
     let all = Muscle.trained
     return Double(all.filter { $0.hours(self) == 0 }.count) / Double(max(1, all.count))
-  }
-}
-
-/// A switch that needs to know where the phone is when it is turned on.
-private struct HereRow: View {
-  var name: String, note: String, isOn: Bool
-  var source: WeatherAttribution?
-  /// Gets the place, or nil when it is turned off.
-  var turn: (Spot.Point?) -> Void
-  @Environment(\.openURL) private var open
-  @State private var finding = false
-  @State private var problem: String?
-  var body: some View {
-    Section {
-      Toggle(name, isOn: saved).tint(.brandText).disabled(finding)
-      if let source {
-        Outside.Source(of: source)
-        Text("The clothes are chosen from modified Apple Weather data.")
-          .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-      }
-      if let problem {
-        Button(problem) { open(URL(string: UIApplication.openSettingsURLString)!) }
-      }
-    } footer: {
-      Text(note).foregroundStyle(.secondary)
-    }
-  }
-  private var saved: Binding<Bool> {
-    Binding {
-      isOn || finding
-    } set: { on in
-      problem = nil
-      guard on else { return turn(nil) }
-      finding = true
-      Task {
-        do throws(Here.Problem) {
-          turn(try await Here.find(asks: true))
-        } catch {
-          problem = error.text
-        }
-        finding = false
-      }
-    }
   }
 }
 
@@ -200,7 +138,7 @@ private struct Rested: View {
     } header: {
       if !Shown.body.isOn { head(ready.count, of: all.count) }
     } footer: {
-      Text("An estimate from the sets of the last ten days.").foregroundStyle(.secondary)
+      Text("Our own estimate from the sets of the last ten days.").foregroundStyle(.secondary)
     }.listRowSeparator(.hidden)
   }
   private func isSunny(_ date: Date) -> Bool {
@@ -225,10 +163,15 @@ private struct Rested: View {
 
 /// What still hurts, until it is gone.
 struct Hurting: View {
+  /// Opens the page for a new pain. Without it, nothing is shown when nothing hurts.
+  var add: (() -> Void)?
   private let store = Store.shared
   var body: some View {
-    if !store.log.hurting.isEmpty {
+    // Pain can end the session, and what was told is then taken back here.
+    let pained = store.active == nil ? store.pained : nil
+    if add != nil || pained != nil || !store.log.hurting.isEmpty {
       Section {
+        if let pained { Undoable(what: pained.what) { store.undoPain() } }
         ForEach(store.log.hurting, id: \.key) { pain in
           HStack(spacing: 12) {
             Icon(pain.mark, size: 44, status: .near)
@@ -237,12 +180,20 @@ struct Hurting: View {
               Text(pain.level.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Gone") { withAnimation { store.healed(pain) } }
+            Button("Pain is gone") { withAnimation { store.healed(pain) } }
               .buttonStyle(.bordered).tint(.primary)
           }
         }
+        if let add { Button("Add pain", systemImage: "bandage", action: add).tint(.primary) }
       } header: {
         Head("bandage.fill", "Take care")
+      } footer: {
+        if add != nil {
+          Text(
+            "Pain lowers the weight or leaves the exercise out for up to seven days. The first time after can be lighter."
+          )
+          .foregroundStyle(.secondary)
+        }
       }
     }
   }
@@ -267,7 +218,7 @@ private struct Nights: View {
     let known = Set(sleep.map { calendar.startOfDay(for: $0.date) })
     let missing = (0..<7).map { calendar.date(byAdding: .day, value: $0, to: first)! }
       .filter { !known.contains($0) }
-    let slept = vitals.sleep.average(7, at: .now)
+    let slept = vitals.sleep.average(7, at: .now, withToday: true)
     let pulse = vitals.pulse.average(7, at: .now)
     let variation = vitals.variation.average(7, at: .now)
     return Section {
@@ -277,7 +228,7 @@ private struct Nights: View {
         }.tint(.primary)
       } else if slept == nil && pulse == nil && variation == nil && sleep.isEmpty {
         Text(
-          "Apple Health gave nothing. Wear the watch at night, or see what is shared in Settings, under Privacy and Security, Health."
+          "Apple Health gave nothing. Wear the watch at night, or see what is shared in iPhone Settings, under Privacy and Security, Health."
         ).foregroundStyle(.secondary)
       } else {
         if !sleep.isEmpty {
@@ -338,14 +289,16 @@ private struct Nights: View {
               vitals.variation.usual(at: .now).map { variation < $0.lowerBound ? .near : .good })
           }
         }
-        if let spread = vitals.bed.spread(at: .now), let bed = vitals.bed.average(14, at: .now) {
+        if let spread = vitals.bed.spread(at: .now),
+          let bed = vitals.bed.average(14, at: .now, withToday: true)
+        {
           IconRow {
             Icon(
               .symbol("moon.fill", .recovery), size: 44,
               status: spread > Diary.irregular ? .near : .good)
             VStack(alignment: .leading, spacing: 1) {
               Text("Asleep at \(clock(bed))").fontWeight(.medium)
-              Text("Moves \(Int((spread * 60).rounded())) min from night to night, in 14 days")
+              Text("Most nights within \(Int((spread * 60).rounded())) min of that, last 14 days")
                 .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             }
           }.accessibilityElement(children: .combine)

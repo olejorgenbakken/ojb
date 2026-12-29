@@ -1,5 +1,12 @@
 import Foundation
 
+/// What a tap on a widget opens.
+nonisolated enum WidgetLink: String {
+  case session, training, food, recovery
+  var url: URL { URL(string: "stabel://\(rawValue)")! }
+  init?(_ url: URL) { self.init(rawValue: url.host() ?? "") }
+}
+
 nonisolated struct WidgetData: Codable, Sendable {
   struct Training: Codable, Sendable, Equatable {
     var name: String

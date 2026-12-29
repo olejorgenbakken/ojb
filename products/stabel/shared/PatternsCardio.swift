@@ -186,23 +186,29 @@ extension Patterns {
     }
     m.parts =
       pedals(hub, long) + [
-        Part(form: .box(V3(1.7, 0.5, 1.7)), at: V3(0, how == "spin" ? 0.36 : 0.2, -0.85)),
+        Part(form: .box(V3(1.7, 0.5, 1.7)), at: V3(0, how == "spin" ? 0.36 : 0.3, -0.85)),
         Room.beam(V3(0, 0, -0.2), V3(0, Room.low, -0.9), 0.44),
         Room.beam(V3(0, Room.low, hub.z), hub, 0.44, axle: true),
         Room.rail(-3, 6.4), Room.foot(-3, 1.8), Room.foot(6.4, 1.8),
         Room.beam(V3(0, Room.low, 5.6), V3(0, hand.y, hand.z), 0.44),
-        Part(form: .wheel(how == "air" ? 2.2 : 1.7, 0.6), at: V3(0, -5.6, 5.4), look: .steel),
+        Part(form: .wheel(1.7, 0.6), at: V3(0, -5.6, 5.4), look: .steel),
+        // The cover on the crank and what drives the wheel.
+        Part(form: .box(V3(0.9, 1.9, 5)), at: V3(0, -5.35, 3), look: .frame),
       ]
     if how == "air" {
       // Each handle goes with an arm that turns low down on the frame.
-      let axle = V3(2.3, -5.4, 5.2)
+      let axle = V3(2.3, -4.6, 6.8)
+      m.parts[11] = Part(form: .box(V3(0.9, 1.9, 2.6)), at: V3(0, -5.35, 1.8), look: .frame)
+      m.parts[10] = Part(form: .wheel(0.9, 1.7), at: V3(0, -4.6, 6.8), look: .steel)
+      m.parts += fan(V3(0, -4.6, 6.8), 3.4)
       let spot = Part.Spot.arm(axle, about: .across, to: .hand, .zero)
-      let up = hand.y - axle.y
-      m.parts[9] = Room.beam(V3(0, Room.low, 5.6), V3(0, -5.4, 5.2), 0.44)
+      let up = simd_length(V3(0, hand.y - axle.y, hand.z - axle.z))
+      m.parts[9] = Room.beam(V3(1.2, Room.low, 6.8), V3(1.2, -4.6, 6.8), 0.4, pair: true)
       m.parts += [
         Room.handles, Room.beam(V3(-2.3, axle.y, axle.z), axle, 0.3, axle: true),
         Part(
-          form: .box(V3(0.3, 0.3, up)), on: spot, at: V3(0, 0, up / 2), look: .frame, pair: true),
+          form: .box(V3(0.3, 0.3, up)), on: spot, at: V3(0, 0, up / 2 + 0.1), look: .frame,
+          pair: true),
       ]
     } else {
       m.parts.append(Part(form: .roll(Grip.radius, 5.4), at: hand * V3(0, 1, 1), look: .steel))
@@ -223,6 +229,23 @@ extension Patterns {
         form: .box(V3(1.5, 0.2, 1)), on: .joint("foot"), at: V3(-0.05, drop.y, drop.z),
         look: .frame, pair: true),
     ]
+  }
+  /// Blades that push the air, in a cage.
+  private static func fan(_ hub: V3, _ wide: Float) -> [Part] {
+    let count = 14
+    let rim = { (i: Int, x: Float) -> V3 in
+      let angle = Float(i) / Float(count) * 2 * .pi
+      return hub + V3(x, sin(angle) * wide, cos(angle) * wide)
+    }
+    return (0..<count).flatMap { i in
+      [
+        Room.beam(rim(i, 0.75), rim(i + 1, 0.75), 0.2, pair: true),
+        Room.beam(hub + V3(0.75, 0, 0), rim(i, 0.75), 0.1, pair: true),
+        Part(
+          form: .box(V3(0.9, 0.14, 2.3)), at: hub + (rim(i, 0) - hub) * 0.56,
+          tilt: -360 * Float(i) / Float(count), look: .steel),
+      ]
+    }
   }
   private static func recumbent() -> Move {
     let hub = V3(0, -4.7, 6.1)
@@ -281,8 +304,8 @@ extension Patterns {
     m.parts =
       [
         Part(
-          form: .box(V3(2.4, 0.5, 2.2)), on: .joint("hips"),
-          at: V3(0, y - 0.25 - (Room.seat - 0.1 + 1.31), 0.1)),
+          form: .box(V3(2.4, 0.76, 2.2)), on: .joint("hips"),
+          at: V3(0, y - 0.13 - (Room.seat - 0.1 + 1.31), 0.1)),
         Room.beam(V3(0, y - 0.72, -3.4), V3(0, y - 0.72, 11.6), 0.44),
         Room.beam(V3(0, y - 0.72, -3), V3(0, Room.low, -3.2)), Room.foot(-3.2, 1.8),
         Room.beam(V3(0, y - 0.72, 10.6), V3(0, Room.low, 10.8)), Room.foot(10.8, 2),
@@ -314,101 +337,124 @@ extension Patterns {
     m.turn = 1.1
     m.more = [Side(turn: 1.55), Side(turn: 2.5)]
     m.parts = [
-      Room.beam(V3(0, Room.floor + 0.45, 7), V3(0, 11, 7), 0.9),
-      Room.beam(V3(-1.9, 10.6, 6.7), V3(1.9, 10.6, 6.7), 0.5),
-      Room.foot(7, 2.6), Room.rail(3.4, 8.6), Room.foot(3.4, 2), Room.handles,
-      Part(form: .wheel(1.6, 0.8), at: V3(0, 7.6, 7.2), look: .steel),
+      Room.beam(V3(0, Room.floor + 0.45, 7), V3(0, 9, 7), 0.9),
+      Part(form: .box(V3(4.4, 4.6, 2)), at: V3(0, 10.9, 7.4), look: .frame),
+      Part(form: .wheel(1.5, 0.3), at: V3(0, 10.9, 6.3), look: .steel),
+      Part(form: .box(V3(1.8, 1.4, 0.3)), at: V3(0, 7.6, 6.2), tilt: -15, look: .dark),
+      Room.mat(-3.4, 8.6), Room.foot(7, 2.6), Room.handles,
       Part(
         form: .stick(0.05, to: .room, V3(1.7, 10.5, 6.5)), on: .hand, at: .zero, look: .steel,
         pair: true),
     ]
     return m
   }
-  /// A foot and a hand on each lever, so one goes back when the other comes forward.
+  /// Each foot on a long beam from a crank inside the wheel in front, which rolls on its far end.
   static func elliptical(_ w: inout Words) -> Move? {
-    let axle = V3(2.95, -0.6, 2.9)
-    var m = half(4, 0.6) { t in
+    let (hub, crank, long, back) = (V3(1.35, -5, 6.6), Float(2), Float(11), Float(4.6))
+    let y: Float = -7
+    let axle = V3(2.6, -1.4, 5.6)
+    let under = V3(0, -1.2, 0.7)
+    var m = half(6, 0.6) { t in
       var p = Pose()
-      (p.hips, p.lean, p.head) = (V3(0, 0.1, 0.4), 6, -3)
+      (p.hips, p.lean, p.head) = (V3(0, 1.5, 0.3), 6, -3)
       p.knee = V3(0.05, 0, 1)
-      let lever = { (p: inout Pose, turn: Float) in
-        let turned = about(V3(1, 0, 0), turn)
-        let foot = axle + turned.act(V3(0, -6.15, -1.9))
-        (p.foot, p.toe, p.ball) = (V3(1.35, foot.y, foot.z), 4 + turn * 0.5, 0)
-        let hand = axle + turned.act(V3(0, 4.3, 1.3))
+      let ride = { (p: inout Pose, turn: Float) in
+        let pin = hub + V3(0, sin(turn), cos(turn)) * crank
+        let up = pin.y - y
+        let end = V3(hub.x, y, pin.z - (long * long - up * up).squareRoot())
+        p.foot = end + (pin - end) * back / long - under
+        p.toe = atan2(-up, long) * 90 / .pi
+        let swung = about(V3(1, 0, 0), -14 * cos(turn)).act(V3(0, 5.5, -1.3))
         p.arm = .at(
-          V3(axle.x - 0.27, hand.y, hand.z), elbow: V3(0.8, -1, -0.3), grip: V3(-0.2, -0.1, 1),
-          palm: V3(-1, 0, -0.2), along: V3(0, 1, 0.3))
+          axle + V3(-0.27, 0, 0) + swung, elbow: V3(0.8, -1, -0.3), grip: V3(-0.2, -0.1, 1),
+          palm: V3(-1, 0, -0.2), along: V3(0, 1, -0.2))
       }
-      let turn = 19 * cos(t * .pi)
-      lever(&p, -turn)
-      p.twist = -4 * cos(t * .pi)
-      p.other { lever(&$0, turn) }
+      ride(&p, -t * .pi)
+      p.twist = 4 * cos(t * .pi)
+      p.other { ride(&$0, .pi - t * .pi) }
       return p
     }
-    let arm = Part.Spot.arm(axle, about: .across, to: .joint("foot"), V3(1.0, -0.9, 0.3))
-    let long = simd_length(V3(0, -7.05, -1.6))
-    var hub = Part(form: .wheel(0.45, 0.5), at: axle, look: .steel, pair: true)
-    hub.axle = true
-    m.parts = [
-      hub,
-      Part(
-        form: .box(V3(0.3, 0.3, long)), on: arm, at: V3(0, 0, long / 2), look: .frame, pair: true),
-      Part(
-        form: .box(V3(2.4, 0.24, 3.2)), on: .joint("foot"), at: V3(0.35, -0.88, 0.7), look: .frame,
-        pair: true),
-      Room.beam(V3(3.4, Room.low, 2.9), V3(3.4, axle.y, 2.9), pair: true, axle: true),
-      Room.beam(V3(3.4, Room.low, -4), V3(3.4, Room.low, 6), pair: true),
-      Room.beam(V3(-3.4, Room.low, -4), V3(3.4, Room.low, -4)),
-      Room.beam(V3(-3.4, Room.low, 6), V3(3.4, Room.low, 6)),
-    ]
-    let up = Part.Spot.arm(axle, about: .across, to: .hand, V3(0.04, 0, 0))
-    let high = simd_length(V3(0, 4.3, 1.3))
-    m.parts += [
-      Part(
-        form: .box(V3(0.3, 0.3, high + 0.24)), on: up, at: V3(0, 0, high / 2 + 0.12), look: .frame,
-        pair: true),
-      Room.handles,
-    ]
+    let beam = Part.Spot.rolls(.joint("foot"), under, y: y, back: back)
+    let lever = Part.Spot.arm(axle, about: .across, to: .hand, V3(0.04, 0, 0))
+    let high = simd_length(V3(0, 5.5, 1.3))
+    var pivot = Part(form: .wheel(0.45, 0.5), at: axle, look: .steel, pair: true)
+    pivot.axle = true
+    // The cranks turn inside it.
+    let cover = [(Float(2.9), Float(3.7), Part.Look.frame), (1.2, 3.9, .steel)].map {
+      var part = Part(form: .wheel($0, $1), at: V3(0, hub.y, hub.z), look: $2)
+      part.axle = true
+      return part
+    }
+    m.parts =
+      [
+        Part(
+          form: .box(V3(0.4, 0.44, long)), on: beam, at: V3(0, 0, long / 2), look: .frame,
+          pair: true),
+        Part(form: .wheel(0.42, 0.3), on: beam, at: .zero, look: .steel, pair: true),
+        Part(
+          form: .box(V3(1.9, 0.24, 3)), on: .joint("foot"), at: V3(0.1, -0.88, 0.6), look: .frame,
+          pair: true),
+        Room.beam(V3(1.35, y - 0.62, -7.2), V3(1.35, y - 0.62, -1), 0.4, pair: true),
+        Room.beam(V3(-2.4, Room.low, -7.2), V3(2.4, Room.low, -7.2), 0.5),
+        Room.rail(-7.2, 9), Room.foot(9, 2.4),
+        Room.beam(V3(0, hub.y + 2.4, hub.z), V3(0, 4.6, 6.4), 0.6),
+        Part(form: .box(V3(2.8, 1.9, 0.4)), at: V3(0, 5.4, 6.1), tilt: -22, look: .dark),
+        pivot, Room.beam(V3(-axle.x, axle.y, axle.z), axle, axle: true),
+        Room.beam(V3(0, axle.y, axle.z), V3(0, axle.y, 6.6), axle: true),
+        Part(
+          form: .box(V3(0.3, 0.3, high + 0.24)), on: lever, at: V3(0, 0, high / 2 + 0.12),
+          look: .frame, pair: true),
+        Room.handles,
+      ] + cover
     (m.main, m.helps) = (["quadriceps", "gluteal"], ["hamstring", "calves", "upper-back"])
     return m
   }
+  /// Stairs that go down as fast as they are climbed.
   static func stairs(_ w: inout Words) -> Move? {
-    let axle = V3(1.4, -6.6, -6.2)
-    let long: Float = 7.2
-    var m = half(4, 0.55) { t in
+    let (low, step) = (V3(1.3, -3.9, -1), V3(0, 2, 2.4))
+    var m = half(8, 0.62) { t in
       var p = Pose()
-      (p.hips, p.lean, p.head) = (V3(0, 0.15, 0.2), 9, -4)
+      (p.hips, p.lean, p.head) = (V3(0, 3.25, 0.1), 10, -5)
       p.knee = V3(0.05, 0.2, 1)
       p.arm = .at(
-        V3(2.8, 0.75, 2.75), elbow: V3(0.4, -0.2, -1), grip: V3(0, -0.8, 0.6), palm: V3(-1, 0, 0),
-        along: V3(0, 0.6, 0.8))
-      let at = { (up: Float) -> V3 in
-        let y = axle.y + up
-        return V3(1.4, y + 0.9, axle.z + (long * long - up * up).squareRoot() - 0.7)
+        V3(2.95, 4.33, 2.6), elbow: V3(0.4, -0.2, -1), grip: V3(0, -0.812, 0.584),
+        palm: V3(-1, 0, 0), along: V3(0, 0.584, 0.812))
+      foot(&p, low + step * (1 - t), 0)
+      p.other {
+        // It leaves the step as fast as the step goes down, and lands the same way.
+        let done = t * (t * t * (20 - 30 * t + 12 * t * t) - 1)
+        let free = pow(sin(t * .pi), 3)
+        foot(&$0, low + step * done + V3(0, 1.3, -1.7) * free, -8 * free)
       }
-      let up = 1.25 * cos(t * .pi)
-      foot(&p, at(0.5 + up), 0)
-      p.other { foot(&$0, at(0.5 - up), 0) }
       return p
     }
-    let arm = Part.Spot.arm(axle, about: .across, to: .joint("foot"), V3(0, -0.9, 0.7))
-    var hub = Part(form: .roll(0.4, 4), at: V3(0, axle.y, axle.z), look: .steel)
-    hub.axle = true
-    m.parts = [
-      hub, Room.beam(V3(0, Room.low, axle.z), V3(0, axle.y, axle.z), 0.5, axle: true),
-      Part(
-        form: .box(V3(0.4, 0.3, long)), on: arm, at: V3(0, 0, long / 2), look: .frame, pair: true),
-      Part(
-        form: .box(V3(1.7, 0.24, 3)), on: .joint("foot"), at: V3(0, -0.88, 0.6), look: .frame,
-        pair: true),
-      Room.beam(V3(-2.8, Room.low, axle.z), V3(2.8, Room.low, axle.z)),
-      Room.beam(V3(2.8, Room.low, axle.z), V3(2.8, Room.low, 4.6), pair: true),
-      Room.beam(V3(-2.8, Room.low, 4.6), V3(2.8, Room.low, 4.6)),
-      Room.beam(V3(2.8, Room.low, 4.6), V3(2.8, 2.4, 4), 0.3, pair: true),
-      Room.beam(V3(2.8, 2.4, 4), V3(2.8, 0, 2.2), 0.24, pair: true),
-      Room.beam(V3(-2.8, 2.4, 4), V3(2.8, 2.4, 4), 0.3),
-    ]
+    let slope = atan2(step.y, step.z) * 180 / .pi
+    // The top step comes out from under it.
+    var box = Part(form: .box(V3(6.2, 9.6, 2.8)), at: V3(0, -3.2, 7.1), look: .frame)
+    box.axle = true
+    m.parts =
+      (-1...2).map { i -> Part in
+        let high: Float = i < 0 ? 1.3 : 2
+        let top = V3(0, low.y - 0.76, low.z + 1.05) + step * Float(i)
+        return Part(
+          form: .box(V3(5.4, high, 2.6)), on: .tread(low, step: step),
+          at: top - V3(0, high / 2, 0), look: .dark)
+      } + [
+        Part(
+          form: .box(V3(0.36, 2.2, 9.6)), at: V3(2.95, -4.3, 1.5), tilt: -slope, look: .frame,
+          pair: true),
+        Room.beam(V3(2.95, Room.low, -4.3), V3(2.95, Room.low, 7), 0.4, pair: true),
+        Room.beam(V3(-2.95, Room.low, -4.3), V3(2.95, Room.low, -4.3), 0.4),
+        box,
+        Room.beam(V3(0, 1.6, 7), V3(0, 7.6, 6.6), 0.8),
+        Part(form: .box(V3(3.6, 2.2, 0.4)), at: V3(0, 8.4, 6.2), tilt: -22, look: .dark),
+        Part(
+          form: .stick(Grip.radius, to: .room, V3(2.95, 6.2, 5.2)), at: V3(2.95, 1.6, -1.2),
+          look: .steel, pair: true),
+        Room.beam(V3(2.95, -6, -1.2), V3(2.95, 1.6, -1.2), 0.3, pair: true),
+        Room.beam(V3(2.95, 6.2, 5.2), V3(2.95, 6.2, 6.8), 0.3, pair: true),
+        Room.beam(V3(-2.95, 6.2, 6.8), V3(2.95, 6.2, 6.8), 0.3),
+      ]
     (m.main, m.helps) = (["quadriceps", "gluteal"], ["calves", "hamstring"])
     return m
   }
@@ -632,7 +678,7 @@ extension Patterns {
     let bench = w.has("bench")
     var p = bench ? .kneeling(knee: V3(1.5, -7.7, -1.1), lean: 32) : Room.sitting(29)
     if !bench {
-      p.hips.y -= 0.26
+      p.hips.y -= 0.2
       p.foot = V3(1.9, -7.46, 3.6)
     }
     p.head = -10

@@ -28,7 +28,7 @@ why each is tightly fenced.
   match its own buttons, and people know them. Lucide stays on the web, and in the
   app icon of a product without a logo. A symbol in a toolbar always has a label, which is its name to
   VoiceOver and its help text on a Mac. Stabel uses Apple's food emoji for
-  food items, as stated in `stabel.md`.
+  food items, as stated in `stabel-food.md`.
 - **Each platform puts icons where its own apps do.** On Apple's, menus have a
   symbol beside every action, in the menu bar too, and that is an exception
   to never beside a label. An iPhone row is swiped for its actions. On the web an
@@ -45,7 +45,7 @@ why each is tightly fenced.
   of pictures**, in shelves to go through sideways.
 - **Never illustrations.** No mascots, no spot illustrations, no decorative
   graphics, no empty-state artwork. The 3D body in Stabel is the one exception,
-  in `stabel.md`.
+  in `stabel-body.md`.
 - **A product is encouraged to have a logo and a brand.** It is whole and checked
   before it ships, never only a wordmark. See [Brand](#brand).
 
@@ -116,7 +116,8 @@ the frame it gets.
   the top of the page, and the cover stands half on it. On iPhone and Mac it goes
   under the clock and the buttons, so its top edge fades towards the page's
   colour. It is the one gradient there is, because they must be readable on any
-  picture. Derived, not stated.
+  picture. The repo owner chose the wide picture for the page of a title in Backrow on
+  2026-12-29, a third of the screen high. The fade is derived.
 - **A person is a round picture.** Everything else has the corners of its voice.
   The button beside him on the web is round too. Stated.
 - **A missing picture is the frame with the name in it**, so names stay in line.

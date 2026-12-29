@@ -6,30 +6,72 @@ nonisolated struct Dish: Codable, Hashable, Identifiable, Sendable {
   var name: String
   var bites: [Bite]
   var last: [UUID]?
-  var nutrients: Nutrients { bites.reduce(Nutrients()) { $0 + $1.nutrients } }
+  /// How many equal portions the foods make. Nothing is one.
+  var makes: Int?
+  private var portions: Int { makes.flatMap { (2...50).contains($0) ? $0 : nil } ?? 1 }
   var foods: Set<String> { Set(bites.map(\.food.id)) }
-  /// The same again, or a part of it.
-  func served(_ share: Double = 1, at date: Date) -> [Bite] {
-    bites.map {
-      let grams = $0.grams * share
-      let amount: Double
-      if share == 1 {
-        amount = grams
-      } else if grams < 10 {
-        amount = (grams * 10).rounded() / 10
-      } else {
-        amount = grams.rounded()
-      }
-      return Bite($0.food, amount, at: date)
+  /// One portion of it, or a part of one or several.
+  func portion(_ share: Double = 1) -> [Bite] {
+    let part = share / Double(portions)
+    guard part != 1 else { return bites }
+    return bites.map { bite in
+      let grams = bite.grams * part
+      let fine: Double = grams < 1 ? 100 : grams < 10 ? 10 : 1
+      var bite = bite
+      bite.grams = (grams * fine).rounded() / fine
+      return bite
     }
+  }
+  /// The same again, as new in the log.
+  func served(_ share: Double = 1, at date: Date) -> [Bite] {
+    portion(share).map { Bite($0.food, $0.grams, at: date) }
   }
 }
 
+/// Food that is eaten again, as it would be logged now.
+nonisolated struct Again: Hashable, Identifiable, Sendable {
+  enum Kind { case favourite, usual, saved }
+  var id: String
+  var kind: Kind
+  /// A saved meal is as it was saved, also when something else was eaten last.
+  var dish: Dish
+  /// What is shown, and what is logged without opening it.
+  var bites: [Bite]
+  /// They are what was eaten last, and not what was saved.
+  var isLast = false
+}
+
 nonisolated extension Diary {
+  /// The favourites first, then what is usual at this hour, and then the other saved meals by name.
+  func again(at now: Date, favourites: [Edible]) -> [Again] {
+    func row(_ dish: Dish) -> Again {
+      let last = lastBites(of: dish)
+      return Again(
+        id: dish.id.uuidString, kind: .saved, dish: dish,
+        bites: last.isEmpty ? dish.portion() : last, isLast: !last.isEmpty)
+    }
+    let pinned = favourites.map { food in
+      let bites = [Bite(food, grams(of: food), at: now)]
+      return Again(
+        id: food.id, kind: .favourite, dish: Dish(name: food.name, bites: bites), bites: bites)
+    }
+    let ids = Set(favourites.map(\.id))
+    let usual = usual(at: now, 4).compactMap { plate -> Again? in
+      if let saved = dish(plate) { return row(saved) }
+      if plate.foods.count == 1, plate.foods.isSubset(of: ids) { return nil }
+      return Again(
+        id: plate.foods.sorted().joined(separator: "+"), kind: .usual,
+        dish: Dish(name: plate.name, bites: plate.bites), bites: plate.bites)
+    }
+    let rest = dishes.map(row).filter { saved in !usual.contains { $0.id == saved.id } }
+      .sorted { $0.dish.name.localizedStandardCompare($1.dish.name) == .orderedAscending }
+    return pinned + usual + rest
+  }
   mutating func save(_ dish: Dish) {
     if let at = dishes.firstIndex(where: { $0.id == dish.id }) {
       var updated = dish
-      updated.last = dishes[at].bites == dish.bites ? dishes[at].last : nil
+      let isSame = dishes[at].bites == dish.bites && dishes[at].makes == dish.makes
+      updated.last = isSame ? dishes[at].last : nil
       dishes[at] = updated
     } else {
       dishes.append(dish)
@@ -53,11 +95,6 @@ nonisolated extension Diary {
 
   /// The sizes one serving can have: one's own when there are any, or else what the source says.
   func portions(of food: Edible) -> [Edible.Portion] { servings[food.id] ?? food.portions }
-  func favouritePortion(of food: Edible) -> Edible.Portion? {
-    servings[food.id]?.first { $0.name == "portion" && $0.grams > 0 }
-      ?? servings[food.id]?.first { $0.grams > 0 && !food.portions.contains($0) }
-      ?? food.portions.first { $0.name == "portion" && $0.grams > 0 }
-  }
   mutating func set(_ portions: [Edible.Portion], for food: Edible) {
     let good = portions.filter { !$0.name.isEmpty && $0.grams > 0 }
     servings[food.id] = good == food.portions ? nil : good

@@ -14,6 +14,7 @@ public final class SCNMaterial {
   public var transparency: CGFloat = 1, writesToDepthBuffer = true
   public let diffuse = SCNMaterialProperty(), normal = SCNMaterialProperty()
   public let roughness = SCNMaterialProperty(), metalness = SCNMaterialProperty()
+  public let transparent = SCNMaterialProperty()
   public let ambientOcclusion = SCNMaterialProperty(), emission = SCNMaterialProperty()
   public var shaderModifiers: [SCNShaderModifierEntryPoint: String]?
   public init() {}
@@ -40,6 +41,7 @@ public func SCNMatrix4MakeTranslation(_ x: CGFloat, _ y: CGFloat, _ z: CGFloat) 
   SCNMatrix4()
 }
 extension NSValue {
+  public convenience init(scnVector3: SCNVector3) { self.init() }
   public convenience init(scnMatrix4: SCNMatrix4) { self.init() }
   public convenience init(scnVector4: SCNVector4) { self.init() }
 }
@@ -122,12 +124,20 @@ public final class SCNPlane: SCNGeometry {
     super.init()
   }
 }
-/// Only clothes and the Z's are made of these, and they are not measured.
+/// Clothes, the Z's and soft corners are made of these, and they are not measured.
 public final class SCNCone: SCNGeometry {
   public init(topRadius: CGFloat, bottomRadius: CGFloat, height: CGFloat) { super.init() }
 }
 public final class SCNTorus: SCNGeometry {
-  public init(ringRadius: CGFloat, pipeRadius: CGFloat) { super.init() }
+  public var ringRadius: CGFloat, pipeRadius: CGFloat
+  public var ringSegmentCount = 48, pipeSegmentCount = 24
+  public init(ringRadius: CGFloat, pipeRadius: CGFloat) {
+    (self.ringRadius, self.pipeRadius) = (ringRadius, pipeRadius)
+    super.init()
+  }
+  override var reach: SIMD3<Float> {
+    SIMD3(Float(ringRadius + pipeRadius), Float(pipeRadius), Float(ringRadius + pipeRadius))
+  }
 }
 public final class SCNText: SCNGeometry {
   public var font: NSFont?, flatness: CGFloat = 0.6, chamferRadius: CGFloat = 0
@@ -136,6 +146,9 @@ public final class SCNText: SCNGeometry {
 public final class SCNBillboardConstraint { public init() {} }
 
 public final class SCNCamera {
+  public var screenSpaceAmbientOcclusionIntensity: CGFloat = 0
+  public var screenSpaceAmbientOcclusionRadius: CGFloat = 0
+  public var screenSpaceAmbientOcclusionDepthThreshold: CGFloat = 0
   public var projectionTransform = SCNMatrix4()
   public init() {}
 }

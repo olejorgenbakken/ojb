@@ -4,9 +4,29 @@ import simd
 /// Where the body stands: in the room of a place, or in a studio with one large soft lamp and a
 /// floor that takes shadows.
 final class Theatre {
-  let scene = SCNScene(), body = Body(), camera = SCNNode()
-  /// Turns under the camera, with the body and the room on it.
-  private let table = SCNNode(), holder = SCNNode(), lamps = SCNNode()
+  let scene = SCNScene(), camera = SCNNode()
+  /// A body and its equipment on a table that turns under the camera. The lamps stand still, so the
+  /// side that is seen is the side that is lit.
+  private struct Figure {
+    let root = SCNNode(), table = SCNNode(), holder = SCNNode(), body = Body()
+    let platform = Platform.make()
+    init() {
+      [table, platform].forEach(root.addChildNode)
+      table.addChildNode(holder)
+      holder.addChildNode(body.root)
+      platform.isHidden = true
+    }
+    /// Leaves only the body.
+    func clear() {
+      root.removeFromParentNode()
+      for node in holder.childNodes where node !== body.root { node.removeFromParentNode() }
+    }
+  }
+  private var figure = Figure()
+  var body: Body { figure.body }
+  private var table: SCNNode { figure.table }
+  private var holder: SCNNode { figure.holder }
+  private let lamps = SCNNode()
   private let pool = SCNMaterial(), key = SCNLight()
   private var glow = SCNNode(), load = 0.0, gear: Gear?, shown: String?, painted = ""
   private var isDark = false
@@ -24,12 +44,17 @@ final class Theatre {
   private var hour: Daylight?
 
   init() {
-    camera.camera = SCNCamera()
+    let optics = SCNCamera()
+    #if !os(watchOS)
+      // Darker where two parts meet: under an arm, behind a knee, a foot on the floor.
+      optics.screenSpaceAmbientOcclusionIntensity = 1.4
+      optics.screenSpaceAmbientOcclusionRadius = 1.6
+      optics.screenSpaceAmbientOcclusionDepthThreshold = 1
+    #endif
+    camera.camera = optics
     scene.rootNode.addChildNode(camera)
-    scene.rootNode.addChildNode(table)
+    scene.rootNode.addChildNode(figure.root)
     scene.rootNode.addChildNode(lamps)
-    table.addChildNode(holder)
-    holder.addChildNode(body.root)
     scene.background.contents = Ink.clear
     scene.lightingEnvironment.contents = Self.studio
     scene.lightingEnvironment.intensity = 1.35
@@ -97,13 +122,12 @@ final class Theatre {
   /// Puts the body in the room, or back in the studio.
   private func enter(_ daylight: Daylight?, _ hour: Daylight?) {
     guard daylight != self.daylight || hour != self.hour else { return }
+    defer { shine() }
     self.hour = hour
     if (daylight == nil) != (self.daylight == nil) {
       space?.root.removeFromParentNode()
       space = daylight == nil ? nil : Space()
-      if let space { table.addChildNode(space.root) }
-      // The lamps belong to the room, and turn with it.
-      (space == nil ? scene.rootNode : table).addChildNode(lamps)
+      if let space { scene.rootNode.addChildNode(space.root) }
       shadow.isHidden = space != nil
       glow.isHidden = space != nil
       sight = space == nil ? Self.narrow : Self.wide
@@ -124,6 +148,13 @@ final class Theatre {
     key.intensity = CGFloat(look.key)
     key.shadowColor = Ink(white: 0, alpha: daylight.isDark ? 0.6 : 0.4)
     scene.lightingEnvironment.intensity = CGFloat(look.around)
+  }
+
+  /// How much the edges of the equipment catch the light, when it is not as light and dark have it.
+  var gleam: Float? { didSet { shine() } }
+  private func shine() {
+    guard let gear else { return }
+    Finish.gleam(gear.root, gleam ?? ((daylight?.isDark ?? isDark) ? Finish.dark : 0))
   }
 
   // MARK: The camera
@@ -291,8 +322,10 @@ final class Theatre {
     let seconds = min(max(seconds, 0), 0.05)
     let dt = Float(seconds)
     let plays = playing != nil && !isPaused
-    let travels = change != nil
-    if travels {
+    let travels = change != nil || pass != nil
+    if pass != nil {
+      slide(on: dt)
+    } else if travels {
       go(on: dt)
     } else if plays, let playing, let gear {
       clock += seconds
@@ -301,6 +334,8 @@ final class Theatre {
       // Two repetitions are left for the side that was chosen by hand.
       if let hand, hand.spin == 0, turns > hand.since + 2 { release() }
     }
+    // The way of the camera is given up when a finger takes the body.
+    if hand != nil { pass?.isHeld = true }
     if let hand, hand.spin != 0 {
       let slower = abs(hand.spin) < 0.03 ? 0 : hand.spin * exp(-3.4 * dt)
       let step = hand.spin * dt
@@ -308,6 +343,12 @@ final class Theatre {
       self.hand = (hand.turn + step, slower, turns)
     }
     guard let goal else { return plays || travels }
+    if let pass, hand == nil, !pass.isHeld {
+      eye = pass.eye + (goal - pass.eye) * pass.part
+      (lead, speed) = (eye, .zero)
+      look(after: dt)
+      return true
+    }
     let stiff: Float = hand == nil ? 6.5 : 9
     lead += (goal - lead) * (1 - exp(-stiff * 1.6 * dt))
     speed += ((lead - eye) * stiff * stiff - speed * 2 * stiff) * dt
@@ -329,17 +370,22 @@ final class Theatre {
   private var turns: Int { playing.map { Int((clock + $0.rest) / $0.whole) } ?? 0 }
 
   /// Alone means the camera keeps to that one position, as in a still picture. Calm means that
-  /// one exercise is replaced by the next at once.
+  /// one exercise is replaced by the next at once. With a place in a row it stands on a platform, and
+  /// goes out to one side while the next one comes in from the other.
   func show(
     _ move: Move?, still: Float?, kg: Double? = nil, alone: Bool = false, calm: Bool = false,
-    wear: [Wear] = [], in daylight: Daylight? = nil, hour: Daylight? = nil
+    wear: [Wear] = [], in daylight: Daylight? = nil, hour: Daylight? = nil,
+    row: Int? = nil
   ) {
     let first = shown == nil
     enter(daylight, hour)
+    space?.root.simdPosition.y = Space.ground - (row == nil ? 0 : Platform.high)
+    let place = self.row
+    self.row = row
     let kg = kg ?? move?.kg ?? 0
     defer { load = kg }
     let key = "\(move?.name ?? "") \(still ?? -1)"
-    let isDressed = wear == self.wear
+    var isDressed = wear == self.wear
     self.wear = wear
     guard key != shown else {
       if !isDressed {
@@ -350,12 +396,24 @@ final class Theatre {
         change?.comes.grow(1)
         gear?.load(kg, over: 0.45)
         gear?.clear(from: camera.simdPosition)
+        shine()
       }
       return
     }
     shown = key
     let next = move ?? .standing
-    let cuts = first || alone || calm || still != nil && move != nil
+    var cuts = first || alone || calm || still != nil && move != nil
+    if cuts || row == nil { finish() }
+    if !cuts, let place, let row {
+      let from = figure.root.simdPosition.x, way: Float = row < place ? -1 : 1
+      // One that is on its way in is replaced by another, which goes on from there. When the last
+      // one is out of sight, it goes out as any other does, from where it is.
+      if let pass, pass.away >= pass.hidden { finish() }
+      if pass == nil { swap(way, from: from) }
+      again(from: next.sides[0].turn)
+      (cuts, isDressed) = (true, isDressed && clothes != nil)
+    }
+    figure.platform.isHidden = row == nil
     change?.snore?.leave(1)
     let gone = snore
     if cuts { gone?.leave(1) }
@@ -376,8 +434,10 @@ final class Theatre {
       if cuts { worn?.remove() }
     }
     let tools = Gear(next, kg: kg)
+    if row != nil { Platform.sign(tools) }
     gear = tools
     holder.addChildNode(tools.root)
+    shine()
     let poses: [Float] = move == nil ? [0] : alone ? [still ?? 0] : [0, 0.25, 0.5, 0.75, 1]
     var parts: [[String: V3]] = []
     var room = poses.flatMap { at -> [V3] in
@@ -396,7 +456,9 @@ final class Theatre {
     let shown = move == nil || alone ? [Side(turn: asked)] : next.sides
     sides = shown.map { side in
       // Behind a whole page nothing fades at an edge, so all of it has to fit.
-      guard !side.close.isEmpty, space == nil else { return (side, room) }
+      guard !side.close.isEmpty, space == nil else {
+        return (side, room + (row == nil ? [] : [Platform.edge(side.turn)]))
+      }
       return (
         side,
         parts.flatMap { part in
@@ -434,6 +496,91 @@ final class Theatre {
     }
     measure()
     if first || alone { jump() }
+    if pass != nil {
+      spread()
+      look()
+    }
+    // Made while the page opens, and not in the middle of the first change.
+    if row != nil, !calm, pass == nil, spare == nil { spare = Figure() }
+  }
+
+  // MARK: One goes out and the next comes in
+
+  /// The one that goes out, which way they move, and where they and the camera began.
+  private struct Pass {
+    var goes: Figure, clothes: Clothes?, way: Float, reach: Float
+    var eye = Eye.zero, gone: Float = 0, out: Float = 0, come: Float = 0, hidden = Float.infinity
+    /// How far out it is now.
+    var away: Float { gone + (out - gone) * part }
+    var clock: Float = 0, since: Float = 0, isHeld = false
+    var done: Float {
+      let x = min(1, clock / 1.2)
+      return x * x * x * (10 - 15 * x + 6 * x * x)
+    }
+    /// How much is done since the last change of plans.
+    var part: Float { done < 1 ? (done - since) / (1 - since) : 1 }
+  }
+  private var pass: Pass?, row: Int?
+  /// The other body, which is only in the scene while it moves.
+  private var spare: Figure?
+
+  /// Puts another body in place of this one, which keeps all it has on its way out.
+  private func swap(_ way: Float, from: Float) {
+    change?.off?.remove()
+    pass = Pass(goes: figure, clothes: clothes, way: way, reach: side(way, tools: gear))
+    pass!.gone = -from * way
+    figure = spare ?? Figure()
+    spare = nil
+    scene.rootNode.addChildNode(figure.root)
+    (gear, snore, clothes, change, painted) = (nil, nil, nil, nil, "")
+    body.fade(0)
+  }
+  /// Begins from where everything is, with the same view of a table that is turned another way.
+  private func again(from turn: Float) {
+    let at = Turn(angle: turn - eye[0], axis: V3(0, 1, 0)).act(V3(eye[2], eye[3], eye[4]))
+    (eye[0], eye[2], eye[3], eye[4]) = (turn, at.x, at.y, at.z)
+    (lead, speed) = (eye, .zero)
+    guard var now = pass else { return }
+    now.gone = now.part > 0 ? now.away : now.gone
+    now.come *= 1 - now.part
+    (now.eye, now.since, now.isHeld) = (eye, now.done, false)
+    pass = now
+  }
+  /// How far the exercise goes to the left or the right of its middle, with all of the machine.
+  private func side(_ way: Float, tools: Gear?) -> Float {
+    let turn = Turn(angle: -eye[0], axis: V3(0, 1, 0))
+    let middle = V3(0, 0, holder.simdPivot.columns.3.z)
+    return (whole + (tools?.outline(in: holder, far: true) ?? [])).reduce(Platform.wide) {
+      max($0, turn.act($1 - middle).x * way)
+    }
+  }
+  /// Finds how far they go, so that they are never in each other's way and end out of sight.
+  private func spread() {
+    guard var now = pass, let goal else { return }
+    let reach = side(-now.way, tools: gear)
+    let edge = { (deep: Float) in
+      self.up * self.slim * (max(self.eye[5], goal[5]) + deep) * (1 + abs(goal[6]))
+    }
+    let far = max(now.reach + reach + 0.6, edge(10) + max(now.reach, reach))
+    now.hidden = edge(2) + now.reach
+    (now.out, now.come) = (max(now.out, far), max(now.come, far - now.gone))
+    pass = now
+    slide(on: 0)
+  }
+  private func slide(on dt: Float) {
+    guard var now = pass else { return }
+    now.clock += dt
+    figure.root.simdPosition.x = now.way * now.come * (1 - now.part)
+    now.goes.root.simdPosition.x = -now.way * now.away
+    pass = now
+    if now.done == 1 { finish() }
+  }
+  private func finish() {
+    guard let now = pass else { return }
+    now.clothes?.remove()
+    now.goes.clear()
+    figure.root.simdPosition.x = 0
+    (spare, pass) = (now.goes, nil)
   }
 
   // MARK: From one exercise to the next
@@ -491,8 +638,10 @@ final class Theatre {
     if space == nil { self.key.shadowColor = Ink(white: 0, alpha: dark ? 0.55 : 0.3) }
     body.paint(colours, edge: edge, dark: dark)
     isDark = dark
+    shine()
     snore?.paint(dark: dark)
     if change == nil { body.fade(0) }
+    Platform.paint(dark: dark)
   }
 
   // MARK: Drawn once

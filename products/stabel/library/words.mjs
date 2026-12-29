@@ -310,8 +310,30 @@ export const TRAINS = {
   "wger/1519": ["triceps"],
   "wger/1603": ["hamstring"],
   "wger/2757": ["obliques"],
+  "wger/2676": ["neck"],
+  "wger/1717": ["neck"],
+  "wger/1886": ["gluteal"],
   "free-exercise-db/Lower_Back_Curl": ["lower-back"],
   "free-exercise-db/Smith_Machine_Reverse_Calf_Raises": ["tibialis"],
+};
+
+/** The resistance of an exercise in the library, where the source has another than what is done. */
+export const LOADED = {
+  "chair-squat": "smith",
+  "floor-glider-hamstring-curls": "body",
+  "hill-climb-repeats": "body",
+  "lever-lying-chest-press-plate-loaded": "machine",
+  "long-run": "body",
+  "lunge-sprint-2": "smith",
+  "nordic-curl": "body",
+  "nordic-hamstring-curl": "body",
+  "plate-loaded-lat-pulldown": "machine",
+  "reverse-hyperextension": "machine",
+  "reverse-nordic-curl": "body",
+  "seated-hip-abduction": "machine",
+  "single-leg-hamstring-curl": "machine",
+  "sissy-squat": "body",
+  "tempo-run": "body",
 };
 
 /** The exercises the body can show, by their id in the library. */

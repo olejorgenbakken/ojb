@@ -184,12 +184,11 @@ struct Head: View {
     }.textCase(nil)
   }
 }
-/// One thing in the day, tied to the ones before and after it. The reason is one tap away.
+/// One thing in the day, tied to the ones before and after it.
 struct Step<Side: View>: View {
-  var mark: Mark, time: String?, name: String, why: [(String, String)] = []
+  var mark: Mark, time: String?, name: String
   var solid = false, first = false, last = false, status: Status?
   @ViewBuilder var side: Side
-  @State private var open = false
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     HStack(alignment: .top, spacing: 14) {
@@ -207,31 +206,11 @@ struct Step<Side: View>: View {
             Rectangle().fill(.primary.opacity(0.18)).frame(width: 3).padding(.top, 60)
           }
         }
-      VStack(alignment: .leading, spacing: 8) {
-        Ends {
-          if why.isEmpty {
-            title
-          } else {
-            Button {
-              withAnimation { open.toggle() }
-            } label: {
-              HStack(spacing: 8) {
-                title
-                Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
-                  .foregroundStyle(.secondary).rotationEffect(.degrees(open ? 180 : 0))
-              }.contentShape(.rect)
-            }.buttonStyle(.plain).accessibilityValue(open ? "Open" : "Closed")
-              .accessibilityHint("Shows why")
-          }
-        } end: {
-          side
-        }.padding(.vertical, 6).frame(minHeight: 60)
-        if open {
-          HStack(spacing: 18) { ForEach(why, id: \.1) { Label($0.1, systemImage: $0.0) } }
-            .labelIconToTitleSpacing(6).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-            .padding(.bottom, 12)
-        }
-      }
+      Ends {
+        title
+      } end: {
+        side
+      }.padding(.vertical, 6).frame(minHeight: 60)
     }
     .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16)).listRowSeparator(.hidden)
   }
@@ -244,40 +223,16 @@ struct Step<Side: View>: View {
     }
   }
 }
-/// Logs a meal. The plus becomes a tick before the row moves.
-struct LogButton: View {
-  var log: () -> Void
-  @State private var done = false
-  var body: some View {
-    Button {
-      withAnimation {
-        done = true
-      } completion: {
-        withAnimation {
-          log()
-          done = false
-        }
-      }
-    } label: {
-      Label("Log", systemImage: done ? "checkmark" : "plus").labelStyle(.iconOnly).fontWeight(
-        .semibold
-      ).contentTransition(.symbolEffect(.replace)).frame(minWidth: 20, minHeight: 22)
-    }
-    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
-    .mainButton(.borderedProminent).buttonBorderShape(.circle)
-    .sensoryFeedback(.success, trigger: done) { !$0 && $1 }
-  }
-}
-
 struct Today: View {
   private let store = Store.shared
   private let kitchen = Kitchen.shared
   @AppStorage("foodLater") private var isFoodLater = false
-  @State private var planning = false
   @State private var pain = false
   @State private var log = false
+  @State private var missing: [Ask.Missing] = []
   @State private var adding: AddFood.Start?
   @State private var choosing = false
+  @State private var picking = false
   @State private var path = NavigationPath()
   var body: some View {
     NavigationStack(path: $path) {
@@ -285,63 +240,31 @@ struct Today: View {
         if let problem = store.problem {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
+        if let problem = kitchen.problem {
+          Label(problem, systemImage: "exclamationmark.triangle.fill")
+        }
         if let workout = store.workout {
-          UpNext(workout: workout) { path.append(Place.exercise($0)) }
-        }
-        if Shown.food.isOn, kitchen.isOpen, kitchen.plan == nil, !isFoodLater {
-          Section {
-            IconRow {
-              Icon(.topic(.food), size: 44)
-              VStack(alignment: .leading, spacing: 1) {
-                Text(kitchen.careNeedsAnswer ? "Review food safety answer" : "Set up food")
-                  .fontWeight(.medium)
-                Text(
-                  kitchen.careNeedsAnswer
-                    ? "Answer before food-plan advice resumes"
-                    : "How much to eat for what you train for"
-                )
-                .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-              }
-            }.listRowSeparator(.hidden)
-            Answers {
-              Button {
-                withAnimation { isFoodLater = true }
-              } label: {
-                Text("Not now").frame(maxWidth: .infinity)
-              }.buttonStyle(.bordered).tint(.primary)
-              Button {
-                planning = true
-              } label: {
-                Text(kitchen.careNeedsAnswer ? "Review" : "Set up").frame(maxWidth: .infinity)
-              }.mainButton(.borderedProminent)
-            }
-          }
-        }
-        if let question = store.question {
-          Section {
-            Question(change: question)
-          } header: {
-            Head("arrow.left.arrow.right", "Swap?", question.why)
-          }
-        }
-        if let change = store.log.changes.last(where: {
-          $0.answer == .yes && $0.date > .now - 3 * 86_400
-        }) {
-          Section {
-            ChangeRow(change: change)
-          } header: {
-            Head("arrow.triangle.2.circlepath", "Changed", change.why)
+          UpNext(workout: workout, isPicking: $picking, missing: missing) {
+            path.append(Place.exercise($0))
           }
         }
         Hurting()
-        ShiftSection()
-        AdviceSection()
         if kitchen.isOpen {
           DaySoFar()
           if Shown.food.isOn, kitchen.diary.isBegun { EatNext() }
-          WeekGrid()
-          if !Findings.Factor.shown.isEmpty { PatternSection().listRowSeparator(.hidden) }
         }
+        let asks = Ask.all(missing, isFoodLater: isFoodLater)
+        if let first = asks.first {
+          AskSection(ask: first, more: asks.count - 1) { log = true }.id(first.id)
+        }
+        AdviceSection()
+        if kitchen.isOpen { WeekGrid() }
+      }
+      .task(
+        id: (store.workout?.entries.map(\.lift.id) ?? []) + store.log.spot.has.sorted()
+          + [store.active == nil ? "" : "on"]
+      ) {
+        withAnimation { missing = store.missing }
       }
       .listSectionSpacing(22)
       .navigationTitle("Today")
@@ -352,8 +275,11 @@ struct Today: View {
           Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
         }
         Menu("More", systemImage: "ellipsis") {
+          if store.active == nil, !store.sessions.isEmpty {
+            Button("Another session", systemImage: "arrow.left.arrow.right") { picking = true }
+          }
           Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }
-          Button("Shown", systemImage: "eye") { choosing = true }
+          Button("Settings", systemImage: "gearshape") { choosing = true }
         }.tint(.primary)
       }
       .sheet(item: $adding) { AddFood(start: $0) }
@@ -364,11 +290,11 @@ struct Today: View {
           kitchen.review(store.log)
         }
       } content: {
-        ShownPage()
+        SettingsPage()
       }
       .sheet(isPresented: $pain) { PainSheet() }
-      .sheet(isPresented: $log) { Changes() }
-      .sheet(isPresented: $planning) { FoodPlanPage() }
+      .sheet(isPresented: $picking) { SessionPicker() }
+      .sheet(isPresented: $log) { Changes(missing: missing) }
       .task {
         guard ProcessInfo.processInfo.arguments.contains("-pain") else { return }
         try? await Task.sleep(for: .seconds(1.5))
@@ -410,28 +336,31 @@ struct DaySoFar: View {
       Shown.recovery.isOn
       ? kitchen.body.sleep.days.last { calendar.isDateInToday($0.date) }?.value : nil
     let plates = Shown.food.isOn ? Serving.all(diary.eaten(on: .now)) : []
-    let approximate = plates.filter { $0.bites[0].approximate != nil }
     let events =
-      (plates.filter { $0.bites[0].approximate == nil }.map(Event.ate)
+      (plates.filter(\.hasTime).map(Event.ate)
       + store.log.workouts.filter { calendar.isDateInToday($0.began) }.map(Event.trained))
-      .sorted { $0.date < $1.date }
+      .sorted { $0.date < $1.date } + plates.filter { !$0.hasTime }.map(Event.ate)
     if left != nil || night != nil || !events.isEmpty {
       Section {
         if left != nil || night != nil {
           Facts {
             if let night {
-              Fact(.topic(.sleep), night.hours, "Slept")
+              opens(.recovery) { Fact(.topic(.sleep), night.hours, "Slept") }
             }
             if let left, Shown.calories.isOn {
-              Fact(
-                .topic(.food),
-                Int((left.kcal < 0 ? diary.total(on: .now).kcal : left.kcal).rounded())
-                  .formatted(), left.kcal < 0 ? "kcal eaten" : "kcal left")
+              let kcal = left.kcal < 0 ? diary.total(on: .now).kcal : left.kcal
+              opens(.food) {
+                Fact(
+                  .topic(.food), Int(kcal.rounded()).formatted(),
+                  left.kcal < 0 ? "kcal eaten" : "kcal left")
+              }
             }
             if let left, Shown.nutrients.isOn {
-              Fact(
-                .symbol("fish.fill", .food), "\(Int(max(0, left.protein).rounded())) g",
-                "Protein left", left.protein < 1 ? .good : nil)
+              opens(.food) {
+                Fact(
+                  .symbol("fish.fill", .food), "\(Int(max(0, left.protein).rounded())) g",
+                  "Protein left", left.protein < 1 ? .good : nil)
+              }
             }
           }.padding(.vertical, 4).listRowSeparator(.hidden)
         }
@@ -460,180 +389,326 @@ struct DaySoFar: View {
           }
         }
       } header: {
-        Head("clock", "So far")
-      }
-    }
-    if !approximate.isEmpty {
-      Section {
-        ForEach(approximate) { plate in
-          NavigationLink {
-            PlatePage(plate)
-          } label: {
-            Step(
-              mark: kitchen.mark(plate), time: plate.timeLabel, name: kitchen.name(plate),
-              solid: true, first: plate.id == approximate.first?.id,
-              last: plate.id == approximate.last?.id, status: .good
-            ) { KcalText(plate.nutrients.kcal) }
-          }
-        }
-      } header: {
-        Head("clock", "Time not exact")
+        Head("clock", "The day")
       }
     }
   }
+  private func opens(_ page: Page, @ViewBuilder _ fact: () -> some View) -> some View {
+    Button {
+      Model.shared.page = page
+    } label: {
+      fact().contentShape(.rect)
+    }.buttonStyle(.plain)
+      .accessibilityHint(page == .food ? "Opens Food" : "Opens Recovery")
+  }
   private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 }
+/// The sessions in the round, and when what they train is rested. The choice is for this time only.
+private struct SessionPicker: View {
+  @Environment(\.dismiss) private var dismiss
+  private let store = Store.shared
+  var body: some View {
+    let now = store.next?.plan
+    NavigationStack {
+      List(store.sessions, id: \.plan) { workout in
+        let hours = workout.hours(store.log)
+        Button {
+          withAnimation { store.pick(workout.plan) }
+          dismiss()
+        } label: {
+          HStack {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(workout.name).fontWeight(.medium)
+              Text("\(workout.minutes) min").foregroundStyle(.secondary)
+              Text(hours == 0 ? "Rested" : "Rested in about \(hours) h").foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 12)
+            if workout.plan == now {
+              Image(systemName: "checkmark").foregroundStyle(Color.brandText)
+                .accessibilityHidden(true)
+            }
+          }.contentShape(.rect)
+        }.foregroundStyle(.primary)
+          .accessibilityAddTraits(workout.plan == now ? .isSelected : [])
+      }
+      .navigationTitle("Another session").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+      }
+    }.presentationDetents([.medium, .large])
+  }
+}
+
 /// The session to do now, with everything decided.
 struct UpNext: View {
   var workout: Workout
+  @Binding var isPicking: Bool
+  var missing: [Ask.Missing]
   var open: (Exercise) -> Void
   @Environment(Model.self) private var model
   private let store = Store.shared
   @State private var choosing = false
   @Environment(\.dynamicTypeSize) private var size
   @State private var placing = false
-  @State private var missing: [(from: Exercise, to: Exercise)] = []
-  private var hasLegs: Bool { workout.groups.first.map(Muscle.legs.contains) ?? false }
-  var body: some View {
-    Section {
-      let hero =
-        size.isAccessibilitySize
-        ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
-        : AnyLayout(HStackLayout(spacing: 8))
-      hero {
-        VStack(alignment: .leading, spacing: 8) {
-          Text(workout.name).font(.sans(30, .title, bold: true)).fixedSize(
-            horizontal: false, vertical: true)
-          Text("\(workout.minutes) min".whole).foregroundStyle(.secondary)
-          if workout.isEasy { Text("Easy week").foregroundStyle(.secondary) }
-          let rested = workout.rested(store.log)
-          if rested <= 0.8, !store.log.isNew {
-            Label {
-              Text(
-                "\(workout.groups.first ?? "Chest") \("\(Int((rested * 100).rounded())) %".whole) rested"
-              ).fixedSize(horizontal: false, vertical: true)
-            } icon: {
-              Image(systemName: "exclamationmark.circle.fill")
-                .foregroundStyle(.black, Color.near)
-            }.labelIconToTitleSpacing(6)
-          }
-          if store.log.isNew {
-            // Everything is rested the first time, so what the session rests on is said instead.
-            Button(store.log.aim.name, systemImage: store.log.aim.goal.symbol) { choosing = true }
-              .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary)
-              .accessibilityLabel("Goal, \(store.log.aim.name)")
-              .sheet(isPresented: $choosing) { GoalPage() }
-          }
-        }.frame(maxWidth: .infinity, alignment: .leading)
-        if Shown.body.isOn {
-          Stage(
-            workout.colours, turn: workout.seenFromBehind ? 2.75 : 0.45, above: hasLegs ? nil : 0
-          ).frame(width: 170, height: 200)
-            .frame(maxWidth: size.isAccessibilitySize ? .infinity : nil)
+  @State private var asking = false
+  @State private var isWhole = false
+  @ScaledMetric(relativeTo: .caption) private var picture: CGFloat = 60
+  private func start() {
+    store.start()
+    model.training = true
+  }
+  /// Asks first when something has no equipment here.
+  private func startButton(_ name: String, _ label: () -> some View) -> some View {
+    Button {
+      if store.active == nil, !missing.isEmpty { asking = true } else { start() }
+    } label: {
+      label()
+    }.accessibilityLabel(name)
+      .confirmationDialog(
+        store.question(about: missing.count), isPresented: $asking, titleVisibility: .visible
+      ) {
+        Button("Swap and start") {
+          store.agree(to: missing)
+          start()
         }
-      }.listRowSeparator(.hidden)
-        .listRowInsets(.vertical, size.isAccessibilitySize || !Shown.body.isOn ? 16 : 0)
-      if workout.entries.isEmpty {
-        Text("Nothing can be trained without pain now.").foregroundStyle(.secondary)
-      } else {
-        ScrollView(.horizontal) {
-          HStack(spacing: 8) {
-            ForEach(workout.entries, id: \.lift.id) { entry in
-              if let exercise = Library.shared.byID[entry.lift.id] {
-                // Links in the same row share a tap, so a button opens the page.
-                Button {
-                  open(exercise)
-                } label: {
-                  Planned(lift: entry.lift)
-                }.buttonStyle(.plain)
-              }
-            }
-          }.fixedSize(horizontal: false, vertical: true).scrollTargetLayout()
-        }.scrollIndicators(.hidden).scrollTargetBehavior(.viewAligned)
-          .contentMargins(.horizontal, 20, for: .scrollContent)
-          .listRowInsets(.horizontal, 0).listRowSeparator(.hidden)
+        Button("Start without swapping", action: start)
       }
-      let actions =
-        size.isAccessibilitySize
-        ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
-      actions {
-        if !workout.entries.isEmpty {
-          Button {
-            store.start()
-            model.training = true
-          } label: {
-            Label(store.active == nil ? "Start" : "Continue", systemImage: "play.fill")
-              .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
-              .padding(.vertical, 6)
-          }.mainButton(.borderedProminent)
-        }
-        Button {
-          placing = true
+  }
+  /// Enough is done, so the next session takes little room. A tap on it shows all of it.
+  @ViewBuilder private var small: some View {
+    Section {
+      let today = store.log.workouts.filter { Calendar.current.isDateInToday($0.began) }
+      ForEach(today, id: \.id) { done in
+        NavigationLink {
+          SessionPage(id: done.id)
         } label: {
-          if size.isAccessibilitySize {
-            Label(store.log.spot.name, systemImage: "mappin.and.ellipse")
-              .frame(maxWidth: .infinity).padding(.vertical, 6)
-          } else {
-            Image(systemName: "mappin.and.ellipse").frame(width: 32, height: 32)
-          }
-        }.buttonStyle(.bordered).tint(.primary)
-          .accessibilityLabel("Place, \(store.log.spot.name)")
-          .accessibilityHint("Changes the place")
-      }.listRowSeparator(.hidden)
-    }
-    .onScene().listRowBackground(SceneColour())
-    .sheet(isPresented: $placing) { SpotList() }
-    .task(id: workout.entries.map(\.lift.id) + store.log.spot.has.sorted()) {
-      withAnimation { missing = store.missing }
-    }
-    if !missing.isEmpty {
-      Section {
-        ForEach(missing, id: \.from.id) { swap in
-          NavigationLink(value: Place.exercise(swap.to)) {
-            HStack(spacing: 12) {
-              ExercisePicture(Lift(swap.to), 44)
-              VStack(alignment: .leading, spacing: 1) {
-                Text(swap.to.name).fontWeight(.medium).lineLimit(1)
-                Text(swap.from.name).font(.sans(13, .caption)).foregroundStyle(.secondary)
-                  .strikethrough().lineLimit(1)
-              }
+          IconRow {
+            Icon(.topic(.training), size: 44, solid: true, status: .good)
+            VStack(alignment: .leading, spacing: 1) {
+              Text(done.name).fontWeight(.medium)
+              Text("Done today").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
             }
           }
         }
+      }
+      // Otherwise it would look like a fault that the card is small.
+      if today.isEmpty {
+        let count = store.log.sessionsInWeek(to: .now)
+        Text(count == 1 ? "1 session in 7 days" : "\(count) sessions in 7 days")
+          .foregroundStyle(.secondary)
+      }
+      IconRow {
         Button {
-          withAnimation { store.agree(to: missing) }
+          withAnimation { isWhole = true }
         } label: {
-          Label(
-            missing.count == 1 ? "Swap" : "Swap \(missing.count)",
-            systemImage: "arrow.left.arrow.right"
-          ).fontWeight(.medium).frame(maxWidth: .infinity)
-        }.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large).tint(.brandText)
-      } header: {
-        Head(store.log.spot.kind.symbol, "Not at \(store.log.spot.name)")
+          VStack(alignment: .leading, spacing: 1) {
+            Text("Next: \(workout.name)").fontWeight(.medium)
+            reasons.font(.sans(15, .subheadline))
+          }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(.rect)
+        }.buttonStyle(.plain).accessibilityHint("Shows the session")
+        startButton("Start") { Text("Start") }.buttonStyle(.bordered).tint(.primary)
       }
     }
   }
+  /// Less time is chosen by a tap on it, for this session only.
+  @ViewBuilder private func minutes(_ time: Store.Time?) -> some View {
+    if let time, !time.less.isEmpty {
+      let shown = time.chosen ?? time.whole.minutes
+      let chosen = Binding(
+        get: { time.chosen },
+        set: { minutes in withAnimation { store.shorten(time.whole, to: minutes) } })
+      Menu {
+        Picker("Time today", selection: chosen) {
+          Text("\(time.whole.minutes) min").tag(Int?.none)
+          ForEach(time.less.reversed(), id: \.self) { Text("\($0) min").tag(Int?.some($0)) }
+        }
+      } label: {
+        HStack(spacing: 4) {
+          Text("\(shown) min".whole)
+          Image(systemName: "chevron.up.chevron.down").imageScale(.small).accessibilityHidden(true)
+        }.padding(.vertical, 4)
+      }.buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary)
+        .accessibilityLabel("\(shown) min")
+        .accessibilityHint("Chooses less time today")
+    } else {
+      Text("\(workout.minutes) min".whole).foregroundStyle(.secondary)
+    }
+  }
+  private static func text(_ time: Store.Time) -> String {
+    let out = time.out.isEmpty ? nil : "without \(time.out.formatted(.list(type: .and)))"
+    let sets = time.sets == 0 ? nil : "\(time.sets) \(time.sets == 1 ? "set" : "sets") fewer"
+    return "Today " + [out, sets].compactMap(\.self).joined(separator: ", and ")
+  }
+  var body: some View {
+    let isEnough = store.log.hasTrainedEnough(at: .now)
+    let isSmall = isEnough && store.active == nil && !isWhole && !workout.entries.isEmpty
+    Group { if isSmall { small } else { large } }
+      // The next day it is as it was.
+      .onChange(of: isEnough) { isWhole = false }
+  }
+  /// What makes this session another than usual, in one line each.
+  @ViewBuilder private var reasons: some View {
+    if workout.isEasy { Text("Easy week").foregroundStyle(.secondary) }
+    if store.active == nil, store.log.isAfterPain(workout, at: .now) {
+      Text("Lighter after pain").foregroundStyle(.secondary)
+    }
+    if store.active == nil, let weeks = store.log.weeksAway(before: workout, at: .now) {
+      Text("Lighter after \(weeks) weeks away").foregroundStyle(.secondary)
+    }
+  }
+  @ViewBuilder private var warning: some View {
+    let rested = workout.rested(store.log)
+    // The sets of the session itself count as tired, so it is not said while it is on.
+    if store.active == nil, rested <= 0.8, !store.log.isNew {
+      let percent = "\(Int((rested * 100).rounded())) %".whole
+      Button {
+        isPicking = true
+      } label: {
+        Label {
+          Text("\(workout.leastRested(store.log) ?? "Chest") \(percent) rested")
+            .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+          Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.black, Color.near)
+        }.labelIconToTitleSpacing(6).frame(minHeight: 44).contentShape(.rect)
+      }.buttonStyle(.plain).accessibilityHint("Shows the other sessions")
+    }
+  }
+  /// The name takes the width it needs, and the minutes stand beside it.
+  private var title: some View {
+    let isLarge = size.isAccessibilitySize
+    let layout =
+      isLarge
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+      : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
+    return VStack(alignment: .leading, spacing: 8) {
+      layout {
+        Text(workout.name).font(.sans(30, .title, bold: true))
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+        if store.active == nil {
+          minutes(store.time).fixedSize(horizontal: !isLarge, vertical: true)
+        }
+      }
+      if store.active != nil {
+        Text("About \(workout.minutesLeft) min left").foregroundStyle(.secondary)
+      }
+      reasons
+      if store.active == nil {
+        let changed = store.log.changedHere(in: workout, Library.shared.byID)
+        if changed > 0 {
+          Text("\(changed) of \(workout.entries.count) changed for \(store.log.spot.name)")
+            .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      warning
+      if store.log.isNew {
+        // Everything is rested the first time, so what the session rests on is said instead.
+        Button(store.log.aim.name, systemImage: store.log.aim.goal.symbol) { choosing = true }
+          .buttonStyle(.bordered).buttonBorderShape(.capsule).tint(.primary)
+          .accessibilityLabel("Goal, \(store.log.aim.name)")
+          .sheet(isPresented: $choosing) { GoalPage() }
+      }
+    }
+  }
+  /// The first exercise with its name, and the rest as pictures to swipe through.
+  @ViewBuilder private var exercises: some View {
+    if let first = workout.entries.first {
+      // Links in the same row share a tap, so buttons open the pages.
+      Button {
+        show(first)
+      } label: {
+        FirstExercise(entry: first)
+      }.buttonStyle(.plain).listRowSeparator(.hidden)
+    }
+    if workout.entries.count > 1 {
+      ScrollView(.horizontal) {
+        HStack(spacing: 4) {
+          ForEach(workout.entries.dropFirst(), id: \.lift.id) { entry in
+            Button {
+              show(entry)
+            } label: {
+              ExercisePicture(entry.lift, min(picture, 112), isFilled: false).contentShape(.rect)
+            }.buttonStyle(.plain).accessibilityLabel(entry.lift.name)
+              .accessibilityShowsLargeContentViewer { Text(entry.lift.name) }
+          }
+        }.scrollTargetLayout()
+      }.scrollIndicators(.hidden).scrollTargetBehavior(.viewAligned)
+        .contentMargins(.horizontal, 20, for: .scrollContent)
+        .listRowInsets(.horizontal, 0).listRowSeparator(.hidden)
+    }
+  }
+  private func show(_ entry: Workout.Entry) {
+    if let exercise = Library.shared.byID[entry.lift.id] { open(exercise) }
+  }
+  private var actions: some View {
+    let isLarge = size.isAccessibilitySize
+    let layout =
+      isLarge ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+    let name = store.active == nil ? "Start" : "Continue"
+    let spot = store.log.spot
+    return layout {
+      if !workout.entries.isEmpty {
+        startButton(name) {
+          Label(name, systemImage: "play.fill")
+            .font(.sans(19, .headline, bold: true)).frame(maxWidth: .infinity)
+            .padding(.vertical, 6)
+        }.mainButton(.borderedProminent)
+      }
+      Button {
+        placing = true
+      } label: {
+        // A long name takes half the width at most, and the rest of it is cut.
+        Label(spot.name, systemImage: spot.kind.symbol).lineLimit(isLarge ? nil : 1)
+          .frame(maxWidth: isLarge ? .infinity : nil).padding(.vertical, 6)
+      }.buttonStyle(.bordered).tint(.primary)
+        .accessibilityLabel("Place, \(spot.name)").accessibilityHint("Changes the place")
+    }.listRowSeparator(.hidden)
+  }
+  @ViewBuilder private var large: some View {
+    Section {
+      title.listRowSeparator(.hidden)
+      if store.active == nil, let time = store.time, time.chosen != nil {
+        Undoable(what: Self.text(time)) { store.shorten(time.whole, to: nil) }
+          .listRowSeparator(.hidden)
+      }
+      // With large text the exercises would push Start below the edge.
+      if size.isAccessibilitySize { actions }
+      if workout.entries.isEmpty {
+        Text("Nothing can be trained without pain now.").foregroundStyle(.secondary)
+      } else if store.active == nil {
+        exercises
+      }
+      if !size.isAccessibilitySize { actions }
+    }
+    .onScene().listRowBackground(SceneColour())
+    .sheet(isPresented: $placing) { SpotList() }
+  }
 }
 
-/// An exercise in the row of the next session.
-private struct Planned: View {
-  var lift: Lift
-  @ScaledMetric(relativeTo: .caption) private var scaled: CGFloat = 124
-  @Environment(\.displayScale) private var scale
+/// The first exercise of a session, and what the first set of it is.
+private struct FirstExercise: View {
+  var entry: Workout.Entry
+  @Environment(\.dynamicTypeSize) private var size
   var body: some View {
-    let width = min(scaled, 290)
-    VStack(spacing: 0) {
-      ExercisePicture(lift, min(width, 160), isFilled: false)
-      // Every card is as tall as the one with the longest name.
-      Text(lift.name).fontWeight(.medium).fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 10).padding(.bottom, 10)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    }.frame(width: width).font(.sans(13, .caption))
-      .overlay {
-        RoundedRectangle(cornerRadius: 20).strokeBorder(.primary.opacity(0.2), lineWidth: 1 / scale)
-      }
-      .contentShape(.rect).accessibilityElement(children: .ignore)
-      .accessibilityLabel(lift.name)
+    let lift = entry.lift
+    let layout =
+      size.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+      : AnyLayout(HStackLayout(spacing: 8))
+    layout {
+      VStack(alignment: .leading, spacing: 4) {
+        Text("Starts with").foregroundStyle(.secondary)
+        Text(lift.name).font(.sans(20, .title3, bold: true))
+          .fixedSize(horizontal: false, vertical: true)
+        Group {
+          Text(lift.asked(kg: entry.start.kg, reps: entry.start.reps).whole)
+          Text(entry.sets == 1 ? "1 set" : "\(entry.sets) sets")
+          // The weight is then a guess, and the session says so too.
+          if entry.start.isFirst, lift.way != .stretch { Text("First time") }
+        }.monospacedDigit().foregroundStyle(.secondary)
+      }.frame(maxWidth: .infinity, alignment: .leading)
+      ExercisePicture(lift, 160, isFilled: false)
+    }.contentShape(.rect).accessibilityElement(children: .combine)
   }
 }
 
@@ -645,14 +720,16 @@ struct Training: View {
   @State private var placing = UserDefaults.standard.string(forKey: "place") != nil
   private var muscle: Muscle { Muscle.all.first { $0.name == picked } ?? Muscle.all[0] }
   var body: some View {
-    let rested = store.log.rested(at: .now)
+    let log = store.log
+    let done = Muscle.trained.count { $0.filled(log) >= 1 }
     List {
       Section {
         if Shown.body.isOn {
           Stage(
             Dictionary(
-              uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
-                ($0, Color.gray.mix(with: .brand, by: 0.1 + rested[$0, default: 1] * 0.9))
+              uniqueKeysWithValues: Muscle.all.flatMap { muscle in
+                let colour = Color.gray.mix(with: .brand, by: 0.1 + muscle.filled(log) * 0.9)
+                return muscle.parts.map { ($0, colour) }
               }), edge: muscle.parts, turn: muscle.isBehind ? 2.75 : 0.35
           ) { name, _ in
             if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
@@ -670,6 +747,14 @@ struct Training: View {
             }
           }
         }.listRowSeparator(.hidden)
+      } footer: {
+        if Shown.body.isOn {
+          Text(
+            log.isEasy(at: .now)
+              ? "The more sets in the last 7 days, the brighter. This is an easy week, with fewer sets."
+              : "The more sets in the last 7 days, the brighter. Most of the planned sets are done for \(done) of \(Muscle.trained.count) muscles."
+          ).foregroundStyle(.secondary)
+        }
       }.listRowBackground(Color.clear)
       MuscleFacts(muscle: muscle)
       Section {
@@ -695,6 +780,7 @@ struct Training: View {
       }
       Week()
       StrengthSection()
+      if Kitchen.shared.isOpen { PatternSection() }
       Walk()
       CardioSection()
     }
@@ -730,6 +816,11 @@ struct GoalRow: View {
   var open: () -> Void
   @Environment(\.dynamicTypeSize) private var size
   private let store = Store.shared
+  @State private var isFitted = true
+  /// What the length of a session depends on.
+  private struct Key: Hashable {
+    var aim: Aim, spot: Spot, sessions: Int, waiting: Int
+  }
   var body: some View {
     let aim = store.log.aim
     let first = Area.allCases.filter(aim.areas.contains).map(\.name)
@@ -750,9 +841,17 @@ struct GoalRow: View {
         Sign("chevron.right")
       }.contentShape(.rect)
     }.buttonStyle(.plain)
+      .task(
+        id: Key(
+          aim: aim, spot: store.log.spot, sessions: store.log.workouts.count,
+          waiting: store.log.pending.count)
+      ) {
+        let new = await store.proposal(for: aim).isFitted
+        if !Task.isCancelled { isFitted = new }
+      }
   }
   @ViewBuilder private var optimize: some View {
-    if !store.isOptimized(store.log.aim) {
+    if !isFitted {
       Label {
         Text("Optimize").fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.5)
       } icon: {
@@ -772,23 +871,15 @@ struct MuscleFacts: View {
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     let log = store.log
-    let ready = muscle.rested(log)
     let sets = Int(muscle.sets(log))
     // The plan gives no number for what mostly helps.
     let goal = Muscle.trained.contains { $0.name == muscle.name } ? muscle.goal(log) : nil
     let lift = log.mainLift(of: muscle.parts)
     let best = lift.map { log.progress(of: $0, until: .now) } ?? []
-    let hours = muscle.hours(log)
     Section {
       Text(muscle.name).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
         .listRowSeparator(.hidden)
       Facts {
-        Fact(
-          .symbol(
-            ready >= 0.8
-              ? "battery.100percent" : ready > 0.4 ? "battery.50percent" : "battery.25percent",
-            ready >= 0.8 ? .brand : .near), hours == 0 ? "Now" : "In \(hours) h",
-          "Rested")
         Fact(
           .symbol("repeat", .brand), "\(sets)",
           goal.map { "of \($0.lowerBound)–\($0.upperBound) sets" } ?? "Sets in 7 days",
@@ -1015,6 +1106,9 @@ struct ChangeRow: View {
             Text(Library.name(from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               .strikethrough(change.answer == .yes)
             Text(Library.name(to)).fontWeight(.medium).strikethrough(isOff)
+            if let place = store.log.choices.first(where: { $0.id == change.place }) {
+              Text("At \(place.name)").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            }
           }
         case .easyWeek(let until):
           Icon(.symbol("leaf.fill", .brand), size: 38)
@@ -1053,7 +1147,9 @@ struct ChangeRow: View {
 }
 
 struct Changes: View {
+  var missing: [Ask.Missing] = []
   @Environment(\.dismiss) private var dismiss
+  @AppStorage("foodLater") private var isFoodLater = false
   private enum One: Identifiable {
     case training(Change)
     case food(Shift)
@@ -1084,8 +1180,10 @@ struct Changes: View {
       }
   }
   var body: some View {
+    let waiting = Ask.all(missing, isFoodLater: isFoodLater).filter(\.isWaiting)
     NavigationStack {
       List {
+        ForEach(waiting) { AskSection(ask: $0) }
         ForEach(all) { one in
           Section {
             switch one {
@@ -1100,11 +1198,12 @@ struct Changes: View {
             }.font(.sans(15, .subheadline)).textCase(nil)
           }
         }
-        if all.isEmpty {
+        if all.isEmpty, waiting.isEmpty {
           Text("The app has not changed anything yet.").foregroundStyle(.secondary)
         }
       }
       .listSectionSpacing(18)
+      .opensPlaces()
       .navigationTitle("Changes").navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
@@ -1187,6 +1286,13 @@ struct PainSheet: View {
             }.listRowSeparator(.hidden)
             if known?.level == .strong {
               Label("Have it examined.", systemImage: "stethoscope")
+            } else {
+              Text(
+                "Have it examined if it is strong, came from a fall, or is still there after a few weeks."
+              ).foregroundStyle(.secondary)
+            }
+            if let pained = store.pained, known != nil {
+              Undoable(what: pained.what) { store.undoPain() }
             }
             ForEach(changed, id: \.0.id) { lift, effect in
               HStack(spacing: 14) {
@@ -1201,7 +1307,7 @@ struct PainSheet: View {
               }
             }
             if let known {
-              Button("It is gone", systemImage: "checkmark") {
+              Button("Pain is gone", systemImage: "checkmark") {
                 withAnimation {
                   store.healed(known)
                   part = nil
@@ -1222,46 +1328,5 @@ struct PainSheet: View {
         if let first = store.log.hurting.first { (part, isLeft) = (first.part, first.isLeft) }
       }
     }
-  }
-}
-
-/// Every icon there is, for looking at them together.
-struct IconSheet: View {
-  var body: some View {
-    NavigationStack {
-      List {
-        Section("One symbol, one colour") {
-          grid(Topic.allCases.map { (.topic($0), $0.rawValue.capitalized, nil) })
-        }
-        Section("Exercises show the muscle") {
-          grid(
-            (Muscle.all.map(\.name) + ["Knees"]).map {
-              (.muscle($0), $0, nil)
-            })
-        }
-        Section("Food shows the meal") {
-          grid(
-            [Meals.breakfast, .lunch, .snack, .dinner, .evening].map {
-              (.meal($0), $0.rawValue.capitalized, nil)
-            })
-        }
-        Section("State has its own shape") {
-          grid([
-            (.topic(.sleep), "Good", .good), (.muscle("Lower back"), "Near limit", .near),
-            (.topic(.food), "Less", .less), (.topic(.food), "More", .more),
-          ])
-        }
-      }.navigationTitle("Icons").navigationBarTitleDisplayMode(.inline)
-    }
-  }
-  private func grid(_ all: [(Mark, String, Status?)]) -> some View {
-    LazyVGrid(columns: Array(repeating: GridItem(), count: 4), spacing: 14) {
-      ForEach(all, id: \.1) { mark, name, status in
-        VStack(spacing: 6) {
-          Icon(mark, size: 52, status: status)
-          Text(name).font(.caption).foregroundStyle(.secondary)
-        }
-      }
-    }.padding(.vertical, 6)
   }
 }

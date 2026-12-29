@@ -3,23 +3,17 @@ import SwiftUI
 
 struct Food: View {
   private let kitchen = Kitchen.shared
-  @Environment(\.dynamicTypeSize) private var size
   @State private var adding: AddFood.Start? =
     ProcessInfo.processInfo.arguments.contains("-add") ? .search : nil
   @State private var planning = ProcessInfo.processInfo.arguments.contains("-plan-food")
-  @State private var choosingWater = false
-  @State private var waterAmount = ""
-  @State private var lastWater: Diary.Water?
-  @State private var removedWater: Diary.Water?
-  @State private var lastFavourite: Bite?
-  @State private var removedFavourite: Edible?
+  @State private var changed: WaterChange?
   var body: some View {
     let diary = kitchen.diary
     let end = Shown.weight.isOn ? kitchen.arrival(at: .now) : nil
     List {
       if kitchen.isUnread {
         Label(
-          kitchen.problem ?? "Food log unavailable. Unlock the device and try again.",
+          kitchen.problem ?? "Food could not be read. Retrying.",
           systemImage: "lock.fill")
       } else {
         if let problem = kitchen.problem {
@@ -29,9 +23,8 @@ struct Food: View {
           Section { today(diary) }.listRowSeparator(.hidden)
         }
         water(diary)
-        favourites(diary)
+        AgainSection(limit: 5)
         ShiftSection()
-        EatNext()
         Plates(day: .now, title: "Today")
         FoodWeek()
         Section {
@@ -45,7 +38,7 @@ struct Food: View {
                   Text(
                     [
                       kitchen.careNeedsAnswer
-                        ? "Review food safety answer" : kitchen.plan?.name ?? "Set up food",
+                        ? "One answer is missing" : kitchen.plan?.name ?? "Set up food",
                       end?.formatted(.dateTime.day().month(.wide)),
                     ]
                     .compactMap(\.self).joined(separator: " by ")
@@ -88,19 +81,6 @@ struct Food: View {
     }
     .sheet(item: $adding) { AddFood(start: $0) }
     .sheet(isPresented: $planning) { FoodPlanPage() }
-    .alert("Water per tap", isPresented: $choosingWater) {
-      TextField("Millilitres", text: $waterAmount).keyboardType(.numberPad)
-      Button("Cancel", role: .cancel) {}
-      Button("Save") {
-        if let amount = Int(waterAmount), amount > 0 {
-          kitchen.chooseWaterAmount(amount)
-        } else {
-          kitchen.problem = "Water amount was not saved. Enter a number greater than zero."
-        }
-      }
-    } message: {
-      Text("Choose how much water to log each time, in millilitres.")
-    }
     #if DEBUG
       .shows("today") { NutrientsPage(name: "Today", bites: kitchen.diary.eaten(on: .now)) }
       .shows("week") {
@@ -121,121 +101,32 @@ struct Food: View {
     #endif
   }
   private func water(_ diary: Diary) -> some View {
-    let entries = diary.water(on: .now)
-    let total = entries.reduce(0.0) { $0 + Double($1.ml) }
+    let amount = diary.waterAmount ?? 250
+    let total = diary.water(on: .now).reduce(0) { $0 + $1.ml }
     let target = kitchen.water(Store.shared.log)
+    let text =
+      target.map { "\(total.formatted()) of \($0.formatted()) mL" } ?? "\(total.formatted()) mL"
     return Section {
-      if entries.isEmpty {
-        Text("No water logged today").foregroundStyle(.secondary)
-      } else {
-        LabeledContent("Water today", value: "\(total.formatted()) mL")
-        DisclosureGroup("Water history") {
-          ForEach(entries.reversed()) { entry in
-            LabeledContent(entry.at.formatted(date: .omitted, time: .shortened)) {
-              Text("\(entry.ml.formatted()) mL").monospacedDigit()
-            }.swipeActions {
-              Button("Remove", systemImage: "trash", role: .destructive) {
-                kitchen.removeWater(entry.id)
-                if !kitchen.diary.water.contains(where: { $0.id == entry.id }) {
-                  removedWater = entry
-                }
+      NavigationLink {
+        WaterPage()
+      } label: {
+        HStack {
+          Text(text).monospacedDigit().contentTransition(.numericText())
+          Spacer()
+          Button("Log \(amount.formatted()) mL water", systemImage: "plus") {
+            withAnimation {
+              if let water = kitchen.logWater(amount) {
+                changed = WaterChange(water: water, isGone: false)
               }
             }
-            .accessibilityAction(named: Text("Remove")) {
-              kitchen.removeWater(entry.id)
-              if !kitchen.diary.water.contains(where: { $0.id == entry.id }) {
-                removedWater = entry
-              }
-            }
-          }
+          }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle).tint(.primary)
         }
       }
-      if let removedWater {
-        Button("Undo water removal", systemImage: "arrow.uturn.backward") {
-          kitchen.restoreWater(removedWater)
-          if kitchen.diary.water.contains(where: { $0.id == removedWater.id }) {
-            self.removedWater = nil
-          }
-        }
-      }
-      if let target {
-        LabeledContent("Drinks target", value: "\(target.formatted()) mL")
-      }
-      if let amount = diary.waterAmount, amount > 0 {
-        Button("Log \(amount.formatted()) mL water", systemImage: "drop.fill") {
-          lastWater = kitchen.logWater(amount)
-        }
-        if let lastWater, entries.contains(where: { $0.id == lastWater.id }) {
-          Button("Undo water", systemImage: "arrow.uturn.backward") {
-            kitchen.removeWater(lastWater.id)
-            if !kitchen.diary.water.contains(where: { $0.id == lastWater.id }) {
-              self.lastWater = nil
-            }
-          }
-        }
-      }
-      Button(diary.waterAmount == nil ? "Choose water amount" : "Change water amount") {
-        waterAmount = diary.waterAmount.map(String.init) ?? ""
-        choosingWater = true
-      }
+      if changed != nil { WaterUndo(last: $changed) }
     } header: {
       Head("drop.fill", "Water")
     } footer: {
-      if target != nil {
-        Text("Other drinks count towards the drinks target too.")
-      }
-    }
-  }
-  @ViewBuilder private func favourites(_ diary: Diary) -> some View {
-    let foods = kitchen.favourites
-    if !foods.isEmpty || removedFavourite != nil {
-      Section {
-        ForEach(foods) { food in
-          if let portion = diary.favouritePortion(of: food) {
-            Button {
-              lastFavourite = kitchen.logFavourite(food)
-            } label: {
-              FoodRow(food: food, grams: portion.grams)
-            }
-            .accessibilityHint("Log one serving")
-            .swipeActions {
-              Button("Remove favourite", systemImage: "star.slash") {
-                kitchen.unfavourite(food)
-                if !kitchen.diary.favourites.contains(food.id) { removedFavourite = food }
-              }
-            }
-            .accessibilityAction(named: Text("Remove favourite")) {
-              kitchen.unfavourite(food)
-              if !kitchen.diary.favourites.contains(food.id) { removedFavourite = food }
-            }
-          } else {
-            Text("\(food.name): set a serving in Add food.").foregroundStyle(.secondary)
-          }
-        }
-        if let removedFavourite {
-          Button("Undo favourite removal", systemImage: "arrow.uturn.backward") {
-            kitchen.favourite(removedFavourite)
-            if kitchen.diary.favourites.contains(removedFavourite.id) {
-              self.removedFavourite = nil
-            }
-          }
-        }
-        if let lastFavourite,
-          diary.bites.contains(where: { $0.id == lastFavourite.id && !$0.isGone })
-        {
-          Button("Undo favourite", systemImage: "arrow.uturn.backward") {
-            kitchen.remove([lastFavourite])
-            self.lastFavourite = nil
-          }
-        }
-      } header: {
-        if size.isAccessibilitySize {
-          Text("Favourites").font(.sans(20, .title3, bold: true))
-            .foregroundStyle(Color.primary).textCase(nil)
-        } else {
-          Head("star.fill", "Favourites")
-        }
-      }
+      if target != nil { Text("Other drinks count towards the target too.") }
     }
   }
   /// Said only when the food takes the body another way than the training needs.
@@ -309,44 +200,195 @@ struct EatNext: View {
   var count = 2
   private let kitchen = Kitchen.shared
   @State private var selected: Serving?
+  /// The last is taken back first, so a second tap by mistake can be too.
+  @State private var logged: [(name: String, bites: [Bite])] = []
   var body: some View {
     let usual = kitchen.diary.usual(at: .now, count)
     let next =
       usual.isEmpty ? kitchen.protein.prefix(count).map { Serving(bites: [$0]) } : usual
-    if !next.isEmpty {
+    let eaten = Set(kitchen.diary.eaten(on: .now).map(\.id))
+    let last = logged.last { $0.bites.contains { eaten.contains($0.id) } }
+    if !next.isEmpty || last != nil {
       Section {
-        ForEach(next, id: \.foods) { plate in
-          Step(
-            mark: kitchen.mark(plate),
-            time: Shown.calories.isOn
-              ? "\(Int(plate.nutrients.kcal.rounded()).formatted()) kcal" : nil,
-            name: kitchen.name(plate),
-            why: why(plate, isUsual: !usual.isEmpty), first: plate.foods == next.first?.foods,
-            last: plate.foods == next.last?.foods
-          ) {
-            Button("Review", systemImage: "chevron.right") { selected = plate }
-              .labelStyle(.iconOnly)
-              .accessibilityLabel("Review \(kitchen.name(plate))")
+        if let last {
+          Undoable(what: "Logged \(last.name)") {
+            kitchen.remove(last.bites)
+            logged.removeAll { $0.bites == last.bites }
           }
+        }
+        ForEach(next, id: \.foods) { plate in
+          HStack(spacing: 12) {
+            Button {
+              selected = plate
+            } label: {
+              Step(
+                mark: kitchen.mark(plate), time: amounts(plate), name: kitchen.name(plate),
+                first: plate.foods == next.first?.foods, last: plate.foods == next.last?.foods
+              ) {}
+              .contentShape(.rect)
+            }.buttonStyle(.plain).accessibilityHint("Opens the meal before it is logged")
+            Button("Log \(kitchen.name(plate))", systemImage: "plus") {
+              withAnimation {
+                let name = kitchen.name(plate)
+                logged.append((name, kitchen.log(Dish(name: name, bites: plate.bites))))
+              }
+            }.labelStyle(.iconOnly).buttonStyle(.bordered).buttonBorderShape(.circle)
+              .tint(.primary)
+          }
+          .listRowInsets(.init(top: 0, leading: 16, bottom: 0, trailing: 16))
+          .listRowSeparator(.hidden)
         }
       } header: {
         Head("fork.knife", "Eat next")
       }
       .sheet(item: $selected) { plate in
-        DishSheet(dish: Dish(name: kitchen.name(plate), bites: plate.bites), saveNew: false) {
+        DishSheet(dish: Dish(name: kitchen.name(plate), bites: plate.bites), saveNew: false) { _ in
           selected = nil
         }
       }
     }
   }
-  private func why(_ plate: Serving, isUsual: Bool) -> [(String, String)] {
-    let usual = isUsual ? [("repeat", "Usual now")] : []
-    guard Shown.nutrients.isOn else { return usual }
-    let left = kitchen.remaining(at: .now)?.protein ?? 0
-    let protein = Int(plate.nutrients.protein.rounded())
-    let share =
-      left >= 1 ? "\(protein) of \(Int(left.rounded())) g protein" : "\(protein) g protein"
-    return [("target", share)] + (isUsual ? usual : [("leaf", "Much protein")])
+  /// What the plus logs. One food is already named above.
+  private func amounts(_ plate: Serving) -> String {
+    let foods = plate.bites.map { bite in
+      let grams = "\(bite.grams.formatted(.number.precision(.fractionLength(0...2)))) g"
+      return plate.bites.count == 1 ? grams : "\(bite.food.name) \(grams)"
+    }.joined(separator: ", ")
+    return Shown.calories.isOn
+      ? foods + "\n\(Int(plate.nutrients.kcal.rounded()).formatted()) kcal" : foods
+  }
+}
+
+/// Food that is eaten again: the favourites, what is usual at this hour and the saved meals. A tap
+/// opens it, and a swipe logs what the row says.
+struct AgainSection: View {
+  var at: Date?
+  var approximate: Bite.Approximate?
+  /// Leaves only the saved meals with these words in their name.
+  var search = ""
+  /// A swipe opens it too.
+  var confirms = false
+  var limit: Int?
+  /// Shows how to undo it, in place of this list.
+  var done: ((Logged) -> Void)?
+  private let kitchen = Kitchen.shared
+  @State private var opened: Again?
+  @State private var showsAll = false
+  @State private var logged: Logged?
+  @State private var unpinned: Edible?
+  var body: some View {
+    let all = kitchen.again(at: at ?? .now).filter {
+      search.isEmpty || $0.kind == .saved && $0.dish.name.localizedStandardContains(search)
+    }
+    let isLong = !showsAll && all.count > limit ?? .max
+    let canUndo = logged?.isThere == true
+    if !all.isEmpty || canUndo || unpinned != nil {
+      Section {
+        if canUndo, let logged {
+          Undoable(what: "Logged") {
+            logged.undo()
+            self.logged = nil
+          }
+        }
+        if let unpinned {
+          Undoable(what: "Favourite removed") {
+            kitchen.favourite(unpinned)
+            if kitchen.diary.favourites.contains(unpinned.id) { self.unpinned = nil }
+          }
+        }
+        ForEach(isLong ? Array(all.prefix(limit ?? 0)) : all, content: row)
+        if isLong {
+          Button("Show all \(all.count)", systemImage: "chevron.down") {
+            withAnimation { showsAll = true }
+          }.tint(.primary)
+        }
+      } header: {
+        Head("repeat", "Again")
+      }
+      .sheet(item: $opened) { again in
+        if again.kind == .favourite {
+          AmountSheet(
+            food: again.bites[0].food, grams: again.bites[0].grams, at: at,
+            approximate: approximate, done: tell)
+        } else {
+          DishSheet(
+            dish: again.dish, at: at, approximate: approximate, saveNew: again.kind == .saved,
+            done: tell)
+        }
+      }
+    }
+  }
+  private func tell(_ new: Logged) {
+    if let done { return done(new) }
+    withAnimation { logged = new }
+  }
+  private func row(_ again: Again) -> some View {
+    Button {
+      opened = again
+    } label: {
+      AgainRow(again: again)
+    }
+    .buttonStyle(.plain)
+    .swipeActions(edge: .leading) {
+      if at == nil {
+        Button(confirms ? "Review" : "Log", systemImage: "plus") {
+          // It is what the row says that is reviewed or logged.
+          var dish = again.dish
+          (dish.bites, dish.makes) = (again.bites, nil)
+          if confirms, again.dish.makes != nil {
+            // Saving it must not make one portion of all it makes.
+            opened = again
+          } else if confirms {
+            var row = again
+            row.dish = dish
+            opened = row
+          } else {
+            tell(Logged(bites: kitchen.log(dish), dish: again.dish))
+          }
+        }.tint(.food)
+      }
+    }
+    .swipeActions {
+      if again.kind == .favourite {
+        Button("Remove favourite", systemImage: "star.slash") {
+          let food = again.bites[0].food
+          withAnimation { kitchen.unfavourite(food) }
+          if !kitchen.diary.favourites.contains(food.id) { unpinned = food }
+        }
+      }
+    }
+  }
+}
+private struct AgainRow: View {
+  var again: Again
+  private let kitchen = Kitchen.shared
+  init(again: Again) { self.again = again }
+  var body: some View {
+    let plate = Serving(bites: again.bites)
+    HStack(alignment: .top, spacing: 12) {
+      Icon(kitchen.mark(plate), size: 52)
+      VStack(alignment: .leading, spacing: 2) {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+          Text(again.dish.name).fontWeight(.medium)
+          if again.kind != .usual {
+            Image(systemName: again.kind == .favourite ? "star.fill" : "bookmark.fill")
+              .imageScale(.small).foregroundStyle(.secondary)
+              .accessibilityLabel(again.kind == .favourite ? "Favourite" : "Saved meal")
+          }
+        }
+        Group {
+          // Opening it shows what was saved.
+          if again.isLast { Text("Last time") }
+          ForEach(plate.bites) { bite in
+            let grams = "\(bite.grams.formatted(.number.precision(.fractionLength(0...2)))) g"
+            Text(bite.food.name == again.dish.name ? grams : "\(bite.food.name), \(grams)")
+          }
+          if Shown.calories.isOn {
+            Text("\(Int(plate.nutrients.kcal.rounded()).formatted()) kcal")
+          }
+        }.font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+      }.monospacedDigit()
+    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
   }
 }
 
@@ -374,7 +416,10 @@ private struct FoodWeek: View {
             if Shown.nutrients.isOn {
               Fact(.symbol("fish.fill", .food), "\(Int(average.protein.rounded())) g", "Protein")
               if let fibre = average.fibre {
-                Fact(.symbol("leaf.fill", .food), "\(Int(fibre.rounded())) g", "Fibre")
+                let isLeast = Intake.fibre(in: diary.week(at: .now).bites).isLeast
+                Fact(
+                  .symbol("leaf.fill", .food),
+                  "\(isLeast ? "At least " : "")\(Int(fibre.rounded())) g", "Fibre")
               }
             }
           }
@@ -424,7 +469,7 @@ private struct FoodWeek: View {
     let today = diary.total(on: .now).kcal
     return VStack(alignment: .leading) {
       if let kcal = kitchen.targets?.kcal {
-        Text("Today's goal: \(kcal.formatted()) kcal")
+        Text("Target today: \(kcal.formatted()) kcal")
           .font(.sans(13, .caption)).foregroundStyle(.secondary)
       }
       if !hasToday {
@@ -513,6 +558,80 @@ struct FoodRow: View {
   }
 }
 
+/// The last water that was logged or removed.
+struct WaterChange {
+  var water: Diary.Water, isGone: Bool
+}
+struct WaterUndo: View {
+  @Binding var last: WaterChange?
+  private let kitchen = Kitchen.shared
+  var body: some View {
+    if let last {
+      Undoable(what: "\(last.water.ml.formatted()) mL \(last.isGone ? "removed" : "logged")") {
+        if last.isGone {
+          kitchen.restoreWater(last.water)
+        } else {
+          kitchen.removeWater(last.water.id)
+        }
+        // It stays when the change was not saved.
+        let isThere = kitchen.diary.water.contains { $0.id == last.water.id }
+        if isThere == last.isGone { self.last = nil }
+      }
+    }
+  }
+}
+/// The water of today, and how much a tap logs.
+struct WaterPage: View {
+  private let kitchen = Kitchen.shared
+  @State private var last: WaterChange?
+  @State private var choosing = false
+  @State private var amount = ""
+  var body: some View {
+    let entries = Array(kitchen.diary.water(on: .now).reversed())
+    let ml = kitchen.diary.waterAmount ?? 250
+    List {
+      if let problem = kitchen.problem {
+        Label(problem, systemImage: "exclamationmark.triangle.fill")
+      }
+      Section {
+        Button {
+          amount = ""
+          choosing = true
+        } label: {
+          LabeledContent("Amount per tap", value: "\(ml.formatted()) mL").contentShape(.rect)
+        }.buttonStyle(.plain).accessibilityHint("Change")
+      }
+      Section("Today") {
+        if last != nil { WaterUndo(last: $last) }
+        if entries.isEmpty { Text("No water logged today").foregroundStyle(.secondary) }
+        ForEach(entries) { entry in
+          LabeledContent(entry.at.formatted(date: .omitted, time: .shortened)) {
+            Text("\(entry.ml.formatted()) mL").monospacedDigit()
+          }.swipeActions {
+            Button("Remove", systemImage: "trash", role: .destructive) {
+              withAnimation {
+                kitchen.removeWater(entry.id)
+                if !kitchen.diary.water.contains(where: { $0.id == entry.id }) {
+                  last = WaterChange(water: entry, isGone: true)
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    .listSectionSpacing(22)
+    .navigationTitle("Water").navigationBarTitleDisplayMode(.inline)
+    .alert("Amount per tap (mL)", isPresented: $choosing) {
+      TextField("\(ml)", text: $amount).keyboardType(.numberPad)
+      Button("Cancel", role: .cancel) {}
+      Button("Save") {
+        if let ml = Int(amount) { kitchen.chooseWaterAmount(ml) }
+      }.disabled((Int(amount) ?? 0) <= 0)
+    }
+  }
+}
+
 /// A change the app made to the food plan, with the reason. It stays for three days.
 struct ShiftSection: View {
   private let kitchen = Kitchen.shared
@@ -573,6 +692,7 @@ extension Shift.Reason {
       "\(was.signed) kg a week, not \(wanted.signed)"
     case .reached(let kg): "Reached \(kg.formatted()) kg"
     case .weaker: "Weaker in most exercises"
+    case .corrected: "Weight was corrected"
     case .goal(let goal): "Fits the goal \(goal.name.lowercased())"
     }
   }

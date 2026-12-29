@@ -21,7 +21,7 @@ fi
 if [ "$1" = -changes ]; then
   # Every pair, with this Theatre.swift: changes <file>
   changes() {
-    swiftc -O -wmo -swift-version 5 -default-isolation MainActor -parse-as-library -D CHANGES brand/Stabel.swift shared/{Body,Clothes,Kits,Machine,MachineMoves,Moves,Patterns*,Snore,Space}.swift phone/Resting.swift "$1" body/fit.swift -o $app/MacOS/Changes &&
+    swiftc -O -wmo -swift-version 5 -default-isolation MainActor -parse-as-library -D CHANGES brand/Stabel.swift shared/{Body,Clothes,Finish,Kits,Machine,MachineMoves,Moves,Patterns*,Platform,Snore,Space}.swift phone/Resting.swift "$1" body/fit.swift -o $app/MacOS/Changes &&
       seq 0 $((cores - 1)) | xargs -I @ -P "$cores" $app/MacOS/Changes @ "$cores"
   }
   found=$(changes shared/Theatre.swift)
@@ -36,7 +36,7 @@ if [ "$1" = -changes ]; then
   [ "$faults" = 0 ] && [ "$seen" -gt 0 ]
   exit
 fi
-swiftc -O -swift-version 5 -default-isolation MainActor -parse-as-library shared/{Body,Kits,Machine,MachineMoves,Moves,Patterns*}.swift phone/Resting.swift body/fit.swift -o $app/MacOS/Fit
+swiftc -O -swift-version 5 -default-isolation MainActor -parse-as-library shared/{Body,Finish,Kits,Machine,MachineMoves,Moves,Patterns*}.swift phone/Resting.swift body/fit.swift -o $app/MacOS/Fit
 if [ "$1" = -library ]; then
   # Every movement the rules find for the library, many at a time. The ones without a fault are
   # written down, and only those reach an exercise: see library/build.mjs.

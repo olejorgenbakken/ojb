@@ -16,8 +16,8 @@ nonisolated struct Findings: Hashable, Sendable {
     /// Hours since the last meal.
     case gap
 
-    /// What the research says it does. The other way is not believed without more than this:
-    /// 10.1007/s40279-022-01706-y, 10.3390/nu14040856, 10.1136/bjsports-2023-106994.
+    /// Which way each is thought to go. For sleep it is 10.1007/s40279-022-01706-y. For the others
+    /// it is our own judgement.
     var sign: Double { self == .gap ? -1 : 1 }
   }
   struct Session: Hashable, Sendable {
@@ -80,7 +80,7 @@ nonisolated struct Findings: Hashable, Sendable {
   // MARK: Learning
 
   /// Before anything is seen, one step in a factor is thought to change the strength by less than
-  /// one percent. That is about what the studies find.
+  /// one percent. That is our own judgement.
   private static let prior = 1.0
   private static func find(_ all: [Session]) -> [Finding] {
     let factors = Factor.allCases.filter { factor in
@@ -195,7 +195,7 @@ nonisolated extension Findings {
     var apart: [Date: [Double]] = [:]
     var rests: [Date: [Double]] = [:]
     for id in Set(log.workouts.flatMap { $0.entries.map(\.lift.id) }) {
-      let all = log.history(of: id).filter { !$0.isEasy && $0.date > from && $0.strength > 0 }
+      let all = log.strong(of: id).filter { !$0.isEasy && $0.date > from && $0.strength > 0 }
       // A set that was quick or slow is another exercise.
       // The first weights are careful. While every set has 4 or more left, the strength is only the
       // least it can be, and the climb from there would hide what sleep and food do.

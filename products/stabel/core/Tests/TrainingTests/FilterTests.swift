@@ -22,13 +22,23 @@ private let library: [Exercise] = {
   }
   @Test func eachPurposeHasWhatItsPlansUse() {
     let purposes: [(Filter.Purpose, Goal, Way?)] = [
-      (.size, .size, nil), (.strength, .strength, .heavy), (.flexibility, .size, .stretch),
+      (.size, .size, nil), (.strength, .strength, .heavy),
+      (.power, .power, .fast), (.flexibility, .size, .stretch),
     ]
     for (purpose, goal, way) in purposes {
       let aim = Aim(goal: goal, stretches: true, since: .distantPast)
       let parts = Program.plans(for: aim).flatMap(\.parts)
       let used = Set(parts.filter { $0.way == way }.map(\.id))
       #expect(!used.isEmpty && used.isSubset(of: found(Filter(purpose: purpose))), "\(purpose)")
+    }
+  }
+  @Test func strengthIsTheMainLifts() {
+    let strength = found(Filter(purpose: .strength))
+    for id in ["barbell-squat", "dumbbell-row-unilateral", "machine-hip-thrust"] {
+      #expect(strength.contains(id), "\(id)")
+    }
+    for id in ["cable-pallof-press", "barbell-ab-rollout", "barbell-upright-row", "sled-pull"] {
+      #expect(!strength.contains(id), "\(id)")
     }
   }
   @Test func everyChoiceFindsSomething() {

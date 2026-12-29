@@ -1,0 +1,80 @@
+# Stabel: food
+
+Part of `stabel.md`, which says who stated it and has the list of the other files.
+
+## Food
+
+- **Food follows the newest research**, as training does.
+- **The food library updates itself from an open source.** Matvaretabellen, with Open Food
+  Facts for barcodes, which he said yes to.
+- **A food change does not ask first.** The app makes it, says so, and it can be undone.
+- **Training and food are one plan**, for how to live and not only how to train.
+- **A food has an icon and not a picture.** Pictures were tried and looked bad. Foods know their
+  other names, and names lead to the right icon.
+- **Patterns between training and food are learned** by the app, to guide him.
+- **Targets are connected to the main training goal, and change with what the app learns.**
+  Water, macros and all other targets that make sense: "vannmål, makromål, og alle andre mål som
+  gir mening å ha er koblet til hovedmålet man setter for trening, og endrer seg dynamisk".
+- **Food that is eaten again is one list, called Again**, in place of Favourites and Eat next on Food and
+  Saved meals and Usual now in Add food. Favourites are pinned at the top, saved meals are in it, and
+  nothing a person has saved is lost. Decided on 2026-12-29. Provisional: what is usual at this hour comes
+  after the favourites, Food shows five until all are asked for, Today keeps its two under Eat next, and a
+  favourite no longer asks for a serving, as the row shows the amount that was eaten last.
+- **A saved meal can make several portions**, "Makes 6 portions", and one is logged. Nothing changes until it is
+  used. Decided on 2026-12-29. Provisional: the foods are for all of it, 2 to 50 equal portions, and under it stands
+  "Equal portions. Choose raw food for raw weight, and cooked for cooked."
+- **Several foods are logged in a row**: Log goes back to the search, with "Logged" and Undo on top. Decided on
+  2026-12-29. Provisional: the search is empty then, Undo is for the last one, and it is the same for a saved meal and
+  for a day that has been.
+- **Water is two rows**: how much of the target, with a plus, and one Undo after a change. The row opens
+  the history, where the amount per tap is chosen. Decided on 2026-12-29.
+- **A whole meal is moved by a tap on its time**, with Undo. Decided on 2026-12-29. Provisional: the time is a
+  row on the page of the meal, and what was eaten a little later stays that much later.
+- **An earlier weighing can be corrected or removed**, in a list under the chart, with Undo. The food plan
+  is worked out again, and weight from other apps is corrected there. Decided on 2026-12-29. Provisional: the
+  list has the days the chart shows, only the figure can be corrected, a figure that is over 5 % from
+  the nearest one says so, and the limits for the plan are in the README.
+- **Servings can be edited, foods can be changed after they are logged, and meals can be saved.**
+- **A food shows everything known about it**, not only the macros.
+
+He was asked about these and approved them:
+
+- The food plan is set up the first time it is wanted. It changes at most every fourteen days, by
+  at most 250 kcal.
+- Four tabs: Today, Training, Food and Recovery. The last three are the pillars of the brand, and he
+  asked for the tabs to follow them.
+- Correcting a food changes earlier meals too, unless he turns that off.
+- Foods to eat more of are never raw meat, fish or beans, and never liver. What is lowest in a week
+  is named from four whole days.
+- A pattern is only told when it is 99 % sure, and it never changes the plan or the weights.
+- The icons are Apple's food emoji, in full colour on a neutral disc. Names are in English, and a
+  search in Norwegian finds them too.
+- The camera reads the barcodes of foods.
+- **Find from package chooses the text itself.** His words, translated: it "should search on text in
+  the background, and not show it in the text field before it finds a combination with the best hit.
+  Abstract this logic away from the user totally, and be smart."
+- A swipe logs the last amount actually eaten; tapping opens a review. The amount is shown before
+  the swipe, and the log can be undone. Provisional, chosen by `coordination` on 2026-12-29: this
+  holds for usual meals too, in Again. Eat next has a plus in place of it. The row names the foods and grams, so
+  the reason that unfolded in it is gone. Water starts at 250 mL per tap.
+- For an unknown meal time, the person may choose morning, midday, evening or unknown. Morning
+  starts at 04:00, midday at 10:00 and evening at 16:00. Apple Health receives 08:00, 12:00 or
+  18:00 respectively, or the current time if earlier; unknown uses 12:00 or the current time if
+  earlier. The food name in Health stays unchanged.
+- Siri and Shortcuts open food search. Amounts are reviewed and confirmed before logging, including
+  when a result is swiped. A neutral iPhone widget can open food entry. Training days show food and
+  training together.
+
+**Another training goal changes the food at once**, without the fourteen days and the 250 kcal. The
+goal page shows it first. It never begins or ends losing weight, and a course he chose himself is
+kept. Confirmed on 2026-12-28.
+
+Provisional, chosen while he was away and not confirmed by him:
+
+- Steps and cardio start a little over what was done the last weeks and grow to what research
+  advises. Water follows sex and today's training. These, protein and sleep are the same for
+  every goal, as research does not tie them to one, and the page says so.
+- A day counts as whole with two meals and half of what is burned.
+- Training weights never change because of heart rate variability or pulse.
+- Only a scanned product shows its pack, when its label is checked.
+- While weight is hidden, the only food plan offered is to keep the weight.
