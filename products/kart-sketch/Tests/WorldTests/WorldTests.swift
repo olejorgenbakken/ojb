@@ -313,13 +313,25 @@ private func tracks(_ seed: UInt64) -> [Track] {
     while game.car.z < 300 {
       game.advance(by: 1.0 / 60, input: pilot.input(for: game))
       let camera = world.frame(game, step: 1.0 / 60, sun: sun, shape: shape).camera
-      let seen = camera.matrix * Windsock.onScreen(camera, wind: game.wind).panel.w
+      let seen = camera.matrix * Windsock.onScreen(camera).w
       places.insert([Int((seen.x / seen.w * 100).rounded()), Int((seen.y / seen.w * 100).rounded())])
     }
     #expect(places.count <= 2 && places.allSatisfy { $0.x > 60 && $0.y > 60 }, "\(places)")
   }
-  func end(_ wind: Double) -> SIMD4<Float> {
-    Windsock.drawn(at: Transform(), wind: wind, clock: 0, glow: 0).rings.last!.transform.w
+  /// From the first ring to the last.
+  func reach(_ wind: Double) -> SIMD4<Float> {
+    let rings = Windsock.drawn(in: Transform(), wind: wind, clock: 0, glow: 0).rings
+    return rings.last!.transform.w - rings[0].transform.w
   }
-  #expect(end(6).x > 1.5 && end(-6).x < -1.5 && end(6).y > end(2).y && end(2).y > end(0).y)
+  #expect(reach(6).x > 0.6 && reach(-6).x < -0.6)
+  #expect(reach(6).y > reach(2).y && reach(2).y > reach(0).y)
+  for wind in [-7.0, -3, -1, 0, 0.5, 2, 5, 7] {
+    let sock = Windsock.drawn(in: Transform(), wind: wind, clock: 0, glow: 0)
+    let ends = sock.rings[0].transform.w + (sock.rings.last!.transform.w + sock.rings.last!.transform.y)
+    #expect(abs(ends.x / 2) < 0.12 && abs(ends.y / 2) < 0.12, "\(wind)")
+    // The pole ends on the edge of the window.
+    let pole = sock.pole.transform
+    let foot = SIMD2(pole.w.x, pole.w.y - pole.y.y / 2)
+    #expect(abs((foot * foot).sum().squareRoot() - 0.5) < 0.01 && pole.y.y > 0.1, "\(wind)")
+  }
 }

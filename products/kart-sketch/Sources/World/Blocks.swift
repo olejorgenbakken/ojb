@@ -59,22 +59,13 @@ struct Blocks: Part {
     let signs = Self.signs.drawn(game, path: path)
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
-    // It shows the wind in the next jump.
-    let screen = Windsock.onScreen(moment.camera, wind: game.wind)
-    let sock = Windsock.drawn(at: screen.foot, wind: game.wind, clock: moment.idle, glow: 0.45)
-    func onScreen(_ instances: [Instance]) -> [Instance] {
-      instances.map { one in
-        var one = one
-        one.look.w = 0
-        return one
-      }
-    }
-    wheels += onScreen(sock.poles)
-    plates.append(Batch(mesh: 2 + Self.signs.meshes.count, instances: onScreen(sock.rings)))
-    plates.append(
-      Batch(mesh: 4 + Self.signs.meshes.count, instances: [
-        Instance(screen.panel, grey: 0.3, glow: 0.7, colour: [0.8, 0.86, 0.92], castsShadow: false)
-      ]))
+    let window = Windsock.onScreen(moment.camera)
+    let sock = Windsock.drawn(in: window, wind: game.wind, clock: moment.idle, glow: 0.45)
+    wheels.append(sock.pole)
+    plates.append(Batch(mesh: 2 + Self.signs.meshes.count, instances: sock.rings))
+    let disc = Instance(
+      window * Transform(pitch: -.pi / 2), grey: 0.3, glow: 0.7, colour: [0.8, 0.86, 0.92], castsShadow: false)
+    plates.append(Batch(mesh: 4 + Self.signs.meshes.count, instances: [disc]))
     let trees = rocks.flatMap { rock in
       rock.trees.filter { moment.isNear($0.z, behind: 20, ahead: 300) }.map(\.tree)
     }

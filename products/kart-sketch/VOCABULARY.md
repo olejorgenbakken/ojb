@@ -274,18 +274,18 @@ A sign shows the rarity as bars, not as a word.
 
 ## On the screen
 
-| Name         | What it is                                                                                       | Swift name    |
-| ------------ | ------------------------------------------------------------------------------------------------ | ------------- |
-| menu         | The box at the bottom when the player is not driving.                                            | `Menu`        |
-| dashboard    | What is shown at the top.                                                                        | `Dashboard`   |
-| speedometer  | A dial with a needle. A mark shows the top speed, and all past it is a boost.                    | `Speedometer` |
-| speed effect | A symbol for each thing that works on the speed right now.                                       | `SpeedEffect` |
-| Turning      | 100% is a whole car without changes.                                                             | "Turning"     |
-| Jump height  | Metres.                                                                                          | "Jump height" |
-| Parts left   | How many parts the car has.                                                                      | "Parts left"  |
-| windsock     | Shows the wind in the next jump, at the top right. The strength is under it, in metres a second. | `Windsock`    |
-| badge        | A small sign with its level, for each change the car has.                                        | `Badge`       |
-| On the car   | Every change with its name and level, in the menu.                                               | `owned`       |
+| Name         | What it is                                                                                                                       | Swift name    |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| menu         | The box at the bottom when the player is not driving.                                                                            | `Menu`        |
+| dashboard    | What is shown at the top.                                                                                                        | `Dashboard`   |
+| speedometer  | A dial with a needle. A mark shows the top speed, and all past it is a boost.                                                    | `Speedometer` |
+| speed effect | A symbol for each thing that works on the speed right now.                                                                       | `SpeedEffect` |
+| Turning      | 100% is a whole car without changes.                                                                                             | "Turning"     |
+| Jump height  | Metres.                                                                                                                          | "Jump height" |
+| Parts left   | How many parts the car has.                                                                                                      | "Parts left"  |
+| windsock     | Shows the wind in the next jump, in the middle of a round window at the top right. The strength is under it, in metres a second. | `Windsock`    |
+| badge        | A small sign with its level, for each change the car has.                                                                        | `Badge`       |
+| On the car   | Every change with its name and level, in the menu.                                                                               | `owned`       |
 
 Signs have the shapes and colours of real road signs, and belong to no country.
 
