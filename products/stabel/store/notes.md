@@ -11,8 +11,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - Log several foods in a row: the search comes back after each one, with Undo for the last
 - A saved meal can make several portions, and one portion is logged
 
+- Search finds every exercise and food in one tab, with suggestions before anything is typed
+
 ### Better
 
+- Recovery is now a page in Training, and the tabs are Today, Training, Food and Search
+- Food is logged from Search, Food and Eat next, and the plus on Today is gone
+- With Food off, the weight is in The day on Today
+- Place is chosen beside Start on Today only
 - Every plan trains the abs and the shoulders directly
 - Some short plans take longer, and the goal says how long
 - What comes first gets more sets in more plans, and the goal says when it gets none
@@ -40,7 +46,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 2. Follow an exercise with a machine for ten minutes in dark mode, and feel if the phone gets warm
 3. Open Stair climber, and see if the steps go down evenly under the feet
 4. Add weight to a barbell while the figure moves, and see if the new plates look like the others
-5. Change what comes first in the goal, and see if it gets more sets
+5. Tap Search and write an exercise, then a food, and log the food
 
 ## 202612291123
 

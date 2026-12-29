@@ -5,8 +5,12 @@ import VisionKit
 
 /// What is usually eaten at this hour comes first. Searching and scanning are for the rest.
 struct AddFood: View {
-  enum Start: Identifiable {
+  enum Start: Hashable, Identifiable {
     case search, scan
+    /// A barcode that was typed in.
+    case code(String)
+    /// A food with this name that nobody has.
+    case new(String)
     var id: Self { self }
   }
   private enum Page: Identifiable {
@@ -184,7 +188,12 @@ struct AddFood: View {
         }
       }
       .onAppear {
-        if start == .scan { page = .scan }
+        switch start {
+        case .search: break
+        case .scan: page = .scan
+        case .code(let code): Task { await look(up: code) }
+        case .new(let name): page = .form(.init(id: "own:" + UUID().uuidString, name: name))
+        }
       }
       #if DEBUG
         .task {

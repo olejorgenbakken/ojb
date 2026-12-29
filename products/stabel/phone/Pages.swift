@@ -230,7 +230,6 @@ struct Today: View {
   @State private var pain = false
   @State private var log = false
   @State private var missing: [Ask.Missing] = []
-  @State private var adding: AddFood.Start?
   @State private var choosing = false
   @State private var picking = false
   @State private var path = NavigationPath()
@@ -250,7 +249,7 @@ struct Today: View {
         }
         Hurting()
         if kitchen.isOpen {
-          DaySoFar()
+          DaySoFar { path.append(Place.weight) }
           if Shown.food.isOn, kitchen.diary.isBegun { EatNext() }
         }
         let asks = Ask.all(missing, isFoodLater: isFoodLater)
@@ -271,9 +270,6 @@ struct Today: View {
       .opensPlaces()
       .toolbar {
         Button("Pain", systemImage: "bandage") { pain = true }.tint(.primary)
-        if Shown.food.isOn {
-          Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
-        }
         Menu("More", systemImage: "ellipsis") {
           if store.active == nil, !store.sessions.isEmpty {
             Button("Another session", systemImage: "arrow.left.arrow.right") { picking = true }
@@ -282,7 +278,6 @@ struct Today: View {
           Button("Settings", systemImage: "gearshape") { choosing = true }
         }.tint(.primary)
       }
-      .sheet(item: $adding) { AddFood(start: $0) }
       .sheet(isPresented: $choosing) {
         // What was turned on is read from Health, and what was turned off is let go of.
         Task {
@@ -325,11 +320,14 @@ struct DaySoFar: View {
       }
     }
   }
+  var openWeight: () -> Void
   private let store = Store.shared
   private let kitchen = Kitchen.shared
   var body: some View {
     let diary = kitchen.diary
     let calendar = Calendar.current
+    // Food has the weight in its plan.
+    let weighs = Shown.weight.isOn && !Shown.food.isOn
     let left =
       Shown.calories.isOn || Shown.nutrients.isOn ? kitchen.remaining(at: .now) : nil
     let night =
@@ -340,23 +338,30 @@ struct DaySoFar: View {
       (plates.filter(\.hasTime).map(Event.ate)
       + store.log.workouts.filter { calendar.isDateInToday($0.began) }.map(Event.trained))
       .sorted { $0.date < $1.date } + plates.filter { !$0.hasTime }.map(Event.ate)
-    if left != nil || night != nil || !events.isEmpty {
+    if left != nil || night != nil || weighs || !events.isEmpty {
       Section {
-        if left != nil || night != nil {
+        if left != nil || night != nil || weighs {
           Facts {
             if let night {
-              opens(.recovery) { Fact(.topic(.sleep), night.hours, "Slept") }
+              opens("Recovery", Model.shared.openRecovery) {
+                Fact(.topic(.sleep), night.hours, "Slept")
+              }
+            }
+            if weighs {
+              opens("Weight", openWeight) {
+                Fact(.topic(.weight), diary.kg.map { "\($0.weight) kg" } ?? "None", "Weight")
+              }
             }
             if let left, Shown.calories.isOn {
               let kcal = left.kcal < 0 ? diary.total(on: .now).kcal : left.kcal
-              opens(.food) {
+              opens("Food", openFood) {
                 Fact(
                   .topic(.food), Int(kcal.rounded()).formatted(),
                   left.kcal < 0 ? "kcal eaten" : "kcal left")
               }
             }
             if let left, Shown.nutrients.isOn {
-              opens(.food) {
+              opens("Food", openFood) {
                 Fact(
                   .symbol("fish.fill", .food), "\(Int(max(0, left.protein).rounded())) g",
                   "Protein left", left.protein < 1 ? .good : nil)
@@ -393,13 +398,12 @@ struct DaySoFar: View {
       }
     }
   }
-  private func opens(_ page: Page, @ViewBuilder _ fact: () -> some View) -> some View {
-    Button {
-      Model.shared.page = page
-    } label: {
-      fact().contentShape(.rect)
-    }.buttonStyle(.plain)
-      .accessibilityHint(page == .food ? "Opens Food" : "Opens Recovery")
+  private func openFood() { Model.shared.page = .food }
+  private func opens(
+    _ page: String, _ open: @escaping () -> Void, @ViewBuilder _ fact: () -> some View
+  ) -> some View {
+    Button(action: open) { fact().contentShape(.rect) }
+      .buttonStyle(.plain).accessibilityHint("Opens \(page)")
   }
   private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 }
@@ -449,7 +453,9 @@ struct UpNext: View {
   private let store = Store.shared
   @State private var choosing = false
   @Environment(\.dynamicTypeSize) private var size
-  @State private var placing = false
+  /// The welcome has the same argument, with the kind of place.
+  @State private var placing = ["YES", "edit"].contains(
+    UserDefaults.standard.string(forKey: "place"))
   @State private var asking = false
   @State private var isWhole = false
   @ScaledMetric(relativeTo: .caption) private var picture: CGFloat = 60
@@ -717,7 +723,6 @@ struct Training: View {
   @Environment(\.dynamicTypeSize) private var size
   @State private var picked = UserDefaults.standard.string(forKey: "muscle") ?? "Chest"
   @State private var choosing = false
-  @State private var placing = UserDefaults.standard.string(forKey: "place") != nil
   private var muscle: Muscle { Muscle.all.first { $0.name == picked } ?? Muscle.all[0] }
   var body: some View {
     let log = store.log
@@ -759,24 +764,7 @@ struct Training: View {
       MuscleFacts(muscle: muscle)
       Section {
         GoalRow { choosing = true }
-        Button {
-          placing = true
-        } label: {
-          HStack(spacing: 14) {
-            Icon(.symbol(store.log.spot.kind.symbol, .brand), size: 40)
-            VStack(alignment: .leading, spacing: 1) {
-              Text("Place").font(.sans(13, .caption)).foregroundStyle(.secondary)
-              Text(store.log.spot.name).fontWeight(.medium)
-            }
-            Spacer()
-            Sign("chevron.right")
-          }.contentShape(.rect)
-        }.buttonStyle(.plain)
-      }
-      Section {
-        NavigationLink(value: Place.library(nil)) {
-          Label("All exercises", systemImage: "list.bullet")
-        }
+        NavigationLink(value: Place.recovery) { Label("Recovery", systemImage: "bed.double") }
       }
       Week()
       StrengthSection()
@@ -787,26 +775,26 @@ struct Training: View {
     .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle("Training")
     .sheet(isPresented: $choosing) { GoalPage() }
-    .sheet(isPresented: $placing) { SpotList() }
   }
 }
 /// Training, and the page in it a sketch was started at.
 struct TrainingTab: View {
-  @State private var path = NavigationPath()
+  @Bindable private var model = Model.shared
   @State private var choosing = false
   var body: some View {
-    NavigationStack(path: $path) {
+    NavigationStack(path: $model.trainingPath) {
       Training().opensPlaces().sheet(isPresented: $choosing) { GoalPage() }
     }
     .task {
       let start = UserDefaults.standard
       if start.string(forKey: "goal") != nil { choosing = true }
-      if start.string(forKey: "show") == "sessions" { path.append(Place.sessions) }
+      if start.string(forKey: "tab") == "recovery" { model.openRecovery() }
+      if start.string(forKey: "show") == "sessions" { model.trainingPath.append(Place.sessions) }
       await Library.shared.load()
       if let id = start.string(forKey: "exercise"), let exercise = Library.shared.byID[id] {
-        path.append(Place.exercise(exercise))
+        model.trainingPath.append(Place.exercise(exercise))
       } else if let muscle = start.string(forKey: "library") {
-        path.append(Place.library(muscle == "all" ? nil : muscle))
+        model.trainingPath.append(Place.library(muscle == "all" ? nil : muscle))
       }
     }
   }
