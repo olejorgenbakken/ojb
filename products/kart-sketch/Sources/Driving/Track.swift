@@ -81,6 +81,8 @@ public struct Track: Equatable, Sendable {
   public var winds: [Double] = []
   public var length: Double
   public private(set) var weather = Weather.clear
+  /// How many choices there are in all, also those that are not made yet.
+  public private(set) var allChoices = 0
   /// The ways that are taken so far.
   public private(set) var ways: [Side] = []
   private var seed: UInt64 = 0
@@ -197,6 +199,7 @@ public struct Track: Equatable, Sendable {
     if isWhole { maker.add(length: 90, gap: 11, width: 7) }
     self.init(platforms: maker.platforms, length: isWhole ? maker.z - 40 : maker.z)
     (self.seed, self.ways) = (seed, ways)
+    allChoices = count
     (self.weather, self.firstWeather, self.trait) = (weather, firstWeather, trait)
     self.room = room
     bends = maker.bends

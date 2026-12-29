@@ -34,7 +34,14 @@ final class Drive: NSObject, MTKViewDelegate {
     renderer = try Renderer(device: view.device)
     view.colorPixelFormat = Renderer.pixelFormat
     if let layer = view.layer as? CAMetalLayer { renderer.queue.addResidencySet(layer.residencySet) }
-    run = Self.saved() ?? Run(seed: .random(in: 1...9999))
+    // `--with hopper,focus` starts a run with those, to try what is seldom offered.
+    let words = CommandLine.arguments
+    if let index = words.firstIndex(of: "--with"), words.indices.contains(index + 1) {
+      let changes = words[index + 1].split(separator: ",").compactMap { Change(rawValue: String($0)) }
+      run = Run(seed: .random(in: 1...9999), trying: Set(changes.prefix(Run.slots)))
+    } else {
+      run = Self.saved() ?? Run(seed: .random(in: 1...9999))
+    }
     menu = Menu(run: run)
     game = run.game()
     world = World(track: game.track)

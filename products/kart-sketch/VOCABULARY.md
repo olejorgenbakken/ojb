@@ -95,6 +95,8 @@ track leaves the workshop.
 | acceleration | How fast the speed comes back.                                                      | `acceleration`                               |
 | jump         | Leaving a platform upwards.                                                         | `jump`                                       |
 | air jump     | One more jump before the car lands.                                                 | `airJumpsLeft`, `airJump`                    |
+| helped       | What the car did for the player. It earns nothing.                                  | `isHelped`                                   |
+| pace         | How fast time goes in the game.                                                     | `pace`                                       |
 | glide        | Falling slowly while jump is held.                                                  | `glideGravity`                               |
 | land         | Coming down on a platform.                                                          | `land`                                       |
 | fall         | Missing a platform. The car loses speed and is put back, and the storm gets closer. | `fallDepth`, `putBack`                       |
@@ -175,6 +177,19 @@ They last the rest of the run.
 | `SURFER`  | Rides in front of the storm.          | Faster near the storm                    | Rare      | `surfer`   |
 | `ECHO`    | Repeats boosts.                       | Each boost comes again                   | Legendary | `echo`     |
 | `TWIN`    | Doubles what others are.              | Raises common modifiers, then rarer ones | Legendary | `twin`     |
+
+### Modifiers that change how it is played
+
+What the car does for the player earns nothing: a jump or a landing it helped with is no boost, and does not
+count in the row.
+
+| Sign      | What it is                                                                             | Effect line                                 | Rarity    | Swift name |
+| --------- | -------------------------------------------------------------------------------------- | ------------------------------------------- | --------- | ---------- |
+| `HOPPER`  | Jumps at the edge, 1, 2 or any number of times between two rests.                      | Jumps by itself when you forget             | Legendary | `hopper`   |
+| `HOMING`  | Aims for the next platform in the air.                                                 | Steers to the next platform when you do not | Legendary | `homing`   |
+| `FOCUS`   | Time goes slower when it matters.                                                      | Slows time before jumps and landings        | Rare      | `focus`    |
+| `INSIGHT` | A link marks what works together. Level 2 adds the tracks, and level 3 a fourth offer. | Shows in the workshop what works together   | Rare      | `insight`  |
+| `SCOUT`   | Looks ahead. Level 3 shows the choices on the next tracks too.                         | Shows choices left, and signs earlier       | Uncommon  | `scout`    |
 
 ### Losses
 

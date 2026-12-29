@@ -53,6 +53,19 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   /// Rain on every track, and more nuts for it.
   case monsoon
 
+  // Modifiers that change how the game is played. What the car does for the player earns nothing: such a
+  // jump or landing is no boost, and does not count in the row.
+  /// Jumps by itself when the player has not, some times between two rests.
+  case hopper
+  /// Steers towards the next platform in the air, while the player does not steer.
+  case homing
+  /// Time goes slower right before an edge and on the way down.
+  case focus
+  /// Shows how many choices are left, and signs earlier.
+  case scout
+  /// Shows in the workshop what works together.
+  case insight
+
   // Consumables.
   /// Weaker weather and wind, and none at the highest level.
   case calm
@@ -106,7 +119,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
     switch self {
     case .turbo, .steering, .springs, .paper, .airjump, .wings, .tripod, .spoiler, .catapult,
       .splash, .lamps, .sail, .nomad, .piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll,
-      .hoarder, .surfer, .twin, .monsoon: .modifier
+      .hoarder, .surfer, .twin, .monsoon, .hopper, .homing, .focus, .scout, .insight: .modifier
     case .calm, .escape, .shield, .parts, .crane, .anchor, .nitro, .fuel, .glue, .net, .bounce,
       .treasure, .wager: .consumable
     }
@@ -117,9 +130,9 @@ public enum Change: String, CaseIterable, Codable, Sendable {
     case .turbo, .steering, .springs, .paper, .calm, .escape, .splash, .lamps, .piston,
       .hoarder, .nitro, .fuel, .glue: .common
     case .airjump, .wings, .tripod, .shield, .parts, .sail, .rocket, .scrap, .toll, .monsoon,
-      .net, .bounce, .treasure: .uncommon
-    case .spoiler, .crane, .nomad, .streak, .dynamo, .surfer, .wager: .rare
-    case .catapult, .anchor, .echo, .twin: .legendary
+      .net, .bounce, .treasure, .scout: .uncommon
+    case .spoiler, .crane, .nomad, .streak, .dynamo, .surfer, .wager, .focus, .insight: .rare
+    case .catapult, .anchor, .echo, .twin, .hopper, .homing: .legendary
     }
   }
 

@@ -91,6 +91,11 @@ extension Change {
     case .surfer: "water.waves"
     case .twin: "square.on.square"
     case .monsoon: "cloud.heavyrain.fill"
+    case .hopper: "arrow.up.forward"
+    case .homing: "scope"
+    case .focus: "hourglass"
+    case .scout: "binoculars.fill"
+    case .insight: "link"
     case .calm: "wind"
     case .escape: "backward.fill"
     case .shield: "shield.fill"
@@ -134,6 +139,11 @@ extension Change {
     case .surfer: "Faster near the storm"
     case .twin: "Raises common modifiers, then rarer ones"
     case .monsoon: "Rain on every track, and more nuts"
+    case .hopper: "Jumps by itself when you forget"
+    case .homing: "Steers to the next platform when you do not"
+    case .focus: "Slows time before jumps and landings"
+    case .scout: "Shows choices left, and signs earlier"
+    case .insight: "Shows in the workshop what works together"
     case .calm: "Weaker weather and wind, none at level 3"
     case .escape: "The storm falls back at once"
     case .shield: "The storm takes a shield, not a part"
@@ -234,6 +244,7 @@ final class Dashboard: NSStackView {
     let wind = Int(abs(game.wind).rounded())
     let clock = date.formatted(date: .omitted, time: .shortened)
     let isDriving = run.stage == .driving || run.stage == .ready
+    let left = isDriving ? game.choicesLeft.map { "Choices left: \($0). " } ?? "" : ""
     let texts = [
       "\(Int(game.speed * 3.6))",
       "\(Int((game.turning * 100).rounded()))%",
@@ -241,7 +252,7 @@ final class Dashboard: NSStackView {
       "\(isDriving ? game.parts : run.parts)",
       "\(max(0, Int(game.car.z - game.storm)))",
       wind == 0 ? "0" : game.wind > 0 ? "\(wind) →" : "← \(wind)",
-      "\(game.track.weather.title). Track number \(run.plan.seed % 10_000), \(clock). Press T for an hour later, M for sound, R for a new run",
+      "\(left)\(game.track.weather.title). Track number \(run.plan.seed % 10_000), \(clock). Press T for an hour later, M for sound, R for a new run",
     ]
     for (field, text) in zip(values, texts) where field.stringValue != text {
       field.stringValue = text

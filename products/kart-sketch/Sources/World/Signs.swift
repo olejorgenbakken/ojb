@@ -121,8 +121,9 @@ public struct Signs: Sendable {
     let platform = game.track.platforms[choice.leftPlatform]
     let z = platform.start + 3
     let away = z - game.car.z
-    guard away < Self.seen.from else { return drawn }
-    let share = isStill ? 1 : min(1, (Self.seen.from - away) / (Self.seen.from - Self.seen.to))
+    let from = Self.seen.from + 30 * Double(game.level(.scout))
+    guard away < from else { return drawn }
+    let share = isStill ? 1 : min(1, (from - away) / (Self.seen.from - Self.seen.to))
     // Out of the rock, slower at the end.
     let base = platform.top - Self.rock.down - 9 * (1 - share) * (1 - share)
     // High enough to drive under, since the plates reach out over the ways.

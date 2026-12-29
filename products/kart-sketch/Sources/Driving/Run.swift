@@ -54,6 +54,13 @@ public struct Run: Codable, Equatable, Sendable {
   private var timesRenewed = 0
   private var random: SeededRandom
 
+  /// With some changes from the start, to try them.
+  public init(seed: UInt64, trying changes: Set<Change>) {
+    self.init(seed: seed)
+    self.changes = changes
+    for change in changes { levels[change] = 1 }
+  }
+
   public init(seed: UInt64) {
     random = SeededRandom(state: seed)
     // The first one is plain, so that nothing has to be read before driving.
@@ -95,6 +102,31 @@ public struct Run: Codable, Equatable, Sendable {
   public func weather(of plan: Plan) -> Weather { changes.contains(.monsoon) ? .rain : plan.weather }
   public func pay(for plan: Plan) -> Int {
     plan.pay(in: weather(of: plan)) + (changes.contains(.monsoon) ? 1 + level(.monsoon) : 0)
+  }
+
+  /// Whether the car can see that they work together. From the second level also for the tracks.
+  public func isLinked(_ option: Option, to change: Change) -> Bool {
+    guard level(.insight) > 0 else { return false }
+    return switch option {
+    case .buy(let other), .sell(let other): other.isLinked(to: change)
+    case .track(let index):
+      level(.insight) > 1 && change.fits(plans[index].trait, in: weather(of: plans[index]))
+    case .go, .repair, .newOffers, .newRun: false
+    }
+  }
+
+  /// The same for two options.
+  public func isLinked(_ one: Option, with other: Option) -> Bool {
+    switch (one, other) {
+    case (_, .buy(let change)), (_, .sell(let change)): isLinked(one, to: change)
+    case (.buy(let change), _), (.sell(let change), _): isLinked(other, to: change)
+    default: false
+    }
+  }
+
+  /// How many choices there are on a track, for a scout at the highest level.
+  public func choices(on plan: Plan) -> Int? {
+    level(.scout) < Change.highestLevel ? nil : Track(seed: plan.seed, trait: plan.trait).allChoices
   }
 
   /// The level it gets when it is bought.
@@ -212,13 +244,13 @@ public struct Run: Codable, Equatable, Sendable {
     }
   }
 
-  /// Three that can still get better, and not what is already bought for the next track.
+  /// Three that can still get better, or four with the best insight, and not what is already bought for the next track.
   private mutating func renewOffers() {
     var pool = Change.allCases.filter { change in
       change.kind == .modifier ? !highest.contains(change) : !changes.contains(change)
     }
     offers = []
-    while offers.count < 3, let change = Change.draw(from: pool, using: &random) {
+    while offers.count < (level(.insight) == Change.highestLevel ? 4 : 3), let change = Change.draw(from: pool, using: &random) {
       offers.append(change)
       pool.removeAll { $0 == change }
     }

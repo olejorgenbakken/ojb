@@ -108,6 +108,30 @@ enum Pictures {
           pen.line([[x, -0.28], [x, 0.1]], width: 0.12)
           pen.fill([[x - 0.16, 0.06], [x, 0.34], [x + 0.16, 0.06]])
         }
+      // Over a gap.
+      case .hopper:
+        pen.line([[-0.36, -0.26], [-0.14, -0.26]])
+        pen.line([[0.14, -0.26], [0.36, -0.26]])
+        pen.line(Pen.arc([0, -0.1], [0.22, 0.36], 180, 0))
+      // A platform in the sights.
+      case .homing:
+        pen.line(Pen.arc([0, 0], [0.24, 0.24], 0, 360))
+        pen.disc([0, 0], 0.08)
+        for way: SIMD2<Float> in [[1, 0], [-1, 0], [0, 1], [0, -1]] { pen.line([way * 0.22, way * 0.36]) }
+      // An hourglass.
+      case .focus:
+        pen.fill([[-0.24, 0.32], [0.24, 0.32], [0, 0]])
+        pen.fill([[-0.24, -0.32], [0.24, -0.32], [0, 0]])
+      // A telescope.
+      case .scout:
+        pen.line([[-0.28, -0.02], [0.02, 0.1]], width: 0.14)
+        pen.line([[0.02, 0.1], [0.3, 0.22]], width: 0.24)
+        pen.line([[-0.04, 0.04], [-0.18, -0.34]], width: 0.07)
+        pen.line([[-0.04, 0.04], [0.12, -0.34]], width: 0.07)
+      // Two that belong together.
+      case .insight:
+        pen.line(Pen.arc([-0.14, 0], [0.19, 0.19], 0, 360))
+        pen.line(Pen.arc([0.14, 0], [0.19, 0.19], 0, 360))
       // Heavy rain.
       case .monsoon:
         for (index, x) in [Float(-0.24), -0.06, 0.12, 0.3].enumerated() {

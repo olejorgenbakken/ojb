@@ -58,7 +58,8 @@ jobs:
             chart.bar.fill bolt.fill dot.radiowaves.right centsign.circle.fill archivebox.fill \
             water.waves square.on.square cloud.heavyrain.fill \
             bolt.circle.fill fuelpump.fill bandage.fill square.grid.3x3.fill \
-            arrow.up.circle.fill diamond.fill dice.fill
+            arrow.up.circle.fill diamond.fill dice.fill \
+            arrow.up.forward scope hourglass binoculars.fill link
       # Says so, and makes nothing, when the machine has no Metal 4.
       - name: Draw some pictures
         run: |
