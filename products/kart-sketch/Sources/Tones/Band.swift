@@ -16,9 +16,10 @@ public final class Band: Sendable {
   private nonisolated(unsafe) var written = 0
   /// Only for the audio thread, both of them.
   private nonisolated(unsafe) var read = 2
-  private nonisolated(unsafe) var mixer = Mixer()
+  private nonisolated(unsafe) var mixer: Mixer
 
-  public init() {
+  public init(style: Style) {
+    mixer = Mixer(style)
     places = .allocate(capacity: 3)
     places.initialize(repeating: Cue(), count: 3)
   }
