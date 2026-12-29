@@ -20,8 +20,8 @@ public struct Pilot: Sendable {
   private var reacting = (lane: 0.0, left: 0.0)
   /// Where the car was the last time.
   private var before = 0.0
-  /// Whether it steers in the air, or lifts the thumb there.
-  var isSteeringInAir = true
+  /// Whether it drags a thumb over the screen, or holds keys.
+  var isDragging = false
   /// Whether it goes for what multiplies the nuts, also when that is dangerous.
   var isGreedy = false
 
@@ -32,6 +32,9 @@ public struct Pilot: Sendable {
     (self.side, self.skill, random) = (side, skill, SeededRandom(state: seed))
     miss()
   }
+
+  /// How fast it drags, in metres of road a second. A thumb can go faster.
+  private static let thumbSpeed = 20.0
 
   /// How well a player times and aims. What people really do is not known, so these compare one game with
   /// another, and do not say how it goes for anybody.
@@ -126,7 +129,11 @@ public struct Pilot: Sendable {
     // Where it would slide to with the thumb lifted, or in the air held just against the wind.
     let slidesTo = car.x + game.slide / (isUp ? Feel.gripInAir : game.grip)
     let steer = ((lane - slidesTo) * 5 - (isUp ? game.wind : 0) / 10) / game.turning
-    return Input(steer: isUp && !isSteeringInAir ? 0 : max(-1, min(1, steer)), jump: jump)
+    if isDragging {
+      let most = Self.thumbSpeed * seconds
+      return Input(jump: jump, moved: max(-most, min(most, lane - game.aim)))
+    }
+    return Input(steer: max(-1, min(1, steer)), jump: jump)
   }
 
   /// Glides until it is over the platform, or jumps again on the way down when it would not get that far.

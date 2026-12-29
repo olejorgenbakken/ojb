@@ -104,7 +104,8 @@ else is on small cards at the right with a sign and a name. What each does is le
 | Name         | What it is                                                                    | Swift name                                   |
 | ------------ | ----------------------------------------------------------------------------- | -------------------------------------------- |
 | car          | What the player drives.                                                       | `car`                                        |
-| steer        | What the thumb does to go left or right.                                      | `Input.steer`                                |
+| steer        | What the thumb does to go left or right. The car goes as far as the thumb.    | `Input.moved`, with keys `Input.steer`       |
+| flick        | The thumb goes quickly up without leaving the screen, and the car jumps.      | `Thumb.flick`                                |
 | turning      | How well the car answers when the player steers.                              | `turning`, `steeringTurning`, `leastTurning` |
 | speed        | How fast the car goes forward.                                                | `speed`                                      |
 | top speed    | The highest speed without help from a bend.                                   | `topSpeed`                                   |
@@ -173,12 +174,12 @@ Where a track goes. It lasts all the way, and has a rule that no change can take
 A sign has one kind, and it comes on top of what is there. Two kinds are the most, and `CLEAR` takes all away. A track
 begins with one kind or none.
 
-| Sign                                   | Effect line                   | Swift name      |
-| -------------------------------------- | ----------------------------- | --------------- |
-| `CLEAR`                                | none                          | `Weather.clear` |
-| `RAIN`, or `SNOW` in the peaks         | The road is slippery          | `Weather.rain`  |
-| `DUST`, not in the forest or the peaks | Only the nearest road is seen | `Weather.dust`  |
-| `WINDY`                                | The wind pushes much harder   | `Weather.windy` |
+| Sign                                   | Effect line                                          | Swift name      |
+| -------------------------------------- | ---------------------------------------------------- | --------------- |
+| `CLEAR`                                | none                                                 | `Weather.clear` |
+| `RAIN`, or `SNOW` in the peaks         | The road is slippery                                 | `Weather.rain`  |
+| `DUST`, not in the forest or the peaks | Only the nearest road is seen                        | `Weather.dust`  |
+| `WINDY`                                | The wind pushes much harder. As a way it is a hazard | `Weather.windy` |
 
 ### Time of day
 

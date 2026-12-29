@@ -5,6 +5,17 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- The car goes where the thumb goes and stays there, also in the air. Flick up to jump, without lifting the thumb
+- A way with a sign for wind pays 3 nuts when it is driven to its end
+
+### Try first
+
+- Jump in strong wind. Can you hold the car over the road without lifting the thumb?
+- Steer and flick quickly after each other. Does it jump by mistake, or miss a jump?
+- Drag from side to side. Does the car go too far, or not far enough?
+
 ## 202612291809
 
 ### New

@@ -23,7 +23,7 @@ private let useful: [Change] = [
 
 /// A whole run. `carrying` is on the car from the start, to see what it is worth.
 private func play(
-  _ skill: Pilot.Skill, _ buying: Buying, seed: UInt64, carrying: [Change: Int] = [:], isSteeringInAir: Bool = true,
+  _ skill: Pilot.Skill, _ buying: Buying, seed: UInt64, carrying: [Change: Int] = [:], isDragging: Bool = false,
   isBurdened: Bool = false, isGreedy: Bool = false
 ) -> Result {
   var run = Run(seed: seed)
@@ -34,7 +34,7 @@ private func play(
     run.choose(.go)
     var game = run.game()
     var pilot = Pilot(taking: Bool.random(using: &random) ? .left : .right, skill: skill, seed: random.next())
-    pilot.isSteeringInAir = isSteeringInAir
+    pilot.isDragging = isDragging
     pilot.isGreedy = isGreedy
     while !game.isStopped { game.advance(by: 1.0 / 60, input: pilot.input(for: game)) }
     run.end(game)
@@ -118,14 +118,14 @@ func measure() async {
     let parts = text.split(separator: ":")
     if let change = Change(rawValue: String(parts[0])) { levels[change] = parts.count > 1 ? Int(parts[1]) : 1 }
   }
-  let isSteeringInAir = environment["THUMB"] != "lifted"
+  let isDragging = environment["THUMB"] == "dragged"
   let isBurdened = environment["BURDEN"] == "always"
   let isGreedy = environment["TIMES"] == "always"
   print("On the car: \(carrying)")
   for (name, skill) in [("new", Pilot.Skill.new), ("middling", .middling), ("good", .good)] {
     for buying in Buying.allCases {
       let results = await inParallel(count) {
-        play(skill, buying, seed: $0, carrying: carrying, isSteeringInAir: isSteeringInAir, isBurdened: isBurdened, isGreedy: isGreedy)
+        play(skill, buying, seed: $0, carrying: carrying, isDragging: isDragging, isBurdened: isBurdened, isGreedy: isGreedy)
       }
       let tracks = 1...Run.tracks
       let reached = tracks.map { track in results.count { $0.falls.count >= track } }

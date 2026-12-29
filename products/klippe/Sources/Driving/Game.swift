@@ -156,7 +156,11 @@ enum Feel {
   static let skipSpeed = 30.0
   static let skips = 5
   static let skipBoost = 3.0
-  /// How much of its own steering it has left meanwhile.
+  /// The most the thumb can be ahead of the car to a side, in metres. It is as far as the next way.
+  static let mostAhead = 7.0
+  /// How far a thumb goes in a jump before it steers instead of `homing`, in metres. A flick trembles.
+  static let leastAim = 0.4
+  /// How much of its own steering it has left meanwhile, with keys. A thumb has none.
   static let skipSteer = 0.35
 }
 
@@ -166,11 +170,15 @@ public struct Input: Equatable, Sendable {
   public var jump: Bool
   /// Held without a jump, for a car that can glide. A key that is held does both.
   public var glide: Bool
+  /// How far a thumb went to the right since the last time, in metres. The car goes as far and stays there. Nothing with
+  /// keys, which use `steer`.
+  public var moved: Double?
 
-  public init(steer: Double = 0, jump: Bool = false, glide: Bool = false) {
+  public init(steer: Double = 0, jump: Bool = false, glide: Bool = false, moved: Double? = nil) {
     self.steer = steer
     self.jump = jump
     self.glide = glide
+    self.moved = moved
   }
 }
 
@@ -234,6 +242,13 @@ public struct Game: Equatable, Sendable {
   public private(set) var impact = 0.0
   /// Metres a second to the right.
   private(set) var slide = 0.0
+  /// Where a thumb wants the car, in metres from the middle.
+  private(set) var aim = 0.0
+  /// Metres a second the wind has got the car to, in this jump.
+  private var drift = 0.0
+  /// How far the thumb has gone to the right since the car left the platform, in metres, and whether that was meant.
+  private var strayed = 0.0
+  private var hasAimed = false
   private var leanSpeed = 0.0
   /// Seconds since the car was on a platform, or endless after a jump from it.
   private var sincePlatform = 0.0
@@ -246,6 +261,8 @@ public struct Game: Equatable, Sendable {
   private var lastPlatform = 0
   private var checkpoint = 0
   private var unspent = 0.0
+  /// How far the thumb went since the last step.
+  private var unspentMove = 0.0
   /// How many more falls take no part.
   private var shieldsLeft = 0
   private var fallsBeforeWager = 0
@@ -479,9 +496,12 @@ public struct Game: Equatable, Sendable {
   public mutating func advance(by seconds: Double, input: Input) {
     guard status != .over else { return }
     unspent += seconds
+    unspentMove += input.moved ?? 0
+    var input = input
     // The margin is for rounding, so that 0.5 seconds is 60 steps.
     while unspent > Self.step - 1e-9, status != .over {
       unspent -= Self.step
+      if input.moved != nil { (input.moved, unspentMove) = (unspentMove, 0) }
       if status == .finished { rollOut() } else { step(input) }
     }
   }
@@ -520,6 +540,23 @@ public struct Game: Equatable, Sendable {
     let most = value(.homing, Feel.homingSteer, without: 0)
     let steer = max(-most, min(most, ((wanted - slidesTo) * 5 - wind / 10) / turning))
     return (steer, abs(slidesTo - next.centre.x) > next.size.x / 2)
+  }
+
+  /// Moves the aim with the thumb, and with the wind in the air. False when there is no thumb.
+  private mutating func follow(_ moved: Double?, for time: Double) -> Bool {
+    guard let moved else {
+      aim = car.x
+      return false
+    }
+    if isOnPlatform { (drift, strayed, hasAimed) = (0, 0, false) } else { drift += (wind - drift) * Feel.gripInAir * time }
+    strayed += moved
+    if abs(strayed) > Feel.leastAim { hasAimed = true }
+    aim = max(car.x - Feel.mostAhead, min(car.x + Feel.mostAhead, aim + moved + drift * time))
+    return true
+  }
+
+  private var steerToAim: Double {
+    (aim - car.x - slide / (isOnPlatform ? grip : Feel.gripInAir)) * 5 / turning
   }
 
   private mutating func step(_ input: Input) {
@@ -578,13 +615,16 @@ public struct Game: Equatable, Sendable {
     car.y += climb * time
     impact = max(0, impact - 30 * time)
 
-    var steer = max(-1, min(1, input.steer))
+    let isAiming = follow(input.moved, for: time)
+    var steer = max(-1, min(1, isAiming ? steerToAim : input.steer))
     if let skippingTo {
+      if isAiming { (aim, steer) = (car.x, 0) }
       let slidesTo = car.x + slide / Feel.gripInAir
       let help = ((track.platforms[skippingTo].centre.x - slidesTo) * 5 - wind / 10) / turning
       steer = max(-1, min(1, help + steer * Feel.skipSteer))
-    } else if abs(steer) < 0.1, let homing {
+    } else if isAiming ? !hasAimed : abs(steer) < 0.1, let homing {
       steer = homing.steer
+      if isAiming { aim = car.x + slide / Feel.gripInAir }
       if homing.isRescue { isHelped = true }
     }
     let curvature = track.curvature(at: car.z)
@@ -856,6 +896,7 @@ public struct Game: Equatable, Sendable {
     car = [platform.centre.x, platform.top, max(platform.start + 1, 0)]
     speed = 0
     slide = 0
+    aim = car.x
     hopsLeft = hops
     rest(on: platform)
   }
