@@ -50,6 +50,42 @@ import SwiftUI
           uniqueKeysWithValues: move.main.map { ($0, brand) } + move.helps.map { ($0, helps) }),
         edge: [], dark: isDark)
     }
+    // CLOSE=1 takes stills of the states of the muscles, from as near as the page on Training goes.
+    if asks["CLOSE"] != nil {
+      let (points, scale) = (CGSize(width: 390, height: 430), 3.0)
+      let red = NSColor(srgbRed: 0.8, green: 0.16, blue: 0.15, alpha: 1)
+      let violet = NSColor(srgbRed: 0.6, green: 0.545, blue: 0.8, alpha: 1)
+      theatre.fill(points, free: CGRect(x: 40, y: 16, width: 310, height: 398), above: nil)
+      theatre.face(0.35)
+      theatre.show(nil, still: nil)
+      let views: [(String, String?, Float, Float)] = [
+        ("front", nil, 1, 0), ("chest", "chest", 1, 0), ("chest-near", "chest", 2.4, 0),
+        ("deltoids-near", "deltoids", 2.4, 0), ("hamstring", "hamstring", 1, 0),
+        ("hamstring-near", "hamstring", 2.4, -0.4),
+      ]
+      for (name, part, near, up) in views {
+        theatre.focus(nil)
+        theatre.paint(
+          [
+            "chest": brand, "biceps": brand, "quadriceps": brand, "gluteal": brand,
+            "deltoids": violet, "triceps": violet, "hamstring": red,
+          ], edge: Swift.Set([part].compactMap(\.self)), hurt: ["hamstring"], dark: isDark)
+        theatre.focus(part)
+        for _ in 0..<300 { theatre.tick(1 / 60) }
+        if near != 1 { theatre.zoom(by: near, most: 1) }
+        for _ in 0..<300 { theatre.tick(1 / 60) }
+        if up != 0 { theatre.climb(by: up) }
+        for _ in 0..<300 { theatre.tick(1 / 60) }
+        SCNTransaction.flush()
+        let image = renderer.snapshot(
+          atTime: 0, with: CGSize(width: points.width * scale, height: points.height * scale),
+          antialiasingMode: .multisampling4X)
+        try NSBitmapImageRep(data: image.tiffRepresentation!)!
+          .representation(using: .png, properties: [:])!
+          .write(to: URL(filePath: "build/close-\(name)-\(isDark ? "dark" : "light").png"))
+      }
+      return
+    }
     if asks["TIME"] != nil {
       try Self.time(theatre, renderer) { show($0, ring: true) }
       return
