@@ -12,27 +12,28 @@ personal data, and tries no attack on anything that is live. What must not be pu
 
 A yes is for the commit. Later changes are read from it: `git diff <commit> origin/main -- <file>`.
 
-| What                                                                       | Read at                                   |
-| -------------------------------------------------------------------------- | ----------------------------------------- |
-| `stabel.yml`, `stabel-crashes.yml`, `websites.yml`                         | `f449e6e`                                 |
-| The same with the keys in environments, #223                               | `c2286db`                                 |
-| `stabel.yml` with the app as an input, #322                                | `255b487`                                 |
-| `restart-macs.yml`, #348: can write to Actions, no key                     | `d33bfee`                                 |
-| `ci`, `swift`, `subscriptions`, `subscriptions-core`, `open-data`: no keys | `f449e6e`                                 |
-| Xcode Cloud as a reserve: simulator only, `mac/` or by hand, no secret     | `52db286`, settings in `ci.md`            |
-| `swift.yml` that asks Xcode Cloud, and `ready.sh`, #356                    | `9e1d2de`, its four findings fixed after  |
-| `xcode-cloud.yml` for both apps, Backrow at Xcode Cloud, `ready.sh`, #368  | `a0770db`, two small findings fixed after |
-| Xcode Cloud that shows its errors as `#error`, #376                        | `60c0a84`, two small findings fixed after |
-| `xcode-cloud.yml` that compares only what the build reads, #375            | `71d2a28`, two small findings fixed after |
-| Backrow: sign-in to Trakt, renewal, Keychain, store                        | `c7a0459`, in #249                        |
-| Backrow: the sync with iCloud and the first start of an app                | not written, read before merge            |
+| What                                                                                 | Read at                                   |
+| ------------------------------------------------------------------------------------ | ----------------------------------------- |
+| `stabel.yml`, `stabel-crashes.yml`, `websites.yml`                                   | `f449e6e`                                 |
+| The same with the keys in environments, #223                                         | `c2286db`                                 |
+| `stabel.yml` with the app as an input, #322                                          | `255b487`                                 |
+| `restart-macs.yml`, #348: can write to Actions, no key                               | `d33bfee`                                 |
+| `ci`, `swift`, `subscriptions`, `subscriptions-core`, `open-data`: no keys           | `f449e6e`                                 |
+| Xcode Cloud as a reserve: simulator only, `mac/` or by hand, no secret               | `52db286`, settings in `ci.md`            |
+| `swift.yml` that asks Xcode Cloud, and `ready.sh`, #356                              | `9e1d2de`, its four findings fixed after  |
+| `xcode-cloud.yml` for both apps, Backrow at Xcode Cloud, `ready.sh`, #368            | `a0770db`, two small findings fixed after |
+| Xcode Cloud that shows its errors as `#error`, #376                                  | `60c0a84`, two small findings fixed after |
+| `xcode-cloud.yml` that compares only what the build reads, #375                      | `71d2a28`, two small findings fixed after |
+| `restart-macs.yml` that stops and starts a run that only waits, also an upload, #381 | not yet                                   |
+| Backrow: sign-in to Trakt, renewal, Keychain, store                                  | `c7a0459`, in #249                        |
+| Backrow: the sync with iCloud and the first start of an app                          | not written, read before merge            |
 
 ## A workflow with a key
 
 - Started by hand, on a schedule or by a push to `main`. Never `pull_request_target`, `workflow_run`
   or a comment, and never a self-hosted machine: anybody can open a pull request.
 - `restart-macs.yml` is the one `workflow_run`. It has no key, and `actions: write` could also start an upload, so
-  it stays without a checkout, an action, a kept file and a secret, and writes only `rerun-failed-jobs`.
+  it stays without a checkout, an action, a kept file and a secret, and writes only `cancel` and `rerun-failed-jobs`.
 - The job runs only on `main`; `stabel.yml` does so from #223. When it names an environment, that exists with the rule "only the branch
   `main`" **before** the merge. GitHub makes a missing one without any rule, and all looks fine.
 - The key is in the `env` of the one step that uses it, and never in the job. That step installs no

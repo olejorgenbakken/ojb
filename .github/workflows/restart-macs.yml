@@ -1,5 +1,5 @@
 # GitHub looks for a free Mac when a job is created, and again after 5 and 10 minutes, and drops it after 15. Each time finds
-# one about once in five. So a job without a Mac is stopped and started again every minute. Nothing in it has begun.
+# one about once in five. So a job without a Mac is stopped and started again about once a minute. Nothing in it has begun.
 # It writes to nothing but the run, checks out nothing and has no secret.
 name: Restart Macs
 
@@ -28,33 +28,47 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
           PULLS: repos/${{ github.repository }}/pulls
+          UPLOADS: repos/${{ github.repository }}/actions/workflows/stabel.yml/runs
           EVENT: ${{ github.event.workflow_run.event }}
           HEAD: ${{ github.repository_owner }}:${{ github.event.workflow_run.head_branch }}
           COMMIT: ${{ github.event.workflow_run.head_sha }}
         run: |
-          asked=1
+          # What the jobs that are not green are doing. A Mac job that has not begun has no steps.
+          look() {
+            gh api "$RUN/jobs?per_page=100" --jq '.jobs[] |
+              if .conclusion == "success" or .conclusion == "skipped" then empty
+              elif (.labels | index("xcode-27")) and (.steps | length) == 0 then
+                if .status == "queued" then (if now - (.created_at | fromdate) > 45 then "waiting" else "new" end)
+                elif .conclusion == "cancelled" then "dropped" else "working" end
+              else .conclusion // "working" end' | sort -u
+          }
+          asked=0
           while true; do
             sleep 20
-            # What GitHub does not answer is asked again. A job that has not begun has no steps.
-            jobs=$(gh api "$RUN/jobs?per_page=100" --jq '.jobs[] |
-              if .conclusion == "success" or .conclusion == "skipped" then empty
-              elif .status == "queued" and (.labels | index("xcode-27")) and (.steps | length) == 0
-              then (if now - (.created_at | fromdate) > 45 then "waiting" else "new" end)
-              else .conclusion // "working" end' | sort -u) || continue
+            # What GitHub does not answer is asked again.
+            jobs=$(look) || continue
             # When something else is running or red, it is left alone.
             if [ "$jobs" != waiting ]; then
               now=$(gh api "$RUN" --jq .status) || continue
-              [ "$now" != completed ] || { echo "Finished after asking $asked times."; exit 0; }
+              [ "$now" != completed ] || { echo "Finished after $asked restarts."; exit 0; }
               continue
             fi
-            [ $asked -lt 45 ] || { echo "::error::No Mac after asking $asked times."; exit 1; }
+            # One that waits its turn behind an upload would go before it, and the older code would be the newest build.
+            if [ "$EVENT" = workflow_dispatch ]; then
+              behind=$(gh api -X GET "$UPLOADS" -f status=pending --jq .total_count) || continue
+              [ "$behind" = 0 ] || continue
+            fi
+            # GitHub allows 50 for a run.
+            [ $asked -lt 20 ] || { echo "::error::No Mac after $asked restarts."; exit 1; }
             gh api -X POST "$RUN/cancel" >/dev/null || continue
-            # A run that somebody else stops is not started again, so this is the only place that does.
+            # The only place that starts one again. A run that somebody else stops is left as it is.
             for ((tried = 0; ; tried++)); do
               [ $tried -lt 30 ] || { echo "::error::GitHub did not start it again."; exit 1; }
               sleep 5
               now=$(gh api "$RUN" --jq .status) || continue
               [ "$now" = completed ] || continue
+              jobs=$(look) || continue
+              [ "$jobs" = dropped ] || { echo "::error::It had begun when it was stopped, so it is not started again."; exit 1; }
               if [ "$EVENT" = pull_request ]; then
                 newest=$(gh api -X GET "$PULLS" -f state=open -f head="$HEAD" --jq '.[].head.sha') || continue
                 [ "$newest" = "$COMMIT" ] || { echo "Not the newest commit of an open pull request."; exit 0; }

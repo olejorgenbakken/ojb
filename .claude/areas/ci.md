@@ -27,9 +27,10 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 - **There is no queue for a Mac at GitHub.** A job looks for one when it is created, and again after 5 and 10 minutes, and
   is dropped after 15. 88 of the 95 jobs that got one from 27 to 29 December 2026 did so within a minute of those three. Each time
   finds one about once in five, however long it has waited. So `restart-macs.yml` stops a run that only waits for a Mac,
-  and starts it again, about once a minute and at most 45 times. It does so for the newest commit of an open pull
-  request and for all in `stabel.yml`, also an upload, and leaves alone a run where something else is red. To stop an upload for
-  good, cancel it in the seconds when it waits, or cancel `Restart Macs` first. If the repo is made private, delete
+  and starts it again, about once a minute and at most 20 times. GitHub allows 50 for a run, since April 2026, and forbids a "burden" that is
+  "disproportionate to the benefits". It does not say what that is, so do not make it faster. It does so for the newest commit of an open pull
+  request and for all in `stabel.yml`, also an upload, and leaves alone a run where something else is red. To stop an upload for good,
+  cancel `Restart Macs` first, and then the upload. It does not ask again for an upload while another waits its turn. If the repo is made private, delete
   the workflow, since it waits on a Linux machine.
 - **A Mac job that ends with no steps** never got a machine, and says nothing about the code, so `app` is not a
   required check. By hand: `gh api -X POST repos/olejorgenbakken/ojb/actions/runs/<run>/rerun-failed-jobs`. Others have
