@@ -5,14 +5,49 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+## 202612291408
+
+### New
+
+- Suggestions also follow directors, composers, genres, decades, countries and series of films, and say which
+- Each name can be set to More, Normal, Less or Off, under "What suggestions follow" on Home and on the page of a suggestion
+- Suggestions can lean towards what was liked lately or the whole library, and towards well known or lesser known titles
+
+### Better
+
+- A series of films is known also when its name is not in the titles, such as James Bond
+
+### Try first
+
+- Set a name to Off and another to More under "What suggestions follow", and go back. Does Home follow?
+- Read the reasons for the suggestions. Do they make sense?
+
+## 202612291313
+
+### New
+
+- The page of a title begins with a wide picture, with length and age limit under the name
+- When a title is marked as seen, Liked, Did not like and No opinion take the place of the button
+
+### Better
+
+- What a title is about comes first, and then similar titles, seasons and people
+- Not interested, and marking as not seen, are in the menu at the top of the page of a title
+- Suggestions are more varied: at most two from the same title, and one of each series of films
+- Suggestions come from what was liked long ago too, and from what is seen when that is not enough
+- A title that was not liked keeps the rest of its series out of the suggestions
+
 ### Fixed
 
 - Going through opinions showed an empty screen
 - Buttons lay over other things at the bottom of the page of a title. They are now under its name
+- The rating on the page of a title was one given at Trakt, and not the average. Now both have their own name
 
 ### Try first
 
 - Go through ten opinions from Home, swipe some and tap the buttons for others, and use Undo once
+- Open some titles, seen and not seen. Is the wide picture right, and is the clock easy to read on it?
+- Look at what to see next. Is it varied enough, and does anything not belong there?
 - Open a title from Home, from Library and from Search. Does anything lie on top of something else?
 
 ## 202612290926

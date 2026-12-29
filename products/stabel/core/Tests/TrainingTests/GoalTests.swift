@@ -246,7 +246,7 @@ private let areas: [Set<String>] = [
     var file = try JSONSerialization.jsonObject(with: JSONEncoder().encode(Log())) as! [String: Any]
     file["chosen"] = nil
     let log = try JSONDecoder().decode(Log.self, from: JSONSerialization.data(withJSONObject: file))
-    #expect(log.aim == Aim())
+    #expect(log.aim.asks(Aim()))
   }
 }
 
@@ -305,7 +305,10 @@ private let areas: [Set<String>] = [
     #expect(back.effect(on: Lift(byID["barbell-squat"]!)) == .out)
     #expect(back.effect(on: Lift(byID["leg-press"] ?? byID["machine-leg-extension"]!)) == .none)
     #expect(knee.effect(on: press) == .none)
-    for id in ["pull-ups", "lat-pulldown", "dips"] {
+    for id in [
+      "pull-ups", "lat-pulldown", "dips", "cable-rope-overhead-triceps-extension",
+      "hanging-leg-raise",
+    ] {
       let lift = Lift(byID[id]!)
       let effects = Pain.Level.allCases.map {
         Pain(part: "deltoids", level: $0, at: now).effect(on: lift)

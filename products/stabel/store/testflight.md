@@ -51,16 +51,13 @@ lets a person make a group:
    names. Choose Configure beside App Groups, choose the group, and save.
 3. Run `setup` again. It cannot see which group is chosen, so a wrong one is first found when the build is signed.
 
-Two things are not in Apple's interface for this, so they are turned on by hand at
+One thing is not in Apple's interface for this, so it is turned on by hand at
 <https://developer.apple.com/account/resources/identifiers/list>:
 
-1. Open `ojb.stabel`. Choose Time Sensitive Notifications and WeatherKit under Capabilities,
-   choose WeatherKit again under App Services, and save.
+1. Open `ojb.stabel`. Choose Time Sensitive Notifications under Capabilities, and save.
 2. Open `ojb.stabel.watchkitapp`. Choose Time Sensitive Notifications, and save.
 
-A build cannot be signed without the capabilities. Without WeatherKit under App Services there is no
-weather, and the app dresses the body for the season. It can take half an hour before the weather
-answers.
+A build cannot be signed without the capability.
 
 If another team has an identifier, all of them change, and the Xcode project with them.
 

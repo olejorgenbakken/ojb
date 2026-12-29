@@ -21,13 +21,14 @@ public struct NSColor: Equatable {
   ) { (r, green, blue, alpha) = (red, self.green, self.blue, self.alpha) }
 }
 public struct CGColorSpace {
-  public static let sRGB = ""
-  public init?(name: String) {}
+  public static let sRGB = "", linearGray = ""
+  public init?(name: CFString) {}
 }
 public struct CGBitmapInfo { public init(rawValue: UInt32) {} }
-public enum CGImageAlphaInfo: UInt32 { case premultipliedLast = 1, noneSkipLast = 5 }
+public enum CGImageAlphaInfo: UInt32 { case none = 0, premultipliedLast = 1, noneSkipLast = 5 }
 public enum CGColorRenderingIntent { case defaultIntent }
 public final class CGDataProvider { public init?(data: CFData) {} }
+public typealias CFString = String
 public typealias CFData = NSData
 public final class CGImage {
   init() {}
@@ -47,6 +48,8 @@ public final class CGContext {
   public func makeImage() -> CGImage? { CGImage() }
   public func setFillColor(_ colour: CGColor) {}
   public func fill(_ rect: CGRect) {}
+  public func addPath(_ path: CGPath) {}
+  public func fillPath() {}
   public func saveGState() {}
   public func restoreGState() {}
   public func translateBy(x: CGFloat, y: CGFloat) {}
@@ -56,6 +59,7 @@ public final class CGContext {
     endRadius: CGFloat, options: [Int]
   ) {}
 }
+public final class CGPath { public init() {} }
 public final class CGColor {
   public init(srgbRed: CGFloat, green: CGFloat, blue: CGFloat, alpha: CGFloat) {}
 }

@@ -4,7 +4,7 @@ enum Place: Hashable {
   case library(String?)
   case family(Family)
   case exercise(Exercise)
-  case weight, sessions
+  case weight, sessions, sleep
 }
 
 extension View {
@@ -13,6 +13,7 @@ extension View {
       switch place {
       case .weight: WeightPage()
       case .sessions: SessionsPage()
+      case .sleep: SleepPage()
       case .library(let muscle): LibraryPage(muscle: muscle)
       case .family(let family): FamilyPage(family: family)
       case .exercise(let exercise): ExercisePage(exercise: exercise)

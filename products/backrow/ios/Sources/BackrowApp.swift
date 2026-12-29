@@ -50,6 +50,7 @@ nonisolated enum Route: Hashable {
   case shelf(Shelf)
   case choose
   case opinions
+  case following
   case settings
 }
 
@@ -67,6 +68,7 @@ extension View {
       case .shelf(let shelf): ShelfPage(shelf: shelf)
       case .choose: ChoosePage()
       case .opinions: OpinionsPage()
+      case .following: FollowingPage()
       case .settings: SettingsPage()
       }
     }

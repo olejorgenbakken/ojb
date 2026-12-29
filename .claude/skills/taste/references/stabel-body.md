@@ -13,10 +13,30 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **It is muscular, so the border of every muscle is seen**, but not so shaded that it
   looks like plastic. The skin is therefore matte and the border a thin line, which is
   derived.
-- **On Training it shows the week's sets**, and rest stands in Recovery alone. Decided on 2026-12-29.
-  Provisional: a muscle has its full colour at 80% of the sets the plan gives in a week, and at no
-  fewer than four for one that mostly helps. The text says "most of the planned sets", not "enough",
-  since 80% is a judgement. In an easy week it says that instead of a count.
+- **On Training it gives one answer for each muscle**, with an icon close to the muscle. Decided on 2026-12-29
+  with the rest of this list, and the film of it approved the same day:
+
+  | State   | Looks             | Icon     | When                                       |
+  | ------- | ----------------- | -------- | ------------------------------------------ |
+  | Hurts   | Red with hatching | Plaster  | Pain that is logged and not over           |
+  | Resting | Faded violet      | Bed      | Not rested from the last sets              |
+  | Done    | No colour         | Check    | The whole lower goal for the week, not 80% |
+  | Ready   | Strong yellow     | Dumbbell | Everything else                            |
+  - The first that fits wins, from the top.
+  - Icons are for the muscles seen from this side. They stand just outside the outline, so that nearness says
+    what belongs together, and the line is short and faint. An icon never covers a muscle or another icon.
+    They are hidden while the body turns, is zoomed or sleeps.
+  - The explanation of the states is not on the page. It shows when a muscle is tapped, in a sheet with the
+    state in words, what it means, sets, strength and rest. The body and the muscles under it stay above the
+    sheet and can be tapped.
+  - **A chosen muscle is focused on**: the body turns and the camera moves in, also from the row under it.
+    Closing the sheet goes back to the whole body. With reduced motion it is a plain cut.
+  - The muscles under the body are a row to swipe, always from chest to calves, and it reaches every one.
+  - One finger scrolls or turns, two zoom and move, and a button goes back. There is no double tap.
+  - Before the first session there are no icons, and it says "Everything is ready".
+  - Provisional: a muscle that mostly helps is shown only while it rests or hurts, as the plan has no goal for
+    it. Without the body the row is a grid. With the largest text the sheet covers the page.
+
 - **The seat is round and full when it stands, and tight in a deep squat.** He turned down one that
   was pointed or flat when standing, and one that hung under the thighs. How is derived: the muscle
   is drawn in as the hip bends.
@@ -27,27 +47,10 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **The room depends on light or dark mode, and on the time of day.** This replaces a colour for
   each kind of place. Derived: that the place no longer changes it, and the colours, which are
   near grey by day, rose in the morning, violet in the evening and blue at night.
-- **In Recovery the body responds to state: in bed when it is night, at the office when the phone
-  is there.** The bed and the desk are the exception from no decoration. Derived: night is 22 to 7
-  by the clock and wins over the office, there is no duvet so the muscles are seen, it turns over
-  when the most tired muscle is behind, the office is saved with one switch and is not a place to
-  train, and the light on the body follows the sun.
-- **In Recovery it is never just standing there.** It has a random pose for each visit, "a bit like
-  a Mii", as funny and personal as it can be, so the app feels like it has a personality. A tap
-  makes it stand up, and all of it can be turned off. Derived: which poses there are, a new one
-  every 15 to 20 seconds, calmer ones with tired muscles or outside 9 to 20, and that a second tap
-  goes back to a pose.
-- **It has things around it in many of the poses, and Z's that move when it sleeps.** The movements
-  are natural and nothing goes through anything else in an odd way. Derived: which things, that a
-  thing belongs to what the body does, that it crouches on its way down to the floor and up again,
-  and that the way between two poses is measured too.
-- **Cute, not corny. "Too many easter eggs are no longer easter eggs."** Derived: most poses are
-  everyday ones, a striking one comes in 1 of 8 and never twice in a row, the bear is in one of the
-  two ways to sleep, and there are no notes, signs or symbols besides the Z's.
-- **It wears clothes there, by the time of day, the season, the place and the weather**, cold and
-  hot, from WeatherKit. Derived: which clothes, cold below 10 °C and hot above 20 °C as it feels,
-  the season when there is no weather, that a tap takes the clothes off so the muscles are seen,
-  and that sending the location to Apple Weather is its own switch, off to begin with.
+- **On Training it does simple movements by day, and sleeps at night.** The bed is the exception from no
+  decoration. It has no clothes and no office, and does not know the weather. Decided on 2026-12-29, in place
+  of poses, clothes and a desk. Derived: night is 22 to 7 by the clock, there is no duvet so the muscles are
+  seen, and the Z's move.
 - **The view fills the whole screen when training**, with the controls on top of it.
 - **A page or card with the exercise at its top has the colour of the scene.** Grey text on
   it is darker than elsewhere, so it can be read, which is derived.
@@ -74,10 +77,33 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **The body moves from one exercise to the next** instead of being swapped. The old equipment draws
   back, the body moves with its muscles changing colour on the way, and the new equipment grows
   around it. It takes about two seconds and nothing bounces.
+- **On the phone's training page the exercises stand in a row.** Decided 2026-12-29, instead of a ring
+  (#281), since it is to cost no more to draw than one body. Only the one that is done is there. When
+  the exercise changes it goes out to one side while the next one comes in from the other, close behind,
+  and the camera nearly stands still. One step back goes the other way.
+- **There each one stands on a round platform of rubber with the mark pressed into its front** (#282).
+  It is the exception from no decoration, together with a small plate with the mark on the cable tower.
+  The mark is never yellow, and never on a wall, the clothes or the body.
+- **On Training each muscle has the colour of its state.** Decided 2026-12-29 (#367): ready is strong
+  yellow, done has no colour, resting is a faded violet, and pain is red with stripes that lie still on
+  the skin.
+- **A muscle that is chosen is turned to the camera, which moves in on it**, and out again when it is let
+  go. With reduced motion it is there at once. He said yes to the film of it on 2026-12-29, and to the
+  icons: just outside the outline, level with their muscle, with a short faint line, and only for a
+  muscle that is well seen from this side. None covers the body or another icon.
+- **Its edges are smooth from close by too**, asked for on 2026-12-29. The edge of a colour, the line
+  around a muscle and the stripes are found for each point of the screen and not painted in a picture.
 
 Provisional, chosen while he was away and not confirmed by him:
 
-- With reduced motion the body is swapped at once.
+- On Training two fingers zoom, one finger then moves along the body as well as turning it, and the
+  icons are away until the whole body is seen again.
+- By day it breathes, moves its weight from one leg to the other, looks to the side now and then and
+  stretches its back. The hands stay down, so it is never cut by its frame. At night it sleeps, from 22
+  to 7, and gets up when it is touched or a muscle is chosen. With reduced motion it stands still.
+
+- With reduced motion the body is swapped at once. On the training page it is on a phone that is warm or
+  saves power too.
 
 ## The plates
 

@@ -537,6 +537,7 @@ import UserNotifications
   func start() {
     lastSaveSucceeded = false
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
+    log.keepPlan()
     log.active = next
     pained = nil
     prepare()
@@ -667,9 +668,16 @@ import UserNotifications
   func fitted(_ choice: Aim) -> Aim {
     isOptimized(choice) ? log.aim : log.fitted(choice, in: Library.shared.byID, now: .now)
   }
-  func isOptimized(_ choice: Aim) -> Bool {
+  private func isOptimized(_ choice: Aim) -> Bool {
     log.isFitted(choice, in: Library.shared.byID, now: .now)
   }
+  /// What a goal comes to. It is worked out away from the screen, since it can take a second.
+  func proposal(for choice: Aim) async -> Proposal {
+    await Self.proposal(for: choice, log, Library.shared.byID)
+  }
+  @concurrent private nonisolated static func proposal(
+    for choice: Aim, _ log: Log, _ library: [String: Exercise]
+  ) async -> Proposal { log.proposal(for: choice, in: library, now: .now) }
   /// The next sessions follow the goal. One that is going on is finished as it began.
   func optimize(to aim: Aim) -> Change? {
     log.follow(aim, at: .now)
@@ -823,21 +831,22 @@ import UserNotifications
     save()
   }
   /// What the next session needs that is not here, and what would do instead.
-  var missing: [(from: Exercise, to: Exercise)] {
+  var missing: [(from: Exercise, to: Exercise?)] {
     guard log.active == nil, let next else { return [] }
     return log.missing(from: next, in: Library.shared.byID, now: .now)
   }
   /// "More sets of" when nothing here does the same, so what the session has gets its sets.
   func name(
-    of swap: (from: Exercise, to: Exercise), among swaps: [(from: Exercise, to: Exercise)]
+    of swap: (from: Exercise, to: Exercise?), among swaps: [(from: Exercise, to: Exercise?)]
   ) -> String {
-    guard let next, log.addsSets(swap, among: swaps, in: next) else { return swap.to.name }
-    return "More sets of \(swap.to.name)"
+    guard let to = swap.to else { return "Left out" }
+    guard let next, log.addsSets(swap, among: swaps, in: next) else { return to.name }
+    return "More sets of \(to.name)"
   }
   func question(about count: Int) -> String {
     "\(count) \(count == 1 ? "exercise has" : "exercises have") no equipment at \(log.spot.name)"
   }
-  func agree(to swaps: [(from: Exercise, to: Exercise)]) {
+  func agree(to swaps: [(from: Exercise, to: Exercise?)]) {
     guard let next else { return }
     log.agree(to: swaps, in: next.plan, at: .now)
     save()
@@ -1010,7 +1019,8 @@ struct Muscle: Identifiable {
   /// Until it can be trained hard again. Rest comes back at the same pace it is counted with.
   func hours(_ log: Log) -> Int {
     let ready = rested(log)
-    return ready >= 0.8 ? 0 : Int((36 * Foundation.log((1 - ready) / 0.2)).rounded(.up))
+    return ready >= Log.isRested
+      ? 0 : Int((36 * Foundation.log((1 - ready) / (1 - Log.isRested))).rounded(.up))
   }
   func sets(_ log: Log) -> Double { log.sets(of: parts, from: .now - 7 * 86_400) }
   /// What the program gives it in a week, and a little less is still enough.
@@ -1018,6 +1028,29 @@ struct Muscle: Identifiable {
     let planned = log.planned(parts, in: Library.shared.byID)
     return Int(planned * 0.8)...max(1, Int(planned))
   }
+  func state(_ log: Log) -> MuscleState {
+    log.state(of: parts, goal: goal(log).lowerBound, at: .now)
+  }
+  /// The state in as little room as there is under a picture.
+  func short(_ log: Log) -> String {
+    switch state(log) {
+    case .ready: "\(Int(sets(log))) of \(max(1, goal(log).lowerBound))"
+    case .done: "Done"
+    case .resting: "\(hours(log)) h"
+    case .pain: "Hurts"
+    }
+  }
+  /// The same for VoiceOver.
+  func long(_ log: Log) -> String {
+    switch state(log) {
+    case .ready: "ready, \(Int(sets(log))) of \(max(1, goal(log).lowerBound)) sets"
+    case .done: "done"
+    case .resting: "resting, \(hours(log)) hours left"
+    case .pain: "hurts"
+    }
+  }
+  /// Until it has all the sets in the goal.
+  func setsLeft(_ log: Log) -> Int { max(0, max(1, goal(log).lowerBound) - Int(sets(log))) }
   /// How much of most of the planned sets it has had in the last seven days, from none to all.
   /// The plan gives little or nothing for what mostly helps, so four sets are the least that fill it.
   func filled(_ log: Log) -> Double {

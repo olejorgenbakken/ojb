@@ -13,8 +13,11 @@ on:
       - "!products/backrow/ios/store/**"
       - "!products/backrow/**/*.md"
       - "packages/tokens/apple/**"
+      - "packages/tokens/android/src/main/res/font/*.ttf"
       - "products/stabel/release.sh"
+      - "products/stabel/ci_scripts/**"
       - ".github/workflows/subscriptions-core.yml"
+      - ".github/workflows/xcode-cloud.yml"
   push:
     branches: [main]
     paths: *paths
@@ -39,20 +42,38 @@ jobs:
           persist-credentials: false
       - run: swift test --package-path products/subscriptions/core
 
-  app:
-    # One Mac for all of it, since they are hard to get. Not on main, where it would do the same again.
+  # Xcode Cloud is asked first, since it finds a Mac at once.
+  cloud:
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
-    runs-on: xcode-27
+    permissions:
+      checks: read
+      contents: read
+    uses: ./.github/workflows/xcode-cloud.yml
+    with:
+      workflow: subscriptions-core.yml
+
+  app:
+    needs: cloud
+    # One Mac for all of it, since they are hard to get. Not on main, where it would do the same again.
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    # Green here too when Xcode Cloud has built the commit, so that "skipped is not green" still holds.
+    runs-on: ${{ needs.cloud.outputs.built == 'true' && 'ubuntu-latest' || 'xcode-27' }}
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_27.3.app/Contents/Developer
+      BUILT: ${{ needs.cloud.outputs.built }}
     steps:
+      - name: Xcode Cloud has tested and built this commit
+        if: env.BUILT == 'true'
+        run: echo "See its check, OJBTokens | Reserve, on the branch mac/${{ github.event.pull_request.number }}, which is the same in all that the build reads."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: env.BUILT != 'true'
         with:
           persist-credentials: false
       - name: Test the core
+        if: env.BUILT != 'true'
         run: xcrun swift test --package-path products/subscriptions/core
       # One that fails does not hide the other. The release build is made in stabel.yml, before an upload.
       - name: Build the app for a simulator
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && env.BUILT != 'true' }}
         run: products/stabel/release.sh preview backrow

@@ -1,0 +1,169 @@
+import SceneKit
+import SwiftUI
+
+extension MuscleState {
+  /// What the muscle is painted with. One that is done is plain.
+  var colour: Color? {
+    switch self {
+    case .ready: .brand
+    case .done: nil
+    case .resting: Color(red: 0.6, green: 0.545, blue: 0.8)
+    case .pain: Color(red: 0.8, green: 0.16, blue: 0.15)
+    }
+  }
+}
+
+/// The body on Training. Each muscle has the colour of its state. One that is chosen is turned to
+/// the camera and seen up close, and two fingers zoom anywhere.
+struct MuscleStage: View {
+  /// For a part, as "chest", or for one side of it, as "left deltoids". A part without one is plain.
+  var states: [String: MuscleState]
+  /// The parts that are chosen together. The places in here are what `focus` and `marks` speak of.
+  var groups: [[String]]
+  @Binding var focus: Int?
+  /// Where the icons go. None while the body turns or sleeps, or is not seen whole.
+  @Binding var marks: [MuscleMark]
+  /// Seen from another place than the whole body, by hand. Set it to false to go back.
+  @Binding var isZoomed: Bool
+  /// How wide an icon is, and how much there is from the middle of one to the next.
+  var icon: CGFloat = 30, apart: CGFloat = 44
+  @Environment(\.accessibilityReduceMotion) private var calm
+  @Environment(\.colorScheme) private var scheme
+  /// It sleeps at night until it is touched.
+  @State private var isUp = false
+
+  var body: some View {
+    TimelineView(.everyMinute) { time in
+      Screened(
+        stage: self, calm: calm, dark: scheme == .dark,
+        bed: isUp || focus != nil ? nil : Resting.now(time.date, atOffice: false)
+      ) { isUp = true }
+    }
+    .accessibilityElement().accessibilityLabel("Body").accessibilityAddTraits(.isImage)
+  }
+
+  private struct Screened: UIViewRepresentable {
+    var stage: MuscleStage, calm: Bool, dark: Bool, bed: Resting?, rouse: () -> Void
+    func makeCoordinator() -> Hands { Hands(self) }
+    func makeUIView(context: Context) -> SCNView {
+      let (view, hands) = (Screen(), context.coordinator)
+      view.sized = { [weak hands] in hands?.fill($0) }
+      hands.start(view)
+      hands.ticked = { [weak hands] in hands?.follow() }
+      let pan = UIPanGestureRecognizer(target: hands, action: #selector(Hands.pan))
+      // Two fingers are for zooming.
+      pan.maximumNumberOfTouches = 1
+      let pinch = UIPinchGestureRecognizer(target: hands, action: #selector(Hands.pinch))
+      let tap = UITapGestureRecognizer(target: hands, action: #selector(Hands.tap))
+      for gesture in [pan, pinch, tap] {
+        gesture.delegate = hands
+        view.addGestureRecognizer(gesture)
+      }
+      return view
+    }
+    func updateUIView(_ view: SCNView, context: Context) { context.coordinator.set(self) }
+    static func dismantleUIView(_ view: SCNView, coordinator: Hands) { coordinator.stop() }
+  }
+
+  private final class Hands: Clock, UIGestureRecognizerDelegate {
+    private var now: Screened, moved = CGPoint.zero
+    private var isHeld = false, isFilled = false, wasZoomed = false
+    /// Nil when the icons have to be placed anew.
+    private var isPlaced: Bool?
+    init(_ now: Screened) {
+      self.now = now
+      super.init()
+      theatre.face(0.35)
+    }
+
+    func set(_ next: Screened) {
+      let old = now
+      now = next
+      let stage = next.stage
+      theatre.isAwake = !next.calm
+      theatre.show(
+        next.bed?.pose(isBehind: false), still: next.calm && next.bed != nil ? 0 : nil,
+        calm: next.calm)
+      // The body is lit and not read, so it has the bright colours by day too.
+      let trait = UITraitCollection(userInterfaceStyle: .dark)
+      theatre.paint(
+        stage.states.compactMapValues { state in
+          state.colour.map { UIColor($0).resolvedColor(with: trait) }
+        },
+        edge: Swift.Set(stage.focus.map { stage.groups[$0] } ?? []),
+        hurt: Swift.Set(stage.states.filter { $0.value == .pain }.keys), dark: next.dark)
+      theatre.focus(stage.focus.flatMap { stage.groups[$0].first }, glides: !next.calm)
+      if wasZoomed, !stage.isZoomed, old.stage.isZoomed { theatre.reset(glides: !next.calm) }
+      if old.stage.groups != stage.groups || old.stage.icon != stage.icon { isPlaced = nil }
+      wake()
+    }
+    func fill(_ size: CGSize) {
+      guard size.width > 0, size.height > 0 else { return }
+      // Room for the icons on both sides.
+      let free = CGRect(origin: .zero, size: size).insetBy(dx: now.stage.icon + 10, dy: 16)
+      theatre.fill(size, free: free, above: nil, glides: !now.calm && isFilled)
+      (isFilled, isPlaced) = (true, nil)
+      wake()
+    }
+
+    /// Tells the page what has changed since the last picture.
+    func follow() {
+      let stage = now.stage
+      let isZoomed = theatre.isZoomed && stage.focus == nil
+      if isZoomed != wasZoomed {
+        wasZoomed = isZoomed
+        stage.isZoomed = isZoomed
+      }
+      let isCalm = isFilled && !isHeld && now.bed == nil && theatre.isCalm
+      guard isCalm != isPlaced else { return }
+      isPlaced = isCalm
+      stage.marks =
+        isCalm
+        ? theatre.marks(stage.groups, radius: Float(stage.icon / 2), apart: Float(stage.apart)) : []
+    }
+
+    func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+      guard let pan = gesture as? UIPanGestureRecognizer else { return true }
+      let speed = pan.velocity(in: pan.view)
+      // Up and down scrolls the page, until the body is closer than it was.
+      return theatre.isZoomed || abs(speed.x) > abs(speed.y)
+    }
+    @objc func pinch(_ pinch: UIPinchGestureRecognizer) {
+      theatre.zoom(by: Float(pinch.scale), most: 1)
+      pinch.scale = 1
+      wake()
+    }
+    @objc func pan(_ pan: UIPanGestureRecognizer) {
+      let speed: Float = -0.011
+      switch pan.state {
+      case .began:
+        (moved, isHeld) = (.zero, true)
+        theatre.hold()
+      case .changed:
+        let at = pan.translation(in: pan.view)
+        theatre.turn(by: Float(at.x - moved.x) * speed)
+        if theatre.isZoomed, let high = pan.view?.bounds.height {
+          theatre.climb(by: Float((at.y - moved.y) / high))
+        }
+        moved = at
+      default:
+        isHeld = false
+        theatre.spin(now.calm ? 0 : Float(pan.velocity(in: pan.view).x) * speed)
+      }
+      wake()
+    }
+    @objc func tap(_ tap: UITapGestureRecognizer) {
+      guard let view else { return }
+      if now.bed != nil { return now.rouse() }
+      let (p, stage) = (tap.location(in: view), now.stage)
+      func at(_ z: Float) -> V3 { V3(view.unprojectPoint(SCNVector3(Float(p.x), Float(p.y), z))) }
+      guard let (name, _) = theatre.body.hit(from: at(0), to: at(1)) else {
+        stage.focus = nil
+        return
+      }
+      if let group = stage.groups.firstIndex(where: { $0.contains(name) }) {
+        stage.focus = group == stage.focus ? nil : group
+      }
+    }
+  }
+}

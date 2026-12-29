@@ -36,13 +36,15 @@ nonisolated struct Aim: Codable, Hashable, Sendable {
   var minutes: Int?
   /// How many sessions there are in a week, once that has been chosen.
   var days: Int?
-  /// The plans as they were when they were accepted. Nothing means those made for the goal.
+  /// The plans as they were when they were accepted. Nothing means the usual ones from before they
+  /// were always stored, which are in `Program.before`.
   var fitted: [Plan]?
   var since = Date.distantPast
 
   /// What the usual week is made for.
   static let usual: Set<Area> = [.chest, .biceps, .triceps]
   var areas: Set<Area> { focus ?? Self.usual }
+  var plans: [Plan] { fitted ?? Program.before(for: self) }
   /// Whether the same was asked for, whatever plans came of it.
   func asks(_ other: Aim) -> Bool {
     goal == other.goal && stretches == other.stretches && areas == other.areas
@@ -84,8 +86,32 @@ nonisolated struct Outlook: Sendable {
   }
 }
 
+/// What a choice comes to, before it is followed.
+nonisolated struct Proposal: Sendable {
+  var choice: Aim, aim: Aim
+  /// There is nothing to gain from making the plan again.
+  var isFitted: Bool
+  var new: Outlook, now: Outlook, changes: [Fitting]
+  /// What was chosen and gets no more for it.
+  var unmoved: [Area]
+}
+
 nonisolated extension Log {
-  var aim: Aim { chosen ?? Aim() }
+  var aim: Aim { chosen ?? (isNew ? Self.first : Aim()) }
+  private static let first = Aim(fitted: Program.plans(for: Aim()))
+  /// The goal to join with another device. Someone who has trained without choosing one follows the
+  /// week they began with, and it wins over the one an empty device assumes.
+  var followed: Aim? {
+    if let chosen { return chosen }
+    guard let first = (workouts + [active].compactMap(\.self)).map(\.began).min() else {
+      return nil
+    }
+    return Aim(fitted: Program.before(for: Aim()), since: first)
+  }
+  /// The first session is about to begin, so the plan it is from is the one to keep.
+  mutating func keepPlan() {
+    if isNew { chosen = aim }
+  }
   /// Nothing is chosen and nothing is trained, so the goal is only what the app assumes.
   var isNew: Bool { chosen == nil && workouts.isEmpty && active == nil }
   /// How many repetitions were left has not been answered yet, so what it asks has to be said.
@@ -93,7 +119,7 @@ nonisolated extension Log {
     (workouts + [active].compactMap(\.self)).flatMap(\.entries)
       .allSatisfy { $0.working.isEmpty || !$0.lift.isHard }
   }
-  var plans: [Plan] { aim.fitted ?? Program.plans(for: aim) }
+  var plans: [Plan] { aim.plans }
 
   /// What a week would be with another goal, with the weights it would start at.
   func outlook(_ aim: Aim, in library: [String: Exercise], now: Date) -> Outlook {

@@ -18,7 +18,7 @@ each one means. The icons are in `shared/Icons.swift`.
 | Places, equipment, machines and swaps                                       | `stabel-places.md`   |
 | The watch, and how it and the phone agree                                   | `stabel-watch.md`    |
 | Food, water and weight                                                      | `stabel-food.md`     |
-| The 3D body, its room, its clothes and the plates                           | `stabel-body.md`     |
+| The 3D body, its room and the plates                                        | `stabel-body.md`     |
 | The first launch, and what can be turned off                                | `stabel-settings.md` |
 | Sharing a session, widgets, Siri and the Lock Screen                        | `stabel-outside.md`  |
 | Apple's rules, signing, the price and what a plan rests on                  | `stabel-store.md`    |
@@ -57,15 +57,20 @@ A new decision goes into the file it is about, and not here.
 
 ## Where it differs from the rest of the repo
 
-| Subject       | Here                                                                                   |
-| ------------- | -------------------------------------------------------------------------------------- |
-| Who wins      | Apple's Human Interface Guidelines, at their newest, over this skill                   |
-| Accent        | Yellow, for what is active, for progress and for muscles that are worked               |
-| Other colours | One fixed colour for each area, always with its icon                                   |
-| Illustration  | The 3D body, and nothing else. No mascots and no drawings                              |
-| Icons         | Everywhere, and as little text as possible. A word stays where an icon is not obvious  |
-| Grouping      | By cause: what leads to something stands beside it. The arrow between them is derived  |
-| Search        | Never for the whole app. Only where something is chosen, such as a food or an exercise |
+| Subject       | Here                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------- |
+| Who wins      | Apple's Human Interface Guidelines, at their newest, over this skill                  |
+| Accent        | Yellow, for what is active, for progress and for muscles that are worked              |
+| Other colours | One fixed colour for each area, always with its icon                                  |
+| Illustration  | The 3D body, and nothing else. No mascots and no drawings                             |
+| Icons         | Everywhere, and as little text as possible. A word stays where an icon is not obvious |
+| Grouping      | By cause: what leads to something stands beside it. The arrow between them is derived |
+| Search        | One tab for exercises, and for food when it is on. Never for anything else            |
+
+**Search has suggestions before anything is typed**: food that is often eaten at this time, exercises of the
+next session, and the muscles. The keyboard comes on a tap in the field. Decided on 2026-12-29. Provisional:
+two foods and three exercises, four exercises before "All 23 exercises", exercises before food, and that a
+barcode is looked up when it is typed there.
 
 | Area     | Colour |
 | -------- | ------ |

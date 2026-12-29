@@ -71,7 +71,7 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 
 ## Xcode Cloud
 
-The first choice for `app` of Stabel, by the choice of the repo owner on 2026-12-29, with GitHub's Macs when it does not
+The first choice for `app` of Stabel and Backrow, by the choice of the repo owner on 2026-12-29, with GitHub's Macs when it does not
 answer. It works: a branch with a test
 that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3 and the same tests as `swift.yml`. It started
 10 to 15 seconds after the push. `adviser-security` said yes to the settings below.
@@ -79,11 +79,16 @@ that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3
 - **It is only for building and testing.** No archive, upload, variable or secret, and no more hours are bought. Apple
   does not say what happens when the 25 are used. More hours are a plan that the Account Holder buys.
 - **No start for pull requests,** since Apple does not say what it does with a fork.
-- **`products/stabel/ci_scripts/ci_post_clone.sh`** runs the three tests before the build. Only one such folder in the repo
-  is recognised, so Backrow cannot have its own.
-- **The scheme `Subscriptions` is a copy of `Stabel`, and is not left over.** Xcode Cloud offers only the names it had from
-  before, `OJBTokens` and `Subscriptions`, and none can be typed. When `Stabel` is in its list, choose it in the
-  workflow, and delete the copy.
+- **`products/stabel/ci_scripts/ci_post_clone.sh`** runs before the build. It tests Stabel, and tests and builds Backrow,
+  whichever is changed. Only one such folder in the repo is recognised, so Backrow cannot have its own, and a change to
+  Backrow alone builds Stabel too. All that is under `paths` in `swift.yml` and `subscriptions-core.yml` must be in it: what
+  is only in one of them gets green without being built.
+- **It drops some pushes without a word,** and Apple does not write about it. From 11 to 14 UTC on 2026-12-29 it took none
+  that came less than 7 minutes after the last one it took, and dropped 3 of 16 that came later. The reason is not known,
+  and earlier that day it took them closer. So `ready.sh` sends the same files again until one is taken, at most 10 times
+  in about 15 minutes. One that is taken shows itself at GitHub in less than a minute. Send nothing to `mac/` by hand.
+- **A new scheme is not offered at once.** The workflow lists only names it has seen in a build, and none can be typed. `Stabel`
+  came into the list after some builds under the old name `Subscriptions`, from a copy of the scheme.
 - **Each push to `mac/` costs hours,** also one that is a mistake. The branch is `mac/<number of the pull request>`. The
   sessions cannot delete a branch at GitHub, so the repo owner does, when there are many.
 
@@ -92,29 +97,35 @@ The workflow is `Reserve`, under the product OJBTokens in App Store Connect: Res
 Simulator, and Branch Changes for branches beginning with `mac/`. No Post-Actions, and no variable, also none shared
 with the product.
 
-### How a change to Stabel gets there
+### How a change to Stabel or Backrow gets there
 
-1. `scripts/ready.sh <number>` on the branch of the pull request. It merges `main`, sends the commit to `mac/<number>`
-   and marks the pull request ready. Only our own code, after the
+1. `scripts/ready.sh <number>` on the branch of the pull request. It merges `main`, sends the same files as a commit
+   of their own to `mac/<number>`, and marks the pull request ready. Only our own code, after the
    whole diff is read: it runs inside the Apple account. After a later
    change to the app, run it again. It does not ask if `quality` has said yes, since that is not written at GitHub.
-2. The job `cloud` in `swift.yml` waits for the answer on that same commit. **Green: `app` gets green on Linux at once,** and
-   says that Xcode Cloud built it. No Mac at GitHub is used.
+2. The job `cloud`, which is `xcode-cloud.yml`, waits for the answer when what the build reads is the same
+   there. A later change to text only gets green on the same answer. **Green: `app` gets green on Linux at once,** and
+   says that Xcode Cloud built it. No Mac at GitHub is used. #342 was the first, green 5 and a half minutes after "ready".
 3. **`app` runs on a Mac at GitHub, as before, when** Xcode Cloud has not started within two minutes, is red, or takes more
    than 25 minutes, or when `main` has something new that the build reads. Xcode Cloud builds the commit alone, and GitHub
-   together with `main`. What the build reads is `paths` in `swift.yml`, and nowhere else.
-4. **A commit can go without any answer.** a89753a was sent twice on 2026-12-29 and never started, while another branch between the two
-   did. The reason is not known. GitHub took over after two minutes. Do not send the same commit a third time.
+   together with `main`. What the build reads is `paths` in `swift.yml` and `subscriptions-core.yml`, and nowhere else.
+4. **After a fix, run `ready.sh` again.** It makes the pull request a draft and ready again, since GitHub asks for the
+   answer only then, and a push to one that is ready starts a Mac at once. When Xcode Cloud never took it, GitHub takes over.
 5. An answer that comes after GitHub has started changes nothing in that run. The first green one counts, so the change
    can be merged on it when the pull request says so, with the link.
-6. Only `success` counts. A red one is `action_required` at GitHub, and not `failure`. Its check says which step and not which test. The log is in App Store Connect, which only the repo owner
-   can open. GitHub's `app` then has the log.
+6. Only `success` counts. A red one is `action_required` at GitHub, and not `failure`. Its check has the lines that do not
+   compile. When `ci_post_clone.sh` fails, the check would only say so, and the log is in App Store Connect, which only the
+   repo owner can open. So the script puts its lines with `error:` or `✘` in `phone/App.swift` as `#error`, and the check
+   shows those. `ci_post_xcodebuild.sh` makes it red also if the app compiles. A session reads them with
+   `gh api repos/olejorgenbakken/ojb/commits/<commit>/check-runs --jq '.check_runs[].output.text'`, on the newest commit
+   of `mac/<number>`.
 7. It never counts for an upload. `stabel.yml` tests and builds again before that.
 
 Two things it does not see. It is green also when the watch app is missing in the iPhone app, which `release.sh` finds
 before an upload. And when `DEVELOPER_DIR` in the workflows gets a newer Xcode, the repo owner changes it in `Reserve` the same day.
 
-Whoever reads a change looks for `swift.yml`, `ci_post_clone.sh` and the schemes in it. A change there can make `app` green
+Whoever reads a change looks for `swift.yml`, `subscriptions-core.yml`, `xcode-cloud.yml`, `release.sh`, `ci_post_clone.sh`
+and the schemes in it. A change there can make `app` green
 without a build.
 
 A build takes about 4 minutes, so 25 hours are about 370 in a month, or 12 a day. When they are used up, GitHub builds it

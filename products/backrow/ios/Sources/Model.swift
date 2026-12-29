@@ -38,15 +38,27 @@ final class Model {
       UserDefaults.standard.set(isSuggesting, forKey: "suggestions")
       if isSuggesting { return }
       do {
-        try forgetRelated()
+        try forgetAnswers()
       } catch {
         problem = "The last suggestions could not be deleted. \(Self.reason(error))"
       }
     }
   }
-  var related: [Work.ID: Related] = [:]
-  /// Those the suggestions are from. They change when Home is shown, and not under a finger.
-  var seeds: [Work.ID] = []
+  /// What the person has said that they should follow.
+  var following = Model.savedFollowing() {
+    didSet {
+      saveFollowing()
+      suggest()
+    }
+  }
+  /// What Trakt has said, under the id of each question.
+  @ObservationIgnored var answers: [Question.ID: Answer] = [:]
+  /// Changes when the answers are deleted, so that one on its way is not kept.
+  @ObservationIgnored var answersTurn = 0
+  var followed: [Followed] = []
+  var suggestions: [Suggestion] = []
+  /// While Trakt is asked for more.
+  var isLooking = false
   /// Why there are no suggestions.
   var suggestionsFailed: String?
 
@@ -73,7 +85,7 @@ final class Model {
         try await openFile()
       }
       try await load()
-      readRelated()
+      readAnswers()
       // A new person begins with the posters.
       if library.isEmpty, unreadLines == 0 { homePath = [.choose] }
       isOpen = true
@@ -154,6 +166,7 @@ final class Model {
 
   private func count() async {
     library = await Self.library(Array(facts.values), Array(works.values))
+    suggest()
   }
 
   @concurrent private static func library(_ facts: [Fact], _ works: [Work]) async -> Library {
@@ -214,10 +227,12 @@ final class Model {
   }
 
   /// Everything, in a file the person can read.
-  func export() async throws -> Data { try await Self.file(library) }
+  func export() async throws -> Data { try await Self.file(library, following) }
 
-  @concurrent private static func file(_ library: Library) async throws -> Data {
-    try library.export()
+  @concurrent private static func file(
+    _ library: Library, _ following: Following
+  ) async throws -> Data {
+    try library.export(following)
   }
 
   func deleteEverything() async {
@@ -225,11 +240,12 @@ final class Model {
       guard let store = self.store, self.isOpen else { throw NotOpen() }
       // First, since they can be fetched again if the rest is not deleted.
       try self.posters.deleteAll()
-      try self.forgetRelated()
+      try self.forgetAnswers()
       try await store.deleteEverything()
       try await self.load()
       // Trakt can have answered while the rest was deleted.
-      try self.forgetRelated()
+      try self.forgetAnswers()
+      self.following = Following()
     }
     if isDone {
       libraryPath = []

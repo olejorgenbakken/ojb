@@ -23,6 +23,8 @@ struct Stage: View {
   /// The part of the picture that nothing lies on top of, where the picture fills all it is given.
   /// Without it the picture has no edge, and light fades out around the body.
   var free: CGRect?
+  /// Which one of the exercises in the session it is. The next one comes in as this one goes out.
+  var row: Int?
   var tap: ((String, Bool) -> Void)?
   @Environment(\.accessibilityReduceMotion) private var calm
   @Environment(\.colorScheme) private var scheme
@@ -101,9 +103,9 @@ struct Stage: View {
     ]
   }
   /// Fills the page behind what is on it, and keeps the body inside the free part.
-  func fills(_ free: CGRect) -> some View {
+  func fills(_ free: CGRect, row: Int? = nil) -> some View {
     var all = self
-    all.free = free
+    (all.free, all.row) = (free, row)
     return all.ignoresSafeArea()
   }
   fileprivate func fill(_ theatre: Theatre, _ size: CGSize) {
@@ -111,9 +113,13 @@ struct Stage: View {
     theatre.fill(size, free: free ?? all.insetBy(dx: Self.spill, dy: Self.spill), above: above)
   }
   fileprivate func set(_ theatre: Theatre, _ still: Float?, dark: Bool, _ ink: (Color) -> UIColor) {
+    // Two bodies cost the most to draw, so a phone that is warm or saves power never has them.
+    let device = ProcessInfo.processInfo
+    let spares = row != nil && (device.isLowPowerModeEnabled || device.thermalState.rawValue >= 2)
     theatre.show(
-      move ?? idle, still: move == nil && idle == nil ? 0 : still, kg: kg, calm: still != nil,
-      wear: wear, in: place?.daylight(at: .now, dark: dark), hour: hour)
+      move ?? idle, still: move == nil && idle == nil ? 0 : still, kg: kg,
+      calm: still != nil || spares, wear: wear, in: place?.daylight(at: .now, dark: dark),
+      hour: hour, row: row)
     theatre.paint(colours.mapValues(ink), edge: edge, dark: dark)
   }
 }
@@ -172,20 +178,7 @@ struct Stage: View {
         guard let hands, let stage = hands.stage else { return }
         stage.fill(hands.theatre, size)
       }
-      view.backgroundColor = .clear
-      view.antialiasingMode = .multisampling4X
-      view.preferredFramesPerSecond = 60
-      view.scene = hands.theatre.scene
-      view.pointOfView = hands.theatre.camera
-      view.isPlaying = true
       hands.start(view)
-      // The light of the room is made in the background. A body that stands still is drawn until
-      // it is there, or it stays dark.
-      Task { [weak hands] in
-        try? await Task.sleep(for: .seconds(2))
-        hands?.settled = true
-        hands?.wake()
-      }
       let pan = UIPanGestureRecognizer(target: hands, action: #selector(Hands.pan))
       pan.delegate = hands
       view.addGestureRecognizer(pan)
@@ -209,28 +202,11 @@ struct Stage: View {
       stage.set(hands.theatre, still, dark: dark) { UIColor($0).resolvedColor(with: trait) }
       hands.wake()
     }
-    static func dismantleUIView(_ view: SCNView, coordinator: Hands) {
-      coordinator.stop()
-      view.isPlaying = false
-      view.scene = nil
-    }
+    static func dismantleUIView(_ view: SCNView, coordinator: Hands) { coordinator.stop() }
 
-    final class Screen: SCNView {
-      var sized: ((CGSize) -> Void)?, edge: CGFloat = 0
-      override func layoutSubviews() {
-        super.layoutSubviews()
-        sized?(bounds.size)
-      }
-      override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        bounds.insetBy(dx: edge, dy: edge).contains(point)
-      }
-    }
-    final class Hands: NSObject, UIGestureRecognizerDelegate {
-      let theatre = Theatre()
-      var settled = false
+    final class Hands: Clock, UIGestureRecognizerDelegate {
       var stage: Stage?, flip: (() -> Void)?, asked: Float?
-      private var link: CADisplayLink?, last: CFTimeInterval?, moved = CGPoint.zero
-      private weak var view: SCNView?
+      private var moved = CGPoint.zero
       private var isAlone: Bool {
         var above = view?.superview
         while let one = above {
@@ -240,29 +216,6 @@ struct Stage: View {
         return stage?.place != nil
       }
 
-      /// One clock moves both the body and the camera, and stops when neither moves.
-      func start(_ view: SCNView) {
-        self.view = view
-        let link = CADisplayLink(target: self, selector: #selector(tick))
-        link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
-        link.add(to: .main, forMode: .common)
-        self.link = link
-      }
-      func stop() { link?.invalidate() }
-      func wake() {
-        guard let link, link.isPaused else { return }
-        last = nil
-        link.isPaused = false
-        view?.isPlaying = true
-      }
-      @objc private func tick(_ link: CADisplayLink) {
-        let moves = theatre.tick(last.map { link.targetTimestamp - $0 } ?? 0)
-        last = link.targetTimestamp
-        if !moves, settled {
-          link.isPaused = true
-          view?.isPlaying = false
-        }
-      }
       func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
         if gesture is UIPinchGestureRecognizer { return stage?.place != nil }
         guard let pan = gesture as? UIPanGestureRecognizer else { return true }
@@ -303,6 +256,68 @@ struct Stage: View {
         let p = tap.location(in: view)
         func at(_ z: Float) -> V3 { V3(view.unprojectPoint(SCNVector3(Float(p.x), Float(p.y), z))) }
         if let (name, left) = theatre.body.hit(from: at(0), to: at(1)) { stage.tap?(name, left) }
+      }
+    }
+  }
+
+  /// A view that says when its size changes, and takes no touches near its edge.
+  final class Screen: SCNView {
+    var sized: ((CGSize) -> Void)?, edge: CGFloat = 0
+    override func layoutSubviews() {
+      super.layoutSubviews()
+      sized?(bounds.size)
+    }
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+      bounds.insetBy(dx: edge, dy: edge).contains(point)
+    }
+  }
+
+  /// One clock moves both the body and the camera, and stops when neither moves.
+  class Clock: NSObject {
+    let theatre = Theatre()
+    /// What else is done each time.
+    var ticked: (() -> Void)?
+    private(set) weak var view: SCNView?
+    private var link: CADisplayLink?, last: CFTimeInterval?, settled = false
+
+    func start(_ view: SCNView) {
+      self.view = view
+      view.backgroundColor = .clear
+      view.antialiasingMode = .multisampling4X
+      view.preferredFramesPerSecond = 60
+      view.scene = theatre.scene
+      view.pointOfView = theatre.camera
+      view.isPlaying = true
+      let link = CADisplayLink(target: self, selector: #selector(tick))
+      link.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: 60, preferred: 60)
+      link.add(to: .main, forMode: .common)
+      self.link = link
+      // The light of the room is made in the background. A body that stands still is drawn until
+      // it is there, or it stays dark.
+      Task { [weak self] in
+        try? await Task.sleep(for: .seconds(2))
+        self?.settled = true
+        self?.wake()
+      }
+    }
+    func stop() {
+      link?.invalidate()
+      view?.isPlaying = false
+      view?.scene = nil
+    }
+    func wake() {
+      guard let link, link.isPaused else { return }
+      last = nil
+      link.isPaused = false
+      view?.isPlaying = true
+    }
+    @objc private func tick(_ link: CADisplayLink) {
+      let moves = theatre.tick(last.map { link.targetTimestamp - $0 } ?? 0)
+      last = link.targetTimestamp
+      ticked?()
+      if !moves, settled {
+        link.isPaused = true
+        view?.isPlaying = false
       }
     }
   }

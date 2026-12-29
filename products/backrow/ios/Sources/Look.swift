@@ -11,10 +11,13 @@ extension Color {
 struct MainButton: View {
   @Environment(\.isEnabled) private var isEnabled
   let title: String
+  /// As wide as there is room for.
+  let isWide: Bool
   let action: () -> Void
 
-  init(_ title: String, action: @escaping () -> Void) {
+  init(_ title: String, isWide: Bool = false, action: @escaping () -> Void) {
     self.title = title
+    self.isWide = isWide
     self.action = action
   }
 
@@ -22,11 +25,14 @@ struct MainButton: View {
     Button(action: action) {
       // The system would make it white, which cannot be read on the coral. It draws the one that is
       // off.
-      if isEnabled {
-        Text(title).foregroundStyle(Color("backrow/on-brand", bundle: .tokens))
-      } else {
-        Text(title)
+      Group {
+        if isEnabled {
+          Text(title).foregroundStyle(Color("backrow/on-brand", bundle: .tokens))
+        } else {
+          Text(title)
+        }
       }
+      .frame(maxWidth: isWide ? .infinity : nil)
     }
     .buttonStyle(.glassProminent)
     .tint(Color("backrow/brand", bundle: .tokens))
@@ -142,14 +148,21 @@ struct SaveButton: View {
 struct TitleRow: View {
   @Environment(\.dynamicTypeSize) private var size
   let work: Work
-  let detail: String
+  let detail: Text
+
+  init(work: Work, detail: Text) {
+    self.work = work
+    self.detail = detail
+  }
+
+  init(work: Work, detail: String) { self.init(work: work, detail: Text(detail)) }
 
   var body: some View {
     HStack {
       if !size.isAccessibilitySize { Poster(work: work, width: 48) }
       VStack(alignment: .leading) {
         Text(work.name).font(.headline)
-        Text(detail).font(.subheadline).foregroundStyle(Color.grey)
+        detail.font(.subheadline).foregroundStyle(Color.grey)
       }
     }
     .accessibilityElement(children: .combine)
@@ -163,6 +176,43 @@ extension Work {
     // A year has no space or comma in it.
     [kind.name, year.map { $0.formatted(.number.grouping(.never)) }].compactMap(\.self)
       .joined(separator: ", ")
+  }
+}
+
+/// Rows on a page that is not a list, with a line between them.
+struct Card<Rows: View>: View {
+  @ViewBuilder let rows: Rows
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      Group(subviews: rows) { rows in
+        ForEach(rows) { row in
+          if row.id != rows.first?.id { Divider() }
+          row.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).padding(.vertical, 4)
+        }
+      }
+    }
+    .padding(.horizontal)
+    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 26))
+  }
+}
+
+/// What leads to another page, as in a list.
+struct Onward<Words: View>: View {
+  let route: Route
+  @ViewBuilder let words: Words
+
+  var body: some View {
+    NavigationLink(value: route) {
+      HStack {
+        words
+        Spacer()
+        Image(systemName: "chevron.right").imageScale(.small).foregroundStyle(Color.grey)
+          .accessibilityHidden(true)
+      }
+      .contentShape(.rect)
+    }
+    .buttonStyle(.plain)
   }
 }
 

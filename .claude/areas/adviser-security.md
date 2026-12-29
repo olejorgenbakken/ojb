@@ -12,17 +12,20 @@ personal data, and tries no attack on anything that is live. What must not be pu
 
 A yes is for the commit. Later changes are read from it: `git diff <commit> origin/main -- <file>`.
 
-| What                                                                       | Read at                                  |
-| -------------------------------------------------------------------------- | ---------------------------------------- |
-| `stabel.yml`, `stabel-crashes.yml`, `websites.yml`                         | `f449e6e`                                |
-| The same with the keys in environments, #223                               | `c2286db`                                |
-| `stabel.yml` with the app as an input, #322                                | `255b487`                                |
-| `restart-macs.yml`, #348: can write to Actions, no key                     | `d33bfee`                                |
-| `ci`, `swift`, `subscriptions`, `subscriptions-core`, `open-data`: no keys | `f449e6e`                                |
-| Xcode Cloud as a reserve: simulator only, `mac/` or by hand, no secret     | `52db286`, settings in `ci.md`           |
-| `swift.yml` that asks Xcode Cloud, and `ready.sh`, #356                    | `9e1d2de`, its four findings fixed after |
-| Backrow: sign-in to Trakt, renewal, Keychain, store                        | `c7a0459`, in #249                       |
-| Backrow: the sync with iCloud and the first start of an app                | not written, read before merge           |
+| What                                                                       | Read at                                   |
+| -------------------------------------------------------------------------- | ----------------------------------------- |
+| `stabel.yml`, `stabel-crashes.yml`, `websites.yml`                         | `f449e6e`                                 |
+| The same with the keys in environments, #223                               | `c2286db`                                 |
+| `stabel.yml` with the app as an input, #322                                | `255b487`                                 |
+| `restart-macs.yml`, #348: can write to Actions, no key                     | `d33bfee`                                 |
+| `ci`, `swift`, `subscriptions`, `subscriptions-core`, `open-data`: no keys | `f449e6e`                                 |
+| Xcode Cloud as a reserve: simulator only, `mac/` or by hand, no secret     | `52db286`, settings in `ci.md`            |
+| `swift.yml` that asks Xcode Cloud, and `ready.sh`, #356                    | `9e1d2de`, its four findings fixed after  |
+| `xcode-cloud.yml` for both apps, Backrow at Xcode Cloud, `ready.sh`, #368  | `a0770db`, two small findings fixed after |
+| Xcode Cloud that shows its errors as `#error`, #376                        | `60c0a84`, two small findings fixed after |
+| `xcode-cloud.yml` that compares only what the build reads, #375            | `71d2a28`, two small findings fixed after |
+| Backrow: sign-in to Trakt, renewal, Keychain, store                        | `c7a0459`, in #249                        |
+| Backrow: the sync with iCloud and the first start of an app                | not written, read before merge            |
 
 ## A workflow with a key
 

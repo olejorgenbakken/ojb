@@ -13,6 +13,12 @@ extension Trakt {
     public let country: String?
     public let language: String?
     public let genres: [String]?
+    /// The age limit where it was made, such as `PG-13`.
+    public let certification: String?
+    /// What everybody at Trakt has given it, of ten. Zero when nobody has.
+    public let rating: Double?
+    /// Where the wide picture is.
+    public internal(set) var picture: URL?
     /// An address, often at YouTube.
     let trailer: String?
 
@@ -45,7 +51,9 @@ extension Trakt {
 
   /// Reads the answer to ``details(of:)``.
   public static func details(in answer: Data) throws -> Details {
-    try decoder.decode(Details.self, from: answer)
+    var details = try decoder.decode(Details.self, from: answer)
+    details.picture = try decoder.decode(Pictures.self, from: answer).wide
+    return details
   }
 
   /// Asks who worked on a title. Nothing when Trakt does not know it.
@@ -90,6 +98,21 @@ extension Trakt {
       }
     }
     return found
+  }
+
+  /// Who directed a film and wrote its music, or who created a series.
+  static func makers(of kind: Work.Kind, in answer: Data) throws -> [Lead] {
+    let crew = try decoder.decode(Workers.self, from: answer).crew ?? [:]
+    let jobs: [(String, String, Lead.Kind)] =
+      kind == .film
+      ? [
+        ("directing", "Director", .director), ("sound", "Original Music Composer", .composer),
+      ] : [("created by", "Creator", .creator)]
+    return jobs.flatMap { group, job, kind in
+      (crew[group] ?? []).compactMap(\.value).filter { $0.jobs?.contains(job) == true }.map {
+        Lead(kind, String($0.person.ids.trakt), $0.person.name)
+      }
+    }
   }
 
   /// Each title once, with all that the person did on it.

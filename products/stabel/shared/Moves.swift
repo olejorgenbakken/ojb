@@ -1113,7 +1113,7 @@ final class Gear {
   }
 
   /// How much room it takes. The rope goes up out of the picture and does not count.
-  func outline(in node: SCNNode) -> [V3] {
+  func outline(in node: SCNNode, far: Bool = false) -> [V3] {
     var all: [V3] = []
     // Room for the largest plates, so the camera stays where it is when the weight changes.
     if takesPlates, let bar = nodes.first {
@@ -1127,7 +1127,7 @@ final class Gear {
     }
     root.enumerateChildNodes { part, _ in
       guard let shape = part.geometry, part.name != "rope",
-        part.categoryBitMask & Machine.far == 0
+        far || part.categoryBitMask & Machine.far == 0
       else { return }
       let (low, high) = (V3(shape.boundingBox.min), V3(shape.boundingBox.max))
       let round = !(shape is SCNBox)
@@ -1191,6 +1191,32 @@ extension Move {
       grip: V3(0.04, -1, 0.14), palm: V3(-1, -0.1, -0.1))
     return Move(name: "Body", from: p, to: p, main: [], helps: [])
   }()
+  /// How it stands after so many seconds when it does nothing: it breathes, puts its weight on one
+  /// leg and then the other, looks to the side now and then, and stretches its back.
+  static func awake(after seconds: Double) -> Move {
+    var move = standing
+    // From none to all and back, over a while that comes again.
+    func now(_ from: Double, _ long: Double, every whole: Double) -> Float {
+      let x = (seconds.truncatingRemainder(dividingBy: whole) - from) / long
+      guard x > 0, x < 1 else { return 0 }
+      let edge = Float(min(1, min(x, 1 - x) * 3.2))
+      return edge * edge * (3 - 2 * edge)
+    }
+    let breath = Float(1 - cos(seconds * 2 * .pi / 4.4)) / 2
+    let sway = now(5, 9, every: 34) - now(20, 9, every: 34)
+    let glance = now(9, 3.4, every: 27) - now(21, 3, every: 27) * 0.7
+    let stretch = now(38, 5.5, every: 61)
+    var p = move.from
+    p.hips.x = 0.2 * sway
+    p.side = -2.2 * sway
+    p.look = 24 * glance
+    p.head = 1.5 * abs(glance) - 7 * stretch
+    p.reach = 0.05 * breath - 0.3 * stretch
+    p.shrug = 0.04 * breath + 0.22 * stretch
+    p.bend = -0.6 * breath - 6 * stretch
+    (move.from, move.to) = (p, p)
+    return move
+  }
   /// What the body goes through on its way down to the floor and up from it.
   static let crouching: Move = {
     var p = Pose()

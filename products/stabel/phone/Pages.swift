@@ -1,4 +1,3 @@
-import Charts
 import SwiftUI
 
 extension EnvironmentValues { @Entry var stacked = false }
@@ -128,7 +127,7 @@ struct Fact: View {
     case .near: ", near the limit"
     case .less: ", less"
     case .more: ", more"
-    case nil: ""
+    case .muscle, nil: ""
     }
   }
   var body: some View {
@@ -230,7 +229,6 @@ struct Today: View {
   @State private var pain = false
   @State private var log = false
   @State private var missing: [Ask.Missing] = []
-  @State private var adding: AddFood.Start?
   @State private var choosing = false
   @State private var picking = false
   @State private var path = NavigationPath()
@@ -250,7 +248,7 @@ struct Today: View {
         }
         Hurting()
         if kitchen.isOpen {
-          DaySoFar()
+          DaySoFar { path.append(Place.weight) }
           if Shown.food.isOn, kitchen.diary.isBegun { EatNext() }
         }
         let asks = Ask.all(missing, isFoodLater: isFoodLater)
@@ -271,9 +269,6 @@ struct Today: View {
       .opensPlaces()
       .toolbar {
         Button("Pain", systemImage: "bandage") { pain = true }.tint(.primary)
-        if Shown.food.isOn {
-          Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
-        }
         Menu("More", systemImage: "ellipsis") {
           if store.active == nil, !store.sessions.isEmpty {
             Button("Another session", systemImage: "arrow.left.arrow.right") { picking = true }
@@ -282,7 +277,6 @@ struct Today: View {
           Button("Settings", systemImage: "gearshape") { choosing = true }
         }.tint(.primary)
       }
-      .sheet(item: $adding) { AddFood(start: $0) }
       .sheet(isPresented: $choosing) {
         // What was turned on is read from Health, and what was turned off is let go of.
         Task {
@@ -325,11 +319,14 @@ struct DaySoFar: View {
       }
     }
   }
+  var openWeight: () -> Void
   private let store = Store.shared
   private let kitchen = Kitchen.shared
   var body: some View {
     let diary = kitchen.diary
     let calendar = Calendar.current
+    // Food has the weight in its plan.
+    let weighs = Shown.weight.isOn && !Shown.food.isOn
     let left =
       Shown.calories.isOn || Shown.nutrients.isOn ? kitchen.remaining(at: .now) : nil
     let night =
@@ -340,23 +337,30 @@ struct DaySoFar: View {
       (plates.filter(\.hasTime).map(Event.ate)
       + store.log.workouts.filter { calendar.isDateInToday($0.began) }.map(Event.trained))
       .sorted { $0.date < $1.date } + plates.filter { !$0.hasTime }.map(Event.ate)
-    if left != nil || night != nil || !events.isEmpty {
+    if left != nil || night != nil || weighs || !events.isEmpty {
       Section {
-        if left != nil || night != nil {
+        if left != nil || night != nil || weighs {
           Facts {
             if let night {
-              opens(.recovery) { Fact(.topic(.sleep), night.hours, "Slept") }
+              opens("Sleep", Model.shared.openSleep) {
+                Fact(.topic(.sleep), night.hours, "Slept")
+              }
+            }
+            if weighs {
+              opens("Weight", openWeight) {
+                Fact(.topic(.weight), diary.kg.map { "\($0.weight) kg" } ?? "None", "Weight")
+              }
             }
             if let left, Shown.calories.isOn {
               let kcal = left.kcal < 0 ? diary.total(on: .now).kcal : left.kcal
-              opens(.food) {
+              opens("Food", openFood) {
                 Fact(
                   .topic(.food), Int(kcal.rounded()).formatted(),
                   left.kcal < 0 ? "kcal eaten" : "kcal left")
               }
             }
             if let left, Shown.nutrients.isOn {
-              opens(.food) {
+              opens("Food", openFood) {
                 Fact(
                   .symbol("fish.fill", .food), "\(Int(max(0, left.protein).rounded())) g",
                   "Protein left", left.protein < 1 ? .good : nil)
@@ -393,13 +397,12 @@ struct DaySoFar: View {
       }
     }
   }
-  private func opens(_ page: Page, @ViewBuilder _ fact: () -> some View) -> some View {
-    Button {
-      Model.shared.page = page
-    } label: {
-      fact().contentShape(.rect)
-    }.buttonStyle(.plain)
-      .accessibilityHint(page == .food ? "Opens Food" : "Opens Recovery")
+  private func openFood() { Model.shared.page = .food }
+  private func opens(
+    _ page: String, _ open: @escaping () -> Void, @ViewBuilder _ fact: () -> some View
+  ) -> some View {
+    Button(action: open) { fact().contentShape(.rect) }
+      .buttonStyle(.plain).accessibilityHint("Opens \(page)")
   }
   private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 }
@@ -449,7 +452,9 @@ struct UpNext: View {
   private let store = Store.shared
   @State private var choosing = false
   @Environment(\.dynamicTypeSize) private var size
-  @State private var placing = false
+  /// The welcome has the same argument, with the kind of place.
+  @State private var placing = ["YES", "edit"].contains(
+    UserDefaults.standard.string(forKey: "place"))
   @State private var asking = false
   @State private var isWhole = false
   @ScaledMetric(relativeTo: .caption) private var picture: CGFloat = 60
@@ -709,333 +714,6 @@ private struct FirstExercise: View {
       }.frame(maxWidth: .infinity, alignment: .leading)
       ExercisePicture(lift, 160, isFilled: false)
     }.contentShape(.rect).accessibilityElement(children: .combine)
-  }
-}
-
-struct Training: View {
-  private let store = Store.shared
-  @Environment(\.dynamicTypeSize) private var size
-  @State private var picked = UserDefaults.standard.string(forKey: "muscle") ?? "Chest"
-  @State private var choosing = false
-  @State private var placing = UserDefaults.standard.string(forKey: "place") != nil
-  private var muscle: Muscle { Muscle.all.first { $0.name == picked } ?? Muscle.all[0] }
-  var body: some View {
-    let log = store.log
-    let done = Muscle.trained.count { $0.filled(log) >= 1 }
-    List {
-      Section {
-        if Shown.body.isOn {
-          Stage(
-            Dictionary(
-              uniqueKeysWithValues: Muscle.all.flatMap { muscle in
-                let colour = Color.gray.mix(with: .brand, by: 0.1 + muscle.filled(log) * 0.9)
-                return muscle.parts.map { ($0, colour) }
-              }), edge: muscle.parts, turn: muscle.isBehind ? 2.75 : 0.35
-          ) { name, _ in
-            if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
-              withAnimation { picked = hit.name }
-            }
-          }.frame(height: 280).padding(.horizontal, 36).padding(.vertical, 24).listRowInsets(
-            .horizontal, 0
-          ).listRowSeparator(.hidden)
-            .listRowInsets(.vertical, 0)
-        }
-        MuscleGrid {
-          ForEach(Muscle.trained) { muscle in
-            Choice(.muscle(muscle.name), muscle.name, isOn: picked == muscle.name) {
-              picked = muscle.name
-            }
-          }
-        }.listRowSeparator(.hidden)
-      } footer: {
-        if Shown.body.isOn {
-          Text(
-            log.isEasy(at: .now)
-              ? "The more sets in the last 7 days, the brighter. This is an easy week, with fewer sets."
-              : "The more sets in the last 7 days, the brighter. Most of the planned sets are done for \(done) of \(Muscle.trained.count) muscles."
-          ).foregroundStyle(.secondary)
-        }
-      }.listRowBackground(Color.clear)
-      MuscleFacts(muscle: muscle)
-      Section {
-        GoalRow { choosing = true }
-        Button {
-          placing = true
-        } label: {
-          HStack(spacing: 14) {
-            Icon(.symbol(store.log.spot.kind.symbol, .brand), size: 40)
-            VStack(alignment: .leading, spacing: 1) {
-              Text("Place").font(.sans(13, .caption)).foregroundStyle(.secondary)
-              Text(store.log.spot.name).fontWeight(.medium)
-            }
-            Spacer()
-            Sign("chevron.right")
-          }.contentShape(.rect)
-        }.buttonStyle(.plain)
-      }
-      Section {
-        NavigationLink(value: Place.library(nil)) {
-          Label("All exercises", systemImage: "list.bullet")
-        }
-      }
-      Week()
-      StrengthSection()
-      if Kitchen.shared.isOpen { PatternSection() }
-      Walk()
-      CardioSection()
-    }
-    .labelStyle(.row).listSectionSpacing(22)
-    .navigationTitle("Training")
-    .sheet(isPresented: $choosing) { GoalPage() }
-    .sheet(isPresented: $placing) { SpotList() }
-  }
-}
-/// Training, and the page in it a sketch was started at.
-struct TrainingTab: View {
-  @State private var path = NavigationPath()
-  @State private var choosing = false
-  var body: some View {
-    NavigationStack(path: $path) {
-      Training().opensPlaces().sheet(isPresented: $choosing) { GoalPage() }
-    }
-    .task {
-      let start = UserDefaults.standard
-      if start.string(forKey: "goal") != nil { choosing = true }
-      if start.string(forKey: "show") == "sessions" { path.append(Place.sessions) }
-      await Library.shared.load()
-      if let id = start.string(forKey: "exercise"), let exercise = Library.shared.byID[id] {
-        path.append(Place.exercise(exercise))
-      } else if let muscle = start.string(forKey: "library") {
-        path.append(Place.library(muscle == "all" ? nil : muscle))
-      }
-    }
-  }
-}
-/// What the training is for, and the way to change it.
-struct GoalRow: View {
-  var open: () -> Void
-  @Environment(\.dynamicTypeSize) private var size
-  private let store = Store.shared
-  var body: some View {
-    let aim = store.log.aim
-    let first = Area.allCases.filter(aim.areas.contains).map(\.name)
-    Button(action: open) {
-      HStack(spacing: 14) {
-        Icon(.symbol(aim.goal.symbol, .brand), size: 40)
-        VStack(alignment: .leading, spacing: 1) {
-          Text("Goal").font(.sans(13, .caption)).foregroundStyle(.secondary)
-          Text(aim.name).fontWeight(.medium)
-          if store.log.isNew {
-            Text("First: \(first.formatted(.list(type: .and)).lowercased())")
-              .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
-          }
-          if size.isAccessibilitySize { optimize.padding(.top, 6) }
-        }
-        Spacer()
-        if !size.isAccessibilitySize { optimize }
-        Sign("chevron.right")
-      }.contentShape(.rect)
-    }.buttonStyle(.plain)
-  }
-  @ViewBuilder private var optimize: some View {
-    if !store.isOptimized(store.log.aim) {
-      Label {
-        Text("Optimize").fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.5)
-      } icon: {
-        if !size.isAccessibilitySize {
-          Image(systemName: "target").foregroundStyle(Color.brandText)
-        }
-      }.labelIconToTitleSpacing(6).padding(.horizontal, 12).padding(.vertical, 6)
-        .background(.primary.opacity(0.08), in: .capsule)
-    }
-  }
-}
-/// One group of muscles: when it can be trained, how much it has been, and whether it is stronger.
-struct MuscleFacts: View {
-  var muscle: Muscle
-  private let store = Store.shared
-  @State private var at: Date?
-  @Environment(\.dynamicTypeSize) private var size
-  var body: some View {
-    let log = store.log
-    let sets = Int(muscle.sets(log))
-    // The plan gives no number for what mostly helps.
-    let goal = Muscle.trained.contains { $0.name == muscle.name } ? muscle.goal(log) : nil
-    let lift = log.mainLift(of: muscle.parts)
-    let best = lift.map { log.progress(of: $0, until: .now) } ?? []
-    Section {
-      Text(muscle.name).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
-        .listRowSeparator(.hidden)
-      Facts {
-        Fact(
-          .symbol("repeat", .brand), "\(sets)",
-          goal.map { "of \($0.lowerBound)–\($0.upperBound) sets" } ?? "Sets in 7 days",
-          goal.map { sets > $0.upperBound ? .more : sets < $0.lowerBound ? .less : .good })
-        if let more = best.gain {
-          Fact(
-            .symbol("chart.line.uptrend.xyaxis", .brand),
-            "\(more > 0 ? "+" : "")\(more) \(unit(best))",
-            "8 weeks")
-        }
-      }.listRowSeparator(.hidden)
-      if let lift, best.count > 1 {
-        chart(lift, best)
-      } else {
-        Text("Strength shows here after two sessions.").foregroundStyle(.secondary)
-      }
-      NavigationLink(value: Place.library(muscle.name)) {
-        Label("Exercises", systemImage: "list.bullet")
-      }
-    }
-    .onChange(of: muscle.name) { at = nil }
-  }
-  private func unit(_ best: [Exposure]) -> String { best.contains { $0.body > 0 } ? "reps" : "kg" }
-  private func chart(_ lift: Lift, _ best: [Exposure]) -> some View {
-    let near =
-      at.flatMap { at in
-        best.min { abs($0.date.distance(to: at)) < abs($1.date.distance(to: at)) }
-      } ?? best.last!
-    let values = best.map(\.best)
-    return VStack(alignment: .leading, spacing: 10) {
-      Ends {
-        VStack(alignment: .leading, spacing: 1) {
-          Text(lift.name)
-          Text(
-            near.isFromRepsDone
-              ? "At least, from reps done"
-              : near.body > 0 ? "Estimated repetitions, without a weight" : "Estimated best, once"
-          )
-          .font(.sans(13, .caption)).foregroundStyle(.secondary)
-        }
-      } end: {
-        VStack(alignment: size.isAccessibilitySize ? .leading : .trailing, spacing: 1) {
-          Text("\(Int(near.best.rounded())) \(unit(best))").font(.sans(17, .body, bold: true))
-            .contentTransition(.numericText())
-          Text(near.date, format: .dateTime.day().month(.abbreviated))
-            .font(.sans(13, .caption)).foregroundStyle(.secondary)
-        }
-      }
-      Chart(best, id: \.date) { one in
-        LineMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
-          .foregroundStyle(Color.brandText).lineStyle(.init(lineWidth: 3.5, lineCap: .round))
-          .accessibilityLabel(one.date.formatted(.dateTime.day().month(.wide).year()))
-          .accessibilityValue(
-            "\(one.isFromRepsDone ? "At least " : "")\(Int(one.best.rounded())) \(unit(best))")
-        if one.date == near.date {
-          PointMark(x: .value("Date", one.date), y: .value(unit(best), one.best))
-            .foregroundStyle(Color.brandText).symbolSize(110)
-            .accessibilityHidden(true)
-        }
-      }
-      .accessibilityLabel(
-        "\(near.isFromRepsDone ? "Strength from reps done" : "Estimated best") for \(lift.name)"
-      )
-      .chartXSelection(value: $at)
-      .chartXScale(range: .plotDimension(startPadding: 8, endPadding: 8))
-      .chartXAxis {
-        AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 1 : 3)) {
-          AxisValueLabel(format: .dateTime.day().month(.abbreviated)).font(.sans(12, .caption))
-            .foregroundStyle(Color.grey)
-        }
-      }
-      .chartYScale(domain: (values.min()! * 0.97 - 1)...(values.max()! * 1.03 + 1))
-      .chartYAxis {
-        AxisMarks(values: .automatic(desiredCount: size.isAccessibilitySize ? 2 : 3)) {
-          AxisGridLine()
-          AxisValueLabel().font(.sans(12, .caption)).foregroundStyle(Color.grey)
-        }
-      }
-      .frame(height: size.isAccessibilitySize ? 220 : 140)
-    }
-  }
-}
-/// The last seven days against what the program gives, and the sessions around today.
-struct Week: View {
-  private let store = Store.shared
-  @ScaledMetric(relativeTo: .subheadline) private var line = 22
-  @Environment(\.dynamicTypeSize) private var size
-  var body: some View {
-    let log = store.log
-    let done = log.workouts.filter { $0.began > .now - 7 * 86_400 }
-    let sets = done.reduce(0) { $0 + $1.sets }
-    let all = log.plans.flatMap(\.parts).filter { $0.way != .stretch }.reduce(0) { $0 + $1.sets }
-    Section {
-      if size.isAccessibilitySize {
-        let upper = max(
-          1, Muscle.trained.map { max($0.sets(log), Double($0.goal(log).upperBound)) }.max() ?? 1)
-        VStack(alignment: .leading, spacing: 12) {
-          ForEach(Muscle.trained) { muscle in
-            VStack(alignment: .leading, spacing: 4) {
-              Text(muscle.name).font(.sans(15, .subheadline)).accessibilityHidden(true)
-              chart([muscle], log).chartXScale(domain: 0...upper).frame(height: 32)
-            }
-          }
-        }.listRowSeparator(.hidden)
-      } else {
-        HStack(spacing: 10) {
-          VStack(alignment: .leading, spacing: 0) {
-            ForEach(Muscle.trained) { muscle in
-              Text(muscle.name).font(.sans(15, .subheadline)).lineLimit(1)
-                .frame(maxHeight: .infinity)
-            }
-          }.fixedSize(horizontal: true, vertical: false).accessibilityHidden(true)
-          chart(Muscle.trained, log)
-        }.frame(height: max(330, line * Double(Muscle.trained.count))).listRowSeparator(.hidden)
-      }
-      let days = HStack(alignment: .top) {
-        ForEach(done.suffix(3)) { workout in
-          session(
-            workout.groups.first ?? "Chest",
-            workout.began.formatted(.dateTime.weekday(.abbreviated)), isDone: true)
-        }
-        ForEach(0..<(5 - min(3, done.count)), id: \.self) { step in
-          let plan = (log.nextPlan + step) % log.plans.count
-          let part = log.parts(of: plan)[0]
-          session(
-            Library.shared.byID[part.id].map { Lift($0).group } ?? "Chest",
-            step == 0 ? "Next" : "", isDone: false)
-        }
-      }
-      ViewThatFits(in: .horizontal) {
-        days
-        ScrollView(.horizontal) { days }.scrollIndicators(.hidden)
-      }
-      if !log.workouts.isEmpty {
-        NavigationLink(value: Place.sessions) {
-          Label("All sessions", systemImage: "calendar")
-        }
-      }
-    } header: {
-      Head("calendar", "7 days", "\(sets) of \(all) sets")
-    }
-  }
-  private func chart(_ muscles: [Muscle], _ log: Log) -> some View {
-    Chart(muscles) { muscle in
-      let goal = muscle.goal(log)
-      let sets = muscle.sets(log)
-      BarMark(
-        xStart: .value("From", goal.lowerBound), xEnd: .value("To", goal.upperBound),
-        y: .value("Muscle", muscle.name), height: 24
-      ).foregroundStyle(.primary.opacity(0.13)).cornerRadius(6)
-        .accessibilityHidden(true)
-      BarMark(
-        xStart: .value("Zero", 0), xEnd: .value("Sets", sets),
-        y: .value("Muscle", muscle.name), height: 10
-      ).foregroundStyle(Int(sets) >= goal.lowerBound ? Color.brandText : Color.secondary)
-        .cornerRadius(5)
-        .accessibilityLabel(muscle.name)
-        .accessibilityValue("\(Int(sets)) sets, goal \(goal.lowerBound) to \(goal.upperBound)")
-    }
-    .chartYAxis(.hidden).chartXAxis(.hidden)
-    .chartYScale(domain: muscles.map(\.name))
-  }
-  private func session(_ group: String, _ day: String, isDone: Bool) -> some View {
-    VStack(spacing: 6) {
-      Icon(.muscle(group), size: 46, status: isDone ? .good : nil)
-        .opacity(isDone || !day.isEmpty ? 1 : 0.55)
-      Text(day).font(.sans(13, .caption)).foregroundStyle(.secondary)
-    }.frame(maxWidth: .infinity).accessibilityElement(children: .ignore)
-      .accessibilityLabel("\(group), \(isDone ? day + ", done" : day.isEmpty ? "later" : "next")")
   }
 }
 
@@ -1303,6 +981,12 @@ struct PainSheet: View {
             }
           } header: {
             Head("bandage.fill", picked.name, known == nil ? nil : "7 days")
+          } footer: {
+            if !changed.isEmpty {
+              Text(
+                "Pain lowers the weight or leaves the exercise out for up to seven days. The first time after can be lighter."
+              ).foregroundStyle(.secondary)
+            }
           }
         }
       }

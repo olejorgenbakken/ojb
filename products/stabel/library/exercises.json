@@ -401,6 +401,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -439,6 +440,7 @@
   ],
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -813,6 +815,7 @@
   "joints": "isolation",
   "movement": "hinge",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -1326,6 +1329,7 @@
   "joints": "compound",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -4715,6 +4719,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -4762,6 +4767,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -6444,6 +6450,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "supported",
@@ -12744,6 +12751,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
@@ -12779,6 +12787,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
@@ -13149,6 +13158,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -13188,6 +13198,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -13691,6 +13702,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -15345,6 +15357,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -15393,6 +15406,7 @@
   ],
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -19936,6 +19950,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -20475,6 +20490,7 @@
   "joints": "compound",
   "movement": "hinge",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -21146,6 +21162,7 @@
   "joints": "isolation",
   "movement": "elbow-flexion",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -23872,6 +23889,7 @@
   "joints": "compound",
   "movement": "squat",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -24710,6 +24728,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
@@ -26509,6 +26528,7 @@
   "joints": "compound",
   "movement": "hinge",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -30271,6 +30291,7 @@
   ],
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -31845,6 +31866,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -31889,6 +31911,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -31943,6 +31966,7 @@
   ],
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -31987,6 +32011,7 @@
   "joints": "compound",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -33885,6 +33910,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
@@ -37034,6 +37060,7 @@
   "joints": "compound",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -37206,6 +37233,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -38117,6 +38145,7 @@
   "joints": "compound",
   "movement": "lunge",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -38161,6 +38190,7 @@
   "joints": "compound",
   "movement": "squat",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -38250,6 +38280,7 @@
   "joints": "compound",
   "movement": "hinge",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -38596,6 +38627,7 @@
   ],
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -38712,6 +38744,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -38881,6 +38914,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -39451,6 +39485,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -39730,6 +39765,7 @@
   "joints": "compound",
   "movement": "squat",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -41025,6 +41061,7 @@
   ],
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -42242,6 +42279,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -42773,6 +42811,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
@@ -47339,6 +47378,7 @@
   "joints": "isolation",
   "movement": "elbow-flexion",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -47374,6 +47414,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -47578,6 +47619,7 @@
   "joints": "compound",
   "movement": "squat",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -47679,6 +47721,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -57614,6 +57657,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "supported",
@@ -61243,6 +61287,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -61294,6 +61339,7 @@
   "joints": "compound",
   "movement": "squat",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -61378,6 +61424,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -61633,6 +61680,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -61678,6 +61726,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -63485,6 +63534,7 @@
   "joints": "compound",
   "movement": "locomotion",
   "bends": [
+   "shoulder",
    "hip",
    "knee",
    "ankle"
@@ -63521,6 +63571,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -65695,6 +65746,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -67782,6 +67834,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -68177,6 +68230,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -68252,6 +68306,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -68734,6 +68789,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -70401,6 +70457,7 @@
   "joints": "isolation",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -71691,6 +71748,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -72443,6 +72501,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -73447,6 +73506,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -73655,6 +73715,7 @@
   "joints": "compound",
   "movement": "wrist",
   "bends": [
+   "shoulder",
    "wrist"
   ],
   "support": "free",
@@ -74344,6 +74405,7 @@
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
+   "shoulder",
    "elbow"
   ],
   "support": "free",
@@ -74849,6 +74911,7 @@
   "joints": "compound",
   "movement": "brace",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",
@@ -77196,6 +77259,7 @@
   "joints": "isolation",
   "movement": "hip-flexion",
   "bends": [
+   "shoulder",
    "hip",
    "back"
   ],
@@ -78031,6 +78095,7 @@
   ],
   "movement": "trunk-rotation",
   "bends": [
+   "shoulder",
    "back"
   ],
   "support": "free",

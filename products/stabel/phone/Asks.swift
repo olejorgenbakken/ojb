@@ -10,7 +10,7 @@ enum Ask: Identifiable {
   case changed(Change)
   case ate(Shift)
 
-  typealias Missing = (from: Exercise, to: Exercise)
+  typealias Missing = (from: Exercise, to: Exercise?)
   var id: String {
     switch self {
     case .place: "place"
@@ -94,9 +94,9 @@ struct AskSection: View {
   }
   @ViewBuilder private func swaps(_ missing: [Ask.Missing]) -> some View {
     ForEach(missing, id: \.from.id) { swap in
-      NavigationLink(value: Place.exercise(swap.to)) {
+      NavigationLink(value: Place.exercise(swap.to ?? swap.from)) {
         HStack(spacing: 12) {
-          ExercisePicture(Lift(swap.to), 44)
+          ExercisePicture(Lift(swap.to ?? swap.from), 44)
           VStack(alignment: .leading, spacing: 1) {
             Text(store.name(of: swap, among: missing)).fontWeight(.medium).lineLimit(2)
             Text(swap.from.name).font(.sans(13, .caption)).foregroundStyle(.secondary)

@@ -71,7 +71,7 @@ struct HomePage: View {
     Section {
       VStack(alignment: .leading) {
         Text("\(count.formatted()) without an opinion").font(.headline)
-        Text("What was liked decides what is suggested.").foregroundStyle(Color.grey)
+        Text("Suggestions begin with what was liked.").foregroundStyle(Color.grey)
         if isFirst {
           MainButton("Start") { model.homePath = [.opinions] }
         } else {
@@ -83,11 +83,15 @@ struct HomePage: View {
 
   @ViewBuilder private var suggestions: some View {
     let suggestions = model.suggestions
-    if !suggestions.isEmpty {
+    let followed = model.followed
+    // What is off is on no page but its own, so the way there stays.
+    let isFollowing = !followed.isEmpty || !model.following.changes.isEmpty
+    let isSettled = model.isSuggesting && !model.isLooking && model.suggestionsFailed == nil
+    if !suggestions.isEmpty || (isFollowing && isSettled) {
       Section("What to see next") {
         ForEach(suggestions) { suggestion in
           NavigationLink(value: Route.title(suggestion.work)) {
-            TitleRow(work: suggestion.work, detail: suggestion.reason)
+            TitleRow(work: suggestion.work, detail: Text(suggestion))
           }
           // To the same sides as an opinion. The next one takes its place.
           .swipeActions(edge: .leading) {
@@ -103,7 +107,23 @@ struct HomePage: View {
             .tint(Color(.darkGray))
           }
         }
+        if suggestions.isEmpty {
+          let isOff = followed.allSatisfy { model.following[$0.lead] == .off }
+          Text(
+            isOff
+              ? "Everything suggestions follow is off."
+              : "Nothing new from what suggestions follow."
+          )
+        }
+        NavigationLink("What suggestions follow", value: Route.following)
       }
+    } else if model.isLooking {
+      Section("What to see next") {
+        ForEach(0..<5, id: \.self) { _ in
+          RoundedRectangle(cornerRadius: 8).fill(Color(.secondarySystemFill)).frame(height: 84)
+        }
+      }
+      .accessibilityHidden(true)
     } else if let reason = model.suggestionsFailed {
       Section("What to see next") {
         Text("The suggestions come from Trakt. \(reason)")
@@ -113,6 +133,7 @@ struct HomePage: View {
             Task { await model.fetchSuggestions() }
           }
         }
+        if isFollowing { NavigationLink("What suggestions follow", value: Route.following) }
       }
     }
   }

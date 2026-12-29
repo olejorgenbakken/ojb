@@ -30,7 +30,7 @@ left out is shown with Undo, and is not left out again the next time when someth
 Another session, under More on Today, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
 iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Today, Food,
-Recovery or Training. A session that is put away for it goes on in the bar at the bottom. Finished
+or Training. A session that is put away for it goes on in the bar at the bottom. Finished
 sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
 session, with Undo until another is removed or the app is closed. A session without a set left is not
 kept. What was removed is remembered as removed, so an old copy does not bring it back.
@@ -80,6 +80,10 @@ tap moves all of it. What is eaten again is one list,
 saved meals. A swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
 The Add Food shortcut opens food search; the amount is reviewed before logging.
+
+**Search** is a tab for exercises and, while Food is on, for food. Before anything is typed it shows what is usually
+eaten at this hour, the exercises of the next session and the muscles. A barcode that is typed is looked up, and
+what is not found can be made as a new food.
 
 ## What is left
 
@@ -152,23 +156,22 @@ products/stabel/run.sh watch
 the rest, since `-session` and `-sets` write to the real file without it. `-sets 4`
 logs four sets, and `-quiet YES` asks for no permission.
 
-Pages open directly: `-tab today|training|food|recovery`, `-session`, `-pain`,
+Pages open directly: `-tab today|training|food|search`, `-session`, `-pain`,
 `-changes`, `-shown`, `-add`, `-tab training -library all` and
-`-tab training -exercise barbell-squat` on the phone, `-show session` and `-top 1` in
+`-tab training -exercise barbell-squat` on the phone, `-tab search -look press` for a search, `-show session` and `-top 1` in
 Stabel on the watch, where `-top 5` is food. `-tab training -goal strength` opens
 the goal, `-targets YES` with it opens the targets, `-minutes 45` sets its length, and `-filter YES` with the library opens its filters. `-aim power` and
 `-flexible YES` set the goal of the made-up training. `-at home`, `hotel` or `gym` sets
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
 `-sets 5 -rest YES` with it shows the rest after five sets,
 `-end YES` scrolls to the bottom of the page on the phone and `-end 0.5` to the middle,
-`-resting bed`, `desk` or `none` what the body does in Recovery, `-pose "Disco dancing"` how it
-stands there, `-outfit cold` what it is dressed for, by the names in `core/Sources/Training/Outfit.swift`,
+`-muscle Back` with `-tab training` the muscle that is looked at,
 `-sun -10` the height of the sun, `-morning YES` that it is rising, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
 booted.
 
-`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO`, `-body NO` and `-poses NO`
+`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO` and `-body NO`
 open the app without them.
 
 ## The website
@@ -189,7 +192,7 @@ bezels and shows Apple's licence, so run it in a terminal.
 ## What can be left out
 
 **Settings**, in the More menu on Today, has a switch under Shown for each thing in `shared/Shown.swift`, with
-what goes when it is off, and the two switches for the body in Recovery. The second page of the welcome has four of them. Everything is on until it
+what goes when it is off. The second page of the welcome has four of them. Everything is on until it
 is turned off, and what is off is gone from every page, with nothing about it left.
 
 | Off                    | What goes                                                           |
@@ -198,10 +201,9 @@ is turned off, and what is off is gone from every page, with nothing about it le
 | Calories               | Every number of them, the week, and eaten against burned            |
 | Protein, carbs and fat | The bars, and the grams in each meal                                |
 | Weight                 | The number, the curve, the goal and the pace                        |
-| Sleep and pulse        | Both of them, also in workouts. Recovery keeps the muscles and pain |
+| Sleep and pulse        | Both of them, also in workouts. Training keeps the muscles and pain |
 | Body                   | The body, except where it does an exercise. Muscles become letters  |
 | Reps left              | The question and displayed answers; recorded answers are kept       |
-| Poses and clothes      | What the body does and wears under Recovery, and its two switches   |
 
 Sets without reps left use completed repetitions for weight suggestions; no answer is guessed
 from watch timing. Reps left is not offered during welcome. The switches are on
@@ -222,7 +224,7 @@ What is new or moved in the app is checked against these:
 - **Look at it off**: open it with `-weight NO` and so on, not only with everything on.
 
 Without weight the food plan can only keep the weight, since losing or gaining
-has to be followed on the scale. Without food, the tab for food becomes Weight. A plan that was made for losing or gaining does the same until
+has to be followed on the scale. Without food, the weight is in The day on Today, where a tap opens the earlier ones. A plan that was made for losing or gaining does the same until
 weight is on again, and then it comes back as it was.
 
 ## The first launch
@@ -271,12 +273,10 @@ month, with `-tab training -show sessions -sharing YES`.
 
 - **Today**: the next session, the day, what to eat next, one thing to answer, what helps most now and the last
   7 days, always in that order
-- **Training**: the sets of the last 7 days on the body, the goal, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
+- **Training**: the body with one state for each muscle, the plan, sleep and pulse, what goes together with strength once there is a pattern, steps and cardio.
+  A tap on a muscle opens a sheet with its sets, strength and rest, and the body moves in on it
 - **Food**: what was eaten, what is eaten again, the food plan and weight
-- **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
-  does something new for each visit, dressed for the place, the time, the season and the weather.
-  Most of it is calm, a few things are rare, and Z's rise only when it sleeps. A tap stands it up
-  without clothes
+- **Search**: every exercise, and food while it is on
 
 Training comes first, and food and recovery support it. They are never added up to one score.
 
@@ -298,7 +298,8 @@ Training comes first, and food and recovery support it. They are never added up 
   a small one of each movement for the lists. With `all` it takes every one again, and the equipment
   alone, light and dark, from `body/things.swift` into `phone/kit/`. `body/film.sh` films them.
   `shared/Theatre.swift` is its light and camera, for the apps and the pictures alike, and
-  `shared/Space.swift` is the empty room and its light
+  `shared/Space.swift` is the empty room and its light, and
+  `shared/Platform.swift` is what the exercises stand on during a session on the phone
 
 ## Release
 
@@ -471,7 +472,8 @@ are chosen by us from common practice, not measured on anyone:
   Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
 - A week is made easier when most exercises get weaker
 - Pain lowers the weight to 90% of what was lifted before it, or leaves the exercise out, for up to seven days. For
-  a knee or a shoulder, what moves the joint counts too, such as a pull-up.
+  a knee or a shoulder, what moves the joint counts too, such as a pull-up, and for a shoulder
+  what is done with the arms overhead or hanging.
   It is 90% of the same weight each time, and never more than the last time it hurt. In the middle of an
   exercise, the sets that are left go to 90% of the last one, once in a session. What has nothing lighter has
   one set fewer
@@ -549,7 +551,10 @@ have dumbbells for the bench press, since warming up for a second heavy bar take
 
 The wanted length is chosen with the goal, from 30 to 90 minutes and 60 to begin with.
 `Fit.swift` finds what to change, the page shows it, and nothing changes before it is
-accepted. What was accepted is stored, so a plan never changes by itself later.
+accepted. What was accepted is stored, so a plan never changes by itself later. Someone who has begun
+without choosing a goal keeps the week they began with, and a goal from before every plan was stored
+keeps the usual week as it was then (`Program.before`). The better exercises come when
+something else is chosen in the goal. All of it is worked out once for each choice, away from the screen
 
 - Growth follows the square root of the sets in a week (Pelland 2025), so what is lost for
   each minute saved can be calculated. The least costly change is made first
@@ -577,7 +582,9 @@ and one without an explanation comes after the good matches that have one.
 
 When the best match at a place is under 0.6, nothing there does the same, such as a leg extension at a
 hotel. Then the exercise is left out, and its sets go to another in the session with the same main muscle,
-up to five sets for one exercise. Without one the best match is used. The limit is our own judgement.
+up to five sets for one exercise. Heavy sets are not a place for them: when only a heavy exercise is left
+the sets are left out, and "Left out" says so. When the week then has under four sets for the muscle, the
+heavy one gets up to four. Without any the best match is used. The limit is our own judgement.
 
 The first weight after a swap is 85 % of what the old exercise says, or 70 % to a front squat
 or an incline bench press, where [less](https://doi.org/10.3389/fphys.2025.1727141)

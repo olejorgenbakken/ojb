@@ -17,12 +17,18 @@ extension Trakt {
     /// What a person did on it, such as `acting` or `directing`. Only in the list of a person.
     public internal(set) var roles: [String] = []
     public let poster: URL?
+    /// How many have rated it.
+    let votes: Int
 
-    init(work: Work, genres: [String] = [], country: String? = nil, poster: URL? = nil) {
+    init(
+      work: Work, genres: [String] = [], country: String? = nil, poster: URL? = nil,
+      votes: Int = 0
+    ) {
       self.work = work
       self.genres = genres
       self.country = country
       self.poster = poster
+      self.votes = votes
     }
   }
 
@@ -67,6 +73,37 @@ extension Trakt {
       [URLQueryItem(name: "extended", value: "full"), URLQueryItem(name: "limit", value: "20")])
   }
 
+  /// Asks which of Trakt's own lists a film is in. A series of films has one there.
+  static func officialLists(of film: Work) -> URLRequest? {
+    guard film.kind == .film, let path = details(of: film)?.url?.path() else { return nil }
+    return request(
+      "\(path.dropFirst())/lists/official", [URLQueryItem(name: "limit", value: "100")])
+  }
+
+  /// The series of films, as "James Bond". Prizes and lists of the best are there too, so it is one
+  /// that is called a collection and is short.
+  static func seriesOfFilms(in answer: Data) throws -> Lead? {
+    struct List: Decodable {
+      struct Numbers: Decodable { let trakt: Int }
+      let name: String
+      let itemCount: Int
+      let ids: Numbers
+    }
+    let end = " collection"
+    let found = try decoder.decode([List].self, from: answer).filter {
+      $0.name.lowercased().hasSuffix(end) && (2...40).contains($0.itemCount)
+    }
+    return found.max { $0.itemCount < $1.itemCount }.map {
+      Lead(.series, String($0.ids.trakt), String($0.name.dropLast(end.count)))
+    }
+  }
+
+  static func titles(inList number: Int) -> URLRequest {
+    request(
+      "lists/\(number)/items/movies",
+      [URLQueryItem(name: "extended", value: "full"), URLQueryItem(name: "limit", value: "100")])
+  }
+
   /// What is in a list, or what a search found. One that cannot be read is left out, since there are many others.
   ///
   /// - Parameter kind: what was asked for, since some lists do not say it. A search does.
@@ -83,6 +120,7 @@ extension Trakt {
       let media: Media
       let genres: [String]?
       let country: String?
+      let votes: Int?
       let pictures: Pictures
 
       init(from decoder: any Decoder) throws {
@@ -90,10 +128,11 @@ extension Trakt {
         let parts = try? decoder.container(keyedBy: Key.self)
         genres = try? parts?.decode([String].self, forKey: .genres)
         country = try? parts?.decode(String.self, forKey: .country)
+        votes = try? parts?.decode(Int.self, forKey: .votes)
         pictures = try Pictures(from: decoder)
       }
     }
-    enum Key: CodingKey { case movie, show, genres, country }
+    enum Key: CodingKey { case movie, show, genres, country, votes }
     let kind: Work.Kind?
     let title: Title?
 
@@ -115,6 +154,6 @@ extension Trakt.Listed {
   init(_ title: Trakt.Entry.Title, _ kind: Work.Kind) {
     self.init(
       work: Work(title.media, kind: kind), genres: title.genres ?? [], country: title.country,
-      poster: title.pictures.poster)
+      poster: title.pictures.poster, votes: title.votes ?? 0)
   }
 }
