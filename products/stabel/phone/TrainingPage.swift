@@ -21,40 +21,7 @@ struct Training: View {
     var id: Self { self }
   }
   var body: some View {
-    ScrollViewReader { page in
-      List {
-        Section {
-          VStack(spacing: 0) {
-            if Shown.body.isOn { MuscleBody(focus: $focus, height: tall) }
-            if store.log.isFresh(at: .now) {
-              Text("Everything is ready").font(.sans(20, .title3, bold: true))
-                .multilineTextAlignment(.center).padding(.vertical, 8)
-            }
-            MusclePicker(focus: $focus)
-          }.id("body").listRowInsets(.init()).listRowSeparator(.hidden)
-        }.listRowBackground(Color.clear)
-        Plan { open(.goal) }
-        if Shown.recovery.isOn, Health.isThere || kitchen.body.isRecoveryAsked {
-          Section { SleepRow() }
-        }
-        if kitchen.isOpen { PatternSection() }
-        Walk()
-        CardioSection()
-      }
-      .contentMargins(.top, 0, for: .scrollContent)
-      .onChange(of: focus) {
-        guard let focus else { return }
-        last = focus
-        withAnimation(calm ? nil : .default) { page.scrollTo("body", anchor: .top) }
-      }
-    }
-    .onGeometryChange(for: CGSize.self) {
-      CGSize(width: $0.size.width, height: $0.size.height + $0.safeAreaInsets.bottom)
-    } action: {
-      room = $0
-    }
-    .animation(calm ? nil : .snappy, value: focus == nil)
-    .labelStyle(.row).listSectionSpacing(22)
+    measured.labelStyle(.row).listSectionSpacing(22)
     .navigationTitle("Training").toolbarTitleDisplayMode(.inlineLarge)
     .toolbar { Button("Pain", systemImage: "bandage") { open(.pain) }.tint(.primary) }
     .onAppear { last = focus ?? last }
@@ -62,28 +29,67 @@ struct Training: View {
     .onChange(of: Model.shared.trainingPath.count) { focus = nil }
     .onDisappear { focus = nil }
     // A session can be opened from outside the app, and covers the screen once the sheet is gone.
-    .onChange(of: Model.shared.training) { (other, focus) = (nil, nil) }
-    .sheet(item: shown) { open in
-      switch open {
-      case .goal: GoalPage()
-      case .pain: PainSheet()
-      case .muscle:
-        MuscleSheet(muscle: Muscle.trained[focus ?? last]) { focus = nil }
-          .presentationDetents(covers ? [.large] : [.height(sheet), .large])
-          .presentationBackgroundInteraction(
-            covers ? .disabled : .enabled(upThrough: .height(sheet))
-          )
-          .presentationDragIndicator(.visible)
+    .onChange(of: Model.shared.training) { letGo() }
+    .sheet(item: shown, content: page)
+  }
+  private var measured: some View {
+    ScrollViewReader { page in
+      list.onChange(of: focus) {
+        guard let focus else { return }
+        last = focus
+        withAnimation(calm ? nil : .default) { page.scrollTo("body", anchor: .top) }
       }
+    }
+    .onGeometryChange(for: CGSize.self) { page in
+      let height = page.size.height + page.safeAreaInsets.bottom
+      return CGSize(width: page.size.width, height: height)
+    } action: {
+      room = $0
+    }
+    .animation(calm ? nil : .snappy, value: focus == nil)
+  }
+  private var list: some View {
+    List {
+      Section { top }.listRowBackground(Color.clear)
+      PlanSection { open(.goal) }
+      if Shown.recovery.isOn, Health.isThere || kitchen.body.isRecoveryAsked {
+        Section { SleepRow() }
+      }
+      if kitchen.isOpen { PatternSection() }
+      Walk()
+      CardioSection()
+    }.contentMargins(.top, 0, for: .scrollContent)
+  }
+  private var top: some View {
+    VStack(spacing: 0) {
+      if Shown.body.isOn { MuscleBody(focus: $focus, height: tall) }
+      if store.log.isFresh(at: .now) {
+        Text("Everything is ready").font(.sans(20, .title3, bold: true))
+          .multilineTextAlignment(.center).padding(.vertical, 8)
+      }
+      MusclePicker(focus: $focus)
+    }.id("body").listRowInsets(.init()).listRowSeparator(.hidden)
+  }
+  @ViewBuilder private func page(_ open: Open) -> some View {
+    switch open {
+    case .goal: GoalPage()
+    case .pain: PainSheet()
+    case .muscle:
+      let low = PresentationDetent.height(sheet)
+      MuscleSheet(muscle: Muscle.trained[focus ?? last]) { focus = nil }
+        .presentationDetents(covers ? [.large] : [low, .large])
+        .presentationBackgroundInteraction(covers ? .disabled : .enabled(upThrough: low))
+        .presentationDragIndicator(.visible)
     }
   }
   private var shown: Binding<Open?> {
     Binding {
       other ?? (focus == nil ? nil : .muscle)
     } set: {
-      if $0 == nil { (other, focus) = (nil, nil) }
+      if $0 == nil { letGo() }
     }
   }
+  private func letGo() { (other, focus) = (nil, nil) }
   private func open(_ sheet: Open) { (other, focus) = (sheet, nil) }
   /// With the largest text the sheet needs the whole screen.
   private var covers: Bool { size.isAccessibilitySize }
@@ -218,7 +224,7 @@ private struct MusclePicker: View {
       MuscleGrid { all(width: nil) }.padding(.horizontal, 14)
     }
   }
-  private func all(width: Double?) -> some View {
+  private func all(width: CGFloat?) -> some View {
     ForEach(Muscle.trained.indices, id: \.self) { index in
       let isOn = focus == index
       MuscleButton(muscle: Muscle.trained[index], isOn: isOn) { focus = isOn ? nil : index }
@@ -261,8 +267,6 @@ private struct MuscleSheet: View {
   var body: some View {
     let log = store.log
     let state = muscle.state(log)
-    let goal = muscle.goal(log)
-    let least = max(1, goal.lowerBound)
     let left = muscle.setsLeft(log)
     let lift = log.mainLift(of: muscle.parts)
     let best = lift.map { log.progress(of: $0, until: .now) } ?? []
@@ -282,19 +286,7 @@ private struct MuscleSheet: View {
           ForEach(log.hurting.filter { muscle.parts.contains($0.part) }, id: \.key) {
             PainRow(pain: $0)
           }
-          Facts {
-            Fact(
-              .symbol("repeat", .brand), "\(Int(muscle.sets(log)))",
-              "of \(goal.upperBound > least ? "\(least)–\(goal.upperBound)" : "\(least)") \(goal.upperBound > 1 ? "sets" : "set")")
-            if let more = best.gain {
-              Fact(
-                .symbol("chart.line.uptrend.xyaxis", .brand),
-                "\(more > 0 ? "+" : "")\(more) \(unit(best))", "8 weeks")
-            }
-            Fact(
-              .symbol("bed.double.fill", .recovery), hours == 0 ? "Rested" : "\(hours) h",
-              hours == 0 ? "Estimate" : "Until rested")
-          }
+          facts(log, best, hours: hours)
           Button {
             close()
             Model.shared.trainingPath.append(Place.library(muscle.name))
@@ -322,6 +314,22 @@ private struct MuscleSheet: View {
       }
     }
     .onChange(of: muscle.name) { at = nil }
+  }
+  private func facts(_ log: Log, _ best: [Exposure], hours: Int) -> some View {
+    let goal = muscle.goal(log)
+    let (least, most) = (max(1, goal.lowerBound), goal.upperBound)
+    let sets = most > least ? "\(least)–\(most) sets" : count(least)
+    return Facts {
+      Fact(.symbol("repeat", .brand), "\(Int(muscle.sets(log)))", "of \(sets)")
+      if let more = best.gain {
+        Fact(
+          .symbol("chart.line.uptrend.xyaxis", .brand),
+          "\(more > 0 ? "+" : "")\(more) \(unit(best))", "8 weeks")
+      }
+      Fact(
+        .symbol("bed.double.fill", .recovery), hours == 0 ? "Rested" : "\(hours) h",
+        hours == 0 ? "Estimate" : "Until rested")
+    }
   }
   private func words(_ state: MuscleState, left: Int, hours: Int) -> String {
     switch state {
@@ -404,7 +412,7 @@ private struct MuscleSheet: View {
 }
 
 /// What the training is for, the sessions around today, and all of them.
-private struct Plan: View {
+private struct PlanSection: View {
   var choose: () -> Void
   private let store = Store.shared
   var body: some View {
