@@ -2,17 +2,20 @@ import AppIntents
 import SwiftUI
 
 /// Today, then training with the rest it needs, and food. Search finds exercises and food.
-enum Page: String { case today, training, food, search }
+enum Page: String {
+  case today, training, food, search
+  /// The tab a sketch is started at.
+  static var first: Page {
+    let name = UserDefaults.standard.string(forKey: "tab")
+    return name == "recovery" ? .training : name.flatMap(Page.init) ?? .today
+  }
+}
 
 @main struct StabelApp: App {
   @Environment(\.scenePhase) private var phase
   @Environment(\.timeZone) private var timeZone
   @State private var model = Model.shared
-  @State private var tab: Page =
-    switch UserDefaults.standard.string(forKey: "tab") {
-    case "recovery": .training
-    case let name: name.flatMap(Page.init) ?? .today
-    }
+  @State private var tab = Page.first
   /// The welcome is shown once, also when it is skipped.
   @AppStorage("welcomed") private var welcomed = false
   @State private var welcoming = false
