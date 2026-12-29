@@ -7,7 +7,10 @@ struct Sea: Setting {
   let reach = 240.0
   let isWater = true
 
-  private static let paints: [SIMD3<Float>] = [0xA24A48, 0x4A5E7C, 0x6E5A82, 0x3F6E70].map { SIMD3(hex: $0) }
+  private static let paints: [SIMD3<Float>] = [0xA8464A, 0x3E6C94, 0xA8703C, 0x3F7A6C].map { SIMD3(hex: $0) }
+  private static let green = SIMD3<Float>(hex: 0x3F6E70)
+  private static let rope = SIMD3<Float>(hex: 0xB5A596)
+  private static let deck = SIMD3<Float>(hex: 0x8A5C48)
   private static let red = SIMD3<Float>(hex: 0xA8464A)
 
   func carry(_ platform: Platform, on site: inout Site) {
@@ -39,16 +42,23 @@ struct Sea: Setting {
       let (water, long) = (site.floor(box.centre.x, z), length / 2 - 0.25)
       let paint = Self.paints.randomElement(using: &random)!
       let hull = Scenery.hull.mesh
-      site.add([left - 1.5, water - 1.2, z - long], [right + 1.5, water + 2.6, z + long], paint, mesh: hull)
-      site.add([left - 1.65, water + 2.2, z - long - 0.1], [right + 1.65, water + 2.75, z + long + 0.1], wood[3], mesh: hull)
+      site.add([left - 1.9, water - 1.2, z - long], [right + 1.9, water + 2.6, z + long], paint * 0.8, mesh: hull)
+      site.add([left - 2.1, water + 2.1, z - long - 0.1], [right + 2.1, water + 2.7, z + long + 0.1], paint, mesh: hull)
+      site.add([left - 1.5, water + 2.3, z - long + 0.5], [right + 1.5, water + 2.75, z + long - 0.6], Self.deck, mesh: hull)
       // As many beams as it takes to see that they hold the road.
       for along in [-0.36, -0.12, 0.12, 0.33] {
         let at = z + along * length
         site.add([left + 0.3, water + 2.4, at - 0.5], [right - 0.3, platform.under, at + 0.5], wood[2])
       }
+      // What a driver sees of it first: the stern, with tyres and the rope of the anchor.
+      for side in [-1.0, 1] {
+        let (x, stern) = (box.centre.x + side * (platform.wide / 2 + 0.7), z - long)
+        site.put(Scenery.post.mesh, [x, water + 1.5, stern - 0.15], [1.2, 0.5, 1.2], Palette.tyre, turn: .pi / 2, roll: .pi / 2)
+      }
+      site.put(0, [right + 0.4, water + 1.1, z - long - 1.6], [4.4, 0.14, 0.14], Self.rope, turn: .pi / 2, roll: 0.75)
       for side in [-1.0, 1] {
         for along in [-0.25, 0.1] {
-          let x = box.centre.x + side * (platform.wide / 2 + 1.5)
+          let x = box.centre.x + side * (platform.wide / 2 + 1.9)
           site.put(Scenery.post.mesh, [x, water + 1.6, z + along * length], [1.2, 0.5, 1.2], Palette.tyre, roll: .pi / 2)
         }
       }
@@ -74,7 +84,7 @@ struct Sea: Setting {
         // Red on the left and green on the right, now and then.
         let (buoy, along) = (side * .random(in: 9...15, using: &random), z + 9)
         if Double.random(in: 0...1, using: &random) < 0.55, site.isEmpty(buoy, along, 4) {
-          let (water, colour) = (site.floor(buoy, along), side < 0 ? Self.red : Self.paints[3])
+          let (water, colour) = (site.floor(buoy, along), side < 0 ? Self.red : Self.green)
           let post = Scenery.post.mesh
           site.put(post, [buoy, water + 0.5, along], [2.2, 1.3, 2.2], colour)
           site.put(post, [buoy, water + 2.4, along], [0.7, 3, 0.7], colour)
@@ -97,7 +107,7 @@ struct Sea: Setting {
     }
     for index in 0..<5 {
       let wide = 5.4 - Double(index) * 0.5
-      let colour = index.isMultiple(of: 2) ? SIMD3(hex: 0xB5A596) : Self.red
+      let colour = index.isMultiple(of: 2) ? Self.rope : Self.red
       site.put(post, [x, water + 9 + Double(index) * 4, z], [wide, 4, wide], colour)
     }
     site.put(post, [x, water + 27.6, z], [4.4, 0.6, 4.4], Palette.tyre)
