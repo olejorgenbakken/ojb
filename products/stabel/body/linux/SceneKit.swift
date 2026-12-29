@@ -42,6 +42,7 @@ public func SCNMatrix4MakeTranslation(_ x: CGFloat, _ y: CGFloat, _ z: CGFloat) 
   SCNMatrix4()
 }
 extension NSValue {
+  public convenience init(scnVector3: SCNVector3) { self.init() }
   public convenience init(scnMatrix4: SCNMatrix4) { self.init() }
   public convenience init(scnVector4: SCNVector4) { self.init() }
 }
@@ -147,12 +148,11 @@ public final class SCNText: SCNGeometry {
 public final class SCNBillboardConstraint { public init() {} }
 
 public final class SCNCamera {
-  public var projectionTransform = SCNMatrix4()
   public var screenSpaceAmbientOcclusionIntensity: CGFloat = 0
   public var screenSpaceAmbientOcclusionRadius: CGFloat = 0
   public var screenSpaceAmbientOcclusionDepthThreshold: CGFloat = 0
+  public var projectionTransform = SCNMatrix4()
   public var zNear: Double = 1, zFar: Double = 100, fieldOfView: CGFloat = 60
-  public var wantsDepthOfField = false, focusDistance: CGFloat = 0, fStop: CGFloat = 0
   public init() {}
 }
 public final class SCNLight {
@@ -165,6 +165,8 @@ public final class SCNLight {
   public init() {}
 }
 public final class SCNScene {
+  public var fogStartDistance: CGFloat = 0, fogEndDistance: CGFloat = 0, fogDensityExponent: CGFloat = 1
+  public var fogColor: Any = 0
   public let rootNode = SCNNode()
   public let background = SCNMaterialProperty(), lightingEnvironment = SCNMaterialProperty()
   public init() {}

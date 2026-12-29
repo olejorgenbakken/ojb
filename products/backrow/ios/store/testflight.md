@@ -52,7 +52,7 @@ In App Store Connect, under TestFlight.
 > in Settings first.
 >
 > Posters, search and suggestions come from Trakt, which can see the text of a search, the filters, and which
-> titles posters and suggestions are fetched for.
+> titles posters and suggestions are fetched for. Suggestions can be turned off in Settings.
 >
 > Backrow uses Trakt but is not endorsed or certified by Trakt.
 
@@ -63,7 +63,11 @@ In App Store Connect, under TestFlight.
 > 3. Say what was liked, leave halfway, and take it up again from Home.
 > 4. Look at the suggestions. Do the reasons make sense?
 > 5. Find a film in Search, save it for later, and see it on Home.
-> 6. If an earlier build was used: is every title still there?
+> 6. Swipe a suggestion to each side. Does the next one take its place?
+> 7. Open a shelf in Library, choose Mark, and correct some.
+> 8. Turn the network off and on. Do posters and suggestions come back by themselves?
+> 9. Open a title, then a person or a genre from it, filter the titles there, and go all the way back.
+> 10. If an earlier build was used: is every title still there?
 >
 > Useful to know: where it stopped, what was hard to find and what looked wrong.
 
@@ -84,5 +88,5 @@ The iPhone or iPad needs iOS 27.
 
 ## Not tried yet
 
-The app has not been seen on a screen. The posters and Trakt's lists have not been tried on a
-device.
+The repo owner has tried build 202612290926 on an iPhone. No answer is known for iPad, Mac, dark mode, the
+largest text and VoiceOver.

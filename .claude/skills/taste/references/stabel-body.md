@@ -1,0 +1,97 @@
+# Stabel: the 3D body
+
+Part of `stabel.md`, which says who stated it and has the list of the other files.
+
+## The body
+
+- **It is 3D and shows how an exercise is done**, during the workout as well.
+- **An exercise is shown from the sides that matter for good technique.** The camera
+  moves to the next side after each repetition.
+- **Turning it is even.** It follows the finger exactly, keeps its size, and slows
+  down by itself when let go.
+- **It has no face.** It shows a movement, not a person.
+- **It is muscular, so the border of every muscle is seen**, but not so shaded that it
+  looks like plastic. The skin is therefore matte and the border a thin line, which is
+  derived.
+- **On Training it shows the week's sets**, and rest stands in Recovery alone. Decided on 2026-12-29.
+  Provisional: a muscle has its full colour at 80% of the sets the plan gives in a week, and at no
+  fewer than four for one that mostly helps. The text says "most of the planned sets", not "enough",
+  since 80% is a judgement. In an easy week it says that instead of a count.
+- **The seat is round and full when it stands, and tight in a deep squat.** He turned down one that
+  was pointed or flat when standing, and one that hung under the thighs. How is derived: the muscle
+  is drawn in as the hip bends.
+- **It is never cut by the frame it is in.**
+- **It stands in an empty room with no decoration.** There is only the body and what it
+  trains with. Detailed rooms were built and turned down: they looked uncanny and random.
+  One seamless surface is derived.
+- **The room depends on light or dark mode, and on the time of day.** This replaces a colour for
+  each kind of place. Derived: that the place no longer changes it, and the colours, which are
+  near grey by day, rose in the morning, violet in the evening and blue at night.
+- **In Recovery the body responds to state: in bed when it is night, at the office when the phone
+  is there.** The bed and the desk are the exception from no decoration. Derived: night is 22 to 7
+  by the clock and wins over the office, there is no duvet so the muscles are seen, it turns over
+  when the most tired muscle is behind, the office is saved with one switch and is not a place to
+  train, and the light on the body follows the sun.
+- **In Recovery it is never just standing there.** It has a random pose for each visit, "a bit like
+  a Mii", as funny and personal as it can be, so the app feels like it has a personality. A tap
+  makes it stand up, and all of it can be turned off. Derived: which poses there are, a new one
+  every 15 to 20 seconds, calmer ones with tired muscles or outside 9 to 20, and that a second tap
+  goes back to a pose.
+- **It has things around it in many of the poses, and Z's that move when it sleeps.** The movements
+  are natural and nothing goes through anything else in an odd way. Derived: which things, that a
+  thing belongs to what the body does, that it crouches on its way down to the floor and up again,
+  and that the way between two poses is measured too.
+- **Cute, not corny. "Too many easter eggs are no longer easter eggs."** Derived: most poses are
+  everyday ones, a striking one comes in 1 of 8 and never twice in a row, the bear is in one of the
+  two ways to sleep, and there are no notes, signs or symbols besides the Z's.
+- **It wears clothes there, by the time of day, the season, the place and the weather**, cold and
+  hot, from WeatherKit. Derived: which clothes, cold below 10 °C and hot above 20 °C as it feels,
+  the season when there is no weather, that a tap takes the clothes off so the muscles are seen,
+  and that sending the location to Apple Weather is its own switch, off to begin with.
+- **The view fills the whole screen when training**, with the controls on top of it.
+- **A page or card with the exercise at its top has the colour of the scene.** Grey text on
+  it is darker than elsewhere, so it can be read, which is derived.
+- **An exercise is shown with its movement wherever it is chosen or comes next**: during a
+  rest, in the watch's list of swaps and in a suggested swap. The watch ends a workout with
+  the trained muscles on the body.
+- **It can be turned, tilted and zoomed.**
+- **It is drawn with SceneKit.** RealityKit was chosen first, but it is missing on the
+  watch and adds little to a room this plain.
+- **The weight on the bar is the weight that is chosen.**
+- **Weights let the exercise be seen when they are in front of it**, and they do it
+  gently. They open from the middle and keep their edge and colour, which is derived.
+- **It never goes through the equipment or itself, and it holds and rests on it
+  exactly.** This is measured, and the build stops when a movement is wrong.
+- **All exercises get a movement**, and it has to be right and look natural. One without shows
+  its muscles, not a movement that is nearly right, which is derived.
+- **The equipment is dark in light and dark mode alike**, decided 2026-12-29. In dark mode it is not
+  made light to be seen: its edges catch the light. The body and the equipment stand in the same light.
+- **The pictures of the equipment have texture**: knurled steel, leather with a seam, rubber, painted
+  frames and cast plates. It fades out when the picture is small. A figure that moves goes without it,
+  since it made a squat about a sixth slower to draw.
+- **The equipment looks like what gyms have**, and like one gym: the same tubes, pads and weights, in
+  the sizes that makers give, on a foot that does not tip. No maker's mark, and nothing yellow.
+- **The body moves from one exercise to the next** instead of being swapped. The old equipment draws
+  back, the body moves with its muscles changing colour on the way, and the new equipment grows
+  around it. It takes about two seconds and nothing bounces.
+
+Provisional, chosen while he was away and not confirmed by him:
+
+- With reduced motion the body is swapped at once.
+- **On the phone's training page the exercises stand in a ring that turns.** He asked for the ring
+  (#281) and for the mark in the floor and the surroundings, classy (#282). Decided 2026-12-29: the one in
+  front is always sharp. The one before and the one after stand far behind, do not move when the camera
+  does during an exercise, and come closer when the exercise changes, so that the camera nearly stands
+  still. Not confirmed: they are grey, whole with their equipment, and in a haze without any blur. They
+  fade out while the exercise is seen from above. Only the one in front has yellow muscles and coloured
+  plates. With reduced motion there is no turning. A phone that is warm or saves power shows only the
+  one in front.
+- **There each one stands on a round platform of rubber with the mark pressed into its front.** It is
+  the exception from no decoration, together with a small plate with the mark on the cable tower. The
+  mark is never yellow, and never on a wall, the clothes or the body.
+
+## The plates
+
+**The plates on a bar have the colours of competition plates**: red 25, blue 20, yellow
+15 and green 10 kg. They are things and not states, so red there does not mean pain.
+Offered and not chosen: grey plates.

@@ -44,6 +44,10 @@ struct Poster: View {
   let width: CGFloat?
   var isOnShelf = false
 
+  private nonisolated struct Need: Equatable {
+    let work: Work, isMet: Bool
+  }
+
   var body: some View {
     RoundedRectangle(cornerRadius: 8)
       .fill(Color(.secondarySystemFill))
@@ -67,7 +71,70 @@ struct Poster: View {
       .accessibilityLabel(work.name)
       // Everywhere else the title stands beside it.
       .accessibilityHidden(!isOnShelf)
-      .task(id: work) { image = await model.posters.image(for: work) }
+      // Again when the connection is back, and there is none yet.
+      .task(id: Need(work: work, isMet: image != nil || model.isOnline)) {
+        image = await model.posters.image(for: work)
+      }
+  }
+}
+
+/// A poster in a grid, with a check when it is seen. At the largest text it is a row.
+struct SeenPoster: View {
+  @Environment(Model.self) private var model
+  @Environment(\.dynamicTypeSize) private var size
+  let work: Work
+  /// Nothing to fill the room there is.
+  var width: CGFloat?
+
+  var body: some View {
+    let isSeen = model.library.known(work)?.isSeen == true
+    Group {
+      if size.isAccessibilitySize {
+        HStack {
+          TitleRow(work: work, detail: work.detail)
+          Spacer()
+          if isSeen { check }
+        }
+        .contentShape(.rect)
+      } else {
+        Poster(work: work, width: width, isOnShelf: true)
+          .overlay {
+            if isSeen {
+              // Two lines, so that it is seen on a dark poster and on a pale one.
+              RoundedRectangle(cornerRadius: 8).strokeBorder(Color(.systemBackground), lineWidth: 5)
+              RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary, lineWidth: 3)
+            }
+          }
+          .overlay(alignment: .topTrailing) { if isSeen { check.padding(8) } }
+      }
+    }
+    .accessibilityElement(children: .ignore)
+    .accessibilityLabel("\(work.name). \(work.detail)")
+    .accessibilityValue(isSeen ? work.kind.seen : "")
+  }
+
+  private var check: some View {
+    Image(systemName: "checkmark").font(.system(size: 13, weight: .bold))
+      .foregroundStyle(Color(.systemBackground))
+      .frame(width: 28, height: 28)
+      .background(Color.primary, in: .circle)
+      .overlay { Circle().stroke(Color(.systemBackground), lineWidth: 2) }
+  }
+}
+
+struct SaveButton: View {
+  @Environment(Model.self) private var model
+  let work: Work
+  let isSaved: Bool
+
+  var body: some View {
+    Button(
+      isSaved ? "Saved for later" : "Save for later",
+      systemImage: isSaved ? "bookmark.fill" : "bookmark"
+    ) {
+      Task { await model.save(work, forLater: !isSaved) }
+    }
+    .accessibilityAddTraits(isSaved ? .isSelected : [])
   }
 }
 

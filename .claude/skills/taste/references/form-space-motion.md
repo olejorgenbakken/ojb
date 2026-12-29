@@ -221,4 +221,4 @@ the sentence stands alone.
 - **A group is padded whitespace in `quiet`.** In Backrow and Stabel it may lie on
   a flat `--surface` with the voice's corners. Stated. It has no border and no
   shadow. The bento cards on the Stabel homepage are such groups. An Apple product image in them is
-  always complete and uncropped. See `stabel.md`.
+  always complete and uncropped. See `stabel-website.md`.

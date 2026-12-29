@@ -9,8 +9,11 @@ on:
     paths: &paths
       - "products/stabel/**"
       - "!products/stabel/web/**"
-      - "!products/stabel/README.md"
       - "!products/stabel/store/**"
+      - "!products/stabel/**/*.md"
+      # Only for a Mac at home, and for the store.
+      - "!products/stabel/run.sh"
+      - "!products/stabel/fits.sh"
       # This one is in the app.
       - "products/stabel/store/privacy.md"
       - "packages/tokens/apple/**"
@@ -25,8 +28,9 @@ on:
 permissions:
   contents: read
 
+# A run from the draft, where all is skipped, does not cancel the one from "ready".
 concurrency:
-  group: swift-${{ github.ref }}
+  group: swift-${{ github.ref }}${{ github.event.pull_request.draft && '-draft' || '' }}
   cancel-in-progress: true
 
 jobs:
@@ -79,10 +83,7 @@ jobs:
       - name: Test the tokens
         if: ${{ !cancelled() }}
         run: xcrun swift test --package-path packages/tokens/apple
-      # Both, since code can be there in only one of them. The last is what is uploaded, unsigned.
+      # The release build is made in stabel.yml, which uploads nothing when it fails.
       - name: Build the app for a simulator
         if: ${{ !cancelled() }}
         run: products/stabel/release.sh preview
-      - name: Build the app for release
-        if: ${{ !cancelled() }}
-        run: products/stabel/release.sh archive

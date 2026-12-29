@@ -12,6 +12,8 @@ import os
     var hidden: Set<Shown>
     var food: Diary?
     var preserveFood: Bool
+    /// The set to do now, with the weight and repetitions that were chosen.
+    var set: NextSet?
 
     /// Nothing while the log cannot be read, so what is shown outside the app stays.
     static var current: Self? { Store.shared.isUnread ? nil : forLog(Store.shared.log) }
@@ -28,8 +30,9 @@ import os
         preserveFood = false
       }
       return Self(
-        log: log, next: Store.shared.pickedPlan ?? log.nextPlan, hidden: Shown.off, food: food,
-        preserveFood: preserveFood)
+        log: log, next: log.pickedPlan ?? log.nextPlan, hidden: Shown.off, food: food,
+        preserveFood: preserveFood,
+        set: log.active?.shown(Store.shared.nextSet))
     }
   }
 
@@ -99,12 +102,17 @@ import os
     let state = current.map { workout in
       WorkoutActivity.ContentState(
         exercise: workout.current.lift.name,
-        set: workout.current.lift.text(kg: workout.target.kg, reps: workout.target.reps),
+        set: Self.text(input.set, in: workout),
         number: workout.current.working.count + 1,
         restFrom: workout.restFrom,
         restUntil: workout.restUntil)
     }
     await Self.activity(workoutID: current?.id, state: state)
+  }
+
+  private static func text(_ set: NextSet?, in workout: Workout) -> String {
+    let target = workout.target
+    return workout.current.lift.text(kg: set?.kg ?? target.kg, reps: set?.reps ?? target.reps)
   }
 
   private func save(_ input: Input) {
@@ -125,7 +133,7 @@ import os
       WidgetData.Training(
         name: name,
         exercise: current?.current.lift.name,
-        set: current.map { $0.current.lift.text(kg: $0.target.kg, reps: $0.target.reps) }
+        set: current.map { Self.text(input.set, in: $0) }
       )
     }
     let calendar = Calendar.current

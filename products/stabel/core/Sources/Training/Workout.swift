@@ -16,12 +16,18 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       working.filter { !lift.separatesMachines || $0.machine?.id == lift.machine?.id }
     }
     var isDone: Bool { working.count >= sets }
+    /// It is to be lighter, and there is nothing lighter, so there is less of it.
+    var cannotBeLighter: Bool { start.most.map { $0 <= lift.lightest } ?? false }
   }
   struct Start: Codable, Hashable, Sendable {
     var kg: Double, reps: Int, isFirst: Bool, warmups: Int, gain: Double
     /// The weight was worked out from the same exercise done in another way.
     var isNewWay: Bool?
     var tooHeavy: Bool?
+    /// Not more than this today. It is forgotten when the session is over.
+    var most: Double?
+    /// Lighter since it is long ago.
+    var isAway: Bool?
   }
   var id = UUID()
   var name: String, plan: Int, began: Date, changed: Date
@@ -56,6 +62,11 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       let done = count + warmups.count - entry.start.warmups
       return entry.start.warmups > count && warmups.indices.contains(done)
         ? warmups[done] : first
+    }
+    if let most = entry.start.most.map({ min($0, last.kg) }) {
+      let next = Coach.next(lift, after: last)
+      return next.kg <= most && last.kg <= most
+        ? next : Target(kg: most, reps: lift.reps.lowerBound, reason: .easy)
     }
     if isEasy, lift.isHard { return Target(kg: last.kg, reps: lift.reps.lowerBound, reason: .easy) }
     return Coach.next(lift, after: last, isFirst: entry.start.isFirst)
@@ -114,13 +125,21 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
       let last = entries.indices.filter({ !entries[$0].done.isEmpty })
         .max(by: { entries[$0].done.last!.at < entries[$1].done.last!.at })
     else { return }
-    var removed = entries[last].done.removeLast()
-    removed.ancestors = Array(Set((removed.ancestors ?? []) + [removed.version]))
-    removed.revision = UUID()
-    removed.isRemoved = true
-    entries[last].removed = (entries[last].removed ?? []) + [removed]
+    entries[last].removed =
+      (entries[last].removed ?? []) + [entries[last].done.removeLast().gone]
     at = last
     skipRest(at: now)
+  }
+  /// Takes sets out, wherever they are. What is being done now stays, unless it is done.
+  mutating func remove(_ keys: Set<String>, at now: Date) {
+    for index in entries.indices {
+      let gone = entries[index].done.filter { keys.contains($0.key) }.map(\.gone)
+      guard !gone.isEmpty else { continue }
+      entries[index].done.removeAll { keys.contains($0.key) }
+      entries[index].removed = (entries[index].removed ?? []) + gone
+    }
+    if entries.indices.contains(at), current.isDone { moveOn() }
+    changed = now
   }
   /// The equipment is taken, so the rest of the session comes first.
   mutating func later(at now: Date) {
@@ -184,6 +203,60 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     changed = now
     if isOver || current.lift != doing { skipRest(at: now) }
   }
+  /// What is left of an exercise that hurts is lighter, once in a session. `start` is how it would
+  /// start with the pain.
+  mutating func lighten(_ lift: Lift, to start: Start) {
+    // What is fast is not steered between sets, so only one that has not begun is changed.
+    guard lift.isHard else {
+      for index in entries.indices where entries[index].lift == lift && entries[index].done.isEmpty
+      {
+        let warmups = min(entries[index].start.warmups, start.warmups)
+        entries[index].start = start
+        entries[index].start.warmups = warmups
+      }
+      return
+    }
+    for index in entries.indices
+    where entries[index].lift == lift && !entries[index].isDone && entries[index].start.most == nil
+    {
+      let old = entries[index].start
+      if let last = entries[index].currentWorking.last {
+        entries[index].start.most = min(last.kg, lift.lighter(last.kg * 0.9))
+      } else {
+        entries[index].start = start
+        entries[index].start.warmups = min(old.warmups, start.warmups)
+        if start.kg > old.kg {
+          (entries[index].start.kg, entries[index].start.most) = (old.kg, old.kg)
+        }
+      }
+      if entries[index].cannotBeLighter {
+        entries[index].sets = max(1, entries[index].working.count, entries[index].sets - 1)
+      }
+    }
+    if entries.indices.contains(at), current.isDone { moveOn() }
+  }
+  /// The exercises, sets and weights as they were. What was done since stays, and so does another
+  /// exercise that was chosen since.
+  mutating func restore(_ old: Workout, at now: Date) {
+    for (place, entry) in old.entries.enumerated() {
+      let mine = entries.firstIndex {
+        $0.lift.id == entry.lift.id && $0.lift.way == entry.lift.way
+          && $0.replaced == entry.replaced
+      }
+      if let mine {
+        entries[mine].sets = max(entries[mine].sets, entry.sets)
+        entries[mine].start = entry.start
+      } else if !entries.contains(where: { $0.replaced == entry.lift.id }) {
+        var entry = entry
+        entry.removed = nil
+        entries.insert(entry, at: min(place, entries.count))
+        if place <= at, entries.count > 1 { at += 1 }
+      }
+    }
+    if let index = index(of: old.current), !entries[index].isDone { at = index }
+    if current.isDone { moveOn() }
+    changed = now
+  }
   /// Sets that are done stay with the exercise they were done on.
   mutating func swap(to lift: Lift, start: Start, at now: Date) {
     let old = current
@@ -206,7 +279,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   func gains(after log: Log) -> [(lift: Lift, gain: Gain)] {
     guard !isEasy else { return [] }
     return entries.filter(\.lift.isHard).compactMap { entry in
-      let last = log.history(for: entry.lift, includeConflicts: false).last {
+      let last = log.strong(for: entry.lift).last {
         $0.date < began && !$0.isEasy && $0.way == entry.lift.way
       }
       let sets = entry.currentWorking.filter { $0.alternatives == nil }
@@ -322,7 +395,9 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     guard hasSets else { return }
     let removed = undone.sorted { $0.key < $1.key }
     entries.removeAll { $0.working.isEmpty }
-    for index in entries.indices { entries[index].removed = nil }
+    for index in entries.indices {
+      (entries[index].removed, entries[index].start.most) = (nil, nil)
+    }
     if !removed.isEmpty { entries[0].removed = removed }
     at = 0
     (restFrom, restUntil) = (nil, nil)

@@ -8,17 +8,32 @@ the phone and watch through WatchConnectivity, without a server or account. Trai
 on the watch saves each session in Health as a workout.
 Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
 
-Equipment keeps the unit and weight steps printed on it, separately for each place.
+Equipment keeps the unit and weight steps printed on it, separately for each place. The library says what each exercise
+needs (`library/equipment.mjs`), by the names in `Spot.kit`.
+The gym one begins with has the same identity on both devices, so what is added to it is found again, and it
+is in the list until another gym is there. The latest choice of place counts on both devices. When something
+in the session has no equipment at the place, Start asks first: swap and start, or start as it is.
 Suggestions round down to an available step; entered weights keep their exact physical
 value and original unit. Machines, cables and Smith machines have separate histories.
-On iPhone, open More, All logged sets to correct a set. More also holds Last time,
-Equipment and Swap exercise; the logging screen keeps the current set controls and 3D figure. The
-icons at the top open This session: a tap does that exercise now, and a swipe leaves it out, with
-Undo until the session page is hidden. A session with nothing done in it for 12 hours ends when the app opens, with the time of
-its last set. Another session, under More on Today, chooses one before its turn on that device; the one
+On iPhone, a tap on the weight types it, and a tap on the next set does so during the rest. There, "Heaviest here"
+keeps it as the most there is at that place: of the barbell, dumbbell or other free weight, or of that machine. The
+app then asks for more repetitions, and the same box takes it back. On Apple Watch, a tap on the next set changes its
+weight with the crown. The plates on each side of a barbell are shown when the place says what the bar weighs.
+Swap is for this time, or for every session at the place with "Not at Gym", which "Back to" and the page of the place
+take back. The same swap made twice is asked about for the place when there is more than one. The icons at the top open This session, with last time and the
+logged sets under each exercise: a tap does that exercise now, and a swipe leaves it out, with Undo until
+the session page is hidden. A tap on a set corrects it, and a swipe removes it. More holds Equipment,
+Swap exercise, which also has Do it later, Undo last set, Pain and End session. A session with nothing done in it for 12 hours ends when the app opens, with the time of
+its last set. On iPhone, a tap on the minutes on Today chooses less time for that session only: stretches go first, then
+sets and exercises that are worth least for the time, and never the first exercise, which can get fewer sets. Heavy ones keep three sets, and fast ones all. What is
+left out is shown with Undo, and is not left out again the next time when something else can be.
+Another session, under More on Today, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
-iPhone name the chosen one. Finished
-sets are editable under Training, All sessions, then the exercise.
+iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Today, Food,
+Recovery or Training. A session that is put away for it goes on in the bar at the bottom. Finished
+sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
+session, with Undo until another is removed or the app is closed. A session without a set left is not
+kept. What was removed is remembered as removed, so an old copy does not bring it back.
 Reps left uses a slider from 0 to 4+. Next logs the set; moving the slider does not.
 An untouched slider records no answer. Reps left can be turned off under Settings on the phone.
 Debug example and new-user launches do not read or synchronize saved training,
@@ -36,7 +51,7 @@ that were started apart, the one with the most sets goes on, on both devices, un
 in the three hours before the last one in the other. The other waits under
 All sessions with its sets. The watch sends the current set's weight, repetitions and chosen reps left
 to the phone. A forwarded Action press sends the phone's chosen numbers to the watch. The last
-outgoing snapshot is retained across disconnection; Sync training retries it. When the other app
+outgoing snapshot is retained across disconnection; a failed transfer is tried again by itself, and when the app opens. An error is shown after three failures in a row, and goes when one gets there. When the other app
 can be reached, the latest session also goes at once as a message, since a file can take minutes.
 A message from the watch opens the iPhone app in the background. One from the iPhone does not open
 the watch app. Example data is never sent. Delivery has not been verified on a real paired iPhone
@@ -52,7 +67,9 @@ been verified on physical devices.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
-On Food, water is logged with one tap, 250 mL until another amount is chosen. What is eaten again is one list,
+On Food, water is one row, such as "750 of 2,000 mL", with a plus that logs 250 mL until another amount is
+chosen. The row opens the water of today and that amount. The time of a meal is a row on its page, and a
+tap moves all of it. What is eaten again is one list,
 **Again**, on Food and in Add food: the favourites first, then what is usual at this hour, then the other
 saved meals. A swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
@@ -84,7 +101,7 @@ As of 28 December 2026. Remove a line when it is done.
   15 January 2027, and check that it sets no cookies.
 - **Locked files:** decide if a widget may try to open one and be refused by the system, as it does
   now.
-- **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel.md`.
+- **Provisional choices:** confirm or change those in `.claude/skills/taste/references/stabel*.md`.
 
 ### Only a real iPhone and Apple Watch can prove
 
@@ -246,8 +263,9 @@ month, with `-tab training -show sessions -sharing YES`.
 
 ## The pages
 
-- **Today**: the next session, what to eat next, what was done so far and the last 7 days
-- **Training**: the goal, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
+- **Today**: the next session, the day, what to eat next, one thing to answer, what helps most now and the last
+  7 days, always in that order
+- **Training**: the sets of the last 7 days on the body, the goal, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
 - **Food**: what was eaten, what is eaten again, the food plan and weight
 - **Recovery**: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
   does something new for each visit, dressed for the place, the time, the season and the weather.
@@ -271,8 +289,10 @@ Training comes first, and food and recovery support it. They are never added up 
 - `library/`: the exercises, and how they are merged
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/` and `moves/`. `body/pictures.sh` takes the ones `moves/` is missing,
-  a small one of each movement for the lists. `body/film.sh` films them. `shared/Theatre.swift` is its light and camera, for the apps
-  and the pictures alike, and `shared/Space.swift` is the empty room and its light, and
+  a small one of each movement for the lists. With `all` it takes every one again, and the equipment
+  alone, light and dark, from `body/things.swift` into `phone/kit/`. `body/film.sh` films them.
+  `shared/Theatre.swift` is its light and camera, for the apps and the pictures alike, and
+  `shared/Space.swift` is the empty room and its light, and
   `shared/Ring.swift` is the exercises that wait behind on the phone and the platforms they stand on
 
 ## Release
@@ -437,11 +457,28 @@ are chosen by us from common practice, not measured on anyone:
   in the one study of the thigh, the muscles
   [got as sore as the first time](https://doi.org/10.1111/sms.70381) after 12 weeks. No study gives
   a curve, so the steps are our own judgement
+- When the same exercise is swapped for the same other one by hand two times in a row, at the usual gym and not
+  for pain, the app asks whether to change the plan. It does not ask when a muscle would get under 4 sets a
+  week or one that comes first would get fewer. After a no it waits 16 weeks and two new times. The limits
+  are our own judgement
 - After 16 weeks where the strength in an exercise is flat or falling, the app asks whether to swap
   it, at most once a month. A break starts the 16 weeks over, and does not lead to an easy week.
   Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
 - A week is made easier when most exercises get weaker
-- Pain lowers the weight, or leaves the exercise out, for up to seven days
+- Pain lowers the weight to 90% of what was lifted before it, or leaves the exercise out, for up to seven days.
+  It is 90% of the same weight each time, and never more than the last time it hurt. In the middle of an
+  exercise, the sets that are left go to 90% of the last one, once in a session. What has nothing lighter has
+  one set fewer
+- The first time after pain is 90% too, and Today says "Lighter after pain". The next goes back to the weight
+  from before when every set had enough repetitions with 2 or more left. It is the full weight at once only
+  when the pain was said to be gone and the exercise was done at 90% while it hurt. After more than three
+  weeks of pain, it starts with the last weight and goes on from there. What is lifted with pain counts neither as weaker nor as
+  standing still. No study was found behind these figures: they are our own judgement
+- Before the app kept when a pain began, each time it was told took 10% off the last weight. Such falls are
+  recognised when the file is read, and the first of them is when that pain began. So the weights from before
+  it are found, unless it hurt for more than three weeks or has been over for nine.
+- What was told about pain can be undone, on both devices, until another session starts or something else is
+  told. Exercises, sets and weights are as before, and the sets done since are kept
 
 Except for the swap and what "Optimize to goal" does, the app does this by itself. It always says why, and
 every change can be undone.
@@ -727,7 +764,7 @@ source names a muscle is left out. A rebuild reads the checked-in
 exercise disappears, splits or joins another, rather than changing the IDs used
 by workout logs.
 
-`library/moves.mjs` ties an exercise to its movement, 1,386 of 1,850. Rules read the name and
+`library/moves.mjs` ties an exercise to its movement, 1,387 of 1,850. Rules read the name and
 the equipment, `EXACT` and `SHOWS` name the ones the rules cannot. Exercises that are done the
 same way share one. A movement that `body/fit.sh` stops is not used, and `library/checked.json`
 has the result. An exercise without a movement shows its muscles, never one that is nearly right.
@@ -737,6 +774,17 @@ bend, how much is asked of the back, how well the body is supported, and whether
 muscle works long or short. These are rules written by hand from the name and the
 equipment, not measured. Filters and swaps are built on them. An exercise with an
 unknown trait is never said to be easy on anything.
+
+Whether an exercise works several joints or one decides its repetitions, rest and first weight.
+The sources say so for 998 of the 1,445 strength exercises. For 344 of the others, `jointsOf`
+works it out from the joints that bend, and it agrees with the sources in 845 of the 880 it can
+answer. It never replaces what a source says. The last 103 are left out: those that are held,
+stretches the sources have as strength, a few whose name does not say enough, and the movements
+the sources disagree about, which are braces, hip extension, hip flexion, pullovers, back
+extension and trunk rotation. They get the repetitions and rest of an exercise for one joint.
+
+A push-up on dumbbells or kettlebells is loaded with the body, and what the hands are on is
+something it needs. `LOADED` corrects the resistance where the source has the wrong one.
 
 ## The food
 
@@ -795,6 +843,12 @@ changes only for a difference that chance gives less than one time in twenty. Wh
 is written down than the weight says, which is
 [common](https://doi.org/10.3389/fendo.2019.00850), the app asks for all of it and the plan
 stays as it is.
+
+An earlier weighing can be corrected or removed under the chart on Weight, when it was made here. The plan is
+then worked out again at once, without the two weeks, as "Weight was corrected" under Changes. It keeps the
+course and the goal, moves only when a figure was wrong by a kilo or more and the energy by 100 kcal, and takes away at most 250 kcal at a time when it was
+learned. A goal that only the wrong figure had reached is not reached any more. Without any weighing left the
+plan keeps the weight until the next one. These limits are our own judgement.
 
 A plan for losing weight never goes under resting energy and what
 [training takes](https://doi.org/10.1016/j.jshs.2023.10.010), as
@@ -893,7 +947,8 @@ saved to Health is read from there again.
 
 Pain is left out too. `LogFiles` keeps it in `NotInBackup/pain.json`, and moves what an older
 `training.json` had there. The folder the watch and the phone send from is left out as well, since
-what is sent holds pain. Pain does not follow to a new phone through a backup.
+what is sent holds pain. Pain that is over is kept for nine weeks, so that the weights from before it are
+found, and is then deleted. Pain does not follow to a new phone through a backup.
 
 A log that cannot be opened is not a broken one. iPhone and Apple Watch lock the files from a restart
 until the first unlock, and the app may be started before that. `Store.isUnread` is then true: nothing

@@ -23,6 +23,15 @@ nonisolated extension Workout {
     let done = entries.reduce(0) { $0 + $1.done.count }
     return NextSet(set: "\(id) \(current.lift.id) \(done)", kg: target.kg, reps: target.reps)
   }
+  /// The numbers to show outside the app: what was chosen for the set to do now, and else the plan.
+  /// What the watch is counting is not shown there.
+  func shown(_ chosen: NextSet?) -> NextSet? {
+    guard var shown = planned else { return nil }
+    guard let chosen, chosen.set == shown.set else { return shown }
+    shown.kg = chosen.kg
+    if chosen.felt == nil { shown.reps = chosen.reps }
+    return shown
+  }
 }
 
 /// A press on the iPhone that is carried out on the watch, so it is done once and on the right set.

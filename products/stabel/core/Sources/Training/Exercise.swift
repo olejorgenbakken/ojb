@@ -64,8 +64,22 @@ nonisolated struct Exercise: Decodable, Identifiable, Hashable, Sendable {
   static func equipment(_ load: String) -> String {
     switch load {
     case "body": "Bodyweight"
-    case "ez-bar": "EZ bar"
+    case "ez-bar": "EZ curl bar"
     case "smith": "Smith machine"
+    case "bench": "Flat bench"
+    case "back-extension-bench": "45 degree bench"
+    case "box": "Plyo box"
+    case "ball": "Stability ball"
+    case "Hip machine": "Hip abductor and adductor"
+    case "Hip thrust": "Hip thrust machine"
+    case "Glute machine": "Glute kickback machine"
+    case "Fly": "Pec fly and rear delt"
+    case "Row": "Seated row machine"
+    case "Pulldown": "Lat pulldown"
+    case "Assisted pull-up": "Assisted pull-up and dip"
+    case "Arm curl": "Biceps curl machine"
+    case "Back extension": "Back extension machine"
+    case "Ab machine": "Ab crunch machine"
     case "other": "Special"
     default: load.prefix(1).uppercased() + load.dropFirst().replacing("-", with: " ")
     }
@@ -86,6 +100,8 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   var isHardOnBack: Bool?
   /// The weights there are where it is done, when they are known.
   var weights: Weights?
+  /// The heaviest there is, when that was said in a session and nothing else is known.
+  var top: Double?
   var machine: Apparatus?
   var separatesMachines: Bool { ["machine", "cable", "smith"].contains(load) }
   var unit: WeightUnit { machine?.unit ?? .kg }
@@ -139,7 +155,15 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
   /// Without a weight there are more repetitions, not a weight that may be impossible to hold.
   /// Light and heavy give the same growth near failure (10.1249/mss.0000000000003897).
   func growsInReps(at kg: Double) -> Bool { body > 0 && kg == 0 }
-  var heaviest: Double { weights?.to ?? .infinity }
+  var heaviest: Double { min(weights?.to ?? .infinity, top ?? .infinity) }
+  /// More repetitions than usual make up for the weight that is missing.
+  func isCapped(_ target: Target) -> Bool {
+    isHard && heaviest > 0 && target.kg >= heaviest - 0.05 && target.reps > reps.upperBound
+      && target.reason != .warmup
+  }
+  /// What a place calls the weights it is done with. Free weights are the same for all exercises,
+  /// and a machine has its own.
+  var stock: String { separatesMachines || body > 0 ? machine?.id.uuidString ?? id : load }
 
   /// What one set is worth to a group of muscles.
   func share(of group: Set<String>) -> Double {
@@ -157,10 +181,10 @@ nonisolated struct Lift: Codable, Hashable, Sendable {
 
   /// Rounded down, so that a light weight is not rounded back to what it was.
   func lighter(_ kg: Double) -> Double {
-    weights?.floor(kg) ?? max(lightest, (kg / step + 0.001).rounded(.down) * step)
+    min(heaviest, weights?.floor(kg) ?? max(lightest, (kg / step + 0.001).rounded(.down) * step))
   }
   func round(_ kg: Double) -> Double {
-    if machine != nil { return weights?.floor(kg) ?? kg }
-    return weights?.round(kg) ?? max(lightest, (kg / step).rounded() * step)
+    if machine != nil { return min(heaviest, weights?.floor(kg) ?? kg) }
+    return min(heaviest, weights?.round(kg) ?? max(lightest, (kg / step).rounded() * step))
   }
 }

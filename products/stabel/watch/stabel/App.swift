@@ -77,6 +77,7 @@ import WatchKit
           guard phase == .active else { return }
           now = .now
           Store.shared.read()
+          Pair.shared.retryTraining()
           Task { await Awake.shared.follow() }
         }
         .onChange(of: Store.shared.nextSet, initial: true) { previous, next in
@@ -99,6 +100,7 @@ import WatchKit
 struct Ready: View {
   var start: () -> Void, place: () -> Void
   @Environment(\.dynamicTypeSize) private var textSize
+  @State private var missing: [(from: Exercise, to: Exercise)] = []
   private let store = Store.shared
   var body: some View {
     let workout = store.workout
@@ -118,6 +120,9 @@ struct Ready: View {
             if workout.isEasy {
               Label("Easy", systemImage: "leaf.fill").labelIconToTitleSpacing(4)
                 .foregroundStyle(.secondary)
+            }
+            if store.log.isAfterPain(workout, at: .now) {
+              Text("Lighter after pain").font(.footnote).foregroundStyle(.secondary)
             }
           }.layoutPriority(1)
           Spacer(minLength: 0)
@@ -141,6 +146,8 @@ struct Ready: View {
         }
       }
       .padding(.horizontal, 8)
+      // Pain can end the session, and what was told is then taken back here.
+      PainUndo {}
     }.scrollBounceBehavior(.basedOnSize)
       .toolbar {
         ToolbarItem(placement: .topBarTrailing) {
@@ -168,8 +175,11 @@ struct Ready: View {
           }
           Spacer()
           Button("Start", systemImage: "play.fill") {
-            store.start()
-            start()
+            missing = store.missing
+            if missing.isEmpty {
+              store.start()
+              start()
+            }
           }.labelStyle(.iconOnly)
             .controlSize(.large).mainButton(.borderedProminent)
             .handGestureShortcut(.primaryAction)
@@ -177,44 +187,49 @@ struct Ready: View {
         }
       }
       .navigationTitle("Today")
+      .confirmationDialog(
+        store.question(about: missing.count),
+        isPresented: Binding {
+          !missing.isEmpty
+        } set: {
+          if !$0 { missing = [] }
+        },
+        titleVisibility: .visible
+      ) {
+        let swaps = missing
+        Button("Swap and start") {
+          store.agree(to: swaps)
+          store.start()
+          start()
+        }
+        Button("Start without swapping") {
+          store.start()
+          start()
+        }
+      }
   }
 }
-/// Where it is done. What a place has is chosen on the phone, and here it is what most have.
+/// Where it is done. The places are the same as on the phone, and what each has is chosen there.
 struct Places: View {
   @Environment(\.dynamicTypeSize) private var textSize
   private let store = Store.shared
   var body: some View {
     let missing = store.missing
-    let places =
-      textSize.isAccessibilitySize
-      ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
-      : AnyLayout(HStackLayout(spacing: 4))
-    let place =
-      textSize.isAccessibilitySize
-      ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
+    // The places there are, by name, and then the kinds there is no place of.
+    let choices = store.log.choices
+    let new = Spot.Kind.allCases.filter { kind in !choices.contains { $0.kind == kind } }
     ScrollView {
       VStack(spacing: 8) {
-        places {
-          ForEach(Spot.Kind.allCases, id: \.self) { kind in
-            let isOn = store.log.spot.kind == kind
-            Button {
-              withAnimation {
-                if let old = store.log.spots.first(where: { $0.kind == kind }) {
-                  store.choose(old)
-                } else {
-                  _ = store.added(.usual(kind))
-                }
-              }
-            } label: {
-              place {
-                Icon(.symbol(kind.symbol, .brand), size: 46, solid: isOn)
-                Text(kind.name).font(.caption2)
-                  .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-              }.frame(
-                maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .center
-              )
-              .contentShape(.rect)
-            }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
+        LazyVGrid(
+          columns: Array(
+            repeating: GridItem(spacing: 4), count: textSize.isAccessibilitySize ? 1 : 3),
+          alignment: .leading, spacing: 4
+        ) {
+          ForEach(choices) { spot in
+            button(spot.kind, spot.name, isOn: spot.id == store.log.spot.id) { store.choose(spot) }
+          }
+          ForEach(new, id: \.self) { kind in
+            button(kind, kind.name, isOn: false) { _ = store.added(.usual(kind)) }
           }
         }
         ForEach(missing, id: \.from.id) { swap in
@@ -237,6 +252,23 @@ struct Places: View {
       }
     }
     .navigationTitle("Place")
+  }
+  private func button(
+    _ kind: Spot.Kind, _ name: String, isOn: Bool, choose: @escaping () -> Void
+  ) -> some View {
+    let place =
+      textSize.isAccessibilitySize
+      ? AnyLayout(HStackLayout(spacing: 8)) : AnyLayout(VStackLayout(spacing: 2))
+    return Button {
+      withAnimation { choose() }
+    } label: {
+      place {
+        Icon(.symbol(kind.symbol, .brand), size: 46, solid: isOn)
+        Text(name).font(.caption2).lineLimit(2).multilineTextAlignment(.center)
+          .foregroundStyle(isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+      }.frame(maxWidth: .infinity, alignment: textSize.isAccessibilitySize ? .leading : .center)
+        .contentShape(.rect)
+    }.buttonStyle(.plain).accessibilityAddTraits(isOn ? .isSelected : [])
   }
 }
 /// A swap the app thinks will help. Nothing happens until it is answered.
@@ -261,7 +293,8 @@ struct Question: View {
             }
           }.accessibilityElement(children: .ignore)
             .accessibilityLabel("Swap \(Library.name(from)) for \(Library.name(to))")
-          Text(change.why).font(.footnote)
+          Text(change.asks(in: store.log)).font(.footnote)
+            .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(.secondary)
           HStack {
             Button("Keep") { withAnimation { store.answer(change, .no) } }.tint(.gray)
@@ -496,33 +529,68 @@ struct SwapList: View {
     }
   }
 }
+/// What the last word about pain did, and the way back.
+struct PainUndo: View {
+  var done: () -> Void
+  private let store = Store.shared
+  var body: some View {
+    if let pained = store.pained {
+      VStack(alignment: .leading, spacing: 6) {
+        Text(pained.what).fixedSize(horizontal: false, vertical: true)
+        Button("Undo", systemImage: "arrow.uturn.backward") {
+          withAnimation { store.undoPain() }
+          done()
+        }
+      }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+  }
+}
 /// Where, and then how much. The side is told on the phone.
 struct PainList: View {
   var done: () -> Void
   @Environment(\.dismiss) private var dismiss
+  @State private var told = false
   private let parts = [
     "deltoids", "lower-back", "knees", "biceps", "triceps", "forearm", "chest", "upper-back",
     "neck", "quadriceps", "hamstring", "calves",
   ]
   var body: some View {
     NavigationStack {
-      List(parts, id: \.self) { part in
-        let pain = Pain(part: part, level: .mild, at: .now)
-        NavigationLink {
-          List(Pain.Level.allCases, id: \.self) { level in
-            Button(level.name) {
-              Store.shared.hurts(part, isLeft: nil, level)
-              dismiss()
-              done()
+      List {
+        // Told, and still in the session: the way back is the first thing here.
+        PainUndo {
+          dismiss()
+          done()
+        }
+        ForEach(parts, id: \.self) { part in
+          let pain = Pain(part: part, level: .mild, at: .now)
+          NavigationLink {
+            List(Pain.Level.allCases, id: \.self) { level in
+              Button(level.name) {
+                Store.shared.hurts(part, isLeft: nil, level)
+                told = true
+              }
+            }.navigationTitle(pain.name)
+          } label: {
+            HStack {
+              Icon(pain.mark, size: 30)
+              Text(pain.name)
             }
-          }.navigationTitle(pain.name)
-        } label: {
-          HStack {
-            Icon(pain.mark, size: 30)
-            Text(pain.name)
           }
         }
       }.navigationTitle("Pain")
+        .navigationDestination(isPresented: $told) {
+          ScrollView {
+            PainUndo {
+              dismiss()
+              done()
+            }
+            Button("Done") {
+              dismiss()
+              done()
+            }
+          }.navigationBarBackButtonHidden()
+        }
     }
   }
 }
@@ -558,10 +626,13 @@ struct SetPage: View {
   @Binding var count: Count
   private let store = Store.shared
   @FocusState private var field: String?
+  @State private var changing = false
   @Environment(\.isLuminanceReduced) private var asleep
   var body: some View {
     let entry = workout.current
     let isWarmup = workout.target.reason == .warmup
+    let isNew = entry.done.isEmpty
+    let canChange = !entry.lift.isPlain && entry.lift.way != .stretch
     Group {
       if let rest = store.rest {
         VStack(spacing: 6) {
@@ -576,10 +647,23 @@ struct SetPage: View {
           }
           HStack(spacing: 8) {
             ExercisePicture(entry.lift, 40)
-            Text(workout.text(kg: store.kg, reps: store.reps)).fontWeight(.medium)
+            VStack(alignment: .leading, spacing: 0) {
+              if isNew { name(entry.lift) }
+              Text(workout.text(kg: store.kg, reps: store.reps)).fontWeight(.medium)
+              if let plates = entry.lift.plates(store.kg) { small(plates) }
+            }
           }
-          .accessibilityElement(children: .combine).accessibilityLabel(entry.lift.name)
-          .accessibilityValue(workout.text(kg: store.kg, reps: store.reps))
+          .contentShape(.rect)
+          .onTapGesture { if canChange { changing = true } }
+          .accessibilityElement(children: .ignore).accessibilityLabel(entry.lift.name)
+          .accessibilityValue(
+            [workout.text(kg: store.kg, reps: store.reps), entry.lift.plates(store.kg)]
+              .compactMap(\.self).joined(separator: ", ")
+          )
+          .accessibilityAddTraits(canChange ? .isButton : [])
+          .accessibilityHint(canChange ? "Changes the weight" : "")
+          .accessibilityAction { if canChange { changing = true } }
+          .sheet(isPresented: $changing) { change(entry.lift) }
           // With the wrist down only the time matters.
           HStack {
             Button {
@@ -599,6 +683,7 @@ struct SetPage: View {
       } else {
         let isAsked = !isWarmup && entry.lift.way != .fast && Shown.repsLeft.isOn
         VStack(spacing: 6) {
+          if isNew { name(entry.lift) }
           if entry.start.tooHeavy == true {
             Text("Lightest exceeds estimate. Choose other equipment.")
               .font(.footnote).foregroundStyle(.red)
@@ -607,6 +692,7 @@ struct SetPage: View {
             if !entry.lift.isPlain { kg(entry.lift) }
             reps
           }
+          if let plates = entry.lift.plates(store.kg) { small(plates) }
           HStack(spacing: 6) {
             if isAsked { leftOver }
             Button(isWarmup ? "Warm-up done" : "Done", systemImage: "checkmark") {
@@ -632,6 +718,22 @@ struct SetPage: View {
         : "\(entry.lift.way == .fast ? "Fast" : entry.lift.group) \(entry.working.count + 1)/\(entry.sets)"
     )
     .onAppear { field = entry.lift.isPlain ? "reps" : entry.lift.unit.rawValue }
+  }
+  /// The name of an exercise that has not begun.
+  private func name(_ lift: Lift) -> some View {
+    Text(lift.name).font(.sans(15, .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
+  }
+  private func small(_ text: String) -> some View {
+    Text(text).font(.sans(13, .caption)).foregroundStyle(.secondary).monospacedDigit()
+      .lineLimit(1).minimumScaleFactor(0.7)
+  }
+  /// The weight of the next set, changed while there is a rest.
+  private func change(_ lift: Lift) -> some View {
+    VStack(spacing: 8) {
+      kg(lift)
+      Button("Done", systemImage: "checkmark") { changing = false }.labelStyle(.iconOnly)
+        .mainButton(.borderedProminent)
+    }.onAppear { field = lift.unit.rawValue }
   }
   private var stretch: some View {
     VStack(spacing: 6) {

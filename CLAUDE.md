@@ -278,8 +278,12 @@ not be done now is an issue with the label `area:<file name>`, so that it is not
 
 1. The owner of the area builds it and opens a pull request.
 2. The adviser it concerns answers, when there is one.
-3. `quality` tries it. The one who made a change does not approve it.
+3. `quality` tries it while it is a draft, and it is marked ready last, so that a Mac runs once. The one
+   who made a change does not approve it.
 4. `coordination` turns on auto-merge, and GitHub merges it when `check` is green.
+
+**A change that somebody using Stabel or Backrow can notice adds its line to `store/notes.md`** in the same pull
+request, under `Next`. `references/language.md` says how, and an upload without it stops (the repo owner, 2026-12-29).
 
 A change to text only, such as docs, is merged by the session that made it.
 
@@ -289,10 +293,15 @@ other health for `adviser-nutrition`**, also when only text is changed. What con
 **A yes is for one commit.** A later one that changes more than text needs a new yes. Merging `main`
 into the branch does not, when there was no conflict.
 
-**A change in Swift that Linux cannot compile waits for a green Mac build** of its newest commit.
-A build that GitHub drops without finding a Mac is started again.
+**A change in Swift that Linux cannot compile waits for a green Mac build** of the newest commit that
+changed something the build reads. Text, the rules and what is under `store/` do not count, and neither does a
+conflict with `main` in only such files (the repo owner, 2026-12-29). The pull request says which commit was
+built. A build that GitHub drops without finding a Mac is started again.
 
-**A pull request is a draft until its maker is finished.** Nothing runs on a draft, so the maker runs the
+**Small changes in one app go together** in one pull request with a commit for each, so that a Mac runs once for
+them (the repo owner, 2026-12-29). One that is urgent or large goes alone, and a fault in one holds the rest.
+
+**A pull request is a draft until its maker is finished.** Only `check` runs on a draft, so the maker runs the
 checks in the session. Marking it ready starts them on GitHub.
 
 - **Skipped is not green.** Merge when the runs that started at "ready" are finished on the newest commit.
@@ -301,6 +310,8 @@ checks in the session. Marking it ready starts them on GitHub.
 - **`main` takes no direct push,** so a change to text only is a pull request too.
 - **When GitHub starts no jobs,** the pull request says which checks were run by
   hand, on which commit, and what they answered. `.claude/areas/ci.md` says how to see it.
+- **When GitHub refuses a green one,** `.claude/areas/ci.md` says what to do. Mark it ready some seconds after
+  the last push, and not at the same time.
 
 Load the `store-truth` skill when a change alters what Stabel reads, saves, sends or asks
 permission for.

@@ -279,3 +279,73 @@ extension Array {
     #expect(Set(ids).count == ids.count)
   }
 }
+
+@Suite struct LessTimeToday {
+  /// Every session of the week, for every goal.
+  private static let sessions: [(Log, Workout)] = kinds.flatMap { aim in
+    let log = log.settled(aim)
+    return log.plans.indices.map { (log, log.session($0, in: byID, now: now)) }
+  }
+  @Test func itFitsAndKeepsWhatTheSessionIsBuiltAround() {
+    for (log, whole) in Self.sessions {
+      for minutes in log.times(for: whole) {
+        let short = log.shortened(whole, to: minutes)
+        #expect(short.seconds <= Double(minutes * 60) && minutes < whole.minutes)
+        #expect(short.entries.first?.lift == whole.entries.first?.lift)
+        for entry in short.entries {
+          let old = whole.entries.first { $0.lift == entry.lift }!
+          #expect(entry.sets <= old.sets && entry.start.kg == old.start.kg)
+          #expect(entry.start.reps == old.start.reps && entry.start.warmups >= old.start.warmups)
+        }
+        func sets(_ workout: Workout, _ way: Way) -> [Int] {
+          workout.entries.filter { $0.lift.way == way }.map(\.sets)
+        }
+        #expect(sets(short, .fast) == sets(whole, .fast))
+        #expect(sets(short, .heavy).map { min($0, 3) } == sets(whole, .heavy).map { min($0, 3) })
+      }
+      #expect(
+        log.shortened(whole, to: whole.minutes + 1).entries.map(\.sets) == whole.entries.map(\.sets)
+      )
+    }
+    #expect(Self.sessions.contains { !$0.0.times(for: $0.1).isEmpty })
+  }
+  @Test func stretchesGoFirst() {
+    for (log, whole) in Self.sessions
+    where whole.entries.contains(where: { $0.lift.way == .stretch }) {
+      for minutes in log.times(for: whole) {
+        let short = log.shortened(whole, to: minutes)
+        let isStretched = short.entries.contains { $0.lift.way == .stretch }
+        let kept = zip(whole.entries.filter { $0.lift.way != .stretch }, short.entries)
+        #expect(!isStretched || kept.allSatisfy { $0.sets == $1.sets })
+      }
+    }
+  }
+  @Test func whatWasLeftOutComesBackTheNextTime() throws {
+    var isSeen = false
+    for (log, whole) in Self.sessions {
+      guard
+        let minutes = log.times(for: whole).first(where: {
+          log.shortened(whole, to: $0).entries.count < whole.entries.count
+        })
+      else { continue }
+      let short = log.shortened(whole, to: minutes)
+      let out = Set(whole.entries.map(\.lift.id)).subtracting(short.entries.map(\.lift.id))
+      var after = log
+      var done = short
+      for index in done.entries.indices {
+        done.entries[index].done = [Done(kg: 10, reps: 8, left: 2, at: now)]
+      }
+      (done.ended, done.began) = (now, max(now, log.aim.since))
+      after.workouts.append(done)
+      // With as little to cut, what stood over is done now.
+      guard let next = after.times(for: whole).last else { continue }
+      let ids = Set(after.shortened(whole, to: next).entries.map(\.lift.id))
+      let first = Set(log.shortened(whole, to: next).entries.map(\.lift.id))
+      let again = Set(whole.entries.map(\.lift.id)).subtracting(ids).intersection(out)
+      let before = Set(whole.entries.map(\.lift.id)).subtracting(first).intersection(out)
+      #expect(again.count <= before.count)
+      if !before.isEmpty, again.count < before.count { isSeen = true }
+    }
+    #expect(isSeen)
+  }
+}

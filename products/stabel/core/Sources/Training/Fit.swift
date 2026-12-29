@@ -55,6 +55,72 @@ nonisolated struct Fit {
     return (week, over, worth(now) + held(week) - lost / 10)
   }
 
+  /// One session in less time, for today only. What is stretched goes first, and what is worth least
+  /// for each minute after that. `wasOut` is what was left out the last time, so it is only left out
+  /// whole again when nothing else can go.
+  func shortened(_ whole: Workout, wasOut: (Workout.Entry) -> Bool) -> Workout {
+    let limit = Double(minutes * 60)
+    func choices(_ workout: Workout) -> [Workout] {
+      let open = workout.entries.indices.filter {
+        workout.entries[$0].sets > 0 && workout.entries[$0].lift.id != Program.balance
+      }
+      func without(_ all: [Int]) -> [Workout] {
+        all.map {
+          var new = workout
+          new.entries[$0].sets = 0
+          return new
+        }
+      }
+      let stretches = open.filter { workout.entries[$0].lift.way == .stretch }
+      if !stretches.isEmpty {
+        let long = stretches.filter { workout.entries[$0].sets > 2 }
+        guard long.isEmpty else {
+          return long.map {
+            var new = workout
+            new.entries[$0].sets = max(2, new.entries[$0].sets - 2)
+            return new
+          }
+        }
+        let others = stretches.filter { !wasOut(workout.entries[$0]) }
+        return without(others.isEmpty ? stretches : others)
+      }
+      let loose = open.filter { $0 > 0 && workout.entries[$0].lift.way == nil }
+      let less =
+        rounds(workout, keeps: Program.balance)
+        + without(loose.filter { !wasOut(workout.entries[$0]) })
+      return less.isEmpty ? without(loose) : less
+    }
+    var now = whole
+    while let best = best(
+      of: [now], where: { $0.seconds > limit }, choices, isAllowed: { _, _ in true },
+      by: { $0.worth / $0.time < $1.worth / $1.time }, over: limit)
+    {
+      now = best.workout.rewarmed
+    }
+    // A whole exercise may have saved more than was needed, and then some of it comes back.
+    let isCut = now != whole
+    while let best = best(
+      of: [now], where: { _ in isCut },
+      { workout in
+        additions(workout).filter { new in
+          zip(new.entries, whole.entries).allSatisfy { $0.sets <= $1.sets }
+        }
+      }, isAllowed: { _, _ in true }, by: { $0.worth / $0.time > $1.worth / $1.time }, limit: limit)
+    {
+      now = best.workout
+    }
+    now.entries.removeAll { $0.sets == 0 }
+    return now
+  }
+  /// Whether a week with another exercise in it is as good: no muscle falls under what growth needs,
+  /// and what comes first gets no less.
+  func isFine(_ new: [Workout], after old: [Workout]) -> Bool {
+    zip(Self.muscles, zip(volumes(old), volumes(new))).allSatisfy { muscle, sets in
+      sets.1 >= min(Self.least, sets.0)
+        && (sets.1 >= sets.0 || !areas.contains(muscle.area))
+    }
+  }
+
   /// The sessions with sets taken away or added, where none means that an exercise is left out.
   private func sized(_ week: [Workout]) -> [Workout] {
     var week = week
@@ -191,8 +257,11 @@ nonisolated struct Fit {
     return rounds(workout) + without
   }
   /// What is trained heavy, fast or held is never given away for something else.
-  private func rounds(_ workout: Workout, isTrade: Bool = false) -> [Workout] {
+  private func rounds(_ workout: Workout, isTrade: Bool = false, keeps id: String? = nil)
+    -> [Workout]
+  {
     units(workout).compactMap { unit in
+      if unit.contains(where: { workout.entries[$0].lift.id == id }) { return nil }
       if isTrade, unit.contains(where: { workout.entries[$0].lift.way != nil }) { return nil }
       var new = workout
       for index in unit {
@@ -231,7 +300,39 @@ nonisolated struct Fit {
   }
 }
 
+nonisolated extension Workout {
+  /// Warmed up as it has to be when something before it was left out.
+  fileprivate var rewarmed: Self {
+    var new = self
+    var warm: Set<String> = []
+    for index in new.entries.indices where new.entries[index].sets > 0 {
+      let entry = new.entries[index]
+      let warmups = Coach.warmup(entry.lift, to: entry.start.kg).count
+      new.entries[index].start.warmups =
+        warm.isDisjoint(with: entry.lift.main) ? warmups : min(1, warmups)
+      warm.formUnion(entry.lift.main)
+    }
+    return new
+  }
+}
+
 nonisolated extension Log {
+  /// A session in less time, for this time only. The plan stays as it is, and so do the weights.
+  func shortened(_ workout: Workout, to minutes: Int) -> Workout {
+    let last = workouts.last { $0.plan == workout.plan && $0.began >= aim.since }
+    return Fit(minutes: minutes, areas: aim.areas).shortened(workout) { entry in
+      guard let last else { return false }
+      return !last.entries.contains {
+        !$0.working.isEmpty && ($0.lift.id == entry.lift.id || $0.replaced == entry.lift.id)
+      }
+    }
+  }
+  /// The shorter times a session can be done in without losing what it is built around.
+  func times(for workout: Workout) -> [Int] {
+    stride(from: 20, to: workout.minutes, by: 10).filter {
+      shortened(workout, to: $0).seconds <= Double($0 * 60)
+    }
+  }
   /// The goal with the week that does the most for it in the time there is. Nothing is changed
   /// before it is chosen.
   func fitted(_ aim: Aim, in library: [String: Exercise], now: Date) -> Aim {

@@ -167,8 +167,11 @@ struct Hurting: View {
   var add: (() -> Void)?
   private let store = Store.shared
   var body: some View {
-    if add != nil || !store.log.hurting.isEmpty {
+    // Pain can end the session, and what was told is then taken back here.
+    let pained = store.active == nil ? store.pained : nil
+    if add != nil || pained != nil || !store.log.hurting.isEmpty {
       Section {
+        if let pained { Undoable(what: pained.what) { store.undoPain() } }
         ForEach(store.log.hurting, id: \.key) { pain in
           HStack(spacing: 12) {
             Icon(pain.mark, size: 44, status: .near)
@@ -186,8 +189,10 @@ struct Hurting: View {
         Head("bandage.fill", "Take care")
       } footer: {
         if add != nil {
-          Text("Pain lowers the weight or leaves the exercise out for up to seven days.")
-            .foregroundStyle(.secondary)
+          Text(
+            "Pain lowers the weight or leaves the exercise out for up to seven days. The first time after can be lighter."
+          )
+          .foregroundStyle(.secondary)
         }
       }
     }
@@ -223,7 +228,7 @@ private struct Nights: View {
         }.tint(.primary)
       } else if slept == nil && pulse == nil && variation == nil && sleep.isEmpty {
         Text(
-          "Apple Health gave nothing. Wear the watch at night, or see what is shared in Settings, under Privacy and Security, Health."
+          "Apple Health gave nothing. Wear the watch at night, or see what is shared in iPhone Settings, under Privacy and Security, Health."
         ).foregroundStyle(.secondary)
       } else {
         if !sleep.isEmpty {

@@ -229,6 +229,47 @@ const OF_MUSCLE = {
   neck: "neck",
 };
 
+/** More joints work in these than their movement says, such as the elbow in an upright row. */
+const COMPOUND = new Set(["Hip thrust", "Plank", "Rollout", "Upright row"]);
+/** Where the sources disagree with the joints, or with each other, in more than one of four. */
+const UNCLEAR = new Set([
+  "brace",
+  "hip-extension",
+  "hip-flexion",
+  "pullover",
+  "trunk-extension",
+  "trunk-rotation",
+]);
+
+/** Stretches the sources have as strength, and names that do not say enough about what is done. */
+const UNSURE = new Set([
+  "Arabesque",
+  "Elephant walks",
+  "Front pull narrow",
+  "Front pull wide",
+  "Reverse Nordic curl",
+  "Seated pancake good morning",
+  "Sit & reach",
+  "Standing pancake",
+  "Standing pancake good morning",
+  "Supine press",
+  "Toe touch",
+]);
+
+/** Whether several joints work or one, for when no source says. Unknown where that is unclear. */
+export function jointsOf({ name, movement, family, isHeld }) {
+  if (isHeld || UNSURE.has(name)) {
+    return;
+  }
+  if (COMPOUND.has(family)) {
+    return "compound";
+  }
+  if (UNCLEAR.has(movement)) {
+    return;
+  }
+  return MOVEMENTS[movement][0].length > 1 ? "compound" : "isolation";
+}
+
 const HOLDS =
   /\bhold\b|\bplank$|\bplank\b(?!.*(row|jack|reach|tap|twist|up|walk|drag|pull|lift|jump|saw|dip|climb))|\bl-sit|\bhang$|isometric|isometry|wall sit|\bstatic\b|^handstand$|front lever|elbow lever|^(tuck |dynamic )?planche|\bsqueezes\b|draw-in/;
 const MOVES =
@@ -261,18 +302,20 @@ export function facts({ name, family, main, load, level }) {
       : RESTS.test(text)
         ? "supported"
         : "free";
+  const isHeld =
+    (HOLDS.test(text) && (!MOVES.test(text) || text.endsWith("isometric"))) ||
+    movement === "carry" ||
+    undefined;
   return {
     guessed: !known,
     movement,
+    joints: jointsOf({ name, movement, family, isHeld }),
     bends,
     support,
     back: back(movement, weight, load, support, text),
     level,
     length: length(movement, family, text),
-    isHeld:
-      (HOLDS.test(text) && (!MOVES.test(text) || text.endsWith("isometric"))) ||
-      movement === "carry" ||
-      undefined,
+    isHeld,
   };
 }
 

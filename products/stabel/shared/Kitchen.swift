@@ -41,6 +41,10 @@ import SwiftUI
   private let files = FoodFiles.own
   private var reading: Task<Void, Never>?
   private var storageProblem: String?
+  /// The last thing that was sent to Health about the weight, so that they arrive in order.
+  private var sending: Task<Void, Never>?
+  /// A plan made from only some of the weighings would be wrong, so none is corrected before this.
+  private(set) var isWeightRead = false
 
   init() {
     #if DEBUG
@@ -302,6 +306,7 @@ import SwiftUI
     diary.chosen = plan
     diary.person = person
     if let kg { diary.weigh(weighing(kg)) }
+    diary.isKept = !Shown.weight.isOn
     diary.aim = nil
     diary.follow(Store.shared.log.aim.goal, at: .now)
     save()
@@ -391,7 +396,7 @@ import SwiftUI
   // MARK: Weight
 
   /// One a day is enough, so a second one today corrects the first.
-  private func weighing(_ kg: Double) -> Weighing {
+  func weighing(_ kg: Double) -> Weighing {
     let old = diary.weighings.last {
       !$0.isFromHealth && Calendar.current.isDateInToday($0.at)
     }
@@ -400,13 +405,111 @@ import SwiftUI
   func weigh(_ kg: Double) {
     guard !isUnread else { return }
     let new = weighing(kg)
+    // A change to the plan earlier today may be from a figure that was wrong.
+    let old = diary.weighings.first { $0.id == new.id }
+    let since = max(diary.chosen?.since ?? .distantPast, diary.shifts.last?.date ?? .distantPast)
+    let isAgain = old != nil && Calendar.current.isDateInToday(since)
+    let wasKept = diary.isKept == true
     diary.weigh(new)
+    followWeight()
+    if isAgain || (wasKept && diary.isKept != true) {
+      rework(from: old ?? new, by: old.map { new.kg - $0.kg })
+    }
     save()
-    Task {
-      await health("Weight was not saved in Apple Health.") {
-        guard Shown.weight.isOn, try await Health.mayWrite(.weight, asks: true) else { return }
-        try await Health.write(new)
-      }
+    send("Weight was not saved in Apple Health.") {
+      guard Shown.weight.isOn, try await Health.mayWrite(.weight, asks: true) else { return }
+      try await Health.write(new)
+    }
+  }
+  /// How it was before a weighing was corrected or removed.
+  struct Reweighed {
+    var old: Weighing, isGone: Bool
+    fileprivate var shifts: [Shift], isKept: Bool?
+    /// The plan before it.
+    var plan: FoodPlan?
+  }
+  /// Corrects an earlier weighing, or removes it when there is no figure. The food plan is worked
+  /// out again.
+  func reweigh(_ old: Weighing, _ kg: Double?) -> Reweighed? {
+    guard !isUnread, isWeightRead, old.canChange, diary.weighings.contains(old) else { return nil }
+    let was = Reweighed(
+      old: old, isGone: kg == nil, shifts: diary.shifts, isKept: diary.isKept, plan: plan)
+    if let kg {
+      var new = old
+      // It is typed in now, wherever it came from.
+      (new.kg, new.changed, new.isFromHealth, new.isOurs) = (kg, .now, false, nil)
+      diary.weigh(new)
+      rework(from: old, by: kg - old.kg)
+      change(new)
+    } else {
+      diary.unweigh(old)
+      // Losing or gaining is followed on the scale, so without a weight the plan keeps it.
+      if diary.weighings.isEmpty { diary.isKept = true } else { rework(from: old) }
+      send("Weight was not removed from Apple Health.") { try await self.removeWeights() }
+    }
+    save()
+    review(Store.shared.log)
+    return was
+  }
+  func bringBack(_ was: Reweighed) {
+    guard !isUnread else { return }
+    var old = was.old
+    old.changed = .now
+    diary.weigh(old)
+    (diary.shifts, diary.isKept) = (was.shifts, was.isKept)
+    save()
+    change(old)
+    review(Store.shared.log)
+  }
+  private func change(_ weighing: Weighing) {
+    send("Weight was not changed in Apple Health.") {
+      guard try await self.mayChangeWeight([weighing.id]) else { return }
+      try await Health.write(weighing)
+    }
+  }
+  /// `kilos` is how much a figure was corrected by, and nothing when it was removed.
+  private func rework(from weighing: Weighing, by kilos: Double? = nil) {
+    guard isWeightRead, Shown.food.isOn, !careNeedsAnswer else { return }
+    let log = Store.shared.log
+    diary.correct(
+      weighedAt: weighing.at, by: kilos, activity(log), training: training(log),
+      isWeaker: log.isEasy(at: .now), at: .now)
+  }
+  /// Off while weight is not shown, and while there is none left.
+  private func followWeight() {
+    let isKept = !Shown.weight.isOn || (diary.isKept == true && diary.weighings.isEmpty)
+    if (diary.isKept ?? false) != isKept {
+      diary.isKept = isKept
+      save()
+    }
+  }
+  /// Removes from Health what was removed here. One that fails is tried again at the next reading.
+  private func removeWeights() async throws {
+    let gone = diary.removedWeighings ?? []
+    guard !gone.isEmpty, try await mayChangeWeight(gone) else { return }
+    for id in gone {
+      try await Health.remove(id)
+      // It may have come back while this waited.
+      diary.removedWeighings?.removeAll { $0 == id }
+    }
+    save()
+  }
+  /// It never asks. Without leave it is only a problem when Health has one of them.
+  private func mayChangeWeight(_ ids: [UUID]) async throws -> Bool {
+    guard isReal, Shown.weight.isOn else { return false }
+    if try await Health.mayWrite(.weight, asks: false) { return true }
+    if try await Health.isAsked(.bodyMass),
+      try await Health.weighings().0.contains(where: { ids.contains($0.id) })
+    {
+      throw Health.WeightError.notAllowed
+    }
+    return false
+  }
+  private func send(_ failed: String, _ work: @escaping () async throws -> Void) {
+    let before = sending
+    sending = Task {
+      await before?.value
+      await health(failed, work)
     }
   }
 
@@ -416,22 +519,27 @@ import SwiftUI
   func refresh() async {
     guard !isUnread else { return }
     // A plan for another weight is only safe while the weight is followed.
-    if (diary.isKept ?? false) == Shown.weight.isOn {
-      diary.isKept = !Shown.weight.isOn
-      save()
+    followWeight()
+    guard isReal else {
+      isWeightRead = true
+      return
     }
-    guard isReal else { return }
     await health("Apple Health could not be read.") {
       if Shown.weight.isOn, try await Health.isAsked(.bodyMass) {
         let (weighings, from) = try await Health.weighings()
         diary.read(weighings, from: from)
         save()
+        followWeight()
       }
+      isWeightRead = true
       if Shown.food.isOn, try await Health.isPersonAsked() {
         diary.person.reread(try await Health.person())
         save()
       }
       body = try await Health.body()
+    }
+    if Shown.weight.isOn, diary.removedWeighings?.isEmpty == false {
+      send("Weight was not removed from Apple Health.") { try await self.removeWeights() }
     }
     await share(asks: false)
   }

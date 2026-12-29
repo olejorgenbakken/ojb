@@ -112,6 +112,7 @@ final class Theatre {
   /// Puts the body in the room, or back in the studio.
   private func enter(_ daylight: Daylight?, _ hour: Daylight?) {
     guard daylight != self.daylight || hour != self.hour else { return }
+    defer { shine() }
     self.hour = hour
     if (daylight == nil) != (self.daylight == nil) {
       space?.root.removeFromParentNode()
@@ -133,10 +134,20 @@ final class Theatre {
     }
     let look = daylight.look
     space.paint(look)
+    // The colour of the wall behind them.
+    scene.fogColor = Space.ink(look.seen * (daylight.isDark ? 0.66 : 0.89))
+    scene.fogDensityExponent = 1
     key.color = Space.ink(look.lamp)
     key.intensity = CGFloat(look.key)
     key.shadowColor = Ink(white: 0, alpha: daylight.isDark ? 0.6 : 0.4)
     scene.lightingEnvironment.intensity = CGFloat(look.around)
+  }
+
+  /// How much the edges of the equipment catch the light, when it is not as light and dark have it.
+  var gleam: Float? { didSet { shine() } }
+  private func shine() {
+    guard let gear else { return }
+    Finish.gleam(gear.root, gleam ?? ((daylight?.isDark ?? isDark) ? Finish.dark : 0))
   }
 
   // MARK: The camera
@@ -210,14 +221,19 @@ final class Theatre {
   @discardableResult private func look(after seconds: Float? = nil) -> Bool {
     table.simdEulerAngles.y = ring.angle - eye[0]
     table.simdPosition = ring.place(ring.angle)
-    // Never from below the floor.
-    let low = asin(max(-1, min(0, (Self.ground + 2 - eye[3]) / eye[5])))
-    let tilt = space == nil ? eye[1] : max(eye[1], low)
-    camera.simdEulerAngles.x = -tilt
-    camera.simdPosition =
-      Turn(angle: -eye[0], axis: V3(0, 1, 0)).act(V3(eye[2], eye[3], eye[4]))
-      + Turn(angle: -tilt, axis: V3(1, 0, 0)).act(V3(0, 0, eye[5] * (1 + ring.back)))
-    focus()
+    let view = view(eye)
+    camera.simdEulerAngles.x = -view.tilt
+    camera.simdPosition = view.at
+    if ring.isOn {
+      // The next one is one of them until it is in front.
+      let seen = ring.hold(from: home.map(self.view) ?? view, to: view)
+      ring.floor.opacity = ring.isTurning ? CGFloat(seen) : 1
+      table.opacity = ring.floor.opacity
+    }
+    // Those that wait stand in a haze, which starts behind the one in front.
+    let isHazy = ring.isOn && space != nil
+    scene.fogStartDistance = isHazy ? CGFloat(eye[5] + 12) : 0
+    scene.fogEndDistance = isHazy ? CGFloat(eye[5] + 112) : 0
     camera.camera!.projectionTransform = SCNMatrix4(lens)
     // The light on the floor ends inside the picture, however narrow that is.
     let half = Float((glow.geometry as! SCNPlane).width) / 2
@@ -225,39 +241,29 @@ final class Theatre {
     glow.simdScale = V3(size, size, 1)
     return gear?.clear(from: camera.simdPosition, after: seconds) ?? false
   }
-  /// The one in front is sharp, and those behind it are not. The lamp reaches all of them.
-  private func focus() {
-    let reach: CGFloat = ring.isOn ? 30 : 14
-    if key.orthographicScale != reach {
-      key.orthographicScale = reach
-      lamps.simdPosition.z = ring.isOn ? -12 : 0
-    }
-    #if !os(watchOS)
-      let optics = camera.camera!
-      optics.wantsDepthOfField = ring.isOn
-      // With a lens of its own SceneKit takes a point at z to be at 1 / (2 / z - 1 / far), so it is
-      // told to look there. Seen in two runs, with the depth from -1 to 1 and from 0 to 1.
-      let away = eye[5] * (1 + ring.back)
-      optics.focusDistance = CGFloat(1 / (2 / away - 1 / far))
-      optics.fStop = 0.006
-      if ring.isOn {
-        // The blur is worked out from these, and not from the lens that is set after them.
-        (optics.zNear, optics.zFar) = (Double(near), Double(far))
-        optics.fieldOfView = CGFloat(sight)
-      }
-    #endif
+  private func view(_ eye: Eye) -> Ring.View {
+    // Never from below the floor.
+    let low = asin(max(-1, min(0, (Self.ground + 2 - eye[3]) / eye[5])))
+    let tilt = space == nil ? eye[1] : max(eye[1], low)
+    return Ring.View(
+      at: Turn(angle: -eye[0], axis: V3(0, 1, 0)).act(V3(eye[2], eye[3], eye[4]))
+        + Turn(angle: -tilt, axis: V3(1, 0, 0)).act(V3(0, 0, eye[5])), tilt: tilt)
   }
-  private let near: Float = 3, far: Float = 400
+  /// Those that wait stand as they are seen from the first side of the exercise.
+  private var home: Eye? {
+    guard ring.isTurning, let start else { return places.first }
+    return ring.done < 0.5 ? start.home : eye
+  }
+  /// Where the camera was when a turn began, and where the first side of that exercise is seen from.
+  private var start: (eye: Eye, home: Eye)?
   /// Moves the picture without turning the camera, so the body is not bent.
   private var lens: simd_float4x4 {
-    // SceneKit reads how deep a point is from nought to one. Only the blur shows when it is not so,
-    // and without a ring the shadows where two parts meet are set for the way it was.
-    let deep = ring.isOn ? far / (near - far) : (far + near) / (near - far)
-    let from = far * near / (near - far) * (ring.isOn ? 1 : 2)
+    let (near, far): (Float, Float) = (3, 400)
     return simd_float4x4(
       columns: (
         SIMD4(1 / (up * slim), 0, 0, 0), SIMD4(0, 1 / up, 0, 0),
-        SIMD4(-eye[6], -eye[7], deep, -1), SIMD4(0, 0, from, 0)
+        SIMD4(-eye[6], -eye[7], (far + near) / (near - far), -1),
+        SIMD4(0, 0, 2 * far * near / (near - far), 0)
       ))
   }
   private var goal: Eye? {
@@ -355,6 +361,15 @@ final class Theatre {
       self.hand = (hand.turn + step, slower, turns)
     }
     guard let goal else { return plays || travels || circles }
+    if circles, hand == nil, let start {
+      // The camera stands still, but for going back to the first side, until the next one is nearly
+      // in front.
+      let (back, on) = (Ring.ease(ring.done * 2), Ring.ease(ring.done * 2 - 1))
+      eye = start.eye + (start.home - start.eye) * back + (goal - start.home) * on
+      (lead, speed) = (eye, .zero)
+      look(after: dt)
+      return true
+    }
     let stiff: Float = hand == nil ? 6.5 : 9
     lead += (goal - lead) * (1 - exp(-stiff * 1.6 * dt))
     speed += ((lead - eye) * stiff * stiff - speed * 2 * stiff) * dt
@@ -385,6 +400,9 @@ final class Theatre {
     let first = shown == nil
     enter(daylight, hour)
     space?.root.simdPosition.y = Space.ground - (around == nil ? 0 : Ring.high)
+    // The lamp reaches the others too, when they are near.
+    key.orthographicScale = around == nil ? 14 : 30
+    lamps.simdPosition.z = around == nil ? 0 : -12
     let kg = kg ?? move?.kg ?? 0
     defer { load = kg }
     let key = "\(move?.name ?? "") \(still ?? -1)"
@@ -401,10 +419,12 @@ final class Theatre {
           ring.loads(gear) { gear.load(kg, over: 0.45) }
           gear.clear(from: camera.simdPosition)
         }
+        shine()
         stands?.kg = kg
       }
       if ring.settle(around, body), let move, let gear {
         body.stand(move, at: still ?? 0, gear: gear)
+        look()
       }
       return
     }
@@ -417,11 +437,14 @@ final class Theatre {
         from: stands, body, gear, side: eye[0], middle: holder.simdPivot.columns.3.z, to: next,
         around)
       self.gear = nil
-      let turned =
-        Turn(angle: next.sides[0].turn, axis: V3(0, 1, 0))
-        * Turn(angle: -eye[0], axis: V3(0, 1, 0))
-      let at = turned.act(V3(eye[2], eye[3], eye[4]))
-      (eye[0], eye[2], eye[3], eye[4]) = (next.sides[0].turn, at.x, at.y, at.z)
+      // The same places, from the side that the next one is seen from.
+      let same = { (one: Eye) -> Eye in
+        let turn = Turn(angle: next.sides[0].turn - one[0], axis: V3(0, 1, 0))
+        let at = turn.act(V3(one[2], one[3], one[4]))
+        return Eye(next.sides[0].turn, one[1], at.x, at.y, at.z, one[5], one[6], one[7])
+      }
+      start = (same(eye), same(places.first ?? eye))
+      eye = start!.eye
       (lead, speed, cuts) = (eye, .zero, true)
     }
     change?.snore?.leave(1)
@@ -447,6 +470,7 @@ final class Theatre {
     if around != nil { Ring.sign(tools) }
     gear = tools
     holder.addChildNode(tools.root)
+    shine()
     let poses: [Float] = move == nil ? [0] : alone ? [still ?? 0] : [0, 0.25, 0.5, 0.75, 1]
     var parts: [[String: V3]] = []
     var room = poses.flatMap { at -> [V3] in
@@ -514,6 +538,7 @@ final class Theatre {
     if ring.settle(around, body), let move {
       body.stand(move, at: still ?? 0, gear: tools)
       if change != nil { go(on: 0) }
+      look()
     }
   }
 
@@ -572,6 +597,7 @@ final class Theatre {
     if space == nil { self.key.shadowColor = Ink(white: 0, alpha: dark ? 0.55 : 0.3) }
     body.paint(colours, edge: edge, dark: dark)
     isDark = dark
+    shine()
     snore?.paint(dark: dark)
     if change == nil, !ring.isTurning { body.fade(0) }
     Ring.paint(dark: dark)

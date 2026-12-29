@@ -19,6 +19,7 @@ struct WorkoutLive: Widget {
       }
       .padding(14)
       .frame(maxWidth: .infinity, alignment: .leading)
+      .widgetURL(WidgetLink.session.url)
     } dynamicIsland: { context in
       DynamicIsland {
         DynamicIslandExpandedRegion(.leading) {
@@ -60,6 +61,7 @@ struct WorkoutLive: Widget {
         }
       }
       .keylineTint(.brand)
+      .widgetURL(WidgetLink.session.url)
     }
   }
 }

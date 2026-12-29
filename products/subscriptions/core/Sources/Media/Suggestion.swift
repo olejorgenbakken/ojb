@@ -14,13 +14,17 @@ extension Library {
     return Array((liked.isEmpty ? known.filter { $0.opinion == nil } : liked).prefix(5))
   }
 
-  /// - Parameter related: what Trakt says is like each of the seeds, in its order.
-  /// - Returns: those that several lead to first, and nothing that is seen, answered about or already saved for later.
-  public func suggestions(_ related: [Work.ID: [Work]]) -> [Suggestion] {
+  /// - Parameters:
+  ///   - related: what Trakt says is like each of the seeds, in its order.
+  ///   - seeds: those to begin from, so that what is on the page stays when others would be next.
+  /// - Returns: those that several lead to first, and nothing the person has said something about.
+  public func suggestions(_ related: [Work.ID: [Work]], from seeds: [Work.ID]) -> [Suggestion] {
     var found: [(work: Work, from: [Title], place: Int)] = []
-    for seed in seeds {
+    for seed in seeds.compactMap({ self[$0] }) where seed.isSeen && seed.opinion != .dislike {
       for (place, work) in (related[seed.id] ?? []).enumerated() {
-        if let known = known(work), known.isSeen || known.opinion != nil || known.isSavedForLater {
+        if let known = known(work),
+          known.isSeen || known.isSavedForLater || known.isNotInterested || known.keptOpinion != nil
+        {
           continue
         }
         if let index = found.firstIndex(where: { $0.work.id == work.id }) {

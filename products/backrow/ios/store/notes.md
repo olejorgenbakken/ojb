@@ -1,0 +1,47 @@
+# Release notes for Backrow
+
+What is under "Next" goes to TestFlight with the next upload. How it is written, and what is done after an
+upload, is in `language.md` in the `taste` skill, under Release notes.
+
+## Next
+
+### Fixed
+
+- Going through opinions showed an empty screen
+- Buttons lay over other things at the bottom of the page of a title. They are now under its name
+
+### Try first
+
+- Go through ten opinions from Home, swipe some and tap the buttons for others, and use Undo once
+- Open a title from Home, from Library and from Search. Does anything lie on top of something else?
+
+## 202612290926
+
+### New
+
+- Titles are now marked as seen without dates, and the diary is gone. Use Export in Settings before updating to keep the dates and episodes
+- Choose what is seen from a grid of posters, with filters for kind, genre, decade and country
+- Say what was liked, ten titles at a time: swipe right for Like and left for Did not like, or tap No opinion
+- What to see next on Home: suggestions from what is liked, each with a reason. Swipe right for Seen and left for Not interested
+- The page of a title shows what it is about, similar titles, people, seasons, length, language, studios and a trailer
+- People, genres, decades and countries open pages with their titles, with filters and how many are seen
+- Mark on a shelf in Library, or on a page of titles, to correct many at once
+- Hold a poster in the grid to save it for later or open it
+- A shelf in Library for Not interested
+- A switch for suggestions in Settings, with what Trakt is asked about
+
+### Better
+
+- Home shows what to see next, what is saved for later and how much is seen, in place of the last 7 days
+- No sign-in to Trakt. Connect Trakt is gone, and nothing more is fetched from an account there. What was fetched before is kept
+- Titles come only from search and posters. Add by hand is gone, and what was added that way is kept
+- Search opens the page of a title, and a check at the end of each row marks it as seen
+- Posters and a search that failed come back by themselves when the network does
+
+### Try first
+
+- Mark many posters fast, then filter on a country and a decade. Are the titles right, and does anything jump?
+- Swipe suggestions to each side. Does the next one take the place?
+- Open a title, tap a similar poster, swipe that row sideways, open a person, and go all the way back
+- On the page of a person, choose a filter, tap Mark, correct some and tap Done
+- Turn the network off and on, and look once with the largest text and in dark mode

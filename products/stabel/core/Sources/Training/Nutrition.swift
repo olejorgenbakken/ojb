@@ -138,6 +138,16 @@ nonisolated struct Serving: Hashable, Identifiable, Sendable {
     }.formatted(.list(type: .and))
   }
 
+  /// All of it at another time. What was eaten a little after the rest still is, when it is known.
+  func moved(to date: Date, _ approximate: Bite.Approximate?, now: Date) -> [Bite] {
+    bites.map { bite in
+      var bite = bite
+      let isApart = approximate == nil && bite.approximate == nil
+      let after = isApart ? bite.at.timeIntervalSince(at) : 0
+      (bite.at, bite.approximate) = (min(now, date + after), approximate)
+      return bite
+    }
+  }
   /// What was eaten within half an hour of each other is one meal.
   static func all(_ bites: [Bite]) -> [Serving] {
     let known = bites.filter { $0.approximate == nil }.reduce(into: [Serving]()) { plates, bite in
@@ -161,6 +171,12 @@ nonisolated struct Weighing: Codable, Hashable, Identifiable, Sendable {
   var at: Date, kg: Double
   /// It is read again from Health each time, so one that is removed there is removed here.
   var isFromHealth = false
+  /// It came from Health, and this app had put it there, as after the app was installed again.
+  var isOurs: Bool?
+  /// When it was corrected. Health keeps the old figure without a newer date.
+  var changed: Date?
+  /// One from another app is corrected there.
+  var canChange: Bool { !isFromHealth || isOurs == true }
 }
 
 /// Something the body does every day or night: sleep, steps, pulse, heart rate variability.
@@ -212,4 +228,15 @@ nonisolated enum Advice: Hashable, Sendable {
   case train(sessions: Int)
   case cardio(minutes: Int, target: Int)
   case steps(average: Int, target: Int)
+
+  /// The hours are our own judgement. Most of the advice is on a week, and fits any hour.
+  func fits(_ hour: Int) -> Bool {
+    switch self {
+    case .weigh: (4..<11).contains(hour)
+    case .sleep, .bedtime: Self.isEvening(hour)
+    default: true
+    }
+  }
+  /// Until the night is over.
+  static func isEvening(_ hour: Int) -> Bool { hour >= 17 || hour < 4 }
 }
