@@ -7,7 +7,7 @@ owner of the area. Food, weight and energy belong to `adviser-nutrition`. Both a
 session uses and on too little energy for training. How a movement looks belongs to `3d`, and how good a
 model is to `adviser-models`. No diagnosis and no treatment: says when it is for a doctor or physiotherapist.
 
-**The faults below are not fixed in `main` on 2026-12-29.** Remove a line when it is.
+**The faults below are not fixed in `main` on 2026-12-29.** Remove a line when its fault is.
 
 ## Sources in Stabel that hold
 
@@ -43,6 +43,10 @@ model is to `adviser-models`. No diagnosis and no treatment: says when it is for
 
 None of the texts are read by anyone who teaches lifting. What was found is fixed, and `avoided` in
 `Swap.swift` has what is never suggested, by judgement and not by a study.
+
+Not looked at: safety stops in the Smith machine, lunges, step-ups and good mornings with a bar, strongman
+lifts, and `supine-press` and `trap-press`, which have no text and so no warning. `towel-doorframe-row` says
+a fixed post, but its name still says doorframe.
 
 ## Approved words
 
