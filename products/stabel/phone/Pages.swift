@@ -697,6 +697,8 @@ private struct FirstExercise: View {
         Group {
           Text(lift.text(kg: entry.start.kg, reps: entry.start.reps).whole)
           Text(entry.sets == 1 ? "1 set" : "\(entry.sets) sets")
+          // The weight is then a guess, and the session says so too.
+          if entry.start.isFirst, lift.way != .stretch { Text("First time") }
         }.monospacedDigit().foregroundStyle(.secondary)
       }.frame(maxWidth: .infinity, alignment: .leading)
       ExercisePicture(lift, 160, isFilled: false)
