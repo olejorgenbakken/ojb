@@ -28,6 +28,8 @@ does one task and ends.
   - Pain for seven days. It is up to seven, since it can be marked as gone.
   - Counting in most exercises. The watch counts in 953 of 1,850 (`Exercise.movesWrist`).
   - Sharing a picture from the watch. It is on iPhone.
+- **The notes for review fit in 4000 bytes**, and `release.sh` does not check it. They were 4,954 characters.
+- **`privacy.md` has one line for each paragraph.** The app shows each line as a row of its own.
 - **The website says the same things** in `products/stabel/features.json`, which belongs to `websites`. A claim
   that changes here is told to them.
 - **`privacy.md` is in the app and on stabel.app.** The submitted build must have the same text as the website.
@@ -42,6 +44,7 @@ does one task and ends.
 
 ## Open
 
-- What is left before the release of Stabel and of Backrow is in the issues with `area:app-store`.
+- What is left before the release of Stabel is in the issues with `area:app-store`. The list for Backrow was
+  sent to `coordination` on 2026-12-29, since nothing with its name is made public before a yes.
 - Counting, sync and the widgets have not been tried on a real iPhone and Apple Watch, so the texts rest on
   the code.
