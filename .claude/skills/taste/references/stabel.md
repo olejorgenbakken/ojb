@@ -91,10 +91,27 @@ The brief is his, and he approved how it is used:
   when the muscles are rested. No trophies and no records.
 - **Words are exact, down to earth and calm.** "Off target" and never "missed", "eaten" and never
   "over". Nothing promises a body, or that one thing led to another.
-- **The card of the next session shows only what is needed before it starts**: the body, the name,
-  the minutes, a warning about little rest, and the exercises in a row to swipe right above Start. Every
-  exercise has its picture and name inside a muted hairline, with no yellow behind it, and no weight
-  or repetitions. No arrows on the card.
+- **The card of the next session begins with the first exercise**: the name of the session, the minutes
+  as a button, one line when something differs, "Starts with Barbell bench press, 80 kg × 8" with its
+  picture, the rest of the exercises as small pictures that can be opened, Start with one tap, and the
+  place with its icon and name. A long name is cut. Decided on 2026-12-29 from four sketches. It has no
+  big body, and only the first exercise has its name and weight on it. The weight is the one the session
+  would use now, and it is away while a session goes on.
+- **The card says what the place changed**: "3 of 6 changed for Hotel". Decided on 2026-12-29.
+- **Today has the same order all day**: the session, Take care, The day, Eat next, one thing to answer,
+  Helps most now, 7 days. Only the card of the session changes size. Decided on 2026-12-29, with these:
+  - The card gets small when a session is done today, or as many as were chosen are done in seven days:
+    the finished session, and "Next: Legs" with a quiet Start. Large again the next day.
+  - In a session it shows "About 22 min left" and Continue. The exercises and the warning are away.
+  - "The day" stands right under the session. A tap on sleep opens Recovery, and one on food opens Food.
+  - One thing to answer at a time, and "2 more" opens the rest in Changes. An Undo counts in that number.
+  - Helps most now fits the hour: weighing in the morning, sleep in the evening.
+  - A visible plus on the rows of Eat next logs what the row shows, with Undo. A tap opens the meal.
+  - Eat next stays when little is left of the day.
+  - Provisional: with the largest text Start comes before the exercises, so it is not below the edge. The
+    small card says "3 sessions in 7 days" when nothing is done today. A tap on "Next: Legs" shows the whole card, the hours are 04 to 11 for weighing and 17 to
+    04 for sleep, and the order of what is asked is the place, a missing answer on food, a swap, food setup,
+    and then what changed.
 
 Derived, and not confirmed by him:
 
@@ -171,6 +188,22 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **The app asks once, after a session at a place, whether to choose that place when near it.** No position
   is saved before a yes, and a no is not asked again. Decided on 2026-12-29. Provisional: leaving the page
   without an answer counts as asked, and nothing is asked when location is turned off for the app.
+- **The same place is chosen on both devices**, and the latest choice wins. The watch shows places by name.
+  Decided on 2026-12-29.
+- **Faults of places, fixed on 2026-12-29.** The gym one begins with is a place like the others. Provisional:
+  a removed place has Undo until the page is closed, and Start asks "3 exercises have no equipment at Hotel"
+  with "Swap and start" and "Start without swapping".
+- **A swap is for "This time" or "Not at Gym"**, and this time is the default. With more than one place, the
+  question after the same swap twice is about the place and not the plan. Both can be undone. Decided on
+  2026-12-29. Provisional: "Not at Gym" is on iPhone only, holds for that one exercise and not for others on the same
+  machine, and counts in every session there.
+- **"Heaviest here" is in the box where the weight is typed**, and is taken back there. The set then says "Heaviest
+  here, so more reps". Decided on 2026-12-29. Provisional: it is on iPhone only, one for all exercises with the same
+  free weight, one for each machine, and taken back by "Not the heaviest here".
+- **A place chooses from 53 kinds of equipment**, by common names and with cardio machines in a group of their own.
+  Decided on 2026-12-29. Provisional: a place saved before keeps the exercises it had, so it can have equipment
+  ticked that is not there, such as an ab wheel at home. One tap takes it away. What needs a machine by its own text
+  is no longer offered without it.
 - **A machine's weight unit is remembered for that machine at that place.** A gym can have both
   kg and lb machines. For an exercise, the last machine used at that place is proposed and can be
   changed.
@@ -222,6 +255,19 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   settled with `adviser-training` and is in the README.
 - **Sync tries again by itself**, also when the app opens and after a failed transfer. An error that lasts
   is still shown. Decided on 2026-12-29. Provisional: it lasts when three in a row have failed.
+- **A tap on pain can be undone**, on both devices: "2 exercises left out" and Undo. Sets logged in between
+  are kept, and a session that was closed opens again. Decided on 2026-12-29. Provisional: "Lighter after
+  pain" on Today, asked for by `adviser-training`, and that it stands until another session starts.
+- **The next weight can be changed during the rest**, by a tap on the next set, on both devices. Decided on
+  2026-12-29. Provisional: on the watch it is the number for the crown, since a watch has no number pad.
+- **The plates on each side of a bar are shown**: "20 + 10 each side". Nothing is shown when it is not known what the
+  bar weighs. Kilos first. Decided on 2026-12-29. Provisional: they are the plates the figure has on, 25 and 15 kg
+  too, and several of one size are "2 × 20".
+- **The watch says the name of the next exercise** in the rest before it and in its first set. Decided on 2026-12-29.
+- **Why a session is lighter is said before the start**: "Lighter after 5 weeks away". Decided on 2026-12-29.
+- **The watch follows "Another session"** chosen on the iPhone, and the latest choice wins. Decided on 2026-12-29.
+- **Said no to on 2026-12-29, so not to be proposed again:** keeping the iPhone awake in a session.
+- **The Lock Screen shows the weight that was chosen**, and not the planned one. A fault, fixed on 2026-12-29.
 - **Said no to on 2026-12-29, so not to be proposed again:** a finished session that saves itself ("Done"
   stays), carrying the time from one food to the next when an earlier day is filled in, and a choice to
   take a break.
@@ -280,7 +326,7 @@ He was asked about these and approved them:
   Abstract this logic away from the user totally, and be smart."
 - A swipe logs the last amount actually eaten; tapping opens a review. The amount is shown before
   the swipe, and the log can be undone. Provisional, chosen by `coordination` on 2026-12-29: this
-  holds for usual meals too, in Eat next and in Again. The row names the foods and grams, so
+  holds for usual meals too, in Again. Eat next has a plus in place of it. The row names the foods and grams, so
   the reason that unfolded in it is gone. Water starts at 250 mL per tap.
 - For an unknown meal time, the person may choose morning, midday, evening or unknown. Morning
   starts at 04:00, midday at 10:00 and evening at 16:00. Apple Health receives 08:00, 12:00 or
@@ -533,6 +579,9 @@ The owner chose these for Siri, widgets and the Lock Screen:
 - The dynamic widget shows an active session first and prioritizes the next session near a saved
   training place. Time, usual meals and the last session also inform relevance. Otherwise food
   comes first when there is an Eat next suggestion, then recovery, then the next session.
+- **A widget opens what it shows**, and a session that is going on is not ended by it. Decided on 2026-12-29.
+  Provisional: for food or recovery the session page is put away, and is a tap away in the bar at the
+  bottom. The Live Activity opens the session too.
 - Widgets are never empty after midnight. They show something relevant, or something pleasant
   about night or sleep. The hours (00:00 to 06:00) and the wording are not the owner's own.
 - A Live Activity shows the rest time and next set, including the load. The load is marked for
