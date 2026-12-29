@@ -1,3 +1,4 @@
+#if os(macOS)
 import AppKit
 import SwiftUI
 
@@ -60,3 +61,63 @@ struct TurningArea: NSViewRepresentable {
     override func smartMagnify(with event: NSEvent) { menu.orbit.reset() }
   }
 }
+#else
+import SwiftUI
+import UIKit
+
+/// Where the car in the workshop is turned: drag, pinch for closer, and a double tap for how it was. It covers only the car,
+/// so that the cards keep their own taps and scrolling.
+struct TurningArea: UIViewRepresentable {
+  let menu: Menu
+
+  func makeUIView(context: Context) -> Area { Area(menu: menu) }
+  func updateUIView(_ view: Area, context: Context) {}
+
+  final class Area: UIView, UIGestureRecognizerDelegate {
+    private let menu: Menu
+
+    init(menu: Menu) {
+      self.menu = menu
+      super.init(frame: .zero)
+      let pan = UIPanGestureRecognizer(target: self, action: #selector(turn))
+      pan.allowedScrollTypesMask = .all
+      let pinch = UIPinchGestureRecognizer(target: self, action: #selector(zoom))
+      let tap = UITapGestureRecognizer(target: self, action: #selector(reset))
+      tap.numberOfTapsRequired = 2
+      for one in [pan, pinch, tap] {
+        one.delegate = self
+        addGestureRecognizer(one)
+      }
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    func gestureRecognizer(_ one: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+      other.view === self
+    }
+
+    @objc private func turn(_ pan: UIPanGestureRecognizer) {
+      switch pan.state {
+      case .began: menu.orbit.hold()
+      case .changed:
+        let moved = pan.translation(in: self)
+        pan.setTranslation(.zero, in: self)
+        menu.orbit.drag(moved.x, moved.y)
+      case .ended:
+        let speed = pan.velocity(in: self)
+        menu.orbit.release(speed.x, speed.y)
+      case .cancelled, .failed: menu.orbit.release()
+      default: break
+      }
+    }
+
+    @objc private func zoom(_ pinch: UIPinchGestureRecognizer) {
+      guard pinch.state == .changed else { return }
+      menu.orbit.pinch(pinch.scale)
+      pinch.scale = 1
+    }
+
+    @objc private func reset() { menu.orbit.reset() }
+  }
+}
+#endif

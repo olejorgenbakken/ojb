@@ -1,4 +1,3 @@
-import AppKit
 import Driving
 import Observation
 import SwiftUI
@@ -85,7 +84,7 @@ final class Top {
   private func tell(_ text: String, for seconds: Double, now: Double) {
     news = text
     newsUntil = now + seconds
-    NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: news])
+    AccessibilityNotification.Announcement(news).post()
   }
 
   /// Writes only what is different, so that nothing is drawn again for no reason.

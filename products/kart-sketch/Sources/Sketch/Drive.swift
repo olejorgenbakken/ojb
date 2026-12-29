@@ -1,14 +1,16 @@
-import AppKit
 import Driving
 import MetalKit
 import Shapes
 import Sky
+import SwiftUI
 import World
 
 /// Runs the game and draws it, and takes the run from track to track.
 @MainActor
 final class Drive: NSObject, MTKViewDelegate {
   var input = Input()
+  /// On a touch screen it steers instead of the keys.
+  var thumb: Thumb?
   /// Called for every frame, to show the state of the car.
   var show: (Game, Run, Light) -> Void = { _, _, _ in }
   /// Called the first time something is achieved.
@@ -63,6 +65,7 @@ final class Drive: NSObject, MTKViewDelegate {
     try renderer.load(world.meshes)
     drawPreviews()
     menu.choose = { [weak self] in self?.choose($0) }
+    menu.restart = { [weak self] in self?.restart() }
     menu.moved = { [weak self] in self?.sound.act(.move) }
   }
 
@@ -95,6 +98,8 @@ final class Drive: NSObject, MTKViewDelegate {
     guard (try? renderer.load(newWorld.meshes)) != nil else { return false }
     game = newGame
     world = newWorld
+    // A lift from before is not a jump on this track.
+    if thumb != nil { thumb = Thumb() }
     // The time it took to make the track is not driven.
     lastTime = CACurrentMediaTime()
     return true
@@ -155,6 +160,8 @@ final class Drive: NSObject, MTKViewDelegate {
     lastTime += time
     if run.stage == .driving {
       let ways = game.track.ways.count
+      // A lift is a jump only once, so it waits for a frame that moves the game.
+      if time > 0, let now = thumb?.input() { input = now }
       game.advance(by: time, input: input)
       if game.track.ways.count > ways, let raised = game.raised { tellRaised(raised, game.levels[raised] ?? 1) }
       // They are kept from run to run.
@@ -175,7 +182,11 @@ final class Drive: NSObject, MTKViewDelegate {
     let date = Date.now.addingTimeInterval(Double(hoursAhead) * 3600)
     let sun = Sun(at: date, from: place)
     let size = view.drawableSize
-    world.isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    #if os(macOS)
+      world.isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    #else
+      world.isStill = UIAccessibility.isReduceMotionEnabled
+    #endif
     let isWorkshop = run.stage == .workshop
     if isWorkshop { turnCar(by: time) }
     let frame = world.frame(

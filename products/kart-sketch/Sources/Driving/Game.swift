@@ -164,10 +164,13 @@ public struct Input: Equatable, Sendable {
   /// From -1, left, to 1, right.
   public var steer: Double
   public var jump: Bool
+  /// Held without a jump, for a car that can glide. A key that is held does both.
+  public var glide: Bool
 
-  public init(steer: Double = 0, jump: Bool = false) {
+  public init(steer: Double = 0, jump: Bool = false, glide: Bool = false) {
     self.steer = steer
     self.jump = jump
+    self.glide = glide
   }
 }
 
@@ -563,7 +566,7 @@ public struct Game: Equatable, Sendable {
         : min(steadySpeed, speed + acceleration * time)
     }
     var gravity = Feel.gravity * (climb > 0 ? Feel.risingGravity : Feel.fallingGravity)
-    if input.jump, climb < 0, !isOnPlatform, skippingTo == nil, changes.contains(.wings) {
+    if input.jump || input.glide, climb < 0, !isOnPlatform, skippingTo == nil, changes.contains(.wings) {
       gravity =
         Feel.gravity
         * value(.wings, Feel.glideGravity, without: 1)

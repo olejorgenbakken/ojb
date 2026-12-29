@@ -21,7 +21,9 @@ var targets: [Target] = [
 
 let package = Package(
   name: "KartSketch",
-  platforms: [.macOS("26.0")],
+  platforms: [.macOS("26.0"), .iOS("26.0")],
+  // What the app for iPhone is built from, together with the files in `Sources/Sketch`.
+  products: [.library(name: "KartCore", targets: ["Driving", "Sky", "Shapes", "Tones", "World"])],
   targets: targets,
   swiftLanguageModes: [.v6]
 )

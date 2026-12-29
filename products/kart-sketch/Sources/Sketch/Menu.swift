@@ -1,4 +1,3 @@
-import AppKit
 import Driving
 import Observation
 import Metal
@@ -26,6 +25,7 @@ final class Menu {
   @ObservationIgnored var isPicture = false
   @ObservationIgnored var choose: (Run.Option) -> Void = { _ in }
   @ObservationIgnored var moved: () -> Void = {}
+  @ObservationIgnored var restart: () -> Void = {}
   @ObservationIgnored private var shownAt = ContinuousClock.now
 
   init(run: Run, seen: Set<Achievement> = []) {
@@ -118,7 +118,7 @@ private struct BoxView: View {
       }
       if !run.changes.isEmpty { owned }
       achievements
-      if run.stage == .ready { Text("M is sound, T is an hour later, R is a new run").font(.callout) }
+      if run.stage == .ready { help }
     }
     .monospacedDigit()
     .padding(16)
@@ -126,6 +126,17 @@ private struct BoxView: View {
     .background(.background)
     .padding(16)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+  }
+
+  @ViewBuilder private var help: some View {
+    #if os(macOS)
+      Text("M is sound, T is an hour later, R is a new run").font(.callout)
+    #else
+      Text("Drag to steer and lift to jump. Hold again to steer in the air.").font(.callout)
+      if menu.run.number > 1 {
+        Button("Give up and start a new run") { menu.restart() }.frame(minHeight: 44)
+      }
+    #endif
   }
 
   private var owned: some View {
@@ -171,9 +182,16 @@ private struct WorkshopView: View {
     var isThere = false
   }
 
-  /// Two are seen, and a part of a third.
-  private static let card = CGSize(width: 170, height: 94)
-  private static let offerHeight = 68.0
+  // Two cards are seen, and a part of a third. On a phone they are lower, so that there is room for the car.
+  #if os(macOS)
+    private static let card = CGSize(width: 170, height: 94)
+    private static let offerHeight = 68.0
+    private static let removing = "Double-click removes"
+  #else
+    private static let card = CGSize(width: 160, height: 88)
+    private static let offerHeight = 64.0
+    private static let removing = "Double-tap removes"
+  #endif
 
   private var run: Run { menu.run }
 
@@ -278,7 +296,7 @@ private struct WorkshopView: View {
         Text("On the car").fontWeight(.semibold)
         Text("\(run.modifiers.count) of \(Run.slots) slots").font(.callout)
         Spacer()
-        if !run.owned.isEmpty { Text("Double-click removes").font(.callout) }
+        if !run.owned.isEmpty { Text(Self.removing).font(.callout) }
       }
       .padding(.horizontal, 16)
       if menu.isPicture {
@@ -418,6 +436,12 @@ private struct WorkshopView: View {
 
 /// A list of two or three tracks. Nothing says what fits the car, and there is no way back to the workshop.
 private struct TracksView: View {
+  #if os(macOS)
+    private static let page = Color(nsColor: .windowBackgroundColor)
+  #else
+    private static let page = Color(uiColor: .systemBackground)
+  #endif
+
   let menu: Menu
 
   private var run: Run { menu.run }
@@ -430,7 +454,7 @@ private struct TracksView: View {
     .monospacedDigit()
     .frame(maxWidth: 640)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    .background(Color(nsColor: .windowBackgroundColor))
+    .background(Self.page)
   }
 
   private var content: some View {
@@ -712,59 +736,61 @@ private struct SmallButton<Label: View>: View {
   }
 }
 
-/// Draws the screens after four tracks, to be looked at without playing: `Sketch --menu folder`. The workshop has
-/// nothing behind it, since the car is drawn with Metal.
-@MainActor
-func saveMenuPictures(_ folder: String) throws {
-  func save(_ view: some View, _ name: String) throws {
-    let renderer = ImageRenderer(content: view.frame(width: 430, height: 900).environment(\.colorScheme, .light))
-    renderer.scale = 2
-    guard let image = renderer.nsImage?.tiffRepresentation,
-      let data = NSBitmapImageRep(data: image)?.representation(using: .png, properties: [:])
-    else { throw CocoaError(.fileWriteUnknown) }
-    try data.write(to: URL(fileURLWithPath: folder).appending(path: "\(name).png"))
-  }
-  var run = Run(seed: 12)
-  var game = run.game()
-  while run.number < 5, run.stage == .ready {
-    try save(MenuView(menu: Menu(run: run)), "ready")
-    run.choose(.go)
-    game = run.game()
-    var pilot = Pilot(takingLeft: true)
-    while !game.isStopped { game.advance(by: 1.0 / 120, input: pilot.input(for: game)) }
-    run.end(game)
-    guard run.number < 4 else { break }
-    if let one = run.offers.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
+#if os(macOS)
+  /// Draws the screens after four tracks, to be looked at without playing: `Sketch --menu folder`. The workshop has
+  /// nothing behind it, since the car is drawn with Metal.
+  @MainActor
+  func saveMenuPictures(_ folder: String) throws {
+    func save(_ view: some View, _ name: String) throws {
+      let renderer = ImageRenderer(content: view.frame(width: 430, height: 900).environment(\.colorScheme, .light))
+      renderer.scale = 2
+      guard let image = renderer.nsImage?.tiffRepresentation,
+        let data = NSBitmapImageRep(data: image)?.representation(using: .png, properties: [:])
+      else { throw CocoaError(.fileWriteUnknown) }
+      try data.write(to: URL(fileURLWithPath: folder).appending(path: "\(name).png"))
+    }
+    var run = Run(seed: 12)
+    var game = run.game()
+    while run.number < 5, run.stage == .ready {
+      try save(MenuView(menu: Menu(run: run)), "ready")
+      run.choose(.go)
+      game = run.game()
+      var pilot = Pilot(takingLeft: true)
+      while !game.isStopped { game.advance(by: 1.0 / 120, input: pilot.input(for: game)) }
+      run.end(game)
+      guard run.number < 4 else { break }
+      if let one = run.offers.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
+      run.choose(.tracks)
+      run.choose(.track(0))
+    }
+    let menu = Menu(run: run, seen: [.seen(.mudrain), .skipstone])
+    menu.isPicture = true
+    try save(MenuView(menu: menu), "workshop")
+    if let first = run.offers.first { menu.select(.buy(first)) }
+    try save(MenuView(menu: menu), "workshop-buying")
     run.choose(.tracks)
-    run.choose(.track(0))
-  }
-  let menu = Menu(run: run, seen: [.seen(.mudrain), .skipstone])
-  menu.isPicture = true
-  try save(MenuView(menu: menu), "workshop")
-  if let first = run.offers.first { menu.select(.buy(first)) }
-  try save(MenuView(menu: menu), "workshop-buying")
-  run.choose(.tracks)
-  let tracks = Menu(run: run)
-  let sun = Sun(at: Date(timeIntervalSince1970: 1_780_000_000), from: Place(latitude: 45, longitude: 0))
-  tracks.games = run.plans.indices.map { run.preview(of: $0) }
-  tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: tracks.games, sun: sun)) ?? []
-  try save(MenuView(menu: tracks), "tracks")
+    let tracks = Menu(run: run)
+    let sun = Sun(at: Date(timeIntervalSince1970: 1_780_000_000), from: Place(latitude: 45, longitude: 0))
+    tracks.games = run.plans.indices.map { run.preview(of: $0) }
+    tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: tracks.games, sun: sun)) ?? []
+    try save(MenuView(menu: tracks), "tracks")
 
-  // The first is what is always there, and the second is with all that can come.
-  var next = Run(seed: 12)
-  next.choose(.go)
-  var driven = next.game()
-  let top = Top()
-  driven.advance(by: 1, input: Input())
-  top.show(driven, run: next, isDark: false, now: 0)
-  top.show(driven, run: next, isDark: false, now: 9)
-  try save(TopView(top: top), "top")
-  var pilot = Pilot(takingLeft: true)
-  while driven.tally.boosts == 0, !driven.isStopped { driven.advance(by: 1.0 / 120, input: pilot.input(for: driven)) }
-  top.show(driven, run: next, isDark: false, now: 10)
-  top.announce(.skipstone, now: 10)
-  try save(TopView(top: top), "top-boost")
-}
+    // The first is what is always there, and the second is with all that can come.
+    var next = Run(seed: 12)
+    next.choose(.go)
+    var driven = next.game()
+    let top = Top()
+    driven.advance(by: 1, input: Input())
+    top.show(driven, run: next, isDark: false, now: 0)
+    top.show(driven, run: next, isDark: false, now: 9)
+    try save(TopView(top: top), "top")
+    var pilot = Pilot(takingLeft: true)
+    while driven.tally.boosts == 0, !driven.isStopped { driven.advance(by: 1.0 / 120, input: pilot.input(for: driven)) }
+    top.show(driven, run: next, isDark: false, now: 10)
+    top.announce(.skipstone, now: 10)
+    try save(TopView(top: top), "top-boost")
+  }
+#endif
 
 // The words are the ones in VOCABULARY.md.
 
