@@ -18,7 +18,7 @@ public struct Cue: Equatable, Sendable {
 
   /// What the player does in the menu.
   public enum Action: Sendable {
-    case move, choose, buy, sell, repair, newOffers
+    case move, choose, buy, remove, repair, newOffers
     /// It costs too much, or there is no slot for it.
     case refuse
     /// The last track is finished.
@@ -262,7 +262,7 @@ public struct Cue: Equatable, Sendable {
     switch option {
     case .go, .tracks, .workshop, .track, .newRun, .endless: act(.choose)
     case .buy: act(.buy)
-    case .sell: act(.sell)
+    case .remove: act(.remove)
     case .repair: act(.repair)
     case .newOffers: act(.newOffers)
     }

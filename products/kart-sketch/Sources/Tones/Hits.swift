@@ -223,9 +223,9 @@ extension Mixer {
       hit(.coin, 1300, 0.2, wait: 0.06)
       hit(.bucket, 360, 0.22, wait: 0.13)
       ring(5, 0.3, wait: 0.2)
-    case .sell:
+    case .remove:
       hit(.bucket, 300, 0.25)
-      for coin in 0..<3 { hit(.coin, 1300 + 250 * Float(coin), 0.2, wait: 0.1 + 0.07 * Float(coin)) }
+      hit(kit.scrap, 520, 0.2, wait: 0.12)
     case .repair:
       // A spanner that turns three times.
       for turn in 0..<3 { hit(kit.scrap, 700 + 90 * Float(turn), 0.24, wait: 0.11 * Float(turn)) }

@@ -91,7 +91,7 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
   func run(_ changes: Set<Change>) -> Run { Run(seed: 1, trying: changes) }
   #expect(!run([.echo]).isLinked(.buy(.piston), to: .echo))
   let seeing = run([.echo, .insight])
-  #expect(seeing.isLinked(.buy(.piston), to: .echo) && seeing.isLinked(.sell(.echo), with: .buy(.piston)))
+  #expect(seeing.isLinked(.buy(.piston), to: .echo) && seeing.isLinked(.remove(.echo), with: .buy(.piston)))
   #expect(!seeing.isLinked(.buy(.lamps), to: .echo))
   for one in Change.allCases {
     #expect(!one.isLinked(to: one))

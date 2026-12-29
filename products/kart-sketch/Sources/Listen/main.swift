@@ -130,7 +130,7 @@ struct Script {
     menu("move", .move, seconds: 0.5)
     menu("buy", .buy, seconds: 1)
     menu("cannot afford it", .refuse, seconds: 0.8)
-    menu("sell", .sell, seconds: 1)
+    menu("remove", .remove, seconds: 1)
     menu("choose a track", .choose, seconds: 0.6)
 
     recording.note("Rain, and a boost for each landing with PISTON, ECHO and STREAK")
@@ -225,7 +225,7 @@ func singles(_ style: Style) -> Recording {
   play("the finish", seconds: 2.4) { $0.stage = .finished }
   let actions: [(String, Cue.Action)] = [
     ("move in the workshop", .move), ("choose", .choose), ("buy", .buy), ("cannot afford it", .refuse),
-    ("sell", .sell), ("repair", .repair), ("new offers", .newOffers), ("run finished", .win),
+    ("remove", .remove), ("repair", .repair), ("new offers", .newOffers), ("run finished", .win),
   ]
   for (text, action) in actions { play(text, seconds: action == .win ? 2.6 : 1) { $0.act(action) } }
   recording.cue.stage = .driving

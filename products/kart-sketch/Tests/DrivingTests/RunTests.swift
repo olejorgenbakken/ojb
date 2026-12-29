@@ -258,6 +258,8 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
   // Never faster than a car can land.
   #expect(jumping([.piston: 3, .echo: 3, .scrap: 3, .streak: 3], parts: 1, jumps: 9).gain <= Feel.mostBoost)
 
+  // Two on one track, and not one more.
+  #expect(jumping([.piston: 3, .dynamo: 3], parts: 1, jumps: 40).game.parts == 3)
   // Fifteen boosts put a part back, and no more than the car had.
   func parts(_ levels: [Change: Int], jumps: Int) -> Int { jumping(levels, parts: 1, jumps: jumps).game.parts }
   #expect(parts([.piston: 3], jumps: 16) == 1 && parts([.piston: 3, .dynamo: 1], jumps: 16) == 2)
@@ -317,7 +319,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   // No room for another, but for a level more and for what lasts one track.
   #expect(!run.canChoose(.buy(.nomad)))
   #expect(run.canChoose(.buy(.turbo)) && run.canChoose(.buy(.ramp)))
-  run.choose(.sell(.paper))
+  run.choose(.remove(.paper))
   #expect(run.canChoose(.buy(.nomad)))
 }
 
@@ -332,12 +334,13 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   }
 }
 
-@Test func sellingGivesHalfAndForgetsTheLevel() throws {
-  var run = try workshop(with: [.turbo, .airjump, .paper], levels: [.turbo: 3])
-  #expect(run.value(of: .turbo) == 9 && run.value(of: .airjump) == 5 && run.value(of: .paper) == 0)
-  run.choose(.sell(.turbo))
-  #expect(run.nuts == 509 && !run.changes.contains(.turbo) && run.nextLevel(.turbo) == 1)
-  #expect(!run.canChoose(.sell(.turbo)))
+/// It gives nothing back, and what comes off is gone with its level.
+@Test func whatIsOnTheCarCanBeRemoved() throws {
+  var run = try workshop(with: [.turbo, .airjump, .ramp], levels: [.turbo: 3])
+  #expect(run.owned == [.turbo, .airjump, .ramp])
+  for change in [Change.turbo, .ramp] { run.choose(.remove(change)) }
+  #expect(run.nuts == 500 && run.owned == [.airjump] && run.nextLevel(.turbo) == 1)
+  #expect(!run.canChoose(.remove(.turbo)))
 }
 
 @Test func consumablesDoWhatTheySay() {
@@ -376,13 +379,12 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   #expect(pay(.circuit, level: 1) == 6 && pay(.circuit, level: 3) == 13 && pay(.unlimited, level: 1) == 0)
 }
 
-/// No car has boosts for landings from the start. `streak` counts them, and gives a nut for each fifth at level 3.
+/// No car has boosts for landings from the start. `streak` gives no nuts.
 @Test func boostsForLandingsAreBought() {
   #expect(jumping([:], jumps: 10).game.tally.boosts == 0 && jumping([:], jumps: 5).gain == 0)
   #expect((1...3).map { jumping([.piston: $0], jumps: 15).game.tally.boosts } == [3, 5, 15])
   let run = Run(seed: 1)
-  #expect(run.collected(in: jumping([.streak: 2], jumps: 10).game) == 0)
-  #expect(run.collected(in: jumping([.streak: 3], jumps: 10).game) == 2)
+  #expect(run.collected(in: jumping([.streak: 3], jumps: 10).game) == 0)
 }
 
 @Test func theFourthLevelIsABoostThatNeverEnds() {

@@ -29,7 +29,7 @@ on the screen.
 ## Between tracks
 
 The workshop and the tracks are two screens, and the player goes back and forth between them. The workshop has the car in the
-middle with its slots around it, and the car wears what is selected before it is paid for. The tracks have a card each, with the track itself behind it. A touch drives it.
+top, and the car wears what is selected before it is paid for. All that is on it is on cards side by side under it, and what is bought flies there. A double-click takes a card off. The tracks have a card each, with the track itself behind it. A touch drives it.
 Driving one ends the visit.
 
 | Name       | What it is                                                                                                                                                                                                                                                      | Swift name       |
@@ -46,20 +46,20 @@ Driving one ends the visit.
 | new offers | Three others, for nuts. It costs more each time.                                                                                                                                                                                                                | `newOffers`      |
 | repair     | Puts back one part.                                                                                                                                                                                                                                             | `repair`         |
 | slot       | Room for one modifier. The car has 6, and a loss takes one too.                                                                                                                                                                                                 | `slots`          |
-| sell       | Takes a modifier off the car, for half of what its levels cost.                                                                                                                                                                                                 | `sell`           |
+| remove     | Takes something off the car, for nothing back. Its level is gone too.                                                                                                                                                                                           | `remove`         |
+| card       | What a change is: its sign, name, level, effect, rarity and type. The same on the car as for sale.                                                                                                                                                              | `ChangeCard`     |
 | trait      | What sets a track apart.                                                                                                                                                                                                                                        | `Trait`          |
 | difficulty | How hard a track is, from 0 on the first to 1 on the last.                                                                                                                                                                                                      | `difficulty`     |
 
-| Reason            | What it is                                                             |
-| ----------------- | ---------------------------------------------------------------------- |
-| Finish            | More for a harder track.                                               |
-| Picked up         | Nuts that were taken on the way.                                       |
-| Multiplied        | What `×` made of all nuts from the way, more or fewer.                 |
-| The hard way      | It was driven to its end.                                              |
-| Hazards           | 2 for each `SLOPE` and 4 for each `NARROW` that was driven to its end. |
-| Landings in a row | Each fifth landing in a row, with `STREAK` at level 3.                 |
-| Castle            | `CASTLE` on the car.                                                   |
-| Circuit           | `CIRCUIT`                                                              | Nuts in three layers, which must not fall. | Nuts at the finish if the car never falls | Rare | `circuit` |
+| Reason       | What it is                                                             |
+| ------------ | ---------------------------------------------------------------------- |
+| Finish       | More for a harder track.                                               |
+| Picked up    | Nuts that were taken on the way.                                       |
+| Multiplied   | What `×` made of all nuts from the way, more or fewer.                 |
+| The hard way | It was driven to its end.                                              |
+| Hazards      | 2 for each `SLOPE` and 4 for each `NARROW` that was driven to its end. |
+| Castle       | `CASTLE` on the car.                                                   |
+| Circuit      | `CIRCUIT`                                                              | Nuts in three layers, which must not fall. | Nuts at the finish if the car never falls | Rare | `circuit` |
 
 | Trait    | Effect line                          | Swift name |
 | -------- | ------------------------------------ | ---------- |
@@ -230,19 +230,19 @@ They last the rest of the run.
 
 ### Modifiers that work on others
 
-| Sign      | What it is                                                                                                                     | Effect line                                              | Rarity    | Swift name |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | --------- | ---------- |
-| `PISTON`  | Pushes the car ahead when it lands: each fifth landing in a row, each third, and then all. Level 4 is a boost that never ends. | Each 5th landing is a boost                              | Common    | `piston`   |
-| `HOARDER` | Nuts that are kept make the car fast.                                                                                          | Faster with unspent nuts, up to 30                       | Common    | `hoarder`  |
-| `ROCKET`  | A rocket for jumps in the air.                                                                                                 | Each air jump is a boost                                 | Uncommon  | `rocket`   |
-| `SCRAP`   | What is left of lost parts.                                                                                                    | Bigger boosts for each lost part                         | Uncommon  | `scrap`    |
-| `TOLL`    | A gate that pays.                                                                                                              | More × on the way                                        | Uncommon  | `toll`     |
-| `MONSOON` | Brings rain along.                                                                                                             | Rain on every track, and more nuts                       | Uncommon  | `monsoon`  |
-| `STREAK`  | Landings in a row.                                                                                                             | Bigger boosts for landings in a row, and nuts at level 3 | Rare      | `streak`   |
-| `DYNAMO`  | Mends the car with boosts: a part for 15, 11 or 8 of them.                                                                     | Puts a part back for many boosts                         | Rare      | `dynamo`   |
-| `BRINK`   | Best when there is most to lose.                                                                                               | Faster with one part left                                | Rare      | `brink`    |
-| `ECHO`    | Repeats boosts.                                                                                                                | Each boost comes again                                   | Legendary | `echo`     |
-| `TWIN`    | Doubles what others are.                                                                                                       | Raises common modifiers, then rarer ones                 | Legendary | `twin`     |
+| Sign      | What it is                                                                                                                     | Effect line                                     | Rarity    | Swift name |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- | --------- | ---------- |
+| `PISTON`  | Pushes the car ahead when it lands: each fifth landing in a row, each third, and then all. Level 4 is a boost that never ends. | Each 5th landing is a boost                     | Common    | `piston`   |
+| `HOARDER` | Nuts that are kept make the car fast.                                                                                          | Faster with unspent nuts, up to 30              | Common    | `hoarder`  |
+| `ROCKET`  | A rocket for jumps in the air.                                                                                                 | Each air jump is a boost                        | Uncommon  | `rocket`   |
+| `SCRAP`   | What is left of lost parts.                                                                                                    | Bigger boosts for each lost part                | Uncommon  | `scrap`    |
+| `TOLL`    | A gate that pays.                                                                                                              | More × on the way                               | Uncommon  | `toll`     |
+| `MONSOON` | Brings rain along.                                                                                                             | Rain on every track, and more nuts              | Uncommon  | `monsoon`  |
+| `STREAK`  | Landings in a row.                                                                                                             | Bigger boosts for landings in a row             | Rare      | `streak`   |
+| `DYNAMO`  | Mends the car with boosts: a part for 15, 11 or 8 of them, and at most two on a track.                                         | Puts a part back for many boosts, twice a track | Rare      | `dynamo`   |
+| `BRINK`   | Best when there is most to lose.                                                                                               | Faster with one part left                       | Rare      | `brink`    |
+| `ECHO`    | Repeats boosts.                                                                                                                | Each boost comes again                          | Legendary | `echo`     |
+| `TWIN`    | Doubles what others are.                                                                                                       | Raises common modifiers, then rarer ones        | Legendary | `twin`     |
 
 ### Modifiers that change how it is played
 

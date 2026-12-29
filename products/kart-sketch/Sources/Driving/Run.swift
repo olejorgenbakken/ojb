@@ -39,7 +39,7 @@ public struct Run: Codable, Equatable, Sendable {
     case buy(Change)
     case repair
     case newOffers
-    case sell(Change)
+    case remove(Change)
     case newRun
     /// Goes on after the last track, for as long as there are parts left.
     case endless
@@ -48,7 +48,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
-      case finish, nuts, hard, hazards, rows, times, castle, circuit
+      case finish, nuts, hard, hazards, times, castle, circuit
     }
     public let reason: Reason
     public let nuts: Int
@@ -121,6 +121,9 @@ public struct Run: Codable, Equatable, Sendable {
     changes.filter { $0.kind == .modifier && levels[$0] ?? 1 >= Change.highestLevel }
   }
 
+  /// The modifiers first, and then what waits for the next track.
+  public var owned: [Change] { modifiers + Change.allCases.filter { $0.kind == .consumable && changes.contains($0) } }
+
   /// The level it works at.
   public func level(_ change: Change) -> Int { change.level(in: changes, levels: levels) }
 
@@ -145,7 +148,7 @@ public struct Run: Codable, Equatable, Sendable {
   public func isLinked(_ option: Option, to change: Change) -> Bool {
     guard level(.insight) > 0 else { return false }
     return switch option {
-    case .buy(let other), .sell(let other): other.isLinked(to: change)
+    case .buy(let other), .remove(let other): other.isLinked(to: change)
     case .track(let index):
       level(.insight) > 1 && change.fits(plans[index].trait, in: weather(of: plans[index]))
     case .go, .tracks, .workshop, .repair, .newOffers, .newRun, .endless: false
@@ -155,8 +158,8 @@ public struct Run: Codable, Equatable, Sendable {
   /// The same for two options.
   public func isLinked(_ one: Option, with other: Option) -> Bool {
     switch (one, other) {
-    case (_, .buy(let change)), (_, .sell(let change)): isLinked(one, to: change)
-    case (.buy(let change), _), (.sell(let change), _): isLinked(other, to: change)
+    case (_, .buy(let change)), (_, .remove(let change)): isLinked(one, to: change)
+    case (.buy(let change), _), (.remove(let change), _): isLinked(other, to: change)
     default: false
     }
   }
@@ -181,7 +184,7 @@ public struct Run: Codable, Equatable, Sendable {
     case .ready: [.go]
     case .driving: []
     case .workshop:
-      offers.map { .buy($0) } + [.newOffers] + (parts < Feel.parts ? [.repair] : []) + modifiers.map { .sell($0) }
+      offers.map { .buy($0) } + [.newOffers] + (parts < Feel.parts ? [.repair] : []) + owned.map { .remove($0) }
         + [.tracks]
     case .tracks: plans.indices.map { .track($0) } + [.workshop]
     case .over: [.newRun]
@@ -208,22 +211,15 @@ public struct Run: Codable, Equatable, Sendable {
     // Dearer for each track after the last one, so that nobody goes on forever.
     case .repair: Self.repairPrice + 2 * max(0, number - Self.tracks)
     case .newOffers: Self.newOffersPrice + timesRenewed
-    case .go, .tracks, .workshop, .track, .sell, .newRun, .endless: 0
+    case .go, .tracks, .workshop, .track, .remove, .newRun, .endless: 0
     }
-  }
-
-  /// Nuts for selling it: half of what its levels cost.
-  public func value(of change: Change) -> Int {
-    let level = levels[change] ?? 1
-    let last = level > Change.highestLevel ? change.price(as: .legendary) : 0
-    return (change.price(as: change.rarity) * min(Change.highestLevel, level) + last) / 2
   }
 
   public func canChoose(_ option: Option) -> Bool {
     guard options.contains(option), price(option) <= nuts else { return false }
     return switch option {
     case .buy(let change): hasRoom(for: change)
-    case .go, .tracks, .workshop, .track, .repair, .newOffers, .sell, .newRun, .endless: true
+    case .go, .tracks, .workshop, .track, .repair, .newOffers, .remove, .newRun, .endless: true
     }
   }
 
@@ -249,8 +245,7 @@ public struct Run: Codable, Equatable, Sendable {
     case .newOffers:
       timesRenewed += 1
       renewOffers()
-    case .sell(let change):
-      nuts += value(of: change)
+    case .remove(let change):
       changes.remove(change)
       levels[change] = nil
     case .newRun: self = Run(seed: random.next())
@@ -304,7 +299,6 @@ public struct Run: Codable, Equatable, Sendable {
       Pay(reason: .nuts, nuts: game.tally.nuts),
       Pay(reason: .hard, nuts: game.tally.isHardDone ? Self.hardPay : 0),
       Pay(reason: .hazards, nuts: game.tally.hazards),
-      Pay(reason: .rows, nuts: game.level(.streak) >= Change.highestLevel ? min(8, game.tally.rows) : 0),
     ]
   }
 

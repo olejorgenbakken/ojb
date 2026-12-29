@@ -60,14 +60,14 @@ enum Feel {
   static let mostBoost = 10.0
   /// How often a choice has a way that raises a modifier.
   static let raiseShare = 0.35
-  /// So many landings in a row are paid for with the best streak, and so are as many more.
-  static let rowLength = 5
   /// How much bigger each lost part makes them, and each landing in a row up to `longestStreak`.
   static let scrapGain = [0.3, 0.45, 0.6]
   static let streakGain = [0.05, 0.075, 0.1]
   static let longestStreak = 10
   /// So many boosts put a part back.
   static let dynamoBoosts = [15, 11, 8]
+  /// And no more than this on one track.
+  static let mostMended = 2
   static let echoTimes = [2, 3, 4]
   /// For each fifth nut, up to 30 of them.
   static let hoarderSpeed = [0.25, 0.4, 0.55]
@@ -182,8 +182,8 @@ public struct Tally: Equatable, Sendable {
   /// What all nuts from the way are multiplied by at the finish. A fall takes it back to the first.
   public var times = Feel.firstTimes
   public var boosts = 0
-  /// Times a row was long enough.
-  public var rows = 0
+  /// Parts that were put back on the way.
+  public var mended = 0
   /// It got onto an escape.
   public var isEscaped = false
   /// A hard way was driven to its end.
@@ -461,7 +461,10 @@ public struct Game: Equatable, Sendable {
     tally.boosts += times
     if level(.dynamo) > 0 {
       let each = Feel.dynamoBoosts[level(.dynamo) - 1]
-      if tally.boosts / each > before / each, parts < Feel.parts { parts += 1 }
+      if tally.boosts / each > before / each, parts < Feel.parts, tally.mended < Feel.mostMended {
+        parts += 1
+        tally.mended += 1
+      }
     }
   }
 
@@ -782,7 +785,6 @@ public struct Game: Equatable, Sendable {
         slide *= Feel.sideAfterLanding
         if !isHelped {
           row += 1
-          if row.isMultiple(of: Feel.rowLength) { tally.rows += 1 }
           if level(.piston) > 0, row.isMultiple(of: Feel.pistonLandings[level(.piston) - 1]) { boost(by: Feel.pistonBoost) }
         }
         if !isOver(platform) {

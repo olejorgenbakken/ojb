@@ -65,7 +65,7 @@ public struct Camera: Equatable, Sendable {
       at: path.place([onTrack.x, y - 4.7, car.z + 12]), shape: shape)
   }
 
-  /// In the workshop the car is seen from the front and above. It is over the middle of the view, where the
+  /// In the workshop the car is seen from the front and above. It is in the upper part of the view, where the
   /// workshop leaves room for it.
   mutating func show(_ car: SIMD3<Double>, on path: Path, shape: Float) {
     (tilt, widening, lastZ) = (0, 0, .infinity)
@@ -74,7 +74,7 @@ public struct Camera: Equatable, Sendable {
     // Further away in a narrow view, so that all of the car and what sticks out of it is there.
     let away = max(1, 0.6 / Double(shape)) * 1.4
     look(
-      from: path.place(car + [2.8 * away, 5 * away, 5.4 * away]), at: path.place(car + [0.5 * away, 0.2, 0.95 * away]),
+      from: path.place(car + [2.8 * away, 5 * away, 5.4 * away]), at: path.place(car + [1.05 * away, 0.2, 2 * away]),
       shape: shape)
   }
 

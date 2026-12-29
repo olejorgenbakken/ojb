@@ -19,6 +19,8 @@ final class Menu {
   var previews: [CGImage] = []
   /// Any track, for a car that stands still.
   let standing = Track(seed: 1)
+  /// For a picture, which cannot show what scrolls.
+  @ObservationIgnored var isPicture = false
   @ObservationIgnored var choose: (Run.Option) -> Void = { _ in }
   @ObservationIgnored var moved: () -> Void = {}
   @ObservationIgnored private var shownAt = ContinuousClock.now
@@ -55,10 +57,17 @@ final class Menu {
   /// Not at once, so that a touch meant for a jump does not choose anything.
   func chooseSelected() {
     guard isShown, ContinuousClock.now - shownAt > .milliseconds(400) else { return }
-    if let option = selected ?? (run.stage == .workshop ? .tracks : nil) { choose(option) }
+    let option = selected ?? (run.stage == .workshop ? .tracks : nil)
+    // Nothing comes off the car by the key that buys.
+    if case .remove = option { return }
+    if let option { choose(option) }
   }
 
-  /// What is bought or sold is only selected by a touch, and done by the button under it.
+  func removeSelected() {
+    if case .remove = selected, let selected { choose(selected) }
+  }
+
+  /// What is for sale is only selected by a touch, and bought by the button under it.
   func select(_ option: Run.Option) {
     selected = selected == option ? nil : option
     moved()
@@ -132,34 +141,83 @@ private struct BoxView: View {
 
 // MARK: The workshop
 
-/// The car stands in the middle, drawn with the world. The slots are around it, and what is for sale is below.
+/// The car stands at the top, drawn with the world. Under it is all that is on it, and what is for sale is below.
 private struct WorkshopView: View {
   let menu: Menu
-  private static let slot = 58.0
+  @Environment(\.accessibilityReduceMotion) private var isStill
+  /// Where each offer is, and where the car stands, so that what is bought can fly from one to the other.
+  @State private var places: [Change: CGRect] = [:]
+  @State private var car = CGRect.zero
+  @State private var flying: Flight?
+  /// The card in the middle of what is on the car.
+  @State private var shown: Change?
+
+  private struct Flight: Equatable {
+    let change: Change
+    let from: CGRect
+    var isThere = false
+  }
 
   private var run: Run { menu.run }
 
   var body: some View {
     VStack(spacing: 0) {
       heading
-      Spacer(minLength: 8)
-      HStack(alignment: .center) {
-        slots(0..<(Run.slots / 2))
-        Spacer(minLength: 0)
-        slots((Run.slots / 2)..<Run.slots)
-      }
-      Spacer(minLength: 8)
+      Color.clear
+        .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { car = $0 }
       state
-      repair
+      owned
       panel
     }
+    .overlay(alignment: .topLeading) { flight }
+    .coordinateSpace(.named(Self.space))
     .foregroundStyle(Color(white: 0.08))
     .monospacedDigit()
     .frame(maxWidth: 640)
     .frame(maxWidth: .infinity)
     // The car is always seen in daylight, also when the system is dark.
     .environment(\.colorScheme, .light)
+    .onChange(of: run) { old, new in
+      guard old.stage == .workshop, new.stage == .workshop,
+        let change = new.owned.first(where: { (new.levels[$0] ?? 0) > (old.levels[$0] ?? 0) || !old.changes.contains($0) })
+      else { return }
+      fly(change)
+    }
+    .onChange(of: menu.selected) {
+      if case .remove(let change) = menu.selected { withAnimation(isStill ? nil : .smooth) { shown = change } }
+    }
   }
+
+  private static let space = "workshop"
+
+  // MARK: What is bought
+
+  private func fly(_ change: Change) {
+    guard !isStill, let from = places[change] else { return shown = change }
+    flying = Flight(change: change, from: from)
+    withAnimation(.snappy(duration: 0.55)) {
+      flying?.isThere = true
+    } completion: {
+      guard flying?.change == change else { return }
+      flying = nil
+      withAnimation(.smooth) { shown = change }
+    }
+  }
+
+  /// The sign goes from its offer up on the car, and is gone when it is there.
+  @ViewBuilder private var flight: some View {
+    if let flying {
+      SignView(change: flying.change, size: 44)
+        .scaleEffect(flying.isThere ? 0.7 : 1)
+        .position(
+          x: flying.isThere ? car.midX : flying.from.minX + 30, y: flying.isThere ? car.midY : flying.from.midY)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+  }
+
+  // MARK: The car
 
   private var heading: some View {
     VStack(alignment: .leading, spacing: 4) {
@@ -175,62 +233,63 @@ private struct WorkshopView: View {
     .padding(16)
   }
 
-  private func slots(_ range: Range<Int>) -> some View {
-    let modifiers = run.modifiers
-    return VStack(spacing: 8) {
-      ForEach(range, id: \.self) { index in
-        if index < modifiers.count {
-          slot(modifiers[index])
-        } else {
-          Color.black.opacity(0.1)
-            .frame(width: Self.slot, height: Self.slot + 14)
-            .accessibilityElement()
-            .accessibilityLabel("Free slot")
-        }
+  /// All that is on the car, side by side, with the same words as when it was for sale.
+  private var owned: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack {
+        Text("On the car").fontWeight(.semibold)
+        Text("\(run.modifiers.count) of \(Run.slots) slots").font(.callout)
+        Spacer()
+        if !run.owned.isEmpty { Text("Double-click removes").font(.callout) }
+      }
+      .padding(.horizontal, 16)
+      if menu.isPicture {
+        cards.frame(width: 430, alignment: .leading).clipped()
+      } else {
+        ScrollView(.horizontal) { cards }
+          .scrollIndicators(.hidden)
+          .scrollTargetBehavior(.viewAligned)
+          .scrollPosition(id: $shown, anchor: .leading)
       }
     }
-    .padding(.horizontal, 12)
+    .padding(.bottom, 12)
   }
 
-  private func slot(_ change: Change) -> some View {
-    let option = Run.Option.sell(change)
+  private var cards: some View {
+    HStack(spacing: 8) {
+      if run.owned.isEmpty {
+        Text("Nothing yet").font(.callout).frame(height: 84)
+      }
+      ForEach(run.owned, id: \.self) { card($0) }
+    }
+    .scrollTargetLayout()
+    .padding(.horizontal, 16)
+    .animation(isStill ? nil : .smooth, value: run.owned)
+  }
+
+  private func card(_ change: Change) -> some View {
+    let option = Run.Option.remove(change)
     let isSelected = menu.selected == option
     let isLinked = !isSelected && (menu.selected.map { run.isLinked($0, to: change) } ?? false)
-    return Button {
-      menu.select(option)
-    } label: {
-      VStack(spacing: 4) {
-        SignView(change: change, size: 40)
-        HStack(spacing: 3) {
-          Text("\(run.level(change))").font(.system(size: 13, weight: .semibold))
-          if isLinked { LinkView() }
-        }
-      }
-      .frame(width: Self.slot, height: Self.slot + 14)
+    return ChangeCard(
+      change: change, level: run.level(change), rarity: (run.levels[change] ?? 1) > Change.highestLevel ? .legendary : change.rarity,
+      isLinked: isLinked)
+      .frame(width: 290, height: 84, alignment: .leading)
       .modifier(Chosen(isSelected: isSelected))
-    }
-    .buttonStyle(.plain)
-    .focusable(false)
-    .accessibilityLabel("\(change.title) \(run.level(change))")
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
+      // It comes when what was bought has reached the car.
+      .opacity(flying?.change == change ? 0 : 1)
+      .transition(.scale(scale: 0.9).combined(with: .opacity))
+      .gesture(
+        TapGesture(count: 2).onEnded { menu.choose(option) }
+          .exclusively(before: TapGesture().onEnded { menu.select(option) }))
+      .accessibilityElement(children: .combine)
+      .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+      .accessibilityAction { menu.select(option) }
+      .accessibilityAction(named: "Remove") { menu.choose(option) }
   }
 
-  /// With what is selected, as the car shows it. For a modifier it has, what that does.
-  @ViewBuilder private var state: some View {
-    if case .sell(let change) = menu.selected {
-      Text("\(change.title) \(run.level(change)). \(change.effect(at: run.level(change)))").font(.callout)
-    } else {
-      numbers
-    }
-  }
-
-  private var numbers: some View {
-    let car = run.shown(with: menu.wanted, on: menu.standing)
-    let turning = Int((car.turning * 100).rounded())
-    return Text("Turning \(turning)%. Jump height \(car.jumpHeight, specifier: "%.1f") m").font(.callout)
-  }
-
-  private var repair: some View {
+  /// The parts, and what the car does with what is selected.
+  private var state: some View {
     HStack(spacing: 12) {
       PartsView(parts: run.parts)
       if run.options.contains(.repair) {
@@ -239,9 +298,18 @@ private struct WorkshopView: View {
           NutsView(nuts: run.price(.repair))
         }
       }
+      Spacer(minLength: 0)
+      numbers
     }
     .frame(minHeight: 44)
+    .padding(.horizontal, 16)
     .padding(.bottom, 8)
+  }
+
+  private var numbers: some View {
+    let car = run.shown(with: menu.wanted, on: menu.standing)
+    let turning = Int((car.turning * 100).rounded())
+    return Text("Turning \(turning)%\nJump height \(car.jumpHeight, specifier: "%.1f") m").font(.callout).multilineTextAlignment(.trailing)
   }
 
   private var panel: some View {
@@ -271,35 +339,12 @@ private struct WorkshopView: View {
     return Button {
       menu.select(option)
     } label: {
-      HStack(spacing: 12) {
-        SignView(change: change, size: 44).accessibilityHidden(true)
-        VStack(alignment: .leading, spacing: 3) {
-          HStack(spacing: 6) {
-            Text("\(change.title) \(run.nextLevel(change))")
-            if isLinked { LinkView() }
-            Spacer(minLength: 0)
-            NutsView(nuts: run.price(option))
-          }
-          .fontWeight(.semibold)
-          Text(change.effect(at: run.nextLevel(change))).font(.callout).fixedSize(horizontal: false, vertical: true)
-          HStack(spacing: 12) {
-            HStack(spacing: 5) {
-              BarsView(count: run.rarity(of: change).rawValue)
-              Text(run.rarity(of: change).title)
-            }
-            HStack(spacing: 5) {
-              Image(systemName: change.kind.symbol)
-              Text(change.kind.title)
-            }
-          }
-          .font(.caption)
-        }
-        .multilineTextAlignment(.leading)
-      }
-      .padding(8)
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .modifier(Chosen(isSelected: isSelected))
+      ChangeCard(
+        change: change, level: run.nextLevel(change), rarity: run.rarity(of: change), isLinked: isLinked, price: run.price(option))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .modifier(Chosen(isSelected: isSelected))
     }
+    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { places[change] = $0 }
     .buttonStyle(.plain)
     .focusable(false)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -312,8 +357,6 @@ private struct WorkshopView: View {
       BarButton(menu: menu, option: .buy(change), isMain: true) {
         Text(run.obstacle(.buy(change)) ?? "Buy for \(run.price(.buy(change))) nuts")
       }
-    case .sell(let change):
-      BarButton(menu: menu, option: .sell(change), isMain: true) { Text("Sell for \(run.value(of: change)) nuts") }
     default:
       Text("Nothing selected").frame(maxWidth: .infinity, minHeight: 48)
     }
@@ -465,6 +508,44 @@ private struct LinkView: View {
   }
 }
 
+/// What a change is: its name and level, what it does, how seldom it is and of which kind.
+private struct ChangeCard: View {
+  let change: Change
+  let level: Int
+  let rarity: Change.Rarity
+  let isLinked: Bool
+  var price: Int?
+
+  var body: some View {
+    HStack(spacing: 12) {
+      SignView(change: change, size: 44).accessibilityHidden(true)
+      VStack(alignment: .leading, spacing: 3) {
+        HStack(spacing: 6) {
+          Text("\(change.title) \(level)")
+          if isLinked { LinkView() }
+          Spacer(minLength: 0)
+          if let price { NutsView(nuts: price) }
+        }
+        .fontWeight(.semibold)
+        Text(change.effect(at: level)).font(.callout).fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 12) {
+          HStack(spacing: 5) {
+            BarsView(count: rarity.rawValue)
+            Text(rarity.title)
+          }
+          HStack(spacing: 5) {
+            Image(systemName: change.kind.symbol)
+            Text(change.kind.title)
+          }
+        }
+        .font(.caption)
+      }
+      .multilineTextAlignment(.leading)
+    }
+    .padding(8)
+  }
+}
+
 /// One for a common change and four for a legendary one, as on the plate of a sign.
 private struct BarsView: View {
   let count: Int
@@ -572,6 +653,7 @@ func saveMenuPictures(_ folder: String) throws {
     run.choose(.track(0))
   }
   let menu = Menu(run: run, seen: [.seen(.mudrain), .skipstone])
+  menu.isPicture = true
   try save(MenuView(menu: menu), "workshop")
   if let first = run.offers.first { menu.select(.buy(first)) }
   try save(MenuView(menu: menu), "workshop-buying")
@@ -608,9 +690,6 @@ extension Run {
     levels[wanted] = nextLevel(wanted)
     return Game(track: track, changes: changes.union([wanted]), levels: levels, parts: parts)
   }
-
-  /// The modifiers first, and then what waits for the next track.
-  var owned: [Change] { modifiers + Change.allCases.filter { $0.kind == .consumable && changes.contains($0) } }
 
   var title: String {
     switch stage {
@@ -731,7 +810,6 @@ extension Run.Pay.Reason {
     case .times: "Multiplied"
     case .hard: "The hard way"
     case .hazards: "Hazards"
-    case .rows: "Landings in a row"
     case .castle: "Castle"
     case .circuit: "Circuit"
     }

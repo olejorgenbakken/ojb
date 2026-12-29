@@ -15,6 +15,7 @@ private enum Key {
   static let r: UInt16 = 15
   static let t: UInt16 = 17
   static let m: UInt16 = 46
+  static let delete: UInt16 = 51
 }
 
 final class GameView: MTKView {
@@ -34,6 +35,7 @@ final class GameView: MTKView {
       case Key.up, Key.left: menu.move(by: -1)
       case Key.down, Key.right: menu.move(by: 1)
       case Key.space, Key.enter: if !event.isARepeat { menu.chooseSelected() }
+      case Key.delete: if !event.isARepeat { menu.removeSelected() }
       default: break
       }
       return
@@ -84,8 +86,8 @@ extension Change {
     case .piston: "Landings are boosts: each fifth, each third, then all"
     case .rocket: "Each air jump is a boost"
     case .scrap: "Bigger boosts for each lost part"
-    case .streak: "Bigger boosts for landings in a row, and nuts at level 3"
-    case .dynamo: "Puts a part back for many boosts"
+    case .streak: "Bigger boosts for landings in a row"
+    case .dynamo: "Puts a part back for many boosts, twice a track"
     case .echo: "Each boost comes again"
     case .toll: "More × on the way"
     case .hoarder: "Faster with unspent nuts, up to 30"
