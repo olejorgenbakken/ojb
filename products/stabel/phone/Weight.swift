@@ -238,7 +238,7 @@ struct WeightPage: View {
           // iOS asks once, so after that the button would do nothing.
           if kitchen.body.isWeightAsked {
             Text(
-              "Apple Health gave no weight. What it may share is in Settings, under Privacy and Security, Health."
+              "Apple Health gave no weight. What it may share is in iPhone Settings, under Privacy and Security, Health."
             ).foregroundStyle(.secondary)
           } else {
             Button("Read from Apple Health", systemImage: "square.and.arrow.down") {

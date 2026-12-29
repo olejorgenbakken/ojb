@@ -168,6 +168,9 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 
 - **A short wait of unknown length uses the system's own spinner**, such as looking up a barcode.
 
+- **The app asks once, after a session at a place, whether to choose that place when near it.** No position
+  is saved before a yes, and a no is not asked again. Decided on 2026-12-29. Provisional: leaving the page
+  without an answer counts as asked, and nothing is asked when location is turned off for the app.
 - **A machine's weight unit is remembered for that machine at that place.** A gym can have both
   kg and lb machines. For an exercise, the last machine used at that place is proposed and can be
   changed.
@@ -290,6 +293,10 @@ Provisional, chosen while he was away and not confirmed by him:
 - **It is muscular, so the border of every muscle is seen**, but not so shaded that it
   looks like plastic. The skin is therefore matte and the border a thin line, which is
   derived.
+- **On Training it shows the week's sets**, and rest stands in Recovery alone. Decided on 2026-12-29.
+  Provisional: a muscle has its full colour at 80% of the sets the plan gives in a week, and at no
+  fewer than four for one that mostly helps. The text says "most of the planned sets", not "enough",
+  since 80% is a judgement. In an easy week it says that instead of a count.
 - **It is never cut by the frame it is in.**
 - **It stands in an empty room with no decoration.** There is only the body and what it
   trains with. Detailed rooms were built and turned down: they looked uncanny and random.

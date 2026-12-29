@@ -223,7 +223,7 @@ private struct Nights: View {
         }.tint(.primary)
       } else if slept == nil && pulse == nil && variation == nil && sleep.isEmpty {
         Text(
-          "Apple Health gave nothing. Wear the watch at night, or see what is shared in Settings, under Privacy and Security, Health."
+          "Apple Health gave nothing. Wear the watch at night, or see what is shared in iPhone Settings, under Privacy and Security, Health."
         ).foregroundStyle(.secondary)
       } else {
         if !sleep.isEmpty {

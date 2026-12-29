@@ -877,6 +877,12 @@ struct Muscle: Identifiable {
     let planned = log.planned(parts, in: Library.shared.byID)
     return Int(planned * 0.8)...max(1, Int(planned))
   }
+  /// How much of most of the planned sets it has had in the last seven days, from none to all.
+  /// The plan gives little or nothing for what mostly helps, so four sets are the least that fill it.
+  func filled(_ log: Log) -> Double {
+    let isTrained = Self.trained.contains { $0.name == name }
+    return min(1, sets(log) / Double(max(isTrained ? 1 : 4, goal(log).lowerBound)))
+  }
 }
 
 extension Workout {

@@ -885,7 +885,7 @@ struct NoCamera: View {
           access == .refused ? "The camera is off" : "The camera cannot be used now",
           systemImage: "viewfinder")
       } description: {
-        if access == .refused { Text("Turn it on for Stabel in Settings.") }
+        if access == .refused { Text("Turn it on for Stabel in iPhone Settings.") }
       } actions: {
         if access == .refused {
           Button("Open Settings") { open(URL(string: UIApplication.openSettingsURLString)!) }

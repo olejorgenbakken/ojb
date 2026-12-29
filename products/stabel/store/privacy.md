@@ -41,7 +41,7 @@ It is used to fit the training and the food, and to show it. It is never used fo
 
 ## Location
 
-The location is used to choose the place that is near, if a place is saved with one. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. The app reads it only while open.
+The location is used to choose the place that is near, if a place is saved with one. After the first session at a place, the app asks whether to save its position, and saves none before a yes. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. The app reads it only while open.
 
 The current location stays on the device, unless Dress for the weather is turned on under Settings. The position saved with a place is also on the Apple Watch and in the backup, and the position of the office is in the backup. Removing a place deletes its position from both devices when they next sync. A backup made earlier keeps it until that backup is replaced or deleted. With Dress for the weather on, Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Settings, Recovery does not read the location.
 

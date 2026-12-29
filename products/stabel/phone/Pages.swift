@@ -630,14 +630,16 @@ struct Training: View {
   @State private var placing = UserDefaults.standard.string(forKey: "place") != nil
   private var muscle: Muscle { Muscle.all.first { $0.name == picked } ?? Muscle.all[0] }
   var body: some View {
-    let rested = store.log.rested(at: .now)
+    let log = store.log
+    let done = Muscle.trained.count { $0.filled(log) >= 1 }
     List {
       Section {
         if Shown.body.isOn {
           Stage(
             Dictionary(
-              uniqueKeysWithValues: Muscle.all.flatMap(\.parts).map {
-                ($0, Color.gray.mix(with: .brand, by: 0.1 + rested[$0, default: 1] * 0.9))
+              uniqueKeysWithValues: Muscle.all.flatMap { muscle in
+                let colour = Color.gray.mix(with: .brand, by: 0.1 + muscle.filled(log) * 0.9)
+                return muscle.parts.map { ($0, colour) }
               }), edge: muscle.parts, turn: muscle.isBehind ? 2.75 : 0.35
           ) { name, _ in
             if let hit = Muscle.all.first(where: { $0.parts.contains(name) }) {
@@ -655,6 +657,14 @@ struct Training: View {
             }
           }
         }.listRowSeparator(.hidden)
+      } footer: {
+        if Shown.body.isOn {
+          Text(
+            log.isEasy(at: .now)
+              ? "The more sets in the last 7 days, the brighter. This is an easy week, with fewer sets."
+              : "The more sets in the last 7 days, the brighter. Most of the planned sets are done for \(done) of \(Muscle.trained.count) muscles."
+          ).foregroundStyle(.secondary)
+        }
       }.listRowBackground(Color.clear)
       MuscleFacts(muscle: muscle)
       Section {
@@ -758,23 +768,15 @@ struct MuscleFacts: View {
   @Environment(\.dynamicTypeSize) private var size
   var body: some View {
     let log = store.log
-    let ready = muscle.rested(log)
     let sets = Int(muscle.sets(log))
     // The plan gives no number for what mostly helps.
     let goal = Muscle.trained.contains { $0.name == muscle.name } ? muscle.goal(log) : nil
     let lift = log.mainLift(of: muscle.parts)
     let best = lift.map { log.progress(of: $0, until: .now) } ?? []
-    let hours = muscle.hours(log)
     Section {
       Text(muscle.name).font(.sans(28, .title, bold: true)).contentTransition(.opacity)
         .listRowSeparator(.hidden)
       Facts {
-        Fact(
-          .symbol(
-            ready >= 0.8
-              ? "battery.100percent" : ready > 0.4 ? "battery.50percent" : "battery.25percent",
-            ready >= 0.8 ? .brand : .near), hours == 0 ? "Now" : "In \(hours) h",
-          "Rested")
         Fact(
           .symbol("repeat", .brand), "\(sets)",
           goal.map { "of \($0.lowerBound)–\($0.upperBound) sets" } ?? "Sets in 7 days",

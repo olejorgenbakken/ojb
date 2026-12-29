@@ -551,6 +551,10 @@ private struct Summary: View {
       }
       if !size.isAccessibilitySize { facts }
       Button {
+        // It is not asked again, also when the page is left without an answer.
+        if workout.sets > 0, NearQuestion.asks(store.log.spot) {
+          NearQuestion.close(store.log.spot)
+        }
         close()
         store.end()
       } label: {
@@ -600,6 +604,7 @@ private struct Summary: View {
           }
         }
       }
+      if workout.sets > 0 { NearQuestion(spot: store.log.spot) }
     }
   }
   private func pillar(_ name: String, _ text: String) -> some View {
