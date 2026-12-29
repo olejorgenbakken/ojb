@@ -8,12 +8,6 @@ struct SessionPage: View {
     if let workout = store.log.workouts.first(where: { $0.id == id }) {
       let gains = workout.gains(after: store.log)
       List {
-        if workout.finishConflict == true {
-          Section {
-            Text("A set arrived after this session ended. All sets are kept below.")
-            Button("Keep this finished session") { store.acceptFinish(id) }
-          }
-        }
         Section {
           Facts {
             Fact(.symbol("repeat", .brand), "\(workout.sets)", workout.sets == 1 ? "Set" : "Sets")

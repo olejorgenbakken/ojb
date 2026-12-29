@@ -22,10 +22,13 @@ including previously queued training transfers, or exchange shared display choic
 the latest local save independently of sync; `storageProblem` holds a read or write
 failure and clears after a successful save.
 
-Sync keeps independent sets from both devices. Conflicting revisions count once and
+Both devices end with the same training, in whatever order and however often what they send comes.
+`SyncTests` tries that on a thousand random courses. Sets that come after a session was ended are
+kept in it, and one that was undone stays so. Sync keeps independent sets from both devices. Conflicting revisions count once and
 use the lower strength for the next suggestion, but not for records or trends. Choose
-the correct version under All sessions after finishing. Different running sessions are
-kept separately. The watch sends the current set's weight, repetitions and chosen reps left
+the correct version under All sessions after finishing. Of two sessions
+that were started apart, the one with the most sets goes on, on both devices. The other waits under
+All sessions with its sets. The watch sends the current set's weight, repetitions and chosen reps left
 to the phone. A forwarded Action press sends the phone's chosen numbers to the watch. The last
 outgoing snapshot is retained across disconnection; Sync training retries it. When the other app
 can be reached, the latest session also goes at once as a message, since a file can take minutes.

@@ -352,7 +352,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(Set(warmups.map(\.kg)).count == warmups.count)
     #expect(warmups.allSatisfy { $0.kg < start.kg && $0.kg >= lift.lightest })
   }
-  @Test func aLateSetIsRetainedAndAcceptingFinishSurvivesReplay() {
+  @Test func aLateSetIsRetainedAndReplayChangesNothing() {
     var live = workout(set)
     var finished = live
     finished.ended = now + 10
@@ -360,12 +360,11 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     live.log(kg: 80, reps: 8, left: 2, at: now + 11)
     var log = Log(workouts: [finished])
     log.merge(Log(active: live))
-    #expect(log.active == nil && log.workouts[0].finishConflict == true)
+    #expect(log.active == nil && log.workouts[0].ended == now + 11)
     #expect(log.workouts[0].current.done.count == 2)
-    let accepted = log.acceptFinish(finished.id, now: now + 12)
-    #expect(accepted)
+    let first = log
     log.merge(Log(active: live))
-    #expect(log.workouts[0].finishConflict == false && log.workouts[0].current.done.count == 2)
+    #expect(log == first)
   }
   @Test func finishedCorrectionDoesNotDecideAgain() {
     let original = set
@@ -389,20 +388,28 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     corrected.revise(kg: 85, reps: 8, left: 2, value: 85, unit: .kg)
     #expect(corrected.key == set.key && corrected.merged(with: set) == corrected)
   }
-  @Test func differentActiveSessionsNeverEndEachOther() {
+  @Test func ofTwoSessionsTheOneWithMostSetsGoesOnAndTheOtherWaits() throws {
     var phone = Log(active: workout(set))
     var watch = Log(active: workout(set))
-    let phoneID = phone.active!.id
-    let watchID = watch.active!.id
-    for _ in 0..<4 {
+    phone.active?.log(kg: 80, reps: 8, left: 2, at: now + 90)
+    let phoneID = try #require(phone.active?.id)
+    let watchID = try #require(watch.active?.id)
+    func meet() {
       let sent = phone
       phone.merge(watch)
       watch.merge(sent)
     }
-    #expect(phone.active?.id == phoneID && watch.active?.id == watchID)
-    #expect(
-      phone.otherSessions?.map(\.id) == [watchID] && watch.otherSessions?.map(\.id) == [phoneID])
-    #expect(phone.workouts.isEmpty && watch.workouts.isEmpty)
+    meet()
+    for log in [phone, watch] {
+      #expect(log.active?.id == phoneID && log.otherSessions?.map(\.id) == [watchID])
+      #expect(log.active?.sets == 2 && log.otherSessions?.first?.sets == 1 && log.workouts.isEmpty)
+    }
+    // The one that waits is not lost when the other ends, and does not start by itself.
+    phone.end(at: now + 200, in: [])
+    meet()
+    for log in [phone, watch] {
+      #expect(log.active == nil && log.otherSessions?.map(\.id) == [watchID])
+    }
   }
   @Test func setsAreKeptWhenTheSessionEndsWhereTheyHadNotCome() throws {
     // The one that was away has the session going on, or has started another since.

@@ -13,7 +13,7 @@ enum Shown: String, CaseIterable, Identifiable {
     nonmutating set {
       set(newValue)
       // The other device's clock may be ahead, and this choice is still the newest.
-      Self.chosen = max(.now, (Self.chosen ?? .distantPast).addingTimeInterval(0.001))
+      changed = max(.now, (changed ?? .distantPast).addingTimeInterval(0.001))
       Self.onChoice()
     }
   }
@@ -30,10 +30,25 @@ enum Shown: String, CaseIterable, Identifiable {
     }
   }
 
-  /// When something was last turned on or off, on either device. The newest wins.
-  static var chosen: Date? {
-    get { UserDefaults.standard.object(forKey: "shownChosen") as? Date }
-    set { UserDefaults.standard.set(newValue, forKey: "shownChosen") }
+  /// When this was last turned on or off, on either device. The newest wins. Before each had its own
+  /// date there was one for all.
+  private(set) var changed: Date? {
+    get {
+      let all = UserDefaults.standard.dictionary(forKey: "shownDates")
+      return all?[rawValue] as? Date
+        ?? UserDefaults.standard.object(forKey: "shownChosen") as? Date
+    }
+    nonmutating set {
+      var all = UserDefaults.standard.dictionary(forKey: "shownDates") ?? [:]
+      all[rawValue] = newValue
+      UserDefaults.standard.set(all, forKey: "shownDates")
+    }
+  }
+  /// The choice from the other device, when it is the newest.
+  func hear(_ on: Bool, at date: Date) {
+    guard date > changed ?? .distantPast else { return }
+    set(on)
+    changed = date
   }
   /// Tells the other device, once `connect` is called.
   static var onChoice: () -> Void = {}

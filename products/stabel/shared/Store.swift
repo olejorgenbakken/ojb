@@ -330,13 +330,6 @@ import UserNotifications
     }
     save()
   }
-  func acceptFinish(_ id: UUID) {
-    guard log.acceptFinish(id, now: .now) else {
-      problem = "The session is no longer available. Reopen All sessions."
-      return
-    }
-    save()
-  }
   func syncTraining() {
     #if DEBUG
       guard !isPretending else { return }
@@ -1120,8 +1113,6 @@ extension Workout {
   func text(kg: Double, reps: Int) -> String {
     current.lift.way == .stretch ? side : current.lift.text(kg: kg, reps: reps)
   }
-  /// Stretches are not counted as sets.
-  var sets: Int { entries.filter { $0.lift.way != .stretch }.reduce(0) { $0 + $1.working.count } }
   /// Minutes until the last set, since a session can be put away much later.
   var took: Int {
     let last = entries.flatMap(\.working).map(\.at).max() ?? began

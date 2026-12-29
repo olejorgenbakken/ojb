@@ -1,0 +1,177 @@
+import Foundation
+import Testing
+
+@testable import Training
+
+private let now = Date(timeIntervalSince1970: 1_790_000_000)
+private let byID: [String: Exercise] = {
+  let file = URL(filePath: #filePath).appending(path: "../../../../library/exercises.json")
+    .standardized
+  let all = try! JSONDecoder().decode([Exercise].self, from: Data(contentsOf: file))
+  return Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
+}()
+
+/// The same numbers each time, so that a run that fails can be run again.
+private struct Dice: RandomNumberGenerator {
+  var state: UInt64
+  mutating func next() -> UInt64 {
+    state &+= 0x9E37_79B9_7F4A_7C15
+    var mixed = (state ^ (state >> 30)) &* 0xBF58_476D_1CE4_E5B9
+    mixed = (mixed ^ (mixed >> 27)) &* 0x94D0_49BB_1331_11EB
+    return mixed ^ (mixed >> 31)
+  }
+}
+
+/// An iPhone and a watch that train, correct and end without always hearing each other.
+private struct TwoDevices {
+  var logs = [Log(), Log()]
+  private var inbox: [[Log]] = [[], []]
+  private(set) var logged: Set<String> = []
+  private(set) var undone: Set<String> = []
+  private(set) var corrected: Set<String> = []
+  private var clock = now
+  private var dice: Dice
+  private static let session = Log().next(in: byID, now: now)
+
+  init(seed: Int) { dice = Dice(state: UInt64(seed)) }
+
+  static func sets(_ log: Log) -> [Done] {
+    (log.workouts + [log.active].compactMap { $0 } + (log.otherSessions ?? []))
+      .flatMap(\.entries).flatMap(\.done)
+  }
+  mutating func act() {
+    clock += Double.random(in: 1...60, using: &dice)
+    let me = Int.random(in: 0...1, using: &dice)
+    let before = Set(Self.sets(logs[me]).map(\.key))
+    switch Int.random(in: 0...13, using: &dice) {
+    case 0...4:
+      if let active = logs[me].active {
+        guard !active.isOver else { return }
+        logs[me].active?.log(kg: active.target.kg, reps: active.target.reps, left: 2, at: clock)
+        logged.formUnion(Self.sets(logs[me]).map(\.key))
+      } else {
+        var session = Self.session
+        (session.id, session.began, session.changed) = (UUID(), clock, clock)
+        logs[me].active = session
+        // Most sessions are known to both, since that is where they can disagree.
+        if Int.random(in: 0...3, using: &dice) > 0 { logs[1 - me].merge(logs[me].latest) }
+      }
+    case 5:
+      logs[me].active?.undo(at: clock)
+      undone.formUnion(before.subtracting(Self.sets(logs[me]).map(\.key)))
+    case 6:
+      guard let session = logs[me].active ?? logs[me].workouts.last,
+        let entry = session.entries.indices.filter({ !session.entries[$0].done.isEmpty })
+          .randomElement(using: &dice),
+        let set = session.entries[entry].done.randomElement(using: &dice)
+      else { return }
+      let kg = Double(Int.random(in: 1...200, using: &dice))
+      if logs[me].correct(
+        workout: session.id, entry: entry, set: set.key, version: set.version, value: kg,
+        unit: .kg, reps: 7, left: 1, now: clock)
+      {
+        corrected.insert(set.key)
+      }
+    case 7: logs[me].end(at: clock, in: [])
+    case 8: logs[me].active?.later(at: clock)
+    case 9:
+      guard let active = logs[me].active, !active.isOver else { return }
+      let id = Bool.random(using: &dice) ? "barbell-bench-press" : "dumbbell-lateral-raise"
+      logs[me].active?.swap(to: Lift(byID[id]!), start: active.current.start, at: clock)
+    case 10...11:
+      inbox[1 - me].append(Bool.random(using: &dice) ? logs[me].latest : logs[me])
+    default: hear(me)
+    }
+  }
+  /// One that is waiting, in any order. It may come again later.
+  private mutating func hear(_ me: Int) {
+    guard let index = inbox[me].indices.randomElement(using: &dice) else { return }
+    logs[me].merge(inbox[me][index])
+    if Bool.random(using: &dice) { inbox[me].remove(at: index) }
+  }
+  /// Once is enough, since nothing is sent back only because something came.
+  mutating func meet() {
+    let sent = logs[0]
+    logs[0].merge(logs[1])
+    logs[1].merge(sent)
+  }
+  /// They find each other, and then old copies come.
+  mutating func settle() {
+    meet()
+    for me in 0...1 { for old in inbox[me].shuffled(using: &dice) { logs[me].merge(old) } }
+    meet()
+  }
+}
+
+@Suite struct TwoDevicesApart {
+  @Test func bothEndWithTheSameWhateverWasDoneAndHeard() {
+    for seed in 0..<1000 {
+      var pair = TwoDevices(seed: seed)
+      for _ in 0..<30 { pair.act() }
+      pair.settle()
+      for log in pair.logs {
+        let sets = TwoDevices.sets(log).map(\.key)
+        #expect(Set(sets).count == sets.count, "A set is there twice, seed \(seed)")
+        #expect(
+          pair.logged.subtracting(pair.undone).isSubset(of: sets), "A set is lost, seed \(seed)")
+        // One that was corrected on the other device is asked about.
+        #expect(
+          pair.undone.subtracting(pair.corrected).isDisjoint(with: sets),
+          "An undone set is back, seed \(seed)")
+      }
+      let (phone, watch) = (pair.logs[0], pair.logs[1])
+      #expect(phone.workouts == watch.workouts, "Finished sessions differ, seed \(seed)")
+      // Of two that were started apart, the same one goes on and the same one waits.
+      #expect(phone.active == watch.active, "The session going on differs, seed \(seed)")
+      #expect(phone.otherSessions == watch.otherSessions, "Waiting sessions differ, seed \(seed)")
+    }
+  }
+  @Test func aPlaceKeepsWhatWasChangedOnEach() {
+    var phone = Log()
+    phone.save(.gym, at: now)
+    var watch = phone
+    var place = Spot.gym
+    place.name = "Work"
+    place.has = ["dumbbell"]
+    phone.save(place, at: now + 5)
+    place = .gym
+    place.selectedMachines = ["leg-press": UUID()]
+    watch.save(place, at: now + 9)
+    let sent = phone
+    phone.merge(watch)
+    watch.merge(sent)
+    #expect(phone.places == watch.places)
+    let both = phone.places?.first
+    #expect(both?.name == "Work" && both?.has == ["dumbbell"])
+    #expect(both?.selectedMachines == place.selectedMachines)
+  }
+  @Test func aSessionEndedOnBothAsksOnce() {
+    let id = UUID()
+    let kind = Change.Kind.easyWeek(until: now)
+    var phone = Log(changes: [Change(id: id, date: now + 5, kind: kind)])
+    var watch = Log(changes: [Change(id: id, date: now, kind: .easyWeek(until: now + 9))])
+    let sent = phone
+    phone.merge(watch)
+    watch.merge(sent)
+    #expect(phone.changes.count == 1 && phone.changes == watch.changes)
+  }
+  @Test func aSessionPainEmptiedMeetsASetThatWasUndone() throws {
+    var workout = Log().next(in: byID, now: now)
+    workout.entries = [try #require(workout.entries.first { $0.lift.way != .stretch })]
+    let part = try #require(workout.current.lift.main.first)
+    var phone = Log(active: workout)
+    phone.active?.log(kg: 20, reps: 8, left: 2, at: now + 1)
+    phone.active?.undo(at: now + 2)
+    var watch = phone
+    phone.hurts(Pain(part: part, level: .strong, at: now + 3))
+    #expect(phone.active?.entries.isEmpty == true)
+    let sent = phone
+    phone.merge(watch)
+    watch.merge(sent)
+    #expect(phone.active == watch.active)
+    #expect(phone.active?.isOver == true && phone.active?.undone.count == 1)
+    // It is read again each time the app opens.
+    phone.merge(watch)
+    #expect(phone.active == watch.active)
+  }
+}
