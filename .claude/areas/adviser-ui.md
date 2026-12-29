@@ -55,3 +55,5 @@ A choice of taste goes to `coordination` with two or three options, a picture an
   typeface and the heading sizes waited for the repo owner.
 - **Backrow, titles and names that are held:** settled on 2026-12-29 and written in `backrow.md`. Not seen on a screen:
   the card on the page of a title, the thumbs in the rows, and the filter button when it is on.
+- **Backrow, one title at a time:** settled on 2026-12-29 and written in `backrow.md`. Not seen on a screen: the way down to
+  the pile, the words over the poster, VoiceOver when the title changes, and a cover over the whole screen on iPad.

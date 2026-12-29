@@ -236,7 +236,7 @@ struct TastePage: View {
           .contextMenu { TitleMenu(work: work) }
         }
         if unanswered > 0 {
-          Button("One at a time") { model.open(.opinions) }
+          Button("One at a time") { model.isAnswering = true }
           Button {
             model.showHistory(.unanswered)
           } label: {

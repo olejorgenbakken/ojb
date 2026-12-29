@@ -34,10 +34,40 @@ private struct Pages: View {
       }
     }
     .task { await model.watchNetwork() }
-    .alert("Not done", isPresented: $model.hasProblem) {
-    } message: {
-      Text(model.problem ?? "")
+    .modifier(InFront(isInFront: !model.isAnswering))
+    .fullScreenCover(isPresented: $model.isAnswering) {
+      NavigationStack { OpinionsPage() }.modifier(InFront(isInFront: true))
     }
+  }
+}
+
+/// What the page in front does for the whole app: says what went wrong, and gives the haptics.
+private struct InFront: ViewModifier {
+  @Environment(Model.self) private var model
+  let isInFront: Bool
+
+  func body(content: Content) -> some View {
+    content
+      .alert(
+        "Not done",
+        isPresented: Binding {
+          isInFront && model.problem != nil
+        } set: {
+          if !$0 { model.problem = nil }
+        }
+      ) {
+      } message: {
+        Text(model.problem ?? "")
+      }
+      .sensoryFeedback(trigger: model.felt) { _, felt in
+        guard isInFront, let felt else { return nil }
+        return switch felt.haptic {
+        case .letsGo: .impact(weight: .light)
+        case .like: .impact(flexibility: .rigid)
+        case .dislike: .impact(flexibility: .soft)
+        case .done: .success
+        }
+      }
   }
 }
 
@@ -48,7 +78,6 @@ nonisolated enum Route: Hashable {
   case people([Trakt.Credit])
   case shelf(Shelf)
   case choose
-  case opinions
   case likes
   /// What a title is made of, each with a thumb.
   case stoodOut(Work, [Lead])
@@ -68,7 +97,6 @@ extension View {
       case .people(let people): PeoplePage(people: people)
       case .shelf(let shelf): ShelfPage(shelf: shelf)
       case .choose: ChoosePage()
-      case .opinions: OpinionsPage()
       case .likes: LikesPage()
       case .stoodOut(let work, let leads): StoodOutPage(work: work, leads: leads)
       case .settings: SettingsPage()
