@@ -26,7 +26,15 @@ struct TitlePage: View {
           }
         }
         .accessibilityElement(children: .combine)
-        if size.isAccessibilitySize { actions }
+        // In the page, so that nothing lies over the tab bar.
+        if size.isAccessibilitySize {
+          actions
+        } else {
+          ViewThatFits(in: .horizontal) {
+            HStack { actions }
+            VStack(alignment: .leading) { actions }
+          }
+        }
       }
       if isSeen {
         Section("Opinion") {
@@ -72,15 +80,6 @@ struct TitlePage: View {
     .toolbar(removing: .title)
     .task(id: tries) { await fetch() }
     .onChange(of: model.isOnline) { if model.isOnline, failure != nil { retry() } }
-    .safeAreaBar(edge: .bottom) {
-      if !size.isAccessibilitySize {
-        ViewThatFits {
-          HStack { actions }
-          VStack { actions }
-        }
-        .padding()
-      }
-    }
   }
 
   /// What it is about first, and then what leads onward. A part with nothing in it is not there.
