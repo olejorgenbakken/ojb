@@ -7,7 +7,7 @@ extension SIMD3 where Scalar == Float {
     [y * other.z - z * other.y, z * other.x - x * other.z, x * other.y - y * other.x]
   }
   public var length: Float { dot(self).squareRoot() }
-  public var normalized: Self { self / max(length, 1e-9) }
+  public var normalized: Self { self / Swift.max(length, 1e-9) }
 }
 
 /// Four columns, laid out as `float4x4` in Metal.
