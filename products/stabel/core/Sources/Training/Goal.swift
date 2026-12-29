@@ -103,10 +103,9 @@ nonisolated extension Log {
   /// week they began with, and it wins over the one an empty device assumes.
   var followed: Aim? {
     if let chosen { return chosen }
-    guard let first = (workouts + [active].compactMap(\.self)).map(\.began).min() else {
-      return nil
-    }
-    return Aim(fitted: Program.before(for: Aim()), since: first)
+    guard !isNew else { return nil }
+    // Before any goal that somebody chose, and after what `keepPlan` stores.
+    return Aim(fitted: Program.before(for: Aim()), since: Date(timeIntervalSince1970: 0))
   }
   /// The first session is about to begin, so the plan it is from is the one to keep.
   mutating func keepPlan() {
