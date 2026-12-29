@@ -9,6 +9,7 @@ on:
     paths: &paths
       - "products/subscriptions/core/**"
       - "products/backrow/ios/**"
+      - "!products/backrow/ios/store/**"
       - "packages/tokens/apple/**"
       - "products/stabel/release.sh"
       - ".github/workflows/subscriptions-core.yml"
@@ -27,25 +28,17 @@ jobs:
   test:
     # Nothing runs on a draft, which cannot be merged.
     if: ${{ !github.event.pull_request.draft }}
-    strategy:
-      # One that fails does not hide the other.
-      fail-fast: false
-      matrix:
-        machine: [ubuntu-latest, xcode-27]
-    runs-on: ${{ matrix.machine }}
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # Swift on Linux reads this too, and stops when the folder is not there.
-      - if: runner.os == 'macOS'
-        run: echo "DEVELOPER_DIR=/Applications/Xcode_27.3.app/Contents/Developer" >> "$GITHUB_ENV"
       - run: swift test --package-path products/subscriptions/core
 
   app:
-    # Not on main, where it would build the same again.
-    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    # One Mac for all of it, since they are hard to get.
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: xcode-27
     timeout-minutes: 30
     env:
@@ -54,8 +47,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Test the core
+        run: xcrun swift test --package-path products/subscriptions/core
+      # Not on main, where it would build the same again. One that fails does not hide the others.
       - name: Build the app for a simulator
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: products/stabel/release.sh preview backrow
       - name: Build what is uploaded, without signing
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         run: products/stabel/release.sh archive backrow
