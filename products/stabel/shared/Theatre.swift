@@ -239,7 +239,7 @@ final class Theatre {
       // told to look there. Seen in two runs, with the depth from -1 to 1 and from 0 to 1.
       let away = eye[5] * (1 + ring.back)
       optics.focusDistance = CGFloat(1 / (2 / away - 1 / far))
-      optics.fStop = 0.004
+      optics.fStop = 0.006
       if ring.isOn {
         // The blur is worked out from these, and not from the lens that is set after them.
         (optics.zNear, optics.zFar) = (Double(near), Double(far))
