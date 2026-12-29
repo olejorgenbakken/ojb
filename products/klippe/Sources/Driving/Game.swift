@@ -412,7 +412,7 @@ public struct Game: Equatable, Sendable {
   /// How well the wheels hold sideways.
   var grip: Double {
     if isOnIce, !changes.contains(.splash) { return Feel.iceGrip }
-    return changes.contains(.splash) ? Feel.grip : Feel.grip + (Feel.rainGrip - Feel.grip) * strength(of: .rain)
+    return changes.contains(.splash) || track.biome == .roofs ? Feel.grip : Feel.grip + (Feel.rainGrip - Feel.grip) * strength(of: .rain)
   }
   var lift: Double { track.biome == .desert ? Feel.heatLift : track.warm.contains(lastPlatform) ? Feel.warmLift : 0 }
 

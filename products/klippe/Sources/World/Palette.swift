@@ -41,6 +41,10 @@ struct Palette {
       (road, strata) = (SIMD3(hex: 0xFBF1E2), colours([0xC06556, 0x6E5A82, 0x4A3E5C, 0x8C7C8E]))
       (cap, ground, ring) = (SIMD3(hex: 0x6E5A82), SIMD3(hex: 0x24485E), SIMD3(hex: 0x6C88A6))
       sky = colours([0x14183A, 0xE8A488, 0xC4AEB8, 0x8CB8CC])
+    case .roofs:
+      (road, strata) = (SIMD3(hex: 0xFBF1E2), colours([0xB8564A, 0x9A4450, 0xB56C50, 0x7C3C50]))
+      (cap, ground, ring) = (SIMD3(hex: 0x7C6C80), SIMD3(hex: Brand.deepWater), SIMD3(hex: 0x6E5A82))
+      sky = colours([0x1E1D3A, 0xE8A486, 0xD0AE98, 0x8FB6C4])
     }
     edge = biome == .canyon ? ground : strata[2] * 0.6
   }

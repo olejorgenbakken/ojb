@@ -17,7 +17,7 @@ struct Blocks: Part {
   static let soft = nut + 3
   private static let floor = nut + 4
   static let scenery = nut + 5
-  private static let small = [ring, Scenery.bush.mesh]
+  private static let small = [ring, Scenery.bush.mesh, Scenery.window.mesh]
 
   /// Half a square of the ground, one metre along two of its sides.
   private static let corner: Mesh = {
@@ -149,7 +149,7 @@ struct Blocks: Part {
     for (index, rock) in rocks.enumerated() {
       // Dust hides the way that has it, also from here.
       let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
-      // Thin rings would only flicker further away, and a bush is too small to be seen.
+      // Thin rings would only flicker further away, and a bush and a window are too small to be seen.
       for one in rock.still where moment.isNear(one.z, behind: 40, ahead: Self.small.contains(one.mesh) ? 180 : 400) {
         var block = beside(one.block)
         block.colour.w = dust

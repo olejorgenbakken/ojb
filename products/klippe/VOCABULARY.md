@@ -168,6 +168,7 @@ Where a track goes. It lasts all the way, and has a rule that no change can take
 | `FOREST` | Between trunks as high as houses.                                   | The trees take half of the wind      | `forest`   |
 | `PEAKS`  | From one snowy top to the next, above the clouds.                   | The wind is stronger                 | `peaks`    |
 | `SEA`    | Piles and boats at anchor over open sea, with a lighthouse.         | A fast car bounces once on the water | `sea`      |
+| `ROOFS`  | Over the roofs of a town, with a church tower.                      | Rain never makes the road slippery   | `roofs`    |
 
 ## Weather
 

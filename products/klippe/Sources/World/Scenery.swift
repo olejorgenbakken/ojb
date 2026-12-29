@@ -4,7 +4,7 @@ import Shapes
 
 /// What the biomes are built of besides boxes and stones. Each is about one metre across, with its middle at zero.
 enum Scenery: Int, CaseIterable {
-  case post, trunk, crown, bush, spruce, dune, mountain, snow, hull
+  case post, trunk, crown, bush, spruce, dune, mountain, snow, hull, gable, window
   /// The same seen from far away, with few sides.
   case farTrunk, farCrown, farSpruce
 
@@ -35,6 +35,8 @@ enum Scenery: Int, CaseIterable {
     case .mountain: .mountain(isSnow: false)
     case .snow: .mountain(isSnow: true)
     case .hull: .hull
+    case .gable: .gable
+    case .window: .roundedBox(radius: 0, steps: 1)
     case .farTrunk: .turned([[0.5, -0.5], [0.4, 0.5]], sides: 4)
     case .farCrown: .crown(5, sides: 5, rows: [[-0.24, 0.42], [0.2, 0.46]])
     case .farSpruce: .turned([[0.47, -0.5], [0.01, 0.5]], sides: 5)
@@ -111,6 +113,16 @@ extension Mesh {
       let down: SIMD3<Float> = [0.8, -1, 0.8]
       mesh.add([left, right, right * down, left * down], out: (left + right) * [1, 0, 1])
       mesh.add([left, right, [0, 0.5, 0]], out: [0, 1, 0])
+    }
+    return mesh
+  }()
+
+  /// A roof with its ridge along the road, and its two ends.
+  fileprivate static let gable: Mesh = {
+    var mesh = Mesh()
+    for side in [Float(-0.5), 0.5] {
+      mesh.add([[side, -0.5, -0.5], [0, 0.5, -0.5], [0, 0.5, 0.5], [side, -0.5, 0.5]], out: [side, 0.5, 0])
+      mesh.add([[-0.46, -0.5, side * 0.96], [0.46, -0.5, side * 0.96], [0, 0.44, side * 0.96]], out: [0, 0, side])
     }
     return mesh
   }()

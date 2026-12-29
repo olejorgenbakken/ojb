@@ -130,6 +130,8 @@ struct Mixer {
     case .peaks: (1.1, 1.5, 1.6, 0.75)
     // Planks, and nothing to answer but the water.
     case .sea: (0.9, 0.7, 0.6, 1.2)
+    // Tiles, and houses close by.
+    case .roofs: (1.05, 1.25, 1.25, 0.95)
     }
   }
 
