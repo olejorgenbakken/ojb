@@ -167,9 +167,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   private func stand(_ machine: Apparatus?, _ place: UUID?) -> UUID {
     machine?.id ?? home(of: place)
   }
-  /// An exercise as it was done the most times in sixteen weeks. The same number is not the same
-  /// weight on two machines, so what is compared over time is from one of them.
-  private func usual(_ id: String) -> Lift? {
+  /// An exercise as it was done the most times since a date, or in the sixteen weeks before the last
+  /// time. The same number is not the same weight on two machines, so what is compared over time is
+  /// from one of them.
+  private func usual(_ id: String, since: Date? = nil) -> Lift? {
     let all = workouts.flatMap { workout in
       workout.entries.filter { $0.lift.id == id && !$0.working.isEmpty }.map {
         (workout.began, $0)
@@ -177,16 +178,18 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     guard let last = all.last else { return nil }
     var lift = last.1.lift
-    let sets = all.filter { $0.0 > last.0 - 112 * Self.day }.compactMap(\.1.working.last)
+    let from = since ?? last.0 - 112 * Self.day
+    let sets = all.filter { $0.0 > from }.compactMap(\.1.working.last)
     let counts = Dictionary(grouping: sets.indices) { stand(sets[$0].machine, sets[$0].place) }
-    let most = counts.values.max { ($0.count, $0.last!) < ($1.count, $1.last!) }!.last!
+    let most = counts.values.max { ($0.count, $0.last!) < ($1.count, $1.last!) }?.last
+    guard let most else { return nil }
     (lift.machine, lift.place) = (sets[most].machine, sets[most].place)
     return lift
   }
-  /// The name of the machine or the place that `strong(of:)` is from, when there is more than one.
-  func site(of id: String) -> String? {
+  /// The name of the machine or the place that `progress(of:)` is from, when there is more than one.
+  func site(of id: String, until now: Date) -> String? {
     let sets = workouts.flatMap(\.entries).filter { $0.lift.id == id }.flatMap(\.working)
-    guard let lift = usual(id), lift.separatesMachines,
+    guard let lift = usual(id, since: now - Self.shown), lift.separatesMachines,
       Set(sets.map { stand($0.machine, $0.place) }).count > 1
     else { return nil }
     let home = home(of: lift.place)
@@ -218,11 +221,13 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
   }
 
+  /// How far back the line of strength goes.
+  private static let shown = 56 * day
   /// The times an exercise can be compared by, over eight weeks. Easy ones and ones done in another
   /// way say nothing about getting stronger.
   func progress(of lift: Lift, until now: Date) -> [Exposure] {
-    strong(of: lift.id).filter {
-      !$0.isEasy && $0.date > now - 56 * Self.day && $0.way == lift.way
+    (usual(lift.id, since: now - Self.shown).map(strong(for:)) ?? []).filter {
+      !$0.isEasy && $0.date > now - Self.shown && $0.way == lift.way
     }.comparable
   }
   /// The months with a session, the last one first.
@@ -550,9 +555,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       let isElsewhere =
         old.separatesMachines && lift.separatesMachines
         && home(of: old.place) != home(of: lift.place)
-      isNewCable = isElsewhere && lift.load == "cable"
       let share = isElsewhere ? Coach.share(lift) : 1
       guess = Swap.guess(lift, from: old, at: min(kg, able) * share)
+      isNewCable = guess != nil && isElsewhere && lift.load == "cable"
     }
     var history = care.history
     let all = workouts.flatMap { workout in
@@ -644,7 +649,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
   /// What is known of an exercise at a place, or at the usual one when it was not done there.
   private func known(_ lift: inout Lift, at place: UUID?) -> [Exposure] {
-    lift.place = place
+    (lift.machine, lift.place) = (nil, place)
     let here = strong(for: lift)
     guard here.isEmpty, let usual = usual(lift.id) else { return here }
     (lift.machine, lift.place) = (usual.machine, usual.place)
@@ -803,7 +808,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         })
     for part in parts(of: workout.plan)
     // The heavy and the fast ones stay: strength is best at what was trained.
-    where part.way == nil && Coach.standsStill(free(of: part.id)) {
+    where part.way == nil && Coach.standsStill(free(of: part.id))
+      // A gym that somebody has left says nothing about now.
+      && free(of: part.id).last.map({ now.timeIntervalSince($0.date) <= 21 * Self.day }) == true
+    {
       let kept = changes.contains {
         if case .swap(workout.plan, part.id, _) = $0.kind {
           return now.timeIntervalSince($0.date) < 112 * Self.day

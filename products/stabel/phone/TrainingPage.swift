@@ -366,7 +366,7 @@ private struct MuscleSheet: View {
             (near.isFromRepsDone
               ? "At least, from reps done"
               : near.body > 0 ? "Estimated repetitions, without a weight" : "Estimated best, once")
-              + (store.log.site(of: lift.id).map { ", at \($0)" } ?? "")
+              + (store.log.site(of: lift.id, until: .now).map { ", at \($0)" } ?? "")
           )
           .font(.sans(13, .caption)).foregroundStyle(.secondary)
         }

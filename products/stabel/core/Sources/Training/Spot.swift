@@ -304,7 +304,8 @@ nonisolated extension Log {
   /// The place a set was done at. One that does not say was done at the usual gym, and so was one at
   /// the gym one began with, until that is saved.
   func home(of place: UUID?) -> UUID {
-    if let place, place != Spot.gym.id || spots.contains(where: { $0.id == place }) { return place }
+    let isKnown = { (id: UUID) in (places ?? []).contains { $0.id == id } }
+    if let place, place != Spot.gym.id || isKnown(place) { return place }
     return origin ?? Spot.gym.id
   }
   var spots: [Spot] { (places ?? []).filter { !$0.isGone } }

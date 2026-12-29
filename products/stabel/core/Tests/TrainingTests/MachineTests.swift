@@ -16,7 +16,11 @@ private let cable = "machine-seated-cable-row"
 
 /// The same number is another weight on another machine, so each place has its own.
 @Suite struct MachinesAtPlaces {
-  private let hotel = Spot.usual(.gym)
+  private let hotel = {
+    var gym = Spot.usual(.gym)
+    gym.name = "Other gym"
+    return gym
+  }()
   /// Sessions with one exercise, `days` before now, at the place that is chosen.
   private func train(
     _ log: inout Log, _ id: String, kg: Double, days: Double, reps: Int = 10, isOld: Bool = false
@@ -80,7 +84,7 @@ private let cable = "machine-seated-cable-row"
     let before = kg(log, "barbell-bench-press")
     log.choose(hotel.id, at: now - 2 * day)
     #expect(kg(log, "barbell-bench-press") == before)
-    #expect(log.site(of: "barbell-bench-press") == nil)
+    #expect(log.site(of: "barbell-bench-press", until: now) == nil)
     #expect(log.workouts[0].entries[0].done[0].place == nil)
   }
   @Test func aBreakIsFromTheExerciseAndNotFromTheMachine() {
@@ -128,12 +132,42 @@ private let cable = "machine-seated-cable-row"
     var log = away
     for days in [30.0, 20, 10] { train(&log, press, kg: 100 + 30 - days, days: days) }
     let lift = log.spot.lift(byID[press]!)
-    #expect(log.site(of: press) == nil)
+    #expect(log.site(of: press, until: now) == nil)
     log.choose(hotel.id, at: now - 5 * day)
     train(&log, press, kg: 60, days: 3)
     let line = log.progress(of: lift, until: now)
     #expect(line.count == 3 && line.gain! > 0)
-    #expect(log.site(of: press) == Spot.gym.name)
+    #expect(log.site(of: press, until: now) == Spot.gym.name)
     #expect(log.strong(of: press).allSatisfy { $0.kg >= 100 })
+  }
+  @Test func theLineMovesWhenSomebodyChangesGym() {
+    var log = away
+    for days in stride(from: 112.0, to: 50, by: -3.5) {
+      train(&log, press, kg: 100, days: days)
+    }
+    log.choose(hotel.id, at: now - 49 * day)
+    for days in stride(from: 48.0, to: 0, by: -3.5) { train(&log, press, kg: 60, days: days) }
+    let line = log.progress(of: log.spot.lift(byID[press]!), until: now)
+    #expect(line.count == 14 && line.allSatisfy { $0.kg == 60 })
+    #expect(log.site(of: press, until: now) == hotel.name)
+  }
+  /// The cable at the gym has a name, and the exercise that takes over is on a cable elsewhere.
+  @Test func aNamedCableIsNotTakenForOneAtTheNextPlace() {
+    var log = away
+    let machine = Apparatus(
+      name: "A", exercise: cable, unit: .kg, weights: Weights(from: 5, to: 100, step: 5),
+      changed: now - 50 * day)
+    var gym = log.spot
+    (gym.machines, gym.selectedMachines) = ([machine], [cable: machine.id])
+    log.save(gym, at: now - 50 * day)
+    train(&log, cable, kg: 60, days: 3)
+    let old = log.spot.lift(byID[cable]!)
+    #expect(old.machine != nil)
+    let new = byID["wide-grip-seated-cable-row"]!
+    let same = log.start(log.spot.lift(new), replacing: old, now: now)
+    log.choose(hotel.id, at: now - 2 * day)
+    let away = log.start(log.spot.lift(new), replacing: old, now: now)
+    #expect(away.isNewCable == true && same.isNewCable == nil)
+    #expect(away.kg <= same.kg * 0.6, "\(new.id) \(away.kg) \(same.kg)")
   }
 }

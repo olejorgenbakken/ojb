@@ -20,7 +20,10 @@ be there is kept.
 The six kinds of equipment on the page are those that change the most exercises in the usual weeks. Which they are
 is our own count. A machine that is removed is hidden and not deleted, so its sets are still told apart.
 Suggestions round down to an available step; entered weights keep their exact physical
-value and original unit. Machines, cables and Smith machines have separate histories.
+value and original unit. Machines, cables and Smith machines have separate histories,
+and so have those at each place, since the same number is another weight there. A new one starts at 90% of the calculated
+strength, and a cable at half, since the number on one can be twice as heavy as on another. The share is our own judgement.
+Sets from before places were kept count at one gym: the chosen one, or the one with most equipment.
 On iPhone, a tap on the weight types it, and a tap on the next set does so during the rest. There, "Heaviest here"
 keeps it as the most there is at that place: of the barbell, dumbbell or other free weight, or of that machine. The
 app then asks for more repetitions, and the same box takes it back. On Apple Watch, a tap on the next set changes its
