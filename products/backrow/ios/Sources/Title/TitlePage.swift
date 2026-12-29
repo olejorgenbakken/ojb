@@ -12,6 +12,8 @@ struct TitlePage: View {
   @State private var tries = 0
   @State private var picture: UIImage?
   @State private var isWhole = false
+  /// Why it was suggested, kept while the page is open so that it can be changed back.
+  @State private var suggestion: Suggestion?
   /// How high what it is about is, whole and as shown.
   @State private var heights = (whole: 0.0, shown: 0.0)
   @State private var isPastName = false
@@ -37,6 +39,7 @@ struct TitlePage: View {
             name
             answer
           }
+          if let suggestion { follows(suggestion) }
           if let failure { missing(failure) }
           if isWaiting { waiting }
           if let more { about(more) }
@@ -67,6 +70,9 @@ struct TitlePage: View {
         Text(isPastName ? known.name : "").font(.headline).lineLimit(1)
       }
       ToolbarItem(placement: .topBarTrailing) { menu }
+    }
+    .onAppear {
+      suggestion = suggestion ?? model.suggestions.first { $0.id == work.id }
     }
     .task(id: tries) { await fetch() }
     .task(id: more?.details?.picture) { await fetchPicture() }
@@ -190,6 +196,16 @@ struct TitlePage: View {
           "Not interested", systemImage: "eye.slash",
           isOn: Binding(
             get: { isRefused }, set: { isOn in Task { await model.refuse(known, isOn) } }))
+      }
+    }
+  }
+
+  private func follows(_ suggestion: Suggestion) -> some View {
+    part("Suggestions") {
+      Card {
+        Text(suggestion).foregroundStyle(Color.grey)
+        LevelPicker(
+          followed: Followed(lead: suggestion.lead, from: suggestion.from.map(\.id)))
       }
     }
   }
