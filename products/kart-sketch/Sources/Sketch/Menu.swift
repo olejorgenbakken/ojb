@@ -366,16 +366,22 @@ private struct TracksView: View {
         }
         .fixedSize(horizontal: false, vertical: true)
         .multilineTextAlignment(.leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Dark enough for the text on any track, and nowhere else.
+        .background {
+          Color.black.opacity(0.75)
+            .padding(-12)
+            .overlay(alignment: .top) {
+              LinearGradient(colors: [.black.opacity(0), .black.opacity(0.75)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 32)
+                .padding(.horizontal, -12)
+                .offset(y: -44)
+            }
+        }
       }
       .foregroundStyle(.white)
       .padding(12)
       .frame(maxWidth: .infinity, alignment: .leading)
-      // Dark enough for the text on any track, and clear where there is none.
-      .background {
-        LinearGradient(
-          stops: [.init(color: .black.opacity(0), location: 0.25), .init(color: .black.opacity(0.8), location: 0.5)],
-          startPoint: .top, endPoint: .bottom)
-      }
       .background { picture(index) }
       .clipped()
       .contentShape(.rect)

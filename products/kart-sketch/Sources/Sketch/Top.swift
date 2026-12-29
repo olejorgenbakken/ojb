@@ -218,8 +218,8 @@ struct SignView: View {
     (shapes, self.size, name) = (Pictures.shapes(of: weather, in: biome), size, weather.title(in: biome))
   }
 
-  /// A sign that shows the way is wider than it is high.
-  private var width: Double { look == .guide ? size * 1.3 : size }
+  /// A sign that shows the way is wider than it is high, and so is a triangle.
+  private var width: Double { look == .guide ? size * 1.3 : look == .warning ? size * 1.38 : size }
 
   var body: some View {
     Canvas { context, area in
