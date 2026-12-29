@@ -25,7 +25,7 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   - The first that fits wins, from the top.
   - Icons are for the muscles seen from this side. They stand just outside the outline, so that nearness says
     what belongs together, and the line is short and faint. An icon never covers a muscle or another icon.
-    They are hidden while the body turns, is zoomed or sleeps.
+    They are hidden while the body turns or is zoomed.
   - The explanation of the states is not on the page. It shows when a muscle is tapped, in a sheet with the
     state in words, what it means, sets, strength and rest. The body and the muscles under it stay above the
     sheet and can be tapped.
@@ -47,10 +47,8 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **The room depends on light or dark mode, and on the time of day.** This replaces a colour for
   each kind of place. Derived: that the place no longer changes it, and the colours, which are
   near grey by day, rose in the morning, violet in the evening and blue at night.
-- **On Training it does simple movements by day, and sleeps at night.** The bed is the exception from no
-  decoration. It has no clothes and no office, and does not know the weather. Decided on 2026-12-29, in place
-  of poses, clothes and a desk. Derived: night is 22 to 7 by the clock, there is no duvet so the muscles are
-  seen, and the Z's move.
+- **On Training it does simple movements by day.** It has no clothes and no office, and does not know the
+  weather. Decided on 2026-12-29, in place of poses, clothes and a desk. Night is described further down.
 - **The view fills the whole screen when training**, with the controls on top of it.
 - **A page or card with the exercise at its top has the colour of the scene.** Grey text on
   it is darker than elsewhere, so it can be read, which is derived.
@@ -93,14 +91,16 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   muscle that is well seen from this side. None covers the body or another icon.
 - **Its edges are smooth from close by too**, asked for on 2026-12-29. The edge of a colour, the line
   around a muscle and the stripes are found for each point of the screen and not painted in a picture.
+- **On Training two fingers zoom.** One finger then moves along the body as well as turning it, and the
+  icons are away until the whole body is seen again. He said yes to the film of it on 2026-12-29.
+- **By day it breathes, moves its weight from one leg to the other, looks to the side now and then and
+  stretches its back.** He said yes to it as calm as it is. The hands stay down, so it is never cut by its
+  frame.
+- **At night it stands too, "with closed eyes and calmer breath".** He turned down a bed on Training. It
+  has no face, so the head sinks instead of eyes that close. Night is 22 to 7 by the clock, and the
+  icons and the close look work as by day.
 
 Provisional, chosen while he was away and not confirmed by him:
-
-- On Training two fingers zoom, one finger then moves along the body as well as turning it, and the
-  icons are away until the whole body is seen again.
-- By day it breathes, moves its weight from one leg to the other, looks to the side now and then and
-  stretches its back. The hands stay down, so it is never cut by its frame. At night it sleeps, from 22
-  to 7, and gets up when it is touched or a muscle is chosen. With reduced motion it stands still.
 
 - With reduced motion the body is swapped at once. On the training page it is on a phone that is warm or
   saves power too.

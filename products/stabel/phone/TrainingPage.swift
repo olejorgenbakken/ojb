@@ -26,7 +26,7 @@ struct Training: View {
         Section {
           VStack(spacing: 0) {
             if Shown.body.isOn { MuscleBody(focus: $focus, height: tall) }
-            if store.log.isNew {
+            if store.log.isFresh {
               Text("Everything is ready").font(.sans(20, .title3, bold: true))
                 .multilineTextAlignment(.center).padding(.vertical, 8)
             }
@@ -107,7 +107,7 @@ private struct MuscleBody: View {
   @State private var isZoomed = false
   var body: some View {
     let log = store.log
-    let states = log.isNew ? [:] : log.states
+    let states = log.isFresh ? [:] : log.states
     MuscleStage(
       states: states, groups: Muscle.trained.map { Array($0.parts) }, focus: $focus, marks: $marks,
       isZoomed: $isZoomed, icon: size.isAccessibilitySize ? 42 : 30,
@@ -115,7 +115,7 @@ private struct MuscleBody: View {
     )
     .frame(height: height)
     .overlay {
-      if !log.isNew {
+      if !log.isFresh {
         ZStack {
           // Nearness says what belongs together. The line only helps.
           Path { path in
@@ -138,7 +138,7 @@ private struct MuscleBody: View {
     }
     .overlay(alignment: .topTrailing) {
       if isZoomed {
-        Button("Whole body", systemImage: "arrow.down.right.and.arrow.up.left") {
+        Button("Show whole body", systemImage: "arrow.down.right.and.arrow.up.left") {
           (focus, isZoomed) = (nil, false)
         }.labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
           .controlSize(.large).padding(.horizontal, 14)
@@ -147,11 +147,13 @@ private struct MuscleBody: View {
     // The picker under it has a button for each muscle.
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isImage)
-    .accessibilityLabel(log.isNew ? "Body, everything is ready" : "Body, \(log.summary)")
+    .accessibilityLabel(log.isFresh ? "Body, everything is ready" : "Body. \(log.summary)")
   }
 }
 
 extension Log {
+  /// Nothing is trained and nothing hurts, so there is no state to show yet.
+  fileprivate var isFresh: Bool { isNew && hurting.isEmpty }
   /// What the body shows. A muscle that mostly helps has no sets of its own in the plan, so it is
   /// only shown while it rests or hurts.
   fileprivate var states: [String: MuscleState] {
@@ -175,7 +177,7 @@ extension Log {
   fileprivate var summary: String {
     let states = Dictionary(grouping: Muscle.trained) { $0.state(self) }
     return [
-      (MuscleState.pain, "pain in"), (.resting, "resting"), (.done, "done"), (.ready, "ready"),
+      (MuscleState.pain, "Hurts"), (.resting, "Resting"), (.done, "Done"), (.ready, "Ready"),
     ].compactMap { state, word in
       states[state].map { "\(word): \($0.map(\.name).formatted(.list(type: .and)))" }
     }.joined(separator: ". ")
@@ -228,10 +230,10 @@ private struct MuscleButton: View {
     let state = muscle.state(log)
     Button(action: pick) {
       VStack(spacing: 3) {
-        Icon(.muscle(muscle.name), size: 46, status: log.isNew ? nil : .muscle(state)).padding(3)
+        Icon(.muscle(muscle.name), size: 46, status: log.isFresh ? nil : .muscle(state)).padding(3)
           .overlay { if isOn { Circle().stroke(.primary, lineWidth: 2.5) } }
         Text(muscle.name).font(.sans(12, .caption)).oneLine(0.7)
-        if !log.isNew {
+        if !log.isFresh {
           Text(muscle.short(log)).font(.sans(12, .caption)).monospacedDigit().oneLine(0.7)
             .foregroundStyle(.secondary)
         }
@@ -239,7 +241,7 @@ private struct MuscleButton: View {
     }.buttonStyle(.plain)
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(muscle.name)
-      .accessibilityValue(log.isNew ? "Ready" : muscle.long(log))
+      .accessibilityValue(log.isFresh ? "Ready" : muscle.long(log))
       .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
       .accessibilityAction(.default, pick)
   }
@@ -326,10 +328,10 @@ private struct MuscleSheet: View {
   private func meaning(_ state: MuscleState, left: Int) -> String {
     switch state {
     case .ready: "Rested, and short of the sets in the goal."
-    case .done: "Has all the sets in the goal for these 7 days."
+    case .done: "Enough sets for the goal in the last 7 days."
     case .resting:
-      "Not rested from the last sets yet. Our own estimate."
-        + (left > 0 ? " \(count(left)) left after that." : "")
+      "Not rested from the last sets yet. This is an estimate."
+        + (left > 0 ? " \(count(left)) left once rested." : "")
     case .pain: "Pain is logged here."
     }
   }
@@ -416,7 +418,7 @@ private struct Plan: View {
         NavigationLink(value: Place.sessions) { Label("All sessions", systemImage: "calendar") }
       }
     } header: {
-      Head("calendar", "Plan", "\(week == 1 ? "1 session" : "\(week) sessions") in 7 days")
+      Head("calendar", "Plan", "\(week == 1 ? "1 session" : "\(week) sessions"), last 7 days")
     }
   }
 }

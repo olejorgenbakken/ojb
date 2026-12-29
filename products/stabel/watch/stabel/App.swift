@@ -234,7 +234,9 @@ struct Places: View {
           }
         }
         ForEach(missing, id: \.from.id) { swap in
-          let name = store.name(of: swap, among: missing)
+          let name =
+            swap.to == nil
+            ? "\(swap.from.name), left out" : store.name(of: swap, among: missing)
           HStack(spacing: 6) {
             if let to = swap.to, Lift(to).hasStage {
               ExercisePicture(Lift(to), 40).accessibilityHidden(true)
@@ -243,7 +245,7 @@ struct Places: View {
               .labelIconToTitleSpacing(6)
           }.frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(name) instead of \(swap.from.name)")
+            .accessibilityLabel(swap.to == nil ? name : "\(name) instead of \(swap.from.name)")
         }
         if !missing.isEmpty {
           Button("Swap \(missing.count)") { withAnimation { store.agree(to: missing) } }
