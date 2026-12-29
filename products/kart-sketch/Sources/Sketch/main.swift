@@ -12,15 +12,15 @@ private enum Key {
 }
 
 final class GameView: MTKView {
-  var renderer: Renderer?
+  var drive: Drive?
   private var held: Set<UInt16> = []
 
   override var acceptsFirstResponder: Bool { true }
 
   override func keyDown(with event: NSEvent) {
     guard !event.modifierFlags.contains(.command) else { return super.keyDown(with: event) }
-    if event.keyCode == Key.r, !event.isARepeat { renderer?.restart() }
-    if event.keyCode == Key.t { renderer?.hoursAhead += 1 }
+    if event.keyCode == Key.r, !event.isARepeat { drive?.restart() }
+    if event.keyCode == Key.t { drive?.hoursAhead += 1 }
     held.insert(event.keyCode)
     send()
   }
@@ -42,7 +42,7 @@ final class GameView: MTKView {
 
   private func send() {
     let steer = (held.contains(Key.right) ? 1.0 : 0) - (held.contains(Key.left) ? 1.0 : 0)
-    renderer?.input = Input(steer: steer, jump: held.contains(Key.space))
+    drive?.input = Input(steer: steer, jump: held.contains(Key.space))
   }
 }
 
@@ -196,7 +196,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     let frame = NSRect(x: 0, y: 0, width: 430, height: 900)
     let view = GameView(frame: frame, device: MTLCreateSystemDefaultDevice())
     do {
-      let renderer = try Renderer(view: view)
+      let drive = try Drive(view: view)
       let stats = StatsView()
       stats.translatesAutoresizingMaskIntoConstraints = false
       view.addSubview(stats)
@@ -210,7 +210,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         sign.isHidden = true
         view.addSubview(sign, positioned: .below, relativeTo: stats)
       }
-      renderer.showSigns = { shown in
+      drive.showSigns = { shown in
         for (index, sign) in signs.enumerated() {
           sign.isHidden = index >= shown.count
           guard index < shown.count else { continue }
@@ -218,9 +218,9 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
           sign.setFrameOrigin(NSPoint(x: shown[index].at.x - 40, y: shown[index].at.y - 40))
         }
       }
-      renderer.show = { stats.show($0, seed: $1, date: $2, light: $3) }
-      view.renderer = renderer
-      view.delegate = renderer
+      drive.show = { stats.show($0, seed: $1, date: $2, light: $3) }
+      view.drive = drive
+      view.delegate = drive
     } catch {
       NSAlert(error: error).runModal()
       NSApp.terminate(nil)
@@ -245,6 +245,11 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
   }
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+if CommandLine.arguments.dropFirst().first == "--picture" {
+  try savePicture(CommandLine.arguments.dropFirst(2))
+  exit(0)
 }
 
 let app = NSApplication.shared
