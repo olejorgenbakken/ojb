@@ -19,7 +19,7 @@ struct SetAction: LiveActivityIntent {
   }
 
   @MainActor
-  func perform() async throws -> some IntentResult {
+  func perform() async throws -> IntentResultContainer<Never, Never, Never, Never> {
     #if WIDGET_EXTENSION
       throw ControlError.appRequired
     #else
