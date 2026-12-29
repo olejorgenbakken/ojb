@@ -57,7 +57,7 @@ import SwiftUI
           _ = pose(Move.named(name))
           if plain {
             theatre.scene.rootNode.enumerateHierarchy { node, _ in
-              if let m = node.geometry?.firstMaterial, m.shaderModifiers?[.surface]?.contains("finishNoise") == true {
+              if let m = node.geometry?.firstMaterial, m.shaderModifiers?[.surface]?.contains("finishRise") == true {
                 m.shaderModifiers = m.shaderModifiers!.filter { $0.key != .surface }
               }
             }
