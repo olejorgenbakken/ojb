@@ -346,7 +346,7 @@ struct AddFood: View {
   }
 }
 extension String {
-  fileprivate var isNumber: Bool { !isEmpty && allSatisfy(\.isNumber) }
+  var isNumber: Bool { !isEmpty && allSatisfy(\.isNumber) }
 }
 
 struct FoodTime: View {
