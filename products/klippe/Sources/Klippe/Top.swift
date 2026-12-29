@@ -26,7 +26,7 @@ final class Top {
   private(set) var areLostPartsShown = false
   /// What began to work on the speed just now.
   private(set) var effects: [SpeedEffect] = []
-  /// Of the choices ahead, for a car with a scout.
+  /// Of the choices ahead, for a car with lamps.
   private(set) var scouted = ""
   private(set) var news = ""
 
@@ -243,6 +243,10 @@ struct SignView: View {
 
   init(change: Change, size: Double) {
     (look, shapes, self.size, name) = (Signs.Look(change), Pictures.shapes(of: change), size, change.title)
+  }
+
+  init(item: Item, size: Double) {
+    (look, shapes, self.size, name) = (Signs.Look(item), Pictures.shapes(of: item), size, item.title)
   }
 
   init(road: RoadType, size: Double) {

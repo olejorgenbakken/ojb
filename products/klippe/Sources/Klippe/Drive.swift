@@ -15,7 +15,7 @@ final class Drive: NSObject, MTKViewDelegate {
   var show: (Game, Run, Light) -> Void = { _, _, _ in }
   /// Called the first time something is achieved.
   var announce: (Achievement) -> Void = { _ in }
-  /// Called when a way has raised a modifier, with the level it has now.
+  /// Called when a way has raised an upgrade, with the level it has now.
   var tellRaised: (Change, Int) -> Void = { _, _ in }
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
@@ -84,7 +84,7 @@ final class Drive: NSObject, MTKViewDelegate {
     // Without room for the new track, nothing is chosen.
     if next.stage == .ready, !load(next) { return }
     run = next
-    if option == .tracks { drawPreviews() }
+    drawPreviews()
     if run.stage != .driving { save() }
     menu.show(run)
   }

@@ -57,7 +57,7 @@ public struct Plan: Codable, Equatable, Sendable {
   /// Some tracks have one, and it comes with the track.
   public internal(set) var burden: Burden?
   /// What the player has put up at it. A saved run can be from before there were any.
-  var putUp: [Item]?
+  public internal(set) var putUp: [Item]?
   public var notices: Set<Item> { Set(putUp ?? []) }
 
   static let nightPay = 3

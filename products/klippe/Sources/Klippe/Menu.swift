@@ -63,7 +63,8 @@ final class Menu {
   }
 
   func move(by step: Int) {
-    let options = run.options
+    // Items are used from their own menus.
+    let options = run.options.filter { $0.item == nil }
     guard !options.isEmpty else { return }
     let now = selected.flatMap { options.firstIndex(of: $0) } ?? (step > 0 ? -1 : 0)
     selected = options[(now + step + options.count) % options.count]
@@ -283,6 +284,7 @@ private struct WorkshopView: View {
       VStack(spacing: 0) {
         state
         owned
+        ItemsView(menu: menu).padding(.horizontal, 16).padding(.top, 12)
         panel
       }
       .foregroundStyle(.words)
@@ -378,7 +380,7 @@ private struct WorkshopView: View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
         Text("On the car").font(.text(isStrong: true))
-        Text("\(run.modifiers.count) of \(Run.slots) slots").font(.text(16, .callout))
+        Text("\(run.owned.count) of \(Run.slots) slots").font(.text(16, .callout))
         Spacer()
         if !run.owned.isEmpty { Text(Self.removing).font(.text(16, .callout)) }
       }
@@ -500,7 +502,9 @@ private struct WorkshopView: View {
     return Button {
       menu.select(option)
     } label: {
-      ChangeCard(change: change, level: run.nextLevel(change), rarity: run.rarity(of: change), price: run.price(option))
+      ChangeCard(
+        change: change, level: run.nextLevel(change), rarity: run.rarity(of: change), price: run.price(option),
+        lost: run.replaced(by: change).map { "\($0.title) \(run.level($0)) comes off" })
         .frame(maxWidth: .infinity, minHeight: Self.offerHeight, maxHeight: Self.offerHeight, alignment: .leading)
         .modifier(Chosen(isSelected: isSelected))
     }
@@ -547,6 +551,7 @@ private struct TracksView: View {
   private var content: some View {
     VStack(alignment: .leading, spacing: 12) {
       Text(run.title).font(.display(32, .largeTitle))
+      ItemsView(menu: menu)
       ForEach(run.plans.indices, id: \.self) { track($0) }
     }
     .padding(16)
@@ -622,6 +627,7 @@ private struct TracksView: View {
       if let daytime = game(index)?.track.daytime {
         FactCard(name: daytime.title) { SignView(daytime: daytime, size: factSign) }
       }
+      ForEach(plan.putUp ?? [], id: \.self) { item in FactCard(name: item.title) { SignView(item: item, size: factSign) } }
       if let burden = plan.burden { FactCard(name: burden.title) { SignView(burden: burden, size: factSign) } }
     }
     .frame(width: factWidth * 2 + 6)
@@ -675,12 +681,71 @@ private struct NutsView: View {
   }
 }
 
-/// What a change is: its name and level, what it does, how seldom it is and of which kind.
+/// What the ways have given. Each opens a menu of what it can be used on, where it can be used.
+private struct ItemsView: View {
+  let menu: Menu
+
+  private var run: Run { menu.run }
+
+  var body: some View {
+    if !run.items.isEmpty {
+      VStack(alignment: .leading, spacing: 8) {
+        ForEach(run.items.indices, id: \.self) { index in
+          let item = run.items[index]
+          SwiftUI.Menu {
+            choices(for: item)
+          } label: {
+            HStack(spacing: 8) {
+              SignView(item: item, size: 26).accessibilityHidden(true)
+              VStack(alignment: .leading, spacing: 0) {
+                Text(item.title).font(.display(13))
+                Text(item.effect).font(.text(12, .caption))
+              }
+              Spacer(minLength: 0)
+            }
+            .padding(8)
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .modifier(Chosen(isSelected: false))
+          }
+          .buttonStyle(.plain)
+          .focusable(false)
+          .disabled(!run.options.contains { $0.item == item })
+        }
+      }
+    }
+  }
+
+  @ViewBuilder private func choices(for item: Item) -> some View {
+    switch item {
+    case .weld:
+      ForEach(run.owned.filter { one in run.options.contains { if case .weld(one, _) = $0 { true } else { false } } }, id: \.self) { one in
+        SwiftUI.Menu("\(one.title) \(run.level(one)) rises") {
+          ForEach(run.owned.filter { $0 != one }, id: \.self) { lost in
+            Button("\(lost.title) \(run.level(lost)) is lost") { menu.choose(.weld(one, losing: lost)) }
+          }
+        }
+      }
+    case .swap, .copy:
+      ForEach(run.options.filter { $0.item == item }, id: \.self) { option in
+        if case .swap(let one) = option { Button("\(one.title) \(run.level(one))") { menu.choose(option) } }
+        if case .copy(let one) = option { Button("\(one.title) \(run.level(one))") { menu.choose(option) } }
+      }
+    default:
+      ForEach(run.plans.indices.filter { run.options.contains(.putUp(item, at: $0)) }, id: \.self) { index in
+        Button(run.plans[index].biome.title) { menu.choose(.putUp(item, at: index)) }
+      }
+    }
+  }
+}
+
+/// What a change is: its name and level, what it does, how seldom it is and where it is on the car.
 private struct ChangeCard: View {
   let change: Change
   let level: Int
   let rarity: Change.Rarity
   var price: Int?
+  /// What comes off the car for it.
+  var lost: String?
 
   var body: some View {
     HStack(spacing: 12) {
@@ -693,7 +758,7 @@ private struct ChangeCard: View {
         }
         .font(.display(15))
         Text(change.effect(at: level)).font(.text(16, .callout)).lineLimit(1).minimumScaleFactor(0.8)
-        KindView(change: change, rarity: rarity)
+        KindView(change: change, rarity: rarity, lost: lost)
       }
       .multilineTextAlignment(.leading)
     }
@@ -701,10 +766,11 @@ private struct ChangeCard: View {
   }
 }
 
-/// How seldom it is and of which kind.
+/// How seldom it is, and its place on the car when there is only room for one there.
 private struct KindView: View {
   let change: Change
   let rarity: Change.Rarity
+  var lost: String?
 
   var body: some View {
     HStack(spacing: 10) {
@@ -712,10 +778,7 @@ private struct KindView: View {
         BarsView(count: rarity.rawValue)
         Text(rarity.title)
       }
-      HStack(spacing: 4) {
-        Image(systemName: change.kind.symbol)
-        Text(change.kind.title)
-      }
+      if let words = lost ?? change.place?.title { Text(words) }
     }
     .font(.text(12, .caption))
     .lineLimit(1)
@@ -911,7 +974,9 @@ extension Run {
     guard let wanted else { return Game(track: track, changes: changes, levels: levels, parts: parts) }
     var levels = levels
     levels[wanted] = nextLevel(wanted)
-    return Game(track: track, changes: changes.union([wanted]), levels: levels, parts: parts)
+    let lost = replaced(by: wanted)
+    if let lost { levels[lost] = nil }
+    return Game(track: track, changes: changes.filter { $0 != lost }.union([wanted]), levels: levels, parts: parts)
   }
 
   var title: String {
@@ -948,6 +1013,17 @@ extension Run {
 }
 
 extension Run.Option {
+  /// What is used up by it.
+  var item: Item? {
+    switch self {
+    case .putUp(let item, _): item
+    case .weld: .weld
+    case .swap: .swap
+    case .copy: .copy
+    default: nil
+    }
+  }
+
   /// For those in the box before and after a run.
   var title: String {
     switch self {
@@ -980,6 +1056,11 @@ extension Change {
     case (.scrap, 4): "Boosts are as big as with one part left"
     case (.junction, 2...): "Three tracks to choose from, and more nuts"
     case (.toll, 4): "Each × counts twice"
+    case (.towing, 1): "At ×2 a fall takes × and not a part"
+    case (.towing, 2): "At ×1.5 a fall takes × and not a part"
+    case (.radar, 1): "A nut for each 5th boost at high speed"
+    case (.radar, 2): "A nut for each 4th boost at high speed"
+    case (.radar, _): "A nut for each 3rd boost at high speed"
     default: effect
     }
   }
@@ -996,10 +1077,8 @@ extension Change.Rarity {
   }
 }
 
-extension Change.Kind {
-  var title: String { self == .modifier ? "Modifier" : "Consumable" }
-  /// It stays on the car, or it is there for one track.
-  var symbol: String { self == .modifier ? "car.fill" : "hourglass" }
+extension Change.Place {
+  var title: String { self == .wheels ? "On the wheels" : "On the roof" }
 }
 
 extension Achievement {
@@ -1019,8 +1098,6 @@ extension Run.Pay.Reason {
     case .times: "Multiplied"
     case .hard: "The hard way"
     case .hazards: "Hazards"
-    case .castle: "Castle"
-    case .circuit: "Circuit"
     }
   }
 }
