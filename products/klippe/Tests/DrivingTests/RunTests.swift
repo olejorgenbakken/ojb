@@ -582,3 +582,89 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
 @Test func theFirstTrackIsInTheCanyon() {
   for seed in UInt64(1)...50 { #expect(Run(seed: seed).plan.biome == .canyon) }
 }
+
+@Test func aCodeMakesTheSameRun() throws {
+  for seed in [0, 1, 31, 32, 123_456_789, Run.seeds.upperBound - 1] {
+    let run = Run(seed: seed)
+    let code = try #require(run.code)
+    #expect(code.count == 6 && Run(code: code) == run && Run(code: " \(code.lowercased())\n") == run)
+  }
+  #expect(Run(code: "OIL000") == Run(code: "011000"))
+  for wrong in ["", "12345", "1234567", "12345U", "12345é", "🚗🚗🚗🚗🚗🚗"] { #expect(Run(code: wrong) == nil, "\(wrong)") }
+  var next = try workshop(3)
+  next = Run(seed: next.game().track.seed % Run.seeds.upperBound)
+  #expect(next.code != nil)
+}
+
+@Test func whatIsBoughtDoesNotChangeTheTracks() throws {
+  for seed in 1...20 as ClosedRange<UInt64> {
+    var (plain, buying) = (try workshop(seed), try workshop(seed))
+    let offer = buying.offers[0]
+    // It brings one more track, after the same ones.
+    guard offer != .junction else { continue }
+    buying.choose(.buy(offer))
+    buying.choose(.newOffers)
+    for _ in 0..<3 {
+      #expect(plain.plans.map(\.seed) == buying.plans.map(\.seed) && plain.plans.map(\.biome) == buying.plans.map(\.biome))
+      for option in [Run.Option.tracks, .track(0), .go] { plain.choose(option); buying.choose(option) }
+      plain.end(finished())
+      buying.end(finished())
+    }
+  }
+}
+
+@Test func thePlaceItLeavesIsNotAmongTheNext() throws {
+  var seen: [Int] = []
+  for seed in 1...200 as ClosedRange<UInt64> {
+    var run = try workshop(seed)
+    var places: Set<Biome> = [run.plan.biome]
+    while run.stage == .workshop {
+      #expect(!run.plans.map(\.biome).contains(run.plan.biome))
+      for option in [Run.Option.tracks, .track(0), .go] { run.choose(option) }
+      places.insert(run.plan.biome)
+      run.end(finished())
+    }
+    #expect(run.stage == .won)
+    seen.append(places.count)
+  }
+  // Most runs come to nearly all of the six.
+  #expect(seen.filter { $0 >= 5 }.count > 150, "\(seen.filter { $0 >= 5 }.count)")
+}
+
+@Test func onlyCommonOffersDoNotGoOnForLong() throws {
+  var (plain, all, longest) = (0, 0, 0)
+  for seed in 1...300 as ClosedRange<UInt64> {
+    var run = try workshop(seed)
+    var row = 0
+    while run.stage == .workshop {
+      let isPlain = run.offers.allSatisfy { run.rarity(of: $0) == .common }
+      row = isPlain ? row + 1 : 0
+      (plain, all, longest) = (plain + (isPlain ? 1 : 0), all + 1, max(longest, row))
+      for option in [Run.Option.tracks, .track(0), .go] { run.choose(option) }
+      run.end(finished())
+    }
+  }
+  #expect(longest <= 3 && plain * 100 < all * 30, "\(plain) of \(all), \(longest)")
+}
+
+@Test func junctionBringsOneMoreTrackAtOnce() throws {
+  var count = 0
+  for seed in 1...400 as ClosedRange<UInt64> {
+    var run = try workshop(seed)
+    guard run.offers.contains(.junction) else { continue }
+    count += 1
+    let before = run.plans.map(\.seed)
+    run.choose(.buy(.junction))
+    #expect(run.plans.count == 3 && Array(run.plans.map(\.seed).prefix(before.count)) == before)
+    run.choose(.remove(.junction))
+    #expect(run.plans.map(\.seed) == before)
+  }
+  #expect(count > 5)
+}
+
+@Test func aCamperIsFasterForEachPlace() {
+  func speed(_ places: Int) -> Double {
+    Game(track: Track(seed: 1), changes: [.camper], levels: [.camper: 3], places: places).topSpeed
+  }
+  #expect(abs(speed(6) - speed(1) - 3.5) < 1e-9 && speed(1) > Game(track: Track(seed: 1)).topSpeed)
+}

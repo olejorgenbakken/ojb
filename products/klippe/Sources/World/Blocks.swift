@@ -179,7 +179,7 @@ struct Blocks: Part {
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
     let left = game.track.pickups.indices.filter { game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
-      .map { game.track.pickups[$0] }
+      .map { (kind: game.track.pickups[$0].kind, place: game.place(of: $0)) }
     let nuts = left.filter { $0.kind == .nut }
       .map { nut in
         let swing = 0.3 * Float(sin(moment.idle * 2.2 + nut.place.z))
@@ -338,8 +338,16 @@ struct Blocks: Part {
       box([0, 1.4 + up + high, -0.6], [0.06, 1 + 0.35 * Float(game.level(.sail)), 1], stone, of: .sail, from: top)
     }
     if game.changes.contains(.nomad) { box([0, 0.55 + up + high, -0.95], [1.2, 0.35, 0.35], green, of: .nomad, from: back) }
+    if game.changes.contains(.camper) {
+      box([0, 0.58 + up + high, 0.25], [1.1, 0.3, 0.6], stone, of: .camper, from: top)
+      box([0, 0.76 + up + high, 0.25], [0.8, 0.1, 0.6], green, of: .camper, from: top)
+    }
+    // Carried on the roof, one at each side.
+    if game.changes.contains(.waterski) {
+      for side in [Float(-1), 1] { box([side * 0.68, 0.54 + up + high, 0], [0.14, 0.08, 2.2], stone, of: .waterski, from: top) }
+    }
     // One small machine on the bonnet for each that works on what the others do.
-    let machines = [Change.piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll, .hoarder, .brink, .twin, .monsoon, .hopper, .homing, .scout]
+    let machines = [Change.piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll, .magnet, .priority, .junction, .hoarder, .brink, .twin, .monsoon, .hopper, .homing, .scout]
       .filter(game.changes.contains)
     for (index, machine) in machines.enumerated() {
       let across = (Float(index) - Float(machines.count - 1) / 2) * min(0.3, 1.4 / Float(machines.count))

@@ -147,6 +147,37 @@ public enum Pictures {
         pen.fill([[-0.05, 0.22], [-0.05, -0.08], [-0.24, -0.08]])
         pen.fill([[-0.32, -0.16], [0.32, -0.16], [0.2, -0.34], [-0.2, -0.34]])
       case .nomad: pen.trace(Emoji.camel)
+      // A tent with its door open.
+      case .camper:
+        pen.fill([[-0.44, -0.32], [-0.13, -0.32], [0, -0.02], [0, 0.34]])
+        pen.fill([[0.44, -0.32], [0.13, -0.32], [0, -0.02], [0, 0.34]])
+        pen.line([[0, 0.3], [0.07, 0.42]], width: 0.05)
+        pen.line([[0, 0.3], [-0.07, 0.42]], width: 0.05)
+      // Somebody who leans back on two skis, holding a rope, over waves.
+      case .waterski:
+        pen.disc([-0.1, 0.33], 0.075)
+        pen.line([[-0.14, 0.22], [-0.2, 0], [-0.02, -0.06], [-0.06, -0.24]], width: 0.1)
+        pen.line([[-0.13, 0.18], [0.12, 0.12]], width: 0.06)
+        pen.line([[0.12, 0.12], [0.42, 0.17]], width: 0.03)
+        pen.line([[-0.24, -0.27], [0.16, -0.23], [0.24, -0.16]], width: 0.055)
+        pen.line([[-0.34, -0.34], [-0.1, -0.42], [0.12, -0.34], [0.36, -0.42]], width: 0.055)
+      // A horseshoe with its ends up, and a gap before each of them.
+      case .magnet:
+        pen.fill(from: Pen.arc([0, -0.06], [0.32, 0.32], 180, 360), to: Pen.arc([0, -0.06], [0.14, 0.14], 180, 360))
+        for side in [Float(-1), 1] {
+          pen.fill([[side * 0.14, -0.06], [side * 0.32, -0.06], [side * 0.32, 0.14], [side * 0.14, 0.14]])
+          pen.fill([[side * 0.14, 0.19], [side * 0.32, 0.19], [side * 0.32, 0.34], [side * 0.14, 0.34]])
+        }
+      // The diamond of a road with priority.
+      case .priority:
+        func diamond(_ half: Float) -> [SIMD2<Float>] { [[0, half], [half, 0], [0, -half], [-half, 0]] }
+        pen.fill(from: diamond(0.42), to: diamond(0.33))
+        pen.fill(diamond(0.25))
+      // A wide road with a narrow one across it, as on the real sign.
+      case .junction:
+        pen.fill([[-0.1, -0.36], [0.1, -0.36], [0.1, 0.2], [0.2, 0.2], [0, 0.42], [-0.2, 0.2], [-0.1, 0.2]])
+        pen.fill([[-0.36, -0.1], [-0.16, -0.1], [-0.16, 0.0], [-0.36, 0.0]])
+        pen.fill([[0.16, -0.1], [0.36, -0.1], [0.36, 0.0], [0.16, 0.0]])
       case .piston: pen.trace(Emoji.piston)
       case .rocket: pen.trace(Emoji.rocket)
       case .scrap: pen.trace(Emoji.bolt)

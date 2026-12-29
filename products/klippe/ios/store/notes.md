@@ -7,6 +7,27 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
+- Share a run with a code of six signs. Whoever enters it gets the same tracks and the same things for sale
+- MAGNET pulls nuts to the car, CAMPER is faster for each new place, WATERSKI skips over platforms, PRIORITY keeps some × after a fall, and JUNCTION always gives three tracks
+
+### Better
+
+- The car lands more safely near the side of a platform, and a jump may come a little later
+- STEERING also makes the wind push less
+- The next track is never in the place you just left
+- After workshops with only common things, better ones become more likely
+- A way with HARD only comes when the car can reach its end
+
+### Try first
+
+- Drive two or three tracks. Is it easier to land than before, or too easy?
+- End a run, share the code and enter it again. Are the tracks the same?
+- Buy MAGNET or WATERSKI. Is it clear what it does while you drive?
+
+## 202612292120
+
+### New
+
 - The car goes where the thumb goes and stays there, also in the air. Flick up to jump, without lifting the thumb
 - A way with a sign for wind pays 3 nuts when it is driven to its end
 - Six places that look like themselves: canyon, desert, forest and peaks, and two new ones, sea and roofs

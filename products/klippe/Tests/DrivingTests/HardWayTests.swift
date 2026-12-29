@@ -102,3 +102,25 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
   #expect(hard.pay.contains { $0.reason == .hard && $0.nuts == Run.hardPay } && !easy.pay.contains { $0.reason == .hard })
   #expect(hard.offers.count == 3 && easy.offers.count == 3 && hard.offers.contains { $0.rarity != .common })
 }
+
+/// Or else a new player falls from something that only looks possible.
+@Test func theCarCanReachTheHardWaysItGets() {
+  for levels: [Change: Int] in [
+    [:], [.airjump: 1], [.springs: 1], [.springs: 2], [.springs: 3], [.tripod: 1], [.ramp: 2], [.wings: 1], [.wings: 2],
+    [.wings: 3], [.turbo: 3], [.springs: 3, .turbo: 3], [.wings: 2, .paper: 1],
+  ] {
+    let reach = Game(track: hardTracks[0], changes: Set(levels.keys), levels: levels).reach
+    var kinds: Set<String> = []
+    for kind in ["high", "far"] {
+      for track in hardTracks.filter({ entry($0) == kind }).prefix(2) {
+        let its = Track(seed: track.seed, reach: reach)
+        // The rest of the track is the same.
+        #expect(its.platforms.count == track.platforms.count && its.choices.count == track.choices.count)
+        kinds.insert(entry(its))
+        #expect(canGetUp(its, levels, glides: levels[.wings] != nil), "\(kind), \(levels)")
+      }
+    }
+    if levels == [:] { #expect(kinds == ["narrow"]) }
+    if levels[.airjump] != nil { #expect(kinds == ["high", "far"]) }
+  }
+}

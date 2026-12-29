@@ -202,7 +202,7 @@ public struct Cue: Equatable, Sendable {
 
   private mutating func followJump(_ game: Game, landed: Bool) {
     // A jump a moment after the edge counts as one from the road in the game too.
-    let isLate = !hasJumped && z > road.end && game.car.z - road.end < 0.11 * game.speed
+    let isLate = !hasJumped && z > road.end && game.car.z - road.end < (Game.lateTouch + 0.03) * game.speed
     if !isInAir || landed || isLate {
       hasJumped = true
       jumps &+= 1
