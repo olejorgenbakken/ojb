@@ -217,8 +217,6 @@ public struct Game: Equatable, Sendable {
 
   /// What is left for the next track.
   public var kept: Set<Change> { changes.filter { $0.kind == .modifier } }
-  /// What cannot get any better, and is not offered again. A consumable is, since it is used up.
-  public var highest: Set<Change> { kept.filter { levels[$0] ?? 1 >= Change.highestLevel } }
   /// The level it works at now, and 0 without it.
   public func level(_ change: Change) -> Int { change.level(in: changes, levels: levels) }
   /// The level it gets when it is taken.

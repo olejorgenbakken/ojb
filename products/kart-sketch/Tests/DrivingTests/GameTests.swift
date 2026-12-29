@@ -184,7 +184,7 @@ func everyTrackCanBeFinished(seed: UInt64) {
 @Test(arguments: 1...300)
 func everyTrackCanBeFinishedAfterTwoLosses(seed: UInt64) {
   let losses: Set<Change> = [.tripod, .paper]
-  #expect(finishing(Track(seed: seed, without: losses), takingLeft: seed % 2 == 0, changes: losses) != nil)
+  #expect(finishing(Track(seed: seed), takingLeft: seed % 2 == 0, changes: losses) != nil)
 }
 
 @Test(arguments: 1...100)
@@ -231,7 +231,7 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
 @Test(arguments: Change.allCases, [1, 3])
 func everyTrackCanBeFinishedWithEachChange(change: Change, level: Int) {
   for seed in 1...20 as ClosedRange<UInt64> {
-    let track = Track(seed: seed, without: [change])
+    let track = Track(seed: seed)
     let isFinished = finishing(track, takingLeft: seed % 2 == 0, changes: [change], level: level) != nil
     #expect(isFinished, "seed \(seed)")
   }
@@ -252,7 +252,6 @@ func everyTrackCanBeFinishedWithEachChange(change: Change, level: Int) {
     for level in 1...3 {
       game = taking(change, game)
       #expect(game.level(change) == level, "\(change)")
-      #expect(game.highest.contains(change) == (level == 3 && change.kind == .modifier))
     }
     // What is only for one track is gone after it, and as good the next time.
     let next = Game(track: straight, changes: game.kept, levels: game.levels)
@@ -314,15 +313,19 @@ func everyTrackCanBeFinishedWithEachChange(change: Change, level: Int) {
   }
 }
 
-@Test func nothingIsOfferedTwice() {
-  let taken: Set<Change> = [.airjump, .wings]
-  for seed in UInt64(1)...50 {
-    let choices = Track(seed: seed, without: taken, ways: [.left, .right]).choices
-    let offers = choices.flatMap { [$0.left, $0.right] }.compactMap(\.change)
-    #expect(choices.count == 3)
-    #expect(Set(offers).count == offers.count && taken.isDisjoint(with: offers))
+@Test func theRoadGivesOnlyWhatLastsOneTrack() {
+  for seed in UInt64(1)...100 {
+    for trait in [nil, .loaded, .lucky, .long] as [Driving.Trait?] {
+      let track = Track(seed: seed, ways: [.left, .right], trait: trait)
+      let offers = track.choices.map { [$0.left, $0.right].compactMap(\.change) }
+      #expect(track.choices.count == 3)
+      #expect(offers.joined().allSatisfy { $0.kind == .consumable })
+      // Never the same on both ways.
+      #expect(offers.allSatisfy { !$0.isEmpty && Set($0).count == $0.count })
+      if trait != .lucky, offers.joined().count <= 6 { #expect(Set(offers.joined()).count == offers.joined().count) }
+      if trait == .lucky { #expect(offers.joined().allSatisfy { $0.rarity != .common }) }
+    }
   }
-  #expect(Track(seed: 1, without: Set(Change.allCases)).choices.isEmpty)
 }
 
 @Test func aSailFloatsWhileJumpIsHeld() {
@@ -523,7 +526,7 @@ private func caught(_ changes: Set<Change>, times: Int = 1, level: Int = 1) -> G
 @Test(arguments: Weather.allCases, [Set<Change>(), [.sail, .nomad, .splash], [.tripod, .paper]])
 func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>) {
   for seed in 1...20 as ClosedRange<UInt64> {
-    let track = Track(seed: seed, without: changes, weather: weather)
+    let track = Track(seed: seed, weather: weather)
     #expect(track.weather == weather)
     let isFinished = finishing(track, takingLeft: seed % 2 == 0, changes: changes, level: 3) != nil
     #expect(isFinished, "seed \(seed)")

@@ -51,17 +51,17 @@ track leaves the workshop.
 | Escapes from the storm | The storm was very near and took nothing.         |
 | Boosts                 | Boosts with `TOLL` on the car.                    |
 
-| Trait    | Effect line                        | Swift name |
-| -------- | ---------------------------------- | ---------- |
-| `ROAD`   | A little of everything             | no trait   |
-| `EASY`   | Wide platforms and short gaps      | `easy`     |
-| `BENDS`  | Bend after bend                    | `bends`    |
-| `STEPS`  | Steps up and long drops            | `steps`    |
-| `LONG`   | Four choices on the way            | `long`     |
-| `SHORT`  | Two choices on the way             | `short`    |
-| `RUSH`   | The storm is faster                | `rush`     |
-| `LOADED` | Every way gives or takes something | `loaded`   |
-| `LUCKY`  | Nothing common on the signs        | `lucky`    |
+| Trait    | Effect line                   | Swift name |
+| -------- | ----------------------------- | ---------- |
+| `ROAD`   | A little of everything        | no trait   |
+| `EASY`   | Wide platforms and short gaps | `easy`     |
+| `BENDS`  | Bend after bend               | `bends`    |
+| `STEPS`  | Steps up and long drops       | `steps`    |
+| `LONG`   | Four choices on the way       | `long`     |
+| `SHORT`  | Two choices on the way        | `short`    |
+| `RUSH`   | The storm is faster           | `rush`     |
+| `LOADED` | Every way gives something     | `loaded`   |
+| `LUCKY`  | Nothing common on the signs   | `lucky`    |
 
 ## The road
 
@@ -120,9 +120,9 @@ A car with fewer parts jumps higher and turns worse.
 | way        | One of the two roads from a choice. They never meet again.                                      | `Way`                             |
 | take       | Driving onto a way, and getting what its sign says.                                             | `take`, `taking`                  |
 | sign       | The road sign that says what a way is.                                                          | `Signs`                           |
-| change     | Anything a way gives or takes: a modifier, a consumable or a loss.                              | `Change`                          |
-| modifier   | A change that lasts the rest of the run.                                                        | `Kind.modifier`                   |
-| consumable | A change that lasts the rest of the track. Its level is kept for the next time.                 | `Kind.consumable`                 |
+| change     | Anything the car can get: a modifier, a consumable or a loss.                                   | `Change`                          |
+| modifier   | A change that lasts the rest of the run. It is only sold in the workshop, never on the road.    | `Kind.modifier`                   |
+| consumable | A change that lasts one track. A way can give it, and the workshop sells it. Its level is kept. | `Kind.consumable`                 |
 | loss       | A modifier that takes something from the car, and gives something else.                         | `isLoss`                          |
 | level      | How strong a change is, from 1 to 3. Taking it again raises it by 1.                            | `level`, `highestLevel`           |
 | rarity     | How seldom a change is offered.                                                                 | `Rarity`                          |
@@ -233,11 +233,10 @@ A sign shows the rarity as bars, not as a word.
 | Wind                  | Metres a second, with an arrow the way it pushes.         | "Wind"                  |
 | badge                 | A small sign with its level, for each change the car has. | `Badge`                 |
 | On the car            | Every change with its name and level, in the menu.        | `owned`                 |
-| link                  | The mark on what works with the selected line.            | `isLinked`              |
 
 A sign and a badge have the same shape and colours: a modifier is a green square, a consumable a yellow
-circle, and a loss a white square with red lines. Only a sign can be a purple hexagon, for a road type or
-weather.
+circle, and a loss a white square with red lines. On the road there are only consumables, and purple
+hexagons for a road type or weather.
 
 The menu says "Track 3 finished", "Run over" or "Run finished".
 

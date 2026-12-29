@@ -85,14 +85,13 @@ struct MenuView: View {
     menu.run.options.indices.contains(menu.selected) ? menu.run.options[menu.selected] : nil
   }
 
-  /// Everything on the car. What works with the selected line has a link, and a modifier can be sold.
+  /// Everything on the car. A modifier can be sold.
   private var owned: some View {
     let run = menu.run
     return VStack(alignment: .leading, spacing: 4) {
       Text(run.ownedTitle).fontWeight(.semibold)
       if run.stage == .workshop {
-        Text(run.isTooFull ? "Too many for the next track. Sell \(run.modifiers.count - Run.slots)" : "Choose one twice to sell it")
-          .font(.callout)
+        Text("Choose one twice to sell it").font(.callout)
       }
       LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), alignment: .leading)], alignment: .leading, spacing: 2) {
         ForEach(run.modifiers + Change.allCases.filter { $0.kind == .consumable && run.changes.contains($0) }, id: \.self) {
@@ -113,7 +112,6 @@ struct MenuView: View {
       HStack(spacing: 6) {
         BadgeView(change: change, size: 22)
         Text(menu.selling == change ? "Sell?" : "\(change.title) \(run.level(change))")
-        link(isShown: !isSelected && (selected.map { run.isLinked($0, to: change) } ?? false))
         Spacer(minLength: 0)
         if canSell { Text("+\(run.value(of: change))") }
       }
@@ -130,20 +128,10 @@ struct MenuView: View {
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
-  /// Takes the same room when it is hidden, so that nothing moves.
-  private func link(isShown: Bool) -> some View {
-    Image(systemName: "link")
-      .font(.caption.weight(.bold))
-      .opacity(isShown ? 1 : 0)
-      .accessibilityLabel("Works with the selected line")
-      .accessibilityHidden(!isShown)
-  }
-
   private func row(_ option: Run.Option, isSelected: Bool) -> some View {
     let run = menu.run
     let text = run.text(option)
     let price = run.price(option)
-    let isLinked = !isSelected && (selected.map { run.isLinked($0, with: option) } ?? false)
     return Button {
       menu.pick(option)
     } label: {
@@ -156,12 +144,13 @@ struct MenuView: View {
         VStack(alignment: .leading, spacing: 0) {
           Text(text.title).fontWeight(.semibold)
           if !text.effect.isEmpty { Text(text.effect).font(.callout) }
+          if case .track(let index) = option {
+            Text("Earns \(run.pay(for: run.plans[index])) nuts at the finish").font(.callout)
+          }
         }
         Spacer(minLength: 4)
-        link(isShown: isLinked)
-        if case .track(let index) = option {
-          Text("+\(run.pay(for: run.plans[index])) nuts")
-        } else if price > 0 {
+        // Only what costs something has a number here. A track is free, and says what it earns below its name.
+        if price > 0 {
           Text(run.obstacle(option) ?? "\(price) nuts")
         }
       }
@@ -312,7 +301,7 @@ extension Trait? {
     case .long: "Four choices on the way"
     case .short: "Two choices on the way"
     case .rush: "The storm is faster"
-    case .loaded: "Every way gives or takes something"
+    case .loaded: "Every way gives something"
     case .lucky: "Nothing common on the signs"
     }
   }

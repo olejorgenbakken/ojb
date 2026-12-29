@@ -8,7 +8,7 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
   case short
   /// The storm is faster.
   case rush
-  /// Both ways of a choice give or take something.
+  /// Both ways of a choice give something.
   case loaded
   /// Nothing common is offered.
   case lucky

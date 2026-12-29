@@ -127,7 +127,7 @@ private func floating(_ solids: [Rock.Solid]) -> [Rock.Solid] {
 
 /// The whole track of a seed and some of the choices, and what is drawn before each of them.
 private func tracks(_ seed: UInt64) -> [Track] {
-  let start = Track(seed: seed, without: seed % 2 == 0 ? [.tripod] : [])
+  let start = Track(seed: seed)
   let sides: [Side] = seed % 3 == 0 ? [.left, .right, .left] : seed % 3 == 1 ? [.right, .right, .left] : [.left, .left, .right]
   return sides.reduce(into: [start]) { $0.append($0.last!.taking($1)) }
 }

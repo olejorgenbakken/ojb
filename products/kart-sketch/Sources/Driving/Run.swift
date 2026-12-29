@@ -5,7 +5,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// What each part costs to put back, and what new offers cost the first time in a workshop.
   public static let repairPrice = 6
   public static let newOffersPrice = 2
-  /// How many modifiers there is room for. More can be taken on a track, but not into the next one.
+  /// How many modifiers there is room for.
   public static let slots = 6
 
   public enum Stage: String, Codable, Sendable {
@@ -65,7 +65,7 @@ public struct Run: Codable, Equatable, Sendable {
     func game(room: Double) -> Game {
       Game(
         track: Track(
-          seed: plan.seed, without: highest, weather: weather(of: plan), trait: plan.trait, room: room),
+          seed: plan.seed, weather: weather(of: plan), trait: plan.trait, room: room),
         changes: changes, levels: levels, parts: parts, nuts: nuts, stormGain: stormGain)
     }
     // Platforms fit the car, or a car that jumps far would jump past them.
@@ -86,7 +86,6 @@ public struct Run: Codable, Equatable, Sendable {
 
   /// The modifiers on the car, in the same order each time. A loss takes a slot too.
   public var modifiers: [Change] { Change.allCases.filter { $0.kind == .modifier && changes.contains($0) } }
-  public var isTooFull: Bool { modifiers.count > Self.slots }
   /// Nothing more is needed for one it has, or for a consumable.
   public func hasRoom(for change: Change) -> Bool {
     change.kind == .consumable || changes.contains(change) || modifiers.count < Self.slots
@@ -98,23 +97,6 @@ public struct Run: Codable, Equatable, Sendable {
     plan.pay(in: weather(of: plan)) + (changes.contains(.monsoon) ? 1 + level(.monsoon) : 0)
   }
 
-  /// Whether what an option is about works well with something the car has.
-  public func isLinked(_ option: Option, to change: Change) -> Bool {
-    switch option {
-    case .buy(let other), .sell(let other): other.isLinked(to: change)
-    case .track(let index): change.fits(plans[index].trait, in: weather(of: plans[index]))
-    case .go, .repair, .newOffers, .newRun: false
-    }
-  }
-
-  /// The same for two options.
-  public func isLinked(_ one: Option, with other: Option) -> Bool {
-    switch (one, other) {
-    case (_, .buy(let change)), (_, .sell(let change)): isLinked(one, to: change)
-    case (.buy(let change), _), (.sell(let change), _): isLinked(other, to: change)
-    default: false
-    }
-  }
   /// The level it gets when it is bought.
   public func nextLevel(_ change: Change) -> Int { min(Change.highestLevel, (levels[change] ?? 0) + 1) }
 
@@ -145,9 +127,8 @@ public struct Run: Codable, Equatable, Sendable {
   public func canChoose(_ option: Option) -> Bool {
     guard options.contains(option), price(option) <= nuts else { return false }
     return switch option {
-    case .track: !isTooFull
     case .buy(let change): hasRoom(for: change)
-    case .go, .repair, .newOffers, .sell, .newRun: true
+    case .go, .track, .repair, .newOffers, .sell, .newRun: true
     }
   }
 

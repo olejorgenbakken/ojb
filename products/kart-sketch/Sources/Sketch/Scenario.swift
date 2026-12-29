@@ -37,7 +37,7 @@ struct Scenario {
     sun.azimuth = number("azimuth", 150)
 
     let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, Int(number("level", 1))) })
-    let track = Track(seed: UInt64(number("seed", 3)), without: changes, weather: options["weather"].flatMap(Weather.init),
+    let track = Track(seed: UInt64(number("seed", 3)), weather: options["weather"].flatMap(Weather.init),
       trait: options["trait"].flatMap(Trait.init))
     var game = Game(track: track, changes: changes, levels: levels)
     var pilot = Pilot(takingLeft: number("left", 1) == 1)

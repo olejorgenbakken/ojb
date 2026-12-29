@@ -54,7 +54,7 @@ jobs:
             arrow.uturn.backward pause.fill \
             drop.fill headlight.high.beam.fill sailboat.fill mountain.2.fill \
             flag.checkered arrow.clockwise road.lanes arrow.up stairs minus \
-            shippingbox.fill star.fill link arrow.down.to.line flame.fill gearshape.fill \
+            shippingbox.fill star.fill arrow.down.to.line flame.fill gearshape.fill \
             chart.bar.fill bolt.fill dot.radiowaves.right centsign.circle.fill archivebox.fill \
             water.waves square.on.square cloud.heavyrain.fill
       # Says so, and makes nothing, when the machine has no Metal 4.

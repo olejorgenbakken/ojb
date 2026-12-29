@@ -74,7 +74,8 @@ public struct Track: Equatable, Sendable {
   /// In order, from the start and forward.
   public var platforms: [Box]
   public var bends: [Bend] = []
-  /// In order. Nothing is offered twice on a track. When there is one more of them than `ways`, the
+  /// In order. All consumables are offered before one
+  /// comes again. When there is one more of them than `ways`, the
   /// track ends there until a way is taken.
   public var choices: [Choice] = []
   /// For each platform, the wind in the jump from it: metres a second to the right.
@@ -84,7 +85,6 @@ public struct Track: Equatable, Sendable {
   /// The ways that are taken so far.
   public private(set) var ways: [Side] = []
   private var seed: UInt64 = 0
-  private var taken: Set<Change> = []
   private var firstWeather: Weather?
   /// What sets this track apart from the others, if anything does.
   public private(set) var trait: Trait?
@@ -110,23 +110,23 @@ public struct Track: Equatable, Sendable {
 
   /// The same track, and what comes after that way.
   public func taking(_ side: Side) -> Track {
-    Track(seed: seed, without: taken, ways: ways + [side], weather: firstWeather, trait: trait,
+    Track(seed: seed, ways: ways + [side], weather: firstWeather, trait: trait,
       room: room)
   }
 
   /// The same track before one of its choices was made.
   public static func before(_ track: Track, choice: Int) -> Track {
     Track(
-      seed: track.seed, without: track.taken, ways: Array(track.ways.prefix(choice)),
+      seed: track.seed, ways: Array(track.ways.prefix(choice)),
       weather: track.firstWeather, trait: track.trait, room: track.room)
   }
 
   /// A track of its own for each seed and the ways taken, and always the same one for the same. It gets harder
-  /// towards the end, and can always be finished without what a way down can give. `taken` is not
-  /// offered. `weather` is what it starts with, or else that is random too. `room` is
+  /// towards the end, and can always be finished without what a way can give.
+  /// Nothing on it changes the car for longer than the track. `weather` is what it starts with, or else that is random too. `room` is
   /// how many metres longer the platforms are, for a car that jumps further than a new one.
   public init(
-    seed: UInt64, without taken: Set<Change> = [], ways: [Side] = [], weather firstWeather: Weather? = nil,
+    seed: UInt64, ways: [Side] = [], weather firstWeather: Weather? = nil,
     trait: Trait? = nil, room: Double = 0
   ) {
     var random = SeededRandom(state: seed)
@@ -140,13 +140,13 @@ public struct Track: Equatable, Sendable {
 
     var maker = Maker(weather: weather, room: room)
     maker.add(length: 80, gap: 0, width: 8)
-    var pool = Change.allCases.filter { !taken.contains($0) }
+    var pool: [Change] = []
     let ownRoad = trait?.roadType ?? .road
     var roadType = ownRoad
     // One stretch before each choice and one after the last.
     var stretches = 0
-    while pool.isEmpty && maker.choices.isEmpty ? maker.z < 1050 : stretches <= (trait?.choices ?? 3) {
-      if stretches > maker.choices.count, !pool.isEmpty {
+    while stretches <= (trait?.choices ?? 3) {
+      if stretches > maker.choices.count {
         let index = maker.choices.count
         let offers = Self.offers(from: &pool, in: weather, trait: trait, using: &random)
         maker.addChoice(left: offers.0, right: offers.1)
@@ -195,7 +195,7 @@ public struct Track: Equatable, Sendable {
     let isWhole = maker.choices.count == ways.count
     if isWhole { maker.add(length: 90, gap: 11, width: 7) }
     self.init(platforms: maker.platforms, length: isWhole ? maker.z - 40 : maker.z)
-    (self.seed, self.taken, self.ways) = (seed, taken, ways)
+    (self.seed, self.ways) = (seed, ways)
     (self.weather, self.firstWeather, self.trait) = (weather, firstWeather, trait)
     self.room = room
     bends = maker.bends
@@ -203,12 +203,18 @@ public struct Track: Equatable, Sendable {
     winds = platforms.map { direction * (from + (to - from) * min(1, $0.end / 1400)) }
   }
 
-  /// One way always gives or takes something. The other does too, or is only another road or weather.
+  /// One way always gives a consumable. The other does too, or is only another road or weather.
   private static func offers(
     from pool: inout [Change], in weather: Weather, trait: Trait?, using random: inout SeededRandom
   ) -> (Way, Way) {
-    func draw() -> Way? {
-      guard let change = Change.draw(from: pool, luck: trait == .lucky, using: &random) else { return nil }
+    var one: Way?
+    func draw() -> Way {
+      let isLucky = trait == .lucky
+      func isLeft(_ change: Change) -> Bool { !isLucky || change.rarity != .common }
+      if !pool.contains(where: isLeft) {
+        pool = Change.allCases.filter { $0.kind == .consumable && isLeft($0) && $0 != one?.change }
+      }
+      let change = Change.draw(from: pool, luck: isLucky, using: &random)!
       pool.removeAll { $0 == change }
       return Way(change: change)
     }
@@ -219,10 +225,11 @@ public struct Track: Equatable, Sendable {
       let roadTypes: [RoadType] = [.easy, .easy, .bends, .steps]
       return Way(roadType: roadTypes.randomElement(using: &random)!)
     }
-    let one = draw() ?? Way()
+    let first = draw()
+    one = first
     let isRoad = Bool.random(using: &random) && trait != .loaded
-    let other = (isRoad ? nil : draw()) ?? road()
-    return Bool.random(using: &random) ? (one, other) : (other, one)
+    let other = isRoad ? road() : draw()
+    return Bool.random(using: &random) ? (first, other) : (other, first)
   }
 
   private struct Maker {

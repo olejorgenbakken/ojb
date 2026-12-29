@@ -1,5 +1,5 @@
-/// What a way down can give or take. A modifier lasts for the rest of the run, and a consumable for the
-/// rest of the track it was taken on. Both are drawn from the same rarities.
+/// What the car can get. A modifier lasts for the rest of the run, and is only sold in the workshop. A
+/// consumable lasts for one track, and is also given on the way. Both are drawn from the same rarities.
 public enum Change: String, CaseIterable, Codable, Sendable {
   // Modifiers.
   /// A little more top speed.
@@ -112,6 +112,15 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   public static let highestLevel = 3
 
   public var title: String { rawValue.uppercased() }
+
+  /// The level it works at, which `twin` can raise.
+  func level(in changes: Set<Change>, levels: [Change: Int]) -> Int {
+    guard changes.contains(self) else { return 0 }
+    let own = levels[self] ?? 1
+    guard self != .twin, kind == .modifier, changes.contains(.twin), rarity.rawValue <= levels[.twin] ?? 1
+    else { return own }
+    return min(Self.highestLevel, own + 1)
+  }
 
   public var isLoss: Bool { self == .tripod || self == .paper }
 

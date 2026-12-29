@@ -42,11 +42,7 @@ func everyRunCanBeWon(seed: UInt64, isBuying: Bool) {
     drive(&run, takingLeft: seed.isMultiple(of: 2))
     if run.stage == .workshop {
       run.choose(.repair)
-      // The one that works with most of what it has.
-      while isBuying, let best = run.offers.filter({ run.canChoose(.buy($0)) }).max(by: { one, two in
-        run.changes.count { one.isLinked(to: $0) } < run.changes.count { two.isLinked(to: $0) }
-      }) { run.choose(.buy(best)) }
-      while run.isTooFull { run.choose(.sell(run.modifiers.min { $0.rarity < $1.rarity }!)) }
+      while isBuying, let one = run.offers.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
       run.choose(.track(run.plans.count - 1))
       #expect(run.modifiers.count <= Run.slots)
     }
@@ -282,7 +278,7 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
   #expect(level(.airjump, twin: 2) == 2 && level(.nomad, twin: 2) == 1 && level(.nomad, twin: 3) == 2)
   // It can still be taken again.
   let game = Game(track: road, changes: [.turbo, .twin], levels: [.turbo: 2, .twin: 1])
-  #expect(game.level(.turbo) == 3 && !game.highest.contains(.turbo))
+  #expect(game.level(.turbo) == 3 && game.nextLevel(.turbo) == 3)
 }
 
 @Test func nutsAndTheStormGiveSpeed() {
@@ -309,18 +305,6 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
   #expect(wet.game().track.weather == .rain)
 }
 
-@Test func whatWorksTogetherIsKnownBothWays() {
-  for one in Change.allCases {
-    for two in Change.allCases { #expect(one.isLinked(to: two) == two.isLinked(to: one)) }
-  }
-  #expect(Change.piston.isLinked(to: .echo) && Change.monsoon.isLinked(to: .splash))
-  #expect(Change.twin.isLinked(to: .turbo) && !Change.twin.isLinked(to: .nomad))
-  // None of those that work on others is alone.
-  for change in [Change.scrap, .streak, .dynamo, .echo, .toll, .hoarder, .surfer, .rocket, .twin] {
-    #expect(Change.allCases.count { change.isLinked(to: $0) } >= 2, "\(change)")
-  }
-}
-
 /// In the first workshop with these on the car, at the first level.
 private func workshop(with changes: [Change], levels: [Change: Int] = [:]) throws -> Run {
   var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(try workshop(5))) as! [String: Any]
@@ -334,7 +318,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
 
 @Test func thereIsRoomForSixModifiers() throws {
   var run = try workshop(with: six)
-  #expect(!run.isTooFull && run.canChoose(.track(0)))
+  #expect(run.canChoose(.track(0)))
   // No room for another, but for a level more and for what lasts one track.
   #expect(!run.canChoose(.buy(.nomad)))
   #expect(run.canChoose(.buy(.turbo)) && run.canChoose(.buy(.calm)))
@@ -342,15 +326,14 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   #expect(run.canChoose(.buy(.nomad)))
 }
 
-@Test func whatIsTakenOnATrackIsTooMuchForTheNext() throws {
-  var run = try workshop(with: six + [.sail])
-  #expect(run.isTooFull && !run.canChoose(.track(0)))
-  let before = run
-  run.choose(.track(0))
-  #expect(run == before)
-  run.choose(.sell(.sail))
-  run.choose(.track(0))
-  #expect(run.stage == .ready)
+@Test func aTrackIsFree() throws {
+  let run = try workshop(5)
+  for index in run.plans.indices {
+    var next = run
+    #expect(next.price(.track(index)) == 0)
+    next.choose(.track(index))
+    #expect(next.stage == .ready && next.nuts == run.nuts)
+  }
 }
 
 @Test func sellingGivesHalfAndForgetsTheLevel() throws {
