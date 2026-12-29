@@ -158,6 +158,29 @@ private let tooWide = track([(-10, 100), (160, 500)])
   #expect(lengths.count == 100)
 }
 
+/// To the finish, always to the left.
+private func whole(_ seed: UInt64, trait: Driving.Trait? = nil) -> Track {
+  var track = Track(seed: seed, trait: trait)
+  while track.nextChoice != nil { track = track.taking(.left) }
+  return track
+}
+
+@Test func noTrackTellsHowLongTheNextIs() {
+  let tracks = (1...300 as ClosedRange<UInt64>).map { whole($0) }
+  let lengths = tracks.map(\.length).sorted()
+  // The middle half alone is spread by more than half a kilometre.
+  #expect(lengths[225] - lengths[75] > 500, "\(lengths[0]) \(lengths[75]) \(lengths[225]) \(lengths[299])")
+  #expect(Set(tracks.map(\.choices.count)) == [1, 2, 3, 4, 5])
+  // From none to many consumables.
+  let gifts = tracks.map { $0.choices.flatMap { [$0.left, $0.right] }.count { $0.change != nil } }
+  #expect(gifts.contains(0) && gifts.contains { $0 >= 6 })
+  // Some give only what is common, and some nearly nothing that is.
+  let good = tracks.filter { $0.choices.count >= 3 }.map { track in
+    track.choices.flatMap { [$0.left, $0.right] }.compactMap(\.change).count { $0.rarity != .common }
+  }
+  #expect(good.contains(0) && good.contains { $0 >= 4 })
+}
+
 /// How it went on the ways that were taken, or nothing after a fall.
 private func finishing(
   _ track: Track, takingLeft: Bool, changes: Set<Change> = [], level: Int = 1
@@ -177,7 +200,7 @@ func everyTrackCanBeFinished(seed: UInt64) {
   for takingLeft in [true, false] {
     let track = finishing(Track(seed: seed), takingLeft: takingLeft)
     #expect(track != nil, "left \(takingLeft)")
-    if let track { #expect(track.length > 1100 && track.length < 1700 && track.ways.count == 3) }
+    if let track { #expect(track.length > 300 && track.length < 3200 && track.ways.count == track.choices.count) }
   }
 }
 
@@ -220,10 +243,11 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
 
 @Test func someWaysAreOnlyAnotherKindOfTrack() {
   let choices = (1...400 as ClosedRange<UInt64>).map { Track(seed: $0).nextChoice! }
-  #expect(choices.allSatisfy { $0.left.change != nil || $0.right.change != nil })
+  #expect(choices.allSatisfy { $0.left != $0.right })
+  #expect((40...95).contains(choices.count { $0.left.change == nil && $0.right.change == nil }))
   #expect(choices.allSatisfy { ($0.left.change == nil) == ($0.left.roadType != .road || $0.left.weather != nil) })
   let roadTypes = choices.flatMap { [$0.left, $0.right] }.filter { $0.change == nil && $0.weather == nil }.map(\.roadType)
-  #expect((60...140).contains(roadTypes.count))
+  #expect((130...210).contains(roadTypes.count), "\(roadTypes.count)")
   #expect(Set(roadTypes) == [.easy, .bends, .steps])
 }
 
@@ -316,13 +340,12 @@ func everyTrackCanBeFinishedWithEachChange(change: Change, level: Int) {
 @Test func theRoadGivesOnlyWhatLastsOneTrack() {
   for seed in UInt64(1)...100 {
     for trait in [nil, .loaded, .lucky, .long] as [Driving.Trait?] {
-      let track = Track(seed: seed, ways: [.left, .right], trait: trait)
+      let track = whole(seed, trait: trait)
       let offers = track.choices.map { [$0.left, $0.right].compactMap(\.change) }
-      #expect(track.choices.count == 3)
       #expect(offers.joined().allSatisfy { $0.kind == .consumable })
       // Never the same on both ways.
-      #expect(offers.allSatisfy { !$0.isEmpty && Set($0).count == $0.count })
-      if trait != .lucky, offers.joined().count <= 6 { #expect(Set(offers.joined()).count == offers.joined().count) }
+      #expect(offers.allSatisfy { Set($0).count == $0.count })
+      if trait != .lucky { #expect(Set(offers.joined()).count == offers.joined().count) }
       if trait == .lucky { #expect(offers.joined().allSatisfy { $0.rarity != .common }) }
     }
   }
@@ -439,11 +462,9 @@ func aLandingThatJustMissesIsMovedIn(miss: Double, lands: Bool) {
     let choice = Track(seed: seed).choices[0]
     if let change = choice.left.change { counts[change.rarity, default: 0] += 1 }
   }
-  // Of about 1500.
-  #expect((950...1150).contains(counts[.common]!))
-  #expect((290...430).contains(counts[.uncommon]!))
-  #expect((50...120).contains(counts[.rare]!))
-  #expect((1...20).contains(counts[.legendary, default: 0]))
+  let shares = Change.Rarity.allCases.map { Double(counts[$0, default: 0]) / Double(counts.values.reduce(0, +)) }
+  #expect(shares[0] > 0.5 && shares[1] > 0.2 && (0.03...0.12).contains(shares[2]), "\(shares)")
+  #expect(shares[3] > 0 && shares[3] < 0.02)
   for kind in [Change.Kind.modifier, .consumable] {
     #expect(Set(Change.allCases.filter { $0.kind == kind }.map(\.rarity)).count == 4)
   }

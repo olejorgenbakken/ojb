@@ -66,6 +66,20 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   case crane
   /// The storm is slower, and stands still at the highest level.
   case anchor
+  /// One big boost at once.
+  case nitro
+  /// More top speed.
+  case fuel
+  /// Lands also when it just misses the side of a platform.
+  case glue
+  /// Throws the car back up when it has missed a platform, once for each level.
+  case net
+  /// Jumps higher.
+  case bounce
+  /// More nuts at the finish.
+  case treasure
+  /// Nuts at the finish, unless the car falls after it was taken.
+  case wager
 
   public enum Kind: Sendable {
     case modifier, consumable
@@ -93,17 +107,18 @@ public enum Change: String, CaseIterable, Codable, Sendable {
     case .turbo, .steering, .springs, .paper, .airjump, .wings, .tripod, .spoiler, .catapult,
       .splash, .lamps, .sail, .nomad, .piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll,
       .hoarder, .surfer, .twin, .monsoon: .modifier
-    case .calm, .escape, .shield, .parts, .crane, .anchor: .consumable
+    case .calm, .escape, .shield, .parts, .crane, .anchor, .nitro, .fuel, .glue, .net, .bounce,
+      .treasure, .wager: .consumable
     }
   }
 
   public var rarity: Rarity {
     switch self {
     case .turbo, .steering, .springs, .paper, .calm, .escape, .splash, .lamps, .piston,
-      .hoarder: .common
-    case .airjump, .wings, .tripod, .shield, .parts, .sail, .rocket, .scrap, .toll, .monsoon:
-      .uncommon
-    case .spoiler, .crane, .nomad, .streak, .dynamo, .surfer: .rare
+      .hoarder, .nitro, .fuel, .glue: .common
+    case .airjump, .wings, .tripod, .shield, .parts, .sail, .rocket, .scrap, .toll, .monsoon,
+      .net, .bounce, .treasure: .uncommon
+    case .spoiler, .crane, .nomad, .streak, .dynamo, .surfer, .wager: .rare
     case .catapult, .anchor, .echo, .twin: .legendary
     }
   }

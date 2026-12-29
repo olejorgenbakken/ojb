@@ -3,7 +3,7 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
   case easy
   case bends
   case steps
-  /// One choice more, and one fewer.
+  /// More choices than most, and fewer.
   case long
   case short
   /// The storm is faster.
@@ -25,11 +25,12 @@ public enum Trait: String, CaseIterable, Codable, Sendable {
     }
   }
 
-  var choices: Int {
-    switch self {
-    case .long: 4
-    case .short: 2
-    case .easy, .bends, .steps, .rush, .loaded, .lucky: 3
+  /// How many choices there can be. Nothing tells the player how many, so the finish is a surprise.
+  static func choices(_ trait: Trait?) -> [Int] {
+    switch trait {
+    case .long: [4, 5, 5, 6]
+    case .short: [1, 1, 2]
+    case nil, .easy, .bends, .steps, .rush, .loaded, .lucky: [1, 2, 2, 3, 3, 3, 4, 4, 5]
     }
   }
 

@@ -56,7 +56,9 @@ jobs:
             flag.checkered arrow.clockwise road.lanes arrow.up stairs minus \
             shippingbox.fill star.fill arrow.down.to.line flame.fill gearshape.fill \
             chart.bar.fill bolt.fill dot.radiowaves.right centsign.circle.fill archivebox.fill \
-            water.waves square.on.square cloud.heavyrain.fill
+            water.waves square.on.square cloud.heavyrain.fill \
+            bolt.circle.fill fuelpump.fill bandage.fill square.grid.3x3.fill \
+            arrow.up.circle.fill diamond.fill dice.fill
       # Says so, and makes nothing, when the machine has no Metal 4.
       - name: Draw some pictures
         run: |

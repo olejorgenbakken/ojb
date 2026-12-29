@@ -154,6 +154,40 @@ enum Pictures {
         pen.line([[0, 0.18], [0, -0.3]])
         pen.line([[-0.15, 0.08], [0.15, 0.08]])
         pen.line(Pen.arc([0, 0], [0.29, 0.31], 200, 340))
+      // A bottle with a flame.
+      case .nitro:
+        pen.fill(Pen.rounded([0.26, 0.4], radius: 0.08).map { $0 + SIMD2(0, -0.14) })
+        pen.fill([[-0.13, 0.12], [0.13, 0.12], [0, 0.37]])
+      // A can with a spout.
+      case .fuel:
+        pen.line([[-0.24, -0.3], [0.2, -0.3], [0.2, 0.16], [-0.24, 0.16]], isClosed: true)
+        pen.line([[-0.18, -0.24], [0.14, 0.1]], width: 0.06)
+        pen.line([[0.2, 0.16], [0.33, 0.33]])
+        pen.line([[-0.16, 0.3], [0.04, 0.3]])
+      // A drop between two things.
+      case .glue:
+        pen.line([[-0.3, 0.26], [0.3, 0.26]], width: 0.13)
+        pen.line([[-0.3, -0.26], [0.3, -0.26]], width: 0.13)
+        for x in [Float(-0.18), 0, 0.18] { pen.line([[x, 0.2], [x, -0.2]], width: 0.07) }
+      case .net:
+        for at in [Float(-0.24), 0, 0.24] {
+          pen.line([[at, -0.32], [at, 0.32]], width: 0.06)
+          pen.line([[-0.32, at], [0.32, at]], width: 0.06)
+        }
+      // A ball that leaves the ground.
+      case .bounce:
+        pen.disc([0.16, 0.2], 0.13)
+        pen.line(Pen.arc([-0.12, -0.24], [0.2, 0.36], 170, 40))
+        pen.line([[-0.34, -0.32], [0.34, -0.32]])
+      // A chest.
+      case .treasure:
+        pen.line([[-0.3, -0.26], [0.3, -0.26], [0.3, 0.04], [-0.3, 0.04]], isClosed: true)
+        pen.line(Pen.arc([0, 0.04], [0.3, 0.24], 180, 0))
+        pen.disc([0, -0.04], 0.09)
+      // A die.
+      case .wager:
+        pen.line(Pen.rounded([0.58, 0.58], radius: 0.08), isClosed: true)
+        for at: SIMD2<Float> in [[-0.14, 0.14], [0.14, 0.14], [0, 0], [-0.14, -0.14], [0.14, -0.14]] { pen.disc(at, 0.055) }
       }
     }
   }

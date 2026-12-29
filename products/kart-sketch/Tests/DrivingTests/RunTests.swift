@@ -65,7 +65,7 @@ func everyTrackWithATraitCanBeFinishedWithOnePart(trait: Driving.Trait, seed: UI
     }
     #expect(game.status == .finished)
     #expect(game.tally.falls == 0)
-    #expect(game.track.choices.count == trait.choices)
+    #expect(Driving.Trait.choices(trait).contains(game.track.choices.count))
     #expect(game.track.trait == trait)
   }
 }
@@ -342,4 +342,75 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   run.choose(.sell(.turbo))
   #expect(run.nuts == 509 && !run.changes.contains(.turbo) && run.nextLevel(.turbo) == 1)
   #expect(!run.canChoose(.sell(.turbo)))
+}
+
+@Test func aNetThrowsTheCarUpOnThePlatformItMissed() {
+  // Too far for the car, which does not jump.
+  for gap in [8.0, 11] {
+    func driving(_ changes: Set<Change>) -> Game {
+      var game = Game(
+        track: Track(
+          platforms: [
+            Box(centre: [0, -0.5, 100], size: [8, 1, 220]), Box(centre: [0, -0.5, 210 + gap + 7], size: [8, 1, 14]),
+            Box(centre: [0, -0.5, 1000 + gap], size: [8, 1, 1530]),
+          ], length: 1500), changes: changes)
+      game.storm = -10_000
+      while game.car.z < 205 + gap, game.tally.falls == 0 { game.advance(by: 1.0 / 120, input: Input()) }
+      while !game.isOnPlatform, game.tally.falls == 0 { game.advance(by: 1.0 / 120, input: Input()) }
+      return game
+    }
+    #expect(driving([]).tally.falls == 1)
+    let saved = driving([.net])
+    #expect(saved.tally.falls == 0 && saved.car.y == 0, "gap \(gap)")
+    #expect(saved.car.z > 210 + gap && saved.car.z < 224 + gap)
+    // It is used up.
+    #expect(!saved.changes.contains(.net))
+  }
+}
+
+@Test func aNetDoesNothingOnTheWayDownToALowerPlatform() {
+  var game = Game(
+    track: Track(
+      platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 220]), Box(centre: [0, -4.5, 500], size: [8, 1, 564])],
+      length: 700), changes: [.net])
+  game.storm = -10_000
+  while game.car.z < 300 { game.advance(by: 1.0 / 120, input: Input()) }
+  #expect(game.changes.contains(.net) && game.car.y == -4 && game.tally.falls == 0)
+}
+
+@Test func consumablesDoWhatTheySay() {
+  func game(_ change: Change, level: Int = 1) -> Game { Game(track: road, changes: [change], levels: [change: level]) }
+  #expect(game(.fuel).topSpeed == 26 && game(.fuel, level: 3).topSpeed == 28)
+  #expect(game(.bounce).jumpHeight > Game(track: road).jumpHeight)
+  // A flying start, and one boost.
+  #expect(game(.nitro).speed == 28 && game(.nitro, level: 3).speed == 31 && game(.nitro).tally.boosts == 1)
+  #expect(game(.wager).isWagerKept && !Game(track: road).isWagerKept)
+  // How far to the side the next platform can begin, in tenths of a metre, for a car that drives straight.
+  func reach(_ change: Change?, level: Int = 1) -> Int {
+    (0...40).last { tenths in
+      let next = Box(centre: [4 + Double(tenths) / 10, -0.5, 420], size: [8, 1, 400])
+      var game = Game(
+        track: Track(platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 220]), next], length: 600),
+        changes: change.map { [$0] } ?? [], levels: change.map { [$0: level] } ?? [:])
+      game.storm = -10_000
+      while game.car.z < 300, game.tally.falls == 0 {
+        game.advance(by: 1.0 / 120, input: Input(jump: game.car.z > 205))
+      }
+      return game.tally.falls == 0
+    } ?? -1
+  }
+  let reaches = [reach(nil), reach(.glue), reach(.glue, level: 2), reach(.glue, level: 3)]
+  #expect(zip(reaches, reaches.dropFirst()).allSatisfy { $0 < $1 }, "\(reaches)")
+}
+
+@Test func treasureAndWagerPayAtTheFinish() {
+  func pay(_ change: Change, level: Int) -> Int {
+    var run = Run(seed: 2)
+    run.choose(.go)
+    let box = Box(centre: [0, -0.5, 100], size: [8, 1, 220])
+    run.end(finished(Game(track: Track(platforms: [box], length: 60), changes: [change], levels: [change: level])))
+    return run.pay.first { $0.reason == .treasure || $0.reason == .wager }?.nuts ?? 0
+  }
+  #expect(pay(.treasure, level: 1) == 4 && pay(.treasure, level: 3) == 9)
+  #expect(pay(.wager, level: 1) == 6 && pay(.wager, level: 3) == 13 && pay(.fuel, level: 1) == 0)
 }

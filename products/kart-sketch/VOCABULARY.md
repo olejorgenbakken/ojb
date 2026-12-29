@@ -43,25 +43,27 @@ track leaves the workshop.
 | sell       | Takes a modifier off the car, for half of what its levels cost. | `sell`           |
 | trait      | What sets a track apart.                                        | `Trait`          |
 
-| Reason                 | What it is                                        |
-| ---------------------- | ------------------------------------------------- |
-| Finish                 | More for a harder track.                          |
-| No falls               | The car never missed a platform.                  |
-| Bends on the inside    | At least half of a bend was driven on the inside. |
-| Escapes from the storm | The storm was very near and took nothing.         |
-| Boosts                 | Boosts with `TOLL` on the car.                    |
+| Reason                 | What it is                                          |
+| ---------------------- | --------------------------------------------------- |
+| Finish                 | More for a harder track.                            |
+| No falls               | The car never missed a platform.                    |
+| Bends on the inside    | At least half of a bend was driven on the inside.   |
+| Escapes from the storm | The storm was very near and took nothing.           |
+| Boosts                 | Boosts with `TOLL` on the car.                      |
+| Treasure               | `TREASURE` on the car.                              |
+| Wager                  | `WAGER` on the car, and no fall after it was taken. |
 
-| Trait    | Effect line                   | Swift name |
-| -------- | ----------------------------- | ---------- |
-| `ROAD`   | A little of everything        | no trait   |
-| `EASY`   | Wide platforms and short gaps | `easy`     |
-| `BENDS`  | Bend after bend               | `bends`    |
-| `STEPS`  | Steps up and long drops       | `steps`    |
-| `LONG`   | Four choices on the way       | `long`     |
-| `SHORT`  | Two choices on the way        | `short`    |
-| `RUSH`   | The storm is faster           | `rush`     |
-| `LOADED` | Every way gives something     | `loaded`   |
-| `LUCKY`  | Nothing common on the signs   | `lucky`    |
+| Trait    | Effect line                          | Swift name |
+| -------- | ------------------------------------ | ---------- |
+| `ROAD`   | A little of everything               | no trait   |
+| `EASY`   | Wide platforms and short gaps        | `easy`     |
+| `BENDS`  | Bend after bend                      | `bends`    |
+| `STEPS`  | Steps up and long drops              | `steps`    |
+| `LONG`   | Further than most, with more choices | `long`     |
+| `SHORT`  | Over sooner, with fewer choices      | `short`    |
+| `RUSH`   | The storm is faster                  | `rush`     |
+| `LOADED` | Every way gives something            | `loaded`   |
+| `LUCKY`  | Nothing common on the signs          | `lucky`    |
 
 ## The road
 
@@ -190,14 +192,21 @@ Combinations with a loss:
 
 They last the rest of the track.
 
-| Sign     | What it is                                                         | Effect line                              | Rarity    | Swift name              |
-| -------- | ------------------------------------------------------------------ | ---------------------------------------- | --------- | ----------------------- |
-| `CALM`   | The weather and the wind get weaker.                               | Weaker weather and wind, none at level 3 | Common    | `calm`, sign `LULL`     |
-| `ESCAPE` | More distance to the storm.                                        | The storm falls back at once             | Common    | `escape`                |
-| `SHIELD` | One shield for each level. The storm takes a shield before a part. | The storm takes a shield, not a part     | Uncommon  | `shield`, sign `BUMPER` |
-| `PARTS`  | Spare parts.                                                       | One more part for each level             | Uncommon  | `parts`                 |
-| `CRANE`  | A crane that lifts the car back after a fall.                      | Keeps speed after a fall                 | Rare      | `crane`                 |
-| `ANCHOR` | An anchor on the storm.                                            | Slows the storm, stops it at level 3     | Legendary | `anchor`                |
+| Sign       | What it is                                                         | Effect line                               | Rarity    | Swift name              |
+| ---------- | ------------------------------------------------------------------ | ----------------------------------------- | --------- | ----------------------- |
+| `CALM`     | The weather and the wind get weaker.                               | Weaker weather and wind, none at level 3  | Common    | `calm`, sign `LULL`     |
+| `ESCAPE`   | More distance to the storm.                                        | The storm falls back at once              | Common    | `escape`                |
+| `SHIELD`   | One shield for each level. The storm takes a shield before a part. | The storm takes a shield, not a part      | Uncommon  | `shield`, sign `BUMPER` |
+| `PARTS`    | Spare parts.                                                       | One more part for each level              | Uncommon  | `parts`                 |
+| `CRANE`    | A crane that lifts the car back after a fall.                      | Keeps speed after a fall                  | Rare      | `crane`                 |
+| `ANCHOR`   | An anchor on the storm.                                            | Slows the storm, stops it at level 3      | Legendary | `anchor`                |
+| `NITRO`    | A bottle of speed.                                                 | One big boost at once                     | Common    | `nitro`                 |
+| `FUEL`     | Better fuel.                                                       | Higher top speed for one track            | Common    | `fuel`                  |
+| `GLUE`     | Glue on the wheels.                                                | Lands even when it just misses the side   | Common    | `glue`                  |
+| `NET`      | A net under the road, once for each level.                         | Throws the car back up after a miss       | Uncommon  | `net`                   |
+| `BOUNCE`   | Wheels that bounce.                                                | Jumps higher for one track                | Uncommon  | `bounce`                |
+| `TREASURE` | A chest that is opened at the finish.                              | More nuts at the finish                   | Uncommon  | `treasure`              |
+| `WAGER`    | A bet on not falling.                                              | Nuts at the finish if the car never falls | Rare      | `wager`                 |
 
 ## Road types
 

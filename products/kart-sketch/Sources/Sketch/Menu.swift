@@ -287,6 +287,8 @@ extension Run.Pay.Reason {
     case .bends: "Bends on the inside"
     case .escapes: "Escapes from the storm"
     case .boosts: "Boosts"
+    case .treasure: "Treasure"
+    case .wager: "Wager"
     }
   }
 }
@@ -298,8 +300,8 @@ extension Trait? {
     case .easy: "Wide platforms and short gaps"
     case .bends: "Bend after bend"
     case .steps: "Steps up and long drops"
-    case .long: "Four choices on the way"
-    case .short: "Two choices on the way"
+    case .long: "Further than most, with more choices"
+    case .short: "Over sooner, with fewer choices"
     case .rush: "The storm is faster"
     case .loaded: "Every way gives something"
     case .lucky: "Nothing common on the signs"

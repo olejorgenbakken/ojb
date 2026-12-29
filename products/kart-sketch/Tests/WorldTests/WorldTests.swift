@@ -129,7 +129,9 @@ private func floating(_ solids: [Rock.Solid]) -> [Rock.Solid] {
 private func tracks(_ seed: UInt64) -> [Track] {
   let start = Track(seed: seed)
   let sides: [Side] = seed % 3 == 0 ? [.left, .right, .left] : seed % 3 == 1 ? [.right, .right, .left] : [.left, .left, .right]
-  return sides.reduce(into: [start]) { $0.append($0.last!.taking($1)) }
+  return sides.reduce(into: [start]) { tracks, side in
+    if tracks.last!.nextChoice != nil { tracks.append(tracks.last!.taking(side)) }
+  }
 }
 
 @Test(arguments: 0..<4) func nothingFloats(part: UInt64) {
@@ -184,7 +186,7 @@ private func tracks(_ seed: UInt64) -> [Track] {
 }
 
 @Test func theOtherWaysAreSeenAndStayTheSame() {
-  let track = Track(seed: 3)
+  let track = (1...50 as ClosedRange<UInt64>).lazy.map { Track(seed: $0) }.first { $0.taking(.left).nextChoice != nil }!
   #expect(Blocks(track: track, path: Path(track)).rocks.count == 3)
   let after = track.taking(.left)
   #expect(Blocks(track: after, path: Path(after)).rocks.count == 4)
@@ -219,7 +221,7 @@ private func tracks(_ seed: UInt64) -> [Track] {
     let choice = game.track.ways.count
     seen[choice] = min(away, seen[choice]?.lowerBound ?? away)...max(away, seen[choice]?.upperBound ?? away)
   }
-  #expect(seen.count == 3)
+  #expect(seen.count == game.track.choices.count)
   // Four seconds before the choice is made, at the most.
   #expect(seen.values.allSatisfy { $0.upperBound < 24 * 4 && $0.lowerBound < 1 })
 }

@@ -32,7 +32,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
-      case finish, noFall, bends, escapes, boosts
+      case finish, noFall, bends, escapes, boosts, treasure, wager
     }
     public let reason: Reason
     public let nuts: Int
@@ -179,6 +179,8 @@ public struct Run: Codable, Equatable, Sendable {
       Pay(reason: .bends, nuts: min(4, game.tally.bends)),
       Pay(reason: .escapes, nuts: min(4, 2 * game.tally.escapes)),
       Pay(reason: .boosts, nuts: tolled(game)),
+      Pay(reason: .treasure, nuts: [0, 4, 6, 9][game.level(.treasure)]),
+      Pay(reason: .wager, nuts: game.isWagerKept ? [0, 6, 9, 13][game.level(.wager)] : 0),
     ]
     pay = lines.filter { $0.nuts > 0 }
     nuts += pay.reduce(0) { $0 + $1.nuts }

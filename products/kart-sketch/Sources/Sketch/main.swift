@@ -97,6 +97,13 @@ extension Change {
     case .parts: "plus"
     case .crane: "arrow.uturn.backward"
     case .anchor: "pause.fill"
+    case .nitro: "bolt.circle.fill"
+    case .fuel: "fuelpump.fill"
+    case .glue: "bandage.fill"
+    case .net: "square.grid.3x3.fill"
+    case .bounce: "arrow.up.circle.fill"
+    case .treasure: "diamond.fill"
+    case .wager: "dice.fill"
     }
   }
 
@@ -133,6 +140,13 @@ extension Change {
     case .parts: "One more part for each level"
     case .crane: "Keeps speed after a fall"
     case .anchor: "Slows the storm, stops it at level 3"
+    case .nitro: "One big boost at once"
+    case .fuel: "Higher top speed for one track"
+    case .glue: "Lands even when it just misses the side"
+    case .net: "Throws the car back up after a miss"
+    case .bounce: "Jumps higher for one track"
+    case .treasure: "More nuts at the finish"
+    case .wager: "Nuts at the finish if the car never falls"
     }
   }
 }
