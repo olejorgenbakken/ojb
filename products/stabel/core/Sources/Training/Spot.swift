@@ -267,6 +267,16 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
   }
 }
 
+/// What an exercise of the week is at a place.
+nonisolated struct There: Hashable, Sendable {
+  var plan: Int, from: Exercise
+  /// Nothing when there is nothing there for it.
+  var to: Exercise?
+  /// The session has it already, so it gets the sets.
+  var isMore = false
+  var isOther: Bool { to != nil && to?.id != from.id }
+}
+
 /// The places that are saved, and the one that counts now.
 nonisolated extension Log {
   /// Asked for when a log is read, from the file or the other device.
@@ -462,6 +472,54 @@ nonisolated extension Log {
   ) -> Bool {
     workout.entries.contains { $0.lift.id == swap.to.id }
       || swaps.first { $0.to.id == swap.to.id }?.from.id != swap.from.id
+  }
+  /// Every exercise of the week at a place, whether it is chosen or not, and what is done there when
+  /// there is one. Pain comes and goes, so it says nothing here. `asIs` is with what was agreed
+  /// before. Without it, only what somebody said cannot be done there is kept.
+  func week(at spot: Spot, asIs: Bool = false, in library: [String: Exercise], now: Date) -> [There]
+  {
+    var log = self
+    var spot = spot
+    if !asIs {
+      let lacks = spot.lacks ?? []
+      spot.swaps = spot.swaps.mapValues { $0.filter { lacks.contains($0.key) } }
+    }
+    (log.pains, log.places, log.here) = ([], [spot], spot.id)
+    return plans.indices.flatMap { plan in
+      let parts = log.parts(of: plan).filter { $0.way != .stretch }
+      let entries = parts.compactMap { part in
+        library[log.fitted(part.id, in: plan, library)].map {
+          Workout.Entry(
+            lift: spot.lift($0, part.way), sets: part.sets, together: part.together,
+            start: Workout.Start(kg: 0, reps: 0, isFirst: false, warmups: 0, gain: 0))
+        }
+      }
+      let swaps = log.missing(
+        from: Workout(name: "", plan: plan, began: now, changed: now, entries: entries),
+        in: library, now: now)
+      var week = parts.compactMap { part -> There? in
+        guard let from = library[part.id] else { return nil }
+        let id = log.fitted(part.id, in: plan, library)
+        let same = library[id].flatMap { spot.fits($0) ? $0 : nil }
+        let to = swaps.first { $0.from.id == id }?.to ?? same
+        return There(plan: plan, from: from, to: to)
+      }
+      for index in week.indices where week[index].isOther {
+        week[index].isMore = week.indices.contains {
+          $0 != index && week[$0].to?.id == week[index].to?.id
+            && ($0 < index || !week[$0].isOther)
+        }
+      }
+      return week
+    }
+  }
+  /// One yes for the whole week. It is remembered for the place, which is chosen.
+  mutating func agree(to week: [There], at spot: Spot, now: Date) {
+    var spot = spot
+    for there in week {
+      spot.swaps[there.plan, default: [:]][there.from.id] = there.isOther ? there.to?.id : nil
+    }
+    choose(saving: spot, at: now)
   }
   /// Yes to what `missing` came with. It is remembered for the place.
   mutating func agree(to swaps: [(from: Exercise, to: Exercise)], in plan: Int, at now: Date) {
