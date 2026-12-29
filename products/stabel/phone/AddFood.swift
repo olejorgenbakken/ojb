@@ -901,6 +901,7 @@ struct PackageScanner: View {
   }
   private func look() async {
     let foods = kitchen.foods
+    // Both are too slow for the page, which shows the camera meanwhile.
     var package = await Task.detached { Package(foods) }.value
     var seconds = 0.0
     while !Task.isCancelled {
@@ -912,7 +913,14 @@ struct PackageScanner: View {
         return finish(.init(foods: [food], words: food.name))
       }
       let lines = items.compactMap(\.lines).sorted { $0.top < $1.top }.flatMap(\.lines)
-      if let match = package.read(lines) { return finish(match) }
+      let (next, match) = await Task.detached { [package] in
+        var package = package
+        let match = package.read(lines)
+        return (package, match)
+      }.value
+      guard !Task.isCancelled else { return }
+      package = next
+      if let match { return finish(match) }
       if Package.hasText(lines) {
         seconds += 0.25
         if case .empty = phase { phase = .looking }
