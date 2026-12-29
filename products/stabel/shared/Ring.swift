@@ -273,18 +273,27 @@ final class Ring {
   func brings(_ body: Body, _ gear: Gear, in holder: SCNNode, middle: Float) {
     comes = Colours(gear.root)
     let reach = Self.reach(body.outline(in: holder), gear, in: holder, middle: middle)
-    let apart = (left?.reach ?? 0) + reach + 0.6
-    let nearest = { (wider: Float) in
-      (0...40).map { step in
+    let clear = { (wider: Float) in
+      (0...40).allSatisfy { step in
         let done = Float(step) / 40
         let (first, then) = Self.round(done)
-        return simd_distance(
-          self.place(self.sign * Self.step * (1 - first), done, wider),
-          self.place(-self.sign * Self.step * then, done, wider))
-      }.min()!
+        let front = self.place(self.sign * Self.step * (1 - first), done, wider)
+        let all = self.ways.map { way in
+          (at: self.place(way.from + (way.to - way.from) * then, done, wider), way: way)
+        }
+        return all.allSatisfy { one in
+          simd_distance(one.at, front) > one.way.statue.reach + reach + 0.6
+            && all.allSatisfy { other in
+              // Two that change places stand on the same spot.
+              other.way.from == one.way.from
+                || simd_distance(one.at, other.at)
+                  > one.way.statue.reach + other.way.statue.reach + 0.6
+            }
+        }
+      }
     }
     wider = 0
-    while wider < 10, nearest(wider) < apart { wider += 0.5 }
+    while wider < 12, !clear(wider) { wider += 0.5 }
     go(on: 0)
   }
   /// Changes the weight. In a turn the equipment lacks some of its colours, so it gets them back

@@ -5,6 +5,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- During a session the exercises before and after stand behind the one that is shown, and turn into place when it changes
+
 ### Better
 
 - Equipment stays dark in dark mode, with light on its edges
@@ -21,7 +25,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 1. Follow an exercise with a machine for ten minutes in dark mode, and feel if the phone gets warm
 2. Open Stair climber, and see if the steps go down evenly under the feet
-3. Add weight to a barbell while the figure moves, and see if the new plates look like the others
+3. Go to the next exercise in a session, and see if the turn is even
+4. Add weight to a barbell while the figure moves, and see if the new plates look like the others
 
 ## 202612291123
 
