@@ -340,7 +340,7 @@ public struct Run: Codable, Equatable, Sendable {
   private func nextPlaces(using random: inout SeededRandom) -> [Biome] {
     let places = places ?? [plan.biome]
     var tickets = Biome.allCases.filter { $0 != plan.biome }.flatMap { biome in
-      [Biome](repeating: biome, count: places.reversed().firstIndex(of: biome).map { places.count - 1 - $0 } ?? Biome.allCases.count)
+      [Biome](repeating: biome, count: places.reversed().firstIndex(of: biome) ?? Biome.allCases.count)
     }
     var next: [Biome] = []
     while let biome = tickets.randomElement(using: &random) {

@@ -614,7 +614,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
 }
 
 @Test func thePlaceItLeavesIsNotAmongTheNext() throws {
-  var seen: [Int] = []
+  var (seen, canyons): ([Int], Int) = ([], 0)
   for seed in 1...200 as ClosedRange<UInt64> {
     var run = try workshop(seed)
     var places: Set<Biome> = [run.plan.biome]
@@ -622,6 +622,7 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
       #expect(!run.plans.map(\.biome).contains(run.plan.biome))
       for option in [Run.Option.tracks, .track(0), .go] { run.choose(option) }
       places.insert(run.plan.biome)
+      canyons += run.plan.biome == .canyon ? 1 : 0
       run.end(finished())
     }
     #expect(run.stage == .won)
@@ -629,6 +630,8 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   }
   // Most runs come to nearly all of the six.
   #expect(seen.filter { $0 >= 5 }.count > 150, "\(seen.filter { $0 >= 5 }.count)")
+  // Where every run begins is not lost for the rest of it.
+  #expect(canyons > 100, "\(canyons)")
 }
 
 @Test func onlyCommonOffersDoNotGoOnForLong() throws {
