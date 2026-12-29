@@ -24,8 +24,8 @@ public enum Ink: Sendable {
         seen.count { !isEnough(brightness($0 + (SIMD3(repeating: goal) - $0) * share)) } * 100 <= seen.count
       } ?? 1
     }
-    // Seven times as light or as dark as the words.
-    let (down, up) = (needed(0) { $0 <= 0.1 }, needed(1) { $0 >= 0.35 })
+    // Seven times as dark as pale stone, or as light as deep water.
+    let (down, up) = (needed(0) { $0 <= 0.072 }, needed(1) { $0 >= 0.452 })
     let (share, goal, ink): (Double, Double, Ink) = down <= up ? (down, 0, .light) : (up, 255, .dark)
     guard share > 0 else { return ink }
     let end = Int(Double(height) * Self.height.end)

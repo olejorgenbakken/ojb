@@ -53,7 +53,9 @@ final class PhoneController: UIViewController {
       top.show(game, run: run, isDark: light.isDark, isResting: self.drive?.isResting == true, now: CACurrentMediaTime())
       // Nothing about the track is there in the workshop.
       let isInWorkshop = run.stage == .workshop || run.stage == .tracks
-      if numbers.view.isHidden != isInWorkshop { numbers.view.isHidden = isInWorkshop }
+      // The logo is there before the first track.
+      let isHidden = isInWorkshop || (run.stage == .ready && run.number == 1)
+      if numbers.view.isHidden != isHidden { numbers.view.isHidden = isHidden }
       let isDriving = run.options.isEmpty
       if menus.view.isHidden != isDriving {
         menus.view.isHidden = isDriving

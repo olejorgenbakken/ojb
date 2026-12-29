@@ -505,7 +505,7 @@ private func tracks(_ seed: UInt64) -> [Track] {
     let before = pixels
     let ink = Ink.prepare(&pixels, width: width, height: height)
     if let expected { #expect(ink == expected) }
-    let words = ink == .light ? 1 : Ink.brightness(SIMD3(repeating: 0.08))
+    let words = brightness(ink == .light ? Brand.paleStone : Brand.deepWater)
     for at in stride(from: 0, to: width * 48 * 4, by: 4) {
       let sky = Ink.brightness(SIMD3(Double(pixels[at]), Double(pixels[at + 1]), Double(pixels[at + 2])) / 255)
       let (light, dark) = (max(sky, words), min(sky, words))
@@ -518,6 +518,22 @@ private func tracks(_ seed: UInt64) -> [Track] {
   for grey in stride(from: 0.0, through: 1, by: 0.1) { check { _ in [grey, grey * 0.8, 1 - grey] } }
   // Snow beside a dark wall.
   check { $0 % 40 < 20 ? [0.95, 0.95, 0.95] : [0.1, 0.1, 0.1] }
+}
+
+/// As WCAG counts it.
+private func brightness(_ hex: UInt32) -> Double {
+  Ink.brightness(SIMD3(Double(hex & 255), Double(hex >> 8 & 255), Double(hex >> 16)) / 255)
+}
+
+/// All that is written with in the menus, on all that it is written on.
+@Test func theColoursOfTheMenusCanBeRead() {
+  for (words, behind) in [
+    (Brand.paleStone, Brand.deepWater), (Brand.deepWater, Brand.paleStone), (Brand.deepWater, Brand.lichen),
+    (Brand.deepWater, Brand.evening),
+  ] {
+    let (one, other) = (brightness(words), brightness(behind))
+    #expect((max(one, other) + 0.05) / (min(one, other) + 0.05) >= 7)
+  }
 }
 
 @Test func theNutHasSixFlatSidesAndAHole() {

@@ -113,7 +113,7 @@ private struct BoxView: View {
   var body: some View {
     let run = menu.run
     VStack(alignment: .leading, spacing: 10) {
-      Text(run.title).font(.title2.weight(.semibold))
+      Text(run.title).font(.display(22, .title2))
       ForEach(run.lines, id: \.self) { Text($0) }
       ForEach(run.options, id: \.self) { option in
         BarButton(menu: menu, option: option) {
@@ -129,17 +129,31 @@ private struct BoxView: View {
         if run.stage == .ready, run.number > 1 { givingUp }
       #endif
     }
+    .font(.text())
     .monospacedDigit()
+    .foregroundStyle(Color.paleStone)
     .padding(16)
     .frame(maxWidth: 420, alignment: .leading)
-    .background(.background)
+    .background(Color.deepWater, in: corners)
     .padding(16)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+    // Asset catalogs are only in the app for iPhone.
+    #if os(iOS)
+      .overlay(alignment: .top) { if run.stage == .ready, run.number == 1 { logo } }
+    #endif
+  }
+
+  private var logo: some View {
+    Image("logo").resizable().scaledToFit().accessibilityLabel("Klippe")
+      .padding(16)
+      .frame(maxWidth: 420)
+      .background(Color.deepWater, in: corners)
+      .padding(16)
   }
 
   private var details: some View {
     VStack(alignment: .leading, spacing: 10) {
-      if menu.run.stage == .ready { Text(Self.help).font(.callout) }
+      if menu.run.stage == .ready { Text(Self.help).font(.text(16, .callout)) }
       if !menu.run.changes.isEmpty { owned }
       achievements
     }
@@ -153,7 +167,8 @@ private struct BoxView: View {
   #endif
 
   private var givingUp: some View {
-    Button("Give up this run") { isGivingUp = true }
+    Button { isGivingUp = true } label: { Text("Give up this run").underline() }
+      .buttonStyle(.plain)
       .frame(minHeight: 44)
       .confirmationDialog("Give up this run?", isPresented: $isGivingUp, titleVisibility: .visible) {
         Button("Give up", role: .destructive) { menu.restart() }
@@ -167,7 +182,7 @@ private struct BoxView: View {
       ForEach(menu.run.owned, id: \.self) { change in
         HStack(spacing: 6) {
           SignView(change: change, size: 22).accessibilityHidden(true)
-          Text("\(change.title) \(menu.run.level(change))").font(.callout)
+          Text("\(change.title) \(menu.run.level(change))").font(.text(16, .callout))
         }
       }
     }
@@ -176,9 +191,9 @@ private struct BoxView: View {
   /// What the player has achieved, and what it is. The others are only counted.
   private var achievements: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text("Achievements, \(menu.seen.count) of \(Achievement.allCases.count)").fontWeight(.semibold)
+      Text("Achievements, \(menu.seen.count) of \(Achievement.allCases.count)").font(.text(isStrong: true))
       ForEach(Achievement.allCases.filter(menu.seen.contains), id: \.self) {
-        Text("\($0.title): \($0.effect)").font(.callout)
+        Text("\($0.title): \($0.effect)").font(.text(16, .callout))
       }
     }
   }
@@ -224,13 +239,20 @@ private struct WorkshopView: View {
       hand
         .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
         .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { menu.room = $0 }
-      state
-      owned
-      panel
+      // On the water, since the rock behind the car is both light and dark.
+      VStack(spacing: 0) {
+        state
+        owned
+        panel
+      }
+      .foregroundStyle(Color.paleStone)
+      .background(Color.deepWater)
+      .layoutPriority(1)
     }
     .overlay(alignment: .topLeading) { movingCard }
     .coordinateSpace(.named(Self.space))
-    .foregroundStyle(Color(white: 0.08))
+    .font(.text())
+    .foregroundStyle(Color.deepWater)
     .monospacedDigit()
     .frame(maxWidth: 640)
     .frame(maxWidth: .infinity)
@@ -273,7 +295,7 @@ private struct WorkshopView: View {
       let place = moving.isThere ? places[moving.change] ?? moving.from : moving.from
       OwnedCard(change: moving.change, level: run.level(moving.change), rarity: rarity(moving.change))
         .frame(width: place.width, height: place.height, alignment: .topLeading)
-        .background(Color.white)
+        .background(Color.paleStone, in: corners)
         .position(x: place.midX, y: place.midY)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -301,13 +323,13 @@ private struct WorkshopView: View {
   private var heading: some View {
     VStack(alignment: .leading, spacing: 4) {
       HStack {
-        Text("Workshop").font(.title2.weight(.semibold))
+        Text("Workshop").font(.display(22, .title2))
         Spacer()
-        NutsView(nuts: run.nuts).font(.title2.weight(.semibold))
+        NutsView(nuts: run.nuts).font(.display(22, .title2))
       }
-      Text(run.earned).font(.callout)
-      if run.isEscaped { Text("Better offers, for the escape").font(.callout) }
-      if run.isLuckier { Text("Legendary offers come more often, for the burden").font(.callout) }
+      Text(run.earned).font(.text(16, .callout))
+      if run.isEscaped { Text("Better offers, for the escape").font(.text(16, .callout)) }
+      if run.isLuckier { Text("Legendary offers come more often, for the burden").font(.text(16, .callout)) }
     }
     .padding(16)
   }
@@ -316,10 +338,10 @@ private struct WorkshopView: View {
   private var owned: some View {
     VStack(alignment: .leading, spacing: 8) {
       HStack {
-        Text("On the car").fontWeight(.semibold)
-        Text("\(run.modifiers.count) of \(Run.slots) slots").font(.callout)
+        Text("On the car").font(.text(isStrong: true))
+        Text("\(run.modifiers.count) of \(Run.slots) slots").font(.text(16, .callout))
         Spacer()
-        if !run.owned.isEmpty { Text(Self.removing).font(.callout) }
+        if !run.owned.isEmpty { Text(Self.removing).font(.text(16, .callout)) }
       }
       .padding(.horizontal, 16)
       if menu.isPicture {
@@ -327,17 +349,19 @@ private struct WorkshopView: View {
       } else {
         ScrollView(.horizontal) { cards }
           .scrollIndicators(.hidden)
+          // The ring around what is selected is outside the card.
+          .scrollClipDisabled()
           .scrollTargetBehavior(.viewAligned)
           .scrollPosition(id: $shown, anchor: .leading)
       }
     }
-    .padding(.bottom, 12)
+    .padding(.top, 12)
   }
 
   private var cards: some View {
     HStack(spacing: 8) {
       if run.owned.isEmpty {
-        Text("Nothing yet").font(.callout).frame(height: Self.card.height)
+        Text("Nothing yet").font(.text(16, .callout)).frame(height: Self.card.height)
       }
       ForEach(run.owned, id: \.self) { card($0) }
     }
@@ -383,19 +407,19 @@ private struct WorkshopView: View {
     }
     .frame(minHeight: 44)
     .padding(.horizontal, 16)
-    .padding(.bottom, 8)
+    .padding(.top, 12)
   }
 
   private var numbers: some View {
     let car = run.shown(with: menu.wanted, on: menu.standing)
     let turning = Int((car.turning * 100).rounded())
-    return Text("Turning \(turning)%\nJump height \(car.jumpHeight, specifier: "%.1f") m").font(.callout).multilineTextAlignment(.trailing)
+    return Text("Turning \(turning)%\nJump height \(car.jumpHeight, specifier: "%.1f") m").font(.text(16, .callout)).multilineTextAlignment(.trailing)
   }
 
   private var panel: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack {
-        Text("For sale").fontWeight(.semibold)
+        Text("For sale").font(.text(isStrong: true))
         Spacer()
         SmallButton(menu: menu, option: .newOffers) {
           Text("New offers")
@@ -405,7 +429,7 @@ private struct WorkshopView: View {
       // On the smallest screens they scroll, so that the way on is always seen.
       ViewThatFits(in: .vertical) {
         shelf
-        ScrollView { shelf }
+        ScrollView { shelf.padding(5) }.padding(-5)
       }
       HStack(spacing: 8) {
         deal
@@ -413,8 +437,6 @@ private struct WorkshopView: View {
       }
     }
     .padding(16)
-    .background(Color(white: 0.96))
-    .layoutPriority(1)
   }
 
   /// What is sold leaves its place empty, so that nothing moves and the height is always the same.
@@ -425,9 +447,9 @@ private struct WorkshopView: View {
           offer(change)
         } else {
           Text("Sold")
-            .font(.callout)
+            .font(.text(16, .callout))
             .frame(maxWidth: .infinity, minHeight: Self.offerHeight, maxHeight: Self.offerHeight)
-            .background(Color(white: 0.92))
+            .overlay { corners.strokeBorder(style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])) }
         }
       }
     }
@@ -466,12 +488,6 @@ private struct WorkshopView: View {
 
 /// A list of two or three tracks. Nothing says what fits the car, and there is no way back to the workshop.
 private struct TracksView: View {
-  #if os(macOS)
-    private static let page = Color(nsColor: .windowBackgroundColor)
-  #else
-    private static let page = Color(uiColor: .systemBackground)
-  #endif
-
   let menu: Menu
 
   private var run: Run { menu.run }
@@ -481,15 +497,17 @@ private struct TracksView: View {
       content
       ScrollView { content }
     }
+    .font(.text())
     .monospacedDigit()
+    .foregroundStyle(Color.paleStone)
     .frame(maxWidth: 640)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-    .background(Self.page)
+    .background(Color.deepWater)
   }
 
   private var content: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text(run.title).font(.largeTitle.weight(.semibold))
+      Text(run.title).font(.display(32, .largeTitle))
       ForEach(run.plans.indices, id: \.self) { track($0) }
     }
     .padding(16)
@@ -513,10 +531,9 @@ private struct TracksView: View {
       .padding(12)
       .frame(maxWidth: .infinity, alignment: .leading)
       .background { picture(index) }
-      .clipped()
-      .contentShape(.rect)
-      .padding(5)
-      .border(menu.selected == .track(index) ? Color.primary : .clear, width: 3)
+      .clipShape(corners)
+      .contentShape(corners)
+      .modifier(Ring(isShown: menu.selected == .track(index)))
     }
     .buttonStyle(.plain)
     .focusable(false)
@@ -529,13 +546,13 @@ private struct TracksView: View {
   private func name(_ index: Int) -> some View {
     let plan = run.plans[index]
     let ink = menu.previews.indices.contains(index) ? menu.previews[index].ink : .light
-    return VStack(alignment: .leading, spacing: 4) {
+    return VStack(alignment: .leading, spacing: 10) {
       Text(plan.biome.title)
       NutView(size: 36, gain: run.pay(for: plan))
-      if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout.weight(.semibold)) }
+      if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.text(16, .callout, isStrong: true)) }
     }
-    .font(.title2.weight(.semibold))
-    .foregroundStyle(ink == .light ? Color.white : Color(white: 0.08))
+    .font(.display(20, .title2))
+    .foregroundStyle(ink == .light ? Color.paleStone : Color.deepWater)
   }
 
   /// The windsock by itself, and the weather under it.
@@ -586,7 +603,7 @@ private struct TracksView: View {
 private let factSign = 28.0
 private let factWidth = 84.0
 
-/// One thing about a track: its sign and its name, dark on white as the cards in the workshop.
+/// One thing about a track: its sign and its name, on pale stone as the cards in the workshop.
 private struct FactCard<Sign: View>: View {
   let name: String
   @ViewBuilder let sign: Sign
@@ -594,12 +611,12 @@ private struct FactCard<Sign: View>: View {
   var body: some View {
     VStack(spacing: 4) {
       sign.accessibilityHidden(true)
-      Text(name).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+      Text(name).font(.text(12, .caption, isStrong: true)).lineLimit(1).minimumScaleFactor(0.8)
     }
-    .foregroundStyle(Color(white: 0.08))
+    .foregroundStyle(Color.deepWater)
     .padding(6)
     .frame(width: factWidth, height: 58)
-    .background(Color.white)
+    .background(Color.paleStone, in: corners)
   }
 }
 
@@ -635,8 +652,8 @@ private struct ChangeCard: View {
           Spacer(minLength: 0)
           if let price { NutsView(nuts: price) }
         }
-        .fontWeight(.semibold)
-        Text(change.effect(at: level)).font(.callout).lineLimit(1).minimumScaleFactor(0.8)
+        .font(.display(15))
+        Text(change.effect(at: level)).font(.text(16, .callout)).lineLimit(1).minimumScaleFactor(0.8)
         KindView(change: change, rarity: rarity)
       }
       .multilineTextAlignment(.leading)
@@ -661,7 +678,7 @@ private struct KindView: View {
         Text(change.kind.title)
       }
     }
-    .font(.caption)
+    .font(.text(12, .caption))
     .lineLimit(1)
   }
 }
@@ -676,9 +693,9 @@ private struct OwnedCard: View {
     VStack(alignment: .leading, spacing: 4) {
       HStack(spacing: 6) {
         SignView(change: change, size: 26).accessibilityHidden(true)
-        Text("\(change.title) \(level)").fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.8)
+        Text("\(change.title) \(level)").font(.display(13)).lineLimit(1).minimumScaleFactor(0.8)
       }
-      Text(change.effect(at: level)).font(.caption).lineLimit(2, reservesSpace: true)
+      Text(change.effect(at: level)).font(.text(12, .caption)).lineLimit(2, reservesSpace: true)
       KindView(change: change, rarity: rarity).minimumScaleFactor(0.8)
     }
     .multilineTextAlignment(.leading)
@@ -700,15 +717,27 @@ private struct BarsView: View {
   }
 }
 
-/// White on black when it is selected.
+/// A card of pale stone, with a ring around it when it is selected.
 private struct Chosen: ViewModifier {
   let isSelected: Bool
 
   func body(content: Content) -> some View {
     content
-      .foregroundStyle(isSelected ? Color.white : Color(white: 0.08))
-      .background(isSelected ? Color(white: 0.08) : Color.white)
-      .contentShape(.rect)
+      .foregroundStyle(Color.deepWater)
+      .background(Color.paleStone, in: corners)
+      .contentShape(corners)
+      .modifier(Ring(isShown: isSelected))
+  }
+}
+
+/// Around what is selected, with the water between them.
+private struct Ring: ViewModifier {
+  let isShown: Bool
+
+  func body(content: Content) -> some View {
+    content.overlay {
+      if isShown { RoundedRectangle(cornerRadius: 16).inset(by: -3.5).stroke(Color.lichen, lineWidth: 3) }
+    }
   }
 }
 
@@ -725,14 +754,14 @@ private struct BarButton<Label: View>: View {
       menu.choose(option)
     } label: {
       HStack(spacing: 8) { label }
-        .fontWeight(.semibold)
+        .font(.display(17))
         .multilineTextAlignment(.center)
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity, minHeight: 48)
-        .foregroundStyle(isFilled ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
-        .background(isFilled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.primary.opacity(0.1)))
-        .contentShape(.rect)
+        .foregroundStyle(Color.deepWater)
+        .background(isFilled ? Color.lichen : Color.paleStone, in: corners)
+        .contentShape(corners)
     }
     .buttonStyle(.plain)
     .focusable(false)
@@ -752,12 +781,12 @@ private struct SmallButton<Label: View>: View {
       menu.choose(option)
     } label: {
       HStack(spacing: 6) { label }
-        .fontWeight(.medium)
+        .font(.text(isStrong: true))
         .padding(.horizontal, 12)
         .frame(minHeight: 44)
-        .foregroundStyle(isFilled ? AnyShapeStyle(.background) : AnyShapeStyle(.primary))
-        .background(isFilled ? AnyShapeStyle(.primary) : AnyShapeStyle(Color.primary.opacity(0.1)))
-        .contentShape(.rect)
+        .foregroundStyle(Color.deepWater)
+        .background(isFilled ? Color.lichen : Color.paleStone, in: corners)
+        .contentShape(corners)
     }
     .buttonStyle(.plain)
     .focusable(false)

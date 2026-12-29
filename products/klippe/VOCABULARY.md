@@ -323,6 +323,8 @@ A sign shows the rarity as bars, not as a word. In the workshop the word stands 
 | Parts left   | How many parts the car has.                                                                                                   | "Parts left"  |
 | windsock     | Shows the wind in the next jump. A round window at the top right holds its pole, and the sock is much larger than the window. | `Windsock`    |
 | ink          | Light or dark words on the sky of a preview, whichever changes the sky the least.                                             | `Ink`         |
+| brand        | The colours of the menus, the icon and the store. `BRAND.md` has the rules.                                                   | `Brand`       |
+| ring         | A line in lichen around the card that is selected.                                                                            | `Ring`        |
 | small sign   | A sign at the top or in the workshop, as it is on the road.                                                                   | `SignView`    |
 | On the car   | Every change with its name and level, in the menu.                                                                            | `owned`       |
 
