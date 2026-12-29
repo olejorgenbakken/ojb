@@ -276,7 +276,9 @@ struct Today: View {
           Section {
             Question(change: question)
           } header: {
-            Head("arrow.left.arrow.right", "Swap?", question.why)
+            Head(
+              "arrow.left.arrow.right", "Swap?",
+              question.isRepeated == true ? "\(question.why). Change the plan?" : question.why)
           }
         }
         if let change = store.log.changes.last(where: {
@@ -470,8 +472,37 @@ struct UpNext: View {
   @Environment(\.dynamicTypeSize) private var size
   @State private var placing = false
   @State private var missing: [(from: Exercise, to: Exercise)] = []
+  /// Less time is chosen by a tap on it, for this session only.
+  @ViewBuilder private func minutes(_ time: Store.Time?) -> some View {
+    if let time, !time.less.isEmpty {
+      let shown = time.chosen ?? time.whole.minutes
+      let chosen = Binding(
+        get: { time.chosen },
+        set: { minutes in withAnimation { store.shorten(time.whole, to: minutes) } })
+      Menu {
+        Picker("Time today", selection: chosen) {
+          Text("\(time.whole.minutes) min").tag(Int?.none)
+          ForEach(time.less.reversed(), id: \.self) { Text("\($0) min").tag(Int?.some($0)) }
+        }
+      } label: {
+        HStack(spacing: 4) {
+          Text("\(shown) min".whole)
+          Image(systemName: "chevron.up.chevron.down").imageScale(.small).accessibilityHidden(true)
+        }.foregroundStyle(.secondary).frame(minHeight: 44).contentShape(.rect)
+      }.buttonStyle(.plain).accessibilityLabel("\(shown) min")
+        .accessibilityHint("Chooses less time today")
+    } else {
+      Text("\(workout.minutes) min".whole).foregroundStyle(.secondary)
+    }
+  }
+  private static func text(_ time: Store.Time) -> String {
+    let out = time.out.isEmpty ? nil : "without \(time.out.formatted(.list(type: .and)))"
+    let sets = time.sets == 0 ? nil : "\(time.sets) \(time.sets == 1 ? "set" : "sets") fewer"
+    return "Today " + [out, sets].compactMap(\.self).joined(separator: ", and ")
+  }
   private var hasLegs: Bool { workout.groups.first.map(Muscle.legs.contains) ?? false }
   var body: some View {
+    let time = store.time
     Section {
       let hero =
         size.isAccessibilitySize
@@ -481,7 +512,7 @@ struct UpNext: View {
         VStack(alignment: .leading, spacing: 8) {
           Text(workout.name).font(.sans(30, .title, bold: true)).fixedSize(
             horizontal: false, vertical: true)
-          Text("\(workout.minutes) min".whole).foregroundStyle(.secondary)
+          minutes(time)
           if workout.isEasy { Text("Easy week").foregroundStyle(.secondary) }
           let rested = workout.rested(store.log)
           if rested <= 0.8, !store.log.isNew {
@@ -518,6 +549,10 @@ struct UpNext: View {
         }
       }.listRowSeparator(.hidden)
         .listRowInsets(.vertical, size.isAccessibilitySize || !Shown.body.isOn ? 16 : 0)
+      if let time, time.chosen != nil {
+        Undoable(what: Self.text(time)) { store.shorten(time.whole, to: nil) }
+          .listRowSeparator(.hidden)
+      }
       if workout.entries.isEmpty {
         Text("Nothing can be trained without pain now.").foregroundStyle(.secondary)
       } else {

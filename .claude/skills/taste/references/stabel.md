@@ -214,6 +214,12 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **The logging screen keeps the 3D figure and the current set controls.** Approved: "Behold 3D-figuren
   synlig". Last time and the logged sets stand under each exercise in This session. Equipment, Swap,
   Undo, Pain and End stay in More. Decided on 2026-12-29, in place of having all of it under More.
+- **Less time today** is chosen by a tap on the minutes on Today, for this session only. What is left out is
+  shown, with Undo, the plan does not change, and the same exercises are not cut each time. Decided on
+  2026-12-29. Provisional: the times are 20, 30, 40 and so on, it lasts the day, and it is on iPhone only.
+- **The same swap made by hand twice is asked about for good**, on the "Swap?" card on Today, and is under
+  Changes with the reason and Undo. A no is remembered. Decided on 2026-12-29. What counts as twice is
+  settled with `adviser-training` and is in the README.
 - **Sync tries again by itself**, also when the app opens and after a failed transfer. An error that lasts
   is still shown. Decided on 2026-12-29. Provisional: it lasts when three in a row have failed.
 - **Said no to on 2026-12-29, so not to be proposed again:** a finished session that saves itself ("Done"

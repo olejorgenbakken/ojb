@@ -440,6 +440,11 @@ import UserNotifications
   /// The session that is going on, or else the next one.
   var workout: Workout? { log.active ?? next }
   var next: Workout? {
+    guard let whole else { return nil }
+    return lessTime(for: whole).map { log.shortened(whole, to: $0) } ?? whole
+  }
+  /// The next session as it is planned.
+  private var whole: Workout? {
     let library = Library.shared.byID
     guard !library.isEmpty, !isUnread else { return nil }
     if let plan = pickedPlan {
@@ -471,6 +476,51 @@ import UserNotifications
       if isPretending { return }
     #endif
     UserDefaults.standard.set(try? JSONEncoder().encode(chosen), forKey: "picked")
+  }
+  /// Less time for the next session, today only. It is kept for the same reason as `Picked`.
+  private nonisolated struct Short: Codable {
+    var minutes: Int, plan: Int, day: Date, after: UUID?
+  }
+  private var short: Short? = UserDefaults.standard.data(forKey: "short").flatMap {
+    try? JSONDecoder().decode(Short.self, from: $0)
+  }
+  /// The minutes that were chosen, when they still count.
+  private func lessTime(for whole: Workout) -> Int? {
+    guard let short, short.plan == whole.plan, short.minutes < whole.minutes,
+      short.after == log.workouts.last?.id, Calendar.current.isDateInToday(short.day)
+    else { return nil }
+    return short.minutes
+  }
+  func shorten(_ whole: Workout, to minutes: Int?) {
+    short = minutes.map {
+      Short(minutes: $0, plan: whole.plan, day: .now, after: log.workouts.last?.id)
+    }
+    #if DEBUG
+      if isPretending { return }
+    #endif
+    UserDefaults.standard.set(short.flatMap { try? JSONEncoder().encode($0) }, forKey: "short")
+  }
+  /// The time of the next session, and what a shorter one takes away.
+  struct Time {
+    var whole: Workout
+    /// The shorter times it can be done in, and the one that was chosen.
+    var less: [Int], chosen: Int?
+    /// Exercises that are left out, and the sets fewer in those that stay.
+    var out: [String] = [], sets = 0
+  }
+  var time: Time? {
+    guard log.active == nil, let whole else { return nil }
+    var time = Time(whole: whole, less: log.times(for: whole), chosen: lessTime(for: whole))
+    guard let chosen = time.chosen else { return time }
+    let kept = log.shortened(whole, to: chosen).entries
+    for entry in whole.entries {
+      if let same = kept.first(where: { $0.lift.id == entry.lift.id }) {
+        time.sets += entry.sets - same.sets
+      } else {
+        time.out.append(entry.lift.name)
+      }
+    }
+    return time
   }
   /// Every session in the round that can be done now, the next one first.
   var sessions: [Workout] {
@@ -1328,7 +1378,7 @@ extension Area {
 extension Change {
   var why: String {
     switch kind {
-    case .swap: "No clear gain in 16 weeks"
+    case .swap: isRepeated == true ? "Swapped twice in a row" : "No clear gain in 16 weeks"
     case .easyWeek: "Weaker in most exercises"
     case .plan: "Chosen by hand"
     }

@@ -15,7 +15,10 @@ On iPhone, a tap on the weight types it. The icons at the top open This session,
 logged sets under each exercise: a tap does that exercise now, and a swipe leaves it out, with Undo until
 the session page is hidden. A tap on a set corrects it, and a swipe removes it. More holds Equipment,
 Swap exercise, which also has Do it later, Undo last set, Pain and End session. A session with nothing done in it for 12 hours ends when the app opens, with the time of
-its last set. Another session, under More on Today, chooses one before its turn on that device; the one
+its last set. On iPhone, a tap on the minutes on Today chooses less time for that session only: stretches go first, then
+sets and exercises that are worth least for the time, and never what the session is built around. What is
+left out is shown with Undo, and is not left out again the next time when something else can be.
+Another session, under More on Today, chooses one before its turn on that device; the one
 that was skipped comes back within the round. The widgets on
 iPhone name the chosen one. Finished
 sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
@@ -440,6 +443,10 @@ are chosen by us from common practice, not measured on anyone:
   in the one study of the thigh, the muscles
   [got as sore as the first time](https://doi.org/10.1111/sms.70381) after 12 weeks. No study gives
   a curve, so the steps are our own judgement
+- When the same exercise is swapped for the same other one by hand two times in a row, at the usual gym and not
+  for pain, the app asks whether to change the plan. It does not ask when a muscle would get under 4 sets a
+  week or one that comes first would get fewer. After a no it waits 16 weeks and two new times. The limits
+  are our own judgement
 - After 16 weeks where the strength in an exercise is flat or falling, the app asks whether to swap
   it, at most once a month. A break starts the 16 weeks over, and does not lead to an easy week.
   Nothing is swapped without a yes, and after a no it waits 16 weeks. The limits are our own judgement
