@@ -132,7 +132,7 @@ private struct RecoveryWidget: Widget {
 
   private func recovery(_ entry: TrainingEntry) -> some View {
     VStack(alignment: .leading) {
-      if entry.data?.recoveryHidden != true { AreaLabel("Recovery", "figure", .recovery) }
+      if entry.data?.recoveryHidden != true { AreaLabel("Recovery", "bed.double", .recovery) }
       if entry.data == nil {
         Text(entry.missing("Recovery unavailable. Open Stabel to update."))
       } else if entry.data?.recoveryHidden == true {

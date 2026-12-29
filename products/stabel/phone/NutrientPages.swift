@@ -161,7 +161,7 @@ struct NutrientPage: View {
             }
           }
         } header: {
-          Head("sparkles", "Much of it")
+          Head("arrow.up", "Much of it")
         } footer: {
           Reference().foregroundStyle(.secondary)
         }

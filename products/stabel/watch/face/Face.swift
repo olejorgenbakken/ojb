@@ -188,7 +188,7 @@ private struct RecoveryFace: View {
       Label(text, systemImage: "figure")
     case .accessoryRectangular:
       VStack(alignment: .leading) {
-        Label("Recovery", systemImage: "figure")
+        Label("Recovery", systemImage: "bed.double")
         Text(text)
       }
     default:
