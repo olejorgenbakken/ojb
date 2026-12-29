@@ -69,47 +69,35 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 - A title that begins with `sS` is a name from the compiler. `quality` has a fix in #200.
 - No issue does not mean no crash. Those on the watch can be missing.
 
-## Xcode Cloud, when GitHub has no Mac
+## Xcode Cloud
 
-A reserve for Stabel, by the choice of the repo owner on 2026-12-29. `adviser-security` said yes the same day, with
-the settings below. They are from Apple's pages, and the names of the buttons were not seen on a screen. **Not tried
-yet.**
+A reserve for Stabel when GitHub has no Mac, by the choice of the repo owner on 2026-12-29. It works: a branch with a test
+that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3 and the same tests as `swift.yml`. It started
+10 to 15 seconds after the push. `adviser-security` said yes to the settings below.
 
 - **It is only for building and testing.** No archive, upload, variable or secret, and no more hours are bought. Apple
   does not say what happens when the 25 are used. More hours are a plan that the Account Holder buys.
 - **No start for pull requests,** since Apple does not say what it does with a fork.
-- **It has some Xcode 27,** since it built our package. Which one is not known.
-- **`products/stabel/ci_scripts/ci_post_clone.sh`** runs the three tests of `swift.yml` before the build. Apple: the folder
-  is beside the project, and only one in the repo is recognised. The scheme `Stabel` is shared, so that it is found.
+- **`products/stabel/ci_scripts/ci_post_clone.sh`** runs the three tests before the build. Only one such folder in the repo
+  is recognised, so Backrow cannot have its own.
+- **The scheme `Subscriptions` is a copy of `Stabel`, and is not left over.** Xcode Cloud offers only the names it had from
+  before, `OJBTokens` and `Subscriptions`, and none can be typed. When `Stabel` is in its list, choose it in the
+  workflow, and delete the copy.
+- **Each push to `mac/` costs hours,** also one that is a mistake. The branch is `mac/<number of the pull request>`. The
+  sessions cannot delete a branch at GitHub, so the repo owner does, when there are many.
 
-### The repo owner sets it up once
-
-In App Store Connect, under the product that is there, OJBTokens: Xcode Cloud, Manage Workflows, add one.
-
-1. General: the name `Reserve`, and Restrict Editing on.
-2. The project is not in the list. Choose "Enter a Path", and write `products/stabel/Stabel.xcodeproj`. The scheme is
-   `Stabel`. The repo owner saw the field on 2026-12-29. If Apple does not take it, the other way is Xcode on a Mac: open
-   that project, Report navigator, Cloud, Get Started, choose Stabel, Next, Edit Workflow.
-3. Environment: the newest released Xcode and macOS.
-4. Start Conditions: remove those that are there. Add Branch Changes and Manual Start, both only for branches
-   beginning with `mac/`.
-5. Actions: remove Archive. Add Build for iOS, the scheme `Stabel`, iOS Simulator. No Post-Actions.
-   No variable, and none shared with the product.
-6. Save, and start no build on `main`.
-
-Then a session proves it, with two branches that never get a pull request and are deleted after. **No green counts
-before both have answered right,** since a build where the script was not found is green too, and no session can read
-the log.
-
-1. `mac/red` has a test that fails on purpose. Its check has to be red, which shows that the script runs.
-2. `mac/first` is `main`. Its check has to be green. The repo owner reads in the log which Xcode it has.
+The workflow is `Reserve`, under the product OJBTokens in App Store Connect: Restrict Editing on, the project
+`products/stabel/Stabel.xcodeproj` by "Enter a Path", Xcode 27.3, one action that builds the scheme for the iOS
+Simulator, and Branch Changes for branches beginning with `mac/`. No Post-Actions, and no variable, also none shared
+with the product.
 
 ### A session uses it when GitHub has dropped `app` for a change that cannot wait
 
 1. Merge `main` into the branch. Xcode Cloud builds the commit alone, and GitHub builds it together with `main`.
-2. `git push origin HEAD:refs/heads/mac/<name>` starts it, and nothing at GitHub. Only our own
-   code, after the whole diff is read: it runs inside the Apple account. Delete
-   the branch after.
-3. It counts as `app` when its check is green on the newest commit of the pull request. `check` and `test` are still
+2. Read the whole diff. Only our own code goes there: it runs inside the Apple account.
+3. `git push origin HEAD:refs/heads/mac/<number>` starts it, and nothing at GitHub.
+4. It counts as `app` when its check is green on the newest commit of the pull request. `check` and `test` are still
    from GitHub. Its own checks stop no merge. Say in the pull request that `app` came from Xcode Cloud, with the link.
-4. It never counts for an upload. `stabel.yml` tests and builds again before that.
+5. When it is red, the check says which step, and not which test. The log is in App Store Connect, which only the repo owner
+   can open, so let `app` at GitHub say what is wrong.
+6. It never counts for an upload. `stabel.yml` tests and builds again before that.
