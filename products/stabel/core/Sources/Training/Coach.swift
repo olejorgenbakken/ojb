@@ -176,10 +176,15 @@ nonisolated enum Coach {
   ) -> Target {
     // Light weights on a journey do not count once there are heavier ones again.
     let free = history.filter { ($0.limit ?? .infinity) >= lift.heaviest }
-    var target = begin(lift, free.isEmpty ? history : free, now: now, isEasy: isEasy, guess: guess)
-    guard lift.way != .stretch, lift.weights != nil, target.kg != lift.round(target.kg) else {
+    let target = begin(lift, free.isEmpty ? history : free, now: now, isEasy: isEasy, guess: guess)
+    return fitted(target, to: lift)
+  }
+  /// The same set with a weight there is.
+  static func fitted(_ target: Target, to lift: Lift) -> Target {
+    guard lift.way != .stretch, lift.heaviest < .infinity, target.kg != lift.round(target.kg) else {
       return target
     }
+    var target = target
     let kg = lift.round(target.kg)
     // What is missing in weight is made up for in repetitions.
     let able = reps(at: kg, target.kg * (1 + Double(target.reps + aim) / 30))

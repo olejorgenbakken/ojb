@@ -456,37 +456,18 @@ import UserNotifications
   private var whole: Workout? {
     let library = Library.shared.byID
     guard !library.isEmpty, !isUnread else { return nil }
-    if let plan = pickedPlan {
+    if let plan = log.pickedPlan {
       let workout = log.session(plan, in: library, now: .now)
       if !workout.entries.isEmpty { return workout }
     }
     return log.next(in: library, now: .now)
   }
-  /// A session that was chosen before its turn. It counts until another is done or the goal changes.
-  /// The one that was skipped comes back within the round. It is kept, since a widget or a shortcut can
-  /// start it after the app was closed.
-  private nonisolated struct Picked: Codable {
-    var plan: Int, aim: Aim, after: UUID?
-  }
-  private var picked: Picked? = UserDefaults.standard.data(forKey: "picked").flatMap {
-    try? JSONDecoder().decode(Picked.self, from: $0)
-  }
-  /// It is the plan's place in the round, when what was chosen still counts.
-  var pickedPlan: Int? {
-    guard let picked, picked.aim == log.aim, picked.after == log.workouts.last?.id,
-      log.plans.indices.contains(picked.plan)
-    else { return nil }
-    return picked.plan
-  }
   func pick(_ plan: Int) {
-    let chosen = Picked(plan: plan, aim: log.aim, after: log.workouts.last?.id)
-    picked = chosen
-    #if DEBUG
-      if isPretending { return }
-    #endif
-    UserDefaults.standard.set(try? JSONEncoder().encode(chosen), forKey: "picked")
+    log.pick(plan, at: .now)
+    save()
   }
-  /// Less time for the next session, today only. It is kept for the same reason as `Picked`.
+  /// Less time for the next session, today only. It is kept, since a widget or a shortcut can start it
+  /// after the app was closed.
   private nonisolated struct Short: Codable {
     var minutes: Int, plan: Int, day: Date, after: UUID?
   }
@@ -706,12 +687,27 @@ import UserNotifications
     else { return nil }
     return exercise
   }
-  func swap(to exercise: Exercise) {
+  /// `isMissing` is when the old one cannot be done at this place, and not only this time.
+  func swap(to exercise: Exercise, isMissing: Bool = false) {
     guard let old = log.active?.current.lift else { return }
+    let library = Library.shared.byID
+    if isMissing {
+      log.lack(old.id, use: exercise.id, library, at: .now)
+    } else {
+      log.unlack(exercise.id, at: .now)
+    }
     let lift = log.spot.lift(exercise, old.way)
     let start = log.start(lift, replacing: old, now: .now)
     change { $0.swap(to: lift, start: start, at: .now) }
     Bell.set(for: nil)
+  }
+  /// The heaviest there is here of what the exercise is done with. Nothing takes it back.
+  func cap(at top: Double?) {
+    guard let lift = log.active?.current.lift else { return }
+    log.cap(lift, at: top, Library.shared.byID, now: .now)
+    prepare()
+    if let top { kg = top }
+    save()
   }
   func end() {
     pained = nil
@@ -1245,6 +1241,7 @@ private struct EquipmentForm: View {
 
 extension Target {
   func why(for lift: Lift) -> (symbol: String, text: String, isUp: Bool)? {
+    if lift.isCapped(self) { return ("arrow.up.right", "Heaviest here, so more reps", true) }
     guard var result = why else { return nil }
     switch reason {
     case .up(let kg): result.text = "+\(lift.weight(kg))"
@@ -1287,6 +1284,18 @@ extension Lift {
       return nil
     }
     return Self.text(sets)
+  }
+  /// What goes on each side of the bar, as the figure has it. Nothing when it is not known what the
+  /// bar weighs, or when the plates do not add up to the weight.
+  func plates(_ kg: Double) -> String? {
+    guard load == "barbell", machine == nil, let bar = weights?.from, kg > bar else { return nil }
+    let each = Plate.each(side: kg, bar: bar).map(\.kg)
+    guard abs(each.reduce(0, +) * 2 + bar - kg) < 0.01 else { return nil }
+    let sizes = Set(each).sorted(by: >)
+    return sizes.map { size in
+      let count = each.count { $0 == size }
+      return count == 1 ? size.formatted() : "\(count) × \(size.formatted())"
+    }.joined(separator: " + ") + " each side"
   }
   static func text(_ sets: [Done]) -> String {
     guard !sets.isEmpty else { return "No sets" }

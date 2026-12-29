@@ -20,6 +20,13 @@ nonisolated struct Change: Codable, Identifiable, Hashable, Sendable {
   var goal: Goal?
   /// The one who trains has made this swap by hand two times in a row.
   var isRepeated: Bool?
+  /// The place it is about. Nothing means the plan, wherever it is done.
+  var place: UUID?
+}
+/// A session that was chosen before its turn. It counts until another is done or the goal changes.
+/// The one that was skipped comes back within the round.
+nonisolated struct Picked: Codable, Hashable, Sendable {
+  var plan: Int, aim: Aim, after: UUID?, at: Date
 }
 
 /// Where it hurts, told on the body. It counts for a week.
@@ -136,6 +143,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   var chose: Date?
   /// The place the device last said it was at.
   var seen: UUID?
+  var picked: Picked?
 
   private static let day: TimeInterval = 86_400
 
@@ -165,9 +173,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         ? nil
         : Exposure(
           date: workout.began, sets: sets, isEasy: workout.isEasy, way: entries[0].lift.way,
-          limit: entries[0].lift.weights.flatMap { weights in
-            sets.contains { $0.kg >= weights.to - 0.000_001 } ? weights.to : nil
-          }, body: entries[0].lift.body)
+          limit: sets.contains { $0.kg >= entries[0].lift.heaviest - 0.000_001 }
+            ? entries[0].lift.heaviest : nil, body: entries[0].lift.body)
     }
   }
 
@@ -188,6 +195,24 @@ nonisolated struct Log: Codable, Hashable, Sendable {
 
   /// The plan after the one done last.
   var nextPlan: Int { workouts.last.map { ($0.plan + 1) % plans.count } ?? 0 }
+  /// The plan that was chosen, when that still counts.
+  var pickedPlan: Int? {
+    guard let picked, picked.aim == aim, picked.after == workouts.last?.id,
+      plans.indices.contains(picked.plan)
+    else { return nil }
+    return picked.plan
+  }
+  mutating func pick(_ plan: Int, at now: Date) {
+    picked = Picked(plan: plan, aim: aim, after: workouts.last?.id, at: now)
+  }
+  /// Whole weeks since the last session, when that is why this one is lighter.
+  func weeksAway(before workout: Workout, at now: Date) -> Int? {
+    guard let last = workouts.last?.began,
+      workout.entries.contains(where: { $0.start.isAway == true })
+    else { return nil }
+    let weeks = Int(now.timeIntervalSince(last) / Self.day / 7)
+    return weeks >= 3 ? weeks : nil
+  }
 
   func isEasy(at now: Date) -> Bool {
     changes.contains {
@@ -205,7 +230,10 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     return plans[plan].parts.map { part in
       let others = ids.filter { $0 != part.id }
       var part = part
-      for change in changes where change.answer == .yes && (change.goal ?? .size) == aim.goal {
+      for change in changes
+      where change.answer == .yes && change.place == nil
+        && (change.goal ?? .size) == aim.goal
+      {
         if case .swap(plan, part.id, let to) = change.kind, !others.contains(to) { part.id = to }
       }
       return part
@@ -542,7 +570,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       kg: target.kg, reps: target.reps, isFirst: target.reason == .first,
       warmups: Coach.warmup(lift, to: target.kg).count, gain: gain,
       isNewWay: target.reason == .newWay ? true : nil, tooHeavy: tooHeavy ? true : nil,
-      most: care.holds && lift.isHard ? target.kg : nil)
+      most: care.holds && lift.isHard ? target.kg : nil,
+      isAway: target.reason == .away ? true : nil)
   }
 
   /// Ends the session. One without a set is not kept.
@@ -682,7 +711,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     let usual = spots.filter { $0.kind == .gym }.max { $0.has.count < $1.has.count } ?? .gym
     if let kind = repeatedSwap(in: workout.plan, at: usual, now: now, library) {
       changes.append(
-        Change(id: workout.id, date: now, kind: kind, goal: aim.goal, isRepeated: true))
+        Change(
+          id: workout.id, date: now, kind: kind, goal: aim.goal, isRepeated: true,
+          place: choices.count > 1 ? spot.id : nil))
       return
     }
     // One at a time, so it can be seen what helped.
@@ -843,7 +874,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         let mine = changes[at]
         if change.date < mine.date {
           (changes[at].date, changes[at].kind) = (change.date, change.kind)
-          changes[at].isRepeated = change.isRepeated
+          (changes[at].isRepeated, changes[at].place) = (change.isRepeated, change.place)
         }
         if mine.answer == .waiting || mine.isGone == true && change.answer != .waiting
           || change.answer == .no && change.isGone != true
@@ -866,6 +897,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     if let theirs = other.chose, theirs > chose ?? .distantPast {
       (here, chose) = (other.here, theirs)
     }
+    if let theirs = other.picked, theirs.at > picked?.at ?? .distantPast { picked = theirs }
     forgetPositions()
     for pain in other.pains {
       let mine = pains.firstIndex { $0.part == pain.part && $0.isLeft == pain.isLeft }

@@ -549,6 +549,9 @@ struct UpNext: View {
     if store.active == nil, store.log.isAfterPain(workout, at: .now) {
       Text("Lighter after pain").foregroundStyle(.secondary)
     }
+    if store.active == nil, let weeks = store.log.weeksAway(before: workout, at: .now) {
+      Text("Lighter after \(weeks) weeks away").foregroundStyle(.secondary)
+    }
   }
   @ViewBuilder private var warning: some View {
     let rested = workout.rested(store.log)
@@ -1045,6 +1048,9 @@ struct Question: View {
         Sign("arrow.right")
         side(to)
       }.listRowSeparator(.hidden)
+      if let place = store.log.spots.first(where: { $0.id == change.place }) {
+        Text("At \(place.name)").foregroundStyle(.secondary).listRowSeparator(.hidden)
+      }
       Answers {
         Button {
           withAnimation { store.answer(change, .no) }
@@ -1087,6 +1093,9 @@ struct ChangeRow: View {
             Text(Library.name(from)).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
               .strikethrough(change.answer == .yes)
             Text(Library.name(to)).fontWeight(.medium).strikethrough(isOff)
+            if let place = store.log.spots.first(where: { $0.id == change.place }) {
+              Text("At \(place.name)").font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+            }
           }
         case .easyWeek(let until):
           Icon(.symbol("leaf.fill", .brand), size: 38)

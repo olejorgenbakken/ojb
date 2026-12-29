@@ -26,6 +26,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     var tooHeavy: Bool?
     /// Not more than this today. It is forgotten when the session is over.
     var most: Double?
+    /// Lighter since it is long ago.
+    var isAway: Bool?
   }
   var id = UUID()
   var name: String, plan: Int, began: Date, changed: Date

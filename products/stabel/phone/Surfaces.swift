@@ -30,7 +30,7 @@ import os
         preserveFood = false
       }
       return Self(
-        log: log, next: Store.shared.pickedPlan ?? log.nextPlan, hidden: Shown.off, food: food,
+        log: log, next: log.pickedPlan ?? log.nextPlan, hidden: Shown.off, food: food,
         preserveFood: preserveFood,
         set: log.active?.shown(Store.shared.nextSet))
     }

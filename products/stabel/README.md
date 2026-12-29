@@ -14,14 +14,19 @@ is in the list until another gym is there. The latest choice of place counts on 
 in the session has no equipment at the place, Start asks first: swap and start, or start as it is.
 Suggestions round down to an available step; entered weights keep their exact physical
 value and original unit. Machines, cables and Smith machines have separate histories.
-On iPhone, a tap on the weight types it. The icons at the top open This session, with last time and the
+On iPhone, a tap on the weight types it, and a tap on the next set does so during the rest. There, "Heaviest here"
+keeps it as the most there is at that place: of the barbell, dumbbell or other free weight, or of that machine. The
+app then asks for more repetitions, and the same box takes it back. On Apple Watch, a tap on the next set changes its
+weight with the crown. The plates on each side of a barbell are shown when the place says what the bar weighs.
+Swap is for this time, or for every session at the place with "Not at Gym", which "Back to" and the page of the place
+take back. The same swap made twice is asked about for the place when there is more than one. The icons at the top open This session, with last time and the
 logged sets under each exercise: a tap does that exercise now, and a swipe leaves it out, with Undo until
 the session page is hidden. A tap on a set corrects it, and a swipe removes it. More holds Equipment,
 Swap exercise, which also has Do it later, Undo last set, Pain and End session. A session with nothing done in it for 12 hours ends when the app opens, with the time of
 its last set. On iPhone, a tap on the minutes on Today chooses less time for that session only: stretches go first, then
 sets and exercises that are worth least for the time, and never the first exercise, which can get fewer sets. Heavy ones keep three sets, and fast ones all. What is
 left out is shown with Undo, and is not left out again the next time when something else can be.
-Another session, under More on Today, chooses one before its turn on that device; the one
+Another session, under More on Today, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
 iPhone name the chosen one. Finished
 sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a

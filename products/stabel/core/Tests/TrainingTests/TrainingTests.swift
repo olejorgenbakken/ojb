@@ -868,9 +868,10 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     }
   }
   /// Sessions of the first plan, a week apart, where an exercise is swapped by hand or not.
-  private func swapping(_ swaps: [Bool], pain: Date? = nil) -> (log: Log, from: String, to: String)?
+  private func swapping(_ swaps: [Bool], pain: Date? = nil, in places: Log = Log())
+    -> (log: Log, from: String, to: String)?
   {
-    var log = Log()
+    var log = places
     let plan = 0
     for part in log.parts(of: plan).dropFirst() where part.way == nil {
       guard let old = byID[part.id] else { continue }
@@ -913,6 +914,26 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     #expect(log.active == nil && log.workouts.count == 1)
     let hasEnded = forgotten.endForgotten(at: now + 13 * 3600, in: library)
     #expect(hasEnded && forgotten.active == nil && forgotten.workouts.count == 1)
+  }
+  /// With more than one place it says something about the place, and the plan stays.
+  @Test func theSameSwapTwiceIsAboutThePlaceWhenThereAreMore() throws {
+    var places = Log()
+    places.save(.gym, at: now - 100 * day)
+    places.save(.usual(.hotel), at: now - 100 * day)
+    places.choose(Spot.gym.id, at: now - 100 * day)
+    var (log, from, to) = try #require(swapping([false, true, true], in: places))
+    let change = try #require(log.changes.last)
+    #expect(change.place == Spot.gym.id && change.answer == .waiting)
+    func ids() -> [String] { log.session(0, in: byID, now: now).entries.map(\.lift.id) }
+    #expect(ids().contains(from))
+    log.answer(change.id, .yes, at: now)
+    #expect(ids().contains(to) && !ids().contains(from))
+    #expect(log.parts(of: 0).contains { $0.id == from })
+    log.choose(log.spots.first { $0.kind == .hotel }!.id, at: now)
+    #expect(!ids().contains(to))
+    log.choose(Spot.gym.id, at: now)
+    log.answer(change.id, .no, at: now)
+    #expect(ids().contains(from) && !ids().contains(to))
   }
   @Test func theSameSwapTwiceIsAskedAbout() throws {
     var (log, from, to) = try #require(swapping([false, true, true]))

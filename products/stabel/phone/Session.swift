@@ -248,6 +248,13 @@ private struct SetPage: View {
     .alert("Weight (\(workout.current.lift.unit.rawValue))", isPresented: $typing) {
       TextField("Weight", text: $typed).keyboardType(.decimalPad)
       Button("Cancel", role: .cancel) {}
+      if workout.current.lift.top != nil {
+        Button("Not the heaviest here") { store.cap(at: nil) }
+      } else {
+        Button("Heaviest here") {
+          if let weight { store.cap(at: workout.current.lift.unit.kilograms(weight)) }
+        }.disabled(weight.map { $0 <= 0 } ?? true)
+      }
       Button("Save") {
         if let weight { store.kg = workout.current.lift.unit.kilograms(weight) }
       }.disabled(weight == nil)
@@ -290,7 +297,7 @@ private struct SetPage: View {
                 .foregroundStyle(
                   why.isUp ? AnyShapeStyle(Color.brandText) : AnyShapeStyle(.secondary))
             }
-            .fixedSize(horizontal: true, vertical: false)
+            .fixedSize(horizontal: false, vertical: true)
           }
         }.labelIconToTitleSpacing(6)
       }.frame(maxWidth: .infinity, alignment: .leading)
@@ -302,7 +309,9 @@ private struct SetPage: View {
       if let rest = store.rest {
         Rest(
           from: rest.from, until: rest.until, next: workout.text(kg: store.kg, reps: store.reps),
-          symbol: lift.way == .stretch ? "figure.flexibility" : "dumbbell.fill")
+          symbol: lift.way == .stretch ? "figure.flexibility" : "dumbbell.fill",
+          plates: lift.plates(store.kg),
+          type: lift.isPlain || lift.way == .stretch ? nil : typeWeight)
       } else if lift.way == .stretch {
         Hold(side: workout.side)
       } else {
@@ -318,6 +327,10 @@ private struct SetPage: View {
     .onScene()
     .sensoryFeedback(.success, trigger: workout.entries.reduce(0) { $0 + $1.done.count })
   }
+  private func typeWeight() {
+    typed = ""
+    typing = true
+  }
   @ViewBuilder private func numbers(_ lift: Lift, isWarmup: Bool) -> some View {
     @Bindable var store = store
     if !lift.isPlain {
@@ -326,10 +339,10 @@ private struct SetPage: View {
         lift.load == "body" ? "\(lift.unit.rawValue) added" : lift.unit.rawValue,
         less: "Less weight", more: "More weight",
         down: { store.kg = lift.next(store.kg, -1) }, up: { store.kg = lift.next(store.kg, 1) },
-        type: {
-          typed = ""
-          typing = true
-        })
+        type: typeWeight)
+      if let plates = lift.plates(store.kg) {
+        Text(plates).font(.sans(15, .subheadline)).foregroundStyle(.secondary).monospacedDigit()
+      }
     }
     number(
       "\(store.reps)", "reps", less: "Fewer reps", more: "More reps",
@@ -417,6 +430,7 @@ private struct SetPage: View {
 
 private struct Rest: View {
   var from: Date, until: Date, next: String, symbol: String
+  var plates: String?, type: (() -> Void)?
   private let store = Store.shared
   @Environment(\.openURL) private var openURL
   @Environment(\.scenePhase) private var phase
@@ -425,8 +439,15 @@ private struct Rest: View {
     VStack(spacing: 0) {
       Text(timerInterval: from...until, countsDown: true).font(.sans(88, .largeTitle, bold: true))
         .monospacedDigit().multilineTextAlignment(.center)
-      Label(next, systemImage: symbol).labelIconToTitleSpacing(8).font(
-        .sans(24, .title2, bold: true))
+      let label = Label(next, systemImage: symbol).labelIconToTitleSpacing(8)
+        .font(.sans(24, .title2, bold: true))
+      if let type {
+        Button(action: type) { label.frame(minHeight: 44).contentShape(.rect) }.buttonStyle(.plain)
+          .accessibilityHint("Types the weight")
+      } else {
+        label
+      }
+      if let plates { Text(plates).foregroundStyle(.secondary).monospacedDigit() }
       Spacer().frame(height: 14)
       HStack {
         Button {
@@ -492,6 +513,8 @@ private struct SwapSheet: View {
   @Environment(\.dismiss) private var dismiss
   private let store = Store.shared
   @State private var search = ""
+  /// The old one cannot be done at this place, and not only this time.
+  @State private var isMissing = false
   private var found: [Match] {
     guard !search.isEmpty else { return store.swaps(3) }
     let now = store.active.flatMap { Library.shared.byID[$0.current.lift.id] }
@@ -509,9 +532,15 @@ private struct SwapSheet: View {
             dismiss()
           }
         }
+        if search.isEmpty, let lift = store.active?.current.lift {
+          Picker(lift.name, selection: $isMissing) {
+            Text("This time").tag(false)
+            Text("Not at \(store.log.spot.name)").tag(true)
+          }.pickerStyle(.inline).tint(.brandText)
+        }
         ForEach(found, id: \.exercise.id) { match in
           Button {
-            withAnimation { store.swap(to: match.exercise) }
+            withAnimation { store.swap(to: match.exercise, isMissing: isMissing) }
             dismiss()
           } label: {
             HStack {

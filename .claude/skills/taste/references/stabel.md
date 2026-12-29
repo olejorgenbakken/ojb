@@ -193,6 +193,13 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **Faults of places, fixed on 2026-12-29.** The gym one begins with is a place like the others. Provisional:
   a removed place has Undo until the page is closed, and Start asks "3 exercises have no equipment at Hotel"
   with "Swap and start" and "Start without swapping".
+- **A swap is for "This time" or "Not at Gym"**, and this time is the default. With more than one place, the
+  question after the same swap twice is about the place and not the plan. Both can be undone. Decided on
+  2026-12-29. Provisional: "Not at Gym" is on iPhone only, holds for that one exercise and not for others on the same
+  machine, and counts in every session there.
+- **"Heaviest here" is in the box where the weight is typed**, and is taken back there. The set then says "Heaviest
+  here, so more reps". Decided on 2026-12-29. Provisional: it is on iPhone only, one for all exercises with the same
+  free weight, one for each machine, and taken back by "Not the heaviest here".
 - **A machine's weight unit is remembered for that machine at that place.** A gym can have both
   kg and lb machines. For an exercise, the last machine used at that place is proposed and can be
   changed.
@@ -247,6 +254,15 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **A tap on pain can be undone**, on both devices: "2 exercises left out" and Undo. Sets logged in between
   are kept, and a session that was closed opens again. Decided on 2026-12-29. Provisional: "Lighter after
   pain" on Today, asked for by `adviser-training`, and that it stands until another session starts.
+- **The next weight can be changed during the rest**, by a tap on the next set, on both devices. Decided on
+  2026-12-29. Provisional: on the watch it is the number for the crown, since a watch has no number pad.
+- **The plates on each side of a bar are shown**: "20 + 10 each side". Nothing is shown when it is not known what the
+  bar weighs. Kilos first. Decided on 2026-12-29. Provisional: they are the plates the figure has on, 25 and 15 kg
+  too, and several of one size are "2 × 20".
+- **The watch says the name of the next exercise** in the rest before it and in its first set. Decided on 2026-12-29.
+- **Why a session is lighter is said before the start**: "Lighter after 5 weeks away". Decided on 2026-12-29.
+- **The watch follows "Another session"** chosen on the iPhone, and the latest choice wins. Decided on 2026-12-29.
+- **Said no to on 2026-12-29, so not to be proposed again:** keeping the iPhone awake in a session.
 - **The Lock Screen shows the weight that was chosen**, and not the planned one. A fault, fixed on 2026-12-29.
 - **Said no to on 2026-12-29, so not to be proposed again:** a finished session that saves itself ("Done"
   stays), carrying the time from one food to the next when an earlier day is filled in, and a choice to

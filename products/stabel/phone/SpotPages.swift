@@ -140,6 +140,25 @@ private struct SpotPage: View {
             Text("Swapped here").foregroundStyle(.secondary)
           }
         }
+        if let lacks = spot.lacks, !lacks.isEmpty {
+          Section {
+            ForEach(lacks.sorted { Library.name($0) < Library.name($1) }, id: \.self) { id in
+              Ends {
+                Text(Library.name(id))
+              } end: {
+                Button("Undo") {
+                  withAnimation {
+                    spot.lacks?.remove(id)
+                    for plan in spot.swaps.keys { spot.swaps[plan]?[id] = nil }
+                  }
+                }.buttonStyle(.bordered).tint(.primary)
+                  .accessibilityLabel("Undo, \(Library.name(id))")
+              }
+            }
+          } header: {
+            Text("Not here").foregroundStyle(.secondary)
+          }
+        }
         Section {
           Button("Copy to a new place", systemImage: "plus.square.on.square", action: copy)
         }

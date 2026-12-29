@@ -625,10 +625,13 @@ struct SetPage: View {
   @Binding var count: Count
   private let store = Store.shared
   @FocusState private var field: String?
+  @State private var changing = false
   @Environment(\.isLuminanceReduced) private var asleep
   var body: some View {
     let entry = workout.current
     let isWarmup = workout.target.reason == .warmup
+    let isNew = entry.done.isEmpty
+    let canChange = !entry.lift.isPlain && entry.lift.way != .stretch
     Group {
       if let rest = store.rest {
         VStack(spacing: 6) {
@@ -643,10 +646,23 @@ struct SetPage: View {
           }
           HStack(spacing: 8) {
             ExercisePicture(entry.lift, 40)
-            Text(workout.text(kg: store.kg, reps: store.reps)).fontWeight(.medium)
+            VStack(alignment: .leading, spacing: 0) {
+              if isNew { name(entry.lift) }
+              Text(workout.text(kg: store.kg, reps: store.reps)).fontWeight(.medium)
+              if let plates = entry.lift.plates(store.kg) { small(plates) }
+            }
           }
-          .accessibilityElement(children: .combine).accessibilityLabel(entry.lift.name)
-          .accessibilityValue(workout.text(kg: store.kg, reps: store.reps))
+          .contentShape(.rect)
+          .onTapGesture { if canChange { changing = true } }
+          .accessibilityElement(children: .ignore).accessibilityLabel(entry.lift.name)
+          .accessibilityValue(
+            [workout.text(kg: store.kg, reps: store.reps), entry.lift.plates(store.kg)]
+              .compactMap(\.self).joined(separator: ", ")
+          )
+          .accessibilityAddTraits(canChange ? .isButton : [])
+          .accessibilityHint(canChange ? "Changes the weight" : "")
+          .accessibilityAction { if canChange { changing = true } }
+          .sheet(isPresented: $changing) { change(entry.lift) }
           // With the wrist down only the time matters.
           HStack {
             Button {
@@ -666,6 +682,7 @@ struct SetPage: View {
       } else {
         let isAsked = !isWarmup && entry.lift.way != .fast && Shown.repsLeft.isOn
         VStack(spacing: 6) {
+          if isNew { name(entry.lift) }
           if entry.start.tooHeavy == true {
             Text("Lightest exceeds estimate. Choose other equipment.")
               .font(.footnote).foregroundStyle(.red)
@@ -674,6 +691,7 @@ struct SetPage: View {
             if !entry.lift.isPlain { kg(entry.lift) }
             reps
           }
+          if let plates = entry.lift.plates(store.kg) { small(plates) }
           HStack(spacing: 6) {
             if isAsked { leftOver }
             Button(isWarmup ? "Warm-up done" : "Done", systemImage: "checkmark") {
@@ -699,6 +717,22 @@ struct SetPage: View {
         : "\(entry.lift.way == .fast ? "Fast" : entry.lift.group) \(entry.working.count + 1)/\(entry.sets)"
     )
     .onAppear { field = entry.lift.isPlain ? "reps" : entry.lift.unit.rawValue }
+  }
+  /// The name of an exercise that has not begun.
+  private func name(_ lift: Lift) -> some View {
+    Text(lift.name).font(.sans(15, .subheadline)).lineLimit(1).minimumScaleFactor(0.7)
+  }
+  private func small(_ text: String) -> some View {
+    Text(text).font(.sans(13, .caption)).foregroundStyle(.secondary).monospacedDigit()
+      .lineLimit(1).minimumScaleFactor(0.7)
+  }
+  /// The weight of the next set, changed while there is a rest.
+  private func change(_ lift: Lift) -> some View {
+    VStack(spacing: 8) {
+      kg(lift)
+      Button("Done", systemImage: "checkmark") { changing = false }.labelStyle(.iconOnly)
+        .mainButton(.borderedProminent)
+    }.onAppear { field = lift.unit.rawValue }
   }
   private var stretch: some View {
     VStack(spacing: 6) {

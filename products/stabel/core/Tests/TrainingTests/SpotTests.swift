@@ -193,6 +193,88 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     spot.weights["dumbbell"] = Weights(from: 2, to: 10, step: 2)
     return spot.lift(curl)
   }
+  @Test func whatCannotBeDoneAtAPlaceIsAnotherThingInEverySessionThere() throws {
+    var log = Log()
+    let old = try #require(log.parts(of: 0).first { $0.way == nil })
+    let known = Set(log.plans.flatMap(\.parts).map(\.id))
+    let new = try #require(
+      Swap.others(for: byID[old.id]!, in: library, without: known, at: .gym).first?.exercise)
+    log.lack(old.id, use: new.id, byID, at: now)
+    #expect(log.changedHere(in: log.session(0, in: byID, now: now), byID) == 1)
+    for plan in log.plans.indices {
+      let ids = log.session(plan, in: byID, now: now).entries.map(\.lift.id)
+      #expect(!ids.contains(old.id))
+      #expect(ids.contains(new.id) == log.parts(of: plan).contains { $0.id == old.id })
+    }
+    // The plan is as it was, so another place has the old one.
+    var other = log
+    var spot = Spot.usual(.gym, now: now)
+    spot.name = "Other"
+    other.save(spot, at: now)
+    other.choose(spot.id, at: now)
+    #expect(other.session(0, in: byID, now: now).entries.contains { $0.lift.id == old.id })
+    log.unlack(old.id, at: now + 1)
+    #expect(
+      log.session(0, in: byID, now: now).entries.map(\.lift.id) == log.parts(of: 0).map(\.id))
+  }
+  @Test func theHeaviestHereCountsForTheRestOfTheSessionAndCanBeTakenBack() throws {
+    var log = Log()
+    let press = byID["dumbbell-bench-press"]!
+    let sets = (1...3).map { Done(kg: 40, reps: 10, left: 2, at: now - 86_400 + Double($0)) }
+    let lift = log.spot.lift(press)
+    var entry = Workout.Entry(lift: lift, sets: 3, together: nil, start: log.start(lift, now: now))
+    entry.done = sets
+    log.workouts = [
+      Workout(name: "Chest", plan: 0, began: now - 86_400, changed: now, entries: [entry])
+    ]
+    let start = log.start(lift, now: now)
+    #expect(start.kg == 40)
+    log.active = Workout(
+      name: "Chest", plan: 0, began: now, changed: now,
+      entries: [Workout.Entry(lift: lift, sets: 3, together: nil, start: start)])
+    log.cap(lift, at: 30, byID, now: now)
+    var active = try #require(log.active)
+    #expect(active.target.kg == 30 && active.target.reps > lift.reps.upperBound)
+    #expect(active.current.lift.isCapped(active.target))
+    active.log(kg: 30, reps: active.target.reps, left: 4, at: now)
+    #expect(active.target.kg == 30)
+    #expect(log.spot.lift(byID["dumbbell-curl"]!).heaviest == 30)
+    #expect(log.spot.lift(byID["barbell-bench-press"]!).heaviest == .infinity)
+    // It reaches the other device, and is read again from the file.
+    var other = Log()
+    other.merge(log)
+    #expect(other.spot.tops == ["dumbbell": 30])
+    let read = try JSONDecoder().decode(Log.self, from: JSONEncoder().encode(log))
+    #expect(read == log)
+    log.cap(lift, at: nil, byID, now: now + 1)
+    #expect(log.active?.target.kg == 40 && log.spot.tops == nil)
+  }
+  @Test func theSessionThatWasChosenCountsOnBothDevicesUntilOneIsDone() throws {
+    var (phone, watch) = (Log(), Log())
+    phone.pick(2, at: now)
+    watch.pick(1, at: now - 1)
+    let sent = watch
+    watch.merge(phone)
+    phone.merge(sent)
+    #expect(watch.pickedPlan == 2 && phone.pickedPlan == 2)
+    watch.active = watch.session(2, in: byID, now: now)
+    let target = try #require(watch.active?.target)
+    watch.active?.log(kg: target.kg, reps: target.reps, left: 2, at: now + 60)
+    watch.end(at: now + 120, in: [])
+    #expect(watch.pickedPlan == nil && watch.nextPlan == 3 % watch.plans.count)
+  }
+  @Test func itIsSaidWhyASessionIsLighterAfterABreak() throws {
+    var log = Log(active: Log().session(0, in: byID, now: now))
+    let target = try #require(log.active?.target)
+    log.active?.at = 0
+    log.active?.entries[0].done = [Done(kg: max(target.kg, 40), reps: 8, left: 2, at: now)]
+    log.end(at: now + 60, in: [])
+    func weeks(_ days: Double) -> Int? {
+      let then = now + days * 86_400
+      return log.weeksAway(before: log.session(0, in: byID, now: then), at: then)
+    }
+    #expect(weeks(7) == nil && weeks(20) == nil && weeks(37) == 5)
+  }
   @Test func neverMoreThanTheHeaviestAndThenMoreRepetitions() {
     let target = Coach.start(light, [did(18, 12)], now: now)
     #expect(target.kg == 10)
