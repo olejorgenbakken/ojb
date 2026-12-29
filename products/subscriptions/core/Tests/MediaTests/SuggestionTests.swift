@@ -21,10 +21,11 @@ struct SuggestionTests {
 
   @Test func `one that two lead to is first, and nothing that is seen`() {
     let library = library(liked: [1, 2], seen: [3], disliked: [4])
-    let found = library.suggestions([
-      "f1": [film(3), film(10), film(11)], "f2": [film(4), film(11), film(12)],
-      "f4": [film(13)],
-    ])
+    let found = library.suggestions(
+      [
+        "f1": [film(3), film(10), film(11)], "f2": [film(4), film(11), film(12)],
+        "f4": [film(13)],
+      ], from: ["f1", "f2", "f4"])
     #expect(found.map(\.id) == ["f11", "f10", "f12"])
     #expect(found[0].from.map(\.id) == ["f1", "f2"])
   }
@@ -36,7 +37,20 @@ struct SuggestionTests {
         Fact(.seen(times: 1), "f1", source: .person, changed: now),
         Fact(.answered(.like), "f1", source: .person, changed: now), wanted,
       ], works: [film(1), film(10)])
-    #expect(library.suggestions(["f1": [film(10), film(11)]]).map(\.id) == ["f11"])
+    #expect(library.suggestions(["f1": [film(10), film(11)]], from: ["f1"]).map(\.id) == ["f11"])
+  }
+
+  @Test func `one that is refused goes, and the others stay where they are`() {
+    let related = ["f1": [film(10), film(11), film(12)]]
+    let before = library(liked: [], seen: [1])
+    #expect(before.suggestions(related, from: ["f1"]).map(\.id) == ["f10", "f11", "f12"])
+    for change in [
+      before.refusing(film(11), true, now: now), before.marking(film(11), seen: true, now: now + 9),
+    ] {
+      let seen = Fact(.seen(times: 1), "f1", source: .person, changed: now)
+      let after = Library(facts: [seen] + change.facts, works: [film(1)] + change.works)
+      #expect(after.suggestions(related, from: ["f1"]).map(\.id) == ["f10", "f12"])
+    }
   }
 
   @Test func `until something is liked it comes from what is seen, and never from a dislike`() {
