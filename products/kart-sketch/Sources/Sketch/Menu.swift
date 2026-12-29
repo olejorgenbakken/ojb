@@ -16,7 +16,7 @@ final class Menu {
   private(set) var selected: Run.Option?
   /// The tracks to choose from as they will be, and the pictures of them.
   var games: [Game] = []
-  var previews: [CGImage] = []
+  var previews: [Preview] = []
   /// Any track, for a car that stands still.
   let standing = Track(seed: 1)
   /// For a picture, which cannot show what scrolls.
@@ -33,7 +33,7 @@ final class Menu {
   /// In the workshop nothing is, so that the car is seen as it is.
   private var first: Run.Option? { run.stage == .workshop ? nil : run.options.first }
 
-  /// What is for sale and selected, which the car wears before it is paid for.
+  /// What is for sale and selected. The numbers of the car are shown with it before it is paid for.
   var wanted: Change? { if case .buy(let change) = selected { change } else { nil } }
 
   func see(_ achievement: Achievement) { seen.insert(achievement) }
@@ -145,18 +145,24 @@ private struct BoxView: View {
 private struct WorkshopView: View {
   let menu: Menu
   @Environment(\.accessibilityReduceMotion) private var isStill
-  /// Where each offer is, and where the car stands, so that what is bought can fly from one to the other.
+  /// Where each offer and each card on the car is, so that what is bought can go from one to the other.
+  @State private var offered: [Change: CGRect] = [:]
   @State private var places: [Change: CGRect] = [:]
-  @State private var car = CGRect.zero
-  @State private var flying: Flight?
-  /// The card in the middle of what is on the car.
+  @State private var moving: Move?
+  /// The first card that is seen of what is on the car.
   @State private var shown: Change?
 
-  private struct Flight: Equatable {
+  private struct Move: Equatable {
     let change: Change
     let from: CGRect
+    /// It was not on the car before.
+    let isNew: Bool
     var isThere = false
   }
+
+  /// Two are seen, and a part of a third.
+  private static let card = CGSize(width: 170, height: 94)
+  private static let offerHeight = 68.0
 
   private var run: Run { menu.run }
 
@@ -165,12 +171,11 @@ private struct WorkshopView: View {
       heading
       Color.clear
         .frame(maxWidth: .infinity, minHeight: 60, maxHeight: .infinity)
-        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { car = $0 }
       state
       owned
       panel
     }
-    .overlay(alignment: .topLeading) { flight }
+    .overlay(alignment: .topLeading) { movingCard }
     .coordinateSpace(.named(Self.space))
     .foregroundStyle(Color(white: 0.08))
     .monospacedDigit()
@@ -182,7 +187,7 @@ private struct WorkshopView: View {
       guard old.stage == .workshop, new.stage == .workshop,
         let change = new.owned.first(where: { (new.levels[$0] ?? 0) > (old.levels[$0] ?? 0) || !old.changes.contains($0) })
       else { return }
-      fly(change)
+      move(change, isNew: !old.changes.contains(change))
     }
     .onChange(of: menu.selected) {
       if case .remove(let change) = menu.selected { withAnimation(isStill ? nil : .smooth) { shown = change } }
@@ -193,25 +198,30 @@ private struct WorkshopView: View {
 
   // MARK: What is bought
 
-  private func fly(_ change: Change) {
-    guard !isStill, let from = places[change] else { return shown = change }
-    flying = Flight(change: change, from: from)
-    withAnimation(.snappy(duration: 0.55)) {
-      flying?.isThere = true
-    } completion: {
-      guard flying?.change == change else { return }
-      flying = nil
-      withAnimation(.smooth) { shown = change }
+  /// The card goes from its place in the shop to the row under the car, while the part comes to the car.
+  private func move(_ change: Change, isNew: Bool) {
+    guard !isStill, let from = offered[change] else { return shown = change }
+    shown = change
+    moving = Move(change: change, from: from, isNew: isNew)
+    Task {
+      // The row has made room for it, and knows where that is.
+      try? await Task.sleep(for: .milliseconds(40))
+      guard moving?.change == change else { return }
+      withAnimation(.smooth(duration: 0.5)) {
+        moving?.isThere = true
+      } completion: {
+        if moving?.change == change { moving = nil }
+      }
     }
   }
 
-  /// The sign goes from its offer up on the car, and is gone when it is there.
-  @ViewBuilder private var flight: some View {
-    if let flying {
-      SignView(change: flying.change, size: 44)
-        .scaleEffect(flying.isThere ? 0.7 : 1)
-        .position(
-          x: flying.isThere ? car.midX : flying.from.minX + 30, y: flying.isThere ? car.midY : flying.from.midY)
+  @ViewBuilder private var movingCard: some View {
+    if let moving {
+      let place = moving.isThere ? places[moving.change] ?? moving.from : moving.from
+      OwnedCard(change: moving.change, level: run.level(moving.change), rarity: rarity(moving.change))
+        .frame(width: place.width, height: place.height, alignment: .topLeading)
+        .background(Color.white)
+        .position(x: place.midX, y: place.midY)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
@@ -258,7 +268,7 @@ private struct WorkshopView: View {
   private var cards: some View {
     HStack(spacing: 8) {
       if run.owned.isEmpty {
-        Text("Nothing yet").font(.callout).frame(height: 84)
+        Text("Nothing yet").font(.callout).frame(height: Self.card.height)
       }
       ForEach(run.owned, id: \.self) { card($0) }
     }
@@ -267,18 +277,19 @@ private struct WorkshopView: View {
     .animation(isStill ? nil : .smooth, value: run.owned)
   }
 
+  private func rarity(_ change: Change) -> Change.Rarity {
+    (run.levels[change] ?? 1) > Change.highestLevel ? .legendary : change.rarity
+  }
+
   private func card(_ change: Change) -> some View {
     let option = Run.Option.remove(change)
     let isSelected = menu.selected == option
-    let isLinked = !isSelected && (menu.selected.map { run.isLinked($0, to: change) } ?? false)
-    return ChangeCard(
-      change: change, level: run.level(change), rarity: (run.levels[change] ?? 1) > Change.highestLevel ? .legendary : change.rarity,
-      isLinked: isLinked)
-      .frame(width: 290, height: 84, alignment: .leading)
+    return OwnedCard(change: change, level: run.level(change), rarity: rarity(change))
+      .frame(width: Self.card.width, height: Self.card.height, alignment: .topLeading)
       .modifier(Chosen(isSelected: isSelected))
-      // It comes when what was bought has reached the car.
-      .opacity(flying?.change == change ? 0 : 1)
-      .transition(.scale(scale: 0.9).combined(with: .opacity))
+      .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { places[change] = $0 }
+      // Its place is empty until the card from the shop is there.
+      .opacity(moving?.change == change && moving?.isNew == true ? 0 : 1)
       .gesture(
         TapGesture(count: 2).onEnded { menu.choose(option) }
           .exclusively(before: TapGesture().onEnded { menu.select(option) }))
@@ -322,7 +333,19 @@ private struct WorkshopView: View {
           NutsView(nuts: run.price(.newOffers))
         }
       }
-      VStack(spacing: 8) { ForEach(run.offers, id: \.self) { offer($0) } }
+      // What is sold leaves its place empty, so that nothing moves and the height is always the same.
+      VStack(spacing: 8) {
+        ForEach(run.shelf.indices, id: \.self) { index in
+          if let change = run.shelf[index] {
+            offer(change)
+          } else {
+            Text("Sold")
+              .font(.callout)
+              .frame(maxWidth: .infinity, minHeight: Self.offerHeight, maxHeight: Self.offerHeight)
+              .background(Color(white: 0.92))
+          }
+        }
+      }
       HStack(spacing: 8) {
         deal
         BarButton(menu: menu, option: .tracks, isMain: menu.selected == nil) { Text("Next track") }
@@ -330,21 +353,21 @@ private struct WorkshopView: View {
     }
     .padding(16)
     .background(Color(white: 0.96))
+    .fixedSize(horizontal: false, vertical: true)
+    .layoutPriority(1)
   }
 
   private func offer(_ change: Change) -> some View {
     let option = Run.Option.buy(change)
     let isSelected = menu.selected == option
-    let isLinked = !isSelected && (menu.selected.map { run.isLinked($0, with: option) } ?? false)
     return Button {
       menu.select(option)
     } label: {
-      ChangeCard(
-        change: change, level: run.nextLevel(change), rarity: run.rarity(of: change), isLinked: isLinked, price: run.price(option))
-        .frame(maxWidth: .infinity, alignment: .leading)
+      ChangeCard(change: change, level: run.nextLevel(change), rarity: run.rarity(of: change), price: run.price(option))
+        .frame(maxWidth: .infinity, minHeight: Self.offerHeight, maxHeight: Self.offerHeight, alignment: .leading)
         .modifier(Chosen(isSelected: isSelected))
     }
-    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { places[change] = $0 }
+    .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { offered[change] = $0 }
     .buttonStyle(.plain)
     .focusable(false)
     .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -355,7 +378,7 @@ private struct WorkshopView: View {
     switch menu.selected {
     case .buy(let change):
       BarButton(menu: menu, option: .buy(change), isMain: true) {
-        Text(run.obstacle(.buy(change)) ?? "Buy for \(run.price(.buy(change))) nuts")
+        Text(run.obstacle(.buy(change)) ?? "Buy for \(run.price(.buy(change))) nuts").lineLimit(1).minimumScaleFactor(0.8)
       }
     default:
       Text("Nothing selected").frame(maxWidth: .infinity, minHeight: 48)
@@ -384,7 +407,7 @@ private struct TracksView: View {
 
   private var content: some View {
     VStack(alignment: .leading, spacing: 12) {
-      Text("Track \(run.number + 1)").font(.title2.weight(.semibold))
+      Text(run.title).font(.largeTitle.weight(.semibold))
       ForEach(run.plans.indices, id: \.self) { track($0) }
     }
     .padding(16)
@@ -397,30 +420,13 @@ private struct TracksView: View {
       menu.choose(.track(index))
     } label: {
       HStack(alignment: .top, spacing: 12) {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
           name(index)
-          Spacer(minLength: 24)
+          Spacer(minLength: 16)
           wind(index)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        VStack(spacing: 6) {
-          let trait = plan.trait
-          FactCard(name: trait?.title ?? RoadType.road.title, effect: trait.effect) {
-            SignView(road: trait?.roadType ?? .road, size: factSign)
-          }
-          FactCard(name: plan.biome.title, effect: plan.biome.effect) {
-            SignView(biome: plan.biome, size: factSign)
-          }
-          if let daytime = game(index)?.track.daytime {
-            FactCard(name: daytime.title, effect: daytime.effect) { SignView(daytime: daytime, size: factSign) }
-          }
-          if let burden = plan.burden {
-            FactCard(name: burden.title, effect: "\(burden.effect). Better offers after") {
-              SignView(burden: burden, size: factSign)
-            }
-          }
-        }
-        .frame(width: 208)
+        facts(index)
       }
       .padding(12)
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -437,111 +443,81 @@ private struct TracksView: View {
 
   private func game(_ index: Int) -> Game? { menu.games.indices.contains(index) ? menu.games[index] : nil }
 
-  /// The biome and the nuts for finishing it. With `insight`, what on the car it is good for.
+  /// The biome and the nuts for finishing it, right on the sky.
   private func name(_ index: Int) -> some View {
     let plan = run.plans[index]
-    let linked = run.owned.filter { run.isLinked(.track(index), to: $0) }
+    let ink = menu.previews.indices.contains(index) ? menu.previews[index].ink : .light
     return VStack(alignment: .leading, spacing: 4) {
       Text(plan.biome.title)
       NutsView(nuts: run.pay(for: plan), isGain: true)
-      if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout) }
-      if !linked.isEmpty {
-        HStack(spacing: 4) {
-          LinkView()
-          ForEach(linked, id: \.self) { SignView(change: $0, size: 22) }
-        }
-      }
+      if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout.weight(.semibold)) }
     }
-    .font(.title3.weight(.semibold))
-    .modifier(OnPicture())
+    .font(.title2.weight(.semibold))
+    .foregroundStyle(ink == .light ? Color.white : Color(white: 0.08))
   }
 
+  /// The windsock by itself, and the weather under it.
   private func wind(_ index: Int) -> some View {
     let plan = run.plans[index]
-    let weather = run.weather(of: plan)
-    return VStack(alignment: .leading, spacing: 6) {
+    let size = 54.0
+    return VStack(alignment: .leading, spacing: 8) {
       if let wind = game(index)?.strongestWind {
-        HStack(spacing: 8) {
-          SockView(wind: wind).frame(width: 52, height: 52)
-          Text("\(Int(abs(wind).rounded())) m/s").fontWeight(.semibold)
-        }
-        .accessibilityElement()
-        .accessibilityLabel("Wind to the \(wind < 0 ? "left" : "right"), \(Int(abs(wind).rounded())) metres a second")
+        WindsockView(size: size) { wind } around: { EmptyView() }
+          .padding(.leading, wind < 0 ? size * (Windsock.reach - 0.5) : 0)
+          .padding(.bottom, size * 0.5)
+          .accessibilityElement()
+          .accessibilityLabel("Wind to the \(wind < 0 ? "left" : "right"), \(Int(abs(wind).rounded())) metres a second")
       }
-      ForEach(weather.parts, id: \.rawValue) { part in
-        HStack(spacing: 8) {
-          SignView(weather: part, in: plan.biome, size: 24).accessibilityHidden(true)
-          Text(part.title(in: plan.biome)).fontWeight(.semibold)
+      HStack(spacing: 6) {
+        ForEach(run.weather(of: plan).parts, id: \.rawValue) { part in
+          FactCard(name: part.title(in: plan.biome)) { SignView(weather: part, in: plan.biome, size: factSign) }
         }
       }
     }
-    .font(.callout)
-    .modifier(OnPicture())
+  }
+
+  /// The rest, two beside each other. What each does is learned on the way.
+  private func facts(_ index: Int) -> some View {
+    let plan = run.plans[index]
+    return LazyVGrid(columns: [GridItem(.fixed(factWidth), spacing: 6), GridItem(.fixed(factWidth))], spacing: 6) {
+      FactCard(name: plan.trait?.title ?? RoadType.road.title) { SignView(road: plan.trait?.roadType ?? .road, size: factSign) }
+      if let daytime = game(index)?.track.daytime {
+        FactCard(name: daytime.title) { SignView(daytime: daytime, size: factSign) }
+      }
+      if let burden = plan.burden { FactCard(name: burden.title) { SignView(burden: burden, size: factSign) } }
+    }
+    .frame(width: factWidth * 2 + 6)
   }
 
   @ViewBuilder private func picture(_ index: Int) -> some View {
     if menu.previews.indices.contains(index) {
-      Image(decorative: menu.previews[index], scale: 2).resizable().scaledToFill()
+      // The sky is at the top, and is never cut.
+      Color.clear.overlay(alignment: .top) {
+        Image(decorative: menu.previews[index].image, scale: 2).resizable().scaledToFill()
+      }
     } else {
       Color(white: 0.3)
     }
   }
 }
 
-/// Dark on white, as the cards in the workshop, so that it is read on any picture.
-private struct OnPicture: ViewModifier {
-  func body(content: Content) -> some View {
-    content
-      .foregroundStyle(Color(white: 0.08))
-      .padding(8)
-      .background(Color.white)
-  }
-}
-
 private let factSign = 28.0
+private let factWidth = 84.0
 
-/// One thing about a track: its sign, its name and what it does.
+/// One thing about a track: its sign and its name, dark on white as the cards in the workshop.
 private struct FactCard<Sign: View>: View {
   let name: String
-  let effect: String
   @ViewBuilder let sign: Sign
 
   var body: some View {
-    HStack(spacing: 8) {
-      sign.frame(width: 40).accessibilityHidden(true)
-      VStack(alignment: .leading, spacing: 1) {
-        Text(name).font(.callout.weight(.semibold))
-        Text(effect).font(.caption).fixedSize(horizontal: false, vertical: true)
-      }
-      .multilineTextAlignment(.leading)
-      Spacer(minLength: 0)
+    VStack(spacing: 4) {
+      sign.accessibilityHidden(true)
+      Text(name).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
     }
-    .modifier(OnPicture())
-  }
-}
-
-/// The windsock at the top of the screen, standing still.
-private struct SockView: View {
-  let wind: Double
-
-  var body: some View {
-    Canvas { context, area in
-      let sock = Windsock.flat(wind: wind)
-      func path(_ points: [SIMD2<Float>]) -> SwiftUI.Path {
-        var path = SwiftUI.Path()
-        path.addLines(points.map { CGPoint(x: area.width * (0.5 + Double($0.x) * 0.86), y: area.height * (0.5 - Double($0.y) * 0.86)) })
-        path.closeSubpath()
-        return path
-      }
-      let disc = SwiftUI.Path(ellipseIn: CGRect(origin: .zero, size: area))
-      context.fill(disc, with: .color(Color(white: 0.85)))
-      var inside = context
-      inside.clip(to: disc)
-      inside.fill(path(sock.pole), with: .color(Color(white: 0.08)))
-      for (index, ring) in sock.rings.enumerated() {
-        context.fill(path(ring), with: .color(index.isMultiple(of: 2) ? Color(red: 0.84, green: 0.2, blue: 0.13) : .white))
-      }
-    }
+    .foregroundStyle(Color(white: 0.08))
+    .padding(6)
+    .frame(width: factWidth, height: 58)
+    .background(Color.white)
   }
 }
 
@@ -561,18 +537,11 @@ private struct NutsView: View {
   }
 }
 
-private struct LinkView: View {
-  var body: some View {
-    Image(systemName: "link").font(.caption.weight(.bold)).accessibilityLabel("Works with what is selected")
-  }
-}
-
 /// What a change is: its name and level, what it does, how seldom it is and of which kind.
 private struct ChangeCard: View {
   let change: Change
   let level: Int
   let rarity: Change.Rarity
-  let isLinked: Bool
   var price: Int?
 
   var body: some View {
@@ -581,26 +550,56 @@ private struct ChangeCard: View {
       VStack(alignment: .leading, spacing: 3) {
         HStack(spacing: 6) {
           Text("\(change.title) \(level)")
-          if isLinked { LinkView() }
           Spacer(minLength: 0)
           if let price { NutsView(nuts: price) }
         }
         .fontWeight(.semibold)
-        Text(change.effect(at: level)).font(.callout).fixedSize(horizontal: false, vertical: true)
-        HStack(spacing: 12) {
-          HStack(spacing: 5) {
-            BarsView(count: rarity.rawValue)
-            Text(rarity.title)
-          }
-          HStack(spacing: 5) {
-            Image(systemName: change.kind.symbol)
-            Text(change.kind.title)
-          }
-        }
-        .font(.caption)
+        Text(change.effect(at: level)).font(.callout).lineLimit(1).minimumScaleFactor(0.8)
+        KindView(change: change, rarity: rarity)
       }
       .multilineTextAlignment(.leading)
     }
+    .padding(8)
+  }
+}
+
+/// How seldom it is and of which kind.
+private struct KindView: View {
+  let change: Change
+  let rarity: Change.Rarity
+
+  var body: some View {
+    HStack(spacing: 10) {
+      HStack(spacing: 4) {
+        BarsView(count: rarity.rawValue)
+        Text(rarity.title)
+      }
+      HStack(spacing: 4) {
+        Image(systemName: change.kind.symbol)
+        Text(change.kind.title)
+      }
+    }
+    .font(.caption)
+    .lineLimit(1)
+  }
+}
+
+/// The same as in the shop, in less room.
+private struct OwnedCard: View {
+  let change: Change
+  let level: Int
+  let rarity: Change.Rarity
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      HStack(spacing: 6) {
+        SignView(change: change, size: 26).accessibilityHidden(true)
+        Text("\(change.title) \(level)").fontWeight(.semibold).lineLimit(1).minimumScaleFactor(0.8)
+      }
+      Text(change.effect(at: level)).font(.caption).lineLimit(2, reservesSpace: true)
+      KindView(change: change, rarity: rarity).minimumScaleFactor(0.8)
+    }
+    .multilineTextAlignment(.leading)
     .padding(8)
   }
 }
@@ -754,7 +753,7 @@ extension Run {
     switch stage {
     case .ready, .driving: isEndless ? "Track \(number)" : "Track \(number) of \(Self.tracks)"
     case .workshop: "Workshop"
-    case .tracks: "Track \(number + 1)"
+    case .tracks: isEndless ? "Track \(number + 1)" : "Track \(number + 1)/\(Self.tracks)"
     case .over: "Run over"
     case .won: "Run finished"
     }
@@ -765,7 +764,7 @@ extension Run {
   var lines: [String] {
     switch stage {
     case .ready:
-      return [title(of: plan), effect(of: plan)] + (plan.burden.map { ["\($0.title). \($0.effect)"] } ?? [])
+      return [title(of: plan)] + (plan.burden.map { [$0.title] } ?? [])
     case .driving, .workshop, .tracks: return []
     case .over: return [isEndless ? "The last part was lost on track \(number)" : "The last part was lost on track \(number) of \(Self.tracks)"]
     case .won: return [earned, "All \(Self.tracks) tracks are finished", "Endless goes on until no parts are left. Repairs cost more on each track"]
@@ -780,11 +779,6 @@ extension Run {
 
   func title(of plan: Plan) -> String {
     "\(plan.trait?.title ?? RoadType.road.title), \(plan.biome.title), \(weather(of: plan).title(in: plan.biome))"
-  }
-
-  func effect(of plan: Plan) -> String {
-    let weather = weather(of: plan)
-    return ([plan.trait.effect, plan.biome.effect] + weather.effects).map { "\($0)." }.joined(separator: " ")
   }
 }
 
@@ -851,16 +845,6 @@ extension Achievement {
   }
 }
 
-extension Burden {
-  var effect: String {
-    switch self {
-    case .trailer: "Turns slower"
-    case .fragile: "A fall takes two parts"
-    case .crosswind: "The wind pushes harder"
-    }
-  }
-}
-
 extension Run.Pay.Reason {
   var title: String {
     switch self {
@@ -872,51 +856,6 @@ extension Run.Pay.Reason {
     case .castle: "Castle"
     case .circuit: "Circuit"
     }
-  }
-}
-
-extension Trait? {
-  var effect: String {
-    switch self {
-    case nil: "A little of everything"
-    case .easy: "Wide platforms and short gaps"
-    case .bends: "Bend after bend"
-    case .bumps: "Steps up and long drops"
-    case .long: "Further than most, with more choices"
-    case .short: "Over sooner, with fewer choices"
-    case .loaded: "Every way gives something"
-    case .lucky: "Nothing common on the signs"
-    }
-  }
-}
-
-extension Daytime {
-  var effect: String {
-    switch self {
-    case .night: "It is dark"
-    case .morning: "The sun is low"
-    case .midday: "The sun is high"
-    case .evening: "The sun goes down"
-    }
-  }
-}
-
-extension Biome {
-  var effect: String {
-    switch self {
-    case .canyon: "Rock on both sides"
-    case .desert: "Hot air makes jumps longer"
-    case .forest: "The trees take half of the wind"
-    case .peaks: "The wind is stronger"
-    }
-  }
-}
-
-extension Weather {
-  /// One line for each kind.
-  var effects: [String] {
-    (contains(.rain) ? ["The road is slippery"] : []) + (contains(.dust) ? ["Only the nearest road is seen"] : [])
-      + (contains(.windy) ? ["The wind pushes much harder"] : [])
   }
 }
 

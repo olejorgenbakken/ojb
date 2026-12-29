@@ -56,6 +56,8 @@ public struct Moment: Sendable {
   public var dark: Float
 
   public var shot = Shot.driving
+  /// How far each part that was just bought still is from its place on the car, from 1 to 0.
+  var arriving: [Change: Float] = [:]
 
   /// With Reduce Motion, what moves without a reason in the game stands still.
   public var isStill = false
@@ -107,6 +109,11 @@ public struct World: Sendable {
   private var camera = Camera()
   private var clock = 0.0
   private var edges = Edges()
+  /// The level of all that was on the car in the last frame of the workshop, and when what is new began to arrive.
+  private var worn: [Change: Int]?
+  private var arrivals: [Change: Double] = [:]
+  /// How long a part takes, in seconds.
+  static let arrival = 0.6
   /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
   private var air: SIMD2<Float>?
   private var fog: SIMD2<Float>?
@@ -156,9 +163,10 @@ public struct World: Sendable {
     case .workshop: camera.show(game.car, on: path, shape: shape)
     case .preview: camera.overlook(game.track, on: path, shape: shape)
     }
-    let moment = Moment(
+    var moment = Moment(
       game: game, path: path, clock: clock, step: step, camera: camera,
       dark: Float(max(0, min(1, -sun.altitude / 5))), shot: shot, isStill: isStill)
+    moment.arriving = arriving(game, isWorkshop: isWorkshop)
     var batches: [Batch] = []
     for index in parts.indices {
       for var batch in parts[index].batches(at: moment) where !batch.instances.isEmpty {
@@ -181,6 +189,23 @@ public struct World: Sendable {
       camera: camera, light: light, sun: Self.onSlope(sun),
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(clock),
       haze: air.x, fog: isWorkshop ? .zero : fog, edges: shot == .driving ? edges : Edges(), batches: batches)
+  }
+
+  /// Fast at first, and slowly into place. What was on the car when the workshop opened is there already.
+  private mutating func arriving(_ game: Game, isWorkshop: Bool) -> [Change: Float] {
+    guard isWorkshop else {
+      (worn, arrivals) = (nil, [:])
+      return [:]
+    }
+    let now = Dictionary(uniqueKeysWithValues: game.changes.map { ($0, game.level($0)) })
+    if let worn, !isStill {
+      // One that raises others, as TWIN does, is the only one that comes.
+      let new = now.keys.filter { worn[$0] == nil }
+      for change in new.isEmpty ? now.keys.filter({ now[$0]! > worn[$0]! }) : new { arrivals[change] = clock }
+    }
+    worn = now
+    arrivals = arrivals.filter { now[$0.key] != nil && clock - $0.value < Self.arrival }
+    return arrivals.mapValues { Float(pow(1 - (clock - $0) / Self.arrival, 3)) }
   }
 
   /// The real sun, or where it is at the time that a way led into.

@@ -177,8 +177,6 @@ private func driving(
   off.isOn = false
   var over = fast
   over.stage = .over
-  var focus = fast
-  focus.pace = 0.55
   var inside = slow
   inside.bend = 1
   var edge = slow
@@ -186,7 +184,7 @@ private func driving(
   var rain = slow
   (rain.weather, rain.strength) = (.rain, 1)
   for (from, to) in [
-    (slow, fast), (fast, slow), (fast, air), (air, fast), (fast, off), (fast, over), (fast, focus), (focus, fast),
+    (slow, fast), (fast, slow), (fast, air), (air, fast), (fast, off), (fast, over),
     (slow, inside), (inside, slow), (slow, edge), (edge, slow), (slow, rain), (rain, slow),
   ] {
     let band = Band(style: style)

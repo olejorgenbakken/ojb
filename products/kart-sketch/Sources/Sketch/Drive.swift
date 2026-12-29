@@ -153,7 +153,7 @@ final class Drive: NSObject, MTKViewDelegate {
     world.isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     let isWorkshop = run.stage == .workshop
     let frame = world.frame(
-      isWorkshop ? run.shown(with: menu.wanted, on: game.track) : game, step: time, sun: sun,
+      isWorkshop ? run.shown(on: game.track) : game, step: time, sun: sun,
       shape: Float(size.width / max(size.height, 1)), shot: isWorkshop ? .workshop : .driving)
     show(game, run, frame.light)
     if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }

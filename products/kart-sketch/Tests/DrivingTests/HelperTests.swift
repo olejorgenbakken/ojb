@@ -57,26 +57,6 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
   #expect(crossing([.homing], x: 4.2) { Input(steer: $0.car.z > 120 ? -0.3 : 0, jump: $0.car.z > 117) }.tally.falls == 1)
 }
 
-@Test func timeGoesSlowerWhenItMatters() {
-  func seconds(_ changes: Set<Change>, level: Int = 1) -> (all: Double, slowest: Double) {
-    var game = Game(track: gap(), changes: changes, levels: [.focus: level])
-    var pilot = Pilot(takingLeft: true)
-    var (steps, slowest) = (0, 1.0)
-    while game.car.z < 200 {
-      game.advance(by: tick, input: pilot.input(for: game))
-      steps += 1
-      slowest = min(slowest, game.pace)
-    }
-    #expect(game.tally.falls == 0)
-    // Back again on the long platform.
-    #expect(game.pace > 0.95)
-    return (Double(steps) * tick, slowest)
-  }
-  let (without, first, third) = (seconds([]), seconds([.focus]), seconds([.focus], level: 3))
-  #expect(without.slowest == 1 && first.slowest < 0.85 && third.slowest < first.slowest)
-  #expect(first.all > without.all + 0.1 && third.all > first.all && third.all < without.all + 2)
-}
-
 @Test func onlyAScoutKnowsHowMuchIsLeft() {
   var game = Game(track: Track(seed: 3), changes: [.scout])
   var pilot = Pilot(takingLeft: true)
@@ -87,19 +67,6 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
   #expect(game.choicesLeft == 0 && game.track.choices.count == game.track.allChoices)
 }
 
-@Test func onlyInsightShowsWhatWorksTogether() {
-  func run(_ changes: Set<Change>) -> Run { Run(seed: 1, trying: changes) }
-  #expect(!run([.echo]).isLinked(.buy(.piston), to: .echo))
-  let seeing = run([.echo, .insight])
-  #expect(seeing.isLinked(.buy(.piston), to: .echo) && seeing.isLinked(.remove(.echo), with: .buy(.piston)))
-  #expect(!seeing.isLinked(.buy(.lamps), to: .echo))
-  for one in Change.allCases {
-    #expect(!one.isLinked(to: one))
-    for two in Change.allCases { #expect(one.isLinked(to: two) == two.isLinked(to: one)) }
-  }
-}
-
 @Test func theBestHelpersAreTheRarest() {
   #expect(Change.hopper.rarity == .legendary && Change.homing.rarity == .legendary)
-  #expect(Change.focus.rarity == .rare && Change.insight.rarity == .rare)
 }

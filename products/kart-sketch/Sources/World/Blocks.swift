@@ -9,7 +9,9 @@ struct Blocks: Part {
     Mesh.roundedBox(radius: 0, steps: 1),
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
-  ] + signs.meshes + [Windsock.ring, spruce, Windsock.disc, nut]
+  ] + signs.meshes + [spruce, nut]
+  /// A tree in three steps, one metre high and with a radius of one.
+  private static let spruce = Mesh.turned([[0.7, 0], [1, 0.02], [0.45, 0.4], [0.78, 0.4], [0.32, 0.7], [0.55, 0.7], [0.01, 1]], sides: 9)
   /// One metre across, with its hole up.
   private static let nut = Mesh.turned([[0.24, 0.17], [0.24, -0.17], [0.24, -0.17], [0.5, -0.17], [0.5, -0.17], [0.5, 0.17], [0.5, 0.17], [0.24, 0.17]], sides: 6)
   let rocks: [Rock]
@@ -61,7 +63,7 @@ struct Blocks: Part {
       // A floor as far as can be seen, and the car on it.
       let floor = path.transform(at: game.car - [0, 0.5, 0], scale: [900, 1, 900])
       var (boxes, wheels) = ([Instance(floor, grey: 0.5, castsShadow: false)], [Instance]())
-      car(game, dark: moment.dark, boxes: &boxes, wheels: &wheels)
+      car(game, arriving: moment.arriving, dark: moment.dark, boxes: &boxes, wheels: &wheels)
       return [Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: wheels)]
     }
     var boxes = rocks.indices.flatMap { index in
@@ -91,20 +93,11 @@ struct Blocks: Part {
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
-    if moment.shot == .driving {
-      let window = Windsock.onScreen(moment.camera)
-      let sock = Windsock.drawn(in: window, wind: game.wind, clock: moment.idle, glow: 0.45)
-      wheels.append(sock.pole)
-      plates.append(Batch(mesh: 2 + Self.signs.meshes.count, instances: sock.rings))
-      let disc = Instance(
-        window * Transform(pitch: -.pi / 2), grey: 0.3, glow: 0.7, colour: [0.9, 0.94, 0.97], castsShadow: false)
-      plates.append(Batch(mesh: 4 + Self.signs.meshes.count, instances: [disc]))
-    }
     let left = game.track.pickups.indices.filter { game.isThere($0) && moment.isNear(game.track.pickups[$0].place.z) }
       .map { game.track.pickups[$0] }
     let nuts = left.filter { $0.kind == .nut }
       .map { Self.brass(path.transform(at: $0.place, pitch: .pi / 2, scale: [1.1, 1.1, 1.1])) }
-    plates.append(Batch(mesh: 5 + Self.signs.meshes.count, instances: nuts))
+    plates.append(Batch(mesh: 3 + Self.signs.meshes.count, instances: nuts))
     // Two bars across each other, as the sign for times.
     for one in left where one.kind == .times {
       for roll in [Float.pi / 4, -.pi / 4] {
@@ -114,7 +107,7 @@ struct Blocks: Part {
     let trees = rocks.flatMap { rock in
       rock.trees.filter { moment.isNear($0.z, behind: 20, ahead: 300) }.map(\.tree)
     }
-    plates.append(Batch(mesh: 3 + Self.signs.meshes.count, instances: trees))
+    plates.append(Batch(mesh: 2 + Self.signs.meshes.count, instances: trees))
     return [
       Batch(mesh: 0, instances: boxes), Batch(mesh: 1, instances: wheels + signs.cylinders),
     ] + plates
@@ -125,35 +118,53 @@ struct Blocks: Part {
     Instance(place, grey: 0.6, glow: 0.45, colour: [0.9, 0.5, 0.06])
   }
 
-  private func car(_ game: Game, dark: Float, boxes: inout [Instance], wheels: inout [Instance]) {
+  /// `arriving` is how far each part still is from its place, from 1 to 0. It comes from the side of the car where it belongs.
+  private func car(
+    _ game: Game, arriving: [Change: Float] = [:], dark: Float, boxes: inout [Instance], wheels: inout [Instance]
+  ) {
     // The nose follows the jump.
     let nose = game.isOnPlatform ? 0 : Float(-atan2(game.climb, max(game.speed, 1))) * 0.6
     let place = path.transform(at: game.car, pitch: nose, roll: Float(game.lean) * 0.12)
-    func box(_ at: SIMD3<Float>, _ size: SIMD3<Float>, _ grey: Float, glow: Float = 0) {
-      boxes.append(Instance(place * Transform(at: at, scale: size), grey: grey, glow: max(glow, 0.35 * dark)))
+    /// From outside of the view in the workshop.
+    func off(_ change: Change?, _ side: SIMD3<Float>) -> SIMD3<Float> { side * 9 * (change.flatMap { arriving[$0] } ?? 0) }
+    func box(
+      _ at: SIMD3<Float>, _ size: SIMD3<Float>, _ grey: Float, glow: Float = 0, of change: Change? = nil, from side: SIMD3<Float> = .zero
+    ) {
+      boxes.append(
+        Instance(place * Transform(at: at + off(change, side), scale: size), grey: grey, glow: max(glow, 0.35 * dark)))
     }
+    func there(_ change: Change) -> Float { 1 - (arriving[change] ?? 0) }
+    let (top, front, back): (SIMD3<Float>, SIMD3<Float>, SIMD3<Float>) = ([0, 1, 0], [0, 0.25, 1], [0, 0.25, -1])
     // Thinner without its weight.
-    let high: Float = game.changes.contains(.paper) ? 0.4 : 0.85
-    let up = 0.18 * Float(game.level(.springs))
+    let high: Float = game.changes.contains(.paper) ? 0.85 - 0.45 * there(.paper) : 0.85
+    let up = 0.18 * Float(game.level(.springs)) * there(.springs)
     box([0, 0.38 + up + high / 2, 0], [1.5, high, 3], 0.85)
-    if game.changes.contains(.turbo) { box([0, 0.5 + up + high, 1.1], [0.7, 0.15 + 0.15 * Float(game.level(.turbo)), 0.6], 0.3) }
+    if game.changes.contains(.turbo) {
+      box([0, 0.5 + up + high, 1.1], [0.7, 0.15 + 0.15 * Float(game.level(.turbo)), 0.6], 0.3, of: .turbo, from: front)
+    }
     if game.changes.contains(.spoiler) {
-      box([0, 0.75 + up + high, -1.3], [1.7, 0.08, 0.4], 0.12)
-      for side in [Float(-1), 1] { box([side * 0.55, 0.56 + up + high, -1.3], [0.08, 0.4, 0.2], 0.12) }
+      box([0, 0.75 + up + high, -1.3], [1.7, 0.08, 0.4], 0.12, of: .spoiler, from: back)
+      for side in [Float(-1), 1] { box([side * 0.55, 0.56 + up + high, -1.3], [0.08, 0.4, 0.2], 0.12, of: .spoiler, from: back) }
     }
     // Mudguards, lamps ahead, a sail across the wind, and a blanket at the back.
-    if game.changes.contains(.splash) { for side in [Float(-1), 1] { box([side * 0.8, 0.82, 0], [0.4, 0.06, 3.1], 0.12) } }
-    for lamp in 0..<(game.level(.lamps) * 2) {
-      box([(Float(lamp) - Float(game.level(.lamps)) + 0.5) * 0.26, 0.5 + up + high, 0.75], [0.2, 0.2, 0.12], 0.95, glow: 0.7)
+    if game.changes.contains(.splash) {
+      for side in [Float(-1), 1] { box([side * 0.8, 0.82, 0], [0.4, 0.06, 3.1], 0.12, of: .splash, from: [side, 0, 0]) }
     }
-    if game.changes.contains(.sail) { box([0, 1.4 + up + high, -0.6], [0.06, 1 + 0.35 * Float(game.level(.sail)), 1], 0.95) }
-    if game.changes.contains(.nomad) { box([0, 0.55 + up + high, -0.95], [1.2, 0.35, 0.35], 0.4) }
+    for lamp in 0..<(game.level(.lamps) * 2) {
+      let across = (Float(lamp) - Float(game.level(.lamps)) + 0.5) * 0.26
+      box([across, 0.5 + up + high, 0.75], [0.2, 0.2, 0.12], 0.95, glow: 0.7, of: .lamps, from: front)
+    }
+    if game.changes.contains(.sail) {
+      box([0, 1.4 + up + high, -0.6], [0.06, 1 + 0.35 * Float(game.level(.sail)), 1], 0.95, of: .sail, from: top)
+    }
+    if game.changes.contains(.nomad) { box([0, 0.55 + up + high, -0.95], [1.2, 0.35, 0.35], 0.4, of: .nomad, from: back) }
     // One small machine on the bonnet for each that works on what the others do.
-    let machines = [Change.piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll, .hoarder, .brink, .twin, .monsoon, .hopper, .homing, .focus, .scout, .insight]
+    let machines = [Change.piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll, .hoarder, .brink, .twin, .monsoon, .hopper, .homing, .scout]
       .filter(game.changes.contains)
-    for index in machines.indices {
+    for (index, machine) in machines.enumerated() {
       let across = (Float(index) - Float(machines.count - 1) / 2) * min(0.3, 1.4 / Float(machines.count))
-      box([across, 0.45 + up + high * 0.6, 1.55], [0.2, 0.3, 0.2], index.isMultiple(of: 2) ? 0.95 : 0.4)
+      box(
+        [across, 0.45 + up + high * 0.6, 1.55], [0.2, 0.3, 0.2], index.isMultiple(of: 2) ? 0.95 : 0.4, of: machine, from: front)
     }
     let width = 0.34 + 0.16 * Float(game.level(.steering))
     // One for each level, and always one left in front.
@@ -162,12 +173,18 @@ struct Blocks: Part {
       return order.prefix(game.level(.tripod)).contains([side, end])
     }
     for side in [Float(-1), 1] {
-      for end in [Float(-1), 1] where !isLost(side, end) {
-        let at = place * Transform(at: [side * 0.75, 0.36, end * 1.05], roll: .pi / 2, scale: [0.74, width, 0.74])
+      for end in [Float(-1), 1] {
+        // A wheel that is lost leaves the way the others come.
+        let gone = isLost(side, end) ? SIMD3(side * 9 * there(.tripod), 0, 0) : off(.steering, [side, 0, 0])
+        guard !isLost(side, end) || arriving[.tripod] != nil else { continue }
+        let at = place * Transform(at: [side * 0.75, 0.36, end * 1.05] + gone, roll: .pi / 2, scale: [0.74, width, 0.74])
         wheels.append(Instance(at, grey: 0.06, glow: 0.25 * dark))
       }
-      if game.changes.contains(.airjump) { box([side * 0.95, 0.75, -1.1], [0.3, 0.3, 1.2], 0.95) }
-      if game.changes.contains(.wings) { box([side * (1.2 + 0.3 * Float(game.level(.wings))), 1.1, 0], [1 + 0.6 * Float(game.level(.wings)), 0.06, 0.9], 0.95) }
+      if game.changes.contains(.airjump) { box([side * 0.95, 0.75, -1.1], [0.3, 0.3, 1.2], 0.95, of: .airjump, from: [side, 0, 0]) }
+      if game.changes.contains(.wings) {
+        let level = Float(game.level(.wings))
+        box([side * (1.2 + 0.3 * level), 1.1, 0], [1 + 0.6 * level, 0.06, 0.9], 0.95, of: .wings, from: [side, 0, 0])
+      }
     }
     // The luggage on the roof is one for each part that is left.
     for part in 0..<game.parts {
@@ -175,10 +192,10 @@ struct Blocks: Part {
       box([across, 0.5 + up + high, 0], [0.24, 0.24, 0.9], 0.12)
     }
     // A barrel at the back for each thing that lasts for this track only.
-    let barrels = game.changes.count { $0.kind == .consumable }
-    for index in 0..<barrels {
-      let across = (Float(index) - Float(barrels - 1) / 2) * 0.5
-      let at = place * Transform(at: [across, 0.8 + up, -1.7], scale: [0.4, 0.6, 0.4])
+    let barrels = Change.allCases.filter { $0.kind == .consumable && game.changes.contains($0) }
+    for (index, barrel) in barrels.enumerated() {
+      let across = (Float(index) - Float(barrels.count - 1) / 2) * 0.5
+      let at = place * Transform(at: [across, 0.8 + up, -1.7] + off(barrel, back), scale: [0.4, 0.6, 0.4])
       wheels.append(Instance(at, grey: 0.4, glow: 0.35 * dark))
     }
   }

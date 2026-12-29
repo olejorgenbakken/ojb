@@ -66,11 +66,15 @@ public struct Run: Codable, Equatable, Sendable {
   public private(set) var plan: Plan
   /// The tracks to choose from.
   public private(set) var plans: [Plan] = []
-  public private(set) var offers: [Change] = []
+  /// The places in the workshop. What is bought leaves its place empty, so that nothing else moves.
+  public private(set) var shelf: [Change?] = []
+  public var offers: [Change] { shelf.compactMap { $0 } }
+  /// How many things are for sale, and never more.
+  static let places = 3
   public private(set) var pay: [Pay] = []
   private var timesRenewed = 0
-  /// One more offer in this workshop, for a hard way that was driven to its end. It is never a common one.
-  private var hasExtraOffer = false
+  /// One offer in this workshop is better, for a hard way that was driven to its end. It is never a common one.
+  private var hasBetterOffer = false
   /// Legendary offers come more often in this workshop, for a track with a burden that was finished.
   public private(set) var isLuckier = false
   /// Half of what would be common in this workshop is better, for an escape that was found.
@@ -143,26 +147,6 @@ public struct Run: Codable, Equatable, Sendable {
     plan.pay(in: weather(of: plan)) + (changes.contains(.monsoon) ? 1 + level(.monsoon) : 0)
   }
 
-  /// Whether the car can see that they work together. From the second level also for the tracks.
-  public func isLinked(_ option: Option, to change: Change) -> Bool {
-    guard level(.insight) > 0 else { return false }
-    return switch option {
-    case .buy(let other), .remove(let other): other.isLinked(to: change)
-    case .track(let index):
-      level(.insight) > 1 && change.fits(plans[index].trait, in: weather(of: plans[index]))
-    case .go, .tracks, .repair, .newOffers, .newRun, .endless: false
-    }
-  }
-
-  /// The same for two options.
-  public func isLinked(_ one: Option, with other: Option) -> Bool {
-    switch (one, other) {
-    case (_, .buy(let change)), (_, .remove(let change)): isLinked(one, to: change)
-    case (.buy(let change), _), (.remove(let change), _): isLinked(other, to: change)
-    default: false
-    }
-  }
-
   /// How many choices there are on a track, for a scout at the highest level.
   public func choices(on plan: Plan) -> Int? {
     level(.scout) < Change.highestLevel ? nil : Track(seed: plan.seed, trait: plan.trait, biome: plan.biome).allChoices
@@ -232,13 +216,13 @@ public struct Run: Codable, Equatable, Sendable {
     case .track(let index):
       plan = plans[index]
       plans = []
-      offers = []
+      shelf = []
       number += 1
       stage = .ready
     case .buy(let change):
       levels[change] = nextLevel(change)
       changes.insert(change)
-      offers.removeAll { $0 == change }
+      if let place = shelf.firstIndex(of: change) { shelf[place] = nil }
     case .repair: parts += 1
     case .newOffers:
       timesRenewed += 1
@@ -273,7 +257,7 @@ public struct Run: Codable, Equatable, Sendable {
     ]
     let times = Pay(reason: .times, nuts: multiplied(in: game) - collected(in: game))
     pay = (atTheFinish + onTheWay(game) + [times]).filter { $0.nuts != 0 }
-    hasExtraOffer = game.tally.isHardDone
+    hasBetterOffer = game.tally.isHardDone
     isLuckier = plan.burden != nil
     isEscaped = game.tally.isEscaped
     nuts += pay.reduce(0) { $0 + $1.nuts }
@@ -324,25 +308,29 @@ public struct Run: Codable, Equatable, Sendable {
     if plans.allSatisfy({ $0.burden != nil }) { plans[Int.random(in: plans.indices, using: &random)].burden = nil }
   }
 
-  /// Three that can still get better, or four with the best insight, and not what is already bought for the next track.
+  /// Three that can still get better, and not what is already bought for the next track.
   private mutating func renewOffers() {
     var pool = Change.allCases.filter { change in
       change.kind == .modifier ? !highest.contains(change) : !changes.contains(change)
     }
-    offers = []
-    while offers.count < (level(.insight) == Change.highestLevel ? 4 : 3), let change = Change.draw(
+    shelf = []
+    while shelf.count < Self.places, let change = Change.draw(
       from: pool, luck: isEscaped && random.happens(0.5), legendary: isLuckier ? Self.burdenLegendary : 0, using: &random)
     {
-      offers.append(change)
+      shelf.append(change)
       pool.removeAll { $0 == change }
     }
     // In place of another, so that there are never more than usual.
     let fourth = highest.filter { $0.hasFourthLevel && levels[$0] == Change.highestLevel }.sorted { $0.rawValue < $1.rawValue }
-    if let change = fourth.randomElement(using: &random), random.happens(Self.fourthLevelShare), !offers.isEmpty {
-      offers[offers.count - 1] = change
+    if let change = fourth.randomElement(using: &random), random.happens(Self.fourthLevelShare), !shelf.isEmpty {
+      shelf[shelf.count - 1] = change
     }
     pool.removeAll { $0.rarity == .common }
-    if hasExtraOffer, let change = Change.draw(from: pool, luck: true, using: &random) { offers.append(change) }
+    if hasBetterOffer, let worst = offers.map(rarity).min(), let place = offers.firstIndex(where: { rarity(of: $0) == worst }),
+      let change = Change.draw(from: pool, luck: true, using: &random)
+    {
+      shelf[place] = change
+    }
   }
 }
 

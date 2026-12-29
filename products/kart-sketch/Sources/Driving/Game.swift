@@ -151,9 +151,6 @@ enum Feel {
   static let hops = [1, 2, Int.max]
   /// How hard it steers by itself in the air. 1 is as hard as the player can.
   static let homingSteer = [0.65, 0.8, 1]
-  /// How fast time goes in focus, and how long before an edge that begins.
-  static let focusPace = [0.75, 0.65, 0.55]
-  static let focusBefore = 0.3
   /// A car that flies over a whole platform this fast skips on, as a flat stone does on water: so many times,
   /// and with a boost each time.
   static let skipSpeed = 30.0
@@ -257,8 +254,6 @@ public struct Game: Equatable, Sendable {
   private var skippingTo: Int?
   /// The car has done something for the player since the last landing.
   public private(set) var isHelped = false
-  /// How fast time goes, and 1 is as fast as it does outside the game.
-  public private(set) var pace = 1.0
   /// Landings without a fall.
   private(set) var row = 0
   private let nuts: Int
@@ -505,14 +500,6 @@ public struct Game: Equatable, Sendable {
     rest(on: last)
   }
 
-  /// Changes little by little, so that it is not felt as a jerk.
-  private mutating func setPace() {
-    guard changes.contains(.focus) else { return }
-    let isNearEdge = isOnPlatform && track.platforms[lastPlatform].end - car.z < speed * Feel.focusBefore
-    let wanted = isNearEdge || (!isOnPlatform && climb < 0) ? value(.focus, Feel.focusPace, without: 1) : 1
-    pace += (wanted - pace) * 12 * Self.step
-  }
-
   /// Where the car steers by itself when it would land too near a side, and whether it would have missed.
   private var homing: (steer: Double, isRescue: Bool)? {
     let ahead = track.platforms.filter { $0.start > track.platforms[lastPlatform].start && $0.end > car.z }
@@ -533,9 +520,7 @@ public struct Game: Equatable, Sendable {
   }
 
   private mutating func step(_ input: Input) {
-    setPace()
-    // Shorter steps when time goes slower, so that they are as many and as even as before.
-    let time = Self.step * pace
+    let time = Self.step
 
     if input.jump, !jumpWasHeld { sinceTouch = 0 }
     jumpWasHeld = input.jump

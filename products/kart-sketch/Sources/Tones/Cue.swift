@@ -38,7 +38,6 @@ public struct Cue: Equatable, Sendable {
   package var lean: Float = 0
   /// Metres a second to the right.
   package var wind: Float = 0
-  package var pace: Float = 1
   package var isInAir = false
   /// From 0 to 1 right before the end of a platform with a gap after it.
   package var edge: Float = 0
@@ -139,7 +138,6 @@ public struct Cue: Equatable, Sendable {
     speed = Float(game.speed / 24)
     lean = Float(game.lean)
     wind = Float(game.wind)
-    pace = Float(game.pace)
     isInAir = !game.isOnPlatform
     parts = game.parts
     nuts = UInt8(truncatingIfNeeded: game.tally.nuts)

@@ -414,20 +414,23 @@ struct Painter {
     }
   }
 
-  /// A PNG without compression.
-  func png() -> Data {
+  /// A PNG without compression. With words on it, the sky is prepared for them.
+  func png(isUnderWords: Bool = false) -> Data {
+    // Blue, green, red and one that is not used, as in the app.
+    var shown = [UInt8](repeating: 0, count: width * height * 4)
+    for index in 0..<(width * height) {
+      for channel in 0..<3 {
+        let value = max(0, min(1, pixels[index][channel]))
+        let one = value < 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1 / 2.4) - 0.055
+        shown[index * 4 + 2 - channel] = UInt8(one * 255 + 0.5)
+      }
+    }
+    if isUnderWords { _ = Ink.prepare(&shown, width: width, height: height) }
     var raw: [UInt8] = []
     raw.reserveCapacity(height * (width * 3 + 1))
     for y in 0..<height {
       raw.append(0)
-      for x in 0..<width {
-        let colour = pixels[y * width + x]
-        for channel in 0..<3 {
-          let value = max(0, min(1, colour[channel]))
-          let shown = value < 0.0031308 ? value * 12.92 : 1.055 * pow(value, 1 / 2.4) - 0.055
-          raw.append(UInt8(shown * 255 + 0.5))
-        }
-      }
+      for x in 0..<width { for channel in 0..<3 { raw.append(shown[(y * width + x) * 4 + 2 - channel]) } }
     }
     func big(_ value: UInt32) -> [UInt8] { (0..<4).map { UInt8(truncatingIfNeeded: value >> (24 - 8 * $0)) } }
     let table = (0..<256).map { start -> UInt32 in

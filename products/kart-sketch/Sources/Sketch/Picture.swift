@@ -34,20 +34,28 @@ func savePicture(_ arguments: ArraySlice<String>) throws {
   print("\(file.path): \(scenario.summary), \(took / times) for each frame")
 }
 
+/// A track to choose, with a sky that words can stand on in this ink.
+struct Preview {
+  let image: CGImage
+  let ink: Ink
+}
+
 extension Renderer {
   /// Tracks to choose from, each seen from above its start. The meshes of the renderer are replaced.
-  func previews(of games: [Game], sun: Sun) throws -> [CGImage] {
+  func previews(of games: [Game], sun: Sun) throws -> [Preview] {
     // As wide as the widest card and as high as the highest, in points of two pixels.
     let (width, height) = (1280, 960)
     return try games.map { game in
       var world = World(track: game.track)
       try load(world.meshes)
       let frame = world.frame(game, step: 0, sun: sun, shape: Float(width) / Float(height), shot: .preview)
-      return try image(of: frame, width: width, height: height)
+      var ink = Ink.light
+      let image = try image(of: frame, width: width, height: height) { ink = Ink.prepare(&$0, width: width, height: height) }
+      return Preview(image: image, ink: ink)
     }
   }
 
-  func image(of frame: Frame, width: Int, height: Int, times: Int = 1) throws -> CGImage {
+  func image(of frame: Frame, width: Int, height: Int, times: Int = 1, change: (inout [UInt8]) -> Void = { _ in }) throws -> CGImage {
     let descriptor = MTLTextureDescriptor.texture2DDescriptor(
       pixelFormat: Renderer.pixelFormat, width: width, height: height, mipmapped: false)
     descriptor.usage = .renderTarget
@@ -56,6 +64,7 @@ extension Renderer {
     for _ in 0..<times { draw(frame, into: target) }
     var pixels = [UInt8](repeating: 0, count: width * height * 4)
     target.getBytes(&pixels, bytesPerRow: width * 4, from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+    change(&pixels)
     // Blue, green, red, and one that is not used.
     let order = CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue).union(.byteOrder32Little)
     guard let space = CGColorSpace(name: CGColorSpace.sRGB), let data = CGDataProvider(data: Data(pixels) as CFData),

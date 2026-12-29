@@ -304,7 +304,7 @@ private func workshop(with changes: [Change], levels: [Change: Int] = [:]) throw
   var saved = try JSONSerialization.jsonObject(with: JSONEncoder().encode(try workshop(5))) as! [String: Any]
   saved["changes"] = changes.map(\.rawValue)
   saved["levels"] = levels.flatMap { [$0.key.rawValue, $0.value] as [Any] }
-  saved["offers"] = ["turbo", "nomad", "ramp"]
+  saved["shelf"] = ["turbo", "nomad", "ramp"]
   return try JSONDecoder().decode(Run.self, from: JSONSerialization.data(withJSONObject: saved))
 }
 
@@ -318,6 +318,15 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   #expect(run.canChoose(.buy(.turbo)) && run.canChoose(.buy(.ramp)))
   run.choose(.remove(.paper))
   #expect(run.canChoose(.buy(.nomad)))
+}
+
+/// There are three places. What is sold leaves its own empty, and the others stay where they are.
+@Test func theShopHasThreePlaces() throws {
+  var run = try workshop(with: [])
+  run.choose(.buy(.nomad))
+  #expect(run.shelf == [.turbo, nil, .ramp] && run.offers == [.turbo, .ramp])
+  run.choose(.newOffers)
+  #expect(run.shelf.count == 3 && run.offers.count == 3)
 }
 
 @Test func aTrackIsFree() throws {

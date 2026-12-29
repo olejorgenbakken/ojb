@@ -57,12 +57,8 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   case hopper
   /// Steers towards the next platform in the air, while the player does not steer.
   case homing
-  /// Time goes slower right before an edge and on the way down.
-  case focus
   /// Shows how many choices are left, and then how far it is to the next.
   case scout
-  /// Shows in the workshop what works together.
-  case insight
 
   // Consumables.
   /// The next falls take this and not a part.
@@ -107,7 +103,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
     switch self {
     case .turbo, .steering, .springs, .paper, .airjump, .wings, .tripod, .spoiler,
       .splash, .lamps, .sail, .nomad, .piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll,
-      .hoarder, .brink, .twin, .monsoon, .hopper, .homing, .focus, .scout, .insight: .modifier
+      .hoarder, .brink, .twin, .monsoon, .hopper, .homing, .scout: .modifier
     case .towing, .garage, .highway, .unlimited, .shoulder, .ramp,
       .castle, .circuit: .consumable
     }
@@ -119,7 +115,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
       .hoarder, .highway, .unlimited, .shoulder: .common
     case .airjump, .wings, .tripod, .garage, .sail, .rocket, .scrap, .toll, .monsoon,
       .ramp, .castle, .scout: .uncommon
-    case .spoiler, .nomad, .streak, .dynamo, .brink, .circuit, .focus, .insight: .rare
+    case .spoiler, .nomad, .streak, .dynamo, .brink, .circuit: .rare
     case .towing, .echo, .twin, .hopper, .homing: .legendary
     }
   }

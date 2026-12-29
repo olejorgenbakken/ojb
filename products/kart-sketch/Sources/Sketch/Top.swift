@@ -13,6 +13,10 @@ final class Top {
   private(set) var topSpeed = 0
   /// In whole metres a second, to the right.
   private(set) var wind = 0
+  private(set) var blowsLeft = false
+  /// The wind as the sock shows it, which goes evenly from one jump to the next. It is read when the sock is drawn.
+  @ObservationIgnored private(set) var blown = 0.0
+  @ObservationIgnored private var last: Double?
   private(set) var nuts = 0
   private(set) var collected = 0
   /// What the collected nuts are multiplied by.
@@ -40,6 +44,9 @@ final class Top {
     set(\.speed, Int((game.speed * 3.6).rounded()))
     set(\.topSpeed, Int((game.topSpeed * 3.6).rounded()))
     set(\.wind, Int(game.wind.rounded()))
+    if abs(game.wind) > 0.1 { set(\.blowsLeft, game.wind < 0) }
+    blown += (game.wind - blown) * (last.map { 1 - exp(-4 * max(0, now - $0)) } ?? 1)
+    last = now
     set(\.nuts, run.nuts)
 
     let nowCollected = isDriving || run.stage == .ready ? run.collected(in: game) : 0
@@ -58,7 +65,7 @@ final class Top {
     let working = isDriving ? game.speedEffects : []
     begun = begun.filter { working.contains($0.key) }
     for effect in working where begun[effect] == nil { begun[effect] = now }
-    set(\.effects, Array(working.filter { now - (begun[$0] ?? now) < Self.time }.prefix(4)))
+    set(\.effects, Array(working.filter { now - (begun[$0] ?? now) < Self.time }.prefix(3)))
 
     let left = game.choicesLeft.map { "Choices left: \($0)" }
     let ahead = game.toChoice.map { "\(Int($0 / 10) * 10) m to the next" }
@@ -92,16 +99,24 @@ struct TopView: View {
 
   var body: some View {
     GeometryReader { space in
-      // The same place as the round window with the windsock, which is drawn with the world.
       let whole = min(space.size.width, space.size.height / 2)
-      let window = whole * Double(Windsock.window.size)
-      let edge = whole * Double(Windsock.window.margin) + window / 2
-      SpeedRing(speed: top.speed, topSpeed: top.topSpeed, wind: top.wind)
-        .frame(width: window * 1.26, height: window * 1.26)
-        .position(x: space.size.width - edge, y: edge)
+      let size = whole * 0.19
+      let margin = whole * 0.05
+      // The sock has room on both sides of its window, whichever way it blows.
+      let edge = size * Windsock.reach
+      let isLeft = top.blowsLeft
+      WindsockView(size: size) { top.blown } around: {
+        SpeedRing(speed: top.speed, topSpeed: top.topSpeed, wind: top.wind)
+      }
+      .position(x: space.size.width - edge, y: margin + size / 2)
+      // On the side the wind comes from, where the sock never is.
+      Text("\(top.speed)")
+        .font(.system(size: top.speed > top.topSpeed + 1 ? 26 : 20, weight: .medium))
+        .accessibilityHidden(true)
+        .position(x: space.size.width - edge + (isLeft ? 0.45 : -0.45) * size, y: margin + size + 14)
       left
-        .padding(whole * Double(Windsock.window.margin))
-        .frame(maxWidth: max(0, space.size.width - edge - window), alignment: .leading)
+        .padding(margin)
+        .frame(maxWidth: max(0, space.size.width - edge - size), alignment: .leading)
     }
     .foregroundStyle(top.isDark ? Color.white : Color(white: 0.08))
     .monospacedDigit()
@@ -143,7 +158,8 @@ struct TopView: View {
   }
 }
 
-/// How fast the car is, around the windsock. The mark is its top speed, so that all past it is a boost.
+/// How fast the car is, around the windsock. The colours go from calm to hot at its top speed, wherever that is now, and all
+/// past it is a boost.
 private struct SpeedRing: View {
   let speed: Int
   let topSpeed: Int
@@ -156,31 +172,44 @@ private struct SpeedRing: View {
 
   private func share(_ speed: Int) -> Double { min(1, max(0, Double(speed) / Self.most)) }
 
+  private var colours: AngularGradient {
+    let top = share(topSpeed)
+    return AngularGradient(
+      stops: [
+        .init(color: Color(red: 0, green: 0.55, blue: 0.6), location: 0),
+        .init(color: Color(red: 0.2, green: 0.68, blue: 0.3), location: top * 0.55),
+        .init(color: Color(red: 0.96, green: 0.68, blue: 0), location: top * 0.85),
+        .init(color: Color(red: 0.95, green: 0.4, blue: 0), location: top),
+        .init(color: Color(red: 0.86, green: 0, blue: 0.3), location: min(1, top + 0.02)),
+      ], center: .center, startAngle: .zero, endAngle: .degrees(360 * Self.round))
+  }
+
+  private func arc(to share: Double, width: Double, from: Double = 0) -> some View {
+    Circle().inset(by: 5).trim(from: Self.round * from, to: Self.round * share)
+      .stroke(colours, lineWidth: width)
+      .rotationEffect(.degrees(Self.start))
+  }
+
   var body: some View {
-    let isFast = speed > topSpeed + 1
+    let top = share(topSpeed)
     GeometryReader { space in
-      let radius = space.size.width / 2
       ZStack {
-        Circle().trim(from: 0, to: Self.round)
-          .stroke(lineWidth: 2.5)
-          .opacity(0.25)
-          .rotationEffect(.degrees(Self.start))
-        Circle().trim(from: 0, to: Self.round * share(speed))
-          .stroke(lineWidth: isFast ? 6 : 2.5)
-          .rotationEffect(.degrees(Self.start))
+        // What the car can reach by itself, and fainter what only a boost can.
+        arc(to: top, width: 4).opacity(0.35)
+        arc(to: 1, width: 4, from: top).opacity(0.15)
+        arc(to: min(share(speed), top), width: 5)
+        if speed > topSpeed { arc(to: share(speed), width: 10, from: top) }
         Rectangle()
-          .frame(width: 9, height: 2)
-          .offset(x: radius)
-          .rotationEffect(.degrees(Self.start + 360 * Self.round * share(topSpeed)))
-        Text("\(speed)")
-          .font(.system(size: isFast ? 24 : 19, weight: .medium))
-          .offset(y: radius + 6)
+          .fill(Color(white: 0.08))
+          .frame(width: 12, height: 2.5)
+          .offset(x: space.size.width / 2 - 5)
+          .rotationEffect(.degrees(Self.start + 360 * Self.round * top))
       }
       .frame(width: space.size.width, height: space.size.height)
     }
     .accessibilityElement()
     .accessibilityLabel("Speed and wind")
-    .accessibilityValue("\(speed) km/h, \(windText)")
+    .accessibilityValue("\(speed) km/h, top speed \(topSpeed), \(windText)")
   }
 
   private var windText: String {

@@ -22,8 +22,6 @@ struct Mixer {
   var duck: Float = 0
   /// How much the engine is pushed by a boost.
   var flare: Float = 0
-  /// The pitch of everything. It follows the pace.
-  private(set) var pitch: Float = 1
 
   /// Which level belongs to which of the things that are always there.
   private enum Level {
@@ -50,7 +48,7 @@ struct Mixer {
   private var rush = Filter()
   private var wind = Filter()
   private var skid = Filter()
-  /// What is taken from the rain, from slow time and from everything.
+  /// What is taken from the rain, from dust and from everything.
   private var low = SIMD2<Float>.zero
   private var dull = SIMD2<Float>.zero
   private var deepest = SIMD2<Float>.zero
@@ -106,15 +104,13 @@ struct Mixer {
     clock += seconds
     duck *= 1 - seconds / 0.16
     flare *= 1 - seconds / 0.35
-    // A quarter lower at the slowest, so that the time is felt and the music still knows where it is.
-    pitch += ((cue.pace + 1) / 2 - pitch) * 0.03
-    let open: Float = min(1, exp((cue.pace - 1) * 5.5)) * (1 - 0.6 * (cue.weather.contains(.dust) ? cue.strength : 0))
+    let open: Float = 1 - 0.6 * (cue.weather.contains(.dust) ? cue.strength : 0)
     openness += (open - openness) * 0.02
 
     level(cue)
     tune(cue)
-    for index in voices.indices where voices[index].isPlaying { voices[index].control(pace: pitch) }
-    music.untilNote -= Float(controlStep) * pitch
+    for index in voices.indices where voices[index].isPlaying { voices[index].control() }
+    music.untilNote -= Float(controlStep)
     if music.untilNote <= 0 {
       music.untilNote += Float(Music.step)
       play(cue)
@@ -188,18 +184,18 @@ struct Mixer {
     // Higher from the right, for a phone that plays both sides as one.
     towards[Hum.whistle] = (cue.wind < 0 ? 960 : 640) * (1 + 0.03 * sin(clock * 5) + 0.04 * sin(clock * 1.7))
     towards[Hum.heat] = 1880 + 25 * sin(clock * 2.3)
-    hertz += (towards * pitch - hertz) * 0.06
+    hertz += (towards - hertz) * 0.06
     hums.tune(hertz)
 
     side += (max(-1, min(1, -cue.wind)) - side) * 0.03
-    engine.tune((kit.engine.tone * (0.75 + 0.35 * speed + 0.7 * flare)) * pitch, width: 0.9)
+    engine.tune((kit.engine.tone * (0.75 + 0.35 * speed + 0.7 * flare)), width: 0.9)
     let ground: Float = 700 + 500 * speed + 400 * abs(cue.lean)
-    wheels.tune((ground * Self.place(cue.biome).tone + 1200 * wet) * pitch, width: 1.1 + wet)
+    wheels.tune((ground * Self.place(cue.biome).tone + 1200 * wet), width: 1.1 + wet)
     grain.tune(28, width: 1.4)
     rush.tune(420 + 500 * speed, width: 1.2)
     // Too little to be mistaken for a stronger wind.
     wind.tune(520 + 60 * abs(cue.wind) + 40 * sin(clock * 1.3) + 25 * sin(clock * 3.1), width: 0.5)
-    skid.tune((1050 + 250 * abs(cue.lean)) * pitch, width: 0.35)
+    skid.tune((1050 + 250 * abs(cue.lean)), width: 0.35)
   }
 
   /// How fast the engine turns. It has gears, so that it has something to do when the speed comes back.
@@ -281,7 +277,7 @@ struct Mixer {
     echo[echoAt] = (kept * kept).max() < 1e-14 ? .zero : kept
     echoAt = echoAt + 1 == echo.count ? 0 : echoAt + 1
 
-    // Slow time takes what is high from all but what helps the player.
+    // Dust takes what is high from all but what helps the player.
     let far = bed + played + back
     dull += (far - dull) * openness
     let sound = (dull + hits + help) * kit.volume

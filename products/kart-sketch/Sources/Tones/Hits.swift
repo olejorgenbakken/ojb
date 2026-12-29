@@ -13,7 +13,7 @@ extension Mixer {
     guard let place = voices[..<last].firstIndex(where: { !$0.isPlaying }) else { return }
     voices[place] = Voice(
       material, hertz: hertz, level: level, side: side, wait: wait, octaves: octaves,
-      isMusic: isMusic, pace: pitch)
+      isMusic: isMusic)
   }
 
   /// A note that many steps up in the scale, so that it always fits the music.

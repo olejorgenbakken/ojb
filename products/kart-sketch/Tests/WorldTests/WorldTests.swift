@@ -375,40 +375,6 @@ private func tracks(_ seed: UInt64) -> [Track] {
   #expect(edges.phase == phase)
 }
 
-/// The windsock is always in the same corner, whatever the camera does, and lifts the way the wind blows.
-@Test func theWindsockIsAlwaysOnTheScreen() {
-  for shape in [Float(0.48), 1.6] {
-    var world = World(track: Track(seed: 3))
-    var game = Game(track: Track(seed: 3))
-    var pilot = Pilot(takingLeft: true)
-    let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
-    var places: Set<SIMD2<Int>> = []
-    while game.car.z < 300 {
-      game.advance(by: 1.0 / 60, input: pilot.input(for: game))
-      let camera = world.frame(game, step: 1.0 / 60, sun: sun, shape: shape).camera
-      let seen = camera.matrix * Windsock.onScreen(camera).w
-      places.insert([Int((seen.x / seen.w * 100).rounded()), Int((seen.y / seen.w * 100).rounded())])
-    }
-    #expect(places.count <= 2 && places.allSatisfy { $0.x > 60 && $0.y > 60 }, "\(places)")
-  }
-  /// From the first ring to the last.
-  func reach(_ wind: Double) -> SIMD4<Float> {
-    let rings = Windsock.drawn(in: Transform(), wind: wind, clock: 0, glow: 0).rings
-    return rings.last!.transform.w - rings[0].transform.w
-  }
-  #expect(reach(6).x > 0.6 && reach(-6).x < -0.6)
-  #expect(reach(6).y > reach(2).y && reach(2).y > reach(0).y)
-  for wind in [-7.0, -3, -1, 0, 0.5, 2, 5, 7] {
-    let sock = Windsock.drawn(in: Transform(), wind: wind, clock: 0, glow: 0)
-    let ends = sock.rings[0].transform.w + (sock.rings.last!.transform.w + sock.rings.last!.transform.y)
-    #expect(abs(ends.x / 2) < 0.12 && abs(ends.y / 2) < 0.12, "\(wind)")
-    // The pole ends on the edge of the window.
-    let pole = sock.pole.transform
-    let foot = SIMD2(pole.w.x, pole.w.y - pole.y.y / 2)
-    #expect(abs((foot * foot).sum().squareRoot() - 0.5) < 0.01 && pole.y.y > 0.1, "\(wind)")
-  }
-}
-
 /// Rain, snow, dust and wind are seen over the way that has them before the sign can be read, and on the right side.
 @Test(arguments: Biome.allCases) func theWeatherOfTheNextWaysIsSeenFromAfar(biome: Biome) throws {
   let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
@@ -495,12 +461,61 @@ private func tracks(_ seed: UInt64) -> [Track] {
   }
 }
 
-/// The sock hangs without wind, is lifted by it, points the way it blows, and stays in the middle.
-@Test func theFlatWindsockPointsTheWayTheWindBlows() {
-  func end(_ wind: Double) -> SIMD2<Float> {
-    let rings = Windsock.flat(wind: wind).rings
-    return (rings.last![1] + rings.last![2]) / 2 - (rings[0][0] + rings[0][3]) / 2
+/// The sock hangs without wind, is lifted by it and points the way it blows. The window holds the pole and not the sock.
+@Test func theWindsockPointsTheWayTheWindBlows() {
+  func points(_ wind: Double, _ clock: Double = 0) -> [SIMD2<Float>] { Windsock.faces(wind: wind, clock: clock).flatMap(\.points) }
+  func lowest(_ wind: Double) -> Float { points(wind).map(\.y).min()! }
+  #expect(lowest(0) < -1.4 && lowest(2) > lowest(0) && lowest(7) > lowest(2))
+  #expect(points(6).map(\.x).max()! > 1 && points(-6).map(\.x).min()! < -1)
+  for wind in [-7.0, -3, -1, 0, 0.5, 2, 5, 7] {
+    #expect(Windsock.pole(wind: wind).allSatisfy { ($0 * $0).sum() < 0.251 }, "\(wind)")
+    for clock in stride(from: 0.0, to: 6, by: 0.3) {
+      #expect(points(wind, clock).allSatisfy { abs($0.x) < Float(Windsock.reach) }, "\(wind) at \(clock)")
+    }
   }
-  #expect(abs(end(0).x) < 0.1 && end(0).y < -0.9)
-  #expect(end(3).x > 0.3 && end(7).x > end(3).x && end(-7).x < -0.9)
+}
+
+/// What is bought comes from the side of the car, and is in its place soon. What was there before stays.
+@Test func aNewPartComesToTheCar() {
+  let track = Track(seed: 3)
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  for change in Change.allCases {
+    var world = World(track: track)
+    func places(_ changes: Set<Change>, step: Double) -> [SIMD4<Float>] {
+      world.frame(Game(track: track, changes: changes), step: step, sun: sun, shape: 0.48, shot: .workshop)
+        .batches.flatMap { $0.instances.map(\.transform.w) }
+    }
+    let other: Change = change == .turbo ? .sail : .turbo
+    let before = places([other], step: 0)
+    #expect(places([other], step: 0.1) == before)
+    let coming = places([other, change], step: 0.05)
+    let there = places([other, change], step: 1)
+    #expect(coming != there, "\(change)")
+    #expect(places([other, change], step: 1) == there, "\(change)")
+  }
+}
+
+/// Words on the sky are seven times as light or as dark as it is, and the rest of the picture is as it was.
+@Test func wordsOnTheSkyCanAlwaysBeRead() {
+  let (width, height) = (160, 120)
+  func check(_ colour: @escaping (Int) -> SIMD3<Double>, _ expected: Ink? = nil) {
+    var pixels = (0..<height).flatMap { y in
+      (0..<width).flatMap { x in [colour(x).x, colour(x).y, colour(x).z, 1].map { UInt8($0 * 255) } }
+    }
+    let before = pixels
+    let ink = Ink.prepare(&pixels, width: width, height: height)
+    if let expected { #expect(ink == expected) }
+    let words = ink == .light ? 1 : Ink.brightness(SIMD3(repeating: 0.08))
+    for at in stride(from: 0, to: width * 48 * 4, by: 4) {
+      let sky = Ink.brightness(SIMD3(Double(pixels[at]), Double(pixels[at + 1]), Double(pixels[at + 2])) / 255)
+      let (light, dark) = (max(sky, words), min(sky, words))
+      if (light + 0.05) / (dark + 0.05) < 6.9 { Issue.record("\(ink) on \(sky)"); return }
+    }
+    #expect(pixels.suffix(width * 30 * 4) == before.suffix(width * 30 * 4))
+  }
+  check({ _ in [0.05, 0.05, 0.05] }, .light)
+  check({ _ in [0.95, 0.9, 0.85] }, .dark)
+  for grey in stride(from: 0.0, through: 1, by: 0.1) { check { _ in [grey, grey * 0.8, 1 - grey] } }
+  // Snow beside a dark wall.
+  check { $0 % 40 < 20 ? [0.95, 0.95, 0.95] : [0.1, 0.1, 0.1] }
 }

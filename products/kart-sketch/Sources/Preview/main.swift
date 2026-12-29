@@ -26,5 +26,5 @@ if let orbit = scenario.options["orbit"]?.split(separator: ",").compactMap({ Flo
     at: path.place(scenario.game.car + [0, 0.8, 0]))
 }
 painter.paint()
-try painter.png().write(to: URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "out.png"))
+try painter.png(isUnderWords: scenario.options["preview"] != nil).write(to: URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "out.png"))
 print(scenario.summary + ", painted in \(Date.now.timeIntervalSince(began)) s")

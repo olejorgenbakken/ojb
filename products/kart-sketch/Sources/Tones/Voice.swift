@@ -76,8 +76,6 @@ struct Voice {
   /// Rises to 1, at first by `attack` of what is left for each sample.
   private var rise: Float = 0
   private var attack: Float = 1
-  /// How fast time goes, which moves the pitch.
-  private var pace: Float = 1
   private var sides = SIMD2<Float>.zero
 
   init() {}
@@ -85,9 +83,8 @@ struct Voice {
   /// `side` is from -1, left, to 1, right, and `octaves` how much the pitch rises in a second.
   init(
     _ material: Material, hertz: Float, level: Float, side: Float, wait seconds: Float,
-    octaves: Float, isMusic: Bool, pace: Float = 1
+    octaves: Float, isMusic: Bool
   ) {
-    self.pace = pace
     attack = 1 - exp(-1 / (material.attack * rate))
     isPlaying = true
     self.isMusic = isMusic
@@ -109,17 +106,16 @@ struct Voice {
 
   private mutating func tune() {
     for index in 0..<4 {
-      let angle = 2 * .pi * min(hertz[index] * pace, 20_000) / rate
+      let angle = 2 * .pi * min(hertz[index], 20_000) / rate
       turnAcross[index] = cos(angle) * fade[index]
       turnUp[index] = sin(angle) * fade[index]
     }
   }
 
-  mutating func control(pace: Float) {
+  mutating func control() {
     guard isPlaying, wait == 0 else { return }
-    if bend != 1 || pace != self.pace {
+    if bend != 1 {
       hertz *= bend
-      self.pace = pace
       tune()
     }
     if puff < 1e-4, (across * across + up * up).max() < 1e-8 { isPlaying = false }

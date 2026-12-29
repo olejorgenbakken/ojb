@@ -1,105 +1,96 @@
-import Driving
 import Foundation
 import Shapes
 
-/// A tree in three steps, one metre high and with a radius of one.
-let spruce = Mesh.turned([[0.7, 0], [1, 0.02], [0.45, 0.4], [0.78, 0.4], [0.32, 0.7], [0.55, 0.7], [0.01, 1]], sides: 9)
-
-/// Shows the wind in the next jump: which way it goes, and how strong it is by how far the sock is lifted.
-/// It is always at the top right, in the middle of a round window that it is a little too large for.
+/// Shows the wind in the next jump: which way it goes, and how strong it is by how far the sock is lifted. It is a
+/// round tube of cloth seen in depth, drawn as flat faces, so that the same one is at the top and in the menus.
+///
+/// The round window behind it is 1 across, with its middle in 0 and up as up. It holds the pole, and the sock is
+/// much larger than it.
 public enum Windsock {
-  /// The round window behind it, one metre across.
-  static let disc: Mesh = {
-    var pen = Pen(width: 0)
-    pen.fill((0..<48).map { Pen.arc(.zero, [0.5, 0.5], Float($0) * 7.5, Float($0) * 7.5 + 1)[0] })
-    return pen.mesh
-  }()
-  /// One ring of the sock, one metre long and wide, and a little narrower at the end.
-  static let ring = Mesh.turned([[0.5, 0], [0.43, 1]], sides: 14)
-  private static let rings = 5
-  /// How long each ring is, and how wide the first and the last are. The window is 1.
-  private static let length: Float = 0.21
-  private static let width = (first: Float(0.36), last: Float(0.17))
+  /// A flat piece of the sock, in red, green and blue as on a screen.
+  public struct Face: Sendable {
+    public let points: [SIMD2<Float>]
+    public let colour: SIMD3<Float>
+  }
+
+  static let length: Float = 1.75
+  /// Half as wide as the sock is, at its mouth and at its end.
+  private static let radius = (mouth: Float(0.3), end: Float(0.13))
+  private static let stripes = 5
+  private static let slices = 15
+  private static let sides = 16
   /// From where it is lifted all the way: metres a second.
   private static let strongest = 7.0
-  /// How far the sock is turned away, so that it is seen to be round.
-  private static let turn: Float = 0.35
+  /// How far it is turned away from the eye, so that it is seen into the mouth.
+  private static let turned: Float = 0.5
+  /// How far it can be from the middle of the window to the end of the sock.
+  public static let reach = 1.4
 
-  /// Where the window is on the screen, as shares of the width of the view: how wide it is, and how far it is
-  /// from the top and the right.
-  public static let window = (size: Float(0.17), margin: Float(0.05))
+  private static func side(_ wind: Double) -> Float { wind < 0 ? -1 : 1 }
+  private static func share(_ wind: Double) -> Float { Float(min(1, abs(wind) / strongest)) }
 
-  /// The way each ring points. It hangs without wind, and the end of it always hangs a little more.
-  private static func directions(_ wind: Double, clock: Double?) -> [SIMD3<Float>] {
-    let share = Float(min(1, abs(wind) / strongest))
-    let side: Float = wind < 0 ? -1 : 1
-    return (0..<rings).map { index in
-      let along = Float(index) / Float(rings - 1)
-      let lifted = min(1, share.squareRoot() * 1.05 - 0.14 * along * (1.4 - share))
-      let flutter = clock.map { 0.09 * share * along * Float(sin($0 * 9 - Double(index) * 1.1)) } ?? 0
-      let angle = (1 - max(0.02, lifted)) * Float.pi / 2 + flutter
-      return SIMD3(side * cos(angle), -sin(angle), 0)
-    }
+  /// Where the pole holds the sock: on the side the wind comes from, so that the sock is over the window.
+  private static func mouth(_ wind: Double) -> SIMD3<Float> {
+    [-side(wind) * 0.3 * min(1, share(wind) * 4), 0.14, 0]
   }
 
-  /// Flat, for a menu: the pole and then each ring, in a window that is 1 wide. Up is up.
-  public static func flat(wind: Double) -> (pole: [SIMD2<Float>], rings: [[SIMD2<Float>]]) {
-    let all = directions(wind, clock: nil)
-    var place = all.reduce(SIMD3<Float>.zero, +) * length * -0.5
-    let pole = place
-    var rings: [[SIMD2<Float>]] = []
-    for (index, direction) in all.enumerated() {
-      let next = place + direction * length
-      func wide(_ index: Float) -> SIMD2<Float> {
-        SIMD2(-direction.y, direction.x) * (width.first + (width.last - width.first) * index / Float(Self.rings)) / 2
+  /// Down behind the edge of the window, so that its end is never seen.
+  public static func pole(wind: Double) -> [SIMD2<Float>] {
+    let top = mouth(wind)
+    func foot(_ x: Float) -> SIMD2<Float> { [x, -max(0, 0.25 - x * x).squareRoot()] }
+    let (left, right) = (top.x - 0.018, top.x + 0.018)
+    return [[left, top.y], [right, top.y], foot(right), foot(left)]
+  }
+
+  /// The way it points, from 0 at the mouth to 1 at the end. It hangs without wind, and the end always hangs a little
+  /// more. Waves run along it, and it swings a little away and back.
+  private static func direction(_ along: Float, wind: Double, clock: Double) -> SIMD3<Float> {
+    let share = share(wind)
+    let lifted = min(1, share.squareRoot() * 1.08 - 0.16 * along * (1.4 - share))
+    func wave(_ speed: Double, _ length: Float) -> Float { Float(sin(clock * speed - Double(along * length))) }
+    let loose = 0.25 + share
+    let angle = (1 - max(0.02, lifted)) * Float.pi / 2 + 0.16 * loose * along * wave(5 + 5 * Double(share), 5)
+    let turn = turned + 0.12 * wave(1.3, 0.5) + 0.2 * loose * along * wave(4 + 4 * Double(share), 4)
+    return [side(wind) * cos(angle) * cos(turn), -sin(angle), cos(angle) * sin(turn)]
+  }
+
+  /// All that is seen of it, with the furthest first.
+  public static func faces(wind: Double, clock: Double) -> [Face] {
+    var middle = mouth(wind)
+    // Each ring is points around the middle, and which way out is there.
+    let rings = (0...slices).map { index -> [(at: SIMD3<Float>, out: SIMD3<Float>)] in
+      let along = Float(index) / Float(slices)
+      let ahead = direction(along, wind: wind, clock: clock)
+      // Across the plane that it hangs and swings in, so that the cloth is never turned inside out.
+      let across = SIMD3<Float>(-side(wind) * sin(turned), 0, cos(turned))
+      let level = (across - ahead * across.dot(ahead)).normalized
+      let over = level.cross(ahead).normalized
+      let wide = radius.mouth + (radius.end - radius.mouth) * along
+      let ring = (0...sides).map { number in
+        let angle = Float(number) / Float(sides) * 2 * .pi
+        let out = level * Float(cos(angle)) + over * Float(sin(angle))
+        return (middle + out * wide, out)
       }
-      let (from, to) = (SIMD2(place.x, place.y), SIMD2(next.x, next.y))
-      let (first, last) = (wide(Float(index)), wide(Float(index + 1)))
-      rings.append([from + first, to + last, to - last, from - first])
-      place = next
+      middle += ahead * length / Float(slices)
+      return ring
     }
-    let top = SIMD2(pole.x, pole.y + width.first / 2)
-    return ([top + [-0.012, 0], top + [0.012, 0], [top.x + 0.012, -0.6], [top.x - 0.012, -0.6]], rings)
-  }
-
-  /// The sock and its pole. The middle of the sock is the middle of the window, however the wind blows, and
-  /// the pole goes down behind the edge, so that its end is never seen.
-  static func drawn(in window: Transform, wind: Double, clock: Double, glow: Float) -> (rings: [Instance], pole: Instance) {
-    let still = directions(wind, clock: nil).reduce(SIMD3<Float>.zero, +) * length
-    // A little towards where it points, so that there is some pole to see.
-    let mouth = still * -0.42
-    var place = mouth
-    var rings: [Instance] = []
-    let whole = window * Transform(at: [0, 0, -0.35], turn: turn)
-    for (index, direction) in directions(wind, clock: clock).enumerated() {
-      let across = SIMD3<Float>(-direction.y, direction.x, 0)
-      let wide = width.first + (width.last - width.first) * Float(index) / Float(Self.rings - 1)
-      let ring = Transform(
-        SIMD4(across * wide, 0), SIMD4(direction * length, 0), [0, 0, wide, 0], SIMD4(place, 1))
-      let colour: SIMD3<Float> = index.isMultiple(of: 2) ? [0.86, 0.1, 0.05] : [0.97, 0.95, 0.9]
-      rings.append(Instance(whole * ring, grey: 1 - glow, glow: glow, colour: colour, castsShadow: false))
-      place += direction * length
+    // The eye is a little in front of the window.
+    let eye = SIMD3<Float>(0, 0, -5)
+    func seen(_ at: SIMD3<Float>) -> SIMD2<Float> { SIMD2(at.x, at.y) * (5 / (5 + at.z)) }
+    let light = SIMD3<Float>(-0.35, 0.8, -0.6).normalized
+    var all: [(isInside: Bool, depth: Float, face: Face)] = []
+    for index in 0..<slices {
+      let paint: SIMD3<Float> = (index * stripes / slices).isMultiple(of: 2) ? [0.9, 0.17, 0.08] : [1, 0.98, 0.95]
+      for number in 0..<sides {
+        let corners = [rings[index][number], rings[index + 1][number], rings[index + 1][number + 1], rings[index][number + 1]]
+        let at = corners.reduce(SIMD3<Float>.zero) { $0 + $1.at } / 4
+        let out = corners.reduce(SIMD3<Float>.zero) { $0 + $1.out }.normalized
+        // Through the mouth the inside is seen, which is in the shade.
+        let isInside = out.dot(eye - at) < 0
+        let shade: Float = isInside ? 0.42 : 0.6 + 0.4 * max(0, out.dot(light))
+        all.append((isInside, at.z, Face(points: corners.map { seen($0.at) }, colour: paint * shade)))
+      }
     }
-    // Between the sock and the window.
-    let x = mouth.x * cos(turn)
-    let bottom = -max(0, 0.25 - x * x).squareRoot()
-    let pole = window * Transform(at: [x, (mouth.y + bottom) / 2, -0.06], scale: [0.03, mouth.y - bottom, 0.03])
-    return (rings, Instance(pole, grey: 0.12, castsShadow: false))
-  }
-
-  /// The window, close to the eye and in the same place of the view all the time. Right, up and away.
-  static func onScreen(_ camera: Camera) -> Transform {
-    let far: Float = 0.4
-    // On a wide window it does not grow with the width.
-    let whole = min(camera.half.x, camera.half.y * 0.5) * 2 * far
-    let size = whole * window.size
-    let from = size / 2 + whole * window.margin
-    let x = camera.half.x * far - from
-    let y = camera.half.y * far - from
-    let middle = camera.eye + camera.forward * far + camera.right * x + camera.up * y
-    // Away is straight along the line of sight, so that what stands in front of the middle is seen there.
-    let away = (middle - camera.eye) / far * size
-    return Transform(
-      SIMD4(camera.right * size, 0), SIMD4(camera.up * size, 0), SIMD4(away, 0), SIMD4(middle, 1))
+    return all.sorted { $0.isInside == $1.isInside ? $0.depth > $1.depth : $0.isInside }.map(\.face)
   }
 }

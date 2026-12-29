@@ -8,10 +8,10 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
-///   [shimmer=0.8] [burst=1] [workshop=1] [preview=1]
+///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [preview=1]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
-/// jump there.
+/// jump there. `adding` is on its way to the car in the workshop.
 struct Scenario {
   let options: [String: String]
   let track: Track
@@ -66,6 +66,11 @@ struct Scenario {
       }
     }
     if options["workshop"] != nil { frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .workshop) }
+    if let new = options["adding"].flatMap(Change.init) {
+      let bought = Game(track: track, changes: changes.union([new]), levels: levels)
+      _ = world.frame(bought, step: 0, sun: sun, shape: shape, shot: .workshop)
+      frame = world.frame(bought, step: 0.12, sun: sun, shape: shape, shot: .workshop)
+    }
     if options["preview"] != nil { frame = world.frame(game, step: 0, sun: sun, shape: shape, shot: .preview) }
     // What is seen along the edges can be asked for, since the pilot stays in the middle of a bend.
     frame.edges.shimmer = Float(number("shimmer", Double(frame.edges.shimmer)))

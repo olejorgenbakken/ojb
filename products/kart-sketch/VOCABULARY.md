@@ -29,10 +29,12 @@ on the screen.
 ## Between tracks
 
 The workshop and the tracks are two screens, and there is no way back from the tracks. The workshop has the car at the
-top, and the car wears what is selected before it is paid for. All that is on it is on cards side by side under it, and what is
-bought flies there. A double-click takes a card off. The tracks are a list, each with the track itself behind it. The biome and
-the nuts are at the top left, the wind on a windsock and the weather at the bottom left, and all else on small cards at the
-right. A touch drives the track, and ends the visit.
+top, and its numbers are shown with what is selected before it is paid for. All that is on the car is on cards in a row under
+it, two at a time and a part of a third. What is bought goes from its place in the shop to that row, while the part comes to the
+car from the side where it belongs. The shop has three places, and what is sold leaves its own empty. A double-click takes a
+card off the car. The tracks are a list, each with the track itself behind it. The biome and the nuts are at the top left, right
+on the sky, which is made darker or lighter so that they are read. The windsock and the weather are at the bottom left, and all
+else is on small cards at the right with a sign and a name. What each does is learned on the way. A touch drives the track.
 
 | Name       | What it is                                                                                                                                                                                                                  | Swift name       |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
@@ -136,7 +138,7 @@ A car with fewer parts jumps higher and turns worse.
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
 | choice        | A place where the player takes one of two ways, or now and then of three. A track has one to six.                                                                                                                                                                                                                                    | `Choice`, `choices`, `nextChoice`         |
 | way           | One of the roads from a choice. They never meet again.                                                                                                                                                                                                                                                                               | `Way`                                     |
-| hard way      | A third way between the two, on some tracks. Its start is too high, too far away or very narrow, so not every car gets up on it. It gives 8 nuts at its end, and one more offer in the workshop.                                                                                                                                     | `Side.middle`, `RoadType.hard`, `hardEnd` |
+| hard way      | A third way between the two, on some tracks. Its start is too high, too far away or very narrow, so not every car gets up on it. It gives 8 nuts at its end, and one better offer in the workshop.                                                                                                                                   | `Side.middle`, `RoadType.hard`, `hardEnd` |
 | escape        | A secret third way between the two, further ahead and lower. It takes a jump at the last moment, or more speed or height. It goes past one stretch and its choice, so there are fewer nuts, and half of the common offers in the next workshop are better ones.                                                                      | `RoadType.escape`, `isEscape`             |
 | raise         | A way that gives one more level of a modifier the car has, up to 3. Its sign is that of the modifier, with the level it gets. An escape raises one to level 3 at once. A car with nothing to raise gets a consumable, and an escape gives it nothing.                                                                                | `raise`, `raised`                         |
 | fourth level  | A rule of its own that only some modifiers have. It is legendary, seldom offered in the workshop, and never given on the way. `PISTON`: the boost never ends. `STREAK`: a fall does not end the row. `SPOILER`: all of a bend counts as the inside. `SCRAP`: boosts are as big as with one part left. `TOLL`: each `×` counts twice. | `hasFourthLevel`                          |
@@ -251,13 +253,11 @@ They last the rest of the run.
 What the car does for the player earns nothing: a jump or a landing it helped with is no boost, and does not
 count in the row.
 
-| Sign      | What it is                                                                                           | Effect line                                 | Rarity    | Swift name |
-| --------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------- | ---------- |
-| `HOPPER`  | Jumps at the edge, 1, 2 or any number of times between two rests.                                    | Jumps by itself when you forget             | Legendary | `hopper`   |
-| `HOMING`  | Aims for the next platform in the air.                                                               | Steers to the next platform when you do not | Legendary | `homing`   |
-| `FOCUS`   | Time goes slower when it matters.                                                                    | Slows time before jumps and landings        | Rare      | `focus`    |
-| `INSIGHT` | A link marks what works together. Level 2 adds the tracks, and level 3 a fourth offer.               | Shows in the workshop what works together   | Rare      | `insight`  |
-| `SCOUT`   | Looks ahead. Level 2 adds the metres to the next choice, and level 3 the choices on the next tracks. | Shows how many choices are left             | Uncommon  | `scout`    |
+| Sign     | What it is                                                                                           | Effect line                                 | Rarity    | Swift name |
+| -------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------- | ---------- |
+| `HOPPER` | Jumps at the edge, 1, 2 or any number of times between two rests.                                    | Jumps by itself when you forget             | Legendary | `hopper`   |
+| `HOMING` | Aims for the next platform in the air.                                                               | Steers to the next platform when you do not | Legendary | `homing`   |
+| `SCOUT`  | Looks ahead. Level 2 adds the metres to the next choice, and level 3 the choices on the next tracks. | Shows how many choices are left             | Uncommon  | `scout`    |
 
 ### Losses
 
@@ -311,18 +311,19 @@ A sign shows the rarity as bars, not as a word. In the workshop the word stands 
 
 ## On the screen
 
-| Name         | What it is                                                                          | Swift name    |
-| ------------ | ----------------------------------------------------------------------------------- | ------------- |
-| menu         | The box at the bottom when the player is not driving.                               | `Menu`        |
-| top          | What is shown while driving: nuts, the speed, and what is new.                      | `Top`         |
-| speed ring   | A ring around the windsock. A mark shows the top speed, and all past it is a boost. | `SpeedRing`   |
-| speed effect | A symbol for each thing that works on the speed right now.                          | `SpeedEffect` |
-| Turning      | 100% is a whole car without changes.                                                | "Turning"     |
-| Jump height  | Metres.                                                                             | "Jump height" |
-| Parts left   | How many parts the car has.                                                         | "Parts left"  |
-| windsock     | Shows the wind in the next jump, in the middle of a round window at the top right.  | `Windsock`    |
-| small sign   | A sign at the top or in the workshop, as it is on the road.                         | `SignView`    |
-| On the car   | Every change with its name and level, in the menu.                                  | `owned`       |
+| Name         | What it is                                                                                                                    | Swift name    |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------- | ------------- |
+| menu         | The box at the bottom when the player is not driving.                                                                         | `Menu`        |
+| top          | What is shown while driving: nuts, the speed, and what is new.                                                                | `Top`         |
+| speed ring   | The ring around the windsock. Its colours go from calm to hot at the top speed, which has a mark, and all past it is a boost. | `SpeedRing`   |
+| speed effect | A symbol for each thing that works on the speed right now.                                                                    | `SpeedEffect` |
+| Turning      | 100% is a whole car without changes.                                                                                          | "Turning"     |
+| Jump height  | Metres.                                                                                                                       | "Jump height" |
+| Parts left   | How many parts the car has.                                                                                                   | "Parts left"  |
+| windsock     | Shows the wind in the next jump. A round window at the top right holds its pole, and the sock is much larger than the window. | `Windsock`    |
+| ink          | Light or dark words on the sky of a preview, whichever changes the sky the least.                                             | `Ink`         |
+| small sign   | A sign at the top or in the workshop, as it is on the road.                                                                   | `SignView`    |
+| On the car   | Every change with its name and level, in the menu.                                                                            | `owned`       |
 
 Signs have the shapes and colours of real road signs, and belong to no country.
 
