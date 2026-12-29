@@ -11,12 +11,12 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 
 ## What to watch
 
-| What                     | Limit                                                                       | Where                                    |
-| ------------------------ | --------------------------------------------------------------------------- | ---------------------------------------- |
-| GitHub Actions           | Free on standard machines while the repo is public                          | <https://github.com/settings/billing>    |
-| Files kept by a workflow | 500 MB in all                                                               | The run that made them                   |
-| Token for Cloudflare     | Made on 2026-12-28 to last a year                                           | `Websites` turns red, and the sites stay |
-| Xcode Cloud              | 25 hours a month. "OJBTokens" uses about 4.5 minutes at each push to `main` | App Store Connect, the tab Xcode Cloud   |
+| What                     | Limit                                                                              | Where                                    |
+| ------------------------ | ---------------------------------------------------------------------------------- | ---------------------------------------- |
+| GitHub Actions           | Free on standard machines while the repo is public                                 | <https://github.com/settings/billing>    |
+| Files kept by a workflow | 500 MB in all                                                                      | The run that made them                   |
+| Token for Cloudflare     | Made on 2026-12-28 to last a year                                                  | `Websites` turns red, and the sites stay |
+| Xcode Cloud              | 25 hours a month, none in use. The repo owner turned "OJBTokens" off on 2026-12-29 | App Store Connect, the tab Xcode Cloud   |
 
 - **If the repo is made private again,** the job `app` in `swift.yml` and the Mac in
   `subscriptions-core.yml` go first. 12 dollars a month are free then, and macOS is 0.062 a minute. Tell
@@ -30,6 +30,8 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 - **GitHub reads a required check only in the newest run of its workflow on a commit.** A push and "ready" in the
   same second can make the runs in the other order. So `check` runs on a draft too, and is never skipped.
   Seen on #205 on 2026-12-29: it was green, and the merge was refused.
+- **`check` on `main` counts only from GitHub Actions,** since the repo owner chose that source on 2026-12-29. Before,
+  any app that may write checks here could have made it green.
 - **When GitHub refuses a green one** with `check` "expected", make it a draft and then ready again. That gives
   a new run on the same commit. `convert_to_draft` and `ready_for_review` are under `pulls/<number>/ccr/` in
   `gh api`. Cancel the new Mac run only when `app` and `test` are green on that same commit. It worked on #205.
