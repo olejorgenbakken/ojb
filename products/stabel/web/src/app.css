@@ -237,7 +237,7 @@
   }
 
   @media (min-width: 50em) and (max-width: 74.99em) {
-    div[data-bento] > article:is(:first-child, :last-child) {
+    div[data-bento] > article:first-child {
       grid-column: span 2;
       grid-template: auto / repeat(2, minmax(0, 1fr));
       align-items: center;
@@ -249,7 +249,7 @@
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    div[data-bento] > article:nth-child(4) {
+    div[data-bento] > article:is(:first-child, :last-child) {
       grid-column: span 2;
       grid-template: auto / repeat(2, minmax(0, 1fr));
       align-items: center;
