@@ -114,6 +114,6 @@ final class Chooser {
     let parts = [
       genre, group.decade.map { "\($0)s" }, group.country.map(Trakt.Group.name(ofCountry:)),
     ]
-    return "Popular: \(parts.compactMap(\.self).joined(separator: ", "))"
+    return "Most watched: \(parts.compactMap(\.self).joined(separator: ", "))"
   }
 }

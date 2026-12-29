@@ -84,7 +84,7 @@ struct TitlesPage: View {
       } else if titles?.isEmpty == true {
         Text("Trakt has no titles here.")
       } else if case .group = listing, !all.isEmpty {
-        Text("The most popular at Trakt, and not all there are.").foregroundStyle(Color.grey)
+        Text("The most watched at Trakt. There can be more.").foregroundStyle(Color.grey)
       }
     }
     .frame(maxWidth: .infinity, alignment: .leading)

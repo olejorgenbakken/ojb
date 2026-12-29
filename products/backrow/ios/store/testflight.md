@@ -87,5 +87,5 @@ The iPhone or iPad needs iOS 27.
 
 ## Not tried yet
 
-The app has not been seen on a screen. The posters and Trakt's lists have not been tried on a
-device.
+The app has not been seen on a screen. The posters have not been tried on a
+device. Trakt's lists were read from Linux, not from a device.

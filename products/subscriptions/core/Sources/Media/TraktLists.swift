@@ -31,8 +31,10 @@ extension Trakt {
     public let slug: String
   }
 
-  /// The most watched of all time, or the most popular in a group. Only Trakt's list of the popular
-  /// says that it can be asked about a group of films.
+  /// The most watched of all time, all of them or in a group.
+  ///
+  /// The list of the popular is another: without years it only has titles from this year, so there
+  /// was one film from Norway. Tried on 2026-12-29.
   public static func list(_ kind: Work.Kind, in group: Group, page: Int) -> URLRequest {
     var query = [
       URLQueryItem(name: "extended", value: "full"), URLQueryItem(name: "page", value: "\(page)"),
@@ -45,8 +47,7 @@ extension Trakt {
     if let country = group.country {
       query.append(URLQueryItem(name: "countries", value: country))
     }
-    let name = group == Group() ? "watched/all" : "popular"
-    return request("\(kind == .series ? "shows" : "movies")/\(name)", query)
+    return request("\(kind == .series ? "shows" : "movies")/watched/all", query)
   }
 
   /// Asks for the genres of films, or of series.

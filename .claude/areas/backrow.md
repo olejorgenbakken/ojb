@@ -37,13 +37,16 @@ second step. No upload is made without a yes.
   each other, and what Trakt said is like a title is kept for a day in the cache, and longer without a connection.
 - **The detail pages** ([issue 329](https://github.com/olejorgenbakken/ojb/issues/329)): `Listing` says what the titles on a
   page have in common, and all of them are fetched at once, so that `Narrowing` only offers filters that leave
-  something. A group is therefore the 100 most popular films and as many series, which is provisional. A tap opens, and
+  something. A group is therefore the 100 most watched films and as many series, which is provisional. A tap opens, and
   "Mark" turns the posters into the grid. The titles of a studio or in a language have no list at Trakt, so those are
   text. Pictures of people are not shown, and nothing says how many titles of a person are seen before the page is open.
-- **Not tried:** the move with a real library, Trakt's real answers to the lists, and anything on a screen.
-- **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are
-  saved and never linked to. The most watched films may not be filterable, so a group is called popular. No
-  list of a studio's titles is found, and no field for a series of films. This network refuses
+- **Trakt's real answers** were tried from Linux on 2026-12-29 with the app's own requests and reading code: the lists,
+  the filters, a search, two titles and two people. All could be read. "Most watched" takes the filters, though its
+  documentation names none. "Popular" without years only has this year, so it is not used. The repo owner allowed
+  `api.trakt.tv` in the environment `ojb`. Nothing about a person is sent, and no answer is kept in the repo.
+- **Not tried:** the move with a real library, and anything on a screen.
+- **Trakt:** public lists and posters may be shown without sign-in and kept on the device. Posters are saved and never
+  linked to. No list of a studio's titles is found, and no field for a series of films. This network refuses
   `developer.trakt.tv`, and auto mode stopped a helper from reading it through Firecrawl.
 - **Before the App Store:** `adviser-legal` settles if the 18 years and personal use in Trakt's terms reach
   the people who use the app.

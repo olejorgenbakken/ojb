@@ -23,8 +23,8 @@ nonisolated enum Listing: Hashable {
         )
       }.map(\.element)
     case .group(let group):
-      async let films = Self.popular(.film, in: group)
-      async let series = Self.popular(.series, in: group)
+      async let films = Self.watched(.film, in: group)
+      async let series = Self.watched(.series, in: group)
       let (one, other) = try await (films, series)
       return (0..<max(one.count, other.count)).flatMap { place in
         [one, other].compactMap { $0.indices.contains(place) ? $0[place] : nil }
@@ -36,7 +36,7 @@ nonisolated enum Listing: Hashable {
     }
   }
 
-  private static func popular(
+  private static func watched(
     _ kind: Work.Kind, in group: Trakt.Group
   ) async throws -> [Trakt.Listed] {
     try await Web.ask(Trakt.list(kind, in: group, page: 1)) {
