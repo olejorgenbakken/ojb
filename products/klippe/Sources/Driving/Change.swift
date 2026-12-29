@@ -4,7 +4,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   // Modifiers.
   /// A little more top speed.
   case turbo
-  /// Turns better.
+  /// Turns better, and the wind pushes less.
   case steering
   /// Jumps higher.
   case springs
@@ -26,6 +26,10 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   case sail
   /// More speed in all weather except clear.
   case nomad
+  /// More top speed for each place it has been to in the run.
+  case camper
+  /// Skips on from every platform it flies over, also when it is slow, and more of them with each level.
+  case waterski
 
   // Modifiers that work on what others do. A boost is a short burst of speed.
   /// Landings are boosts: each fifth, each third, and then all.
@@ -42,6 +46,12 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   case echo
   /// More of what multiplies nuts lies on the way.
   case toll
+  /// Nuts and what multiplies them come to the car from further away.
+  case magnet
+  /// Keeps some of what multiplies nuts after a fall.
+  case priority
+  /// Always three tracks to choose from, and from the second level more nuts for them.
+  case junction
   /// More top speed for nuts that are not spent.
   case hoarder
   /// More top speed with one part left.
@@ -102,7 +112,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   public var kind: Kind {
     switch self {
     case .turbo, .steering, .springs, .paper, .airjump, .wings, .tripod, .spoiler,
-      .splash, .lamps, .sail, .nomad, .piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll,
+      .splash, .lamps, .sail, .nomad, .camper, .waterski, .magnet, .priority, .junction, .piston, .rocket, .scrap, .streak, .dynamo, .echo, .toll,
       .hoarder, .brink, .twin, .monsoon, .hopper, .homing, .scout: .modifier
     case .towing, .garage, .highway, .unlimited, .shoulder, .ramp,
       .castle, .circuit: .consumable
@@ -111,11 +121,11 @@ public enum Change: String, CaseIterable, Codable, Sendable {
 
   public var rarity: Rarity {
     switch self {
-    case .turbo, .steering, .springs, .paper, .splash, .lamps, .piston,
+    case .turbo, .steering, .springs, .paper, .splash, .lamps, .piston, .magnet,
       .hoarder, .highway, .unlimited, .shoulder: .common
-    case .airjump, .wings, .tripod, .garage, .sail, .rocket, .scrap, .toll, .monsoon,
+    case .airjump, .wings, .tripod, .garage, .sail, .rocket, .scrap, .toll, .monsoon, .camper, .junction,
       .ramp, .castle, .scout: .uncommon
-    case .spoiler, .nomad, .streak, .dynamo, .brink, .circuit: .rare
+    case .spoiler, .nomad, .waterski, .priority, .streak, .dynamo, .brink, .circuit: .rare
     case .towing, .echo, .twin, .hopper, .homing: .legendary
     }
   }
@@ -142,14 +152,17 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   /// more common one, and only then from a rarer. With `luck`, what would be common is uncommon. `legendary`
   /// is how many in 1000 are that instead of what they would be.
   static func draw(
-    from pool: [Change], luck: Bool = false, legendary: Int = 0, using random: inout SeededRandom
+    from pool: [Change], better: Int = 1, luck: Bool = false, legendary: Int = 0, using random: inout SeededRandom
   ) -> Change? {
     var left = Int.random(in: 0..<1000, using: &random)
     var wanted = Rarity.common
+    // All that is not common comes so many times as often, and there is still something common to find.
+    let times = min(3, better)
     for rarity in Rarity.allCases {
       wanted = rarity
-      if left < rarity.share { break }
-      left -= rarity.share
+      let share = rarity == .common ? 1000 - times * (1000 - rarity.share) : times * rarity.share
+      if left < share { break }
+      left -= share
     }
     if luck { wanted = max(wanted, .uncommon) }
     if legendary > 0, Int.random(in: 0..<1000, using: &random) < legendary { wanted = .legendary }

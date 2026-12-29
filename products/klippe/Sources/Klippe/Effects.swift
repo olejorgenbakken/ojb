@@ -5,7 +5,7 @@ extension Change {
   var effect: String {
     switch self {
     case .turbo: "Higher top speed"
-    case .steering: "Turns better"
+    case .steering: "Turns better, wind pushes less"
     case .springs: "Jumps higher"
     case .paper: "Gains speed faster, wind pushes harder"
     case .airjump: "One more jump in the air for each level"
@@ -16,6 +16,11 @@ extension Change {
     case .lamps: "Shows more of the road in dust"
     case .sail: "Turns side wind into speed"
     case .nomad: "More speed in all weather except clear"
+    case .camper: "Faster for each place it has been to"
+    case .waterski: "Skips on when it flies over a platform"
+    case .magnet: "Pulls nuts and × to the car"
+    case .priority: "Keeps some × after a fall"
+    case .junction: "Always three tracks to choose from"
     case .piston: "Landings are boosts: each fifth, each third, then all"
     case .rocket: "Each air jump is a boost"
     case .scrap: "Bigger boosts for each lost part"
