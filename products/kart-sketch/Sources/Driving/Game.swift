@@ -123,6 +123,13 @@ enum Feel {
   static let tearPause = 0.08
   /// The car stops this far before the road ends.
   static let roomAtEnd = 8.0
+  /// Jumps between two rests that the car makes by itself.
+  static let hops = [1, 2, Int.max]
+  /// How hard it steers by itself in the air. 1 is as hard as the player can.
+  static let homingSteer = [0.5, 0.75, 1]
+  /// How fast time goes in focus, and how long before an edge that begins.
+  static let focusPace = [0.75, 0.65, 0.55]
+  static let focusBefore = 0.3
   /// An escape is when the storm was nearer than the first, and then falls back to the second.
   static let narrow = 6.0
   static let escaped = 14.0
@@ -197,6 +204,11 @@ public struct Game: Equatable, Sendable {
   private var shieldsLeft = 0
   private var netsLeft = 0
   private var fallsBeforeWager = 0
+  private var hopsLeft = 0
+  /// The car has done something for the player since the last landing.
+  private(set) var isHelped = false
+  /// How fast time goes, and 1 is as fast as it does outside the game.
+  public private(set) var pace = 1.0
   /// Landings without a fall.
   private(set) var row = 0
   private let nuts: Int
@@ -222,6 +234,7 @@ public struct Game: Equatable, Sendable {
     for change in changes where levels[change] == nil { self.levels[change] = 1 }
     throwsLeft = level(.catapult)
     airJumpsLeft = level(.airjump)
+    hopsLeft = hops
     // A flying start.
     if changes.contains(.nitro) { speed = topSpeed }
     for change in Change.allCases where changes.contains(change) { start(change) }
@@ -239,6 +252,10 @@ public struct Game: Equatable, Sendable {
     let level = level(change)
     return level == 0 ? without : values[level - 1]
   }
+
+  private var hops: Int { level(.hopper) == 0 ? 0 : Feel.hops[level(.hopper) - 1] }
+  /// Choices that are not made yet, for a car with a scout.
+  public var choicesLeft: Int? { level(.scout) == 0 ? nil : track.allChoices - track.ways.count }
 
   private var lost: Double { Double(max(0, Feel.parts - parts)) }
   /// Without what a bend gives.
@@ -347,8 +364,34 @@ public struct Game: Equatable, Sendable {
     rest(on: last)
   }
 
+  /// Changes little by little, so that it is not felt as a jerk.
+  private mutating func setPace() {
+    guard changes.contains(.focus) else { return }
+    let isNearEdge = isOnPlatform && track.platforms[lastPlatform].end - car.z < speed * Feel.focusBefore
+    let wanted = isNearEdge || (!isOnPlatform && climb < 0) ? value(.focus, Feel.focusPace, without: 1) : 1
+    pace += (wanted - pace) * 12 * Self.step
+  }
+
+  /// Where the car steers by itself, and only when it would miss.
+  private var homing: Double? {
+    let ahead = track.platforms.filter { $0.start > track.platforms[lastPlatform].start && $0.end > car.z }
+    // Two beside each other at a choice: the nearest.
+    let nearest = ahead.map(\.start).min()
+    guard !isOnPlatform, changes.contains(.homing),
+      let next = ahead.filter({ $0.start == nearest }).min(by: { abs($0.centre.x - car.x) < abs($1.centre.x - car.x) })
+    else { return nil }
+    let room = next.size.x / 2 - 0.5
+    let slidesTo = car.x + slide / Feel.gripInAir
+    let wanted = max(next.centre.x - room, min(next.centre.x + room, slidesTo))
+    guard wanted != slidesTo else { return nil }
+    let most = value(.homing, Feel.homingSteer, without: 0)
+    return max(-most, min(most, ((wanted - slidesTo) * 5 - wind / 10) / turning))
+  }
+
   private mutating func step(_ input: Input) {
-    let time = Self.step
+    setPace()
+    // Shorter steps when time goes slower, so that they are as many and as even as before.
+    let time = Self.step * pace
 
     if input.jump, !jumpWasHeld { sinceTouch = 0 }
     jumpWasHeld = input.jump
@@ -364,6 +407,14 @@ public struct Game: Equatable, Sendable {
         airJumpsLeft -= 1
         if changes.contains(.rocket) { boost(by: value(.rocket, Feel.rocketBoost, without: 0)) }
       }
+    }
+    // The last moment a touch would have counted, after the end of a platform and not beside it.
+    if hopsLeft > 0, !isOnPlatform, sincePlatform <= Feel.lateTouch, sincePlatform + time > Feel.lateTouch,
+      car.z > track.platforms[lastPlatform].end, track.platforms.contains(where: { $0.start > car.z })
+    {
+      jump(at: jumpSpeed)
+      hopsLeft -= 1
+      isHelped = true
     }
     sinceTouch += time
     sincePlatform += time
@@ -395,7 +446,11 @@ public struct Game: Equatable, Sendable {
     car.y += climb * time
     impact = max(0, impact - 30 * time)
 
-    let steer = max(-1, min(1, input.steer))
+    var steer = max(-1, min(1, input.steer))
+    if abs(steer) < 0.1, let homing {
+      steer = homing
+      isHelped = true
+    }
     let curvature = track.curvature(at: car.z)
     let leanTo = max(-1, min(1, steer + Feel.leanInBend * curvature))
     leanSpeed += ((leanTo - lean) * Feel.leanSpring - leanSpeed * Feel.leanRest) * time
@@ -559,8 +614,8 @@ public struct Game: Equatable, Sendable {
       if wasInAir {
         impact = max(impact, -climb)
         slide *= Feel.sideAfterLanding
-        row += 1
-        if changes.contains(.piston) { boost(by: value(.piston, Feel.pistonBoost, without: 0)) }
+        if !isHelped { row += 1 }
+        if changes.contains(.piston), !isHelped { boost(by: value(.piston, Feel.pistonBoost, without: 0)) }
         if !isOver(platform) {
           car.x = platform.centre.x + (car.x > platform.centre.x ? 0.5 : -0.5) * platform.size.x
           slide = 0
@@ -568,7 +623,10 @@ public struct Game: Equatable, Sendable {
       }
       rest(on: platform)
       lastPlatform = index
-      if platform.size.z >= Feel.checkpointLength { checkpoint = index }
+      if platform.size.z >= Feel.checkpointLength {
+        checkpoint = index
+        hopsLeft = hops
+      }
     }
   }
 
@@ -577,6 +635,7 @@ public struct Game: Equatable, Sendable {
     climb = 0
     isOnPlatform = true
     sincePlatform = 0
+    isHelped = false
     airJumpsLeft = level(.airjump)
   }
 
@@ -586,6 +645,7 @@ public struct Game: Equatable, Sendable {
     car = [platform.centre.x, platform.top, max(platform.start + 1, 0)]
     speed = topSpeed * value(.crane, Feel.speedAfterFall, without: 0)
     slide = 0
+    hopsLeft = hops
     rest(on: platform)
   }
 

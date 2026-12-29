@@ -112,6 +112,7 @@ struct MenuView: View {
       HStack(spacing: 6) {
         BadgeView(change: change, size: 22)
         Text(menu.selling == change ? "Sell?" : "\(change.title) \(run.level(change))")
+        link(isShown: !isSelected && (selected.map { run.isLinked($0, to: change) } ?? false))
         Spacer(minLength: 0)
         if canSell { Text("+\(run.value(of: change))") }
       }
@@ -128,10 +129,20 @@ struct MenuView: View {
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
+  /// Takes the same room when it is hidden, so that nothing moves.
+  private func link(isShown: Bool) -> some View {
+    Image(systemName: "link")
+      .font(.caption.weight(.bold))
+      .opacity(isShown ? 1 : 0)
+      .accessibilityLabel("Works with the selected line")
+      .accessibilityHidden(!isShown)
+  }
+
   private func row(_ option: Run.Option, isSelected: Bool) -> some View {
     let run = menu.run
     let text = run.text(option)
     let price = run.price(option)
+    let isLinked = !isSelected && (selected.map { run.isLinked($0, with: option) } ?? false)
     return Button {
       menu.pick(option)
     } label: {
@@ -146,9 +157,11 @@ struct MenuView: View {
           if !text.effect.isEmpty { Text(text.effect).font(.callout) }
           if case .track(let index) = option {
             Text("Earns \(run.pay(for: run.plans[index])) nuts at the finish").font(.callout)
+            if let choices = run.choices(on: run.plans[index]) { Text("Choices: \(choices)").font(.callout) }
           }
         }
         Spacer(minLength: 4)
+        link(isShown: isLinked)
         // Only what costs something has a number here. A track is free, and says what it earns below its name.
         if price > 0 {
           Text(run.obstacle(option) ?? "\(price) nuts")
