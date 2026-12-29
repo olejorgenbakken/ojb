@@ -292,7 +292,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     guard let before else { return Care(history: known.map(plain)) }
     let after = known.filter { $0.sets.last!.at >= time.ended }
     if after.isEmpty {
-      if time.isLong, last != nil { return Care(history: known.map(plain)) }
+      if time.isLong, let last {
+        return Care(history: known.map(plain), most: last.kg, holds: true)
+      }
       if time.isGone, let last, last.kg >= lift.lighter(before.kg * 0.9) {
         return Care(history: usual.history, most: before.kg, holds: true)
       }
@@ -338,13 +340,12 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         }
         var first: Date?
         for ((before, old), (date, new)) in zip(all, all.dropFirst()) {
-          if date.timeIntervalSince(before) > 21 * Self.day { first = nil }
           let kg = old.working.map(\.kg).max()!
           let isLowered =
             new.start.kg < kg && new.start.kg == lift.lighter(kg * 0.9)
             && old.working.allSatisfy { $0.reps >= lift.reps.lowerBound }
             && date.timeIntervalSince(before) <= 21 * Self.day
-          if isLowered { first = first ?? date }
+          first = isLowered ? first ?? date : nil
         }
         return first
       }.min()

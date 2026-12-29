@@ -69,6 +69,8 @@ private let bench = Lift(byID["barbell-bench-press"]!)
   }
   @Test func aWeightThatDidNotFallByPainIsNotTakenForIt() {
     #expect(fallen([80, 80, 77.5], told: 9).pains[0].since == nil)
+    // An old pain that was trained away from says nothing of a new one.
+    #expect(fallen([80, 70, 72.5, 75], told: 13).pains[0].since == nil)
     #expect(fallen([60, 62.5, 65], told: 9).pains[0].since == nil)
   }
   @Test func itGoesDownButNotUpWhileItHurts() {
@@ -140,8 +142,10 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       log.workouts.append(session(70, 8, at: now + days * day + 60))
     }
     log.hurts(pain(.mild, now + 38 * day, isGone: true))
-    // One ordinary step from 70, and not back to 80.
-    #expect(kg(log, 40) == 72.5)
+    // The last weight once, then ordinary steps from it, and not back to 80.
+    #expect(kg(log, 40) == 70)
+    log.workouts.append(session(70, 8, at: now + 40 * day))
+    #expect(kg(log, 42) == 72.5)
   }
   @Test func anEarlierPainIsStillKnownWhenItHurtsAgain() {
     var log = log()

@@ -461,7 +461,7 @@ are chosen by us from common practice, not measured on anyone:
 - The first time after pain is 90% too, and Today says "Lighter after pain". The next goes back to the weight
   from before when every set had enough repetitions with 2 or more left. It is the full weight at once only
   when the pain was said to be gone and the exercise was done at 90% while it hurt. After more than three
-  weeks of pain, it goes on from the last weight. What is lifted with pain counts neither as weaker nor as
+  weeks of pain, it starts with the last weight and goes on from there. What is lifted with pain counts neither as weaker nor as
   standing still. No study was found behind these figures: they are our own judgement
 - Before the app kept when a pain began, each time it was told took 10% off the last weight. Such falls are
   recognised when the file is read, and the first of them is when that pain began. So the weights from before
