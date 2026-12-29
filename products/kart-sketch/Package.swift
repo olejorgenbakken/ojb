@@ -5,15 +5,17 @@ var targets: [Target] = [
   .target(name: "Driving"),
   .target(name: "Sky"),
   .target(name: "Shapes"),
+  .target(name: "Tones", dependencies: ["Driving"]),
   .target(name: "World", dependencies: ["Driving", "Shapes", "Sky"]),
   .executableTarget(name: "Preview", dependencies: ["World"]),
   .testTarget(name: "DrivingTests", dependencies: ["Driving"]),
   .testTarget(name: "SkyTests", dependencies: ["Sky"]),
+  .testTarget(name: "TonesTests", dependencies: ["Tones"]),
   .testTarget(name: "WorldTests", dependencies: ["World"]),
 ]
 
 #if os(macOS)
-  targets.append(.executableTarget(name: "Sketch", dependencies: ["World"]))
+  targets.append(.executableTarget(name: "Sketch", dependencies: ["Tones", "World"]))
 #endif
 
 let package = Package(
