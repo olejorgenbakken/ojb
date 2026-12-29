@@ -273,7 +273,11 @@ enum Bench {
     var key: SCNLight!
     walk(theatre.scene.rootNode) { if $0.light?.castsShadow == true { key = $0.light } }
     var samples = 4
-    func shade(_ on: Bool) { camera.screenSpaceAmbientOcclusionIntensity = on ? 1.4 : 0 }
+    func shade(_ on: Bool) {
+      camera.screenSpaceAmbientOcclusionRadius = on ? 1.6 : 5
+      camera.screenSpaceAmbientOcclusionDepthThreshold = on ? 1 : 0.2
+      camera.screenSpaceAmbientOcclusionIntensity = on ? 1.4 : 0
+    }
     func shadow(_ side: Int, _ count: Int) {
       key.shadowMapSize = CGSize(width: side, height: side)
       key.shadowSampleCount = count
@@ -312,9 +316,19 @@ enum Bench {
       }
     }
     let all: [(String, () -> Void, () -> Void)] = [
-      ("as today", {}, {}),
-      ("no shade in the picture", { shade(false) }, { shade(true) }),
-      ("shadow as before, 2048 with 32", { shadow(2048, 32) }, { shadow(1024, 16) }),
+      ("as it is now", {}, {}),
+      (
+        "as it was before",
+        {
+          shade(true)
+          shadow(2048, 32)
+        },
+        {
+          shade(false)
+          shadow(1024, 16)
+        }
+      ),
+      ("skin on one side", { sided(false) }, { sided(true) }),
     ]
     for (i, move) in moves.enumerated() {
       show(i)
