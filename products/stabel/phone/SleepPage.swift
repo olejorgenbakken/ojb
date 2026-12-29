@@ -38,8 +38,14 @@ struct SleepPage: View {
 struct Hurting: View {
   private let store = Store.shared
   var body: some View {
-    // Pain can end the session, and what was told is then taken back here.
-    let pained = store.active == nil ? store.pained : nil
+    #if OWN
+      PainFollowUp()
+      // It is told above, with the same Undo.
+      let pained = store.active == nil && store.pained?.note == nil ? store.pained : nil
+    #else
+      // Pain can end the session, and what was told is then taken back here.
+      let pained = store.active == nil ? store.pained : nil
+    #endif
     if pained != nil || !store.log.hurting.isEmpty {
       Section {
         if let pained { Undoable(what: pained.what) { store.undoPain() } }
@@ -59,10 +65,22 @@ struct PainRow: View {
       VStack(alignment: .leading, spacing: 1) {
         Text(pain.name).fontWeight(.medium)
         Text(pain.level.name).font(.sans(15, .subheadline)).foregroundStyle(.secondary)
+        #if OWN
+          if let advice = pain.advice(at: .now) {
+            Text(PainWords.text(advice)).fixedSize(horizontal: false, vertical: true)
+          }
+        #endif
       }
       Spacer()
-      Button("Pain is gone") { withAnimation { store.healed(pain) } }
-        .buttonStyle(.bordered).tint(.primary)
+      Button("Pain is gone") {
+        withAnimation {
+          #if OWN
+            store.gone(pain)
+          #else
+            store.healed(pain)
+          #endif
+        }
+      }.buttonStyle(.bordered).tint(.primary)
     }
   }
 }

@@ -10,6 +10,19 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - New place shows what every session becomes there, and one tap changes them all, with Undo
 - The page of a place shows its swaps, weights and machines, and a machine can be removed
 - Each place remembers its own weights for machines and cables, and they start lighter at a new place
+- Pain asks which exercises hurt, whether a set hurt and how it is since last time, and changes the sessions from the answers
+
+### Better
+
+- Pain in the lower back reaches every exercise that bends it
+
+### Try first
+
+1. On Today, tap the place beside Start, add a gym with New place, and see what the sessions become there
+2. Look at a machine in the session: it is lighter there. Choose the first place, and the weight from before is back
+3. On Today, open Pain, choose Shoulder and Mild, then None of these, and say which exercises hurt
+4. In the session after, do the first set of one that is lighter, and answer "Did it hurt?" in the rest
+5. The day after, answer how the shoulder is since last time, on the iPhone or the watch
 
 ### Better
 

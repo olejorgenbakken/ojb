@@ -54,6 +54,14 @@ jobs:
           --skip searchFindsWhatMeansNearlyTheSame
           --skip corruptCareIsSetAsideWithoutAnAnswer
           --skip oldCareIsMovedIntoBackupExcludedFolder
+      # The tests above are of the owner's build. These are of what everyone else gets.
+      - name: Test pain as others get it
+        if: ${{ !cancelled() }}
+        env:
+          OTHERS: 1
+        run: >-
+          swift test --package-path products/stabel/core --scratch-path "$RUNNER_TEMP/others"
+          --filter 'AnswersAboutPain|WeightsWithPain|Undo'
       # One that fails does not hide the others.
       - name: Test the widgets
         if: ${{ !cancelled() }}
