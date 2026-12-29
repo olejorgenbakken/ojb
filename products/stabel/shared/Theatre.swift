@@ -5,7 +5,8 @@ import simd
 /// floor that takes shadows.
 final class Theatre {
   let scene = SCNScene(), body = Body(), camera = SCNNode()
-  /// Turns under the camera, with the body and the room on it.
+  /// Turns under the camera, with the body and the room on it. The lamps stand still, so the side
+  /// that is seen is the side that is lit.
   private let table = SCNNode(), holder = SCNNode(), lamps = SCNNode()
   private let pool = SCNMaterial(), key = SCNLight()
   private var glow = SCNNode(), load = 0.0, gear: Gear?, shown: String?, painted = ""
@@ -24,7 +25,14 @@ final class Theatre {
   private var hour: Daylight?
 
   init() {
-    camera.camera = SCNCamera()
+    let optics = SCNCamera()
+    #if !os(watchOS)
+      // Darker where two parts meet: under an arm, behind a knee, a foot on the floor.
+      optics.screenSpaceAmbientOcclusionIntensity = 1.4
+      optics.screenSpaceAmbientOcclusionRadius = 1.6
+      optics.screenSpaceAmbientOcclusionDepthThreshold = 1
+    #endif
+    camera.camera = optics
     scene.rootNode.addChildNode(camera)
     scene.rootNode.addChildNode(table)
     scene.rootNode.addChildNode(lamps)
@@ -102,8 +110,6 @@ final class Theatre {
       space?.root.removeFromParentNode()
       space = daylight == nil ? nil : Space()
       if let space { table.addChildNode(space.root) }
-      // The lamps belong to the room, and turn with it.
-      (space == nil ? scene.rootNode : table).addChildNode(lamps)
       shadow.isHidden = space != nil
       glow.isHidden = space != nil
       sight = space == nil ? Self.narrow : Self.wide

@@ -31,6 +31,8 @@ added to your app".
 - The developer has no server, and gets nothing.
 - Search History is "information about searches performed in the app". A search does go to Trakt, but
   Trakt's code is not in the app, so Trakt is not a partner as Apple defines it.
+- Suggestions send Trakt the numbers of titles that were liked. The same holds for them: Trakt is not a partner
+  as Apple defines it, and the privacy page says it. `adviser-legal` reads it the same way, 2026-12-29. `adviser-apple` has the last word.
 - Trakt can keep the text of a search. The label has no place for that, so the privacy page and the
   description say it.
 
@@ -44,7 +46,7 @@ The answers about content are provisional.
 | ---------------------------------------------- | -------------------------------------- |
 | Parental controls, age assurance               | No                                     |
 | Unrestricted web access                        | No. Links open in the browser          |
-| User-generated content, messages, chat         | No. Nobody else sees the diary         |
+| User-generated content, messages, chat         | No. Nobody else sees the library       |
 | Social media, also for those under 13          | No                                     |
 | Shared location, dating, advertising           | No                                     |
 | Profanity or crude humour                      | Infrequent: titles of films and series |
@@ -60,8 +62,7 @@ The answers about content are provisional.
 | Gambling, also simulated, contests, loot boxes | None                                   |
 
 Apple calculates the rating, which should be 13+. With graphic sexual content the app is Unrated, and cannot
-be in the App Store. So look for such posters in the search before answering. Trakt asks for 18 years in its own terms, so the app must work without it,
-and does.
+be in the App Store. So look for such posters in the search before answering. Trakt asks for 18 years in its own terms. If that reaches people without an account there is open, <https://github.com/olejorgenbakken/ojb/issues/157>.
 
 ## Content rights
 
@@ -74,28 +75,22 @@ displayed in free and paid apps and must be cached".
 - Trakt's logo is not used.
 - "API access does not grant ownership of images", so posters are only shown in the app. They are never in
   App Store pictures or on a website.
-- What came from Trakt goes if Backrow stops using it, except the person's own history, ratings and lists.
+- What came from Trakt goes if Backrow stops using it.
 
 ## Notes for review
 
-> No account is needed. The app opens on an empty diary.
+> No account is needed. The app opens on a grid of posters.
 >
-> To try it without an account at Trakt: choose Search, type the name of a film, choose it and add it to the diary. For
-> a game, type a name, choose the row that adds it by hand, then the game, and write the minutes. Both are then
-> on Home, and in Library.
+> To try it: tap some posters, choose Done, and say what was liked. Home then has
+> suggestions, and Library has what was marked.
 >
-> Trakt is a service for films and series, trakt.tv. Search and posters come from its public interface.
-> An account there can be connected under Settings, and is not needed for anything else in the app. The
-> app then reads the history, ratings and watchlist, and changes nothing at Trakt. "Delete what was
-> fetched" is asked when disconnecting.
+> Trakt is a service for films and series, trakt.tv. Posters, search and suggestions come from its public interface.
+> There is no sign-in, and nothing is read from an account there.
 >
 > There is no account with Backrow, so there is none to delete. Settings has Export and Delete
 > everything.
 >
 > Backrow uses Trakt but is not endorsed or certified by Trakt.
-
-An account at Trakt for the reviewer is written in App Store Connect before the app is sent in, and never here.
-Rule 2.1 asks for one when an app has a sign-in.
 
 ## Pictures
 
@@ -103,20 +98,23 @@ None are taken. Open the build that is submitted with `-example YES`, which has 
 posters. Apple needs one size for each: iPhone 1320 x 2868 and iPad 2064 x 2752. The order and the words
 are provisional.
 
-| Picture | Says                         | Page                               |
-| ------- | ---------------------------- | ---------------------------------- |
-| 1       | A diary for films and series | Home, with some days in it         |
-| 2       | And for games                | The sheet for a game, with minutes |
-| 3       | Every title has its days     | The page of a series               |
-| 4       | What is next                 | Library, with Saved for later      |
+| Picture | Says                        | Page                          |
+| ------- | --------------------------- | ----------------------------- |
+| 1       | What is seen and liked      | Home, with titles in it       |
+| 2       | Say what was liked          | The opinions, with one title  |
+| 3       | A page for each title       | The page of a film            |
+| 4       | What is seen, and for later | Library, with Saved for later |
+
+The grid of posters cannot be shown, since the pictures are from Trakt.
 
 From April 2027, apps built with the iOS 27.1 SDK or later also need iPhone Duo pictures.
 
 ## What is missing before the App Store
 
 - The privacy page is published, and Settings links to it (rule 5.1.1).
+- The first page with posters says that Trakt is asked, and what about, before anything is marked.
 - A support page and an e-mail address, and the address in `privacy.md`.
-- The search page says that the text goes to Trakt (rule 5.1.2). A reading of the rule, for the repo owner.
+- The app says that searches, filters and liked titles go to Trakt (rule 5.1.2). A reading of the rule, for the repo owner.
 - `privacy.md` says how Trakt protects what it gets (rule 5.1.1), and how long crash reports are kept.
-- Trakt has given Production access, <https://github.com/olejorgenbakken/ojb/issues/157>.
+- What Trakt's terms ask for without a sign-in, <https://github.com/olejorgenbakken/ojb/issues/157>.
 - The rest of <https://github.com/olejorgenbakken/ojb/issues/315>.

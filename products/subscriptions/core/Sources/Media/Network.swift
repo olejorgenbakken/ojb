@@ -1,5 +1,4 @@
 /// One thing in the network. It needs no fact, so it can be something the person has not met.
-/// An episode is not there by itself, only its series.
 public enum Node: Codable, Comparable, Hashable, Sendable {
   case work(Work.ID)
   case person(String)

@@ -36,7 +36,7 @@ struct Stage: View {
     turn = move.turn
     colours = Dictionary(
       uniqueKeysWithValues: move.main.map { ($0, Color.brand) }
-        + move.helps.map { ($0, Color.brand.mix(with: .gray, by: 0.5)) })
+        + move.helps.map { ($0, Color.helping) })
   }
   init(
     _ colours: [String: Color] = [:], edge: Swift.Set<String> = [], turn: Float = 0.35,

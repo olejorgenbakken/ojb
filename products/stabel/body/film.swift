@@ -30,7 +30,7 @@ import SwiftUI
     theatre.fill(
       size, free: CGRect(x: 20, y: 130, width: wide - 40, height: high - 330), above: nil)
     let brand = NSColor(Color.brand).usingColorSpace(.sRGB)!
-    let helps = brand.blended(withFraction: 0.5, of: .gray)!
+    let helps = NSColor(Color.helping).usingColorSpace(.sRGB)!
 
     let film = URL(filePath: "build/film.mp4")
     try? FileManager.default.removeItem(at: film)

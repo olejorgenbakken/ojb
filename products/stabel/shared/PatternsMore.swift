@@ -80,7 +80,7 @@ extension Patterns {
         (p.lean, p.bend, p.head) = (lean, bend, bend * 0.3)
         p.hips = V3(0, -0.3, -0.2 - lean * 0.03)
         p.arm = Arm.near(
-          V3(1.35, 6.9, 2), elbow: V3(0.5, -1, 0.4), grip: V3(0, 1, -0.1), palm: V3(-1, 0, 0))
+          V3(1.35, 8.2, 1.2), elbow: V3(0.5, -1, 0.4), grip: V3(0, 1, -0.1), palm: V3(-1, 0, 0))
         return p
       }
       var m = Move(
@@ -92,7 +92,7 @@ extension Patterns {
       return m
     case "twistcrunch":
       guard var m = named("Kneeling cable crunch") else { return nil }
-      m.to.twist = 24
+      m.to.twist = 14
       let up = m.from
       let left = m.to
       m = there(up, [(1.5, left), (1.5, up), (1.5, left.mirrored)], like: m)
@@ -100,10 +100,10 @@ extension Patterns {
       return m
     case "backraise":
       guard var m = Patterns.move("raise side cable one") else { return nil }
-      m.from.arm.upper = V3(0.16, -1, -0.38)
-      m.from.arm.fore = V3(-0.3, -1, -0.5)
+      m.from.arm.upper = V3(0.16, -1, -0.46)
+      m.from.arm.fore = V3(-0.3, -1, -0.62)
       m.from.arm.elbow = V3(0.6, 0, -1)
-      m.parts = shifted(m.parts, V3(0, 0, -3.4))
+      m.parts = shifted(m.parts, V3(0, 0, -6))
       return m
     case "highraise":
       guard var m = Patterns.move("raise side cable one") else { return nil }
