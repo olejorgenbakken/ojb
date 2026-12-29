@@ -11,6 +11,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - The page of a place shows its swaps, weights and machines, and a machine can be removed
 - Each place remembers its own weights for machines and cables, and they start lighter at a new place
 
+### Better
+
+- A muscle on Training opens in one movement: the body keeps its size, and the row of muscles is over it
+- The icons by the body are there from the first day
+
 ## 202612291833
 
 ### New

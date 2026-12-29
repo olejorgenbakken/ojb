@@ -27,6 +27,8 @@ struct MuscleStage: View {
   @Binding var isZoomed: Bool
   /// How wide an icon is, and how much there is from the middle of one to the next.
   var icon: CGFloat = 30, apart: CGFloat = 44
+  /// How much is hidden from the bottom while a muscle is chosen.
+  var covered: CGFloat = 0
   @Environment(\.accessibilityReduceMotion) private var calm
   @Environment(\.colorScheme) private var scheme
 
@@ -100,6 +102,7 @@ struct MuscleStage: View {
         },
         edge: Swift.Set(chosen),
         hurt: Swift.Set(stage.states.filter { $0.value == .pain }.keys), dark: next.dark)
+      theatre.covered = stage.covered
       theatre.focus(chosen.first, glides: !next.calm)
       if wasZoomed, !stage.isZoomed, old.stage.isZoomed { theatre.reset(glides: !next.calm) }
       if old.stage.groups != stage.groups || old.stage.icon != stage.icon { isPlaced = nil }
