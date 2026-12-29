@@ -17,7 +17,9 @@ struct NutrientsPage: View {
         NutrientRow(name: "Protein", unit: "g", amount: all.protein, goal: at(targets?.protein))
         NutrientRow(name: "Carbohydrate", unit: "g", amount: all.carbs, goal: at(targets?.carbs))
         NutrientRow(name: "Fat", unit: "g", amount: all.fat, goal: at(targets?.fat))
-        NutrientRow(name: "Fibre", unit: "g", amount: all.fibre, goal: at(targets?.fibre))
+        NutrientRow(
+          name: "Fibre", unit: "g", amount: all.fibre, isLeast: Intake.fibre(in: bites).isLeast,
+          goal: at(targets?.fibre))
       } header: {
         Head(
           "fork.knife", Shown.calories.isOn ? "Energy" : "Most of it",
@@ -52,8 +54,11 @@ struct NutrientRow: View {
   var amount: Double?
   var isLeast = false
   var goal: Nutrient.Goal?
-  init(name: String, unit: String, amount: Double?, goal: Nutrient.Goal?) {
+  init(
+    name: String, unit: String, amount: Double?, isLeast: Bool = false, goal: Nutrient.Goal?
+  ) {
     (self.name, self.unit, self.amount, self.goal) = (name, unit, amount, goal)
+    self.isLeast = isLeast
   }
   init(_ nutrient: Nutrient, _ content: Intake, days: Int) {
     let kitchen = Kitchen.shared
@@ -156,7 +161,7 @@ struct NutrientPage: View {
             }
           }
         } header: {
-          Head("sparkles", "Much of it")
+          Head("arrow.up", "Much of it")
         } footer: {
           Reference().foregroundStyle(.secondary)
         }

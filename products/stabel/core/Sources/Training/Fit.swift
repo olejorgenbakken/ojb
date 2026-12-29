@@ -27,7 +27,7 @@ nonisolated struct Fit {
   /// Under four sets a week, no growth can be counted on. Over eighteen, more gives little.
   private static let least = 4.0
   private static let most = 18.0
-  /// From thirty sets a week there is next to nothing more to gain.
+  /// From thirty sets a week it takes over twelve more to see any difference.
   private static let full = 30.0
   /// What moves sets from one muscle to another leaves both here or above, where each set does most.
   private static let steady = 5.0

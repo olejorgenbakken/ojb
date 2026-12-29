@@ -67,7 +67,7 @@ nonisolated struct OnWatch: Codable, Sendable {
 nonisolated extension Log {
   /// Small enough for a message. The rest is sent as a file.
   var latest: Log {
-    Log(workouts: Array(workouts.suffix(1)), active: active, closed: closed)
+    Log(workouts: Array(workouts.suffix(1)), active: active, closed: closed, undone: undone)
   }
   func isOver(_ id: UUID) -> Bool {
     workouts.contains { $0.id == id } || closed == id || closedWorkouts?.contains(id) == true

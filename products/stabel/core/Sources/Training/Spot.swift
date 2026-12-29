@@ -58,6 +58,53 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
   var swaps: [Int: [String: String]] = [:]
   var changed: Date
   var isGone = false
+  /// When each part was changed last. Places from before this have only `changed`.
+  private var dates: [String: Date]?
+
+  private struct Part {
+    var name: String
+    var isSame: (Spot, Spot) -> Bool
+    var copy: (Spot, inout Spot) -> Void
+    init<Value: Equatable>(_ name: String, _ path: WritableKeyPath<Spot, Value>) {
+      self.name = name
+      isSame = { $0[keyPath: path] == $1[keyPath: path] }
+      copy = { $1[keyPath: path] = $0[keyPath: path] }
+    }
+  }
+  /// The machines are not here, since each has its own date.
+  private static var parts: [Part] {
+    [
+      Part("name", \.name), Part("kind", \.kind), Part("has", \.has), Part("weights", \.weights),
+      Part("selected", \.selectedMachines), Part("point", \.point), Part("swaps", \.swaps),
+      Part("gone", \.isGone),
+    ]
+  }
+  private func date(of part: Part) -> Date { dates?[part.name] ?? changed }
+
+  /// Dates what is different from how the place was.
+  fileprivate mutating func change(from old: Spot?, at now: Date) {
+    dates = Dictionary(
+      uniqueKeysWithValues: Self.parts.map { part in
+        (part.name, old.flatMap { part.isSame($0, self) ? $0.date(of: part) : nil } ?? now)
+      })
+    changed = now
+  }
+  /// The newest of each part, so that a machine chosen on the watch does not undo what was changed
+  /// on the iPhone.
+  mutating func merge(_ other: Spot) {
+    let mine = self
+    var dates: [String: Date] = [:]
+    for part in Self.parts {
+      if other.date(of: part) > mine.date(of: part) { part.copy(other, &self) }
+      dates[part.name] = max(mine.date(of: part), other.date(of: part))
+    }
+    let all = Dictionary(
+      ((mine.machines ?? []) + (other.machines ?? [])).map { ($0.id, $0) },
+      uniquingKeysWith: { $0.changed >= $1.changed ? $0 : $1 })
+    machines = all.isEmpty ? nil : all.values.sorted { $0.id.uuidString < $1.id.uuidString }
+    self.dates = dates
+    changed = max(mine.changed, other.changed)
+  }
 
   /// Everything there is to choose from, in the order it is shown.
   static let kit: [(name: String, all: [String])] = [
@@ -173,7 +220,7 @@ nonisolated extension Log {
 
   mutating func save(_ spot: Spot, at now: Date) {
     var spot = spot
-    spot.changed = now
+    spot.change(from: places?.first { $0.id == spot.id }, at: now)
     places = (places ?? []).filter { $0.id != spot.id } + [spot]
     // What was swapped is asked about again when it can no longer be done, and `session` sees to it.
   }
@@ -184,6 +231,17 @@ nonisolated extension Log {
     save(spot, at: now)
     if here == spot.id { here = nil }
     if seen == spot.id { seen = nil }
+    forgetPositions()
+  }
+  /// Where a removed place was is not kept, also when an older app or file still has it. Says if
+  /// there was something to forget.
+  @discardableResult mutating func forgetPositions() -> Bool {
+    var hadOne = false
+    for (at, spot) in (places ?? []).enumerated() where spot.isGone && spot.point != nil {
+      places?[at].point = nil
+      hadOne = true
+    }
+    return hadOne
   }
   /// The saved place that is close enough to be in.
   func near(_ point: Spot.Point) -> Spot? {

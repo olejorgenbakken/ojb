@@ -117,6 +117,10 @@ nonisolated struct Bite: Codable, Hashable, Identifiable, Sendable {
   var nutrients: Nutrients { food.per100 * (grams / 100) }
 }
 
+nonisolated extension Edible {
+  /// The food without how it was made.
+  var short: String { String(name.prefix { $0 != "," }) }
+}
 /// What was eaten together. It always holds something.
 nonisolated struct Serving: Hashable, Identifiable, Sendable {
   var bites: [Bite]
@@ -124,6 +128,15 @@ nonisolated struct Serving: Hashable, Identifiable, Sendable {
   var at: Date { bites[0].at }
   var nutrients: Nutrients { bites.reduce(Nutrients()) { $0 + $1.nutrients } }
   var foods: Set<String> { Set(bites.map(\.food.id)) }
+  /// What is in it.
+  var name: String {
+    bites.enumerated().map { at, bite in
+      let name = bite.food.short
+      // "BBQ sauce" keeps its capitals.
+      guard at > 0, name.dropFirst().first?.isUppercase == false else { return name }
+      return name.prefix(1).lowercased() + name.dropFirst()
+    }.formatted(.list(type: .and))
+  }
 
   /// What was eaten within half an hour of each other is one meal.
   static func all(_ bites: [Bite]) -> [Serving] {
@@ -159,15 +172,25 @@ nonisolated struct Vital: Hashable, Sendable {
   /// The oldest first, and none for a day without a figure.
   var days: [Day] = []
 
+  /// The figures of whole calendar days, up to yesterday. Sleep is there for today too, as the night
+  /// is over. `skipping` leaves out the newest.
+  func values(_ count: Int, at now: Date, withToday: Bool = false, skipping: Int = 0) -> [Double] {
+    let calendar = Calendar.current
+    let today = calendar.startOfDay(for: now)
+    let end = (withToday ? 1 : 0) - skipping
+    guard let from = calendar.date(byAdding: .day, value: end - count, to: today),
+      let to = calendar.date(byAdding: .day, value: end, to: today)
+    else { return [] }
+    return days.filter { $0.date >= from && $0.date < to }.map(\.value)
+  }
   /// The average of the last days. Three days are the least that say it.
-  func average(_ count: Int, at now: Date) -> Double? {
-    let some = days.filter { $0.date > now - Double(count) * 86_400 && $0.date <= now }
-    return some.count < 3 ? nil : some.reduce(0) { $0 + $1.value } / Double(some.count)
+  func average(_ count: Int, at now: Date, withToday: Bool = false) -> Double? {
+    let some = values(count, at: now, withToday: withToday)
+    return some.count < 3 ? nil : some.reduce(0, +) / Double(some.count)
   }
   /// What it mostly is, from the four weeks before this one. Two weeks are the least that say it.
   func usual(at now: Date) -> ClosedRange<Double>? {
-    let old = days.filter { $0.date > now - 35 * 86_400 && $0.date <= now - 7 * 86_400 }
-      .map(\.value)
+    let old = values(28, at: now, skipping: 7)
     guard old.count >= 14 else { return nil }
     let mean = old.reduce(0, +) / Double(old.count)
     let spread = (old.reduce(0) { $0 + ($1 - mean) * ($1 - mean) } / Double(old.count)).squareRoot()
@@ -183,7 +206,7 @@ nonisolated enum Advice: Hashable, Sendable {
   case protein(average: Int, target: Int)
   case fibre(average: Int, target: Int)
   case sleep(hours: Double)
-  /// The time of falling asleep moves this many minutes from night to night.
+  /// Most nights begin within this many minutes of the usual time.
   case bedtime(minutes: Int)
   /// Sessions with strength in the last week.
   case train(sessions: Int)

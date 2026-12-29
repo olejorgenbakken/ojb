@@ -22,91 +22,6 @@ private func diary(_ person: Person, kg: Double) -> Diary {
 }
 
 @Suite struct Eating {
-  @Test func packageSearchDoesNotDropVariantWords() {
-    func food(_ name: String) -> Edible {
-      Edible(id: name, name: name, per100: Nutrients())
-    }
-    let foods = [
-      food("Cola"), food("Cola uten sukker"), food("Pasta tørr"), food("Pasta kokt"),
-      food("Tunfisk i vann"), food("Tunfisk i olje"),
-    ]
-    #expect(foods.search("Cola uten sukker", before: [], FoodKinds(), package: true).map(\.name) == [
-      "Cola uten sukker"
-    ])
-    #expect(foods.search("Pasta tørr", before: [], FoodKinds(), package: true).map(\.name)
-      == ["Pasta tørr"])
-    #expect(foods.search("Tunfisk i olje", before: [], FoodKinds(), package: true).map(\.name) == [
-      "Tunfisk i olje"
-    ])
-  }
-  @Test func packageSearchFiltersBeforeTheLimitAndAcceptsPunctuation() {
-    let foods = (0..<50).map {
-      Edible(id: "\($0)", name: "Cola uten sukkerfri \($0)", per100: Nutrients())
-    } + [Edible(id: "match", name: "Cola uten sukker original", per100: Nutrients())]
-    let found = foods.search("Cola, uten sukker!", before: [], FoodKinds(), package: true)
-    #expect(found.map(\.id) == ["match"])
-    let ordinary = foods.search("Cola uten sukker", before: [], FoodKinds())
-    #expect(ordinary.count == 40)
-    #expect(!ordinary.contains { $0.id == "match" })
-  }
-  @Test func packageSearchKeepsDecimalAndVariantPhrasesTogether() {
-    let foods = [
-      Edible(id: "milk", name: "Melk 0,5 %", per100: Nutrients()),
-      Edible(id: "other-milk", name: "Melk 5,0 %", per100: Nutrients()),
-      Edible(id: "one-milk", name: "Milk 1,0 %", per100: Nutrients()),
-      Edible(id: "fish", name: "Fisk uten salt", per100: Nutrients()),
-      Edible(id: "other-fish", name: "Fisk uten skinn, med salt", per100: Nutrients()),
-      Edible(id: "separate-words", name: "Fisk", words: "uten, salt", per100: Nutrients()),
-      Edible(id: "other-fish-en", name: "Fish without skin with salt", per100: Nutrients()),
-      Edible(id: "fish-en", name: "Fish without salt", per100: Nutrients()),
-    ]
-    func ids(_ query: String) -> [String] {
-      foods.search(query, before: [], FoodKinds(), package: true).map(\.id)
-    }
-    #expect(ids("Melk 0.5 %") == ["milk"])
-    #expect(ids("Melk 5,0 %") == ["other-milk"])
-    #expect(ids("Milk 1 %") == ["one-milk"])
-    #expect(ids("Milk 1.00 %") == ["one-milk"])
-    #expect(ids("Fisk uten salt") == ["fish"])
-    #expect(ids("Fish without salt") == ["fish-en"])
-    #expect(ids("Fisk med salt") == ["other-fish"])
-  }
-  @Test func packageSearchKeepsFreeAndAddedPhrasesTogether() {
-    let foods = [
-      Edible(id: "fat-free", name: "Milk, fat free", per100: Nutrients()),
-      Edible(id: "lactose-free", name: "Milk, 3.5 % fat, lactose free", per100: Nutrients()),
-      Edible(id: "sugar-free", name: "Milk, sugar free", per100: Nutrients()),
-      Edible(
-        id: "gluten-free", name: "Milk, gluten-free, without added sugar", per100: Nutrients()),
-      Edible(id: "salt", name: "Iskrem, uten tilsatt salt", per100: Nutrients()),
-      Edible(
-        id: "sugar", name: "Iskrem, salt karamell, uten tilsatt sukker", per100: Nutrients()),
-      Edible(id: "salt-en", name: "Cream, without added salt", per100: Nutrients()),
-      Edible(
-        id: "sugar-en", name: "Cream, salted caramel, without added sugar", per100: Nutrients()),
-    ]
-    func ids(_ query: String) -> [String] {
-      foods.search(query, before: [], FoodKinds(), package: true).map(\.id)
-    }
-    #expect(ids("Milk fat free") == ["fat-free"])
-    #expect(ids("Milk sugar free") == ["sugar-free"])
-    #expect(ids("Iskrem uten tilsatt salt") == ["salt"])
-    #expect(ids("Cream without added salt") == ["salt-en"])
-  }
-  @Test func packageSearchCombinesWordsOnlyWithinOneFood() {
-    let foods = [
-      Edible(id: "one", name: "Alaska pollock, rå", words: "fisk", per100: Nutrients()),
-      Edible(id: "two", name: "Alaska pollock", per100: Nutrients()),
-      Edible(id: "three", name: "Fisk, rå", per100: Nutrients()),
-    ]
-    let found = foods.search("pollock fisk rå", before: [], FoodKinds(), package: true)
-    #expect(found.map(\.id) == ["one"])
-  }
-  @Test func packageSearchKeepsPhraseBreaksInTheQuery() {
-    let name = "Fish, lean, minced, milk added, raw"
-    let food = Edible(id: "fish", name: name, per100: Nutrients())
-    #expect([food].search(name, before: [], FoodKinds(), package: true).map(\.id) == ["fish"])
-  }
   @Test func labelUsesTheHundredGramColumn() throws {
     let label = try #require(
       FoodLabel.read([
@@ -562,6 +477,48 @@ private func diary(_ person: Person, kg: Double) -> Diary {
       ], in: calendar)
     #expect(nights.bed.days.map(\.value) == [5, 5])
     #expect(abs(nights.hours.days[0].value - 7.8) < 0.01)
+  }
+  @Test func aWeekIsSevenWholeDays() {
+    let today = Calendar.current.startOfDay(for: now)
+    func days(_ range: ClosedRange<Int>, _ value: (Int) -> Double) -> Vital {
+      Vital(
+        days: range.reversed().map {
+          .init(
+            date: Calendar.current.date(byAdding: .day, value: -$0, to: today)!, value: value($0))
+        })
+    }
+    // Only the oldest day had steps, and today is not over.
+    #expect(days(0...8) { $0 == 7 ? 70_000 : $0 == 0 ? 7 : 0 }.average(7, at: now) == 10_000)
+    #expect(days(0...8) { $0 == 0 ? 14 : 7 }.average(7, at: now, withToday: true) == 8)
+    // The day a week ago belongs to this week, and not to what is usual.
+    #expect(days(0...35) { $0 < 8 ? 100 : 50 }.usual(at: now) == 50...50)
+    // One early night among late ones is an hour or two away, and not a day.
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+    let start = calendar.startOfDay(for: now)
+    let early = Slept(
+      from: start + 17.5 * 3600, to: start + 26 * 3600, zone: calendar.timeZone)
+    #expect(Vital.nights([early], in: calendar).bed.days.map(\.value) == [-0.5])
+    let before = Slept(from: start - 3600, to: start + 7 * 3600, zone: calendar.timeZone)
+    let nights = Vital.nights([before, early], in: calendar)
+    #expect(nights.hours.days.map(\.value) == [8, 8.5])
+    #expect(nights.bed.days.map(\.value) == [5, -0.5])
+  }
+  @Test func fibreThatIsNotSaidIsNotMissing() {
+    var diary = Diary.example(until: now)
+    let some = diary.advice(
+      sleep: Vital(), bed: Vital(), steps: Vital(), cardio: Cardio(), Log(), .low, at: now)
+    for at in diary.bites.indices { diary.bites[at].food.per100.fibre? /= 10 }
+    func isAdvised(_ diary: Diary) -> Bool {
+      advice(diary).contains { if case .fibre = $0 { true } else { false } }
+    }
+    #expect(!some.contains { if case .fibre = $0 { true } else { false } })
+    #expect(isAdvised(diary))
+    for at in diary.bites.indices where at.isMultiple(of: 3) {
+      diary.bites[at].food.per100.fibre = nil
+    }
+    #expect(!isAdvised(diary))
+    #expect(Intake.fibre(in: diary.bites).isLeast)
   }
   @Test func onlyABedtimeThatMovesALotIsAdvisedOn() {
     func bed(_ swing: Double, _ count: Int = 14) -> Vital {

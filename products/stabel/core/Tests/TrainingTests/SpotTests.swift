@@ -93,6 +93,39 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(phone.spots.isEmpty)
     #expect(phone.spot.kind == .gym)
   }
+  @Test func whereARemovedPlaceWasIsForgotten() throws {
+    var home = Spot.usual(.home)
+    home.point = .init(latitude: 59.91, longitude: 10.75)
+    var phone = Log()
+    phone.save(home, at: now)
+    let watch = phone
+    // As it was kept before.
+    var old = phone
+    home.isGone = true
+    old.save(home, at: now + 1)
+    #expect(old.places?[0].point != nil)
+
+    phone.remove(home, at: now + 1)
+    #expect(phone.places?.map(\.point) == [nil])
+    for other in [watch, old] {
+      var both = phone
+      both.merge(other)
+      #expect(both.spots.isEmpty && both.places?.map(\.point) == [nil])
+      var new = Log()
+      new.merge(old)
+      new.merge(other)
+      #expect(new.places?.map(\.point) == [nil])
+    }
+
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let files = LogFiles(folder: folder)
+    try files.write(old)
+    #expect(try files.read(at: now).log.places?.map(\.point) == [nil])
+    let kept = try Data(contentsOf: folder.appending(path: "training.json"))
+    #expect(try JSONDecoder().decode(Log.self, from: kept).places?.map(\.point) == [nil])
+  }
 }
 
 @Suite struct WeightsThatAreThere {

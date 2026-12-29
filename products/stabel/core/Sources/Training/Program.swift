@@ -97,7 +97,7 @@ nonisolated enum Program {
   ]
 
   /// The heavy exercises come first and twice a week, at over 80 % (the ACSM position stand of
-  /// 2026). Two sets a week do most, and after five more do little (10.1007/s40279-025-02344-w).
+  /// 2026). The first sets in a week do most, and from five more add little (10.1007/s40279-025-02344-w).
   /// Bench press has more, since chest and arms are what matters most here.
   private static let strength = [
     Plan(
