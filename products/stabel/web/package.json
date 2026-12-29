@@ -6,7 +6,8 @@
     "build": "cp ../library/exercises.json public/ && vite build",
     "dev": "vite dev",
     "start": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@ojb/tokens": "workspace:*",
@@ -16,6 +17,8 @@
     "solid-js": "catalog:"
   },
   "devDependencies": {
+    "@axe-core/playwright": "catalog:",
+    "@playwright/test": "catalog:",
     "nitro": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"

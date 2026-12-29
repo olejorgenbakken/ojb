@@ -15,15 +15,16 @@ extension Trakt {
     let refresh: String
     public let ends: Date
 
-    public init(from answer: Data) throws {
+    /// The time is counted from the clock here, since Trakt's can be another.
+    public init(from answer: Data, now: Date) throws {
       struct Answer: Decodable {
         let accessToken: String, refreshToken: String
-        let createdAt: Double, expiresIn: Double
+        let expiresIn: Double
       }
       let answer = try Trakt.decoder.decode(Answer.self, from: answer)
       access = answer.accessToken
       refresh = answer.refreshToken
-      ends = Date(timeIntervalSince1970: answer.createdAt + answer.expiresIn)
+      ends = now + answer.expiresIn
     }
 
     /// So that it never ends up in a log.

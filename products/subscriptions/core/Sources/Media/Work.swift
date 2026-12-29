@@ -39,6 +39,6 @@ public struct Work: Codable, Hashable, Identifiable, Sendable {
   }
 }
 
-public enum Service: String, Codable, CodingKeyRepresentable, Sendable {
+public enum Service: String, CaseIterable, Codable, CodingKeyRepresentable, Sendable {
   case trakt, imdb, letterboxd, steam, igdb, retroAchievements, appleMusic, listenBrainz
 }
