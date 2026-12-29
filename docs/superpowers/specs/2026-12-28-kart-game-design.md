@@ -203,6 +203,8 @@ After driving with it, the repo owner decided on 2026-12-29:
 - The car is quiet and runs evenly, never choppy, and its sound follows the state of the car.
 - The wind sounds the same on the road and in a jump.
 - Boosts are bigger, and the reward is seen.
+- A long row of landings is a boost for every car, and no nuts. `STREAK` makes it faster, and gives nuts at level 3.
+  That it comes at each fifth landing was proposed to the repo owner, who agreed to the boost.
 - The nuts the player has, and those collected on this track, are shown while driving.
 
 Proposed, not confirmed: the storm darkens the corners of the screen, notes rise with the row and with boosts,
