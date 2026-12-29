@@ -1037,6 +1037,18 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
 @Suite struct ASetFromTheWatch {
   private let planned = NextSet(set: "1", kg: 20, reps: 10)
   private let counted = NextSet(set: "1", kg: 22, reps: 12, felt: Felt(reps: 11))
+  @Test func whatWasChosenIsShownOutsideTheApp() throws {
+    let workout = Log().next(in: byID, now: now)
+    let planned = try #require(workout.planned)
+    var chosen = planned
+    (chosen.kg, chosen.reps) = (planned.kg + 5, planned.reps - 2)
+    #expect(workout.shown(chosen) == chosen && workout.shown(nil) == planned)
+    // The count of the watch is not the plan, and a set that is over is not the next.
+    chosen.felt = Felt(reps: 3)
+    #expect(workout.shown(chosen)?.kg == chosen.kg && workout.shown(chosen)?.reps == planned.reps)
+    chosen.set = "another"
+    #expect(workout.shown(chosen) == planned)
+  }
   @Test func sharesAnAnswerWithoutOverwritingALocalChoice() {
     var answered = counted
     answered.left = 3

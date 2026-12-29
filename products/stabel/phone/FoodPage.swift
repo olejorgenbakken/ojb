@@ -125,6 +125,8 @@ struct Food: View {
       if changed != nil { WaterUndo(last: $changed) }
     } header: {
       Head("drop.fill", "Water")
+    } footer: {
+      if target != nil { Text("Other drinks count towards the target too.") }
     }
   }
   /// Said only when the food takes the body another way than the training needs.
@@ -595,10 +597,6 @@ struct WaterPage: View {
         } label: {
           LabeledContent("Amount per tap", value: "\(ml.formatted()) mL").contentShape(.rect)
         }.buttonStyle(.plain).accessibilityHint("Change")
-      } footer: {
-        if kitchen.water(Store.shared.log) != nil {
-          Text("Other drinks count towards the target too.")
-        }
       }
       Section("Today") {
         if last != nil { WaterUndo(last: $last) }

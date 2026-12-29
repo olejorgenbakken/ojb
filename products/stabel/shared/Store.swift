@@ -395,7 +395,15 @@ import UserNotifications
     told = new
     guard let nextSet, let planned = log.active?.planned else { return }
     let next = nextSet.hearing(new, after: old?.set == nextSet.set ? old ?? planned : planned)
-    if next != nextSet { (kg, reps, felt, left) = (next.kg, next.reps, next.felt, next.left) }
+    guard next != nextSet else { return }
+    #if os(iOS)
+      let before = log.active?.shown(nextSet)
+    #endif
+    (kg, reps, felt, left) = (next.kg, next.reps, next.felt, next.left)
+    #if os(iOS)
+      // The app may be in the background, where nothing else tells of it.
+      if log.active?.shown(self.nextSet) != before { Surfaces.shared.update(.current) }
+    #endif
   }
 
   #if os(iOS)

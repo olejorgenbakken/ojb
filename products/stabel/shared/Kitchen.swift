@@ -406,13 +406,15 @@ import SwiftUI
     guard !isUnread else { return }
     let new = weighing(kg)
     // A change to the plan earlier today may be from a figure that was wrong.
-    let isAgain =
-      diary.weighings.contains { $0.id == new.id }
-      && diary.shifts.last.map { Calendar.current.isDateInToday($0.date) } == true
+    let old = diary.weighings.first { $0.id == new.id }
+    let since = max(diary.chosen?.since ?? .distantPast, diary.shifts.last?.date ?? .distantPast)
+    let isAgain = old != nil && Calendar.current.isDateInToday(since)
     let wasKept = diary.isKept == true
     diary.weigh(new)
     followWeight()
-    if isAgain || (wasKept && diary.isKept != true) { rework(from: new) }
+    if isAgain || (wasKept && diary.isKept != true) {
+      rework(from: old ?? new, by: old.map { new.kg - $0.kg })
+    }
     save()
     send("Weight was not saved in Apple Health.") {
       guard Shown.weight.isOn, try await Health.mayWrite(.weight, asks: true) else { return }
@@ -437,7 +439,7 @@ import SwiftUI
       // It is typed in now, wherever it came from.
       (new.kg, new.changed, new.isFromHealth, new.isOurs) = (kg, .now, false, nil)
       diary.weigh(new)
-      rework(from: new)
+      rework(from: old, by: kg - old.kg)
       change(new)
     } else {
       diary.unweigh(old)
@@ -465,11 +467,12 @@ import SwiftUI
       try await Health.write(weighing)
     }
   }
-  private func rework(from weighing: Weighing) {
-    guard Shown.food.isOn, !careNeedsAnswer else { return }
+  /// `kilos` is how much a figure was corrected by, and nothing when it was removed.
+  private func rework(from weighing: Weighing, by kilos: Double? = nil) {
+    guard isWeightRead, Shown.food.isOn, !careNeedsAnswer else { return }
     let log = Store.shared.log
     diary.correct(
-      weighedAt: weighing.at, activity(log), training: training(log),
+      weighedAt: weighing.at, by: kilos, activity(log), training: training(log),
       isWeaker: log.isEasy(at: .now), at: .now)
   }
   /// Off while weight is not shown, and while there is none left.

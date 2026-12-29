@@ -194,8 +194,8 @@ nonisolated extension Diary {
   /// judgement: a wrong figure can move what was learned by hundreds of kcal, and less food than
   /// before comes in the usual steps.
   mutating func correct(
-    weighedAt date: Date, _ activity: Person.Activity, training: Double = 0, isWeaker: Bool,
-    at now: Date
+    weighedAt date: Date, by kilos: Double? = nil, _ activity: Person.Activity,
+    training: Double = 0, isWeaker: Bool, at now: Date
   ) {
     guard isKept != true, !person.isWaiting, let chosen, let kg else { return }
     // The goal was only reached by the wrong figure. It has to be gone, as one that is taken back is
@@ -208,6 +208,8 @@ nonisolated extension Diary {
       let isReached = { (kg: Double) in isLosing ? kg <= goal : kg >= goal }
       if !isReached(then), !isReached(kg), !isLosing || canLose(at: now) { shifts.removeLast() }
     }
+    // So little moves nothing. What was learned meanwhile would be told as if it did.
+    if let kilos, abs(kilos) < 1 { return }
     // More than one correction in a day is one change, from what the plan was before them.
     if let last = shifts.last, last.reason == .corrected, !last.isOff,
       Calendar.current.isDate(last.date, inSameDayAs: now)

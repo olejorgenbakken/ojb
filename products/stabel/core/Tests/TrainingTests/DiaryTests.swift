@@ -635,6 +635,10 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     diary.weigh(wrong)
     diary.correct(weighedAt: wrong.at, .low, isWeaker: false, at: now)
     let after = diary.shifts
+    // So little is not worth a change.
+    var near = diary
+    near.correct(weighedAt: last.at, by: 0.9, .low, isWeaker: false, at: now + day)
+    #expect(near.shifts == after)
     // The right figure on the same day gives the plan as it was, or a small change from it.
     diary.weigh(last)
     diary.correct(weighedAt: last.at, .low, isWeaker: false, at: now)

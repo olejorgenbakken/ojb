@@ -16,7 +16,7 @@ logged sets under each exercise: a tap does that exercise now, and a swipe leave
 the session page is hidden. A tap on a set corrects it, and a swipe removes it. More holds Equipment,
 Swap exercise, which also has Do it later, Undo last set, Pain and End session. A session with nothing done in it for 12 hours ends when the app opens, with the time of
 its last set. On iPhone, a tap on the minutes on Today chooses less time for that session only: stretches go first, then
-sets and exercises that are worth least for the time, and never what the session is built around. What is
+sets and exercises that are worth least for the time, and never the first exercise, which can get fewer sets. Heavy ones keep three sets, and fast ones all. What is
 left out is shown with Undo, and is not left out again the next time when something else can be.
 Another session, under More on Today, chooses one before its turn on that device; the one
 that was skipped comes back within the round. The widgets on
@@ -808,7 +808,7 @@ stays as it is.
 
 An earlier weighing can be corrected or removed under the chart on Weight, when it was made here. The plan is
 then worked out again at once, without the two weeks, as "Weight was corrected" under Changes. It keeps the
-course and the goal, moves only for 100 kcal or more, and takes away at most 250 kcal at a time when it was
+course and the goal, moves only when a figure was wrong by a kilo or more and the energy by 100 kcal, and takes away at most 250 kcal at a time when it was
 learned. A goal that only the wrong figure had reached is not reached any more. Without any weighing left the
 plan keeps the weight until the next one. These limits are our own judgement.
 
