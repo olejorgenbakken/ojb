@@ -26,7 +26,7 @@ and the overlap is worth knowing so it is not accidentally undone:
 | Taste rule                               | Accessibility consequence                                         |
 | ---------------------------------------- | ----------------------------------------------------------------- |
 | Greyscale only                           | Contrast is a single lightness subtraction — trivially verifiable |
-| Pattern and shape in charts              | Satisfies 1.4.1 Use of Colour outright                            |
+| Pattern, shape or a label in charts      | Satisfies 1.4.1 Use of Colour outright                            |
 | Red on text and icons only               | Colour is never the sole carrier of meaning                       |
 | `currentColor` focus outline             | 2.4.7, 1.4.11 and 2.4.13 met, except on a fill with inverted text |
 | Motion only from the voice               | 2.3.3 met, since reduced motion turns it off                      |

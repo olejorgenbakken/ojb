@@ -35,7 +35,8 @@ public struct Fact: Codable, Hashable, Identifiable, Sendable {
   }
 
   /// The same on every device: made from the source and its own number, or random when a person
-  /// added it. It is not encrypted in iCloud, so it must not say what or when.
+  /// added it. The name of the record in iCloud is not encrypted, so it is made from this with a
+  /// key, and is never this itself.
   public let id: String
   public let work: Work.ID
   public var event: Event
