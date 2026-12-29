@@ -4,8 +4,12 @@ import Testing
 @testable import Driving
 
 /// What a player does in the workshop.
-private enum Buying: CaseIterable {
+enum Buying: CaseIterable {
   case nothing, repairs, sensible
+  /// Repairs with what is left.
+  case changesFirst
+  /// As `sensible`, and then anything else that is no loss, with new offers for as long as there are nuts for one.
+  case spends
 }
 
 private struct Result {
@@ -17,7 +21,7 @@ private struct Result {
 }
 
 /// What helps nearly any car, the best first.
-private let useful: [Change] = [
+let useful: [Change] = [
   .airjump, .steering, .springs, .towing, .garage, .wings, .twin, .turbo, .spoiler, .shoulder,
 ]
 
@@ -55,7 +59,7 @@ private func play(
 }
 
 /// Modifiers can only be bought, so they are written into what is saved.
-private func with(_ levels: [Change: Int], _ run: Run) -> Run {
+func with(_ levels: [Change: Int], _ run: Run) -> Run {
   var saved = try! JSONSerialization.jsonObject(with: JSONEncoder().encode(run)) as! [String: Any]
   saved["changes"] = levels.keys.map(\.rawValue)
   saved["levels"] = levels.flatMap { [$0.key.rawValue, $0.value] as [Any] }
@@ -63,7 +67,7 @@ private func with(_ levels: [Change: Int], _ run: Run) -> Run {
 }
 
 /// Spread over the cores.
-private func inParallel<Value: Sendable>(_ count: Int, _ work: @escaping @Sendable (UInt64) -> Value) async -> [Value] {
+func inParallel<Value: Sendable>(_ count: Int, _ work: @escaping @Sendable (UInt64) -> Value) async -> [Value] {
   await withTaskGroup(of: Value.self) { group in
     for seed in 1...UInt64(count) { group.addTask { work(seed) } }
     return await group.reduce(into: []) { $0.append($1) }
@@ -108,22 +112,27 @@ private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Do
 
 private let environment = ProcessInfo.processInfo.environment
 
+/// `springs:3,airjump:1`, where the first level needs no number.
+func changes(in text: String) -> [Change: Int] {
+  text.split(separator: ",").reduce(into: [:]) { levels, text in
+    let parts = text.split(separator: ":")
+    if let change = Change(rawValue: String(parts[0])) { levels[change] = parts.count > 1 ? Int(parts[1]) : 1 }
+  }
+}
+
 /// Prints a table, in about a minute. `MEASURE=run` is a new car, and `MEASURE=springs:3,airjump:1` starts each
 /// run with those. With `THUMB=lifted` nobody steers in the air, and with
 /// `BURDEN=always` a track with a burden is taken when there is one. With `TIMES=always` the driver goes for all that multiplies.
 @Test(.enabled(if: environment["MEASURE"] != nil))
 func measure() async {
   let count = 150
-  let carrying = (environment["MEASURE"] ?? "").split(separator: ",").reduce(into: [Change: Int]()) { levels, text in
-    let parts = text.split(separator: ":")
-    if let change = Change(rawValue: String(parts[0])) { levels[change] = parts.count > 1 ? Int(parts[1]) : 1 }
-  }
+  let carrying = changes(in: environment["MEASURE"] ?? "")
   let isDragging = environment["THUMB"] == "dragged"
   let isBurdened = environment["BURDEN"] == "always"
   let isGreedy = environment["TIMES"] == "always"
   print("On the car: \(carrying)")
   for (name, skill) in [("new", Pilot.Skill.new), ("middling", .middling), ("good", .good)] {
-    for buying in Buying.allCases {
+    for buying in [Buying.nothing, .repairs, .sensible] {
       let results = await inParallel(count) {
         play(skill, buying, seed: $0, carrying: carrying, isDragging: isDragging, isBurdened: isBurdened, isGreedy: isGreedy)
       }

@@ -218,7 +218,7 @@ public enum Status: Sendable {
 public struct Game: Equatable, Sendable {
   private static let step = 1.0 / 120
 
-  public private(set) var track: Track
+  public internal(set) var track: Track
   /// The middle of the car's underside.
   public private(set) var car: SIMD3<Double> = [0, 0, 0]
   public private(set) var speed = 0.0
