@@ -271,8 +271,10 @@ Training comes first, and food and recovery support it. They are never added up 
 - `library/`: the exercises, and how they are merged
 - `body/`: what the body is made from. `body/bake.sh` rebuilds it and takes the
   pictures in `stills/` and `moves/`. `body/pictures.sh` takes the ones `moves/` is missing,
-  a small one of each movement for the lists. `body/film.sh` films them. `shared/Theatre.swift` is its light and camera, for the apps
-  and the pictures alike, and `shared/Space.swift` is the empty room and its light
+  a small one of each movement for the lists. With `all` it takes every one again, and the equipment
+  alone, light and dark, from `body/things.swift` into `phone/kit/`. `body/film.sh` films them.
+  `shared/Theatre.swift` is its light and camera, for the apps and the pictures alike, and
+  `shared/Space.swift` is the empty room and its light
 
 ## Release
 
@@ -726,7 +728,7 @@ source names a muscle is left out. A rebuild reads the checked-in
 exercise disappears, splits or joins another, rather than changing the IDs used
 by workout logs.
 
-`library/moves.mjs` ties an exercise to its movement, 1,386 of 1,850. Rules read the name and
+`library/moves.mjs` ties an exercise to its movement, 1,387 of 1,850. Rules read the name and
 the equipment, `EXACT` and `SHOWS` name the ones the rules cannot. Exercises that are done the
 same way share one. A movement that `body/fit.sh` stops is not used, and `library/checked.json`
 has the result. An exercise without a movement shows its muscles, never one that is nearly right.

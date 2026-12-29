@@ -988,7 +988,7 @@ extension Patterns {
       p.leg = Leg(flex: 0, out: 1, knee: bend, ankle: 5)
       return p
     }
-    (m.from, m.to) = (pose(band ? 8 : 14), pose(104))
+    (m.from, m.to) = (pose(band ? 8 : 14), pose(band ? 104 : 88))
     (m.main, m.helps, m.turn, m.lower, m.lift) = (["hamstring"], ["calves"], 1.3, 1.3, 2.4)
     m.more = [Side(turn: 2)]
     if band {
@@ -1000,6 +1000,19 @@ extension Patterns {
         Room.beam(V3(0, Room.low, -16), V3(0, -3, -16), 0.5),
         Room.beam(V3(-2, Room.low, -16), V3(2, Room.low, -16)),
         Room.beam(V3(0, Room.low, -17.5), V3(0, Room.low, -14.5)),
+      ]
+    } else if w.has("dumbbell") {
+      // Upright between the feet when the knees are bent, with the soles under its upper head.
+      each(&m) { $0.leg?.out = -2.5 }
+      let end = { (y: Float) in V3(-0.55, y, 0.5) }
+      let piece = { (thick: Float, from: Float, to: Float, look: Part.Look) in
+        Part(
+          form: .stick(thick, to: .limb("footL"), end(to)), on: .limb("footL"), at: end(from),
+          look: look, rests: true)
+      }
+      m.parts += [
+        piece(0.15, -1.1, 0.7, .steel), piece(0.6, -1.83, -0.93, .dark),
+        piece(0.6, 0.6, 1.5, .dark),
       ]
     } else {
       return nil
