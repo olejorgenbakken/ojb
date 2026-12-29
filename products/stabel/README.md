@@ -13,6 +13,12 @@ needs (`library/equipment.mjs`), by the names in `Spot.kit`.
 The gym one begins with has the same identity on both devices, so what is added to it is found again, and it
 is in the list until another gym is there. The latest choice of place counts on both devices. When something
 in the session has no equipment at the place, Start asks first: swap and start, or start as it is.
+New place answers for the whole week at once: `Log.week(at:)` in `Spot.swift` says what each exercise becomes
+there, and one yes is remembered for every session, with Undo on Today. Nothing is saved before it. When equipment
+is added to a place or taken away, its page has a button that says how many exercises change. What was said not to
+be there is kept.
+The six kinds of equipment on the page are those that change the most exercises in the usual weeks. Which they are
+is our own count. A machine that is removed is hidden and not deleted, so its sets are still told apart.
 Suggestions round down to an available step; entered weights keep their exact physical
 value and original unit. Machines, cables and Smith machines have separate histories.
 On iPhone, a tap on the weight types it, and a tap on the next set does so during the rest. There, "Heaviest here"

@@ -732,6 +732,22 @@ func aTrackCanBeFinishedInAPhenomenon(phenomenon: Phenomenon, biome: Biome, dayt
   #expect(seen.count == 2)
 }
 
+/// Only on a way whose sign says so, and not on a track that begins with it.
+@Test func aWindyWayPays() {
+  #expect(Track(seed: 3, weather: .windy).hazards.allSatisfy { $0.nuts != 3 })
+  for seed in 1...400 as ClosedRange<UInt64> {
+    let track = Track(seed: seed)
+    guard let choice = track.nextChoice, let side = [Side.left, .right].first(where: { choice[$0].weather == .windy }) else { continue }
+    let calm = Game(track: track)
+    var game = calm
+    var pilot = Pilot(taking: side)
+    while game.status == .driving, game.tally.hazards == 0 { game.advance(by: tick, input: pilot.input(for: game)) }
+    #expect(game.tally.hazards == 3 && abs(game.strongestWind) > abs(calm.strongestWind))
+    return
+  }
+  Issue.record("No windy way")
+}
+
 private func skipping(_ seed: UInt64, _ changes: Set<Change>, level: Int, parts: Int, side: Side) -> Game {
   let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
   func game(room: Double) -> Game {
@@ -779,6 +795,24 @@ private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) 
     }
     let (elsewhere, _) = drivingOff(seed, .canyon, quick)
     #expect(elsewhere.tally.bounces == 0)
+  }
+  #expect(bounces > 10)
+}
+
+/// The thumb is held to one side all the way, and has no say while the car is thrown to the next platform.
+@Test func aBounceIsTheSameWithAThumb() {
+  var bounces = 0
+  for seed in UInt64(1)...60 {
+    let track = Track(seed: seed, weather: .clear, daytime: .midday, biome: .sea)
+    var game = Game(track: track, changes: [.turbo, .highway, .unlimited], levels: [.turbo: 3, .highway: 3, .unlimited: 3])
+    while game.isOnPlatform { game.advance(by: tick, input: Input(moved: 0)) }
+    while !game.isOnPlatform, game.status == .driving, game.tally.falls == 0 {
+      let isThrown = game.tally.bounces > 0
+      game.advance(by: tick, input: Input(moved: isThrown ? 0.05 : 0))
+      if isThrown, !game.isOnPlatform { #expect(abs(game.aim - game.car.x) < 0.5) }
+    }
+    bounces += game.tally.bounces
+    #expect(game.tally.falls == 0, "\(seed)")
   }
   #expect(bounces > 10)
 }

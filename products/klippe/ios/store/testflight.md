@@ -43,11 +43,10 @@ The iPhone needs iOS 27 and Metal 4, which is iPhone 12 or later.
 
 **Beta description**
 
-> A small car on a road in pieces. Drag to steer, and lift the thumb to jump. Choose a way by its road
+> A small car on a road in pieces. Drag to steer, and flick up to jump. Choose a way by its road
 > sign, pick up nuts, and spend them on the car in the workshop.
 >
-> Everything is grey blocks for now, since it is how it plays that is tried. The run is saved between
-> tracks. A later build can begin a new run.
+> The run is saved between tracks. A later build can begin a new run.
 
 ## Mac
 

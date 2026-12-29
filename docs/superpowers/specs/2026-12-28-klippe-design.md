@@ -330,12 +330,20 @@ great run comes from a lucky find or from common parts that fit together. No tra
 
 ## Controls
 
-The kart accelerates by itself. The phone was chosen by the repo owner on 2026-12-29: held again in the air, the thumb
-steers and glides. The rest is **proposed**.
+The kart accelerates by itself. The phone was chosen by the repo owner on 2026-12-29, after the first build on an
+iPhone. The rest is **proposed**.
+
+- **The car goes as far to a side as the thumb does, and stays there.** The thumb stays on the screen all the way,
+  also in the air, and can be lifted without anything happening.
+- **A flick upwards jumps.** Held in the air, the car glides. A new flick is a jump in the air.
+- **The wind pushes as before, and the player corrects it.** A way with a sign for wind is a hazard and pays 3 nuts.
+  The number is **proposed**.
+- **Lifting to jump was tried first and taken away.** The car lost its steering just when the wind took it. In
+  simulated runs, 16 of 100 good players got past the first track without steering in the air, and 99 with it.
 
 | Device   | Steer               | Jump              |
 | -------- | ------------------- | ----------------- |
-| Phone    | Drag with one thumb | Lift the thumb    |
+| Phone    | Drag with one thumb | Flick up          |
 | Mac      | Arrow keys          | Space             |
 | Apple TV | Swipe on the remote | Click             |
 | Gamepad  | Left stick          | The bottom button |

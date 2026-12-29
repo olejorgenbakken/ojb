@@ -104,7 +104,7 @@ final class Drive: NSObject, MTKViewDelegate {
     guard (try? renderer.load(newWorld.meshes)) != nil else { return false }
     game = newGame
     world = newWorld
-    // A lift from before is not a jump on this track.
+    // A flick from before is not a jump on this track.
     if thumb != nil { thumb = Thumb() }
     isResting = false
     // The time it took to make the track is not driven.
@@ -167,7 +167,7 @@ final class Drive: NSObject, MTKViewDelegate {
     lastTime += time
     if run.stage == .driving, !isResting {
       let ways = game.track.ways.count
-      // A lift is a jump only once, so it waits for a frame that moves the game.
+      // A flick is a jump only once, so it waits for a frame that moves the game.
       if time > 0, let now = thumb?.input() { input = now }
       game.advance(by: time, input: input)
       if game.track.ways.count > ways, let raised = game.raised { tellRaised(raised, game.levels[raised] ?? 1) }

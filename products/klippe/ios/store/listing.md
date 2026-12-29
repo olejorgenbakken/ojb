@@ -25,8 +25,8 @@ A small homemade car leaps from rock to rock, and what holds it together is a fe
 
 ONE THUMB
 
-- Drag to steer, and lift to jump
-- Hold again in the air to steer, and to glide with wings
+- Drag to steer, also in the air
+- Flick up to jump, and keep the thumb down to glide with wings
 
 CHOOSE BY THE SIGNS
 

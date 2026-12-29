@@ -304,12 +304,9 @@ import UserNotifications
     Bell.set(for: log.active?.restUntil)
   }
 
-  func select(_ machine: Apparatus, linksOldSets: Bool? = nil) {
+  func select(_ machine: Apparatus) {
     var spot = log.spot
-    var machine = machine
-    if let linksOldSets { machine.linksOldSets = linksOldSets }
-    machine.changed = .now
-    spot.machines = (spot.machines ?? []).filter { $0.id != machine.id } + [machine]
+    spot.put(machine, at: .now)
     spot.selectedMachines = spot.selectedMachines ?? [:]
     spot.selectedMachines?[machine.exercise] = machine.id
     log.save(spot, at: .now)
@@ -542,7 +539,7 @@ import UserNotifications
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
     log.keepPlan()
     log.active = next
-    pained = nil
+    (pained, made) = (nil, nil)
     prepare()
     save()
   }
@@ -795,6 +792,7 @@ import UserNotifications
     save()
   }
   func choose(_ spot: Spot) {
+    made = nil
     log.choose(spot.id)
     save()
   }
@@ -820,8 +818,48 @@ import UserNotifications
     choose(spot)
     return spot
   }
+  /// What every exercise of the week is at a place, worked out away from the screen.
+  func week(at spot: Spot, asIs: Bool = false) async -> [There] {
+    await Self.week(at: spot, asIs: asIs, log, Library.shared.byID)
+  }
+  @concurrent private nonisolated static func week(
+    at spot: Spot, asIs: Bool, _ log: Log, _ library: [String: Exercise]
+  ) async -> [There] { log.week(at: spot, asIs: asIs, in: library, now: .now) }
+  /// How many fewer exercises change with each of these there too. `now` is how many change without.
+  func gains(of kits: [String], at spot: Spot, now: Int) async -> [String: Int] {
+    var gains: [String: Int] = [:]
+    for kit in kits where !Task.isCancelled {
+      var more = spot
+      more.has.insert(kit)
+      gains[kit] = await now - week(at: more).count(where: \.isOther)
+    }
+    return gains
+  }
+  /// The place that was just made, for Undo on Today.
+  private(set) var made: (spot: Spot, count: Int, before: UUID?)?
+  /// One yes to a new place and to what the sessions become there.
+  func use(_ spot: Spot, _ week: [There]) {
+    let before = log.here
+    let spot = added(spot)
+    log.agree(to: week, at: spot, now: .now)
+    made = (spot, week.count(where: \.isOther), before)
+    save()
+  }
+  func agree(to week: [There], at spot: Spot) -> Spot {
+    log.agree(to: week, at: spot, now: .now)
+    save()
+    return log.spots.first { $0.id == spot.id } ?? spot
+  }
+  func undoMade() {
+    guard let made else { return }
+    log.remove(made.spot, at: .now)
+    log.choose(made.before)
+    self.made = nil
+    save()
+  }
   func remove(_ spot: Spot) {
     log.remove(spot, at: .now)
+    if made?.spot.id == spot.id { made = nil }
     save()
   }
   func bringBack(_ spot: Spot, isHere: Bool) {
@@ -1205,7 +1243,7 @@ struct EquipmentPage: View {
   var body: some View {
     List {
       Section {
-        ForEach((store.log.spot.machines ?? []).filter { $0.exercise == lift.id }) { machine in
+        ForEach(store.log.spot.machinery.filter { $0.exercise == lift.id }) { machine in
           Button {
             store.select(machine)
             dismiss()
@@ -1218,11 +1256,13 @@ struct EquipmentPage: View {
           }
           #if os(iOS)
             .contextMenu {
-              NavigationLink("Edit equipment") { EquipmentForm(lift: lift, machine: machine) }
+              NavigationLink("Edit equipment") {
+                EquipmentForm(lift: lift, machine: machine) { store.select($0) }
+              }
             }
           #endif
         }
-        NavigationLink("Add equipment") { EquipmentForm(lift: lift) }
+        NavigationLink("Add equipment") { EquipmentForm(lift: lift) { store.select($0) } }
       } header: {
         Text(store.log.spot.name).foregroundStyle(.secondary)
       }
@@ -1230,9 +1270,11 @@ struct EquipmentPage: View {
   }
 }
 
-private struct EquipmentForm: View {
+struct EquipmentForm: View {
   var lift: Lift
   var machine: Apparatus?
+  var button = "Use equipment"
+  var save: (Apparatus) -> Void
   @Environment(\.dismiss) private var dismiss
   @State private var name = ""
   @State private var unit = WeightUnit.kg
@@ -1241,7 +1283,6 @@ private struct EquipmentForm: View {
   @State private var step = 0.0
   @State private var links = false
   @State private var loaded = false
-  private let store = Store.shared
   var body: some View {
     Form {
       TextField("Name", text: $name)
@@ -1264,7 +1305,7 @@ private struct EquipmentForm: View {
           ).foregroundStyle(.secondary)
         }
       }
-      Button("Use equipment") {
+      Button(button) {
         var selected =
           machine
           ?? Apparatus(
@@ -1273,7 +1314,8 @@ private struct EquipmentForm: View {
         selected.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         selected.unit = unit
         selected.weights = Weights(from: from, to: to, step: step)
-        store.select(selected, linksOldSets: links)
+        selected.linksOldSets = links
+        save(selected)
         dismiss()
       }.disabled(
         name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
