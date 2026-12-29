@@ -1,4 +1,4 @@
-# Builds Stabel or Backrow, and signs and uploads it when asked. Only by hand, and uploads only from main.
+# Builds Stabel, Backrow or Klippe, and signs and uploads it when asked. Only by hand, and uploads only from main.
 name: App release
 
 on:
@@ -11,6 +11,7 @@ on:
         options:
           - stabel
           - backrow
+          - klippe
       to:
         description: Where the build goes
         type: choice
@@ -83,7 +84,7 @@ jobs:
         if: inputs.to == 'preview'
         with:
           name: ${{ inputs.app }}-simulator
-          path: products/${{ inputs.app == 'backrow' && 'backrow/ios' || 'stabel' }}/build/release/*.zip
+          path: products/${{ inputs.app == 'backrow' && 'backrow/ios' || inputs.app == 'klippe' && 'klippe/ios' || 'stabel' }}/build/release/*.zip
           if-no-files-found: error
           retention-days: 1
 
@@ -113,6 +114,10 @@ jobs:
       - name: Test the core of Backrow
         if: inputs.app == 'backrow'
         run: xcrun swift test --package-path products/subscriptions/core
+      # Optimised, since they drive many tracks.
+      - name: Test the rules of Klippe
+        if: inputs.app == 'klippe'
+        run: xcrun swift test -c release -Xswiftc -enable-testing --package-path products/klippe
       - name: Test the tokens
         if: ${{ !cancelled() }}
         run: xcrun swift test --package-path packages/tokens/apple
