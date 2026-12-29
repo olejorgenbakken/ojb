@@ -27,8 +27,8 @@ extension Drive {
     case _ where menu.isShown: menu.press(key)
     default: held.insert(key)
     }
-    // Someone who drives with keys has no fingers on the screen.
-    if menu.isDriving { hands?.goOn() }
+    // Someone who drives with keys has no fingers on the screen. The sound and the hour are for anybody.
+    if menu.isDriving, key != .m, key != .t { hands?.goOn() }
   }
 
   func release(_ key: Key) { held.remove(key) }

@@ -14,7 +14,7 @@ public struct PlayerSettings: Equatable, Sendable {
 
   public init(from store: UserDefaults) {
     controls = store.string(forKey: "controls").flatMap(Controls.init) ?? controls
-    volume = store.object(forKey: "volume") as? Double ?? volume
+    volume = min(max(store.object(forKey: "volume") as? Double ?? volume, 0), 1)
     isEdged = store.bool(forKey: "isEdged")
   }
 

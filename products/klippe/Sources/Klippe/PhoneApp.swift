@@ -170,7 +170,8 @@ private final class TouchView: MTKView {
   weak var drive: Drive? { didSet { isMultipleTouchEnabled = true } }
 
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-    for one in touches {
+    // Two that land at the same moment come in no order of their own. Then the left one steers.
+    for one in touches.sorted(by: { ($0.timestamp, $0.location(in: self).x) < ($1.timestamp, $1.location(in: self).x) }) {
       let place = one.location(in: self)
       drive?.hands?.touch(one.hash, x: place.x, y: place.y, width: bounds.width, at: one.timestamp)
     }
@@ -187,7 +188,7 @@ private final class TouchView: MTKView {
   }
 
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-    for one in touches { drive?.hands?.lift(one.hash) }
+    for one in touches { drive?.hands?.lift(one.hash, at: one.timestamp) }
   }
 
   override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { touchesEnded(touches, with: event) }
