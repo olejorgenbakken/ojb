@@ -8,7 +8,12 @@ import World
 struct PhoneApp: App {
   var body: some Scene {
     WindowGroup {
-      Phone().ignoresSafeArea().persistentSystemOverlays(.hidden).statusBarHidden()
+      Phone()
+        .ignoresSafeArea()
+        .persistentSystemOverlays(.hidden)
+        // A thumb near the bottom must not leave the game by one swipe.
+        .defersSystemGestures(on: .bottom)
+        .statusBarHidden()
     }
   }
 }
@@ -22,9 +27,6 @@ private struct Phone: UIViewControllerRepresentable {
 final class PhoneController: UIViewController {
   private var drive: Drive?
 
-  // A thumb near the bottom must not leave the game by one swipe.
-  override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .bottom }
-
   override func viewDidLoad() {
     super.viewDidLoad()
     // It is silent when the phone is, and does not stop the music of somebody else.
@@ -34,7 +36,7 @@ final class PhoneController: UIViewController {
     do {
       drive = try Drive(view: world)
     } catch {
-      let text = Text("This device cannot draw the game, since it has no Metal 4.").padding()
+      let text = Text("The game cannot be drawn on this device: \(String(describing: error))").padding()
       return cover(with: UIHostingController(rootView: AnyView(text)))
     }
     drive.thumb = Thumb()
@@ -47,8 +49,8 @@ final class PhoneController: UIViewController {
     numbers.view.isUserInteractionEnabled = false
     drive.announce = { top.announce($0, now: CACurrentMediaTime()) }
     drive.tellRaised = { top.tellRaised($0, to: $1, now: CACurrentMediaTime()) }
-    drive.show = { game, run, light in
-      top.show(game, run: run, isDark: light.isDark, now: CACurrentMediaTime())
+    drive.show = { [unowned self] game, run, light in
+      top.show(game, run: run, isDark: light.isDark, isResting: self.drive?.isResting == true, now: CACurrentMediaTime())
       // Nothing about the track is there in the workshop.
       let isInWorkshop = run.stage == .workshop || run.stage == .tracks
       if numbers.view.isHidden != isInWorkshop { numbers.view.isHidden = isInWorkshop }
@@ -61,7 +63,10 @@ final class PhoneController: UIViewController {
     }
     world.drive = drive
     world.delegate = drive
+    NotificationCenter.default.addObserver(self, selector: #selector(rest), name: UIApplication.willResignActiveNotification, object: nil)
   }
+
+  @objc private func rest() { drive?.rest() }
 
   private func add(_ one: UIView) {
     one.frame = view.bounds
@@ -85,6 +90,7 @@ private final class TouchView: MTKView {
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
     guard thumb == nil, let first = touches.first else { return }
     thumb = first
+    drive?.goOn()
     drive?.thumb?.touch(at: first.location(in: self).x)
   }
 

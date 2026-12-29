@@ -20,6 +20,9 @@ final class Drive: NSObject, MTKViewDelegate {
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
 
+  /// After another app or a call the car stands still, until a thumb is there again.
+  private(set) var isResting = false
+
   private let renderer: Renderer
   private let sound = Sound()
   let menu: Menu
@@ -64,7 +67,7 @@ final class Drive: NSObject, MTKViewDelegate {
     super.init()
     try renderer.load(world.meshes)
     drawPreviews()
-    menu.choose = { [weak self] in self?.choose($0) }
+    menu.chosen = { [weak self] in self?.choose($0) }
     menu.restart = { [weak self] in self?.restart() }
     menu.moved = { [weak self] in self?.sound.act(.move) }
   }
@@ -83,6 +86,9 @@ final class Drive: NSObject, MTKViewDelegate {
     menu.show(run)
   }
 
+  func rest() { isResting = run.stage == .driving }
+  func goOn() { isResting = false }
+
   /// Gives up the run it is on.
   func restart() {
     let next = Run(seed: .random(in: 1...9999))
@@ -100,6 +106,7 @@ final class Drive: NSObject, MTKViewDelegate {
     world = newWorld
     // A lift from before is not a jump on this track.
     if thumb != nil { thumb = Thumb() }
+    isResting = false
     // The time it took to make the track is not driven.
     lastTime = CACurrentMediaTime()
     return true
@@ -158,7 +165,7 @@ final class Drive: NSObject, MTKViewDelegate {
     // Whole steps, so that a small difference between frames is not seen as a stutter.
     let time = ((now - lastTime) * 120).rounded() / 120
     lastTime += time
-    if run.stage == .driving {
+    if run.stage == .driving, !isResting {
       let ways = game.track.ways.count
       // A lift is a jump only once, so it waits for a frame that moves the game.
       if time > 0, let now = thumb?.input() { input = now }

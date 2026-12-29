@@ -23,7 +23,7 @@ final class Menu {
   let standing = Track(seed: 1)
   /// For a picture, which cannot show what scrolls.
   @ObservationIgnored var isPicture = false
-  @ObservationIgnored var choose: (Run.Option) -> Void = { _ in }
+  @ObservationIgnored var chosen: (Run.Option) -> Void = { _ in }
   @ObservationIgnored var moved: () -> Void = {}
   @ObservationIgnored var restart: () -> Void = {}
   @ObservationIgnored private var shownAt = ContinuousClock.now
@@ -65,9 +65,13 @@ final class Menu {
     moved()
   }
 
-  /// Not at once, so that a touch meant for a jump does not choose anything.
-  func chooseSelected() {
+  /// Not at once, so that a touch meant for the car or for the screen before does not choose anything.
+  func choose(_ option: Run.Option) {
     guard isShown, ContinuousClock.now - shownAt > .milliseconds(400) else { return }
+    chosen(option)
+  }
+
+  func chooseSelected() {
     let option = selected ?? (run.stage == .workshop ? .tracks : nil)
     // Nothing comes off the car by the key that buys.
     if case .remove = option { return }
@@ -101,9 +105,10 @@ struct MenuView: View {
 
 // MARK: Before and after a run
 
-/// A box at the bottom, below the road.
+/// A box at the bottom, below the road. The way on is always seen, and what does not fit under it scrolls.
 private struct BoxView: View {
   let menu: Menu
+  @State private var isGivingUp = false
 
   var body: some View {
     let run = menu.run
@@ -116,9 +121,13 @@ private struct BoxView: View {
           Text(option.title)
         }
       }
-      if !run.changes.isEmpty { owned }
-      achievements
-      if run.stage == .ready { help }
+      ViewThatFits(in: .vertical) {
+        details
+        ScrollView { details }
+      }
+      #if os(iOS)
+        if run.stage == .ready, run.number > 1 { givingUp }
+      #endif
     }
     .monospacedDigit()
     .padding(16)
@@ -128,15 +137,29 @@ private struct BoxView: View {
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
   }
 
-  @ViewBuilder private var help: some View {
-    #if os(macOS)
-      Text("M is sound, T is an hour later, R is a new run").font(.callout)
-    #else
-      Text("Drag to steer and lift to jump. Hold again to steer in the air.").font(.callout)
-      if menu.run.number > 1 {
-        Button("Give up and start a new run") { menu.restart() }.frame(minHeight: 44)
+  private var details: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      if menu.run.stage == .ready { Text(Self.help).font(.callout) }
+      if !menu.run.changes.isEmpty { owned }
+      achievements
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  #if os(macOS)
+    private static let help = "M is sound, T is an hour later, R is a new run"
+  #else
+    private static let help = "Drag to steer and lift to jump. Hold again to steer in the air."
+  #endif
+
+  private var givingUp: some View {
+    Button("Give up this run") { isGivingUp = true }
+      .frame(minHeight: 44)
+      .confirmationDialog("Give up this run?", isPresented: $isGivingUp, titleVisibility: .visible) {
+        Button("Give up", role: .destructive) { menu.restart() }
+      } message: {
+        Text("The nuts and all that is on the car are lost.")
       }
-    #endif
   }
 
   private var owned: some View {
@@ -379,18 +402,10 @@ private struct WorkshopView: View {
           NutsView(nuts: run.price(.newOffers))
         }
       }
-      // What is sold leaves its place empty, so that nothing moves and the height is always the same.
-      VStack(spacing: 8) {
-        ForEach(run.shelf.indices, id: \.self) { index in
-          if let change = run.shelf[index] {
-            offer(change)
-          } else {
-            Text("Sold")
-              .font(.callout)
-              .frame(maxWidth: .infinity, minHeight: Self.offerHeight, maxHeight: Self.offerHeight)
-              .background(Color(white: 0.92))
-          }
-        }
+      // On the smallest screens they scroll, so that the way on is always seen.
+      ViewThatFits(in: .vertical) {
+        shelf
+        ScrollView { shelf }
       }
       HStack(spacing: 8) {
         deal
@@ -399,8 +414,23 @@ private struct WorkshopView: View {
     }
     .padding(16)
     .background(Color(white: 0.96))
-    .fixedSize(horizontal: false, vertical: true)
     .layoutPriority(1)
+  }
+
+  /// What is sold leaves its place empty, so that nothing moves and the height is always the same.
+  private var shelf: some View {
+    VStack(spacing: 8) {
+      ForEach(run.shelf.indices, id: \.self) { index in
+        if let change = run.shelf[index] {
+          offer(change)
+        } else {
+          Text("Sold")
+            .font(.callout)
+            .frame(maxWidth: .infinity, minHeight: Self.offerHeight, maxHeight: Self.offerHeight)
+            .background(Color(white: 0.92))
+        }
+      }
+    }
   }
 
   private func offer(_ change: Change) -> some View {
