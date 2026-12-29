@@ -317,7 +317,9 @@ nonisolated enum Coach {
       let less = down(lift, from: done.kg)
       if less < done.kg { return Target(kg: less, reps: low, reason: .down(done.kg - less)) }
     }
-    let top = lift.growsInReps(at: done.kg) ? max(high, done.reps) : high
+    // As many left as was asked for, since it is not known.
+    let strength = (done.kg + lift.body) * (1 + Double(done.reps + aim) / 30)
+    let top = isStuck(lift, done, strength) ? max(high, done.reps) : high
     return Target(kg: done.kg, reps: min(max(done.reps, low), top), reason: .same)
   }
 
@@ -352,10 +354,16 @@ nonisolated enum Coach {
       let less = down(lift, from: done.kg, able: done.reps + left, lift.strength(done))
       if less < done.kg { return Target(kg: less, reps: low, reason: .down(done.kg - less)) }
     }
-    let top = lift.growsInReps(at: done.kg) ? max(high, done.reps) : high
+    let top = isStuck(lift, done, lift.strength(done)) ? max(high, done.reps) : high
     return Target(kg: done.kg, reps: min(max(able, low), top), reason: .same)
   }
 
+  /// There is no weight to go up to, or the next one is too heavy, so repetitions are all there is.
+  private static func isStuck(_ lift: Lift, _ done: Done, _ strength: Double) -> Bool {
+    let more = min(done.kg + lift.step, max(done.kg, lift.heaviest))
+    return lift.growsInReps(at: done.kg) || more <= done.kg
+      || done.kg > 0 && reps(at: more + lift.body, strength) < lift.reps.lowerBound
+  }
   /// One step when it was nearly right, and straight to the right weight when it was far off.
   private static func down(_ lift: Lift, from kg: Double, able: Int, _ strength: Double) -> Double {
     let low = lift.reps.lowerBound
