@@ -18,6 +18,7 @@ public final class SCNMaterial {
   public var shaderModifiers: [SCNShaderModifierEntryPoint: String]?
   public init() {}
   public func setValue(_ value: Any?, forKey key: String) {}
+  public func copy() -> Any { self }
 }
 public enum SCNShaderModifierEntryPoint { case geometry, surface, lightingModel, fragment }
 
@@ -48,6 +49,7 @@ public struct SCNGeometrySource {
   public enum Semantic { case vertex, normal, texcoord, boneWeights, boneIndices }
   public init(vertices: [SCNVector3]) {}
   public init(normals: [SCNVector3]) {}
+  public init(textureCoordinates: [CGPoint]) {}
   public init(
     data: Data, semantic: Semantic, vectorCount: Int, usesFloatComponents: Bool,
     componentsPerVector: Int, bytesPerComponent: Int, dataOffset: Int, dataStride: Int
@@ -145,6 +147,10 @@ public final class SCNBillboardConstraint { public init() {} }
 
 public final class SCNCamera {
   public var projectionTransform = SCNMatrix4()
+  public var screenSpaceAmbientOcclusionIntensity: CGFloat = 0
+  public var screenSpaceAmbientOcclusionRadius: CGFloat = 0
+  public var screenSpaceAmbientOcclusionDepthThreshold: CGFloat = 0
+  public var wantsDepthOfField = false, focusDistance: CGFloat = 0, fStop: CGFloat = 0
   public init() {}
 }
 public final class SCNLight {

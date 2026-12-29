@@ -23,6 +23,9 @@ struct Stage: View {
   /// The part of the picture that nothing lies on top of, where the picture fills all it is given.
   /// Without it the picture has no edge, and light fades out around the body.
   var free: CGRect?
+  /// The exercise after and the one before, which wait in a ring behind this one. Without it one
+  /// exercise is not followed by another.
+  private var beside: [Stage?]?
   var tap: ((String, Bool) -> Void)?
   @Environment(\.accessibilityReduceMotion) private var calm
   @Environment(\.colorScheme) private var scheme
@@ -100,6 +103,12 @@ struct Stage: View {
       .init(color: .clear, location: 1 - (low ? edge : 0)),
     ]
   }
+  /// Turns a ring to the next exercise when this one is done.
+  func between(_ last: Stage?, _ next: Stage?) -> Stage {
+    var all = self
+    all.beside = [next, last]
+    return all
+  }
   /// Fills the page behind what is on it, and keeps the body inside the free part.
   func fills(_ free: CGRect) -> some View {
     var all = self
@@ -111,9 +120,19 @@ struct Stage: View {
     theatre.fill(size, free: free ?? all.insetBy(dx: Self.spill, dy: Self.spill), above: above)
   }
   fileprivate func set(_ theatre: Theatre, _ still: Float?, dark: Bool, _ ink: (Color) -> UIColor) {
+    let around = beside.map { beside in
+      let waits = beside.map { one in
+        one.flatMap { one in
+          one.move.map {
+            Ring.Figure(move: $0, kg: one.kg ?? $0.kg, colours: one.colours.mapValues(ink))
+          }
+        }
+      }
+      return Ring.Around(next: waits[0], last: waits[1])
+    }
     theatre.show(
       move ?? idle, still: move == nil && idle == nil ? 0 : still, kg: kg, calm: still != nil,
-      wear: wear, in: place?.daylight(at: .now, dark: dark), hour: hour)
+      wear: wear, in: place?.daylight(at: .now, dark: dark), hour: hour, around: around)
     theatre.paint(colours.mapValues(ink), edge: edge, dark: dark)
   }
 }
