@@ -17,6 +17,9 @@ does one task and ends.
 - **Provisional, chosen here:** the six iPhone and three Watch pictures, their order and words
   (`answers.md`, Pictures), and the wording in `listing.md` from 2026-12-29.
 
+- **Release notes** are written as in `language.md`, and are in `store/notes.md` of each app. A line comes with
+  the change. This area reads them all before an upload, and writes `What's New` for the App Store.
+
 ## Read this before changing a text
 
 - **Every sentence is held against the Swift code**, with the `store-truth` skill, and not against `README.md`

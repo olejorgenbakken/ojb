@@ -80,6 +80,10 @@ workflow, the bundle ID `ojb.backrow` and the SKU `backrow`. It has no capabilit
 At <https://github.com/olejorgenbakken/ojb/actions/workflows/stabel.yml>, choose Run workflow
 and `testflight`. Apple needs some minutes after it is done before the build can be installed.
 
+The upload stops when `notes.md` has nothing new under `Next`. The job `notes` sends it to TestFlight when Apple
+has the build. Then give `Next` the number of the build as its heading, and start a new one above it. To correct
+the text later, choose `notes`, which sends it again without a build.
+
 ## 7. Install it
 
 The iPhone needs iOS 27, and the watch watchOS 27.
