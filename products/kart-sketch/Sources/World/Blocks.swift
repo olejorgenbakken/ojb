@@ -5,7 +5,7 @@ import Shapes
 /// The whole world as grey blocks, to find out whether the driving is fun. Real models come later.
 struct Blocks: Part {
   let meshes = [
-    Mesh.roundedBox(radius: 0),
+    Mesh.roundedBox(radius: 0, steps: 1),
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
   ]
@@ -18,15 +18,34 @@ struct Blocks: Part {
     var random = SeededRandom(state: UInt64(track.length.bitPattern))
 
     for (index, floor) in track.floors.enumerated() {
+      // Every fourth or so is a bridge. The others are the top of the rock, which goes in steps down and
+      // out to the walls, so that a gap is a crack through all of it.
+      let isBridge = index > 0 && Double.random(in: 0...1, using: &random) < 0.25
+      let isBeside = track.floors.contains { $0 != floor && $0.start < floor.end && $0.end > floor.start }
       // In slices, so that it follows a bend.
       let count = max(1, Int((floor.size.z / 3).rounded()))
       let length = floor.size.z / Double(count)
       for slice in 0..<count {
         let z = floor.start + (Double(slice) + 0.5) * length
+        let deck = isBridge ? 0.8 : 60
         still.append((z, box(
-          [floor.centre.x, floor.top - 4, z], [floor.size.x, 8, length + 0.15], grey: 0.62)))
+          [floor.centre.x, floor.top - deck / 2, z], [floor.size.x, deck, length + 0.15], grey: 0.68)))
+        guard !isBridge else { continue }
+        for (out, down, grey) in [(2.0, 3.0, Float(0.5)), (5, 7, 0.42), (24, 12, 0.34)] {
+          // Each step is a little longer than the one above, so that their ends never lie in one plane.
+          // Two floors beside each other stand close, so there only the lowest step is wide.
+          let wide = isBeside && out < 24 ? 1 : out
+          still.append((z, box(
+            [floor.centre.x, floor.top - down - 30, z],
+            [floor.size.x + 2 * wide, 60, length + 0.15 + down / 12], grey: grey)))
+        }
       }
       // The last metre is dark: this is where to jump.
+      if isBridge {
+        for z in [floor.start + 1, floor.end - 1] {
+          still.append((z, box([floor.centre.x, floor.top - 30.8, z], [1.2, 60, 1.2], grey: 0.42)))
+        }
+      }
       let edge = SIMD3(floor.centre.x, floor.top, floor.end - 0.5)
       still.append((floor.end, box(edge, [floor.size.x, 0.06, 1], grey: 0.06, casts: false)))
       for side in [-1.0, 1] {
@@ -51,7 +70,7 @@ struct Blocks: Part {
       for side in [-1.0, 1] {
         for step in 0..<3 {
           let high = top - 5 + Double(step) * 11 + .random(in: -3...3, using: &random)
-          let away = side * (20 + Double(step) * 13 + .random(in: 0...5, using: &random))
+          let away = side * (15 + Double(step) * 13 + .random(in: 0...4, using: &random))
           still.append((z, box(
             [away + side * 8, (high - 60) / 2, z], [16, high + 60, 17], grey: 0.3 + 0.08 * Float(step))))
         }
@@ -93,12 +112,9 @@ struct Blocks: Part {
     func box(_ at: SIMD3<Float>, _ size: SIMD3<Float>, _ grey: Float, glow: Float = 0) {
       boxes.append(Instance(place * Transform(at: at, scale: size), grey: grey, glow: max(glow, 0.35 * dark)))
     }
-    box([0, 0.62, 0], [1.5, 0.5, 3.2], 0.8)
-    box([0, 1.08, -0.35], [1.3, 0.5, 1.7], 0.12)
-    box([0, 1.36, -0.35], [1.34, 0.08, 1.75], 0.8)
-    box([0, 0.9, -0.35], [0.3, 0.02, 3], 0.12)
+    box([0, 0.66, 0], [1.5, 0.56, 3.2], 0.85)
+    box([0, 1.2, -0.3], [1.3, 0.56, 1.6], 0.14)
     for side in [Float(-1), 1] {
-      box([side * 0.55, 0.7, -1.62], [0.3, 0.16, 0.06], 0.9, glow: 0.8)
       for end in [Float(-1), 1] where !(game.changes.contains(.noSki) && side < 0 && end < 0) {
         let at = place * Transform(at: [side * 0.75, 0.36, end * 1.05], roll: .pi / 2, scale: [0.74, 0.34, 0.74])
         wheels.append(Instance(at, grey: 0.06, glow: 0.25 * dark))
@@ -106,12 +122,9 @@ struct Blocks: Part {
       if game.changes.contains(.feather) { box([side * 0.95, 0.75, -1.1], [0.3, 0.3, 1.2], 0.95) }
       if game.changes.contains(.sail) { box([side * 1.5, 1.1, 0], [1.6, 0.06, 0.9], 0.95) }
     }
-    if !game.changes.contains(.noBallast) { box([0, 1.0, -1.35], [0.7, 0.35, 0.4], 0.35) }
-    // What the storm tears off, one at a time.
-    if game.parts > 3 { box([0, 1.55, -1.15], [1.5, 0.06, 0.35], 0.12) }
-    if game.parts > 2 { box([0, 1.5, 0], [0.9, 0.18, 0.7], 0.45) }
-    if game.parts > 1 { box([0, 0.42, -1.7], [1.5, 0.22, 0.2], 0.4) }
-    if game.parts > 0 { box([0, 0.42, 1.7], [1.5, 0.22, 0.2], 0.4) }
+    if !game.changes.contains(.noBallast) { box([0, 1.05, -1.35], [0.8, 0.26, 0.4], 0.4) }
+    // The luggage on the roof is what is left for the storm to take.
+    for part in 0..<game.parts { box([Float(part) * 0.32 - 0.48, 1.6, -0.3], [0.26, 0.26, 0.9], 0.95) }
   }
 
   /// Tumbling blocks from wall to wall. In the middle they stay low, or they would hide the car.
@@ -122,7 +135,7 @@ struct Blocks: Part {
       let isAside = abs(grain.x) > 6
       let high = floor + (isAside ? 9 : 0.9) * grain.y + 0.4 * sin(turn)
       // At the sides it reaches ahead of the car, or it would only be seen when it is too late.
-      let ahead = isAside ? 40.0 : 0
+      let ahead = isAside ? 30.0 : 0
       let size = Float(isAside ? 1.6 + grain.y * 1.6 : 0.8)
       return Instance(
         path.transform(
