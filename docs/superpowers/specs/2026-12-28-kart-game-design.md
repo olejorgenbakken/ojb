@@ -42,6 +42,28 @@ these four. What is taken lasts until the run is over.
 | No ski     | Turns worse, jumps higher                  | See the feather               |
 | No ballast | More wind, and the speed comes back faster | See the sail                  |
 
+## Changed on 2026-12-29: nothing chases the car, and tracks go through biomes
+
+This wins over what is said about the storm further down.
+
+- **The storm is gone**, both the picture of it and the chase. **A run ends at the finish or when the car has no
+  parts left**, and each fall takes a part.
+- **A track goes through a biome**, and some of what was weather belongs to one: hot air is in the desert.
+- **Weather can be combined** into real phenomena. Driving through one for the first time is an achievement.
+- **What the player has says what it does.**
+- **As many signs as possible are real road signs**, without belonging to a country.
+- **A windsock in 3D at the top right** shows the strength and direction of the wind, and is always there. It
+  reaches out over the edge of a round window, and its pole stays inside. There are none along the road.
+- **A real speedometer**, larger than the number was, with symbols for what works on the speed.
+- **The sound is quieter at the start and more intense towards the end**, and a little different in each biome.
+- **Endless** can be chosen when all tracks are finished.
+
+Proposed, not confirmed: the four biomes and their rules (canyon, desert with longer jumps, forest with half
+of the wind, peaks with more), the seven phenomena, that an achievement gives nothing yet, that a repair costs
+2 nuts more for each track in endless, and what the changes that worked on the storm do now. `CATAPULT` and
+`CRANE` put the car ahead after a fall, `SHIELD` takes a fall, `DYNAMO` mends the car with boosts, and `BRINK`
+is faster with one part left. `ESCAPE`, `ANCHOR` and the trait `RUSH` are removed.
+
 ## Intent
 
 A roguelike kart racer with platforming, for short waits such as a bus ride. The kart is damaged,
