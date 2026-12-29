@@ -35,10 +35,27 @@ public enum Pictures {
   public static func shapes(of change: Change) -> [[SIMD2<Float>]] { drawing(of: change).shapes }
   public static func shapes(of road: RoadType) -> [[SIMD2<Float>]] { drawing(of: road).shapes }
   public static func shapes(of weather: Weather, in biome: Biome) -> [[SIMD2<Float>]] { drawing(of: weather, in: biome).shapes }
+  public static func shapes(of daytime: Daytime) -> [[SIMD2<Float>]] { drawing(of: daytime).shapes }
+  public static func shapes(of biome: Biome) -> [[SIMD2<Float>]] { drawing(of: biome).shapes }
+  public static func shapes(of burden: Burden) -> [[SIMD2<Float>]] { drawing(of: burden).shapes }
+  /// One to three gusts, the way it blows. Above 0 is to the right.
+  public static func shapes(ofWind wind: Double) -> [[SIMD2<Float>]] {
+    let gusts = abs(wind) < 1.7 ? 1 : abs(wind) < 3.2 ? 2 : 3
+    return centred { pen in
+      for index in 0..<gusts {
+        let up = Float(index) * -0.26
+        let end = Float(index == 1 ? 0.34 : 0.2)
+        // Straight, and curled up at its end.
+        pen.line([[-0.34, up], [end, up]] + Pen.arc([end, up + 0.085], [0.085, 0.085], -90, 130))
+      }
+    }.shapes.map { shape in wind < 0 ? shape.map { [-$0.x, $0.y] }.reversed() : shape }
+  }
   static func mesh(of change: Change) -> Mesh { drawing(of: change).mesh }
   static func mesh(of road: RoadType) -> Mesh { drawing(of: road).mesh }
   static func mesh(of weather: Weather, in biome: Biome) -> Mesh { drawing(of: weather, in: biome).mesh }
-  static func mesh(of daytime: Daytime) -> Mesh {
+  static func mesh(of daytime: Daytime) -> Mesh { drawing(of: daytime).mesh }
+
+  private static func drawing(of daytime: Daytime) -> Pen {
     centred { pen in
       switch daytime {
       case .night: pen.trace(Emoji.moon)
@@ -46,7 +63,61 @@ public enum Pictures {
       case .midday: pen.trace(Emoji.sun)
       case .evening: pen.trace(Emoji.sunset)
       }
-    }.mesh
+    }
+  }
+
+  private static func drawing(of biome: Biome) -> Pen {
+    centred { pen in
+      switch biome {
+      // The road at the bottom, between walls that go up in steps.
+      case .canyon:
+        for side in [Float(-1), 1] {
+          for (near, up) in [(Float(0.13), Float(-0.14)), (0.22, 0.1), (0.31, 0.34)] {
+            pen.fill([[side * near, -0.34], [side * 0.42, -0.34], [side * 0.42, up], [side * near, up]])
+          }
+        }
+        pen.fill([[-0.42, -0.34], [0.42, -0.34], [0.42, -0.42], [-0.42, -0.42]])
+      // A cactus.
+      case .desert:
+        pen.line([[0, -0.36], [0, 0.32]], width: 0.15)
+        pen.line([[0, -0.08], [-0.24, -0.08], [-0.24, 0.12]], width: 0.1)
+        pen.line([[0, 0.02], [0.24, 0.02], [0.24, 0.22]], width: 0.1)
+        pen.line([[-0.3, -0.38], [0.3, -0.38]], width: 0.06)
+      // A spruce.
+      case .forest:
+        for (up, half) in [(Float(0.38), Float(0.15)), (0.2, 0.22), (0, 0.29)] {
+          pen.fill([[0, up], [-half, up - 0.27], [half, up - 0.27]])
+        }
+        pen.fill([[-0.045, -0.25], [0.045, -0.25], [0.045, -0.38], [-0.045, -0.38]])
+      // Two mountains, and snow on the highest.
+      case .peaks:
+        pen.trace(["-60 360 -150 215 -100 235 -60 190 -20 235 30 215"])
+        pen.trace(["-172 170 -400 -330 280 -330 52 170 -20 190 -60 145 -100 190"])
+        pen.fill([[0.2, -0.05], [0.26, 0.06], [0.45, -0.33], [0.33, -0.33]])
+      }
+    }
+  }
+
+  private static func drawing(of burden: Burden) -> Pen {
+    centred { pen in
+      switch burden {
+      // One axle, and a bar to the car.
+      case .trailer:
+        pen.fill([[-0.36, -0.12], [0.2, -0.12], [0.2, 0.26], [-0.36, 0.26]])
+        pen.line([[0.2, -0.09], [0.38, -0.09], [0.38, -0.2]], width: 0.06)
+        pen.ring([-0.08, -0.22], 0.09, width: 0.07)
+      // A glass, as on a box that must not be dropped.
+      case .fragile:
+        pen.trace(["-210 380 -190 130 -130 40 -35 0 -35 -290 -170 -330 -170 -380 170 -380 170 -330 35 -290 35 0 130 40 190 130 210 380 80 380 20 270 80 190 -30 90 10 200 -50 270 0 380"])
+      // Two arrows from the side, against a car seen from behind.
+      case .crosswind:
+        for up in [Float(0.16), -0.16] {
+          pen.fill([[-0.4, up - 0.045], [-0.1, up - 0.045], [-0.1, up + 0.045], [-0.4, up + 0.045]])
+          pen.fill([[-0.12, up - 0.13], [0.06, up], [-0.12, up + 0.13]])
+        }
+        pen.fill([[0.14, -0.3], [0.3, -0.3], [0.3, 0.3], [0.14, 0.3]])
+      }
+    }
   }
 
   private static func drawing(of change: Change) -> Pen {

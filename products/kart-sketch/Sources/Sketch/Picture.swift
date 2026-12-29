@@ -35,12 +35,11 @@ func savePicture(_ arguments: ArraySlice<String>) throws {
 }
 
 extension Renderer {
-  /// The tracks to choose from, each seen from above its start. The meshes of the renderer are replaced.
-  func previews(of run: Run, at daytime: Daytime, sun: Sun) throws -> [CGImage] {
+  /// Tracks to choose from, each seen from above its start. The meshes of the renderer are replaced.
+  func previews(of games: [Game], sun: Sun) throws -> [CGImage] {
     // As wide as the widest card and as high as the highest, in points of two pixels.
     let (width, height) = (1280, 960)
-    return try run.plans.indices.map { index in
-      let game = run.preview(of: index, at: daytime)
+    return try games.map { game in
       var world = World(track: game.track)
       try load(world.meshes)
       let frame = world.frame(game, step: 0, sun: sun, shape: Float(width) / Float(height), shot: .preview)

@@ -218,6 +218,22 @@ struct SignView: View {
     (shapes, self.size, name) = (Pictures.shapes(of: weather, in: biome), size, weather.title(in: biome))
   }
 
+  init(biome: Biome, size: Double) {
+    (look, shapes, self.size, name) = (.guide, Pictures.shapes(of: biome), size, biome.title)
+  }
+
+  init(daytime: Daytime, size: Double) {
+    (look, shapes, self.size, name) = (.guide, Pictures.shapes(of: daytime), size, daytime.title)
+  }
+
+  init(wind: Double, size: Double) {
+    (look, shapes, self.size, name) = (.guide, Pictures.shapes(ofWind: wind), size, "Wind to the \(wind < 0 ? "left" : "right")")
+  }
+
+  init(burden: Burden, size: Double) {
+    (look, shapes, self.size, name) = (.loss, Pictures.shapes(of: burden), size, burden.title)
+  }
+
   /// A sign that shows the way is wider than it is high, and so is a triangle.
   private var width: Double { look == .guide ? size * 1.3 : look == .warning ? size * 1.38 : size }
 

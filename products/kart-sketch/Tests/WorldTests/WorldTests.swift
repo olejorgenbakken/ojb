@@ -480,3 +480,17 @@ private func tracks(_ seed: UInt64) -> [Track] {
   }
   #expect(count > 5)
 }
+
+/// What is only seen on a track to choose: in the middle of its sign, as large as the others, and none alike.
+@Test func theConditionsOfATrackHavePictures() {
+  let all =
+    Biome.allCases.map(Pictures.shapes(of:)) + Daytime.allCases.map(Pictures.shapes(of:))
+    + Burden.allCases.map(Pictures.shapes(of:)) + [-7.0, -3, -1, 1, 3, 7].map(Pictures.shapes(ofWind:))
+  for (index, shapes) in all.enumerated() {
+    let points = shapes.joined()
+    let (across, up) = (points.map(\.x), points.map(\.y))
+    #expect(abs(across.min()! + across.max()!) < 0.02 && abs(up.min()! + up.max()!) < 0.02, "\(index)")
+    #expect(abs(max(across.max()! - across.min()!, up.max()! - up.min()!) - 0.72) < 0.01, "\(index)")
+    #expect(!all.dropFirst(index + 1).contains(shapes), "\(index)")
+  }
+}

@@ -14,7 +14,8 @@ final class Menu {
   private(set) var seen: Set<Achievement>
   private(set) var isShown = true
   private(set) var selected: Run.Option?
-  /// Of the tracks to choose from, in the same order.
+  /// The tracks to choose from as they will be, and the pictures of them.
+  var games: [Game] = []
   var previews: [CGImage] = []
   /// Any track, for a car that stands still.
   let standing = Track(seed: 1)
@@ -214,8 +215,16 @@ private struct WorkshopView: View {
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
-  /// With what is selected, as the car shows it.
-  private var state: some View {
+  /// With what is selected, as the car shows it. For a modifier it has, what that does.
+  @ViewBuilder private var state: some View {
+    if case .sell(let change) = menu.selected {
+      Text("\(change.title) \(run.level(change)). \(change.effect)").font(.callout)
+    } else {
+      numbers
+    }
+  }
+
+  private var numbers: some View {
     let car = run.shown(with: menu.wanted, on: menu.standing)
     let turning = Int((car.turning * 100).rounded())
     return Text("Turning \(turning)%. Jump height \(car.jumpHeight, specifier: "%.1f") m").font(.callout)
@@ -245,11 +254,11 @@ private struct WorkshopView: View {
           NutsView(nuts: run.price(.newOffers))
         }
       }
-      HStack(alignment: .top, spacing: 8) {
-        ForEach(run.offers, id: \.self) { offer($0) }
+      VStack(spacing: 8) { ForEach(run.offers, id: \.self) { offer($0) } }
+      HStack(spacing: 8) {
+        deal
+        BarButton(menu: menu, option: .tracks, isMain: menu.selected == nil) { Text("Next track") }
       }
-      about
-      BarButton(menu: menu, option: .tracks, isMain: menu.selected == nil) { Text("Next track") }
     }
     .padding(16)
     .background(Color(white: 0.96))
@@ -262,20 +271,33 @@ private struct WorkshopView: View {
     return Button {
       menu.select(option)
     } label: {
-      VStack(spacing: 4) {
-        SignView(change: change, size: 48)
-        Text("\(change.title) \(run.nextLevel(change))")
-          .font(.system(size: 13, weight: .semibold))
-          .lineLimit(1)
-          .minimumScaleFactor(0.8)
-        HStack(spacing: 4) {
-          NutsView(nuts: run.price(option)).font(.system(size: 13))
-          if isLinked { LinkView() }
+      HStack(spacing: 12) {
+        SignView(change: change, size: 44).accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 3) {
+          HStack(spacing: 6) {
+            Text("\(change.title) \(run.nextLevel(change))")
+            if isLinked { LinkView() }
+            Spacer(minLength: 0)
+            NutsView(nuts: run.price(option))
+          }
+          .fontWeight(.semibold)
+          Text(change.effect).font(.callout).fixedSize(horizontal: false, vertical: true)
+          HStack(spacing: 12) {
+            HStack(spacing: 5) {
+              BarsView(count: change.rarity.rawValue)
+              Text(change.rarity.title)
+            }
+            HStack(spacing: 5) {
+              Image(systemName: change.kind.symbol)
+              Text(change.kind.title)
+            }
+          }
+          .font(.caption)
         }
+        .multilineTextAlignment(.leading)
       }
-      .padding(.vertical, 8)
-      .padding(.horizontal, 2)
-      .frame(maxWidth: .infinity)
+      .padding(8)
+      .frame(maxWidth: .infinity, alignment: .leading)
       .modifier(Chosen(isSelected: isSelected))
     }
     .buttonStyle(.plain)
@@ -283,23 +305,18 @@ private struct WorkshopView: View {
     .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
 
-  /// What the selected one does, and the button for it. It takes the same room when nothing is selected.
-  private var about: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      switch menu.selected {
-      case .buy(let change):
-        Text(change.effect)
-        BarButton(menu: menu, option: .buy(change), isMain: true) {
-          Text(run.obstacle(.buy(change)) ?? "Buy for \(run.price(.buy(change))) nuts")
-        }
-      case .sell(let change):
-        Text("\(change.title) \(run.level(change)). \(change.effect)")
-        BarButton(menu: menu, option: .sell(change), isMain: true) { Text("Sell for \(run.value(of: change)) nuts") }
-      default:
-        Text("Choose something to see what it does")
+  /// What to do with what is selected. It has the same room when nothing is.
+  @ViewBuilder private var deal: some View {
+    switch menu.selected {
+    case .buy(let change):
+      BarButton(menu: menu, option: .buy(change), isMain: true) {
+        Text(run.obstacle(.buy(change)) ?? "Buy for \(run.price(.buy(change))) nuts")
       }
+    case .sell(let change):
+      BarButton(menu: menu, option: .sell(change), isMain: true) { Text("Sell for \(run.value(of: change)) nuts") }
+    default:
+      Text("Nothing selected").frame(maxWidth: .infinity, minHeight: 48)
     }
-    .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
   }
 }
 
@@ -343,21 +360,15 @@ private struct TracksView: View {
       menu.choose(.track(index))
     } label: {
       VStack(alignment: .leading, spacing: 4) {
-        HStack(alignment: .top, spacing: 8) {
-          SignView(road: plan.trait?.roadType ?? .road, size: 36).accessibilityHidden(true)
-          ForEach(weather.parts, id: \.rawValue) {
-            SignView(weather: $0, in: plan.biome, size: 36).accessibilityHidden(true)
-          }
-          Spacer(minLength: 0)
-          NutsView(nuts: run.pay(for: plan), isGain: true)
-            .font(.title3.weight(.semibold))
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Color(white: 0.08))
-        }
+        conditions(index)
         Spacer(minLength: 44)
         VStack(alignment: .leading, spacing: 4) {
-          Text(run.title(of: plan)).font(.title3.weight(.semibold))
+          HStack(alignment: .firstTextBaseline) {
+            Text(run.title(of: plan))
+            Spacer(minLength: 8)
+            NutsView(nuts: run.pay(for: plan), isGain: true)
+          }
+          .font(.title3.weight(.semibold))
           Text(run.effect(of: plan)).font(.callout)
           if let choices = run.choices(on: plan) { Text("Choices: \(choices)").font(.callout) }
           if let burden = plan.burden {
@@ -391,6 +402,24 @@ private struct TracksView: View {
     .buttonStyle(.plain)
     .focusable(false)
     .accessibilityAddTraits(menu.selected == .track(index) ? .isSelected : [])
+  }
+
+  /// A sign for all that is known about the track. What needs luck is found on the way.
+  private func conditions(_ index: Int) -> some View {
+    let plan = run.plans[index]
+    let size = 34.0
+    return HStack(spacing: 6) {
+      SignView(road: plan.trait?.roadType ?? .road, size: size)
+      SignView(biome: plan.biome, size: size)
+      ForEach(run.weather(of: plan).parts, id: \.rawValue) { SignView(weather: $0, in: plan.biome, size: size) }
+      if menu.games.indices.contains(index) {
+        SignView(wind: menu.games[index].strongestWind, size: size)
+        SignView(daytime: menu.games[index].track.daytime, size: size)
+      }
+      if let burden = plan.burden { SignView(burden: burden, size: size) }
+    }
+    // The corner of a triangle is above the others.
+    .padding(.top, 6)
   }
 
   @ViewBuilder private func picture(_ index: Int) -> some View {
@@ -433,6 +462,20 @@ private struct NutsView: View {
 private struct LinkView: View {
   var body: some View {
     Image(systemName: "link").font(.caption.weight(.bold)).accessibilityLabel("Works with what is selected")
+  }
+}
+
+/// One for a common change and four for a legendary one, as on the plate of a sign.
+private struct BarsView: View {
+  let count: Int
+
+  var body: some View {
+    HStack(spacing: 3) {
+      ForEach(0..<count, id: \.self) { _ in
+        Rectangle().frame(width: 4, height: 10).transformEffect(.init(a: 1, b: 0, c: -0.3, d: 1, tx: 1.5, ty: 0))
+      }
+    }
+    .accessibilityHidden(true)
   }
 }
 
@@ -535,7 +578,8 @@ func saveMenuPictures(_ folder: String) throws {
   run.choose(.tracks)
   let tracks = Menu(run: run)
   let sun = Sun(at: Date(timeIntervalSince1970: 1_780_000_000), from: Place(latitude: 45, longitude: 0))
-  tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: run, at: .midday, sun: sun)) ?? []
+  tracks.games = run.plans.indices.map { run.preview(of: $0) }
+  tracks.previews = (try? Renderer(device: MTLCreateSystemDefaultDevice()).previews(of: tracks.games, sun: sun)) ?? []
   try save(MenuView(menu: tracks), "tracks")
 
   // The first is what is always there, and the second is with all that can come.
@@ -624,6 +668,23 @@ extension Run.Option {
     default: "arrow.clockwise"
     }
   }
+}
+
+extension Change.Rarity {
+  var title: String {
+    switch self {
+    case .common: "Common"
+    case .uncommon: "Uncommon"
+    case .rare: "Rare"
+    case .legendary: "Legendary"
+    }
+  }
+}
+
+extension Change.Kind {
+  var title: String { self == .modifier ? "Modifier" : "Consumable" }
+  /// It stays on the car, or it is there for one track.
+  var symbol: String { self == .modifier ? "car.fill" : "hourglass" }
 }
 
 extension Achievement {

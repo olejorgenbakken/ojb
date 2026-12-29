@@ -381,6 +381,10 @@ public struct Game: Equatable, Sendable {
 
   /// How the wind pushes in the next jump, or in this one: metres a second to the right.
   public var wind: Double { wind(from: lastPlatform) }
+  /// The hardest it blows on the part of the track that is known.
+  public var strongestWind: Double {
+    track.platforms.indices.map { wind(from: $0) }.max { abs($0) < abs($1) } ?? 0
+  }
 
   /// The same in the jump from another platform.
   public func wind(from platform: Int) -> Double {

@@ -100,7 +100,8 @@ final class Drive: NSObject, MTKViewDelegate {
   private func drawPreviews() {
     guard run.stage == .tracks else { return }
     let sun = Sun(at: .now.addingTimeInterval(Double(hoursAhead) * 3600), from: place)
-    menu.previews = (try? renderer.previews(of: run, at: Self.daytime(in: place, hoursAhead: hoursAhead), sun: sun)) ?? []
+    menu.games = run.plans.indices.map { run.preview(of: $0, at: Self.daytime(in: place, hoursAhead: hoursAhead)) }
+    menu.previews = (try? renderer.previews(of: menu.games, sun: sun)) ?? []
     // The meshes of the track it is on are needed again.
     try? renderer.load(world.meshes)
     lastTime = CACurrentMediaTime()

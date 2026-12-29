@@ -32,22 +32,23 @@ The workshop and the tracks are two screens, and the player goes back and forth 
 middle with its slots around it, and the car wears what is selected before it is paid for. The tracks have a card each, with the track itself behind it. A touch drives it.
 Driving one ends the visit.
 
-| Name       | What it is                                                                                                                                                                                                                  | Swift name       |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| nut        | What driving earns and the workshop takes.                                                                                                                                                                                  | `nuts`           |
-| collected  | Nuts from the track so far. They count at the finish.                                                                                                                                                                       | `collected`      |
-| pay        | The nuts for one track, one line for each reason.                                                                                                                                                                           | `Pay`            |
-| workshop   | Where nuts are spent before the next track.                                                                                                                                                                                 | `Stage.workshop` |
-| tracks     | Where the next track is chosen.                                                                                                                                                                                             | `Stage.tracks`   |
-| burden     | What makes some of the tracks to choose from harder. It comes with the track and is not chosen by itself, and there is always a track without. Legendary offers come more often in the next workshop, 45 of 1000 and not 5. | `Burden`         |
-| preview    | The picture behind each track to choose from: the track itself, seen from above its start.                                                                                                                                  | `Shot.preview`   |
-| offer      | One change that can be bought.                                                                                                                                                                                              | `offers`         |
-| new offers | Three others, for nuts. It costs more each time.                                                                                                                                                                            | `newOffers`      |
-| repair     | Puts back one part.                                                                                                                                                                                                         | `repair`         |
-| slot       | Room for one modifier. The car has 6, and a loss takes one too.                                                                                                                                                             | `slots`          |
-| sell       | Takes a modifier off the car, for half of what its levels cost.                                                                                                                                                             | `sell`           |
-| trait      | What sets a track apart.                                                                                                                                                                                                    | `Trait`          |
-| difficulty | How hard a track is, from 0 on the first to 1 on the last.                                                                                                                                                                  | `difficulty`     |
+| Name       | What it is                                                                                                                                                                                                                                                      | Swift name       |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| nut        | What driving earns and the workshop takes.                                                                                                                                                                                                                      | `nuts`           |
+| collected  | Nuts from the track so far. They count at the finish.                                                                                                                                                                                                           | `collected`      |
+| pay        | The nuts for one track, one line for each reason.                                                                                                                                                                                                               | `Pay`            |
+| workshop   | Where nuts are spent before the next track.                                                                                                                                                                                                                     | `Stage.workshop` |
+| tracks     | Where the next track is chosen.                                                                                                                                                                                                                                 | `Stage.tracks`   |
+| burden     | What makes some of the tracks to choose from harder. It comes with the track and is not chosen by itself, and there is always a track without. Legendary offers come more often in the next workshop, 45 of 1000 and not 5.                                     | `Burden`         |
+| preview    | The picture behind each track to choose from: the track itself, seen from above its start.                                                                                                                                                                      | `Shot.preview`   |
+| conditions | A small sign on the preview for all that is known about the track: the road, the biome, the weather, the wind, the time of the day and the burden. The wind is one to three gusts, the way it blows. A phenomenon is never there, since it is found on the way. | `conditions`     |
+| offer      | One change that can be bought.                                                                                                                                                                                                                                  | `offers`         |
+| new offers | Three others, for nuts. It costs more each time.                                                                                                                                                                                                                | `newOffers`      |
+| repair     | Puts back one part.                                                                                                                                                                                                                                             | `repair`         |
+| slot       | Room for one modifier. The car has 6, and a loss takes one too.                                                                                                                                                                                                 | `slots`          |
+| sell       | Takes a modifier off the car, for half of what its levels cost.                                                                                                                                                                                                 | `sell`           |
+| trait      | What sets a track apart.                                                                                                                                                                                                                                        | `Trait`          |
+| difficulty | How hard a track is, from 0 on the first to 1 on the last.                                                                                                                                                                                                      | `difficulty`     |
 
 | Reason            | What it is                                                             |
 | ----------------- | ---------------------------------------------------------------------- |
@@ -296,7 +297,7 @@ They last the rest of the track.
 
 ## Rarities
 
-A sign shows the rarity as bars, not as a word.
+A sign shows the rarity as bars, not as a word. In the workshop the word stands beside them.
 
 | Name      | Bars | Swift name  |
 | --------- | ---- | ----------- |
@@ -332,7 +333,7 @@ level and the bars.
 | triangle with a red border   | What asks for care: weather, `BENDS`, `BUMPS`, `SLOPE`, `NARROW` and `HARD`. | `warning`    |
 | wide green sign              | A plain way: `ROAD`, `EASY`, `CLEAR` and the times of day.                   | `guide`      |
 | green square                 | A modifier. Only in the workshop and at the top.                             | `modifier`   |
-| white square with a red line | A loss. Only in the workshop and at the top.                                 | `loss`       |
+| white square with a red line | A loss, or a burden on the picture of a track.                               | `loss`       |
 
 The menu says "Track 3 finished", "Run over" or "Run finished".
 
