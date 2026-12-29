@@ -57,7 +57,7 @@ This wins over what is said about the storm further down.
 - **A real speedometer**, larger than the number was, with symbols for what works on the speed.
 - **The sound is quieter at the start and more intense towards the end**, and a little different in each biome.
 - **Endless** can be chosen when all tracks are finished.
-- **Some tracks have a hard third way**, with more nuts and one more offer in the workshop. It is not always possible
+- **Some tracks have a hard third way**, with more nuts and one better offer in the workshop. It is not always possible
   without certain changes. The sign says that it is hard, and not what it needs.
 - **The weather of a way is seen before its sign.** Rain, snow, dust and wind are drawn over the way that has them.
 - **The workshop fills the window**, without the wind and the other numbers of the track.
@@ -65,7 +65,7 @@ This wins over what is said about the storm further down.
 - **One set of pictures is used on the signs and for the changes**, and the signs look like those of a real road.
 
 Proposed, not confirmed: 40 % of the tracks have a hard way. It begins high up, far away or very narrow, gives
-8 nuts, and the extra offer is never a common one. Also proposed: the four biomes and their rules (canyon, desert with longer jumps, forest with half
+8 nuts, and the better offer is never a common one. Also proposed: the four biomes and their rules (canyon, desert with longer jumps, forest with half
 of the wind, peaks with more), the seven phenomena, that an achievement gives nothing yet, that a repair costs
 2 nuts more for each track in endless, and what the changes that worked on the storm do now. `CATAPULT` and
 `CRANE` put the car ahead after a fall, `SHIELD` takes a fall, `DYNAMO` mends the car with boosts, and `BRINK`
@@ -96,9 +96,13 @@ Decided by the repo owner on 2026-12-29.
   replaces the pay for no falls, bends and boosts. Proposed: how many there are, at most 5 times, that `TOWING` also saves
   the multiplier, and that nuts from hazards, `HARD`, `TOLL` and `STREAK` are multiplied too.
 - **The tracks to choose from show themselves.** Each has a picture of its own seed behind it, and a touch drives it.
-- **The choice of a track is a list of two or three, with no way back to the workshop.** The biome and the nuts are at the top
-  left, the wind on a windsock and the weather at the bottom left. All else is on small cards at the right, each with a sign,
-  a name and a few words. What is left of the car is not shown.
+- **The choice of a track is a list of two or three, with no way back to the workshop.** The title is `Track 4/8`. The biome and
+  the nuts are at the top left without a background, and the sky behind them is always made so that they are read. The windsock
+  stands by itself at the bottom left, with the weather on its own card. All else is a small grid of cards at the right with a
+  sign and a name. What each does is learned on the way.
+- **The windsock is large, in 3D and moving**, also here. Its window holds the pole and never cuts the sock.
+- **The top speed is shown with colours** on the ring around the windsock, from calm to hot.
+- **`INSIGHT` and `FOCUS` are gone.** One stopped the flow, and what works together must not be easy to see.
 - **What is for sale says what it does, its rarity and its type inside its own button.** Buy and the next track are side
   by side below.
 - **A burden comes with some tracks** and is not a choice beside them. Proposed: 4 of 10 tracks, and always one without.
@@ -252,7 +256,7 @@ Proposed, not confirmed, and in the sketch:
 - **The workshop** has three offers, a repair of one part, and new offers that cost more each time. A common
   change costs 6 nuts, an uncommon 10, a rare 16 and a legendary 24. A loss is free.
 - **What the car does for the player earns nothing.** A helped jump or landing gives no boost and does not
-  count in the row, so playing precisely stays worth it. The five are `HOPPER`, `HOMING`, `FOCUS`, `INSIGHT`
+  count in the row, so playing precisely stays worth it. The five are `HOPPER`, `HOMING`, `FOCUS`, `INSIGHT` (the last two were later removed)
   and `SCOUT`.
 - **A loss takes a slot too**, and a consumable does not. Selling gives half of what the levels cost.
 - **Platforms are longer for a car that jumps further**, or good changes would make it jump past them.
@@ -278,7 +282,9 @@ After driving with it, the repo owner decided on 2026-12-29:
 - **Nuts from the way are multiplied by 0.5 at first**, and each `×` adds 0.5, up to 5. `TOLL` puts more of them on the way
   and no longer pays for boosts.
 - **Nothing is sold back.** A double-click takes something off the car, for no nuts.
-- **All that is on the car is a row of cards under it**, with the same words as for sale. What is bought flies up on the car.
+- **All that is on the car is a row of small cards under it**, two at a time and a part of a third. What is bought goes from the
+  shop to that row, and the part itself comes to the car from the side where it belongs.
+- **There are never more than three things in the shop**, and it keeps its height when something is sold.
 - `DYNAMO` puts back two parts on a track at most, and `STREAK` gives no nuts.
 - **`STREAK`, `SPOILER`, `SCRAP` and `TOLL` have a fourth level too**: a fall does not end the row, all of a bend counts as
   the inside, boosts are as big as with one part left. Proposed for `TOLL`: each `×` counts twice.
