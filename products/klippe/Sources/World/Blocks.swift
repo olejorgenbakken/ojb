@@ -140,8 +140,12 @@ struct Blocks: Part {
       $0.start <= game.car.z && $0.end >= game.car.z && abs(game.car.x - $0.centre.x) < $0.size.x / 2 + 0.5
     }.map(\.top).max()
     if let below, game.car.y >= below, !game.isOnPlatform {
-      let place = path.transform(at: [game.car.x, below + 0.04, game.car.z], scale: [1.7, 0.04, 3])
-      boxes.append(Instance(place, grey: 0.3, colour: Palette(game.track.biome).road, castsShadow: false))
+      let palette = Palette(game.track.biome)
+      // The body and the two axles, so that it is the shadow of the car and not a hole.
+      for (along, size) in [(0.0, SIMD3<Float>(1.4, 0.04, 3)), (-1.05, [1.95, 0.04, 0.74]), (1.05, [1.95, 0.04, 0.74])] {
+        let place = path.transform(at: [game.car.x, below + 0.04, game.car.z + along], scale: size)
+        boxes.append(Instance(place, grey: 1, colour: palette.road * 0.12 + palette.water * 0.88, castsShadow: false))
+      }
     }
     let (splash, lost) = splash(moment)
     let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
@@ -266,10 +270,21 @@ struct Blocks: Part {
     // Thinner without its weight.
     let high: Float = game.changes.contains(.paper) ? 0.85 - 0.45 * there(.paper) : 0.85
     let up = 0.18 * Float(game.level(.springs)) * there(.springs)
-    box([0, 0.38 + up + high / 2, 0], [1.5, high, 3], body)
+    box([0, 0.5 + up + high / 2, 0], [1.5, high - 0.24, 3], body)
+    // Screwed together from what there was: a dark lower side, a board that is not quite level and a bent bumper.
+    box([0, 0.53 + up, 0], [1.42, 0.2, 2.9], green)
+    func crooked(_ at: SIMD3<Float>, _ size: SIMD3<Float>, _ roll: Float, _ colour: SIMD3<Float>, mesh: Int = Self.soft) {
+      let own = place * Transform(at: at, roll: roll, scale: size)
+      pieces.append(Piece(mesh: mesh, block: Instance(own, grey: 1, glow: 0.2 * dark, colour: colour)))
+    }
+    crooked([0.03, 0.42 + up + high * 0.6, -1.5], [0.62, 0.34, 0.1], 0.09, stone)
+    for side in [Float(-1), 1] {
+      crooked([0.03 + side * 0.22, 0.42 + up + high * 0.6 + side * 0.02, -1.56], [0.16, 0.16, 0.16], 0, Nut.brass, mesh: Self.nut)
+    }
+    crooked([0, 0.44 + up, -1.56], [1.3, 0.13, 0.12], -0.05, metal)
     // The nose, what is under the car, and the lamps at the back.
     box([0, 0.38 + up + high, 1.02], [1.3, 0.22, 0.8], body)
-    box([0, 0.34 + up, 0], [1.3, 0.2, 2.7], Palette.tyre)
+    box([0, 0.34 + up, 0], [1, 0.16, 2.8], Palette.tyre)
     for side in [Float(-1), 1] {
       box([side * 0.52, 0.38 + up + high * 0.6, -1.49], [0.28, 0.15, 0.08], Palette.lamp, glow: 0.4)
       box([side * 0.52, 0.38 + up + high * 0.6, 1.49], [0.26, 0.2, 0.08], stone, glow: 0.3)

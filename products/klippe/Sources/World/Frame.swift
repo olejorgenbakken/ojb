@@ -223,8 +223,12 @@ public struct World: Sendable {
       (light.zenith, light.horizon, water) = (Palette.evening, Palette.evening, Palette.evening)
     } else {
       // Clouds take the light out of the sky, and the blue.
-      let sky = palette.sky(at: sun.altitude)
-      light.zenith = (sky * 0.65 + light.zenith * 0.35) * air.y + sky * 0.35 * (1 - air.y)
+      var sky = palette.sky(at: sun.altitude)
+      // As light as it was, so that the dust does not shine at night.
+      let sand = Palette.sand * (sky.brightness / Palette.sand.brightness)
+      sky += (sand - sky) * 0.8 * Float(game.dust)
+      let blue = 0.35 * air.y * (1 - Float(game.dust))
+      light.zenith = sky * (0.35 + 0.65 * air.y - blue) + light.zenith * blue
       light.horizon = sky * (0.35 + 0.65 * air.y)
       // As bright as the water that is drawn.
       water += (SIMD3(repeating: water.brightness) - water) * moment.dark

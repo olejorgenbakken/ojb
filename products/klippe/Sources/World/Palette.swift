@@ -19,7 +19,7 @@ struct Palette {
     switch biome {
     case .canyon:
       (road, strata) = (SIMD3(hex: 0xFBF1E2), colours([0xDC8C72, 0xC06556, 0x984656, 0x5C3456]))
-      (cap, water, ring) = (SIMD3(hex: 0xCC7A62), SIMD3(hex: 0x2C2440), SIMD3(hex: 0x6E5A82))
+      (cap, water, ring) = (SIMD3(hex: 0xCC7A62), SIMD3(hex: Brand.deepWater), SIMD3(hex: 0x6E5A82))
       sky = colours([0x1E1D3A, 0xE09A82, 0xD2A66C, 0x86BECD])
     case .desert:
       (road, strata) = (SIMD3(hex: 0xFFF1D2), colours([0xDD8650, 0xC2603F, 0x93424A, 0x6A2F48]))
@@ -37,13 +37,15 @@ struct Palette {
   }
 
   /// What the car is made of, and the marks on it. The same in all places.
-  static let lichen = SIMD3<Float>(hex: 0xC9D24A)
+  static let lichen = SIMD3<Float>(hex: Brand.lichen)
   static let moss = SIMD3<Float>(hex: 0x6F7D2A)
-  static let stone = SIMD3<Float>(hex: 0xF3E7D6)
+  static let stone = SIMD3<Float>(hex: Brand.paleStone)
   static let metal = SIMD3<Float>(hex: 0x8C7C8E)
   static let tyre = SIMD3<Float>(hex: 0x25262B)
   static let lamp = SIMD3<Float>(hex: 0xB8252F)
-  static let evening = SIMD3<Float>(hex: 0xF0C3AE)
+  static let evening = SIMD3<Float>(hex: Brand.evening)
+  /// What the air is full of in dust.
+  static let sand = SIMD3<Float>(hex: 0xD9B384)
 
   /// `altitude` is that of the sun.
   func sky(at altitude: Double) -> SIMD3<Float> {
