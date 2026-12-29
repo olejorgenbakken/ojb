@@ -2,22 +2,22 @@
 
 In this order. A row goes away when it is in `main`. Nothing here goes in the first build for TestFlight.
 
-## 1. The world, being built on `kart/look`
+## 1. The places
 
-Looked at in its unfinished pictures from 2026-12-29. Files: `Palette`, `Rock`, `Blocks`, `Frame` and `Windsock` in
-`Sources/World`, `Sun.swift`, `Painter.swift` and `Renderer.swift`.
+The world of layered rock is on this branch. The shapes of the places wait for the repo owner's choice, and `BRAND.md`
+has the directions. They are drawn with the camera, the road and the car of the game.
 
-| What             | Now                                                           | Should be                                                                |
-| ---------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Road and rock    | Grey blocks                                                   | Pale road on layered stacks. In place on the branch                      |
-| Side of a road   | Straight and smooth on the branch, the walls are uneven       | Cut edges, as in the drawing. Fewer than the walls, for the frame budget |
-| Water            | Rings that are always there                                   | A new ring where a part or the car falls in                              |
-| Peaks by day     | Snow and road are near each other in tone                     | Measured: the road at least 1.5 to 1 against all that is large           |
-| Night            | Cards of tracks are almost black, and the road is grey violet | The road takes the moonlight, also on the cards                          |
-| Desert, evening  | Near the canyon in colour and shape                           | Lower and wider, with more sky                                           |
-| Car              | Green, simple and with parts, on the branch                   | The spoiler paler than now. What is lost leaves a stump                  |
-| Shadow in a jump | A hard grey square under the car on the branch                | The shape and tint of the car's shadow. It is how a landing is judged    |
-| Colours twice    | `Palette` has four of the colours in `Brand`                  | One place, when the branches meet                                        |
+| What          | Now                                                | Should be                                                         | Files                             |
+| ------------- | -------------------------------------------------- | ----------------------------------------------------------------- | --------------------------------- |
+| Desert        | The rock of the canyon, lower and orange           | The chosen direction, with darker sand: the road stands out least | `Rock.swift`, `Palette.swift`     |
+| Forest        | Rock with a row of spruces                         | The chosen direction. Trees far away need fewer triangles         | `Rock.swift`, `Blocks.swift`      |
+| Peaks         | The rock of the canyon, higher and blue            | The chosen direction. The snow is darker than the road            | `Rock.swift`, `Palette.swift`     |
+| Canyon        | Layers and deep water                              | An arch over the road now and then                                | `Rock.swift`                      |
+| Sea, roofs    | None                                               | Only if chosen: a rule, a sign, an effect line, tickets and music | `Weather.swift` and what uses it  |
+| Night         | Water and trees are grey                           | A little of their own colour, so that sea and wood are known      | `Renderer.swift`, `Painter.swift` |
+| Machines      | Two colours on the bonnet, hard to tell apart      | A shape for each                                                  | `Blocks.swift`                    |
+| The edge      | Holds. The icon and the logo say that it gives way | A question to the repo owner, with pictures                       | `Blocks.swift`                    |
+| Not looked at | Rainbow, mirage, dust devil, ice and sea of fog    | Seen in each chosen place                                         |                                   |
 
 ## 2. The start of a run
 

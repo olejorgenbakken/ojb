@@ -5,13 +5,13 @@ The rules for the game, the icon and the App Store. `BRAND-LIST.md` has what is 
 
 ## The look
 
-**A homemade car leaps between pieces of layered rock, over water that is far down.** The leap, the fall and the
+**A homemade car leaps between pieces of pale road, high up, and each piece is held by the place it is in.** The leap, the fall and the
 car that is screwed together are what is felt.
 
 | It is                                                  | It is not                                           |
 | ------------------------------------------------------ | --------------------------------------------------- |
 | A quiet platformer from around 2001, sharp on a screen | A copy of a game, or its characters, art or sounds  |
-| Few, large shapes with clear edges                     | Grey blocks, small detail or noise                  |
+| Few, large shapes with clear edges                     | Cliffs everywhere, small detail or noise            |
 | Rock in layers, always held up by something            | Things that hover, a storm or something that chases |
 | Something about to give way                            | Calm. Water is never the subject of a picture       |
 
@@ -63,18 +63,27 @@ tinted ones from it. No words, no water and no border in it.
 
 - **The road is the palest large thing, everywhere and at every hour.** Nothing else is as pale, so a landing is
   seen at speed. This wins over every other rule here.
-- **Rock** is flat stones on each other, in three to five tones of one place. Edges are cut and a little uneven.
-  Every piece of road stands on its own stack, or hangs from something that is seen.
+- **Nothing hovers.** Every piece of road is held by something that belongs to the place and is seen in the leap.
+- **Rock** is flat stones on each other, in three to five tones of one place, with cut and uneven edges.
 - **Water** is still, dark and far down, with faint rings. **(proposed)** A clear ring spreads where something falls
   in. No waves, foam or glitter.
-- **(proposed)** Each place is known by its shape before its colour, so that it holds at night and in fog:
+- **Each place has a ground, a shape and a support of its own**, and not another colour of the same rock (the repo
+  owner, 2026-12-29). It is known by its shape at night, in rain, in snow and in dust. What binds them is the pale
+  road, the car, the signs, the few flat colours and the way down. Klippe is the drop, and not the kind of stone.
+- **(proposed)** The places, where the repo owner chooses between A and B:
 
-  | Place  | Shape                        | Rock by day    |
-  | ------ | ---------------------------- | -------------- |
-  | Canyon | High walls close by          | Red brown      |
-  | Desert | Low, wide tables, much sky   | Orange         |
-  | Forest | Trees that stand on the rock | Green and grey |
-  | Peaks  | Steep points, snow on top    | Blue grey      |
+  | Place    | Shape and ground                  | Holds the road up        | Seen nowhere else        | Main colour |
+  | -------- | --------------------------------- | ------------------------ | ------------------------ | ----------- |
+  | Canyon   | High walls in layers, deep water  | Stacks of flat stone     | An arch over the road    | Red brown   |
+  | Desert A | Long dunes                        | Old timber               | Very large ribs          | Orange      |
+  | Desert B | An empty plain                    | The arches of a waterway | Arches in two storeys    | Orange      |
+  | Forest A | Tall trunks close by, moss        | Wide stumps              | Birches among spruces    | Deep green  |
+  | Forest B | Crowns to the horizon, no ground  | Living trees             | Being above the trees    | Leaf green  |
+  | Peaks A  | Steep points with snow, low cloud | The tops of mountains    | The points               | Blue grey   |
+  | Peaks B  | Blocks of ice that lean           | Pillars of ice           | Ice that shines at night | Blue green  |
+  | Sea A    | Open water close below, new       | Wooden piles             | A lighthouse             | Blue        |
+  | Sea B    | Open water close below, new       | Boats at anchor          | The boats                | Dark green  |
+  | Roofs    | An old town, new                  | Houses                   | Lit windows              | Brick red   |
 
 - **Light** follows the hour where the player is: low and cool in the morning, high and clear at midday, warm with
   long shadows in the evening, and moonlight on the road at night. The lamps of the car are on at night.
