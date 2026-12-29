@@ -158,7 +158,9 @@ enum Feel {
   static let skipBoost = 3.0
   /// The most the thumb can be ahead of the car to a side, in metres. It is as far as the next way.
   static let mostAhead = 7.0
-  /// How much of its own steering it has left meanwhile.
+  /// How far a thumb goes in a jump before it steers instead of `homing`, in metres. A flick trembles.
+  static let leastAim = 0.4
+  /// How much of its own steering it has left meanwhile, with keys. A thumb has none.
   static let skipSteer = 0.35
 }
 
@@ -244,7 +246,8 @@ public struct Game: Equatable, Sendable {
   private(set) var aim = 0.0
   /// Metres a second the wind has got the car to, in this jump.
   private var drift = 0.0
-  /// The thumb has moved since the car left the platform.
+  /// How far the thumb has gone to the right since the car left the platform, in metres, and whether that was meant.
+  private var strayed = 0.0
   private var hasAimed = false
   private var leanSpeed = 0.0
   /// Seconds since the car was on a platform, or endless after a jump from it.
@@ -545,8 +548,9 @@ public struct Game: Equatable, Sendable {
       aim = car.x
       return false
     }
-    if isOnPlatform { (drift, hasAimed) = (0, false) } else { drift += (wind - drift) * Feel.gripInAir * time }
-    if moved != 0 { hasAimed = true }
+    if isOnPlatform { (drift, strayed, hasAimed) = (0, 0, false) } else { drift += (wind - drift) * Feel.gripInAir * time }
+    strayed += moved
+    if abs(strayed) > Feel.leastAim { hasAimed = true }
     aim = max(car.x - Feel.mostAhead, min(car.x + Feel.mostAhead, aim + moved + drift * time))
     return true
   }
