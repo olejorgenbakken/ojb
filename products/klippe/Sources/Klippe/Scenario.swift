@@ -8,7 +8,7 @@ import World
 ///
 ///   [z=200] [seed=3] [altitude=20] [azimuth=150] [width=430] [height=900] [left=1]
 ///   [changes=airjump,tripod] [weather=rain,windy] [biome=desert] [trait=long] [level=1] [steer=1] [jump=1] [frames=24]
-///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1]
+///   [shimmer=0.8] [burst=1] [workshop=1] [adding=spoiler] [selecting=wings] [preview=1] [edged=1]
 ///
 /// `z` is how far down the track, or `choice=1` with `before=10` metres before the road where that choice is. `steer` holds the car over for the last `frames`, and `jump` starts a
 /// jump there. `adding` is on its way to the car in the workshop, and `selecting` is
@@ -48,6 +48,7 @@ struct Scenario {
     var game = Game(track: track, changes: changes, levels: levels)
     var pilot = Pilot(takingLeft: number("left", 1) == 1)
     var world = World(track: track)
+    world.isEdged = options["edged"] != nil
     let step = 1.0 / 60
     let choice = Int(number("choice", 0)) - 1
     let side = number("left", 1) == 1 ? Side.left : .right

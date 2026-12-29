@@ -709,6 +709,32 @@ private func contrast(_ one: UInt32, _ other: UInt32) -> Double {
   #expect(seen(2.17).far > phone.far * 1.2)
 }
 
+@Test func theLayoutFollowsTheSize() {
+  // An iPhone both ways, a Mac, a small window on it, an iPad and a TV.
+  for (width, height, isWide, scale) in [
+    (402.0, 874.0, false, 1.0), (874, 402, true, 1), (1440, 900, true, 1.41), (400, 480, false, 1), (820, 1180, false, 1.28), (1920, 1080, true, 1.69),
+    (3440, 1440, true, 1.7),
+  ] {
+    let layout = Layout(width: width, height: height)
+    #expect(layout.isWide == isWide && abs(layout.scale - scale) < 0.01, "\(width) \(height)")
+  }
+}
+
+/// What only a colour sets apart is seen without it: the dark edge is as clear on the road as text is on a page.
+@Test func nutsAndTimesCanHaveADarkEdge() {
+  let track = Track(seed: 12)
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  func colours(isEdged: Bool) -> [SIMD3<Float>] {
+    var world = World(track: track)
+    world.isEdged = isEdged
+    return world.frame(Game(track: track), step: 0, sun: sun, shape: 0.48).batches.flatMap(\.instances).map(\.colour.xyz)
+  }
+  let (without, with) = (colours(isEdged: false), colours(isEdged: true))
+  #expect(with.count > without.count)
+  #expect(with.count { $0 == SIMD3(hex: Brand.deepWater) } - without.count { $0 == SIMD3(hex: Brand.deepWater) } == with.count - without.count)
+  #expect(contrast(Brand.deepWater, 0xFBF1E2) >= 7)
+}
+
 /// It is in the middle of the room there is, whichever way it is seen and however wide the view is.
 @Test func theCarIsInItsRoom() {
   let track = Track(seed: 3)
