@@ -136,7 +136,7 @@ extension View {
   }
 }
 
-/// Steps a day against what most of the health there is in walking takes.
+/// Steps a day against the goal for now.
 struct Walk: View {
   private let kitchen = Kitchen.shared
   var body: some View {

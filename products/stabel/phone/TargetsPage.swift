@@ -34,7 +34,7 @@ struct TargetsPage: View {
             steps < diary.mostSteps
               ? "A little more than usual, on the way to \(diary.mostSteps.formatted())"
               : kitchen.plan?.course == .lose
-                ? "Helps when losing weight" : "Gives most of the health in walking")
+                ? "Goes with keeping lost weight off" : "Goes with a much lower risk of early death")
         }
         if Shown.recovery.isOn {
           row(.topic(.sleep), "7 hours of sleep", "The least for most adults")
