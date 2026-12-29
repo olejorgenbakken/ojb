@@ -12,7 +12,8 @@ public enum Trakt {
   static let clientID = "USM_JoGj3zTkxuSPMrBR4pPoND-wyy5O3JYbumhuDwU"
   /// Registered at Trakt in exactly this form. Only for the app in development, since Trakt wants
   /// an https address before everybody can sign in.
-  static let returnAddress = "ojb-media://trakt"
+  static let returnAddress = "\(returnScheme)://trakt"
+  public static let returnScheme = "ojb-media"
 
   public enum List: String, CaseIterable, Sendable {
     case history, ratings, watchlist
@@ -39,9 +40,10 @@ public enum Trakt {
   ///   - calendar: decides which day something was watched, where the person is.
   ///   - ask: sends the request as the person, with ``Access/data(for:now:)``. It throws when the
   ///     answer is not a good one.
+  ///   - fetched: told how many there are so far, after each page.
   public static func read(
     _ list: List, account: String, calendar: Calendar, now: Date,
-    ask: (URLRequest) async throws -> Data
+    ask: (URLRequest) async throws -> Data, fetched: (Int) async -> Void = { _ in }
   ) async throws -> Answer {
     var works: [Work.ID: Work] = [:]
     // A page can repeat what was on the one before, when something was added in between.
@@ -72,6 +74,7 @@ public enum Trakt {
         }
         if facts.updateValue(fact, forKey: fact.id) == nil { order.facts.append(fact.id) }
       }
+      await fetched(facts.count)
     }
     return Answer(
       works: order.works.compactMap { works[$0] }, facts: order.facts.compactMap { facts[$0] },
@@ -86,8 +89,17 @@ public enum Trakt {
   }
 
   static func request(for list: List, page: Int) -> URLRequest {
-    var request = URLRequest(
-      url: URL(string: "https://api.trakt.tv/sync/\(list.rawValue)?page=\(page)&limit=250")!)
+    request(
+      "sync/\(list.rawValue)",
+      [URLQueryItem(name: "page", value: "\(page)"), URLQueryItem(name: "limit", value: "250")])
+  }
+
+  static func request(_ path: String, _ query: [URLQueryItem]) -> URLRequest {
+    var address = URLComponents(string: "https://api.trakt.tv/\(path)")!
+    if !query.isEmpty { address.queryItems = query }
+    // A plus is a space to many servers, and Foundation lets it stand.
+    address.percentEncodedQuery = address.percentEncodedQuery?.replacing("+", with: "%2B")
+    var request = URLRequest(url: address.url!)
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     request.setValue("2", forHTTPHeaderField: "trakt-api-version")
     request.setValue(clientID, forHTTPHeaderField: "trakt-api-key")
@@ -97,7 +109,7 @@ public enum Trakt {
 
 extension Trakt {
   /// One thing on a page. One that is wrong does not stop the others.
-  private struct Line: Decodable {
+  struct Line: Decodable {
     struct Name: Decodable {
       struct Media: Decodable { let title: String? }
       let movie: Media?
@@ -113,7 +125,7 @@ extension Trakt {
     }
   }
 
-  private struct Item: Decodable {
+  struct Item: Decodable {
     struct Media: Decodable {
       // The number from TMDB is there too. It may not be saved, so it is not read.
       struct Numbers: Decodable {

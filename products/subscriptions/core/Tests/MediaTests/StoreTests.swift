@@ -26,7 +26,7 @@
     @Test func `what is saved comes back as it was`() async throws {
       let events: [Fact.Event] = [
         .watched(again: true), .played(minutes: nil), .heard(times: 3), .rated(outOfTen: 7.5),
-        .wanted, .answered(.like), .judged(.notRecommended, reason: "Too long"),
+        .wanted, .unwanted, .answered(.like),
       ]
       let facts = events.enumerated().map { fact("\($0.offset)", film, $0.element) }
       try await store.save([series, episode, film], facts)
@@ -113,15 +113,31 @@
       #expect(try await store.off().count == 1)
     }
 
-    @Test(.timeLimit(.minutes(1))) func `a long diary is saved and read`() async throws {
+    @Test(.timeLimit(.minutes(2))) func `a long diary is saved and read`() async throws {
+      let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+      try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+      defer { try? FileManager.default.removeItem(at: folder) }
+      // In a file, since a question about names is answered there by the database itself.
+      let store = try await Store.open(folder.appending(path: "media.store"))
       let works = (0..<5_000).map { Work(id: "f\($0)", kind: .film, title: "Film \($0)") }
       let facts = (0..<50_000).map { fact("\($0)", works[$0 % works.count]) }
       let clock = ContinuousClock()
       let all = try await clock.measure { try await store.save(works, facts) }
-      let one = try await clock.measure { try await store.save([film], [fact("new", film)]) }
+      var times = ["all in \(all)"]
+      var count = facts.count
+      for new in [1, 500, 5_000] {
+        // As many that are there already, so that both are looked for.
+        let more = (count..<count + new).map { fact("\($0)", works[$0 % works.count]) }
+        let time = try await clock.measure {
+          try await store.save(Array(works.prefix(new)), more + facts.prefix(new))
+        }
+        times.append("\(new) more in \(time)")
+        count += new
+      }
       let read = try await clock.measure { _ = try await store.all() }
-      print("50,000 facts: saved in \(all), one more in \(one), read in \(read)")
-      #expect(try await store.all().facts.count == 50_001)
+      print("50,000 facts: \(times.joined(separator: ", ")), read in \(read)")
+      #expect(try await store.all().facts.count == count)
+      #expect(try await store.all().works.count == works.count)
     }
   }
 #endif
