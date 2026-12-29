@@ -174,11 +174,18 @@ plutil -insert teamID -string "$APPLE_TEAM_ID" "$out/options.plist"
 # Without a finished listing, the build can never reach anyone outside the team.
 [ "$to" = store ] || plutil -insert testFlightInternalTestingOnly -bool true "$out/options.plist"
 echo "Signing and uploading"
-xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out" \
-  -exportOptionsPlist "$out/options.plist" -allowProvisioningUpdates \
-  -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" \
-  -authenticationKeyIssuerID "$ASC_ISSUER_ID" >"$out/upload.txt" 2>&1 ||
-  failed "Nothing is uploaded. products/stabel/store/testflight.md has what has to exist first." "$out/upload.txt"
+upload() {
+  xcodebuild -exportArchive -archivePath "$archive" -exportPath "$out" \
+    -exportOptionsPlist "$out/options.plist" -allowProvisioningUpdates \
+    -authenticationKeyPath "$key" -authenticationKeyID "$ASC_KEY_ID" \
+    -authenticationKeyIssuerID "$ASC_ISSUER_ID" >"$out/upload.txt" 2>&1
+}
+# Without a profile nothing is signed, so nothing is uploaded either. When it is missing because Apple did not answer in
+# time, it is asked once more, since a new Mac can take hours to get.
+upload || {
+  grep -q 'The request timed out' "$out/upload.txt" && grep -q 'No profiles for' "$out/upload.txt" &&
+    echo "Apple did not answer in time. Once more" && upload
+} || failed "Nothing is uploaded. products/stabel/store/testflight.md has what has to exist first." "$out/upload.txt"
 build=$(value "$app" CFBundleVersion)
 [ -n "$build" ] || stop "It is uploaded, but its number was not found, so the release notes are not sent."
 echo "Build $build is uploaded. Apple needs some minutes before it is in TestFlight."
