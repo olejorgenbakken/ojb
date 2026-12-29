@@ -194,6 +194,15 @@ private func fit(_ aim: Aim, _ minutes: Int) -> Aim {
     chosen.merge(two)
     two.merge(chosen)
     #expect(chosen.aim.goal == .strength && two.aim == chosen.aim)
+    // Also when it was chosen before the first session on a device that has not got it.
+    var (first, late) = (Log(), Log())
+    first.follow(first.fitted(Aim(goal: .power), in: byID, now: now), at: now - 86_400)
+    late.workouts = [late.session(0, in: byID, now: now)]
+    let goal = first.aim
+    let before = first
+    first.merge(late)
+    late.merge(before)
+    #expect(first.aim == goal && late.aim == goal)
   }
   /// The plan is made once, and says the same as each part asked for alone.
   @Test func aProposalIsWhatIsFollowed() {
