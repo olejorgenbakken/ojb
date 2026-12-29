@@ -38,21 +38,20 @@ import SwiftUI
     // EYE="2.7 0.2 1" looks from there, as -eye does in the app.
     if let eye = asks["EYE"] { UserDefaults.standard.register(defaults: ["eye": eye]) }
     let (isRing, isDark) = (asks["RING"] != nil, asks["DARK"] != nil)
-    func waits(_ row: Int) -> Ring.Figure? {
-      moves.indices.contains(row) ? Ring.Figure(move: moves[row], kg: moves[row].kg) : nil
-    }
+    // PLACES="0 1 2 1" is where in the session each is.
+    let places = (asks["PLACES"] ?? "").split(separator: " ").compactMap { Int($0) }
     func show(_ row: Int, ring: Bool) {
       let move = moves[row]
       theatre.show(
         move, still: nil, wear: wear, in: .init(sun: 30, isRising: false, isDark: isDark),
-        around: ring ? Ring.Around(next: waits(row + 1), last: waits(row - 1)) : nil)
+        row: ring ? places.indices.contains(row) ? places[row] : row : nil)
       theatre.paint(
         Dictionary(
           uniqueKeysWithValues: move.main.map { ($0, brand) } + move.helps.map { ($0, helps) }),
         edge: [], dark: isDark)
     }
     if asks["TIME"] != nil {
-      try Self.time(theatre, renderer) { show(1, ring: $0) }
+      try Self.time(theatre, renderer) { show($0, ring: true) }
       return
     }
 
@@ -118,8 +117,11 @@ import SwiftUI
 
   /// How long the graphics chip takes for a picture as large as a phone's screen, with one, three
   /// and five bodies, with and without blur. A Mac is not a phone, so only the ratios count.
-  static func time(_ theatre: Theatre, _ renderer: SCNRenderer, _ show: (Bool) -> Void) throws {
+  static func time(_ theatre: Theatre, _ renderer: SCNRenderer, _ show: (Int) -> Void) throws {
     let device = renderer.device!
+    let made = Date()
+    _ = Body()
+    let body = -made.timeIntervalSinceNow * 1000
     let queue = device.makeCommandQueue()!
     let (wide, high) = (1206, 2622)
     func texture(_ format: MTLPixelFormat) -> MTLTexture {
@@ -130,12 +132,18 @@ import SwiftUI
       return device.makeTexture(descriptor: what)!
     }
     let (colour, depth) = (texture(.bgra8Unorm_srgb), texture(.depth32Float))
-    var lines = ["\(device.name), \(wide) x \(high), milliseconds, the middle one of 60"]
-    for bodies in [1, 3, 1, 3] {
-      show(bodies > 1)
-      for _ in 0..<240 { theatre.tick(1 / 60) }
-      for blur in bodies == 1 ? [false] : [false, true] {
-        theatre.camera.camera!.wantsDepthOfField = blur
+    var lines = ["\(device.name), \(wide) x \(high), milliseconds, the middle one of 60", "  a body is made in \(String(format: "%.1f", body))"]
+    // Alone, and in the middle of a change, three times.
+    show(0)
+    for _ in 0..<120 { theatre.tick(1 / 60) }
+    for round in 0..<3 {
+      for bodies in [1, 2] {
+        if bodies == 2 {
+          let from = Date()
+          show(round % 2 == 0 ? 1 : 0)
+          lines.append("  made ready in \(String(format: "%.1f", -from.timeIntervalSinceNow * 1000))")
+          for _ in 0..<36 { theatre.tick(1 / 60) }
+        }
         SCNTransaction.flush()
         var times: [Double] = []
         for n in 0..<70 {
@@ -157,8 +165,9 @@ import SwiftUI
         }
         times.sort()
         lines.append(
-          "\(bodies) bodies, blur \(blur): \(String(format: "%.1f", times[30])), worst \(String(format: "%.1f", times.last!))"
+          "\(bodies) bodies: \(String(format: "%.1f", times[30])), worst \(String(format: "%.1f", times.last!))"
         )
+        if bodies == 2 { for _ in 0..<120 { theatre.tick(1 / 60) } }
       }
     }
     let text = lines.joined(separator: "\n")
