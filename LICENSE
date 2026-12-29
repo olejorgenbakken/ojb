@@ -22,6 +22,10 @@ Made by others
   https://creativecommons.org/publicdomain/zero/1.0/. The copyright notes are in the files.
 - products/stabel/reps/set.bin: from Microsoft's Exercise Recognition from Wearable Sensors.
   CDLA Permissive 2.0, in products/stabel/reps/LICENSE.
+- Some shapes in products/kart-sketch/Sources/World/Pictures.swift: changed from the font Noto Emoji.
+  Copyright 2013 Google LLC. SIL Open Font License 1.1, in products/kart-sketch/licences/noto-emoji.txt.
+- The road signs in the same file that name a number: after the Finnish Transport Infrastructure
+  Agency. CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/.
 - Instrument Sans, in packages/tokens/apple/Sources/OJBTokens/InstrumentSans.ttf and
   packages/tokens/android/src/main/res/font/instrument_sans.ttf: SIL Open Font License 1.1, in
   packages/tokens/INSTRUMENT-SANS-LICENSE.txt.
