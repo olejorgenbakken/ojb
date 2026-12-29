@@ -33,25 +33,24 @@
     /// Everything, for the pages to join and count, and how many facts could not be read.
     ///
     /// Those stay in the store as they are, since a newer version of the app can have written them.
-    /// A fact with a work that cannot be read is one of them.
+    /// A fact with a work that cannot be read is one of them. What is from the time when there was a
+    /// diary is moved first.
     public func all() throws -> (works: [Work], facts: [Fact], unread: Int) {
       let decoder = JSONDecoder()
       let works = try modelContext.fetch(FetchDescriptor<SavedWork>()).compactMap {
         try? decoder.decode(Work.self, from: $0.content)
       }
-      var known = Set(works.map(\.id))
-      for work in works {
-        if let series = work.episode?.series, !known.contains(series) { known.remove(work.id) }
-      }
+      let known = Set(works.map(\.id))
       let saved = try modelContext.fetch(FetchDescriptor<SavedFact>())
       let facts = saved.compactMap { row in
         known.contains(row.work) ? try? decoder.decode(Fact.self, from: row.content) : nil
       }
+      if saved.count > facts.count, try leaveDiary() { return try all() }
       return (works, facts, saved.count - facts.count)
     }
 
-    /// Saves all of it or nothing. A fact from a service that is there already stays as it was, and
-    /// one from the person is replaced.
+    /// Saves all of it or nothing. A fact takes the place of the one with the same name, unless a
+    /// service says the same as before.
     public func save(_ works: [Work], _ facts: [Fact]) throws {
       try change {
         let off = Set(try modelContext.fetch(FetchDescriptor<SavedSource>()).map(\.service))
@@ -75,28 +74,23 @@
               saved.content = content
             }
           } else {
-            modelContext.insert(
-              SavedWork(name: work.id, series: work.episode?.series, content: content))
+            modelContext.insert(SavedWork(name: work.id, content: content))
           }
         }
-        // Only the name is needed of those that are there.
-        var names = FetchDescriptor<SavedFact>()
-        names.propertiesToFetch = [\.name]
         let newFacts = Dictionary(facts.map { ($0.id, $0) }, uniquingKeysWith: { $1 })
         let savedFacts = Dictionary(
-          uniqueKeysWithValues: try saved(newFacts.keys, names) { names in
+          uniqueKeysWithValues: try saved(newFacts.keys, FetchDescriptor<SavedFact>()) { names in
             #Predicate { names.contains($0.name) }
           }.map { ($0.name, $0) })
         for fact in newFacts.values {
           let content = try encoder.encode(fact)
           if let saved = savedFacts[fact.id] {
-            if fact.source == .person { saved.content = content }
+            let known = try? decoder.decode(Fact.self, from: saved.content)
+            if fact.source == .person || (known != nil && known?.event != fact.event) {
+              saved.content = content
+            }
           } else {
-            var service: Service?
-            if case .service(let source) = fact.source { service = source }
-            modelContext.insert(
-              SavedFact(
-                name: fact.id, work: fact.work, service: service?.rawValue, content: content))
+            modelContext.insert(SavedFact(fact, content))
           }
         }
       }
@@ -157,11 +151,9 @@
           used.insert(fact.work)
         }
       }
-      // A series is used by its episodes.
-      let works = try modelContext.fetch(FetchDescriptor<SavedWork>())
-      used.formUnion(works.filter { used.contains($0.name) }.compactMap(\.series))
       var gone: Set<Work.ID> = []
-      for work in works where !used.contains(work.name) {
+      for work in try modelContext.fetch(FetchDescriptor<SavedWork>())
+      where !used.contains(work.name) {
         gone.insert(work.name)
         modelContext.delete(work)
       }
@@ -199,6 +191,72 @@
       known.isEmptied = known.isEmptied || isEmptied
     }
 
+    /// The first builds had a diary, with a fact for each day and works for the episodes. Each title
+    /// there is seen, and the days go. What cannot be read stays as it is.
+    ///
+    /// - Returns: if there was anything to move.
+    private func leaveDiary() throws -> Bool {
+      let decoder = JSONDecoder()
+      var titles: Set<Work.ID> = []
+      var episodes: [Work.ID: Work.ID] = [:]
+      let works = try modelContext.fetch(FetchDescriptor<SavedWork>())
+      for row in works {
+        if let episode = try? decoder.decode(DiaryEpisode.self, from: row.content) {
+          episodes[row.name] = episode.episode.series
+        } else if (try? decoder.decode(Work.self, from: row.content)) != nil {
+          titles.insert(row.name)
+        }
+      }
+      var moved: [Fact.ID: Fact] = [:]
+      var old: [SavedFact] = []
+      for row in try modelContext.fetch(FetchDescriptor<SavedFact>()) {
+        let title = episodes[row.work] ?? row.work
+        guard titles.contains(title),
+          let line = try? decoder.decode(DiaryLine.self, from: row.content)
+        else { continue }
+        old.append(row)
+        // A rating of an episode is not one of the series.
+        if case .rated = line.event, title != row.work { continue }
+        let fact = Fact(
+          line.event.now, title, source: line.source, account: line.account,
+          changed: line.time ?? line.added)
+        guard let known = moved[fact.id] else {
+          moved[fact.id] = fact
+          continue
+        }
+        let newest = fact.isNewer(than: known) ? fact : known
+        moved[fact.id] =
+          if case .seen(let times) = known.event {
+            Fact(
+              .seen(times: times + 1), title, source: line.source, account: line.account,
+              changed: newest.changed)
+          } else {
+            newest
+          }
+      }
+      if old.isEmpty { return false }
+      try change {
+        // An episode without its series is one that cannot be read.
+        for row in works {
+          if let series = episodes[row.name], titles.contains(series) { modelContext.delete(row) }
+        }
+        let encoder = JSONEncoder()
+        for row in old {
+          // Some keep their name, and a name can only be there once.
+          if let fact = moved.removeValue(forKey: row.name) {
+            row.work = fact.work
+            row.content = try encoder.encode(fact)
+          } else {
+            modelContext.delete(row)
+          }
+        }
+        for fact in moved.values {
+          modelContext.insert(SavedFact(fact, try encoder.encode(fact)))
+        }
+      }
+      return true
+    }
+
     private func change(_ body: () throws -> Void) throws {
       do {
         try body()
@@ -210,16 +268,52 @@
     }
   }
 
+  /// An episode as it was saved when there was a diary.
+  private struct DiaryEpisode: Decodable {
+    struct Place: Decodable { let series: Work.ID }
+    let episode: Place
+  }
+
+  /// A fact as it was saved when there was a diary. Only those have `added`.
+  private struct DiaryLine: Decodable {
+    enum Event: Decodable {
+      case watched(again: Bool)
+      case played(minutes: Int?)
+      case rated(outOfTen: Double)
+      case wanted, unwanted
+      case answered(Fact.Opinion)
+
+      var now: Fact.Event {
+        switch self {
+        case .watched, .played: .seen(times: 1)
+        case .rated(let rating): .rated(outOfTen: rating)
+        case .wanted: .wanted
+        case .unwanted: .notWanted
+        case .answered(let opinion): .answered(opinion)
+        }
+      }
+    }
+    let id: String
+    let event: Event
+    let source: Fact.Source
+    let time: Date?
+    let added: Date
+
+    /// It is the second word of a fact from a service.
+    var account: String? {
+      source == .person ? nil : id.split(separator: " ").dropFirst().first.map(String.init)
+    }
+  }
+
   @Model
   final class SavedWork {
     @Attribute(.unique) var name: String
-    /// The series of an episode.
+    /// Not used any more. The form of the database is only changed when that is tried on a device.
     var series: String?
     var content: Data
 
-    init(name: String, series: String?, content: Data) {
+    init(name: String, content: Data) {
       self.name = name
-      self.series = series
       self.content = content
     }
   }
@@ -232,10 +326,10 @@
     var service: String?
     var content: Data
 
-    init(name: String, work: String, service: String?, content: Data) {
-      self.name = name
-      self.work = work
-      self.service = service
+    init(_ fact: Fact, _ content: Data) {
+      name = fact.id
+      work = fact.work
+      if case .service(let source) = fact.source { service = source.rawValue }
       self.content = content
     }
   }

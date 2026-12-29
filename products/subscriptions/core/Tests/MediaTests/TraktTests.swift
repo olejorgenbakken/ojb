@@ -20,36 +20,35 @@ struct TraktTests {
 
   /// Answers with one page, and then an empty one.
   func read(_ list: Trakt.List, _ page: String) async throws -> Trakt.Answer {
-    var calendar = Calendar(identifier: .gregorian)
-    calendar.timeZone = TimeZone(secondsFromGMT: 3600)!
     return try await Trakt.read(
-      list, account: "me", calendar: calendar, now: now,
+      list, account: "me", now: now,
       ask: { request in
         Data((request.url!.query()!.contains("page=1&") ? page : "[]").utf8)
       })
   }
 
-  @Test func `a film is watched on the day where the person is`() async throws {
-    let answer = try await read(
-      .history,
+  @Test func `a film is seen as many times as it is in the history`() async throws {
+    func line(_ id: Int) -> String {
       """
-      [{"id":9,"watched_at":"2026-03-01T23:30:00.000Z","action":"watch","type":"movie",
-        "movie":{"title":"A Film","year":2001,"ids":{"trakt":5,"slug":"a","imdb":"tt0000001","tmdb":7}}}]
-      """)
+      {"id":\(id),"watched_at":"2026-03-01T23:30:00.000Z","action":"watch","type":"movie",
+       "movie":{"title":"A Film","year":2001,"ids":{"trakt":5,"slug":"a","imdb":"tt0000001","tmdb":7}}}
+      """
+    }
+    // The last one again, as when something was added while it was read.
+    let answer = try await read(.history, "[\(line(9)),\(line(8)),\(line(8))]")
+    let film = Work(
+      id: "trakt film 5", kind: .film, title: "A Film", year: 2001,
+      numbers: [.trakt: "5", .imdb: "tt0000001"])
+    #expect(answer.works == [film])
     #expect(
-      answer.works == [
-        Work(
-          id: "trakt film 5", kind: .film, title: "A Film", year: 2001,
-          numbers: [.trakt: "5", .imdb: "tt0000001"])
+      answer.facts == [
+        Fact(
+          .seen(times: 2), film.id, source: .service(.trakt), account: "me", changed: now)
       ])
-    let fact = try #require(answer.facts.first)
-    #expect(fact.id == "trakt me 9")
-    #expect(fact.work == answer.works[0].id)
-    #expect(fact.day == Day(year: 2026, month: 3, day: 2))
-    #expect(fact.source == .service(.trakt))
+    #expect(answer.facts.first?.id == "trakt me seen trakt film 5")
   }
 
-  @Test func `an episode comes with its series, once`() async throws {
+  @Test func `an episode is its series`() async throws {
     func episode(_ id: Int, _ number: Int) -> String {
       """
       {"id":\(id),"watched_at":"2026-03-01T20:00:00Z","action":"scrobble","type":"episode",
@@ -57,37 +56,24 @@ struct TraktTests {
        "show":{"title":"A Series","year":2020,"ids":{"trakt":3,"imdb":null}}}
       """
     }
-    let answer = try await read(.history, "[\(episode(1, 1)),\(episode(2, 2)),\(episode(2, 2))]")
-    #expect(answer.works.map(\.kind) == [.series, .episode, .episode])
-    #expect(answer.facts.map(\.id) == ["trakt me 1", "trakt me 2"])
-    #expect(
-      answer.works[2].episode
-        == Work.Episode(series: "trakt series 3", season: 1, number: 2)
-    )
-    #expect(answer.works[1].numbers == [.trakt: "1"])
+    let page = "[\(episode(1, 1)),\(episode(2, 2)),\(episode(2, 2))]"
+    let answer = try await read(.history, page)
+    #expect(answer.works.map(\.title) == ["A Series"])
+    #expect(answer.facts.map(\.event) == [.seen(times: 2)])
+    #expect(try await read(.watchlist, page).facts.map(\.event) == [.wanted])
   }
 
-  @Test func `1970 means that nobody knows when`() async throws {
-    let answer = try await read(
-      .history,
+  @Test func `a rating keeps its scale, and one of a season or an episode is left out`()
+    async throws
+  {
+    func rated(_ rating: Int, _ type: String) -> String {
       """
-      [{"id":9,"watched_at":"1970-01-01T00:00:00.000Z","action":"watch","type":"movie",
-        "movie":{"title":"A Film","year":2001,"ids":{"trakt":5}}}]
-      """)
-    #expect(answer.facts.count == 1)
-    #expect(answer.facts.first?.day == nil)
-    #expect(answer.facts.first?.time == nil)
-  }
-
-  @Test func `a rating keeps its scale, and a season is left out`() async throws {
-    let answer = try await read(
-      .ratings,
+      {"rated_at":"2026-03-01T20:00:00.000Z","rating":\(rating),"type":"\(type)",
+       "show":{"title":"A Series","year":2020,"ids":{"trakt":3}}}
       """
-      [{"rated_at":"2026-03-01T20:00:00.000Z","rating":7,"type":"show",
-        "show":{"title":"A Series","year":2020,"ids":{"trakt":3}}},
-       {"rated_at":"2026-03-01T20:00:00.000Z","rating":7,"type":"season","season":{"number":1},
-        "show":{"title":"A Series","year":2020,"ids":{"trakt":3}}}]
-      """)
+    }
+    let answer = try await read(
+      .ratings, "[\(rated(7, "show")),\(rated(2, "season")),\(rated(3, "episode"))]")
     #expect(answer.facts.map(\.event) == [.rated(outOfTen: 7)])
     #expect(answer.unread.isEmpty)
   }
@@ -105,18 +91,20 @@ struct TraktTests {
   @Test func `what is no longer in a list is gone, and only from that list and account`()
     async throws
   {
-    func fact(_ id: String, _ event: Fact.Event, _ source: Fact.Source = .service(.trakt)) -> Fact {
-      Fact(id: id, work: "trakt film 5", event: event, day: nil, source: source, added: now)
+    func fact(_ event: Fact.Event, _ work: String, _ account: String? = "me") -> Fact {
+      Fact(
+        event, work, source: account == nil ? .person : .service(.trakt), account: account,
+        changed: now)
     }
     let film = #"{"title":"A Film","ids":{"trakt":5}}"#
     let page = #"[{"id":9,"type":"movie","movie":\#(film)}]"#
     let known = [
-      fact("trakt me 9", .watched()), fact("trakt me 8", .watched()),
-      fact("trakt me wanted trakt film 5", .wanted), fact("trakt you 8", .watched()),
-      fact("trakt me 7", .watched(), .person),
+      fact(.seen(times: 1), "trakt film 5"), fact(.seen(times: 1), "trakt film 6"),
+      fact(.wanted, "trakt film 5"), fact(.seen(times: 1), "trakt film 7", "you"),
+      fact(.seen(times: 1), "trakt film 8", nil),
     ]
     let whole = try await read(.history, page)
-    #expect(whole.gone(from: known, in: .history, of: "me") == ["trakt me 8"])
+    #expect(whole.gone(from: known, in: .history, of: "me") == ["trakt me seen trakt film 6"])
     #expect(
       try await read(.watchlist, "[]").gone(from: known, in: .watchlist, of: "me")
         == ["trakt me wanted trakt film 5"])
@@ -124,14 +112,14 @@ struct TraktTests {
     #expect(partly.unread == [nil])
     #expect(partly.gone(from: known, in: .history, of: "me").isEmpty)
     let endless = try await Trakt.read(
-      .history, account: "me", calendar: .current, now: now, ask: { _ in Data(page.utf8) })
+      .history, account: "me", now: now, ask: { _ in Data(page.utf8) })
     #expect(endless.gone(from: known, in: .history, of: "me").isEmpty)
   }
 
   @Test func `a page that fails is an error and not the end of the list`() async {
     await #expect(throws: URLError.self) {
       try await Trakt.read(
-        .history, account: "me", calendar: .current, now: now,
+        .history, account: "me", now: now,
         ask: { _ in throw URLError(.timedOut) })
     }
   }
@@ -142,7 +130,7 @@ struct TraktTests {
         "movie":{"title":"A Film","year":2001,"ids":{"trakt":5}}}]
       """
     let answer = try await Trakt.read(
-      .history, account: "me", calendar: .current, now: now,
+      .history, account: "me", now: now,
       ask: { _ in Data(page.utf8) })
     #expect(answer.facts.count == 1)
   }
@@ -153,14 +141,14 @@ struct TraktTests {
       """
       [{"id":8,"watched_at":"2026-03-01T20:00:00.000Z","type":"movie",
         "movie":{"title":"No Number","year":2001,"ids":{}}},
-       {"id":7,"watched_at":"2026-03-01T20:00:00.000Z","type":"episode",
-        "show":{"title":"No Episode","ids":{"trakt":3}}},
+       {"watched_at":"2026-03-01T20:00:00.000Z","type":"episode",
+        "show":{"title":"No Viewing","ids":{"trakt":3}}},
        "nothing",
        {"id":9,"watched_at":"2026-03-01T20:00:00.000Z","type":"movie",
         "movie":{"title":"A Film","year":2001,"ids":{"trakt":5}}}]
       """)
     #expect(answer.works.map(\.title) == ["A Film"])
-    #expect(answer.unread == ["No Number", "No Episode", nil])
+    #expect(answer.unread == ["No Number", "No Viewing", nil])
   }
 
   @Test func `a page that is not a list is an error`() async {
@@ -171,7 +159,7 @@ struct TraktTests {
     var asked = 0
     await #expect(throws: Trakt.Failure.endless) {
       try await Trakt.read(
-        .history, account: "me", calendar: .current, now: now,
+        .history, account: "me", now: now,
         ask: { _ in
           asked += 1
           return Data(#"[{"type":"season","number":\#(asked)}]"#.utf8)

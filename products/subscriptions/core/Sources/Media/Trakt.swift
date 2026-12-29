@@ -17,6 +17,15 @@ public enum Trakt {
 
   public enum List: String, CaseIterable, Sendable {
     case history, ratings, watchlist
+
+    /// The name of the event it tells of.
+    fileprivate var event: String {
+      switch self {
+      case .history: "seen"
+      case .ratings: "rated"
+      case .watchlist: "wanted"
+      }
+    }
   }
 
   /// Everything one list holds.
@@ -35,16 +44,8 @@ public enum Trakt {
       from known: some Sequence<Fact>, in list: List, of account: String
     ) -> Set<Fact.ID> {
       guard isWhole, unread.isEmpty else { return [] }
-      let known = known.filter { fact in
-        guard fact.source == .service(.trakt), fact.id.hasPrefix("trakt \(account) ") else {
-          return false
-        }
-        return switch fact.event {
-        case .watched: list == .history
-        case .rated: list == .ratings
-        case .wanted: list == .watchlist
-        case .played, .heard, .unwanted, .answered: false
-        }
+      let known = known.filter {
+        $0.source == .service(.trakt) && $0.id.hasPrefix("trakt \(account) \(list.event) ")
       }
       return Set(known.map(\.id)).subtracting(facts.map(\.id))
     }
@@ -59,18 +60,20 @@ public enum Trakt {
   ///
   /// - Parameters:
   ///   - account: the `uuid` Trakt has for the person, so that two accounts never share a record.
-  ///   - calendar: decides which day something was watched, where the person is.
   ///   - ask: sends the request as the person, with ``Access/data(for:now:)``. It throws when the
   ///     answer is not a good one.
-  ///   - fetched: told how many there are so far, after each page.
+  ///   - fetched: told how many lines there are so far, after each page.
   public static func read(
-    _ list: List, account: String, calendar: Calendar, now: Date,
+    _ list: List, account: String, now: Date,
     ask: (URLRequest) async throws -> Data, fetched: (Int) async -> Void = { _ in }
   ) async throws -> Answer {
     var works: [Work.ID: Work] = [:]
-    // A page can repeat what was on the one before, when something was added in between.
-    var facts: [Fact.ID: Fact] = [:]
-    var order: (works: [Work.ID], facts: [Fact.ID]) = ([], [])
+    var order: [Work.ID] = []
+    // The lines about each title. A page can repeat what was on the one before, when something was
+    // added in between.
+    var lines: [Work.ID: Set<String>] = [:]
+    var ratings: [Work.ID: Double] = [:]
+    var count = 0
     var unread: [String?] = []
     var last: Data?
     var isWhole = false
@@ -86,25 +89,33 @@ public enum Trakt {
         break
       }
       for line in items {
-        // A season is not a work.
-        if line.item?.type == "season" { continue }
-        guard let item = line.item, let found = item.works(), let work = found.last,
-          let fact = item.fact(
-            in: list, of: account, about: work.id, calendar: calendar, now: now)
-        else {
+        // A rating of a season or an episode is not one of the series.
+        if let type = line.item?.type, type == "season" || (type == "episode" && list == .ratings) {
+          continue
+        }
+        guard let item = line.item, let work = item.work, let name = item.name(in: list) else {
           unread.append(line.title)
           continue
         }
-        for work in found where works.updateValue(work, forKey: work.id) == nil {
-          order.works.append(work.id)
-        }
-        if facts.updateValue(fact, forKey: fact.id) == nil { order.facts.append(fact.id) }
+        if works.updateValue(work, forKey: work.id) == nil { order.append(work.id) }
+        if lines[work.id, default: []].insert(name).inserted { count += 1 }
+        ratings[work.id] = item.rating
       }
-      await fetched(facts.count)
+      await fetched(count)
+    }
+    let facts = order.compactMap { work -> Fact? in
+      let event: Fact.Event? =
+        switch list {
+        case .history: .seen(times: lines[work]?.count ?? 1)
+        case .ratings: ratings[work].map { .rated(outOfTen: $0) }
+        case .watchlist: .wanted
+        }
+      return event.map {
+        Fact($0, work, source: .service(.trakt), account: account, changed: now)
+      }
     }
     return Answer(
-      works: order.works.compactMap { works[$0] }, facts: order.facts.compactMap { facts[$0] },
-      unread: unread, isWhole: isWhole)
+      works: order.compactMap { works[$0] }, facts: facts, unread: unread, isWhole: isWhole)
   }
 
   /// Trakt writes `watched_at` where Swift has `watchedAt`.
@@ -160,8 +171,6 @@ extension Trakt {
       }
       let title: String?
       let year: Int?
-      let season: Int?
-      let number: Int?
       let ids: Numbers
     }
     /// The number of the viewing, only in the history.
@@ -169,69 +178,26 @@ extension Trakt {
     let type: String
     let movie: Media?
     let show: Media?
-    let episode: Media?
-    let watchedAt: String?
-    let ratedAt: String?
-    let listedAt: String?
     let rating: Double?
 
-    /// The film, the series, or the series and then the episode.
-    func works() -> [Work]? {
-      func work(_ media: Media, _ kind: Work.Kind, episode: Work.Episode? = nil) -> Work {
-        var numbers: [Service: String] = [.trakt: String(media.ids.trakt)]
-        if let imdb = media.ids.imdb, !imdb.isEmpty { numbers[.imdb] = imdb }
-        return Work(
-          id: "trakt \(kind.rawValue) \(media.ids.trakt)", kind: kind, title: media.title,
-          year: media.year, episode: episode, numbers: numbers)
-      }
-      switch type {
-      case "movie":
-        return movie.map { [work($0, .film)] }
-      case "show":
-        return show.map { [work($0, .series)] }
-      case "episode":
-        guard let show, let episode, let season = episode.season, let number = episode.number
-        else { return nil }
-        let series = work(show, .series)
-        return [
-          series,
-          work(
-            episode, .episode,
-            episode: Work.Episode(series: series.id, season: season, number: number)),
-        ]
-      default:
-        return nil
-      }
+    /// The film or the series. An episode is its series.
+    var work: Work? {
+      let (media, kind): (Media?, Work.Kind) = type == "movie" ? (movie, .film) : (show, .series)
+      guard let media, ["movie", "show", "episode"].contains(type) else { return nil }
+      var numbers: [Service: String] = [.trakt: String(media.ids.trakt)]
+      if let imdb = media.ids.imdb, !imdb.isEmpty { numbers[.imdb] = imdb }
+      return Work(
+        id: "trakt \(kind.rawValue) \(media.ids.trakt)", kind: kind, title: media.title,
+        year: media.year, numbers: numbers)
     }
 
-    func fact(
-      in list: List, of account: String, about work: Work.ID, calendar: Calendar, now: Date
-    ) -> Fact? {
-      let event: Fact.Event
-      let name: String
-      let moment: String?
+    /// What tells this line from the others about the same title.
+    func name(in list: List) -> String? {
       switch list {
-      case .history:
-        guard let id else { return nil }
-        (event, name, moment) = (.watched(), "trakt \(account) \(id)", watchedAt)
-      case .ratings:
-        guard let rating else { return nil }
-        // A new rating is a new fact, so two devices never disagree about one.
-        name = "trakt \(account) rating \(work) \(ratedAt ?? "") \(rating)"
-        (event, moment) = (.rated(outOfTen: rating), ratedAt)
-      case .watchlist:
-        (event, name, moment) = (.wanted, "trakt \(account) wanted \(work)", listedAt)
+      case .history: id.map(String.init)
+      case .ratings: rating.map { _ in "" }
+      case .watchlist: ""
       }
-      // Trakt says the first day of 1970 when the person did not know when.
-      let time = moment.flatMap(Self.date).flatMap { $0.timeIntervalSince1970 < 86_400 ? nil : $0 }
-      return Fact(
-        id: name, work: work, event: event, day: time.map { Day($0, in: calendar) }, time: time,
-        source: .service(.trakt), added: now)
-    }
-
-    private static func date(_ text: String) -> Date? {
-      (try? Date(text, strategy: Date.ISO8601FormatStyle(includingFractionalSeconds: true)))
-        ?? (try? Date(text, strategy: .iso8601))
     }
   }
 }

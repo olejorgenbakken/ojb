@@ -21,7 +21,7 @@ extension Trakt {
 
   /// What the search found, the best match first.
   public static func found(in answer: Data) throws -> [Work] {
-    try decoder.decode([Line].self, from: answer).compactMap { $0.item?.works()?.last }
+    try decoder.decode([Line].self, from: answer).compactMap { $0.item?.work }
   }
 
   /// Asks who has signed in.

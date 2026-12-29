@@ -14,7 +14,7 @@ extension Trakt {
     switch work.kind {
     case .film: kind = "movies"
     case .series: kind = "shows"
-    case .episode, .game, .artist, .album, .song: return nil
+    case .game, .artist, .album, .song: return nil
     }
     // It becomes part of an address, and can come from a file one day.
     guard let number = work.numbers[.trakt].flatMap({ Int($0) }) else { return nil }
@@ -34,7 +34,7 @@ extension Trakt {
     let found = try decoder.decode([Found].self, from: answer)
     let lines = try decoder.decode([Line].self, from: answer)
     return zip(lines, found).reduce(into: [:]) { posters, one in
-      guard let work = one.0.item?.works()?.last else { return }
+      guard let work = one.0.item?.work else { return }
       posters[work.id] = one.1.movie?.poster ?? one.1.show?.poster
     }
   }

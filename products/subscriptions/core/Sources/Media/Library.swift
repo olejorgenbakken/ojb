@@ -1,18 +1,15 @@
 public import Foundation
 
-/// Everything the person has, joined and counted for the pages. It is made anew when something is
-/// added, away from the main thread.
+/// Everything the person has, joined for the pages. It is made anew when something is changed, away
+/// from the main thread.
 public struct Library: Sendable {
-  public let diary: Diary
-  public let shelves: Shelves
-  private let works: [Work.ID: Work]
+  /// The last changed first.
+  public let titles: [Title]
+  private let places: [Work.ID: Int]
   private let same: [Work.ID: Work.ID]
   private let numbers: [Work.Number: Work.ID]
   private let names: [Name: Work.ID]
-  /// The last one first.
-  private let viewings: [Work.ID: [Viewing]]
-  private let wantedAtService: Set<Work.ID>
-  private let ratings: [Work.ID: Fact]
+  private let facts: [Work.ID: [Fact]]
 
   /// What tells one that is typed in from another, since no service has given it a number.
   private struct Name: Hashable {
@@ -25,129 +22,111 @@ public struct Library: Sendable {
     }
   }
 
-  public init(facts: [Fact], works: [Work], today: Day, calendar: Calendar) {
+  /// What is saved and taken away when the person says something.
+  public struct Change: Equatable, Sendable {
+    public var works: [Work] = []
+    public var facts: [Fact] = []
+    public var gone: Set<Fact.ID> = []
+  }
+
+  public init(facts: [Fact], works: [Work]) {
     let same = Work.same(in: works)
-    let viewings = Viewing.all(from: facts, of: works)
-    diary = Diary(
-      facts: facts, works: works, viewings: viewings, same: same, today: today, calendar: calendar)
-    shelves = Shelves(facts: facts, works: works)
-    self.same = same
-    self.viewings = Dictionary(grouping: viewings, by: \.work)
-    wantedAtService = Set(
-      facts.filter { $0.event == .wanted && $0.source != .person }
-        .map { same[$0.work] ?? $0.work })
-    ratings = facts.reduce(into: [:]) { ratings, fact in
-      guard case .rated = fact.event else { return }
-      let work = same[fact.work] ?? fact.work
-      if let known = ratings[work], (known.time ?? known.added) > (fact.time ?? fact.added) {
-        return
-      }
-      ratings[work] = fact
-    }
+    let facts = Dictionary(grouping: facts) { same[$0.work] ?? $0.work }
     var joined: [Work.ID: Work] = [:]
     var numbers: [Work.Number: Work.ID] = [:]
     for work in works {
       let id = same[work.id] ?? work.id
       for number in work.places { numbers[number] = id }
-      var one =
-        joined[id]
-        ?? Work(
-          id: id, kind: work.kind,
-          episode: work.episode.map {
-            Work.Episode(series: same[$0.series] ?? $0.series, season: $0.season, number: $0.number)
-          })
+      var one = joined[id] ?? Work(id: id, kind: work.kind)
       one.title = one.title ?? work.title
       one.year = one.year ?? work.year
       one.numbers.merge(work.numbers) { known, _ in known }
       joined[id] = one
     }
-    self.works = joined
+    let newest = facts.mapValues { $0.map(\.changed).max() ?? .distantPast }
+    titles = joined.values
+      .sorted { one, other in
+        let dates = (newest[one.id] ?? .distantPast, newest[other.id] ?? .distantPast)
+        if dates.0 != dates.1 { return dates.0 > dates.1 }
+        return (one.title ?? "", one.id) < (other.title ?? "", other.id)
+      }
+      .map { Title($0, facts[$0.id] ?? []) }
+    places = Dictionary(uniqueKeysWithValues: titles.enumerated().map { ($1.id, $0) })
+    self.same = same
     self.numbers = numbers
+    self.facts = facts
     names = Dictionary(joined.values.compactMap { work in Name(work).map { ($0, work.id) } }) {
       min($0, $1)
     }
   }
 
-  public subscript(id: Work.ID) -> Work? { works[same[id] ?? id] }
+  public subscript(id: Work.ID) -> Title? { places[same[id] ?? id].map { titles[$0] } }
 
   /// The same thing in the library when it is there, so that one that is found in a search is known.
-  public func known(_ work: Work) -> Work? {
+  public func known(_ work: Work) -> Title? {
     self[work.id]
       ?? (work.places.lazy.compactMap { numbers[$0] }.first ?? Name(work).flatMap { names[$0] })
-      .flatMap { works[$0] }
+      .flatMap { self[$0] }
   }
 
-  public func isSavedForLater(_ work: Work) -> Bool {
-    known(work).map { shelves.savedForLater.contains($0.id) } ?? false
+  /// What the second step asks about: seen, and not asked about before.
+  public var unanswered: [Title] { titles.filter { $0.isSeen && $0.opinion == nil } }
+
+  public func marking(_ work: Work, seen isSeen: Bool, now: Date) -> Change {
+    say(isSeen ? .seen(times: 1) : .notSeen, of: work, now: now)
   }
 
-  /// Taking one of these away does not take it away at the service.
-  public func isWantedAtService(_ work: Work) -> Bool {
-    known(work).map { wantedAtService.contains($0.id) } ?? false
+  public func saving(_ work: Work, forLater isSaved: Bool, now: Date) -> Change {
+    say(isSaved ? .wanted : .notWanted, of: work, now: now)
   }
 
-  /// The lines in the diary for one title, the last one first.
-  public func lines(of work: Work) -> [(day: Day, entry: Diary.Entry)] {
-    guard let known = known(work) else { return [] }
-    let id = known.id
-    // In the diary an episode is a part of the line of its series.
-    if known.kind == .episode {
-      return viewings[id, default: []].enumerated().compactMap { number, viewing in
-        viewing.day.map { ($0, Diary.Entry(viewing, on: $0, number: number)) }
-      }
+  /// - Parameter opinion: nothing to take the answer back, so that it is asked again.
+  public func answering(_ opinion: Fact.Opinion?, about work: Work, now: Date) -> Change {
+    if let opinion { return say(.answered(opinion), of: work, now: now) }
+    return Change(gone: Set(mine("answered", about: known(work)?.id ?? work.id).map(\.id)))
+  }
+
+  private func say(_ event: Fact.Event, of work: Work, now: Date) -> Change {
+    let known = known(work)
+    let id = known?.id ?? work.id
+    let before = mine(event.name, about: id)
+    // A tap that is taken back leaves nothing, unless a service says something else.
+    let isNo = event == .notSeen || event == .notWanted
+    let isAtService = facts[id, default: []].contains {
+      $0.source != .person && $0.event.name == event.name
     }
-    return diary.pages.flatMap { page in
-      (page.entries + page.moreSeries).filter { $0.work == id }.map { (page.day, $0) }
+    if isNo, !isAtService { return Change(gone: Set(before.map(\.id))) }
+    let fact = Fact(event, id, source: .person, changed: now)
+    return Change(
+      works: known == nil ? [work] : [], facts: [fact],
+      gone: Set(before.map(\.id)).subtracting([fact.id]))
+  }
+
+  private func mine(_ name: String, about work: Work.ID) -> [Fact] {
+    facts[work, default: []].filter { $0.source == .person && $0.event.name == name }
+  }
+
+  /// Everything, in a file the person can read.
+  public func export() throws -> Data {
+    struct Line: Encodable {
+      let kind: Work.Kind
+      let title: String?
+      let year: Int?
+      let numbers: [Service: String]
+      let isSeen: Bool
+      let times: Int?
+      let isSavedForLater: Bool
+      let rating: Double?
+      let opinion: Fact.Opinion?
     }
-  }
-
-  /// How many times it was watched on a day nobody knows.
-  public func undated(_ work: Work) -> Int {
-    guard let known = known(work) else { return 0 }
-    if known.kind == .episode {
-      return viewings[known.id, default: []].filter { $0.day == nil }.count
-    }
-    return diary.undated[known.id] ?? 0
-  }
-
-  /// What it was given last, out of ten.
-  public func rating(of work: Work) -> Double? {
-    guard case .rated(let rating) = known(work).flatMap({ ratings[$0.id] })?.event else {
-      return nil
-    }
-    return rating
-  }
-
-  /// The one after the last episode that is watched, or the first.
-  public func nextEpisode(of series: Work) -> (season: Int, number: Int) {
-    let series = known(series)?.id
-    let last = works.values.filter { viewings[$0.id] != nil }.compactMap(\.episode)
-      .filter { $0.series == series }.max { ($0.season, $0.number) < ($1.season, $1.number) }
-    return last.map { ($0.season, $0.number + 1) } ?? (1, 1)
-  }
-
-  /// If it was watched that day already, so that adding it means once more.
-  public func wasWatched(_ work: Work, on day: Day) -> Bool {
-    known(work).map { viewings[$0.id, default: []].contains { $0.day == day } } ?? false
-  }
-
-  /// If the episode is not known, it is the one the person says.
-  public func episode(_ number: Int, season: Int, of series: Work) -> Work {
-    let series = known(series) ?? series
-    let place = Work.Episode(series: series.id, season: season, number: number)
-    return works.values.first { $0.episode == place }
-      ?? Work(id: "\(series.id) \(season) \(number)", kind: .episode, episode: place)
-  }
-
-  /// What is saved when the person adds something by hand: the works that are new, and the fact.
-  public func adding(
-    _ event: Fact.Event, to work: Work, series: Work? = nil, on day: Day, now: Date
-  ) -> (works: [Work], fact: Fact) {
-    var event = event
-    if case .watched = event { event = .watched(again: wasWatched(work, on: day)) }
-    let fact = Fact(
-      id: UUID().uuidString, work: known(work)?.id ?? work.id, event: event, day: day,
-      source: .person, added: now)
-    return ([series, work].compactMap { $0 }.filter { known($0) == nil }, fact)
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+    return try encoder.encode(
+      titles.map {
+        Line(
+          kind: $0.work.kind, title: $0.work.title, year: $0.work.year, numbers: $0.work.numbers,
+          isSeen: $0.isSeen, times: $0.times, isSavedForLater: $0.isSavedForLater,
+          rating: $0.rating, opinion: $0.opinion)
+      })
   }
 }
