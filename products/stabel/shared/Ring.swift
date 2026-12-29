@@ -4,10 +4,10 @@ import simd
 /// The exercises before and after the one that is shown. They stand whole and still in a ring
 /// behind it, and the ring turns when the exercise changes, so nothing is taken apart.
 final class Ring {
-  /// One that waits: what it does, how much it lifts, and the colours of its muscles.
+  /// One that waits, and how much it lifts.
   struct Figure {
-    var move: Move, kg: Double, colours: [String: Ink]
-    fileprivate var key: String { "\(move.name) \(kg)" }
+    var move: Move, kg: Double
+    fileprivate var key: String { move.name }
   }
   /// Those on each side. Without them the ring still turns, with nobody waiting.
   struct Around {
@@ -15,77 +15,192 @@ final class Ring {
   }
   let root = SCNNode()
   /// Two stand behind, a third of the way round on each side.
-  private static let radius: Float = 13, step: Float = 2 * .pi / 3, seconds: Float = 1.4
+  private static let radius: Float = 14, step: Float = 2 * .pi / 3, seconds: Float = 1.6
+  /// How far out the ring goes in the middle of a turn, so that wide machines do not meet.
+  private var wider: Float = 0
+  /// How far ahead the one that comes is, so that there is always a whole one to look at.
+  private static let ahead: Float = 0.15
+  /// Each stands on a round platform of rubber, this wide and this high.
+  static let wide: Float = 8.6, high: Float = 0.3
 
-  private struct Statue {
-    var key: String, node: SCNNode, side: Float
+  /// A body with its equipment, and how much is left of its colours.
+  private final class Statue {
+    let key: String, node = SCNNode(), side: Float, reach: Float
+    private let skin: SCNMaterial, tools: Colours
+    init(_ key: String, _ body: Body, _ gear: Gear, side: Float, middle: Float?) {
+      (self.key, self.side) = (key, side)
+      let cast = body.cast(in: body.root)
+      skin = cast.geometry!.firstMaterial!
+      tools = Colours(gear.root)
+      let stand = SCNNode()
+      stand.addChildNode(cast)
+      stand.addChildNode(gear.root)
+      // It turns about its own middle, as the one in front does.
+      let skinned = body.outline(in: body.root)
+      let deep = (skinned + gear.outline(in: stand)).map(\.z)
+      let center = middle ?? (deep.min()! + deep.max()!) / 2
+      reach = Ring.reach(skinned, gear, in: stand, middle: center)
+      stand.simdPosition.z = -center
+      stand.simdPosition = Turn(angle: -side, axis: V3(0, 1, 0)).act(stand.simdPosition)
+      stand.simdEulerAngles.y = -side
+      node.addChildNode(stand)
+      node.addChildNode(Ring.platform())
+    }
+    func pale(_ much: Float) {
+      skin.setValue(much, forKey: "left")
+      tools.pale(much)
+    }
+  }
+  /// The colours of the equipment, which only the one in front has.
+  final class Colours {
+    private let all: [(material: SCNMaterial, ink: V3)]
+    init(_ root: SCNNode) {
+      var found: [(SCNMaterial, V3)] = []
+      root.enumerateHierarchy { node, _ in
+        if let material = node.geometry?.firstMaterial, let ink = material.diffuse.contents as? Ink
+        {
+          found.append((material, ink.parts))
+        }
+      }
+      all = found
+    }
+    func pale(_ much: Float) {
+      for (material, ink) in all {
+        let grey = V3(repeating: simd_dot(ink, V3(0.3, 0.59, 0.11)))
+        material.diffuse.contents = Space.ink(simd_mix(ink, grey, V3(repeating: much)))
+      }
+    }
   }
   private struct Way {
     var statue: Statue, from: Float, to: Float
     /// One takes the place of another behind the others: false comes, and true goes.
     var goes: Bool?
   }
-  private var next: Statue?, last: Statue?
+  private var next: Statue?, last: Statue?, left: Statue?
   private var ways: [Way] = [], clock: Float = 0, sign: Float = 1
-  /// How far round the one in front is from its place.
-  private(set) var left: Float = 0
-  var isTurning: Bool { !ways.isEmpty || left != 0 }
-  var isEmpty: Bool { root.childNodes.isEmpty }
+  private var comes: Colours?
+  /// Under the one in front.
+  private let floor = Ring.platform()
+  /// How far round the one in front is from its place, and how much of its colour it lacks.
+  private(set) var angle: Float = 0, pale: Float = 0
+  private(set) var isTurning = false
+  var isOn: Bool { floor.parent != nil }
+  /// The camera steps back in the middle of a turn, so both are seen.
+  var back: Float { isTurning ? 0.26 * sin(.pi * min(1, clock / Self.seconds)) : 0 }
 
-  static func place(_ angle: Float) -> V3 {
-    V3(radius * sin(angle), 0, radius * (cos(angle) - 1))
+  /// Where on the ring this is now. The one in front is at zero.
+  func place(_ angle: Float) -> V3 {
+    let out = isTurning ? wider * sin(.pi * min(1, clock / Self.seconds)) : 0
+    return (Self.radius + out) * V3(sin(angle), 0, cos(angle) - 1)
   }
+  /// How far from its middle an exercise goes, with all of the machine.
+  private static func reach(_ skin: [V3], _ gear: Gear, in node: SCNNode, middle: Float) -> Float {
+    let all = skin + gear.outline(in: node, far: true)
+    return all.map { simd_length(V3($0.x, 0, $0.z - middle)) }.max() ?? 0
+  }
+  /// The front edge, for the camera to keep in the picture with the mark on it.
+  static func edge(_ turn: Float) -> V3 {
+    Turn(angle: turn, axis: V3(0, 1, 0)).act(V3(0, Space.ground - high, wide))
+  }
+
+  // MARK: The platform
+
+  private static let rubber = SCNMaterial(), mark = SCNMaterial()
+  static func paint(dark: Bool) {
+    for (one, light) in [(rubber, dark ? 0.17 : 0.66), (mark, dark ? 0.27 : 0.55)] {
+      one.lightingModel = .physicallyBased
+      one.roughness.contents = 1
+      one.metalness.contents = 0
+      one.diffuse.contents = Ink(white: light, alpha: 1)
+    }
+    if mark.transparent.contents == nil { mark.transparent.contents = drawn }
+    // Pressed into what it lies on, so it is never in front of anything.
+    mark.writesToDepthBuffer = false
+  }
+  private static let drawn = Theatre.draw(512, 512) { context in
+    context.translateBy(x: 0, y: 512)
+    context.scaleBy(x: 1, y: -1)
+    context.addPath(Logo().path(in: CGRect(x: 16, y: 16, width: 480, height: 480)).cgPath)
+    context.setFillColor(CGColor(srgbRed: 1, green: 1, blue: 1, alpha: 1))
+    context.fillPath()
+  }
+  /// The mark, this wide, facing the way its node does.
+  static func logo(_ wide: Float) -> SCNNode {
+    let plane = SCNPlane(width: CGFloat(wide), height: CGFloat(wide))
+    plane.materials = [mark]
+    let node = SCNNode(geometry: plane)
+    (node.name, node.castsShadow) = ("mark", false)
+    return node
+  }
+  /// Puts the mark on the machines that have a place for it.
+  static func sign(_ gear: Gear) {
+    gear.root.enumerateHierarchy { node, _ in
+      if node.name == Machine.sign { node.addChildNode(logo(2)) }
+    }
+  }
+  private static func platform() -> SCNNode {
+    let disc = SCNCylinder(radius: CGFloat(wide), height: CGFloat(high))
+    disc.radialSegmentCount = 96
+    disc.materials = [rubber]
+    let node = SCNNode(geometry: disc)
+    node.simdPosition.y = Space.ground - high / 2
+    let mark = logo(4)
+    mark.simdEulerAngles.x = -.pi / 2
+    mark.simdPosition = V3(0, high / 2 + 0.02, wide - 2.7)
+    node.addChildNode(mark)
+    return node
+  }
+
+  // MARK: Who stands where
 
   /// Someone who waits, before the first repetition. The body has to be put back afterwards.
   private func waits(_ figure: Figure, _ body: Body) -> Statue {
     let gear = Gear(figure.move, kg: figure.kg)
+    Self.sign(gear)
     body.stand(figure.move, at: 0, gear: gear)
-    return statue(
-      figure.key, body, gear, side: figure.move.sides[0].turn, middle: nil, figure.colours)
-  }
-  /// The one in front, as it stands now, with the equipment it has.
-  private func statue(
-    _ key: String, _ body: Body, _ gear: Gear, side: Float, middle: Float?,
-    _ colours: [String: Ink]? = nil
-  ) -> Statue {
-    let node = SCNNode()
-    node.addChildNode(body.cast(in: body.root, colours))
-    node.addChildNode(gear.root)
-    // It turns about its own middle, as the one in front does.
-    let deep = (body.outline(in: body.root) + gear.outline(in: node)).map(\.z)
-    node.simdPivot.columns.3 = SIMD4(0, 0, middle ?? (deep.min()! + deep.max()!) / 2, 1)
-    return Statue(key: key, node: node, side: side)
+    let one = Statue(figure.key, body, gear, side: figure.move.sides[0].turn, middle: nil)
+    one.pale(1)
+    return one
   }
 
-  /// Puts the right ones on each side at once. True when the body was used to make one.
-  func settle(_ around: Around, _ body: Body) -> Bool {
+  /// Puts the right ones on each side at once, or takes the ring away. True when the body was used
+  /// to make one.
+  func settle(_ around: Around?, _ body: Body) -> Bool {
+    guard let around else {
+      if isOn {
+        finish()
+        root.childNodes.forEach { $0.removeFromParentNode() }
+        (next, last) = (nil, nil)
+      }
+      return false
+    }
     guard !isTurning else { return false }
-    let old = [next, last]
-    let new = [around.next, around.last]
+    if !isOn { root.addChildNode(floor) }
+    let (old, new) = ([next, last], [around.next, around.last])
     guard zip(old, new).contains(where: { $0?.key != $1?.key }) else { return false }
     let made = new.map { figure in
       figure.map { one in old.compactMap { $0 }.first { $0.key == one.key } ?? waits(one, body) }
     }
-    root.childNodes.forEach { $0.removeFromParentNode() }
+    old.forEach { $0?.node.removeFromParentNode() }
     (next, last) = (made[0], made[1])
-    for (one, angle) in [(next, Self.step), (last, -Self.step)] { one.map { put($0, angle) } }
+    if let next { put(next, Self.step) }
+    if let last { put(last, -Self.step) }
     return true
   }
 
   /// The one in front goes, and another comes from the side it waited on.
   func turn(
-    from key: (move: Move, kg: Double), _ body: Body, _ gear: Gear, side: Float, middle: Float,
-    to move: Move, _ around: Around
+    from old: Figure, _ body: Body, _ gear: Gear, side: Float, middle: Float, to move: Move,
+    _ around: Around
   ) {
     finish()
-    let goes = statue(
-      Figure(move: key.move, kg: key.kg, colours: [:]).key, body, gear, side: side, middle: middle)
-    let isBack = last?.key.hasPrefix(move.name + " ") == true && around.last?.key != goes.key
+    let goes = Statue(old.key, body, gear, side: side, middle: middle)
+    let isBack = around.next?.key == goes.key && around.last?.key != goes.key
     sign = isBack ? -1 : 1
     // Who waited behind on the way round, and who is wanted there when it is done.
-    let behind = isBack ? next : last
-    let (wantsNear, wantsFar) = isBack ? (around.next, around.last) : (around.last, around.next)
-    root.childNodes.forEach { $0.removeFromParentNode() }
+    let (behind, came) = isBack ? (next, last) : (last, next)
+    let (near, far) = isBack ? (around.next, around.last) : (around.last, around.next)
+    came?.node.removeFromParentNode()
     func add(_ from: Float, _ here: Statue?, _ wanted: Figure?) -> Statue? {
       let to = from - sign * Self.step
       guard here?.key != wanted?.key else {
@@ -97,15 +212,23 @@ final class Ring {
       if let new { ways.append(Way(statue: new, from: from, to: to, goes: false)) }
       return new
     }
-    let near = add(0, goes, wantsNear)
-    let far = add(-sign * Self.step, behind, wantsFar)
-    (next, last) = isBack ? (near, far) : (far, near)
-    clock = 0
+    let first = add(0, goes, near)
+    let second = add(-sign * Self.step, behind, far)
+    (next, last) = isBack ? (first, second) : (second, first)
+    (left, isTurning, clock) = (goes, true, 0)
+  }
+  /// The equipment of the one that comes, which gets its colours on the way.
+  func brings(_ body: Body, _ gear: Gear, in holder: SCNNode, middle: Float) {
+    comes = Colours(gear.root)
+    // Halfway they are as near as they come, 1.3 times the radius apart.
+    let reach = Self.reach(body.outline(in: holder), gear, in: holder, middle: middle)
+    let apart = ((left?.reach ?? 0) + reach + 0.6) / 1.3
+    wider = max(0, min(0.7 * Self.radius, apart - Self.radius))
     go(on: 0)
   }
   private func put(_ one: Statue, _ angle: Float) {
-    one.node.simdPosition = Self.place(angle)
-    one.node.simdEulerAngles.y = angle - one.side
+    one.node.simdPosition = place(angle)
+    one.node.simdEulerAngles.y = angle
     if one.node.parent == nil { root.addChildNode(one.node) }
   }
   private func finish() {
@@ -115,17 +238,26 @@ final class Ring {
   }
   func go(on seconds: Float) {
     clock += seconds
-    let x = min(1, clock / Self.seconds)
-    let t = x * x * x * (10 - 15 * x + 6 * x * x)
-    left = sign * Self.step * (1 - t)
+    let x = clock / Self.seconds
+    let ease = { (x: Float) -> Float in
+      let x = max(0, min(1, x))
+      return x * x * x * (10 - 15 * x + 6 * x * x)
+    }
+    let (first, then) = (ease(x / (1 - Self.ahead)), ease((x - Self.ahead) / (1 - Self.ahead)))
+    angle = sign * Self.step * (1 - first)
+    pale = 1 - ease(x * 2 - 1)
+    comes?.pale(pale)
+    left?.pale(ease(x * 2))
+    floor.simdPosition = place(angle) + V3(0, Space.ground - Self.high / 2, 0)
+    floor.simdEulerAngles.y = angle
     for way in ways {
-      put(way.statue, way.from + (way.to - way.from) * t)
+      put(way.statue, way.from + (way.to - way.from) * then)
       guard let goes = way.goes else { continue }
-      let part = CGFloat(max(0, min(1, (t - 0.35) / 0.3)))
+      let part = CGFloat(max(0, min(1, (then - 0.35) / 0.3)))
       way.statue.node.opacity = goes ? 1 - part : part
     }
-    guard x == 1 else { return }
+    guard x >= 1 else { return }
     for way in ways where way.goes == true { way.statue.node.removeFromParentNode() }
-    (ways, left) = ([], 0)
+    (ways, comes, left, isTurning) = ([], nil, nil, false)
   }
 }

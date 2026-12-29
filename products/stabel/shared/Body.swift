@@ -229,9 +229,9 @@ final class Body {
     }
   }
 
-  /// The body as it stands now, without bones, for a place where it only stands still. Without
-  /// colours it keeps those it has.
-  func cast(in node: SCNNode, _ colours: [String: Ink]? = nil) -> SCNNode {
+  /// The body as it stands now, without bones, for a place where it only stands still. It can lose
+  /// its colours, and keeps those it has until then.
+  func cast(in node: SCNNode) -> SCNNode {
     let place = { (bone: SCNNode) in node.simdConvertTransform(bone.simdWorldTransform, from: nil) }
     let shape = SCNGeometry(
       sources: [
@@ -243,11 +243,15 @@ final class Body {
           textureCoordinates: places.map { CGPoint(x: CGFloat($0.x), y: CGFloat($0.y)) }),
       ], elements: [SCNGeometryElement(indices: faces, primitiveType: .triangles)])
     let skin = material.copy() as! SCNMaterial
-    if let colours { skin.diffuse.contents = Self.painted(colours, edge: [], dark: false) }
+    skin.emission.contents = Self.plain
     skin.setValue(Float(0), forKey: "left")
     shape.materials = [skin]
     return SCNNode(geometry: shape)
   }
+
+  private static let plain = painted([:], edge: [], dark: false)
+  /// Starts without colours, and gets those it has with `fade`.
+  func pale() { material.emission.contents = Self.plain }
 
   /// Remembers the colours it has, before it gets new ones. Halfway it keeps those seen the most.
   func keep() {

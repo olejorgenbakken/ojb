@@ -1094,7 +1094,7 @@ final class Gear {
   }
 
   /// How much room it takes. The rope goes up out of the picture and does not count.
-  func outline(in node: SCNNode) -> [V3] {
+  func outline(in node: SCNNode, far: Bool = false) -> [V3] {
     var all: [V3] = []
     // Room for the largest plates, so the camera stays where it is when the weight changes.
     if takesPlates, let bar = nodes.first {
@@ -1108,7 +1108,7 @@ final class Gear {
     }
     root.enumerateChildNodes { part, _ in
       guard let shape = part.geometry, part.name != "rope",
-        part.categoryBitMask & Machine.far == 0
+        far || part.categoryBitMask & Machine.far == 0
       else { return }
       let (low, high) = (V3(shape.boundingBox.min), V3(shape.boundingBox.max))
       let round = !(shape is SCNBox)

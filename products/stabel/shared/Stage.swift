@@ -123,9 +123,7 @@ struct Stage: View {
     let around = beside.map { beside in
       let waits = beside.map { one in
         one.flatMap { one in
-          one.move.map {
-            Ring.Figure(move: $0, kg: one.kg ?? $0.kg, colours: one.colours.mapValues(ink))
-          }
+          one.move.map { Ring.Figure(move: $0, kg: one.kg ?? $0.kg) }
         }
       }
       return Ring.Around(next: waits[0], last: waits[1])

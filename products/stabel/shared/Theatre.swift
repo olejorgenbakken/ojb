@@ -24,7 +24,7 @@ final class Theatre {
   /// The exercises on each side. Nil where only one is shown.
   private let ring = Ring()
   /// What stands in front, for the ring to take over when it changes.
-  private var stands: (move: Move, kg: Double)?
+  private var stands: Ring.Figure?
   /// The light in the studio, where it follows the time of day.
   private var hour: Daylight?
 
@@ -206,15 +206,15 @@ final class Theatre {
     (around[6], around[7]) = (aside, lift)
   }
   @discardableResult private func look(after seconds: Float? = nil) -> Bool {
-    table.simdEulerAngles.y = ring.left - eye[0]
-    table.simdPosition = Ring.place(ring.left)
+    table.simdEulerAngles.y = ring.angle - eye[0]
+    table.simdPosition = ring.place(ring.angle)
     // Never from below the floor.
     let low = asin(max(-1, min(0, (Self.ground + 2 - eye[3]) / eye[5])))
     let tilt = space == nil ? eye[1] : max(eye[1], low)
     camera.simdEulerAngles.x = -tilt
     camera.simdPosition =
       Turn(angle: -eye[0], axis: V3(0, 1, 0)).act(V3(eye[2], eye[3], eye[4]))
-      + Turn(angle: -tilt, axis: V3(1, 0, 0)).act(V3(0, 0, eye[5]))
+      + Turn(angle: -tilt, axis: V3(1, 0, 0)).act(V3(0, 0, eye[5] * (1 + ring.back)))
     camera.camera!.projectionTransform = SCNMatrix4(lens)
     focus()
     // The light on the floor ends inside the picture, however narrow that is.
@@ -225,14 +225,14 @@ final class Theatre {
   }
   /// The one in front is sharp, and those behind it are not. The lamp reaches all of them.
   private func focus() {
-    let reach: CGFloat = ring.isEmpty ? 14 : 30
+    let reach: CGFloat = ring.isOn ? 30 : 14
     if key.orthographicScale != reach {
       key.orthographicScale = reach
-      lamps.simdPosition.z = ring.isEmpty ? 0 : -12
+      lamps.simdPosition.z = ring.isOn ? -12 : 0
     }
     #if !os(watchOS)
       let optics = camera.camera!
-      optics.wantsDepthOfField = !ring.isEmpty
+      optics.wantsDepthOfField = ring.isOn
       optics.focusDistance = CGFloat(eye[5])
       optics.fStop = 0.12
     #endif
@@ -322,6 +322,7 @@ final class Theatre {
     let circles = ring.isTurning
     if circles {
       ring.go(on: dt)
+      body.fade(ring.pale)
     } else if travels {
       go(on: dt)
     } else if plays, let playing, let gear {
@@ -367,6 +368,7 @@ final class Theatre {
   ) {
     let first = shown == nil
     enter(daylight, hour)
+    space?.root.simdPosition.y = Space.ground - (around == nil ? 0 : Ring.high)
     let kg = kg ?? move?.kg ?? 0
     defer { load = kg }
     let key = "\(move?.name ?? "") \(still ?? -1)"
@@ -383,7 +385,7 @@ final class Theatre {
         gear?.clear(from: camera.simdPosition)
         stands?.kg = kg
       }
-      if let around, ring.settle(around, body), let move, let gear {
+      if ring.settle(around, body), let move, let gear {
         body.stand(move, at: still ?? 0, gear: gear)
       }
       return
@@ -402,8 +404,7 @@ final class Theatre {
         * Turn(angle: -eye[0], axis: V3(0, 1, 0))
       let at = turned.act(V3(eye[2], eye[3], eye[4]))
       (eye[0], eye[2], eye[3], eye[4]) = (next.sides[0].turn, at.x, at.y, at.z)
-      (lead, speed) = (eye, .zero)
-      cuts = true
+      (lead, speed, cuts) = (eye, .zero, true)
     }
     change?.snore?.leave(1)
     let gone = snore
@@ -425,6 +426,7 @@ final class Theatre {
       if cuts { worn?.remove() }
     }
     let tools = Gear(next, kg: kg)
+    Ring.sign(tools)
     gear = tools
     holder.addChildNode(tools.root)
     let poses: [Float] = move == nil ? [0] : alone ? [still ?? 0] : [0, 0.25, 0.5, 0.75, 1]
@@ -445,7 +447,9 @@ final class Theatre {
     let shown = move == nil || alone ? [Side(turn: asked)] : next.sides
     sides = shown.map { side in
       // Behind a whole page nothing fades at an edge, so all of it has to fit.
-      guard !side.close.isEmpty, space == nil else { return (side, room) }
+      guard !side.close.isEmpty, space == nil else {
+        return (side, room + (around == nil ? [] : [Ring.edge(side.turn)]))
+      }
       return (
         side,
         parts.flatMap { part in
@@ -483,8 +487,13 @@ final class Theatre {
     }
     measure()
     if first || alone { jump() }
-    stands = move.map { ($0, kg) }
-    if let around, ring.settle(around, body), let move {
+    stands = move.map { Ring.Figure(move: $0, kg: kg) }
+    if ring.isTurning {
+      body.pale()
+      ring.brings(body, tools, in: holder, middle: holder.simdPivot.columns.3.z)
+      body.fade(ring.pale)
+    }
+    if ring.settle(around, body), let move {
       body.stand(move, at: still ?? 0, gear: tools)
     }
   }
@@ -545,7 +554,8 @@ final class Theatre {
     body.paint(colours, edge: edge, dark: dark)
     isDark = dark
     snore?.paint(dark: dark)
-    if change == nil { body.fade(0) }
+    if change == nil, !ring.isTurning { body.fade(0) }
+    Ring.paint(dark: dark)
   }
 
   // MARK: Drawn once

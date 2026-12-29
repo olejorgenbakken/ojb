@@ -126,8 +126,14 @@ enum Room {
       pulley(V3(0, top - 0.5, z + out * wheel), far: true),
       cord(.weight, .zero, V3(0, top - 0.5, z), far: true),
       pulley(V3(0, top - 0.5, over - out * wheel), far: true),
-      beam(V3(0, top, z), V3(0, top, over - out * wheel), far: true),
+      beam(V3(0, top, z), V3(0, top, over - out * wheel), far: true), sign(top - 2.6, z, out),
     ]
+  }
+  /// A plate between the posts, over the weights, with the mark on the side of the body.
+  private static func sign(_ y: Float, _ z: Float, _ out: Float) -> Part {
+    var part = Part(form: .box(V3(2.9, 2.6, 0.2)), at: V3(0, y, z + out * 0.27), look: .frame)
+    (part.yaw, part.far, part.signed) = (out < 0 ? 180 : 0, true, true)
+    return part
   }
   /// Where a handle's cable meets that pulley.
   static func above(_ top: Float, _ over: Float) -> V3 { V3(0, top - 0.5, over) }
