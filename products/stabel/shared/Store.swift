@@ -859,6 +859,7 @@ import UserNotifications
   }
   func remove(_ spot: Spot) {
     log.remove(spot, at: .now)
+    if made?.spot.id == spot.id { made = nil }
     save()
   }
   func bringBack(_ spot: Spot, isHere: Bool) {
