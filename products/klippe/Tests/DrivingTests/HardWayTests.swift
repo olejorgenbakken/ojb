@@ -103,6 +103,20 @@ private func canGetUp(_ track: Track, _ levels: [Change: Int], parts: Int = 4, g
   #expect(hard.offers.count == 3 && easy.offers.count == 3 && hard.offers.contains { $0.rarity != .common })
 }
 
+/// With two of them, the car reaches just over what is asked, and it does not have to jump after the edge.
+@Test func aCarThatOnlyJustReachesJumpsBeforeTheEdge() {
+  let far = hardTracks.filter { entry($0) == "far" }.prefix(12)
+  let cars: [[Change: Int]] = (0...3).flatMap { springs in
+    (0...3).flatMap { turbo in (0...3).map { tripod in [.springs: springs, .turbo: turbo, .tripod: tripod].filter { $0.value > 0 } } }
+  }
+  let reaches = cars.map { ($0, Game(track: far[far.startIndex], changes: Set($0.keys), levels: $0).reach.across) }
+  let nearest = reaches.filter { $0.1 >= Feel.reachAcross }.sorted { $0.1 < $1.1 }.prefix(4)
+  #expect(nearest.allSatisfy { $0.1 < Feel.reachAcross + 0.5 })
+  for (levels, reach) in nearest {
+    for track in far { #expect(canGetUp(track, levels), "\(levels) reaches \(reach), seed \(track.seed)") }
+  }
+}
+
 /// Or else a new player falls from something that only looks possible.
 @Test func theCarCanReachTheHardWaysItGets() {
   for levels: [Change: Int] in [

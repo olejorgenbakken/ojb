@@ -195,6 +195,24 @@ private func going(into track: Track, _ levels: [Change: Int] = [:], before: Dou
   #expect((0...3).map { taken($0, aside: 3.8) } == [0, 0, 0, 2])
 }
 
+/// Also when the car comes into reach right beside it, or jumps away from it.
+@Test(arguments: 1...3) func aPickupNeverLeapsToTheCar(level: Int) {
+  for seed in 1...20 as ClosedRange<UInt64> {
+    var game = Game(track: Track(seed: seed), changes: [.magnet], levels: [.magnet: level])
+    var pilot = Pilot(takingLeft: true)
+    var last: [Int: SIMD3<Double>] = [:]
+    while !game.isStopped {
+      game.advance(by: 1.0 / 60, input: pilot.input(for: game))
+      let now = Dictionary(uniqueKeysWithValues: game.track.pickups.indices.filter(game.isThere).map { ($0, game.place(of: $0)) })
+      for (index, place) in now {
+        guard let before = last[index] else { continue }
+        #expect(max(abs(place.x - before.x), abs(place.y - before.y)) < 0.8, "seed \(seed)")
+      }
+      last = now
+    }
+  }
+}
+
 @Test func priorityKeepsSomeOfTheMultiplier() {
   func after(_ level: Int, taking count: Int) -> Double {
     var track = Track(platforms: [Box(centre: [0, -0.5, 100], size: [8, 1, 200]), Box(centre: [0, -0.5, 700], size: [8, 1, 100])], length: 720)

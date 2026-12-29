@@ -109,9 +109,10 @@ enum Feel {
   /// How high up a hard way begins, or how far away. Both are more than a new car can do.
   static let hardRise = 5.0
   static let hardGap = 24.0
-  /// What a car has to do for them, in metres. It can climb the last two of the front of a platform.
+  /// What a car has to do for them, in metres. It can climb the last two of the front of a platform. Across is what it
+  /// takes to jump before the edge, since the moment after it is for those who are late.
   static let reachUp = 3.2
-  static let reachAcross = 20.5
+  static let reachAcross = 22.5
   /// How far from the side of a platform the thumb aims at least, right after a landing.
   static let landedAside = 1.0
   static let unlimitedSpeed = [2.0, 3, 4]
@@ -175,6 +176,8 @@ enum Feel {
   /// How much further away pickups can be, in metres, and from how far ahead they start to come.
   static let magnetReach = [1.0, 2, 3]
   static let magnetAhead = 14.0
+  /// How much of the way to the car a pickup can move in a second, so that it never leaps.
+  static let magnetPull = 6.0
   static let priorityTimes = [1.5, 2, 2.5]
   static let skipBoost = 3.0
   /// The most the thumb can be ahead of the car to a side, in metres. It is as far as the next way.
@@ -293,6 +296,8 @@ public struct Game: Equatable, Sendable {
   private var fallsBeforeWager = 0
   /// Which of the pickups are gone.
   public private(set) var taken: Set<Int> = []
+  /// How much of the way to the car each pickup has come.
+  private var pulled: [Int: Double] = [:]
   private var skipsLeft = 0
   /// When it was last on the road, and not since it bounced.
   private var wasFast = false
@@ -698,6 +703,7 @@ public struct Game: Equatable, Sendable {
 
     land(from: before)
     skip(from: before)
+    pull(for: time)
     pickUp(from: start)
     bounce()
     if car.y < track.platforms[lastPlatform].top - Feel.fallDepth, !canBounce {
@@ -788,12 +794,21 @@ public struct Game: Equatable, Sendable {
 
   /// Where a pickup is seen. One that will be taken from further away comes to the car.
   public func place(of index: Int) -> SIMD3<Double> {
-    let place = track.pickups[index].place
-    let (reach, ahead) = (value(.magnet, Feel.magnetReach, without: 0), place.z - car.z)
-    guard reach > 0, ahead >= 0, ahead < Feel.magnetAhead, abs(car.x - place.x) < 1.1 + reach, abs(car.y - place.y) < 2.5 + reach
-    else { return place }
-    let share = (1 - ahead / Feel.magnetAhead) * (1 - ahead / Feel.magnetAhead)
+    let (place, share) = (track.pickups[index].place, pulled[index] ?? 0)
     return [place.x + (car.x - place.x) * share, place.y + (car.y - place.y) * share, place.z]
+  }
+
+  /// Moves those near the car, and those that it has left behind back again.
+  private mutating func pull(for time: Double) {
+    let reach = value(.magnet, Feel.magnetReach, without: 0)
+    guard reach > 0 else { return }
+    for (index, pickup) in track.pickups.enumerated() where abs(pickup.place.z - car.z) < Feel.magnetAhead && isThere(index) {
+      let (place, was) = (pickup.place, pulled[index] ?? 0)
+      let ahead = place.z - car.z
+      let isInReach = ahead >= 0 && abs(car.x - place.x) < 1.1 + reach && abs(car.y - place.y) < 2.5 + reach
+      let share = isInReach ? (1 - ahead / Feel.magnetAhead) * (1 - ahead / Feel.magnetAhead) : 0
+      pulled[index] = max(was - Feel.magnetPull * time, min(was + Feel.magnetPull * time, share))
+    }
   }
 
   /// What the car goes through is taken. Those at an edge have to be driven over, and the others can be a jump.
@@ -975,6 +990,7 @@ public struct Game: Equatable, Sendable {
   }
 
   private mutating func putBack() {
+    pulled = [:]
     lastPlatform = checkpoint
     let platform = track.platforms[checkpoint]
     car = [platform.centre.x, platform.top, max(platform.start + 1, 0)]
