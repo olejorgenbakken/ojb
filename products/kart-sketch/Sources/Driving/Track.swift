@@ -408,12 +408,10 @@ public struct Track: Equatable, Sendable {
       add(length: 60, gap: 9, width: 8)
       let approach = platforms.count - 1
       let start = z + 9
-      // As much longer as all others are for a car that jumps far.
-      let length = 30 + room
       for x in [-6.5, 6.5] {
-        platforms.append(Box(centre: [x, top - 0.5, start + length / 2], size: [5, 1, length]))
+        platforms.append(Box(centre: [x, top - 0.5, start + 15], size: [5, 1, 30]))
       }
-      z = start + length
+      z = start + 30
       if let hard {
         let up = hard == .high ? Feel.hardRise : 0
         let on = hard == .far ? start + (Feel.hardGap - 9) * (isHot ? Feel.airTime(lift: Feel.heatLift) : 1) : start
@@ -437,7 +435,7 @@ public struct Track: Equatable, Sendable {
       }
       let way = side == .left ? -1.0 : 1.0
       parted = (side, z)
-      let from = Box(centre: [way * 6.5, top - 0.5, z - 15 - room / 2], size: [5, 1, 30 + room])
+      let from = Box(centre: [way * 6.5, top - 0.5, z - 15], size: [5, 1, 30])
       platforms.append(from)
       add(length: 84, gap: 9, rise: -down, x: way * 8.5, width: 6)
       platforms.remove(at: platforms.count - 2)

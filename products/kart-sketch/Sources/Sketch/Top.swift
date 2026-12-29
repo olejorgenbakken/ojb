@@ -63,9 +63,9 @@ final class Top {
     if now >= newsUntil { set(\.news, "") }
   }
 
-  /// A phenomenon that was seen for the first time.
-  func announce(_ phenomenon: Phenomenon, now: Double) {
-    news = "New weather seen: \(phenomenon.title). \(phenomenon.effect)"
+  /// Something that was achieved for the first time.
+  func announce(_ achievement: Achievement, now: Double) {
+    news = "New achievement: \(achievement.title). \(achievement.effect)"
     newsUntil = now + 6
     NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: news])
   }

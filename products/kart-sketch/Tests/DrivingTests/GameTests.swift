@@ -761,17 +761,36 @@ func aTrackCanBeFinishedInAPhenomenon(phenomenon: Phenomenon, biome: Biome, dayt
   #expect(seen.count == 2)
 }
 
-/// The ways at a choice are as long as the car needs, also when what the sign gives makes it faster in the air.
-@Test func aVeryFastCarLandsOnTheWays() {
-  let changes: Set<Change> = [.turbo, .springs, .highway, .fuel, .tripod, .ramp]
-  let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, 3) })
-  func game(_ seed: UInt64, room: Double) -> Game {
-    Game(track: Track(seed: seed, weather: .clear, daytime: .evening, room: room), changes: changes, levels: levels, parts: 1)
+private func skipping(_ seed: UInt64, _ changes: Set<Change>, level: Int, parts: Int, side: Side) -> Game {
+  let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
+  func game(room: Double) -> Game {
+    Game(track: Track(seed: seed, weather: .clear, daytime: .evening, room: room), changes: changes, levels: levels, parts: parts)
   }
-  for seed in UInt64(1)...40 {
-    var game = game(seed, room: game(seed, room: 0).extraReach)
-    var pilot = Pilot(taking: .right)
-    while !game.isStopped { game.advance(by: tick, input: pilot.input(for: game)) }
-    #expect(game.tally.falls == 0, "\(seed)")
+  var game = game(room: game(room: 0).extraReach)
+  var pilot = Pilot(taking: side)
+  while !game.isStopped { game.advance(by: tick, input: pilot.input(for: game)) }
+  return game
+}
+
+/// A car that is too fast for the platforms after a choice skips on, and does not fall.
+@Test func aVeryFastCarSkipsAsAStoneDoes() {
+  var skips = 0
+  for seed in UInt64(1)...60 {
+    let game = skipping(seed, [.turbo, .springs, .highway, .fuel, .tripod, .ramp], level: 3, parts: 1, side: .right)
+    skips += game.tally.skips
+    #expect(game.tally.falls == 0 && game.status == .finished, "\(seed)")
+  }
+  #expect(skips > 10)
+}
+
+@Test func eachAchievementCanBeReadAgain() {
+  for one in Achievement.allCases { #expect(Achievement(name: one.name) == one) }
+}
+
+@Test func anOrdinaryCarDoesNotSkip() {
+  for seed in UInt64(1)...60 {
+    for changes in [[], [.airjump], [.turbo, .springs], [.turbo, .springs, .airjump, .rocket]] as [Set<Change>] {
+      #expect(skipping(seed, changes, level: 2, parts: 4, side: .left).tally.skips == 0, "\(seed) \(changes)")
+    }
   }
 }

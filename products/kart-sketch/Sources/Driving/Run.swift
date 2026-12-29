@@ -7,7 +7,8 @@ public struct Run: Codable, Equatable, Sendable {
   public static let newOffersPrice = 2
   /// For a hard way.
   public static let hardPay = 8
-  public static let burdenPay = 4
+  /// How many of 1000 offers are legendary after a burden, on top of the 5 that always are.
+  static let burdenLegendary = 40
   private static let standing = Track(seed: 1)
   /// How many modifiers there is room for.
   public static let slots = 6
@@ -45,7 +46,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
-      case finish, noFall, burden, hard, hazards, bends, boosts, rows, castle, circuit
+      case finish, noFall, hard, hazards, bends, boosts, rows, castle, circuit
     }
     public let reason: Reason
     public let nuts: Int
@@ -71,8 +72,8 @@ public struct Run: Codable, Equatable, Sendable {
   private var timesRenewed = 0
   /// One more offer in this workshop, for a hard way that was driven to its end. It is never a common one.
   private var hasExtraOffer = false
-  /// One more offer that is not common, for a burden that was taken along to the finish.
-  public private(set) var hasBurdenOffer = false
+  /// Legendary offers come more often in this workshop, for a burden that was taken along to the finish.
+  public private(set) var isLuckier = false
   private var random: SeededRandom
 
   /// With some changes from the start, to try them.
@@ -172,7 +173,7 @@ public struct Run: Codable, Equatable, Sendable {
     }
   }
 
-  /// Whether it makes anything harder for the car as it is now. Or else it would be nuts for nothing.
+  /// Whether it makes anything harder for the car as it is now. Or else it would be luck for nothing.
   private func isFelt(_ burden: Burden) -> Bool {
     func turning(_ burden: Burden?) -> Double {
       Game(track: Self.standing, changes: changes, levels: levels, parts: parts, burden: burden).turning
@@ -256,12 +257,11 @@ public struct Run: Codable, Equatable, Sendable {
     let atTheFinish = [
       Pay(reason: .finish, nuts: finish),
       Pay(reason: .noFall, nuts: game.tally.falls == 0 ? 3 : 0),
-      Pay(reason: .burden, nuts: isBurdened ? Self.burdenPay : 0),
       Pay(reason: .circuit, nuts: game.isWagerKept ? [0, 6, 9, 13][game.level(.circuit)] : 0),
     ]
     pay = (atTheFinish + onTheWay(game)).filter { $0.nuts > 0 }
     hasExtraOffer = game.tally.isHardDone
-    hasBurdenOffer = isBurdened
+    isLuckier = isBurdened
     nuts += pay.reduce(0) { $0 + $1.nuts }
     guard number < Self.tracks || isEndless else {
       stage = .won
@@ -320,16 +320,14 @@ public struct Run: Codable, Equatable, Sendable {
       change.kind == .modifier ? !highest.contains(change) : !changes.contains(change)
     }
     offers = []
-    while offers.count < (level(.insight) == Change.highestLevel ? 4 : 3), let change = Change.draw(from: pool, using: &random) {
+    while offers.count < (level(.insight) == Change.highestLevel ? 4 : 3), let change = Change.draw(
+      from: pool, legendary: isLuckier ? Self.burdenLegendary : 0, using: &random)
+    {
       offers.append(change)
       pool.removeAll { $0 == change }
     }
     pool.removeAll { $0.rarity == .common }
-    for _ in [hasExtraOffer, hasBurdenOffer].filter({ $0 }) {
-      guard let change = Change.draw(from: pool, luck: true, using: &random) else { return }
-      offers.append(change)
-      pool.removeAll { $0 == change }
-    }
+    if hasExtraOffer, let change = Change.draw(from: pool, luck: true, using: &random) { offers.append(change) }
   }
 }
 

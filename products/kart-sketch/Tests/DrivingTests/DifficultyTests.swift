@@ -20,7 +20,8 @@ private let useful: [Change] = [
 
 /// A whole run. `carrying` is on the car from the start, to see what it is worth.
 private func play(
-  _ skill: Pilot.Skill, _ buying: Buying, seed: UInt64, carrying: [Change: Int] = [:], isSteeringInAir: Bool = true
+  _ skill: Pilot.Skill, _ buying: Buying, seed: UInt64, carrying: [Change: Int] = [:], isSteeringInAir: Bool = true,
+  isBurdened: Bool = false
 ) -> Result {
   var run = Run(seed: seed)
   if !carrying.isEmpty { run = with(carrying, run) }
@@ -40,7 +41,9 @@ private func play(
       while let one = useful.first(where: { run.canChoose(.buy($0)) }) { run.choose(.buy(one)) }
     }
     run.choose(.tracks)
-    run.choose(.track(Int.random(in: 0..<run.plans.count, using: &random)))
+    let track = Int.random(in: 0..<run.plans.count, using: &random)
+    if isBurdened { run.choose(.burdened(track)) }
+    run.choose(.track(track))
   }
   result.isWon = run.stage == .won
   return result
@@ -101,7 +104,8 @@ private func falls(_ skill: Pilot.Skill, on number: Int, count: Int) async -> Do
 private let environment = ProcessInfo.processInfo.environment
 
 /// Prints a table, in about a minute. `MEASURE=run` is a new car, and `MEASURE=springs:3,airjump:1` starts each
-/// run with those. With `THUMB=lifted` nobody steers in the air.
+/// run with those. With `THUMB=lifted` nobody steers in the air, and with
+/// `BURDEN=always` each burden that is offered is taken.
 @Test(.enabled(if: environment["MEASURE"] != nil))
 func measure() async {
   let count = 150
@@ -110,11 +114,12 @@ func measure() async {
     if let change = Change(rawValue: String(parts[0])) { levels[change] = parts.count > 1 ? Int(parts[1]) : 1 }
   }
   let isSteeringInAir = environment["THUMB"] != "lifted"
+  let isBurdened = environment["BURDEN"] == "always"
   print("On the car: \(carrying)")
   for (name, skill) in [("new", Pilot.Skill.new), ("middling", .middling), ("good", .good)] {
     for buying in Buying.allCases {
       let results = await inParallel(count) {
-        play(skill, buying, seed: $0, carrying: carrying, isSteeringInAir: isSteeringInAir)
+        play(skill, buying, seed: $0, carrying: carrying, isSteeringInAir: isSteeringInAir, isBurdened: isBurdened)
       }
       let tracks = 1...Run.tracks
       let reached = tracks.map { track in results.count { $0.falls.count >= track } }

@@ -149,6 +149,13 @@ enum Feel {
   /// How fast time goes in focus, and how long before an edge that begins.
   static let focusPace = [0.75, 0.65, 0.55]
   static let focusBefore = 0.3
+  /// A car that flies over a whole platform this fast skips on, as a flat stone does on water: so many times,
+  /// and with a boost each time.
+  static let skipSpeed = 30.0
+  static let skips = 5
+  static let skipBoost = 3.0
+  /// How much of its own steering it has left meanwhile.
+  static let skipSteer = 0.35
 }
 
 public struct Input: Equatable, Sendable {
@@ -174,6 +181,8 @@ public struct Tally: Equatable, Sendable {
   public var isHardDone = false
   /// Nuts from hazards that were driven to their end.
   public var hazards = 0
+  /// How many times it skipped as a stone does.
+  public var skips = 0
 }
 
 /// Something that makes the car faster or slower.
@@ -235,6 +244,9 @@ public struct Game: Equatable, Sendable {
   private var escapesLeft = 0
   private var fallsBeforeWager = 0
   private var hopsLeft = 0
+  private var skipsLeft = 0
+  /// The platform it skips to.
+  private var skippingTo: Int?
   /// The car has done something for the player since the last landing.
   public private(set) var isHelped = false
   /// How fast time goes, and 1 is as fast as it does outside the game.
@@ -492,7 +504,7 @@ public struct Game: Equatable, Sendable {
       pause -= time
       return
     }
-    if sinceTouch <= Feel.earlyTouch {
+    if sinceTouch <= Feel.earlyTouch, skippingTo == nil {
       if sincePlatform <= Feel.lateTouch {
         jump(at: jumpSpeed)
       } else if airJumpsLeft > 0 {
@@ -527,7 +539,7 @@ public struct Game: Equatable, Sendable {
         : min(topSpeed, speed + acceleration * time)
     }
     var gravity = Feel.gravity * (climb > 0 ? Feel.risingGravity : Feel.fallingGravity)
-    if input.jump, climb < 0, !isOnPlatform, changes.contains(.wings) {
+    if input.jump, climb < 0, !isOnPlatform, skippingTo == nil, changes.contains(.wings) {
       gravity =
         Feel.gravity
         * value(.wings, Feel.glideGravity, without: 1)
@@ -540,7 +552,11 @@ public struct Game: Equatable, Sendable {
     impact = max(0, impact - 30 * time)
 
     var steer = max(-1, min(1, input.steer))
-    if abs(steer) < 0.1, let homing {
+    if let skippingTo {
+      let slidesTo = car.x + slide / Feel.gripInAir
+      let help = ((track.platforms[skippingTo].centre.x - slidesTo) * 5 - wind / 10) / turning
+      steer = max(-1, min(1, help + steer * Feel.skipSteer))
+    } else if abs(steer) < 0.1, let homing {
       steer = homing.steer
       if homing.isRescue { isHelped = true }
     }
@@ -567,6 +583,7 @@ public struct Game: Equatable, Sendable {
     count(side, metres: speed * time)
 
     land(from: before)
+    skip(from: before)
     throwBackUp()
     if car.y < track.platforms[lastPlatform].top - Feel.fallDepth {
       fall()
@@ -664,6 +681,7 @@ public struct Game: Equatable, Sendable {
   private mutating func fall() {
     tally.falls += 1
     row = 0
+    (skippingTo, skipsLeft) = (nil, 0)
     if throwsLeft > 0 {
       throwsLeft -= 1
       putAhead()
@@ -760,6 +778,58 @@ public struct Game: Equatable, Sendable {
         hopsLeft = hops
       }
     }
+  }
+
+  /// Begins when the car comes down behind a platform that it flew over, and goes on from platform to platform.
+  private mutating func skip(from before: Double) {
+    if skippingTo != nil {
+      guard isOnPlatform else { return }
+      skippingTo = nil
+    } else {
+      guard !isOnPlatform, climb < 0, speed >= Feel.skipSpeed,
+        track.platforms.contains(where: {
+          $0.start >= track.platforms[lastPlatform].end && $0.end < car.z && before >= $0.top && car.y < $0.top
+            && abs(car.x - $0.centre.x) < $0.size.x / 2 + 1
+        })
+      else { return }
+      skipsLeft = Feel.skips
+    }
+    // It has to be driven to a choice.
+    let isAtChoice = isOnPlatform && track.nextChoice?.approach == lastPlatform
+    let next = track.platforms.indices.filter { track.platforms[$0].start > car.z }
+      .min { track.platforms[$0].start < track.platforms[$1].start }
+    guard skipsLeft > 0, !isAtChoice, let next else {
+      skipsLeft = 0
+      return
+    }
+    skipsLeft -= 1
+    skippingTo = next
+    tally.skips += 1
+    impact = max(impact, 7)
+    boost(by: Feel.skipBoost)
+    climb = climbing(to: track.platforms[next])
+    isOnPlatform = false
+    (sincePlatform, sinceTouch) = (.infinity, .infinity)
+    isHelped = true
+  }
+
+  /// How fast it has to go upwards to come down in the middle of a platform.
+  private func climbing(to platform: Box) -> Double {
+    var (left, speed, time) = (platform.centre.z - car.z, speed, 0.0)
+    while left > 0 {
+      left -= speed * Self.step
+      time += Self.step
+      speed = max(topSpeed, speed - value(.spoiler, Feel.spoilerLoss, without: Feel.bendLoss) * Self.step)
+    }
+    let rise = platform.top - car.y
+    var (low, high) = (max(0, rise), 200.0)
+    for _ in 0..<30 {
+      let height = (low + high) / 2
+      let up = (2 * height / (Feel.gravity * Feel.risingGravity)).squareRoot()
+      let down = (2 * (height - rise) / (Feel.gravity * Feel.fallingGravity * (1 - lift))).squareRoot()
+      if up + down < time { low = height } else { high = height }
+    }
+    return (2 * low * Feel.gravity * Feel.risingGravity).squareRoot()
   }
 
   private mutating func rest(on box: Box) {

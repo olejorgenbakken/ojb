@@ -5,7 +5,7 @@ import Shapes
 // Infrastructure Agency, github.com/finnishtransportagency/liikennemerkit, which are in the public domain under
 // CC0 1.0. They follow the Vienna Convention on Road Signs and Signals. Those in `Emoji` that say so are changed
 // from Noto Emoji, github.com/googlefonts/noto-emoji, Copyright 2013 Google LLC, which is
-// licensed under the SIL Open Font License 1.1, openfontlicense.org. All else here is drawn for this game. Where a
+// licensed under the SIL Open Font License 1.1, licences/noto-emoji.txt. All else here is drawn for this game. Where a
 // real sign is named, only what it shows is the same.
 
 /// The pictures on the signs and the badges, in metres on a board that is one metre across. Those on a square or a

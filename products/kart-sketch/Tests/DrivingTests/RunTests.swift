@@ -457,26 +457,34 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   #expect(effects([.highway: 1]) == [.boost])
 }
 
-@Test func aBurdenGivesNutsAndABetterOfferOnce() throws {
+@Test func aBurdenIsForOneTrackAndTheWorkshopAfterIt() throws {
   var run = try workshop(5)
   run.choose(.tracks)
   let index = try #require(run.plans.indices.first { run.options.contains(.burdened($0)) })
   run.choose(.burdened(index))
   #expect(run.isBurdened && run.game().burden == run.plan.burden)
   drive(&run)
-  #expect(run.hasBurdenOffer && run.pay.contains { $0.reason == .burden && $0.nuts == Run.burdenPay })
-  let count = run.offers.count
-  #expect(count >= 4 && run.offers.last?.rarity != .common)
-  run.choose(.newOffers)
-  #expect(run.offers.count == count && run.offers.last?.rarity != .common)
+  #expect(run.isLuckier && run.offers.count >= 3)
   run.choose(.tracks)
   run.choose(.track(0))
   #expect(!run.isBurdened && run.game().burden == nil)
   drive(&run)
-  #expect(!run.hasBurdenOffer && !run.pay.contains { $0.reason == .burden })
+  #expect(!run.isLuckier)
 }
 
-/// One that is not felt would be nuts for nothing.
+@Test func aBurdenMakesLegendaryOffersMoreCommonButStillRare() {
+  func share(_ legendary: Int) -> Double {
+    var random = SeededRandom(state: 7)
+    let count = (0..<20_000).count { _ in
+      Change.draw(from: Change.allCases, legendary: legendary, using: &random)?.rarity == .legendary
+    }
+    return Double(count) / 20_000
+  }
+  #expect(share(0) < 0.01)
+  #expect(share(Run.burdenLegendary) > 0.03 && share(Run.burdenLegendary) < 0.06)
+}
+
+/// One that is not felt would be luck for nothing.
 @Test func aBurdenIsOnlyOfferedWhenItIsFelt() {
   var seen: Set<Burden> = []
   for seed in UInt64(1)...30 {

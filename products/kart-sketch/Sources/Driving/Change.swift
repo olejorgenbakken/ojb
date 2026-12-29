@@ -149,9 +149,10 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   public var isLoss: Bool { self == .tripod || self == .paper }
 
   /// Draws a rarity first and then one of it. When that rarity has nothing left, one from the nearest
-  /// more common one, and only then from a rarer. With `luck`, what would be common is uncommon.
+  /// more common one, and only then from a rarer. With `luck`, what would be common is uncommon. `legendary`
+  /// is how many in 1000 are that instead of what they would be.
   static func draw(
-    from pool: [Change], luck: Bool = false, using random: inout SeededRandom
+    from pool: [Change], luck: Bool = false, legendary: Int = 0, using random: inout SeededRandom
   ) -> Change? {
     var left = Int.random(in: 0..<1000, using: &random)
     var wanted = Rarity.common
@@ -161,6 +162,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
       left -= rarity.share
     }
     if luck { wanted = max(wanted, .uncommon) }
+    if legendary > 0, Int.random(in: 0..<1000, using: &random) < legendary { wanted = .legendary }
     let order = Rarity.allCases.filter { $0 <= wanted }.reversed() + Rarity.allCases.filter { $0 > wanted }
     for rarity in order {
       if let change = pool.filter({ $0.rarity == rarity }).randomElement(using: &random) { return change }

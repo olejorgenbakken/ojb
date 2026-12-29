@@ -8,8 +8,8 @@ import World
 @MainActor @Observable
 final class Menu {
   private(set) var run: Run
-  /// The phenomena that have been driven through, in all runs.
-  private(set) var seen: Set<Phenomenon>
+  /// What has been achieved, in all runs.
+  private(set) var seen: Set<Achievement>
   private(set) var isShown = true
   private(set) var selected: Run.Option?
   /// Any track, for a car that stands still.
@@ -18,7 +18,7 @@ final class Menu {
   @ObservationIgnored var moved: () -> Void = {}
   @ObservationIgnored private var shownAt = ContinuousClock.now
 
-  init(run: Run, seen: Set<Phenomenon> = []) {
+  init(run: Run, seen: Set<Achievement> = []) {
     (self.run, self.seen) = (run, seen)
     selected = first
   }
@@ -29,7 +29,7 @@ final class Menu {
   /// What is for sale and selected, which the car wears before it is paid for.
   var wanted: Change? { if case .buy(let change) = selected { change } else { nil } }
 
-  func see(_ phenomenon: Phenomenon) { seen.insert(phenomenon) }
+  func see(_ achievement: Achievement) { seen.insert(achievement) }
 
   func show(_ run: Run) {
     let isNew = run.stage != self.run.stage || !isShown
@@ -92,7 +92,7 @@ private struct BoxView: View {
         }
       }
       if !run.changes.isEmpty { owned }
-      phenomena
+      achievements
       if run.stage == .ready { Text("M is sound, T is an hour later, R is a new run").font(.callout) }
     }
     .monospacedDigit()
@@ -114,11 +114,11 @@ private struct BoxView: View {
     }
   }
 
-  /// What the player has seen, and what it does. The others are only counted.
-  private var phenomena: some View {
+  /// What the player has achieved, and what it is. The others are only counted.
+  private var achievements: some View {
     VStack(alignment: .leading, spacing: 4) {
-      Text("Weather seen, \(menu.seen.count) of \(Phenomenon.allCases.count)").fontWeight(.semibold)
-      ForEach(Phenomenon.allCases.filter(menu.seen.contains), id: \.self) {
+      Text("Achievements, \(menu.seen.count) of \(Achievement.allCases.count)").fontWeight(.semibold)
+      ForEach(Achievement.allCases.filter(menu.seen.contains), id: \.self) {
         Text("\($0.title): \($0.effect)").font(.callout)
       }
     }
@@ -164,7 +164,7 @@ private struct WorkshopView: View {
         NutsView(nuts: run.nuts).font(.title2.weight(.semibold))
       }
       Text(run.earned).font(.callout)
-      if run.hasBurdenOffer { Text("One better offer, for the burden").font(.callout) }
+      if run.isLuckier { Text("Legendary offers come more often, for the burden").font(.callout) }
     }
     .padding(16)
   }
@@ -240,12 +240,8 @@ private struct WorkshopView: View {
           NutsView(nuts: run.price(.newOffers))
         }
       }
-      // Six are too many for one row.
-      let perRow = run.offers.count > 5 ? 3 : 5
-      ForEach(Array(stride(from: 0, to: run.offers.count, by: perRow)), id: \.self) { first in
-        HStack(alignment: .top, spacing: 8) {
-          ForEach(run.offers[first..<min(first + perRow, run.offers.count)], id: \.self) { offer($0) }
-        }
+      HStack(alignment: .top, spacing: 8) {
+        ForEach(run.offers, id: \.self) { offer($0) }
       }
       about
       BarButton(menu: menu, option: .tracks, isMain: menu.selected == nil) { Text("Next track") }
@@ -329,7 +325,7 @@ private struct TracksView: View {
         SmallButton(menu: menu, option: .workshop) { Text("Workshop") }
       }
       ForEach(run.plans.indices, id: \.self) { card($0) }
-      Text("A burden gives \(Run.burdenPay) nuts at the finish, and one better offer").font(.callout)
+      Text("After a burden, legendary offers come more often in the next workshop").font(.callout)
       car
     }
     .padding(16)
@@ -494,7 +490,7 @@ func saveMenuPictures(_ folder: String) throws {
     run.choose(.tracks)
     run.choose(.track(0))
   }
-  let menu = Menu(run: run, seen: [.mudrain])
+  let menu = Menu(run: run, seen: [.seen(.mudrain), .skipstone])
   try save(MenuView(menu: menu), "workshop")
   if let first = run.offers.first { menu.select(.buy(first)) }
   try save(MenuView(menu: menu), "workshop-buying")
@@ -513,7 +509,7 @@ func saveMenuPictures(_ folder: String) throws {
   var pilot = Pilot(takingLeft: true)
   while driven.tally.boosts == 0, !driven.isStopped { driven.advance(by: 1.0 / 120, input: pilot.input(for: driven)) }
   top.show(driven, run: next, isDark: false, now: 10)
-  top.announce(.mudrain, now: 10)
+  top.announce(.skipstone, now: 10)
   try save(TopView(top: top), "top-boost")
 }
 
@@ -589,6 +585,15 @@ extension Run.Option {
   }
 }
 
+extension Achievement {
+  var effect: String {
+    switch self {
+    case .seen(let phenomenon): phenomenon.effect
+    case .skipstone: "So fast that the car skips over the platforms like a flat stone"
+    }
+  }
+}
+
 extension Burden {
   var effect: String {
     switch self {
@@ -604,7 +609,6 @@ extension Run.Pay.Reason {
     switch self {
     case .finish: "Finish"
     case .noFall: "No falls"
-    case .burden: "Burden"
     case .hard: "The hard way"
     case .hazards: "Hazards"
     case .bends: "Bends on the inside"
