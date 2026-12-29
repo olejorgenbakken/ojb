@@ -38,10 +38,15 @@ enum Finish: Float {
   func put(on material: SCNMaterial, _ shape: SCNGeometry) {
     if let roughness { material.roughness.contents = roughness }
     material.shaderModifiers = [.surface: Self.surface]
-    let box = shape as? SCNBox
-    let wide = box.map { V3(Float($0.width), Float($0.height), Float($0.length)) / 2 }
     material.setValue(rawValue, forKey: "finish")
     material.setValue(Float(0), forKey: "gleam")
+    Self.measure(shape, material)
+  }
+  /// Says how large a box is, so the light lies on its edges. Again when its size is changed.
+  static func measure(_ shape: SCNGeometry, _ material: SCNMaterial) {
+    let wide = (shape as? SCNBox).map {
+      V3(Float($0.width), Float($0.height), Float($0.length)) / 2
+    }
     material.setValue(
       NSValue(scnVector3: SCNVector3(wide ?? V3(repeating: 9))), forKey: "wide")
   }

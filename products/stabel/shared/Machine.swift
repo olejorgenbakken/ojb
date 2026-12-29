@@ -36,9 +36,15 @@ struct Part {
     case arm(V3, about: Axle, to: Spot, V3)
     /// Where the two ends of a rope meet: this far from the end of each fist, towards the pulley.
     case knot(end: Float, long: Float, V3)
+    /// A long beam under that place, which rolls on its far end: how high it rolls, and how far
+    /// back. Forward in it is from the roller.
+    case rolls(Spot, V3, y: Float, back: Float)
+    /// A step of stairs that go down for ever. The foot that stands takes them with it. One foot is
+    /// here when the other has gone up a step.
+    case tread(V3, step: V3)
   }
   enum Axle { case across, upright }
-  enum Look { case pad, dark, frame, steel, band, cloth, white, yellow }
+  enum Look { case pad, dark, frame, moves, steel, band, cloth, white, yellow }
   var form: Form, on = Spot.room, at: V3, tilt: Float = 0, look = Look.pad
   /// One on each side. Otherwise one in the middle.
   var pair = false
@@ -69,6 +75,9 @@ final class Machine {
 
   init(_ parts: [Part]) {
     for (i, part) in parts.enumerated() {
+      // What moves is lighter, so that it is told from the frame behind it.
+      var part = part
+      if case .room = part.on {} else if part.look == .frame { part.look = .moves }
       for side in part.pair ? [Float(1), -1] : [1] {
         let node = SCNNode()
         node.name = "part \(i)"
@@ -131,6 +140,7 @@ final class Machine {
     case .pad, .dark: Gear.shape(geometry, Ink(white: 0.2, alpha: 1))
     case .cloth: Gear.shape(geometry, Ink(white: 0.62, alpha: 1))
     case .frame: Gear.shape(geometry, Ink(white: 0.34, alpha: 1))
+    case .moves: Gear.shape(geometry, Ink(white: 0.56, alpha: 1))
     case .white: Gear.shape(geometry, Ink(white: 0.92, alpha: 1))
     case .yellow: Gear.shape(geometry, Ink(red: 0.98, green: 0.93, blue: 0.1, alpha: 1))
     case .band: Gear.shape(geometry, Ink(red: 0.62, green: 0.5, blue: 0.36, alpha: 1))
@@ -181,6 +191,21 @@ final class Machine {
       let half = simd_length(ends[0] - ends[1]) / 2
       let out = max(0, long * long - half * half).squareRoot()
       return (middle + unit(pulley - middle) * out + V3(0, at.y, at.z), still)
+    case .rolls(let inner, let point, let y, let back):
+      let foot = place(inner, point, side, pair, set).0
+      let up = foot.y - y
+      let end = V3(foot.x, y, foot.z - (back * back - up * up).squareRoot())
+      let z = unit(foot - end)
+      let turn = Turn(simd_float3x3(V3(1, 0, 0), simd_cross(z, V3(1, 0, 0)), z))
+      return (end + turn.act(at), turn)
+    case .tread(let low, let step):
+      let steps = ["footL", "footR"].map { name -> (over: Float, done: Float) in
+        let from = set.place[name]! - low
+        let done = from.z / step.z
+        return (from.y - done * step.y, done)
+      }
+      let done = steps.min { $0.over < $1.over }!.done
+      return (step * (done - done.rounded(.down)) + at, still)
     case .hands: return ((set.grips[0] + set.grips[1]) / 2 + at, still)
     case .hand:
       let i = side > 0 ? 0 : 1
