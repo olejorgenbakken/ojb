@@ -8,7 +8,7 @@ Ole Jørgen Bakken makes Stabel and is responsible for what is received by e-mai
 
 ## What stays on the device
 
-What is logged is kept on the device. Sessions, pain, the goal and places are on both the iPhone and the Apple Watch. The office, food, body weight, and the height, birth date and sex in the food plan are on the iPhone. A backup of the device includes the sessions, the goal, places, the office and food. Marked to be left out of it are pain, body weight, height, birth date, sex, the food plan with its history, and the answer about pregnancy, breastfeeding and eating disorders. Weight, height, birth date, sex, sleep, steps, pulse and cardio that come from Health are read again each time and not kept by the app. What is left out does not follow to a new iPhone through a backup. Deleting the app deletes it.
+What is logged is kept on the device. Sessions, pain, the goal and places are on both the iPhone and the Apple Watch. The office, food, body weight, and the height, birth date and sex in the food plan are on the iPhone. A backup of the device includes the sessions, the goal, places, the office and food. Marked to be left out of it are pain, body weight, height, birth date, sex, the food plan with its history, and the answer about pregnancy, breastfeeding and eating disorders. Weight, height, birth date, sex, sleep, steps, pulse and cardio that come from Health are read again each time and not kept by the app. The food plan calculated from them is kept. What is left out does not follow to a new iPhone through a backup. Deleting the app deletes it.
 
 Water logged under Water, the chosen amount per tap and favourite foods are kept on iPhone and in its backup. Water logged there is not sent to Health or the watch. New food entries classified as water with no energy are not sent to Health. Entries already sent can still be changed or removed there.
 
@@ -43,7 +43,7 @@ It is used to fit the training and the food, and to show it. It is never used fo
 
 The location is used to choose the place that is near, if a place is saved with one. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. The app reads it only while open.
 
-The current location stays on the device, unless Dress for the weather is turned on under Recovery. The position saved with a place is also on the Apple Watch and in the backup, and the position of the office is in the backup. With Dress for the weather on, Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Shown, Recovery does not read the location.
+The current location stays on the device, unless Dress for the weather is turned on under Recovery. The position saved with a place is also on the Apple Watch and in the backup, and the position of the office is in the backup. A place that is removed is no longer used, but its position is kept on both devices until the app is deleted there. A backup keeps it until that backup is replaced or deleted. Turning off Choose when near before removing the place deletes the position from the app. With Dress for the weather on, Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Shown, Recovery does not read the location.
 
 The Stabel widget can also use location, with permission, to show the next session near a saved place. It continues without location and does not save the current location.
 

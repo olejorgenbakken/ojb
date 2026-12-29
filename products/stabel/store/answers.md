@@ -89,7 +89,7 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > Location and WeatherKit: choose Recovery, then turn on Dress for the weather. The body is dressed
 > for the weather, and Apple Weather with its data sources is shown under the switch. It is off to
 > begin with. Location is also asked for by Choose when near on a place, by Sit at a desk at the
-> office, and by the Stabel widget, and is not sent from there.
+> office, and by the Stabel widget, and is not sent to any server from there.
 >
 > Other permissions: notifications, for when a rest is over, asked at the first rest. Motion on the
 > watch, to count. Camera, to scan food. Photos, to save a picture that is shared.
@@ -128,7 +128,7 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > Tips: choose Today, More, Shown, then Tip the developer at the bottom. The three in-app purchases
 > unlock nothing, so there is nothing to restore.
 >
-> Method: how weights, sets and swaps are decided is under Training, Exercises, Sources, and how the
+> Method: the studies behind goals, sets and swaps are under Training, Exercises, Sources, and how the
 > food plan is made is in the food plan, under What it rests on. Both link to the studies. The app
 > gives no diagnosis or treatment.
 
