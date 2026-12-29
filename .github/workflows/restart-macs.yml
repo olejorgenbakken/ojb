@@ -1,62 +1,65 @@
-# GitHub drops a Mac job after 15 minutes when it finds no machine. This starts it again, for the newest
-# commit of an open pull request here. It writes to nothing but the run, checks out nothing and has no secret.
+# GitHub looks for a free Mac when a job is created, and again after 5 and 10 minutes, and drops it after 15. Each time finds
+# one about once in five. So a job without a Mac is stopped and started again every minute. Nothing in it has begun.
+# It writes to nothing but the run, checks out nothing and has no secret.
 name: Restart Macs
 
 on:
   workflow_run:
-    workflows: [Swift, Subscriptions core]
-    types: [completed]
+    workflows: [Swift, Subscriptions core, App release]
+    types: [requested]
 
 permissions:
   actions: write
-  checks: read
   pull-requests: read
 
 concurrency: restart-macs-${{ github.event.workflow_run.id }}
 
 jobs:
   restart:
-    # Never a fork. A run stopped by a newer commit is "cancelled", and a dropped one is "failure".
+    # Never a fork, and nothing on main needs a Mac but what is started by hand.
     if: >-
-      ${{ github.event.workflow_run.conclusion == 'failure'
-      && github.event.workflow_run.event == 'pull_request'
+      ${{ github.event.workflow_run.event != 'push'
       && github.event.workflow_run.head_repository.full_name == github.repository }}
     runs-on: ubuntu-latest
-    # Six attempts of 15 minutes, and the tests.
     timeout-minutes: 150
     steps:
-      # It stays and looks, since GitHub does not say if a restart from here would start this again.
-      - name: Start what never got a machine
+      - name: Ask for a Mac until there is one
         env:
           GH_TOKEN: ${{ github.token }}
           RUN: repos/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}
-          REPO: repos/${{ github.repository }}
-          OWNER: ${{ github.repository_owner }}
-          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          PULLS: repos/${{ github.repository }}/pulls
+          EVENT: ${{ github.event.workflow_run.event }}
+          HEAD: ${{ github.repository_owner }}:${{ github.event.workflow_run.head_branch }}
           COMMIT: ${{ github.event.workflow_run.head_sha }}
         run: |
-          tried=0
+          asked=1
           while true; do
-            now=$(gh api "$RUN" --jq '"\(.status) \(.run_attempt)"') || now=unknown
-            read -r status attempt <<<"$now"
-            if [ "$status" != completed ]; then
-              sleep 60
+            sleep 20
+            # What GitHub does not answer is asked again. A job that has not begun has no steps.
+            jobs=$(gh api "$RUN/jobs?per_page=100" --jq '.jobs[] |
+              if .conclusion == "success" or .conclusion == "skipped" then empty
+              elif .status == "queued" and (.labels | index("xcode-27")) and (.steps | length) == 0
+              then (if now - (.created_at | fromdate) > 45 then "waiting" else "new" end)
+              else .conclusion // "working" end' | sort -u) || continue
+            # When something else is running or red, it is left alone.
+            if [ "$jobs" != waiting ]; then
+              now=$(gh api "$RUN" --jq .status) || continue
+              [ "$now" != completed ] || { echo "Finished after asking $asked times."; exit 0; }
               continue
             fi
-            [ "$attempt" != "$tried" ] || { echo "::error::GitHub did not start it again."; exit 1; }
-            newest=$(gh api -X GET "$REPO/pulls" -f state=open -f head="$OWNER:$BRANCH" --jq '.[].head.sha')
-            [ "$newest" = "$COMMIT" ] || { echo "Not the newest commit of an open pull request."; exit 0; }
-            jobs=$(gh api "$RUN/jobs?per_page=100" \
-              --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.id) \(.steps | length)"')
-            [ -n "$jobs" ] || { echo "Green after attempt $attempt."; exit 0; }
-            while read -r id steps; do
-              why=$(gh api "$REPO/check-runs/$id/annotations" --jq '.[].message')
-              [[ $steps = 0 && $why = *"not acquired by Runner"* ]] || { echo "A job stopped for another reason."; exit 0; }
-            done <<<"$jobs"
-            [ "$attempt" -lt 6 ] || { echo "::error::No Mac in $attempt attempts."; exit 1; }
-            # It can fail when somebody else has just started it, and then the attempt is a new one too.
-            gh api -X POST "$RUN/rerun-failed-jobs" >/dev/null || true
-            echo "Asked for a new start after attempt $attempt"
-            tried=$attempt
-            sleep 60
+            [ $asked -lt 45 ] || { echo "::error::No Mac after asking $asked times."; exit 1; }
+            gh api -X POST "$RUN/cancel" >/dev/null || continue
+            # A run that somebody else stops is not started again, so this is the only place that does.
+            for ((tried = 0; ; tried++)); do
+              [ $tried -lt 30 ] || { echo "::error::GitHub did not start it again."; exit 1; }
+              sleep 5
+              now=$(gh api "$RUN" --jq .status) || continue
+              [ "$now" = completed ] || continue
+              if [ "$EVENT" = pull_request ]; then
+                newest=$(gh api -X GET "$PULLS" -f state=open -f head="$HEAD" --jq '.[].head.sha') || continue
+                [ "$newest" = "$COMMIT" ] || { echo "Not the newest commit of an open pull request."; exit 0; }
+              fi
+              gh api -X POST "$RUN/rerun-failed-jobs" >/dev/null && break
+            done
+            asked=$((asked + 1))
           done

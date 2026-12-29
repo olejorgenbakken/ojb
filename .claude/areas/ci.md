@@ -24,11 +24,16 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
   jobs in the API, each rounded up. The real number is higher, since that is only this repo.
 - **When that amount is used up,** no job starts before the first of the next month at 00:00 UTC. The
   check is red with no steps under it, and says nothing about the code. It happened on 2026-12-28.
-- **A Mac job that ends with no steps after about 15 minutes** never got a machine, and says nothing about
-  the code, so `app` is not a required check. `restart-macs.yml` starts it again, six attempts in all, for the newest commit of an open pull request.
-  It leaves alone a run where something else is red too, and an upload. Start those by hand:
-  `gh api -X POST repos/olejorgenbakken/ojb/actions/runs/<run>/rerun-failed-jobs`. If the repo is made
-  private, delete the workflow, since it waits on a Linux machine. Others have seen dropped jobs since 22 December 2026: <https://github.com/Spoken-Margins/spoken-margins-native/issues/7074>.
+- **There is no queue for a Mac at GitHub.** A job looks for one when it is created, and again after 5 and 10 minutes, and
+  is dropped after 15. 88 of the 95 jobs that got one from 27 to 29 December 2026 did so within a minute of those three. Each time
+  finds one about once in five, however long it has waited. So `restart-macs.yml` stops a run that only waits for a Mac,
+  and starts it again, about once a minute and at most 45 times. It does so for the newest commit of an open pull
+  request and for all in `stabel.yml`, also an upload, and leaves alone a run where something else is red. To stop an upload for
+  good, cancel it in the seconds when it waits, or cancel `Restart Macs` first. If the repo is made private, delete
+  the workflow, since it waits on a Linux machine.
+- **A Mac job that ends with no steps** never got a machine, and says nothing about the code, so `app` is not a
+  required check. By hand: `gh api -X POST repos/olejorgenbakken/ojb/actions/runs/<run>/rerun-failed-jobs`. Others have
+  seen dropped jobs since 22 December 2026: <https://github.com/Spoken-Margins/spoken-margins-native/issues/7074>.
 - **A green Mac build counts until something it reads changes.** What it reads is under `paths` in `swift.yml`
   and `subscriptions-core.yml`. GitHub looks at the whole pull request, so a new commit with only text starts a Mac
   again. To see the newest green commit, and what it has not seen, here for Stabel:
