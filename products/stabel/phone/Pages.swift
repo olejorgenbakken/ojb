@@ -597,9 +597,7 @@ struct UpNext: View {
               .padding(.vertical, 6)
           }.mainButton(.borderedProminent)
             .confirmationDialog(
-              (missing.count == 1 ? "1 exercise has" : "\(missing.count) exercises have")
-                + " no equipment at \(store.log.spot.name)",
-              isPresented: $asking, titleVisibility: .visible
+              store.question(about: missing.count), isPresented: $asking, titleVisibility: .visible
             ) {
               Button("Swap and start") {
                 store.agree(to: missing)

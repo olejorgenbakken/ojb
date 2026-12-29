@@ -188,8 +188,7 @@ struct Ready: View {
       }
       .navigationTitle("Today")
       .confirmationDialog(
-        (missing.count == 1 ? "1 exercise has" : "\(missing.count) exercises have")
-          + " no equipment at \(store.log.spot.name)",
+        store.question(about: missing.count),
         isPresented: Binding {
           !missing.isEmpty
         } set: {

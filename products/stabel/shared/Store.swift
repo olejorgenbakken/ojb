@@ -815,6 +815,9 @@ import UserNotifications
     guard log.active == nil, let next else { return [] }
     return log.missing(from: next, in: Library.shared.byID, now: .now)
   }
+  func question(about count: Int) -> String {
+    "\(count) \(count == 1 ? "exercise has" : "exercises have") no equipment at \(log.spot.name)"
+  }
   func agree(to swaps: [(from: Exercise, to: Exercise)]) {
     guard let next else { return }
     log.agree(to: swaps, in: next.plan, at: .now)
