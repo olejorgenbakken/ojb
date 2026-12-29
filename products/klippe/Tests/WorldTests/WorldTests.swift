@@ -474,6 +474,24 @@ private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
   #expect(checked > 0)
 }
 
+@Test func weatherComesOverSomeSecondsAndTheRoadIsWetThen() throws {
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  let dry = try #require((1...60 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear) }.first { $0.nextChoice?.left.weather == .rain })
+  var world = World(track: dry)
+  func rain(_ track: Track) -> (sky: Float, road: Float) {
+    let frame = world.frame(Game(track: track), step: 0.1, sun: sun, shape: 0.48)
+    return (frame.rain, -frame.batches.flatMap(\.instances).map(\.look.z).min()!)
+  }
+  #expect(rain(dry) == (0, 0))
+  let wet = dry.taking(.left)
+  let all = (0..<60).map { _ in rain(wet) }
+  #expect((0.4...0.6).contains(all[0].sky) && all.last!.sky > 0.95)
+  #expect(zip(all, all.dropFirst()).allSatisfy { $0.sky <= $1.sky && $1.sky - $0.sky < 0.1 })
+  #expect(all.allSatisfy { $0.sky == $0.road })
+  for _ in 0..<60 { _ = rain(dry) }
+  #expect(rain(dry).sky < 0.05)
+}
+
 @Test func theSunFollowsTheWayAndTheFogLiesBelowTheRoad() {
   func frames(_ track: Track, _ seconds: Int) -> [Frame] {
     var world = World(track: track)

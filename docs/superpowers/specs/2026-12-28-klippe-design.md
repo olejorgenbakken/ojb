@@ -61,6 +61,8 @@ This wins over what is said about the storm further down.
 - **Some tracks have a hard third way**, with more nuts and one better offer in the workshop. It is not always possible
   without certain changes. The sign says that it is hard, and not what it needs.
 - **The weather of a way is seen before its sign.** Rain, snow, dust and wind are drawn over the way that has them.
+- **Weather is seen in the place and on the car.** A wet road reflects the sky, trees bend, the wind takes what is light,
+  and snow and dust settle on the car. The road is still the palest thing there is, and its dark edge is never wet.
 - **The workshop fills the window**, without the wind and the other numbers of the track.
 - **The speedometer and the windsock are small and fine**, and the windsock is in the middle of its window.
 - **One set of pictures is used on the signs and for the changes**, and the signs look like those of a real road.

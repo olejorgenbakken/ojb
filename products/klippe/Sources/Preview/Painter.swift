@@ -144,6 +144,24 @@ struct Painter {
 
   // MARK: Sky
 
+  /// Soft lumps from 0 to 1, one for each square metre.
+  private func lumps(_ at: SIMD2<Float>) -> Float {
+    let share = at - at.rounded(.down)
+    let soft = share * share * (3 - 2 * share)
+    let near = scatter(at).x + (scatter(at + [1, 0]).x - scatter(at).x) * soft.x
+    let far = scatter(at + [0, 1]).x + (scatter(at + [1, 1]).x - scatter(at + [0, 1]).x) * soft.x
+    return near + (far - near) * soft.y
+  }
+
+  /// How much of a cloud is there: few and large, with clear edges.
+  private func clouds(_ ray: SIMD3<Float>, _ height: Float) -> Float {
+    guard frame.clouds.x > 0, height > 0 else { return 0 }
+    let across = ray - frame.worldUp * height
+    let at = SIMD2(across.x, across.z) / (height + 0.12) * 0.9 + [frame.clouds.y, 0]
+    let thick = 0.7 * lumps(at) + 0.3 * lumps(at * 2.7 + 9)
+    return smoothstep(0, 0.06, thick - 0.75 + 0.35 * frame.clouds.x) * smoothstep(0.02, 0.06, height)
+  }
+
   private func air(_ ray: SIMD3<Float>) -> SIMD3<Float> {
     let height = ray.dot(frame.worldUp)
     let light = frame.light
@@ -155,11 +173,15 @@ struct Painter {
 
   private func sky(_ ray: SIMD3<Float>) -> SIMD3<Float> {
     let height = ray.dot(frame.worldUp)
-    var colour = air(ray)
+    let cloud = clouds(ray, height)
+    // Dark with rain in them, and otherwise a little lighter than the sky.
+    var colour = air(ray) * (1 + cloud * (0.2 - 0.5 * frame.rain))
+    // Neither the sun nor a star is seen through clouds or dust.
+    let open = (1 - cloud) * (1 - frame.rain) * saturate(1.3 - 1.6 * frame.haze)
     colour +=
       frame.light.sun * smoothstep(0.9965, 0.9968, ray.dot(frame.sun)) * 1.5
-      * smoothstep(-0.01, 0.01, height)
-    let night = saturate(1 - frame.light.zenith.z / 0.12) * saturate(height * 4)
+      * smoothstep(-0.01, 0.01, height) * open
+    let night = saturate(1 - frame.light.zenith.z / 0.12) * saturate(height * 4) * open
     if night > 0 {
       let across = ray - frame.worldUp * height
       let at = SIMD2(across.x, across.z) / (1 + height) * 60
@@ -180,7 +202,8 @@ struct Painter {
     let light = frame.light
     let away = place - eye
     let ray = away.normalized
-    let snow = look.z
+    let snow = max(0, look.z)
+    let wet = flat.y > 0.9 ? max(0, -look.z) : 0
     // Sides have neither waves nor glitter, since the light only brushes them.
     let ground = snow * max(0, flat.y)
     let on = SIMD2(place.x + place.y * 0.7, place.z + place.y * 0.4)
@@ -209,7 +232,13 @@ struct Painter {
     let rim = pow(1 - abs(normal.dot(ray)), 3) * (1 - max(0, normal.y)) * (1 - snow)
     // At night there is little colour in what has no light of its own. That is weaker below, or a thing that shines would be flat.
     let pale = mix(tint.xyz, SIMD3(repeating: tint.xyz.dot([0.2126, 0.7152, 0.0722])), look.y > 0 ? 0 : frame.dark)
-    let own = pale * look.x * lit + tint.xyz * look.y * (0.65 + 0.35 * normal.y) + light.horizon * rim * 0.16
+    var own = pale * look.x * lit + tint.xyz * look.y * (0.65 + 0.35 * normal.y) + light.horizon * rim * 0.16
+    if wet > 0 {
+      // The sky in it, and most of it far ahead where the eye only brushes it. A dark one leaves the road as pale as it needs to be.
+      let share = wet * (0.25 + 0.6 * pow(1 + min(0, ray.y), 4))
+      let sky = air([ray.x, abs(ray.y), ray.z]) * 1.15
+      own = mix(own, pointwiseMax(own * 0.85, sky), share) * (1 + 0.25 * ripples(on, footprint))
+    }
     return fogged(mix(own, air(ray), haze(place, away.length, tint.w)), ray, away.length)
   }
 
@@ -233,6 +262,18 @@ struct Painter {
     let below = max(0, eye.y - 12 - place.y) / 30
     // The mountains far away are never quite gone in clear weather.
     return saturate(0.75 + 0.25 * thick) * (1 - exp(-ahead * ahead) * (0.5 + 0.5 * exp(-below)))
+  }
+
+  /// Rings that spread where drops fall, one at a time in each small square.
+  private func ripples(_ on: SIMD2<Float>, _ footprint: Float) -> Float {
+    let at = on * 1.4
+    let cell = at.rounded(.down)
+    let age = frame.clock * 1.5 + scatter(cell).z * 7
+    let share = age - age.rounded(.down)
+    let chance = scatter(cell + age.rounded(.down) * 13)
+    let from = at - cell - 0.3 - 0.4 * SIMD2(chance.x, chance.y)
+    let away = abs((from * from).sum().squareRoot() - 0.3 * share)
+    return frame.rain * (1 - share) * (1 - smoothstep(0.02, 0.05 + footprint * 1.4, away)) * saturate(1.5 - footprint * 20)
   }
 
   /// How much of the sun reaches a place, from 0 to 1.

@@ -6,6 +6,8 @@ struct Sea: Setting {
   let depth = Track.sea
   let reach = 240.0
   let isWater = true
+  /// Spray.
+  let carried = Carried(size: [0.4, 0.05, 0.05], colour: SIMD3(hex: 0xCFE2EA), high: 6, tumbles: false)
 
   private static let paints: [SIMD3<Float>] = [0xA8464A, 0x3E6C94, 0xA8703C, 0x3F7A6C].map { SIMD3(hex: $0) }
   private static let green = SIMD3<Float>(hex: 0x3F6E70)

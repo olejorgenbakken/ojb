@@ -184,6 +184,15 @@ begins with one kind or none.
 | `DUST`, only in the canyon and the desert | Only the nearest road is seen                        | `Weather.dust`  |
 | `WINDY`                                   | The wind pushes much harder. As a way it is a hazard | `Weather.windy` |
 
+What it looks like comes and goes over a second or two. The rules change at once.
+
+| Kind  | What is seen                                                                                                                   | On the car                            |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------- |
+| rain  | Grey clouds, drops that come towards a fast car, and a wet road with the sky and small rings in it                             | Water from the wheels                 |
+| snow  | Grey clouds and flakes                                                                                                         | Snow on the roof, and from the wheels |
+| dust  | Haze and flat grains. Neither the sun nor a star is seen through it                                                            | It turns dusty, and rain washes it    |
+| windy | Clouds that drift, trees that lean, and what the place has that is light, `Setting.carried`: dust, sand, leaves, snow or spray | It leans against the wind in the air  |
+
 ### Time of day
 
 The real time where the player is, until a way leads into another: `NIGHT`, `MORNING`, `MIDDAY` or `EVENING`, `Daytime`.

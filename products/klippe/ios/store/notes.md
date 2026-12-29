@@ -16,6 +16,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - STEERING also makes the wind push less
 - The next track is never in the place you just left
 - After workshops with only common things, better ones become more likely
+- Rain makes the road shine, and the clouds hide the sun and the stars
+- Snow and dust settle on the car, and the wheels throw up water, snow and dust
+- A strong wind bends the trees and takes leaves, sand, snow or spray with it
+- Weather comes and goes gently, and does not start all at once
 - A way with HARD only comes when the car can reach its end
 
 ### Try first
