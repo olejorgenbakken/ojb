@@ -25,6 +25,10 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 - After workshops with only common things, better ones become more likely
 - A way with HARD only comes when the car can reach its end
 
+### Fixed
+
+- The windsock only follows the wind. It no longer flaps when the car lands
+
 ### Try first
 
 - Drive with two thumbs, upright and on its side. Is it clear which one steers, and does the other jump each time?
