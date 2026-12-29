@@ -4,6 +4,117 @@ Status: approved by the repo owner on 2026-12-28. No name is chosen. Nothing is 
 
 Lines marked **Proposed** were suggested by Claude and approved with the rest of the design.
 
+## Changed on 2026-12-28: down a mountain, not a kart
+
+The repo owner changed the game from kart racing to a slalom down a mountain. Where the rest of this
+document says something else, this part wins. It is rewritten when the new sketch has been tried.
+
+What the repo owner chose:
+
+- The player rides a homemade contraption, screwed together from parts, such as a kick sled or a
+  bathtub on skis. Parts still break and are swapped.
+- The way down forks. Each way gives a power-up or takes something away.
+- Losing something can be an advantage, in combination with the power-ups chosen between tracks.
+- Wind is the first part of nature to try in the sketch.
+
+**Proposed, not approved:**
+
+- The chaser is an avalanche.
+- What each way gives or takes is seen before the fork, as a large object above it.
+- Wind is seen before it is felt, in the snow and in flags. It is steady over each jump, so a precise
+  jump can be learnt. A sail or a light contraption is carried further, and a heavy one holds its line.
+- Later: ice in the shade and wet snow in the sun, soft snow that slows but softens a landing, and
+  lake ice that cracks behind the player.
+
+What the repo owner said after trying it:
+
+- There was no time to read the ways. What they give or take is shown with icons, not text.
+- Wind is fine, but changed too often and felt unnatural. It keeps one direction down a whole track,
+  and its strength changes slowly.
+
+**In the sketch now, proposed by Claude and waiting to be tried:** one fork on each track, with two of
+these four. What is taken lasts until the run is over.
+
+| Way        | Alone                                      | Together with another         |
+| ---------- | ------------------------------------------ | ----------------------------- |
+| Feather    | One more jump in the air                   | A stronger one without a ski  |
+| Sail       | Floats down while jump is held             | Floats longer without ballast |
+| No ski     | Turns worse, jumps higher                  | See the feather               |
+| No ballast | More wind, and the speed comes back faster | See the sail                  |
+
+## Changed on 2026-12-29: nothing chases the car, and tracks go through biomes
+
+This wins over what is said about the storm further down.
+
+- **The storm is gone**, both the picture of it and the chase. **A run ends at the finish or when the car has no
+  parts left**, and each fall takes a part.
+- **A track goes through a biome**, and some of what was weather belongs to one: hot air is in the desert.
+- **Weather can be combined** into real phenomena. Driving through one for the first time is an achievement.
+- **What the player has says what it does.**
+- **As many signs as possible are real road signs**, without belonging to a country.
+- **A windsock in 3D at the top right** shows the strength and direction of the wind, and is always there. It
+  reaches out over the edge of a round window, and its pole stays inside. There are none along the road.
+- **A real speedometer**, larger than the number was, with symbols for what works on the speed.
+- **The sound is quieter at the start and more intense towards the end**, and a little different in each biome.
+- **Endless** can be chosen when all tracks are finished.
+- **Some tracks have a hard third way**, with more nuts and one better offer in the workshop. It is not always possible
+  without certain changes. The sign says that it is hard, and not what it needs.
+- **The weather of a way is seen before its sign.** Rain, snow, dust and wind are drawn over the way that has them.
+- **The workshop fills the window**, without the wind and the other numbers of the track.
+- **The speedometer and the windsock are small and fine**, and the windsock is in the middle of its window.
+- **One set of pictures is used on the signs and for the changes**, and the signs look like those of a real road.
+
+Proposed, not confirmed: 40 % of the tracks have a hard way. It begins high up, far away or very narrow, gives
+8 nuts, and the better offer is never a common one. Also proposed: the four biomes and their rules (canyon, desert with longer jumps, forest with half
+of the wind, peaks with more), the seven phenomena, that an achievement gives nothing yet, that a repair costs
+2 nuts more for each track in endless, and what the changes that worked on the storm do now. `CATAPULT` and
+`CRANE` put the car ahead after a fall, `SHIELD` takes a fall, `DYNAMO` mends the car with boosts, and `BRINK`
+is faster with one part left. `ESCAPE`, `ANCHOR` and the trait `RUSH` are removed.
+
+### Weather, time and hazards
+
+Decided by the repo owner on 2026-12-29.
+
+- Phenomena such as `MUDRAIN` and `RAINBOW` are never on a sign. They arise when the weather that has gathered on the
+  way, the biome and the time of day come together, and some also need luck.
+- The game follows the real time where the player is. Some ways have a sign for another time of day.
+- New phenomena: a sea of fog, ice in the morning shade, and warm air over some jumps.
+- New hazards from real signs: `SLOPE` and `NARROW`. The other two that were proposed are left out.
+- What is on the road is named after real road signs. The pictures follow real signs from a source that may be used,
+  and belong to no country.
+- The top of the screen shows the speed as a ring around the windsock, and the nuts. The rest is only there when it
+  changes. Turning and jump height are in the workshop.
+- The workshop has the car in the middle. The choice of track is a screen of its own.
+
+- Two naive players and an icon expert went through the 56 signs. 19 are clear at once, 30 may be learned by trying, and 7
+  were too unclear. Decided for those: `CHAINS` is `SHOULDER` and `FUEL` is `UNLIMITED`, both with new pictures. `FERRY`,
+  `CATAPULT` and `SHELTER` are removed, since a fall should cost something and weather is a natural danger. `TOWING` is
+  legendary. `CIRCUIT` shows nuts in three layers. `HARD` stays a riddle.
+- **`ESCAPE` is a secret way** on some tracks, behind a choice. It is a shortcut with fewer nuts, and makes good offers more
+  likely in the next workshop.
+- **Nuts are picked up on the road, and `×` multiplies them** at the finish. A fall takes the multiplier back to 1. This
+  replaces the pay for no falls, bends and boosts. Proposed: how many there are, at most 5 times, that `TOWING` also saves
+  the multiplier, and that nuts from hazards, `HARD`, `TOLL` and `STREAK` are multiplied too.
+- **The tracks to choose from show themselves.** Each has a picture of its own seed behind it, and a touch drives it.
+- **The choice of a track is a list of two or three, with no way back to the workshop.** The title is `Track 4/8`. The biome and
+  the nuts are at the top left without a background, and the sky behind them is always made so that they are read. The windsock
+  stands by itself at the bottom left, with the weather on its own card. All else is a small grid of cards at the right with a
+  sign and a name. What each does is learned on the way.
+- **The windsock is large, in 3D and moving**, also here. Its window holds the pole and never cuts the sock.
+- **The top speed is shown with colours** on the ring around the windsock, from calm to hot.
+- **`INSIGHT` and `FOCUS` are gone.** One stopped the flow, and what works together must not be easy to see.
+- **What is for sale says what it does, its rarity and its type inside its own button.** Buy and the next track are side
+  by side below.
+- **A burden comes with some tracks** and is not a choice beside them. Proposed: 4 of 10 tracks, and always one without.
+- **The road itself goes down on `SLOPE`**, 10 metres in 100, with a longer view. That helps a car with much speed.
+- `SLOPE` gives 2 nuts and `NARROW` 4. The first track has no phenomenon that needs luck.
+- After a burden, legendary offers come more often in the next workshop. Not much, but enough.
+- A car that is too fast for the platforms is not held back. It skips over them as a flat stone does on water, and that
+  is an achievement.
+- Pictures that no real sign shows are as simple as an emoji.
+
+**Proposed:** 45 of 1000 offers are legendary after a burden, and 5 of 1000 without. The achievement is `SKIPSTONE`. The burdens are `TRAILER`, `FRAGILE` and `CROSSWIND`, one for each track.
+
 ## Intent
 
 A roguelike kart racer with platforming, for short waits such as a bus ride. The kart is damaged,
@@ -15,6 +126,11 @@ repaired and rebuilt during a run, and that is what sets the game apart.
 - Played in portrait on the phone.
 - Saves automatically between tracks.
 - Everything on the kart can be upgraded.
+- The challenge is precise jumps, not things in the way. Skills bought later, such as a double jump,
+  make them easier.
+- No two tracks are the same.
+- The scene follows the time of day and where the sun is.
+- The state of the kart, such as its speed, is shown at the top.
 - The feeling of Balatro in some of it, without being a copy.
 - Takes from Jak and Daxter, Sly Cooper, and Ratchet & Clank, which the repo owner loves.
 
@@ -47,9 +163,174 @@ Traits break rules and strengthen each other. Two examples:
 - **Loose nut:** each part lost gives speed for the rest of the track.
 - **Three-wheeler:** with exactly three wheels, every jump counts double.
 
+**Proposed:** no skill is needed to finish a track. It gives more room for error and new shortcuts.
+The top shows speed, steering, jump height, parts left and metres to the chaser.
+
+## Track and light
+
+**Proposed.** Each track is made from a number, so the same number always gives the same track. That
+is also how a run is saved. A test drives many of them, to know that all can be finished.
+
+The sun is worked out from the clock and the city of the device's time zone, so the game does not ask
+for the player's position. The light, the sky and the shadows follow it. The track runs south, so the
+sun is ahead at midday in the north. In the dark the kart and the chaser shine by themselves.
+
+## Bends
+
+The track bends gently and the camera follows. The repo owner chose what a bend does:
+
+- The inside gives extra speed for a short while, and so a lead on the chaser. It also makes the next
+  jump longer.
+- The outside costs speed. The kart cannot fall off in a bend.
+
+**Proposed:** bends are on the long floors only, with a straight part before the next jump. The floor
+after a bend is long enough for the longer jump.
+
+## Nuts
+
+Nuts are what is spent in the workshop, and are given for how the kart is driven. What gives them is
+**not decided**, and what the sketch uses is under "Between tracks". Suggested so far: a landing in the middle of a floor, a jump from the very edge, clean
+landings in a row that multiply the sum, a whole bend on the inside, a narrow escape from the chaser,
+and finishing with few parts left.
+
+## World
+
+The repo owner chose on 2026-12-29:
+
+- **A small rally car** in **a desert canyon**, chased by **a sandstorm**. It is easier to draw well than a
+  person in a bathtub. This replaces the contraption, the mountain and the avalanche above.
+- **Grey blocks first.** The next version is only for finding out whether the driving is fun. Detailed
+  models, scenes, the look, screens and Game Center wait until then.
+- **The name is open.** Eiderdown was chosen for the hotel.
+
+A mountain that puts the rider to bed and a hotel down a mountain were turned down.
+
+## Choices on the way
+
+The repo owner chose on 2026-12-29:
+
+- **Several choices on each track.** Each is two clear ways that never meet again.
+- **A way gives a consumable, or is only another kind of track**, such as an easier one. It never changes the
+  car for longer than the track. What does, a modifier, is bought in the workshop.
+- **All of them have the same rarities.**
+- **Signs that stand on the terrain** show them, and nothing hovers in the view. They stand there all the time
+  and never rise out of the ground.
+- **Every platform is connected to the ground.**
+- **No track tells what the next is like.** How long it is, how the terrain is made, and how many and how good
+  consumables it gives are random.
+- **Everything has a name and a level**, shown on the sign and after the track.
+- **The signs look like ordinary road signs**, with good shapes and colours, but not like those of a certain
+  country.
+- **Weather changes how the car drives**, and changes can answer it.
+- **One vocabulary**, `products/kart-sketch/VOCABULARY.md` on the sketch branch, for conversation, code and
+  screen.
+
+Proposed, not confirmed: one to five choices on a track, a sixth of the choices without
+any consumable, one track in five that is generous, the rarities are 70, 24, 5.5 and 0.5 percent, three levels, the names of all changes and the 13 consumables, the five
+kinds of weather, and the colours of the signs: green for a modifier, yellow for a consumable, white and red
+for a loss, purple for a road or weather.
+
+## Between tracks
+
+The repo owner asked on 2026-12-29 for a start and an end of each track, a choice between two and sometimes
+three next tracks that each have something of their own, and upgrades between tracks. Also chosen:
+
+- **The workshop and the next tracks are on one screen**, so that a choice is made knowing what is ahead.
+- **Changes work on each other** and can make great combinations, with Balatro as inspiration.
+- **Choosing a track is free.**
+- **The game does not say what works well together.** The player finds that out, or finds the seldom upgrade
+  that shows it.
+- **Some of the best upgrades change how the game is played**, such as jumping by itself, landing well by
+  itself, or showing what works together. The very good ones are very seldom, and they balance the difficulty.
+- **The car has room for 6 modifiers.** To get another, one must be taken off.
+
+Proposed, not confirmed, and in the sketch:
+
+- **A run is 8 tracks.** Parts that are lost stay lost until they are repaired, and the storm is a little
+  faster on each track.
+- **About every third time there are three tracks.**
+- **The boost is what ties changes together.** Some changes give boosts, some make them bigger or more, and
+  some turn them into nuts or push the storm back. Others raise other changes, or change the tracks ahead.
+- **A track has a trait, weather and pay.** What is harder pays more.
+- **Nuts are earned** for finishing, and picked up on the road, where `×` multiplies them.
+- **The workshop** has three offers, a repair of one part, and new offers that cost more each time. A common
+  change costs 6 nuts, an uncommon 10, a rare 16 and a legendary 24. A loss is free.
+- **What the car does for the player earns nothing.** A helped jump or landing gives no boost and does not
+  count in the row, so playing precisely stays worth it. The five are `HOPPER`, `HOMING`, `FOCUS`, `INSIGHT` (the last two were later removed)
+  and `SCOUT`.
+- **A loss takes a slot too**, and a consumable does not.
+- **Platforms are longer for a car that jumps further**, or good changes would make it jump past them.
+- **The run is saved** at the finish, after each choice and before the start. A track that is left before its
+  end starts again.
+
+## Sound
+
+The repo owner chose **`toybox`** on 2026-12-29, out of three directions they listened to: a small wooden car,
+warm and round, with a swinging tune. The others were a worn rally car and a lean electronic machine.
+
+After driving with it, the repo owner decided on 2026-12-29:
+
+- The sound before an edge is only a hint. On a phone, haptics give the hint too.
+- The inside of a bend makes no sound. A shimmer along the edges of the screen shows it.
+- The storm is soft and deep, never sharp or choppy, and is clearly felt when it comes closer.
+- The car is quiet and runs evenly, never choppy, and its sound follows the state of the car.
+- The wind sounds the same on the road and in a jump.
+- Boosts are bigger, and the reward is seen.
+- **A boost for landing is bought, and no car has it from the start.** `PISTON` gives it for each fifth landing in a row,
+  each third, and then all. Some modifiers have a fourth level that is seldom offered. For `PISTON` it is a boost that
+  never ends. Proposed: it is legendary, and in one of eight workshops for a car that has level 3.
+- **Nuts from the way are multiplied by 0.5 at first**, and each `×` adds 0.5, up to 5. `TOLL` puts more of them on the way
+  and no longer pays for boosts.
+- **There is one nut.** The same 3D nut is on the road, at the top, in the prices and on the tracks. What is gained and what
+  it is multiplied by lie over its edge as filled circles, like the marks on the muscles in Stabel.
+- **The car in the workshop is turned by hand:** drag or swipe, pinch for closer, and a double click for how it was. It turns
+  by itself to where a selected part belongs, and a dark frame shows the place. The hand always wins.
+- **Nothing is sold back.** A double-click takes something off the car, for no nuts.
+- **All that is on the car is a row of small cards under it**, two at a time and a part of a third. What is bought goes from the
+  shop to that row, and the part itself comes to the car from the side where it belongs.
+- **There are never more than three things in the shop**, and it keeps its height when something is sold.
+- `DYNAMO` puts back two parts on a track at most, and `STREAK` gives no nuts.
+- **`STREAK`, `SPOILER`, `SCRAP` and `TOLL` have a fourth level too**: a fall does not end the row, all of a bend counts as
+  the inside, boosts are as big as with one part left. Proposed for `TOLL`: each `×` counts twice.
+- **Modifiers are only bought, and never given on the way.** Some ways give one more level of one the car has, and an
+  escape gives one its highest level. Proposed: that is level 3, the sign shows which one, and a third of the choices
+  have such a way.
+- The nuts the player has, and those collected on this track, are shown while driving.
+
+Proposed, not confirmed: the storm darkens the corners of the screen, notes rise with the row and with boosts,
+and what the car did by itself sounds plainer.
+
+## Look
+
+The repo owner chose:
+
+- **Shaped like toys:** simple, round and a little exaggerated, with clear silhouettes.
+- **PlayStation 2 as the reference,** as one remembers it: clear shapes, hand-painted textures and
+  coloured light, but sharp and smooth on today's screens.
+- **A full, strong palette.** Each place has its own, and shadows are coloured. This replaced greyscale
+  on 2026-12-29, because the first scene looked far too generic.
+
+**Chosen on the repo owner's behalf, and free to change:** the rider is a round old lady with a
+saucepan as a helmet, the avalanche has hands of snow, wind socks show the wind, and the music is an
+original tune at 86 beats a minute. A jump is a little forgiving: a touch just after the edge or just
+before landing counts. The guides are `STYLE.md` and `LOOK.md` in
+`products/kart-sketch` on the branch `claude/kart-sketch`.
+
+## Upgrades
+
+The repo owner decided:
+
+- Upgrades have advantages and drawbacks, and some combinations are very good but rare.
+- Not all have a drawback. Some are simply amazing, but rare.
+- Some are funny, some are tricks, and some change the scene.
+
+**Proposed:** four levels, common, uncommon, rare and legendary. The two highest have no drawback. A
+great run comes from a lucky find or from common parts that fit together. No track demands an upgrade.
+
 ## Controls
 
-**Proposed.** The kart accelerates by itself.
+The kart accelerates by itself. The phone was chosen by the repo owner on 2026-12-29: held again in the air, the thumb
+steers and glides. The rest is **proposed**.
 
 | Device   | Steer               | Jump              |
 | -------- | ------------------- | ----------------- |
@@ -89,15 +370,14 @@ roughly an M1, an iPhone 12 or an Apple TV 4K from 2022.
 
 ## First step
 
-**Proposed.** A throwaway on the Mac: grey blocks, one track, steering, jumping and a chaser. It
-answers one question: is driving fun for five minutes with no upgrades? If not, the driving is
+**Proposed.** A throwaway on the Mac: grey boxes, one track, steering, jumping and a chaser. A
+double jump can be turned on, to feel the difference. It answers one question: is driving fun for five minutes with no upgrades? If not, the driving is
 changed before anything else is built.
 
 ## Open
 
-- The name.
-- What the chaser is.
-- The look. The `taste` skill sets greyscale, little motion and no illustrations, which does not fit
-  this game. It needs an exception from the repo owner before the graphics are made.
+- What nuts reward.
+- The `taste` skill has no exception for a 3D game that moves. The look chosen above needs one,
+  through `coordination`, before the game leaves its sketch.
 - What is kept between runs, if anything.
 - Price, and how it is sold.
