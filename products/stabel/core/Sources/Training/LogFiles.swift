@@ -33,6 +33,7 @@ nonisolated struct LogFiles: Sendable {
     let isOld = log.forgetPositions() || !log.pains.isEmpty
     if let pains: [Pain] = try decoded(hurt, from: pain) { log.merge(Log(pains: pains)) }
     log.findBeginnings()
+    log.updatePlaces()
     log.forget(at: now)
     if isOld { try? write(log) }
     return (log, problem)

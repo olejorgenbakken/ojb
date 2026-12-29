@@ -26,9 +26,56 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
 @Suite struct Spots {
   @Test func everyMachineInTheLibraryIsOneThatCanBeChosen() {
     let kit = Set(Spot.kit.flatMap(\.all))
-    for exercise in library where exercise.load == "machine" && exercise.kind == .strength {
-      #expect(Spot.needs(exercise).allSatisfy(kit.contains), "\(exercise.name)")
+    #expect(kit.count == 53)
+    for exercise in library where exercise.load == "machine" && exercise.id != "versaclimber" {
+      #expect(Spot.needs(exercise).count == 1 && kit.contains(Spot.needs(exercise)[0]))
     }
+  }
+  /// As a place was saved before the list was made longer.
+  private func old(_ kind: Spot.Kind, _ has: [String]) throws -> Log {
+    var log = Log()
+    log.save(Spot.usual(kind), at: now)
+    var file = try JSONSerialization.jsonObject(with: JSONEncoder().encode(log)) as! [String: Any]
+    var places = file["places"] as! [[String: Any]]
+    places[0]["edition"] = nil
+    places[0]["has"] = has
+    file["places"] = places
+    return try JSONDecoder().decode(Log.self, from: JSONSerialization.data(withJSONObject: file))
+  }
+  @Test func aPlaceThatWasSavedKeepsItsExercises() throws {
+    var home = try old(.home, ["dumbbell", "barbell", "bench"])
+    home.updatePlaces()
+    for id in [
+      "barbell-bench-press", "barbell-squat", "dumbbell-incline-bench-press",
+      "dumbbell-preacher-curl", "back-extension", "ab-roller", "jump-rope", "dumbbell-bench-press",
+    ] { #expect(home.spots[0].fits(byID[id]!), "\(id)") }
+    #expect(!home.spots[0].fits(byID["treadmill-run"]!))
+    var gym = try old(.gym, ["barbell", "Glute machine", "Row"])
+    gym.updatePlaces()
+    #expect(gym.spots[0].fits(byID["machine-hip-thrust"]!))
+    #expect(gym.spots[0].fits(byID["treadmill-run"]!))
+    #expect(!gym.spots[0].fits(byID["machine-leg-press"]!))
+  }
+  @Test func whatIsTakenAwayAfterwardsStaysAwayAlsoFromAnOlderWatch() throws {
+    let before = try old(.home, ["dumbbell", "bench"])
+    var phone = before
+    phone.updatePlaces()
+    var spot = phone.spots[0]
+    spot.has.remove("ab-wheel")
+    phone.save(spot, at: now + 1)
+    phone.updatePlaces()
+    #expect(!phone.spots[0].has.contains("ab-wheel"))
+    // The watch still has the older app, and sends the place as it was.
+    phone.merge(before)
+    #expect(!phone.spots[0].has.contains("ab-wheel"))
+    #expect(phone.spots[0].has.contains("adjustable-bench"))
+  }
+  @Test func aBenchThatCanBeRaisedIsAlsoFlat() {
+    var hotel = Spot.usual(.hotel)
+    hotel.has.remove("bench")
+    #expect(hotel.fits(byID["dumbbell-bench-press"]!))
+    hotel.has = ["dumbbell", "bench"]
+    #expect(!hotel.fits(byID["dumbbell-incline-bench-press"]!))
   }
   @Test func whatTheHandsAreOnIsNeededAndNotLifted() throws {
     let home = Spot.usual(.home)

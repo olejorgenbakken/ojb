@@ -318,7 +318,23 @@ export const TRAINS = {
 };
 
 /** The resistance of an exercise in the library, where the source has another than what is done. */
-export const LOADED = { "hamstring-curl": "machine" };
+export const LOADED = {
+  "chair-squat": "smith",
+  "floor-glider-hamstring-curls": "body",
+  "hamstring-curl": "machine",
+  "hill-climb-repeats": "body",
+  "lever-lying-chest-press-plate-loaded": "machine",
+  "long-run": "body",
+  "lunge-sprint-2": "smith",
+  "nordic-curl": "body",
+  "plate-loaded-lat-pulldown": "machine",
+  "reverse-hyperextension": "machine",
+  "reverse-nordic-curl": "body",
+  "seated-hip-abduction": "machine",
+  "single-leg-hamstring-curl": "machine",
+  "sissy-squat": "body",
+  "tempo-run": "body",
+};
 
 /** The exercises the body can show, by their id in the library. */
 export const MOVES = {

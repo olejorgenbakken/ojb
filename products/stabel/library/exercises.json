@@ -277,7 +277,7 @@
   ],
   "load": "body",
   "needs": [
-   "bench"
+   "back-extension-bench"
   ],
   "joints": "isolation",
   "movement": "side-bend",
@@ -389,7 +389,9 @@
    "deltoids"
   ],
   "load": "body",
-  "needs": [],
+  "needs": [
+   "ab-wheel"
+  ],
   "joints": "compound",
   "movement": "brace",
   "bends": [
@@ -426,7 +428,9 @@
    "obliques"
   ],
   "load": "body",
-  "needs": [],
+  "needs": [
+   "ab-wheel"
+  ],
   "movement": "brace",
   "bends": [
    "back"
@@ -1033,7 +1037,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -1910,7 +1914,9 @@
    "calves"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Elliptical"
+  ],
   "level": "beginner",
   "how": [
    "Step onto the pedals and take hold of the handles",
@@ -2239,7 +2245,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Air bike"
+  ],
   "joints": "compound",
   "level": "intermediate",
   "move": "bike air",
@@ -2273,7 +2281,9 @@
    "gluteal"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Treadmill"
+  ],
   "joints": "compound",
   "level": "beginner",
   "move": "run tread",
@@ -2357,7 +2367,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Assisted pull-up"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -2639,7 +2651,7 @@
   ],
   "load": "body",
   "needs": [
-   "bench"
+   "back-extension-bench"
   ],
   "joints": "isolation",
   "movement": "trunk-extension",
@@ -3435,9 +3447,7 @@
   ],
   "helps": [],
   "load": "band",
-  "needs": [
-   "rack"
-  ],
+  "needs": [],
   "joints": "isolation",
   "movement": "hip-abduction",
   "bends": [
@@ -4745,7 +4755,7 @@
   ],
   "load": "barbell",
   "needs": [
-   "rack"
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "squat",
@@ -4834,7 +4844,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -4986,7 +4997,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "lunge",
@@ -5159,7 +5171,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -5260,7 +5273,7 @@
   "helps": [],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -5579,7 +5592,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -5687,7 +5701,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -5795,8 +5810,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench",
-   "rack"
+   "adjustable-bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -5854,7 +5869,7 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "shoulder-raise",
@@ -6062,7 +6077,9 @@
    "triceps"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "overhead-press",
   "bends": [
@@ -6228,7 +6245,7 @@
   ],
   "load": "barbell",
   "needs": [
-   "rack"
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "hinge",
@@ -6648,7 +6665,9 @@
    "lower-back"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "lunge",
   "bends": [
@@ -6872,7 +6891,9 @@
    "hamstring"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "lunge",
   "bends": [
@@ -6918,7 +6939,9 @@
    "hamstring"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -6979,7 +7002,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "squat",
@@ -7832,7 +7856,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hack squat"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -8011,7 +8037,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "movement": "press",
   "bends": [
@@ -8061,7 +8088,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -8105,7 +8133,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -9022,7 +9051,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Exercise bike"
+  ],
   "joints": "compound",
   "level": "beginner",
   "move": "bike",
@@ -10532,7 +10563,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "box"
+   "box",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "squat",
@@ -10581,7 +10613,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "box"
+   "box",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "squat",
@@ -11353,7 +11386,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Fly"
+  ],
   "joints": "isolation",
   "movement": "chest-fly",
   "bends": [
@@ -11385,7 +11420,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Fly"
+  ],
   "joints": "isolation",
   "movement": "rear-raise",
   "bends": [
@@ -12574,7 +12611,7 @@
   ],
   "load": "cable",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "press",
@@ -13202,7 +13239,9 @@
    "forearm"
   ],
   "load": "cable",
-  "needs": [],
+  "needs": [
+   "preacher-bench"
+  ],
   "joints": "isolation",
   "movement": "elbow-flexion",
   "bends": [
@@ -14759,7 +14798,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Calf raise"
+  ],
   "joints": "isolation",
   "movement": "calf-raise",
   "bends": [
@@ -14807,7 +14848,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg press"
+  ],
   "joints": "isolation",
   "movement": "calf-raise",
   "bends": [
@@ -14852,7 +14895,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Calf raise"
+  ],
   "joints": "isolation",
   "movement": "calf-raise",
   "bends": [
@@ -14895,7 +14940,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Calf raise"
+  ],
   "joints": "isolation",
   "movement": "calf-raise",
   "bends": [
@@ -15236,7 +15283,9 @@
    "abs"
   ],
   "load": "body",
-  "needs": [],
+  "needs": [
+   "dip-bars"
+  ],
   "movement": "hip-flexion",
   "bends": [
    "hip",
@@ -15723,7 +15772,7 @@
    "gluteal",
    "hamstring"
   ],
-  "load": "machine",
+  "load": "smith",
   "needs": [],
   "joints": "compound",
   "movement": "squat",
@@ -18480,7 +18529,9 @@
    "gluteal"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Exercise bike"
+  ],
   "level": "beginner",
   "move": "bike",
   "how": [
@@ -18516,7 +18567,9 @@
    "tibialis"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Exercise bike"
+  ],
   "level": "intermediate",
   "move": "bike spin",
   "how": [
@@ -18551,7 +18604,9 @@
    "calves"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Exercise bike"
+  ],
   "level": "intermediate",
   "move": "bike spin",
   "how": [
@@ -18586,7 +18641,9 @@
    "gluteal"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Exercise bike"
+  ],
   "level": "beginner",
   "move": "bike",
   "how": [
@@ -18922,7 +18979,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -18971,7 +19029,7 @@
   "helps": [],
   "load": "body",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "movement": "hip-flexion",
   "bends": [
@@ -19018,7 +19076,7 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "elbow-extension",
@@ -19058,7 +19116,7 @@
   "helps": [],
   "load": "body",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "trunk-flexion",
@@ -19096,7 +19154,7 @@
   "helps": [],
   "load": "ez-bar",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-extension",
@@ -19141,7 +19199,9 @@
    "deltoids"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Chest press"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -19180,7 +19240,7 @@
   "helps": [],
   "load": "body",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "trunk-flexion",
@@ -19313,7 +19373,7 @@
   "helps": [],
   "load": "body",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "trunk-flexion",
@@ -19355,7 +19415,7 @@
   ],
   "load": "body",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "trunk-flexion",
@@ -20823,7 +20883,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "back-extension-bench"
   ],
   "joints": "isolation",
   "movement": "trunk-extension",
@@ -21655,7 +21715,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "press",
@@ -21710,7 +21770,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "chest-fly",
@@ -21752,7 +21812,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "trunk-flexion",
@@ -21794,7 +21854,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-extension",
@@ -22676,7 +22736,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "preacher-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -22862,7 +22922,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "press",
@@ -22917,7 +22977,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "chest-fly",
@@ -22967,7 +23027,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -23019,7 +23079,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "front-raise",
@@ -23062,7 +23122,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -23107,7 +23167,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "row",
@@ -23157,7 +23217,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "shoulder-raise",
@@ -23600,7 +23660,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "press",
@@ -23700,7 +23760,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "preacher-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -23738,7 +23798,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -25077,9 +25137,7 @@
   ],
   "helps": [],
   "load": "dumbbell",
-  "needs": [
-   "rack"
-  ],
+  "needs": [],
   "joints": "isolation",
   "movement": "calf-raise",
   "bends": [
@@ -26416,7 +26474,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Arm curl"
+  ],
   "joints": "isolation",
   "movement": "elbow-flexion",
   "bends": [
@@ -27245,7 +27305,9 @@
    "deltoids"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Elliptical"
+  ],
   "joints": "compound",
   "level": "beginner",
   "move": "elliptical",
@@ -27660,7 +27722,7 @@
   "helps": [],
   "load": "ez-bar",
   "needs": [
-   "bench"
+   "preacher-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -27711,7 +27773,7 @@
   "helps": [],
   "load": "ez-bar",
   "needs": [
-   "bench"
+   "preacher-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -27902,7 +27964,9 @@
    "hamstring"
   ],
   "load": "body",
-  "needs": [],
+  "needs": [
+   "jump-rope"
+  ],
   "joints": "compound",
   "movement": "jump",
   "bends": [
@@ -28185,7 +28249,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -28260,8 +28324,10 @@
    "calves",
    "gluteal"
   ],
-  "load": "machine",
-  "needs": [],
+  "load": "body",
+  "needs": [
+   "slider"
+  ],
   "joints": "isolation",
   "movement": "knee-flexion",
   "bends": [
@@ -28397,7 +28463,9 @@
    "deltoids"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -28522,7 +28590,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "chest-fly",
@@ -28677,7 +28745,6 @@
   ],
   "load": "barbell",
   "needs": [
-   "rack",
    "pull-up-bar"
   ],
   "joints": "compound",
@@ -28836,7 +28903,9 @@
    "hamstring"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -29171,7 +29240,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "squat",
@@ -29754,7 +29824,9 @@
    "adductors"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -29805,7 +29877,9 @@
    "hamstring"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "olympic",
   "bends": [
@@ -30249,7 +30323,9 @@
    "quadriceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hip thrust"
+  ],
   "movement": "hip-extension",
   "bends": [
    "hip"
@@ -30286,7 +30362,7 @@
   ],
   "load": "machine",
   "needs": [
-   "bench"
+   "back-extension-bench"
   ],
   "joints": "compound",
   "movement": "knee-flexion",
@@ -30376,7 +30452,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Glute machine"
+  ],
   "joints": "isolation",
   "movement": "hip-extension",
   "bends": [
@@ -30502,7 +30580,9 @@
    "lower-back"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "hinge",
   "bends": [
@@ -30729,7 +30809,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "press",
@@ -30776,7 +30856,9 @@
    "trapezius"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -30821,7 +30903,9 @@
    "biceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -30904,7 +30988,9 @@
    "triceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Chest press"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -30985,7 +31071,9 @@
    "gluteal"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg curl"
+  ],
   "joints": "isolation",
   "movement": "knee-flexion",
   "bends": [
@@ -32511,7 +32599,7 @@
    "hamstring",
    "calves"
   ],
-  "load": "machine",
+  "load": "body",
   "needs": [],
   "level": "intermediate",
   "move": "run tread",
@@ -33156,7 +33244,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Calf raise"
+  ],
   "joints": "isolation",
   "movement": "calf-raise",
   "bends": [
@@ -33586,7 +33676,7 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-extension",
@@ -33625,7 +33715,7 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "row",
@@ -33696,7 +33786,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "rear-raise",
@@ -33830,7 +33920,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "row",
@@ -33878,7 +33968,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -33924,7 +34015,7 @@
   "helps": [],
   "load": "body",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "trunk-flexion",
@@ -33971,7 +34062,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "press",
@@ -34019,7 +34110,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "chest-fly",
@@ -34058,7 +34149,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "rear-raise",
@@ -34110,7 +34201,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -34158,7 +34249,9 @@
    "triceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Chest press"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -34214,7 +34307,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "overhead-press",
@@ -34634,7 +34727,7 @@
   "helps": [],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-extension",
@@ -34721,7 +34814,9 @@
    "calves"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Treadmill"
+  ],
   "level": "beginner",
   "move": "run walk tread",
   "how": [
@@ -34758,7 +34853,9 @@
    "calves"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Exercise bike"
+  ],
   "level": "beginner",
   "move": "bike spin",
   "how": [
@@ -34976,7 +35073,6 @@
   ],
   "load": "barbell",
   "needs": [
-   "rack",
    "pull-up-bar"
   ],
   "joints": "compound",
@@ -35109,7 +35205,9 @@
    "deltoids"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Chest press"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -35551,7 +35649,9 @@
    "calves"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "olympic",
   "bends": [
@@ -35701,7 +35801,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Treadmill"
+  ],
   "joints": "compound",
   "level": "beginner",
   "move": "run tread",
@@ -35739,7 +35841,9 @@
    "abs"
   ],
   "load": "body",
-  "needs": [],
+  "needs": [
+   "jump-rope"
+  ],
   "joints": "compound",
   "level": "beginner",
   "how": [
@@ -36839,7 +36943,7 @@
   ],
   "load": "kettlebell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "press",
@@ -38681,7 +38785,9 @@
    "quadriceps"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -38803,7 +38909,9 @@
    "lower-back"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -40244,7 +40352,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg curl"
+  ],
   "joints": "isolation",
   "movement": "knee-flexion",
   "bends": [
@@ -40329,7 +40439,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg curl"
+  ],
   "joints": "isolation",
   "movement": "knee-flexion",
   "bends": [
@@ -40371,7 +40483,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg extension"
+  ],
   "movement": "knee-extension",
   "bends": [
    "knee"
@@ -40452,7 +40566,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg press"
+  ],
   "joints": "isolation",
   "movement": "calf-raise",
   "bends": [
@@ -40490,7 +40606,9 @@
    "gluteal"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg press"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -40536,7 +40654,9 @@
    "gluteal"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg press"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -40844,7 +40964,9 @@
   ],
   "helps": [],
   "load": "body",
-  "needs": [],
+  "needs": [
+   "ab-wheel"
+  ],
   "joints": "compound",
   "movement": "locomotion",
   "bends": [
@@ -40949,7 +41071,9 @@
    "triceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Chest press"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -40998,7 +41122,9 @@
    "triceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Chest press"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -41044,7 +41170,9 @@
    "deltoids"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Pulldown"
+  ],
   "joints": "compound",
   "movement": "pulldown",
   "bends": [
@@ -41085,8 +41213,10 @@
    "triceps",
    "deltoids"
   ],
-  "load": "plate",
-  "needs": [],
+  "load": "machine",
+  "needs": [
+   "Chest press"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -41125,7 +41255,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hack squat"
+  ],
   "joints": "compound",
   "movement": "hinge",
   "bends": [
@@ -41164,7 +41296,9 @@
    "biceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -41213,7 +41347,9 @@
    "triceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Shoulder press"
+  ],
   "joints": "compound",
   "movement": "overhead-press",
   "bends": [
@@ -41268,7 +41404,9 @@
    "forearm"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "isolation",
   "movement": "shrug",
   "bends": [
@@ -41615,7 +41753,7 @@
    "gluteal",
    "abs"
   ],
-  "load": "machine",
+  "load": "body",
   "needs": [],
   "level": "intermediate",
   "move": "run tread",
@@ -41764,7 +41902,8 @@
   "helps": [],
   "load": "barbell",
   "needs": [
-   "box"
+   "box",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "squat",
@@ -42110,7 +42249,7 @@
    "gluteal",
    "hamstring"
   ],
-  "load": "machine",
+  "load": "smith",
   "needs": [],
   "joints": "compound",
   "movement": "lunge",
@@ -42751,7 +42890,9 @@
    "gluteal"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg curl"
+  ],
   "joints": "isolation",
   "movement": "knee-flexion",
   "bends": [
@@ -42834,7 +42975,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hack squat"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -43017,7 +43160,7 @@
   ],
   "load": "machine",
   "needs": [
-   "bench"
+   "back-extension-bench"
   ],
   "joints": "isolation",
   "movement": "trunk-extension",
@@ -43062,7 +43205,9 @@
    "forearm"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Assisted pull-up"
+  ],
   "joints": "compound",
   "movement": "pulldown",
   "bends": [
@@ -43105,7 +43250,9 @@
    "gluteal"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Back extension"
+  ],
   "joints": "isolation",
   "movement": "trunk-extension",
   "bends": [
@@ -43152,7 +43299,9 @@
    "triceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Chest press"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -43191,7 +43340,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Arm curl"
+  ],
   "joints": "isolation",
   "movement": "elbow-flexion",
   "bends": [
@@ -43287,7 +43438,7 @@
   ],
   "load": "machine",
   "needs": [
-   "bench"
+   "Chest press"
   ],
   "joints": "compound",
   "movement": "press",
@@ -43355,7 +43506,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Ab machine"
+  ],
   "joints": "isolation",
   "movement": "trunk-flexion",
   "bends": [
@@ -43407,7 +43560,9 @@
    "triceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Assisted pull-up"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -43445,7 +43600,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Glute machine"
+  ],
   "movement": "hip-extension",
   "bends": [
    "hip"
@@ -43493,7 +43650,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hack squat"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -43530,7 +43689,9 @@
    "adductors"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hack squat"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -43575,7 +43736,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hip machine"
+  ],
   "joints": "isolation",
   "movement": "hip-abduction",
   "bends": [
@@ -43624,7 +43787,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hip machine"
+  ],
   "joints": "isolation",
   "movement": "hip-adduction",
   "bends": [
@@ -43667,7 +43832,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hip thrust"
+  ],
   "joints": "compound",
   "movement": "hip-extension",
   "bends": [
@@ -43707,7 +43874,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg press"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -43752,7 +43921,9 @@
    "biceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Pulldown"
+  ],
   "joints": "isolation",
   "movement": "pullover",
   "bends": [
@@ -43802,7 +43973,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Lateral raise"
+  ],
   "joints": "isolation",
   "movement": "shoulder-raise",
   "bends": [
@@ -43860,7 +44033,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg extension"
+  ],
   "joints": "isolation",
   "movement": "knee-extension",
   "bends": [
@@ -43918,7 +44093,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg press"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -43979,7 +44156,9 @@
    "deltoids"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -44023,7 +44202,9 @@
    "deltoids"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Fly"
+  ],
   "joints": "isolation",
   "movement": "chest-fly",
   "bends": [
@@ -44095,7 +44276,9 @@
    "triceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Shoulder press"
+  ],
   "joints": "compound",
   "movement": "overhead-press",
   "bends": [
@@ -44136,7 +44319,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg extension"
+  ],
   "joints": "isolation",
   "movement": "knee-extension",
   "bends": [
@@ -44175,7 +44360,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -44219,7 +44406,9 @@
    "forearm"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Arm curl"
+  ],
   "joints": "isolation",
   "movement": "elbow-flexion",
   "bends": [
@@ -44267,7 +44456,9 @@
    "biceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Pulldown"
+  ],
   "joints": "compound",
   "movement": "pulldown",
   "bends": [
@@ -44311,7 +44502,9 @@
    "forearm"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hack squat"
+  ],
   "joints": "compound",
   "movement": "hinge",
   "bends": [
@@ -44408,7 +44601,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Calf raise"
+  ],
   "joints": "isolation",
   "movement": "calf-raise",
   "bends": [
@@ -44457,7 +44652,9 @@
    "triceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Shoulder press"
+  ],
   "joints": "compound",
   "movement": "overhead-press",
   "bends": [
@@ -44501,7 +44698,9 @@
    "calves"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg curl"
+  ],
   "joints": "isolation",
   "movement": "knee-flexion",
   "bends": [
@@ -44541,7 +44740,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Triceps machine"
+  ],
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
@@ -44582,7 +44783,9 @@
    "biceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -45551,7 +45754,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hack squat"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -45592,7 +45797,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg press"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -45634,7 +45841,9 @@
    "lower-back"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -46222,7 +46431,7 @@
   "helps": [
    "gluteal"
   ],
-  "load": "machine",
+  "load": "body",
   "needs": [],
   "joints": "isolation",
   "movement": "knee-flexion",
@@ -46381,7 +46590,9 @@
    "hamstring"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -47007,7 +47218,9 @@
   ],
   "helps": [],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "movement": "overhead-press",
   "bends": [
    "shoulder",
@@ -47086,7 +47299,9 @@
    "triceps"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -47653,7 +47868,9 @@
    "gluteal"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hack squat"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -47746,7 +47963,9 @@
    "gluteal"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -47919,7 +48138,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hack squat"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -48284,7 +48505,8 @@
   "helps": [],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -48330,7 +48552,9 @@
   ],
   "helps": [],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "overhead-press",
   "bends": [
@@ -48379,7 +48603,9 @@
    "deltoids"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "press",
   "bends": [
@@ -48420,7 +48646,9 @@
    "abs"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -49132,8 +49360,10 @@
    "biceps",
    "trapezius"
   ],
-  "load": "plate",
-  "needs": [],
+  "load": "machine",
+  "needs": [
+   "Pulldown"
+  ],
   "joints": "compound",
   "movement": "pulldown",
   "bends": [
@@ -49709,7 +49939,7 @@
   "helps": [],
   "load": "barbell",
   "needs": [
-   "bench"
+   "preacher-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -49746,7 +49976,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "preacher-bench"
   ],
   "movement": "elbow-flexion",
   "bends": [
@@ -49790,7 +50020,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "preacher-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -49823,7 +50053,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "preacher-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -50469,7 +50699,9 @@
    "trapezius"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Assisted pull-up"
+  ],
   "joints": "compound",
   "movement": "pulldown",
   "bends": [
@@ -51462,7 +51694,9 @@
    "biceps"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "hinge",
   "bends": [
@@ -51657,7 +51891,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Exercise bike"
+  ],
   "joints": "compound",
   "level": "beginner",
   "move": "bike recumbent",
@@ -52113,7 +52349,7 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "preacher-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -52406,7 +52642,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hack squat"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -52449,9 +52687,9 @@
    "hamstring",
    "abs"
   ],
-  "load": "body",
+  "load": "machine",
   "needs": [
-   "bench"
+   "Back extension"
   ],
   "joints": "compound",
   "movement": "trunk-extension",
@@ -52498,7 +52736,9 @@
    "gluteal"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Back extension"
+  ],
   "joints": "isolation",
   "movement": "trunk-extension",
   "bends": [
@@ -52568,7 +52808,7 @@
    "gluteal",
    "abs"
   ],
-  "load": "machine",
+  "load": "body",
   "needs": [],
   "movement": "knee-flexion",
   "bends": [
@@ -52619,7 +52859,9 @@
    "upper-back"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Fly"
+  ],
   "joints": "isolation",
   "movement": "rear-raise",
   "bends": [
@@ -52701,7 +52943,7 @@
   "helps": [],
   "load": "ez-bar",
   "needs": [
-   "bench"
+   "preacher-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -52796,7 +53038,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -52837,7 +53080,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hack squat"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -52938,7 +53183,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -53488,7 +53734,9 @@
    "obliques"
   ],
   "load": "body",
-  "needs": [],
+  "needs": [
+   "back-extension-bench"
+  ],
   "joints": "isolation",
   "movement": "trunk-flexion",
   "bends": [
@@ -53834,7 +54082,9 @@
    "trapezius"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Rowing machine"
+  ],
   "level": "intermediate",
   "move": "rower",
   "how": [
@@ -53870,7 +54120,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Rowing machine"
+  ],
   "move": "rower",
   "how": [
    "Sit on the rowing machine with feet secured and hold the handle",
@@ -53905,7 +54157,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -53960,7 +54214,9 @@
    "forearm"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Rowing machine"
+  ],
   "level": "intermediate",
   "move": "rower",
   "how": [
@@ -54117,7 +54373,9 @@
    "upper-back"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Rowing machine"
+  ],
   "joints": "compound",
   "level": "intermediate",
   "move": "rower",
@@ -54149,7 +54407,9 @@
    "biceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -54904,8 +55164,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "rack",
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "overhead-press",
@@ -54980,7 +55240,7 @@
   "helps": [],
   "load": "machine",
   "needs": [
-   "bench"
+   "Chest press"
   ],
   "joints": "compound",
   "movement": "press",
@@ -55170,7 +55430,7 @@
   ],
   "load": "cable",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "press",
@@ -56051,8 +56311,10 @@
    "gluteal"
   ],
   "helps": [],
-  "load": "body",
-  "needs": [],
+  "load": "machine",
+  "needs": [
+   "Hip machine"
+  ],
   "joints": "isolation",
   "movement": "hip-abduction",
   "bends": [
@@ -56101,7 +56363,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hip machine"
+  ],
   "joints": "isolation",
   "movement": "hip-adduction",
   "bends": [
@@ -56315,7 +56579,9 @@
    "trapezius"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Lateral raise"
+  ],
   "joints": "isolation",
   "movement": "shoulder-raise",
   "bends": [
@@ -56358,7 +56624,9 @@
    "calves"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg curl"
+  ],
   "joints": "isolation",
   "movement": "knee-flexion",
   "bends": [
@@ -56453,7 +56721,9 @@
    "trapezius"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Lateral raise"
+  ],
   "joints": "isolation",
   "movement": "shoulder-raise",
   "bends": [
@@ -56711,7 +56981,9 @@
    "trapezius"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -57291,7 +57563,9 @@
    "triceps"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Shoulder press"
+  ],
   "joints": "compound",
   "movement": "overhead-press",
   "bends": [
@@ -57333,7 +57607,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Ab machine"
+  ],
   "joints": "isolation",
   "movement": "trunk-rotation",
   "bends": [
@@ -58097,7 +58373,9 @@
    "upper-back"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Calf raise"
+  ],
   "joints": "isolation",
   "movement": "shrug",
   "bends": [
@@ -58166,7 +58444,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Ab machine"
+  ],
   "joints": "isolation",
   "movement": "side-bend",
   "bends": [
@@ -59449,7 +59729,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -59626,7 +59906,9 @@
    "forearm"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -59669,7 +59951,9 @@
    "deltoids"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Row"
+  ],
   "joints": "compound",
   "movement": "row",
   "bends": [
@@ -59836,7 +60120,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "shoulder-raise",
@@ -60805,7 +61089,9 @@
    "trapezius"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Fly"
+  ],
   "joints": "isolation",
   "movement": "rear-raise",
   "bends": [
@@ -61079,7 +61365,9 @@
    "calves"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg press"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -61122,7 +61410,7 @@
   "helps": [],
   "load": "body",
   "needs": [
-   "bench"
+   "back-extension-bench"
   ],
   "joints": "isolation",
   "movement": "trunk-extension",
@@ -61291,7 +61579,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "box"
+   "box",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "squat",
@@ -61593,8 +61882,10 @@
   "helps": [
    "gluteal"
   ],
-  "load": "body",
-  "needs": [],
+  "load": "machine",
+  "needs": [
+   "Leg curl"
+  ],
   "joints": "isolation",
   "movement": "knee-flexion",
   "bends": [
@@ -61944,7 +62235,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg extension"
+  ],
   "joints": "isolation",
   "movement": "knee-extension",
   "bends": [
@@ -62044,7 +62337,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg press"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -62187,7 +62482,7 @@
   "helps": [],
   "load": "machine",
   "needs": [
-   "bench"
+   "Hip machine"
   ],
   "movement": "hip-extension",
   "bends": [
@@ -62313,7 +62608,7 @@
    "abs",
    "calves"
   ],
-  "load": "machine",
+  "load": "body",
   "needs": [],
   "joints": "compound",
   "movement": "squat",
@@ -62639,7 +62934,9 @@
    "trapezius"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Ski erg"
+  ],
   "level": "intermediate",
   "move": "skierg",
   "how": [
@@ -62675,7 +62972,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Ski erg"
+  ],
   "move": "skierg",
   "how": [
    "Stand facing the ski machine and hold the handles overhead",
@@ -62710,7 +63009,9 @@
   ],
   "helps": [],
   "load": "body",
-  "needs": [],
+  "needs": [
+   "jump-rope"
+  ],
   "sources": [
    "wger/595"
   ],
@@ -63617,7 +63918,7 @@
   ],
   "load": "smith",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "press",
@@ -63793,7 +64094,7 @@
   ],
   "load": "smith",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "press",
@@ -65015,7 +65316,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "box"
+   "box",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "squat",
@@ -65105,7 +65407,9 @@
    "lower-back"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -66123,7 +66427,9 @@
    "lower-back"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -66248,7 +66554,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Stair climber"
+  ],
   "joints": "compound",
   "level": "intermediate",
   "move": "stairs",
@@ -66777,7 +67085,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Calf raise"
+  ],
   "joints": "isolation",
   "movement": "calf-raise",
   "bends": [
@@ -67305,7 +67615,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Leg curl"
+  ],
   "joints": "isolation",
   "movement": "knee-flexion",
   "bends": [
@@ -67851,7 +68163,7 @@
   "helps": [],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",
@@ -68134,7 +68446,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Exercise bike"
+  ],
   "level": "beginner",
   "move": "bike",
   "how": [
@@ -68172,7 +68486,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Rowing machine"
+  ],
   "level": "beginner",
   "move": "rower",
   "how": [
@@ -68283,7 +68599,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Stair climber"
+  ],
   "joints": "compound",
   "level": "intermediate",
   "how": [
@@ -68784,7 +69102,7 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "isolation",
   "movement": "shoulder-raise",
@@ -72210,7 +72528,7 @@
    "abs",
    "tibialis"
   ],
-  "load": "machine",
+  "load": "body",
   "needs": [],
   "level": "intermediate",
   "move": "run tread",
@@ -72270,7 +72588,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hip machine"
+  ],
   "joints": "isolation",
   "movement": "hip-abduction",
   "bends": [
@@ -72308,7 +72628,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Hip machine"
+  ],
   "joints": "isolation",
   "movement": "hip-adduction",
   "bends": [
@@ -73381,7 +73703,9 @@
    "abs"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Treadmill"
+  ],
   "joints": "compound",
   "level": "beginner",
   "move": "run tread",
@@ -73525,7 +73849,9 @@
   ],
   "helps": [],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Triceps machine"
+  ],
   "joints": "isolation",
   "movement": "elbow-extension",
   "bends": [
@@ -75293,7 +75619,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Versaclimber"
+  ],
   "level": "intermediate",
   "how": [
    "Step onto the pedals and take hold of the handles",
@@ -75717,7 +76045,9 @@
    "hamstring"
   ],
   "load": "machine",
-  "needs": [],
+  "needs": [
+   "Treadmill"
+  ],
   "joints": "compound",
   "level": "beginner",
   "move": "run walk tread",
@@ -76311,7 +76641,9 @@
    "lower-back"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -76646,7 +76978,9 @@
    "hamstring"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -76738,7 +77072,9 @@
    "lower-back"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -76823,7 +77159,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -76908,7 +77245,8 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench",
+   "squat-rack"
   ],
   "joints": "compound",
   "movement": "press",
@@ -76950,7 +77288,7 @@
   ],
   "load": "barbell",
   "needs": [
-   "bench"
+   "adjustable-bench"
   ],
   "joints": "compound",
   "movement": "pullover",
@@ -77696,7 +78034,9 @@
    "biceps"
   ],
   "load": "barbell",
-  "needs": [],
+  "needs": [
+   "squat-rack"
+  ],
   "joints": "compound",
   "movement": "squat",
   "bends": [
@@ -77786,7 +78126,7 @@
   ],
   "load": "dumbbell",
   "needs": [
-   "bench"
+   "preacher-bench"
   ],
   "joints": "isolation",
   "movement": "elbow-flexion",

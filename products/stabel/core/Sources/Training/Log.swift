@@ -887,6 +887,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     changes.sort { $0.date < $1.date }
     if let theirs = other.chosen, theirs.since > aim.since { chosen = theirs }
+    // The other device can have an older app.
+    var other = other
+    other.updatePlaces()
     for spot in other.places ?? [] {
       if let at = places?.firstIndex(where: { $0.id == spot.id }) {
         places?[at].merge(spot)

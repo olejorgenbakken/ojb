@@ -200,6 +200,10 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **"Heaviest here" is in the box where the weight is typed**, and is taken back there. The set then says "Heaviest
   here, so more reps". Decided on 2026-12-29. Provisional: it is on iPhone only, one for all exercises with the same
   free weight, one for each machine, and taken back by "Not the heaviest here".
+- **A place chooses from 53 kinds of equipment**, by common names and with cardio machines in a group of their own.
+  Decided on 2026-12-29. Provisional: a place saved before keeps the exercises it had, so it can have equipment
+  ticked that is not there, such as an ab wheel at home. One tap takes it away. What needs a machine by its own text
+  is no longer offered without it.
 - **A machine's weight unit is remembered for that machine at that place.** A gym can have both
   kg and lb machines. For an exercise, the last machine used at that place is proposed and can be
   changed.
@@ -569,6 +573,9 @@ The owner chose these for Siri, widgets and the Lock Screen:
 - The dynamic widget shows an active session first and prioritizes the next session near a saved
   training place. Time, usual meals and the last session also inform relevance. Otherwise food
   comes first when there is an Eat next suggestion, then recovery, then the next session.
+- **A widget opens what it shows**, and a session that is going on is not ended by it. Decided on 2026-12-29.
+  Provisional: for food or recovery the session page is put away, and is a tap away in the bar at the
+  bottom. The Live Activity opens the session too.
 - Widgets are never empty after midnight. They show something relevant, or something pleasant
   about night or sleep. The hours (00:00 to 06:00) and the wording are not the owner's own.
 - A Live Activity shows the rest time and next set, including the load. The load is marked for

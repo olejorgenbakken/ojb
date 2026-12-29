@@ -8,7 +8,8 @@ the phone and watch through WatchConnectivity, without a server or account. Trai
 on the watch saves each session in Health as a workout.
 Reps for an exercise done with one arm or one leg are per side, and the weaker side counts.
 
-Equipment keeps the unit and weight steps printed on it, separately for each place.
+Equipment keeps the unit and weight steps printed on it, separately for each place. The library says what each exercise
+needs (`library/equipment.mjs`), by the names in `Spot.kit`.
 The gym one begins with has the same identity on both devices, so what is added to it is found again, and it
 is in the list until another gym is there. The latest choice of place counts on both devices. When something
 in the session has no equipment at the place, Start asks first: swap and start, or start as it is.
@@ -28,7 +29,8 @@ sets and exercises that are worth least for the time, and never the first exerci
 left out is shown with Undo, and is not left out again the next time when something else can be.
 Another session, under More on Today, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
-iPhone name the chosen one. Finished
+iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Today, Food,
+Recovery or Training. A session that is put away for it goes on in the bar at the bottom. Finished
 sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
 session, with Undo until another is removed or the app is closed. A session without a set left is not
 kept. What was removed is remembered as removed, so an old copy does not bring it back.

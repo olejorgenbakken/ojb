@@ -60,6 +60,8 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
   var lacks: Set<String>?
   /// The heaviest there is, by `Lift.stock`.
   var tops: [String: Double]?
+  /// Which list of equipment `has` is from. Places from before the second have none.
+  private var edition: Int?
   var changed: Date
   var isGone = false
   /// When each part was changed last. Places from before this have only `changed`.
@@ -110,7 +112,7 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
     changed = max(mine.changed, other.changed)
   }
 
-  /// Everything there is to choose from, in the order it is shown.
+  /// Everything there is to choose from, in the order it is shown. A place keeps these names.
   static let kit: [(name: String, all: [String])] = [
     (
       "Weights",
@@ -119,36 +121,38 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
         "landmine", "sled",
       ]
     ),
-    ("Stands", ["bench", "pull-up-bar", "dip-bars", "box"]),
-    ("Machines", ["cable", "smith"] + machines.map(\.name)),
+    (
+      "Stands",
+      [
+        "bench", "adjustable-bench", "preacher-bench", "back-extension-bench", "squat-rack",
+        "pull-up-bar", "dip-bars", "box",
+      ]
+    ),
+    (
+      "Machines",
+      [
+        "cable", "smith", "Leg press", "Hack squat", "Leg extension", "Leg curl", "Calf raise",
+        "Hip machine", "Hip thrust", "Glute machine", "Chest press", "Fly", "Shoulder press",
+        "Lateral raise", "Row", "Pulldown", "Assisted pull-up", "Arm curl", "Triceps machine",
+        "Back extension", "Ab machine",
+      ]
+    ),
+    (
+      "Cardio",
+      [
+        "Treadmill", "Exercise bike", "Air bike", "Rowing machine", "Elliptical", "Stair climber",
+        "Ski erg",
+      ]
+    ),
     (
       "Small things",
-      ["band", "suspension", "ball", "foam-roller", "slider", "ropes", "wrist-roller"]
+      [
+        "band", "suspension", "ball", "foam-roller", "slider", "ropes", "jump-rope", "ab-wheel",
+      ]
     ),
   ]
-  /// One machine does several of the families in the library.
-  private static let machines: [(name: String, families: Set<String>)] = [
-    ("Leg press", ["Leg press"]),
-    ("Hack squat", ["Squat", "Lunge", "Deadlift", "Romanian deadlift"]),
-    ("Leg extension", ["Leg extension"]),
-    ("Leg curl", ["Leg curl"]),
-    ("Calf raise", ["Calf raise"]),
-    ("Hip machine", ["Hip abduction", "Hip adduction", "Single-leg side glute press"]),
-    ("Glute machine", ["Glute drive", "Kickback", "Machine glute extension", "Hip thrust"]),
-    ("Chest press", ["Chest press"]),
-    ("Fly", ["Fly", "Butterfly reverse", "Rear delt raise"]),
-    ("Shoulder press", ["Shoulder press"]),
-    ("Lateral raise", ["Lateral raise"]),
-    ("Row", ["Row", "Shrug"]),
-    ("Pulldown", ["Pulldown", "Pullover"]),
-    ("Assisted pull-up", ["Pull-up", "Dip"]),
-    ("Arm curl", ["Preacher curl", "Curl"]),
-    ("Triceps machine", ["Triceps extension", "Triceps on machine"]),
-    ("Back extension", ["Back extension"]),
-    ("Ab machine", ["Crunch", "Selectorized torso rotation machine", "Side bend"]),
-  ]
-  /// Found anywhere, or a part of what it is used with.
-  private static let everywhere: Set<String> = ["wall", "towel", "stick", "backpack", "rack"]
+  /// Found anywhere.
+  private static let everywhere: Set<String> = ["wall", "towel", "stick", "backpack"]
   /// These come in sizes that are worth knowing.
   static let weighed = ["dumbbell", "barbell", "kettlebell"]
   static func usual(_ kit: String) -> Weights {
@@ -164,15 +168,31 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
     let has: Set<String>
     switch kind {
     case .home: has = ["dumbbell", "band"]
-    case .hotel: has = ["dumbbell", "bench", "ball"]
+    case .hotel: has = ["dumbbell", "bench", "adjustable-bench", "ball"]
     case .gym:
-      has = Set(
-        ["barbell", "dumbbell", "ez-bar", "cable", "smith", "foam-roller", "ball", "slider"]
-          + kit[1].all + machines.map(\.name))
+      let rare = ["kettlebell", "trap-bar", "plate", "medicine-ball", "landmine", "sled"]
+      has = Set(kit.flatMap(\.all)).subtracting(rare + ["band", "suspension", "ropes"])
     }
     return Spot(
       name: kind.rawValue.prefix(1).uppercased() + kind.rawValue.dropFirst(), kind: kind, has: has,
-      weights: kind == .gym ? [:] : ["dumbbell": usual("dumbbell")], changed: now)
+      weights: kind == .gym ? [:] : ["dumbbell": usual("dumbbell")], edition: 2,
+      changed: now)
+  }
+  /// A place from before the list was made longer keeps every exercise it had, so it gets what was one
+  /// thing with another or was taken for granted. A gym gets what else is new.
+  fileprivate mutating func update() {
+    guard edition == nil else { return }
+    edition = 2
+    if has.contains("barbell") { has.insert("squat-rack") }
+    if has.contains("bench") {
+      has.formUnion(["adjustable-bench", "preacher-bench", "back-extension-bench"])
+    }
+    if has.contains("Glute machine") { has.insert("Hip thrust") }
+    has.formUnion(["jump-rope", "ab-wheel"])
+    if kind == .gym {
+      has.formUnion(Self.kit.first { $0.name == "Cardio" }!.all)
+      has.formUnion(["preacher-bench", "back-extension-bench"])
+    }
   }
   /// The one to begin with. It has the same identity on both devices and each time the app starts, so
   /// what is added to it is found again.
@@ -184,22 +204,16 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
 
   /// What an exercise needs, as `kit` calls it.
   static func needs(_ exercise: Exercise) -> [String] {
-    let held: [String] =
-      switch exercise.load {
-      case "body": []
-      case "machine": [machine(exercise)]
-      default: [exercise.load]
-      }
-    return held + exercise.needs.filter { !everywhere.contains($0) }
-  }
-  private static func machine(_ exercise: Exercise) -> String {
-    let name = exercise.name.lowercased()
-    // A calf raise can be done in a leg press.
-    if name.contains("leg press") { return "Leg press" }
-    return machines.first { $0.families.contains(exercise.family) }?.name ?? exercise.family
+    // Which machine it is stands with the rest.
+    (["body", "machine"].contains(exercise.load) ? [] : [exercise.load])
+      + exercise.needs.filter { !everywhere.contains($0) }
   }
   func fits(_ exercise: Exercise) -> Bool {
-    lacks?.contains(exercise.id) != true && Self.needs(exercise).allSatisfy(has.contains)
+    lacks?.contains(exercise.id) != true
+      && Self.needs(exercise).allSatisfy {
+        // One that can be raised can be flat too.
+        has.contains($0) || $0 == "bench" && has.contains("adjustable-bench")
+      }
   }
   /// Where there are weights enough, the body alone is not what the app asks for.
   func offers(_ exercise: Exercise) -> Bool {
@@ -227,6 +241,10 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
 
 /// The places that are saved, and the one that counts now.
 nonisolated extension Log {
+  /// Asked for when a log is read, from the file or the other device.
+  mutating func updatePlaces() {
+    for index in (places ?? []).indices { places?[index].update() }
+  }
   var spots: [Spot] { (places ?? []).filter { !$0.isGone } }
   /// A gym with everything, until something else is said. One that was saved is not forgotten.
   var spot: Spot {

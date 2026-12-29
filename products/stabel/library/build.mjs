@@ -18,6 +18,7 @@ import {
   USUAL,
   namedNeeds,
 } from "./words.mjs";
+import { equipmentFor, tiedIds } from "./equipment.mjs";
 import { facts, LEVELS } from "./facts.mjs";
 import { checked, moveOf } from "./moves.mjs";
 import { missing } from "./pictures.mjs";
@@ -585,11 +586,14 @@ for (const exercise of exercises) {
     exercise.load = "body";
   }
   exercise.load = LOADED[exercise.id] ?? exercise.load;
+  exercise.needs = equipmentFor(exercise);
 }
 
-for (const id of Object.keys({ ...MOVES, ...LOADED })) {
+for (const id of [...Object.keys({ ...MOVES, ...LOADED }), ...tiedIds]) {
   if (!taken.has(id)) {
-    throw new Error(`"${id}" is in words.mjs, but is not in the library`);
+    throw new Error(
+      `"${id}" is in words.mjs or equipment.mjs, but is not in the library`,
+    );
   }
 }
 await writeFile(
