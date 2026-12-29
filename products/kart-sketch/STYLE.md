@@ -167,7 +167,7 @@ Trees are pillows on a peg: one or two tiers and a **nightcap of snow whose tip 
 ## What the renderer must do
 
 1. A colour for each point of a mesh, with the baked light in it, and a tint for each copy.
-2. Textures painted by code when a track is loaded, one for each material, with smaller versions of each so that they do not flicker far away.
+2. Textures painted by code once at the start, one for each material, with smaller versions of each so that they do not flicker far away.
 3. A kind for each surface: snow, matt or hard. It decides the tint of the light, the rim and the highlight. A highlight has an edge.
 4. Light as five colours from place and sun, blended along the track, and the shade as a colour of its own.
 5. Haze, sky and far mountains from the same five colours. Far shapes painted with a gradient.
@@ -187,7 +187,7 @@ Plain cones for trees, stacked stones, snowmen, crates, faceted peaks, grass tuf
 
 ## The critic's list
 
-Pictures only, from `Preview`: every place at midday, sunset and night, a jump, a fork, a bend, the hands at 7 m. Two points for yes, one for partly, none for no. **Accepted at 34 of 40, with no zero in the first eight.**
+Pictures only, from `./shots.sh <folder>`: every place at midday, sunset and night, a jump, a fork, a bend, the hands at 7 m. Two points for yes, one for partly, none for no. **Accepted at 34 of 40, with no zero in the first eight.**
 
 1. Edge, landing and wind found within half a second. 2. The same in grey and with red-green blindness. 3. The contraption stands clear of everything, and tomato is nowhere else. 4. It passes the black test at 60 points, with open air under the tub. 5. She reads as an old lady in a bath, from behind. 6. The place is named from its colours alone. 7. No grey, and shade has another hue than light. 8. Nothing in the middle that could be an obstacle and is not.
 2. Each surface near the camera has three values and visible strokes. 10. 60% of each surface is calm. 11. Asleep is soft and awake is hard. 12. Nothing is a plain cylinder, cone, box or ball. 13. Everything leans, and not in parallel. 14. Big, medium, small in every object. 15. The foot of the bed is seen, or hidden on purpose. 16. Rock reads as folded blankets, snow as snow. 17. Hands are kind, and seen against the snow. 18. The picture is sharp, without jagged edges or flicker. 19. A still could not be from another game. 20. One would hang it on a wall.
