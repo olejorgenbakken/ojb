@@ -190,7 +190,8 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - Provisional, chosen by `coordination` on 2026-12-29 and not confirmed by him: the icons at the top
   of the session open "This session", where a tap does an exercise now and a swipe leaves it out,
   with Undo. Swap begins with "Back to" the exercise that was swapped out. A session with nothing
-  done in it for 12 hours ends by itself, at its last set.
+  done in it for 12 hours ends by itself, at its last set. "Another session" on Today chooses one
+  before its turn, for this time only.
 - **Training history is shared between phone and watch.** Keep both versions of a conflicting
   edit and ask which is right. Until it is answered, count the set once, use the lower strength
   estimate for the next suggestion, and omit it from records and trends.

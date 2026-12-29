@@ -116,7 +116,9 @@ import UserNotifications
   }
   /// What comes from the other device is merged first, since it may have gone on there.
   private func endForgotten() -> Bool {
-    guard log.endForgotten(at: .now, in: Library.shared.all) else { return false }
+    // Without the library it cannot be seen whether an exercise should be swapped.
+    let library = Library.shared.all
+    guard !library.isEmpty, log.endForgotten(at: .now, in: library) else { return false }
     hold = nil
     save()
     Bell.set(for: nil)
@@ -423,7 +425,25 @@ import UserNotifications
   var workout: Workout? { log.active ?? next }
   var next: Workout? {
     let library = Library.shared.byID
-    return library.isEmpty || isUnread ? nil : log.next(in: library, now: .now)
+    guard !library.isEmpty, !isUnread else { return nil }
+    if let picked, picked.aim == log.aim, picked.after == log.workouts.last?.id {
+      let workout = log.session(picked.plan, in: library, now: .now)
+      if !workout.entries.isEmpty { return workout }
+    }
+    return log.next(in: library, now: .now)
+  }
+  /// A session that was chosen before its turn. It is not saved, and counts until another is done or
+  /// the goal changes. The one that was skipped comes back within the round.
+  private var picked: (plan: Int, aim: Aim, after: UUID?)?
+  func pick(_ plan: Int) { picked = (plan, log.aim, log.workouts.last?.id) }
+  /// Every session in the round that can be done now, the next one first.
+  var sessions: [Workout] {
+    let library = Library.shared.byID
+    guard !library.isEmpty, !isUnread else { return [] }
+    let count = log.plans.count
+    return (0..<count).map {
+      log.session((log.nextPlan + $0) % count, in: library, now: .now)
+    }.filter { !$0.entries.isEmpty }
   }
   var active: Workout? { log.active }
   /// The rest that is going on. One that is over is no rest.
@@ -438,6 +458,7 @@ import UserNotifications
     lastSaveSucceeded = false
     guard log.active == nil, let next, !next.entries.isEmpty else { return }
     log.active = next
+    picked = nil
     prepare()
     save()
   }
@@ -688,6 +709,8 @@ import UserNotifications
   func open() async {
     read()
     await Library.shared.load()
+    // A forgotten session is ended with the library.
+    read()
     #if DEBUG
       let start = UserDefaults.standard
       if start.bool(forKey: "new") {
@@ -852,6 +875,11 @@ extension Workout {
     var trained = self
     trained.entries.removeAll(where: \.working.isEmpty)
     return trained
+  }
+  /// Until all it trains can be trained hard again. The muscle that takes longest decides.
+  func hours(_ log: Log) -> Int {
+    Muscle.trained.filter { !Set(entries.flatMap(\.lift.main)).isDisjoint(with: $0.parts) }
+      .map { $0.hours(log) }.max() ?? 0
   }
   func rested(_ log: Log) -> Double {
     let rested = log.rested(at: .now)

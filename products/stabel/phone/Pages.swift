@@ -232,6 +232,7 @@ struct Today: View {
   @State private var log = false
   @State private var adding: AddFood.Start?
   @State private var choosing = false
+  @State private var picking = false
   @State private var path = NavigationPath()
   var body: some View {
     NavigationStack(path: $path) {
@@ -240,7 +241,7 @@ struct Today: View {
           Label(problem, systemImage: "exclamationmark.triangle.fill")
         }
         if let workout = store.workout {
-          UpNext(workout: workout) { path.append(Place.exercise($0)) }
+          UpNext(workout: workout, isPicking: $picking) { path.append(Place.exercise($0)) }
         }
         if Shown.food.isOn, kitchen.isOpen, kitchen.plan == nil, !isFoodLater {
           Section {
@@ -306,6 +307,9 @@ struct Today: View {
           Button("Add food", systemImage: "plus") { adding = .search }.tint(.primary)
         }
         Menu("More", systemImage: "ellipsis") {
+          if store.active == nil {
+            Button("Another session", systemImage: "arrow.left.arrow.right") { picking = true }
+          }
           Button("Changes", systemImage: "clock.arrow.circlepath") { log = true }
           Button("Shown", systemImage: "eye") { choosing = true }
         }.tint(.primary)
@@ -321,6 +325,7 @@ struct Today: View {
         ShownPage()
       }
       .sheet(isPresented: $pain) { PainSheet() }
+      .sheet(isPresented: $picking) { SessionPicker() }
       .sheet(isPresented: $log) { Changes() }
       .sheet(isPresented: $planning) { FoodPlanPage() }
       .task {
@@ -437,9 +442,46 @@ struct DaySoFar: View {
   }
   private func time(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 }
+/// The sessions in the round, and when what they train is rested. The choice is for this time only.
+private struct SessionPicker: View {
+  @Environment(\.dismiss) private var dismiss
+  private let store = Store.shared
+  var body: some View {
+    let now = store.next?.plan
+    NavigationStack {
+      List(store.sessions, id: \.plan) { workout in
+        let hours = workout.hours(store.log)
+        Button {
+          withAnimation { store.pick(workout.plan) }
+          dismiss()
+        } label: {
+          HStack {
+            VStack(alignment: .leading, spacing: 2) {
+              Text(workout.name).fontWeight(.medium)
+              Text("\(workout.minutes) min").foregroundStyle(.secondary)
+              Text(hours == 0 ? "Rested" : "Rested in about \(hours) h").foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 12)
+            if workout.plan == now {
+              Image(systemName: "checkmark").foregroundStyle(Color.brandText)
+                .accessibilityHidden(true)
+            }
+          }.contentShape(.rect)
+        }.foregroundStyle(.primary)
+          .accessibilityAddTraits(workout.plan == now ? .isSelected : [])
+      }
+      .navigationTitle("Another session").navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+      }
+    }.presentationDetents([.medium, .large])
+  }
+}
+
 /// The session to do now, with everything decided.
 struct UpNext: View {
   var workout: Workout
+  @Binding var isPicking: Bool
   var open: (Exercise) -> Void
   @Environment(Model.self) private var model
   private let store = Store.shared
@@ -462,14 +504,19 @@ struct UpNext: View {
           if workout.isEasy { Text("Easy week").foregroundStyle(.secondary) }
           let rested = workout.rested(store.log)
           if rested <= 0.8, !store.log.isNew {
-            Label {
-              Text(
-                "\(workout.groups.first ?? "Chest") \("\(Int((rested * 100).rounded())) %".whole) rested"
-              ).fixedSize(horizontal: false, vertical: true)
-            } icon: {
-              Image(systemName: "exclamationmark.circle.fill")
-                .foregroundStyle(.black, Color.near)
-            }.labelIconToTitleSpacing(6)
+            Button {
+              isPicking = true
+            } label: {
+              Label {
+                Text(
+                  "\(workout.groups.first ?? "Chest") \("\(Int((rested * 100).rounded())) %".whole) rested"
+                ).fixedSize(horizontal: false, vertical: true)
+              } icon: {
+                Image(systemName: "exclamationmark.circle.fill")
+                  .foregroundStyle(.black, Color.near)
+              }.labelIconToTitleSpacing(6)
+            }.buttonStyle(.plain).disabled(store.active != nil)
+              .accessibilityHint("Shows the other sessions")
           }
           if store.log.isNew {
             // Everything is rested the first time, so what the session rests on is said instead.

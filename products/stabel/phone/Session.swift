@@ -603,13 +603,8 @@ private struct Summary: View {
     let grams = Int(left.rounded())
     return grams > 0 ? "\(grams) g protein left today" : "Protein for today is eaten"
   }
-  /// The muscle that takes longest decides.
   private func rest(_ trained: Workout) -> String {
-    let hours =
-      Muscle.trained.filter {
-        !Set(trained.entries.flatMap(\.lift.main)).isDisjoint(with: $0.parts)
-      }
-      .map { $0.hours(store.log) }.max() ?? 0
+    let hours = trained.hours(store.log)
     return hours == 0 ? "Muscles are rested" : "Muscles rested in about \(hours) h"
   }
 }
