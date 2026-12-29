@@ -1,8 +1,38 @@
 #!/bin/bash
+# The trial: runs what an upload runs, and then says how it went.
+if [ -z "${TRIAL:-}" ]; then
+  start=$SECONDS
+  TRIAL=1 CI_XCODEBUILD_ACTION=archive CI_BRANCH=main CI_XCODE_SCHEME=Stabel "$0" >/tmp/trial.txt 2>&1
+  code=$?
+  cd "$(dirname "$0")/.." || exit
+  said=$(LC_ALL=C grep -aE 'error:|^- |^Ready|Test run with|Not ready|nothing under|only comes' /tmp/trial.txt | LC_ALL=C tr -d '\r"\\' | LC_ALL=C sed 's/[^ -~]//g' | tail -14)
+  while IFS= read -r line; do printf '#error("%s")\n' "$line"; done <<<"exit $code after $((SECONDS - start)) s
+$said" >>phone/App.swift
+  touch ci_scripts/failed
+  exit 0
+fi
 # Xcode Cloud runs this before it builds Stabel. It tests Stabel, and tests and builds Backrow, whichever is changed.
 # A red one stops the build. Only one such folder in the repo is recognised, so both are here.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit
+# A build for the simulator is only a test. Anything else is an upload, so it ends red at once when something is wrong, and
+# does all that stabel.yml does before it signs. The scheme says which app it is.
+if [ "${CI_XCODEBUILD_ACTION:-}" != build ]; then
+  set -e
+  [ "${CI_BRANCH:-}" = main ] || { echo "An upload only comes from main." && exit 1; }
+  case ${CI_XCODE_SCHEME:-} in
+  Stabel) app=stabel notes=store/notes.md tests=(core .) ;;
+  Backrow) app=backrow notes=../backrow/ios/store/notes.md tests=(../subscriptions/core) ;;
+  *) echo "The scheme is Stabel or Backrow." && exit 1 ;;
+  esac
+  awk '/^## /{ on = $0 == "## Next" } on && /^- /{ found = 1 } END { exit !found }' "$notes" ||
+    { echo "There is nothing under Next in $notes." && exit 1; }
+  for one in "${tests[@]}" ../../packages/tokens/apple; do
+    xcrun swift test --package-path "$one"
+  done
+  ./release.sh archive $app
+  exit
+fi
 log=$(mktemp) || exit
 (
   set -e
