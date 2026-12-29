@@ -27,7 +27,8 @@ Both devices end with the same training, in whatever order and however often wha
 kept in it, and one that was undone stays so. Sync keeps independent sets from both devices. Conflicting revisions count once and
 use the lower strength for the next suggestion, but not for records or trends. Choose
 the correct version under All sessions after finishing. Of two sessions
-that were started apart, the one with the most sets goes on, on both devices. The other waits under
+that were started apart, the one with the most sets goes on, on both devices, unless it had no set
+in the three hours before the last one in the other. The other waits under
 All sessions with its sets. The watch sends the current set's weight, repetitions and chosen reps left
 to the phone. A forwarded Action press sends the phone's chosen numbers to the watch. The last
 outgoing snapshot is retained across disconnection; Sync training retries it. When the other app

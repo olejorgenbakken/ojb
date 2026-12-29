@@ -164,7 +164,12 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     pains.append(pain)
     active?.changed = pain.at
     guard var workout = active, !workout.isOver else { return }
+    let undone = workout.undone
     if !pain.isGone { workout.leaveOut(at: pain.at) { pain.effect(on: $0) == .out } }
+    guard !workout.entries.isEmpty else {
+      close(workout.id)
+      return remember(undone)
+    }
     // The weights that are left today go down, or back up when it is gone.
     for index in workout.entries.indices where workout.entries[index].done.isEmpty {
       let lift = workout.entries[index].lift
@@ -333,15 +338,19 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// Ends the session. One without a set is not kept.
   mutating func end(at now: Date, in library: [Exercise]) {
     guard var workout = active else { return }
-    active = nil
-    closed = workout.id
-    closedWorkouts = Array(Set((closedWorkouts ?? []) + [workout.id]))
-      .sorted { $0.uuidString < $1.uuidString }
+    close(workout.id)
     guard workout.hasSets else { return remember(workout.undone) }
     (workout.ended, workout.changed) = (now, now)
     workout.tidy()
     workouts.append(workout)
     decide(after: workout, now: now, in: library)
+  }
+
+  private mutating func close(_ id: UUID) {
+    active = nil
+    closed = id
+    closedWorkouts = Array(Set((closedWorkouts ?? []) + [id]))
+      .sorted { $0.uuidString < $1.uuidString }
   }
 
   /// The times when the weights there were did not decide.
@@ -505,6 +514,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         pains.append(pain)
       }
     }
+    pains.sort {
+      ($0.at, "\($0.part) \($0.isLeft as Any)") < ($1.at, "\($1.part) \($1.isLeft as Any)")
+    }
     let closedIDs = Array(
       Set(
         (closedWorkouts ?? []) + (other.closedWorkouts ?? [])
@@ -536,7 +548,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         keep(closed: incoming)
       }
     }
-    // One was started on each. The one with the most sets goes on, on both, and the other waits.
+    // One was started on each. The one with the most sets goes on, on both, and the other waits. One
+    // that was forgotten does not take over.
     if let mine = active, let id = other.active?.id, let theirs = waiting[id],
       theirs.isAhead(of: mine)
     {

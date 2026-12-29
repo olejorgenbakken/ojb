@@ -185,7 +185,8 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   reach. That a set came after the session was ended is therefore not asked about: it is kept.
 - **Of two sessions started apart, the one with the most sets goes on.** His words, translated: "if
   I have logged more on one device than the other, shouldn't the one with the most win?" The other
-  waits under All sessions with all its sets. Provisional: with as many, the one with the newest set.
+  waits under All sessions with all its sets. Only a session with a set in the last three hours
+  takes over, so a forgotten one waits. Provisional: with as many, the one with the newest set.
 - **Training history is shared between phone and watch.** Keep both versions of a conflicting
   edit and ask which is right. Until it is answered, count the set once, use the lower strength
   estimate for the next suggestion, and omit it from records and trends.

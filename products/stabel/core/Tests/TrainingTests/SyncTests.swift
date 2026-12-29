@@ -155,23 +155,90 @@ private struct TwoDevices {
     watch.merge(sent)
     #expect(phone.changes.count == 1 && phone.changes == watch.changes)
   }
-  @Test func aSessionPainEmptiedMeetsASetThatWasUndone() throws {
+  private func workout() throws -> Workout {
     var workout = Log().next(in: byID, now: now)
     workout.entries = [try #require(workout.entries.first { $0.lift.way != .stretch })]
-    let part = try #require(workout.current.lift.main.first)
-    var phone = Log(active: workout)
+    return workout
+  }
+  @Test func painThatLeavesNothingEndsTheSessionAndWhatWasUndoneStaysSo() throws {
+    var phone = Log(active: try workout())
+    let part = try #require(phone.active?.current.lift.main.first)
     phone.active?.log(kg: 20, reps: 8, left: 2, at: now + 1)
+    let before = phone
     phone.active?.undo(at: now + 2)
+    for var watch in [before, phone] {
+      var phone = phone
+      phone.hurts(Pain(part: part, level: .strong, at: now + 3))
+      #expect(phone.active == nil)
+      let sent = phone
+      phone.merge(watch)
+      watch.merge(sent)
+      phone.merge(watch)
+      for log in [phone, watch] {
+        #expect(log.active == nil && log.workouts.isEmpty && log.undone?.count == 1)
+      }
+    }
+  }
+  /// It ends only when no set was done, so after a wrong tap the same session can be started again.
+  @Test func aSessionPainEndedComesAgainWhenThePainIsGone() throws {
+    var log = Log()
+    log.active = log.next(in: byID, now: now)
+    let before = try #require(log.active)
+    let parts = Set(before.entries.flatMap(\.lift.main))
+    for part in parts { log.hurts(Pain(part: part, level: .strong, at: now + 1)) }
+    #expect(log.active == nil && log.workouts.isEmpty)
+    for part in parts { log.hurts(Pain(part: part, level: .strong, at: now + 2, isGone: true)) }
+    let again = log.next(in: byID, now: now + 3)
+    #expect(again.plan == before.plan && again.entries.map(\.lift) == before.entries.map(\.lift))
+  }
+  @Test func aCopyWithoutExercisesMeetsASetThatWasUndone() throws {
+    var old = try workout()
+    old.log(kg: 20, reps: 8, left: 2, at: now + 1)
+    old.undo(at: now + 2)
+    var empty = old
+    (empty.entries, empty.at, empty.changed) = ([], 0, now + 3)
+    let sent = empty
+    empty.merge(old)
+    old.merge(sent)
+    #expect(empty == old && empty.isOver && empty.undone.count == 1)
+  }
+  @Test func aForgottenSessionDoesNotTakeOver() throws {
+    /// Whether two sets so long ago go on, against one now.
+    func goesOn(hours: Double) throws -> Bool {
+      var watch = Log(active: try workout())
+      var phone = Log(active: try workout())
+      let id = watch.active?.id
+      for minute in [0.0, 2] {
+        watch.active?.log(kg: 20, reps: 8, left: 2, at: now + minute * 60 - hours * 3600)
+      }
+      phone.active?.log(kg: 20, reps: 8, left: 2, at: now + 120)
+      let sent = phone
+      phone.merge(watch)
+      watch.merge(sent)
+      #expect(phone.active == watch.active && phone.otherSessions == watch.otherSessions)
+      #expect(phone.otherSessions?.count == 1)
+      return phone.active?.id == id
+    }
+    #expect(try goesOn(hours: 2.9))
+    #expect(try !goesOn(hours: 3.1))
+    #expect(try !goesOn(hours: 5 * 24))
+  }
+  @Test func painsAreInTheSameOrderOnBoth() {
+    var phone = Log()
+    phone.hurts(Pain(part: "chest", level: .mild, at: now))
+    phone.hurts(Pain(part: "knees", level: .mild, at: now + 1))
     var watch = phone
-    phone.hurts(Pain(part: part, level: .strong, at: now + 3))
-    #expect(phone.active?.entries.isEmpty == true)
+    watch.hurts(Pain(part: "chest", level: .strong, at: now + 2))
+    phone.merge(watch)
+    #expect(phone.pains == watch.pains)
+  }
+  @Test func bothStandOnTheSameExerciseWhenChangedAtTheSameTime() throws {
+    var phone = Log(active: Log().next(in: byID, now: now))
+    var watch = phone
+    watch.active?.at = 1
     let sent = phone
     phone.merge(watch)
     watch.merge(sent)
-    #expect(phone.active == watch.active)
-    #expect(phone.active?.isOver == true && phone.active?.undone.count == 1)
-    // It is read again each time the app opens.
-    phone.merge(watch)
     #expect(phone.active == watch.active)
   }
 }

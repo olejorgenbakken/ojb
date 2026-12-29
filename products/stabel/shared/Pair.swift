@@ -26,6 +26,7 @@ import os
   private var trainingInFlight: URL?
   /// The latest session, until the other app has answered that it came.
   private var untold: Data?
+  private var isRetelling = false
   private(set) var trainingError: String?
   var onTrainingError: ((String) -> Void)? {
     didSet {
@@ -76,7 +77,10 @@ import os
         .error("The latest session was not told: \(error.localizedDescription, privacy: .public)")
       // Still in reach, nothing else would send it again before the next change.
       Task { @MainActor in
+        guard !self.isRetelling else { return }
+        self.isRetelling = true
         try? await Task.sleep(for: .seconds(5))
+        self.isRetelling = false
         self.tellLatest()
       }
     }

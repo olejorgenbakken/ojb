@@ -566,6 +566,11 @@ import UserNotifications
   }
   func hurts(_ part: String, isLeft: Bool?, _ level: Pain.Level) {
     log.hurts(Pain(part: part, isLeft: isLeft, level: level, at: .now))
+    // The session is over when it left nothing to do.
+    if log.active == nil {
+      hold = nil
+      Bell.set(for: nil)
+    }
     prepare()
     save()
   }
