@@ -91,11 +91,22 @@ jobs:
           for file in build/blur-*.png; do [ "$(wc -c <"$file")" -gt 50000 ]; done
       - name: Take the equipment
         if: ${{ !cancelled() && inputs.to == 'preview' }}
-        working-directory: products/stabel/body
         run: |
+          git fetch --depth 1 origin claude/3d-kit
+          git worktree add ../kit FETCH_HEAD
+          list="$PWD/products/stabel/body/again.txt"
+          cd ../kit/products/stabel/body
+          (cd ../moves && xargs rm -f <"$list")
           bash pictures.sh
-          build/Viewer.app/Contents/MacOS/Viewer -kit
-          [ "$(ls ../phone/kit | wc -l)" -eq 80 ]
+          viewer=build/Viewer.app/Contents/MacOS/Viewer
+          "$viewer" -kit
+          "$viewer"
+          [ "$(ls ../phone/kit | wc -l)" -eq 106 ]
+          mkdir -p "$GITHUB_WORKSPACE/kit/moves"
+          cp -R ../phone/kit ../stills "$GITHUB_WORKSPACE/kit/"
+          while read -r file; do
+            if [ -f "../moves/$file" ]; then cp "../moves/$file" "$GITHUB_WORKSPACE/kit/moves/"; fi
+          done <"$list"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && inputs.to == 'preview' }}
         with:
@@ -104,8 +115,7 @@ jobs:
             products/stabel/body/build/*.mp4
             products/stabel/body/build/*.png
             products/stabel/body/build/time.txt
-            products/stabel/phone/kit/*.heic
-            products/stabel/moves/move-free-legcurl-dumbbell.heic
+            kit/**
           if-no-files-found: error
           retention-days: 1
       # All of them, since some need Apple's own frameworks and are left out on Linux. A red one stops
