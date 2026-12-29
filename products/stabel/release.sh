@@ -3,7 +3,7 @@
 # release.sh preview builds the app for a simulator, to download and try before a merge.
 # release.sh archive builds what is uploaded, without uploading it.
 # release.sh testflight and store sign and upload. Only .github/workflows/stabel.yml runs them,
-# since the key is in the secrets there. Safe to run again: the build number is the time.
+# since the key is in the secrets there. Safe to run again: the build number ends with the time.
 # A second word is the app: stabel, which is the default, or backrow.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -65,11 +65,14 @@ fi
 sdk=$(xcrun --sdk iphoneos --show-sdk-version)
 [ "${sdk%%.*}" -ge 26 ] || say "The SDK is $sdk, and Apple takes 26 or later. Update Xcode."
 
+# Xcode Cloud can upload too, and calls its builds 1, 2 and 3. A new number has to be higher than the last one, so after its
+# 7 ours are 7.202612301204, and its next is 8. register-stabel.mjs finds the 7.
+number=${AFTER:-0}.$(date -u +%Y%m%d%H%M)
 echo "Building without signing"
 archive=$out/$product.xcarchive
 xcodebuild -project "$product.xcodeproj" -scheme "$product" -configuration Release \
   -destination generic/platform=iOS -derivedDataPath build/xcode -quiet \
-  -archivePath "$archive" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d%H%M)" \
+  -archivePath "$archive" CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$number" \
   archive >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
 app=$archive/Products/Applications/$product.app
 watch=$app/Watch/StabelWatch.app

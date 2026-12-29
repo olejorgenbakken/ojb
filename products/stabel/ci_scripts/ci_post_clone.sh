@@ -3,6 +3,24 @@
 # A red one stops the build. Only one such folder in the repo is recognised, so both are here.
 set -uo pipefail
 cd "$(dirname "$0")/.." || exit
+# A build for the simulator is only a test. Anything else is an upload, so it ends red at once when something is wrong, and
+# does all that stabel.yml does before it signs. The scheme says which app it is.
+if [ "${CI_XCODEBUILD_ACTION:-}" != build ]; then
+  set -e
+  [ "${CI_BRANCH:-}" = main ] || { echo "An upload only comes from main." && exit 1; }
+  case ${CI_XCODE_SCHEME:-} in
+  Stabel) app=stabel notes=store/notes.md tests=(core .) ;;
+  Backrow) app=backrow notes=../backrow/ios/store/notes.md tests=(../subscriptions/core) ;;
+  *) echo "The scheme is Stabel or Backrow." && exit 1 ;;
+  esac
+  awk '/^## /{ on = $0 == "## Next" } on && /^- /{ found = 1 } END { exit !found }' "$notes" ||
+    { echo "There is nothing under Next in $notes." && exit 1; }
+  for one in "${tests[@]}" ../../packages/tokens/apple; do
+    xcrun swift test --package-path "$one"
+  done
+  ./release.sh archive $app
+  exit
+fi
 log=$(mktemp) || exit
 (
   set -e

@@ -1,7 +1,7 @@
 // Registers the identifiers in the Xcode project with Apple, and checks that the app record exists.
 // The word after it is the app: stabel, which is the default, or backrow.
 // Only .github/workflows/stabel.yml runs it, since the key is in the secrets there. Safe to run again.
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { apple, needed, stop } from "./apple.mjs";
 
@@ -140,10 +140,26 @@ const apps = await needed(
   "Reading the app record",
   `apps?filter[bundleId]=${app}`,
 );
-if (!apps.some(({ attributes }) => attributes.bundleId === app)) {
+const record = apps.find(({ attributes }) => attributes.bundleId === app);
+if (!record) {
   stop(
     "The identifiers are ready, but there is no app record, and Apple only lets a person make it.",
     `Make it at https://appstoreconnect.apple.com/apps with the bundle ID ${app}, and run this again.`,
   );
 }
-console.log("Ready for the first upload");
+// The last number at Xcode Cloud, for release.sh. An app that is not there has none.
+const { data: cloud, error } = await apple(`apps/${record.id}/ciProduct`);
+if (error && !error.startsWith("404")) {
+  stop("Reading Xcode Cloud failed.", error);
+}
+const [last] = cloud
+  ? await needed(
+      "Reading the builds at Xcode Cloud",
+      `ciProducts/${cloud.id}/buildRuns?sort=-number&limit=1`,
+    )
+  : [];
+const after = last?.attributes.number ?? 0;
+if (process.env.GITHUB_OUTPUT) {
+  appendFileSync(process.env.GITHUB_OUTPUT, `after=${after}\n`);
+}
+console.log(`Ready to upload. The last build at Xcode Cloud is ${after}`);

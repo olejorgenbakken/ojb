@@ -21,7 +21,7 @@ At <https://appstoreconnect.apple.com/apps>, choose +, then New App.
 | SKU              | `backrow`                                                               |
 | User access      | Full access                                                             |
 
-Run `setup` again. It says "Ready for the first upload" when nothing is missing.
+Run `setup` again. It says "Ready to upload" when nothing is missing.
 
 ## 3. Upload a build
 
