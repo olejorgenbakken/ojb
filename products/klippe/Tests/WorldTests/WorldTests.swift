@@ -29,9 +29,9 @@ struct Scene {
 }
 
 /// Drives a whole track and looks at every tenth frame.
-@Test(arguments: [1, 2, 3] as [UInt64])
+@Test(arguments: [1, 2, 3, 4] as [UInt64])
 func everyFrameCanBeDrawn(seed: UInt64) {
-  let track = Track(seed: seed)
+  let track = Track(seed: seed, biome: Biome.allCases[Int(seed % 4)])
   var game = Game(track: track)
   var pilot = Pilot(takingLeft: seed % 2 == 0)
   var world = World(track: track)
@@ -147,7 +147,11 @@ private func tracks(_ seed: UInt64) -> [Track] {
           !$0.isGround && abs($0.high.y - platform.top) < 0.01
             && $0.low.x <= platform.centre.x - platform.size.x / 2 + 0.01
             && $0.high.x >= platform.centre.x + platform.size.x / 2 - 0.01
+            && $0.high.z > platform.start && $0.low.z < platform.end
         }
+        // What is seen is what is hit, so it is not a bit larger either.
+        #expect(under.allSatisfy { abs($0.high.x - $0.low.x - platform.size.x) < 0.001 }, "seed \(seed)")
+        #expect(under.map(\.low.z).min() == platform.start && under.map(\.high.z).max() == platform.end, "seed \(seed)")
         for z in stride(from: platform.start + 0.1, to: platform.end, by: 1) {
           let isThere = under.contains { $0.low.z <= z && $0.high.z >= z }
           #expect(isThere, "seed \(seed), z \(z)")
@@ -206,6 +210,43 @@ private func tracks(_ seed: UInt64) -> [Track] {
   let near = old.filter { $0.z > end - 80 && $0.z < end + 80 }
   let gone = near.count { !new.contains("\($0.block)") }
   #expect(near.count > 200 && gone == 0)
+}
+
+/// The road in the shade is brighter than the sky, the fog and all rock in the sun, at every hour and in every weather.
+@Test(arguments: Biome.allCases) func nothingLargeIsAsPaleAsTheRoad(biome: Biome) {
+  let palette = Palette(biome)
+  var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  for weather in [Weather.clear, .rain, .dust, .windy, [.rain, .windy], [.rain, .dust]] {
+    let track = Track(seed: 3, weather: weather, biome: biome)
+    for altitude in stride(from: -20.0, through: 60, by: 2) {
+      sun.altitude = altitude
+      var world = World(track: track)
+      let frame = world.frame(Game(track: track), step: 0, sun: sun, shape: 0.48)
+      let grey = frame.batches[0].instances.map(\.look.x).max()!
+      let road = (palette.road * frame.light.ambient).brightness * grey
+      let rock = ([palette.cap] + palette.strata).map { ($0 * (frame.light.ambient + frame.light.sun)).brightness * 1.06 * grey }
+      let sky = [frame.light.horizon, frame.light.zenith, frame.light.horizon * 0.86 + frame.light.sun * 0.1].map(\.brightness)
+      #expect(road > (rock + sky).max()! * 1.05, "\(weather.title(in: biome)) at \(altitude)")
+    }
+  }
+}
+
+/// The car is put back at once, and what it lost goes on down into the water.
+@Test func aLostPartFallsIntoTheWater() {
+  let track = Track(seed: 1, weather: .clear)
+  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  var game = Game(track: track)
+  var world = World(track: track)
+  func rings() -> Int {
+    world.frame(game, step: 0.1, sun: sun, shape: 0.48).batches.filter { $0.mesh == Blocks.ring }.flatMap(\.instances)
+      .count { $0.colour.xyz != Palette(track.biome).ring }
+  }
+  while game.parts == 4 {
+    game.advance(by: 1.0 / 60, input: Input())
+    #expect(rings() == 0)
+  }
+  let seen = (0..<80).map { _ in rings() }
+  #expect(seen.contains(1) && seen.last == 0)
 }
 
 @Test func aFloatingBlockIsFound() {

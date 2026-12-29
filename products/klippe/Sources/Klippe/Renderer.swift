@@ -19,12 +19,13 @@ private let shader = """
     float4 forward;
     float4 sun;       // Towards the sun. w: 1 when it shines
     float4 light;
-    float4 ambient;
+    float4 ambient;   // w: from 0 in daylight to 1 at night
     float4 zenith;
     float4 horizon;
     float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
     float4 edges;     // Along the edges of the screen: shimmer, burst, and where the shimmer is
     float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1
+    float4 water;     // What is seen below the edge of the sky
   };
   struct Vertex { float3 position; float3 normal; };
   // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow
@@ -63,8 +64,8 @@ private let shader = """
   static float3 air(float3 ray, constant Scene &scene) {
     float height = dot(ray, scene.worldUp.xyz);
     float3 colour = mix(scene.horizon.rgb, scene.zenith.rgb, sqrt(max(height, 0.0f)));
-    // The valley below, in haze.
-    colour *= 1 - 0.4f * saturate(-height * 1.5f);
+    // The water far away, from where the world that is drawn ends.
+    colour = mix(colour, scene.water.rgb, smoothstep(0.02f, 0.3f, -ray.y));
     return colour + scene.light.rgb * pow(saturate(dot(ray, scene.sun.xyz)), 60.0f) * 0.4f;
   }
 
@@ -76,7 +77,7 @@ private let shader = """
     float wave = 1.4f * sin(on.x * 0.11f + on.y * 0.05f) * sin(on.y * 0.07f) + 0.6f * sin(on.x * 0.31f - on.y * 0.19f);
     float into = far - first - max(0.0f, wave) * 1.5f;
     if (into <= 0) return colour;
-    float3 bright = scene.horizon.rgb * (0.98f + 0.035f * wave) + scene.light.rgb * 0.16f;
+    float3 bright = scene.horizon.rgb * (0.8f + 0.03f * wave) + scene.light.rgb * 0.1f;
     float3 seen = mix(bright, air(ray, scene), saturate(first / 500) * 0.6f);
     return mix(colour, seen, scene.fog.y * (1 - exp(-into * 0.16f)));
   }
@@ -84,7 +85,7 @@ private let shader = """
   static float3 sky(float3 ray, constant Scene &scene) {
     float height = dot(ray, scene.worldUp.xyz);
     float3 colour = air(ray, scene);
-    colour += scene.light.rgb * smoothstep(0.9990f, 0.9993f, dot(ray, scene.sun.xyz)) * 4
+    colour += scene.light.rgb * smoothstep(0.9965f, 0.9968f, dot(ray, scene.sun.xyz)) * 1.5f
       * smoothstep(-0.01f, 0.01f, height);
     float night = saturate(1 - scene.zenith.b / 0.12f) * saturate(height * 4);
     if (night > 0) {
@@ -231,8 +232,10 @@ private let shader = """
     }
     // The sky on what turns away from the eye, so that dark things look round.
     float rim = pow(saturate(1 - abs(dot(normal, ray))), 3.0f) * (1 - max(0.0f, normal.y)) * (1 - snow);
-    // Light of its own is weaker below, or a thing that shines would be flat.
-    float3 own = in.colour.rgb * (in.look.x * lit + in.look.y * (0.65f + 0.35f * normal.y))
+    // At night there is little colour in what has no light of its own. That is weaker below, or a thing that
+    // shines would be flat.
+    float3 pale = mix(in.colour.rgb, float3(dot(in.colour.rgb, float3(0.2126f, 0.7152f, 0.0722f))), in.look.y > 0 ? 0.0f : scene.ambient.w);
+    float3 own = pale * in.look.x * lit + in.colour.rgb * in.look.y * (0.65f + 0.35f * normal.y)
       + scene.horizon.rgb * rim * 0.16f;
     float3 seen = mix(own, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
     seen = fogged(seen, ray, length(away), scene);
@@ -264,6 +267,7 @@ private struct Scene {
   var worldUp: SIMD4<Float>
   var edges: SIMD4<Float>
   var fog: SIMD4<Float>
+  var water: SIMD4<Float>
 
   init(_ frame: Frame, shadow view: ShadowView, height: Int) {
     let camera = frame.camera
@@ -275,12 +279,13 @@ private struct Scene {
     forward = SIMD4(camera.forward, 0)
     sun = SIMD4(frame.sun, frame.hasSun ? 1 : 0)
     light = SIMD4(frame.light.sun, 0)
-    ambient = SIMD4(frame.light.ambient, 0)
+    ambient = SIMD4(frame.light.ambient, frame.dark)
     zenith = SIMD4(frame.light.zenith, 0)
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
     edges = [frame.edges.shimmer, frame.edges.burst, frame.edges.phase, 0]
     fog = [frame.fog.x, frame.fog.y, 0, 0]
+    water = SIMD4(frame.water, 0)
   }
 }
 

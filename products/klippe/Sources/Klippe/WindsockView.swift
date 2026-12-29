@@ -16,8 +16,8 @@ struct WindsockView<Around: View>: View {
       let clock = isStill ? 0 : time.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1000)
       ZStack {
         Canvas { context, area in
-          context.fill(SwiftUI.Path(ellipseIn: CGRect(origin: .zero, size: area)), with: .color(Color(white: 0.96)))
-          context.fill(path(Windsock.pole(wind: wind), in: area), with: .color(Color(white: 0.08)))
+          context.fill(SwiftUI.Path(ellipseIn: CGRect(origin: .zero, size: area)), with: .color(Color(red: 0.94, green: 0.76, blue: 0.68)))
+          context.fill(path(Windsock.pole(wind: wind), in: area), with: .color(Color(red: 0.44, green: 0.37, blue: 0.46)))
         }
         around
       }
