@@ -43,7 +43,8 @@ struct OpinionsPage: View {
   private func card(_ work: Work) -> some View {
     ScrollView {
       VStack {
-        Poster(work: work, width: 236)
+        // Small enough for the buttons to be on the screen, and never the poster of the title before.
+        Poster(work: work, width: 180).id(work.id)
           .offset(x: isStill ? 0 : drag)
           .rotationEffect(.degrees(isStill ? 0 : drag / 20))
         // At least two lines, so that the buttons stay where they are from one title to the next.
