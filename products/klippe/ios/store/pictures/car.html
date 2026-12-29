@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <title>A picture for the App Store</title>
+  <!-- The game over all of the picture, and two or three words over it. `make-car.sh` opens it. Everything is a share of
+       the width, so that a small one looks the same. -->
+  <style>
+    @font-face {
+      font-family: "Dela Gothic One";
+      src: url("../../../Sources/Klippe/Fonts/DelaGothicOne-Regular.ttf");
+    }
+    body {
+      margin: 0;
+      block-size: 100vh;
+      overflow: hidden;
+      position: relative;
+      background: var(--behind);
+    }
+    img {
+      position: absolute;
+      inline-size: 100%;
+      inset-block-start: var(--down);
+    }
+    h1 {
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: 14vw;
+      margin: 0;
+      font: 400 15.6vw / 1.08 "Dela Gothic One";
+      text-align: center;
+      color: #2c2440;
+    }
+    .pale {
+      color: #f3e7d6;
+    }
+    .on-road {
+      inset-block-start: 100vw;
+    }
+    .low {
+      inset-block: auto 12vw;
+    }
+  </style>
+  <img alt="" />
+  <h1></h1>
+  <script type="module">
+    const asked = new URLSearchParams(location.search);
+    document.querySelector("img").src = asked.get("picture");
+    const words = document.querySelector("h1");
+    words.innerText = asked.get("words").replace("/", "\n");
+    words.className = asked.get("look");
+    document.body.style.setProperty("--down", `${asked.get("down") ?? 0}vw`);
+    document.body.style.setProperty("--behind", asked.get("behind"));
+  </script>
+</html>

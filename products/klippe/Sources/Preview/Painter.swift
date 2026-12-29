@@ -18,8 +18,6 @@ struct Painter {
   private var up: SIMD3<Float>
   private var forward: SIMD3<Float>
   private var half: SIMD2<Float>
-  /// The middle of the part of the picture that is drawn, from -1 at its left edge to 1.
-  private var aside: Float = 0
 
   /// What is seen in each fine pixel. It gets its colour last, so that nothing hidden costs time.
   private struct Seen {
@@ -55,9 +53,6 @@ struct Painter {
     up = forward.cross(right)
     if let zoom { half = [zoom * Float(width) / Float(height), zoom] }
   }
-
-  /// Draws one of `count` pictures that are one wide view when they lie side by side.
-  mutating func slice(_ index: Int, of count: Int) { aside = Float(2 * index + 1 - count) }
 
   mutating func paint() {
     let (vertices, triangles) = placed()
@@ -118,7 +113,7 @@ struct Painter {
       let (column, row) = (x * fine + part % fine, y * fine + part / fine)
       let u = (Float(column) + 0.5) / Float(width * fine) * 2 - 1
       let v = 1 - (Float(row) + 0.5) / Float(height * fine) * 2
-      let ray = forward + right * (u + aside) * half.x + up * v * half.y
+      let ray = forward + right * u * half.x + up * v * half.y
       let here = seen[row * width * fine + column]
       let colour =
         here.depth < .infinity
@@ -339,13 +334,13 @@ struct Painter {
 
   private mutating func paint(_ vertices: [Vertex], _ triangles: [Triangle]) {
     let (eye, right, up, forward) = (eye, right, up, forward)
-    let (half, aside) = (half, aside)
+    let half = half
     let (width, height) = (width * fine, height * fine)
     /// Where it is in the picture, and one divided by its depth.
     func point(_ place: SIMD3<Float>, _ depth: Float) -> SIMD3<Float> {
       let from = place - eye
       return [
-        (from.dot(right) / (depth * half.x) - aside + 1) / 2 * Float(width),
+        (from.dot(right) / (depth * half.x) + 1) / 2 * Float(width),
         (1 - from.dot(up) / (depth * half.y)) / 2 * Float(height), 1 / depth,
       ]
     }

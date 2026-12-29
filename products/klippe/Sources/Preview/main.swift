@@ -9,50 +9,57 @@ import World
 //     [height=900] [left=1] [changes=airjump,tripod] [steer=1] [orbit=x,y,z] [jump=1]
 //     [frames=24] [fine=2]
 //
-// `Scenario` says what most of them do. `orbit` puts the camera at a place from the car, looking at it.
-// `eye=x,y,z` and `at=x,y,z` do it at places on the track, across, up and along, with `zoom=0.58` as half the height of
-// the view and `roll=0.1`. `slice=0,3` is the first of three pictures that are one wide view. `shapes=file` adds what is
-// not in the game, such as words: a triangle on each line, three places on the track and a colour that is not sRGB.
+// `Scenario` says what most of them do. `orbit` puts the camera at a place from the car, looking at it or at `aim=0,0.8,0`
+// from it, with `zoom=0.58` as half the height of the view and `roll=0.1`. `loose=x,y,z,turn,pitch,roll;...` adds a block
+// from the roof at each place from the car, as when one is lost. `landing=0` leaves out what shows where the car will land.
 // `fine=1` is quicker, with rough edges.
 
 let scenario = Scenario(CommandLine.arguments.dropFirst(2))
 let began = Date.now
-var (frame, meshes) = (scenario.frame, scenario.world.meshes)
+var frame = scenario.frame
 let path = Path(scenario.track)
-func numbers(_ name: String) -> [Double]? { scenario.options[name]?.split(separator: ",").compactMap { Double($0) } }
-if let file = scenario.options["shapes"] {
-  var added: [SIMD3<Float>: Mesh] = [:]
-  for line in try String(contentsOfFile: file, encoding: .utf8).split(separator: "\n") {
-    let n = line.split(separator: " ").compactMap { Double($0) }
-    let corners = [0, 3, 6].map { path.place([n[$0], n[$0 + 1], n[$0 + 2]]) }
-    let normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized
-    added[SIMD3(Float(n[9]), Float(n[10]), Float(n[11])), default: Mesh()]
-      .add(triangle: corners[0], corners[1], corners[2], normal: normal)
-  }
-  for (colour, mesh) in added {
-    frame.batches.append(Batch(mesh: meshes.count, instances: [Instance(Transform(), grey: 1, colour: colour)]))
-    meshes.append(mesh)
-  }
+let car = scenario.game.car
+func numbers(_ text: some StringProtocol) -> [Double] { text.split(separator: ",").compactMap { Double($0) } }
+func place(_ name: String) -> SIMD3<Double>? {
+  scenario.options[name].map { numbers($0) }.flatMap { $0.count == 3 ? [$0[0], $0[1], $0[2]] : nil }
 }
-var painter = Painter(
-  width: scenario.width, height: scenario.height, fine: Int(scenario.number("fine", 2)), frame: frame, meshes: meshes)
-if let orbit = scenario.options["orbit"]?.split(separator: ",").compactMap({ Float($0) }),
-  orbit.count == 3
+
+let block = SIMD3<Float>(0.24, 0.24, 0.9)
+func isLuggage(_ one: Instance) -> Bool { (one.transform.size - block).length < 0.001 }
+if let loose = scenario.options["loose"],
+  let luggage = frame.batches.firstIndex(where: { $0.instances.contains(where: isLuggage) }),
+  let one = frame.batches[luggage].instances.first(where: isLuggage)
 {
-  painter.look(
-    from: path.place(scenario.game.car) + SIMD3(orbit[0], orbit[1], orbit[2]),
-    at: path.place(scenario.game.car + [0, 0.8, 0]))
+  for n in loose.split(separator: ";").map({ numbers($0) }) where n.count == 6 {
+    var lost = one
+    lost.transform = path.transform(
+      at: car + [n[0], n[1], n[2]], turn: Float(n[3]), pitch: Float(n[4]), roll: Float(n[5]), scale: block)
+    frame.batches[luggage].instances.append(lost)
+  }
 }
-if let eye = numbers("eye"), let at = numbers("at"), eye.count == 3, at.count == 3 {
-  painter.look(
-    from: path.place([eye[0], eye[1], eye[2]]), at: path.place([at[0], at[1], at[2]]),
-    zoom: Float(scenario.number("zoom", 0.577)), roll: Float(scenario.number("roll", 0)))
+if scenario.number("landing", 1) == 0 {
+  for index in frame.batches.indices {
+    frame.batches[index].instances.removeAll { $0.look.w == 0 && abs($0.transform.size.y - 0.04) < 0.001 }
+  }
 }
-if let slice = numbers("slice"), slice.count == 2 { painter.slice(Int(slice[0]), of: Int(slice[1])) }
+
+var painter = Painter(
+  width: scenario.width, height: scenario.height, fine: Int(scenario.number("fine", 2)), frame: frame,
+  meshes: scenario.world.meshes)
+if let orbit = place("orbit") {
+  painter.look(
+    from: path.place(car) + SIMD3<Float>(orbit), at: path.place(car + (place("aim") ?? [0, 0.8, 0])),
+    zoom: scenario.options["zoom"].flatMap(Float.init), roll: Float(scenario.number("roll", 0)))
+}
 painter.paint()
 try painter.png(isUnderWords: scenario.options["preview"] != nil).write(to: URL(fileURLWithPath: CommandLine.arguments.dropFirst().first ?? "out.png"))
 print(scenario.summary + ", painted in \(Date.now.timeIntervalSince(began)) s")
 if scenario.options["list"] != nil {
-  print("car", scenario.game.car)
+  print("car", car)
   for one in scenario.track.platforms.prefix(40) { print(one.start, one.end, one.centre.x, one.size.x, one.top) }
+}
+
+extension Transform {
+  /// How large a box is.
+  fileprivate var size: SIMD3<Float> { [x.xyz.length, y.xyz.length, z.xyz.length] }
 }
