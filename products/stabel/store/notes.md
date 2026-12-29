@@ -18,8 +18,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-1. On Training, add a place, choose Gym, and see what the sessions become there. Then go back to the first place
-2. At the new place, start a session with a machine, and see that it is lighter than at the first
+1. On Today, tap the place beside Start, add a gym with New place, and see what the sessions become there
+2. Look at a machine in the session: it is lighter there. Choose the first place, and the weight from before is back
 3. On Today, open Pain, choose Shoulder and Mild, then None of these, and say which exercises hurt
 4. In the session after, do the first set of one that is lighter, and answer "Did it hurt?" in the rest
 5. The day after, answer how the shoulder is since last time, on the iPhone or the watch
