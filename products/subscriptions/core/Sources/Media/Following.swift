@@ -26,6 +26,11 @@ public struct Followed: Equatable, Identifiable, Sendable {
   public var id: Lead.ID { lead.id }
   public let lead: Lead
   public var from: [Work.ID]
+
+  public init(lead: Lead, from: [Work.ID]) {
+    self.lead = lead
+    self.from = from
+  }
 }
 
 /// What the person has said that suggestions should follow. Only what is changed is here.
