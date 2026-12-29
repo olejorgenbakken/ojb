@@ -167,7 +167,7 @@ reasoning.
 - `references/css-authoring.md` — nesting for state only, no classes, tokens plus local vars, no inline styles
 - `references/typography.md` — typeface, scale, weights, measure, the serif's role
 - `references/colour.md` — greyscale system, OKLCH derivation, both modes, where red is allowed
-- `references/form-space-motion.md` — spacing units, the three border exceptions, density; radius and motion defer to `voices.md`
+- `references/form-space-motion.md` — spacing units, the three border exceptions, density, haptics; radius and motion defer to `voices.md`
 - `references/language.md` — English, impersonal voice, error message form, docs and commits
 - `references/stack.md` — modernity policy, Solid, Moon, pnpm, the native-API list
 - `references/code.md` — feature folders, TypeScript flags, typed errors, testing

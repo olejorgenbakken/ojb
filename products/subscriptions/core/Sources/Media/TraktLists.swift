@@ -74,7 +74,7 @@ extension Trakt {
   }
 
   /// Asks which of Trakt's own lists a film is in. A series of films has one there.
-  static func officialLists(of film: Work) -> URLRequest? {
+  public static func officialLists(of film: Work) -> URLRequest? {
     guard film.kind == .film, let path = details(of: film)?.url?.path() else { return nil }
     return request(
       "\(path.dropFirst())/lists/official", [URLQueryItem(name: "limit", value: "100")])
@@ -82,7 +82,7 @@ extension Trakt {
 
   /// The series of films, as "James Bond". Prizes and lists of the best are there too, so it is one
   /// that is called a collection and is short.
-  static func seriesOfFilms(in answer: Data) throws -> Lead? {
+  public static func seriesOfFilms(in answer: Data) throws -> Lead? {
     struct List: Decodable {
       struct Numbers: Decodable { let trakt: Int }
       let name: String
@@ -98,7 +98,7 @@ extension Trakt {
     }
   }
 
-  static func titles(inList number: Int) -> URLRequest {
+  public static func titles(inList number: Int) -> URLRequest {
     request(
       "lists/\(number)/items/movies",
       [URLQueryItem(name: "extended", value: "full"), URLQueryItem(name: "limit", value: "100")])

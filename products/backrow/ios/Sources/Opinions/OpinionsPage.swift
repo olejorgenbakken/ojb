@@ -80,11 +80,11 @@ struct OpinionsPage: View {
   }
 
   @ViewBuilder private var buttons: some View {
-    Button("Did not like", systemImage: "hand.thumbsdown") { answer(.dislike) }
+    Button("Disliked", systemImage: "hand.thumbsdown") { answer(.dislike) }
       .keyboardShortcut(.leftArrow, modifiers: [])
     Button("No opinion") { answer(.pass) }
       .keyboardShortcut(.downArrow, modifiers: [])
-    Button("Like", systemImage: "hand.thumbsup") { answer(.like) }
+    Button("Liked", systemImage: "hand.thumbsup") { answer(.like) }
       .keyboardShortcut(.rightArrow, modifiers: [])
   }
 
@@ -92,7 +92,7 @@ struct OpinionsPage: View {
     ContentUnavailableView {
       Text("Every title that is seen has an answer.").font(.body)
     } actions: {
-      MainButton("Done") { model.homePath = [] }
+      MainButton("Done") { model.tastePath = [] }
     }
   }
 
@@ -103,16 +103,16 @@ struct OpinionsPage: View {
     } description: {
       Text(
         """
-        \(count(.like)) liked, \(count(.dislike)) not liked, \(count(.pass)) without an opinion
+        \(count(.like)) liked, \(count(.dislike)) disliked, \(count(.pass)) without an opinion
         """
       )
       .foregroundStyle(Color.grey)
     } actions: {
       if left > 0 {
         MainButton("\(min(left, 10).formatted()) more") { begin() }
-        Button("Done") { model.homePath = [] }.buttonStyle(.glass).controlSize(.large)
+        Button("Done") { model.tastePath = [] }.buttonStyle(.glass).controlSize(.large)
       } else {
-        MainButton("Done") { model.homePath = [] }
+        MainButton("Done") { model.tastePath = [] }
       }
     }
   }

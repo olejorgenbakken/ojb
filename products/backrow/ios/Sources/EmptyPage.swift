@@ -1,7 +1,7 @@
 import Media
 import SwiftUI
 
-/// What Home and Library show while they have nothing: why, and the way on.
+/// What Taste and History show while they have nothing: why, and the way on.
 struct EmptyPage: View {
   @Environment(Model.self) private var model
   let sentence: String
@@ -29,7 +29,7 @@ struct EmptyPage: View {
     ContentUnavailableView {
       Text(sentence).font(.body)
     } actions: {
-      MainButton("Choose from posters") { model.showChoices() }
+      MainButton("Add titles") { model.showChoices() }
     }
   }
 }

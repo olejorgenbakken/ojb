@@ -53,3 +53,5 @@ A choice of taste goes to `coordination` with two or three options, a picture an
 - **Similar artists:** where they come from is not settled. It is a question for `adviser-models`.
 - **stabel.app:** look over the first screen on phone and desktop when the approved text is there. The
   typeface and the heading sizes waited for the repo owner.
+- **Backrow, titles and names that are held:** settled on 2026-12-29 and written in `backrow.md`. Not seen on a screen:
+  the card on the page of a title, the thumbs in the rows, and the filter button when it is on.

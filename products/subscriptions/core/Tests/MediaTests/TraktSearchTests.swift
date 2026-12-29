@@ -34,4 +34,19 @@ struct TraktSearchTests {
         Work(id: "trakt series 1", kind: .series, title: "The Series", numbers: [.trakt: "1"]),
       ])
   }
+
+  @Test func `people and series of films are found, and not the lists of others`() throws {
+    #expect(Trakt.searchPeople("a").url?.path() == "/search/person")
+    let list = { (name: String, type: String) in
+      #"{"type":"list","list":{"name":"\#(name)","type":"\#(type)","ids":{"trakt":4}}}"#
+    }
+    let answer = """
+      [{"type":"person","person":{"name":"One","ids":{"trakt":1}}},
+       \(list("Example Collection", "official")), \(list("Example Collection", "personal")),
+       \(list("Best Picture", "official"))]
+      """
+    #expect(
+      try Trakt.leads(in: Data(answer.utf8))
+        == [Lead(.person, "1", "One"), Lead(.series, "4", "Example")])
+  }
 }

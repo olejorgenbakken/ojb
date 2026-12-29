@@ -53,7 +53,7 @@ struct LibraryTests {
     saved.make(saved.library.marking(film, seen: false, now: now + 1))
     #expect(saved.library.known(film)?.opinion == nil)
     #expect(saved.library.known(film)?.keptOpinion == .like)
-    #expect(saved.library.questions([:], Following(), tried: [], year: 2026).isEmpty)
+    #expect(saved.library.questions([:], Following(), tried: []).isEmpty)
     // It is on no page, so the app says what it says to a new person.
     #expect(saved.library.isEmpty)
     saved.make(saved.library.marking(film, seen: true, now: now + 2))
@@ -161,11 +161,11 @@ struct LibraryTests {
     var saved = trakt(.seen(times: 3), film)
     saved.make(saved.library.answering(.like, about: film, now: now))
     var following = Following()
-    following[Lead(.director, "7", "A Director")] = .less
+    following[Lead(.director, "7", "A Director")] = .down
     let text = String(decoding: try saved.library.export(following), as: UTF8.self)
     let file = try #require(
       try JSONSerialization.jsonObject(with: Data(text.utf8)) as? [String: Any])
-    #expect(text.contains("A Director") && text.contains("less"))
+    #expect(text.contains("A Director") && text.contains("down"))
     let lines = try #require(file["titles"] as? [[String: Any]])
     #expect(lines.count == 1)
     #expect(
@@ -183,5 +183,37 @@ struct LibraryTests {
     let seen = Fact(.seen(times: 1), "f1", source: .service(.trakt), changed: now)
     #expect(Library(facts: [wanted], works: [work])["f1"]?.isSavedForLater == true)
     #expect(Library(facts: [wanted, seen], works: [work])["f1"]?.isSavedForLater == false)
+  }
+
+  @Test func `the history has all that is seen, in each order, with what is known of its genres`() {
+    let works = [
+      Work(id: "f1", kind: .film, title: "Bb", year: 1994, numbers: [.trakt: "1"]),
+      Work(id: "f2", kind: .film, title: "aa", numbers: [.trakt: "2"]),
+      Work(id: "f3", kind: .film, title: "Cc", year: 2017, numbers: [.trakt: "3"]),
+      Work(id: "f4", kind: .film, title: "Not seen", numbers: [.trakt: "4"]),
+    ]
+    let facts = works.prefix(3).enumerated().map {
+      Fact(.seen(times: 1), $1.id, source: .person, changed: now - Double($0))
+    }
+    let library = Library(
+      facts: facts + [Fact(.wanted, "f4", source: .person, changed: now)], works: works)
+    let ids = { (order: Library.Order) in library.history([:], order).map(\.id) }
+    #expect(ids(.lastChanged) == ["f1", "f2", "f3"])
+    #expect(ids(.name) == ["f2", "f1", "f3"])
+    #expect(ids(.newest) == ["f3", "f1", "f2"])
+    #expect(ids(.oldest) == ["f1", "f3", "f2"])
+
+    let answers = [
+      "groups f1": Answer(
+        asked: now, leads: [Lead(.genre, "crime", "crime"), Lead(.country, "no", "no")])
+    ]
+    #expect(library.groupsToAsk(answers).map(\.id) == ["groups f2", "groups f3"])
+    let first = library.history(answers)[0]
+    #expect(first.genres == ["crime"] && first.country == "no")
+    var chosen = Narrowing()
+    chosen.state = .unanswered
+    #expect(chosen.titles(in: library.history(answers), library).count == 3)
+    chosen.state = .disliked
+    #expect(chosen.titles(in: library.history(answers), library).isEmpty)
   }
 }
