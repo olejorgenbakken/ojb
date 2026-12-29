@@ -3,7 +3,6 @@ import SwiftUI
 /// What was eaten together. Everything in it can be changed afterwards.
 struct PlatePage: View {
   var ids: Set<UUID>, at: Date
-  private var originalTime: String
   private let kitchen = Kitchen.shared
   @State private var opened = Date.now
   @State private var changing: Bite?
@@ -12,9 +11,12 @@ struct PlatePage: View {
   @State private var name = ""
   @State private var dish: Dish?
   @State private var repeating: Dish?
+  @State private var moving: Serving?
+  /// The meal as it was before it was moved.
+  @State private var moved: [Bite] = []
   @State private var favouriteChange: (food: Edible, wasFavourite: Bool)?
   init(_ plate: Serving) {
-    (ids, at, originalTime) = (Set(plate.bites.map(\.id)), plate.at, plate.timeLabel)
+    (ids, at) = (Set(plate.bites.map(\.id)), plate.at)
   }
   var body: some View {
     let bites = kitchen.diary.bites
@@ -31,6 +33,21 @@ struct PlatePage: View {
         Label(problem, systemImage: "exclamationmark.triangle.fill")
       }
       if !gone.isEmpty { Undoable(what: "Removed") { kitchen.restore(gone) } }
+      if !moved.isEmpty {
+        Undoable(what: "Moved") {
+          // What was changed or removed since stays so.
+          kitchen.put(
+            kitchen.diary.bites.compactMap { bite in
+              guard let old = moved.first(where: { $0.id == bite.id }), !bite.isGone else {
+                return nil
+              }
+              var bite = bite
+              (bite.at, bite.approximate) = (old.at, old.approximate)
+              return bite
+            })
+          moved = []
+        }
+      }
       if let change = favouriteChange {
         Section {
           LabeledContent(change.wasFavourite ? "Favourite removed" : "Favourite added") {
@@ -48,6 +65,21 @@ struct PlatePage: View {
         }
       }
       if let plate {
+        Section {
+          Button {
+            moving = plate
+          } label: {
+            HStack {
+              Label(
+                Calendar.current.isDateInToday(plate.at)
+                  ? plate.timeLabel
+                  : "\(plate.at.formatted(.dateTime.day().month(.wide))), \(plate.timeLabel)",
+                systemImage: "clock")
+              Spacer()
+              Sign("chevron.right")
+            }.contentShape(.rect)
+          }.buttonStyle(.plain).accessibilityHint("Change")
+        }
         Section {
           Balances(nutrients: plate.nutrients)
           AllNutrients(name: kitchen.name(plate), bites: plate.bites)
@@ -102,13 +134,13 @@ struct PlatePage: View {
     }
     .labelStyle(.row).listSectionSpacing(22)
     .navigationTitle(plate.map(kitchen.name) ?? "Meal")
-    .navigationSubtitle(plate?.timeLabel ?? originalTime)
     .navigationBarTitleDisplayMode(.inline)
     .sheet(item: $changing) { AmountSheet(food: $0.food, bite: $0) {} }
     .sheet(isPresented: $adding) {
       AddFood(at: plate?.at ?? at, approximate: plate?.bites.first?.approximate)
     }
     .sheet(item: $dish) { DishSheet(dish: $0) {} }
+    .sheet(item: $moving) { plate in MoveSheet(plate: plate) { moved = plate.bites } }
     .sheet(item: $repeating) { DishSheet(dish: $0, saveNew: false) {} }
     .alert("Save meal", isPresented: $naming) {
       TextField("Name", text: $name)
@@ -159,6 +191,48 @@ struct AllNutrients: View {
         Label("All nutrients", systemImage: "list.bullet")
       }
     }
+  }
+}
+/// Another time for all of a meal.
+private struct MoveSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  private let plate: Serving, done: () -> Void
+  @State private var time: Date
+  @State private var choice: FoodTime.Choice?
+  @State private var problem: String?
+  init(plate: Serving, done: @escaping () -> Void) {
+    (self.plate, self.done) = (plate, done)
+    _time = State(initialValue: plate.at)
+    _choice = State(
+      initialValue: plate.bites[0].approximate.map { .period($0.period) } ?? .exact)
+  }
+  var body: some View {
+    NavigationStack {
+      Form { FoodTime(date: $time, choice: $choice, problem: problem) }
+        .navigationTitle("Time").navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) { Button(role: .close) { dismiss() } }
+          ToolbarItem(placement: .confirmationAction) {
+            Button("Save") {
+              guard
+                let new = FoodTime.resolve(
+                  time, choice: choice, previous: plate.bites[0].approximate,
+                  previousDate: plate.at, now: .now)
+              else {
+                problem = "That time is no longer available. Choose a time again."
+                return
+              }
+              if new.date != plate.at || new.approximate != plate.bites[0].approximate {
+                withAnimation {
+                  Kitchen.shared.put(plate.moved(to: new.date, new.approximate, now: .now))
+                  done()
+                }
+              }
+              dismiss()
+            }.disabled(choice == nil)
+          }
+        }
+    }.presentationDetents([.medium, .large])
   }
 }
 /// What was just done, with a way back.

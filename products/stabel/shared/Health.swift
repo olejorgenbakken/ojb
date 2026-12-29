@@ -150,17 +150,36 @@ enum Health {
     ).result(for: store)
     return (
       samples.map {
-        Weighing(
-          id: id(of: $0) ?? $0.uuid, at: $0.endDate,
-          kg: $0.quantity.doubleValue(for: .gramUnit(with: .kilo)), isFromHealth: true)
+        let own = id(of: $0)
+        return Weighing(
+          id: own ?? $0.uuid, at: $0.endDate,
+          kg: $0.quantity.doubleValue(for: .gramUnit(with: .kilo)), isFromHealth: true,
+          isOurs: own == nil ? nil : true)
       }, from
     )
+  }
+  enum WeightError: LocalizedError {
+    case notAllowed
+    var errorDescription: String? {
+      "Health does not let Stabel write weight. It is allowed in iPhone Settings, under Privacy and Security, Health."
+    }
+  }
+  /// A weighing this app had put there. What another app saved cannot be removed from here.
+  static func remove(_ weighing: UUID) async throws {
+    let mine = HKQuery.predicateForObjects(
+      withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: [weighing.uuidString])
+    _ = try await store.deleteObjects(
+      of: weight,
+      predicate: NSCompoundPredicate(andPredicateWithSubpredicates: [
+        mine, HKQuery.predicateForObjects(from: HKSource.default()),
+      ]))
   }
   static func write(_ weighing: Weighing) async throws {
     try await store.save(
       HKQuantitySample(
         type: weight, quantity: HKQuantity(unit: .gramUnit(with: .kilo), doubleValue: weighing.kg),
-        start: weighing.at, end: weighing.at, metadata: mark(weighing.id, changed: weighing.at)))
+        start: weighing.at, end: weighing.at,
+        metadata: mark(weighing.id, changed: weighing.changed ?? weighing.at)))
   }
 
   // MARK: The body

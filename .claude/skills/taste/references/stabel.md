@@ -245,6 +245,14 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   nothing a person has saved is lost. Decided on 2026-12-29. Provisional: what is usual at this hour comes
   after the favourites, Food shows five until all are asked for, Today keeps its two under Eat next, and a
   favourite no longer asks for a serving, as the row shows the amount that was eaten last.
+- **Water is two rows**: how much of the target, with a plus, and one Undo after a change. The row opens
+  the history, where the amount per tap is chosen. Decided on 2026-12-29.
+- **A whole meal is moved by a tap on its time**, with Undo. Decided on 2026-12-29. Provisional: the time is a
+  row on the page of the meal, and what was eaten a little later stays that much later.
+- **An earlier weighing can be corrected or removed**, in a list under the chart, with Undo. The food plan
+  is worked out again, and weight from other apps is corrected there. Decided on 2026-12-29. Provisional: the
+  list has the days the chart shows, only the figure can be corrected, a figure that is over 5 % from
+  the nearest one says so, and the limits for the plan are in the README.
 - **Servings can be edited, foods can be changed after they are logged, and meals can be saved.**
 - **A food shows everything known about it**, not only the macros.
 

@@ -211,6 +211,8 @@ nonisolated struct Shift: Codable, Hashable, Identifiable, Sendable {
     case weaker
     /// The training got another goal.
     case goal(Goal)
+    /// An earlier weighing was corrected.
+    case corrected
   }
   var id = UUID()
   var date: Date, from: FoodPlan, to: FoodPlan, reason: Reason

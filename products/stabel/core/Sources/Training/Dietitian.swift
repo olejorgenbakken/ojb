@@ -18,13 +18,14 @@ nonisolated extension Diary {
   }
   /// What is used in a day. It starts at the equation and moves to what the weight says: what was
   /// eaten, less what the body put on. Each counts by how sure it is.
-  func burned(_ activity: Person.Activity, at now: Date) -> Burned? {
+  /// `forgets` is when what was learned before came from a weighing that was wrong.
+  func burned(_ activity: Person.Activity, forgets: Bool = false, at now: Date) -> Burned? {
     guard let kg, let guess = person.burns(kg, activity, at: now) else { return nil }
     // Half of all are within a tenth of the equation at best (10.1038/s41598-024-66767-7).
     let doubt = guess * 0.1
     let before =
       plan.flatMap { plan in
-        plan.isLearned
+        plan.isLearned && !forgets
           ? Burned(kcal: Double(plan.burned), isLearned: true, spread: doubt) : nil
       } ?? Burned(kcal: guess, isLearned: false, spread: doubt)
     // The first week of a new plan is mostly water.
@@ -110,10 +111,10 @@ nonisolated extension Diary {
   /// that goes to it in a day.
   func draft(
     _ course: FoodPlan.Course, goal: Double?, _ activity: Person.Activity, training: Double = 0,
-    at now: Date
+    forgets: Bool = false, at now: Date
   ) -> FoodPlan? {
     guard person.isAdult(at: now), let kg, let rests = person.rests(kg, at: now),
-      let burned = burned(activity, at: now), course != .lose || canLose(at: now)
+      let burned = burned(activity, forgets: forgets, at: now), course != .lose || canLose(at: now)
     else { return nil }
     let perDay = FoodPlan.perKg / 7
     let kcal =
@@ -187,6 +188,52 @@ nonisolated extension Diary {
     if isWeaker, new.kcal < plan.kcal { return }
     let step = max(-250, min(250, new.kcal - plan.kcal))
     shift(to(plan.kcal + step), .pace(was: was, wanted: plan.pace), at: now)
+  }
+  /// Works the plan out again when an earlier weighing was corrected, without waiting for the two
+  /// weeks. The course and the goal stay. `date` is when the weighing was. The limits are our own
+  /// judgement: a wrong figure can move what was learned by hundreds of kcal, and less food than
+  /// before comes in the usual steps.
+  mutating func correct(
+    weighedAt date: Date, _ activity: Person.Activity, training: Double = 0, isWeaker: Bool,
+    at now: Date
+  ) {
+    guard isKept != true, !person.isWaiting, let chosen, let kg else { return }
+    // The goal was only reached by the wrong figure. It has to be gone, as one that is taken back is
+    // not made again when the goal is reached.
+    if let last = shifts.last, case .reached(let goal) = last.reason, !last.isOff,
+      last.date >= max(chosen.since, now - 14 * Self.day)
+    {
+      let isLosing = last.from.course == .lose
+      let then = trend.last { $0.date <= last.date }?.value ?? kg
+      let isReached = { (kg: Double) in isLosing ? kg <= goal : kg >= goal }
+      if !isReached(then), !isReached(kg), !isLosing || canLose(at: now) { shifts.removeLast() }
+    }
+    // More than one correction in a day is one change, from what the plan was before them.
+    if let last = shifts.last, last.reason == .corrected, !last.isOff,
+      Calendar.current.isDate(last.date, inSameDayAs: now)
+    {
+      shifts.removeLast()
+    }
+    guard let plan else { return }
+    // `decide` does this one.
+    if let goal = plan.goal, plan.course == .lose ? kg <= goal : kg >= goal { return }
+    let forgets = date <= plan.since && date >= plan.since - 28 * Self.day
+    guard
+      let new = draft(
+        plan.course, goal: plan.goal, activity, training: training, forgets: forgets, at: now),
+      let spread = burned(activity, forgets: forgets, at: now)?.spread
+    else { return }
+    let more = new.kcal - plan.kcal
+    let isEnough =
+      new.isLearned
+      ? Double(abs(more)) >= max(100, Self.sure * spread)
+      : abs(more) >= 100 || abs(new.protein - plan.protein) >= 10
+    guard isEnough, more >= 0 || !isWeaker else { return }
+    let step = new.isLearned || plan.isLearned ? max(-250, more) : more
+    let to = FoodPlan(
+      plan.course, goal: plan.goal, kcal: Double(plan.kcal + step), burned: Double(new.burned),
+      isLearned: new.isLearned, kg: kg, person: person, since: now)
+    shift(to, .corrected, at: now)
   }
   private mutating func shift(_ to: FoodPlan, _ reason: Shift.Reason, at now: Date) {
     guard let plan else { return }

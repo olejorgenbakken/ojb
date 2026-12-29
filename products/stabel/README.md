@@ -54,7 +54,9 @@ been verified on physical devices.
 
 Food and weight work too, on the phone, through [Apple Health](#apple-health). The watch shows
 what is left to eat today, on a page in Training, and nothing is logged there.
-On Food, water is logged with one tap, 250 mL until another amount is chosen. What is eaten again is one list,
+On Food, water is one row, such as "750 of 2,000 mL", with a plus that logs 250 mL until another amount is
+chosen. The row opens the water of today and that amount. The time of a meal is a row on its page, and a
+tap moves all of it. What is eaten again is one list,
 **Again**, on Food and in Add food: the favourites first, then what is usual at this hour, then the other
 saved meals. A swipe logs what the row says, a tap opens it, and a swipe in Add food makes a favourite. Water logged under Water is
 kept on the phone and in its backup, not sent to Health or the watch.
@@ -796,6 +798,12 @@ changes only for a difference that chance gives less than one time in twenty. Wh
 is written down than the weight says, which is
 [common](https://doi.org/10.3389/fendo.2019.00850), the app asks for all of it and the plan
 stays as it is.
+
+An earlier weighing can be corrected or removed under the chart on Weight, when it was made here. The plan is
+then worked out again at once, without the two weeks, as "Weight was corrected" under Changes. It keeps the
+course and the goal, moves only for 100 kcal or more, and takes away at most 250 kcal at a time when it was
+learned. A goal that only the wrong figure had reached is not reached any more. Without any weighing left the
+plan keeps the weight until the next one. These limits are our own judgement.
 
 A plan for losing weight never goes under resting energy and what
 [training takes](https://doi.org/10.1016/j.jshs.2023.10.010), as

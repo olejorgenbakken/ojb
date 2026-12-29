@@ -625,6 +625,70 @@ private func diary(_ person: Person, kg: Double) -> Diary {
     #expect(diary.shifts.last?.reason == .weaker)
     #expect(diary.plan!.burned - diary.plan!.kcal < before.burned - before.kcal)
   }
+  @Test func aWrongWeighingIsWorkedOutAgainAndCanComeBack() throws {
+    var diary = Diary.example(until: now)
+    diary.shifts = []
+    let last = try #require(diary.weighings.last)
+    // As it was with the wrong figure, and the plan made from it.
+    var wrong = last
+    wrong.kg -= 12
+    diary.weigh(wrong)
+    diary.correct(weighedAt: wrong.at, .low, isWeaker: false, at: now)
+    let after = diary.shifts
+    // The right figure on the same day gives the plan as it was, or a small change from it.
+    diary.weigh(last)
+    diary.correct(weighedAt: last.at, .low, isWeaker: false, at: now)
+    #expect(diary.shifts.count <= 1 && diary.plan?.course == diary.chosen?.course)
+    if let one = after.last { #expect(one.reason == .corrected && one.from == diary.chosen) }
+    for shift in after + diary.shifts { #expect(shift.to.kcal >= shift.from.kcal - 250) }
+    #expect(diary.plan?.goal == diary.chosen?.goal)
+  }
+  @Test func aGoalReachedByAWrongWeighingIsNotReached() throws {
+    var diary = Diary.example(until: now)
+    diary.shifts = []
+    let last = try #require(diary.weighings.last)
+    let kg = try #require(diary.kg)
+    diary.chosen?.goal = (kg - 2).rounded()
+    var wrong = last
+    wrong.kg = 45
+    wrong.at = last.at
+    for back in 0..<3 {
+      wrong = diary.weighings[diary.weighings.count - 1 - back]
+      wrong.kg = 60
+      diary.weigh(wrong)
+    }
+    diary.decide(.low, isWeaker: false, at: now)
+    #expect(diary.plan?.course == .keep)
+    let right = Diary.example(until: now).weighings
+    diary.weighings = right
+    diary.correct(weighedAt: last.at, .low, isWeaker: false, at: now)
+    #expect(diary.plan?.course == .lose)
+    #expect(!diary.shifts.contains { if case .reached = $0.reason { true } else { false } })
+  }
+  @Test func aWeighingThatIsRemovedIsNotReadAgain() {
+    var diary = Diary()
+    let one = Weighing(at: now, kg: 80)
+    diary.weigh(one)
+    diary.unweigh(one)
+    var read = one
+    (read.isFromHealth, read.isOurs) = (true, true)
+    diary.read([read], from: .distantPast)
+    #expect(diary.weighings.isEmpty && diary.body.removedWeighings == [one.id])
+    diary.weigh(one)
+    #expect(diary.weighings == [one] && diary.removedWeighings == [])
+    let near = Weighing(at: now + day, kg: 90)
+    #expect(diary.farFrom(90, near) == one && diary.farFrom(83, near) == nil)
+  }
+  @Test func aMealMovesWhole() {
+    let food = table[0]
+    let meal = Serving(bites: [Bite(food, 50, at: now), Bite(food, 20, at: now + 600)])
+    let moved = meal.moved(to: now - 7200, nil, now: now + 900)
+    #expect(moved.map(\.at) == [now - 7200, now - 6600])
+    #expect(moved.map(\.id) == meal.bites.map(\.id))
+    #expect(meal.moved(to: now + 600, nil, now: now + 900).last?.at == now + 900)
+    let evening = Bite.Approximate(group: UUID(), period: .evening)
+    #expect(Set(meal.moved(to: now, evening, now: now).map(\.at)) == [now])
+  }
   @Test func aPlanForLosingWaitsWhileTheWeightIsNotFollowed() throws {
     var diary = Diary.example(until: now)
     let (before, shifts) = (try #require(diary.plan), diary.shifts)
