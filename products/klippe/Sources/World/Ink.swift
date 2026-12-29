@@ -5,11 +5,14 @@ import Foundation
 public enum Ink: Sendable {
   case light, dark
 
+  /// The same as on the page around the picture.
+  public init(isNight: Bool) { self = isNight ? .light : .dark }
+
   /// How much of the height the words need, and where the sky is as it was again.
   private static let height = (words: 0.4, end: 0.75)
 
-  /// `pixels` are four bytes each: blue, green, red, and one that is not used. Returns the ink to write with.
-  public static func prepare(_ pixels: inout [UInt8], width: Int, height: Int) -> Ink {
+  /// `pixels` are four bytes each: blue, green, red, and one that is not used.
+  public func prepare(_ pixels: inout [UInt8], width: Int, height: Int) {
     let lines = Int(Double(height) * Self.height.words)
     var seen: [SIMD3<Double>] = []
     for y in stride(from: 0, to: lines, by: 8) {
@@ -18,25 +21,22 @@ public enum Ink: Sendable {
         seen.append([Double(pixels[at]), Double(pixels[at + 1]), Double(pixels[at + 2])] / 255)
       }
     }
+    // Seven times as dark as pale stone, or as light as deep water.
+    func canBeRead(on sky: SIMD3<Double>) -> Bool { self == .light ? Self.brightness(sky) <= 0.072 : Self.brightness(sky) >= 0.452 }
+    let goal = self == .light ? 0.0 : 1
     // The least that is enough for all but a few pixels.
-    func needed(_ goal: Double, _ isEnough: (Double) -> Bool) -> Double {
-      stride(from: 0.0, to: 1, by: 0.02).first { share in
-        seen.count { !isEnough(brightness($0 + (SIMD3(repeating: goal) - $0) * share)) } * 100 <= seen.count
-      } ?? 1
-    }
-    // Seven times as light or as dark as the words.
-    let (down, up) = (needed(0) { $0 <= 0.1 }, needed(1) { $0 >= 0.35 })
-    let (share, goal, ink): (Double, Double, Ink) = down <= up ? (down, 0, .light) : (up, 255, .dark)
-    guard share > 0 else { return ink }
+    let share = stride(from: 0.0, to: 1, by: 0.02).first { share in
+      seen.count { !canBeRead(on: $0 + (SIMD3(repeating: goal) - $0) * share) } * 100 <= seen.count
+    } ?? 1
+    guard share > 0 else { return }
     let end = Int(Double(height) * Self.height.end)
     for y in 0..<end {
       let past = max(0, Double(y - lines) / Double(end - lines))
       let much = share * (1 - past * past * (3 - 2 * past))
       for at in stride(from: y * width * 4, to: (y + 1) * width * 4, by: 4) {
-        for colour in at..<(at + 3) { pixels[colour] = UInt8(Double(pixels[colour]) * (1 - much) + goal * much) }
+        for colour in at..<(at + 3) { pixels[colour] = UInt8(Double(pixels[colour]) * (1 - much) + goal * 255 * much) }
       }
     }
-    return ink
   }
 
   /// From 0 to 1, as WCAG counts it.

@@ -115,14 +115,14 @@ struct TopView: View {
       .position(x: space.size.width - edge, y: margin + size / 2)
       // On the side the wind comes from, where the sock never is.
       Text("\(top.speed)")
-        .font(.system(size: top.speed > top.topSpeed + 1 ? 26 : 20, weight: .medium))
+        .font(.text(top.speed > top.topSpeed + 1 ? 26 : 20, nil, isStrong: true))
         .accessibilityHidden(true)
         .position(x: space.size.width - edge + (isLeft ? 0.45 : -0.45) * size, y: margin + size + 14)
       left
         .padding(margin)
         .frame(maxWidth: max(0, space.size.width - edge - size), alignment: .leading)
     }
-    .foregroundStyle(top.isDark ? Color.white : Color(white: 0.08))
+    .foregroundStyle(top.isDark ? Color.paleStone : Color.deepWater)
     .monospacedDigit()
     .allowsHitTesting(false)
   }
@@ -130,7 +130,7 @@ struct TopView: View {
   private var left: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 8) {
-        Text("\(top.nuts)").font(.system(size: 22, weight: .semibold)).accessibilityHidden(true)
+        Text("\(top.nuts)").font(.display(22, nil)).accessibilityHidden(true)
         NutView(
           size: 38, gain: top.collected, times: top.collected > 0 || top.times > 0.5 ? top.times : nil,
           isGaining: top.gained > 0)
@@ -150,8 +150,8 @@ struct TopView: View {
         .frame(height: 40)
       }
       if top.areLostPartsShown { PartsView(parts: top.parts) }
-      if !top.scouted.isEmpty { Text(top.scouted).font(.system(size: 15, weight: .medium)) }
-      if !top.news.isEmpty { Text(top.news).font(.system(size: 15, weight: .medium)) }
+      if !top.scouted.isEmpty { Text(top.scouted).font(.text(15, nil, isStrong: true)) }
+      if !top.news.isEmpty { Text(top.news).font(.text(15, nil, isStrong: true)) }
     }
   }
 }
@@ -198,7 +198,7 @@ private struct SpeedRing: View {
         arc(to: min(share(speed), top), width: 5)
         if speed > topSpeed { arc(to: share(speed), width: 10, from: top) }
         Rectangle()
-          .fill(Color(white: 0.08))
+          .fill(Color.deepWater)
           .frame(width: 12, height: 2.5)
           .offset(x: space.size.width / 2 - 5)
           .rotationEffect(.degrees(Self.start + 360 * Self.round * top))

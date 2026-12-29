@@ -562,3 +562,23 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   }
   #expect(afterFall(nil) == 3 && afterFall(.fragile) == 2)
 }
+
+/// What the first version in TestFlight saved, before there was a sea or a town.
+@Test func anOlderRunGoesOn() throws {
+  let saved = """
+    {"changes":["steering"],"hasBetterOffer":false,"isEndless":false,"isEscaped":false,"isLuckier":false,
+    "levels":["steering",1],"number":1,"nuts":494,"parts":4,"pay":[{"nuts":5,"reason":"finish"}],
+    "plan":{"biome":"canyon","seed":309689372594955804,"weather":0},
+    "plans":[{"biome":"canyon","seed":7621113624420504425,"trait":"bumps","weather":0},
+    {"biome":"desert","burden":"crosswind","seed":15938128224054089190,"weather":1}],
+    "random":{"state":1270680123050334761},"shelf":[null,"lamps","castle"],"stage":"tracks","timesRenewed":0}
+    """
+  var run = try JSONDecoder().decode(Run.self, from: Data(saved.utf8))
+  #expect(run.nuts == 494 && run.plans.map(\.biome) == [.canyon, .desert])
+  run.choose(.track(1))
+  #expect(run.stage == .ready && run.game().track.biome == .desert)
+}
+
+@Test func theFirstTrackIsInTheCanyon() {
+  for seed in UInt64(1)...50 { #expect(Run(seed: seed).plan.biome == .canyon) }
+}

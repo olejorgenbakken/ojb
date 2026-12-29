@@ -177,6 +177,16 @@ public struct Track: Equatable, Sendable {
     self.length = length
   }
 
+  /// How far the sea is below the lowest platform near it.
+  public static let sea = 7.0
+  /// The lowest platform near a place. What comes after a choice is not known before it.
+  public func lowest(near z: Double) -> Double {
+    let end = choices.first { $0.end > z }?.end ?? .infinity
+    let known = platforms.filter { $0.start < end }
+    let near = known.filter { $0.start < z + 48 && $0.end > z - 32 }
+    return near.map(\.top).min() ?? (z < 0 ? known[0].top : known[known.count - 1].top)
+  }
+
   /// How far a way that was not taken can be seen.
   public static let seen = 260.0
 

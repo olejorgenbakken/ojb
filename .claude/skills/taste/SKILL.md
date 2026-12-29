@@ -105,7 +105,7 @@ unavoidable, is in `references/global-first.md`.
 | Measure         | 65–70 characters, line-height ~1.6                                 |
 | Colour          | Greyscale. A brand has its colours, used where they make sense     |
 | Colour format   | OKLCH with relative colour syntax                                  |
-| Modes           | Light and dark, equal, OS-driven                                   |
+| Modes           | Light and dark, equal, OS-driven. By the hour in the game Klippe   |
 | Pure values     | White yes, pure black never                                        |
 | Red             | Text and icons only, never a fill                                  |
 | Focus           | `currentColor` outline with offset                                 |

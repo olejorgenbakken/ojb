@@ -162,24 +162,26 @@ A car with fewer parts jumps higher and turns worse.
 
 Where a track goes. It lasts all the way, and has a rule that no change can take away.
 
-| Name     | What it is                              | Effect line                     | Swift name |
-| -------- | --------------------------------------- | ------------------------------- | ---------- |
-| `CANYON` | High rock and a long crack.             | Rock on both sides              | `canyon`   |
-| `DESERT` | Low, light rock. Hot air lifts the car. | Hot air makes jumps longer      | `desert`   |
-| `FOREST` | Spruces along the road.                 | The trees take half of the wind | `forest`   |
-| `PEAKS`  | The highest rock, with white tops.      | The wind is stronger            | `peaks`    |
+| Name     | What it is                                                          | Effect line                          | Swift name |
+| -------- | ------------------------------------------------------------------- | ------------------------------------ | ---------- |
+| `CANYON` | High rock and a long crack.                                         | Rock on both sides                   | `canyon`   |
+| `DESERT` | Dunes, and the ribs of something very large. Hot air lifts the car. | Hot air makes jumps longer           | `desert`   |
+| `FOREST` | Between trunks as high as houses.                                   | The trees take half of the wind      | `forest`   |
+| `PEAKS`  | From one snowy top to the next, above the clouds.                   | The wind is stronger                 | `peaks`    |
+| `SEA`    | Piles and boats at anchor over open sea, with a lighthouse.         | A fast car bounces once on the water | `sea`      |
+| `ROOFS`  | Over the roofs of a town, with a church tower.                      | Rain never makes the road slippery   | `roofs`    |
 
 ## Weather
 
 A sign has one kind, and it comes on top of what is there. Two kinds are the most, and `CLEAR` takes all away. A track
 begins with one kind or none.
 
-| Sign                                   | Effect line                                          | Swift name      |
-| -------------------------------------- | ---------------------------------------------------- | --------------- |
-| `CLEAR`                                | none                                                 | `Weather.clear` |
-| `RAIN`, or `SNOW` in the peaks         | The road is slippery                                 | `Weather.rain`  |
-| `DUST`, not in the forest or the peaks | Only the nearest road is seen                        | `Weather.dust`  |
-| `WINDY`                                | The wind pushes much harder. As a way it is a hazard | `Weather.windy` |
+| Sign                                      | Effect line                                          | Swift name      |
+| ----------------------------------------- | ---------------------------------------------------- | --------------- |
+| `CLEAR`                                   | none                                                 | `Weather.clear` |
+| `RAIN`, or `SNOW` in the peaks            | The road is slippery, but not in `ROOFS`             | `Weather.rain`  |
+| `DUST`, only in the canyon and the desert | Only the nearest road is seen                        | `Weather.dust`  |
+| `WINDY`                                   | The wind pushes much harder. As a way it is a hazard | `Weather.windy` |
 
 ### Time of day
 
@@ -324,6 +326,8 @@ A sign shows the rarity as bars, not as a word. In the workshop the word stands 
 | Parts left   | How many parts the car has.                                                                                                   | "Parts left"  |
 | windsock     | Shows the wind in the next jump. A round window at the top right holds its pole, and the sock is much larger than the window. | `Windsock`    |
 | ink          | Light or dark words on the sky of a preview, whichever changes the sky the least.                                             | `Ink`         |
+| brand        | The colours of the menus, the icon and the store. `BRAND.md` has the rules.                                                   | `Brand`       |
+| ring         | A line in lichen around the card that is selected.                                                                            | `Ring`        |
 | small sign   | A sign at the top or in the workshop, as it is on the road.                                                                   | `SignView`    |
 | On the car   | Every change with its name and level, in the menu.                                                                            | `owned`       |
 

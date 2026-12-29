@@ -17,7 +17,10 @@ var targets: [Target] = [
 
 #if os(macOS)
   // Not only Klippe, which is what Xcode calls the app for iPhone.
-  targets.append(.executableTarget(name: "KlippeMac", dependencies: ["Tones", "World"], path: "Sources/Klippe"))
+  targets.append(
+    .executableTarget(
+      name: "KlippeMac", dependencies: ["Tones", "World"], path: "Sources/Klippe",
+      resources: [.process("Fonts")]))
 #endif
 
 let package = Package(
