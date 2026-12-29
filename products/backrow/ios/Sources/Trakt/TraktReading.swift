@@ -185,11 +185,12 @@ extension Model {
   }
 }
 
-nonisolated enum AccountFailure: LocalizedError {
+nonisolated enum AccountFailure: LocalizedError, CustomStringConvertible {
   case notOpen, busy, example
   case notSaved(String)
 
-  var errorDescription: String? {
+  var errorDescription: String? { description }
+  var description: String {
     switch self {
     case .notOpen: "The diary is not open."
     case .busy: "Trakt is still being connected or disconnected."
