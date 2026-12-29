@@ -374,7 +374,7 @@ struct DishSheet: View {
         if !dish.bites.isEmpty { amount }
         FoodTime(date: $time, choice: $timeChoice, problem: timeProblem)
         if !isNew {
-          Button("Update saved meal", systemImage: "square.and.arrow.down") {
+          Button("Update saved meal", systemImage: "bookmark") {
             keep()
           }.disabled(
             dish.bites.isEmpty

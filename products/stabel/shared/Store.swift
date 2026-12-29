@@ -1109,7 +1109,7 @@ extension Target {
   /// Why it is this set, as a symbol and as few words as it takes.
   var why: (symbol: String, text: String, isUp: Bool)? {
     switch reason {
-    case .first: ("sparkles", "First time", false)
+    case .first: ("1.circle", "First time", false)
     case .up(let kg): ("arrow.up.right", "+\(kg.formatted()) kg", true)
     case .moreReps: ("arrow.up.right", "+1 rep", true)
     case .same: nil

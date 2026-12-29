@@ -274,7 +274,7 @@ struct AddFood: View {
           }
         }
       } header: {
-        Head("clock.arrow.circlepath", at == nil ? "Usual now" : "Usual then")
+        Head("repeat", at == nil ? "Usual now" : "Usual then")
       }
     }
     if !protein.isEmpty {
