@@ -16,7 +16,7 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 | GitHub Actions           | Free on standard machines while the repo is public | <https://github.com/settings/billing>    |
 | Files kept by a workflow | 500 MB in all                                      | The run that made them                   |
 | Token for Cloudflare     | Made on 2026-12-28 to last a year                  | `Websites` turns red, and the sites stay |
-| Xcode Cloud              | 25 hours a month. The repo owner is to turn it off | Checks named "OJBTokens" on `main`       |
+| Xcode Cloud              | 25 hours a month, kept as a reserve                | App Store Connect, the tab Xcode Cloud   |
 
 - **If the repo is made private again,** the job `app` in `swift.yml` and the Mac in
   `subscriptions-core.yml` go first. 12 dollars a month are free then, and macOS is 0.062 a minute. Tell
@@ -35,6 +35,18 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
   `gh api`. Cancel the new Mac run only when `app` and `test` are green on that same commit. It worked on #205.
 - **Push first, and mark it ready some seconds later.** In `swift.yml` the run from the draft can still cancel
   the one from "ready", and then `app` is cancelled or skipped while `check` is green.
+- **Xcode Cloud is a reserve for Stabel,** from when the repo owner has set it up (their yes on 2026-12-29). Use it only
+  when GitHub has dropped `app` twice for a change that cannot wait:
+  1. Merge `main` into the branch. Xcode Cloud builds the commit alone, and GitHub builds it together with `main`.
+  2. `git push origin HEAD:refs/heads/mac/<name>` starts it. Never push a commit from a stranger there.
+  3. It counts as `app` when its check on the newest commit of the pull request is green: `ci_post_clone.sh` runs
+     the same three tests, and the build is for the simulator. `check` and `test` still have to be green. Say in the
+     pull request that Xcode Cloud built it.
+  4. Delete the branch `mac/<name>`.
+
+  It never archives, uploads or gets a secret, and has no start for pull requests, since Apple does not say what it
+  does with a fork. No more hours are bought. Its checks are not required, so a red or missing one stops no merge.
+
 - **Anyone can download what a run keeps** while the repo is public. `stabel-simulator` is the only one,
   for a day.
 - **What is left at Vercel:** <https://github.com/olejorgenbakken/ojb/issues/186>. It builds nothing from
