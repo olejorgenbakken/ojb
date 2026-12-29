@@ -57,6 +57,8 @@ struct Part {
   var rails: Float = 0
   /// Something turns about it, so it may go through it.
   var axle = false
+  /// Has the mark in front, and is only there during a session.
+  var signed = false
   /// Turned about what is upright, in degrees.
   var yaw: Float = 0
   /// Stands so far out that the picture is not made larger for it.
@@ -71,6 +73,8 @@ final class Machine {
 
   /// Marks what stands too far out to make the picture larger.
   static let far = 1 << 8
+  /// Where the mark goes, on a node with this name. What it is on is hidden until it is there.
+  static let sign = "sign"
   private static let each = 5.0, tall: Float = 0.24, count = 20
 
   init(_ parts: [Part]) {
@@ -128,6 +132,13 @@ final class Machine {
             node.addChildNode(weight)
             return weight
           }
+        }
+        if part.signed, case .box(let size) = part.form {
+          let sign = SCNNode()
+          sign.name = Self.sign
+          sign.simdPosition.z = size.z / 2 + 0.01
+          node.addChildNode(sign)
+          node.isHidden = true
         }
         if part.far { node.enumerateChildNodes { piece, _ in piece.categoryBitMask |= Self.far } }
         root.addChildNode(node)
