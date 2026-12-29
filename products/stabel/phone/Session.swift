@@ -57,6 +57,7 @@ struct Session: View {
       .sheet(isPresented: $ordering) { OrderSheet(left: $left).tint(.brandText) }
       .sheet(isPresented: $pain, onDismiss: leave) { PainSheet().tint(.brandText) }
       .onChange(of: store.active == nil, leave)
+      .onChange(of: store.active?.id) { left = [] }
       .onAppear {
         if ProcessInfo.processInfo.arguments.contains("-taken") { swapping = true }
         if ProcessInfo.processInfo.arguments.contains("-ending") { ending = true }

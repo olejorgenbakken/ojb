@@ -761,6 +761,11 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
   }
   @Test func laterKeepsTheExerciseAndGoesToTheNext() {
     var workout = Log().next(in: byID, now: now)
+    var last = workout
+    last.go(to: workout.entries.last!, at: now)
+    let chosen = last.current.lift
+    last.later(at: now)
+    #expect(last.current.lift == workout.current.lift && last.entries.last?.lift == chosen)
     workout.later(at: now)
     #expect(workout.current.lift.id == "dumbbell-incline-bench-press")
     #expect(workout.entries.last?.lift.id == "barbell-bench-press")

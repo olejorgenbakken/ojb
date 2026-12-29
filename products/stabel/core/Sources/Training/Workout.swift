@@ -124,12 +124,12 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
   }
   /// The equipment is taken, so the rest of the session comes first.
   mutating func later(at now: Date) {
-    guard let next = entries.indices.first(where: { $0 > at && !entries[$0].isDone }) else {
-      return
-    }
+    // A later one can be on while an earlier one is left.
+    let left = entries.indices.filter { $0 != at && !entries[$0].isDone }
+    guard let next = left.first(where: { $0 > at }) ?? left.first else { return }
     let entry = entries.remove(at: at)
     entries.append(entry)
-    at = next - 1
+    at = next > at ? next - 1 : next
     changed = now
   }
   /// The exercises with something left to do.
