@@ -124,13 +124,13 @@ and finishing with few parts left.
 
 The repo owner chose on 2026-12-29:
 
-- **Hotel Eiderdown.** An enormous, crooked mountain hotel hangs down the whole mountain. The rider
-  runs from the bill in the hotel's own bathtub, and the avalanche is the hotel's staff, made of snow,
-  who want it back. The track goes over roofs, terraces and icy baths. Upgrades are things pinched from
-  the hotel.
-- **The name is Eiderdown for now.** Trademarks are not checked.
+- **A small rally car** in **a desert canyon**, chased by **a sandstorm**. It is easier to draw well than a
+  person in a bathtub. This replaces the contraption, the mountain and the avalanche above.
+- **Grey blocks first.** The next version is only for finding out whether the driving is fun. Detailed
+  models, scenes, the look, screens and Game Center wait until then.
+- **The name is open.** Eiderdown was chosen for the hotel.
 
-A mountain that puts the rider to bed was turned down.
+A mountain that puts the rider to bed and a hotel down a mountain were turned down.
 
 ## Look
 
