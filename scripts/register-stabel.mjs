@@ -1,5 +1,5 @@
 // Registers the identifiers in the Xcode project with Apple, and checks that the app record exists.
-// The word after it is the app: stabel, which is the default, or backrow.
+// The word after it is the app: stabel, which is the default, backrow or klippe.
 // Only .github/workflows/stabel.yml runs it, since the key is in the secrets there. Safe to run again.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -7,11 +7,12 @@ import { apple, needed, stop } from "./apple.mjs";
 
 const projects = {
   backrow: "products/backrow/ios/Backrow.xcodeproj",
+  klippe: "products/klippe/ios/Klippe.xcodeproj",
   stabel: "products/stabel/Stabel.xcodeproj",
 };
 const product = process.argv[2] ?? "stabel";
 if (!Object.hasOwn(projects, product)) {
-  stop("The app is stabel or backrow.");
+  stop("The app is stabel, backrow or klippe.");
 }
 const xcode = join(import.meta.dirname, "..", projects[product]);
 const app = `ojb.${product}`;
