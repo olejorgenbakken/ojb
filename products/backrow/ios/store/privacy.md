@@ -34,7 +34,7 @@ Trakt is a service for films and series. Posters, search and suggestions come fr
 
 These requests have no name, account or cookie in them. They still come from the same internet address, so they are not anonymous. The library is not sent as a whole, and Trakt is not told why it is asked. The titles and groups asked about can still show what is seen and liked.
 
-"Suggestions" under Settings is on from the start. When it is off, Trakt is not asked for titles like those that are seen or liked, or for a genre or decade that much is marked in. Searches, filters, the pages that are opened and the numbers of posters are still sent.
+"Suggestions" under Settings is on from the start. When it is off, Trakt is not asked for titles like those that are seen or liked, or for a genre or decade that much is marked in. Searches, filters, the pages that are opened and the numbers of posters are still sent. The page of a title asks what is like it, also then.
 
 This rests on a legitimate interest, article 6 (1) f of the GDPR: to show the posters, searches and suggestions the app is for. Trakt can handle it outside the EEA.
 

@@ -228,6 +228,8 @@ final class Model {
       try self.forgetRelated()
       try await store.deleteEverything()
       try await self.load()
+      // Trakt can have answered while the rest was deleted.
+      try self.forgetRelated()
     }
     if isDone {
       libraryPath = []
