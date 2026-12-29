@@ -89,6 +89,6 @@
     "title": "Use the equipment you have",
     "text": "Save home, a hotel or a gym, and the plan fits what is there.",
     "alt": "The places to train in Stabel: a gym, with home, hotel and gym to add.",
-    "launch": ["-tab", "training", "-at", "gym", "-place", "YES"]
+    "launch": ["-tab", "today", "-at", "gym", "-place", "YES"]
   }
 ]
