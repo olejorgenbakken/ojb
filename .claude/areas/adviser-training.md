@@ -7,7 +7,7 @@ owner of the area. Food, weight and energy belong to `adviser-nutrition`. Both a
 session uses and on too little energy for training. How a movement looks belongs to `3d`, and how good a
 model is to `adviser-models`. No diagnosis and no treatment: says when it is for a doctor or physiotherapist.
 
-**None of the faults below are fixed in `main` on 2026-12-29.** Remove a line when it is.
+**The faults below are not fixed in `main` on 2026-12-29.** Remove a line when it is.
 
 ## Sources in Stabel that hold
 
@@ -39,30 +39,10 @@ model is to `adviser-models`. No diagnosis and no treatment: says when it is for
     source compares only machines with free weights), `Goal` on whole range, `Fit` on thirty sets (no plateau
     is seen), and `rested` (ten sets and three days are our own judgement, also in `Recovery.swift`).
 
-## Never suggested in a swap
+## Exercise texts and swaps
 
-`avoided` in `Swap.swift` has twelve. These are missing, by judgement and not by a study:
-
-- **Behind the head or neck:** `dumbbell-bradford-press`, `push-press-behind-the-neck`
-- **Weight on the neck:** `weighted-neck-flexion` (its muscle is also wrong: `neck`, not `trapezius`),
-  `lying-face-down-plate-neck-resistance`, `lying-face-up-plate-neck-resistance`
-- **Rounding the back with a weight:** the three that end in `spinal-jefferson-curl`. Stored as stretches
-- **Tests, not training:** `hip-extension-test-thomas-test`, `knee-to-wall-test-…`, `supine-shoulder-flexion-…`,
-  `seated-hip-rotation-…-range`, `seated-knee-extension-with-overpressure`
-
-## Exercise texts with faults
-
-1. None are read by anyone who teaches lifting. What can hurt comes first. **13 bench presses with a bar name no spotter or safety bars,** and 15 barbell squats no safety pins.
-   `barbell-bench-press` and `barbell-squat` say it right.
-2. **`ball-slams`, `medicine-ball-slam`:** the ball must not bounce. **`towel-doorframe-row`:** a fixed post.
-3. **Leg presses** except `machine-leg-press`: hips on the seat, knees not locked. `leg-press-calf-raise`: stops in.
-4. **Skullcrushers:** stop just above the forehead, thumbs around the bar. `ez-bar-skullcrusher`: just behind
-   the top of the head, as the movement shows. **`machine-seated-calf-raise`:** lock the lever before letting go.
-5. **`band-leg-curl`, `leg-curl-with-elastic`:** feet towards the anchor, not facing it, and both legs.
-6. **Loaded hinges, rows from a hinge and swings** that never say "back flat", such as `kettlebell-swing`.
-7. **Text against movement:** `doorway-pectoral-stretch` is one arm at a time, `cable-rope-overhead-triceps-extension`
-   has a low pulley, `machine-crunch` no pad, and `standing-gastrocnemius-calf-stretch` a wall.
-   `weighted-step-ups`, `leg-curl` and `arabesque` lack steps.
+None of the texts are read by anyone who teaches lifting. What was found is fixed, and `avoided` in
+`Swap.swift` has what is never suggested, by judgement and not by a study.
 
 ## Approved words
 
