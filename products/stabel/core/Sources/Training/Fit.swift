@@ -202,7 +202,8 @@ nonisolated struct Fit {
       let now = worth(old)
       var best: (session: Int, workout: Workout, gain: Double)?
       for (index, workout) in week.enumerated() {
-        let (before, limit) = (volumes([workout]), max(workout.seconds, limit))
+        let (before, direct) = (volumes([workout]), mains(workout))
+        let limit = max(workout.seconds, limit)
         let one = rounds(workout, isTrade: true)
         let less = one + one.flatMap { rounds($0, isTrade: true) }
         let isSame = zip(week, ids).allSatisfy { $0.entries.map(\.lift.id) == $1 }
@@ -211,8 +212,11 @@ nonisolated struct Fit {
             let after = volumes([choice])
             let new = old.indices.map { old[$0] - before[$0] + after[$0] }
             let isFine =
-              // The cap is for what comes first. The others can only rise by helping.
               zip(old, new).allSatisfy { $1 >= min(Self.steady, $0) }
+              // What does not come first gets above the most only by helping.
+              && zip(zip(old, new), zip(direct, mains(choice))).allSatisfy {
+                $0.1 <= max(Self.most, $0.0) || $1.1 <= $1.0
+              }
               && zip(firsts(old), firsts(new)).allSatisfy { $1 <= max(Self.most, $0) }
               && zip(zip(firsts(old), firsts(new)), floor).allSatisfy { $0.1 >= min($0.0, $1) }
             let gain = worth(new) - now
@@ -265,6 +269,14 @@ nonisolated struct Fit {
     return Self.muscles.map { muscle in
       entries.reduce(0) { $0 + Double($1.sets) * $1.lift.share(of: muscle.group) }
     } + [min(Self.least, Double(direct) * 2)]
+  }
+  /// The sets for each muscle that do not only help it.
+  private func mains(_ workout: Workout) -> [Double] {
+    Self.muscles.map { muscle in
+      workout.entries.reduce(0) {
+        $1.lift.share(of: muscle.group) == 1 ? $0 + Double($1.sets) : $0
+      }
+    }
   }
   /// The sets each muscle that comes first gets.
   private func firsts(_ volumes: [Double]) -> [Double] {
