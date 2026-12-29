@@ -412,3 +412,27 @@ private func plainTrack() -> Track {
   #expect(cue.action == .refuse)
   #expect(cue.actions == 2)
 }
+
+/// What `homing` steers is not the player's own landing, and the next one is.
+@Test func aLandingThatHomingHelpedIsPlain() {
+  func landings(_ changes: Set<Change>) -> [Bool] {
+    let track = Track(
+      platforms: [
+        Box(centre: [0, -0.5, 60], size: [8, 1, 120]), Box(centre: [4.2, -0.5, 160], size: [6, 1, 62]),
+        Box(centre: [4.2, -0.5, 420], size: [6, 1, 440]),
+      ], length: 600)
+    var game = Game(track: track, changes: changes)
+    game.storm = -10_000
+    var cue = Cue()
+    var helped: [Bool] = []
+    while game.car.z < 260, game.tally.falls == 0 {
+      let isAtEdge = (game.car.z > 117 && game.car.z < 120) || (game.car.z > 188 && game.car.z < 191)
+      game.advance(by: 1.0 / 60, input: Input(jump: isAtEdge))
+      let old = cue
+      cue.follow(game)
+      if cue.landings != old.landings { helped.append(cue.isHelped) }
+    }
+    return helped
+  }
+  #expect(landings([.homing]) == [true, false])
+}

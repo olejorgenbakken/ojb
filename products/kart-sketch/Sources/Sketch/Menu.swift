@@ -13,6 +13,7 @@ final class Menu {
   /// What is sold if it is chosen once more.
   private(set) var selling: Change?
   @ObservationIgnored var choose: (Run.Option) -> Void = { _ in }
+  @ObservationIgnored var moved: () -> Void = {}
   @ObservationIgnored private var shownAt = ContinuousClock.now
 
   init(run: Run) {
@@ -37,6 +38,7 @@ final class Menu {
     guard !run.options.isEmpty else { return }
     selling = nil
     selected = (selected + step + run.options.count) % run.options.count
+    moved()
   }
 
   /// Not at once, so that a touch meant for a jump does not choose anything.
@@ -50,6 +52,7 @@ final class Menu {
     if case .sell(let change) = option, selling != change {
       selected = run.options.firstIndex(of: option) ?? selected
       selling = change
+      moved()
     } else {
       choose(option)
     }

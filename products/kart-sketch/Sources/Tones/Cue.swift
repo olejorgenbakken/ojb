@@ -112,6 +112,8 @@ public struct Cue: Equatable, Sendable {
     if game.car.z == 0 { begin(game) }
     let landed = game.impact > impact + 1
     followRoad(game)
+    // Kept after the landing, where the game forgets it, until the car is in the air again.
+    if !game.isOnPlatform { isHelped = game.isHelped || (isInAir && isHelped) }
     // Only a jump makes it climb this much faster from one frame to the next.
     if game.climb > 5, game.climb > climb + 5 { followJump(game, landed: landed) }
     if landed { land(game) }
@@ -199,9 +201,6 @@ public struct Cue: Equatable, Sendable {
     if !isInAir || landed || isLate {
       hasJumped = true
       jumps &+= 1
-      // `hopper` waits as long as the player may be late. A player who is that late is taken for it, but
-      // `Game` does not show which it was, or when `homing` steers.
-      isHelped = game.level(.hopper) > 0 && isLate && game.car.z - road.end > 0.07 * game.speed
     } else if depth > 1.5, game.climb > 14, game.speed < 15 {
       nets &+= 1
     } else {
