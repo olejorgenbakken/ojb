@@ -36,6 +36,9 @@ nonisolated enum Swap {
     "adductor-slide-slider-adduction-test", "neck-extension-2", "neck-curl",
     "floor-glute-ham-raise", "natural-glute-ham-raise", "eccentric-nordic-assisted",
     "prone-manual-hamstring", "nordic-curl",
+    // Machines that few gyms have, and that no place can say it has.
+    "belt-squat", "pendulum-squat", "reverse-v-squat", "reverse-hyperextension",
+    "reverse-hyperextension-2", "selectorized-torso-rotation-machine",
   ]
   /// Movements that are near each other.
   private static let near: [Set<String>] = [

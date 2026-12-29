@@ -168,7 +168,10 @@ nonisolated struct Spot: Codable, Identifiable, Hashable, Sendable {
     let has: Set<String>
     switch kind {
     case .home: has = ["dumbbell", "band"]
-    case .hotel: has = ["dumbbell", "bench", "adjustable-bench", "ball"]
+    case .hotel:
+      has = [
+        "dumbbell", "bench", "adjustable-bench", "ball", "Treadmill", "Exercise bike", "Elliptical",
+      ]
     case .gym:
       let rare = ["kettlebell", "trap-bar", "plate", "medicine-ball", "landmine", "sled"]
       has = Set(kit.flatMap(\.all)).subtracting(rare + ["band", "suspension", "ropes"])
