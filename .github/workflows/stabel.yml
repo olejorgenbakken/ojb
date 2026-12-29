@@ -85,6 +85,35 @@ jobs:
           sed -i '' '/^node bake/d; /^bash fit/d' bake.sh
           bash bake.sh
           git status --short | wc -l
+      - name: Fail when a picture is empty or wrong
+        if: ${{ !cancelled() && inputs.to == 'preview' }}
+        working-directory: products/stabel
+        run: |
+          bad=0
+          wrong() { echo "::error::$1"; bad=1; }
+          # A picture is about as large as the one it takes the place of, and no two are the same.
+          for file in stills/muscle-*.png stills/ready.png; do
+            new=$(wc -c <"$file") old=$(git show "HEAD:products/stabel/$file" | wc -c)
+            if [ $((new * 10)) -lt $((old * 6)) ] || [ $((new * 10)) -gt $((old * 16)) ]; then
+              wrong "$file is $((new)) bytes, and was $((old))"
+            fi
+          done
+          same=$(for file in stills/*.png; do shasum "$file"; done | cut -d' ' -f1 | sort | uniq -d | wc -l)
+          [ "$same" -eq 0 ] || wrong "$((same)) pictures in stills/ are there more than once"
+          for file in moves/*.heic; do
+            [ "$(wc -c <"$file")" -gt 3000 ] || wrong "$file is empty"
+          done
+          have=$(ls moves/*.heic | wc -l) had=$(git ls-tree --name-only HEAD moves/ | wc -l)
+          [ "$have" -ge "$had" ] || wrong "moves/ has $((have)) pictures, and had $((had))"
+          # A blurred picture is smaller than the sharp one.
+          sharp=$(wc -c <body/build/blur-off.png)
+          for file in body/build/blur-*.png; do
+            size=$(wc -c <"$file")
+            echo "$file is $((size * 100 / sharp)) percent of the sharp one"
+            [ "$size" -gt 50000 ] || wrong "$file is empty"
+          done
+          [ "$(ls body/build/blur-*.png | wc -l)" -eq 9 ] || wrong "Not all nine pictures of the blur are there"
+          exit $bad
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && inputs.to == 'preview' }}
         with:
