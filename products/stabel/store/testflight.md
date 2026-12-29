@@ -72,6 +72,9 @@ Store says it is taken, a working name will do, since it can be changed before t
 
 Run `setup` again. It says "Ready for the first upload" when nothing is missing.
 
+Backrow uses the same membership and key. It needs steps 4 to 7 once, with the app `backrow` in Run
+workflow, the bundle ID `ojb.backrow` and the SKU `backrow`. It has no capabilities to turn on.
+
 ## 6. Upload a build
 
 At <https://github.com/olejorgenbakken/ojb/actions/workflows/stabel.yml>, choose Run workflow

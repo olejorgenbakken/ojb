@@ -1,11 +1,20 @@
 // Registers the identifiers in the Xcode project with Apple, and checks that the app record exists.
+// The word after it is the app: stabel, which is the default, or backrow.
 // Only .github/workflows/stabel.yml runs it, since the key is in the secrets there. Safe to run again.
 import { sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const here = join(import.meta.dirname, "../products/stabel");
-const app = "ojb.stabel";
+const projects = {
+  backrow: "products/backrow/ios/Backrow.xcodeproj",
+  stabel: "products/stabel/Stabel.xcodeproj",
+};
+const product = process.argv[2] ?? "stabel";
+if (!Object.hasOwn(projects, product)) {
+  stop("The app is stabel or backrow.");
+}
+const xcode = join(import.meta.dirname, "..", projects[product]);
+const app = `ojb.${product}`;
 const shared = "com.apple.security.application-groups";
 const capabilities = {
   [shared]: "APP_GROUPS",
@@ -24,10 +33,7 @@ function stop(...lines) {
 }
 
 function wanted() {
-  const project = readFileSync(
-    join(here, "Stabel.xcodeproj/project.pbxproj"),
-    "utf8",
-  );
+  const project = readFileSync(join(xcode, "project.pbxproj"), "utf8");
   const found = new Map();
   for (const [, settings] of project.matchAll(
     /buildSettings = \{(.*?)\n\t\t\t\};/gs,
@@ -38,7 +44,7 @@ function wanted() {
       continue;
     }
     const file = settings.match(/CODE_SIGN_ENTITLEMENTS = "?([^";]+)/)?.[1];
-    const text = file ? readFileSync(join(here, file), "utf8") : "";
+    const text = file ? readFileSync(join(xcode, "..", file), "utf8") : "";
     const [, list = ""] =
       text.split(`<key>${shared}</key>`)[1]?.match(/<array>(.*?)<\/array>/s) ??
       [];
