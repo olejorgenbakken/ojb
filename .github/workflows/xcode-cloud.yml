@@ -41,22 +41,29 @@ jobs:
           BRANCH: origin/mac/${{ github.event.pull_request.number }}
           COMMITS: repos/${{ github.repository }}/commits
         run: |
-          # ready.sh sends the same files as a commit of its own.
-          sent=$(git rev-parse -q --verify "$BRANCH") && [ "$(git rev-parse "$sent^{tree}")" = "$(git rev-parse 'HEAD^{tree}')" ] ||
-            { echo "These files are not sent to Xcode Cloud, so a Mac at GitHub builds them."; exit 0; }
-          # It builds them alone, so nothing under `paths` can be new in main. The last one that fits decides.
           mapfile -t paths < <(yq '.on.pull_request.paths[]' ".github/workflows/$WORKFLOW")
           [ -n "${paths[*]}" ]
-          new=$(git -c core.quotePath=false diff --no-renames --name-only HEAD...origin/main)
-          while read -r file; do
-            read=no
-            for path in "${paths[@]}"; do
-              # shellcheck disable=SC2053
-              fits=${path#!}
-              if [[ $file == ${fits//\*\*\//*} ]]; then [[ $path == !* ]] && read=no || read=yes; fi
-            done
-            [ $read = no ] || { echo "A Mac at GitHub builds it, since $file is new in main."; exit 0; }
-          done <<<"$new"
+          # The first file under `paths` that differs. The last path that fits decides.
+          first() {
+            local file path fits read names
+            names=$(git -c core.quotePath=false diff --no-renames --name-only "$1") || return
+            while read -r file; do
+              read=no
+              for path in "${paths[@]}"; do
+                # shellcheck disable=SC2053
+                fits=${path#!}
+                if [[ $file == ${fits//\*\*\//*} ]]; then [[ $path == !* ]] && read=no || read=yes; fi
+              done
+              [ $read = no ] || { echo "$file"; return; }
+            done <<<"$names"
+          }
+          # ready.sh sends the files as a commit of its own. What the build does not read can be newer here.
+          sent=$(git rev-parse -q --verify "$BRANCH") || { echo "It is not sent to Xcode Cloud, so a Mac at GitHub builds it."; exit 0; }
+          file=$(first "$sent..HEAD")
+          [ -z "$file" ] || { echo "A Mac at GitHub builds it, since $file is not the same at Xcode Cloud."; exit 0; }
+          # It builds them alone, so nothing that is read can be new in main.
+          file=$(first HEAD...origin/main)
+          [ -z "$file" ] || { echo "A Mac at GitHub builds it, since $file is new in main."; exit 0; }
           for ((waited = 0; waited < 1500; waited += 15)); do
             answers=$(gh api "$COMMITS/$sent/check-runs?per_page=100" --jq '.check_runs[] | select(.app.slug == "xcode-cloud" and (.name | startswith("OJBTokens | Reserve |"))) | .conclusion // "waiting"') || answers=waiting
             case $answers in

@@ -102,7 +102,8 @@ with the product.
    of their own to `mac/<number>`, and marks the pull request ready. Only our own code, after the
    whole diff is read: it runs inside the Apple account. After a later
    change to the app, run it again. It does not ask if `quality` has said yes, since that is not written at GitHub.
-2. The job `cloud`, which is `xcode-cloud.yml`, waits for the answer when the files there are the same. **Green: `app` gets green on Linux at once,** and
+2. The job `cloud`, which is `xcode-cloud.yml`, waits for the answer when what the build reads is the same
+   there. A later change to text only gets green on the same answer. **Green: `app` gets green on Linux at once,** and
    says that Xcode Cloud built it. No Mac at GitHub is used. #342 was the first, green 5 and a half minutes after "ready".
 3. **`app` runs on a Mac at GitHub, as before, when** Xcode Cloud has not started within two minutes, is red, or takes more
    than 25 minutes, or when `main` has something new that the build reads. Xcode Cloud builds the commit alone, and GitHub
