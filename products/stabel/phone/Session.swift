@@ -311,7 +311,7 @@ private struct SetPage: View {
           from: rest.from, until: rest.until, next: workout.text(kg: store.kg, reps: store.reps),
           symbol: lift.way == .stretch ? "figure.flexibility" : "dumbbell.fill",
           plates: lift.plates(store.kg),
-          type: lift.isPlain || lift.way == .stretch ? nil : typeWeight)
+          type: lift.isPlain || lift.way == .stretch ? nil : { typeWeight() })
       } else if lift.way == .stretch {
         Hold(side: workout.side)
       } else {
