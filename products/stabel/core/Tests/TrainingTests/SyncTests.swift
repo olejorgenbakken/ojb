@@ -29,6 +29,8 @@ private struct TwoDevices {
   private(set) var logged: Set<String> = []
   private(set) var undone: Set<String> = []
   private(set) var corrected: Set<String> = []
+  private(set) var returned: Set<String> = []
+  private var removed: [Workout?] = [nil, nil]
   private var clock = now
   private var dice: Dice
   private static let session = Log().next(in: byID, now: now)
@@ -43,7 +45,7 @@ private struct TwoDevices {
     clock += Double.random(in: 1...60, using: &dice)
     let me = Int.random(in: 0...1, using: &dice)
     let before = Set(Self.sets(logs[me]).map(\.key))
-    switch Int.random(in: 0...15, using: &dice) {
+    switch Int.random(in: 0...17, using: &dice) {
     case 0...4:
       if let active = logs[me].active {
         guard !active.isOver else { return }
@@ -92,6 +94,22 @@ private struct TwoDevices {
       if Bool.random(using: &dice) {
         logs[me].active?.bringBack(active.entries[place], to: place, at: clock)
       }
+    case 16:
+      guard
+        let session = [logs[me].active, logs[me].workouts.last].compactMap({ $0 })
+          .randomElement(using: &dice), session.hasSets
+      else { return }
+      let one = session.entries.flatMap(\.done).randomElement(using: &dice)!.key
+      logs[me].remove(Bool.random(using: &dice) ? [one] : nil, from: session.id, at: clock)
+      let left = Set(Self.sets(logs[me]).map(\.key))
+      undone.formUnion(before.subtracting(left))
+      removed[me] = session
+    case 17:
+      guard let session = removed[me] else { return }
+      removed[me] = nil
+      logs[me].bringBack(session, at: clock)
+      // It may be back, and may be taken away again on the other device.
+      returned.formUnion(session.entries.flatMap(\.done).map(\.key))
     case 10...11:
       inbox[1 - me].append(Bool.random(using: &dice) ? logs[me].latest : logs[me])
     default: hear(me)
@@ -130,7 +148,7 @@ private struct TwoDevices {
           pair.logged.subtracting(pair.undone).isSubset(of: sets), "A set is lost, seed \(seed)")
         // One that was corrected on the other device is asked about.
         #expect(
-          pair.undone.subtracting(pair.corrected).isDisjoint(with: sets),
+          pair.undone.subtracting(pair.corrected).subtracting(pair.returned).isDisjoint(with: sets),
           "An undone set is back, seed \(seed)")
       }
       let (phone, watch) = (pair.logs[0], pair.logs[1])
@@ -254,5 +272,44 @@ private struct TwoDevices {
     phone.merge(watch)
     watch.merge(sent)
     #expect(phone.active == watch.active)
+  }
+  @Test func aSessionThatIsRemovedStaysAwayAndCanComeBack() throws {
+    var phone = Log(active: Log().next(in: byID, now: now))
+    for minute in 1...4 {
+      let target = try #require(phone.active?.target)
+      phone.active?.log(kg: target.kg, reps: target.reps, left: 2, at: now + Double(minute) * 60)
+    }
+    phone.end(at: now + 300, in: [])
+    var watch = phone
+    let (stale, session) = (phone, try #require(phone.workouts.first))
+    phone.remove(from: session.id, at: now + 400)
+    #expect(phone.workouts.isEmpty)
+    phone.merge(stale)
+    watch.merge(phone)
+    #expect(phone.workouts.isEmpty && watch.workouts.isEmpty)
+    phone.bringBack(session, at: now + 500)
+    let kept = try #require(phone.workouts.first)
+    #expect(kept.entries.map(\.lift) == session.entries.map(\.lift))
+    #expect(kept.entries.map(\.working.count) == session.entries.map(\.working.count))
+    watch.merge(phone)
+    phone.merge(watch)
+    phone.merge(stale)
+    #expect(watch.workouts == phone.workouts && phone.workouts.first?.sets == session.sets)
+  }
+  @Test func aSetThatIsRemovedAndComesBackIsWhereItWas() throws {
+    var log = Log(active: Log().next(in: byID, now: now))
+    for minute in 1...3 {
+      let target = try #require(log.active?.target)
+      log.active?.log(kg: target.kg, reps: target.reps, left: 2, at: now + Double(minute) * 60)
+    }
+    let before = try #require(log.active)
+    let key = try #require(before.entries.flatMap(\.done).first?.key)
+    log.remove([key], from: before.id, at: now + 200)
+    #expect(log.active?.entries.flatMap(\.done).contains { $0.key == key } == false)
+    log.active?.skipRest(at: now + 210)
+    log.bringBack(before, at: now + 220)
+    #expect(
+      log.active?.entries.map { $0.done.map(\.key) } == before.entries.map { $0.done.map(\.key) })
+    #expect(log.active?.restUntil == nil)
   }
 }

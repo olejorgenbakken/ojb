@@ -208,9 +208,17 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   Next confirms the displayed weight, repetitions and repetitions left. The controls for
   repetitions themselves stay unchanged.
 - **A logged set can be corrected on the phone**, including after the session is finished.
-- **The logging screen keeps the 3D figure and the current set controls.** Previous-session
-  information, logged sets, equipment, exercise switching and editing belong under More.
-  Approved: "Flytt også «Last» til «More»" and "Behold 3D-figuren synlig".
+- **A set and a whole session can be removed afterwards**, with Undo and a clear word on what disappears.
+  A workout already in Apple Health may stay there, and the app says so. Decided on 2026-12-29.
+- **The weight of a set can be typed**, by a tap on the number. The buttons stay. Decided on 2026-12-29.
+- **The logging screen keeps the 3D figure and the current set controls.** Approved: "Behold 3D-figuren
+  synlig". Last time and the logged sets stand under each exercise in This session. Equipment, Swap,
+  Undo, Pain and End stay in More. Decided on 2026-12-29, in place of having all of it under More.
+- **Sync tries again by itself**, also when the app opens and after a failed transfer. An error that lasts
+  is still shown. Decided on 2026-12-29. Provisional: it lasts when three in a row have failed.
+- **Said no to on 2026-12-29, so not to be proposed again:** a finished session that saves itself ("Done"
+  stays), carrying the time from one food to the next when an earlier day is filled in, and a choice to
+  take a break.
 - **Reps left can be hidden, on the phone for both devices.** An unanswered set stays unknown; no value
   is selected in advance. Existing answers are kept when hidden. Approved as the alternative
   to timing-derived RiR: "ellers la brukeren velge om RiR skal vises eller ikke".

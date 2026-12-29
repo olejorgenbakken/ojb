@@ -209,6 +209,7 @@ enum Page: String { case today, training, food, recovery }
       .onChange(of: phase) {
         guard phase == .active else { return }
         Store.shared.read()
+        Pair.shared.retryTraining()
         Surfaces.shared.update(.current)
         Task { await arrive() }
         guard Kitchen.shared.isOpen else { return }

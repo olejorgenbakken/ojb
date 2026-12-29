@@ -171,7 +171,7 @@ own colours.
 | 2     | The next session, with Start            |
 | 3     | What is left to eat today               |
 
-- Picture 1 does not say what was lifted last, since that is under More.
+- Picture 1 does not say what was lifted last, since that is under the icons at the top.
 - A picture shows only an exercise that has a movement, and nothing from a real log.
 - Each is looked at beside its words before it is uploaded.
 

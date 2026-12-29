@@ -28,7 +28,11 @@ import os
   private var untold: Data?
   private var isRetelling = false
   private(set) var trainingError: String?
-  var onTrainingError: ((String) -> Void)? {
+  /// How many times in a row the file did not get there.
+  private var failures = 0
+  private var retrying: Task<Void, Never>?
+  /// Nothing when what was wrong is over.
+  var onTrainingError: ((String?) -> Void)? {
     didSet {
       if let trainingError { onTrainingError?(trainingError) }
     }
@@ -100,6 +104,10 @@ import os
     }
     let session = WCSession.default
     guard session.activationState == .activated else { return }
+    #if os(iOS)
+      // It waits until there is a watch with the app.
+      guard session.isPaired, session.isWatchAppInstalled else { return }
+    #endif
     guard trainingInFlight == nil else { return }
     if let transfer = session.outstandingFileTransfers.first(where: {
       $0.file.metadata?[trainingKey] as? String == trainingKind
@@ -125,6 +133,17 @@ import os
     }
   }
 
+  /// Sooner the first times, and then every five minutes while the app runs.
+  private func retryLater() {
+    retrying?.cancel()
+    let wait = min(300, 5 * pow(4, Double(failures - 1)))
+    retrying = Task {
+      try? await Task.sleep(for: .seconds(wait))
+      guard !Task.isCancelled else { return }
+      retryTraining()
+    }
+  }
+
   private func reportTrainingError(_ message: String) {
     trainingError = message
     onTrainingError?(message)
@@ -141,8 +160,16 @@ import os
         return
       }
       if let error {
-        reportTrainingError("Training transfer failed: \(error)")
+        failures += 1
+        // One that fails now and then gets there by itself, so only what lasts is told.
+        if failures >= 3 { reportTrainingError("Training transfer failed: \(error)") }
+        retryLater()
       } else {
+        failures = 0
+        if trainingError != nil {
+          trainingError = nil
+          onTrainingError?(nil)
+        }
         let pending = directory.appendingPathComponent("pending.json")
         if try Data(contentsOf: pending) == Data(contentsOf: file) {
           try FileManager.default.removeItem(at: pending)
@@ -168,7 +195,8 @@ import os
       let session = WCSession.default
       var quiet = 0
       while quiet < 2, !Task.isCancelled {
-        let settled = session.activationState == .activated && !session.hasContentPending
+        let settled =
+          session.activationState == .activated && !session.hasContentPending
           && receivingTraining.withLock { $0 == 0 }
         quiet = settled ? quiet + 1 : 0
         if quiet < 2 { try? await Task.sleep(for: .milliseconds(100)) }

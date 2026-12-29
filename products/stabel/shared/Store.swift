@@ -34,12 +34,17 @@ import UserNotifications
   /// over.
   private(set) var isUnread = false
   private var reading: Task<Void, Never>?
+  /// What was last said about training that has not reached the other device.
+  private var unsynced: String?
   private var isUnsaved = false
 
   init() {
     defer {
       Pair.shared.onTrainingError = { [weak self] error in
-        self?.problem = "Training has not synced. Try Sync again. \(error)"
+        guard let self else { return }
+        let new = error.map { "Training has not synced. It is tried again by itself. \($0)" }
+        if new != nil || problem == unsynced { problem = new }
+        unsynced = new
       }
       Pair.shared.hearTraining { [weak self] in self?.read() }
       Pair.shared.answer("latest") { [weak self] (log: Log) -> Bool? in
@@ -348,14 +353,23 @@ import UserNotifications
     }
     save()
   }
-  func syncTraining() {
-    #if DEBUG
-      guard !isPretending else { return }
-    #endif
-    problem = nil
-    guard !isUnread else { return read() }
-    Pair.shared.sendTraining(log)
-  }
+  /// A session as it was before a set or all of it was removed, until something else is.
+  private(set) var removed: Workout?
+  #if os(iOS)
+    func remove(_ sets: Set<String>? = nil, from workout: Workout) {
+      removed = workout
+      log.remove(sets, from: workout.id, at: .now)
+      if log.active?.id == workout.id { prepare() }
+      save()
+    }
+    func bringBack() {
+      guard let workout = removed else { return }
+      removed = nil
+      log.bringBack(workout, at: .now)
+      if log.active?.id == workout.id { prepare() }
+      save()
+    }
+  #endif
   private func prepare() {
     left = nil
     if hold != nil {

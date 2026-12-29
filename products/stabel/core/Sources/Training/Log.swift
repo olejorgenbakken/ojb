@@ -478,6 +478,60 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     return true
   }
 
+  /// Takes sets out of a session, or all of it. One without a set left is not kept. What was taken
+  /// away is remembered, so the other device takes it away too and an old copy does not bring it back.
+  mutating func remove(_ keys: Set<String>? = nil, from id: UUID, at now: Date) {
+    if var session = active, session.id == id {
+      session.remove(keys ?? Set(session.entries.flatMap(\.done).map(\.key)), at: now)
+      active = session
+      return
+    }
+    guard let index = workouts.firstIndex(where: { $0.id == id }) else { return }
+    let all = Set(workouts[index].entries.flatMap(\.done).map(\.key))
+    workouts[index].remove(keys ?? all, at: now)
+    if workouts[index].hasSets {
+      workouts[index].tidy()
+    } else {
+      // A warm-up alone is no session.
+      workouts[index].remove(all, at: now)
+      remember(workouts[index].undone)
+      closedWorkouts = Array(Set((closedWorkouts ?? []) + [id]))
+        .sorted { $0.uuidString < $1.uuidString }
+      workouts.remove(at: index)
+    }
+    dropQuestions()
+  }
+  /// Takes back what was taken away since the session was as `old`.
+  mutating func bringBack(_ old: Workout, at now: Date) {
+    let now = max(now, old.changed)
+    let mine = workouts.first { $0.id == old.id } ?? (active?.id == old.id ? active : nil)
+    let gone = Dictionary(((undone ?? []) + (mine?.undone ?? [])).map { ($0.key, $0) }) {
+      $0.merged(with: $1)
+    }
+    var back = old
+    for index in back.entries.indices {
+      back.entries[index].done = back.entries[index].done.map { set in
+        gone[set.key].map(set.back) ?? set
+      }
+    }
+    if active?.id == old.id {
+      // It can have gone on since, so only the sets are taken from the old one.
+      back.changed = .distantPast
+      active?.merge(back)
+      active?.changed = now
+      return
+    }
+    back.changed = now
+    back.ended = back.ended ?? now
+    if let index = workouts.firstIndex(where: { $0.id == old.id }) {
+      workouts[index].merge(back)
+    } else {
+      back.tidy()
+      workouts.append(back)
+      workouts.sort { $0.began < $1.began }
+    }
+  }
+
   /// Joins independent sets and retains concurrent revisions for a later choice.
   mutating func merge(_ other: Log) {
     for workout in other.workouts {
