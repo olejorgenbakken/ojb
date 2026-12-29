@@ -96,9 +96,13 @@ In App Store Connect, under the product that is there, OJBTokens: Xcode Cloud, M
 5. Actions: remove Archive. Add Build for iOS, the scheme `Stabel`, iOS Simulator. No Post-Actions.
    No variable, and none shared with the product.
 6. Save, and start no build on `main`.
-7. The first build is the test, on the branch `mac/first`. In its log, look for: the project and the scheme are found;
-   `ci_post_clone.sh` ran, with four lines "Test run with ... passed"; and which Xcode it has, 27.3 or not. **No green
-   counts before that,** since a build where the script was not found is green too, and a session cannot read the log.
+
+Then a session proves it, with two branches that never get a pull request and are deleted after. **No green counts
+before both have answered right,** since a build where the script was not found is green too, and no session can read
+the log.
+
+1. `mac/red` has a test that fails on purpose. Its check has to be red, which shows that the script runs.
+2. `mac/first` is `main`. Its check has to be green. The repo owner reads in the log which Xcode it has.
 
 ### A session uses it when GitHub has dropped `app` for a change that cannot wait
 
@@ -106,4 +110,6 @@ In App Store Connect, under the product that is there, OJBTokens: Xcode Cloud, M
 2. `git push origin HEAD:refs/heads/mac/<name>` starts it, and nothing at GitHub. Only our own
    code, after the whole diff is read: it runs inside the Apple account. Delete
    the branch after.
-3. It counts as `app` when its check is green on the newest commit of the pull request. `check` and `test` are still from GitHub. Its own checks stop no merge.
+3. It counts as `app` when its check is green on the newest commit of the pull request. `check` and `test` are still
+   from GitHub. Its own checks stop no merge. Say in the pull request that `app` came from Xcode Cloud, with the link.
+4. It never counts for an upload. `stabel.yml` tests and builds again before that.
