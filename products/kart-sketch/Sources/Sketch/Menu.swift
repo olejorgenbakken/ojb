@@ -12,6 +12,8 @@ final class Menu {
   private(set) var seen: Set<Phenomenon>
   private(set) var isShown = true
   private(set) var selected: Run.Option?
+  /// Any track, for a car that stands still.
+  let standing = Track(seed: 1)
   @ObservationIgnored var choose: (Run.Option) -> Void = { _ in }
   @ObservationIgnored var moved: () -> Void = {}
   @ObservationIgnored private var shownAt = ContinuousClock.now
@@ -142,6 +144,7 @@ private struct WorkshopView: View {
         slots((Run.slots / 2)..<Run.slots)
       }
       Spacer(minLength: 8)
+      state
       repair
       panel
     }
@@ -204,6 +207,13 @@ private struct WorkshopView: View {
     .focusable(false)
     .accessibilityLabel("\(change.title) \(run.level(change))")
     .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+
+  /// With what is selected, as the car shows it.
+  private var state: some View {
+    let car = run.shown(with: menu.wanted, on: menu.standing)
+    let turning = Int((car.turning * 100).rounded())
+    return Text("Turning \(turning)%. Jump height \(car.jumpHeight, specifier: "%.1f") m").font(.callout)
   }
 
   private var repair: some View {
