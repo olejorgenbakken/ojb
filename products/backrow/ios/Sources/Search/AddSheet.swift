@@ -17,6 +17,7 @@ struct AddSheet: View {
   private var watched: Work {
     work.kind == .series ? model.library.episode(episode, season: season, of: work) : work
   }
+  private var isTooLong: Bool { (minutes ?? 0) > 1440 }
   private var action: String {
     if work.kind == .game {
       let days = model.library.lines(of: work).map(\.day)
@@ -46,6 +47,8 @@ struct AddSheet: View {
                 .keyboardType(.numberPad).multilineTextAlignment(.trailing)
             }
           }
+        } footer: {
+          if isTooLong { Text("At most \(1440.formatted()) minutes in a day") }
         }
         if !model.library.isSavedForLater(work), model.library.lines(of: work).isEmpty {
           Section {
@@ -69,6 +72,7 @@ struct AddSheet: View {
             return isAdded
           }
         }
+        .disabled(isTooLong)
         .padding()
       }
       .disabled(isSaving)

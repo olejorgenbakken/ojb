@@ -39,7 +39,7 @@ extension Model {
   /// Asked before the sign-in too, so that nobody signs in for nothing.
   func checkCanConnect() throws {
     if isExample { throw AccountFailure.example }
-    if store == nil { throw AccountFailure.notOpen }
+    if !isOpen { throw AccountFailure.notOpen }
     if isChangingAccount { throw AccountFailure.busy }
   }
 
@@ -67,9 +67,9 @@ extension Model {
       try await store.connect(.trakt)
       try Keychain.save(token, for: .trakt)
     } catch {
-      // It is used nowhere after this, also when Trakt does not answer.
-      _ = await revoke(token)
-      throw error
+      let left = await revoke(token)
+      throw AccountFailure.notSaved(
+        [error.localizedDescription, left].compactMap(\.self).joined(separator: " "))
     }
     UserDefaults.standard.set(true, forKey: Self.isSignedIn)
     useTrakt(token)
@@ -187,12 +187,14 @@ extension Model {
 
 nonisolated enum AccountFailure: LocalizedError {
   case notOpen, busy, example
+  case notSaved(String)
 
   var errorDescription: String? {
     switch self {
     case .notOpen: "The diary is not open."
     case .busy: "Trakt is still being connected or disconnected."
     case .example: "The example has no accounts."
+    case .notSaved(let reason): "It could not be saved here. \(reason)"
     }
   }
 }
@@ -213,7 +215,9 @@ nonisolated enum Web {
 }
 
 nonisolated extension URLError {
+  /// Not when the connection is lost, since the server can do that too, and it would be asked again
+  /// at once.
   var isOffline: Bool {
-    [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed].contains(code)
+    [.notConnectedToInternet, .dataNotAllowed].contains(code)
   }
 }

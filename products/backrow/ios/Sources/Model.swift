@@ -90,7 +90,8 @@ final class Model {
 
   /// Saves first, so that a page never shows what is not saved.
   func keep(_ works: [Work], _ facts: [Fact]) async throws {
-    guard let store else { throw AccountFailure.notOpen }
+    // What is saved before the rest is read would not be on the pages.
+    guard let store, isOpen else { throw AccountFailure.notOpen }
     try await store.save(works, facts)
     for work in works { self.works[work.id] = work }
     for fact in facts where fact.source == .person || self.facts[fact.id] == nil {
@@ -172,17 +173,17 @@ final class Model {
     defer { isChangingAccount = false }
     if trakt != .off { trakt = .leaving }
     let token = await stopTrakt()
-    var problems: [String] = []
     do {
       if !isExample { try Keychain.delete(.trakt) }
       try await change(store)
       try await load()
     } catch {
-      problems.append("\(failure) \(error)")
+      problem = "\(failure) \(error)"
     }
     trakt = .off
-    if let token, let left = await revoke(token) { problems.append(left) }
-    if !problems.isEmpty { problem = problems.joined(separator: "\n\n") }
+    if let token, let left = await revoke(token) {
+      problem = [problem, left].compactMap(\.self).joined(separator: "\n\n")
+    }
   }
 
   var isExample: Bool { UserDefaults.standard.bool(forKey: "example") }
