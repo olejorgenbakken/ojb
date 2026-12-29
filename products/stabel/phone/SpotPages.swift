@@ -333,7 +333,8 @@ struct KitRow: View {
     Button {
       withAnimation { spot.toggle(kit) }
     } label: {
-      HStack {
+      HStack(spacing: 12) {
+        KitPicture(kit: kit).frame(width: 44, height: 44).opacity(isOn ? 1 : 0.5)
         Text(Exercise.equipment(kit)).foregroundStyle(isOn ? .primary : .secondary)
         Spacer()
         Image(systemName: isOn ? "checkmark.circle.fill" : "circle").font(.title3)

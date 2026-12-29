@@ -24,8 +24,7 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   question says "More sets of" with the exercise that gets them.
 - **A new place is one page, opened by "New place".** Home, Hotel and Gym are on top, the figure shows what goes
   and what comes in, with "24 of 31 exercises change", and one yes holds for every session. When nothing changes it
-  says so. The pictures of equipment show it alone, without the figure. The page is not in a build before they are
-  in. Decided on 2026-12-29. Provisional: it opens on Gym, nothing moves with reduced motion, and Undo is on Today
+  says so. The pictures of equipment show it alone, without the figure. Decided on 2026-12-29. Provisional: it opens on Gym, nothing moves with reduced motion, and Undo is on Today
   until a session starts or another place is chosen.
 - **With the largest text the answer is a line of its own over the button.** There is no figure, and the
   equipment is in rows. Chosen on 2026-12-29 from two.

@@ -251,11 +251,13 @@ extension There {
   }
 }
 
-/// The equipment alone.
-private struct KitPicture: View {
+/// The equipment alone. In dark mode its edges catch the light.
+struct KitPicture: View {
   var kit: String
+  @Environment(\.colorScheme) private var scheme
   var body: some View {
-    let name = "kit-" + kit.lowercased().replacing(" ", with: "-")
+    let name =
+      "kit-" + kit.lowercased().replacing(" ", with: "-") + (scheme == .dark ? "-dark" : "")
     Image(uiImage: Picture.named(name)).resizable().scaledToFit().accessibilityHidden(true)
   }
 }
