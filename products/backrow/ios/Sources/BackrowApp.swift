@@ -19,22 +19,21 @@ struct BackrowApp: App {
 /// The three tabs.
 private struct Pages: View {
   @Environment(Model.self) private var model
-  @State private var text = ""
 
   var body: some View {
     @Bindable var model = model
     TabView(selection: $model.tab) {
-      Tab("Home", systemImage: "house", value: .home) { HomePage().inStack($model.homePath) }
-      Tab("Library", systemImage: "books.vertical", value: .library) {
-        LibraryPage().inStack($model.libraryPath)
+      Tab("Taste", systemImage: "hand.thumbsup", value: .taste) {
+        TastePage().inStack($model.tastePath)
+      }
+      Tab("History", systemImage: "clock.arrow.circlepath", value: .history) {
+        HistoryPage().inStack($model.historyPath)
       }
       Tab(value: Model.Tab.search, role: .search) {
-        SearchPage(text: text).inStack($model.searchPath)
+        SearchPage().inStack($model.searchPath)
       }
     }
     .task { await model.watchNetwork() }
-    .searchable(text: $text, prompt: "Film or series")
-    .tabViewSearchActivation(.searchTabSelection)
     .alert("Not done", isPresented: $model.hasProblem) {
     } message: {
       Text(model.problem ?? "")
@@ -50,7 +49,9 @@ nonisolated enum Route: Hashable {
   case shelf(Shelf)
   case choose
   case opinions
-  case following
+  case likes
+  /// What a title is made of, each with a thumb.
+  case stoodOut(Work, [Lead])
   case settings
 }
 
@@ -68,7 +69,8 @@ extension View {
       case .shelf(let shelf): ShelfPage(shelf: shelf)
       case .choose: ChoosePage()
       case .opinions: OpinionsPage()
-      case .following: FollowingPage()
+      case .likes: LikesPage()
+      case .stoodOut(let work, let leads): StoodOutPage(work: work, leads: leads)
       case .settings: SettingsPage()
       }
     }

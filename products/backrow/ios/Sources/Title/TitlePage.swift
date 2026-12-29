@@ -12,13 +12,14 @@ struct TitlePage: View {
   @State private var tries = 0
   @State private var picture: UIImage?
   @State private var isWhole = false
-  /// Why it was suggested, kept while the page is open so that it can be changed back.
+  /// Why it was suggested, kept while the page is open so that it does not go when it changes.
   @State private var suggestion: Suggestion?
   /// How high what it is about is, whole and as shown.
   @State private var heights = (whole: 0.0, shown: 0.0)
   @State private var isPastName = false
   /// The answers come where the button was, and a double tap is not one of them.
   @State private var isSettling = false
+  @AccessibilityFocusState private var isOnSeen: Bool
 
   private var title: Title? { model.library.known(work) }
   private var known: Work { title?.work ?? work }
@@ -39,7 +40,6 @@ struct TitlePage: View {
             name
             answer
           }
-          if let suggestion { follows(suggestion) }
           if let failure { missing(failure) }
           if isWaiting { waiting }
           if let more { about(more) }
@@ -69,10 +69,10 @@ struct TitlePage: View {
       ToolbarItem(placement: .principal) {
         Text(isPastName ? known.name : "").font(.headline).lineLimit(1)
       }
-      ToolbarItem(placement: .topBarTrailing) { menu }
+      ToolbarItemGroup(placement: .topBarTrailing) { menu }
     }
     .onAppear {
-      suggestion = suggestion ?? model.suggestions.first { $0.id == work.id }
+      suggestion = suggestion ?? model.taste.next.first { $0.id == work.id }
     }
     .task(id: tries) { await fetch() }
     .task(id: more?.details?.picture) { await fetchPicture() }
@@ -110,9 +110,6 @@ struct TitlePage: View {
       VStack(alignment: .leading) {
         Text(known.name).font(.title2.weight(.semibold)).accessibilityAddTraits(.isHeader)
         Text(detail).font(.subheadline).foregroundStyle(Color.grey)
-        if isSeen {
-          Label(known.kind.seen, systemImage: "checkmark").font(.subheadline.weight(.semibold))
-        }
       }
       .padding(.top, hasPicture ? 10 : 0)
     }
@@ -132,80 +129,89 @@ struct TitlePage: View {
   // MARK: The answer
 
   @ViewBuilder private var answer: some View {
-    if !isSeen {
-      HStack {
-        MainButton("Mark as \(known.kind.seen.lowercased())", isWide: true) {
-          isSettling = true
-          Task {
-            await model.mark(known, seen: true)
-            try? await Task.sleep(for: .milliseconds(500))
-            isSettling = false
-          }
-        }
-        SaveButton(work: known, isSaved: title?.isSavedForLater == true)
-          .labelStyle(.iconOnly)
-          .buttonStyle(.glass).buttonBorderShape(.circle).controlSize(.large)
-      }
-    } else if isLarge {
+    if isSeen {
       Card {
-        ForEach(Fact.Opinion.answers, id: \.self) { opinion in
-          Button {
-            say(opinion)
-          } label: {
-            HStack {
-              Text(opinion.name)
-              Spacer()
-              if title?.opinion == opinion {
-                Image(systemName: "checkmark").accessibilityHidden(true)
-              }
-            }
-            .contentShape(.rect)
+        HStack {
+          Text(known.kind.seen)
+          Spacer()
+          RoundButton(name: known.kind.seen, symbol: "checkmark", isOn: true) {
+            Task { await model.mark(known, seen: false) }
           }
-          .buttonStyle(.plain)
-          .accessibilityAddTraits(title?.opinion == opinion ? .isSelected : [])
+          .accessibilityFocused($isOnSeen)
         }
+        HStack {
+          Text("Opinion").accessibilityHidden(true)
+          Spacer()
+          TitleThumbs(work: known)
+        }
+        Onward(route: .stoodOut(known, leads)) {
+          VStack(alignment: .leading) {
+            Text("What stood out")
+            Text(stoodOut).font(.subheadline).foregroundStyle(Color.grey)
+          }
+        }
+        .disabled(leads.isEmpty)
       }
       .allowsHitTesting(!isSettling)
     } else {
-      Picker("Opinion", selection: Binding(get: { title?.opinion }, set: { say($0) })) {
-        ForEach(Fact.Opinion.answers, id: \.self) { Text($0.name).tag(Optional($0)) }
+      MainButton("Mark as \(known.kind.seen.lowercased())", isWide: true) {
+        isSettling = true
+        Task {
+          await model.mark(known, seen: true)
+          isOnSeen = true
+          try? await Task.sleep(for: .milliseconds(500))
+          isSettling = false
+        }
       }
-      .pickerStyle(.segmented)
-      .controlSize(.large)
-      .allowsHitTesting(!isSettling)
+      if let suggestion { Text(suggestion).foregroundStyle(Color.grey) }
     }
   }
 
-  private func say(_ opinion: Fact.Opinion?) {
-    Task { await model.answer(opinion, about: known) }
+  /// All that a thumb can be about. Nothing until Trakt has answered.
+  private var leads: [Lead] {
+    guard let more else { return [] }
+    return more.names + (more.details?.genres ?? []).map { Lead(.genre, $0, $0) }
+      + (known.year.map { [Lead(decade: $0)] } ?? [])
+      + (more.details?.country.map { [Lead(.country, $0, $0)] } ?? [])
+      + (more.series.map { [$0] } ?? [])
   }
 
-  private var menu: some View {
+  /// "Ida Falk, Crime, not Drama".
+  private var stoodOut: String {
+    // One who did two things has one thumb.
+    var said: [String] = []
+    for lead in leads {
+      let name =
+        switch model.following[lead] {
+        case .up: lead.shownName
+        case .down: "not \(lead.shownName)"
+        case nil: ""
+        }
+      if !name.isEmpty, !said.contains(name) { said.append(name) }
+    }
+    return said.isEmpty
+      ? "\(known.kind == .series ? "Creator" : "Director"), cast, genre"
+      : said.joined(separator: ", ")
+  }
+
+  @ViewBuilder private var menu: some View {
+    if !isSeen {
+      SaveButton(work: known, isSaved: title?.isSavedForLater == true)
+    }
     Menu("More", systemImage: "ellipsis") {
       if isSeen {
+        SaveButton(work: known, isSaved: title?.isSavedForLater == true)
         if title?.opinion != nil {
-          Button("Remove the opinion", systemImage: "minus.circle") { say(nil) }
-        }
-        if title?.isSavedForLater == true { SaveButton(work: known, isSaved: true) }
-        Button("Mark as not \(known.kind.seen.lowercased())", systemImage: "arrow.uturn.backward") {
-          Task { await model.mark(known, seen: false) }
+          Button("Remove opinion", systemImage: "minus.circle") {
+            Task { await model.answer(nil, about: known) }
+          }
         }
       } else {
         let isRefused = title?.isNotInterested == true
         Toggle(
-          "Not interested", systemImage: "eye.slash",
+          "Not interested", systemImage: "hand.thumbsdown",
           isOn: Binding(
             get: { isRefused }, set: { isOn in Task { await model.refuse(known, isOn) } }))
-      }
-    }
-  }
-
-  private func follows(_ suggestion: Suggestion) -> some View {
-    part("Suggestions") {
-      Card {
-        Text(suggestion).foregroundStyle(Color.grey)
-        LevelPicker(
-          followed: Followed(lead: suggestion.lead, from: suggestion.from.map(\.id)))
       }
     }
   }
@@ -278,6 +284,7 @@ struct TitlePage: View {
         Card {
           ForEach(more.people.prefix(4)) { credit in
             Onward(route: .titles(.person(credit.person))) { PersonWords(credit: credit) }
+              .contextMenu { LeadMenu(lead: credit.lead) }
           }
           if more.people.count > 4 {
             Onward(route: .people(more.people)) {
@@ -328,6 +335,7 @@ struct TitlePage: View {
                 SeenPoster(work: title.work, width: 108)
               }
               .buttonStyle(.plain)
+              .contextMenu { TitleMenu(work: title.work) }
             }
           }
         }
@@ -360,6 +368,7 @@ struct TitlePage: View {
   private func button(_ group: Trakt.Group) -> some View {
     NavigationLink(group.name, value: Route.titles(.group(group)))
       .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+      .contextMenu { if let lead = group.lead { LeadMenu(lead: lead) } }
   }
 
   /// These lead nowhere, since Trakt has no list of the titles of a studio or in a language.
@@ -419,18 +428,5 @@ struct TitlePage: View {
     if picture != nil { return }
     let found = await model.posters.wide(known, at: more?.details?.picture)
     if !Task.isCancelled, let found { picture = found }
-  }
-}
-
-extension Fact.Opinion {
-  /// To the same sides as when they are swiped.
-  static let answers: [Self] = [.dislike, .pass, .like]
-
-  var name: String {
-    switch self {
-    case .like: "Liked"
-    case .dislike: "Did not like"
-    case .pass: "No opinion"
-    }
   }
 }

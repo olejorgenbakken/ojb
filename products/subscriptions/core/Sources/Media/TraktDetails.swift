@@ -32,6 +32,11 @@ extension Trakt {
     /// The number at Trakt.
     public let id: Int
     public let name: String
+
+    public init(id: Int, name: String) {
+      self.id = id
+      self.name = name
+    }
   }
 
   /// Somebody who worked on a title, and all they did there.
@@ -100,19 +105,27 @@ extension Trakt {
     return found
   }
 
-  /// Who directed a film and wrote its music, or who created a series.
-  static func makers(of kind: Work.Kind, in answer: Data) throws -> [Lead] {
-    let crew = try decoder.decode(Workers.self, from: answer).crew ?? [:]
+  /// Who directed a film and wrote its music, or who created a series, and the first in the
+  /// cast.
+  public static func makers(
+    of kind: Work.Kind, in answer: Data, cast count: Int = 3
+  ) throws -> [Lead] {
+    let workers = try decoder.decode(Workers.self, from: answer)
+    let crew = workers.crew ?? [:]
+    let cast = (workers.cast ?? []).compactMap(\.value).prefix(count).map {
+      Lead(.actor, String($0.person.ids.trakt), $0.person.name)
+    }
     let jobs: [(String, String, Lead.Kind)] =
       kind == .film
       ? [
         ("directing", "Director", .director), ("sound", "Original Music Composer", .composer),
       ] : [("created by", "Creator", .creator)]
-    return jobs.flatMap { group, job, kind in
+    let makers = jobs.flatMap { group, job, kind in
       (crew[group] ?? []).compactMap(\.value).filter { $0.jobs?.contains(job) == true }.map {
         Lead(kind, String($0.person.ids.trakt), $0.person.name)
       }
     }
+    return makers + cast
   }
 
   /// Each title once, with all that the person did on it.
@@ -155,7 +168,7 @@ extension Trakt {
   }
 
   /// One that cannot be read is left out, since there are many others.
-  private struct Lenient<Value: Decodable>: Decodable {
+  struct Lenient<Value: Decodable>: Decodable {
     let value: Value?
     init(from decoder: any Decoder) { value = try? Value(from: decoder) }
   }
