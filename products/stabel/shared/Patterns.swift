@@ -299,17 +299,17 @@ extension Room {
     ]
   }
   /// The posts of a bar that only goes straight up and down.
-  static func guides(_ z: Float) -> [Part] {
+  static func guides(_ z: Float, back: Float = -5) -> [Part] {
     var rod = Part(
       form: .stick(0.14, to: .room, V3(5.6, 13, z)), at: V3(5.6, low, z), look: .steel, pair: true)
     rod.far = true
     return [
       rod,
-      beam(V3(5.6, 13, z), V3(5.6, 13, z - 5), 0.4, pair: true, far: true),
-      beam(V3(5.6, low, z - 5), V3(5.6, 13, z - 5), 0.5, pair: true, far: true),
-      beam(V3(-5.6, 13, z - 5), V3(5.6, 13, z - 5), 0.4, far: true),
+      beam(V3(5.6, 13, z), V3(5.6, 13, z + back), 0.4, pair: true, far: true),
+      beam(V3(5.6, low, z + back), V3(5.6, 13, z + back), 0.5, pair: true, far: true),
+      beam(V3(-5.6, 13, z + back), V3(5.6, 13, z + back), 0.4, far: true),
       beam(V3(5.6, low, z - 5.5), V3(5.6, low, z + 5.5), 0.5, pair: true, far: true),
-      beam(V3(-5.6, low, z - 5), V3(5.6, low, z - 5), 0.4, far: true),
+      beam(V3(-5.6, low, z + back), V3(5.6, low, z + back), 0.4, far: true),
     ].map {
       var part = $0
       part.axle = true
