@@ -333,7 +333,7 @@ extension Patterns {
         hub, Room.beam(V3(x + 0.3, hip.y, hip.z), V3(x + 1.7, hip.y, hip.z), axle: true),
         Room.beam(V3(x + 1.7, hip.y, hip.z), V3(x + 1.7, Room.low, hip.z)),
         Room.beam(V3(2.9, Room.low, hip.z), V3(x + 1.7, Room.low, hip.z)),
-      ]
+      ] + Room.column(8.4, travel: 2, out: -1)
     return m
   }
 
@@ -374,7 +374,7 @@ extension Patterns {
           V3(x + 0.35, hub.y, hub.z), V3(x + 0.35, Room.low, hub.z), pair: true, axle: true),
         Room.beam(V3(-x - 0.35, Room.low, hub.z), V3(x + 0.35, Room.low, hub.z)),
         Part(form: .box(V3(5, 0.3, 2.6)), at: V3(0, -8.09, 4.6), look: .frame), Room.rail(1, 5),
-      ]
+      ] + Room.column(-4.8, travel: 2, out: 1)
     return m
   }
   /// The back rounds while the hips stay on the seat. The handles turn about an axle beside the waist.
@@ -415,7 +415,7 @@ extension Patterns {
           V3(hub.x + 0.35, hub.y, hub.z), V3(hub.x + 0.35, Room.low, hub.z), pair: true, axle: true),
         Room.beam(V3(-hub.x - 0.35, Room.low, hub.z), V3(hub.x + 0.35, Room.low, hub.z)),
         Part(form: .box(V3(5, 0.3, 2.6)), at: V3(0, -8.09, 4.6), look: .frame), Room.rail(1, 5),
-      ]
+      ] + Room.column(-4.8, travel: 2, out: 1)
     return m
   }
   private static func hipThrust() -> Move? {
@@ -553,7 +553,9 @@ extension Patterns {
         Room.foot(axle.z), Room.rail(axle.z, -2),
       ]
     } else {
-      lever(&m, a, c, off: rows ? -5.6 : name == "press" ? 7 : -6.6, post: rows ? 9 : -5.4)
+      lever(
+        &m, a, c, off: rows ? -5.6 : name == "press" ? 7 : -6.6, post: rows ? 9 : -5.4,
+        travel: rows ? 2 : -2)
     }
     return m
   }

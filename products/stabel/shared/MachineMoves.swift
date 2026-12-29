@@ -108,7 +108,7 @@ enum Room {
   }
   /// Weights whose cable goes down again to the frame, for a machine with arms.
   static func column(_ z: Float, travel: Float, out: Float) -> [Part] {
-    let top = low + 4.8 + abs(travel) + 1.3
+    let top = max(low + 14.6, low + 4.8 + abs(travel) + 1.3)
     return posts(z, top: top, far: false) + [
       stack(V3(0, low, z), travel, nil, rails: top - low, far: false),
       pulley(V3(0, top - 0.5, z + out * wheel), far: false),
@@ -734,7 +734,13 @@ extension Move {
         Room.beam(V3(-axle.x, Room.low, axle.z), V3(axle.x, Room.low, axle.z)),
         Part(form: .box(V3(5, 1, 1.6)), at: V3(0, -7.7, 5.4), look: .frame),
         Room.rail(1.2, 9),
-      ] + Room.column(11, travel: 1.2, out: -1)
+        // Its weight is a plate on the lever.
+        Part(form: .roll(0.24, 1.6), on: lever, at: V3(0, 1.1, reach * 0.42), look: .steel),
+        Part(form: .wheel(1.7, 0.5), on: lever, at: V3(0, 1.1, reach * 0.42), look: .dark),
+        Part(
+          form: .box(V3(0.34, 1.1, 0.34)), on: lever, at: V3(0, 0.6, reach * 0.42), look: .frame),
+        Part(form: .roll(0.17, 6), on: lever, at: V3(0, 0, reach * 0.42), look: .frame),
+      ]
     return m
   }()
 

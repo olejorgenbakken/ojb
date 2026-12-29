@@ -15,26 +15,26 @@ enum Things {
     ("medicine-ball", { _ in medicineBall() }),
     ("landmine", { _ in landmine() }),
     ("sled", { _ in sled() }),
-    ("bench", { room("press flat dumbbells", $0) }),
+    ("bench", { _ in bench() }),
     ("pull-up-bar", { room("pullup", $0) }),
-    ("dip-bars", { room("dip", $0) }),
+    ("dip-bars", { _ in dipBars() }),
     ("box", { _ in box() }),
     ("cable", { cables($0) }),
     ("smith", { whole("squat smith", $0) }),
     ("Leg press", { whole("Leg press", $0) }),
     ("Hack squat", { whole("gym hack", $0) }),
     ("Leg extension", { room("Leg extension", $0) }),
-    ("Leg curl", { room("Lying leg curl", $0) }),
+    ("Leg curl", { behind(room("Lying leg curl", $0)) }),
     ("Calf raise", { room("Seated calf raise", $0) }),
     ("Hip machine", { room("gym abduction", $0) }),
-    ("Glute machine", { room("gym kickback", $0) }),
+    ("Glute machine", { behind(room("gym kickback", $0)) }),
     ("Chest press", { room("press seated machine", $0) }),
     ("Fly", { room("Machine fly", $0) }),
     ("Shoulder press", { room("overhead seated machine", $0) }),
     ("Lateral raise", { room("raise side seated machine", $0) }),
-    ("Row", { room("row seated machine", $0) }),
-    ("Pulldown", { whole("pulldown wide", $0) }),
-    ("Assisted pull-up", { room("gym assisted", $0) }),
+    ("Row", { behind(room("row seated machine", $0)) }),
+    ("Pulldown", { behind(whole("pulldown wide", $0)) }),
+    ("Assisted pull-up", { assisted($0) }),
     ("Arm curl", { room("curl preacher machine", $0) }),
     ("Triceps machine", { tricepsMachine($0) }),
     ("Back extension", { room("backext", $0) }),
@@ -104,6 +104,8 @@ enum Things {
   private static func room(_ name: String, _ body: Body) -> SCNNode {
     thick(gear(name, body).machine.root)
   }
+  /// The other way round, where the weights would stand in front of the seat.
+  private static func behind(_ all: SCNNode) -> SCNNode { group([all.turned(180, scale: 1)]) }
   /// The tubes, bars and cables of a frame are thicker than they are, or they are not seen when the
   /// picture is as small as a thumb.
   private static func thick(_ all: SCNNode) -> SCNNode {
@@ -254,16 +256,17 @@ enum Things {
   }
   /// One end of a bar in a foot on the floor, and a plate on the other.
   private static func landmine() -> SCNNode {
-    let (low, high) = (V3(0, 0.45, -5), V3(0, 4.6, 5))
+    let (low, high) = (V3(0, 0.45, -10.4), V3(0, 7, 10.4))
     let way = unit(high - low)
-    let plate = Gear.shape(SCNCylinder(radius: 1.9, height: 0.5), black)
+    let plate = Gear.shape(SCNCylinder(radius: 2.25, height: 0.6), black)
     (plate.geometry as! SCNCylinder).radialSegmentCount = 72
-    plate.simdPosition = high - way * 2.4
+    plate.simdPosition = high - way * 3.6
     plate.simdOrientation = Turn(from: V3(0, 1, 0), to: way)
     return group([
-      bar(V3(3, 0.24, 3), V3(0, 0.12, -5)), rod(V3(0, 0.3, -5), V3(0, 0.75, -5), 0.36, dark),
-      rod(low, low + way * 3, 0.36, dark), rod(low, high, 0.17, metal: true),
-      rod(high - way * 2.8, high, 0.27, metal: true), plate,
+      bar(V3(3.4, 0.24, 3.4), V3(0, 0.12, -10.4)),
+      rod(V3(0, 0.3, -10.4), V3(0, 0.75, -10.4), 0.4, dark),
+      rod(low, low + way * 3, 0.4, dark), rod(low, high, 0.22, metal: true),
+      rod(high - way * 4.2, high, 0.32, metal: true), plate,
     ])
   }
   /// Two runners, two posts to push and a plate between them.
@@ -285,6 +288,56 @@ enum Things {
     }
     return group(parts)
   }
+  /// One flat pad on two legs.
+  private static func bench() -> SCNNode {
+    group([
+      bar(V3(3, 0.8, 12.4), V3(0, 4.1, 0), black, soft: 0.25),
+      bar(V3(0.55, 0.55, 10), V3(0, 3.45, 0)), bar(V3(0.55, 3.2, 0.55), V3(0, 1.7, 4)),
+      bar(V3(0.55, 3.2, 0.55), V3(0, 1.7, -4)), bar(V3(4.6, 0.5, 0.55), V3(0, 0.25, 4)),
+      bar(V3(3.4, 0.5, 0.55), V3(0, 0.25, -4)), bar(V3(0.55, 0.5, 8), V3(0, 0.25, 0)),
+    ])
+  }
+  /// Two rods at the height of the ribs, on a deep foot.
+  private static func dipBars() -> SCNNode {
+    group(
+      [Float(-1), 1].flatMap { side -> [SCNNode] in
+        let x = 2.75 * side
+        return [
+          bar(V3(0.55, 0.55, 9.4), V3(x, 0.28, 0)), bar(V3(0.55, 13, 0.55), V3(x, 6.5, -3.4)),
+          rod(V3(x, 13.2, -3.6), V3(x, 13.2, 3.2), 0.28, metal: true),
+          rod(V3(x, 0.5, 2.8), V3(x, 13, 2.4), 0.24, dark),
+        ]
+      } + [bar(V3(5.5, 0.55, 0.55), V3(0, 0.28, -4.4)), bar(V3(5.5, 0.55, 0.55), V3(0, 8, -3.4))])
+  }
+  /// Bars to hang from and to press on, a pad for the knees and weights that push it up.
+  private static func assisted(_ body: Body) -> SCNNode {
+    var move = Move.standing
+    move.parts = Room.column(-6.6, travel: 1, out: 1)
+    let gear = Gear(move, kg: 40)
+    body.stand(move, at: 0, gear: gear)
+    let floor = Space.ground
+    let y = { (up: Float) in floor + up }
+    var parts = [
+      bar(V3(4.4, 0.7, 2.8), V3(0, y(7), -0.6), black, soft: 0.25),
+      bar(V3(0.6, 0.5, 4.6), V3(0, y(6.4), -2.8)), bar(V3(7, 0.55, 0.55), V3(0, y(21.6), -3.4)),
+      bar(V3(7, 0.55, 0.55), V3(0, y(0.28), -3.4)), bar(V3(7, 0.55, 0.55), V3(0, y(0.28), 4)),
+      bar(V3(4, 0.4, 2), V3(0, y(2.4), 2.6)),
+    ]
+    for side in [Float(-1), 1] {
+      let x = 3.4 * side
+      parts += [
+        bar(V3(0.6, 21.6, 0.6), V3(x, y(10.8), -3.4)), bar(V3(0.6, 0.55, 8), V3(x, y(0.28), 0.2)),
+        rod(V3(x, y(12.6), -3.4), V3(x, y(12.6), 1.4), 0.3, black),
+        rod(V3(x, y(21.6), -3.4), V3(x, y(21.6), 0.4), 0.28, dark),
+        rod(V3(x, y(21.6), 0.4), V3(x * 1.35, y(21), 0.4), 0.3, black),
+        rod(V3(1.2 * side, y(21.6), -3.4), V3(1.2 * side, y(21.6), 0.6), 0.3, black),
+        bar(V3(0.4, 2.4, 0.4), V3(1.9 * side, y(1.2), 2.6)),
+      ]
+    }
+    let all = thick(gear.root)
+    parts.forEach(all.addChildNode)
+    return all
+  }
   /// Soft, with a lighter top to land on and a hole to lift it by.
   private static func box() -> SCNNode {
     group([
@@ -295,7 +348,7 @@ enum Things {
   }
   /// A tower with weights on each side, a beam between them and a handle on each cable.
   private static func cables(_ body: Body) -> SCNNode {
-    let (x, top): (Float, Float) = (5, 6.5)
+    let (x, top): (Float, Float) = (7.6, 15.4)
     var move = Move.standing
     move.parts =
       Room.sides(x: x, z: 0, top: top, slack: 9).dropLast() + [
@@ -305,7 +358,7 @@ enum Things {
     body.stand(move, at: 0, gear: gear)
     let all = thick(gear.root)
     for side in [Float(-1), 1] {
-      let (from, to) = (V3((x - 1.1) * side, top - 0.6, 0), V3((x - 1.5) * side, 1.6, 0))
+      let (from, to) = (V3((x - 1.1) * side, top - 0.6, 0), V3((x - 1.8) * side, 5.4, 0))
       let ends = [to + V3(-0.8, -1.3, 0), to + V3(0.8, -1.3, 0)]
       all.addChildNode(rod(from, to, 0.09))
       for end in ends { all.addChildNode(rod(to, end, 0.12, black)) }

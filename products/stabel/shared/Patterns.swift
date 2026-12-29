@@ -295,7 +295,7 @@ extension Room {
       Part(
         form: .stick(Grip.radius, to: .room, V3(-7.2, y, z)), at: V3(7.2, y, z), look: .steel),
       beam(V3(7.2, low, z), V3(7.2, y + 0.4, z), 0.5, pair: true, far: true),
-      beam(V3(7.2, low, z - 2), V3(7.2, low, z + 2), pair: true, far: true),
+      beam(V3(7.2, low, z - 4.5), V3(7.2, low, z + 4.5), pair: true, far: true),
     ]
   }
   /// The posts of a bar that only goes straight up and down.
@@ -303,7 +303,7 @@ extension Room {
     [
       beam(V3(5.6, low, z), V3(5.6, 13, z), 0.3, pair: true, far: true),
       beam(V3(-5.6, 13, z), V3(5.6, 13, z), 0.3, far: true),
-      beam(V3(5.6, low, z - 2), V3(5.6, low, z + 2), pair: true, far: true),
+      beam(V3(5.6, low, z - 5.5), V3(5.6, low, z + 5.5), pair: true, far: true),
     ].map {
       var part = $0
       part.axle = true
