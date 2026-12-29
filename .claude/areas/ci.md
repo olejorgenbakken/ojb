@@ -111,8 +111,12 @@ with the product.
    files once more.
 5. An answer that comes after GitHub has started changes nothing in that run. The first green one counts, so the change
    can be merged on it when the pull request says so, with the link.
-6. Only `success` counts. A red one is `action_required` at GitHub, and not `failure`. Its check says which step and not which test. The log is in App Store Connect, which only the repo owner
-   can open. GitHub's `app` then has the log.
+6. Only `success` counts. A red one is `action_required` at GitHub, and not `failure`. Its check has the lines that do not
+   compile. When `ci_post_clone.sh` fails, the check would only say so, and the log is in App Store Connect, which only the
+   repo owner can open. So the script puts its lines with `error:` or `✘` in `phone/App.swift` as `#error`, and the check
+   shows those. `ci_post_xcodebuild.sh` makes it red also if the app compiles. A session reads them with
+   `gh api repos/olejorgenbakken/ojb/commits/<commit>/check-runs --jq '.check_runs[].output.summary'`, on the newest commit
+   of `mac/<number>`.
 7. It never counts for an upload. `stabel.yml` tests and builds again before that.
 
 Two things it does not see. It is green also when the watch app is missing in the iPhone app, which `release.sh` finds
