@@ -617,38 +617,6 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
   #expect(Sun.height(at: dark, oslo) < -5)
 }
 
-@Test func theSeasonFollowsThePlaceOnEarth() throws {
-  let january = try Date("2026-01-10T12:00:00Z", strategy: .iso8601)
-  let december = try Date("2026-12-10T12:00:00Z", strategy: .iso8601)
-  let october = try Date("2026-10-10T12:00:00Z", strategy: .iso8601)
-  let (oslo, sydney) = (
-    TimeZone(identifier: "Europe/Oslo")!, TimeZone(identifier: "Australia/Sydney")!
-  )
-  #expect(Season(at: january, latitude: 59.9) == .winter)
-  #expect(Season(at: december, latitude: 59.9) == .winter)
-  #expect(Season(at: october, latitude: 59.9) == .autumn)
-  #expect(Season(at: january, latitude: -33.9) == .summer)
-  #expect(Season(at: october, latitude: -33.9) == .spring)
-  #expect(Season(at: january, latitude: 1.3) == .summer)
-  #expect(Season(at: january, latitude: nil, zone: oslo) == .winter)
-  #expect(Season(at: january, latitude: nil, zone: sydney) == .summer)
-}
-@Test func theOutfitSuitsThePlaceAndTheWeather() {
-  // Weather counts before the season.
-  #expect(Outfit(hour: 12, Climate(felt: -5), .summer) == .cold)
-  #expect(Outfit(hour: 12, Climate(felt: 27), .winter) == .hot)
-  #expect(Outfit(hour: 12, Climate(felt: 27, rains: true), .winter) == .rain)
-  #expect(Outfit(hour: 12, nil, .winter) == .cold)
-  #expect(Outfit(hour: 12, nil, .autumn) == .mild)
-  // Night counts before the office, and the office before the morning.
-  #expect(Outfit(hour: 23, isAtOffice: true, nil, .summer) == .bed)
-  #expect(Outfit(hour: 8, isAtOffice: true, nil, .summer) == .office)
-  #expect(Outfit(hour: 8, nil, .summer) == .morning)
-  #expect(Outfit(hour: 12, near: .gym, Climate(felt: -5), .winter) == .gym)
-  #expect(Outfit(hour: 12, near: .hotel, Climate(felt: 27), .winter) == .pool)
-  #expect(Outfit(hour: 12, near: .hotel, Climate(felt: 3), .winter) == .cold)
-}
-
 extension Log {
   fileprivate var isOut: Bool {
     spot.swaps.values.contains { $0.values.contains(Spot.leftOut) }

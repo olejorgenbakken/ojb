@@ -283,6 +283,8 @@ struct Stage: View {
     let theatre = Theatre()
     /// What else is done each time.
     var ticked: (() -> Void)?
+    /// A finger turns the body.
+    var isHeld = false
     private(set) weak var view: SCNView?
     private var link: CADisplayLink?, last: CFTimeInterval?, settled = false
     /// How many pictures a second. Half as many on a phone that is warm or saves power, and while only
@@ -337,7 +339,7 @@ struct Stage: View {
       ticked?()
       let device = ProcessInfo.processInfo
       let isSpared = device.isLowPowerModeEnabled || device.thermalState.rawValue >= 2
-      let wanted = isSpared || theatre.lives && theatre.isCalm ? 30 : 60
+      let wanted = isSpared || theatre.lives && theatre.isCalm && !isHeld ? 30 : 60
       if wanted != rate {
         rate = wanted
         view?.preferredFramesPerSecond = wanted

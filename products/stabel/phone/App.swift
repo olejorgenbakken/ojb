@@ -67,11 +67,11 @@ enum Page: String {
     model.training = false
     switch link {
     case .session: tab = .today
-    case .training:
+    // The body on Training says what is rested.
+    case .training, .recovery:
       model.trainingPath = NavigationPath()
       tab = .training
     case .food: tab = Shown.food.isOn ? .food : .today
-    case .recovery: model.openRecovery()
     }
   }
   private var tabs: some View {
@@ -208,6 +208,10 @@ enum Page: String {
       .task {
         await Store.shared.whenRead()
         await Store.shared.open()
+        // The body no longer knows where the office is, so neither does the phone.
+        for old in ["office", "dressesForWeather"] {
+          UserDefaults.standard.removeObject(forKey: old)
+        }
         Task { await arrive() }
         if ProcessInfo.processInfo.arguments.contains("-session") {
           Store.shared.start()

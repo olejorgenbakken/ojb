@@ -41,8 +41,8 @@ He was asked about these and approved them:
 
 - The food plan is set up the first time it is wanted. It changes at most every fourteen days, by
   at most 250 kcal.
-- Three tabs and Search: Today, Training and Food, or Today and Training with food off. Recovery is part
-  of Training, since rest and strength belong together. Decided on 2026-12-29.
+- Three tabs and Search: Today, Training and Food, or Today and Training with food off. Training and
+  Recovery are one page, since rest and strength belong together. Decided on 2026-12-29.
 - Food is logged from Search, Food and Eat next. Today has no plus. Decided on 2026-12-29.
 - Correcting a food changes earlier meals too, unless he turns that off.
 - Foods to eat more of are never raw meat, fish or beans, and never liver. What is lowest in a week

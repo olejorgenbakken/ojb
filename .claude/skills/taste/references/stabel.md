@@ -18,7 +18,7 @@ each one means. The icons are in `shared/Icons.swift`.
 | Places, equipment, machines and swaps                                       | `stabel-places.md`   |
 | The watch, and how it and the phone agree                                   | `stabel-watch.md`    |
 | Food, water and weight                                                      | `stabel-food.md`     |
-| The 3D body, its room, its clothes and the plates                           | `stabel-body.md`     |
+| The 3D body, its room and the plates                                        | `stabel-body.md`     |
 | The first launch, and what can be turned off                                | `stabel-settings.md` |
 | Sharing a session, widgets, Siri and the Lock Screen                        | `stabel-outside.md`  |
 | Apple's rules, signing, the price and what a plan rests on                  | `stabel-store.md`    |
