@@ -59,3 +59,7 @@ thighHalfL hips 1.0500 0.9500 0.0000
 thighHalfR hips -1.0500 0.9500 0.0000
 shinHalfL thighL 1.5008 -3.2388 0.3228
 shinHalfR thighR -1.5008 -3.2388 0.3228
+armRollL clavL 2.0294 5.8292 0.2142
+armRollR clavR -2.0294 5.8292 0.2142
+hipsSeatL hips 1.0500 0.9500 0.0000
+hipsSeatR hips -1.0500 0.9500 0.0000

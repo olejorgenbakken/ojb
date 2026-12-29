@@ -186,7 +186,7 @@ extension Patterns {
     }
     m.parts =
       pedals(hub, long) + [
-        Part(form: .box(V3(1.7, 0.5, 1.7)), at: V3(0, how == "spin" ? 0.36 : 0.2, -0.85)),
+        Part(form: .box(V3(1.7, 0.5, 1.7)), at: V3(0, how == "spin" ? 0.36 : 0.3, -0.85)),
         Room.beam(V3(0, 0, -0.2), V3(0, Room.low, -0.9), 0.44),
         Room.beam(V3(0, Room.low, hub.z), hub, 0.44, axle: true),
         Room.rail(-3, 6.4), Room.foot(-3, 1.8), Room.foot(6.4, 1.8),
@@ -281,8 +281,8 @@ extension Patterns {
     m.parts =
       [
         Part(
-          form: .box(V3(2.4, 0.5, 2.2)), on: .joint("hips"),
-          at: V3(0, y - 0.25 - (Room.seat - 0.1 + 1.31), 0.1)),
+          form: .box(V3(2.4, 0.76, 2.2)), on: .joint("hips"),
+          at: V3(0, y - 0.13 - (Room.seat - 0.1 + 1.31), 0.1)),
         Room.beam(V3(0, y - 0.72, -3.4), V3(0, y - 0.72, 11.6), 0.44),
         Room.beam(V3(0, y - 0.72, -3), V3(0, Room.low, -3.2)), Room.foot(-3.2, 1.8),
         Room.beam(V3(0, y - 0.72, 10.6), V3(0, Room.low, 10.8)), Room.foot(10.8, 2),
@@ -632,7 +632,7 @@ extension Patterns {
     let bench = w.has("bench")
     var p = bench ? .kneeling(knee: V3(1.5, -7.7, -1.1), lean: 32) : Room.sitting(29)
     if !bench {
-      p.hips.y -= 0.26
+      p.hips.y -= 0.2
       p.foot = V3(1.9, -7.46, 3.6)
     }
     p.head = -10
