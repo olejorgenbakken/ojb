@@ -396,22 +396,50 @@ nonisolated extension Log {
     -> [(from: Exercise, to: Exercise)]
   {
     var used = Set(workout.entries.map(\.lift.id))
-    return workout.entries.compactMap { entry in
+    /// What the session has here for each muscle, once the good swaps are made.
+    var kept = workout.entries.filter { library[$0.lift.id].map(spot.fits) == true }
+    var poor: [String: Exercise] = [:]
+    var swaps = workout.entries.compactMap { entry -> (from: Exercise, to: Exercise)? in
       guard entry.lift.way != .stretch, let old = library[entry.lift.id], !spot.fits(old) else {
         return nil
       }
       let found = Swap.others(
         for: old, entry.lift.way, in: Array(library.values), without: used,
         onlyOtherEquipment: false, at: spot
-      ).map(\.exercise)
+      )
+      let best = found.map(\.score).max() ?? 0
+      let all = found.map(\.exercise)
       let known = Set(spot.swaps.values.compactMap { $0[old.id] })
       guard
-        let new = found.first(where: { known.contains($0.id) })
-          ?? found.first(where: { effect(on: Lift($0), at: now) != .out })
+        let new = all.first(where: { known.contains($0.id) })
+          ?? all.first(where: { effect(on: Lift($0), at: now) != .out })
       else { return nil }
-      used.insert(new.id)
+      if best < Swap.poor, entry.lift.way == nil {
+        poor[old.id] = new
+      } else {
+        used.insert(new.id)
+        var entry = entry
+        entry.lift = spot.lift(new, entry.lift.way)
+        kept.append(entry)
+      }
       return (old, new)
     }
+    // Where nothing does the same, the sets go to what trains the muscle already.
+    for index in swaps.indices where poor[swaps[index].from.id] != nil {
+      let more = kept.filter {
+        $0.lift.isHard && !Set($0.lift.main).isDisjoint(with: swaps[index].from.main.prefix(1))
+      }.min { ($0.lift.way == nil ? 0 : 1, $0.sets) < ($1.lift.way == nil ? 0 : 1, $1.sets) }
+      if let more = more.flatMap({ library[$0.lift.id] }) { swaps[index].to = more }
+    }
+    return swaps
+  }
+  /// Whether a swap gives its sets to something the session has already.
+  func addsSets(
+    _ swap: (from: Exercise, to: Exercise), among swaps: [(from: Exercise, to: Exercise)],
+    in workout: Workout
+  ) -> Bool {
+    workout.entries.contains { $0.lift.id == swap.to.id }
+      || swaps.first { $0.to.id == swap.to.id }?.from.id != swap.from.id
   }
   /// Yes to what `missing` came with. It is remembered for the place.
   mutating func agree(to swaps: [(from: Exercise, to: Exercise)], in plan: Int, at now: Date) {

@@ -36,7 +36,7 @@ nonisolated enum Swap {
     "adductor-slide-slider-adduction-test", "neck-extension-2", "neck-curl",
     "floor-glute-ham-raise", "natural-glute-ham-raise", "eccentric-nordic-assisted",
     "prone-manual-hamstring", "nordic-curl", "nordic-hamstring-curl", "board-press",
-    "weighted-sissy-squat",
+    "weighted-sissy-squat", "wide-grip-barbell-bench-press", "reverse-grip-barbell-bench-press",
     // Machines that few gyms have, and that no place can say it has.
     "belt-squat", "pendulum-squat", "reverse-v-squat", "reverse-hyperextension",
     "reverse-hyperextension-2", "selectorized-torso-rotation-machine",
@@ -65,8 +65,21 @@ nonisolated enum Swap {
             && !(onlyOtherEquipment && isTaken($0, with: exercise)))
     }
     .map { Match(exercise: $0, score: score($0, for: exercise, way), why: why($0, exercise)) }
-    .sorted { ($1.score, $0.exercise.name) < ($0.score, $1.exercise.name) }
+    .sorted {
+      let (one, two) = (place($0), place($1))
+      return one == two ? $0.exercise.name < $1.exercise.name : one > two
+    }
   }
+  /// What is a good match and says how it is done comes first, and then what is most alike.
+  private static func place(_ match: Match) -> (Int, Double, Double) {
+    (
+      match.exercise.how != nil && match.score >= poor ? 1 : 0, (match.score * 100).rounded(),
+      trust(match.exercise)
+    )
+  }
+  /// Under this it trains the muscle in another way, such as a squat for a leg extension. The limit is
+  /// our own judgement.
+  static let poor = 0.6
 
   /// There is one rack and one row of dumbbells, but each machine and cable stands by itself.
   /// The same family is the same machine, unless it is built for another length of the muscle.
@@ -100,7 +113,7 @@ nonisolated enum Swap {
     if exercise.load != "body", ["body", "band", "suspension"].contains(other.load) {
       trait(1.5, 0)
     }
-    trait(1.5, trust(other))
+    trait(1, angle(other, exercise))
     return all > 0 ? sum / all : 0
   }
 
@@ -119,7 +132,17 @@ nonisolated enum Swap {
     guard let a = one.movement, let b = two.movement else { return nil }
     return a == b ? 1 : near.contains { $0.contains(a) && $0.contains(b) } ? 0.5 : 0
   }
-  /// Several sources, a picture and an explanation mean that it is known and can be shown.
+  /// Up, straight ahead or down, for what trains the chest.
+  private static func angle(_ one: Exercise, _ two: Exercise) -> Double? {
+    func slope(_ exercise: Exercise) -> Double? {
+      guard ["press", "chest-fly"].contains(exercise.movement ?? "") else { return nil }
+      return exercise.id.contains("incline") ? 1 : exercise.id.contains("decline") ? -1 : 0
+    }
+    guard let a = slope(one), let b = slope(two) else { return nil }
+    return 1 - abs(a - b) / 2
+  }
+  /// Several sources, a picture and an explanation mean that it is known and can be shown. It only
+  /// says which of two that are as alike comes first.
   private static func trust(_ exercise: Exercise) -> Double {
     (Double(min(exercise.sources.count, 3)) / 3 + (exercise.move == nil ? 0 : 1)
       + (exercise.how == nil ? 0 : 1)) / 3

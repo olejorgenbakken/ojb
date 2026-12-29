@@ -827,6 +827,13 @@ import UserNotifications
     guard log.active == nil, let next else { return [] }
     return log.missing(from: next, in: Library.shared.byID, now: .now)
   }
+  /// "More sets of" when nothing here does the same, so what the session has gets its sets.
+  func name(
+    of swap: (from: Exercise, to: Exercise), among swaps: [(from: Exercise, to: Exercise)]
+  ) -> String {
+    guard let next, log.addsSets(swap, among: swaps, in: next) else { return swap.to.name }
+    return "More sets of \(swap.to.name)"
+  }
   func question(about count: Int) -> String {
     "\(count) \(count == 1 ? "exercise has" : "exercises have") no equipment at \(log.spot.name)"
   }
@@ -1291,6 +1298,19 @@ extension Lift {
     if way == .stretch { return "\(reps) s" }
     return kg == 0 ? "\(reps) reps" : "\(weight(kg)) × \(reps)"
   }
+  /// A set to do. What is done on one side at a time says that the repetitions are for each.
+  func asked(kg: Double, reps: Int) -> String {
+    [text(kg: kg, reps: reps), each].compactMap(\.self).joined(separator: " ")
+  }
+  /// Not "each side" for an arm or a leg, since that is what the plates on a bar are called.
+  var each: String? {
+    guard isOneSided == true, way != .stretch, let main = main.first else { return nil }
+    return switch main {
+    case "quadriceps", "hamstring", "gluteal", "adductors", "calves", "tibialis": "each leg"
+    case "abs", "obliques", "lower-back", "neck": "each side"
+    default: "each arm"
+    }
+  }
   func weight(_ kg: Double) -> String {
     "\(unit.value(kg).formatted(.number.precision(.fractionLength(0...2)))) \(unit.rawValue)"
   }
@@ -1357,7 +1377,7 @@ extension Workout {
   static func side(_ set: Int) -> String { set.isMultiple(of: 2) ? "Left side" : "Right side" }
   var side: String { Self.side(current.working.count) }
   func text(kg: Double, reps: Int) -> String {
-    current.lift.way == .stretch ? side : current.lift.text(kg: kg, reps: reps)
+    current.lift.way == .stretch ? side : current.lift.asked(kg: kg, reps: reps)
   }
   /// Minutes until the last set, since a session can be put away much later.
   var took: Int {

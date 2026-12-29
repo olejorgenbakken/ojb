@@ -233,15 +233,16 @@ struct Places: View {
           }
         }
         ForEach(missing, id: \.from.id) { swap in
+          let name = store.name(of: swap, among: missing)
           HStack(spacing: 6) {
             if Lift(swap.to).hasStage {
               ExercisePicture(Lift(swap.to), 40).accessibilityHidden(true)
             }
-            Label(swap.to.name, systemImage: "arrow.turn.down.right").font(.footnote)
+            Label(name, systemImage: "arrow.turn.down.right").font(.footnote)
               .labelIconToTitleSpacing(6)
           }.frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(swap.to.name) instead of \(swap.from.name)")
+            .accessibilityLabel("\(name) instead of \(swap.from.name)")
         }
         if !missing.isEmpty {
           Button("Swap \(missing.count)") { withAnimation { store.agree(to: missing) } }

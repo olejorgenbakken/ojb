@@ -144,18 +144,51 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     log.chosen = Aim(goal: goal, since: now)
     for plan in log.plans.indices {
       let before = log.session(plan, in: byID, now: now)
-      log.agree(to: log.missing(from: before, in: byID, now: now), in: plan, at: now)
+      let swaps = log.missing(from: before, in: byID, now: now)
+      let more = swaps.count { log.addsSets($0, among: swaps, in: before) }
+      log.agree(to: swaps, in: plan, at: now)
       let after = log.session(plan, in: byID, now: now)
-      #expect(after.entries.count == before.entries.count)
+      #expect(after.entries.count == before.entries.count - more)
+      #expect(log.missing(from: after, in: byID, now: now).isEmpty)
       let same = Set(before.entries.map(\.lift.id)).intersection(after.entries.map(\.lift.id))
       #expect(log.changedHere(in: before, byID) == 0)
-      #expect(log.changedHere(in: after, byID) == after.entries.count - same.count)
+      #expect(log.changedHere(in: after, byID) == after.entries.count - same.count + more)
       #expect(Set(after.entries.map(\.lift.id)).count == after.entries.count)
       #expect(after.entries.allSatisfy { log.spot.fits(byID[$0.lift.id]!) })
     }
     log.choose(nil)
     #expect(
       log.session(0, in: byID, now: now).entries.map(\.lift.id) == log.plans[0].parts.map(\.id))
+  }
+  /// A hotel has nothing like a leg extension, and the squat trains the same muscle.
+  @Test func whatHasNothingLikeItGivesItsSetsToAnother() throws {
+    var log = at(.hotel)
+    log.chosen = Aim(goal: .size, since: now)
+    let before = log.session(1, in: byID, now: now)
+    let swaps = log.missing(from: before, in: byID, now: now)
+    let swap = try #require(swaps.first { $0.from.id == "machine-leg-extension" })
+    #expect(log.addsSets(swap, among: swaps, in: before))
+    log.agree(to: swaps, in: 1, at: now)
+    let squat = try #require(
+      log.session(1, in: byID, now: now).entries.first { $0.lift.id == swap.to.id })
+    #expect(squat.sets == 5 && squat.lift.main.contains("quadriceps"))
+  }
+  /// At home the text of these needs a bench, and what is chosen has one that says how it is done.
+  @Test func whatNeedsABenchIsNotOfferedAtHome() {
+    let home = library.filter { Spot.usual(.home).fits($0) }.map(\.id)
+    #expect(
+      Set(["around-the-worlds", "helms-row", "kroc-row", "ice-cream-maker"]).isDisjoint(with: home))
+    let thrust = Swap.others(
+      for: byID["barbell-hip-thrust"]!, in: library, onlyOtherEquipment: false, at: .usual(.home))
+    #expect(thrust.first?.id == "glute-bridge")
+  }
+  @Test func aFlatPressStaysFlat() throws {
+    func first(_ id: String) -> String? {
+      Swap.others(for: byID[id]!, in: library, onlyOtherEquipment: false, at: .usual(.hotel))
+        .first?.id
+    }
+    #expect(first("barbell-bench-press") == "dumbbell-bench-press")
+    #expect(first("incline-machine-chest-press") == "dumbbell-incline-bench-press")
   }
   @Test func whatIsTakenAwayAfterwardsIsAskedAboutAgain() {
     var log = at(.home)
