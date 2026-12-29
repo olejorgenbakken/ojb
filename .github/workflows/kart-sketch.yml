@@ -48,19 +48,10 @@ jobs:
           print("Symbols missing:", missing)
           exit(missing.isEmpty ? 0 : 1)
           SWIFT
-          swift "$RUNNER_TEMP/symbols.swift" chevron.up.2 paperplane.fill circle.slash \
-            scalemass.fill steeringwheel arrow.up.to.line \
-            wrench.and.screwdriver.fill wind arrow.up.right.circle.fill infinity \
-            chevron.up arrow.turn.up.right shield.fill plus \
-            arrow.uturn.backward arrow.down.right hexagon.fill \
-            drop.fill headlight.high.beam.fill sailboat.fill mountain.2.fill \
-            flag.checkered arrow.clockwise road.lanes arrow.up stairs minus \
-            shippingbox.fill star.fill arrow.down.to.line flame.fill gearshape.fill \
-            chart.bar.fill bolt.fill dot.radiowaves.right centsign.circle.fill archivebox.fill \
-            exclamationmark.triangle.fill square.on.square cloud.heavyrain.fill \
-            bolt.circle.fill fuelpump.fill bandage.fill square.grid.3x3.fill \
-            arrow.up.circle.fill diamond.fill dice.fill \
-            arrow.up.forward scope hourglass binoculars.fill link
+          swift "$RUNNER_TEMP/symbols.swift" steeringwheel arrow.up.to.line wrench.and.screwdriver.fill infinity \
+            arrow.turn.up.right plus arrow.down.right hexagon.fill flag.checkered \
+            arrow.clockwise road.lanes arrow.up stairs minus shippingbox.fill star.fill \
+            bolt.fill link
       # Says so, and makes nothing, when the machine has no Metal 4.
       - name: Draw some pictures
         run: |

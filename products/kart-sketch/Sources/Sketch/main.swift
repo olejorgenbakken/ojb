@@ -65,51 +65,6 @@ final class GameView: MTKView {
 }
 
 extension Change {
-  var symbol: String {
-    switch self {
-    case .turbo: "chevron.up"
-    case .steering: "steeringwheel"
-    case .springs: "arrow.up.to.line"
-    case .paper: "scalemass.fill"
-    case .airjump: "chevron.up.2"
-    case .wings: "paperplane.fill"
-    case .tripod: "circle.slash"
-    case .spoiler: "arrow.turn.up.right"
-    case .catapult: "arrow.up.right.circle.fill"
-    case .splash: "drop.fill"
-    case .lamps: "headlight.high.beam.fill"
-    case .sail: "sailboat.fill"
-    case .nomad: "mountain.2.fill"
-    case .piston: "arrow.down.to.line"
-    case .rocket: "flame.fill"
-    case .scrap: "gearshape.fill"
-    case .streak: "chart.bar.fill"
-    case .dynamo: "bolt.fill"
-    case .echo: "dot.radiowaves.right"
-    case .toll: "centsign.circle.fill"
-    case .hoarder: "archivebox.fill"
-    case .brink: "exclamationmark.triangle.fill"
-    case .twin: "square.on.square"
-    case .monsoon: "cloud.heavyrain.fill"
-    case .hopper: "arrow.up.forward"
-    case .homing: "scope"
-    case .focus: "hourglass"
-    case .scout: "binoculars.fill"
-    case .insight: "link"
-    case .calm: "wind"
-    case .shield: "shield.fill"
-    case .parts: "plus"
-    case .crane: "arrow.uturn.backward"
-    case .nitro: "bolt.circle.fill"
-    case .fuel: "fuelpump.fill"
-    case .glue: "bandage.fill"
-    case .net: "square.grid.3x3.fill"
-    case .bounce: "arrow.up.circle.fill"
-    case .treasure: "diamond.fill"
-    case .wager: "dice.fill"
-    }
-  }
-
   /// What it does, for the list after a track, where there is time to read.
   var effect: String {
     switch self {
@@ -162,29 +117,46 @@ private func image(_ symbol: String, name: String, size: Double) -> NSImage? {
     .withSymbolConfiguration(.init(pointSize: size, weight: .medium))
 }
 
-/// A small sign for something the car has or has lost, with the shape and colours it had on the road.
+/// A small sign for something the car has or has lost, with the shape, the colours and the picture it has on
+/// the road.
 final class Badge: NSView {
-  private let picture = NSImageView()
+  private let change: Change
 
   init(_ change: Change, size: Double) {
+    self.change = change
     super.init(frame: NSRect(x: 0, y: 0, width: size, height: size))
-    let look = Signs.Look(change)
-    func colour(_ parts: SIMD3<Float>) -> NSColor {
-      NSColor(red: Double(parts.x), green: Double(parts.y), blue: Double(parts.z), alpha: 1)
-    }
-    wantsLayer = true
-    layer?.backgroundColor = colour(look.board).cgColor
-    layer?.cornerRadius = size * 0.14
-    layer?.borderColor = colour(look.ink).cgColor
-    layer?.borderWidth = look == .loss ? 2 : 0
-    picture.frame = bounds
-    picture.imageAlignment = .alignCenter
-    picture.image = image(change.symbol, name: change.title, size: size * 0.46)
-    picture.contentTintColor = colour(look.ink)
-    addSubview(picture)
+    setAccessibilityElement(true)
+    setAccessibilityRole(.image)
+    setAccessibilityLabel(change.title)
   }
 
   required init?(coder: NSCoder) { nil }
+
+  override func draw(_ dirtyRect: NSRect) {
+    guard let context = NSGraphicsContext.current?.cgContext else { return }
+    Self.draw(change, size: bounds.width, in: context)
+  }
+
+  /// Up is up in the context.
+  nonisolated static func draw(_ change: Change, size: Double, in context: CGContext) {
+    let look = Signs.Look(change)
+    func fill(_ shapes: [[SIMD2<Float>]], _ colour: SIMD3<Float>) {
+      let path = CGMutablePath()
+      for shape in shapes {
+        path.addLines(between: shape.map { CGPoint(x: (Double($0.x) + 0.5) * size, y: (Double($0.y) + 0.5) * size) })
+        path.closeSubpath()
+      }
+      context.addPath(path)
+      let parts = [colour.x, colour.y, colour.z, 1].map { CGFloat($0) }
+      if let space = CGColorSpace(name: CGColorSpace.linearSRGB), let colour = CGColor(colorSpace: space, components: parts) {
+        context.setFillColor(colour)
+      }
+      context.fillPath()
+    }
+    fill([look.outline], look.edge)
+    fill([look.panel], look.board)
+    fill(Pictures.shapes(of: change), look.ink)
+  }
 }
 
 /// The state of the car, at the top of the window.
@@ -339,9 +311,9 @@ final class Dashboard: NSStackView {
         sign.widthAnchor.constraint(equalToConstant: 22).isActive = true
         sign.heightAnchor.constraint(equalToConstant: 22).isActive = true
         effects.addArrangedSubview(sign)
-      } else {
+      } else if let symbol = effect.symbol {
         let icon = NSImageView()
-        icon.image = image(effect.symbol, name: effect.title, size: 17)
+        icon.image = image(symbol, name: effect.title, size: 17)
         icon.contentTintColor = colour
         effects.addArrangedSubview(icon)
       }

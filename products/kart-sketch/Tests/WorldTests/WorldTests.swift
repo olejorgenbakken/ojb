@@ -237,7 +237,7 @@ private func tracks(_ seed: UInt64) -> [Track] {
     let track = Track(seed: seed)
     let platform = track.platforms[track.nextChoice!.leftPlatform]
     let solids = Blocks(track: track, path: Path(track)).rocks[0].solids
-    for x in [-2.6, 2.6] {
+    for x in [-2.6, 2.6].flatMap({ [$0 - Signs.posts.out, $0 + Signs.posts.out] }) {
       let isThere = solids.contains {
         $0.low.x < x - 0.2 && $0.high.x > x + 0.2 && $0.low.z < platform.start + 2.8 && $0.high.z > platform.start + 3.3
           && abs($0.high.y - (platform.top - Signs.rock.down)) < 0.01
@@ -277,14 +277,43 @@ private func tracks(_ seed: UInt64) -> [Track] {
       check(way(nil, .road, weather), game, Pictures.mesh(of: weather, in: biome), weather.title(in: biome))
     }
   }
-  // All but the boards, the plate and the bar.
-  #expect(seen.count == signs.meshes.count - Signs.Look.allCases.count * 2 - 5)
+  // All but the boards, the plates, the bar and the marker.
+  #expect(seen.count == signs.meshes.count - Signs.pictures)
 }
 
 @Test func namesFitOnTheirSigns() {
   for title in Change.allCases.map({ "\($0.title) 3" }) + Phenomenon.allCases.map(\.title) {
     let across = Letters.mesh(title).vertices.map(\.position.x)
-    #expect((across.max()! - across.min()!) * 0.57 < 4.7, "\(title)")
+    #expect((across.max()! - across.min()!) * Signs.letters < Signs.plateWidths.max()! - 0.3, "\(title)")
+  }
+  // The ends are cut at the top and the bottom.
+  for letter in Letters.drawn.keys {
+    let up = Letters.mesh(String(letter)).vertices.map(\.position.z)
+    #expect(abs(up.max()! - 0.5) < 0.01 && abs(up.min()! + 0.5) < 0.01, "\(letter)")
+  }
+}
+
+@Test func picturesStayInsideTheirBoards() {
+  for change in Change.allCases {
+    let points = Pictures.shapes(of: change).joined()
+    #expect(points.allSatisfy { abs($0.x) < 0.43 && abs($0.y) < 0.43 }, "\(change)")
+  }
+}
+
+/// A sign without ground reaches up to its beam, and one with it stands.
+@Test func aSignHangsOrStands() {
+  let signs = Signs()
+  let game = Game(track: Track(seed: 3))
+  let way = game.track.choices[0].left
+  for ground in [nil, 0.0] {
+    var drawn = Signs.Drawn()
+    signs.add(way, in: game, path: Path(game.track), at: [0, 7, 50], ground: ground, dark: 0, to: &drawn)
+    let ends = drawn.cylinders.map { ($0.transform.w.y - $0.transform.y.y / 2, $0.transform.w.y + $0.transform.y.y / 2) }
+    if ground == nil {
+      #expect(ends.count == 2 && ends.allSatisfy { abs($0.1 - 7 - Float(Signs.posts.up)) < 0.001 })
+    } else {
+      #expect(ends.allSatisfy { abs($0.0) < 0.001 })
+    }
   }
 }
 

@@ -289,6 +289,9 @@ A sign shows the rarity as bars, not as a word.
 
 Signs have the shapes and colours of real road signs, and belong to no country.
 
+The picture is the same on the road, on the badge and in the menu. A white plate under it has the name, the
+level and the bars.
+
 | Sign                         | What it is for                                       | Swift name   |
 | ---------------------------- | ---------------------------------------------------- | ------------ |
 | blue square                  | A consumable.                                        | `service`    |

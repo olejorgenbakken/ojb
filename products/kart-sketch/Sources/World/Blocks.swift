@@ -56,7 +56,7 @@ struct Blocks: Part {
       let place = path.transform(at: [game.car.x, below + 0.04, game.car.z], scale: [1.7, 0.04, 3])
       boxes.append(Instance(place, grey: 0.05, castsShadow: false))
     }
-    let signs = Self.signs.drawn(game, path: path)
+    let signs = Self.signs.drawn(game, path: path, dark: moment.dark)
     // Their meshes come after the box and the wheel.
     var plates = (signs.signs + signs.markers).map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
     let window = Windsock.onScreen(moment.camera)
