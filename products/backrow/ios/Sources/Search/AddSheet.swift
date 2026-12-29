@@ -38,7 +38,7 @@ struct AddSheet: View {
   private var isReady: Bool {
     if isTooLong || work.name.isEmpty { return false }
     return work.kind != .series
-      || (0...100).contains(season ?? -1) && (1...2000).contains(episode ?? -1)
+      || (0...9999).contains(season ?? -1) && (1...2000).contains(episode ?? -1)
   }
   private var isTooLong: Bool { (minutes ?? 0) > 1440 }
   private var action: String {
@@ -92,8 +92,9 @@ struct AddSheet: View {
         }
         if let problem { Text(problem).foregroundStyle(Color("danger", bundle: .tokens)) }
       }
-      .onAppear {
-        guard work.kind == .series, episode == nil else { return }
+      // Again when a typed name is corrected to another series that is in the diary.
+      .onChange(of: model.library.known(work)?.id, initial: true) {
+        guard work.kind == .series else { return }
         let next = model.library.nextEpisode(of: work)
         season = next.season
         episode = next.number

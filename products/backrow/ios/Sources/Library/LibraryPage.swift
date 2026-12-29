@@ -90,7 +90,6 @@ private struct ShelfRow: View {
 
 struct ShelfPage: View {
   @Environment(Model.self) private var model
-  @Environment(\.dismiss) private var dismiss
   let shelf: Shelf
 
   var body: some View {
@@ -101,6 +100,11 @@ struct ShelfPage: View {
       }
     }
     .navigationTitle(shelf.name)
-    .onChange(of: works.isEmpty) { _, isEmpty in if isEmpty { dismiss() } }
+    .overlay {
+      // It does not close, since the page of the last title can be open on top of it.
+      if works.isEmpty {
+        ContentUnavailableView { Text("Nothing here any more.").font(.body) }
+      }
+    }
   }
 }
