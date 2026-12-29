@@ -158,14 +158,19 @@ for a loss, purple for a road or weather.
 ## Between tracks
 
 The repo owner asked on 2026-12-29 for a start and an end of each track, a choice between two and sometimes
-three next tracks that each have something of their own, and upgrades between tracks.
+three next tracks that each have something of their own, and upgrades between tracks. Also chosen:
+
+- **The workshop and the next tracks are on one screen**, so that a choice is made knowing what is ahead.
+- **Changes work on each other** and can make great combinations, with Balatro as inspiration.
 
 Proposed, not confirmed, and in the sketch:
 
 - **A run is 8 tracks.** Parts that are lost stay lost until they are repaired, and the storm is a little
   faster on each track.
-- **The next track is chosen first, and then the workshop opens**, so that what is bought can fit the road
-  and the weather ahead. About every third time there are three tracks.
+- **About every third time there are three tracks.**
+- **The boost is what ties changes together.** Some changes give boosts, some make them bigger or more, and
+  some turn them into nuts or push the storm back. Others raise other changes, or change the tracks ahead.
+- **A link marks what works with the selected line**, among tracks, offers and what is on the car.
 - **A track has a trait, weather and pay.** What is harder pays more.
 - **Nuts are earned** for finishing, for no falls, for bends on the inside and for escapes from the storm.
 - **The workshop** has three offers, a repair of one part, and new offers that cost more each time. A common
