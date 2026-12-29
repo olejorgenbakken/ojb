@@ -277,6 +277,16 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       let both = meet(phone, watch)
       #expect(both.pains[0].level == .strong && effect(both, 3) == .out)
     }
+    @Test func aCopyFromAnOlderBuildMakesNoAnswerOld() {
+      var phone = log()
+      phone.hurts(pain(.mild, 1))
+      phone.answer(phone.pains[0], [bench.id: .fine], at: now + 1.2 * day)
+      var watch = phone
+      (watch.pains[0].answers, watch.pains[0].toldAt, watch.pains[0].levelAt) = (nil, nil, nil)
+      let both = meet(phone, watch)
+      #expect(both.pains[0].toldAt == phone.pains[0].toldAt && both.pains[0].isFine(bench))
+      #expect(effect(both, 3) == effect(phone, 3) && start(both, 3) == start(phone, 3))
+    }
     @Test func undoLeavesALevelToldOnTheOtherDevice() {
       var phone = log()
       phone.hurts(pain(.mild, 1))

@@ -61,7 +61,7 @@ test("OWN is in no build that can reach others", () => {
 
 test("a build for others has none of the questions about pain", () => {
   const own =
-    /PainAnswers|PainWords|PainFollowUp|PainWarning|PainWhich|PainInSet|PainNote|PainSigns|painToAsk|liftToAsk|\banswers\b.*[Pp]ain|toldAt|Did it hurt|since last time\?/u;
+    /PainAnswers|PainWords|PainFollowUp|PainWarning|PainWhich|PainInSet|PainNote|PainSigns|painToAsk|liftToAsk|\banswers\b.*[Pp]ain|toldAt|levelAt|Did it hurt|since last time\?/u;
   const files = [
     "phone",
     "watch",
@@ -84,4 +84,9 @@ test("a build for others has none of the questions about pain", () => {
     assert.doesNotMatch(forOthers(text), own, file);
   }
   assert.ok(count >= 5);
+});
+
+test("the sentence that release.sh looks for is in the app", () => {
+  const [, sentence] = release.match(/grep -aqF "([^"]+)"/u);
+  assert.ok(read("shared/PainWords.swift").includes(sentence));
 });

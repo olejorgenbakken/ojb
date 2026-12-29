@@ -129,7 +129,8 @@ fi
 
 if [ "$product" = Stabel ]; then
   for one in "$app/Stabel" "$watch/StabelWatch"; do
-    if grep -aq "Stabel cannot examine or treat pain" "$one"; then has=OWN; else has=; fi
+    [ -f "$one" ] || { say "$one is missing."; continue; }
+    if LC_ALL=C grep -aqF "Stabel cannot examine or treat pain" "$one"; then has=OWN; else has=; fi
     [ "$has" = "$own" ] || say "$(basename "$one") has ${has:-none} of what only the owner gets, and is to have ${own:-none}."
   done
 fi

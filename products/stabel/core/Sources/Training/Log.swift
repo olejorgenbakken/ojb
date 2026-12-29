@@ -106,8 +106,10 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
         if new.answers != nil, !new.isGone, !old.isGone {
           let levels = new.level == old.level ? [] : [new.level, old.level]
           new.worst = ([new.worst, old.worst].compactMap(\.self) + levels).max()
-          // A build without this knows the level as it was when it was told.
-          let late = old.leveled > new.leveled ? old : new
+          // A build without this moves the time it was told with each answer, so its time counts only
+          // for another level.
+          let known = old.level == new.level ? [new, old].filter { $0.levelAt != nil } : []
+          let late = known.count == 1 ? known[0] : old.leveled > new.leveled ? old : new
           (new.level, new.toldAt, new.levelAt) = (late.level, late.lastTold, late.leveled)
         }
       }
