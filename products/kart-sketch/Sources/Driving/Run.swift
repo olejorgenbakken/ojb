@@ -36,7 +36,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// Nuts earned on the last track, one line for each reason.
   public struct Pay: Codable, Equatable, Sendable {
     public enum Reason: String, Codable, Sendable {
-      case finish, noFall, hard, bends, boosts, rows, castle, circuit
+      case finish, noFall, hard, hazards, bends, boosts, rows, castle, circuit
     }
     public let reason: Reason
     public let nuts: Int
@@ -76,11 +76,11 @@ public struct Run: Codable, Equatable, Sendable {
   }
 
   /// The track, with the car as it is now.
-  public func game() -> Game {
+  public func game(at daytime: Daytime = .midday) -> Game {
     func game(room: Double) -> Game {
       Game(
         track: Track(
-          seed: plan.seed, weather: weather(of: plan), trait: plan.trait, biome: plan.biome, room: room,
+          seed: plan.seed, weather: weather(of: plan), daytime: daytime, trait: plan.trait, biome: plan.biome, room: room,
           difficulty: difficulty),
         changes: changes, levels: levels, parts: parts, nuts: nuts)
     }
@@ -247,6 +247,7 @@ public struct Run: Codable, Equatable, Sendable {
   private func onTheWay(_ game: Game) -> [Pay] {
     [
       Pay(reason: .hard, nuts: game.tally.isHardDone ? Self.hardPay : 0),
+      Pay(reason: .hazards, nuts: game.tally.hazards * 3),
       Pay(reason: .bends, nuts: min(4, game.tally.bends)),
       Pay(reason: .boosts, nuts: tolled(game)),
       Pay(reason: .rows, nuts: game.level(.streak) >= Change.highestLevel ? min(8, game.tally.rows) : 0),

@@ -77,6 +77,8 @@ public struct Frame: Sendable {
   public var clock: Float
   /// What the weather does to the view: how thick the haze is, from 0 to 1.
   public var haze: Float
+  /// The sea of fog: how high up it reaches, and how much it covers, from 0 to 1.
+  public var fog: SIMD2<Float>
   public var edges: Edges
   public var batches: [Batch]
 }
@@ -96,6 +98,9 @@ public struct World: Sendable {
   private var edges = Edges()
   /// The haze, and how much of the sun is left. They change slowly, also when the weather does not.
   private var air: SIMD2<Float>?
+  private var fog: SIMD2<Float>?
+  /// Where the sun is drawn. It moves when a way leads into another time of the day.
+  private var sun: (altitude: Double, azimuth: Double)?
   /// For Reduce Motion: no tilt, jolts or idle movement. What must be seen is the same.
   public var isStill = false
 
@@ -127,6 +132,8 @@ public struct World: Sendable {
       if let before = air { air?.x = max(before.x, Blocks.air(game).x) }
     }
     clock += step
+    let sun = moved(sun, in: game.track, step: step)
+    let fog = sea(game, step: step)
     edges.follow(game, step: step, isStill: isStill)
     camera.isLively = !isStill
     camera.follow(game, on: path, step: step, shape: shape)
@@ -150,7 +157,49 @@ public struct World: Sendable {
     return Frame(
       camera: camera, light: light, sun: Self.onSlope(sun),
       worldUp: [0, cos(Self.slope), -sin(Self.slope)], clock: Float(clock),
-      haze: air.x, edges: edges, batches: batches)
+      haze: air.x, fog: fog, edges: edges, batches: batches)
+  }
+
+  /// The real sun, or where it is at the time that a way led into.
+  private mutating func moved(_ real: Sun, in track: Track, step: Double) -> Sun {
+    var goal = (altitude: real.altitude, azimuth: real.azimuth)
+    if track.hasOwnDaytime {
+      goal =
+        switch track.daytime {
+        case .night: (-16, 330)
+        case .morning: (12, 100)
+        case .midday: (42, 180)
+        case .evening: (7, 258)
+        }
+    }
+    let share = sun == nil ? 1 : min(1, step * 1.2)
+    let from = sun ?? goal
+    let now = (
+      altitude: from.altitude + (goal.altitude - from.altitude) * share,
+      azimuth: from.azimuth + (goal.azimuth - from.azimuth) * share)
+    sun = now
+    var shown = real
+    (shown.altitude, shown.azimuth) = now
+    return shown
+  }
+
+  /// It lies a little below the road that can be seen, and is gone where the road goes down into it: there it is
+  /// all around, and is haze.
+  private mutating func sea(_ game: Game, step: Double) -> SIMD2<Float> {
+    let (track, z) = (game.track, game.car.z)
+    let ahead = track.platforms.filter { platform in
+      platform.end > z - 10 && platform.start < z + 130 && !track.fog.contains { $0.overlaps(platform.start...platform.end) }
+    }
+    let isDown = track.fog.contains { $0.lowerBound < z + 50 && $0.upperBound > z }
+    let isThere = track.phenomenon == .fogsea && !isDown
+    let top = ahead.map(\.top).min().map { Float($0 - 3) }
+    let from = fog ?? [top ?? 0, isThere ? 1 : 0]
+    let share = Float(min(1, step * 1.5))
+    let now: SIMD2<Float> = [
+      from.x + ((top ?? from.x) - from.x) * share, from.y + ((isThere ? 1 : 0) - from.y) * min(1, share * 2),
+    ]
+    fog = now
+    return now.y < 0.01 ? [now.x, 0] : now
   }
 
   /// The track starts to the south, so the sun rises on the left and is ahead at midday.

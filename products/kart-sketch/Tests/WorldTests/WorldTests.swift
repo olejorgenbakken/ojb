@@ -81,7 +81,7 @@ func theSledStaysInThePicture(steer: Double) {
 }
 
 @Test func lostPartsAndChangesAreSeen() {
-  let track = Track(seed: 1)
+  let track = Track(seed: 1, daytime: .evening)
   func drawn(_ game: Game) -> [Instance] {
     var world = World(track: track)
     let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
@@ -253,11 +253,11 @@ private func tracks(_ seed: UInt64) -> [Track] {
 }
 
 @Test func theSignShowsTheLevelItWillHave() {
-  let titles = Change.allCases.map(\.title) + RoadType.allCases.map(\.title) + Phenomenon.allCases.map(\.title) + ["RAIN", "DUST", "WINDY", "CLEAR"]
+  let titles = Change.allCases.map(\.title) + RoadType.allCases.map(\.title) + Daytime.allCases.map(\.title) + ["RAIN", "SNOW", "DUST", "WINDY", "CLEAR"]
   for letter in titles.joined() + "123" { #expect(Letters.drawn[letter] != nil, "\(letter)") }
-  func way(_ change: Change? = nil, _ road: RoadType = .road, _ weather: Weather? = nil) -> Way {
+  func way(_ change: Change? = nil, _ road: RoadType = .road, _ weather: Weather? = nil, _ daytime: Daytime? = nil) -> Way {
     var way = Track(seed: 3).choices[0].left
-    (way.change, way.roadType, way.weather) = (change, road, weather)
+    (way.change, way.roadType, way.weather, way.daytime) = (change, road, weather, daytime)
     return way
   }
   let signs = Signs()
@@ -278,16 +278,17 @@ private func tracks(_ seed: UInt64) -> [Track] {
   for road in RoadType.allCases { check(way(nil, road), game, Pictures.mesh(of: road), road.title) }
   for biome in Biome.allCases {
     let game = Game(track: Track(seed: 3, biome: biome))
-    for weather in Weather.allCases {
+    for weather in [.clear] + biome.kinds {
       check(way(nil, .road, weather), game, Pictures.mesh(of: weather, in: biome), weather.title(in: biome))
     }
   }
+  for daytime in Daytime.allCases { check(way(nil, .road, nil, daytime), game, Pictures.mesh(of: daytime), daytime.title) }
   // All but the boards, the plates, the bar and the marker.
   #expect(seen.count == signs.meshes.count - Signs.pictures)
 }
 
 @Test func namesFitOnTheirSigns() {
-  for title in Change.allCases.map({ "\($0.title) 3" }) + Phenomenon.allCases.map(\.title) {
+  for title in Change.allCases.map({ "\($0.title) 3" }) + Daytime.allCases.map(\.title) {
     let across = Letters.mesh(title).vertices.map(\.position.x)
     #expect((across.max()! - across.min()!) * Signs.letters < Signs.plateWidths.max()! - 0.3, "\(title)")
   }
@@ -400,4 +401,24 @@ private func tracks(_ seed: UInt64) -> [Track] {
     checked += 1
   }
   #expect(checked > 0)
+}
+
+@Test func theSunFollowsTheWayAndTheFogLiesBelowTheRoad() {
+  func frames(_ track: Track, _ seconds: Int) -> [Frame] {
+    var world = World(track: track)
+    var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+    (sun.altitude, sun.azimuth) = (40, 180)
+    return (0..<(seconds * 10)).map { _ in world.frame(Game(track: track), step: 0.1, sun: sun, shape: 0.48) }
+  }
+  let tracks = (1...60 as ClosedRange<UInt64>).map { Track(seed: $0) }
+  let isNight = { (way: Way) in way.daytime == .night }
+  let choosing = tracks.first { $0.nextChoice.map { isNight($0.left) } ?? false }!
+  #expect(frames(choosing, 8).last!.light.sun != .zero)
+  #expect(frames(choosing.taking(.left), 8).last!.light.sun == .zero)
+
+  let foggy = (1...40 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, daytime: .night, biome: .peaks) }
+    .first { $0.phenomenon == .fogsea }!
+  let fog = frames(foggy, 1).last!.fog
+  #expect(fog.y > 0.9 && Double(fog.x) < foggy.platforms[0].top - 2)
+  #expect(frames(Track(seed: 1), 1).last!.fog.y == 0)
 }

@@ -12,16 +12,36 @@ public struct Weather: OptionSet, Hashable, Codable, Sendable {
   public static let windy = Weather(rawValue: 4)
   public static let clear: Weather = []
 
+  /// One by one, as on a sign.
+  public static let kinds: [Weather] = [.rain, .dust, .windy]
   /// Never more than two kinds at once.
   public static let allCases: [Weather] = [
     .clear, .rain, .dust, .windy, [.rain, .dust], [.rain, .windy], [.dust, .windy],
   ]
 
-  /// The word on a sign. Where the weather is a phenomenon, that is its name.
+  var isPair: Bool { rawValue.nonzeroBitCount > 1 }
+
+  /// What it is after a sign for `other`, which comes on top of what is there. Clear takes it all away.
+  func adding(_ other: Weather) -> Weather { other.isEmpty ? .clear : union(other) }
+
+  /// The word on a sign, and both words when there are two kinds. Rain is snow in the peaks.
   public func title(in biome: Biome) -> String {
-    if let phenomenon = Phenomenon(self, in: biome) { return phenomenon.title }
-    return contains(.rain) ? "RAIN" : contains(.dust) ? "DUST" : contains(.windy) ? "WINDY" : "CLEAR"
+    let words = (contains(.rain) ? [biome == .peaks ? "SNOW" : "RAIN"] : []) + (contains(.dust) ? ["DUST"] : [])
+      + (contains(.windy) ? ["WINDY"] : [])
+    return words.isEmpty ? "CLEAR" : words.joined(separator: " AND ")
   }
+}
+
+/// The time of the day. It is the real one when the track begins, and a way can lead into another.
+public enum Daytime: String, CaseIterable, Codable, Sendable {
+  case night, morning, midday, evening
+
+  /// From where the sun is, in degrees: how high up, and clockwise from north. So it is never morning in the dark.
+  public init(altitude: Double, azimuth: Double) {
+    self = altitude < -4 ? .night : azimuth < 135 ? .morning : azimuth < 225 ? .midday : .evening
+  }
+
+  public var title: String { rawValue.uppercased() }
 }
 
 /// Where a track goes. It lasts all the way, and has a rule of its own that no change can take away.
@@ -45,32 +65,43 @@ public enum Biome: String, CaseIterable, Codable, Sendable {
     }
   }
 
-  /// What the weather can be, each as many times as it has tickets. There is no dust among trees or in snow.
+  /// What can come. There is no dust among trees or in snow.
+  public var kinds: [Weather] {
+    switch self {
+    case .canyon, .desert: [.rain, .dust, .windy]
+    case .forest, .peaks: [.rain, .windy]
+    }
+  }
+
+  /// What a track begins with, each as many times as it has tickets. Two kinds only come together on the way.
   var weathers: [Weather] {
     switch self {
-    case .canyon:
-      [.clear, .clear, .clear, .rain, .dust, .windy, [.rain, .dust], [.rain, .windy], [.dust, .windy]]
-    case .desert:
-      [.clear, .clear, .clear, .dust, .dust, .windy, [.dust, .windy], [.rain, .dust], [.rain, .windy]]
-    case .forest: [.clear, .clear, .rain, .rain, .windy, [.rain, .windy]]
-    case .peaks: [.clear, .clear, .rain, .rain, .windy, [.rain, .windy]]
+    case .canyon: [.clear, .clear, .clear, .rain, .dust, .windy]
+    case .desert: [.clear, .clear, .clear, .dust, .dust, .windy, .rain]
+    case .forest: [.clear, .clear, .rain, .rain, .windy]
+    case .peaks: [.clear, .clear, .rain, .rain, .windy]
     }
   }
 }
 
-/// What some weather is called in some places. Driving through one for the first time is an achievement.
+/// What arises by itself when the place, the weather and the time of the day come together. No sign leads to
+/// one. Driving through one for the first time is an achievement.
 public enum Phenomenon: String, CaseIterable, Codable, Sendable {
-  case mirage, dustdevil, mudrain, thunder, rainbow, snow, blizzard
+  case mirage, dustdevil, duststorm, mudrain, thunder, rainbow, blizzard, fogsea, ice
 
-  public init?(_ weather: Weather, in biome: Biome) {
-    switch (weather, biome) {
-    case (.clear, .desert): self = .mirage
-    case (.rain, .forest): self = .rainbow
-    case (.rain, .peaks): self = .snow
-    case ([.rain, .windy], .peaks): self = .blizzard
-    case ([.rain, .windy], _): self = .thunder
-    case ([.rain, .dust], _): self = .mudrain
-    case ([.dust, .windy], _): self = .dustdevil
+  /// Those that do not need two kinds of weather are only there on a track that is lucky.
+  public init?(_ weather: Weather, in biome: Biome, at daytime: Daytime, isLucky: Bool) {
+    switch (weather, biome, daytime) {
+    case ([.rain, .windy], .peaks, _): self = .blizzard
+    case ([.rain, .windy], _, _): self = .thunder
+    case ([.rain, .dust], _, _): self = .mudrain
+    case ([.dust, .windy], _, _): self = .duststorm
+    case _ where !isLucky: return nil
+    case (.rain, .forest, .morning), (.rain, .forest, .evening): self = .rainbow
+    case (.clear, .desert, .midday): self = .mirage
+    case (.clear, .canyon, .midday): self = .dustdevil
+    case (.clear, .peaks, .night), (.clear, .peaks, .morning): self = .fogsea
+    case (.clear, .canyon, .morning), (.clear, .forest, .morning): self = .ice
     default: return nil
     }
   }

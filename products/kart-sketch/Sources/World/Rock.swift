@@ -39,11 +39,13 @@ struct Rock {
     let taken = others.flatMap(\.middle)
     var solids: [Solid] = []
     var trees: [(z: Double, tree: Instance)] = []
-    var looks: [(grey: Float, casts: Bool)] = []
+    var looks: [(grey: Float, casts: Bool, colour: SIMD3<Float>)] = []
 
-    func add(_ low: SIMD3<Double>, _ high: SIMD3<Double>, grey: Float, casts: Bool = true, isGround: Bool = false) {
+    func add(_ low: SIMD3<Double>, _ high: SIMD3<Double>, grey: Float, casts: Bool = true, isGround: Bool = false,
+      colour: SIMD3<Float> = .one
+    ) {
       solids.append(Solid(low: low, high: high, isGround: isGround))
-      looks.append((grey, casts))
+      looks.append((grey, casts, colour))
     }
     /// The bottom of the canyon, in pieces of 16 metres, always well below the platforms near it.
     let first = -96.0
@@ -76,6 +78,12 @@ struct Rock {
       let length = platform.size.z / Double(count)
       for slice in 0..<count {
         let z = platform.start + Double(slice) * length
+        // Thin, on the side in the shade. The edge where to jump lies over it.
+        if track.isIcy(platform) {
+          add(
+            [left, platform.top - 0.1, z], [platform.centre.x - 0.3, platform.top + 0.02, z + length + 0.1], grey: 0.75,
+            casts: false, colour: [0.62, 0.86, 1])
+        }
         if isBridge {
           add([left, platform.top - 0.8, z], [right, platform.top, z + length + 0.1], grey: 0.68)
           continue
@@ -185,7 +193,7 @@ struct Rock {
     still = zip(solids, looks).map { solid, look in
       let (middle, size) = ((solid.low + solid.high) / 2, solid.high - solid.low)
       let place = path.transform(at: middle, scale: SIMD3<Float>(size))
-      return (middle.z, Instance(place, grey: look.grey, castsShadow: look.casts))
+      return (middle.z, Instance(place, grey: look.grey, colour: look.colour, castsShadow: look.casts))
     }
   }
 }

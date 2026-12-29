@@ -185,11 +185,12 @@ struct Blocks: Part {
     all += fill(150 * game.strength(of: .dust), [5, 0.4, -4], [0.16, 0.16, 0.16], high: 9, low: 2)
     all += fill(110 * game.strength(of: .windy), [wind * 5, 0, -2], [2.4, 0.03, 0.03], high: 10, low: 2)
     switch game.track.phenomenon {
-    case .dustdevil: all += dustDevils(moment, on: platform)
+    case .dustdevil: all += warmAir(moment)
+    case .duststorm: all += dustPillars(moment, on: platform)
     case .thunder: all += bolt(moment, on: platform)
     case .rainbow: all += rainbow(moment, on: platform)
     case .mirage: all += mirage(moment)
-    case .mudrain, .snow, .blizzard, nil: break
+    case .mudrain, .blizzard, .fogsea, .ice, nil: break
     }
     return all
   }
@@ -242,8 +243,31 @@ struct Blocks: Part {
     }
   }
 
+  /// Warm air over a gap is seen by the dust that turns and rises in it, from the ground and up.
+  private func warmAir(_ moment: Moment) -> [Instance] {
+    let track = moment.game.track
+    return track.warm.sorted().filter { index in
+      track.platforms.indices.contains(index + 1) && moment.isNear(track.platforms[index].end, behind: 10, ahead: 170)
+    }.prefix(4).flatMap { index in
+      let (from, to) = (track.platforms[index], track.platforms[index + 1])
+      return drops.prefix(130).enumerated().map { number, drop in
+        let up = around(drop.y + moment.idle * 0.15)
+        let turn = Double(number % 3) * 2.1 + drop.x * 0.7 + up * 9 - moment.idle * 1.5
+        let wide = (0.75 + 0.25 * drop.z) * (1 + 3.5 * up)
+        let place: SIMD3<Double> = [
+          (from.centre.x + to.centre.x) / 2 + cos(turn) * wide, to.top - 14 + 32 * up,
+          (from.end + to.start) / 2 + sin(turn) * wide,
+        ]
+        let size = 0.14 + 0.34 * Float(drop.x * drop.x)
+        return Instance(
+          path.transform(at: place, scale: SIMD3(repeating: size)), grey: 0.45, glow: 0.4,
+          colour: [1, 0.72, 0.42], castsShadow: false)
+      }
+    }
+  }
+
   /// Two pillars of dust that turn, one on each side of the road.
-  private func dustDevils(_ moment: Moment, on platform: Double) -> [Instance] {
+  private func dustPillars(_ moment: Moment, on platform: Double) -> [Instance] {
     drops.prefix(140).enumerated().map { index, drop in
       let side = index.isMultiple(of: 2) ? -1.0 : 1
       let up = around(drop.y + moment.idle * 0.12)

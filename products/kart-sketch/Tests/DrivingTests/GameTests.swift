@@ -183,12 +183,12 @@ private func whole(_ seed: UInt64, trait: Driving.Trait? = nil) -> Track {
 /// How it went on the ways that were taken, or nothing after a fall. As hard as the last track of a run, if
 /// nothing else is said, and with platforms that fit the car, as in a run.
 private func finishing(
-  _ seed: UInt64, weather: Weather? = nil, biome: Biome = .canyon, difficulty: Double = 1, takingLeft: Bool, changes: Set<Change> = [],
+  _ seed: UInt64, weather: Weather? = nil, daytime: Daytime = .midday, biome: Biome = .canyon, difficulty: Double = 1, takingLeft: Bool, changes: Set<Change> = [],
   level: Int = 1, parts: Int = 4
 ) -> Track? {
   let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
   func game(room: Double) -> Game {
-    let track = Track(seed: seed, weather: weather, biome: biome, room: room, difficulty: difficulty)
+    let track = Track(seed: seed, weather: weather, daytime: daytime, biome: biome, room: room, difficulty: difficulty)
     return Game(track: track, changes: changes, levels: levels, parts: parts)
   }
   var game = game(room: game(room: 0).extraReach)
@@ -255,12 +255,13 @@ func aWayGoesOnFromTheSamePlace(seed: UInt64) {
   #expect((40...95).contains(choices.count { $0.left.change == nil && $0.right.change == nil }))
   #expect(
     choices.allSatisfy { (choice: Choice) -> Bool in
-      let isAnotherTrack = choice.left.roadType != .road || choice.left.weather != nil
+      let left = choice.left
+      let isAnotherTrack = left.roadType != .road || left.weather != nil || left.daytime != nil
       return isAnotherTrack == (choice.left.change == nil)
     })
-  let roadTypes = choices.flatMap { [$0.left, $0.right] }.filter { $0.change == nil && $0.weather == nil }.map(\.roadType)
-  #expect((130...210).contains(roadTypes.count), "\(roadTypes.count)")
-  #expect(Set(roadTypes) == [.easy, .bends, .bumps])
+  let roadTypes = choices.flatMap { [$0.left, $0.right] }.filter { $0.roadType != .road }.map(\.roadType)
+  #expect((110...210).contains(roadTypes.count), "\(roadTypes.count)")
+  #expect(Set(roadTypes) == [.easy, .bends, .bumps, .slope, .narrow])
 }
 
 /// With one part left, so that the car turns the worst and jumps the highest.
@@ -591,8 +592,16 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
       let way = track.nextChoice![side]
       #expect(way.change == nil || way.weather == nil)
       #expect(way.weather != track.weather)
-      #expect(track.taking(side).weather == way.weather ?? track.weather)
-      if way.weather != nil { changed += 1 }
+      let after = track.taking(side)
+      // A sign has one kind, never what arises when two come together, and it comes on top of what is there.
+      if let weather = way.weather {
+        #expect(([.clear] + Biome.canyon.kinds).contains(weather))
+        #expect(after.weather == (weather.isEmpty ? .clear : track.weather.union(weather)))
+        changed += 1
+      } else {
+        #expect(after.weather == track.weather)
+      }
+      #expect(after.daytime == way.daytime ?? track.daytime && after.hasOwnDaytime == (way.daytime != nil))
     }
   }
   #expect(changed > 20)
@@ -601,7 +610,7 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
 @Test func theWeatherChangesTheDrivingAndChangesAnswerIt() {
   func game(_ weather: Weather, _ changes: Set<Change> = [], level: Int = 3, in biome: Biome = .canyon) -> Game {
     let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, level) })
-    return Game(track: Track(seed: 3, weather: weather, biome: biome), changes: changes, levels: levels)
+    return Game(track: Track(seed: 3, weather: weather, daytime: .evening, biome: biome), changes: changes, levels: levels)
   }
   func airTime(_ game: Game) -> Double {
     var game = game
@@ -639,19 +648,115 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
 }
 
 @Test func biomesChangeTheDriving() {
-  func game(_ biome: Biome) -> Game { Game(track: Track(seed: 3, weather: .clear, biome: biome)) }
+  func game(_ biome: Biome) -> Game { Game(track: Track(seed: 3, weather: .clear, daytime: .evening, biome: biome)) }
   #expect(game(.desert).lift > 0 && game(.canyon).lift == 0)
   #expect(abs(game(.forest).wind) < abs(game(.canyon).wind) && abs(game(.canyon).wind) < abs(game(.peaks).wind))
 }
 
-/// Each phenomenon can be met, and only counts after some time in it.
-@Test func phenomenaAreSeenByDrivingThroughThem() {
-  let all = Biome.allCases.flatMap { biome in biome.weathers.compactMap { Phenomenon($0, in: biome) } }
-  #expect(Set(all) == Set(Phenomenon.allCases))
+/// None is on a sign or there from the start with two kinds, and each can be met.
+@Test func phenomenaAriseFromWhatComesTogether() {
+  #expect(Biome.allCases.allSatisfy { $0.weathers.allSatisfy { !$0.isPair } })
+  var met: Set<Phenomenon> = []
+  for biome in Biome.allCases {
+    for daytime in Daytime.allCases {
+      for seed in 1...60 as ClosedRange<UInt64> {
+        var track = Track(seed: seed, daytime: daytime, biome: biome)
+        while let choice = track.nextChoice {
+          if let phenomenon = track.phenomenon { met.insert(phenomenon) }
+          #expect(!track.weather.isPair || track.phenomenon != nil)
+          track = track.taking(choice.left.weather != nil ? .left : .right)
+        }
+        if let phenomenon = track.phenomenon { met.insert(phenomenon) }
+      }
+    }
+  }
+  #expect(met == Set(Phenomenon.allCases))
+}
+
+@Test func aPhenomenonCountsAfterSomeTimeInIt() {
   var game = Game(track: Track(seed: 3, weather: [.rain, .windy], biome: .peaks))
   game.advance(by: 2, input: Input())
   #expect(game.phenomena.isEmpty)
   var pilot = Pilot(takingLeft: true)
   while game.car.z < 200 { game.advance(by: 1.0 / 120, input: pilot.input(for: game)) }
-  #expect(game.phenomena == [.blizzard])
+  #expect(game.phenomena.first == .blizzard)
+}
+
+/// The first tracks where a phenomenon is there from the start.
+private func tracks(with phenomenon: Phenomenon, _ biome: Biome, _ daytime: Daytime, difficulty: Double = 0.5) -> [Track] {
+  (1...80 as ClosedRange<UInt64>).map { Track(seed: $0, weather: .clear, daytime: daytime, biome: biome, difficulty: difficulty) }
+    .filter { $0.phenomenon == phenomenon }
+}
+
+@Test func warmAirMakesSomeJumpsLonger() {
+  let track = tracks(with: .dustdevil, .canyon, .midday)[0]
+  #expect(!track.warm.isEmpty && track.warm.count < track.platforms.count / 2)
+  var (warm, cold) = (Game(track: track), Game(track: track))
+  warm.place(on: track.warm.min()!)
+  cold.place(on: track.warm.min()! + 1)
+  #expect(warm.lift > 0 && cold.lift == 0)
+}
+
+@Test func iceIsOnTheLeftAndSlippery() {
+  let track = tracks(with: .ice, .canyon, .morning)[0]
+  var game = Game(track: track)
+  func grip(_ steer: Double, _ changes: Set<Change> = []) -> Double {
+    var game = Game(track: track, changes: changes)
+    for _ in 0..<40 { game.advance(by: tick, input: Input(steer: steer)) }
+    return game.grip
+  }
+  game.advance(by: tick, input: Input())
+  #expect(grip(-1) < grip(1) / 2)
+  #expect(grip(-1, [.splash]) == grip(1) && grip(-1, [.chains]) == grip(1))
+}
+
+@Test func oneOfTheWaysGoesDownIntoTheFog() {
+  var checked = 0
+  for track in tracks(with: .fogsea, .peaks, .morning) {
+    let ways = [Side.left, .right].map(track.taking).filter { $0.phenomenon == .fogsea }
+    guard ways.count == 2 else { continue }
+    checked += 1
+    #expect(ways.count { !$0.fog.isEmpty } == 1)
+    let low = ways.first { !$0.fog.isEmpty }!, high = ways.first { $0.fog.isEmpty }!
+    let first = track.platforms.count
+    #expect(low.platforms[first].top < high.platforms[first].top - 3)
+    let (inside, above) = (Game(track: low), Game(track: high))
+    #expect(inside.wind(from: first) == 0 && above.wind(from: first) != 0)
+  }
+  #expect(checked > 3)
+}
+
+/// Each of them can be finished with a new car, and with one that has lost most.
+@Test(arguments: [(Phenomenon.dustdevil, Biome.canyon, Daytime.midday), (.ice, .canyon, .morning), (.ice, .forest, .morning), (.fogsea, .peaks, .night)])
+func aTrackCanBeFinishedInAPhenomenon(phenomenon: Phenomenon, biome: Biome, daytime: Daytime) {
+  for difficulty in [0, 0.5, 1] {
+    for track in tracks(with: phenomenon, biome, daytime, difficulty: difficulty).prefix(20) {
+      for isLeft in [true, false] {
+        #expect(finishing(track.seed, weather: .clear, daytime: daytime, biome: biome, difficulty: difficulty, takingLeft: isLeft) != nil, "seed \(track.seed), left \(isLeft), \(difficulty)")
+      }
+    }
+  }
+}
+
+@Test func aHazardPaysAndASlopeIsFaster() {
+  var seen: Set<RoadType> = []
+  for seed in 1...400 as ClosedRange<UInt64> where seen.count < 2 {
+    let track = Track(seed: seed)
+    guard let choice = track.nextChoice else { continue }
+    for side in [Side.left, .right] where choice[side].roadType.isHazard && !seen.contains(choice[side].roadType) {
+      let roadType = choice[side].roadType
+      seen.insert(roadType)
+      var game = Game(track: track)
+      var pilot = Pilot(taking: side)
+      var fastest = 0.0
+      while game.status == .driving, game.tally.hazards == 0 {
+        game.advance(by: tick, input: pilot.input(for: game))
+        if game.isOnSlope { fastest = max(fastest, game.topSpeed) }
+      }
+      #expect(game.tally.hazards == 1 && game.tally.falls == 0, "\(roadType) \(seed)")
+      #expect(roadType == .slope ? fastest >= 28 : fastest == 0)
+      if roadType == .narrow { #expect(game.track.platforms.contains { $0.size.x == 2.5 }) }
+    }
+  }
+  #expect(seen.count == 2)
 }

@@ -24,6 +24,7 @@ private let shader = """
     float4 horizon;
     float4 worldUp;   // The mountain is drawn flat, and the sky is tilted instead. w: haze
     float4 edges;     // Along the edges of the screen: shimmer, burst, and where the shimmer is
+    float4 fog;       // The sea of fog: how high up it reaches, and how much it covers, from 0 to 1
   };
   struct Vertex { float3 position; float3 normal; };
   // look: grey, light of its own, how much it is snow, and 1 when it casts a shadow
@@ -67,6 +68,19 @@ private let shader = """
     return colour + scene.light.rgb * pow(saturate(dot(ray, scene.sun.xyz)), 60.0f) * 0.4f;
   }
 
+  // A layer of fog that ends at one height, with nothing in the air above it. `far` is where the ray ends.
+  static float3 fogged(float3 colour, float3 ray, float far, constant Scene &scene) {
+    if (scene.fog.y <= 0 || ray.y >= 0) return colour;
+    float first = max(0.0f, (scene.fog.x - scene.eye.y) / ray.y);
+    float2 on = scene.eye.xz + ray.xz * first;
+    float wave = 1.4f * sin(on.x * 0.11f + on.y * 0.05f) * sin(on.y * 0.07f) + 0.6f * sin(on.x * 0.31f - on.y * 0.19f);
+    float into = far - first - max(0.0f, wave) * 1.5f;
+    if (into <= 0) return colour;
+    float3 bright = scene.horizon.rgb * (0.98f + 0.035f * wave) + scene.light.rgb * 0.16f;
+    float3 seen = mix(bright, air(ray, scene), saturate(first / 500) * 0.6f);
+    return mix(colour, seen, scene.fog.y * (1 - exp(-into * 0.16f)));
+  }
+
   static float3 sky(float3 ray, constant Scene &scene) {
     float height = dot(ray, scene.worldUp.xyz);
     float3 colour = air(ray, scene);
@@ -98,7 +112,8 @@ private let shader = """
   }
 
   fragment float4 skyFill(SkyCorner in [[stage_in]], constant Scene &scene [[buffer(0)]]) {
-    return toned(edged(sky(normalize(in.ray), scene), onScreen(in.position, scene), scene));
+    float3 ray = normalize(in.ray);
+    return toned(edged(fogged(sky(ray, scene), ray, 900, scene), onScreen(in.position, scene), scene));
   }
 
   // How steep soft, random waves are, across and along.
@@ -220,6 +235,7 @@ private let shader = """
     float3 own = in.colour.rgb * (in.look.x * lit + in.look.y * (0.65f + 0.35f * normal.y))
       + scene.horizon.rgb * rim * 0.16f;
     float3 seen = mix(own, air(ray, scene), haze(in.place, length(away), in.colour.w, scene));
+    seen = fogged(seen, ray, length(away), scene);
     return toned(edged(seen, onScreen(in.position, scene), scene));
   }
 
@@ -247,6 +263,7 @@ private struct Scene {
   var horizon: SIMD4<Float>
   var worldUp: SIMD4<Float>
   var edges: SIMD4<Float>
+  var fog: SIMD4<Float>
 
   init(_ frame: Frame, shadow view: ShadowView, height: Int) {
     let camera = frame.camera
@@ -263,6 +280,7 @@ private struct Scene {
     horizon = SIMD4(frame.light.horizon, 0)
     worldUp = SIMD4(frame.worldUp, frame.haze)
     edges = [frame.edges.shimmer, frame.edges.burst, frame.edges.phase, 0]
+    fog = [frame.fog.x, frame.fog.y, 0, 0]
   }
 }
 

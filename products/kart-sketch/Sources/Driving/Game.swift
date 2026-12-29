@@ -78,7 +78,15 @@ enum Feel {
   static let rainGrip = 5.0
   /// How much less the car is pulled down on its way down.
   static let heatLift = 0.4
+  /// The same in a jump over warm air.
+  static let warmLift = 0.55
   static let windyWind = 2.2
+  /// How well the wheels hold on ice.
+  static let iceGrip = 2.5
+  /// How far down into the fog a way goes, and how much of the road it hides.
+  static let fogDepth = 4.0
+  static let fogHides = 0.9
+  static let slopeSpeed = 4.0
   /// Seconds in a phenomenon before it counts as seen.
   static let timeToSee = 5.0
   /// The sideways speed there always is left against the wind.
@@ -88,8 +96,8 @@ enum Feel {
   static func airTime(lift: Double) -> Double { 0.56 + 0.44 / (1 - lift).squareRoot() }
 
   /// How far a jump at top speed goes with a new car, to a platform that is so much higher.
-  static func jumpLength(rise: Double) -> Double {
-    topSpeed * (jump + (jump * jump - 2 * gravity * rise).squareRoot()) / gravity
+  static func jumpLength(rise: Double, faster: Double = 0) -> Double {
+    (topSpeed + faster) * (jump + (jump * jump - 2 * gravity * rise).squareRoot()) / gravity
   }
 
   static let highwayBoost = [6.0, 8, 10]
@@ -162,6 +170,8 @@ public struct Tally: Equatable, Sendable {
   public var rows = 0
   /// A hard way was driven to its end.
   public var isHardDone = false
+  /// Ways with a hazard that were driven to their end.
+  public var hazards = 0
 }
 
 /// Something that makes the car faster or slower.
@@ -170,6 +180,7 @@ public enum SpeedEffect: Hashable, Sendable {
   /// It has more speed than its top speed, and loses it little by little.
   case boost
   case inside
+  case slope
   /// The only one that makes it slower.
   case outside
 }
@@ -292,7 +303,7 @@ public struct Game: Equatable, Sendable {
   private var lost: Double { Double(max(0, Feel.parts - parts)) }
   /// Without what a bend or a boost gives.
   public var topSpeed: Double {
-    Feel.topSpeed + value(.turbo, Feel.turboSpeed, without: 0) + value(.fuel, Feel.fuelSpeed, without: 0)
+    Feel.topSpeed + (isOnSlope ? Feel.slopeSpeed : 0) + value(.turbo, Feel.turboSpeed, without: 0) + value(.fuel, Feel.fuelSpeed, without: 0)
       + abs(wind) * value(.sail, Feel.sailSpeed, without: 0)
       + (track.weather.contains(.rain) ? value(.splash, Feel.rainSpeed, without: 0) : 0)
       + (track.weather.isEmpty ? 0 : value(.nomad, Feel.nomadSpeed, without: 0))
@@ -307,6 +318,7 @@ public struct Game: Equatable, Sendable {
     case .outside: all.append(.outside)
     case .middle, nil: break
     }
+    if isOnSlope { all.append(.slope) }
     if speed > topSpeed + 0.5, sideInBend != .inside { all.append(.boost) }
     let working: [(Change, Bool)] = [
       (.turbo, true), (.fuel, true), (.sail, abs(wind) > 0.5), (.splash, level(.splash) > 1 && track.weather.contains(.rain)),
@@ -337,13 +349,21 @@ public struct Game: Equatable, Sendable {
     (way ?? track).weather.contains(weather) ? value(.shelter, Feel.shelter, without: 1) : 0
   }
   /// How much of the road is hidden, from 0 to 1.
-  public var dust: Double { dust(on: track) }
+  public var dust: Double { max(dust(on: track), isInFog ? Feel.fogHides * value(.lamps, Feel.lampsDust, without: 1) : 0) }
+  public var isInFog: Bool { track.fog.contains { $0.contains(car.z) } }
+  public var isOnSlope: Bool { track.slopes.contains { $0.contains(car.z) } }
+  /// The side in the morning shade is icy, on a platform with room to drive beside it.
+  public var isOnIce: Bool {
+    let platform = track.platforms[lastPlatform]
+    return track.isIcy(platform) && car.x < platform.centre.x - 0.3
+  }
   public func dust(on way: Track) -> Double { strength(of: .dust, on: way) * value(.lamps, Feel.lampsDust, without: 1) }
   /// How well the wheels hold sideways.
   var grip: Double {
-    changes.contains(.splash) ? Feel.grip : Feel.grip + (Feel.rainGrip - Feel.grip) * strength(of: .rain)
+    if isOnIce, !changes.contains(.splash), !changes.contains(.chains) { return Feel.iceGrip }
+    return changes.contains(.splash) ? Feel.grip : Feel.grip + (Feel.rainGrip - Feel.grip) * strength(of: .rain)
   }
-  var lift: Double { track.biome == .desert ? Feel.heatLift : 0 }
+  var lift: Double { track.biome == .desert ? Feel.heatLift : track.warm.contains(lastPlatform) ? Feel.warmLift : 0 }
 
   /// How the wind pushes in the next jump, or in this one: metres a second to the right.
   public var wind: Double { wind(from: lastPlatform) }
@@ -351,6 +371,8 @@ public struct Game: Equatable, Sendable {
   /// The same in the jump from another platform.
   public func wind(from platform: Int) -> Double {
     guard track.winds.indices.contains(platform) else { return 0 }
+    // It is still down in the fog.
+    if track.platforms.indices.contains(platform), track.fog.contains(where: { $0.contains(track.platforms[platform].end) }) { return 0 }
     let isWindy = track.weather.contains(.windy)
     let wind = track.winds[platform] * track.biome.wind * value(.paper, Feel.paperWind, without: 1)
       * value(.shelter, Feel.shelter, without: 1) * (isWindy ? Feel.windyWind : 1)
@@ -550,6 +572,7 @@ public struct Game: Equatable, Sendable {
     lastPhenomenon = track.phenomenon
     if let phenomenon = lastPhenomenon, weatherTime > Feel.timeToSee { phenomena.insert(phenomenon) }
 
+    if isOnPlatform { tally.hazards = max(tally.hazards, track.hazardEnds.count { car.z >= $0 }) }
     if let end = track.hardEnd, isOnPlatform, car.z >= end { tally.isHardDone = true }
     if let choice = track.nextChoice, let side = sideTaken(at: choice) {
       track = track.taking(side)

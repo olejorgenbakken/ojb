@@ -26,6 +26,12 @@ final class Drive: NSObject, MTKViewDelegate {
   private var world: World
   private var lastTime = CACurrentMediaTime()
 
+  /// The real time of the day where the player is.
+  private static func daytime(in place: Place, hoursAhead: Int = 0) -> Daytime {
+    let sun = Sun(at: .now.addingTimeInterval(Double(hoursAhead) * 3600), from: place)
+    return Daytime(altitude: sun.altitude, azimuth: sun.azimuth)
+  }
+
   private let place: Place = {
     let zone = TimeZone.current
     let table = (try? String(contentsOfFile: "/usr/share/zoneinfo/zone.tab", encoding: .utf8)) ?? ""
@@ -47,7 +53,7 @@ final class Drive: NSObject, MTKViewDelegate {
     }
     let seen = UserDefaults.standard.stringArray(forKey: Self.seenKey) ?? []
     menu = Menu(run: run, seen: Set(seen.compactMap(Phenomenon.init)))
-    game = run.game()
+    game = run.game(at: Self.daytime(in: place))
     world = World(track: game.track)
     super.init()
     try renderer.load(world.meshes)
@@ -78,7 +84,7 @@ final class Drive: NSObject, MTKViewDelegate {
   }
 
   private func load(_ run: Run) -> Bool {
-    let newGame = run.game()
+    let newGame = run.game(at: Self.daytime(in: place, hoursAhead: hoursAhead))
     let newWorld = World(track: newGame.track)
     guard (try? renderer.load(newWorld.meshes)) != nil else { return false }
     game = newGame

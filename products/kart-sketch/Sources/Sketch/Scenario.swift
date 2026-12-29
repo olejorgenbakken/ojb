@@ -40,8 +40,9 @@ struct Scenario {
     let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, Int(number("level", 1))) })
     let kinds: [String: Weather] = ["rain": .rain, "dust": .dust, "windy": .windy]
     let weather = options["weather"].map { Weather($0.split(separator: ",").compactMap { kinds[String($0)] }) }
+    let daytime = options["time"].flatMap(Daytime.init) ?? Daytime(altitude: sun.altitude, azimuth: sun.azimuth)
     let track = Track(
-      seed: UInt64(number("seed", 3)), weather: weather, trait: options["trait"].flatMap(Trait.init),
+      seed: UInt64(number("seed", 3)), weather: weather, daytime: daytime, trait: options["trait"].flatMap(Trait.init),
       biome: options["biome"].flatMap(Biome.init) ?? .canyon)
     var game = Game(track: track, changes: changes, levels: levels)
     var pilot = Pilot(takingLeft: number("left", 1) == 1)

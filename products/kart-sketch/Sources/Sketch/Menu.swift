@@ -335,6 +335,7 @@ extension Run.Pay.Reason {
     case .finish: "Finish"
     case .noFall: "No falls"
     case .hard: "The hard way"
+    case .hazards: "Hazards"
     case .bends: "Bends on the inside"
     case .boosts: "Boosts"
     case .rows: "Landings in a row"
@@ -394,13 +395,15 @@ extension Weather {
 extension Phenomenon {
   var effect: String {
     switch self {
-    case .mirage: "Clear weather in the desert. Jumps are longer"
-    case .dustdevil: "Dust and wind. A short view, and the wind pushes much harder"
+    case .mirage: "Clear weather in the desert at midday. Jumps are longer"
+    case .dustdevil: "Clear weather in the canyon at midday. Jumps through rising dust are longer"
+    case .duststorm: "Dust and wind. A short view, and the wind pushes much harder"
     case .mudrain: "Rain and dust. A slippery road and a short view"
     case .thunder: "Rain and wind. A slippery road, and the wind pushes much harder"
-    case .rainbow: "Rain in the forest. The road is slippery"
-    case .snow: "Rain in the peaks. The road is slippery"
-    case .blizzard: "Rain and wind in the peaks. A slippery road and the strongest wind"
+    case .rainbow: "Rain in the forest in the morning or the evening. The road is slippery"
+    case .fogsea: "Clear weather in the peaks at night or in the morning. No wind down in the fog, but a short view"
+    case .ice: "Clear weather in the canyon or the forest in the morning. Slippery on the side in the shade"
+    case .blizzard: "Snow and wind in the peaks. A slippery road and the strongest wind"
     }
   }
 }

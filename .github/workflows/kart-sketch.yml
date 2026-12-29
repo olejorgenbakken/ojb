@@ -49,7 +49,7 @@ jobs:
           exit(missing.isEmpty ? 0 : 1)
           SWIFT
           swift "$RUNNER_TEMP/symbols.swift" steeringwheel arrow.up.to.line wrench.and.screwdriver.fill infinity \
-            arrow.turn.up.right plus arrow.down.right hexagon.fill flag.checkered \
+            arrow.turn.up.right plus arrow.down.right arrow.down.forward hexagon.fill flag.checkered \
             arrow.clockwise road.lanes arrow.up stairs minus shippingbox.fill star.fill \
             bolt.fill link
       # Says so, and makes nothing, when the machine has no Metal 4.

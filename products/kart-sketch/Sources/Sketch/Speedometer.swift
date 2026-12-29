@@ -88,6 +88,7 @@ extension SpeedEffect {
     case .change: nil
     case .boost: "bolt.fill"
     case .inside: "arrow.turn.up.right"
+    case .slope: "arrow.down.forward"
     case .outside: "arrow.down.right"
     }
   }
@@ -97,6 +98,7 @@ extension SpeedEffect {
     case .change(let change): change.title
     case .boost: "Boost"
     case .inside: "Inside of a bend"
+    case .slope: "Slope"
     case .outside: "Outside of a bend"
     }
   }

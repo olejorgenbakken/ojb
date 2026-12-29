@@ -17,8 +17,10 @@ public struct Signs: Sendable {
         self = Look(change)
       } else if let weather = way.weather {
         self = weather.isEmpty ? .guide : .warning
+      } else if way.daytime != nil {
+        self = .guide
       } else {
-        self = [.bends, .bumps, .hard].contains(way.roadType) ? .warning : .guide
+        self = [.road, .easy].contains(way.roadType) ? .guide : .warning
       }
     }
 
@@ -92,7 +94,8 @@ public struct Signs: Sendable {
   }
 
   /// For each look a board and its panel, the plates, a bar, a marker for a bend and its arrow, the pictures,
-  /// and then a name for each level of each change, each kind of road, and all weather in each biome.
+  /// and then a name for each level of each change, each kind of road, the weather
+  /// in each biome, and the times of the day.
   let meshes: [Mesh]
   /// The width of the plate each name needs, from the first name.
   private let plateOf: [Int]
@@ -101,8 +104,8 @@ public struct Signs: Sendable {
   private static let marker = bar + 1
   static let pictures = marker + 2
   private static let roads = Change.allCases.count
-  private static let weathers = Biome.allCases.flatMap { biome in Weather.allCases.map { (biome, $0) } }
-  private static let names = pictures + roads + RoadType.allCases.count + weathers.count
+  private static let weathers = Biome.allCases.flatMap { biome in ([.clear] + biome.kinds).map { (biome, $0) } }
+  private static let names = pictures + roads + RoadType.allCases.count + weathers.count + Daytime.allCases.count
   private static let roadNames = names + roads * Change.highestLevel
 
   /// As with real plates there are a few sizes. The high one also has room for the bars.
@@ -131,11 +134,13 @@ public struct Signs: Sendable {
     let pictures: [Mesh] =
       Change.allCases.map { Pictures.mesh(of: $0) } + RoadType.allCases.map { Pictures.mesh(of: $0) }
       + Self.weathers.map { Pictures.mesh(of: $0.1, in: $0.0) }
+      + Daytime.allCases.map { Pictures.mesh(of: $0) }
     let changeNames: [Mesh] = Change.allCases.flatMap { change in
       (1...Change.highestLevel).map { Letters.mesh("\(change.title) \($0)") }
     }
     let otherNames: [Mesh] =
       RoadType.allCases.map { Letters.mesh($0.title) } + Self.weathers.map { Letters.mesh($0.1.title(in: $0.0)) }
+      + Daytime.allCases.map { Letters.mesh($0.title) }
     meshes = boards + plates + others + pictures + changeNames + otherNames
     plateOf = (changeNames + otherNames).map { name in
       let half = name.vertices.map(\.position.x).max() ?? 0
@@ -150,7 +155,8 @@ public struct Signs: Sendable {
       return (pictures + index, names + index * Change.highestLevel + game.nextLevel(change) - 1)
     }
     let index =
-      way.weather.map { weather in
+      way.daytime.map { RoadType.allCases.count + weathers.count + Daytime.allCases.firstIndex(of: $0)! }
+      ?? way.weather.map { weather in
         RoadType.allCases.count + weathers.firstIndex { $0 == (game.track.biome, weather) }!
       } ?? RoadType.allCases.firstIndex(of: way.roadType)!
     return (pictures + roads + index, roadNames + index)

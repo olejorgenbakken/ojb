@@ -34,10 +34,16 @@ public enum RoadType: String, CaseIterable, Sendable {
   case bends
   /// Steps up and long drops.
   case bumps
+  /// Down and down, and faster. It is easy to jump too far.
+  case slope
+  /// Hardly wider than the car.
+  case narrow
   /// Harder than anything else, and with nuts at its end. Not every car can get up on it.
   case hard
 
   public var title: String { rawValue.uppercased() }
+  /// It pays when it is driven to its end.
+  var isHazard: Bool { self == .slope || self == .narrow }
 }
 
 public struct Way: Equatable, Sendable {
@@ -46,6 +52,8 @@ public struct Way: Equatable, Sendable {
   public var change: Change?
   /// The weather there, if it is another.
   public var weather: Weather?
+  /// The time of the day there, if it is another.
+  public var daytime: Daytime?
 }
 
 public enum Side: Sendable {
@@ -102,15 +110,27 @@ public struct Track: Equatable, Sendable {
   public var length: Double
   public private(set) var weather = Weather.clear
   public private(set) var biome = Biome.canyon
-  public var phenomenon: Phenomenon? { Phenomenon(weather, in: biome) }
+  public private(set) var daytime = Daytime.midday
+  /// It has had a way into another time than the real one.
+  public private(set) var hasOwnDaytime = false
+  private var isLucky = false
+  public var phenomenon: Phenomenon? { Phenomenon(weather, in: biome, at: daytime, isLucky: isLucky) }
+  /// The platforms where warm air lifts the car in the jump from them.
+  public private(set) var warm: Set<Int> = []
+  /// Where the road is down in the sea of fog, and where it slopes.
+  public private(set) var fog: [ClosedRange<Double>] = []
+  public private(set) var slopes: [ClosedRange<Double>] = []
+  /// Where each hazard is done.
+  public private(set) var hazardEnds: [Double] = []
   /// How many choices there are in all, also those that are not made yet.
   public private(set) var allChoices = 0
   /// The ways that are taken so far.
   public private(set) var ways: [Side] = []
   /// Where the hard way is done, on a track that took one.
   public private(set) var hardEnd: Double?
-  private(set) var seed: UInt64 = 0
+  public private(set) var seed: UInt64 = 0
   private var firstWeather: Weather?
+  private var firstDaytime = Daytime.midday
   /// What sets this track apart from the others, if anything does.
   public private(set) var trait: Trait?
   private var room = 0.0
@@ -131,12 +151,15 @@ public struct Track: Equatable, Sendable {
     return bend.sharpest * 4 * share * (1 - share)
   }
 
+  /// Whether its left side is icy. That is where the walls stand between the road and the morning sun.
+  public func isIcy(_ platform: Box) -> Bool { phenomenon == .ice && platform.size.x >= 5 }
+
   /// The choice that is not made yet, if there is one.
   public var nextChoice: Choice? { choices.count > ways.count ? choices.last : nil }
 
   /// The same track, and what comes after that way.
   public func taking(_ side: Side) -> Track {
-    Track(seed: seed, ways: ways + [side], weather: firstWeather, trait: trait, biome: biome, room: room,
+    Track(seed: seed, ways: ways + [side], weather: firstWeather, daytime: firstDaytime, trait: trait, biome: biome, room: room,
       difficulty: difficulty)
   }
 
@@ -144,7 +167,7 @@ public struct Track: Equatable, Sendable {
   public static func before(_ track: Track, choice: Int) -> Track {
     Track(
       seed: track.seed, ways: Array(track.ways.prefix(choice)),
-      weather: track.firstWeather, trait: track.trait, biome: track.biome, room: track.room,
+      weather: track.firstWeather, daytime: track.firstDaytime, trait: track.trait, biome: track.biome, room: track.room,
       difficulty: track.difficulty)
   }
 
@@ -155,7 +178,7 @@ public struct Track: Equatable, Sendable {
   /// is how many metres longer the platforms are, for a car that jumps further than a new one. `difficulty`
   /// is 0 on the first track of a run and 1 on the last.
   public init(
-    seed: UInt64, ways: [Side] = [], weather firstWeather: Weather? = nil,
+    seed: UInt64, ways: [Side] = [], weather firstWeather: Weather? = nil, daytime firstDaytime: Daytime = .midday,
     trait: Trait? = nil, biome: Biome = .canyon, room: Double = 0, difficulty: Double = 0
   ) {
     var random = SeededRandom(state: seed)
@@ -167,6 +190,9 @@ public struct Track: Equatable, Sendable {
     let drawn = biome.weathers.randomElement(using: &random)!
     var weather = firstWeather ?? drawn
     var hardEnd: Double?
+    var daytime = firstDaytime
+    var isLucky = SeededRandom(state: seed ^ 0x10CC)
+    let hasLuck = isLucky.happens(0.5)
 
     var maker = Maker(isHot: biome == .desert, room: room)
     maker.add(length: 80, gap: 0, width: 8)
@@ -176,12 +202,13 @@ public struct Track: Equatable, Sendable {
     var pool: [Change] = []
     let ownRoad = trait?.roadType ?? .road
     var roadType = ownRoad
+    var isInFog = false
     // One stretch before each choice and one after the last.
     var stretches = 0
     while stretches <= count {
       if stretches > maker.choices.count {
         let index = maker.choices.count
-        let offers = Self.offers(from: &pool, in: weather, biome: biome, trait: trait, fortune: character.fortune, using: &random)
+        let offers = Self.offers(from: &pool, in: weather, at: daytime, biome: biome, trait: trait, fortune: character.fortune, using: &random)
         maker.addChoice(left: offers.0, right: offers.1, hard: index == hardWay?.choice ? hardWay?.entry : nil)
         guard index < ways.count else { break }
         // Each way is random on its own from here.
@@ -189,8 +216,13 @@ public struct Track: Equatable, Sendable {
         random = SeededRandom(state: random.next() ^ (side == .left ? 0x5EED : side == .right ? 0xF00D : 0xBEEF))
         let next = maker.choices[index][side].roadType
         roadType = next == .road ? ownRoad : next
-        weather = maker.choices[index][side].weather ?? weather
-        maker.part(side, using: &random)
+        weather = maker.choices[index][side].weather.map(weather.adding) ?? weather
+        daytime = maker.choices[index][side].daytime ?? daytime
+        // One of the two ways goes down into the fog, and there is no telling which before it is seen.
+        var sides = SeededRandom(state: seed ^ UInt64(0xF06 + index))
+        let low: Side = Bool.random(using: &sides) ? .left : .right
+        isInFog = side == low && Phenomenon(weather, in: biome, at: daytime, isLucky: hasLuck) == .fogsea
+        maker.part(side, down: isInFog ? Feel.fogDepth : 0, using: &random)
       }
       stretches += 1
       // Each track begins easier than the one before it ended. How far it is does not matter, or a short track
@@ -200,7 +232,11 @@ public struct Track: Equatable, Sendable {
       // Harder than the rest of the track, also on the last one.
       let hard = roadType == .hard ? min(1, 0.6 + 0.5 * usual) : usual * (roadType == .easy ? 0.3 : 1)
       let easier = roadType == .easy ? 1.5 : 0
-      let isNarrow = roadType == .road && hard > 0.4 && random.happens(character.narrow)
+      let isNarrow = roadType == .narrow || (roadType == .road && hard > 0.4 && random.happens(character.narrow))
+      let isSlope = roadType == .slope
+      let faster = isSlope ? Feel.slopeSpeed : 0
+      let isWarm = Phenomenon(weather, in: biome, at: daytime, isLucky: hasLuck) == .dustdevil
+      let stretchStart = maker.z
       let isStaircase =
         roadType == .bumps || (roadType == .road && !isNarrow && random.happens(character.stairs))
       // Metres from where a jump can first reach the next platform, to the edge.
@@ -209,19 +245,22 @@ public struct Track: Equatable, Sendable {
       // Fewer rests, and a longer way back after a fall.
       let more = Int(5 * hard)
       // From side to side, as far as the car can turn in the air.
-      let isZigzag = !isNarrow && !isStaircase && hard > 0.3 && random.happens(0.5)
+      let isZigzag = !isNarrow && !isStaircase && !isSlope && hard > 0.3 && random.happens(0.5)
       for jump in 0..<(Int.random(in: jumps, using: &random) + more) {
         let sway = Double.random(in: -character.sway...character.sway, using: &random)
         let x = isZigzag ? (jump.isMultiple(of: 2) ? 2 : -2) : sway
-        let rise = isNarrow ? 0 : isStaircase ? 1.2 : Double.random(in: -1...0.8, using: &random)
-        let gap = Feel.jumpLength(rise: rise) - slack + Double.random(in: -0.3...0.3, using: &random)
+        let rise = isSlope ? -1.5 : isNarrow ? 0 : isStaircase ? 1.2 : Double.random(in: -1...0.8, using: &random)
+        // Every other jump, so that the car meets both.
+        let isLifted = isWarm && jump.isMultiple(of: 2)
+        if isLifted { maker.warm.insert(maker.platforms.count - 1) }
+        let gap = Feel.jumpLength(rise: rise, faster: faster) * (isLifted ? Feel.airTime(lift: Feel.warmLift) : 1) - slack + Double.random(in: -0.3...0.3, using: &random)
         if isNarrow {
-          maker.add(length: 30, gap: gap, x: x, width: 2.5)
+          maker.add(length: 30, gap: gap, x: x, width: 2.5, isLifted: isLifted)
         } else {
           // Never so short that a car that loses parts or gets a consumable on the way jumps past it.
           maker.add(
             length: 24 - 10 * hard + Double.random(in: -2...2, using: &random), gap: gap,
-            rise: rise, x: x, width: 6 + easier - 3 * hard)
+            rise: rise, x: x, width: 6 + easier - 3 * hard, faster: faster, isLifted: isLifted)
         }
       }
       // Long and in the middle: a rest, and where the car is put back after a fall.
@@ -231,8 +270,13 @@ public struct Track: Equatable, Sendable {
       let bends = !isBetween && (maker.bends.isEmpty || roadType == .bends || random.happens(character.bends))
       let bend = bends ? Double.random(in: 32...62, using: &random) : 0
       maker.add(
-        length: bends ? bend + 32 : Double.random(in: 45...80, using: &random), gap: Feel.jumpLength(rise: 0) - slack,
-        rise: roadType == .bumps ? -4 : isStaircase ? -2 : 0, width: 7)
+        length: bends ? bend + 32 : Double.random(in: 45...80, using: &random),
+        gap: Feel.jumpLength(rise: 0, faster: faster) - slack,
+        rise: roadType == .bumps ? -4 : isStaircase ? -2 : 0, width: 7, faster: faster)
+      let rest = maker.platforms.last?.start ?? maker.z
+      if isSlope { maker.slopes.append((stretchStart - 40)...(rest + 2)) }
+      if isInFog { maker.fog.append((stretchStart - 80)...maker.z) }
+      if roadType.isHazard { maker.hazardEnds.append(rest) }
       if bends {
         let isRight = maker.turnsRight(using: &random)
         let sharpest = 1 / Double.random(in: 45...80, using: &random)
@@ -246,6 +290,9 @@ public struct Track: Equatable, Sendable {
     self.init(platforms: maker.platforms, length: isWhole ? maker.z - 40 : maker.z)
     (self.seed, self.ways) = (seed, ways)
     allChoices = count
+    (self.daytime, self.firstDaytime, self.isLucky) = (daytime, firstDaytime, hasLuck)
+    hasOwnDaytime = zip(maker.choices, ways).contains { $0[$1].daytime != nil }
+    (warm, fog, slopes, hazardEnds) = (maker.warm, maker.fog, maker.slopes, maker.hazardEnds)
     (self.weather, self.firstWeather, self.trait) = (weather, firstWeather, trait)
     (self.biome, self.room, self.difficulty) = (biome, room, difficulty)
     bends = maker.bends
@@ -301,7 +348,7 @@ public struct Track: Equatable, Sendable {
 
   /// Consumables on both ways, on one or on none. A way without one is only another road or weather.
   private static func offers(
-    from pool: inout [Change], in weather: Weather, biome: Biome, trait: Trait?, fortune: Double, using random: inout SeededRandom
+    from pool: inout [Change], in weather: Weather, at daytime: Daytime, biome: Biome, trait: Trait?, fortune: Double, using random: inout SeededRandom
   ) -> (Way, Way) {
     var one: Way?
     func draw() -> Way {
@@ -315,10 +362,15 @@ public struct Track: Equatable, Sendable {
       return Way(change: change)
     }
     func road() -> Way {
-      if Bool.random(using: &random) {
-        return Way(weather: biome.weathers.filter { $0 != weather }.randomElement(using: &random)!)
+      switch Int.random(in: 0..<10, using: &random) {
+      case 0..<4:
+        // It comes on top of what is there, and two kinds are the most.
+        let more = weather.isPair ? [] : biome.kinds.filter { !weather.contains($0) }
+        return Way(weather: (more + (weather.isEmpty ? [] : [.clear])).randomElement(using: &random)!)
+      case 4..<6: return Way(daytime: Daytime.allCases.filter { $0 != daytime }.randomElement(using: &random)!)
+      default: break
       }
-      let roadTypes: [RoadType] = [.easy, .easy, .bends, .bumps]
+      let roadTypes: [RoadType] = [.easy, .easy, .bends, .bumps, .slope, .narrow]
       return Way(roadType: roadTypes.randomElement(using: &random)!)
     }
     let gifts = trait == .loaded ? 2 : [0, 1, 1, 1, 2, 2].randomElement(using: &random)!
@@ -335,6 +387,10 @@ public struct Track: Equatable, Sendable {
     var platforms: [Box] = []
     var bends: [Bend] = []
     var choices: [Choice] = []
+    var warm: Set<Int> = []
+    var fog: [ClosedRange<Double>] = []
+    var slopes: [ClosedRange<Double>] = []
+    var hazardEnds: [Double] = []
     /// How far the track has turned from where it started, in radians.
     var heading = 0.0
     var z = 0.0
@@ -365,7 +421,7 @@ public struct Track: Equatable, Sendable {
     }
 
     /// Bends away from the other way at once, so that there are soon walls between them.
-    mutating func part(_ side: Side, using random: inout SeededRandom) {
+    mutating func part(_ side: Side, down: Double, using random: inout SeededRandom) {
       if side == .middle, let choice = choices.last, let index = choice.middlePlatform {
         parted = (side, z)
         top = platforms[index].top
@@ -377,7 +433,7 @@ public struct Track: Equatable, Sendable {
       parted = (side, z)
       let from = Box(centre: [way * 6.5, top - 0.5, z - 15], size: [5, 1, 30])
       platforms.append(from)
-      add(length: 84, gap: 9, x: way * 8.5, width: 6)
+      add(length: 84, gap: 9, rise: -down, x: way * 8.5, width: 6)
       platforms.remove(at: platforms.count - 2)
       add(Bend(start: z - 80, length: 60, sharpest: way / .random(in: 45...55, using: &random)))
     }
@@ -395,17 +451,20 @@ public struct Track: Equatable, Sendable {
     }
 
     /// `rise` is how much higher the platform is than the last one, and `x` how far from the middle.
+    /// `faster` is how much faster the car comes, and `isLifted` whether warm air helps it.
     mutating func add(
-      length: Double, gap: Double, rise: Double = 0, x: Double = 0, width: Double
+      length: Double, gap: Double, rise: Double = 0, x: Double = 0, width: Double, faster: Double = 0,
+      isLifted: Bool = false
     ) {
       // How far a jump at top speed goes before it is down on the new platform.
       let isAfterBend = bends.last.map { $0.end > z - 20 } ?? false
       let reach =
-        (Feel.topSpeed + (isAfterBend ? Feel.bendSpeed : 0))
-        / Feel.topSpeed * Feel.jumpLength(rise: rise) * (isHot ? Feel.airTime(lift: Feel.heatLift) : 1)
+        (Feel.topSpeed + faster + (isAfterBend ? Feel.bendSpeed : 0))
+        / Feel.topSpeed * Feel.jumpLength(rise: rise)
+        * (isHot ? Feel.airTime(lift: Feel.heatLift) : isLifted ? Feel.airTime(lift: Feel.warmLift) : 1)
       // Longer in the desert, where the higher jumps that a change can give grow the most.
       // Long enough to land on after a jump from the very edge, and to jump again.
-      let length = max(length, reach - gap + 1) + (isHot ? 5 : 0) + room
+      let length = max(length, reach - gap + 1) + (isHot || isLifted ? 5 : 0) + room
       // Not more to the side than the car can turn in the air.
       let last = platforms.last?.centre.x ?? 0
       let x = max(last - 3.5, min(last + 3.5, x))

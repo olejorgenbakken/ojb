@@ -114,7 +114,7 @@ struct Painter {
       let colour =
         here.depth < .infinity
         ? colour(eye + ray * here.depth, here.normal, here.look, here.colour, here.depth)
-        : sky(ray.normalized)
+        : fogged(sky(ray.normalized), ray.normalized, 900)
       sum += toned(edged(colour, [(u + 1) / 2, (1 - v) / 2]))
     }
     return sum / Float(fine * fine)
@@ -209,7 +209,21 @@ struct Painter {
     let rim = pow(1 - abs(normal.dot(ray)), 3) * (1 - max(0, normal.y)) * (1 - snow)
     // Light of its own is weaker below, or a thing that shines would be flat.
     let own = tint.xyz * (look.x * lit + look.y * (0.65 + 0.35 * normal.y)) + light.horizon * rim * 0.16
-    return mix(own, air(ray), haze(place, away.length, tint.w))
+    return fogged(mix(own, air(ray), haze(place, away.length, tint.w)), ray, away.length)
+  }
+
+  /// A layer of fog that ends at one height, with nothing in the air above it. `far` is where the ray ends.
+  private func fogged(_ colour: SIMD3<Float>, _ ray: SIMD3<Float>, _ far: Float) -> SIMD3<Float> {
+    guard frame.fog.y > 0, ray.y < 0 else { return colour }
+    let first = max(0, (frame.fog.x - eye.y) / ray.y)
+    let on = eye + ray * first
+    let wide: Float = 1.4 * sin(on.x * 0.11 + on.z * 0.05) * sin(on.z * 0.07)
+    let wave: Float = wide + 0.6 * sin(on.x * 0.31 - on.z * 0.19)
+    let into = far - first - max(0, wave) * 1.5
+    guard into > 0 else { return colour }
+    let bright = frame.light.horizon * (0.98 + 0.035 * wave) + frame.light.sun * 0.16
+    let seen = mix(bright, air(ray), saturate(first / 500) * 0.6)
+    return mix(colour, seen, frame.fog.y * (1 - exp(-into * 0.16)))
   }
 
   private func haze(_ place: SIMD3<Float>, _ far: Float, _ there: Float) -> Float {
