@@ -990,7 +990,6 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     origin = [origin, other.origin].compactMap(\.self)
       .min { ($0.since, $0.place.uuidString) < ($1.since, $1.place.uuidString) }
-    if let last = workouts.last { findOrigin(at: last.began) }
     if let theirs = other.chose, theirs > chose ?? .distantPast {
       (here, chose) = (other.here, theirs)
     }

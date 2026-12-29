@@ -292,11 +292,13 @@ nonisolated extension Log {
   mutating func updatePlaces() {
     for index in (places ?? []).indices { places?[index].update() }
   }
-  /// The chosen gym, or the biggest, once there is one that is saved.
-  mutating func findOrigin(at now: Date) {
+  /// The chosen gym, or the biggest, once there is one that is saved. Says if
+  /// it was decided now.
+  @discardableResult mutating func findOrigin(at now: Date) -> Bool {
     let gyms = spots.filter { $0.kind == .gym }
-    guard origin == nil, !gyms.isEmpty else { return }
+    guard origin == nil, !gyms.isEmpty else { return false }
     origin = Origin(place: (gyms.first { $0.id == spot.id } ?? biggest).id, since: now)
+    return true
   }
   /// The gym with the most to train with, and the same one on both devices.
   var biggest: Spot {

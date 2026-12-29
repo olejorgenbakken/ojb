@@ -128,6 +128,48 @@ private let cable = "machine-seated-cable-row"
     #expect(phone.origin?.place == Spot.gym.id && watch.origin == phone.origin)
     #expect(phone.history(of: press).count == 1)
   }
+  /// Each device gets the new app at its own time, and decides when it reads its file.
+  @Test func theDeviceThatReadFirstDecides() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    func files(_ name: String) throws -> LogFiles {
+      let own = folder.appending(path: name)
+      try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+      return LogFiles(folder: own)
+    }
+    // The other gym is the lowest, and the watch lacks the last session.
+    var lowest = hotel
+    lowest.id = UUID(uuidString: "00000000-0000-4000-8000-000000000001")!
+    var before = Log()
+    before.save(.gym, at: now - 60 * day)
+    before.save(lowest, at: now - 60 * day)
+    before.choose(Spot.gym.id, at: now - 50 * day)
+    train(&before, press, kg: 95, days: 12, isOld: true)
+    var other = before
+    other.choose(lowest.id, at: now + 3600)
+    train(&before, press, kg: 100, days: 9, isOld: true)
+    let (one, two) = (try files("phone"), try files("watch"))
+    try one.write(old(before))
+    try two.write(old(other))
+    var phone = try one.read(at: now).log
+    #expect(phone.origin == Log.Origin(place: Spot.gym.id, since: now))
+    // It is kept, also when nothing is saved after.
+    #expect(try one.read(at: now + 60).log.origin == phone.origin)
+    var watch = try two.read(at: now + day).log
+    #expect(watch.origin == Log.Origin(place: lowest.id, since: now + day))
+    let sent = phone
+    phone.merge(watch)
+    watch.merge(sent)
+    #expect(phone.origin?.place == Spot.gym.id && watch.origin == phone.origin)
+    // A new device takes over the choice before it decides.
+    let new = try files("new")
+    let file = folder.appending(path: "sent.json")
+    try JSONEncoder().encode(old(other)).write(to: file)
+    try new.receive(file, at: now)
+    var fresh = Log()
+    try new.mergeReceived(at: now, into: &fresh) { _ in }
+    #expect(fresh.origin == Log.Origin(place: lowest.id, since: now))
+  }
   @Test(arguments: [0.0, 60]) func anOlderAppDoesNotTakeThePlaceOfASet(later: Double) {
     var phone = away
     phone.choose(hotel.id, at: now - 5 * day)
