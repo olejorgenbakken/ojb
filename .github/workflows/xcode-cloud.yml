@@ -47,8 +47,10 @@ jobs:
           first() {
             local file path fits read names
             names=$(git -c core.quotePath=false diff --no-renames --name-only "$1") || return
-            while read -r file; do
+            while IFS= read -r file; do
               read=no
+              # Git puts quotes around an odd name, which then fits nothing.
+              [[ $file != \"* ]] || read=yes
               for path in "${paths[@]}"; do
                 # shellcheck disable=SC2053
                 fits=${path#!}

@@ -22,6 +22,7 @@ A yes is for the commit. Later changes are read from it: `git diff <commit> orig
 | Xcode Cloud as a reserve: simulator only, `mac/` or by hand, no secret     | `52db286`, settings in `ci.md`            |
 | `swift.yml` that asks Xcode Cloud, and `ready.sh`, #356                    | `9e1d2de`, its four findings fixed after  |
 | `xcode-cloud.yml` for both apps, Backrow at Xcode Cloud, `ready.sh`, #368  | `a0770db`, two small findings fixed after |
+| `xcode-cloud.yml` that compares only what the build reads, #375            | `71d2a28`, two small findings fixed after |
 | Backrow: sign-in to Trakt, renewal, Keychain, store                        | `c7a0459`, in #249                        |
 | Backrow: the sync with iCloud and the first start of an app                | not written, read before merge            |
 
