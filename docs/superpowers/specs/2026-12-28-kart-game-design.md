@@ -273,9 +273,11 @@ After driving with it, the repo owner decided on 2026-12-29:
 - **A boost for landing is bought, and no car has it from the start.** `PISTON` gives it for each fifth landing in a row,
   each third, and then all. Some modifiers have a fourth level that is seldom offered. For `PISTON` it is a boost that
   never ends. Proposed: it is legendary, and in one of eight workshops for a car that has level 3.
-- `STREAK` makes boosts bigger in a long row, and gives nuts at level 3.
 - **Nuts from the way are multiplied by 0.5 at first**, and each `×` adds 0.5, up to 5. `TOLL` puts more of them on the way
   and no longer pays for boosts.
+- **Nothing is sold back.** A double-click takes something off the car, for no nuts.
+- **All that is on the car is a row of cards under it**, with the same words as for sale. What is bought flies up on the car.
+- `DYNAMO` puts back two parts on a track at most, and `STREAK` gives no nuts.
 - **`STREAK`, `SPOILER`, `SCRAP` and `TOLL` have a fourth level too**: a fall does not end the row, all of a bend counts as
   the inside, boosts are as big as with one part left. Proposed for `TOLL`: each `×` counts twice.
 - **Modifiers are only bought, and never given on the way.** Some ways give one more level of one the car has, and an
