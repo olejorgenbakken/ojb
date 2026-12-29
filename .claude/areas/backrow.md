@@ -47,6 +47,11 @@ second step. No upload is made without a yes.
 - **A page always has a view.** `onAppear` and `task` are not called on a `Group` with nothing in it, so the page of
   opinions was empty in build 202612290926, the first that the repo owner tried after the change. It compiled, and no
   test here opens a page.
+- **Varied suggestions, [issue 360](https://github.com/olejorgenbakken/ojb/issues/360), part 1:** `Library.seeds` walks what
+  is liked until five titles that do not lead to each other are chosen or ten are asked about, and
+  `Library.suggestions` picks from them in turn. A series of films is no field at Trakt, so `seriesName` reads it from the
+  title. In one list a name inside another counts as the same, such as "Spider-Man" in "The Amazing Spider-Man", which is
+  provisional. It was tried on Trakt's real answers with two invented libraries.
 - **No bar at the bottom of a page in a tab.** The buttons of a title overlapped at the bottom in the same build, so
   they stand in the page.
 - **No answer yet on:** iPad, Mac, dark mode, the largest text and VoiceOver.

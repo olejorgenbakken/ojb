@@ -71,7 +71,7 @@ struct HomePage: View {
     Section {
       VStack(alignment: .leading) {
         Text("\(count.formatted()) without an opinion").font(.headline)
-        Text("What was liked decides what is suggested.").foregroundStyle(Color.grey)
+        Text("Suggestions begin with what was liked.").foregroundStyle(Color.grey)
         if isFirst {
           MainButton("Start") { model.homePath = [.opinions] }
         } else {
@@ -104,6 +104,13 @@ struct HomePage: View {
           }
         }
       }
+    } else if model.isLooking {
+      Section("What to see next") {
+        ForEach(0..<5, id: \.self) { _ in
+          RoundedRectangle(cornerRadius: 8).fill(Color(.secondarySystemFill)).frame(height: 84)
+        }
+      }
+      .accessibilityHidden(true)
     } else if let reason = model.suggestionsFailed {
       Section("What to see next") {
         Text("The suggestions come from Trakt. \(reason)")

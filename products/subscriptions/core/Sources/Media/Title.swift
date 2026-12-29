@@ -27,7 +27,7 @@ public struct Title: Equatable, Identifiable, Sendable {
     if isSeen { self.times = times.max() }
     // One that the person says is seen is no longer for later, until it is saved again.
     let plan = person.first { $0.name == "wanted" || ($0.name == "seen" && $0 != .notSeen) }
-    isSavedForLater = plan.map { $0 == .wanted } ?? services.contains(.wanted)
+    isSavedForLater = plan.map { $0 == .wanted } ?? (!isSeen && services.contains(.wanted))
     isNotInterested = plan == .notInterested
     rating =
       facts.lazy.compactMap { if case .rated(let rating) = $0.event { rating } else { nil } }
