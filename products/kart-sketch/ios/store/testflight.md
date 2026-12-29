@@ -12,14 +12,14 @@ and the app `kart`. It registers `ojb.kart`, and then stops and asks for the app
 
 At <https://appstoreconnect.apple.com/apps>, choose +, then New App.
 
-| Field            | Value                                                                  |
-| ---------------- | ---------------------------------------------------------------------- |
-| Platforms        | iOS                                                                    |
-| Name             | Not chosen. A working name will do, and can be changed until a release |
-| Primary language | English (U.S.)                                                         |
-| Bundle ID        | `ojb.kart`                                                             |
-| SKU              | `kart`                                                                 |
-| User access      | Full access                                                            |
+| Field            | Value          |
+| ---------------- | -------------- |
+| Platforms        | iOS            |
+| Name             | Klippe         |
+| Primary language | English (U.S.) |
+| Bundle ID        | `ojb.kart`     |
+| SKU              | `kart`         |
+| User access      | Full access    |
 
 Run `setup` again. It says "Ready for the first upload" when nothing is missing.
 
@@ -54,4 +54,4 @@ the game is started with `swift run Sketch` in `products/kart-sketch`.
 
 ## Not tried yet
 
-No build is uploaded, and nobody has seen the game on an iPhone. The icon is a picture for the time being.
+No build is uploaded, and nobody has seen the game on an iPhone. The icon is not seen in Apple's format.

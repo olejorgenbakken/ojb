@@ -1,6 +1,6 @@
-# Kart
+# Klippe
 
-A roguelike with a small car on a road in pieces, for iPhone, Mac and Apple TV. It has no name yet. The
+The kart game, called `kart` in the code. A roguelike with a small car on a road in pieces, for iPhone, Mac and Apple TV. The
 rules, the drawing, the sound and both apps are in `products/kart-sketch`, and what is decided is in
 `docs/superpowers/specs/2026-12-28-kart-game-design.md`. `VOCABULARY.md` has every word that is shown.
 
@@ -8,9 +8,20 @@ Session: `session_01Y4CEwYYKYt4xX9wQeza9QZ`
 
 ## Where it is
 
-- **It is played to find out what is fun.** All is grey blocks on purpose. The look and the name wait for the repo owner.
+- **It is played to find out what is fun.** All is grey blocks until the look below is built.
 - **iPhone first, in TestFlight, and then Mac**, chosen by the repo owner on 2026-12-29. The identifier is `ojb.kart`.
 - **On a phone, a drag steers and a lift jumps**, also chosen then. It is easy to change after it is tried.
+
+## What it is called and looks like
+
+Chosen by the repo owner on 2026-12-29, from drawings:
+
+- **The name is Klippe.** Skerry was liked first, and an app on the App Store has it already.
+- **The icon is the car tipping over an edge that gives way.** The car is lichen green, `#C9D24A`.
+- **The logo is the name in layers of rock, where the last letter falls** under the car. The type is Dela Gothic One.
+- **The world is layered rock above still, dark water**, with the light of the place and the hour. Nothing large is as
+  pale as the road. Water stays in the background, since the game is not calm.
+- **The colours of the menus**: `#2C2440` deep water, `#F3E7D6` pale stone, `#F0C3AE` evening, `#C9D24A` lichen.
 
 ## How it is built
 

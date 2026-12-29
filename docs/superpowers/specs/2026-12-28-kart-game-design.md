@@ -1,6 +1,7 @@
 # Kart game design
 
-Status: approved by the repo owner on 2026-12-28. No name is chosen. Nothing is built.
+Status: approved by the repo owner on 2026-12-28. The name is Klippe, chosen on
+2026-12-29. What it looks like is in `.claude/areas/kart.md`.
 
 Lines marked **Proposed** were suggested by Claude and approved with the rest of the design.
 
