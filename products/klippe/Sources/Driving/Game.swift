@@ -200,6 +200,8 @@ public struct Tally: Equatable, Sendable {
   public var hazards = 0
   /// How many times it skipped as a stone does.
   public var skips = 0
+  /// How many times it bounced on the sea.
+  public var bounces = 0
 }
 
 /// Something that makes the car faster or slower.
@@ -270,6 +272,8 @@ public struct Game: Equatable, Sendable {
   /// Which of the pickups are gone.
   public private(set) var taken: Set<Int> = []
   private var skipsLeft = 0
+  /// When it was last on the road, and not since it bounced.
+  private var wasFast = false
   /// The platform it skips to.
   private var skippingTo: Int?
   /// The car has done something for the player since the last landing.
@@ -425,7 +429,7 @@ public struct Game: Equatable, Sendable {
   /// How well the wheels hold sideways.
   var grip: Double {
     if isOnIce, !changes.contains(.splash) { return Feel.iceGrip }
-    return changes.contains(.splash) ? Feel.grip : Feel.grip + (Feel.rainGrip - Feel.grip) * strength(of: .rain)
+    return changes.contains(.splash) || track.biome == .roofs ? Feel.grip : Feel.grip + (Feel.rainGrip - Feel.grip) * strength(of: .rain)
   }
   var lift: Double { track.biome == .desert ? Feel.heatLift : track.warm.contains(lastPlatform) ? Feel.warmLift : 0 }
 
@@ -653,7 +657,8 @@ public struct Game: Equatable, Sendable {
     land(from: before)
     skip(from: before)
     pickUp(from: start)
-    if car.y < track.platforms[lastPlatform].top - Feel.fallDepth {
+    bounce()
+    if car.y < track.platforms[lastPlatform].top - Feel.fallDepth, !canBounce {
       fall()
     }
 
@@ -845,17 +850,36 @@ public struct Game: Equatable, Sendable {
     }
     // It has to be driven to a choice.
     let isAtChoice = isOnPlatform && track.nextChoice?.approach == lastPlatform
-    let next = track.platforms.indices.filter { track.platforms[$0].start > car.z }
-      .min { track.platforms[$0].start < track.platforms[$1].start }
-    guard skipsLeft > 0, !isAtChoice, let next else {
+    guard skipsLeft > 0, !isAtChoice, let next = nextPlatform else {
       skipsLeft = 0
       return
     }
     skipsLeft -= 1
-    skippingTo = next
     tally.skips += 1
-    impact = max(impact, 7)
     boost(by: Feel.skipBoost)
+    throwCar(to: next)
+  }
+
+  /// The nearest that begins further ahead.
+  private var nextPlatform: Int? {
+    func away(_ index: Int) -> (Double, Double) { (track.platforms[index].start, abs(track.platforms[index].centre.x - car.x)) }
+    return track.platforms.indices.filter { track.platforms[$0].start > car.z }.min { away($0) < away($1) }
+  }
+
+  /// At sea a car that left the road as fast as one that skips gets one more chance.
+  private var canBounce: Bool { track.biome == .sea && !isOnPlatform && wasFast && nextPlatform != nil }
+
+  private mutating func bounce() {
+    if isOnPlatform { wasFast = speed >= Feel.skipSpeed }
+    guard canBounce, climb < 0, car.y <= track.lowest(near: car.z) - Track.sea, let next = nextPlatform else { return }
+    tally.bounces += 1
+    wasFast = false
+    throwCar(to: next)
+  }
+
+  private mutating func throwCar(to next: Int) {
+    skippingTo = next
+    impact = max(impact, 7)
     climb = climbing(to: track.platforms[next])
     isOnPlatform = false
     (sincePlatform, sinceTouch) = (.infinity, .infinity)

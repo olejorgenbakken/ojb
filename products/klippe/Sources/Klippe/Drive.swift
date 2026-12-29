@@ -200,6 +200,7 @@ final class Drive: NSObject, MTKViewDelegate {
       isWorkshop ? run.shown(on: game.track) : game, step: time, sun: sun,
       shape: Float(size.width / max(size.height, 1)), shot: isWorkshop ? .workshop : .driving,
       bench: isWorkshop ? bench(in: view.bounds.height) : Bench())
+    menu.show(isNight: world.isNight)
     show(game, run, frame.light)
     if let drawable = view.currentDrawable { renderer.draw(frame, into: drawable) }
   }

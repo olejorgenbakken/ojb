@@ -601,6 +601,7 @@ func everyTrackCanBeFinishedInAllWeather(weather: Weather, changes: Set<Change>)
   #expect(game(.rain, [.splash], level: 1).topSpeed == 24 && game(.rain, [.splash]).topSpeed == 26)
   #expect(game(.dust).dust == 1 && game(.clear).dust == 0)
   #expect(game(.dust, [.lamps]).dust == 0.35)
+  #expect(game(.rain, in: .roofs).grip == game(.clear).grip && game(.rain, in: .sea).grip == game(.rain).grip)
   #expect(airTime(game(.clear, in: .desert)) > airTime(game(.clear)) * 1.08)
   #expect(abs(game(.windy).wind) > abs(game(.clear).wind) * 1.5)
   #expect(game(.windy, [.sail]).topSpeed > game(.clear, [.sail]).topSpeed)
@@ -767,6 +768,53 @@ private func skipping(_ seed: UInt64, _ changes: Set<Change>, level: Int, parts:
     #expect(game.tally.falls == 0 && game.status == .finished, "\(seed)")
   }
   #expect(skips > 10)
+}
+
+/// Drives off the first edge without a jump, until the car is on the road again.
+private func drivingOff(_ seed: UInt64, _ biome: Biome, _ changes: Set<Change>) -> (game: Game, isFast: Bool) {
+  let levels = Dictionary(uniqueKeysWithValues: changes.map { ($0, 3) })
+  var game = Game(track: Track(seed: seed, weather: .clear, daytime: .midday, biome: biome), changes: changes, levels: levels)
+  while game.isOnPlatform { game.advance(by: tick, input: Input()) }
+  let isFast = game.speed >= Feel.skipSpeed
+  while !game.isOnPlatform, game.status == .driving { game.advance(by: tick, input: Input()) }
+  return (game, isFast)
+}
+
+/// It costs nothing then, and a car that is not fast loses a part as everywhere else.
+@Test func aFastCarBouncesOnceOnTheSea() {
+  let quick: Set<Change> = [.turbo, .highway, .unlimited]
+  var bounces = 0
+  for seed in UInt64(1)...60 {
+    let (slow, _) = drivingOff(seed, .sea, [])
+    #expect(slow.tally.falls == 1 && slow.tally.bounces == 0 && slow.parts == Feel.parts - 1)
+    let (fast, isFast) = drivingOff(seed, .sea, quick)
+    if isFast {
+      // The others got up by the edge, as they do everywhere.
+      bounces += fast.tally.bounces
+      #expect(fast.tally.bounces <= 1 && fast.tally.falls == 0 && fast.parts == Feel.parts && fast.tally.skips == 0, "\(seed)")
+    }
+    let (elsewhere, _) = drivingOff(seed, .canyon, quick)
+    #expect(elsewhere.tally.bounces == 0)
+  }
+  #expect(bounces > 10)
+}
+
+/// The thumb is held to one side all the way, and has no say while the car is thrown to the next platform.
+@Test func aBounceIsTheSameWithAThumb() {
+  var bounces = 0
+  for seed in UInt64(1)...60 {
+    let track = Track(seed: seed, weather: .clear, daytime: .midday, biome: .sea)
+    var game = Game(track: track, changes: [.turbo, .highway, .unlimited], levels: [.turbo: 3, .highway: 3, .unlimited: 3])
+    while game.isOnPlatform { game.advance(by: tick, input: Input(moved: 0)) }
+    while !game.isOnPlatform, game.status == .driving, game.tally.falls == 0 {
+      let isThrown = game.tally.bounces > 0
+      game.advance(by: tick, input: Input(moved: isThrown ? 0.05 : 0))
+      if isThrown, !game.isOnPlatform { #expect(abs(game.aim - game.car.x) < 0.5) }
+    }
+    bounces += game.tally.bounces
+    #expect(game.tally.falls == 0, "\(seed)")
+  }
+  #expect(bounces > 10)
 }
 
 @Test func eachAchievementCanBeReadAgain() {

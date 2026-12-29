@@ -11,6 +11,9 @@ ran() {
 }
 {
   ran ./release.sh archive klippe
+  app=../klippe/ios/build/release/Klippe.xcarchive/Products/Applications/Klippe.app
+  find "$app" \( -name '*.ttf' -o -name '*.car' -o -name '*.metallib' \) -exec stat -f '%HT %z bytes %N' {} + | sed 's|.*Klippe.app/|&|; s|../klippe/ios/build/release/Klippe.xcarchive/Products/Applications/||'
+  xcrun assetutil --info "$app/Assets.car" | grep -E '"Name"' | sort | uniq -c
   ran xcrun swift build --package-path ../klippe
   ran xcrun swift test -c release -Xswiftc -enable-testing --package-path ../klippe
 } >/tmp/said.txt

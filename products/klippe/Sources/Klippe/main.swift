@@ -1,4 +1,6 @@
-import Foundation
+import SwiftUI
+
+Font.register()
 
 #if os(macOS)
   import AppKit

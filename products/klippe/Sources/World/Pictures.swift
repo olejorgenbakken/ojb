@@ -1,4 +1,5 @@
 import Driving
+import Foundation
 import Shapes
 
 // The first outlines at the end of this file are taken from the road signs of the Finnish Transport
@@ -82,7 +83,24 @@ public enum Pictures {
         pen.trace(["-60 360 -150 215 -100 235 -60 190 -20 235 30 215"])
         pen.trace(["-172 170 -400 -330 280 -330 52 170 -20 190 -60 145 -100 190"])
         pen.fill([[0.2, -0.05], [0.26, 0.06], [0.45, -0.33], [0.33, -0.33]])
+      // Three waves.
+      case .sea:
+        for up in [Float(-0.24), 0, 0.24] { pen.line(wave(at: up), width: 0.09) }
+      // A house with a chimney, and a door.
+      case .roofs:
+        pen.fill([[-0.44, 0.02], [0, 0.4], [0.44, 0.02]])
+        pen.fill([[0.18, 0.2], [0.18, 0.42], [0.3, 0.42], [0.3, 0.1]])
+        pen.fill([[-0.31, -0.03], [-0.31, -0.4], [-0.08, -0.4], [-0.08, -0.03]])
+        pen.fill([[0.31, -0.03], [0.31, -0.4], [0.08, -0.4], [0.08, -0.03]])
+        pen.fill([[-0.08, -0.03], [0.08, -0.03], [0.08, -0.16], [-0.08, -0.16]])
       }
+    }
+  }
+
+  private static func wave(at up: Float) -> [SIMD2<Float>] {
+    (0...24).map { index in
+      let along = Float(index) / 24
+      return [along * 0.76 - 0.38, up + 0.065 * sin(along * 5 * .pi)]
     }
   }
 

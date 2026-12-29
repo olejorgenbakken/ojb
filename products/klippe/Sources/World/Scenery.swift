@@ -1,0 +1,154 @@
+import Driving
+import Foundation
+import Shapes
+
+/// What the biomes are built of besides boxes and stones. Each is about one metre across, with its middle at zero.
+enum Scenery: Int, CaseIterable {
+  case post, trunk, crown, bush, spruce, dune, mountain, snow, hull, gable, window
+  /// The same seen from far away, with few sides.
+  case farTrunk, farCrown, farSpruce
+
+  /// Where it is among the meshes of `Blocks`.
+  var mesh: Int { Blocks.scenery + rawValue }
+
+  /// From this far away nobody sees that it is simpler, on a screen as small as a phone.
+  static let far = 65.0
+  private var afar: Scenery? {
+    switch self {
+    case .trunk, .post: .farTrunk
+    case .crown, .bush: .farCrown
+    case .spruce: .farSpruce
+    default: nil
+    }
+  }
+  static let simpler = Dictionary(uniqueKeysWithValues: allCases.compactMap { one in one.afar.map { (one.mesh, $0.mesh) } })
+
+  static let meshes = allCases.map(\.made)
+  private var made: Mesh {
+    switch self {
+    case .post: .turned([[0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 8)
+    case .trunk: .turned([[0.55, -0.5], [0.42, -0.4], [0.36, 0.5]], sides: 7)
+    case .crown: .crown(3)
+    case .bush: .crown(8)
+    case .spruce: .turned([[0.7, 0], [1, 0.02], [0.45, 0.4], [0.78, 0.4], [0.32, 0.7], [0.55, 0.7], [0.01, 1]].map { $0 * 0.5 + [0, -0.25] }, sides: 7)
+    case .dune: .dune
+    case .mountain: .mountain(isSnow: false)
+    case .snow: .mountain(isSnow: true)
+    case .hull: .hull
+    case .gable: .gable
+    case .window: .roundedBox(radius: 0, steps: 1)
+    case .farTrunk: .turned([[0.5, -0.5], [0.4, 0.5]], sides: 4)
+    case .farCrown: .crown(5, sides: 5, rows: [[-0.24, 0.42], [0.2, 0.46]])
+    case .farSpruce: .turned([[0.47, -0.5], [0.01, 0.5]], sides: 5)
+    }
+  }
+}
+
+extension Mesh {
+  /// Flat, with its front towards `out`.
+  fileprivate mutating func add(_ corners: [SIMD3<Float>], out: SIMD3<Float>) {
+    var normal = (corners[1] - corners[0]).cross(corners[2] - corners[0]).normalized
+    if normal.dot(out) < 0 { normal = -normal }
+    for index in 2..<corners.count { add(triangle: corners[0], corners[index - 1], corners[index], normal: normal) }
+  }
+
+  /// A hill of sand with one long crest that winds, and steep on one side.
+  fileprivate static let dune: Mesh = {
+    var mesh = Mesh()
+    let (across, along) = (7, 9)
+    func point(_ i: Int, _ j: Int) -> SIMD3<Float> {
+      let (u, v) = (Float(i) / Float(across), Float(j) / Float(along))
+      let crest = 0.62 + 0.13 * sin(v * 7)
+      let up = u < crest ? pow(u / crest, 1.5) : pow(max(0, (1 - u) / (1 - crest)), 1.15)
+      let end = pow(max(0, sin(v * .pi)), 0.7) * (0.85 + 0.15 * sin(v * 9))
+      return [u - 0.5, up * end - 0.5, v - 0.5]
+    }
+    for i in 0..<across {
+      // Smooth along the crest, and sharp over it.
+      func normal(_ j: Int, _ k: Int) -> SIMD3<Float> {
+        let normal = (point(k, min(along, j + 1)) - point(k, max(0, j - 1))).cross(point(i + 1, j) - point(i, j)).normalized
+        return normal.y < 0 ? -normal : normal
+      }
+      for j in 0..<along {
+        let first = UInt32(mesh.vertices.count)
+        for (k, l) in [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)] { mesh.vertices.append(Vertex(point(k, l), normal(l, k))) }
+        mesh.indices += [0, 1, 2, 0, 2, 3].map { first + $0 }
+      }
+    }
+    return mesh
+  }()
+
+  /// Steep, with nine uneven ridges. The snow is another mesh, a little outside the rock.
+  fileprivate static func mountain(isSnow: Bool) -> Mesh {
+    let out: [Float] = [0.5, 0.36, 0.47, 0.34, 0.5, 0.38, 0.46, 0.33, 0.44]
+    let edge: [Float] = [0.4, 0.62, 0.45, 0.7, 0.38, 0.6, 0.48, 0.66, 0.5]
+    func at(_ side: Int, _ high: Float) -> SIMD3<Float> {
+      let side = side % out.count
+      let angle = Float(side) / Float(out.count) * 2 * .pi
+      let inwards = side.isMultiple(of: 2) ? 1 : 1 - 0.25 * sin(high * .pi)
+      let radius: Float = pow(1 - high, 1.35) * out[side] * inwards + (isSnow ? 0.012 : 0)
+      return [cos(angle) * radius + 0.05 * high, high - 0.5, sin(angle) * radius]
+    }
+    var mesh = Mesh()
+    for side in out.indices {
+      let next = side + 1
+      var (left, right) = (at(side, isSnow ? edge[side] : 0), at(next, isSnow ? edge[next % out.count] : 0))
+      let away = left * [1, 0, 1] + right * [1, 0, 1] + [0, 0.4, 0]
+      for high in isSnow ? [Float(0.8)] : [0.3, 0.65] {
+        mesh.add([left, right, at(next, high), at(side, high)], out: away)
+        (left, right) = (at(side, high), at(next, high))
+      }
+      mesh.add([left, right, [0.05, isSnow ? 0.506 : 0.5, 0]], out: away)
+    }
+    return mesh
+  }
+
+  /// A flat boat, pointed ahead and narrower at the bottom.
+  fileprivate static let hull: Mesh = {
+    let edge: [SIMD2<Float>] = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.3], [0.25, 0.5], [-0.25, 0.5], [-0.5, 0.3]]
+    var mesh = Mesh()
+    for (index, one) in edge.enumerated() {
+      let two = edge[(index + 1) % edge.count]
+      let (left, right): (SIMD3<Float>, SIMD3<Float>) = ([one.x, 0.5, one.y], [two.x, 0.5, two.y])
+      let down: SIMD3<Float> = [0.8, -1, 0.8]
+      mesh.add([left, right, right * down, left * down], out: (left + right) * [1, 0, 1])
+      mesh.add([left, right, [0, 0.5, 0]], out: [0, 1, 0])
+    }
+    return mesh
+  }()
+
+  /// A roof with its ridge along the road, and its two ends.
+  fileprivate static let gable: Mesh = {
+    var mesh = Mesh()
+    for side in [Float(-0.5), 0.5] {
+      mesh.add([[side, -0.5, -0.5], [0, 0.5, -0.5], [0, 0.5, 0.5], [side, -0.5, 0.5]], out: [side, 0.5, 0])
+      mesh.add([[-0.46, -0.5, side * 0.96], [0.46, -0.5, side * 0.96], [0, 0.44, side * 0.96]], out: [0, 0, side])
+    }
+    return mesh
+  }()
+
+  /// Leaves, with flat sides. Each row is how high it is, and how wide.
+  fileprivate static func crown(
+    _ seed: UInt64, sides: Int = 7, rows: [SIMD2<Float>] = [[-0.42, 0.2], [-0.2, 0.46], [0.1, 0.5], [0.34, 0.34]]
+  ) -> Mesh {
+    var random = SeededRandom(state: seed)
+    let points = rows.map { row in
+      (0..<sides).map { side -> SIMD3<Float> in
+        let angle = (Float(side) + .random(in: -0.2...0.2, using: &random)) / Float(sides) * 2 * .pi
+        let radius = row.y * .random(in: 0.84...1.08, using: &random)
+        return [cos(angle) * radius, row.x + .random(in: -0.05...0.05, using: &random), sin(angle) * radius]
+      }
+    }
+    var mesh = Mesh()
+    for side in 0..<sides {
+      let next = (side + 1) % sides
+      for (low, high) in zip(points, points.dropFirst()) {
+        mesh.add([low[side], low[next], high[next]], out: low[side] + high[next])
+        mesh.add([low[side], high[next], high[side]], out: low[side] + high[next])
+      }
+      mesh.add([points[0][side], points[0][next], [0, -0.5, 0]], out: [0, -1, 0])
+      mesh.add([points[rows.count - 1][side], points[rows.count - 1][next], [0, 0.5, 0]], out: [0, 1, 0])
+    }
+    return mesh
+  }
+}
