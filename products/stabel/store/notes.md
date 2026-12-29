@@ -7,7 +7,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
-- During a session the exercises before and after stand behind the one that is shown, and turn into place when it changes
+- In a session on iPhone the next exercise comes in from the side as the last one goes out
 
 ### Better
 
@@ -25,7 +25,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 1. Follow an exercise with a machine for ten minutes in dark mode, and feel if the phone gets warm
 2. Open Stair climber, and see if the steps go down evenly under the feet
-3. Go to the next exercise in a session, and see if the turn is even
+3. Go to the next exercise in a session and one back, and see if they move evenly
 4. Add weight to a barbell while the figure moves, and see if the new plates look like the others
 
 ## 202612291123

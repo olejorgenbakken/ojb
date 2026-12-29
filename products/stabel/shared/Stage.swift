@@ -23,9 +23,8 @@ struct Stage: View {
   /// The part of the picture that nothing lies on top of, where the picture fills all it is given.
   /// Without it the picture has no edge, and light fades out around the body.
   var free: CGRect?
-  /// The exercise after and the one before, which wait in a ring behind this one. Without it one
-  /// exercise is not followed by another.
-  private var beside: [Stage?]?
+  /// Which one of the exercises in the session it is. The next one comes in as this one goes out.
+  var row: Int?
   var tap: ((String, Bool) -> Void)?
   @Environment(\.accessibilityReduceMotion) private var calm
   @Environment(\.colorScheme) private var scheme
@@ -103,16 +102,10 @@ struct Stage: View {
       .init(color: .clear, location: 1 - (low ? edge : 0)),
     ]
   }
-  /// Turns a ring to the next exercise when this one is done.
-  func between(_ last: Stage?, _ next: Stage?) -> Stage {
-    var all = self
-    all.beside = [next, last]
-    return all
-  }
   /// Fills the page behind what is on it, and keeps the body inside the free part.
-  func fills(_ free: CGRect) -> some View {
+  func fills(_ free: CGRect, row: Int? = nil) -> some View {
     var all = self
-    all.free = free
+    (all.free, all.row) = (free, row)
     return all.ignoresSafeArea()
   }
   fileprivate func fill(_ theatre: Theatre, _ size: CGSize) {
@@ -120,20 +113,13 @@ struct Stage: View {
     theatre.fill(size, free: free ?? all.insetBy(dx: Self.spill, dy: Self.spill), above: above)
   }
   fileprivate func set(_ theatre: Theatre, _ still: Float?, dark: Bool, _ ink: (Color) -> UIColor) {
-    // The ring costs the most to draw, so a phone that is warm or saves power goes without it.
+    // Two bodies cost the most to draw, so a phone that is warm or saves power never has them.
     let device = ProcessInfo.processInfo
-    let spares = device.isLowPowerModeEnabled || device.thermalState.rawValue >= 2
-    let around = (spares ? nil : beside).map { beside in
-      let waits = beside.map { one in
-        one.flatMap { one in
-          one.move.map { Ring.Figure(move: $0, kg: one.kg ?? $0.kg) }
-        }
-      }
-      return Ring.Around(next: waits[0], last: waits[1])
-    }
+    let spares = row != nil && (device.isLowPowerModeEnabled || device.thermalState.rawValue >= 2)
     theatre.show(
-      move ?? idle, still: move == nil && idle == nil ? 0 : still, kg: kg, calm: still != nil,
-      wear: wear, in: place?.daylight(at: .now, dark: dark), hour: hour, around: around)
+      move ?? idle, still: move == nil && idle == nil ? 0 : still, kg: kg,
+      calm: still != nil || spares, wear: wear, in: place?.daylight(at: .now, dark: dark),
+      hour: hour, row: row)
     theatre.paint(colours.mapValues(ink), edge: edge, dark: dark)
   }
 }

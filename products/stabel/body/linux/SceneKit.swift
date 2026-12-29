@@ -19,7 +19,6 @@ public final class SCNMaterial {
   public var shaderModifiers: [SCNShaderModifierEntryPoint: String]?
   public init() {}
   public func setValue(_ value: Any?, forKey key: String) {}
-  public func copy() -> Any { self }
 }
 public enum SCNShaderModifierEntryPoint { case geometry, surface, lightingModel, fragment }
 
@@ -51,7 +50,6 @@ public struct SCNGeometrySource {
   public enum Semantic { case vertex, normal, texcoord, boneWeights, boneIndices }
   public init(vertices: [SCNVector3]) {}
   public init(normals: [SCNVector3]) {}
-  public init(textureCoordinates: [CGPoint]) {}
   public init(
     data: Data, semantic: Semantic, vectorCount: Int, usesFloatComponents: Bool,
     componentsPerVector: Int, bytesPerComponent: Int, dataOffset: Int, dataStride: Int
@@ -152,7 +150,6 @@ public final class SCNCamera {
   public var screenSpaceAmbientOcclusionRadius: CGFloat = 0
   public var screenSpaceAmbientOcclusionDepthThreshold: CGFloat = 0
   public var projectionTransform = SCNMatrix4()
-  public var zNear: Double = 1, zFar: Double = 100, fieldOfView: CGFloat = 60
   public init() {}
 }
 public final class SCNLight {
@@ -165,8 +162,6 @@ public final class SCNLight {
   public init() {}
 }
 public final class SCNScene {
-  public var fogStartDistance: CGFloat = 0, fogEndDistance: CGFloat = 0, fogDensityExponent: CGFloat = 1
-  public var fogColor: Any = 0
   public let rootNode = SCNNode()
   public let background = SCNMaterialProperty(), lightingEnvironment = SCNMaterialProperty()
   public init() {}
