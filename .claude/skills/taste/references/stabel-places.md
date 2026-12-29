@@ -18,6 +18,10 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
 - **"Heaviest here" is in the box where the weight is typed**, and is taken back there. The set then says "Heaviest
   here, so more reps". Decided on 2026-12-29. Provisional: it is on iPhone only, one for all exercises with the same
   free weight, one for each machine, and taken back by "Not the heaviest here".
+- **What a place lacks is swapped for what is most alike.** How well known an exercise is only breaks a tie, and
+  flat, incline and decline are told apart. When nothing there does the same, the exercise is left out and its sets go
+  to another for that muscle. Decided on 2026-12-29. Provisional: where "nothing" begins is in the README, and the
+  question says "More sets of" with the exercise that gets them.
 - **A place chooses from 53 kinds of equipment**, by common names and with cardio machines in a group of their own.
   Decided on 2026-12-29. Provisional: a place saved before keeps the exercises it had, so it can have equipment
   ticked that is not there, such as an ab wheel at home. One tap takes it away. What needs a machine by its own text

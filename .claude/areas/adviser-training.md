@@ -12,6 +12,10 @@ model is to `adviser-models`. No diagnosis and no treatment: says when it is for
 - **ACSM 2026**, 10.1249/mss.0000000000003897: ten sets a week, any load for size, 80 % and first in the
   session for strength, 30 to 70 % and 24 repetitions for power, too little known on endurance.
 - **Pelland**, 10.1007/s40279-025-02344-w: the square root, half a set for a muscle that helps, 4 and 18 sets.
+- **Muscle length**, for size only: calves 10.3389/fphys.2023.1272106, hamstrings 10.1249/MSS.0000000000002523,
+  triceps 10.1080/17461391.2022.2100279, 14 to 21 people each. Across all exercises it is trivial, 10.1055/a-2615-4935.
+- **Shoulders**, 10.2478/hukin-2020-0033: a bench press hardly works the side and the back. 13 men, activity and
+  not growth. That a plan needs two direct sets, and that abs only count as the main muscle, is judgement.
 - Schoenfeld 2019, Ingram, Alizadeh, Bosquet, the three on muscle length, incline bench 82 %, WHO, Huang.
 - **3.5 METs** is for 8 to 15 repetitions. Heavy squats and deadlifts are 5.0, so the lowest energy in a plan
   is a little too low for heavy lifting. Left as it is, together with `adviser-nutrition`.
