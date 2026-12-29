@@ -71,6 +71,24 @@ of the wind, peaks with more), the seven phenomena, that an achievement gives no
 `CRANE` put the car ahead after a fall, `SHIELD` takes a fall, `DYNAMO` mends the car with boosts, and `BRINK`
 is faster with one part left. `ESCAPE`, `ANCHOR` and the trait `RUSH` are removed.
 
+### Weather, time and hazards
+
+Decided by the repo owner on 2026-12-29.
+
+- Phenomena such as `MUDRAIN` and `RAINBOW` are never on a sign. They arise when the weather that has gathered on the
+  way, the biome and the time of day come together, and some also need luck.
+- The game follows the real time where the player is. Some ways have a sign for another time of day.
+- New phenomena: a sea of fog, ice in the morning shade, and warm air over some jumps.
+- New hazards from real signs: `SLOPE` and `NARROW`. The other two that were proposed are left out.
+- What is on the road is named after real road signs. The pictures follow real signs from a source that may be used,
+  and belong to no country.
+- The top of the screen shows the speed as a ring around the windsock, and the nuts. The rest is only there when it
+  changes. Turning and jump height are in the workshop.
+- The workshop has the car in the middle. The choice of track is a screen of its own, where a burden can be taken along
+  for better offers in the next workshop.
+
+**Proposed:** each hazard gives 3 nuts. The burdens are `TRAILER`, `FRAGILE` and `CROSSWIND`, one for each track.
+
 ## Intent
 
 A roguelike kart racer with platforming, for short waits such as a bus ride. The kart is damaged,
