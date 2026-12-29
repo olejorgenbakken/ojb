@@ -147,7 +147,10 @@ extension Patterns {
     m.from.arm = holding
     m.to.arm = holding
     (m.from.fist, m.to.fist) = (1, 1)
-    m.parts += carriage() + track(m)
+    // The pad is behind the seat, which is full when the body stands.
+    var pads = carriage()
+    pads[0].at.z -= 0.08
+    m.parts += pads + track(m)
     m.weight = 60
     m.turn = 0.8
     return m
