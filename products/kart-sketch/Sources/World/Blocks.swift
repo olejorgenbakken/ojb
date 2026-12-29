@@ -64,7 +64,7 @@ struct Blocks: Part {
       let place = path.transform(at: [game.car.x, below + 0.04, game.car.z], scale: [1.7, 0.04, 3])
       boxes.append(Instance(place, grey: 0.05, castsShadow: false))
     }
-    let signs = Self.signs.drawn(game, path: path, isStill: moment.isStill)
+    let signs = Self.signs.drawn(game, path: path)
     // Their meshes come after the box and the wheel.
     let plates = signs.signs.map { Batch(mesh: $0.mesh + 2, instances: $0.instances) }
     return [

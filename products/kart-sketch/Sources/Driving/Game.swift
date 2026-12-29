@@ -257,6 +257,11 @@ public struct Game: Equatable, Sendable {
   /// Choices that are not made yet, for a car with a scout.
   public var choicesLeft: Int? { level(.scout) == 0 ? nil : track.allChoices - track.ways.count }
 
+  /// Metres to the next choice, for one that is better.
+  public var toChoice: Double? {
+    level(.scout) < 2 ? nil : track.nextChoice.map { max(0, track.platforms[$0.leftPlatform].start - car.z) }
+  }
+
   private var lost: Double { Double(max(0, Feel.parts - parts)) }
   /// Without what a bend gives.
   var topSpeed: Double {

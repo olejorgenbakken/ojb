@@ -183,13 +183,13 @@ They last the rest of the run.
 What the car does for the player earns nothing: a jump or a landing it helped with is no boost, and does not
 count in the row.
 
-| Sign      | What it is                                                                             | Effect line                                 | Rarity    | Swift name |
-| --------- | -------------------------------------------------------------------------------------- | ------------------------------------------- | --------- | ---------- |
-| `HOPPER`  | Jumps at the edge, 1, 2 or any number of times between two rests.                      | Jumps by itself when you forget             | Legendary | `hopper`   |
-| `HOMING`  | Aims for the next platform in the air.                                                 | Steers to the next platform when you do not | Legendary | `homing`   |
-| `FOCUS`   | Time goes slower when it matters.                                                      | Slows time before jumps and landings        | Rare      | `focus`    |
-| `INSIGHT` | A link marks what works together. Level 2 adds the tracks, and level 3 a fourth offer. | Shows in the workshop what works together   | Rare      | `insight`  |
-| `SCOUT`   | Looks ahead. Level 3 shows the choices on the next tracks too.                         | Shows choices left, and signs earlier       | Uncommon  | `scout`    |
+| Sign      | What it is                                                                                           | Effect line                                 | Rarity    | Swift name |
+| --------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------- | --------- | ---------- |
+| `HOPPER`  | Jumps at the edge, 1, 2 or any number of times between two rests.                                    | Jumps by itself when you forget             | Legendary | `hopper`   |
+| `HOMING`  | Aims for the next platform in the air.                                                               | Steers to the next platform when you do not | Legendary | `homing`   |
+| `FOCUS`   | Time goes slower when it matters.                                                                    | Slows time before jumps and landings        | Rare      | `focus`    |
+| `INSIGHT` | A link marks what works together. Level 2 adds the tracks, and level 3 a fourth offer.               | Shows in the workshop what works together   | Rare      | `insight`  |
+| `SCOUT`   | Looks ahead. Level 2 adds the metres to the next choice, and level 3 the choices on the next tracks. | Shows how many choices are left             | Uncommon  | `scout`    |
 
 ### Losses
 

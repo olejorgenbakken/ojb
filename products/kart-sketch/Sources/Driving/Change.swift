@@ -61,7 +61,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   case homing
   /// Time goes slower right before an edge and on the way down.
   case focus
-  /// Shows how many choices are left, and signs earlier.
+  /// Shows how many choices are left, and then how far it is to the next.
   case scout
   /// Shows in the workshop what works together.
   case insight
