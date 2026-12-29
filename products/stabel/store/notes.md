@@ -7,6 +7,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### New
 
+- Search finds every exercise and food in one tab, with suggestions before anything is typed
 - In a session on iPhone the next exercise comes in from the side as the last one goes out
 - Done and Skip rest on the Lock Screen and in the Dynamic Island, with Undo in the app
 - Log several foods in a row: the search comes back after each one, with Undo for the last
@@ -14,6 +15,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
+- Training and Recovery are one page: each muscle is ready, done, resting or hurts, with an icon by the body
+- A tap on a muscle zooms in on it, and shows its sets, strength and rest
+- The tabs are Today, Training, Food and Search
+- The body no longer dresses for the weather, and the location is used for places only
+- Food is logged from Search, Food and Eat next, and the plus on Today is gone
+- With Food off, the weight is in The day on Today
+- Place is chosen beside Start on Today only
+- Muscles on the watch are ready, done, resting or hurt, with sets or hours in place of percent
 - Equipment stays dark in dark mode, with light on its edges
 - The edges of the muscles and the outline of the body are smooth from close by
 - Toes, armpits and the neck of the figure are no longer nearly black
@@ -29,11 +38,11 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Try first
 
-1. Lock the iPhone in a session, and tap Done and Skip rest
-2. Log three foods in a row
-3. In dark mode, follow an exercise with a machine for ten minutes, and go to the next and back. Does the phone get warm, or the change uneven?
-4. Open Stair climber, and see if the steps go down evenly under the feet
-5. Add weight to a barbell while the figure moves, and see if the new plates look like the others
+1. Tap muscles on the body in Training and in the row under it. Do the icons stand by the right muscle, and can the row be tapped over the sheet?
+2. Zoom and move the body with two fingers, turn it with one, and go back with the button
+3. Open Training after 22, and try the same while the body sleeps
+4. Tap Search and write an exercise, then a food, and log the food
+5. Open Training with the largest text, and with Food off
 
 ## 202612291123
 
