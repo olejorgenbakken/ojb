@@ -3,7 +3,7 @@
 What decides when something is built, tested and deployed, how fast and how cheaply: `.github/`, the
 `vercel.json` files, and what is used of the free plans at GitHub, Vercel, Cloudflare and Supabase.
 The tests themselves, and whether a change is good enough, belong to `quality`, and merging to
-`coordination`. It changes no settings at a service without a yes from the repo owner, and starts
+`coordination`. It also owns both websites, and `websites.md` has what is decided there. It changes no settings at a service without a yes from the repo owner, and starts
 `stabel.yml` only when asked. It cannot read a bill or a budget. It also runs the daily crash job, `stabel-crashes.yml`, and owns its
 script, `scripts/stabel-crashes.mjs`.
 
@@ -15,7 +15,6 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 | ------------------------ | -------------------------------------------------- | ---------------------------------------- |
 | GitHub Actions           | Free on standard machines while the repo is public | <https://github.com/settings/billing>    |
 | Files kept by a workflow | 500 MB in all                                      | The run that made them                   |
-| Vercel, until it is left | 100 deployments a day, for the whole account       | A red `Vercel` status                    |
 | Token for Cloudflare     | Made on 2026-12-28 to last a year                  | `Websites` turns red, and the sites stay |
 | Xcode Cloud              | 25 hours a month. The repo owner is to turn it off | Checks named "OJBTokens" on `main`       |
 
@@ -30,9 +29,8 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
   <https://github.com/Spoken-Margins/spoken-margins-native/issues/7074>. So `app` is not a required check.
 - **Anyone can download what a run keeps** while the repo is public. `stabel-simulator` is the only one,
   for a day.
-- **After the next upload of Stabel:** how many minutes the Swift tests added. Tell `quality` and
-  `coordination`.
-- **Moving the websites:** <https://github.com/olejorgenbakken/ojb/issues/186>.
+- **What is left at Vercel:** <https://github.com/olejorgenbakken/ojb/issues/186>. It builds nothing from
+  this repo since #278.
 
 ## The crash job
 
