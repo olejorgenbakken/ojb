@@ -2,46 +2,123 @@
 /// platform. The tests use it to know that a track can be finished, and `Preview` to get somewhere.
 public struct Pilot: Sendable {
   private let takingLeft: Bool
+  /// How it misses, if it does. Then it also takes the inside of bends, and saves itself with what the car has.
+  private let skill: Skill?
+  private var random: SeededRandom
   private var platforms: [Box] = []
   private var ways = -1
   private var index = 0
+  /// How much too early the next jump is, in seconds, or endlessly late when it is forgotten, and how far to the side it goes, in metres.
+  private var early = 0.0
+  private var aside = 0.0
+  private var hasJumped = false
+  private var wasUp = false
+  /// Where it steered to before what it has not reacted to yet, and for how many more seconds.
+  private var lane = 0.0
+  private var reacting = (lane: 0.0, left: 0.0)
+  /// Where the car was the last time.
+  private var before = 0.0
+  /// Whether it steers in the air, or lifts the thumb there.
+  var isSteeringInAir = true
 
-  public init(takingLeft: Bool) { self.takingLeft = takingLeft }
+  public init(takingLeft: Bool) { self.init(takingLeft: takingLeft, skill: nil, seed: 0) }
 
-  public mutating func input(for game: Game) -> Input {
+  init(takingLeft: Bool, skill: Skill?, seed: UInt64) {
+    (self.takingLeft, self.skill, random) = (takingLeft, skill, SeededRandom(state: seed))
+    miss()
+  }
+
+  /// How well a player times and aims. What people really do is not known, so these compare one game with
+  /// another, and do not say how it goes for anybody.
+  struct Skill: Sendable {
+    /// How much a jump usually misses: in seconds, and in metres to the side.
+    let time: Double
+    let side: Double
+    /// Seconds before it steers to something new.
+    let reaction: Double
+    /// The share of jumps that never come.
+    let forgets: Double
+
+    static let new = Skill(time: 0.07, side: 0.9, reaction: 0.3, forgets: 0.02)
+    static let middling = Skill(time: 0.045, side: 0.6, reaction: 0.24, forgets: 0.01)
+    static let good = Skill(time: 0.025, side: 0.35, reaction: 0.18, forgets: 0.003)
+  }
+
+  /// Decides how the next jump misses. Now and then it is much more than usual.
+  private mutating func miss() {
+    guard let skill else { return }
+    let slip = random.happens(0.04) ? 3.0 : 1
+    // Close to a normal spread of 1.
+    func spread() -> Double { (0..<3).reduce(0) { sum, _ in sum + .random(in: -1...1, using: &random) } }
+    early = random.happens(skill.forgets) ? -.infinity : spread() * skill.time * slip
+    aside = spread() * skill.side * slip
+  }
+
+  /// `seconds` is how long it is since the last time for the player. The game can be slower than that.
+  public mutating func input(for game: Game, after seconds: Double = 1.0 / 60) -> Input {
     // There is more of the track after each choice.
     if ways != game.track.ways.count {
       ways = game.track.ways.count
       platforms = game.track.platforms
-      for choice in game.track.choices.reversed() { platforms.remove(at: takingLeft ? choice.rightPlatform : choice.leftPlatform) }
+      for (number, choice) in game.track.choices.enumerated().reversed() {
+        let isLeft = number < ways ? game.track.ways[number] == .left : takingLeft
+        platforms.remove(at: isLeft ? choice.rightPlatform : choice.leftPlatform)
+      }
     }
     let car = game.car
-    // The platform it is on, or that it jumped from.
-    if index + 1 < platforms.count, platforms[index + 1].start <= car.z, car.y == platforms[index + 1].top {
-      index += 1
-    }
+    // Metres for each second of the player's, and not where the car was put back after a fall.
+    let pace = max(0, min(game.speed, (car.z - before) / seconds))
+    before = car.z
+    reacting.left -= seconds
+    // The platform it is on, or that it jumped from. After a fall that is an earlier one.
+    if let on = platforms.firstIndex(where: { $0.start <= car.z && $0.end >= car.z && $0.top == car.y }) { index = on }
     let here = platforms[index]
     let next = platforms[min(index + 1, platforms.count - 1)]
     let isUp = car.y != here.top
+    if !isUp { hasJumped = false }
+    if isUp != wasUp {
+      wasUp = isUp
+      if !isUp { miss() }
+      reacting = (lane, skill?.reaction ?? 0)
+    }
 
     // Up, and then down from there to the next platform.
     let up = (2 * game.jumpHeight / (Feel.gravity * Feel.risingGravity)).squareRoot()
     let drop = max(0, game.jumpHeight - (next.top - here.top))
     let time = up + (2 * drop / (Feel.gravity * Feel.fallingGravity * (1 - game.lift))).squareRoot()
     let tooFar = max(game.topSpeed, game.speed) * time - (next.start - here.end) - (next.end - next.start)
+    // One that misses keeps as far from too early as from too late.
+    let first = game.speed * time - (next.start - here.end)
+    let latest = skill == nil ? 1.5 : min(1.5, (first - Feel.lateTouch * game.speed) / 2)
     // On the way it takes, the next platform is there only after the choice.
-    let jump = !isUp && index + 1 < platforms.count && here.end - car.z < max(1.5, tooFar + 3)
+    var jump =
+      !hasJumped && index + 1 < platforms.count
+      && here.end - car.z < max(latest, tooFar + 3) + early * pace
 
-    var lane = here.centre.x
+    lane = here.centre.x
     if isUp {
-      lane = next.centre.x
+      lane = next.centre.x + aside * (1 + abs(game.wind) / 10)
+      if skill != nil, hasJumped { jump = isSaving(itselfIn: game, over: next) }
     } else if here.end - car.z < 14 {
       let edge = here.size.x / 2 - 0.5
       lane += max(-edge, min(edge, next.centre.x - game.wind * time - here.centre.x))
+    } else if skill != nil {
+      let curvature = game.track.curvature(at: car.z)
+      if curvature != 0 { lane += (curvature > 0 ? 1 : -1) * here.size.x / 3 }
     }
+    if jump { hasJumped = true }
+    if reacting.left > 0 { lane = reacting.lane }
     // Where it would slide to with the thumb lifted, or in the air held just against the wind.
     let slidesTo = car.x + game.slide / (isUp ? Feel.gripInAir : game.grip)
     let steer = ((lane - slidesTo) * 5 - (isUp ? game.wind : 0) / 10) / game.turning
-    return Input(steer: max(-1, min(1, steer)), jump: jump)
+    return Input(steer: isUp && !isSteeringInAir ? 0 : max(-1, min(1, steer)), jump: jump)
+  }
+
+  /// Glides until it is over the platform, and jumps again right before it would miss it.
+  private func isSaving(itselfIn game: Game, over next: Box) -> Bool {
+    let isOver =
+      game.car.z > next.start && abs(game.car.x - next.centre.x) < next.size.x / 2 + Feel.landingHelp
+    if game.level(.airjump) > 0 { return !isOver && game.climb < 0 && game.car.y < next.top + 0.6 }
+    return game.level(.wings) > 0 && !isOver
   }
 }
