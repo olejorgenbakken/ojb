@@ -20,8 +20,9 @@ backrow.download. `ci` owns them, and how they are built and hosted. Its session
 
 ## After a change
 
-`Websites` puts `main` on Cloudflare in about a minute. Then look at the real address, in a browser and
-with `curl -I`, since the browser test only sees the build:
+`Websites` puts `main` on Cloudflare in about a minute, and its last step asks both sites if they answer
+right. The session of `ci` cannot reach them, so read that step. What it does not see is a cookie or a
+request in a real browser, and the pages under the front page. A session that can reach them looks at:
 
 - 200 on `/`, `/privacy`, `/support`, `/library` and `/exercises.json`, and 404 on a page that is missing.
 - `server: cloudflare` and `script-src 'none'`. No `set-cookie`, `nel` or `report-to`.
@@ -38,9 +39,8 @@ build does not stop at a link to a missing page: it makes the 404 page there ins
   00:08 UTC on 2026-12-29. The header stops it, so nothing is sent. lmfaole.party does not have it. Other
   places to look: Speed, Real user monitoring, and Web Analytics, Manage site. Others have seen it stay:
   <https://community.cloudflare.com/t/web-analytics-beacon-injected-on-a-pages-custom-domain-with-no-site-configured/982594>.
-  If it stays, add a test that fails when `script-src 'none'` is taken out of `_headers`.
+  `Websites` warns while it is there, and is red when `script-src 'none'` is gone.
 - **#279, new words on the front page.** After the merge, look at stabel.app: seven cards and no gap.
-- **#278** takes away the copy on workers.dev. Look at stabel.app afterwards.
 - **#186:** when Vercel is no longer the way back, remove `vercel.json` and the redirect in
   `vite.config.ts`. Until then the way back is the page from 15:45 UTC on 2026-12-28.
 - **Before the app is released,** the privacy text must say how long crash reports are kept (#155). "The
