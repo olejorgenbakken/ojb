@@ -665,7 +665,7 @@ struct PainList: View {
         .navigationDestination(isPresented: $told) {
           ScrollView {
             #if OWN
-              PainWarning(part: part)
+              PainWarning(part: part, isLeft: nil)
             #endif
             PainUndo {
               dismiss()
