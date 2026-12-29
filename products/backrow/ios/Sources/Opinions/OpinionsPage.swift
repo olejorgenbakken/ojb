@@ -46,8 +46,18 @@ struct OpinionsPage: View {
         Poster(work: work, width: 236)
           .offset(x: isStill ? 0 : drag)
           .rotationEffect(.degrees(isStill ? 0 : drag / 20))
-        Text(work.name).font(.title2.weight(.semibold))
+        // At least two lines, so that the buttons stay where they are from one title to the next.
+        Text(work.name).font(.title2.weight(.semibold)).lineLimit(2...)
         Text(work.detail).foregroundStyle(Color.grey)
+        // In the page, so that nothing lies over the tab bar.
+        ViewThatFits(in: .horizontal) {
+          HStack { buttons }
+          VStack { buttons }
+        }
+        .buttonStyle(.glass)
+        .controlSize(.large)
+        .disabled(isSaving)
+        .padding(.top)
       }
       .multilineTextAlignment(.center)
       .frame(maxWidth: .infinity)
@@ -65,16 +75,6 @@ struct OpinionsPage: View {
             if abs(x) > 80, abs(x) > abs(y) { answer(x > 0 ? .like : .dislike) }
           }
       )
-    }
-    .safeAreaBar(edge: .bottom) {
-      ViewThatFits {
-        HStack { buttons }
-        VStack { buttons }
-      }
-      .buttonStyle(.glass)
-      .controlSize(.large)
-      .disabled(isSaving)
-      .padding()
     }
   }
 
