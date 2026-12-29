@@ -103,17 +103,20 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
       if old.ended > new.began, !(new.earlier ?? []).contains(where: { $0.began == old.began }) {
         new.answers =
           new.answers.map { mine in old.answers.map(mine.merged) ?? mine } ?? old.answers
-        if !new.isGone, !old.isGone {
+        if new.answers != nil, !new.isGone, !old.isGone {
           let levels = new.level == old.level ? [] : [new.level, old.level]
           new.worst = ([new.worst, old.worst].compactMap(\.self) + levels).max()
-          if old.levelAt ?? .distantPast > new.levelAt ?? .distantPast {
-            (new.level, new.toldAt, new.levelAt) = (old.level, old.toldAt, old.levelAt)
-          }
+          // A build without this knows the level as it was when it was told.
+          let late = old.leveled > new.leveled ? old : new
+          (new.level, new.toldAt, new.levelAt) = (late.level, late.lastTold, late.leveled)
         }
       }
     #endif
     return new
   }
+  #if OWN
+    private var leveled: Date { levelAt ?? lastTold }
+  #endif
   /// More than the first time after it can be lighter.
   fileprivate var isInSteps: Bool {
     #if OWN
@@ -130,11 +133,15 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
     if let old, old.counts(at: now) {
       (back.since, back.until, back.at) = (old.began, old.ended, now)
       #if OWN
-        back.levelAt = level == old.level ? old.levelAt : now
+        back.levelAt = after.levelAt == old.levelAt ? old.levelAt : now
         if let before = old.answers {
           (back.until, back.toldAt) = (old.until, old.lastTold)
           let answers = answers ?? before
           back.answers = answers.undone(to: before, after: after.answers ?? answers, at: now)
+        }
+        // A level told on the other device since the tap stays.
+        if leveled != after.leveled {
+          (back.level, back.worst, back.toldAt, back.levelAt) = (level, worst, toldAt, levelAt)
         }
       #endif
     } else {

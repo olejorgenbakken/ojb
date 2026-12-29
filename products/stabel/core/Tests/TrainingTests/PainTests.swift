@@ -38,6 +38,15 @@ private let bench = Lift(byID["barbell-bench-press"]!)
     log.start(bench, now: now + days * day).kg
   }
 
+  @Test func painInTheLowerBackReachesAllThatBendsIt() {
+    for id in ["band-romanian-deadlift", "sit-up"] {
+      let back = Pain(part: "lower-back", level: .strong, at: now)
+      #expect(back.effect(on: Lift(byID[id]!)) == .out)
+    }
+    let mild = Pain(part: "lower-back", level: .mild, at: now)
+    #expect(mild.effect(on: Lift(byID["band-romanian-deadlift"]!)) == .lighter)
+    #expect(mild.effect(on: bench) == .none)
+  }
   @Test func itIsLighterByTheSameEachTime() {
     var log = log()
     for days in [4.0, 8, 12, 16, 20, 24, 28] {

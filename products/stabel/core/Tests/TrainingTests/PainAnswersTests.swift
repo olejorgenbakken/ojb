@@ -128,10 +128,6 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       other.merge(log)
       #expect(other.pains[0].answers?.isWarned == true)
     }
-    @Test func allThatBendsTheBackIsPartOfPainThere() {
-      let deadlift = Lift(byID["band-romanian-deadlift"]!)
-      #expect(Pain(part: "lower-back", level: .strong, at: now).effect(on: deadlift) == .out)
-    }
 
     @Test func aFirstSetThatDoesNotHurtGivesTheUsualWeightNextTime() {
       var log = log()
@@ -272,6 +268,51 @@ private let bench = Lift(byID["barbell-bench-press"]!)
       watch = both
       watch.undo(told, to: before, nil, at: now + 2.2 * day)
       #expect(meet(both, watch).pains[0].level == .mild)
+    }
+    @Test func aStrongerLevelFromAnOlderBuildIsNotLost() {
+      var phone = log()
+      phone.hurts(pain(.mild, 1))
+      var watch = log()
+      watch.pains = [pain(.strong, 1.1)]
+      let both = meet(phone, watch)
+      #expect(both.pains[0].level == .strong && effect(both, 3) == .out)
+    }
+    @Test func undoLeavesALevelToldOnTheOtherDevice() {
+      var phone = log()
+      phone.hurts(pain(.mild, 1))
+      let before = phone.pains[0]
+      var watch = phone
+      phone.answer(phone.pains[0], .better, at: now + 2 * day)
+      let after = phone.pains[0]
+      watch.hurts(pain(.strong, 2.1))
+      phone.merge(watch)
+      phone.undo(after, to: before, nil, at: now + 2.2 * day)
+      let both = meet(phone, watch)
+      #expect(both.pains[0].level == .strong && effect(both, 3) == .out)
+    }
+    @Test func undoOfSomethingElseTakesBackNoYes() {
+      for isWorse in [true, false] {
+        var phone = log()
+        phone.hurts(pain(.mild, 1))
+        var watch = phone
+        let before = watch.pains[0]
+        phone.answer(phone.pains[0], isWarned: true, at: now + 1.1 * day)
+        if isWorse {
+          watch.answer(watch.pains[0], .worse, at: now + 1.2 * day)
+        } else {
+          watch.answer(watch.pains[0], isWarned: false, at: now + 1.2 * day)
+        }
+        watch.undo(watch.pains[0], to: before, nil, at: now + 1.3 * day)
+        #expect(meet(phone, watch).pains[0].answers?.isWarned == true)
+      }
+      // The yes itself is taken back.
+      var phone = log()
+      phone.hurts(pain(.mild, 1))
+      let before = phone.pains[0]
+      phone.answer(phone.pains[0], isWarned: true, at: now + 1.1 * day)
+      let watch = phone
+      phone.undo(phone.pains[0], to: before, nil, at: now + 1.2 * day)
+      #expect(meet(phone, watch).pains[0].answers?.isWarned == false)
     }
     @Test func undoLeavesWhatCameFromTheOtherDevice() {
       var phone = log()

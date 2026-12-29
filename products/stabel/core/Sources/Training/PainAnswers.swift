@@ -31,6 +31,8 @@
       var isTrue: Bool?
       /// It is to be asked once more, since the pain got worse.
       var isAgain: Bool?
+      /// Undo of something else than a yes, which takes back none from the other device.
+      var keepsYes: Bool?
       var at: Date
     }
 
@@ -61,7 +63,8 @@
         if let mine = warning {
           let (old, late) = theirs.at > mine.at ? (mine, theirs) : (theirs, mine)
           // That it is to be asked again takes back no yes.
-          new.warning = late.isAgain == true && old.isTrue == true ? old : late
+          new.warning =
+            (late.isAgain == true || late.keepsYes == true) && old.isTrue == true ? old : late
         } else {
           new.warning = theirs
         }
@@ -87,7 +90,9 @@
         new.all[index].isUndone = true
       }
       if after.warning != old.warning, warning == after.warning {
-        new.warning = Warning(isTrue: old.warning?.isTrue, at: now)
+        new.warning = Warning(
+          isTrue: old.warning?.isTrue, isAgain: old.warning?.isAgain,
+          keepsYes: after.warning?.isTrue == true ? nil : true, at: now)
       }
       return new
     }
@@ -232,7 +237,7 @@
         var answers = pains[at].answers
       else { return }
       change(&answers)
-      (pains[at].answers, pains[at].at) = (answers, now)
+      (pains[at].answers, pains[at].at, pains[at].until) = (answers, now, nil)
       apply(pains[at], at: now)
     }
   }
