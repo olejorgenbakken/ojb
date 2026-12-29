@@ -125,6 +125,7 @@ const ON_A_BENCH = new Set([
   "dumbbell-hip-thrust",
   "dumbbell-lying-rear-lateral-raise",
   "dumbbell-triceps-extension-pronated-grip",
+  "hamstring-curl",
   "kroc-row",
   "larsen-press",
   "lying-rear-delt-raise",

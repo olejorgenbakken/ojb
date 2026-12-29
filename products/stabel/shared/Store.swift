@@ -422,7 +422,8 @@ import UserNotifications
       let press = Press(
         log: log.latest, set: nextSet, base: base ?? log.active?.planned, until: .now + 2,
         wish: wish)
-      let answer: Receipt<Did>? = await Pair.shared.ask(press, as: "press")
+      // An older app on the watch would not see the wish, and do whatever came next.
+      let answer: Receipt<Did>? = await Pair.shared.ask(press, as: wish == nil ? "press" : "wish")
       guard let answer else { return .unsure }
       receive(answer.log)
       if let set = answer.set { hear(set) }
@@ -432,7 +433,7 @@ import UserNotifications
     /// `step` is done at once, with nothing in between, on the set that is the newest on both. It is
     /// not done when no session was going on here, also when the iPhone has one.
     func answerPresses<Did: Codable & Sendable>(with step: @escaping () -> Did) {
-      Pair.shared.answer("press") { [self] (press: Press) -> Receipt<Did>? in
+      let answer: (Press) -> Receipt<Did>? = { [self] press in
         read()
         guard !isUnread, .now < press.until else { return nil }
         let mine = log.active?.id
@@ -448,6 +449,7 @@ import UserNotifications
         let did = step()
         return Receipt(did: did, log: log.latest, set: nextSet)
       }
+      for name in ["press", "wish"] { Pair.shared.answer(name, answer) }
     }
   #endif
 
@@ -645,6 +647,7 @@ import UserNotifications
     Bell.set(for: log.active?.restUntil)
   }
   func undo() {
+    outside = nil
     change { $0.undo(at: .now) }
     Bell.set(for: nil)
   }

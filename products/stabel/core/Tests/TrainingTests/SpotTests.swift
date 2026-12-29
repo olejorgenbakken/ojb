@@ -104,9 +104,40 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(handles.isEmpty)
   }
   @Test func aLegCurlOnAMachineIsNotForHome() throws {
-    let curl = try #require(byID["hamstring-curl"])
+    let curl = try #require(byID["lying-leg-curl"])
     #expect(Spot.needs(curl) == ["Leg curl"])
     #expect(!Spot.usual(.home).fits(curl))
+  }
+  @Test func theHamstringCurlIsForSavedSessionsOnly() throws {
+    let curl = try #require(byID["hamstring-curl"])
+    #expect(curl.load == "dumbbell" && curl.needs == ["bench"])
+    var home = Spot.usual(.home)
+    home.has.remove("bench")
+    #expect(!home.fits(curl))
+    let others = Swap.others(for: byID["lying-leg-curl"]!, in: library).map(\.id)
+    #expect(others.contains("dumbbell-leg-curl") && !others.contains("hamstring-curl"))
+  }
+  /// It was a machine in the library, and now it is a dumbbell between the feet.
+  @Test(arguments: [1.0, 40, 200])
+  func aWeightFromAMachineIsNotForADumbbell(days: Double) throws {
+    let lift = Lift(try #require(byID["hamstring-curl"]))
+    var before = lift
+    before.load = "machine"
+    let date = now - days * 86_400
+    let sets = (0..<3).map { Done(kg: 40, reps: 12, left: 2, at: date + Double($0)) }
+    var log = Log()
+    let new = log.start(lift, now: now).kg
+    log.workouts = [
+      Workout(
+        name: "Test", plan: 0, began: date, changed: date,
+        entries: [
+          .init(
+            lift: before, sets: 3, together: nil,
+            start: .init(kg: 40, reps: 12, isFirst: false, warmups: 0, gain: 0), done: sets)
+        ])
+    ]
+    #expect(log.history(for: before).count == 1)
+    #expect(new < 10 && log.start(lift, now: now).kg == new)
   }
   @Test func aLegCurlAtHomeNeedsNobodyToHoldTheFeet() throws {
     let found = Swap.others(

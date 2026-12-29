@@ -302,7 +302,8 @@ built. A build that GitHub drops without finding a Mac is started again.
 them (the repo owner, 2026-12-29). One that is urgent or large goes alone, and a fault in one holds the rest.
 
 **A pull request is a draft until its maker is finished.** Only `check` runs on a draft, so the maker runs the
-checks in the session. Marking it ready starts them on GitHub.
+checks in the session. Marking it ready starts them on GitHub. For a change to Stabel,
+`scripts/ready.sh <number>` marks it ready, and Xcode Cloud builds it first.
 
 - **Skipped is not green.** Merge when the runs that started at "ready" are finished on the newest commit.
 - **Auto-merge waits for `check` only.** When `test`, `browser` or another job runs too, wait for it before
@@ -318,8 +319,9 @@ permission for.
 
 ## Apple apps are built in GitHub Actions
 
-The sessions have no Xcode and no simulator. The job `app` in `swift.yml` builds Stabel and runs all
-its tests at each change to the app. `stabel.yml` uploads it, and is started by hand.
+The sessions have no Xcode and no simulator. Xcode Cloud builds Stabel and runs all its tests at
+each change to the app. When it does not answer, the job `app` in `swift.yml` does it on a Mac at GitHub.
+`stabel.yml` uploads the app, and is started by hand.
 
 **No run may cost money** (the repo owner, 2026-12-28). GitHub's standard machines are free while the
 repo is public, and use up 12 dollars a month if it is private. The larger ones always cost.

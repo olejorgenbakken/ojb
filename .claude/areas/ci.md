@@ -11,12 +11,12 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 
 ## What to watch
 
-| What                     | Limit                                                                                  | Where                                    |
-| ------------------------ | -------------------------------------------------------------------------------------- | ---------------------------------------- |
-| GitHub Actions           | Free on standard machines while the repo is public                                     | <https://github.com/settings/billing>    |
-| Files kept by a workflow | 500 MB in all                                                                          | The run that made them                   |
-| Token for Cloudflare     | Made on 2026-12-28 to last a year                                                      | `Websites` turns red, and the sites stay |
-| Xcode Cloud              | 25 hours a month, for the reserve only. "OJBTokens \| Default" is off since 2026-12-29 | App Store Connect, the tab Xcode Cloud   |
+| What                     | Limit                                                                                 | Where                                    |
+| ------------------------ | ------------------------------------------------------------------------------------- | ---------------------------------------- |
+| GitHub Actions           | Free on standard machines while the repo is public                                    | <https://github.com/settings/billing>    |
+| Files kept by a workflow | 500 MB in all                                                                         | The run that made them                   |
+| Token for Cloudflare     | Made on 2026-12-28 to last a year                                                     | `Websites` turns red, and the sites stay |
+| Xcode Cloud              | 25 hours a month, for `app` of Stabel. "OJBTokens \| Default" is off since 2026-12-29 | App Store Connect, the tab Xcode Cloud   |
 
 - **If the repo is made private again,** the job `app` in `swift.yml` and the Mac in
   `subscriptions-core.yml` go first. 12 dollars a month are free then, and macOS is 0.062 a minute. Tell
@@ -71,7 +71,8 @@ Session: `session_01Y4CEwZbCTUgvgbNDHCVCLw`
 
 ## Xcode Cloud
 
-A reserve for Stabel when GitHub has no Mac, by the choice of the repo owner on 2026-12-29. It works: a branch with a test
+The first choice for `app` of Stabel, by the choice of the repo owner on 2026-12-29, with GitHub's Macs when it does not
+answer. It works: a branch with a test
 that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3 and the same tests as `swift.yml`. It started
 10 to 15 seconds after the push. `adviser-security` said yes to the settings below.
 
@@ -91,13 +92,30 @@ The workflow is `Reserve`, under the product OJBTokens in App Store Connect: Res
 Simulator, and Branch Changes for branches beginning with `mac/`. No Post-Actions, and no variable, also none shared
 with the product.
 
-### A session uses it when GitHub has dropped `app` for a change that cannot wait
+### How a change to Stabel gets there
 
-1. Merge `main` into the branch. Xcode Cloud builds the commit alone, and GitHub builds it together with `main`.
-2. Read the whole diff. Only our own code goes there: it runs inside the Apple account.
-3. `git push origin HEAD:refs/heads/mac/<number>` starts it, and nothing at GitHub.
-4. It counts as `app` when its check is green on the newest commit of the pull request. `check` and `test` are still
-   from GitHub. Its own checks stop no merge. Say in the pull request that `app` came from Xcode Cloud, with the link.
-5. When it is red, the check says which step, and not which test. The log is in App Store Connect, which only the repo owner
-   can open, so let `app` at GitHub say what is wrong.
-6. It never counts for an upload. `stabel.yml` tests and builds again before that.
+1. `scripts/ready.sh <number>` on the branch of the pull request. It merges `main`, sends the commit to `mac/<number>`
+   and marks the pull request ready. Only our own code, after the
+   whole diff is read: it runs inside the Apple account. After a later
+   change to the app, run it again. It does not ask if `quality` has said yes, since that is not written at GitHub.
+2. The job `cloud` in `swift.yml` waits for the answer on that same commit. **Green: `app` gets green on Linux at once,** and
+   says that Xcode Cloud built it. No Mac at GitHub is used.
+3. **`app` runs on a Mac at GitHub, as before, when** Xcode Cloud has not started within two minutes, is red, or takes more
+   than 25 minutes, or when `main` has something new that the build reads. Xcode Cloud builds the commit alone, and GitHub
+   together with `main`. What the build reads is `paths` in `swift.yml`, and nowhere else.
+4. **A commit can go without any answer.** a89753a was sent twice on 2026-12-29 and never started, while another branch between the two
+   did. The reason is not known. GitHub took over after two minutes. Do not send the same commit a third time.
+5. An answer that comes after GitHub has started changes nothing in that run. The first green one counts, so the change
+   can be merged on it when the pull request says so, with the link.
+6. Only `success` counts. A red one is `action_required` at GitHub, and not `failure`. Its check says which step and not which test. The log is in App Store Connect, which only the repo owner
+   can open. GitHub's `app` then has the log.
+7. It never counts for an upload. `stabel.yml` tests and builds again before that.
+
+Two things it does not see. It is green also when the watch app is missing in the iPhone app, which `release.sh` finds
+before an upload. And when `DEVELOPER_DIR` in the workflows gets a newer Xcode, the repo owner changes it in `Reserve` the same day.
+
+Whoever reads a change looks for `swift.yml`, `ci_post_clone.sh` and the schemes in it. A change there can make `app` green
+without a build.
+
+A build takes about 4 minutes, so 25 hours are about 370 in a month, or 12 a day. When they are used up, GitHub builds it
+all again without any change here. How Apple counts is seen in App Store Connect.
