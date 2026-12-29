@@ -50,6 +50,8 @@ extension Story {
     name = lift.name
     let isBody = times.contains { $0.body > 0 }
     note = isBody ? "Estimated repetitions, without a weight" : "Estimated one-rep max"
+    // The name of a place is never on a picture.
+    if log.site(of: exercise.id) != nil { note += ", at one place" }
     hasWeights = !isBody
     colours = Dictionary(
       lift.main.map { ($0, .brand) } + lift.helps.map { ($0, .brand.mix(with: .gray, by: 0.6)) },

@@ -310,6 +310,10 @@ private struct SetPage: View {
         Text("The lightest weight exceeds the estimate. Choose different equipment.")
           .foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
       }
+      if entry.start.isNewCable == true, entry.currentWorking.isEmpty {
+        Text("First time on this cable here. The same number can be twice as heavy.")
+          .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      }
       Spacer().frame(height: 12)
       if let rest = store.rest {
         Rest(

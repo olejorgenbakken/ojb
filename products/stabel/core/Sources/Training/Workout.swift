@@ -28,6 +28,8 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     var most: Double?
     /// Lighter since it is long ago.
     var isAway: Bool?
+    /// The first time on this cable, after another one.
+    var isNewCable: Bool?
   }
   var id = UUID()
   var name: String, plan: Int, began: Date, changed: Date
@@ -69,7 +71,9 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
         ? next : Target(kg: most, reps: lift.reps.lowerBound, reason: .easy)
     }
     if isEasy, lift.isHard { return Target(kg: last.kg, reps: lift.reps.lowerBound, reason: .easy) }
-    return Coach.next(lift, after: last, isFirst: entry.start.isFirst)
+    return Coach.next(
+      lift, after: last, isFirst: entry.start.isFirst,
+      isHalf: entry.start.isNewCable == true && entry.currentWorking.count == 1)
   }
 
   mutating func log(kg: Double, reps: Int, left: Int?, felt: Felt? = nil, at now: Date) {
@@ -77,7 +81,7 @@ nonisolated struct Workout: Codable, Identifiable, Hashable, Sendable {
     var set = Done(kg: kg, reps: reps, left: left, at: now, isWarmup: warming, felt: felt)
     set.id = UUID()
     set.revision = UUID()
-    set.machine = current.lift.machine
+    (set.machine, set.place) = (current.lift.machine, current.lift.place)
     set.unit = current.lift.unit
     set.enteredWeight = current.lift.unit.value(kg)
     entries[at].done.append(set)

@@ -143,6 +143,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// The places there are to train, and the one that is used now. Older files have none.
   var places: [Spot]?
   var here: UUID?
+  /// The gym that sets without a place were done at. It is decided once, so that it does not move.
+  var origin: UUID?
   /// When it was chosen.
   var chose: Date?
   /// The place the device last said it was at.
@@ -158,8 +160,37 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     guard let last else { return [] }
     var lift = last.lift
-    lift.machine = last.working.last?.machine
+    (lift.machine, lift.place) = (last.working.last?.machine, last.working.last?.place)
     return history(for: lift, includeConflicts: false)
+  }
+  /// The machine a set was done on: one with a name, or the one at a place.
+  private func stand(_ machine: Apparatus?, _ place: UUID?) -> UUID {
+    machine?.id ?? home(of: place)
+  }
+  /// An exercise as it was done the most times in sixteen weeks. The same number is not the same
+  /// weight on two machines, so what is compared over time is from one of them.
+  private func usual(_ id: String) -> Lift? {
+    let all = workouts.flatMap { workout in
+      workout.entries.filter { $0.lift.id == id && !$0.working.isEmpty }.map {
+        (workout.began, $0)
+      }
+    }
+    guard let last = all.last else { return nil }
+    var lift = last.1.lift
+    let sets = all.filter { $0.0 > last.0 - 112 * Self.day }.compactMap(\.1.working.last)
+    let counts = Dictionary(grouping: sets.indices) { stand(sets[$0].machine, sets[$0].place) }
+    let most = counts.values.max { ($0.count, $0.last!) < ($1.count, $1.last!) }!.last!
+    (lift.machine, lift.place) = (sets[most].machine, sets[most].place)
+    return lift
+  }
+  /// The name of the machine or the place that `strong(of:)` is from, when there is more than one.
+  func site(of id: String) -> String? {
+    let sets = workouts.flatMap(\.entries).filter { $0.lift.id == id }.flatMap(\.working)
+    guard let lift = usual(id), lift.separatesMachines,
+      Set(sets.map { stand($0.machine, $0.place) }).count > 1
+    else { return nil }
+    let home = home(of: lift.place)
+    return lift.machine?.name ?? choices.first { $0.id == home }?.name
   }
 
   func history(for lift: Lift, includeConflicts: Bool = true) -> [Exposure] {
@@ -174,8 +205,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       }
       let sets = entries.flatMap(\.working).filter {
         (includeConflicts || $0.alternatives == nil)
-          && (!lift.separatesMachines || $0.machine?.id == lift.machine?.id
-            || linked && $0.machine == nil)
+          && (!lift.separatesMachines
+            || stand($0.machine, $0.place) == stand(lift.machine, lift.place)
+            || linked && $0.machine == nil && ($0.place == nil || $0.place == lift.place))
       }
       return sets.isEmpty
         ? nil
@@ -282,13 +314,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
   /// The times that say how strong someone is.
   func strong(of id: String) -> [Exposure] {
-    let all = history(of: id)
-    guard
-      let last = workouts.reversed().flatMap(\.entries).first(where: {
-        $0.lift.id == id && !$0.working.isEmpty
-      })?.lift
-    else { return all }
-    return fair(all, last).filter { !$0.isHurt }
+    usual(id).map(strong(for:)) ?? []
   }
   func strong(for lift: Lift) -> [Exposure] {
     fair(history(for: lift, includeConflicts: false), lift).filter { !$0.isHurt }
@@ -511,14 +537,22 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     var guess: Double?
     let care = care(for: lift, history(for: lift), at: now)
     let isLight = isEasy(at: now) || care.isLight
+    var isNewCable = false
     // Only from what was lifted lately, and never when it is to be light or fast.
-    if let old, old.id != lift.id, !isLight, lift.way != .fast,
-      let last = strong(of: old.id).last, now.timeIntervalSince(last.date) <= 21 * Self.day,
+    if var old, old.id != lift.id, !isLight, lift.way != .fast,
+      let last = known(&old, at: lift.place).last,
+      now.timeIntervalSince(last.date) <= 21 * Self.day,
       let kg = last.sets.map(\.kg).max()
     {
       // Few repetitions with a heavy weight are not the weight for more of them.
       let able = last.strength / (1 + Double(lift.reps.upperBound + Coach.aim) / 30)
-      guess = Swap.guess(lift, from: old, at: min(kg, able))
+      // The number on a machine at another place says less, and least on a cable.
+      let isElsewhere =
+        old.separatesMachines && lift.separatesMachines
+        && home(of: old.place) != home(of: lift.place)
+      isNewCable = isElsewhere && lift.load == "cable"
+      let share = isElsewhere ? Coach.share(lift) : 1
+      guess = Swap.guess(lift, from: old, at: min(kg, able) * share)
     }
     var history = care.history
     let all = workouts.flatMap { workout in
@@ -534,16 +568,22 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       let after = [date] + done.filter { $0 > date } + [now]
       return now - zip(after, after.dropFirst()).map { $1.timeIntervalSince($0) }.max()!
     }
+    let isMoved =
+      lift.machine != nil
+      || lift.separatesMachines
+        && all.contains { stand($0.1.machine, $0.1.place) != stand(nil, lift.place) }
     let lastMachine = history.last(where: { !$0.isEasy && $0.way == lift.way })
     if history.isEmpty, lift.separatesMachines, lift.isHard,
       let last = all.last(where: { !$0.0.isEasy && $0.1.alternatives == nil })
     {
-      let able = last.1.strength / (1 + Double(lift.reps.upperBound + Coach.aim) / 30) * 0.9
+      let able =
+        last.1.strength / (1 + Double(lift.reps.upperBound + Coach.aim) / 30) * Coach.share(lift)
+      isNewCable = lift.load == "cable"
       let kg = Coach.back(
         to: able, lift, last: rested(since: last.0.began), now: now, isEasy: isLight)
       guess = isLight ? lift.lighter(kg) : kg
     }
-    if lift.machine != nil || !times(of: lift).isEmpty {
+    if isMoved || !times(of: lift).isEmpty {
       history = history.map { exposure in
         var copy = exposure
         copy.date = rested(since: exposure.date)
@@ -551,7 +591,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       }
     }
     var target = Coach.start(lift, history, now: now, isEasy: isLight, guess: guess)
-    if lift.machine != nil, lift.isHard, let lastMachine {
+    if isMoved, lift.isHard, let lastMachine {
       let previous = lastMachine.sets.map(\.kg).max() ?? target.kg
       if isLight || target.reason == .away {
         let raw = Coach.back(
@@ -580,7 +620,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       }
     }
     var tooHeavy = false
-    if lift.machine != nil, lift.isHard, target.reason == .first {
+    if isMoved, lift.isHard, target.reason == .first {
       let raw = guess ?? lift.opening
       let strength = raw * (1 + Double(lift.reps.upperBound + Coach.aim) / 30)
       if target.kg > 0, abs(target.kg - raw) > 0.000_001 {
@@ -599,7 +639,16 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       warmups: Coach.warmup(lift, to: target.kg).count, gain: gain,
       isNewWay: target.reason == .newWay ? true : nil, tooHeavy: tooHeavy ? true : nil,
       most: care.holds && lift.isHard ? target.kg : nil,
-      isAway: target.reason == .away ? true : nil)
+      isAway: target.reason == .away ? true : nil,
+      isNewCable: isNewCable && target.reason == .first ? true : nil)
+  }
+  /// What is known of an exercise at a place, or at the usual one when it was not done there.
+  private func known(_ lift: inout Lift, at place: UUID?) -> [Exposure] {
+    lift.place = place
+    let here = strong(for: lift)
+    guard here.isEmpty, let usual = usual(lift.id) else { return here }
+    (lift.machine, lift.place) = (usual.machine, usual.place)
+    return strong(for: lift)
   }
 
   /// Ends the session. One without a set is not kept.
@@ -646,13 +695,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
 
   /// The times when the weights there were did not decide.
   private func free(of id: String) -> [Exposure] {
-    let last = workouts.reversed().flatMap(\.entries).first {
-      $0.lift.id == id && !$0.working.isEmpty
-    }
-    guard let last else { return [] }
-    var lift = last.lift
-    lift.machine = last.working.last?.machine
-    return strong(for: lift).filter { $0.limit == nil }
+    strong(of: id).filter { $0.limit == nil }
   }
   /// A question that no longer has a reason is not asked.
   private mutating func dropQuestions() {
@@ -736,7 +779,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     dropQuestions()
     // The plan is made for where there is most to train with, and a journey does not change it.
-    let usual = spots.filter { $0.kind == .gym }.max { $0.has.count < $1.has.count } ?? .gym
+    let usual = biggest
     if let kind = repeatedSwap(in: workout.plan, at: usual, now: now, library) {
       changes.append(
         Change(
@@ -932,6 +975,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       } else {
         places = (places ?? []) + [spot]
       }
+    }
+    if let theirs = other.origin {
+      origin = origin.map { $0.uuidString < theirs.uuidString ? $0 : theirs } ?? theirs
     }
     if let theirs = other.chose, theirs > chose ?? .distantPast {
       (here, chose) = (other.here, theirs)
