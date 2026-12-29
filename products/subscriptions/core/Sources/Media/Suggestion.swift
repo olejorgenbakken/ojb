@@ -35,6 +35,7 @@ extension Library {
   public func questions(
     _ answers: [Question.ID: Answer], _ following: Following, tried: Set<Question.ID>
   ) -> [Question] {
+    let following = counting(following)
     let isNew = { (question: Question) in
       answers[question.id] == nil && !tried.contains(question.id)
     }
@@ -55,10 +56,23 @@ extension Library {
     let others = followed.filter { following[$0.lead] != .up }
     // Without the list of somebody with a thumb down, nothing tells which titles are theirs.
     let downs = downs(following).map { Followed(lead: $0, from: []) }
-    return (ups + others + downs).compactMap { one in
+    return (ups + others + downs).flatMap { one in
       one.lead.kind == .title
-        ? work(of: one.lead).flatMap { Question(.related($0)) } : list(of: one, following)
+        ? [work(of: one.lead).flatMap { Question(.related($0)) }].compactMap(\.self)
+        : lists(of: one, following)
     }.filter(isNew)
+  }
+
+  /// Without the titles that more like them was asked for, and that then were disliked or refused.
+  public func counting(_ following: Following) -> Following {
+    var counting = following
+    for change in following.changes where change.lead.kind == .title && change.thumb == .up {
+      let title = work(of: change.lead).flatMap(known)
+      if title?.opinion == .dislike || title?.isNotInterested == true {
+        counting[change.lead] = nil
+      }
+    }
+    return counting
   }
 
   private func downs(_ following: Following) -> [Lead] {
@@ -93,13 +107,20 @@ extension Library {
     return works
   }
 
-  private func list(of followed: Followed, _ following: Following) -> Question? {
+  /// The titles of a name. One with a thumb counts for both kinds, and the others for the kind that
+  /// they were found in.
+  private func lists(of followed: Followed, _ following: Following) -> [Question] {
     let lead = followed.lead
     let kinds = followed.from.compactMap { self[$0]?.work.kind }
-    let kind: Work.Kind =
-      lead.kind == .creator || kinds.count(where: { $0 == .series }) * 2 > kinds.count
-      ? .series : .film
-    return Question(.list(lead, kind), following.fame)
+    let isBoth = kinds.isEmpty || following[lead] != nil
+    let asked: [Work.Kind] =
+      switch lead.kind {
+      case .creator: [.series]
+      case .series: [.film]
+      case _ where isBoth: [.film, .series]
+      default: kinds.count { $0 == .series } * 2 > kinds.count ? [.series] : [.film]
+      }
+    return asked.compactMap { Question(.list(lead, $0), following.fame) }
   }
 
   /// What is liked, and what is seen without an opinion, in the order they count.
@@ -158,6 +179,7 @@ extension Library {
   public func follow(
     _ answers: [Question.ID: Answer], _ following: Following
   ) -> [Followed] {
+    let following = counting(following)
     var (liked, seen) = walk(following)
     // Those without an opinion help only when little is liked.
     seen.removeLast(max(0, seen.count - max(0, 7 - liked.count)))
@@ -271,6 +293,7 @@ extension Library {
   public func taste(
     _ followed: [Followed], _ answers: [Question.ID: Answer], _ following: Following, year: Int
   ) -> Taste {
+    let following = counting(following)
     struct Pool {
       let followed: Followed
       let from: [Title]
@@ -284,12 +307,18 @@ extension Library {
     let pools = followed.compactMap { one -> Pool? in
       let from = one.from.compactMap { self[$0] }.filter { $0.isSeen && $0.opinion != .dislike }
       if from.isEmpty && !one.from.isEmpty { return nil }
-      let list = list(of: one, following).flatMap { answers[$0.id]?.found } ?? []
+      // By turns, so that neither the films nor the series come last.
+      let lists = lists(of: one, following).map {
+        following.fame.sorted(answers[$0.id]?.found ?? [])
+      }
+      let list = (0..<(lists.map(\.count).max() ?? 0)).flatMap { place in
+        lists.compactMap { place < $0.count ? $0[place] : nil }
+      }
       let isTitle = [.title, .series].contains(one.lead.kind)
       let related =
         (from.map(\.id) + [one.lead.number]).lazy
         .compactMap { answers["related \($0)"]?.found }.first ?? []
-      let all = following.fame.sorted(list) + (isTitle ? following.fame.sorted(related) : [])
+      let all = list + (isTitle ? following.fame.sorted(related) : [])
       var ids = Set<Work.ID>()
       let found = all.enumerated().filter { ids.insert($1.work.id).inserted && isFree($1.work) }
         // Where it stands in the list of Trakt counts too.
@@ -360,7 +389,7 @@ extension Library {
     var names: [Work.ID: [String: Double]] = [:]
     for one in followed + downs(following).map({ Followed(lead: $0, from: []) })
     where one.lead.isPerson || one.lead.kind == .series {
-      for found in list(of: one, following).flatMap({ answers[$0.id]?.found }) ?? [] {
+      for found in lists(of: one, following).flatMap({ answers[$0.id]?.found ?? [] }) {
         // No other name says as much as one more film of a series that is liked.
         let own = one.lead.kind == .series && !one.from.isEmpty ? 0.4 : 0
         names[found.work.id, default: [:]][one.lead.key] = value(one.lead) + own

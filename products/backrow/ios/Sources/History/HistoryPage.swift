@@ -4,13 +4,13 @@ import SwiftUI
 /// All that is seen, in one list.
 struct HistoryPage: View {
   @Environment(Model.self) private var model
-  @State private var text = ""
   @State private var order = Library.Order.lastChanged
   @State private var isFiltering = false
 
   private var isFiltered: Bool { model.chosen != Narrowing() }
 
   var body: some View {
+    @Bindable var model = model
     let all = model.library.history(model.allGroups, order)
     let titles = found(in: all)
     Group {
@@ -18,6 +18,12 @@ struct HistoryPage: View {
         EmptyPage(sentence: "Films and series marked as seen are listed here.")
       } else {
         List {
+          if left > 0 {
+            // Without it the list looks whole.
+            Text("\(counted(left, "title", "titles")) not looked up yet")
+              .foregroundStyle(Color.grey)
+            Button("Open filter") { isFiltering = true }
+          }
           ForEach(titles, content: row)
           if titles.isEmpty {
             Text("No titles match.")
@@ -25,7 +31,7 @@ struct HistoryPage: View {
           }
         }
         .searchable(
-          text: $text, placement: .navigationBarDrawer(displayMode: .always),
+          text: $model.historyText, placement: .navigationBarDrawer(displayMode: .always),
           prompt: "Search history")
       }
     }
@@ -50,8 +56,14 @@ struct HistoryPage: View {
     .sheet(isPresented: $isFiltering) { HistoryFilter() }
   }
 
+  /// Titles that can be missing, since their genres and countries are not known.
+  private var left: Int {
+    model.chosen.genre == nil && model.chosen.country == nil
+      ? 0 : model.library.groupsToAsk(model.allGroups).count
+  }
+
   private func found(in all: [Trakt.Listed]) -> [Trakt.Listed] {
-    let words = text.trimmingCharacters(in: .whitespacesAndNewlines)
+    let words = model.historyText.trimmingCharacters(in: .whitespacesAndNewlines)
     return model.chosen.titles(in: all, model.library).filter {
       words.isEmpty || $0.work.name.localizedStandardContains(words)
     }
@@ -190,6 +202,7 @@ private struct GroupChoice: View {
   var body: some View {
     let options = model.chosen.options(
       in: model.library.history(model.allGroups), model.library)
+    let left = model.library.groupsToAsk(model.allGroups).count
     List {
       if model.groupsLeft > 0 {
         Text("\(counted(model.groupsLeft, "title", "titles")) left to look up")
@@ -199,6 +212,10 @@ private struct GroupChoice: View {
         if model.isOnline {
           Button("Retry", systemImage: "arrow.clockwise") { tries += 1 }
         }
+      } else if left > 0 {
+        Text("\(counted(left, "title", "titles")) not looked up yet")
+          .foregroundStyle(Color.grey)
+        Button("Look up \(min(left, 300).formatted()) more") { tries += 1 }
       }
       line("Any", nil)
       ForEach(options[keyPath: values].sorted { word($0) < word($1) }, id: \.self) {
@@ -214,7 +231,8 @@ private struct GroupChoice: View {
     let isChosen = model.chosen[keyPath: part] == value
     return Button {
       model.chosen[keyPath: part] = value
-      dismiss()
+      // Leaving ends the look-up, and then titles would be missing.
+      if model.groupsLeft == 0 { dismiss() }
     } label: {
       HStack {
         Text(name)

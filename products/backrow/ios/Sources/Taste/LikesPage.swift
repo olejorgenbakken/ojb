@@ -28,7 +28,7 @@ struct LikesPage: View {
     }
     .navigationTitle("Likes and dislikes")
     .navigationBarTitleDisplayMode(.inline)
-    .onAppear { rows = rows ?? model.following.changes }
+    .onAppear { rows = rows ?? model.library.counting(model.following).changes }
   }
 
   @ViewBuilder private func names(_ title: String, _ thumb: Thumb) -> some View {

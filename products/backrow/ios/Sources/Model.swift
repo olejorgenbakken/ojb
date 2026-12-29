@@ -31,6 +31,8 @@ final class Model {
 
   /// What History is narrowed to.
   var chosen = Narrowing()
+  /// What is searched for in History.
+  var historyText = ""
 
   @ObservationIgnored let posters = Posters()
 
@@ -117,6 +119,7 @@ final class Model {
 
   func showHistory(_ state: Narrowing.State) {
     chosen = Narrowing()
+    historyText = ""
     chosen.state = state
     historyPath = []
     tab = .history
@@ -267,6 +270,7 @@ final class Model {
     }
     if isDone {
       chosen = Narrowing()
+      historyText = ""
       historyPath = []
       searchPath = []
       showTaste()

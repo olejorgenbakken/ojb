@@ -69,7 +69,7 @@ struct SuggestionTests {
     following[Lead(.genre, "horror", "horror")] = .down
     #expect(
       library(liked: []).questions([:], following, tried: []).map(\.id)
-        == ["list director 7 film 1"])
+        == ["list director 7 film 1", "list director 7 series 1"])
   }
 
   @Test func `a title that is not seen can have a thumb up`() {
@@ -261,6 +261,18 @@ struct SuggestionTests {
       """
     let following = try JSONDecoder().decode(Following.self, from: Data(saved.utf8))
     #expect(following.reach == .whole && following.changes.map(\.thumb) == [.up, .down, .down])
+
+    let one = { (kind: String, level: String) in
+      """
+      {"lead": {"kind": "\(kind)", "number": "7", "name": "D"}, "level": "\(level)"}
+      """
+    }
+    let twice = """
+      {"reach": "whole", "fame": "mixed",
+       "changes": [\(one("director", "off")), \(one("composer", "more"))]}
+      """
+    let read = try JSONDecoder().decode(Following.self, from: Data(twice.utf8))
+    #expect(read.changes.map(\.thumb) == [.down])
   }
 
   @Test func `how known is compared with the others in the list`() {
@@ -359,5 +371,29 @@ struct SuggestionTests {
     let rows = library.taste(followed, answers, Following(), year: 2026).rows
     #expect(rows.map(\.lead) == [series])
     #expect(Set(rows[0].works.map(\.id)).isSubset(of: ["f10", "f11", "f12", "f13"]))
+  }
+
+  @Test func `a thumb on a person counts for films and series`() {
+    let library = library(liked: [1])
+    var following = Following()
+    following[Lead(.actor, "77", "Somebody")] = .down
+    let ids = library.questions(
+      Dictionary(
+        uniqueKeysWithValues: library.questions([:], following, tried: []).map {
+          ($0.id, Answer.nothing(now: now))
+        }), following, tried: []
+    ).map(\.id)
+    #expect(ids == ["list actor 77 film 1", "list actor 77 series 1"])
+    let answers = ["related f1": like(10, 11), "list actor 77 series 1": like(10)]
+    #expect(suggest(library, answers, following).map(\.id) == ["f11", "f10"])
+  }
+
+  @Test func `more like a title ends when it is disliked`() {
+    var following = Following()
+    following[Lead(.title, "f1", "Film1")] = .up
+    let answers = ["related f1": like(10)]
+    #expect(suggest(library(liked: [1]), answers, following).map(\.id) == ["f10"])
+    #expect(suggest(library(liked: [], disliked: [1]), answers, following).isEmpty)
+    #expect(library(liked: [], disliked: [1]).counting(following).changes.isEmpty)
   }
 }

@@ -86,8 +86,10 @@ public struct Following: Codable, Equatable, Sendable {
     let parts = try decoder.container(keyedBy: CodingKeys.self)
     reach = try parts.decode(Reach.self, forKey: .reach)
     fame = try parts.decode(Fame.self, forKey: .fame)
+    // One who did two things had a level for each. The last changed counts.
+    var keys = Set<String>()
     changes = try parts.decode([Line].self, forKey: .changes).map {
       Change(lead: $0.lead, thumb: $0.thumb ?? ($0.level == "more" ? .up : .down))
-    }
+    }.filter { keys.insert($0.id).inserted }
   }
 }
