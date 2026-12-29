@@ -24,6 +24,8 @@ Chosen by the repo owner on 2026-12-29, from drawings:
   pale as the road. Water stays in the background, since the game is not calm.
 - **The colours of the menus**: `#2C2440` deep water, `#F3E7D6` pale stone, `#F0C3AE` evening, `#C9D24A` lichen.
 
+**`products/klippe/BRAND.md` has the rules**, with what is only proposed, and `BRAND-LIST.md` what is left to change.
+
 ## How it is built
 
 - `Driving` has the rules and `World` what is drawn. Both are plain Swift, and are tested on Linux.

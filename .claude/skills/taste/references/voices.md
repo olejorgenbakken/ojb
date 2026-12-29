@@ -35,7 +35,7 @@ Four axes, and he named all four:
 
 A voice without a hue is grey, and its `--brand` is the text colour. A component
 can therefore ask for `--brand`, `--on-brand` and `--font-display` in every
-voice. Today `stabel` and `backrow` have colours of their own, and none has a display
+voice. Today `stabel`, `backrow` and `klippe` have colours of their own, and only `klippe` has a display
 font. A product with a brand gets a voice with its colours, made here and tested like
 the others. Stated.
 
@@ -84,6 +84,12 @@ watch, icon, website and App Store. See the next section.
 **`backrow`** — `soft` with coral, `#FF7955`, stated, and final when it is checked on a real screen. Outside the app coral is only in the icon, and the typeface is Instrument Sans, stated on 2026-12-28. Coral is a fill, the same in light
 and dark, with near black on it. `--brand-text` is the text colour, day and night, stated:
 coral that can be read is too close to the red of `--danger`. The app reads it as `Color("backrow/brand", bundle: .tokens)`.
+
+**`klippe`** — the game Klippe: deep water `#2C2440`, pale stone `#F3E7D6`, evening `#F0C3AE` and lichen
+`#C9D24A`, with Dela Gothic One as its display font, stated on 2026-12-29. Lichen is the car and the main button.
+`products/klippe/BRAND.md` has the rules and what is only proposed there: the look is the same in light and dark
+mode, and corners are 12 points. The colours are in `Sources/World/Brand.swift` and are tested there, since only
+the game uses them. It moves and has pictures in 3D, as games do.
 
 _The radius-from-space-scale reading and the two durations are derived from his
 answers rather than stated as numbers: he chose "one step", "two steps", "short
