@@ -23,8 +23,10 @@ public struct Thumb: Equatable, Sendable {
 
   public mutating func move(x: Double, y: Double, at time: Double) {
     guard let last = points.last else { return }
-    // A flick is never quite straight, and must not steer on its way up or back.
-    if abs(last.y - y) <= abs(x - last.x) { moved += (x - last.x) * Self.metres }
+    // A flick is never quite straight, and must not steer on its way up or back. What is slower than one is
+    // a thumb that trembles, and steers.
+    let tremble = (time - last.time) * Self.flick / Self.flickTime
+    if abs(last.y - y) <= max(abs(x - last.x), tremble) { moved += (x - last.x) * Self.metres }
     points.append(Point(x: x, y: y, time: time))
     points.removeAll { time - $0.time > Self.flickTime }
     let up = (points.map(\.y).max() ?? y) - y

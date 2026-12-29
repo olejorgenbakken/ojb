@@ -49,7 +49,17 @@ private let touched: Thumb = {
     thumb.move(x: 300 + up * slant, y: 600 - up, at: Double(step) / 120)
     moved += thumb.input().moved!
   }
-  #expect(abs(moved) < 0.001)
+  #expect(abs(moved) < 0.1)
+}
+
+/// A small correction is slow, and a thumb is never quite still up and down.
+@Test func aSlowTremblingThumbGetsAllTheWay() {
+  var thumb = touched
+  for step in 1...160 {
+    thumb.move(x: 300 + Double(step) / 4, y: 600 + (step.isMultiple(of: 2) ? 0.3 : -0.3), at: Double(step) / 120)
+  }
+  let input = thumb.input()
+  #expect(!input.jump && abs(input.moved! - 40 * Thumb.metres) < 0.001)
 }
 
 /// The end of a flick comes after the jump has begun, and does not turn `homing` off.
