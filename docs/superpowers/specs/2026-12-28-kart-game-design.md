@@ -120,6 +120,18 @@ Nuts are what is spent in the workshop, and are given for how the kart is driven
 landings in a row that multiply the sum, a whole bend on the inside, a narrow escape from the chaser,
 and finishing with few parts left.
 
+## World
+
+The repo owner chose on 2026-12-29:
+
+- **Hotel Eiderdown.** An enormous, crooked mountain hotel hangs down the whole mountain. The rider
+  runs from the bill in the hotel's own bathtub, and the avalanche is the hotel's staff, made of snow,
+  who want it back. The track goes over roofs, terraces and icy baths. Upgrades are things pinched from
+  the hotel.
+- **The name is Eiderdown for now.** Trademarks are not checked.
+
+A mountain that puts the rider to bed was turned down.
+
 ## Look
 
 The repo owner chose:
@@ -195,7 +207,6 @@ changed before anything else is built.
 
 ## Open
 
-- The name.
 - What nuts reward.
 - The `taste` skill has no exception for a 3D game that moves. The look chosen above needs one,
   through `coordination`, before the game leaves its sketch.
