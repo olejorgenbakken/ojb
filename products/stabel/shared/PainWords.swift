@@ -89,10 +89,11 @@
     func lifts(using pain: Pain) -> [Lift] { log.lifts(using: pain, in: Library.shared.byID) }
 
     func answer(_ pain: Pain, isWarned: Bool) {
-      let whole = pained?.pain.key == pain.key ? pained?.whole : nil
+      let old = pained?.pain.key == pain.key ? pained : nil
       tell(pain) { $0.answer(pain, isWarned: isWarned, at: .now) }
-      pained?.whole = whole
-      pained?.note = isWarned ? (nil, "Exercises that use \(pain.place) are left out.") : nil
+      pained?.whole = old?.whole
+      // What Same or Worse did still stands, and the page that asks hangs on it.
+      pained?.note = isWarned ? (nil, "Exercises that use \(pain.place) are left out.") : old?.note
     }
     /// What was taken out of the session when the pain was told comes back first, so that what does not
     /// hurt stays.
