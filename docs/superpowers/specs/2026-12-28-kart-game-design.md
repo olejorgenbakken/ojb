@@ -96,7 +96,9 @@ Decided by the repo owner on 2026-12-29.
   replaces the pay for no falls, bends and boosts. Proposed: how many there are, at most 5 times, that `TOWING` also saves
   the multiplier, and that nuts from hazards, `HARD`, `TOLL` and `STREAK` are multiplied too.
 - **The tracks to choose from show themselves.** Each has a picture of its own seed behind it, and a touch drives it.
-- **All conditions of a track have a sign** on its picture: road, biome, weather, wind, time of the day and burden.
+- **The choice of a track is a list of two or three, with no way back to the workshop.** The biome and the nuts are at the top
+  left, the wind on a windsock and the weather at the bottom left. All else is on small cards at the right, each with a sign,
+  a name and a few words. What is left of the car is not shown.
 - **What is for sale says what it does, its rarity and its type inside its own button.** Buy and the next track are side
   by side below.
 - **A burden comes with some tracks** and is not a choice beside them. Proposed: 4 of 10 tracks, and always one without.
