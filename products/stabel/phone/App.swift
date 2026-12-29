@@ -51,6 +51,21 @@ enum Page: String { case today, training, food, recovery }
     tab = .food
     addsFood = true
   }
+  /// What a widget shows. A session that is going on is put away for food or recovery, and goes on.
+  private func open(_ link: WidgetLink) {
+    guard !welcoming, !needsSession, !showsShortcutProblem else { return }
+    if link == .session, Store.shared.active != nil {
+      model.training = true
+      return
+    }
+    model.training = false
+    switch link {
+    case .session: tab = .today
+    case .training: tab = .training
+    case .food: tab = Shown.food.isOn ? .food : .today
+    case .recovery: tab = .recovery
+    }
+  }
   private var tabs: some View {
     TabView(selection: $tab) {
       Tab("Today", systemImage: "sun.max", value: .today) { Today() }
@@ -85,6 +100,13 @@ enum Page: String { case today, training, food, recovery }
         guard let page = model.page else { return }
         tab = page
         model.page = nil
+      }
+      .onOpenURL { url in
+        guard let link = WidgetLink(url) else { return }
+        Task {
+          await Store.shared.whenRead()
+          open(link)
+        }
       }
       .onChange(of: model.foodShortcut, initial: true) {
         guard model.foodShortcut else { return }
