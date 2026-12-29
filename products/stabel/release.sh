@@ -50,10 +50,25 @@ mkdir -p "$out"
 case $to-$product in check-Stabel | store-Stabel) ./fits.sh ;; esac
 
 if [ "$to" = preview ]; then
-  echo "Building for the simulator"
-  xcodebuild -project "$product.xcodeproj" -scheme "$product" -configuration Debug \
-    -destination 'generic/platform=iOS Simulator' -derivedDataPath build/xcode -quiet \
-    ARCHS=arm64 build >"$out/build.txt" 2>&1 || failed "The build failed." "$out/build.txt"
+  # Only on this branch: what takes the time, as it is and with the usual settings of a debug build.
+  echo "Cores: $(sysctl -n hw.ncpu), memory: $(($(sysctl -n hw.memsize) / 1073741824)) GB"
+  measure() {
+    local what=$1 start=$SECONDS
+    shift
+    rm -rf build/xcode
+    xcodebuild -project "$product.xcodeproj" -scheme "$product" -configuration Debug \
+      -destination 'generic/platform=iOS Simulator' -derivedDataPath build/xcode \
+      -showBuildTimingSummary ARCHS=arm64 "$@" build 2>&1 |
+      perl -ne 'BEGIN { $| = 1; $t = time } printf "%4d %s", time - $t, $_' >"$out/build.txt" ||
+      failed "The build failed." "$out/build.txt"
+    echo "=== $what: $((SECONDS - start)) seconds"
+    sed -n '/Build Timing Summary/,$p' "$out/build.txt" | head -60
+    echo "--- when each step started"
+    grep -E '^ *[0-9]+ [A-Z][A-Za-z]+ .*\(in target' "$out/build.txt" |
+      sed -E 's/^( *[0-9]+ [A-Za-z]+) .*in target .([A-Za-z]+).*/\1 \2/' | uniq -c -f1 | awk '$1 > 0' | head -300
+  }
+  measure "Not optimised, file by file" SWIFT_OPTIMIZATION_LEVEL=-Onone SWIFT_COMPILATION_MODE=singlefile
+  measure "As it is"
   app=build/xcode/Build/Products/Debug-iphonesimulator/$product.app
   [ "$product" != Stabel ] || [ -d "$app/Watch/StabelWatch.app" ] || stop "The watch app is not in the iPhone app."
   # Packed here, since GitHub drops the right to run a file.
