@@ -176,14 +176,15 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     for plan in log.plans.indices {
       let before = log.session(plan, in: byID, now: now)
       let swaps = log.missing(from: before, in: byID, now: now)
-      let more = swaps.count { log.addsSets($0, among: swaps, in: before) }
+      let out = swaps.count { $0.to == nil }
+      let more = swaps.count { $0.to == nil || log.addsSets($0, among: swaps, in: before) }
       log.agree(to: swaps, in: plan, at: now)
       let after = log.session(plan, in: byID, now: now)
       #expect(after.entries.count == before.entries.count - more)
       #expect(log.missing(from: after, in: byID, now: now).isEmpty)
       let same = Set(before.entries.map(\.lift.id)).intersection(after.entries.map(\.lift.id))
       #expect(log.changedHere(in: before, byID) == 0)
-      #expect(log.changedHere(in: after, byID) == after.entries.count - same.count + more)
+      #expect(log.changedHere(in: after, byID) == after.entries.count - same.count + more - out)
       #expect(Set(after.entries.map(\.lift.id)).count == after.entries.count)
       #expect(after.entries.allSatisfy { log.spot.fits(byID[$0.lift.id]!) })
     }
@@ -201,8 +202,32 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     #expect(log.addsSets(swap, among: swaps, in: before))
     log.agree(to: swaps, in: 1, at: now)
     let squat = try #require(
-      log.session(1, in: byID, now: now).entries.first { $0.lift.id == swap.to.id })
+      log.session(1, in: byID, now: now).entries.first { $0.lift.id == swap.to?.id })
     #expect(squat.sets == 5 && squat.lift.main.contains("quadriceps"))
+  }
+  /// Three heavy sets of squats are not made five because a leg extension is missing.
+  /// With power it is the only way to four sets a week, so there they become four.
+  @Test(arguments: [Goal.strength, .power])
+  func aHeavyExerciseGetsNoMoreThanItMust(goal: Goal) {
+    var log = at(.hotel)
+    log.chosen = Aim(goal: goal, fitted: Program.plans(for: Aim(goal: goal)), since: now)
+    var out: [String] = []
+    for plan in log.plans.indices {
+      let before = log.session(plan, in: byID, now: now)
+      let swaps = log.missing(from: before, in: byID, now: now)
+      out += swaps.filter { $0.to == nil }.map(\.from.id)
+      log.agree(to: swaps, in: plan, at: now)
+      let after = log.session(plan, in: byID, now: now)
+      #expect(log.missing(from: after, in: byID, now: now).isEmpty)
+      #expect(after.entries.filter { $0.lift.way == .heavy }.allSatisfy { $0.sets <= 4 })
+    }
+    #expect(out == (goal == .strength ? ["machine-leg-extension"] : []))
+    for muscle in ["quadriceps", "hamstring", "chest"] {
+      #expect(log.outlook(log.aim, in: byID, now: now).sets(of: [muscle]) >= 4)
+    }
+    // A plan made there keeps its sets on the right exercises.
+    let made = log.fitted(Aim(goal: goal, minutes: 40), in: byID, now: now)
+    #expect(made.plans.flatMap(\.parts).allSatisfy { $0.sets > 0 && !$0.id.isEmpty })
   }
   /// At home the text of these needs a bench, and what is chosen has one that says how it is done.
   @Test func whatNeedsABenchIsNotOfferedAtHome() {

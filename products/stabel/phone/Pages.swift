@@ -816,6 +816,11 @@ struct GoalRow: View {
   var open: () -> Void
   @Environment(\.dynamicTypeSize) private var size
   private let store = Store.shared
+  @State private var isFitted = true
+  /// What the length of a session depends on.
+  private struct Key: Hashable {
+    var aim: Aim, spot: Spot, sessions: Int, waiting: Int
+  }
   var body: some View {
     let aim = store.log.aim
     let first = Area.allCases.filter(aim.areas.contains).map(\.name)
@@ -836,9 +841,17 @@ struct GoalRow: View {
         Sign("chevron.right")
       }.contentShape(.rect)
     }.buttonStyle(.plain)
+      .task(
+        id: Key(
+          aim: aim, spot: store.log.spot, sessions: store.log.workouts.count,
+          waiting: store.log.pending.count)
+      ) {
+        let new = await store.proposal(for: aim).isFitted
+        if !Task.isCancelled { isFitted = new }
+      }
   }
   @ViewBuilder private var optimize: some View {
-    if !store.isOptimized(store.log.aim) {
+    if !isFitted {
       Label {
         Text("Optimize").fontWeight(.medium).lineLimit(1).minimumScaleFactor(0.5)
       } icon: {

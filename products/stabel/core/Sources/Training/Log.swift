@@ -441,7 +441,8 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     for entry in workout.entries {
       // One that has nothing like it here gives its sets to another for the same muscle.
       if let index = all.firstIndex(where: { $0.lift.id == entry.lift.id }) {
-        all[index].sets = max(all[index].sets, min(Fit.sets, all[index].sets + entry.sets))
+        let most = entry.lift.way == nil && all[index].lift.way == nil ? Fit.sets : Fit.heavy
+        all[index].sets = max(all[index].sets, min(most, all[index].sets + entry.sets))
       } else {
         all.append(entry)
       }
@@ -455,8 +456,9 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     var warm: Set<String> = []
     let entries = zip(plans[plan].parts, parts(of: plan)).compactMap {
       original, part -> Workout.Entry? in
-      let id = fitted(part.id, in: plan, library)
-      guard let exercise = library[id] else { return nil }
+      guard let id = fitted(part.id, in: plan, library), let exercise = library[id] else {
+        return nil
+      }
       let lift = spot.lift(exercise, part.way)
       guard effect(on: lift, at: now) < .out else { return nil }
       let start = start(
@@ -752,7 +754,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     guard !recent else { return }
     // What has been asked about before stays out: a swap may be undone, and each needs its own place.
     let used = Set(
-      (Program.plans(for: aim) + plans).flatMap { $0.parts.map(\.id) }
+      ((aim.fitted == nil ? [] : Program.plans(for: aim)) + plans).flatMap { $0.parts.map(\.id) }
         + changes.filter { $0.isGone != true }.flatMap { change -> [String] in
           if case .swap(_, let from, let to) = change.kind { [from, to] } else { [] }
         })
@@ -916,7 +918,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
       }
     }
     changes.sort { $0.date < $1.date }
-    if let theirs = other.chosen, theirs.since > aim.since { chosen = theirs }
+    if let theirs = other.chosen, chosen == nil || theirs.since > aim.since { chosen = theirs }
     // The other device can have an older app.
     var other = other
     other.updatePlaces()

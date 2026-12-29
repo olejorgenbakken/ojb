@@ -61,6 +61,7 @@ Delivery between real paired devices and VoiceOver on real devices remain unveri
   exercise for abs, and at least two direct sets for the shoulders. Arms may lose a set for it.
 - **Size plans use the long version of three exercises:** standing calf raise, seated leg curl and overhead triceps
   extension. Only these three. A plan somebody has does not change by itself. Decided on 2026-12-29.
+  Derived: that holds for someone who never chose a goal too, so they keep the week they began with.
 - **A chosen muscle changes the plan.** Two short rounds may pay for a long one, and one smaller exercise may be
   exchanged for one with the muscle as the main one. When nothing can change, the app says so. Decided on 2026-12-29.
   Provisional: the words "No more sets for", and that the plan then stays as it was. Refused: one main lift for the

@@ -977,7 +977,7 @@ private func did(_ sets: [(Double, Int, Int)], daysAgo: Double = 5) -> Exposure 
     let log = trained(Array(repeating: 80, count: 18), says: .waiting)
     #expect(log.changes.map(\.answer) == [.waiting])
     for plan in Program.plans(for: Aim()).indices {
-      #expect(log.parts(of: plan) == Program.plans(for: Aim())[plan].parts)
+      #expect(log.parts(of: plan) == Program.before(for: Aim())[plan].parts)
     }
     let kept = trained(Array(repeating: 80, count: 30), says: .no).changes.map(\.kind)
     #expect(Set(kept).count == kept.count)

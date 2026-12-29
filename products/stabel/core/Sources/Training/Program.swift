@@ -33,14 +33,38 @@ nonisolated enum Program {
     }.joined().flatMap(\.parts).filter { $0.way == nil }.map(\.id)
   ).sorted()
 
-  static func plans(for aim: Aim) -> [Plan] {
+  static func plans(for aim: Aim) -> [Plan] { ended(week(for: aim), aim) }
+  private static func week(for aim: Aim) -> [Plan] {
     let few = fewer[aim.days ?? usual]
-    let plans =
-      switch aim.goal {
-      case .size: few?.size ?? size
-      case .strength: few?.strength ?? strength
-      case .power: few?.power ?? power
+    return switch aim.goal {
+    case .size: few?.size ?? size
+    case .strength: few?.strength ?? strength
+    case .power: few?.power ?? power
+    }
+  }
+  /// The plans as they were before an accepted plan was always stored. A goal without stored plans
+  /// is from then, and somebody follows these.
+  static func before(for aim: Aim) -> [Plan] {
+    var plans = week(for: aim)
+    let days = plans.count
+    for at in plans.indices {
+      for part in plans[at].parts.indices {
+        let old: String? =
+          switch plans[at].parts[part].id {
+          case _ where aim.goal != .size: nil
+          case "standing-calf-raise-machine": "machine-seated-calf-raise"
+          case "cable-rope-overhead-triceps-extension" where at == 0: "cable-rope-pushdown"
+          case "dumbbell-bench-press" where at == 0 && days == 2: "barbell-bench-press"
+          case "seated-leg-curl" where at == days - 1 && days > 2: "lying-leg-curl"
+          default: nil
+          }
+        if let old { plans[at].parts[part].id = old }
+        // Whole body had one set less for the calves and the abs.
+        if at == 0, days < 4, plans[at].parts[part].together == "B" {
+          plans[at].parts[part].sets = 3
+        }
       }
+    }
     return ended(plans, aim)
   }
 

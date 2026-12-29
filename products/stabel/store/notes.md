@@ -13,14 +13,14 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ### Better
 
-- Every plan trains the abs and the shoulders directly
+- New plans train the abs and the shoulders directly, and a plan that is followed stays as it is until another choice is made in the goal
 - Some short plans take longer, and the goal says how long
 - What comes first gets more sets in more plans, and the goal says when it gets none
 - Sessions keep to the length the goal shows when the weights have grown, with warm-ups counted
-- Size plans train calves, hamstrings and triceps more in a stretched position
+- New size plans train calves, hamstrings and triceps more in a stretched position
 - A set for one arm, leg or side at a time says so, and is timed as both
 - A swap for a place is the exercise most like it: a flat bench press stays flat
-- When a place has nothing like an exercise, its sets go to another for the same muscle
+- When a place has nothing like an exercise, its sets go to another for the same muscle, and are left out when that one is heavy
 - The filter Strength shows big lifts with weights only, and Power also the lifts done fast
 - Equipment stays dark in dark mode, with light on its edges
 - Machines look like the ones in a gym, with their weights on them

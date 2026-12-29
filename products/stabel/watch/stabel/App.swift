@@ -235,8 +235,8 @@ struct Places: View {
         ForEach(missing, id: \.from.id) { swap in
           let name = store.name(of: swap, among: missing)
           HStack(spacing: 6) {
-            if Lift(swap.to).hasStage {
-              ExercisePicture(Lift(swap.to), 40).accessibilityHidden(true)
+            if let to = swap.to, Lift(to).hasStage {
+              ExercisePicture(Lift(to), 40).accessibilityHidden(true)
             }
             Label(name, systemImage: "arrow.turn.down.right").font(.footnote)
               .labelIconToTitleSpacing(6)
