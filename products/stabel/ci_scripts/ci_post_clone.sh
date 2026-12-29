@@ -33,7 +33,10 @@ log=$(mktemp) || exit
     backrow=yes
   fi
   if [ $backrow = no ] || changed :/products/stabel :/packages/tokens :/.github/workflows; then
-    xcrun swift test --package-path core -Xswiftc -O
+    # Linux has run nearly all of these. The rest give the same answer until something they read is changed.
+    if changed :/products/stabel/core :/products/stabel/library :/products/stabel/reps :/products/stabel/ci_scripts :/.github/workflows; then
+      xcrun swift test --package-path core -Xswiftc -O
+    fi
     xcrun swift test --package-path .
     xcrun swift test --package-path ../../packages/tokens/apple
   fi

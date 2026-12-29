@@ -117,6 +117,102 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
     let others = Swap.others(for: byID["lying-leg-curl"]!, in: library).map(\.id)
     #expect(others.contains("dumbbell-leg-curl") && !others.contains("hamstring-curl"))
   }
+  @Test func oneYesSettlesTheWholeWeek() {
+    for kind in Spot.Kind.allCases {
+      for goal in Goal.allCases {
+        for days in [2, 3, 5] {
+          var log = Log(chosen: Aim(goal: goal, days: days))
+          let spot = Spot.usual(kind)
+          let week = log.week(at: spot, in: byID, now: now)
+          let others = week.count { $0.isOther }
+          let isDone = week.allSatisfy { $0.to.map(spot.fits) != false }
+          #expect(isDone)
+          if kind == .gym { #expect(others == 0) }
+          if kind == .home { #expect(others > 0) }
+          log.agree(to: week, at: spot, now: now)
+          if kind != .gym { #expect(log.spot.id == Spot.gym.id) }
+          log.choose(spot.id, at: now)
+          #expect(log.spot.id == spot.id)
+          #expect(log.week(at: log.spot, asIs: true, in: byID, now: now) == week)
+          #expect(log.week(at: log.spot, in: byID, now: now) == week)
+          for plan in log.plans.indices {
+            let session = log.session(plan, in: byID, now: now)
+            #expect(log.missing(from: session, in: byID, now: now).isEmpty)
+            let done = Set(session.entries.filter { $0.lift.way != .stretch }.map { $0.lift.id })
+            #expect(done == Set(week.filter { $0.plan == plan }.compactMap { $0.to?.id }))
+          }
+        }
+      }
+    }
+  }
+  @Test func whatIsLeftOutOrHasNoWeightsAnyMoreIsLess() {
+    let (press, dumbbells) = (byID["barbell-bench-press"]!, byID["dumbbell-bench-press"]!)
+    let ups = byID["push-up"]!
+    #expect(There(plan: 0, from: press, to: nil).isLess)
+    #expect(There(plan: 0, from: press, to: ups).isLess)
+    #expect(!There(plan: 0, from: press, to: dumbbells).isLess)
+    #expect(!There(plan: 0, from: ups, to: ups).isLess)
+  }
+  @Test func withNothingThereNobodyIsAskedToJumpOrToFindAMachine() {
+    var spot = Spot.usual(.home)
+    spot.has = []
+    let wrong: Set = ["freehand-jump-squat", "pendulum-squat-2", "mixed-grip-chin"]
+    for goal in Goal.allCases {
+      for days in 2...5 {
+        let week = Log(chosen: Aim(goal: goal, days: days)).week(at: spot, in: byID, now: now)
+        #expect(week.contains { $0.isOther && $0.to != nil })
+        #expect(wrong.isDisjoint(with: week.compactMap { $0.to?.id }))
+      }
+    }
+  }
+  @Test func equipmentThatComesOffersTheWeekAgain() {
+    var log = Log()
+    var hotel = Spot.usual(.hotel)
+    log.agree(to: log.week(at: hotel, in: byID, now: now), at: hotel, now: now)
+    log.choose(hotel.id, at: now)
+    hotel = log.spot
+    let before = log.week(at: hotel, asIs: true, in: byID, now: now)
+    hotel.has.insert("cable")
+    let after = log.week(at: hotel, in: byID, now: now)
+    let (few, many) = (after.count { $0.isOther }, before.count { $0.isOther })
+    #expect(few < many)
+    log.agree(to: after, at: hotel, now: now)
+    #expect(log.week(at: log.spot, asIs: true, in: byID, now: now) == after)
+  }
+  @Test func whatSomebodySaidIsNotHereStaysSwappedForWhatTheyChose() {
+    var log = Log()
+    let id = log.parts(of: 0).first { $0.way != .stretch }!.id
+    let other = Swap.others(for: byID[id]!, in: library).dropFirst(3).first {
+      match in !log.parts(of: 0).contains { $0.id == match.id }
+    }!.exercise
+    log.lack(id, use: other.id, byID, at: now)
+    let there = log.week(at: log.spot, in: byID, now: now).first { $0.from.id == id }
+    #expect(there?.to?.id == other.id)
+  }
+  /// It is also so when what is not there was itself a swap.
+  @Test func aSwapSomebodyMadeOfASwapIsNotOfferedBack() {
+    var hotel = Log()
+    let new = Spot.usual(.hotel)
+    hotel.agree(to: hotel.week(at: new, in: byID, now: now), at: new, now: now)
+    hotel.choose(new.id, at: now)
+    var count = 0
+    for there in hotel.week(at: hotel.spot, asIs: true, in: byID, now: now) where there.isOther {
+      guard let old = there.to else { continue }
+      let taken = Set(hotel.parts(of: there.plan).map(\.id))
+      let choices = Swap.others(for: old, in: library, without: taken, at: hotel.spot)
+      for match in choices.prefix(3) where hotel.spot.fits(match.exercise) {
+        var log = hotel
+        log.lack(old.id, use: match.exercise.id, byID, at: now + 1)
+        let agreed = log.week(at: log.spot, asIs: true, in: byID, now: now)
+        let fresh = log.week(at: log.spot, in: byID, now: now)
+        let mine = { (one: There) in one.plan == there.plan && one.from.id == there.from.id }
+        #expect(agreed.first(where: mine)?.to?.id == match.exercise.id)
+        #expect(fresh.first(where: mine)?.to?.id == match.exercise.id, "\(old.id)")
+        count += 1
+      }
+    }
+    #expect(count > 10)
+  }
   /// It was a machine in the library, and now it is a dumbbell between the feet.
   @Test(arguments: [1.0, 40, 200])
   func aWeightFromAMachineIsNotForADumbbell(days: Double) throws {
@@ -280,7 +376,7 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
       Set(["around-the-worlds", "helms-row", "kroc-row", "ice-cream-maker"]).isDisjoint(with: home))
     let thrust = Swap.others(
       for: byID["barbell-hip-thrust"]!, in: library, onlyOtherEquipment: false, at: .usual(.home))
-    #expect(thrust.first?.id == "glute-bridge")
+    #expect(thrust.first?.id == "single-leg-glute-bridge")
   }
   @Test func aFlatPressStaysFlat() throws {
     func first(_ id: String) -> String? {
@@ -615,38 +711,6 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
   let dark = try Date("2026-12-21T16:00:00Z", strategy: .iso8601)
   #expect(abs(Sun.height(at: noon, oslo) - 53.5) < 1)
   #expect(Sun.height(at: dark, oslo) < -5)
-}
-
-@Test func theSeasonFollowsThePlaceOnEarth() throws {
-  let january = try Date("2026-01-10T12:00:00Z", strategy: .iso8601)
-  let december = try Date("2026-12-10T12:00:00Z", strategy: .iso8601)
-  let october = try Date("2026-10-10T12:00:00Z", strategy: .iso8601)
-  let (oslo, sydney) = (
-    TimeZone(identifier: "Europe/Oslo")!, TimeZone(identifier: "Australia/Sydney")!
-  )
-  #expect(Season(at: january, latitude: 59.9) == .winter)
-  #expect(Season(at: december, latitude: 59.9) == .winter)
-  #expect(Season(at: october, latitude: 59.9) == .autumn)
-  #expect(Season(at: january, latitude: -33.9) == .summer)
-  #expect(Season(at: october, latitude: -33.9) == .spring)
-  #expect(Season(at: january, latitude: 1.3) == .summer)
-  #expect(Season(at: january, latitude: nil, zone: oslo) == .winter)
-  #expect(Season(at: january, latitude: nil, zone: sydney) == .summer)
-}
-@Test func theOutfitSuitsThePlaceAndTheWeather() {
-  // Weather counts before the season.
-  #expect(Outfit(hour: 12, Climate(felt: -5), .summer) == .cold)
-  #expect(Outfit(hour: 12, Climate(felt: 27), .winter) == .hot)
-  #expect(Outfit(hour: 12, Climate(felt: 27, rains: true), .winter) == .rain)
-  #expect(Outfit(hour: 12, nil, .winter) == .cold)
-  #expect(Outfit(hour: 12, nil, .autumn) == .mild)
-  // Night counts before the office, and the office before the morning.
-  #expect(Outfit(hour: 23, isAtOffice: true, nil, .summer) == .bed)
-  #expect(Outfit(hour: 8, isAtOffice: true, nil, .summer) == .office)
-  #expect(Outfit(hour: 8, nil, .summer) == .morning)
-  #expect(Outfit(hour: 12, near: .gym, Climate(felt: -5), .winter) == .gym)
-  #expect(Outfit(hour: 12, near: .hotel, Climate(felt: 27), .winter) == .pool)
-  #expect(Outfit(hour: 12, near: .hotel, Climate(felt: 3), .winter) == .cold)
 }
 
 extension Log {

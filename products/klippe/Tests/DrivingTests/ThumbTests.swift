@@ -2,34 +2,85 @@ import Testing
 
 @testable import Driving
 
-@Test func theThumbSteersFromWhereItIsPutDown() {
+private let touched: Thumb = {
   var thumb = Thumb()
-  #expect(thumb.input() == Input())
-  thumb.touch(at: 300)
-  #expect(thumb.input() == Input(glide: true))
-  thumb.move(to: 300 + Thumb.reach / 2)
-  #expect(thumb.input().steer == 0.5)
-  // It went on, and turning back is felt at once.
-  thumb.move(to: 500)
-  #expect(thumb.input().steer == 1)
-  thumb.move(to: 500 - Thumb.reach)
-  #expect(thumb.input().steer == 0)
+  thumb.touch(x: 300, y: 600, at: 0)
+  return thumb
+}()
+
+@Test func theCarGoesAsFarAsTheThumb() {
+  var none = Thumb()
+  #expect(none.input() == Input(moved: 0))
+  var thumb = touched
+  #expect(thumb.input() == Input(glide: true, moved: 0))
+  thumb.move(x: 340, y: 600, at: 0.1)
+  thumb.move(x: 360, y: 602, at: 0.2)
+  #expect(abs(thumb.input().moved! - 60 * Thumb.metres) < 0.001)
+  #expect(thumb.input().moved == 0)
+  // Put down somewhere else, it goes on from where the car is.
+  thumb.lift()
+  thumb.touch(x: 20, y: 300, at: 1)
+  #expect(thumb.input() == Input(glide: true, moved: 0))
 }
 
-@Test func aLiftIsOneJump() {
-  var thumb = Thumb()
-  thumb.touch(at: 10)
-  thumb.lift()
-  #expect(thumb.input() == Input(jump: true))
-  #expect(thumb.input() == Input())
-  // The system took it, or it was never there.
-  thumb.touch(at: 10)
-  thumb.cancel()
-  thumb.lift()
-  #expect(thumb.input().jump == false)
+@Test func aFlickIsOneJumpAndDoesNotSteer() {
+  var thumb = touched
+  thumb.move(x: 303, y: 590, at: 0.01)
+  #expect(!thumb.input().jump)
+  thumb.move(x: 306, y: 580, at: 0.02)
+  let input = thumb.input()
+  #expect(input.jump && input.glide && input.moved == 0)
+  // The rest of the same flick.
+  thumb.move(x: 308, y: 550, at: 0.03)
+  thumb.move(x: 310, y: 520, at: 0.04)
+  #expect(!thumb.input().jump)
+  // Down again and up once more, without lifting it.
+  thumb.move(x: 310, y: 530, at: 0.2)
+  thumb.move(x: 310, y: 515, at: 0.22)
+  #expect(thumb.input().jump)
 }
 
-/// Held again in the air, the car glides and does not use its second jump.
+@Test func aSlowThumbOrOneToTheSideDoesNotJump() {
+  var slow = touched
+  for step in 1...60 { slow.move(x: 300, y: 600 - Double(step), at: Double(step) / 60) }
+  #expect(!slow.input().jump)
+  var aside = touched
+  for step in 1...10 { aside.move(x: 300 + Double(step) * 9, y: 600 - Double(step) * 5, at: Double(step) / 100) }
+  // A lift is no jump either.
+  aside.lift()
+  let input = aside.input()
+  #expect(!input.jump && !input.glide && abs(input.moved! - 90 * Thumb.metres) < 0.001)
+}
+
+/// It gets there quickly, and stays there with nothing more from the thumb.
+@Test func theCarStaysWhereTheThumbPutIt() {
+  var game = Game(track: Track(seed: 1))
+  game.advance(by: 0.3, input: Input(moved: 0))
+  game.advance(by: 0.5, input: Input(moved: 2))
+  #expect(abs(game.car.x - 2) < 0.15)
+  game.advance(by: 0.5, input: Input(moved: 0))
+  #expect(abs(game.car.x - 2) < 0.05)
+  // Far too much is not a debt that has to be dragged back.
+  game.advance(by: 1.0 / 120, input: Input(moved: 1000))
+  #expect(game.aim - game.car.x <= Feel.mostAhead)
+}
+
+/// The wind pushes a still thumb as far as it pushes a car that nobody steers, and the car stays where it was pushed to.
+@Test func theWindPushesInTheAir() {
+  func landing(_ moved: Double?) -> Double {
+    var track = Track(seed: 1)
+    track.winds = track.winds.map { _ in 3 }
+    var game = Game(track: track)
+    while track.platforms[0].end - game.car.z > 1 { game.advance(by: 1.0 / 120, input: Input(moved: moved)) }
+    game.advance(by: 1.0 / 120, input: Input(jump: true, moved: moved))
+    while !game.isOnPlatform { game.advance(by: 1.0 / 120, input: Input(moved: moved)) }
+    return game.car.x
+  }
+  #expect(landing(0) > 1)
+  #expect(abs(landing(0) - landing(nil)) < 0.3)
+}
+
+/// Held in the air, the car glides and does not use its second jump.
 @Test func aHeldThumbGlidesWithoutAJump() {
   func airTime(_ held: Bool) -> (time: Double, isRisingAgain: Bool) {
     var game = Game(track: Track(seed: 1), changes: [.wings, .airjump])

@@ -239,6 +239,7 @@ public struct Track: Equatable, Sendable {
     let ownRoad = trait?.roadType ?? .road
     var roadType = ownRoad
     var isInFog = false
+    var isWindyWay = false
     // One stretch before each choice and one after the last.
     var stretches = 0
     while stretches <= count {
@@ -255,6 +256,7 @@ public struct Track: Equatable, Sendable {
         // An escape goes past one whole stretch and the choice after it.
         if next == .escape { count -= 1 }
         roadType = next == .road || next == .escape ? ownRoad : next
+        isWindyWay = maker.choices[index][side].weather?.contains(.windy) == true
         weather = maker.choices[index][side].weather.map(weather.adding) ?? weather
         daytime = maker.choices[index][side].daytime ?? daytime
         // One of the two ways goes down into the fog, and there is no telling which before it is seen.
@@ -315,7 +317,7 @@ public struct Track: Equatable, Sendable {
       let rest = maker.platforms.last?.start ?? maker.z
       if isSlope { maker.slopes.append((stretchStart - 40)...(rest + 2)) }
       if isInFog { maker.fog.append((stretchStart - 80)...maker.z) }
-      if roadType.isHazard { maker.hazards.append(Hazard(end: rest, nuts: roadType == .narrow ? 4 : 2)) }
+      if roadType.isHazard || isWindyWay { maker.hazards.append(Hazard(end: rest, nuts: roadType == .narrow ? 4 : isWindyWay ? 3 : 2)) }
       if bends {
         let isRight = maker.turnsRight(using: &random)
         let sharpest = 1 / Double.random(in: 45...80, using: &random)
@@ -593,7 +595,7 @@ public struct SeededRandom: RandomNumberGenerator, Codable, Equatable, Sendable 
   }
 }
 
-/// A `SLOPE` or a `NARROW`, once it is behind the car.
+/// A `SLOPE`, a `WINDY` way or a `NARROW`, once it is behind the car.
 public struct Hazard: Equatable, Sendable {
   public let end: Double
   public let nuts: Int

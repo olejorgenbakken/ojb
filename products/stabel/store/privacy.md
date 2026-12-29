@@ -8,7 +8,7 @@ Ole Jørgen Bakken makes Stabel and is responsible for what is received by e-mai
 
 ## What stays on the device
 
-What is logged is kept on the device. Sessions, pain, the goal and places are on both the iPhone and the Apple Watch. The office, food, body weight, and the height, birth date and sex in the food plan are on the iPhone. A backup of the device includes the sessions, the goal, places, the office and food. Marked to be left out of it are pain, body weight, height, birth date, sex, the food plan with its history, and the answer about pregnancy, breastfeeding and eating disorders. Weight, height, birth date, sex, sleep, steps, pulse and cardio that come from Health are read again each time and not kept by the app. The food plan calculated from them is kept. Pain is kept for nine weeks after it is over, so that the weights from before it are found, and is then deleted. What is left out does not follow to a new iPhone through a backup. Deleting the app deletes it.
+What is logged is kept on the device. Sessions, pain, the goal and places are on both the iPhone and the Apple Watch. Food, body weight, and the height, birth date and sex in the food plan are on the iPhone. A backup of the device includes the sessions, the goal, places and food. Marked to be left out of it are pain, body weight, height, birth date, sex, the food plan with its history, and the answer about pregnancy, breastfeeding and eating disorders. Weight, height, birth date, sex, sleep, steps, pulse and cardio that come from Health are read again each time and not kept by the app. The food plan calculated from them is kept. Pain is kept for nine weeks after it is over, so that the weights from before it are found, and is then deleted. What is left out does not follow to a new iPhone through a backup. Deleting the app deletes it.
 
 Water logged under Water, the chosen amount per tap and favourite foods are kept on iPhone and in its backup. Water logged there is not sent to Health or the watch. New food entries classified as water with no energy are not sent to Health. Entries already sent can still be changed or removed there.
 
@@ -16,7 +16,7 @@ What is chosen to be shown is sent between the iPhone and the Apple Watch, so th
 
 A set or session that is removed no longer counts. It stays in the training log, marked as removed, so that the other device removes it too.
 
-Training history, sets, pain, the training goal, which place and which next session are chosen and when, and places with their position, equipment names, units, weight steps, heaviest weights and the exercises that cannot be done there are also sent between the iPhone and the Apple Watch. A pending copy stays on the sending device, out of the backup, until delivery succeeds. What is received waits the same way on the other device until it is saved. This uses Apple's connection between the paired devices, not a server or account. Different versions of a changed set are kept until the correct one is chosen on iPhone. Draft numbers are shared as described above; they become training history when the set is logged. HealthKit can also mirror a watch workout session to the iPhone. Its measurements are not used in the Live Activity.
+Training history, sets, pain, the training goal, which place and which next session are chosen and when, and places with their position, equipment names, units, weight steps, heaviest weights and the exercises that cannot be done there, and machines removed from a place, are also sent between the iPhone and the Apple Watch. A pending copy stays on the sending device, out of the backup, until delivery succeeds. What is received waits the same way on the other device until it is saved. This uses Apple's connection between the paired devices, not a server or account. Different versions of a changed set are kept until the correct one is chosen on iPhone. Draft numbers are shared as described above; they become training history when the set is logged. HealthKit can also mirror a watch workout session to the iPhone. Its measurements are not used in the Live Activity.
 
 The iPhone widgets use a separate copy of what they show: the session name, exercise and next set, the last seven days with training or logged food, muscle rest times, and saved place coordinates. For food, it has today's calories, protein, carbs and fat, and the names of meals to suggest, taken from what is usually eaten. Food from Health, and food logged before this distinction was kept, are left out, so the widget can show less than the app.
 
@@ -45,9 +45,11 @@ It is used to fit the training and the food, and to show it. It is never used fo
 
 ## Location
 
-The location is used to choose the place that is near, if a place is saved with one. After the first session at a place, the app asks whether to save its position, and saves none before a yes. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. The app reads it only while open.
+The location is used to choose the place that is near, if a place is saved with one. After the first session at a place, the app asks whether to save its position, and saves none before a yes. The app reads it only while open.
 
-The current location stays on the device, unless Dress for the weather is turned on under Settings. The position saved with a place is also on the Apple Watch and in the backup, and the position of the office is in the backup. Removing a place deletes its position from both devices when they next sync. A backup made earlier keeps it until that backup is replaced or deleted. With Dress for the weather on, Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Settings, Recovery does not read the location.
+The current location stays on the device. The position saved with a place is also on the Apple Watch and in the backup. Removing a place deletes its position from both devices when they next sync. A backup made earlier keeps it until that backup is replaced or deleted.
+
+Earlier versions of the app also use the location to dress the body for the place, the season and the weather. With Dress for the weather turned on there, the location rounded to about 10 km is sent to Apple Weather, which also sees the internet address of the device. The position of the office, if it was saved, is on the iPhone and in its backup. The app deletes it from the iPhone the first time it is opened after the update.
 
 The Stabel widget can also use location, with permission, to show the next session near a saved place. It continues without location and does not save the current location.
 
@@ -70,14 +72,13 @@ A picture of a session, an exercise or a month is added to Photos when Save Imag
 ## What is sent
 
 - A barcode that is looked up is sent to Open Food Facts with the name and e-mail address of the app, without a name or account. A picture of the product is fetched from there when its page is opened
-- When Dress for the weather is on, the location rounded to about 10 km is sent to Apple Weather when it is turned on and when Recovery is opened
 - When Tip the developer is opened, the names and prices are fetched from the App Store. A tip is paid to Apple with the Apple Account of the device. The developer sees the amounts and the countries in Apple's sales reports, and not who paid. The app keeps no record of it
 - The food table is fetched from Matvaretabellen, by the Norwegian Food Safety Authority, about once a month and only over Wi-Fi
 - A picture of a session, an exercise or a month leaves the app only when it is shared, and goes to the one it is shared with. A session shows its name and length, the exercises and the number of sets. An exercise shows its name, how much the estimate has gone up, in kilos or repetitions, a line of it and the first and last date. A month shows the number of sessions and sets, and the sets for each muscle. With Show body, the muscles that were trained are on it. The weights themselves are on it only when Show weights is turned on. A photo is on it only when one was added, and where and when the photo was taken does not go along. Food, recovery, pulse, body weight, pain and place are never on it
 
 Searching for food by name happens on the device.
 
-The App Store, Apple Weather, Open Food Facts and Matvaretabellen see the internet address of the device, as every web page does.
+The App Store, Open Food Facts and Matvaretabellen see the internet address of the device, as every web page does.
 
 ## E-mail and the website
 

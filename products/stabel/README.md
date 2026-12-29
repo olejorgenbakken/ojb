@@ -13,6 +13,12 @@ needs (`library/equipment.mjs`), by the names in `Spot.kit`.
 The gym one begins with has the same identity on both devices, so what is added to it is found again, and it
 is in the list until another gym is there. The latest choice of place counts on both devices. When something
 in the session has no equipment at the place, Start asks first: swap and start, or start as it is.
+New place answers for the whole week at once: `Log.week(at:)` in `Spot.swift` says what each exercise becomes
+there, and one yes is remembered for every session, with Undo on Today. Nothing is saved before it. When equipment
+is added to a place or taken away, its page has a button that says how many exercises change. What was said not to
+be there is kept.
+The six kinds of equipment on the page are those that change the most exercises in the usual weeks. Which they are
+is our own count. A machine that is removed is hidden and not deleted, so its sets are still told apart.
 Suggestions round down to an available step; entered weights keep their exact physical
 value and original unit. Machines, cables and Smith machines have separate histories.
 On iPhone, a tap on the weight types it, and a tap on the next set does so during the rest. There, "Heaviest here"
@@ -30,7 +36,7 @@ left out is shown with Undo, and is not left out again the next time when someth
 Another session, under More on Today, chooses one before its turn on both devices, where the latest choice counts; the one
 that was skipped comes back within the round. The widgets on
 iPhone name the chosen one, and a tap on a widget opens what it shows: the session that is on, or Today, Food,
-Training or Recovery, which is a page in Training. A session that is put away for it goes on in the bar at the bottom. Finished
+or Training. A session that is put away for it goes on in the bar at the bottom. Finished
 sets are editable under Training, All sessions, then the exercise. A swipe there removes a set or a
 session, with Undo until another is removed or the app is closed. A session without a set left is not
 kept. What was removed is remembered as removed, so an old copy does not bring it back.
@@ -156,7 +162,7 @@ products/stabel/run.sh watch
 the rest, since `-session` and `-sets` write to the real file without it. `-sets 4`
 logs four sets, and `-quiet YES` asks for no permission.
 
-Pages open directly: `-tab today|training|food|search|recovery`, `-session`, `-pain`,
+Pages open directly: `-tab today|training|food|search`, `-session`, `-pain`,
 `-changes`, `-shown`, `-add`, `-tab training -library all` and
 `-tab training -exercise barbell-squat` on the phone, `-tab search -look press` for a search, `-show session` and `-top 1` in
 Stabel on the watch, where `-top 5` is food. `-tab training -goal strength` opens
@@ -165,14 +171,13 @@ the goal, `-targets YES` with it opens the targets, `-minutes 45` sets its lengt
 the place, `-move YES` with `-show session` plays a recorded set to the counter on the watch,
 `-sets 5 -rest YES` with it shows the rest after five sets,
 `-end YES` scrolls to the bottom of the page on the phone and `-end 0.5` to the middle,
-`-resting bed`, `desk` or `none` what the body does in Recovery, `-pose "Disco dancing"` how it
-stands there, `-outfit cold` what it is dressed for, by the names in `core/Sources/Training/Outfit.swift`,
+`-muscle Back` with `-tab training` the muscle that is looked at,
 `-sun -10` the height of the sun, `-morning YES` that it is rising, and `-eye "0.5 0.2 1"` the turn, tilt and zoom.
 
 `SIMULATOR="My iPhone"` before the command picks one simulator by name, when several are
 booted.
 
-`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO`, `-body NO` and `-poses NO`
+`-food NO`, `-calories NO`, `-nutrients NO`, `-weight NO`, `-recovery NO` and `-body NO`
 open the app without them.
 
 ## The website
@@ -193,7 +198,7 @@ bezels and shows Apple's licence, so run it in a terminal.
 ## What can be left out
 
 **Settings**, in the More menu on Today, has a switch under Shown for each thing in `shared/Shown.swift`, with
-what goes when it is off, and the two switches for the body in Recovery. The second page of the welcome has four of them. Everything is on until it
+what goes when it is off. The second page of the welcome has four of them. Everything is on until it
 is turned off, and what is off is gone from every page, with nothing about it left.
 
 | Off                    | What goes                                                           |
@@ -202,10 +207,9 @@ is turned off, and what is off is gone from every page, with nothing about it le
 | Calories               | Every number of them, the week, and eaten against burned            |
 | Protein, carbs and fat | The bars, and the grams in each meal                                |
 | Weight                 | The number, the curve, the goal and the pace                        |
-| Sleep and pulse        | Both of them, also in workouts. Recovery keeps the muscles and pain |
+| Sleep and pulse        | Both of them, also in workouts. Training keeps the muscles and pain |
 | Body                   | The body, except where it does an exercise. Muscles become letters  |
 | Reps left              | The question and displayed answers; recorded answers are kept       |
-| Poses and clothes      | What the body does and wears under Recovery, and its two switches   |
 
 Sets without reps left use completed repetitions for weight suggestions; no answer is guessed
 from watch timing. Reps left is not offered during welcome. The switches are on
@@ -275,13 +279,10 @@ month, with `-tab training -show sessions -sharing YES`.
 
 - **Today**: the next session, the day, what to eat next, one thing to answer, what helps most now and the last
   7 days, always in that order
-- **Training**: the sets of the last 7 days on the body, the goal, the way to Recovery, the sessions, strength, what goes together with it once there is a pattern, steps and cardio
+- **Training**: the body with one state for each muscle, the plan, sleep and pulse, what goes together with strength once there is a pattern, steps and cardio.
+  A tap on a muscle opens a sheet with its sets, strength and rest, and the body moves in on it
 - **Food**: what was eaten, what is eaten again, the food plan and weight
 - **Search**: every exercise, and food while it is on
-- **Recovery**, in Training: how rested each muscle is, easy weeks, sleep, bedtime, pulse and pain. The body there
-  does something new for each visit, dressed for the place, the time, the season and the weather.
-  Most of it is calm, a few things are rare, and Z's rise only when it sleeps. A tap stands it up
-  without clothes
 
 Training comes first, and food and recovery support it. They are never added up to one score.
 
