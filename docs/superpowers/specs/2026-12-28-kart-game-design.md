@@ -84,8 +84,7 @@ Decided by the repo owner on 2026-12-29.
   and belong to no country.
 - The top of the screen shows the speed as a ring around the windsock, and the nuts. The rest is only there when it
   changes. Turning and jump height are in the workshop.
-- The workshop has the car in the middle. The choice of track is a screen of its own, where a burden can be taken along
-  for better offers in the next workshop.
+- The workshop has the car in the middle. The choice of track is a screen of its own.
 
 - Two naive players and an icon expert went through the 56 signs. 19 are clear at once, 30 may be learned by trying, and 7
   were too unclear. Decided for those: `CHAINS` is `SHOULDER` and `FUEL` is `UNLIMITED`, both with new pictures. `FERRY`,
