@@ -55,13 +55,13 @@ jobs:
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      # What visitors get, with what Cloudflare adds. Red says that a site is wrong now, and not the code.
+      # What a browser gets, since Cloudflare adds scripts only for them. Red says that a site is wrong now, and not the code.
       - name: See that both websites answer right
         run: |
           bad=0
           wrong() { echo "::error::$*"; bad=1; }
           for site in https://stabel.app https://lmfaole.party; do
-            page=$(curl -sS --retry 5 --retry-all-errors --max-time 20 -i -H "Accept: text/html" "$site/") || wrong "$site does not answer"
+            page=$(curl -sS --retry 5 --retry-all-errors --max-time 20 -i -A Mozilla/5.0 -H "Accept: text/html" "$site/") || wrong "$site does not answer"
             head=$(tr -d '\r' <<<"$page" | sed '/^$/q')
             grep -q '^HTTP/[0-9.]* 200' <<<"$head" || wrong "$site/ is not 200"
             grep -qi "^content-security-policy: script-src 'none'$" <<<"$head" || wrong "$site lets scripts run"
