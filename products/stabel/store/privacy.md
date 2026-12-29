@@ -12,7 +12,7 @@ What is logged is kept on the device. Sessions, pain, the goal and places are on
 
 Water logged under Water, the chosen amount per tap and favourite foods are kept on iPhone and in its backup. Water logged there is not sent to Health or the watch. New food entries classified as water with no energy are not sent to Health. Entries already sent can still be changed or removed there.
 
-What is chosen to be shown is sent between the iPhone and the Apple Watch, so they show the same. What is eaten today, and the targets when there is a food plan, are sent from the iPhone to the Apple Watch. The weight, counted repetitions and chosen reps left in the set being done are sent from the Apple Watch to the iPhone, and so is which session is running on the watch. A press from the iPhone sends its chosen numbers and the latest sessions to the watch and receives a receipt of the action performed there. Reps left can be hidden; unanswered sets stay unknown, and old answers are retained.
+What is chosen to be shown, and whether haptics are on, is sent between the iPhone and the Apple Watch, so they do the same. What is eaten today, and the targets when there is a food plan, are sent from the iPhone to the Apple Watch. The weight, counted repetitions and chosen reps left in the set being done are sent from the Apple Watch to the iPhone, and so is which session is running on the watch. A press from the iPhone sends its chosen numbers and the latest sessions to the watch and receives a receipt of the action performed there. Reps left can be hidden; unanswered sets stay unknown, and old answers are retained.
 
 A set or session that is removed no longer counts. It stays in the training log, marked as removed, so that the other device removes it too.
 

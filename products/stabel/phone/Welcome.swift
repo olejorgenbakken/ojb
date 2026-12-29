@@ -18,8 +18,8 @@ struct Welcome: View {
       Opening(next: { path.append(.training) }, skip: { close(false) })
         .navigationDestination(for: Step.self) { page($0) }
     }
-    .sensoryFeedback(.selection, trigger: choice)
-    .sensoryFeedback(.selection, trigger: kind)
+    .haptic(.selection, trigger: choice)
+    .haptic(.selection, trigger: kind)
     // The session on the last page follows what is changed there.
     .task(id: choice) {
       guard result != nil else { return }

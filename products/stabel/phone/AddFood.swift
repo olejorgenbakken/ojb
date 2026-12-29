@@ -313,6 +313,7 @@ struct AddFood: View {
   /// What is known here already is not looked up again.
   private func look(up code: String) async {
     if let known = kitchen.diary.foods.first(where: { $0.id == "off:" + code }) {
+      Haptic.done.play()
       page = .amount(known)
       return
     }
@@ -334,6 +335,7 @@ struct AddFood: View {
         return
       }
       let found = status == 200 ? try Products.read(data, code: code, kitchen.kinds) : nil
+      if found != nil { Haptic.done.play() }
       // Anyone can write there, so the figures are shown before anything is logged.
       page = .form(
         found?.food.map { .init($0) } ?? .init(id: "off:" + code, name: found?.name ?? ""))
@@ -739,7 +741,6 @@ struct Scanner: View {
     ScannerPage(title: "Scan", types: [.barcode(symbologies: Self.codes)], isMarked: true) {
       guard !isFound, let code = $0.lazy.compactMap(\.code).first else { return }
       isFound = true
-      UINotificationFeedbackGenerator().notificationOccurred(.success)
       found(code)
     } type: {
       dismiss()
@@ -825,7 +826,7 @@ struct PackageScanner: View {
     }
   }
   private func finish(_ match: Package.Match) {
-    UINotificationFeedbackGenerator().notificationOccurred(.success)
+    Haptic.done.play()
     found(match)
   }
 }

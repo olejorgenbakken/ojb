@@ -5,6 +5,23 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 
 ## Next
 
+### New
+
+- A light tap says that 10 seconds of the rest are left, and a firm one that it is over, on the iPhone and the watch
+- A session that starts can be felt, and so can a food that is found from a barcode or a package
+- Haptics under Settings turns all of it off, on both devices
+
+### Fixed
+
+- The icons by the body come back to the same places on small iPhones when a muscle is closed
+- A change of goal at the wrong moment in the welcome no longer opens the last page without a session
+
+### Try first
+
+1. Start a session on the watch, log a set, and feel whether the tap with 10 seconds left is strong enough
+2. Turn off Haptics under Settings on the iPhone, and log a set on the watch
+3. Scan a food, and then something that is not food
+
 ## 202612292157
 
 ### New
