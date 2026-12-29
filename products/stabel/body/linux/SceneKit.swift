@@ -144,6 +144,9 @@ public final class SCNText: SCNGeometry {
 public final class SCNBillboardConstraint { public init() {} }
 
 public final class SCNCamera {
+  public var screenSpaceAmbientOcclusionIntensity: CGFloat = 0
+  public var screenSpaceAmbientOcclusionRadius: CGFloat = 0
+  public var screenSpaceAmbientOcclusionDepthThreshold: CGFloat = 0
   public var projectionTransform = SCNMatrix4()
   public init() {}
 }
