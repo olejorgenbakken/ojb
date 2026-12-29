@@ -25,7 +25,7 @@ public struct Diary: Equatable, Sendable {
     /// The film, the series or the game.
     public let work: Work.ID
     public let event: Event
-    /// What the person added by hand, which is what can be taken away here.
+    /// What the person added by hand, which is what can be taken away here. The first added is first.
     public let byHand: [Fact]
   }
 
@@ -93,7 +93,9 @@ public struct Diary: Equatable, Sendable {
     pages = days.sorted { $0.key > $1.key }.map { day, found in
       let entries = found.sorted { $0.value.isBefore($1.value, $0.key, $1.key) }
         .map {
-          Entry(id: $0.key, work: $0.key.work, event: $0.value.event, byHand: $0.value.byHand)
+          Entry(
+            id: $0.key, work: $0.key.work, event: $0.value.event,
+            byHand: $0.value.byHand.sorted { ($0.added, $0.id) < ($1.added, $1.id) })
         }
       if let first, first <= day, day <= today {
         for entry in entries {
