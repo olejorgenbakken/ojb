@@ -28,7 +28,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
   case nomad
 
   // Modifiers that work on what others do. A boost is a short burst of speed.
-  /// Each landing is a boost.
+  /// Landings are boosts: each fifth, each third, and then all.
   case piston
   /// Each jump in the air is a boost.
   case rocket
@@ -126,6 +126,8 @@ public enum Change: String, CaseIterable, Codable, Sendable {
 
   /// Taking the same one again raises it by one, up to here. A consumable keeps its level through the run.
   public static let highestLevel = 3
+  /// Some have one more level, which is seldom offered and is legendary.
+  var hasFourthLevel: Bool { self == .piston }
 
   public var title: String { rawValue.uppercased() }
 
@@ -135,7 +137,7 @@ public enum Change: String, CaseIterable, Codable, Sendable {
     let own = levels[self] ?? 1
     guard self != .twin, kind == .modifier, changes.contains(.twin), rarity.rawValue <= levels[.twin] ?? 1
     else { return own }
-    return min(Self.highestLevel, own + 1)
+    return max(own, min(Self.highestLevel, own + 1))
   }
 
   public var isLoss: Bool { self == .tripod || self == .paper }

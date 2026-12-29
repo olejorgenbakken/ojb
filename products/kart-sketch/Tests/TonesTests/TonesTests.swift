@@ -390,7 +390,7 @@ private func plainTrack() -> Track {
 }
 
 @Test func boostsAreCountedWithTheirEchoes() {
-  var game = Game(track: plainTrack(), changes: [.piston, .echo])
+  var game = Game(track: plainTrack(), changes: [.piston, .echo], levels: [.piston: 3])
   var cue = Cue()
   var pilot = Pilot(takingLeft: true)
   drive(&game, &cue, while: { $0.car.z < 170 }) { pilot.input(for: $0) }

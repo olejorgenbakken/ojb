@@ -53,12 +53,15 @@ enum Feel {
   static let nomadSpeed = [1.5, 2.25, 3]
 
   // Boosts. All that is above top speed is lost again as after a bend.
-  static let pistonBoost = [3.0, 4.5, 6]
+  /// For each so many landings in a row. At the fourth level it never ends.
+  static let pistonBoost = 5.0
+  static let pistonLandings = [5, 3, 1, 1]
   static let rocketBoost = [3.0, 4.5, 6]
   static let mostBoost = 10.0
-  /// So many landings in a row are a boost for every car, and so are as many more.
+  /// How often a choice has a way that raises a modifier.
+  static let raiseShare = 0.35
+  /// So many landings in a row are paid for with the best streak, and so are as many more.
   static let rowLength = 5
-  static let rowBoost = 4.0
   /// How much bigger each lost part makes them, and each landing in a row up to `longestStreak`.
   static let scrapGain = [0.3, 0.45, 0.6]
   static let streakGain = [0.05, 0.075, 0.1]
@@ -173,7 +176,7 @@ public struct Tally: Equatable, Sendable {
   /// What all nuts from the way are multiplied by at the finish. A fall takes it back to 1.
   public var times = 1
   public var boosts = 0
-  /// Times a row was long enough for a boost.
+  /// Times a row was long enough.
   public var rows = 0
   /// It got onto an escape.
   public var isEscaped = false
@@ -252,8 +255,6 @@ public struct Game: Equatable, Sendable {
   public private(set) var pace = 1.0
   /// Landings without a fall.
   private(set) var row = 0
-  /// Landings towards the next boost, from 0 to `rowLength`, which is where it came.
-  public var rowSteps: Int { row == 0 ? 0 : (row - 1) % Feel.rowLength + 1 }
   private let nuts: Int
   public let burden: Burden?
   /// What the car has driven through on this track.
@@ -299,6 +300,25 @@ public struct Game: Equatable, Sendable {
   /// The level it gets when it is taken.
   public func nextLevel(_ change: Change) -> Int { min(Change.highestLevel, (levels[change] ?? 0) + 1) }
 
+  /// What the last way raised, if it did.
+  public private(set) var raised: Change?
+
+  /// Which modifier a way or an escape raises. No loss, and none at the highest level that is not seldom.
+  private func raisable(_ number: Int) -> Change? {
+    let all = Change.allCases.filter {
+      changes.contains($0) && $0.kind == .modifier && !$0.isLoss && levels[$0] ?? 1 < Change.highestLevel
+    }
+    return all.isEmpty ? nil : all[number % all.count]
+  }
+
+  /// The way with what it gives this car.
+  public func given(by way: Way) -> Way {
+    var way = way
+    if let raise = way.raise.flatMap(raisable) { way.change = raise }
+    way.raise = nil
+    return way
+  }
+
   /// The one of the three numbers for the level it has.
   private func value(_ change: Change, _ values: [Double], without: Double) -> Double {
     let level = level(change)
@@ -324,6 +344,8 @@ public struct Game: Equatable, Sendable {
       + Double(min(nuts, Feel.mostHoarded) / 5) * value(.hoarder, Feel.hoarderSpeed, without: 0)
       + (parts == 1 ? value(.brink, Feel.brinkSpeed, without: 0) : 0)
   }
+  /// Where the speed settles. The best piston is a boost that never ends.
+  private var steadySpeed: Double { topSpeed + (level(.piston) > Change.highestLevel ? Feel.pistonBoost : 0) }
   /// Everything that works on the speed right now.
   public var speedEffects: [SpeedEffect] {
     var all: [SpeedEffect] = []
@@ -433,8 +455,7 @@ public struct Game: Equatable, Sendable {
   /// How much further one jump goes than with a new car, on level ground and at top speed.
   var extraReach: Double {
     // What is left of a boost at the next edge, or what it gives for half of a jump.
-    let size = value(.piston, Feel.pistonBoost, without: 0) + Feel.rowBoost
-    let landing = max(0, boost(size, row: Feel.longestStreak) - 2)
+    let landing = max(steadySpeed - topSpeed, boost(level(.piston) > 0 ? Feel.pistonBoost : 0, row: Feel.longestStreak) - 2)
     let air = boost(value(.rocket, Feel.rocketBoost, without: 0), row: Feel.longestStreak) / 2
     let speed = topSpeed + min(Feel.mostBoost, landing + air) + (parts > 1 ? value(.brink, Feel.brinkSpeed, without: 0) : 0)
     return max(0, (speed * jumpSpeed - Feel.topSpeed * Feel.jump) * 2 / Feel.gravity)
@@ -536,9 +557,9 @@ public struct Game: Equatable, Sendable {
       speed = min(Feel.outsideSpeed, speed + acceleration * time)
     default:
       speed =
-        speed > topSpeed
-        ? max(topSpeed, speed - value(.spoiler, Feel.spoilerLoss, without: Feel.bendLoss) * time)
-        : min(topSpeed, speed + acceleration * time)
+        speed > steadySpeed
+        ? max(steadySpeed, speed - value(.spoiler, Feel.spoilerLoss, without: Feel.bendLoss) * time)
+        : min(steadySpeed, speed + acceleration * time)
     }
     var gravity = Feel.gravity * (climb > 0 ? Feel.risingGravity : Feel.fallingGravity)
     if input.jump, climb < 0, !isOnPlatform, skippingTo == nil, changes.contains(.wings) {
@@ -602,8 +623,14 @@ public struct Game: Equatable, Sendable {
       track = track.taking(side)
       // The other way is gone, so a fall must not lead back to the choice.
       checkpoint = choice.platform(side)
-      if choice[side].roadType == .escape { tally.isEscaped = true }
-      if let change = choice[side].change { take(change) }
+      let way = choice[side]
+      raised = way.roadType == .escape ? raisable(track.escapeRaise) : way.raise.flatMap(raisable)
+      if way.roadType == .escape {
+        tally.isEscaped = true
+        if let raised { levels[raised] = Change.highestLevel }
+      } else if let change = given(by: way).change {
+        take(change)
+      }
     }
     if status == .driving, track.nextChoice == nil, car.z >= track.length {
       status = .finished
@@ -742,11 +769,8 @@ public struct Game: Equatable, Sendable {
         slide *= Feel.sideAfterLanding
         if !isHelped {
           row += 1
-          let isLong = row.isMultiple(of: Feel.rowLength)
-          if isLong { tally.rows += 1 }
-          if isLong || changes.contains(.piston) {
-            boost(by: value(.piston, Feel.pistonBoost, without: 0) + (isLong ? Feel.rowBoost : 0))
-          }
+          if row.isMultiple(of: Feel.rowLength) { tally.rows += 1 }
+          if level(.piston) > 0, row.isMultiple(of: Feel.pistonLandings[level(.piston) - 1]) { boost(by: Feel.pistonBoost) }
         }
         if !isOver(platform) {
           car.x = platform.centre.x + (car.x > platform.centre.x ? 0.5 : -0.5) * platform.size.x

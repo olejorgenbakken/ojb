@@ -13,6 +13,8 @@ final class Drive: NSObject, MTKViewDelegate {
   var show: (Game, Run, Light) -> Void = { _, _, _ in }
   /// Called the first time something is achieved.
   var announce: (Achievement) -> Void = { _ in }
+  /// Called when a way has raised a modifier, with the level it has now.
+  var tellRaised: (Change, Int) -> Void = { _, _ in }
   /// Moves the clock, to see another time of the day.
   var hoursAhead = 0
 
@@ -127,7 +129,9 @@ final class Drive: NSObject, MTKViewDelegate {
     let time = ((now - lastTime) * 120).rounded() / 120
     lastTime += time
     if run.stage == .driving {
+      let ways = game.track.ways.count
       game.advance(by: time, input: input)
+      if game.track.ways.count > ways, let raised = game.raised { tellRaised(raised, game.levels[raised] ?? 1) }
       // They are kept from run to run.
       for achievement in game.achievements.subtracting(menu.seen) {
         menu.see(achievement)

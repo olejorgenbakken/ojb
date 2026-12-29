@@ -24,12 +24,12 @@ private func crossing(_ changes: Set<Change>, level: Int = 1, x: Double = 0, inp
 
 @Test func theCarJumpsWhenThePlayerForgets() {
   #expect(crossing([]) { _ in Input() }.tally.falls == 1)
-  let helped = crossing([.hopper, .piston]) { _ in Input() }
+  let helped = crossing([.hopper, .piston], level: 3) { _ in Input() }
   #expect(helped.tally.falls == 0)
   // It earns nothing.
   #expect(helped.row == 0 && helped.tally.boosts == 0)
   // A jump the player makes is as before.
-  let own = crossing([.hopper, .piston]) { Input(jump: $0.car.z > 117) }
+  let own = crossing([.hopper, .piston], level: 3) { Input(jump: $0.car.z > 117) }
   #expect(own.row == 1 && own.tally.boosts == 1)
 }
 

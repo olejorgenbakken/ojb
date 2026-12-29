@@ -7,6 +7,8 @@ public struct Run: Codable, Equatable, Sendable {
   public static let newOffersPrice = 2
   /// For a hard way.
   public static let hardPay = 8
+  /// How often a fourth level is among the offers, for a car that has the third.
+  static let fourthLevelShare = 0.12
   /// How often a track has a burden.
   static let burdenShare = 0.4
   /// How many of 1000 offers are legendary after a burden, on top of the 5 that always are.
@@ -165,7 +167,14 @@ public struct Run: Codable, Equatable, Sendable {
   }
 
   /// The level it gets when it is bought.
-  public func nextLevel(_ change: Change) -> Int { min(Change.highestLevel, (levels[change] ?? 0) + 1) }
+  public func nextLevel(_ change: Change) -> Int {
+    min(Change.highestLevel + (change.hasFourthLevel ? 1 : 0), (levels[change] ?? 0) + 1)
+  }
+
+  /// How seldom it is at the level it gets. A fourth level is legendary, whatever the change is.
+  public func rarity(of change: Change) -> Change.Rarity {
+    nextLevel(change) > Change.highestLevel ? .legendary : change.rarity
+  }
 
   public var options: [Option] {
     switch stage {
@@ -195,7 +204,7 @@ public struct Run: Codable, Equatable, Sendable {
   /// In nuts, and nothing for what is free.
   public func price(_ option: Option) -> Int {
     switch option {
-    case .buy(let change): change.price
+    case .buy(let change): change.price(as: rarity(of: change))
     // Dearer for each track after the last one, so that nobody goes on forever.
     case .repair: Self.repairPrice + 2 * max(0, number - Self.tracks)
     case .newOffers: Self.newOffersPrice + timesRenewed
@@ -204,7 +213,11 @@ public struct Run: Codable, Equatable, Sendable {
   }
 
   /// Nuts for selling it: half of what its levels cost.
-  public func value(of change: Change) -> Int { change.price * (levels[change] ?? 1) / 2 }
+  public func value(of change: Change) -> Int {
+    let level = levels[change] ?? 1
+    let last = level > Change.highestLevel ? change.price(as: .legendary) : 0
+    return (change.price(as: change.rarity) * min(Change.highestLevel, level) + last) / 2
+  }
 
   public func canChoose(_ option: Option) -> Bool {
     guard options.contains(option), price(option) <= nuts else { return false }
@@ -335,6 +348,11 @@ public struct Run: Codable, Equatable, Sendable {
       offers.append(change)
       pool.removeAll { $0 == change }
     }
+    // In place of another, so that there are never more than usual.
+    let fourth = highest.filter { $0.hasFourthLevel && levels[$0] == Change.highestLevel }.sorted { $0.rawValue < $1.rawValue }
+    if let change = fourth.randomElement(using: &random), random.happens(Self.fourthLevelShare), !offers.isEmpty {
+      offers[offers.count - 1] = change
+    }
     pool.removeAll { $0.rarity == .common }
     if hasExtraOffer, let change = Change.draw(from: pool, luck: true, using: &random) { offers.append(change) }
   }
@@ -342,7 +360,7 @@ public struct Run: Codable, Equatable, Sendable {
 
 extension Change {
   /// In nuts. A loss is free, since it takes something too.
-  var price: Int {
+  func price(as rarity: Rarity) -> Int {
     if isLoss { return 0 }
     return switch rarity {
     case .common: 6

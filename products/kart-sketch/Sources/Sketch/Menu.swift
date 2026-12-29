@@ -218,7 +218,7 @@ private struct WorkshopView: View {
   /// With what is selected, as the car shows it. For a modifier it has, what that does.
   @ViewBuilder private var state: some View {
     if case .sell(let change) = menu.selected {
-      Text("\(change.title) \(run.level(change)). \(change.effect)").font(.callout)
+      Text("\(change.title) \(run.level(change)). \(change.effect(at: run.level(change)))").font(.callout)
     } else {
       numbers
     }
@@ -281,11 +281,11 @@ private struct WorkshopView: View {
             NutsView(nuts: run.price(option))
           }
           .fontWeight(.semibold)
-          Text(change.effect).font(.callout).fixedSize(horizontal: false, vertical: true)
+          Text(change.effect(at: run.nextLevel(change))).font(.callout).fixedSize(horizontal: false, vertical: true)
           HStack(spacing: 12) {
             HStack(spacing: 5) {
-              BarsView(count: change.rarity.rawValue)
-              Text(change.rarity.title)
+              BarsView(count: run.rarity(of: change).rawValue)
+              Text(run.rarity(of: change).title)
             }
             HStack(spacing: 5) {
               Image(systemName: change.kind.symbol)
@@ -667,6 +667,13 @@ extension Run.Option {
     case .endless: "infinity"
     default: "arrow.clockwise"
     }
+  }
+}
+
+extension Change {
+  /// Most only do more of the same at a higher level.
+  func effect(at level: Int) -> String {
+    self == .piston ? ["Each 5th landing is a boost", "Each 3rd landing is a boost", "Each landing is a boost", "The boost never ends"][level - 1] : effect
   }
 }
 

@@ -81,7 +81,7 @@ extension Change {
     case .lamps: "Shows more of the road in dust"
     case .sail: "Turns side wind into speed"
     case .nomad: "More speed in all weather except clear"
-    case .piston: "Each landing is a boost"
+    case .piston: "Landings are boosts: each fifth, each third, then all"
     case .rocket: "Each air jump is a boost"
     case .scrap: "Bigger boosts for each lost part"
     case .streak: "Bigger boosts for landings in a row, and nuts at level 3"
@@ -134,6 +134,7 @@ final class Delegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
       let topView = Host(rootView: TopView(top: top))
       let menu = Host(rootView: MenuView(menu: drive.menu))
       drive.announce = { top.announce($0, now: CACurrentMediaTime()) }
+      drive.tellRaised = { top.tellRaised($0, to: $1, now: CACurrentMediaTime()) }
       drive.show = { game, run, light in
         top.show(game, run: run, isDark: light.isDark, now: CACurrentMediaTime())
         // Nothing about the track is there in the workshop.

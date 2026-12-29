@@ -137,6 +137,8 @@ A car with fewer parts jumps higher and turns worse.
 | way           | One of the roads from a choice. They never meet again.                                                                                                                                                                                                          | `Way`                                     |
 | hard way      | A third way between the two, on some tracks. Its start is too high, too far away or very narrow, so not every car gets up on it. It gives 8 nuts at its end, and one more offer in the workshop.                                                                | `Side.middle`, `RoadType.hard`, `hardEnd` |
 | escape        | A secret third way between the two, further ahead and lower. It takes a jump at the last moment, or more speed or height. It goes past one stretch and its choice, so there are fewer nuts, and half of the common offers in the next workshop are better ones. | `RoadType.escape`, `isEscape`             |
+| raise         | A way that gives one more level of a modifier the car has, up to 3. Its sign is that of the modifier, with the level it gets. An escape raises one to level 3 at once. A car with nothing to raise gets a consumable, and an escape gives it nothing.           | `raise`, `raised`                         |
+| fourth level  | Only some modifiers have it, now `PISTON`. It is legendary, seldom offered in the workshop, and never given on the way.                                                                                                                                         | `hasFourthLevel`                          |
 | nut           | Hangs over a gap, on the line to the next platform. What is picked up is paid at the finish.                                                                                                                                                                    | `Pickup.Kind.nut`                         |
 | `×`           | Lies at the very end of a platform or at its side. Each is one more time for all nuts from the way, up to 5. A fall takes it back to 1.                                                                                                                         | `Pickup.Kind.times`, `Tally.times`        |
 | weather ahead | The weather of a next way, seen over that way before its sign can be read.                                                                                                                                                                                      | `weather(over:)`                          |
@@ -229,19 +231,19 @@ They last the rest of the run.
 
 ### Modifiers that work on others
 
-| Sign      | What it is                                                 | Effect line                                              | Rarity    | Swift name |
-| --------- | ---------------------------------------------------------- | -------------------------------------------------------- | --------- | ---------- |
-| `PISTON`  | Pushes the car ahead when it lands.                        | Each landing is a boost                                  | Common    | `piston`   |
-| `HOARDER` | Nuts that are kept make the car fast.                      | Faster with unspent nuts, up to 30                       | Common    | `hoarder`  |
-| `ROCKET`  | A rocket for jumps in the air.                             | Each air jump is a boost                                 | Uncommon  | `rocket`   |
-| `SCRAP`   | What is left of lost parts.                                | Bigger boosts for each lost part                         | Uncommon  | `scrap`    |
-| `TOLL`    | A gate that pays.                                          | Boosts earn nuts                                         | Uncommon  | `toll`     |
-| `MONSOON` | Brings rain along.                                         | Rain on every track, and more nuts                       | Uncommon  | `monsoon`  |
-| `STREAK`  | Landings in a row.                                         | Bigger boosts for landings in a row, and nuts at level 3 | Rare      | `streak`   |
-| `DYNAMO`  | Mends the car with boosts: a part for 15, 11 or 8 of them. | Puts a part back for many boosts                         | Rare      | `dynamo`   |
-| `BRINK`   | Best when there is most to lose.                           | Faster with one part left                                | Rare      | `brink`    |
-| `ECHO`    | Repeats boosts.                                            | Each boost comes again                                   | Legendary | `echo`     |
-| `TWIN`    | Doubles what others are.                                   | Raises common modifiers, then rarer ones                 | Legendary | `twin`     |
+| Sign      | What it is                                                                                                                     | Effect line                                              | Rarity    | Swift name |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | --------- | ---------- |
+| `PISTON`  | Pushes the car ahead when it lands: each fifth landing in a row, each third, and then all. Level 4 is a boost that never ends. | Each 5th landing is a boost                              | Common    | `piston`   |
+| `HOARDER` | Nuts that are kept make the car fast.                                                                                          | Faster with unspent nuts, up to 30                       | Common    | `hoarder`  |
+| `ROCKET`  | A rocket for jumps in the air.                                                                                                 | Each air jump is a boost                                 | Uncommon  | `rocket`   |
+| `SCRAP`   | What is left of lost parts.                                                                                                    | Bigger boosts for each lost part                         | Uncommon  | `scrap`    |
+| `TOLL`    | A gate that pays.                                                                                                              | Boosts earn nuts                                         | Uncommon  | `toll`     |
+| `MONSOON` | Brings rain along.                                                                                                             | Rain on every track, and more nuts                       | Uncommon  | `monsoon`  |
+| `STREAK`  | Landings in a row.                                                                                                             | Bigger boosts for landings in a row, and nuts at level 3 | Rare      | `streak`   |
+| `DYNAMO`  | Mends the car with boosts: a part for 15, 11 or 8 of them.                                                                     | Puts a part back for many boosts                         | Rare      | `dynamo`   |
+| `BRINK`   | Best when there is most to lose.                                                                                               | Faster with one part left                                | Rare      | `brink`    |
+| `ECHO`    | Repeats boosts.                                                                                                                | Each boost comes again                                   | Legendary | `echo`     |
+| `TWIN`    | Doubles what others are.                                                                                                       | Raises common modifiers, then rarer ones                 | Legendary | `twin`     |
 
 ### Modifiers that change how it is played
 

@@ -68,8 +68,16 @@ final class Top {
 
   /// Something that was achieved for the first time.
   func announce(_ achievement: Achievement, now: Double) {
-    news = "New achievement: \(achievement.title). \(achievement.effect)"
-    newsUntil = now + 6
+    tell("New achievement: \(achievement.title). \(achievement.effect)", for: 6, now: now)
+  }
+
+  func tellRaised(_ change: Change, to level: Int, now: Double) {
+    tell("\(change.title) is now level \(level)", for: 3, now: now)
+  }
+
+  private func tell(_ text: String, for seconds: Double, now: Double) {
+    news = text
+    newsUntil = now + seconds
     NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: news])
   }
 

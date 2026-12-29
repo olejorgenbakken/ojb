@@ -249,19 +249,19 @@ private func jumping(_ levels: [Change: Int], parts: Int = 4, jumps: Int = 1) ->
 
 @Test func changesMakeEachOtherBetter() {
   // Alone, these do nothing.
-  for change in [Change.scrap, .streak, .echo] { #expect(jumping([change: 3], parts: 2).gain == 0) }
-  let one = jumping([.piston: 1]).gain
-  #expect(one > 1.9)
-  #expect(jumping([.piston: 1, .scrap: 1], parts: 2).gain > one * 1.5)
-  #expect(jumping([.piston: 1, .echo: 1]).gain > one * 1.9)
-  #expect(jumping([.piston: 1, .streak: 3], jumps: 8).gain > one * 1.6)
+  for change in [Change.scrap, .streak, .echo] { #expect(jumping([change: 3], parts: 2, jumps: 5).gain == 0) }
+  let one = jumping([.piston: 3]).gain
+  #expect(one > 3.5)
+  #expect(jumping([.piston: 3, .scrap: 1], parts: 2).gain > one * 1.1)
+  #expect(jumping([.piston: 3, .echo: 1]).gain > one * 1.7)
+  #expect(jumping([.piston: 3, .streak: 3], jumps: 8).gain > one * 1.4)
   // Never faster than a car can land.
   #expect(jumping([.piston: 3, .echo: 3, .scrap: 3, .streak: 3], parts: 1, jumps: 9).gain <= Feel.mostBoost)
 
   // Fifteen boosts put a part back, and no more than the car had.
   func parts(_ levels: [Change: Int], jumps: Int) -> Int { jumping(levels, parts: 1, jumps: jumps).game.parts }
-  #expect(parts([.piston: 1], jumps: 16) == 1 && parts([.piston: 1, .dynamo: 1], jumps: 16) == 2)
-  #expect(parts([.piston: 1, .dynamo: 1, .echo: 1], jumps: 16) == 3)
+  #expect(parts([.piston: 3], jumps: 16) == 1 && parts([.piston: 3, .dynamo: 1], jumps: 16) == 2)
+  #expect(parts([.piston: 3, .dynamo: 1, .echo: 1], jumps: 16) == 3)
   #expect(jumping([.piston: 3, .dynamo: 3, .echo: 3], jumps: 8).game.parts == 4)
 }
 
@@ -376,18 +376,39 @@ private let six: [Change] = [.turbo, .steering, .springs, .airjump, .piston, .pa
   #expect(pay(.circuit, level: 1) == 6 && pay(.circuit, level: 3) == 13 && pay(.unlimited, level: 1) == 0)
 }
 
-/// Each fifth landing in a row is a boost for every car. `streak` makes it bigger, and gives a nut at level 3.
-@Test func aLongRowIsABoostForEveryCar() {
-  #expect(jumping([:], jumps: 4).gain == 0)
-  let plain = jumping([:], jumps: 5)
-  #expect(plain.gain > 3.8 && plain.game.tally.rows == 1 && plain.game.rowSteps == 5)
-  #expect(jumping([:], jumps: 6).game.rowSteps == 1)
-  let gains = (1...3).map { jumping([.streak: $0], jumps: 5).gain }
-  #expect(plain.gain < gains[0] && gains[0] < gains[1] && gains[1] < gains[2])
+/// No car has boosts for landings from the start. `streak` counts them, and gives a nut for each fifth at level 3.
+@Test func boostsForLandingsAreBought() {
+  #expect(jumping([:], jumps: 10).game.tally.boosts == 0 && jumping([:], jumps: 5).gain == 0)
+  #expect((1...3).map { jumping([.piston: $0], jumps: 15).game.tally.boosts } == [3, 5, 15])
   let run = Run(seed: 1)
-  #expect(run.collected(in: jumping([:], jumps: 10).game) == 0)
   #expect(run.collected(in: jumping([.streak: 2], jumps: 10).game) == 0)
   #expect(run.collected(in: jumping([.streak: 3], jumps: 10).game) == 2)
+}
+
+@Test func theFourthLevelIsABoostThatNeverEnds() {
+  let best = jumping([.piston: 4], jumps: 3).game
+  #expect(best.speed == best.topSpeed + Feel.pistonBoost && best.speedEffects.contains(.boost))
+  // Another that raises it does not take it down again.
+  #expect(Game(track: road, changes: [.piston, .twin], levels: [.piston: 4, .twin: 3]).level(.piston) == 4)
+}
+
+@Test func aFourthLevelIsSeldomOfferedAndLegendary() throws {
+  var (count, workshops) = (0, 0)
+  for level in 1...4 {
+    var run = try workshop(with: [.piston], levels: [.piston: level])
+    for _ in 0..<60 {
+      run.choose(.newOffers)
+      guard run.offers.contains(.piston) || level > 2 else { continue }
+      #expect(level < 4 || !run.offers.contains(.piston))
+      #expect(level > 2 || run.rarity(of: .piston) == .common)
+      if level == 3 { (count, workshops) = (count + (run.offers.contains(.piston) ? 1 : 0), workshops + 1) }
+      #expect(run.offers.count == Set(run.offers).count)
+    }
+  }
+  #expect(workshops > 10 && count > 0 && count < workshops / 3, "\(count) of \(workshops)")
+  let run = try workshop(with: [.piston], levels: [.piston: 3])
+  #expect(run.nextLevel(.piston) == 4 && run.rarity(of: .piston) == .legendary && run.price(.buy(.piston)) == 24)
+  #expect(run.nextLevel(.turbo) == 1)
 }
 
 /// After the last track the run can go on, and then it only ends without parts.

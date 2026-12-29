@@ -207,6 +207,7 @@ public struct Signs: Sendable {
     _ way: Way, in game: Game, path: Path, at middle: SIMD3<Double>, ground: Double?, size: Double = 1, dark: Float,
     to drawn: inout Drawn
   ) {
+    let way = game.given(by: way)
     let look = Look(way, in: game.track.biome)
     let indices = Self.indices(of: way, in: game)
     let bars = way.change?.rarity.rawValue ?? 0

@@ -239,11 +239,11 @@ public struct Cue: Equatable, Sendable {
     {
       signsSeen = track.choices.count
       signs &+= 1
-      left = choice.left.change?.rarity.rawValue ?? 0
-      right = choice.right.change?.rarity.rawValue ?? 0
+      left = game.given(by: choice.left).change?.rarity.rawValue ?? 0
+      right = game.given(by: choice.right).change?.rarity.rawValue ?? 0
     }
     guard track.ways.count > ways, let side = track.ways.last else { return }
-    let change = track.choices[track.ways.count - 1][side].change
+    let change = game.raised ?? track.choices[track.ways.count - 1][side].change
     gifts &+= 1
     gift = change?.gift ?? .road
     rarity = change?.rarity.rawValue ?? 0
@@ -269,13 +269,13 @@ public struct Cue: Equatable, Sendable {
 }
 
 extension Change {
-  /// Only a consumable is given on the road.
+  /// Only a consumable is given on the road, and one more level.
   fileprivate var gift: Cue.Gift {
     switch self {
     case .highway, .unlimited, .ramp: .speed
     case .towing, .garage, .shoulder: .safety
     case .castle, .circuit: .nuts
-    default: .road
+    default: .speed
     }
   }
 }

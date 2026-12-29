@@ -63,6 +63,8 @@ public struct Way: Equatable, Sendable {
   public var roadType = RoadType.road
   /// What it gives or takes, if it does.
   public var change: Change?
+  /// It raises a modifier the car has, and this says which. A car with none to raise gets `change`.
+  public var raise: Int?
   /// The weather there, if it is another.
   public var weather: Weather?
   /// The time of the day there, if it is another.
@@ -154,6 +156,8 @@ public struct Track: Equatable, Sendable {
   public internal(set) var pickups: [Pickup] = []
   /// How many choices there are in all, also those that are not made yet.
   public private(set) var allChoices = 0
+  /// What an escape raises to the highest level, as `Way.raise`.
+  var escapeRaise: Int { Int(truncatingIfNeeded: (seed ^ 0xE5CA) % 5040) }
   /// The ways that are taken so far.
   public private(set) var ways: [Side] = []
   /// Where the hard way is done, on a track that took one.
@@ -229,6 +233,7 @@ public struct Track: Equatable, Sendable {
     let character = Character(using: &random)
     let middleWay = MiddleWay(seed: seed, choices: count)
     var pool: [Change] = []
+    var raises = SeededRandom(state: seed ^ 0x7A15)
     let ownRoad = trait?.roadType ?? .road
     var roadType = ownRoad
     var isInFog = false
@@ -237,7 +242,8 @@ public struct Track: Equatable, Sendable {
     while stretches <= count {
       if stretches > maker.choices.count {
         let index = maker.choices.count
-        let offers = Self.offers(from: &pool, in: weather, at: daytime, biome: biome, trait: trait, fortune: character.fortune, using: &random)
+        var offers = Self.offers(from: &pool, in: weather, at: daytime, biome: biome, trait: trait, fortune: character.fortune, using: &random)
+        offers = Self.withRaise(offers, using: &raises)
         maker.addChoice(left: offers.0, right: offers.1, middle: index == middleWay?.choice ? middleWay?.entry : nil)
         guard index < ways.count else { break }
         // Each way is random on its own from here.
@@ -415,6 +421,22 @@ public struct Track: Equatable, Sendable {
       sway = .random(in: 1.5...4, using: &random)
       fortune = [0, 0, 0.1, 0.2, 0.6].randomElement(using: &random)!
     }
+  }
+
+  /// Now and then one of the ways with a consumable raises a modifier instead, and never both.
+  private static func withRaise(_ offers: (Way, Way), using random: inout SeededRandom) -> (Way, Way) {
+    var offers = offers
+    let isRaise = random.happens(Feel.raiseShare)
+    let isFirst = random.happens(0.5)
+    // Divisible by all numbers a car can have, so that each is as likely.
+    let raise = Int.random(in: 0..<5040, using: &random)
+    guard isRaise else { return offers }
+    if offers.0.change != nil, isFirst || offers.1.change == nil {
+      offers.0.raise = raise
+    } else if offers.1.change != nil {
+      offers.1.raise = raise
+    }
+    return offers
   }
 
   /// Consumables on both ways, on one or on none. A way without one is only another road or weather.
