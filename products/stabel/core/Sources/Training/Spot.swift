@@ -277,6 +277,12 @@ nonisolated struct There: Hashable, Sendable {
   /// The session has it already, so it gets the sets.
   var isMore = false
   var isOther: Bool { to?.id != from.id }
+  /// Left out, or done without weights when it had them. These change the training the most.
+  var isLess: Bool {
+    let plain = ["body", "band", "suspension"]
+    guard let to else { return true }
+    return !plain.contains(from.load) && plain.contains(to.load)
+  }
 }
 
 /// The places that are saved, and the one that counts now.

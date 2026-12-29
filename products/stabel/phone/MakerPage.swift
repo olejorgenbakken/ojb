@@ -58,7 +58,7 @@ struct SpotMaker: View {
     (asked.name, asked.point) = ("", nil)
     return asked
   }
-  private var changed: [There] { week.filter(\.isOther) }
+  private var changed: [There] { week.changed }
 
   // MARK: What it comes to
 
@@ -225,7 +225,7 @@ struct WeekThere: View {
     List {
       ForEach(Array(store.log.plans.enumerated()), id: \.offset) { index, plan in
         let all = week.filter { $0.plan == index }
-        let changed = all.filter(\.isOther)
+        let changed = all.changed
         Section {
           if changed.isEmpty { Text("As planned").foregroundStyle(.secondary) }
           ForEach(changed, id: \.self) { there in
@@ -251,6 +251,13 @@ struct WeekThere: View {
     }
     .navigationTitle(count == 1 ? "1 exercise changes" : "\(count) exercises change")
     .navigationBarTitleDisplayMode(.inline)
+  }
+}
+extension [There] {
+  /// What changes the training the most comes first, and the rest is in the order of the session.
+  var changed: [There] {
+    let others = filter(\.isOther)
+    return others.filter(\.isLess) + others.filter { !$0.isLess }
   }
 }
 extension There {

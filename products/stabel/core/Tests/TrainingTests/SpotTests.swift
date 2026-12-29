@@ -145,6 +145,14 @@ private func did(_ kg: Double, _ reps: Int, limit: Double? = nil) -> Exposure {
       }
     }
   }
+  @Test func whatIsLeftOutOrHasNoWeightsAnyMoreIsLess() {
+    let (press, dumbbells) = (byID["barbell-bench-press"]!, byID["dumbbell-bench-press"]!)
+    let ups = byID["push-up"]!
+    #expect(There(plan: 0, from: press, to: nil).isLess)
+    #expect(There(plan: 0, from: press, to: ups).isLess)
+    #expect(!There(plan: 0, from: press, to: dumbbells).isLess)
+    #expect(!There(plan: 0, from: ups, to: ups).isLess)
+  }
   @Test func equipmentThatComesOffersTheWeekAgain() {
     var log = Log()
     var hotel = Spot.usual(.hotel)
