@@ -1048,7 +1048,7 @@ struct Muscle: Identifiable {
     switch state(log) {
     case .ready: "ready, \(Int(sets(log))) of \(max(1, goal(log).lowerBound)) sets"
     case .done: "done"
-    case .resting: "resting, \(hours(log)) hours left"
+    case .resting: "resting, \(hours(log)) \(hours(log) == 1 ? "hour" : "hours") left"
     case .pain: "hurts"
     }
   }

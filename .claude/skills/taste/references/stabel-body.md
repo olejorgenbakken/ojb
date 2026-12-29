@@ -25,7 +25,7 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
   - The first that fits wins, from the top.
   - Icons are for the muscles seen from this side. They stand just outside the outline, so that nearness says
     what belongs together, and the line is short and faint. An icon never covers a muscle or another icon.
-    They are hidden while the body turns, is zoomed or sleeps.
+    They are hidden while the body turns or is zoomed.
   - The explanation of the states is not on the page. It shows when a muscle is tapped, in a sheet with the
     state in words, what it means, sets, strength and rest. The body and the muscles under it stay above the
     sheet and can be tapped.
@@ -47,10 +47,8 @@ Part of `stabel.md`, which says who stated it and has the list of the other file
 - **The room depends on light or dark mode, and on the time of day.** This replaces a colour for
   each kind of place. Derived: that the place no longer changes it, and the colours, which are
   near grey by day, rose in the morning, violet in the evening and blue at night.
-- **On Training it does simple movements by day, and sleeps at night.** The bed is the exception from no
-  decoration. It has no clothes and no office, and does not know the weather. Decided on 2026-12-29, in place
-  of poses, clothes and a desk. Derived: night is 22 to 7 by the clock, there is no duvet so the muscles are
-  seen, and the Z's move.
+- **On Training it does simple movements by day.** It has no clothes and no office, and does not know the
+  weather. Decided on 2026-12-29, in place of poses, clothes and a desk. Night is described further down.
 - **The view fills the whole screen when training**, with the controls on top of it.
 - **A page or card with the exercise at its top has the colour of the scene.** Grey text on
   it is darker than elsewhere, so it can be read, which is derived.

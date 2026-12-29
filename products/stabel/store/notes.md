@@ -16,7 +16,7 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### Better
 
 - Training and Recovery are one page: each muscle is ready, done, resting or hurts, with an icon by the body
-- A tap on a muscle moves in on it, and shows its sets, strength and rest
+- A tap on a muscle zooms in on it, and shows its sets, strength and rest
 - The tabs are Today, Training, Food and Search
 - The body no longer dresses for the weather, and the location is used for places only
 - Food is logged from Search, Food and Eat next, and the plus on Today is gone
