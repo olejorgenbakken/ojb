@@ -350,7 +350,8 @@ private struct SetPage: View {
       }
     }
     number(
-      "\(store.reps)", "reps", less: "Fewer reps", more: "More reps",
+      "\(store.reps)", ["reps", lift.each].compactMap(\.self).joined(separator: " "),
+      less: "Fewer reps", more: "More reps",
       down: { store.reps = max(1, store.reps - 1) },
       up: { store.reps += 1 })
     Spacer().frame(height: 12)

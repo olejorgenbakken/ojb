@@ -701,7 +701,7 @@ private struct FirstExercise: View {
         Text(lift.name).font(.sans(20, .title3, bold: true))
           .fixedSize(horizontal: false, vertical: true)
         Group {
-          Text(lift.text(kg: entry.start.kg, reps: entry.start.reps).whole)
+          Text(lift.asked(kg: entry.start.kg, reps: entry.start.reps).whole)
           Text(entry.sets == 1 ? "1 set" : "\(entry.sets) sets")
           // The weight is then a guess, and the session says so too.
           if entry.start.isFirst, lift.way != .stretch { Text("First time") }

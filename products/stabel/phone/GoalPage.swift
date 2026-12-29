@@ -36,6 +36,12 @@ struct GoalPage: View {
           }.padding(.vertical, 4).listRowInsets(.horizontal, 8)
         } header: {
           Head("star.fill", "Comes first", isEven ? "All the same" : nil)
+        } footer: {
+          if !plan.unmoved.isEmpty {
+            Text(
+              "No more sets for \(plan.unmoved.map(\.name.localizedLowercase), format: .list(type: .or)). There is nothing left to take them from."
+            ).foregroundStyle(.secondary)
+          }
         }
         Section {
           Toggle(isOn: $choice.stretches.animation()) {
@@ -86,6 +92,10 @@ struct GoalPage: View {
               .foregroundStyle(.secondary)
           } else if plan.new.minutes <= minutes - 10 {
             Text("More sets than this give little.").foregroundStyle(.secondary)
+          }
+          if let first = plan.new.sessions.map(\.minutes).max(), first <= plan.new.minutes - 5 {
+            Text("\(first) min at first, and up to \(plan.new.minutes) min as the weights grow.")
+              .foregroundStyle(.secondary)
           }
           if choice.balance == true, days.wrappedValue < 3 {
             Text("Balance needs three days a week, so practise it once more on another day.")
@@ -207,6 +217,8 @@ struct GoalPage: View {
 private struct GoalPlan: View {
   var aim: Aim, isDone: Bool
   let new: Outlook, now: Outlook, changes: [Fitting]
+  /// What was chosen and gets no more for it.
+  let unmoved: [Area]
   init(aim: Aim, isDone: Bool) {
     let (log, library) = (Store.shared.log, Library.shared.byID)
     self.aim = aim
@@ -214,6 +226,7 @@ private struct GoalPlan: View {
     now = log.outlook(log.aim, in: library, now: .now)
     new = isDone ? now : log.outlook(aim, in: library, now: .now)
     changes = isDone ? [] : log.fittings(aim, in: library, now: .now)
+    unmoved = log.unmoved(aim, new, in: library, now: .now)
   }
   var summary: String {
     let count = changes.reduce(0) { $0 + $1.parts.count }
