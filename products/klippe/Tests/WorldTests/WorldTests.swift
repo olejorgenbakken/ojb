@@ -31,7 +31,7 @@ struct Scene {
 /// Drives a whole track and looks at every tenth frame.
 @Test(arguments: [1, 2, 3, 4] as [UInt64])
 func everyFrameCanBeDrawn(seed: UInt64) {
-  let track = Track(seed: seed, biome: Biome.allCases[Int(seed % 4)])
+  let track = Track(seed: seed, biome: Biome.allCases[Int(seed) % Biome.allCases.count])
   var game = Game(track: track)
   var pilot = Pilot(takingLeft: seed % 2 == 0)
   var world = World(track: track)
@@ -129,7 +129,7 @@ private func floating(_ solids: [Rock.Solid]) -> [Rock.Solid] {
 
 /// The whole track of a seed and some of the choices, and what is drawn before each of them.
 private func tracks(_ seed: UInt64) -> [Track] {
-  let start = Track(seed: seed, biome: Biome.allCases[Int(seed % 4)])
+  let start = Track(seed: seed, biome: Biome.allCases[Int(seed) % Biome.allCases.count])
   // The hard way wherever there is one, for half of them.
   let sides: [Side] = seed % 3 == 0 ? [.left, .right, .left] : seed % 3 == 1 ? [.right, .right, .left] : [.left, .left, .right]
   return sides.reduce(into: [start]) { tracks, side in
@@ -163,15 +163,33 @@ private func tracks(_ seed: UInt64) -> [Track] {
   }
 }
 
+/// Whether a line straight up from the place goes out through the mesh.
+private func isUnder(_ mesh: Mesh, _ place: SIMD3<Float>) -> Bool {
+  var count = 0
+  for first in stride(from: 0, to: mesh.indices.count, by: 3) {
+    let corners = (0..<3).map { mesh.vertices[Int(mesh.indices[first + $0])].position }
+    func share(_ one: Int, _ two: Int) -> Float {
+      let (from, to) = (corners[one], corners[two])
+      return (to.x - from.x) * (place.z - from.z) - (to.z - from.z) * (place.x - from.x)
+    }
+    let shares = [share(1, 2), share(2, 0), share(0, 1)]
+    guard shares.allSatisfy({ $0 > 0 }) || shares.allSatisfy({ $0 < 0 }) else { continue }
+    let up = zip(corners, shares).reduce(0) { $0 + $1.0.y * $1.1 } / shares.reduce(0, +)
+    if up > place.y { count += 1 }
+  }
+  return !count.isMultiple(of: 2)
+}
+
 /// Also where the rock of one way stands close to another.
 @Test(arguments: 0..<4) func nothingStandsInTheWay(part: UInt64) {
   for seed in (part * 3 + 1)...(part * 3 + 3) {
     for track in tracks(seed) {
       let path = Path(track)
-      let blocks = Blocks(track: track, path: path).rocks.flatMap(\.still).map(\.block.transform)
+      let all = Blocks(track: track, path: path)
+      let blocks = all.rocks.flatMap(\.still).map { (mesh: $0.mesh, block: $0.block.transform) }
       for platform in track.platforms {
         let middle = path.place([0, platform.top, platform.centre.z])
-        let near = blocks.filter { block in
+        let near = blocks.filter { _, block in
           let away = block.w.xyz - middle
           let reach = Float(platform.size.z) + 30 + (block.x.xyz.length + block.z.xyz.length) / 2
           return away.x * away.x + away.z * away.z < reach * reach
@@ -182,13 +200,16 @@ private func tracks(_ seed: UInt64) -> [Track] {
           // Where the car is, and where the camera is behind it.
           for at in [SIMD3(platform.centre.x, platform.top + 1, z), [platform.centre.x * 0.8, platform.top + 5, z]] {
             let place = path.place(at)
-            let isInside = near.contains { block in
+            let isInside = near.contains { mesh, block in
               let away = place - block.w.xyz
               // Upright and level across, and in a slope lower ahead.
               func share(_ side: SIMD3<Float>) -> Float { (away * side * [1, 0, 1]).sum() / (side * side * [1, 0, 1]).sum() }
               let (across, along) = (share(block.x.xyz), share(block.z.xyz))
               let up = away.y - across * block.x.y - along * block.z.y
-              return abs(across) < 0.5 && abs(along) < 0.5 && abs(up) < block.y.y / 2
+              guard abs(across) < 0.5, abs(along) < 0.5, abs(up) < block.y.y / 2 else { return false }
+              // A box and a trunk fill their place. A mountain is narrow where the road is.
+              return ![Scenery.mountain, .snow, .dune, .crown, .bush, .spruce].map(\.mesh).contains(mesh)
+                || isUnder(all.meshes[mesh], [across, up / block.y.y, along])
             }
             #expect(!isInside, "seed \(seed), ways \(track.ways), z \(z)")
           }
@@ -236,7 +257,8 @@ private func tracks(_ seed: UInt64) -> [Track] {
 /// The car is put back at once, and what it lost goes on down into the water.
 @Test func aLostPartFallsIntoTheWater() {
   let track = Track(seed: 1, weather: .clear)
-  let sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  var sun = Sun(at: .init(timeIntervalSince1970: 0), from: Place(latitude: 60, longitude: 10))
+  sun.altitude = 20
   var game = Game(track: track)
   var world = World(track: track)
   func rings() -> Int {

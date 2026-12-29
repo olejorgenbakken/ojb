@@ -231,7 +231,7 @@ public struct World: Sendable {
       light.zenith = sky * (0.35 + 0.65 * air.y - blue) + light.zenith * blue
       light.horizon = sky * (0.35 + 0.65 * air.y)
       // As bright as the water that is drawn.
-      water += (SIMD3(repeating: water.brightness) - water) * moment.dark
+      water = Palette.atNight(water, dark: moment.dark)
       water *= light.ambient + light.sun * max(0, towards.y).squareRoot()
     }
     return Frame(

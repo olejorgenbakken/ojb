@@ -44,7 +44,10 @@ struct Platform {
 extension Biome {
   var setting: any Setting {
     switch self {
-    case .canyon, .desert, .forest, .peaks: Canyon()
+    case .canyon: Canyon()
+    case .desert: Desert()
+    case .forest: Forest()
+    case .peaks: Peaks()
     }
   }
 }

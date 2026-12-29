@@ -161,12 +161,12 @@ A car with fewer parts jumps higher and turns worse.
 
 Where a track goes. It lasts all the way, and has a rule that no change can take away.
 
-| Name     | What it is                              | Effect line                     | Swift name |
-| -------- | --------------------------------------- | ------------------------------- | ---------- |
-| `CANYON` | High rock and a long crack.             | Rock on both sides              | `canyon`   |
-| `DESERT` | Low, light rock. Hot air lifts the car. | Hot air makes jumps longer      | `desert`   |
-| `FOREST` | Spruces along the road.                 | The trees take half of the wind | `forest`   |
-| `PEAKS`  | The highest rock, with white tops.      | The wind is stronger            | `peaks`    |
+| Name     | What it is                                                          | Effect line                     | Swift name |
+| -------- | ------------------------------------------------------------------- | ------------------------------- | ---------- |
+| `CANYON` | High rock and a long crack.                                         | Rock on both sides              | `canyon`   |
+| `DESERT` | Dunes, and the ribs of something very large. Hot air lifts the car. | Hot air makes jumps longer      | `desert`   |
+| `FOREST` | Between trunks as high as houses.                                   | The trees take half of the wind | `forest`   |
+| `PEAKS`  | From one snowy top to the next, above the clouds.                   | The wind is stronger            | `peaks`    |
 
 ## Weather
 

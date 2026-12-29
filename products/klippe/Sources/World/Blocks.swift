@@ -9,14 +9,15 @@ struct Blocks: Part {
     Mesh.roundedBox(radius: 0, steps: 1),
     // A wheel, one metre across and wide, with its axle up.
     Mesh.turned([[0, -0.5], [0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [0.5, 0.5], [0, 0.5]], sides: 16),
-  ] + signs.meshes + [spruce, Nut.mesh, flatStone, rings, .roundedBox(radius: 0.07, steps: 1), corner]
+  ] + signs.meshes + [Nut.mesh, flatStone, rings, .roundedBox(radius: 0.07, steps: 1), corner] + Scenery.meshes
   /// Where each of the last ones is.
-  static let tree = 2 + signs.meshes.count
-  private static let nut = tree + 1
-  static let stone = tree + 2
-  static let ring = tree + 3
-  static let soft = tree + 4
-  private static let floor = tree + 5
+  private static let nut = 2 + signs.meshes.count
+  static let stone = nut + 1
+  static let ring = nut + 2
+  static let soft = nut + 3
+  private static let floor = nut + 4
+  static let scenery = nut + 5
+  private static let small = [ring, Scenery.bush.mesh]
 
   /// Half a square of the ground, one metre along two of its sides.
   private static let corner: Mesh = {
@@ -59,9 +60,6 @@ struct Blocks: Part {
     }
     return mesh
   }()
-
-  /// A tree in three steps, one metre high and with a radius of one.
-  private static let spruce = Mesh.turned([[0.7, 0], [1, 0.02], [0.45, 0.4], [0.78, 0.4], [0.32, 0.7], [0.55, 0.7], [0.01, 1]], sides: 7)
 
   let rocks: [Rock]
   let ground: Ground
@@ -132,24 +130,31 @@ struct Blocks: Part {
     }
     // What is wet is darker. Snow is not.
     let wet = game.track.biome == .peaks ? 1 : 1 - 0.25 * Float(game.strength(of: .rain))
+    let road = Palette(game.track.biome).road
+    /// What has no light of its own turns grey at night, so the least there can be is enough to keep what is left here.
+    func beside(_ block: Instance) -> Instance {
+      var block = block
+      block.look.x *= wet
+      if moment.dark > 0, block.look.y == 0, block.colour.xyz != road {
+        block.colour = SIMD4(Palette.atNight(block.colour.xyz, dark: moment.dark), block.colour.w)
+        block.look.y = 0.0001
+      }
+      return block
+    }
     var still: [Int: [Instance]] = [:]
     for (index, rock) in rocks.enumerated() {
       // Dust hides the way that has it, also from here.
       let dust = ahead.first { $0.rock == index }.map { Self.haze(dust: Float(game.dust(on: $0.track))) } ?? 0
-      // Thin rings would only flicker further away.
-      for one in rock.still where moment.isNear(one.z, behind: 40, ahead: one.mesh == Self.ring ? 180 : 400) {
-        var block = one.block
+      // Thin rings would only flicker further away, and a bush is too small to be seen.
+      for one in rock.still where moment.isNear(one.z, behind: 40, ahead: Self.small.contains(one.mesh) ? 180 : 400) {
+        var block = beside(one.block)
         block.colour.w = dust
-        block.look.x *= wet
-        still[one.mesh, default: []].append(block)
+        let isFar = one.z > game.car.z + Scenery.far
+        still[isFar ? Scenery.simpler[one.mesh] ?? one.mesh : one.mesh, default: []].append(block)
       }
     }
     // Further back too, since what is beside the road ahead can belong to a part of it that is behind a bend.
-    let floor = ground.still.filter { moment.isNear($0.z, behind: 90, ahead: 400) }.map { one in
-      var block = one.block
-      block.look.x *= wet
-      return block
-    }
+    let floor = ground.still.filter { moment.isNear($0.z, behind: 90, ahead: 400) }.map { beside($0.block) }
     var boxes = still.removeValue(forKey: 0) ?? []
     boxes += weather(moment)
     for way in ahead where moment.isNear(way.start.z) { boxes += weather(over: way, moment) }
@@ -202,6 +207,8 @@ struct Blocks: Part {
       let turned = path.transform(at: place, pitch: Float(share) * 4, roll: Float(share) * 3, scale: [0.4, 0.4, 1.2])
       return ([], splash.isPart ? [Instance(turned, grey: 1, colour: Palette.stone)] : [])
     }
+    // What falls into sand, moss or clouds is only gone.
+    guard moment.game.track.biome.setting.isWater else { return ([], []) }
     let share = Float((splash.since - fall) / (Splash.lasts - fall))
     let colour = Palette.stone + (palette.ground - Palette.stone) * share * share
     let wide = 0.8 + 13 * share.squareRoot()

@@ -25,19 +25,20 @@ struct Palette {
       (cap, ground, ring) = (SIMD3(hex: 0xCC7A62), SIMD3(hex: Brand.deepWater), SIMD3(hex: 0x6E5A82))
       sky = colours([0x1E1D3A, 0xE09A82, 0xD2A66C, 0x86BECD])
     case .desert:
-      (road, strata) = (SIMD3(hex: 0xFFF1D2), colours([0xDD8650, 0xC2603F, 0x93424A, 0x6A2F48]))
-      (cap, ground, ring) = (SIMD3(hex: 0xD07A4A), SIMD3(hex: 0x5C2A45), SIMD3(hex: 0x8F4A5C))
+      (road, strata) = (SIMD3(hex: 0xFFF3DA), colours([0xDD8650, 0x7A4A3A, 0x5C3A38, 0x8C5A40]))
+      (cap, ground, ring) = (SIMD3(hex: 0xAE6838), SIMD3(hex: 0x9C5A34), SIMD3(hex: 0xC07C4C))
       sky = colours([0x241C38, 0xE79A5C, 0xDAA080, 0x8FBBBF])
     case .forest:
-      (road, strata) = (SIMD3(hex: 0xF6F0DC), colours([0x9A8F6A, 0x6F7358, 0x4C5F52, 0x33474A]))
-      (cap, ground, ring) = (SIMD3(hex: 0x6E8A5C), SIMD3(hex: 0x18323A), SIMD3(hex: 0x4A6E70))
-      sky = colours([0x14233A, 0xD69A76, 0xA9B582, 0x88B4AD])
+      (road, strata) = (SIMD3(hex: 0xF6F0DC), colours([0x9A8F6A, 0x6B4A3C, 0x4E3634, 0x7C5A44]))
+      (cap, ground, ring) = (SIMD3(hex: 0x5E7A46), SIMD3(hex: 0x3E5A3C), SIMD3(hex: 0x5E7A46))
+      sky = colours([0x14233A, 0xD69A76, 0xA9B582, 0x8FB496])
     case .peaks:
-      (road, strata) = (SIMD3(hex: 0xFFF6E2), colours([0x8198A4, 0x5F7481, 0x465A68, 0x34454F]))
-      (cap, ground, ring) = (SIMD3(hex: 0x9DB0BA), SIMD3(hex: 0x263B4A), SIMD3(hex: 0x587385))
-      sky = colours([0x1A2138, 0xC795A2, 0xA3A6C8, 0x93A9B4])
+      (road, strata) = (SIMD3(hex: 0xFFF6E2), colours([0x5E7186, 0x566A7E, 0x47586C, 0x44566E]))
+      // Snow in the shade of the hour, clouds, and the lightest of them.
+      (cap, ground, ring) = (SIMD3(hex: 0x93A9BD), SIMD3(hex: 0x6B8298), SIMD3(hex: 0x7E95AA))
+      sky = colours([0x1A2138, 0xD79AA0, 0xA3A6C8, 0x7FA9CC])
     }
-    edge = ground
+    edge = biome == .canyon ? ground : strata[2] * 0.6
   }
 
   /// What the car is made of, and the marks on it. The same in all places.
@@ -50,6 +51,11 @@ struct Palette {
   static let evening = SIMD3<Float>(hex: Brand.evening)
   /// What the air is full of in dust.
   static let sand = SIMD3<Float>(hex: 0xD9B384)
+
+  /// What is beside the road keeps a trace of its colour at night, so that no place looks like another. The road does not.
+  static func atNight(_ colour: SIMD3<Float>, dark: Float) -> SIMD3<Float> {
+    colour + (SIMD3(repeating: colour.brightness) - colour) * 0.5 * dark
+  }
 
   /// `altitude` is that of the sun.
   func sky(at altitude: Double) -> SIMD3<Float> {
