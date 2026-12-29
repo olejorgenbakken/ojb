@@ -275,7 +275,12 @@ struct SuggestionTests {
     var following = Following()
     following[series] = .off
     let found = suggest(
-      library(liked: [1]), ["related f1": found([named(10, "Example 3"), film(11)])], following)
+      library(liked: [1]),
+      [
+        "related f1": found([named(10, "Example 3"), film(12), film(11)]),
+        // One without the name of the series in its title.
+        "list series 9 film 1": like(12),
+      ], following)
     #expect(found.map(\.id) == ["f11"])
   }
 

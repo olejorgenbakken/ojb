@@ -246,13 +246,18 @@ extension Library {
     }
     var hidden = names(.dislike)
     if !hidden.isEmpty { hidden.subtract(names(.like)) }
+    var off = Set<Work.ID>()
     for change in following.changes where change.level == .off && change.lead.kind == .series {
+      // James Bond is in none of the titles of his films.
+      off.formUnion(answers["list \(change.lead.id) film 1"]?.found.map(\.work.id) ?? [])
       if let name = name(Work(id: "", kind: .film, title: change.lead.name)) { hidden.insert(name) }
     }
 
     var found: [Suggestion] = []
     func isFree(_ work: Work, _ pool: Pool) -> Bool {
-      if name(work).map(hidden.contains) == true || work.year ?? year > year || hasSaid(work) {
+      if name(work).map(hidden.contains) == true || work.year ?? year > year || hasSaid(work)
+        || off.contains(work.id)
+      {
         return false
       }
       let isOwn = pool.films.contains(work.id)
@@ -313,7 +318,8 @@ extension Work {
   }
 
   /// What the films of a series have in common in their titles, for when it is not known
-  /// which list at Trakt it is in.  /// "The Example: Part Two" and "Example 3" are both "example".
+  /// which list at Trakt it is in.
+  /// "The Example: Part Two" and "Example 3" are both "example".
   var seriesName: String? {
     guard let title = title?.lowercased() else { return nil }
     var whole = title[...]

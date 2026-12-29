@@ -13,8 +13,9 @@ extension Model {
     let turn = answersTurn
     var tried = Set<Question.ID>()
     while tried.count < 40 {
-      let next = library.questions(answers, following, tried: tried, year: thisYear)
+      let next = await Self.questions(library, answers, following, tried, thisYear)
         .prefix(min(5, 40 - tried.count))
+      if Task.isCancelled || turn != answersTurn { return }
       if next.isEmpty { break }
       tried.formUnion(next.map(\.id))
       let found = await withTaskGroup { group in
@@ -43,6 +44,14 @@ extension Model {
     if isExample { return }
     // Without the file they are fetched again the next time.
     try? JSONEncoder().encode(answers).write(to: Self.answersFile, options: .atomic)
+  }
+
+  /// Away from the main thread, since it goes through the whole library.
+  @concurrent private static func questions(
+    _ library: Library, _ answers: [Question.ID: Answer], _ following: Following,
+    _ tried: Set<Question.ID>, _ year: Int
+  ) async -> [Question] {
+    library.questions(answers, following, tried: tried, year: year)
   }
 
   private nonisolated static func ask(
@@ -147,6 +156,10 @@ extension Suggestion {
     case .director: (which, name, " directed this one too.")
     case .creator: (which, name, " created this one too.")
     case .composer: (which, name, " wrote the music here too.")
+    // One that was changed by hand can have a single title left.
+    case .genre where names.count == 1:
+      (which + "This one is ", name.localizedLowercase, " too.")
+    case .decade where names.count == 1: (which + "This one is from the ", name, " too.")
     case .genre: ("\(count) ", name.localizedLowercase, " \(many). Try this one.")
     case .decade: ("\(count) \(many) from the ", name, ". Try this one.")
     case .country: (which + "This one is from ", name, " too.")

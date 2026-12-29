@@ -133,6 +133,7 @@ struct HomePage: View {
             Task { await model.fetchSuggestions() }
           }
         }
+        if isFollowing { NavigationLink("What suggestions follow", value: Route.following) }
       }
     }
   }
