@@ -82,8 +82,8 @@ struct AddFood: View {
               Undoable(what: "Logged") {
                 added.undo()
                 self.added = nil
-              }
-            }.id("logged")
+              }.id("logged")
+            }
           }
           if !isFromPackage, Products.url(code) != nil {
             Button("Look up \(code)", systemImage: "barcode") { Task { await look(up: code) } }
