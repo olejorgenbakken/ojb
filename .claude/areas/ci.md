@@ -89,7 +89,9 @@ that fails on purpose got red, and `main` got green in 4 minutes with Xcode 27.3
   Backrow alone builds Stabel too. All that is under `paths` in `swift.yml` and `subscriptions-core.yml` must be in it: what
   is only in one of them gets green without being built.
 - **It uploads nothing, and cannot without a Mac.** An app needs a product of its own there, and the first setup is only made in
-  Xcode. The work for it rests in #386.
+  Xcode. The work for it rests in #386. Two ways around were looked at on 2026-12-29 and left: Apple's API makes a
+  workflow only for a product that exists, and building there and signing on Linux needs a tool that was last released
+  in 2024, with nothing found that shows it works for an app with a watch app and widgets.
 - **It drops some pushes without a word,** and Apple does not write about it. From 11 to 14 UTC on 2026-12-29 it took none
   that came less than 7 minutes after the last one it took, and dropped 3 of 16 that came later. The reason is not known,
   and earlier that day it took them closer. So `ready.sh` sends the same files again until one is taken, at most 10 times
