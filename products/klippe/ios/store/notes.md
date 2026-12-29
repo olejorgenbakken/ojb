@@ -8,7 +8,8 @@ upload, is in `language.md` in the `taste` skill, under Release notes.
 ### New
 
 - The game is for two thumbs. The first one steers, and a tap with the other jumps. A flick up jumps too
-- Settings, before a track, in the pause and in the workshop: two thumbs or one, the volume, and dark edges on nuts and × for colour blindness
+- Settings, before a track, in the pause and in the workshop: two thumbs or one, the volume, haptics, and dark edges on nuts and × for colour blindness
+- The iPhone taps your hand when you choose a track, when a part you bought sits on the car, and when something legendary is for sale
 - Turn the phone on its side to play in width, also in the middle of a track. The car waits until the thumbs are on the screen
 - A button for pause, under the windsock
 - The game is made for iPad too, also with a keyboard

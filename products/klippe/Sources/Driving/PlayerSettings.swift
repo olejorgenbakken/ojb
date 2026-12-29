@@ -7,6 +7,7 @@ public struct PlayerSettings: Equatable, Sendable {
   public var controls = Controls.twoThumbs
   /// From 0 to 1.
   public var volume = 1.0
+  public var hasHaptics = true
   /// For colour blindness: a dark edge around nuts and `×`.
   public var isEdged = false
 
@@ -15,12 +16,14 @@ public struct PlayerSettings: Equatable, Sendable {
   public init(from store: UserDefaults) {
     controls = store.string(forKey: "controls").flatMap(Controls.init) ?? controls
     volume = store.object(forKey: "volume") as? Double ?? volume
+    hasHaptics = store.object(forKey: "hasHaptics") as? Bool ?? hasHaptics
     isEdged = store.bool(forKey: "isEdged")
   }
 
   public func save(to store: UserDefaults) {
     store.set(controls.rawValue, forKey: "controls")
     store.set(volume, forKey: "volume")
+    store.set(hasHaptics, forKey: "hasHaptics")
     store.set(isEdged, forKey: "isEdged")
   }
 }

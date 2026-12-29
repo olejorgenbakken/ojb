@@ -1,3 +1,4 @@
+import CoreHaptics
 import Driving
 import SwiftUI
 
@@ -6,6 +7,8 @@ import SwiftUI
 struct SettingsView: View {
   @Bindable var menu: Menu
   @Environment(\.fit) private var fit
+  /// An iPhone can, and an iPad and a Mac cannot.
+  private static let canPlayHaptics = CHHapticEngine.capabilitiesForHardware().supportsHaptics
 
   var body: some View {
     VStack(spacing: 16) {
@@ -31,6 +34,7 @@ struct SettingsView: View {
       Text("Settings").displayFont(32, .largeTitle)
       if menu.hasHands { controls } else { keys }
       volume
+      if Self.canPlayHaptics { Toggle("Haptics", isOn: $menu.settings.hasHaptics).toggleStyle(.switch).frame(minHeight: 44) }
       colours
     }
     // The ring around what is selected is outside the card.
