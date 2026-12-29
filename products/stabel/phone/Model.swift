@@ -10,10 +10,10 @@ import SwiftUI
   var foodShortcut = false
   /// The tab to go to.
   var page: Page?
-  /// What is open on top of Training. A widget and Today open pages there.
+  /// What is open on top of Training. Today opens the page for sleep there.
   var trainingPath = NavigationPath()
-  func openRecovery() {
-    trainingPath = NavigationPath([Place.recovery])
+  func openSleep() {
+    trainingPath = NavigationPath([Place.sleep])
     page = .training
   }
 }

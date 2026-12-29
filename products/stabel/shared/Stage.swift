@@ -129,9 +129,13 @@ struct Stage: View {
     var stage: Stage, still: Float?
     @State private var theatre = Theatre()
     @State private var crown = 0.0
+    @State private var moves = true
+    /// The wrist is down.
+    @Environment(\.isLuminanceReduced) private var isDown
     var body: some View {
       SceneView(
-        scene: theatre.scene, pointOfView: theatre.camera, options: [.rendersContinuously],
+        scene: theatre.scene, pointOfView: theatre.camera,
+        options: moves && !isDown ? [.rendersContinuously] : [],
         preferredFramesPerSecond: 30
       )
       .onGeometryChange(for: CGSize.self) {
@@ -147,11 +151,13 @@ struct Stage: View {
         let step = remainder(new - old, 42)
         theatre.turn(by: Float(step) / 42 * 2 * .pi, exactly: false)
       }
-      .task {
+      .task(id: isDown) {
+        guard !isDown else { return }
         var last = Date.now
         while !Task.isCancelled {
           let now = Date.now
           let moves = theatre.tick(now.timeIntervalSince(last))
+          if moves != self.moves { self.moves = moves }
           last = now
           try? await Task.sleep(for: .milliseconds(moves ? 33 : 100))
         }
@@ -277,8 +283,13 @@ struct Stage: View {
     let theatre = Theatre()
     /// What else is done each time.
     var ticked: (() -> Void)?
+    /// A finger turns the body.
+    var isHeld = false
     private(set) weak var view: SCNView?
     private var link: CADisplayLink?, last: CFTimeInterval?, settled = false
+    /// How many pictures a second. Half as many on a phone that is warm or saves power, and while only
+    /// the breath moves.
+    private var rate = 60
 
     func start(_ view: SCNView) {
       self.view = view
@@ -311,10 +322,30 @@ struct Stage: View {
       link.isPaused = false
       view?.isPlaying = true
     }
+    /// Not on another tab or scrolled away.
+    private var isSeen: Bool {
+      guard let view, let window = view.window else { return false }
+      return window.bounds.intersects(view.convert(view.bounds, to: window))
+    }
     @objc private func tick(_ link: CADisplayLink) {
+      guard isSeen else {
+        last = nil
+        view?.isPlaying = false
+        return
+      }
+      if view?.isPlaying == false { view?.isPlaying = true }
       let moves = theatre.tick(last.map { link.targetTimestamp - $0 } ?? 0)
       last = link.targetTimestamp
       ticked?()
+      let device = ProcessInfo.processInfo
+      let isSpared = device.isLowPowerModeEnabled || device.thermalState.rawValue >= 2
+      let wanted = isSpared || theatre.lives && theatre.isCalm && !isHeld ? 30 : 60
+      if wanted != rate {
+        rate = wanted
+        view?.preferredFramesPerSecond = wanted
+        link.preferredFrameRateRange = CAFrameRateRange(
+          minimum: 30, maximum: Float(wanted), preferred: Float(wanted))
+      }
       if !moves, settled {
         link.isPaused = true
         view?.isPlaying = false

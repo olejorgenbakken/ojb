@@ -16,6 +16,8 @@ struct Focus {
     "hamstring": Focus(middle: V3(0, -1.5, 0), size: 3, turn: 2.8),
     "gluteal": Focus(middle: V3(0, 0.6, 0), size: 2.6, turn: 2.7),
     "calves": Focus(middle: V3(0, -5, 0), size: 3, turn: 2.8),
+    "tibialis": Focus(middle: V3(0, -5, 0), size: 3, turn: 0.35),
+    "neck": Focus(middle: V3(0, 6.6, 0), size: 2.4, turn: 0.4),
     "adductors": Focus(middle: V3(0, -0.6, 0), size: 2.6, turn: 0.15),
     "knees": Focus(middle: V3(1.5, -3, 0), size: 1.8, turn: 0.4),
   ]

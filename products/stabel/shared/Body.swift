@@ -213,7 +213,8 @@ final class Body {
     let names = (0..<128).map { i -> [String] in
       guard i & 63 < Self.muscles.count else { return [] }
       let name = Self.muscles[i & 63]
-      return [name, (i & 64 > 0 ? "left " : "right ") + name]
+      // The side comes first, since it can hurt while the rest of the muscle rests.
+      return [(i & 64 > 0 ? "left " : "right ") + name, name]
     }
     let inks = names.map { both -> UInt32 in
       let c = (both.lazy.compactMap { colours[$0] }.first?.parts ?? V3(repeating: 0.72)) * 255

@@ -27,12 +27,12 @@ Provisional, how it was done and not confirmed by him:
 He asked for the app to be more personal without losing what it is for, and for a way to turn
 off what is hard for someone who is sensitive about their body. He has approved these:
 
-- Seven switches: food, calories, nutrients, weight, sleep and pulse, the body, and its poses and
-  clothes. All are on to begin with. They are separate, because someone may want protein without
-  calories. Reps left came later as the eighth, and is described in `stabel-session.md`.
+- Six switches: food, calories, nutrients, weight, sleep and pulse, and the body. All are on to begin with.
+  They are separate, because someone may want protein without calories. Reps left came later as the seventh,
+  and is described in `stabel-session.md`.
 - The page is called Settings, and has the privacy note and the note about seeing a doctor. Shown is the
-  heading over what is turned on and off. The switches for the office and the weather are there too, and
-  not in Recovery. Decided on 2026-12-29.
+  heading over what is turned on and off. There was one for poses and clothes, which went away
+  with them. Decided on 2026-12-29.
 - The body stays where it shows how an exercise is done. Elsewhere muscles are their first two
   letters.
 - **What is off is not used either.** It is not read from Health, and with weight off the app

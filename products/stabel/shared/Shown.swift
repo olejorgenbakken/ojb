@@ -3,7 +3,7 @@ import SwiftUI
 /// What a person wants to see. The rest is gone from every page, and nothing mentions it.
 /// Each has a name that is also a launch argument, such as `-weight NO`. Phone and watch share them.
 enum Shown: String, CaseIterable, Identifiable {
-  case food, calories, nutrients, weight, recovery, body, repsLeft, poses
+  case food, calories, nutrients, weight, recovery, body, repsLeft
   var id: Self { self }
   private static let all = Choices()
   static var off: Set<Self> { all.off }
@@ -25,7 +25,6 @@ enum Shown: String, CaseIterable, Identifiable {
   private var whole: Shown? {
     switch self {
     case .calories, .nutrients: .food
-    case .poses: .body
     default: nil
     }
   }
@@ -70,7 +69,6 @@ enum Shown: String, CaseIterable, Identifiable {
     case .recovery: "Sleep and pulse"
     case .body: "Body"
     case .repsLeft: "Reps left"
-    case .poses: "Poses and clothes"
     }
   }
   /// What a person goes without when it is off.
@@ -84,7 +82,6 @@ enum Shown: String, CaseIterable, Identifiable {
     case .body: "Off: muscles are named, not drawn. Exercises still show how they are done"
     case .repsLeft:
       "Off: no reps-left question. Sets without an answer use completed reps for weight suggestions"
-    case .poses: "Off: the body under Recovery stands still, without clothes, anywhere and any time"
     }
   }
   var mark: Mark {
@@ -96,7 +93,6 @@ enum Shown: String, CaseIterable, Identifiable {
     case .recovery: .topic(.sleep)
     case .body: .symbol("figure.arms.open", .brand)
     case .repsLeft: .symbol("gauge.with.dots.needle.50percent", .brand)
-    case .poses: .symbol("tshirt.fill", .brand)
     }
   }
 

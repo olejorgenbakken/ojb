@@ -1034,6 +1034,26 @@ struct Muscle: Identifiable {
   func state(_ log: Log) -> MuscleState {
     log.state(of: parts, goal: goal(log).lowerBound, at: .now)
   }
+  /// The state in as little room as there is under a picture.
+  func short(_ log: Log) -> String {
+    switch state(log) {
+    case .ready: "\(Int(sets(log))) of \(max(1, goal(log).lowerBound))"
+    case .done: "Done"
+    case .resting: "\(hours(log)) h"
+    case .pain: "Hurts"
+    }
+  }
+  /// The same for VoiceOver.
+  func long(_ log: Log) -> String {
+    switch state(log) {
+    case .ready: "ready, \(Int(sets(log))) of \(max(1, goal(log).lowerBound)) sets"
+    case .done: "done"
+    case .resting: "resting, \(hours(log)) \(hours(log) == 1 ? "hour" : "hours") left"
+    case .pain: "hurts"
+    }
+  }
+  /// Until it has all the sets in the goal.
+  func setsLeft(_ log: Log) -> Int { max(0, max(1, goal(log).lowerBound) - Int(sets(log))) }
   /// How much of most of the planned sets it has had in the last seven days, from none to all.
   /// The plan gives little or nothing for what mostly helps, so four sets are the least that fill it.
   func filled(_ log: Log) -> Double {
