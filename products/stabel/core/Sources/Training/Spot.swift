@@ -246,10 +246,11 @@ nonisolated extension Log {
     for index in (places ?? []).indices { places?[index].update() }
   }
   var spots: [Spot] { (places ?? []).filter { !$0.isGone } }
-  /// A gym with everything, until something else is said. One that was saved is not forgotten.
+  /// A gym with everything, until something else is said. One that was saved is not forgotten, and it is
+  /// the same one on both devices.
   var spot: Spot {
     spots.first { $0.id == here } ?? spots.first { $0.id == Spot.gym.id }
-      ?? spots.first { $0.kind == .gym } ?? .gym
+      ?? spots.filter { $0.kind == .gym }.min { $0.id.uuidString < $1.id.uuidString } ?? .gym
   }
   /// The places to choose from. The gym one began with is there until there is another.
   var choices: [Spot] { spots.contains { $0.kind == .gym } ? spots : [.gym] + spots }
