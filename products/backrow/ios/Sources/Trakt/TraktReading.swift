@@ -22,6 +22,9 @@ extension Model {
   /// is signed out also when the app is stopped halfway.
   private static let isSignedIn = "traktIsSignedIn"
 
+  /// If everything there has been fetched once. After that it is done in silence.
+  var hasFetchedTrakt: Bool { UserDefaults.standard.object(forKey: Self.fetched) != nil }
+
   func openTrakt() throws {
     guard UserDefaults.standard.bool(forKey: Self.isSignedIn) else {
       try Keychain.delete(.trakt)

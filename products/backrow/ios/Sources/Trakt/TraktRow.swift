@@ -10,10 +10,12 @@ struct TraktRow: View {
     switch model.trakt {
     case .off, .connected: EmptyView()
     case .fetching(let count):
-      LabeledContent("Fetching from Trakt", value: "\(count.formatted()) so far")
+      ValueRow("Fetching from Trakt", "\(count.formatted()) so far")
     case .stopped(let reason, let isOffline, let fetched):
       VStack(alignment: .leading) {
-        Text("\(reason) \(fetched.formatted()) fetched.")
+        Text(
+          fetched == 0
+            ? "\(reason) Nothing new is saved yet." : "\(reason) \(fetched.formatted()) fetched.")
         if isOffline {
           Text("The rest is fetched when online.").foregroundStyle(Color.grey)
         } else {
@@ -63,7 +65,7 @@ struct TraktPage: View {
       Section {
         TraktRow(isConnecting: $isConnecting)
         if case .connected(let last) = model.trakt {
-          LabeledContent("Fetched", value: last.map(day) ?? "Not yet")
+          ValueRow("Fetched", last.map(day) ?? "Not yet")
           Button("Fetch now", systemImage: "arrow.clockwise") { model.fetchTrakt() }
         }
       }

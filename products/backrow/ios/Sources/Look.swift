@@ -87,12 +87,34 @@ struct TitleRow: View {
 }
 
 extension Work {
-  var name: String { title ?? "Without a name" }
+  var name: String { title ?? episode.map { "Episode \($0.number)" } ?? "Without a name" }
   /// "Film, 2017".
   var detail: String {
     // A year has no space or comma in it.
     [kind.name, year.map { $0.formatted(.number.grouping(.never)) }].compactMap(\.self)
       .joined(separator: ", ")
+  }
+}
+
+extension Library {
+  /// An episode says where it belongs.
+  func detail(of work: Work) -> String {
+    guard let episode = work.episode, let series = self[episode.series] else { return work.detail }
+    return "\(series.name), season \(episode.season), episode \(episode.number)"
+  }
+}
+
+/// A name with what it is beside it. Apple's own is too pale.
+struct ValueRow: View {
+  let name: String, value: String
+
+  init(_ name: String, _ value: String) {
+    self.name = name
+    self.value = value
+  }
+
+  var body: some View {
+    LabeledContent(name) { Text(value).foregroundStyle(Color.grey) }
   }
 }
 

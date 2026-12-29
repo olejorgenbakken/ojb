@@ -10,10 +10,13 @@ final class Model {
   private(set) var library: Library
   /// Nothing is said to be missing before the store has been read.
   private(set) var isOpen = false
-  private(set) var couldNotOpen = false
+  /// Why the diary could not be opened.
+  private(set) var couldNotOpen: String?
   /// Lines in the diary that are saved and cannot be read.
   private(set) var unreadLines = 0
   var tab = Tab.home
+  /// The pages that are open on Home.
+  var homePath: [Route] = []
   /// What went wrong last, for the person to read.
   var problem: String?
   var hasProblem: Bool {
@@ -60,16 +63,21 @@ final class Model {
         }
         try await load()
         isOpen = true
-        couldNotOpen = false
+        couldNotOpen = nil
       } catch {
-        couldNotOpen = true
-        problem = "The diary could not be opened. \(error)"
+        couldNotOpen = Self.reason(error)
         return
       }
     } else if today != Day(.now, in: .current) {
       await count()
     }
     fetchTraktIfOld()
+  }
+
+  /// The diary itself, and not a page that was left open there.
+  func showHome() {
+    homePath = []
+    tab = .home
   }
 
   private func openFile() async throws {
@@ -80,7 +88,7 @@ final class Model {
       try openTrakt()
     } catch {
       // The diary can be used without Trakt.
-      problem = "The sign-in for Trakt could not be read. \(error)"
+      problem = "The sign-in for Trakt could not be read. \(Self.reason(error))"
     }
   }
 
@@ -127,7 +135,7 @@ final class Model {
     do {
       try await forget([fact.id])
     } catch {
-      problem = "Not removed. \(error)"
+      problem = "Not removed. \(Self.reason(error))"
     }
   }
 
@@ -160,7 +168,7 @@ final class Model {
       try await keep(new.works + [series, known].compactMap(\.self), [new.fact])
       return true
     } catch {
-      problem = "Not saved. \(error)"
+      problem = "Not saved. \(Self.reason(error))"
       return false
     }
   }
@@ -182,43 +190,49 @@ final class Model {
   }
 
   func disconnectTrakt(deleting: Bool) async {
-    await leaveTrakt(orSay: "Not disconnected.", deletingPosters: deleting) { store in
+    _ = await leaveTrakt(orSay: "Not disconnected.", deletingPosters: deleting) { store in
       try await store.disconnect(.trakt, deleting: deleting, now: .now)
     }
   }
 
   func deleteEverything() async {
-    await leaveTrakt(orSay: "Not deleted.", deletingPosters: true) { store in
+    let isDone = await leaveTrakt(orSay: "Not deleted.", deletingPosters: true) { store in
       try await store.deleteEverything(now: .now)
     }
+    if isDone { showHome() }
   }
 
   /// Nothing says that it is done before it is.
+  ///
+  /// - Returns: if it was done.
   private func leaveTrakt(
     orSay failure: String, deletingPosters: Bool, _ change: (Store) async throws -> Void
-  ) async {
+  ) async -> Bool {
     let store: Store
     do {
       store = try beginChangingAccount()
     } catch {
       problem = "\(failure) \(error.localizedDescription)"
-      return
+      return false
     }
     defer { isChangingAccount = false }
     if trakt != .off { trakt = .leaving }
     let token = await stopTrakt()
+    var isDone = false
     do {
       if !isExample { try Keychain.delete(.trakt) }
       try await change(store)
       try await load()
       if deletingPosters { try posters.deleteAll() }
+      isDone = true
     } catch {
-      problem = "\(failure) \(error)"
+      problem = "\(failure) \(Self.reason(error))"
     }
     trakt = .off
     if let token, let left = await revoke(token) {
       problem = [problem, left].compactMap(\.self).joined(separator: "\n\n")
     }
+    return isDone
   }
 
   var isExample: Bool { UserDefaults.standard.bool(forKey: "example") }

@@ -13,7 +13,7 @@ struct TitlePage: View {
 
   var body: some View {
     let lines = model.library.lines(of: work)
-    let undated = model.library.diary.undated[known.id] ?? 0
+    let undated = model.library.undated(work)
     let isInDiary = !lines.isEmpty || undated > 0
     List {
       Section {
@@ -21,7 +21,8 @@ struct TitlePage: View {
           if !size.isAccessibilitySize { Poster(work: known, width: 84) }
           VStack(alignment: .leading) {
             Text(known.name).font(.title2.weight(.semibold))
-            Text(isInDiary ? known.detail : "\(known.detail). Not in the diary")
+            let detail = model.library.detail(of: known)
+            Text(isInDiary ? detail : "\(detail). Not in the diary")
               .font(.subheadline).foregroundStyle(Color.grey)
           }
         }
@@ -30,12 +31,24 @@ struct TitlePage: View {
         if size.isAccessibilitySize { actions(isInDiary: isInDiary) }
       }
       if isInDiary {
-        Section("In the diary") {
-          ForEach(lines.prefix(2), id: \.entry.id) { LineRow(line: $0) }
+        Section {
+          ForEach(lines.prefix(2), id: \.entry.id) { LineRow(line: $0, kind: known.kind) }
           if lines.count > 2 || undated > 0 {
             NavigationLink("Show all", value: Route.days(known))
           }
+        } header: {
+          Text("In the diary")
+        } footer: {
+          if lines.prefix(2).contains(where: { $0.entry.byHand.isEmpty }) {
+            Text("What comes from Trakt is removed there.").foregroundStyle(Color.grey)
+          }
         }
+      }
+      if let rating = model.library.rating(of: known) {
+        ValueRow("Rating at Trakt", "\(rating.formatted()) of 10")
+      }
+      if let series = known.episode.flatMap({ model.library[$0.series] }) {
+        NavigationLink(series.name, value: Route.title(series))
       }
       if let number = known.numbers[.imdb],
         let address = URL(string: "https://www.imdb.com/title/\(number)/")
@@ -46,9 +59,15 @@ struct TitlePage: View {
     }
     .navigationTitle(known.name)
     .navigationBarTitleDisplayMode(.inline)
+    // It stands on the page, and is here for the way back.
+    .toolbar(removing: .title)
     .safeAreaBar(edge: .bottom) {
       if !size.isAccessibilitySize {
-        HStack { actions(isInDiary: isInDiary) }.padding()
+        ViewThatFits {
+          HStack { actions(isInDiary: isInDiary) }
+          VStack { actions(isInDiary: isInDiary) }
+        }
+        .padding()
       }
     }
     .sheet(isPresented: $isAdding) { AddSheet(work: known) }
@@ -56,12 +75,17 @@ struct TitlePage: View {
 
   /// At most two.
   @ViewBuilder private func actions(isInDiary: Bool) -> some View {
+    let isSaved = model.library.isSavedForLater(known)
     if isInDiary {
       Button(again) { isAdding = true }.buttonStyle(.glass).controlSize(.large)
     } else {
       MainButton("Add to the diary") { isAdding = true }
-      let isSaved = model.library.isSavedForLater(known)
-      Button(isSaved ? "Saved for later" : "Save for later") {
+    }
+    if isSaved || !isInDiary {
+      Button(
+        isSaved ? "Saved for later" : "Save for later",
+        systemImage: isSaved ? "bookmark.fill" : "bookmark"
+      ) {
         Task { await save(!isSaved) }
       }
       .buttonStyle(.glass).controlSize(.large)
@@ -87,10 +111,12 @@ private struct LineRow: View {
   @Environment(Model.self) private var model
   @State private var isAsking = false
   let line: (day: Day, entry: Diary.Entry)
+  let kind: Work.Kind
 
   var body: some View {
-    LabeledContent(
-      line.day.title(today: .now), value: line.entry.event == .film ? "Watched" : line.entry.detail
+    ValueRow(
+      line.day.title(today: .now),
+      kind == .film || kind == .episode ? "Watched" : line.entry.detail
     )
     .swipeActions {
       // What Trakt tells of is taken away at Trakt.
@@ -105,6 +131,8 @@ private struct LineRow: View {
       ForEach(line.entry.byHand) { fact in
         Button(name(of: fact), role: .destructive) { Task { await model.remove(fact) } }
       }
+    } message: {
+      if line.entry.isAtService { Text("Trakt has this day too, so the line stays.") }
     }
   }
 
@@ -119,13 +147,19 @@ private struct LineRow: View {
 /// Every day of one title.
 struct DaysPage: View {
   @Environment(Model.self) private var model
+  @Environment(\.dismiss) private var dismiss
   let work: Work
 
   var body: some View {
-    let undated = model.library.diary.undated[work.id] ?? 0
+    let undated = model.library.undated(work)
+    let lines = model.library.lines(of: work)
     List {
       Section {
-        ForEach(model.library.lines(of: work), id: \.entry.id) { LineRow(line: $0) }
+        ForEach(lines, id: \.entry.id) { LineRow(line: $0, kind: work.kind) }
+      } footer: {
+        if lines.contains(where: { $0.entry.byHand.isEmpty }) {
+          Text("What comes from Trakt is removed there.").foregroundStyle(Color.grey)
+        }
       }
       if undated > 0 {
         Section {
@@ -140,5 +174,6 @@ struct DaysPage: View {
       }
     }
     .navigationTitle(work.name)
+    .onChange(of: lines.isEmpty && undated == 0) { _, isEmpty in if isEmpty { dismiss() } }
   }
 }

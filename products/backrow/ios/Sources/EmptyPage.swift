@@ -9,9 +9,11 @@ struct EmptyPage: View {
 
   var body: some View {
     Group {
-      if model.couldNotOpen {
+      if let reason = model.couldNotOpen {
         ContentUnavailableView {
           Text("The diary could not be opened.").font(.body)
+        } description: {
+          Text(reason).foregroundStyle(Color.grey)
         } actions: {
           MainButton("Retry") { Task { await model.open() } }
         }

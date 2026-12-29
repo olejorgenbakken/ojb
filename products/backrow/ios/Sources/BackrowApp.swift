@@ -24,7 +24,7 @@ private struct Pages: View {
   var body: some View {
     @Bindable var model = model
     TabView(selection: $model.tab) {
-      Tab("Home", systemImage: "house", value: .home) { HomePage().inStack() }
+      Tab("Home", systemImage: "house", value: .home) { HomePage().inStack($model.homePath) }
       Tab("Library", systemImage: "books.vertical", value: .library) { LibraryPage().inStack() }
       Tab(value: Model.Tab.search, role: .search) { SearchPage(text: text).inStack() }
     }
@@ -50,17 +50,23 @@ nonisolated enum Route: Hashable {
 
 extension View {
   fileprivate func inStack() -> some View {
-    NavigationStack {
-      navigationDestination(for: Route.self) { route in
-        switch route {
-        case .title(let work): TitlePage(work: work)
-        case .days(let work): DaysPage(work: work)
-        case .shelf(let shelf): ShelfPage(shelf: shelf)
-        case .moreSeries(let day): MoreSeriesPage(day: day)
-        case .unread: UnreadPage()
-        case .settings: SettingsPage()
-        case .trakt: TraktPage()
-        }
+    NavigationStack { withPages() }
+  }
+
+  fileprivate func inStack(_ path: Binding<[Route]>) -> some View {
+    NavigationStack(path: path) { withPages() }
+  }
+
+  private func withPages() -> some View {
+    navigationDestination(for: Route.self) { route in
+      switch route {
+      case .title(let work): TitlePage(work: work)
+      case .days(let work): DaysPage(work: work)
+      case .shelf(let shelf): ShelfPage(shelf: shelf)
+      case .moreSeries(let day): MoreSeriesPage(day: day)
+      case .unread: UnreadPage()
+      case .settings: SettingsPage()
+      case .trakt: TraktPage()
       }
     }
   }

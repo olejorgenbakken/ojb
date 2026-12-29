@@ -90,12 +90,17 @@ private struct ShelfRow: View {
 
 struct ShelfPage: View {
   @Environment(Model.self) private var model
+  @Environment(\.dismiss) private var dismiss
   let shelf: Shelf
 
   var body: some View {
-    List(shelf.works(in: model.library)) { work in
-      NavigationLink(value: Route.title(work)) { TitleRow(work: work, detail: work.detail) }
+    let works = shelf.works(in: model.library)
+    List(works) { work in
+      NavigationLink(value: Route.title(work)) {
+        TitleRow(work: work, detail: model.library.detail(of: work))
+      }
     }
     .navigationTitle(shelf.name)
+    .onChange(of: works.isEmpty) { _, isEmpty in if isEmpty { dismiss() } }
   }
 }
