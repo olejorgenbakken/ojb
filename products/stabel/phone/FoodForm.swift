@@ -74,7 +74,7 @@ struct FoodForm: View {
           }
         }
         FoodFields(draft: $draft)
-        Section { Figure("One portion", "g", $draft.portion) }
+        Section { Figure("One serving", "g", $draft.portion) }
       }
       .scrollDismissesKeyboard(.interactively)
       .navigationTitle(draft.id.hasPrefix("off:") ? "Check the label" : "New food")
@@ -338,7 +338,7 @@ private struct FoodFields: View {
         let product = "https://world.openfoodfacts.org/product/\(draft.id.dropFirst(4))"
         Text(
           .init(
-            "From [Open Food Facts](\(product)), where anyone can write, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Compare it with the label."
+            "From [Open Food Facts](\(product)), where anyone can write, under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). The picture is under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Compare it with the label."
           )
         ).foregroundStyle(.secondary)
       }

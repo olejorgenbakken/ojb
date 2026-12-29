@@ -75,7 +75,7 @@ import SwiftUI
       }
     } catch {
       problem =
-        "Your food cannot be opened now. Unlock the device and try again. \(error.localizedDescription)"
+        "Food could not be read. Retrying. \(error.localizedDescription)"
       storageProblem = problem
     }
   }
@@ -196,11 +196,13 @@ import SwiftUI
     diary.water.append(water)
     if !save() { diary = before }
   }
-  func find(_ text: String, package: Bool = false) -> [Edible] {
-    let mine = Set(diary.bites.map(\.food.id))
+  /// The ones that were kept, and the table.
+  var foods: [Edible] {
     let kept = Set(diary.foods.map(\.id))
-    return (diary.foods + table.filter { !kept.contains($0.id) }).search(
-      text, before: mine, kinds, package: package)
+    return diary.foods + table.filter { !kept.contains($0.id) }
+  }
+  func find(_ text: String) -> [Edible] {
+    foods.search(text, before: Set(diary.bites.map(\.food.id)), kinds)
   }
   /// The icon for what it is, or else what stands for food.
   func mark(_ food: Edible) -> Mark {
@@ -420,7 +422,7 @@ import SwiftUI
     diary.weigh(new)
     save()
     Task {
-      await health("Your weight was not saved in Apple Health.") {
+      await health("Weight was not saved in Apple Health.") {
         guard Shown.weight.isOn, try await Health.mayWrite(.weight, asks: true) else { return }
         try await Health.write(new)
       }
@@ -605,12 +607,14 @@ import SwiftUI
 }
 
 extension Findings.Factor {
-  /// Carbohydrate and energy are counted for each kg, so they need the weight too.
+  /// Energy is counted for each kg, so it needs the weight too.
   static var shown: [Self] {
     allCases.filter {
       switch $0 {
       case .sleep: Shown.recovery.isOn
-      case .carbs: Shown.nutrients.isOn && Shown.weight.isOn
+      // More of it over days or weeks did not make people stronger in most studies
+      // (10.3390/nu14040856).
+      case .carbs: false
       case .energy: Shown.calories.isOn && Shown.weight.isOn
       case .gap: Shown.food.isOn
       }

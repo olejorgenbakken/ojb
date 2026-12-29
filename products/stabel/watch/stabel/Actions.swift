@@ -11,10 +11,10 @@ enum WatchWorkoutStyle: String, AppEnum {
 }
 
 struct StartWatchWorkout: StartWorkoutIntent {
-  static let title: LocalizedStringResource = "Start Workout"
+  static let title: LocalizedStringResource = "Start Session"
   static let suggestedWorkouts = [Self()]
 
-  @Parameter(title: "Workout")
+  @Parameter(title: "Session")
   var workoutStyle: WatchWorkoutStyle
 
   init() { workoutStyle = .today }
@@ -43,7 +43,7 @@ struct StartWatchWorkout: StartWorkoutIntent {
 }
 
 struct NextWatchWorkout: AppIntent {
-  static let title: LocalizedStringResource = "Next Workout Action"
+  static let title: LocalizedStringResource = "Next Set or Skip Rest"
 
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -81,8 +81,10 @@ struct WatchShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
       intent: StartWatchWorkout(),
-      phrases: ["Start my workout with \(.applicationName)"],
-      shortTitle: "Start Workout",
+      phrases: [
+        "Start my workout with \(.applicationName)", "Start my session with \(.applicationName)",
+      ],
+      shortTitle: "Start Session",
       systemImageName: "figure.strengthtraining.traditional"
     )
   }

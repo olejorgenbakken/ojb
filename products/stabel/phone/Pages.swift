@@ -293,11 +293,11 @@ struct Today: View {
             IconRow {
               Icon(.topic(.food), size: 44)
               VStack(alignment: .leading, spacing: 1) {
-                Text(kitchen.careNeedsAnswer ? "Review food safety answer" : "Set up food")
+                Text(kitchen.careNeedsAnswer ? "One answer is missing" : "Set up food")
                   .fontWeight(.medium)
                 Text(
                   kitchen.careNeedsAnswer
-                    ? "Answer before food-plan advice resumes"
+                    ? "The food plan waits for it"
                     : "How much to eat for what you train for"
                 )
                 .font(.sans(15, .subheadline)).foregroundStyle(.secondary)
@@ -312,7 +312,7 @@ struct Today: View {
               Button {
                 planning = true
               } label: {
-                Text(kitchen.careNeedsAnswer ? "Review" : "Set up").frame(maxWidth: .infinity)
+                Text(kitchen.careNeedsAnswer ? "Answer" : "Set up").frame(maxWidth: .infinity)
               }.mainButton(.borderedProminent)
             }
           }
@@ -1187,6 +1187,10 @@ struct PainSheet: View {
             }.listRowSeparator(.hidden)
             if known?.level == .strong {
               Label("Have it examined.", systemImage: "stethoscope")
+            } else {
+              Text(
+                "Have it examined if it is strong, came from a fall, or is still there after a few weeks."
+              ).foregroundStyle(.secondary)
             }
             ForEach(changed, id: \.0.id) { lift, effect in
               HStack(spacing: 14) {
@@ -1201,7 +1205,7 @@ struct PainSheet: View {
               }
             }
             if let known {
-              Button("It is gone", systemImage: "checkmark") {
+              Button("Pain is gone", systemImage: "checkmark") {
                 withAnimation {
                   store.healed(known)
                   part = nil

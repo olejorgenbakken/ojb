@@ -257,14 +257,14 @@ struct SearchFood: AppIntent {
 
   @MainActor
   func perform() async throws -> some IntentResult & ProvidesDialog {
-    guard Shown.food.isOn else { return .result(dialog: "Food is unavailable.") }
+    guard Shown.food.isOn else { return .result(dialog: "Food is turned off in Stabel.") }
     Model.shared.foodShortcut = true
     return .result(dialog: "Opening food search.")
   }
 }
 
 struct StartToday: AppIntent {
-  static let title: LocalizedStringResource = "Start Workout"
+  static let title: LocalizedStringResource = "Start Session"
   static let supportedModes: IntentModes = .foreground(.immediate)
 
   @MainActor
@@ -316,7 +316,7 @@ struct StartToday: AppIntent {
 }
 
 struct NextWorkoutAction: LiveActivityIntent {
-  static let title: LocalizedStringResource = "Next Workout Action"
+  static let title: LocalizedStringResource = "Next Set or Skip Rest"
   static let supportedModes: IntentModes = [.background, .foreground(.dynamic)]
 
   @MainActor
@@ -385,14 +385,16 @@ struct StabelShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
       intent: StartToday(),
-      phrases: ["Start my workout with \(.applicationName)"],
-      shortTitle: "Start Workout",
+      phrases: [
+        "Start my workout with \(.applicationName)", "Start my session with \(.applicationName)",
+      ],
+      shortTitle: "Start Session",
       systemImageName: "figure.strengthtraining.traditional"
     )
     AppShortcut(
       intent: NextWorkoutAction(),
       phrases: ["Next workout action with \(.applicationName)"],
-      shortTitle: "Next Workout Action",
+      shortTitle: "Next Set or Skip Rest",
       systemImageName: "figure.strengthtraining.traditional"
     )
     AppShortcut(

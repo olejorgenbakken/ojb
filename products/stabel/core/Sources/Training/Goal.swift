@@ -118,7 +118,7 @@ nonisolated extension Exercise {
     case .power: kind == .power || ["olympic", "jump", "throw"].contains(movement)
     }
   }
-  /// Stretching, and strength through the whole range with a load, which gives about as much
-  /// (10.1007/s40279-022-01804-x).
+  /// Stretching, and strength with a load, which gives about as much (10.1007/s40279-022-01804-x).
+  /// Choosing those where the muscle is long is our own judgement.
   var stretches: Bool { kind == .stretch || kind == .mobility || length == .long }
 }

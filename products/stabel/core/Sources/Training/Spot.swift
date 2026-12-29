@@ -231,6 +231,17 @@ nonisolated extension Log {
     save(spot, at: now)
     if here == spot.id { here = nil }
     if seen == spot.id { seen = nil }
+    forgetPositions()
+  }
+  /// Where a removed place was is not kept, also when an older app or file still has it. Says if
+  /// there was something to forget.
+  @discardableResult mutating func forgetPositions() -> Bool {
+    var hadOne = false
+    for (at, spot) in (places ?? []).enumerated() where spot.isGone && spot.point != nil {
+      places?[at].point = nil
+      hadOne = true
+    }
+    return hadOne
   }
   /// The saved place that is close enough to be in.
   func near(_ point: Spot.Point) -> Spot? {

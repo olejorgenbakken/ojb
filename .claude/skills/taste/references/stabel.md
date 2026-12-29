@@ -236,6 +236,9 @@ He was asked about these and approved them:
 - The icons are Apple's food emoji, in full colour on a neutral disc. Names are in English, and a
   search in Norwegian finds them too.
 - The camera reads the barcodes of foods.
+- **Find from package chooses the text itself.** His words, translated: it "should search on text in
+  the background, and not show it in the text field before it finds a combination with the best hit.
+  Abstract this logic away from the user totally, and be smart."
 - A swipe logs the last amount actually eaten; tapping opens a review. The amount is shown before
   the swipe, and the log can be undone.
 - For an unknown meal time, the person may choose morning, midday, evening or unknown. Morning

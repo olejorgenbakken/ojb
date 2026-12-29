@@ -130,7 +130,7 @@ struct SetEditor: View {
         }
       } footer: {
         Text(
-          "Changing the recorded unit reinterprets the entered number. The time and warm-up status stay unchanged."
+          "A new unit keeps the number: 60 kg becomes 60 lb."
         ).foregroundStyle(.secondary)
       }
       if let problem = store.problem {

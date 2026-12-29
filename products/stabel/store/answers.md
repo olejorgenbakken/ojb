@@ -41,7 +41,7 @@ Apple takes the payment, and the app sends nothing about it to the developer.
   - Exercises, under Training, Exercises, Sources: MoveKit (CC BY 4.0), free-exercise-db (public
     domain) and wger (CC BY-SA). The library made from them is published under CC BY-SA 4.0 on
     stabel.app/library, with the author of each exercise from wger
-  - Food, under Food, Food plan, What it rests on: Matvaretabellen (CC BY 4.0), and Open Food
+  - Food, under Food, Food plan, Sources: Matvaretabellen (CC BY 4.0), and Open Food
     Facts, with its data under ODbL and its pictures under CC BY-SA
 - Price: free, with three consumable in-app purchases, which are tips and unlock nothing
 - Trader in the EU: yes, answered by the owner on 28 December 2026. A trader's address, telephone
@@ -100,8 +100,9 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > Food: choose Food, then Scan, and point the camera at a barcode. What Open Food Facts has is shown
 > before it is logged. If it has nothing, the values are typed. To read a label, choose Food, Add food,
 > New food, Read nutrition label. It is read on the phone.
-> To search using a name on a package, choose Food, Add food, Find from package and tap the name.
-> The search uses foods on the phone and does not send the name elsewhere.
+> To search using a name on a package, choose Food, Add food, Find from package and point the camera at
+> the front. It searches the foods on the phone by itself and sends nothing. The hits are shown, and
+> nothing is logged before a food is chosen.
 > The watch shows what is eaten today, or what is left with a food plan. Nothing is logged there.
 >
 > Food plan: only for those who are 18 or older. It gives no plan for losing weight close to
@@ -121,7 +122,7 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > rest timer. Two minutes after the rest it says that it may be out of date. From midnight to 06:00
 > the widgets can say good night.
 >
-> Action buttons: on iPhone, assign the Next Workout Action shortcut to the Action button.
+> Action buttons: on iPhone, assign the Next Set or Skip Rest shortcut to the Action button.
 > It starts a session, logs the current set or skips rest. On Apple Watch Ultra, select Stabel
 > under Workout in Action Button settings.
 >
@@ -129,14 +130,14 @@ Apple takes 4000 bytes, without the marks at the start of each line. What was no
 > unlock nothing, so there is nothing to restore.
 >
 > Method: the studies behind goals, sets and swaps are under Training, Exercises, Sources, and how the
-> food plan is made is in the food plan, under What it rests on. Both link to the studies. The app
+> food plan is made is in the food plan, under Sources. Both link to the studies. The app
 > gives no diagnosis or treatment.
 
 ## Where Apple's rules are met
 
 | Rule         | What it asks                                | Where                                                                                                                        |
 | ------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| 1.4.1        | Say how figures are found, and see a doctor | Sources, What it rests on, and the notes under Today, Shown and in the food plan                                             |
+| 1.4.1        | Say how figures are found, and see a doctor | Sources, in the food plan too, and the notes under Today, Shown and in the food plan                                         |
 | 2.1          | Nothing made up or unfinished               | Food and weight are the person's own, or empty                                                                               |
 | 2.5.4        | Background modes only for their purpose     | `watch/stabel/Awake.swift`                                                                                                   |
 | 3.1.1        | Tips go through in-app purchase             | `phone/TipPage.swift`, shown under Today, More, Shown, Tip the developer                                                     |

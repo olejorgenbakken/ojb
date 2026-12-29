@@ -43,7 +43,7 @@ It is used to fit the training and the food, and to show it. It is never used fo
 
 The location is used to choose the place that is near, if a place is saved with one. Under Recovery it dresses the body for the season and for the place it is at, lights it as the sun does, and shows it at a desk at the office, if the office is saved. The app reads it only while open.
 
-The current location stays on the device, unless Dress for the weather is turned on under Recovery. The position saved with a place is also on the Apple Watch and in the backup, and the position of the office is in the backup. A place that is removed is no longer used, but its position is kept on both devices until the app is deleted there. A backup keeps it until that backup is replaced or deleted. Turning off Choose when near before removing the place deletes the position from the app. With Dress for the weather on, Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Shown, Recovery does not read the location.
+The current location stays on the device, unless Dress for the weather is turned on under Recovery. The position saved with a place is also on the Apple Watch and in the backup, and the position of the office is in the backup. With Dress for the weather on, Apple Weather gets the location rounded to about 10 km. It is off to begin with. With Poses and clothes off under Shown, Recovery does not read the location.
 
 The Stabel widget can also use location, with permission, to show the next session near a saved place. It continues without location and does not save the current location.
 
@@ -57,11 +57,7 @@ The watch counts repetitions from how the wrist moves. The movement itself is no
 
 ## Camera
 
-The camera reads food barcodes and package text on the phone. Pictures and unselected text are
-not kept or sent. A name selected on a package is used to search the foods on the phone; the search
-stays there. The selected text can be saved as a food name when a new food is created. Nutrient
-values from a label are shown for review; values accepted and saved with a food are kept with that
-food.
+The camera reads food barcodes on the phone. Pictures are not kept or sent. Text on a package is read on the phone and used to search the foods there. It is not sent. When a new food is made from the package, the largest text is filled in as its name, and is kept only if the food is saved. Nutrient values from a label are shown for review; values accepted and saved with a food are kept with that food.
 
 ## Photos
 
