@@ -405,8 +405,11 @@ final class Theatre {
     var cuts = first || alone || calm || still != nil && move != nil
     if cuts || row == nil { finish() }
     if !cuts, let place, let row {
-      // One that is on its way in is replaced by another, which goes on from there.
-      if pass == nil { swap(row < place ? -1 : 1) }
+      let from = figure.root.simdPosition.x, way: Float = row < place ? -1 : 1
+      // One that is on its way in is replaced by another, which goes on from there. When the last
+      // one is out of sight, it goes out as any other does, from where it is.
+      if let pass, pass.away >= pass.hidden { finish() }
+      if pass == nil { swap(way, from: from) }
       again(from: next.sides[0].turn)
       (cuts, isDressed) = (true, isDressed && clothes != nil)
     }
@@ -506,7 +509,9 @@ final class Theatre {
   /// The one that goes out, which way they move, and where they and the camera began.
   private struct Pass {
     var goes: Figure, clothes: Clothes?, way: Float, reach: Float
-    var eye = Eye.zero, gone: Float = 0, out: Float = 0, come: Float = 0
+    var eye = Eye.zero, gone: Float = 0, out: Float = 0, come: Float = 0, hidden = Float.infinity
+    /// How far out it is now.
+    var away: Float { gone + (out - gone) * part }
     var clock: Float = 0, since: Float = 0, isHeld = false
     var done: Float {
       let x = min(1, clock / 1.2)
@@ -520,8 +525,10 @@ final class Theatre {
   private var spare: Figure?
 
   /// Puts another body in place of this one, which keeps all it has on its way out.
-  private func swap(_ way: Float) {
+  private func swap(_ way: Float, from: Float) {
+    change?.off?.remove()
     pass = Pass(goes: figure, clothes: clothes, way: way, reach: side(way, tools: gear))
+    pass!.gone = -from * way
     figure = spare ?? Figure()
     spare = nil
     scene.rootNode.addChildNode(figure.root)
@@ -534,7 +541,7 @@ final class Theatre {
     (eye[0], eye[2], eye[3], eye[4]) = (turn, at.x, at.y, at.z)
     (lead, speed) = (eye, .zero)
     guard var now = pass else { return }
-    now.gone += (now.out - now.gone) * now.part
+    now.gone = now.part > 0 ? now.away : now.gone
     now.come *= 1 - now.part
     (now.eye, now.since, now.isHeld) = (eye, now.done, false)
     pass = now
@@ -551,8 +558,11 @@ final class Theatre {
   private func spread() {
     guard var now = pass, let goal else { return }
     let reach = side(-now.way, tools: gear)
-    let edge = up * slim * (max(eye[5], goal[5]) + 10) * (1 + abs(goal[6]))
-    let far = max(now.reach + reach + 0.6, edge + max(now.reach, reach))
+    let edge = { (deep: Float) in
+      self.up * self.slim * (max(self.eye[5], goal[5]) + deep) * (1 + abs(goal[6]))
+    }
+    let far = max(now.reach + reach + 0.6, edge(10) + max(now.reach, reach))
+    now.hidden = edge(2) + now.reach
     (now.out, now.come) = (max(now.out, far), max(now.come, far - now.gone))
     pass = now
     slide(on: 0)
@@ -561,7 +571,7 @@ final class Theatre {
     guard var now = pass else { return }
     now.clock += dt
     figure.root.simdPosition.x = now.way * now.come * (1 - now.part)
-    now.goes.root.simdPosition.x = -now.way * (now.gone + (now.out - now.gone) * now.part)
+    now.goes.root.simdPosition.x = -now.way * now.away
     pass = now
     if now.done == 1 { finish() }
   }
