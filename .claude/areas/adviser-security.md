@@ -24,6 +24,7 @@ A yes is for the commit. Later changes are read from it: `git diff <commit> orig
 | `xcode-cloud.yml` for both apps, Backrow at Xcode Cloud, `ready.sh`, #368  | `a0770db`, two small findings fixed after |
 | Xcode Cloud that shows its errors as `#error`, #376                        | `60c0a84`, two small findings fixed after |
 | `xcode-cloud.yml` that compares only what the build reads, #375            | `71d2a28`, two small findings fixed after |
+| The kart game as a third app, #384                                         | `2efb0f8`                                 |
 | Backrow: sign-in to Trakt, renewal, Keychain, store                        | `c7a0459`, in #249                        |
 | Backrow: the sync with iCloud and the first start of an app                | not written, read before merge            |
 
