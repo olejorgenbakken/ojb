@@ -47,12 +47,25 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
   var until: Date?
   /// The times it hurt there before. What was lifted then does not say how strong someone is.
   var earlier: [Pain]?
+  #if OWN
+    /// When how much it hurts was told last, and what was answered since. One with answers lasts until
+    /// it is said to be gone.
+    var toldAt: Date?, answers: PainAnswers?
+    /// When the level was told or undone, so that an answer given elsewhere does not change it.
+    var levelAt: Date?
+    var lastTold: Date { toldAt ?? at }
+  #endif
 
   static let lasts: TimeInterval = 7 * 86_400
   /// How long it is known after it is over, so that the weights from before it are found.
   static let kept: TimeInterval = 63 * 86_400
   var began: Date { since ?? at }
-  var ended: Date { isGone ? at : until ?? at + Self.lasts }
+  var ended: Date {
+    #if OWN
+      if !isGone, until == nil, answers != nil { return .distantFuture }
+    #endif
+    return isGone ? at : until ?? at + Self.lasts
+  }
   func counts(at now: Date) -> Bool { !isGone && now < ended }
   /// All the times, each as bad as it was at the worst. One that was undone never was.
   var times: [Pain] {
@@ -68,6 +81,10 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
     if counts(at: new.at) {
       (new.since, new.earlier) = (began, earlier)
       new.worst = max(worst ?? level, new.level)
+      #if OWN
+        new.answers = answers
+        if new.level > level { new.answers?.warnAgain(at: new.at) }
+      #endif
     } else {
       let known = times.filter { new.at < $0.ended + Self.kept }
       new.earlier = known.isEmpty ? nil : known
@@ -81,15 +98,54 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
     let all = (new.earlier ?? []) + old.times.filter { $0.ended <= new.began }
     let known = Dictionary(all.map { ($0.began, $0) }) { $0.ended > $1.ended ? $0 : $1 }.values
     new.earlier = known.isEmpty ? nil : known.sorted { $0.began < $1.began }
+    #if OWN
+      // The same time with the pain, though it can have been told on each device before they met.
+      if old.ended > new.began, !(new.earlier ?? []).contains(where: { $0.began == old.began }) {
+        new.answers =
+          new.answers.map { mine in old.answers.map(mine.merged) ?? mine } ?? old.answers
+        if new.answers != nil, !new.isGone, !old.isGone {
+          let levels = new.level == old.level ? [] : [new.level, old.level]
+          new.worst = ([new.worst, old.worst].compactMap(\.self) + levels).max()
+          // A build without this moves the time it was told with each answer, so its time counts only
+          // for another level.
+          let known = old.level == new.level ? [new, old].filter { $0.levelAt != nil } : []
+          let late = known.count == 1 ? known[0] : old.leveled > new.leveled ? old : new
+          (new.level, new.toldAt, new.levelAt) = (late.level, late.lastTold, late.leveled)
+        }
+      }
+    #endif
     return new
+  }
+  #if OWN
+    private var leveled: Date { levelAt ?? lastTold }
+  #endif
+  /// More than the first time after it can be lighter.
+  fileprivate var isInSteps: Bool {
+    #if OWN
+      return answers != nil
+    #else
+      return false
+    #endif
   }
   /// So long that the weights from before it are no longer what to go back to.
   var isLong: Bool { ended.timeIntervalSince(began) > 21 * 86_400 }
   /// As it was before it was told, for Undo. `old` is nothing when it was not known.
-  func undone(to old: Pain?, at now: Date) -> Pain {
+  func undone(to old: Pain?, after: Pain, at now: Date) -> Pain {
     var back = old ?? self
     if let old, old.counts(at: now) {
       (back.since, back.until, back.at) = (old.began, old.ended, now)
+      #if OWN
+        back.levelAt = after.levelAt == old.levelAt ? old.levelAt : now
+        if let before = old.answers {
+          (back.until, back.toldAt) = (old.until, old.lastTold)
+          let answers = answers ?? before
+          back.answers = answers.undone(to: before, after: after.answers ?? answers, at: now)
+        }
+        // A level told on the other device since the tap stays.
+        if leveled != after.leveled {
+          (back.level, back.worst, back.toldAt, back.levelAt) = (level, worst, toldAt, levelAt)
+        }
+      #endif
     } else {
       let known = old?.times ?? []
       (back.since, back.at, back.isGone, back.worst) = (now, now, true, nil)
@@ -103,11 +159,23 @@ nonisolated struct Pain: Codable, Hashable, Sendable {
 
   /// What moves a joint is not always what trains the muscle over it: a pull-up says nothing about the
   /// shoulder, but moves it a long way.
-  private var joint: String? { ["knees": "knee", "deltoids": "shoulder"][part] }
+  private var joint: String? {
+    ["knees": "knee", "deltoids": "shoulder", "lower-back": "back"][part]
+  }
 
   /// Mild pain takes weight off. Moderate pain leaves out what trains it, and strong pain leaves
   /// out everything that uses it.
   func effect(on lift: Lift) -> Effect {
+    #if OWN
+      return answered(plain(on: lift), on: lift)
+    #else
+      return plain(on: lift)
+    #endif
+  }
+  #if OWN
+    func uses(_ lift: Lift) -> Bool { plain(on: lift) != .none }
+  #endif
+  private func plain(on lift: Lift) -> Effect {
     let trains = !muscles.isDisjoint(with: lift.main)
     let helps =
       !muscles.isDisjoint(with: lift.helps)
@@ -295,7 +363,24 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   }
   /// What pain did to an exercise, for each time it hurt.
   private func times(of lift: Lift) -> [Pain] {
-    pains.flatMap(\.times).filter { $0.effect(on: lift) != .none }
+    #if OWN
+      return pains.flatMap(\.times).compactMap { time in
+        // It hurt no more after the session where it was fine.
+        guard time.isFine(lift), let said = time.answers?.lifts[lift.id] else {
+          return time.effect(on: lift) == .none ? nil : time
+        }
+        let done = (workouts + [active].compactMap(\.self)).first {
+          $0.began <= said.first && said.first < $0.began + 12 * 3600
+            && $0.entries.contains { $0.lift.id == lift.id }
+        }
+        let last = done?.entries.flatMap(\.done).map(\.at).max() ?? said.first
+        var time = time
+        (time.isGone, time.at) = (true, min(time.ended, max(said.first, last) + 1))
+        return time
+      }
+    #else
+      return pains.flatMap(\.times).filter { $0.effect(on: lift) != .none }
+    #endif
   }
   /// The same times, without what was lifted with pain or the first time after it. A set is judged by
   /// when it was done. One with nothing else in it is marked, so that it is not taken as weakness.
@@ -309,7 +394,7 @@ nonisolated struct Log: Codable, Hashable, Sendable {
         (one.sets, one.isHurt) = (exposure.sets, true)
       } else if let last = known.last,
         let time = times.filter({ $0.ended <= one.sets[0].at }).max(by: { $0.ended < $1.ended }),
-        last.date < time.ended, !time.isLong,
+        last.date < time.ended || time.isInSteps && last.isHurt, !time.isLong,
         let base = known.last(where: { !$0.isHurt && !$0.isEasy })
       {
         let dates = known.map(\.date).filter { $0 >= base.date } + [one.date]
@@ -362,6 +447,23 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     }
     guard let before else { return Care(history: known.map(plain)) }
     let after = known.filter { $0.sets.last!.at >= time.ended }
+    #if OWN
+      // It comes back in steps, and each again until it is enough. One that a whole session did not
+      // hurt is as usual at once.
+      let isOut = time.wasLeftOut(lift, after: last?.date)
+      if time.answers != nil, isOut || !time.isFine(lift) && !(time.isLong && last != nil) {
+        let steps = isOut ? Self.steps : Array(Self.steps.dropFirst())
+        let enough = after.count { exposure in
+          exposure.sets.allSatisfy {
+            $0.reps >= lift.reps.lowerBound && $0.left ?? Coach.aim >= Coach.aim
+          }
+        }
+        guard after.allSatisfy(\.isHurt), enough < steps.count else { return usual }
+        let share = steps[enough]
+        return Care(
+          history: usual.history, isLight: share < 1, most: before.kg * share, holds: share < 1)
+      }
+    #endif
     if after.isEmpty {
       if time.isLong, let last {
         return Care(history: known.map(plain), most: last.kg, holds: true)
@@ -429,20 +531,38 @@ nonisolated struct Log: Codable, Hashable, Sendable {
     let old = pains.first { $0.part == pain.part && $0.isLeft == pain.isLeft }
     var pain = old?.told(pain) ?? pain
     pain.since = pain.since ?? pain.at
+    #if OWN
+      // One from before there were answers ends as it was told to.
+      if !pain.isGone {
+        (pain.toldAt, pain.levelAt) = (pain.at, pain.at)
+        pain.answers = pain.answers ?? .init()
+      }
+    #endif
     pains.removeAll { $0.part == pain.part && $0.isLeft == pain.isLeft }
     pains.append(pain)
     forget(at: pain.at)
-    active?.changed = pain.at
-    guard var workout = active, !workout.isOver else { return }
+    apply(pain, at: pain.at)
+  }
+  /// What a pain does to the session that is on.
+  mutating func apply(_ pain: Pain, at now: Date) {
+    active?.changed = now
+    guard active?.isOver == false else { return }
+    if !pain.isGone { carry { $0.leaveOut(at: now) { pain.effect(on: $0) == .out } } }
+    guard var workout = active else { return }
+    // The weights that are left today go down. They go up again by Undo, and not when it is gone.
+    for lift in Set(workout.entries.map(\.lift)) where pain.counts(at: now) {
+      if pain.effect(on: lift) == .lighter { workout.lighten(lift, to: start(lift, now: now)) }
+    }
+    active = workout
+  }
+  /// Changes the session, which is over when nothing is left of it.
+  mutating func carry(_ change: (inout Workout) -> Void) {
+    guard var workout = active else { return }
     let undone = workout.undone
-    if !pain.isGone { workout.leaveOut(at: pain.at) { pain.effect(on: $0) == .out } }
+    change(&workout)
     guard !workout.entries.isEmpty else {
       close(workout.id)
       return remember(undone)
-    }
-    // The weights that are left today go down. They go up again by Undo, and not when it is gone.
-    for lift in Set(workout.entries.map(\.lift)) where pain.counts(at: pain.at) {
-      if pain.effect(on: lift) == .lighter { workout.lighten(lift, to: start(lift, now: pain.at)) }
     }
     active = workout
   }
@@ -686,9 +806,20 @@ nonisolated struct Log: Codable, Hashable, Sendable {
   /// before, and `before` the session. Sets that were done since stay.
   mutating func undo(_ pain: Pain, to old: Pain?, _ before: Workout?, at now: Date) {
     if let index = pains.firstIndex(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }) {
-      pains[index] = pains[index].undone(to: old, at: now)
+      pains[index] = pains[index].undone(to: old, after: pain, at: now)
     }
-    guard let before else { return }
+    if let before { putBack(before, at: now) }
+    #if OWN
+      // What an answer brought back goes out again.
+      if let back = pains.first(where: { $0.part == pain.part && $0.isLeft == pain.isLeft }),
+        back.counts(at: now)
+      {
+        apply(back, at: now)
+      }
+    #endif
+  }
+  /// The session as it was before pain changed it.
+  mutating func putBack(_ before: Workout, at now: Date) {
     if active?.id == before.id {
       active?.restore(before, at: now)
     } else if active == nil, isOver(before.id), !workouts.contains(where: { $0.id == before.id }) {
@@ -1185,10 +1316,6 @@ nonisolated extension Log {
   }
   /// How rested a muscle is when it can be trained hard again.
   static let isRested = 0.8
-  /// Nothing is trained and nothing hurts, so no muscle has a state to show yet. A goal can be chosen.
-  func isFresh(at now: Date) -> Bool {
-    workouts.isEmpty && active == nil && !pains.contains { $0.counts(at: now) }
-  }
   /// The one thing to say about a group. Pain comes before rest, and rest before whether the sets are done.
   func state(of group: Set<String>, goal: Int, at now: Date) -> MuscleState {
     if pains.contains(where: { $0.counts(at: now) && group.contains($0.part) }) { return .pain }

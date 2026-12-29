@@ -84,9 +84,9 @@ fetch_bezel "$iphone_bezel" Bezel-iPhone-18
 fetch_bezel "$watch_bezel" Bezel-Apple-Watch-Series-11-2025
 
 ./fits.sh
-xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug \
+xcodebuild -project Stabel.xcodeproj -scheme Stabel -configuration Debug SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG \
   -destination 'generic/platform=iOS Simulator' -derivedDataPath build/xcode -quiet build
-xcodebuild -project Stabel.xcodeproj -scheme StabelWatch -configuration Debug \
+xcodebuild -project Stabel.xcodeproj -scheme StabelWatch -configuration Debug SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG \
   -destination 'generic/platform=watchOS Simulator' -derivedDataPath build/xcode -quiet build
 
 for ((tries = 0; ; tries++)); do

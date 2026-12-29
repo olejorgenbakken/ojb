@@ -277,14 +277,20 @@ final class Theatre {
     guard part != chosen else { return }
     chosen = part
     release()
+    isQuick = true
     if !glides { jump() }
   }
   private var chosen: String?
+  /// How much of the picture is hidden from the bottom while a part is chosen.
+  var covered: CGFloat = 0
+  /// On the way in to a part or out again, in about the time a sheet takes.
+  private var isQuick = false
   private var close: Eye? {
     guard let focus = chosen.flatMap({ Focus.all[$0] }) else { return nil }
-    let far = focus.size * 1.25 / (up * Float(free.height / size.height))
+    let high = max(1, free.height - covered)
+    let far = focus.size * 0.75 / (up * Float(high / size.height))
     var eye = Self.eye(focus.turn, Side.tilt, focus.middle, far)
-    (eye[6], eye[7]) = (around[6], around[7])
+    (eye[6], eye[7]) = (around[6], 1 - Float((free.minY + high / 2) / size.height) * 2)
     return eye
   }
   /// Goes back to the whole body after it was turned or zoomed by hand.
@@ -301,6 +307,9 @@ final class Theatre {
   }
   /// Where the icons go.
   func marks(_ groups: [[String]], radius: Float, apart: Float) -> [MuscleMark] {
+    // As it stands at rest, so they come back to the same places whatever it does just then.
+    body.stand(.standing, at: 0)
+    defer { rest() }
     let view = camera.simdWorldTransform.inverse
     let (wide, high) = (Float(size.width), Float(size.height))
     let group = body.flesh.map { part in groups.firstIndex { $0.contains(part) } }
@@ -361,7 +370,7 @@ final class Theatre {
   func spin(_ speed: Float) { hand = (hand?.turn ?? eye[0], speed, turns) }
 
   private func release() {
-    (hand, lean, zoom, rise) = (nil, 0, 1, 0)
+    (hand, lean, zoom, rise, isQuick) = (nil, 0, 1, 0, false)
     #if DEBUG
       // -eye "2.7 0.4 1" looks from there: turn, tilt and how far away.
       let eye = UserDefaults.standard.string(forKey: "eye")?.split(separator: " ")
@@ -408,13 +417,13 @@ final class Theatre {
       look(after: dt)
       return true
     }
-    let stiff: Float = hand == nil ? 6.5 : 9
+    let stiff: Float = hand != nil ? 9 : isQuick ? 12.5 : 6.5
     lead += (goal - lead) * (1 - exp(-stiff * 1.6 * dt))
     speed += ((lead - eye) * stiff * stiff - speed * 2 * stiff) * dt
     eye += speed * dt
     let left = goal - eye
     let rests = (left * left).sum() < 1e-6 && (speed * speed).sum() < 1e-6
-    if rests { (eye, lead, speed) = (goal, goal, .zero) }
+    if rests { (eye, lead, speed, isQuick) = (goal, goal, .zero, false) }
     let opens = look(after: dt)
     return plays || travels || opens || !rests || (hand?.spin ?? 0) != 0
   }
