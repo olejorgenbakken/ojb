@@ -32,7 +32,9 @@ public struct Pilot: Sendable {
       let edge = here.size.x / 2 - 0.5
       lane += max(-edge, min(edge, next.centre.x - game.wind * time - here.centre.x))
     }
-    let steer = ((lane - sled.x) * 5 - (isUp ? game.wind : 0) / 10) / game.steering
+    // Where it would slide to with the thumb lifted, or in the air held just against the wind.
+    let slidesTo = sled.x + game.drift / (isUp ? Feel.gripInAir : Feel.grip)
+    let steer = ((lane - slidesTo) * 5 - (isUp ? game.wind : 0) / 10) / game.steering
     return Input(steer: max(-1, min(1, steer)), jump: jump)
   }
 }
