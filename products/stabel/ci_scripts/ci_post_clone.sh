@@ -6,23 +6,16 @@ cd "$(dirname "$0")/.." || exit
 log=$(mktemp) || exit
 (
   set -e
-  git fetch -q --depth 1 origin main
-  # When git cannot tell, it is changed. All that is under `paths` in swift.yml and subscriptions-core.yml must fit here.
-  changed() { ! git diff --quiet FETCH_HEAD HEAD -- "$@"; }
-  backrow=no
-  if changed :/products/backrow :/products/subscriptions/core :/packages/tokens :/products/stabel/release.sh \
-    :/products/stabel/ci_scripts :/.github/workflows; then
-    backrow=yes
-  fi
-  if [ $backrow = no ] || changed :/products/stabel :/packages/tokens :/.github/workflows; then
-    xcrun swift test --package-path core -Xswiftc -O
-    xcrun swift test --package-path .
-    xcrun swift test --package-path ../../packages/tokens/apple
-  fi
-  if [ $backrow = yes ]; then
-    xcrun swift test --package-path ../subscriptions/core
-    ./release.sh preview backrow
-  fi
+  say() { printf 'error: %s\n' "$*"; }
+  for one in CI_XCODEBUILD_ACTION CI_BUNDLE_ID CI_PRODUCT CI_BRANCH CI_XCODE_SCHEME CI_XCODE_PROJECT CI_WORKFLOW CI_BUILD_NUMBER CI_START_CONDITION CI_PROJECT_FILE_PATH; do
+    say "$one=${!one-unset}"
+  done
+  say "node $(command -v node || echo none), jq $(command -v jq || echo none)"
+  xcodebuild -workspace Apps.xcworkspace -list >list.txt 2>&1 || say "list failed: $(tail -3 list.txt | tr '\n' ' ')"
+  say "list $(tr -s ' \n' ' ' <list.txt | tail -c 500)"
+  xcodebuild -workspace Apps.xcworkspace -describeAllArchivableProducts -json >all.txt 2>all.err || say "describe failed: $(tail -3 all.err | tr '\n' ' ')"
+  say "archivable $(tr -d ' \n' <all.txt | tail -c 900)"
+  exit 1
 ) 2>&1 | tee "$log"
 code=$?
 [ $code != 0 ] || exit 0
