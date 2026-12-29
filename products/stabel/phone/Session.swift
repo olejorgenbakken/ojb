@@ -35,7 +35,8 @@ struct Session: View {
         }
       }
       .sheet(isPresented: $swapping) { SwapSheet() }
-      .sheet(isPresented: $pain) { PainSheet().tint(.brandText) }
+      .sheet(isPresented: $pain, onDismiss: leave) { PainSheet().tint(.brandText) }
+      .onChange(of: store.active == nil, leave)
       .onAppear {
         if ProcessInfo.processInfo.arguments.contains("-taken") { swapping = true }
         if ProcessInfo.processInfo.arguments.contains("-ending") { ending = true }
@@ -44,6 +45,10 @@ struct Session: View {
         }
       }
     }
+  }
+  /// Strong pain or the watch can end the session. What was said about pain can be corrected first.
+  private func leave() {
+    if store.active == nil, !pain { model.training = false }
   }
   private var menu: some View {
     Menu("More", systemImage: "ellipsis") {
