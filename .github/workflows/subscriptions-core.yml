@@ -13,6 +13,7 @@ on:
       - "!products/backrow/ios/store/**"
       - "!products/backrow/**/*.md"
       - "packages/tokens/apple/**"
+      - "packages/tokens/android/src/main/res/font/*.ttf"
       - "products/stabel/release.sh"
       - "products/stabel/ci_scripts/**"
       - ".github/workflows/subscriptions-core.yml"

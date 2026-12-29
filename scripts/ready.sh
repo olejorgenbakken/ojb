@@ -15,7 +15,9 @@ read -r from branch draft < <(gh api "$repo/pulls/$number" --jq '"\(.head.repo.f
 git diff --quiet HEAD || stop "There are changes that are not committed."
 git fetch -q origin main
 git merge -q --no-edit origin/main || { git merge --abort; stop "There is a conflict with main."; }
-git diff --quiet origin/main...HEAD -- products/stabel products/backrow products/subscriptions/core packages/tokens &&
+# What was read, also when something is committed during the wait below.
+head=$(git rev-parse HEAD)
+git diff --quiet "origin/main...$head" -- products/stabel products/backrow products/subscriptions/core packages/tokens &&
   stop "It changes neither Stabel nor Backrow. Mark it ready as before."
 # Xcode Cloud drops a push that comes less than about seven minutes after the last one it took, and says nothing.
 while :; do
@@ -23,18 +25,20 @@ while :; do
   last=$(git for-each-ref --sort=-committerdate --count=1 --format='%(committerdate:unix)' refs/remotes/origin/mac)
   wait=$((${last:-0} + 480 - $(date +%s)))
   [ $wait -gt 0 ] || break
+  # Two that wait do not send at the same time.
+  wait=$((wait + RANDOM % 60))
   echo "Another one was sent to Xcode Cloud. Waiting $wait seconds."
   sleep $wait
 done
 # The same files as a new commit, so that its date is when it was sent, and a dropped one can be sent again.
 # It goes first, since GitHub looks for it when the other one arrives.
 parent=$(git rev-parse -q --verify "origin/mac/$number") || parent=origin/main
-one=$(git commit-tree 'HEAD^{tree}' -p "$parent" -m "chore: the files of pull request $number, for xcode cloud")
+one=$(git commit-tree "$head^{tree}" -p "$parent" -m "chore: the files of pull request $number, for xcode cloud")
 git push -q origin "$one:refs/heads/mac/$number"
-git push -q origin "HEAD:refs/heads/$branch"
+git push -q origin "$head:refs/heads/$branch"
 if [ "$draft" = true ]; then
   # GitHub needs a moment between the push and "ready".
   sleep 10
   gh api -X POST "$repo/pulls/$number/ccr/ready_for_review" >/dev/null
 fi
-echo "$(git rev-parse --short HEAD) is ready, and with Xcode Cloud"
+echo "${head:0:8} is ready, and with Xcode Cloud"
