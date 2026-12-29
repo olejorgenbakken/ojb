@@ -17,18 +17,24 @@ extension Viewing {
     let same = Work.same(in: works)
     var places: [Place: [Fact]] = [:]
     var counts: [Count: Int] = [:]
+    var highest: [Count: Int] = [:]
     for fact in facts.sorted(by: { ($0.added, $0.id) < ($1.added, $1.id) }) {
       guard case .watched(let again) = fact.event else { continue }
       let work = same[fact.work] ?? fact.work
       let count = Count(work: work, day: fact.day, source: fact.source)
+      let everybody = Count(work: work, day: fact.day, source: nil)
       let number: Int
       if fact.source == .person, !again {
         // Added on two devices before they had met.
         number = 0
       } else {
-        number = counts[count, default: fact.source == .person ? 1 : 0]
+        // Once more than what was known when the person added it, whoever told of the others.
+        number =
+          fact.source == .person
+          ? highest[everybody, default: 1] : counts[count, default: 0]
         counts[count] = number + 1
       }
+      highest[everybody] = max(highest[everybody, default: 1], number + 1)
       places[Place(work: work, day: fact.day, number: number), default: []].append(fact)
     }
     return places.map { place, facts in
@@ -51,7 +57,7 @@ extension Viewing {
   }
 
   private struct Count: Hashable {
-    let work: Work.ID, day: Day?, source: Fact.Source
+    let work: Work.ID, day: Day?, source: Fact.Source?
   }
 }
 

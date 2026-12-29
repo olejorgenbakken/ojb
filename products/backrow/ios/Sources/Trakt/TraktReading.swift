@@ -104,10 +104,12 @@ extension Model {
         in: await access.data(for: Trakt.accountRequest, now: .now))
       for list in Trakt.List.allCases {
         let before = count
+        let known = facts.values
         let answer = try await Self.read(list, of: account, with: access) { [weak self] new in
           await self?.show(before + new, from: access)
         }
         try await keep(answer.works, answer.facts)
+        try await forget(answer.gone(from: known, in: list, of: account))
         count += answer.facts.count
         unread += answer.unread
       }

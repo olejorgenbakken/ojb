@@ -26,6 +26,28 @@ public enum Trakt {
     /// The title of each thing that could not be read, or nothing when it has none. The person is
     /// told, since the rest is saved.
     public var unread: [String?] = []
+    /// If the list was read to its end.
+    var isWhole = false
+
+    /// The facts from before that the person has taken away at Trakt since. None when something in
+    /// the list could not be read, since it can be one of these.
+    public func gone(
+      from known: some Sequence<Fact>, in list: List, of account: String
+    ) -> Set<Fact.ID> {
+      guard isWhole, unread.isEmpty else { return [] }
+      let known = known.filter { fact in
+        guard fact.source == .service(.trakt), fact.id.hasPrefix("trakt \(account) ") else {
+          return false
+        }
+        return switch fact.event {
+        case .watched: list == .history
+        case .rated: list == .ratings
+        case .wanted: list == .watchlist
+        case .played, .heard, .unwanted, .answered: false
+        }
+      }
+      return Set(known.map(\.id)).subtracting(facts.map(\.id))
+    }
   }
 
   public enum Failure: Error {
@@ -51,6 +73,7 @@ public enum Trakt {
     var order: (works: [Work.ID], facts: [Fact.ID]) = ([], [])
     var unread: [String?] = []
     var last: Data?
+    var isWhole = false
     for page in 1... {
       if page > 1000 { throw Failure.endless }
       let data = try await ask(request(for: list, page: page))
@@ -58,7 +81,10 @@ public enum Trakt {
       if data == last { break }
       last = data
       let items = try decoder.decode([Line].self, from: data)
-      if items.isEmpty { break }
+      if items.isEmpty {
+        isWhole = true
+        break
+      }
       for line in items {
         // A season is not a work.
         if line.item?.type == "season" { continue }
@@ -78,7 +104,7 @@ public enum Trakt {
     }
     return Answer(
       works: order.works.compactMap { works[$0] }, facts: order.facts.compactMap { facts[$0] },
-      unread: unread)
+      unread: unread, isWhole: isWhole)
   }
 
   /// Trakt writes `watched_at` where Swift has `watchedAt`.

@@ -84,11 +84,35 @@ struct TitlePage: View {
 }
 
 private struct LineRow: View {
+  @Environment(Model.self) private var model
+  @State private var isAsking = false
   let line: (day: Day, entry: Diary.Entry)
 
   var body: some View {
     LabeledContent(
-      line.day.title(today: .now), value: line.entry.event == .film ? "Watched" : line.entry.detail)
+      line.day.title(today: .now), value: line.entry.event == .film ? "Watched" : line.entry.detail
+    )
+    .swipeActions {
+      // What Trakt tells of is taken away at Trakt.
+      if !line.entry.byHand.isEmpty {
+        Button("Remove", systemImage: "trash") { isAsking = true }.tint(.red)
+      }
+    }
+    .confirmationDialog(
+      "Remove from \(line.day.title(today: .now))", isPresented: $isAsking,
+      titleVisibility: .visible
+    ) {
+      ForEach(line.entry.byHand) { fact in
+        Button(name(of: fact), role: .destructive) { Task { await model.remove(fact) } }
+      }
+    }
+  }
+
+  /// There can be more than one behind a line.
+  private func name(of fact: Fact) -> String {
+    if case .played(let minutes?) = fact.event { return "Remove \(duration(minutes))" }
+    guard let episode = model.library[fact.work]?.episode else { return "Remove" }
+    return "Remove season \(episode.season), episode \(episode.number)"
   }
 }
 
